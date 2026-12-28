@@ -152,28 +152,48 @@ func test_its_feather_casts_on_under_its_next_attacks() -> void:
 	check_equal(boss.sky_call.charges, 1, "its second begins with a charge")
 	check(await _until(func() -> bool: return _winds(boss, &"rod_plants"), 6.0), "so it plants one first")
 	check_equal(boss.sky_call.charges, 0, "which takes the charge")
-	var health: float = boss.health.health
+	# (Its other attacks may cost it some: everything hurts everything.)
+	var spent: Array[float] = [0.0]
+	var id: int = boss.id
+	var hurt := func(actor: int, amount: float, _at: Vector2, tag: int, _kind: StringName) -> void:
+		if (actor == id or _rods().any(func(rod: Actor) -> bool: return rod.id == actor)) and SpellTag.caster_of(tag) == id and SpellTag.staff_of(tag) in [_vane_hand(boss), AIAttackPlans.hand_of(_mind(boss), VANE + 1)]:
+			spent[0] += amount
+	EventBus.of(root).actor_hurt.connect(hurt)
 	var ways := PackedVector2Array()
 	var others: Array[int] = [0]
 	var stood: Array[int] = [0]
 	var warned: Array[int] = [0]
+	# What is drawn: its cross where the sparks come from, and the feather that flies there and turns, never in one jump.
+	var shed: ShedFeather = boss.get_node("ShedFeather")
+	var drawn: Array[Vector2] = [Vector2.INF]
+	var leap: Array[float] = [0.0, 0.0]
 	await _until(func() -> bool:
 		_stand_up()
+		if shed._turns.visible:
+			var tip: Vector2 = shed._feather.global_transform * (shed._feather.get_rect().get_center())
+			leap[0] = maxf(leap[0], tip.distance_to(drawn[0]) if drawn[0].is_finite() else 0.0)
+			leap[1] = maxf(leap[1], shed._stand.global_position.distance_to(shed._cross.global_position) if shed._does == ShedFeather.Does.STANDS else 0.0)
+			drawn[0] = tip
 		if _vane_left(boss) > 0.0:
 			stood[0] += 1
 			ways.append(boss.spells.cast_way_of(boss.id, _vane_hand(boss)))
-			if not _mind(boss).attack_began == false and _mind(boss).attack_next != VANE:
+			if _mind(boss).state == AIBrain.State.ATTACK and _mind(boss).attack_next != VANE:
 				others[0] += 1
-			for id in boss.rod_fences.from:
-				warned[0] += int((boss.actors.node_of(id) as Actor).caster.is_winding(0))
+			for rod in boss.rod_fences.from:
+				warned[0] += int((boss.actors.node_of(rod) as Actor).caster.is_winding(0))
 		return stood[0] > 0 and not _vane_left(boss) > 0.0, 14.0)
 	check(stood[0] * DT > ROD.phases[0].profile.attack_plans[VANE].stays - 0.2, "it stands for %.1f s" % (stood[0] * DT))
 	check(others[0] * DT > 2.0, "the Rod attacks on meanwhile, %.1f s of them" % (others[0] * DT))
 	check(warned[0] <= 1, "no fence is warned of meanwhile")
-	check(boss.health.health >= health, "and its sparks cost it nothing")
+	EventBus.of(root).actor_hurt.disconnect(hurt)
+	check_equal(spent[0], 0.0, "and its sparks cost neither it nor the rods anything")
 	var most: float = 0.0
 	for way in ways:
 		most = maxf(most, absf(ways[0].angle_to(way)))
+	check(drawn[0].is_finite() and leap[0] < 24.0, "its feather is drawn and never jumps: %.1f px in a frame" % leap[0])
+	check_equal(leap[1], 0.0, "it stands on its cross")
+	check(await _until(func() -> bool: return shed._does == ShedFeather.Does.NOTHING, 1.5), "and is gone after")
+	check(shed._feathers.all(func(part: VanePart) -> bool: return part.shed == 0.0), "its tail whole again")
 	check(most > 0.6 and most < 1.6, "its arms turn, a part of the way round: %.2f" % most)
 
 

@@ -7,7 +7,8 @@ extends Node2D
 ## cross on the floor under it pointing the ways they leave. As the pattern ends it falls over and goes out, and its
 ## place in the tail grows a new one.
 ##
-## Drawn only, and nothing of it jumps: the next one waits till the last is gone. Nothing here allocates once it flies.
+## Drawn only, and nothing of it jumps: the next one waits till the last is gone, and what still stands as its body dies
+## goes out by itself. Nothing here allocates once it flies.
 
 ## View as a whole: the state walk never enters it (core/sim/README.md).
 const VIEW_ONLY: bool = true
@@ -25,6 +26,8 @@ const QUIVER := Vector3(0.24, 9.0, 4.5)
 ## The narrowest it is drawn as it turns edge on, how far it leans with the wind (radians at its fastest).
 const EDGE: float = 0.12
 const LEANS: float = 0.16
+## Seconds what still stands takes to go out once its body is gone.
+const LEFT_BEHIND: float = 0.6
 ## The share a second its cross grows at, and the seconds it takes to go: it falls over, and the tail grows it again.
 const COMES: float = 1.7
 const GOES: float = 0.8
@@ -56,12 +59,15 @@ var _foot: Vector2 = Vector2.ZERO
 var _way: float = 0.0
 var _wind: float = 0.0
 var _shown: float = 0.0
+var _climbs: float = 0.0
 var _clock: float = 0.0
 ## The tail feather it is, and how that one is drawn as it leaves.
 var _part: VanePart = null
 var _from: Transform2D = Transform2D.IDENTITY
+var _lit := Color.WHITE
 var _feathers: Array[VanePart] = []
-## What stands among the bodies, at its foot: it turns, and the feather in it is turned upright.
+## What stands among the bodies, at its foot: it turns, and the feather in it is turned upright. Its cross goes with it,
+## on the floor.
 var _stand: Node2D = null
 var _turns: Node2D = null
 var _feather: Sprite2D = null
@@ -78,6 +84,10 @@ func _ready() -> void:
 		for part: Node in vane.find_children("*", "Sprite2D", true, false):
 			if part is VanePart and (part as VanePart).charge > 0:
 				_feathers.append(part as VanePart)
+	_make_stand()
+
+
+func _make_stand() -> void:
 	var blank: Image = Image.create_empty(BLANK, BLANK, false, Image.FORMAT_RGBA8)
 	blank.fill(Color.WHITE)
 	var quad: ImageTexture = ImageTexture.create_from_image(blank)
@@ -87,12 +97,12 @@ func _ready() -> void:
 	_cross.top_level = true
 	_cross.z_as_relative = false
 	_cross.z_index = RoomBase.FLOOR_Z + 1
-	add_child(_cross)
 	_stand = Node2D.new()
 	_stand.name = "ShedFeather"
-	_stand.visible = false
+	_stand.add_child(_cross)
 	_turns = Node2D.new()
 	_turns.name = "Turns"
+	_turns.visible = false
 	_stand.add_child(_turns)
 	_feather_look = ShaderMaterial.new()
 	_feather_look.shader = feather_shader
@@ -108,13 +118,22 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	# It stands among the bodies, not under this one.
-	if _stand != null and _stand.get_parent() != null:
-		_stand.queue_free()
+	# It stands among the bodies, not under this one: it goes out by itself, and the next is another.
+	if _stand != null and _stand.is_inside_tree():
+		if _does == Does.NOTHING:
+			_stand.queue_free()
+		else:
+			var out: Tween = _stand.create_tween().set_parallel()
+			out.tween_property(_cross_look, ^"shader_parameter/shown", 0.0, LEFT_BEHIND)
+			out.tween_property(_climb_look, ^"shader_parameter/shown", 0.0, LEFT_BEHIND)
+			out.tween_property(_turns, ^"modulate:a", 0.0, LEFT_BEHIND)
+			out.chain().tween_callback(_stand.queue_free)
+		_stand = null
+	_does = Does.NOTHING
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and is_instance_valid(_stand) and _stand.get_parent() == null:
+	if what == NOTIFICATION_PREDELETE and _stand != null and is_instance_valid(_stand) and _stand.get_parent() == null:
 		_stand.free()
 
 
@@ -123,6 +142,7 @@ func _look_of(large: Vector2, floors: float) -> ShaderMaterial:
 	look.shader = shader
 	look.set_shader_parameter(&"size", large)
 	look.set_shader_parameter(&"on_floor", floors)
+	look.set_shader_parameter(&"shown", 0.0)
 	return look
 
 
@@ -138,7 +158,7 @@ func _quad_of(texture: Texture2D, large: Vector2, look: ShaderMaterial, called: 
 
 
 func _process(delta: float) -> void:
-	if _actor == null or _actor.spells == null or vane == null or _stand == null:
+	if _actor == null or _actor.spells == null or vane == null:
 		return
 	var seen: SpellsView = SpellsView.seen_of(_actor.spells) as SpellsView
 	if seen == null:
@@ -161,15 +181,12 @@ func step(hand: int, seen: SpellsView, delta: float) -> void:
 	if _does == Does.NOTHING:
 		return
 	_age += delta
-	if hand < 0 and _does != Does.GOES:
+	if hand < 0 and (_does == Does.WAITS or _does == Does.STANDS):
 		if _does == Does.WAITS:
-			_does = Does.NOTHING
-			_shown = 0.0
-			_cross.visible = false
-			return
-		if _does == Does.STANDS:
-			_does = Does.GOES
-			_age = 0.0
+			# Its feather never left: only the cross goes.
+			_part = null
+		_does = Does.GOES
+		_age = 0.0
 	if hand >= 0 and _does != Does.GOES:
 		_turn_with(seen.cast_way_of(_actor.id, hand).angle(), delta)
 	match _does:
@@ -192,6 +209,11 @@ func _begin(foot: Vector2, way: float) -> void:
 	_way = way
 	_wind = 0.0
 	_shown = 0.0
+	_climbs = 0.0
+	if _stand == null:
+		_make_stand()
+	if _stand.get_parent() == null:
+		_actor.get_parent().add_child(_stand)
 	_cross.global_position = foot
 	_cross.visible = true
 	_part = null
@@ -217,26 +239,26 @@ func _leave_tail() -> void:
 	_feather.texture = _part.texture
 	_feather.offset = _part.offset
 	_from = _part.global_transform
+	_lit = _part.self_modulate
 	_part.shed = 1.0
-	if _stand.get_parent() == null:
-		_actor.get_parent().add_child(_stand)
-	_stand.visible = true
+	_turns.visible = true
 	_fly()
 
 
 func _fly() -> void:
 	var way: float = clampf(_age / FLIES, 0.0, 1.0)
 	var eased: float = way * way * (3.0 - 2.0 * way)
-	# Its foot goes along the floor from under where it was, so it is over and under the bodies it passes as it should.
-	var under := Vector2(_from.origin.x, _actor.global_position.y)
-	_stand.global_position = under.lerp(_foot, eased)
-	var up: float = (_from.origin.y - under.y) * (1.0 - way * way) - HIGH * 4.0 * way * (1.0 - way)
+	# In the tail it lay behind the bird: so it passes behind its body, and is before it only once it has landed.
+	var behind: float = _actor.global_position.y - 1.0
+	_stand.global_position = Vector2(lerpf(_from.origin.x, _foot.x, eased), behind)
+	var up: float = lerpf(_from.origin.y, _foot.y, eased) - behind - HIGH * 4.0 * way * (1.0 - way)
 	var side: float = signf(_from.determinant())
 	_turns.position = Vector2(0.0, up + DEEP * way)
 	_turns.scale = Vector2(lerpf(side, _facing(), way), 1.0)
 	_turns.rotation = 0.0
 	var art: float = 1.0 / float(ArtDetail.of(_feather.texture)) if _feather.texture != null else 1.0
-	_feather.scale = Vector2.ONE * lerpf(_from.get_scale().abs().y, art, way)
+	_feather.scale = _from.get_scale().abs().lerp(Vector2.ONE * art, way)
+	_feather.self_modulate = _lit.lerp(Color.WHITE, way)
 	var was: float = side * (_from.x * side).angle()
 	_feather.rotation = lerpf(was, UPRIGHT - TAU * SPINS, eased)
 	if way >= 1.0:
@@ -266,13 +288,13 @@ func _go(delta: float) -> void:
 	_shown = minf(_shown, 1.0 - way)
 	var over: float = 1.0 if _turns.scale.x >= 0.0 else -1.0
 	_turns.rotation = lerpf(_turns.rotation, over * FALLS, way * way)
-	_stand.modulate.a = 1.0 - smoothstep(0.55, 1.0, way)
+	_turns.modulate.a = 1.0 - smoothstep(0.55, 1.0, way)
 	if _part != null:
 		_part.shed = 1.0 - smoothstep(0.3, 1.0, way)
 	if way >= 1.0:
 		_does = Does.NOTHING
-		_stand.visible = false
-		_stand.modulate.a = 1.0
+		_turns.visible = false
+		_turns.modulate.a = 1.0
 		_cross.visible = false
 		_climbing.visible = false
 
@@ -282,12 +304,16 @@ func _show() -> void:
 	_cross_look.set_shader_parameter(&"turned", _way)
 	_cross_look.set_shader_parameter(&"wind", _wind)
 	_cross_look.set_shader_parameter(&"t", _clock)
-	var charged: float = 1.0
+	var charged: float = clampf(_age / FLIES, 0.0, 1.0) if _does == Does.FLIES else 1.0
 	if _does == Does.GOES:
 		charged = clampf(1.0 - 2.0 * _age / GOES, 0.0, 1.0)
 	_feather_look.set_shader_parameter(&"charge", charged)
 	_feather_look.set_shader_parameter(&"run", fposmod(_clock * RUNS, 1.0))
-	_climbing.visible = _does == Does.STANDS or (_does == Does.GOES and charged > 0.0)
+	if _does == Does.STANDS:
+		_climbs = clampf(_shown * 2.0 - 0.9, 0.0, 1.0)
+	elif _does == Does.GOES:
+		_climbs = minf(_climbs, charged)
+	_climbing.visible = _climbs > 0.0
 	if _climbing.visible:
-		_climb_look.set_shader_parameter(&"shown", charged * minf(_shown * 2.0 - 0.9, 1.0) if _does == Does.STANDS else charged)
+		_climb_look.set_shader_parameter(&"shown", _climbs)
 		_climb_look.set_shader_parameter(&"t", _clock)

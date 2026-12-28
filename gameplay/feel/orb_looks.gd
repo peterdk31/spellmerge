@@ -14,7 +14,7 @@ const Batches := preload("res://core/projectiles/batches.gd")
 const SHADER: Shader = preload("res://gameplay/feel/orb.gdshader")
 const WANTED: Array[StringName] = [&"sparks", &"drift", &"glints"]
 const LOOKED: int = 256
-const MOST: int = 64
+const MOST: int = 96
 const LAST: float = 1.6
 ## Seconds a new ball takes to its full look, and one that is no enemy's any more (thrown back) to lose it.
 const GROWS: float = 0.2

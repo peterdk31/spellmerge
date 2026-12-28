@@ -143,6 +143,8 @@ Each spell is made of cards that exist, and the staff compiler took every list w
 | **Footsteps** | `skyfall lightning thunderbolt`, one after another | a ring each, 1.0 s | keep walking. Each in turn goes for a different player. Alone, all come for you | 3 |
 | **Fences** | `pierce lightning beam` | a lane, 1.0 s | above | 1 |
 
+**As built, 2026-12-28:** from phase 2 on it also leaves a feather standing in the roof ([below](#the-feather-in-the-roof)).
+
 What each feather adds:
 
 | Feathers up | |
@@ -151,6 +153,34 @@ What each feather adds:
 | 1 | Fork and Ball lightning are warned 10% shorter, never under 0.5 s. Strikes, rings and fences never are |
 | 2 | Fork throws two more, Ball lightning comes in twos |
 | 3 | "Let it all go" comes next |
+
+### The feather in the roof
+
+As built, 2026-12-28. The owner wanted one more boss to have the wizard's trick, a pattern that goes on while its boss makes the next attacks. This is the Rod's own way to it: a weathervane, with the charge the storm gave it.
+
+**What it does, in phases 2 and 3:**
+
+1. It goes to the middle of the roof. A cross grows on the slates, with an arrow each way the sparks will leave. A charged feather leaves its tail, flies over and lands on its quill (1.1 s).
+2. The feather stands for 7 s and casts four slow arms of sparks. It turns with them like a vane in a wind that shifts: about 50 degrees one way, then back.
+3. The Rod attacks on meanwhile.
+4. It falls over and goes out, and the tail grows it again.
+
+**Its cost and its end:**
+
+- It takes one charge. Phase 2 begins with one, so it is seen at once.
+- **A small rod that lies within 190 px of it takes its lightning**, with an arc from the one to the other, a sound and the feather falling over. So players can end it early the same way they answer the call. None is planted while a rod lies there.
+- What its sparks hit is never the Rod nor a small rod (`StaffBase.spares_own`; the static they leave on a player may still jump to the Rod): else it would fell the rods and end itself in four seconds.
+
+**What steps back for it:**
+
+- While it stands the small rods wake no new fence: the storm goes down through the feather.
+- "Let it all go" needs three charges, which it now seldom has in these phases.
+
+**Thought of and left out:** the small rods casting the pattern (too like the fences), and a bare spark left on the slates (the wizard's light in yellow).
+
+**Where it is:** two staffs of `lightning_rod.tres` that cast together, `AttackPlan.plants`, `stays` and `charge_costs`, `StaffPlant.veers`, `SkyCall.drains`, and the look in `gameplay/actor/shed_feather.gd`.
+
+@@NUMBERS@@
 
 ### Water
 

@@ -689,6 +689,7 @@ func empty_hand(actor: int) -> void:
 		_job_generations._release_hold(actor * SpellLimits.STAFFS + staff)
 	for carrier: Carrier in rt._carriers.values():
 		carrier.leave_hand(actor)
+	rt._moves.let_go(actor)
 
 
 ## A caster's own state back to new (its builds are handled by the caller).

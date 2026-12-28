@@ -72,6 +72,15 @@ func under_way() -> int:
 	return _mv_count
 
 
+## `actor`'s own moves under way end with nothing to pay off (its hands were emptied, `Spells.empty_hand`).
+func let_go(actor: int) -> void:
+	move_goal[actor] = Vector2.INF
+	_goals_out[actor] = 0
+	for tag: int in pull_ends.keys():
+		if SpellTag.caster_of(tag) == actor:
+			pull_ends.erase(tag)
+
+
 ## `actor` has made no move (a caster opened or closed under its id).
 func reset_actor(actor: int) -> void:
 	move_heading[actor] = Vector2.RIGHT

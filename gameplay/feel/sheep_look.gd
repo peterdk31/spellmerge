@@ -89,6 +89,12 @@ var body: Actor = null
 var face: Face = null
 ## Seconds since its time was up (below 0: it is not).
 var back_for: float = -1.0
+## How it was drawn as it was turned while still drawn as one (turned again just after its end): how far its body was
+## its tail, how big its wool was and how clear, which it goes on from (0, 0, 1: from nothing).
+var _from := Vector3(0.0, 0.0, 1.0)
+## How it is drawn now, the same three, and its body's age as a sheep.
+var _now := Vector3(0.0, 0.0, 1.0)
+var _age: float = 0.0
 ## A hurt began a hop in the step just taken.
 var startled: bool = false
 ## The hooves' and the bow's colour.
@@ -236,7 +242,10 @@ func step(delta: float, lift: float) -> void:
 	_clock += delta
 	var seen: BodyView = body.seen
 	if seen.sheep_left() > 0.0:
+		if back_for >= 0.0 or seen.sheep_age() < _age:
+			_from = _now
 		back_for = -1.0
+		_age = seen.sheep_age()
 	else:
 		back_for = maxf(back_for, 0.0) + delta
 	_walk(delta)
@@ -250,6 +259,7 @@ func step(delta: float, lift: float) -> void:
 		swells *= 1.0 + 0.05 * near * sin(_clock * TAU * 6.0)
 	_pose(Vector2(shakes.x, -hop), swells)
 	_sink(_sunk(), Vector2(shakes.x, -hop), lift)
+	_now = Vector3(_sunk(), _swelling(), modulate.a)
 	if _elite != null:
 		# (Its rings went round the sprites as they stood before this frame.)
 		_elite.follow()
@@ -260,7 +270,7 @@ func _sunk() -> float:
 	if back_for >= 0.0:
 		var out: float = clampf(back_for / BACK, 0.0, 1.0)
 		return 1.0 - (1.0 - pow(1.0 - out, 3.0))
-	return smoothstep(0.0, 1.0, body.seen.sheep_age() / TURNS)
+	return lerpf(_from.x, 1.0, smoothstep(0.0, 1.0, body.seen.sheep_age() / TURNS))
 
 
 ## How big its wool is: it swells past its size and settles.
@@ -268,7 +278,7 @@ func _swelling() -> float:
 	if back_for >= 0.0:
 		return 1.0 + 0.25 * smoothstep(0.0, 0.7, back_for / BACK)
 	var way: float = clampf(body.seen.sheep_age() / TURNS, 0.0, 1.0) - 1.0
-	return 1.0 + 2.2 * way * way * way + 1.2 * way * way
+	return 1.0 + 2.2 * way * way * way + (1.2 + _from.y) * way * way
 
 
 func _walk(delta: float) -> void:
@@ -318,7 +328,7 @@ func _pose(by: Vector2, swells: float) -> void:
 	var yaw: float = float(_way) * TAU / DIRECTIONS
 	var look: float = cos(yaw)
 	var away: float = maxf(0.0, -sin(yaw))
-	var clear: float = 1.0 - smoothstep(0.35, 1.0, back_for / BACK) if back_for >= 0.0 else 1.0
+	var clear: float = 1.0 - smoothstep(0.35, 1.0, back_for / BACK) if back_for >= 0.0 else lerpf(_from.z, 1.0, clampf(body.seen.sheep_age() / TURNS, 0.0, 1.0))
 	modulate.a = clear
 	# Standing, it breathes.
 	var breath: float = 0.02 * sin(_clock * TAU * 0.7) if _speed < 6.0 else 0.0

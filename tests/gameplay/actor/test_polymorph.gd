@@ -354,7 +354,9 @@ func test_the_seat_is_told_how_long_its_staffs_are_shut() -> void:
 
 ## Turned in the middle of a dash whose card blasts where it ends: it blasts nobody, now or later.
 func test_a_dash_cut_short_strikes_nothing() -> void:
-	for turned: bool in [false, true]:
+	# Where the dash ends; one hurt there by its blast; and nobody beside one cut short.
+	var lands := Vector2.INF
+	for pass_at in 3:
 		after_each()
 		before_each()
 		var body: Actor = _wizard(1, Vector2(200.0, 100.0), [&"blast", &"dash"])
@@ -366,9 +368,16 @@ func test_a_dash_cut_short_strikes_nothing() -> void:
 			if body.mover.is_moving():
 				break
 		check(body.mover.is_moving(), "on its way")
-		var foe: Actor = _foe(body.place() + Vector2(0.0, 24.0))
+		if pass_at == 0:
+			_run(1.0)
+			lands = body.place()
+			continue
+		var foe: Actor = _foe((lands if pass_at == 1 else body.place()) + Vector2(0.0, 24.0))
 		foe.drive(null)
-		if turned:
+		if pass_at == 1:
+			_run(1.0)
+			check(foe.health.health < 100.0, "its blast hurts where it lands")
+		else:
 			Polymorph.turn(body, SHEEP, FOR)
 			_run(1.0)
 			check_equal(foe.health.health, 100.0, "beside where it was turned nobody is hurt")

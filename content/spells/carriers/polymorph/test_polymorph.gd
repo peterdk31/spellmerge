@@ -32,9 +32,10 @@ func test_its_level_is_how_long() -> void:
 	check(card.turns_into.warns < 3.0, "it warns before its end")
 
 
-## Only its cost and its wait keep it fair (the owner, 2026-12-27: no cooldown on the body): at no level can one
-## staff of a wizard's, with any one card before it, keep one foe a sheep without end.
-func test_no_staff_holds_a_foe_a_sheep_without_end() -> void:
+## Only its cost and its wait keep it fair (the owner, 2026-12-27: no cooldown on the body): at no level can a
+## wizard's own staff (10 mana a second), with any one card before it, keep one foe a sheep without end. A rolled staff
+## with much more mana a second and Faster Casting before it can: that is the build's prize.
+func test_no_plain_staff_holds_a_foe_a_sheep_without_end() -> void:
 	var spells: Node = root.get_node("Spells")
 	var staff: StaffBase = (load("res://content/wizard/staffs/curl/curl.tres") as StaffBase).duplicate()
 	staff.slots = 2

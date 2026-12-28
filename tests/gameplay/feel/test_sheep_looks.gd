@@ -134,3 +134,27 @@ func test_a_player_s_hooves_and_bow_are_its_own_colour() -> void:
 	_frames(wizard, 0.2)
 	var look: LookScript = looks.look_of(wizard)
 	check(look != null and look.colour != Color.WHITE, "tinted")
+
+
+## Itself again, and turned anew while its wool still flies off (nothing guards a body from that): the wool swells back
+## from where it was, in no jump.
+func test_turned_again_as_it_comes_back_it_goes_on_from_there() -> void:
+	var foe: Actor = _foe()
+	Polymorph.turn(foe, SHEEP, 0.6)
+	for i in 120:
+		_frames(foe, FRAME)
+		var out: LookScript = looks.look_of(foe)
+		if out != null and out.back_for > 0.1:
+			break
+	var look: LookScript = looks.look_of(foe)
+	check(look != null and look.back_for > 0.1 and not foe.is_polymorphed(), "on its way back")
+	if look == null:
+		return
+	Polymorph.turn(foe, SHEEP, FOR)
+	var was := Vector3(look.sunk(), look._wool.scale.x, look.modulate.a)
+	for i in 40:
+		_frames(foe, FRAME)
+		var now := Vector3(look.sunk(), look._wool.scale.x, look.modulate.a)
+		check(looks.look_of(foe) == look and (now - was).abs().length() < 0.35, "frame %d in no jump: %s to %s" % [i, was, now])
+		was = now
+	check(was.x > 0.99 and was.z > 0.99, "a whole sheep")

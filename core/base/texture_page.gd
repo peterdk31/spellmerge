@@ -288,7 +288,10 @@ static func _page(sources: Array[Texture2D]) -> Array[Texture2D]:
 	for texture: Texture2D in sources:
 		if texture == null or at.has(texture):
 			continue
-		var image: Image = _image_of(texture)
+		# From memory where it is kept (a boss's art): asking the GPU for it stops a browser (`kept_image_of`).
+		var image: Image = kept_image_of(texture)
+		if image == null:
+			image = _image_of(texture)
 		if image == null:
 			return sources.duplicate()
 		at[texture] = width

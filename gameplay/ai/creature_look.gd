@@ -406,16 +406,19 @@ func cast_rise() -> Vector2:
 ## kind's (`TexturePage`; in play the shared page of the place it stands in), so the body and the face are one draw call and a crowd of its kind one too
 ## (the owner's choice of 2026-11-21, after #900). Its poses' strips go on the page as well. A body of
 ## several sprites (a stray's loose parts too), or with a face of its own, has no page of its kind's: each
-## of its pictures that is on the shared page of the place is drawn from there. A boss (phases) shares its face's
-## sheets alone, and a face's own art keeps its files.
+## of its pictures that is on the shared page of the place is drawn from there, and parts on none (a boss's art is
+## not) from one of their own (`_put_parts_on_page`). A boss (phases) shares its face's sheets besides; a face's own
+## art keeps its files.
 func _put_on_page() -> void:
 	if sprite == null:
 		return
 	var place: StringName = page_place()
 	if seen.has_phases:
+		_put_parts_on_page()
 		_share_face(place)
 		return
 	_share_layers(place)
+	_put_parts_on_page()
 	if sprite.texture == null or not _parts.is_empty() or _face == null or _face.art != null:
 		_share_body(place)
 		return
@@ -432,20 +435,54 @@ func _put_on_page() -> void:
 
 
 ## The sprites its body's holds (a flame, a layered body's parts) drawn from the shared page of `place`,
-## those on it: the same pixels. One the scene gives a material, its own or the one it takes from its
-## parent, keeps its art (a shader may read its UVs); what a body wears in play (a hit's flash, its glow)
-## reads a region right, on the body and on its parts alike.
+## those on it: the same pixels.
 func _share_layers(place: StringName) -> void:
+	for layer in _pageable_layers():
+		_draw_layer_from(layer, TexturePage.shared_of(layer.texture, place))
+
+
+## A body's parts on no place's page (a boss's, a half of one's) drawn from one page of its kind's, so those one after
+## another are one draw call: the same pixels. As
+## many of its pictures as stand side by side on a page no wider than any browser takes; the rest keep their files.
+func _put_parts_on_page() -> void:
+	var layers: Array[Sprite2D] = _pageable_layers()
+	var art: Array[Texture2D] = []
+	var wide: int = 0
+	for layer in layers:
+		if layer.texture == null or art.has(layer.texture) or TexturePage.is_shared(layer.texture):
+			continue
+		var more: int = layer.texture.get_width() + TexturePage.GAP
+		if wide + more <= TexturePage.SHARED_SIDE:
+			wide += more
+			art.append(layer.texture)
+	if art.size() < 2:
+		return
+	var regions: Array[Texture2D] = TexturePage.regions_of(art)
+	for layer in layers:
+		var at: int = art.find(layer.texture)
+		if at >= 0:
+			_draw_layer_from(layer, regions[at])
+
+
+## The sprites its body's holds that may be drawn from a page. One the scene gives a material, its own or the one it
+## takes from its parent, may not (a shader may read its UVs); what a body wears in play (a hit's flash, its glow)
+## reads a region right, on the body and on its parts alike.
+func _pageable_layers() -> Array[Sprite2D]:
+	var found: Array[Sprite2D] = []
 	for node: Node in sprite.find_children("*", "Sprite2D", true, false):
 		var layer := node as Sprite2D
 		var from: CanvasItem = layer
 		while from.use_parent_material and from.get_parent() is CanvasItem:
 			from = from.get_parent() as CanvasItem
-		if from.material != null or layer.region_enabled:
-			continue
-		layer.texture = TexturePage.shared_of(layer.texture, place)
-		if _part_art.has(layer):
-			_part_art[layer] = layer.texture
+		if from.material == null and not layer.region_enabled:
+			found.append(layer)
+	return found
+
+
+func _draw_layer_from(layer: Sprite2D, picture: Texture2D) -> void:
+	layer.texture = picture
+	if _part_art.has(layer):
+		_part_art[layer] = picture
 
 
 ## The body sprite's own art, its poses' strips and its face from the shared page of `place`, those on it.

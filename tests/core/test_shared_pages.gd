@@ -270,9 +270,9 @@ func test_a_foe_in_parts_draws_whole_from_its_place_s_page() -> void:
 	check(seen >= 15, "foes in parts, in each of their places (%d)" % seen)
 
 
-## A boss is big and stands alone: its body's sprites keep their own art, off every page, whatever
-## place it stands in (its shader may read a whole sheet). Only the shared face comes from the page.
-func test_a_boss_s_own_art_stays_off_the_pages() -> void:
+## A boss is big and stands alone: its body's sprites are on no place's page, whatever place it stands in (they are on
+## one of its own: tests/gameplay/ai/test_enemy_page.gd). Only the shared face comes from the place's.
+func test_a_boss_s_own_art_stays_off_the_places_pages() -> void:
 	var bosses: int = 0
 	for boss: EnemyBase in _content_bosses():
 		bosses += 1
@@ -282,7 +282,7 @@ func test_a_boss_s_own_art_stays_off_the_pages() -> void:
 		layers.append(sprite)
 		for layer: Node in layers:
 			var texture: Texture2D = (layer as Sprite2D).texture
-			check(texture == null or TexturePage.source_of(texture) == texture, "%s: its %s keeps its own art" % [boss.id, layer.name])
+			check(texture == null or not TexturePage.is_shared(texture), "%s: its %s is on no place's page" % [boss.id, layer.name])
 	check(bosses > 0, "there is a boss")
 
 

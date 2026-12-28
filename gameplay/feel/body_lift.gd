@@ -56,7 +56,7 @@ func step(actor_table: ActorsScript, lights: RefCounted, delta: float) -> void:
 		if body == null:
 			continue
 		var want: float = lights.lift_at(body.seen.place_seen()) if lights != null and not _has_lamp(body) else 1.0
-		if night > 0.0 and body.is_seat_body():
+		if night > 0.0 and table.seat_of(id) != ActorsScript.NONE:
 			want *= lerpf(1.0, NIGHT_LIFT, night)
 		var key: int = body.get_instance_id()
 		_lift[id] = move_toward(_lift[id], want, most) if _body[id] == key else want

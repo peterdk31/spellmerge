@@ -17,7 +17,7 @@ const GLOWS := Vector2(5.0, 11.0)
 
 @export var color: Color = Color(1.0, 0.84, 0.42)
 
-var _actor: Actor = null
+var actor: Actor = null
 ## By hand: how many beams (0: none), how long (px), the seconds of the wind-up and how many are gone, and how clear its lines are (0 to 1).
 var _ways: PackedInt32Array = PackedInt32Array()
 var _long: PackedFloat32Array = PackedFloat32Array()
@@ -31,7 +31,7 @@ var _room: Rect2 = Rect2()
 
 
 func _ready() -> void:
-	_actor = get_parent() as Actor
+	actor = get_parent() as Actor
 	top_level = true
 	z_as_relative = false
 	z_index = RoomBase.FLOOR_Z + 1
@@ -40,51 +40,51 @@ func _ready() -> void:
 	material = plain
 	for column: Variant in [_ways, _long, _seconds, _gone, _shown, _from, _way]:
 		column.resize(SpellLimits.STAFFS)
-	if _actor != null and _actor.events != null:
-		ViewLater.hear_at(_actor.events.cast_winding, _on_winding, _winding_moment)
+	if actor != null and actor.events != null:
+		ViewLater.hear_at(actor.events.cast_winding, _on_winding, _winding_moment)
 
 
 func _exit_tree() -> void:
-	if _actor != null and _actor.events != null and ViewLater.hears(_actor.events.cast_winding, _on_winding):
-		ViewLater.unhear(_actor.events.cast_winding, _on_winding)
+	if actor != null and actor.events != null and ViewLater.hears(actor.events.cast_winding, _on_winding):
+		ViewLater.unhear(actor.events.cast_winding, _on_winding)
 
 
-## The beams of a cast that winds up on a staff that stands, and its room; null leaves the event.
+## The beams of a cast that winds up on a staff that stands, null leaves the event.
 func _winding_moment(sent: Array) -> Variant:
-	if sent[0] != _actor.id or _actor.spells == null or not _actor.spells.is_standing(_actor.id, sent[1]):
+	if sent[0] != actor.id or actor.spells == null or not actor.spells.is_standing(actor.id, sent[1]):
 		return null
-	var spell: CompiledSpell = _actor.spells.profile(sent[8])
+	var spell: CompiledSpell = actor.spells.profile(sent[8])
 	if spell == null or not spell.has_trait(CarrierTraits.RAY):
 		return null
-	var grid: RoomGrid = _actor.projectiles.grid()
-	var place: int = grid.place_at(sent[3])
 	# (What a mirror casts back lies on an even nova's own ways.)
 	var ways: int = spell.nova_ways()
-	return [ways * 2 if spell.mirrors() and ways % 2 == 1 else ways, spell.ray_length, grid.place_rect(place) if place != RoomGrid.NO_PLACE else grid.bounds()]
+	return [ways * 2 if spell.mirrors() and ways % 2 == 1 else ways, spell.ray_length]
 
 
-func _on_winding(_caster: int, hand: int, _card: StringName, _origin: Vector2, _direction: Vector2, seconds: float, _tint: Color, _look: int, _tag: int, _cue: StringName, _cards: Array[StringName], _each: PackedFloat32Array, ways: int, long: float, room: Rect2) -> void:
+func _on_winding(_caster: int, hand: int, _card: StringName, _origin: Vector2, _direction: Vector2, seconds: float, _tint: Color, _look: int, _tag: int, _cue: StringName, _cards: Array[StringName], _each: PackedFloat32Array, ways: int, long: float) -> void:
 	_ways[hand] = ways
 	_long[hand] = long
 	_seconds[hand] = maxf(seconds, 0.01)
 	_gone[hand] = 0.0
-	_room = room
+	var grid: RoomGrid = actor.projectiles.grid()
+	var place: int = grid.place_at(actor.seen.place_seen())
+	_room = grid.place_rect(place) if place != RoomGrid.NO_PLACE else Rect2()
 
 
 func _process(delta: float) -> void:
 	var any: bool = false
-	var seen: SpellsView = SpellsView.seen_of(_actor.spells) as SpellsView if _actor != null and _actor.spells != null else null
+	var seen: SpellsView = SpellsView.seen_of(actor.spells) as SpellsView if actor != null and actor.spells != null else null
 	for hand in _ways.size():
 		if _ways[hand] == 0:
 			continue
 		any = true
 		_gone[hand] += delta
 		# (By the cast itself: one that is held, or broken off, keeps its line or loses it.)
-		var winds: bool = seen != null and seen.is_winding(_actor.id, hand) and seen.is_standing(_actor.id, hand)
+		var winds: bool = seen != null and seen.is_winding(actor.id, hand) and seen.is_standing(actor.id, hand)
 		if winds:
 			# They turn with it.
-			_from[hand] = seen.cast_origin_of(_actor.id, hand)
-			_way[hand] = seen.cast_way_of(_actor.id, hand)
+			_from[hand] = seen.cast_origin_of(actor.id, hand)
+			_way[hand] = seen.cast_way_of(actor.id, hand)
 		_shown[hand] = move_toward(_shown[hand], 1.0 if winds else 0.0, (COMES if winds else GOES) * delta)
 		if not winds and _shown[hand] <= 0.0:
 			_ways[hand] = 0

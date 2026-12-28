@@ -382,6 +382,11 @@ func problems() -> PackedStringArray:
 		for k in phase.tides.size():
 			for line: String in (phase.tides[k].problems("tide %d" % k) if phase.tides[k] != null else PackedStringArray(["tide %d is empty." % k])):
 				found.append("%s: phase %d: %s" % [id, at, line])
+		if phase.look != null and phase.look.shatter != null:
+			for line: String in phase.look.shatter.problems():
+				found.append("%s: phase %d's shots breaking: %s" % [id, at, line])
+			if not phase.clears_air:
+				found.append("%s: phase %d breaks its shots and does not clear the air." % [id, at])
 		for line: String in (phase.breaks.problems() if phase.breaks != null else PackedStringArray()):
 			found.append("%s: phase %d's floor: %s" % [id, at, line])
 		for k in phase.props.size():

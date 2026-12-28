@@ -374,11 +374,7 @@ func _draw_shots(fraction: float) -> void:
 		_group_end[group] += 1
 		if (_flags[slot] & Manager.F_QUAD) != 0:
 			# Only a rune's quad turns with the shot (a bolt's head is a `+` whatever way it flies).
-			var dir: Vector2 = Vector2.RIGHT
-			if _facing[slot].length_squared() > 0.0:
-				dir = _facing[slot]
-			elif _vel[slot].length_squared() > 0.0:
-				dir = _vel[slot].normalized()
+			var dir: Vector2 = way_of(_facing[slot], _vel[slot])
 			_draw_out[Manager.DRAW_OUT_FIRST + batch] = _write_stones(_buffers[batch], _draw_out[Manager.DRAW_OUT_FIRST + batch], slot, dir, _drawn_size[slot], at, look_data)
 			continue
 		var flags: int = Manager.HEAD_LIVE
@@ -622,9 +618,7 @@ func _remember_drawn(slot: int) -> void:
 	_drawn_batch[slot] = _batch_of(slot)
 	_drawn_color[slot] = Manager.look_color(_ramp[slot], Manager.look_core_zoom(_radius[slot]), _look[slot])
 	var batch: int = _drawn_batch[slot]
-	var body: int = _body[slot]
-	var exact: bool = batch >= Manager.BATCH_BODY_FIRST and body > 0 and body <= _body_exact.size() and _body_exact[body - 1] != 0
-	_drawn_size[slot] = Manager.exact_size(_radius[slot]) if exact else Manager.look_size(_radius[slot])
+	_drawn_size[slot] = size_for(batch, _body[slot], _radius[slot], _body_exact)
 	_drawn_particles[slot] = particles_of(_look[slot])
 
 
@@ -663,15 +657,32 @@ static func particles_of(look: int) -> int:
 ## Which draw batch a live slot belongs to (BATCH_*), by its ramp and body. The one rule both the counting and the writing use, so a batch
 ## always has the room its writes need.
 func _batch_of(slot: int) -> int:
+	return batch_for(_body[slot], (_flags[slot] & Manager.F_QUAD) != 0, _ramp[slot], _body_meshes)
+
+
+## The batch of a shot of card body `body`, still or not (`quad`), of ramp `ramp`, with the bodies' `meshes`.
+static func batch_for(body: int, quad: bool, ramp: int, meshes: PackedInt32Array) -> int:
 	# A card body draws its shot only while the shot's motion is written as the body's mesh; a shot
 	# whose motion changed past it (or a card's shader numbered for the other mesh) draws plain.
-	var body: int = _body[slot]
-	var quad: bool = (_flags[slot] & Manager.F_QUAD) != 0
-	if body > 0 and _body_meshes[body - 1] == (Manager.MESH_QUAD if quad else Manager.MESH_HEAD):
-		return Manager.body_batch(body, not Manager.is_hat_ramp(_ramp[slot]))
-	if not Manager.is_hat_ramp(_ramp[slot]):
+	if body > 0 and meshes[body - 1] == (Manager.MESH_QUAD if quad else Manager.MESH_HEAD):
+		return Manager.body_batch(body, not Manager.is_hat_ramp(ramp))
+	if not Manager.is_hat_ramp(ramp):
 		return Manager.BATCH_ENEMY_STILL if quad else Manager.BATCH_ENEMY
 	return Manager.BATCH_STILL if quad else Manager.BATCH_BOLT
+
+
+## How wide the quad of a still shot of `radius` is in batch `batch`: a card body whose hit is drawn exactly
+## (`exacts`, by body) has its own.
+static func size_for(batch: int, body: int, radius: float, exacts: PackedByteArray) -> float:
+	var exact: bool = batch >= Manager.BATCH_BODY_FIRST and body > 0 and body <= exacts.size() and exacts[body - 1] != 0
+	return Manager.exact_size(radius) if exact else Manager.look_size(radius)
+
+
+## The way a still shot's quad is turned: as it faces, else as it goes.
+static func way_of(facing: Vector2, velocity: Vector2) -> Vector2:
+	if facing.length_squared() > 0.0:
+		return facing
+	return velocity.normalized() if velocity.length_squared() > 0.0 else Vector2.RIGHT
 
 
 ## Count the live shots each batch will draw into _batch_counts, indexed by BATCH_*, and bring
@@ -729,7 +740,7 @@ static func still_code(age: float, left: float) -> float:
 ## `kind` (0 the texture, KIND_BOLT or KIND_RUNE; at most KIND_MAX) and `code`
 ## (above -0.5 and below 0.5: a still shot's clock, `still_code`) go in the alpha of the
 ## custom data as 1 - (kind + code) / 16, which the shot shaders read back.
-func _write_quad(buffer: PackedFloat32Array, i: int, dir: Vector2, diameter: float, at: Vector2, color: Color, core: Color, kind: int, length: float = 0.0, code: float = 0.0) -> void:
+static func _write_quad(buffer: PackedFloat32Array, i: int, dir: Vector2, diameter: float, at: Vector2, color: Color, core: Color, kind: int, length: float = 0.0, code: float = 0.0) -> void:
 	assert(kind >= 0 and kind <= Manager.KIND_MAX, "the kind must fit the alpha encoding")
 	assert(code > -0.5 and code < 0.5, "the code must round away from the kind")
 	var along: float = diameter
@@ -759,7 +770,7 @@ func _write_quad(buffer: PackedFloat32Array, i: int, dir: Vector2, diameter: flo
 ## `shot_head.gdshader` reads back (its quads are placed from it; the batch sits untransformed at
 ## the origin): the head `at`, no path (-1: a tail is motes), the way it flies `way`, its flags, the
 ## colour and the core.
-func _write_head(buffer: PackedFloat32Array, i: int, at: Vector2, flags: int, color: Color, core: Color, way: Vector2) -> void:
+static func _write_head(buffer: PackedFloat32Array, i: int, at: Vector2, flags: int, color: Color, core: Color, way: Vector2) -> void:
 	buffer[i] = -1.0
 	buffer[i + 1] = way.x
 	buffer[i + 2] = 0.0

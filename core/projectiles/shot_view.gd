@@ -60,6 +60,7 @@ extends RefCounted
 const VIEW_ONLY: bool = true
 const Manager := preload("res://core/projectiles/projectile_manager.gd")
 const Walls := preload("res://core/projectiles/projectile_walls.gd")
+const BatchesScript := preload("res://core/projectiles/batches.gd")
 
 ## The simulation's arrays the drawing reads (see the class doc), by the manager's names: SLOTS,
 ## one entry a shot's slot (as long as the cap), then the others (a card body's, a tail group's, an
@@ -130,6 +131,8 @@ var _body_shaders: Array[Shader] = []
 var _solids: Dictionary = {}
 ## The rows the steps told the drawing (`ShotDrawLog`): detached, the rows handed over with each copy.
 var draw_log: ShotDrawLog = null
+## The shots a cleared air broke (`ShotBreaks`): detached, the rows handed over with each copy. Feel empties it.
+var breaks: ShotBreaks = null
 ## The simulation's numbers (`_take_numbers`).
 var _high: int = 0
 var sim_time: float = 0.0
@@ -183,6 +186,27 @@ var tail_births_cap: int = 0
 var tail_thin_most: int = 0
 
 
+## A node that draws as batch `batch` does now (its mesh, its look, its place in the draw order), its shader's clock
+## stopped where it is, with no row yet: for one that draws shots the game has no more (Feel's `shatter_looks.gd`). It
+## is the caller's. Null for a batch that is not made.
+func batch_twin(batch: int) -> MultiMeshInstance2D:
+	if _pm == null or batch < 0 or batch >= _pm._nodes.size() or _pm._nodes[batch] == null:
+		return null
+	var like: MultiMeshInstance2D = _pm._nodes[batch]
+	var node := MultiMeshInstance2D.new()
+	node.multimesh = BatchesScript.multimesh()
+	node.multimesh.use_colors = true
+	node.multimesh.use_custom_data = true
+	node.multimesh.mesh = like.multimesh.mesh
+	node.material = like.material.duplicate()
+	# (A merging body's list is of the live shots' rows, never the twin's.)
+	StillMerge.hand_none(node.material as ShaderMaterial)
+	node.texture = like.texture
+	node.top_level = true
+	node.z_index = like.z_index
+	return node
+
+
 ## Takes the manager's arrays by their names: when the manager is made, and again whenever its
 ## arrays may have been replaced (`ProjectileManager._link_jobs`). A detached view keeps its own
 ## and copies them again.
@@ -200,6 +224,7 @@ func link(pm: Manager) -> void:
 	_solids = pm._solids
 	_body_shaders = pm._body_shaders
 	draw_log = pm.draw_log
+	breaks = pm.breaks
 	_take_numbers(pm)
 
 
@@ -222,6 +247,7 @@ func detach(pm: Manager) -> void:
 	_solids = {}
 	_body_shaders = []
 	draw_log = ShotDrawLog.new()
+	breaks = ShotBreaks.new()
 	copy_from(pm)
 
 
@@ -234,6 +260,8 @@ func attach(pm: Manager) -> void:
 	var held: ShotDrawLog = draw_log
 	held.take_from(pm.draw_log)
 	pm.draw_log.take_from(held)
+	breaks.take_from(pm.breaks)
+	pm.breaks.take_from(breaks)
 	link(pm)
 
 
@@ -288,6 +316,7 @@ func copy_from(pm: Manager) -> void:
 		_guarded[n] = pm._members[first + n]
 	_bounds = pm._bounds
 	draw_log.take_from(pm.draw_log)
+	breaks.take_from(pm.breaks)
 
 
 ## The manager removed its shots (`ProjectileManager.clear`, and `set_cap` through it): a detached
@@ -296,6 +325,7 @@ func cleared(pm: Manager) -> void:
 	if not detached:
 		return
 	draw_log.clear()
+	breaks.clear()
 	copy_from(pm)
 
 

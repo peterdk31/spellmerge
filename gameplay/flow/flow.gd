@@ -2480,8 +2480,9 @@ func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool =
 
 ## True while an elite filled into room `home` that holds its data's `elite_staff` is up: one at a time.
 func _has_elite_staff_up(home: int) -> bool:
-	for node: Node in _enemies:
-		var body := node as Actor
+	for node: Variant in _enemies:
+		# (One freed since is still listed until it is told gone.)
+		var body: Actor = node as Actor if is_instance_valid(node) else null
 		if body != null and body.has_elite_staff and body.home_room == home and not body.is_dying():
 			return true
 	return false

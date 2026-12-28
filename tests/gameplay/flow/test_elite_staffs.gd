@@ -462,3 +462,13 @@ func test_one_elite_a_room_holds_its_elite_staff() -> void:
 			again += 1
 			check(body.caster.cards_of(2).has(&"polymorph"), "it holds it again")
 	check_equal(again, 1, "one still")
+
+
+## A foe freed but listed still (told gone later) holds nothing, and breaks nothing.
+func test_a_freed_foe_holds_no_elite_staff() -> void:
+	var gone := Node2D.new()
+	var listed: Array = flow.get(&"_enemies")
+	listed.append(gone)
+	gone.free()
+	check(not bool(flow.call(&"_has_elite_staff_up", EAST)), "nobody holds it")
+	listed.clear()

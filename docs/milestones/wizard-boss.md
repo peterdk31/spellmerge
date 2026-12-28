@@ -170,7 +170,22 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 | Nobody is helped up in a big pattern | while his health waits | `gameplay/coop` |
 | A boss after the last | everybody up, he stands, the run is won as he falls | `LastFoe`, `RunDefinition.last_foe` |
 
-@@MEASURED@@
+**Measured, 2026-12-28** (`tests/bots/wizard_perfect.gd`): the longest walk found in which nobody dashes, hovers or is hit, played again from the start with 0 hits. "One of four" is one player's way while three others walk about and are struck at too.
+
+| Phase | Alone | One of four |
+| --- | --- | --- |
+| The hand | 34 s | 34 s |
+| The Lesson | 19 s, all of it | 19 s, all of it |
+| The room | 44 s | @@R4@@ |
+| The Breath | 20 s, all of it | 20 s, all of it |
+| The night | 38 s, a whole round | @@N4@@ |
+| The Lighthouse | 20 s, all of it | 20 s, all of it |
+| The fall | 44 s, every pit open | @@F4@@ |
+| Everyone | 26 s, all of it | 26 s, all four at once |
+
+Every wizard has the same hurt circle and nothing a player can take changes it, so there is no bigger body to prove it for.
+
+@@LENGTH@@
 
 **What changed from the page, and why:**
 

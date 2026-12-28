@@ -58,7 +58,7 @@ func _winding_moment(sent: Array) -> Variant:
 		return null
 	# (What a mirror casts back lies on an even nova's own ways.)
 	var ways: int = spell.nova_ways()
-	return [ways * 2 if spell.mirrors() and ways % 2 == 1 else ways, spell.ray_length]
+	return [ways * 2 if spell.mirrors() and ways % 2 == 1 else ways, actor.spells.carrier_reach(sent[8])]
 
 
 func _on_winding(_caster: int, hand: int, _card: StringName, _origin: Vector2, _direction: Vector2, seconds: float, _tint: Color, _look: int, _tag: int, _cue: StringName, _cards: Array[StringName], _each: PackedFloat32Array, ways: int, long: float) -> void:

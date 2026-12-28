@@ -23,6 +23,7 @@ const BLANK: int = 2
 @export var size: float = 72.0
 
 var _actor: Actor = null
+## (Top level: their positions are the world's.)
 var _lights: Array[Sprite2D] = []
 var _shades: Array[ShaderMaterial] = []
 var _shown: PackedFloat32Array = PackedFloat32Array()
@@ -68,8 +69,8 @@ func _process(delta: float) -> void:
 		var light: Sprite2D = _lights[hand]
 		if stands:
 			var at: Vector2 = seen.cast_origin_of(_actor.id, hand)
-			if _shown[hand] <= 0.0 or at.distance_to(light.global_position) < ONE_SPOT:
-				light.global_position = at
+			if _shown[hand] <= 0.0 or at.distance_to(light.position) < ONE_SPOT:
+				light.position = at
 			else:
 				# It stood elsewhere: that light goes first.
 				stands = false
@@ -84,6 +85,6 @@ func _process(delta: float) -> void:
 ## Whether a hand before `hand` has its light at `at`.
 func _is_lit_before(hand: int, at: Vector2) -> bool:
 	for other in hand:
-		if _shown[other] > 0.0 and _lights[other].global_position.distance_to(at) < ONE_SPOT:
+		if _shown[other] > 0.0 and _lights[other].position.distance_to(at) < ONE_SPOT:
 			return true
 	return false

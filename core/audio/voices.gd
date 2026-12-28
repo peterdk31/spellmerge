@@ -17,7 +17,8 @@ extends Node
 ##
 ## **At once:** a voice sounds from the moment it is asked for (audio/README.md, "How soon a sound is
 ## heard"): a placed one is started by `PlacedVoice`, and a sound of baked variants plays the variant
-## picked for it here (`SoundVariants`), never its `AudioStreamRandomizer`.
+## picked for it here (`SoundVariants`), never its `AudioStreamRandomizer`; in a browser by its stand-in
+## (`SampleStreams`), which starts for nearly nothing.
 ##
 ## **Once a frame** (`once_a_frame`, by id; the owner, 2026-11-29: a crowd of zaps started the crack
 ## five times a frame): a sound there starts at most one voice a frame (between two `step`s). A start
@@ -67,6 +68,8 @@ var _from: PackedFloat64Array = PackedFloat64Array()
 ## This play's share of its sound's jitter, by voice: decibels on top, and times its pitch.
 var _jitter_db: PackedFloat32Array = PackedFloat32Array()
 var _jitter_pitch: PackedFloat32Array = PackedFloat32Array()
+## The seconds of the variant each voice plays (what it holds may be a stand-in, which has none).
+var _length: PackedFloat64Array = PackedFloat64Array()
 ## The variant each sound last played, by id (never twice running).
 var _last_variant: Dictionary[StringName, AudioStream] = {}
 var _next: int = 0
@@ -100,6 +103,7 @@ func _ready() -> void:
 	_frame_of.fill(-1)
 	_jitter_db.resize(count)
 	_jitter_pitch.resize(count)
+	_length.resize(count)
 
 
 ## Leaving the tree (the game quitting): every voice lets go of its stream.
@@ -132,7 +136,7 @@ func play(id: StringName, stream: AudioStream, at: Vector2, volume: float, on_bu
 	var played: float = clampf(pitch, MIN_PITCH, MAX_PITCH) * _jitter_pitch[used]
 	if positional:
 		var voice: AudioStreamPlayer2D = _placed[used]
-		voice.stream = variant
+		voice.stream = SampleStreams.of(variant)
 		PlacedVoice.set_level(voice, loud)
 		voice.pitch_scale = played
 		voice.bus = to
@@ -141,12 +145,13 @@ func play(id: StringName, stream: AudioStream, at: Vector2, volume: float, on_bu
 			PlacedVoice.play(voice)
 	else:
 		var flat: AudioStreamPlayer = _flat[used]
-		flat.stream = variant
+		flat.stream = SampleStreams.of(variant)
 		flat.volume_db = loud
 		flat.pitch_scale = played
 		flat.bus = to
 		if audible:
 			flat.play()
+	_length[used] = AudioLength.of(variant)
 	_voice_id[used] = id
 	_frame_of[used] = _frame
 	_from[used] = _clock
@@ -252,7 +257,7 @@ func _take_louder(voice: int, at: Vector2, volume: float, pitch: float) -> void:
 	else:
 		_flat[voice].volume_db = volume + _jitter_db[voice]
 		_flat[voice].pitch_scale = played * _jitter_pitch[voice]
-	_until[voice] = _clock + maxf(AudioLength.of(_stream_of(voice)) / played, MIN_SECONDS)
+	_until[voice] = _clock + maxf(_length[voice] / played, MIN_SECONDS)
 
 
 ## How loud a one-shot at `volume` decibels played from `at` is heard: a placed voice falls off from

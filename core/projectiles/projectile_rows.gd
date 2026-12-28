@@ -236,11 +236,14 @@ func remove_by_tag(tag: int) -> int:
 
 ## End, where it is and with no end point (as `ProjectileManager.swallow`: only its spell is told its
 ## shot ended, `shot_ended`), every shot of the actor `actor`. Returns how many. For the spell runtime
-## (`Spells.clear_air`), not in the shots' own step. Walks the pool: not for every frame.
-func remove_by_actor(actor: int) -> int:
+## (`Spells.clear_air`), not in the shots' own step. Walks the pool: not for every frame. With a
+## `shatter` the drawing is told of each, to break it outwards from `from` (`ShotBreaks`).
+func remove_by_actor(actor: int, shatter: ShotShatter = null, from: Vector2 = Vector2.ZERO) -> int:
 	var removed: int = 0
 	for slot in pm._high:
 		if _alive[slot] != 0 and _actor[slot] == actor:
+			if shatter != null:
+				pm.breaks.tell(pm, slot, from, shatter)
 			pm._end_tail(slot, _pos[slot])
 			pm._kill(slot)
 			removed += 1

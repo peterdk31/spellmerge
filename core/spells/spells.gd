@@ -1392,9 +1392,10 @@ func cast_staff(actor: int, staff: int, origin: Vector2, direction: Vector2, man
 
 ## Every live spell of `actor` ends now, quietly, and it plays on with its staffs as they are (a phase
 ## that clears the air, `EnemyPhase.clears_air`): its casts winding up fizzle; its waiting launches,
-## held carriers, every carrier's rows (beams, totems...) and its shots in the air go.
-func clear_air(actor: int) -> void:
-	_job_casts.clear_air(actor)
+## held carriers, every carrier's rows (beams, totems...) and its shots in the air go. With a `shatter` the shots are
+## seen to break, outwards from `from` (`ShotBreaks`: the drawing's alone, they are gone all the same).
+func clear_air(actor: int, shatter: ShotShatter = null, from: Vector2 = Vector2.ZERO) -> void:
+	_job_casts.clear_air(actor, shatter, from)
 
 
 ## `actor` plays on with an empty hand (it is a sheep, `Polymorph`): what it winds up breaks, what its cast has

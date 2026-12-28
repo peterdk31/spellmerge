@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-28: On the web a sound starts for nearly nothing
+
+The boss rows' time was looked through, and the dearest single thing in a fight was no pattern: starting a sound, about once a frame, took 1.2 to 1.4 ms of the page's main thread. Godot sets up an `.ogg`'s decoder on every play, though the browser plays its own decoded copy. A voice now plays a stand-in, a moment of silence under the same browser copy (`SampleStreams`). The browser holds the same 1,472 sounds bit for bit and starts the same ones. In the Favourite's and the Lightning Rod's rows, three runs a side in turns: the median 17.0 to 16.2 and 16.4 to 15.2 ms, the slow frames (p95) 25.7 to 22.4 and 23.6 to 20.3, the tick 5.4 to 5.1 and 5.6 to 5.1.
+
 ## 2026-12-28: The stress run says what machine it ran on
 
 The daily's web stress run drew 1.5 to 2.7 times slower on the 28th than the day before. The builds of both days draw equally fast on one machine (631 and 625 ms a frame, seven runs a side), so the cause is unknown, and the logs did not name the processor. The stress run now prints it with its cores and memory (`bench/ran_on.gd`). A web build is not told these, but the build's Linux stress run is in the same job, on the same machine.

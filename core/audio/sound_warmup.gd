@@ -6,7 +6,7 @@ extends "res://core/loading/load_task.gd"
 ##
 ## A sound a unit, as many a frame as fit in STEP_USEC. Each is loaded (the registry keeps it), and
 ## where the game plays samples (`plays_samples`: the web) each of its variants is decoded and kept by
-## the browser. Music and the rooms' ambience are left out (STREAMED): they are long, are played as
+## the browser (`SampleStreams`). Music and the rooms' ambience are left out (STREAMED): they are long, are played as
 ## streams, and nobody hears one start late.
 
 ## How long a frame may spend, in microseconds (the loading screen's bar still moves).
@@ -86,6 +86,5 @@ func _ready_sound(sound: AudioStream) -> void:
 	if not decodes:
 		return
 	for variant: AudioStream in SoundVariants.all(sound):
-		if variant.can_be_sampled() and not AudioServer.is_stream_registered_as_sample(variant):
-			AudioServer.register_stream_as_sample(variant)
+		if SampleStreams.ready(variant):
 			decoded += 1

@@ -46,6 +46,8 @@ extends Resource
 ## The cue played from the body as this phase starts (boss plan OB15: the broom's ignition; Feel,
 ## drawn only; empty: none).
 @export var cue: StringName = &""
+## How its shots are seen to break as this phase clears the air (`EnemyPhase.clears_air`; null: they only end).
+@export var shatter: ShotShatter = null
 ## How far the storm over its room has torn open from this phase on (0: whole, 1: wide open; below 0: as it was).
 ## Only in a room that has one (`RoomBase.weather`; gameplay/feel, `SkyStrikes.torn`).
 @export_range(-1.0, 1.0, 0.05) var storm_torn: float = -1.0

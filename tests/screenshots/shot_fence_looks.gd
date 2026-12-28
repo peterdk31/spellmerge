@@ -3,7 +3,9 @@ extends "res://tests/support/screenshot.gd"
 ## the default, or `sand`): each kind cast as two runes with the card, `fence_<floor>_<kind>` a strip of moments at
 ## `ZOOM` times the game's size, the last ones struck by a crate that stands in it; and `fence_<floor>_all`, the
 ## whole picture at the game's size with every kind laid out at once. `--kinds=fire,frost` takes only those.
-## `all`, on its own (the beach has the room for it), takes that whole picture.
+## `all`, on its own (the beach has the room for it), takes that whole picture. `film` lays each kind in turn over the beach's training dummy, for a film
+## with its sounds (`--write-movie`; it prints the frame it begins and ends at). `crowd`: four wizards' rune rings side by side, of storm
+## and of lightning in turns, `fence_<floor>_crowd`.
 
 const STAFF := preload("res://content/wizard/staffs/dev/dev.tres")
 const CRATE := preload("res://content/props/crate/idle@2x.svg")
@@ -32,6 +34,8 @@ const KINDS: Dictionary[String, Array] = {
 const LONG: float = 84.0
 const RUNE_OUT: float = 28.0
 const MOMENTS: Array[int] = [8, 30, 41, 52]
+## The frames each kind is filmed for.
+const FILM_EACH: int = 72
 const HALF := Vector2i(62, 34)
 const ZOOM: int = 3
 
@@ -65,6 +69,10 @@ func take() -> void:
 	for kind: String in only:
 		if kind == "all":
 			await _all()
+		elif kind == "crowd":
+			await _crowd()
+		elif kind == "film":
+			await _film()
 		else:
 			await _strip(kind)
 
@@ -156,3 +164,41 @@ func _all() -> void:
 		n += 1
 	await settle(40)
 	save(await grab(), "fence_%s_all" % _floor)
+
+
+## Each kind over the dummy, one after another.
+func _film() -> void:
+	var looks: Array[Node] = root.find_children("*", "DummyLook", true, false)
+	var up: Node = looks[0] if not looks.is_empty() else null
+	while up != null and not up is Actor:
+		up = up.get_parent()
+	var dummy := up as Actor
+	if dummy == null:
+		fail("there is no dummy on the beach")
+		return
+	var at: Vector2 = Actor.place_of(dummy)
+	for seat in 4:
+		_wizards[seat].set_place(at + Vector2(-90.0 + 60.0 * seat, 70.0))
+	_shots.call("clear")
+	await settle(60)
+	_drawn_frames.drawing = true
+	await settle(10)
+	print("FILM from frame %d" % Engine.get_process_frames())
+	for kind: String in KINDS:
+		_fence(kind, at - Vector2(LONG * 0.5, 0.0), at + Vector2(LONG * 0.5, 0.0))
+		await settle(FILM_EACH)
+		_shots.call("clear")
+		await settle(12)
+	print("FILM to frame %d" % Engine.get_process_frames())
+	_drawn_frames.drawing = false
+
+
+func _crowd() -> void:
+	_shots.call("clear")
+	await settle(20)
+	for seat in 4:
+		var cards: Array[StringName] = [&"fence", [&"storm", &"lightning"][seat % 2], &"nova", &"rune"]
+		_spells.call("install_staff", _wizards[seat].id, 3, _spells.call("compile_staff", cards, STAFF))
+		_spells.call("cast_staff", _wizards[seat].id, 3, ALL_MIDDLE + Vector2(-150.0 + 100.0 * seat, 0.0), Vector2.RIGHT, 100.0)
+	await settle(40)
+	save(await grab(), "fence_%s_crowd" % _floor)

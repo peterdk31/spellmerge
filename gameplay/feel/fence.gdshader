@@ -445,8 +445,9 @@ vec4 whirl(float s, float d, bool on_line, float time) {
 			}
 		}
 	}
-	if (dark > 0.0 && dark < 1.3 && c.a < 0.9) {
-		c = in_front(vec4(SHADES[3], 1.0) * mix(0.55, 1.0, ground.z) * vec4(vec3(mix(1.0, RIM_DEEP * 0.7, ground.z)), 1.0), c);
+	// Its bright strands are nearly the colour of bright sand: there a whole dark pixel rims them.
+	if (dark > 0.0 && dark < mix(1.3, 2.0, ground.z) && (c.a < 0.9 || ground.z > 0.5)) {
+		c = in_front(vec4(mix(SHADES[3], OUTLINE, 0.75 * ground.z), 1.0) * mix(0.55, 1.0, ground.z), c);
 	}
 	return c;
 }

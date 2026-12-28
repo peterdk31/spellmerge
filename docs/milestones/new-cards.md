@@ -9,7 +9,7 @@
 | Last Drop | modifier | "Spends all the staff's mana; hits harder for each point." | medium: Caster, Spells, a factor per cast |
 | Blood Price | modifier | "The next carrier costs health, not mana." | medium: compiler, Caster, Spells, Combat |
 | On Cross | trigger | "Casts its spell where its shot meets another shot." | medium: a new sweep of shots, measured |
-| Fence | modifier | "Joins the next shots to each other. All that cross are hit with the shots' elements, you too." | **built** (2026-12-24) |
+| Fence | modifier | "Joins the next shots to each other. All that cross are hit with their elements, you too." | **built** (2026-12-24) |
 | Grip | carrier | "Lifts what you aim at, then throws it where you aim." | medium to large: a carrier, a new kind of carry |
 | Raise | modifier | "What the next shot kills gets up and fights for you, 8 s." | medium to large: `gameplay/actor`, Flow, Rewards |
 | Boulder | carrier | "A heavy stone. Hit it, and it rolls: yours or anyone's." | large: a carrier that is a body |

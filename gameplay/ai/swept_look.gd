@@ -122,6 +122,7 @@ func _swept_moment(sent: Array, swept: StringName) -> Variant:
 
 func _on_cast_winding(_caster: int, staff: int, _card: StringName, _origin: Vector2, _direction: Vector2, seconds: float, tint: Color, _look: int, tag: int, _cue: StringName, _look_cards: Array[StringName], _look_seconds: PackedFloat32Array, ways: PackedVector2Array, pace: Vector4, ease_power: float) -> void:
 	var view: SpellsView = SpellsView.of(actor.spells)
+	# (What a shot strikes either side: a row is always shots.)
 	var radius: float = view.carrier_radius(tag) if view != null else 0.0
 	var row: Row = _rows[_next]
 	_next = (_next + 1) % MOST

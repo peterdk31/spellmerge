@@ -3,6 +3,7 @@ extends "res://tests/support/suite.gd"
 ## data: only an elite that holds its `elite_staff` does; it gathers wool for a second, throws a slow ball that may be
 ## walked out of, waits longer than a sheep lasts, and holds its fire a moment after it has turned somebody.
 const AiFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
+const CombatScript := preload("res://gameplay/combat/combat.gd")
 const Fight := preload("res://gameplay/ai/behaviours/fight.gd")
 const CROOK: EnemyBase = preload("res://content/enemies/rime_crook/rime_crook.tres")
 const SHEEP: PolymorphKind = preload("res://content/spells/carriers/polymorph/sheep.tres")
@@ -113,3 +114,52 @@ func test_it_would_rather_turn_who_is_no_sheep_yet() -> void:
 	check(Fight.turning_worth(Fight.READY, _wizard()) > most, "before the hardest hit")
 	Polymorph.turn(_wizard(), SHEEP, 3.0)
 	check(Fight.turning_worth(Fight.READY, _wizard()) < Fight.READY, "after the lightest, at a sheep")
+
+
+## It chills, too: a wizard who starts to walk aside as the wool begins is missed from near and far, at its own chill
+## and at twice that, and one frozen just then, who walks once thawed.
+func test_a_chilled_wizard_walks_out_of_its_way() -> void:
+	var frost: Resource = _world.registry.get_resource(&"spells", &"frost")
+	var chilled: float = 1.0 - float(frost.get(&"status_strength")) / 100.0
+	check(chilled < 1.0, "it chills")
+	for far: float in [30.0, 80.0, 160.0]:
+		check(not _hits_a_walker(far, chilled, 0.0), "chilled, %.0f px off" % far)
+		check(not _hits_a_walker(far, 0.2, 0.0), "chilled to the bone, %.0f px off" % far)
+		check(not _hits_a_walker(far, 1.0, CombatScript.FREEZE_TIME), "frozen, %.0f px off" % far)
+
+
+## Whether its throw turns a wizard `far` px off who walks aside at `pace` of their own from `after` seconds into the wool.
+func _hits_a_walker(far: float, pace: float, after: float) -> bool:
+	after_each()
+	before_each()
+	var stands := Vector2(100.0, 300.0)
+	var from: Vector2 = stands + Vector2(far, 0.0)
+	var body: Actor = _crook(stands)
+	var began: int = -1
+	for tick in roundi(20.0 / AiFixture.STEP):
+		_world.run_all(1)
+		body.set_local_place(stands)
+		if began < 0:
+			_wizard().set_local_place(from)
+			if _wizard().polymorph != null:
+				_wizard().polymorph.drop()
+			if body.caster.is_winding(WOOL):
+				began = tick
+			continue
+		if _wizard().is_polymorphed():
+			return true
+		var gone: float = float(tick - began) * AiFixture.STEP
+		if gone > 5.5:
+			return false
+		_wizard().velocity = Vector2(0.0, _wizard().mover.speed * pace) if gone >= after else Vector2.ZERO
+		_wizard().set_local_place(_wizard().position + _wizard().velocity * AiFixture.STEP)
+	check(false, "it threw nothing")
+	return true
+
+
+## Its ball flies straight: it follows nobody.
+func test_its_ball_does_not_home() -> void:
+	var compiled := _world.spells.compile_staff(CROOK.elite_staff.cards, CROOK.elite_staff.staff) as CompiledStaff
+	var spell: CompiledSpell = compiled.casts[0].group.spells[0]
+	check(spell.hit.turns_into != null, "the ball")
+	check_equal(spell.homing_range, 0.0, "it homes on nobody")

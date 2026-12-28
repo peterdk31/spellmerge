@@ -1892,6 +1892,11 @@ func _begin_windup(at: int, sense: CastSense, windup: float, now: Vector2, inten
 		# A spot on the floor stays where it is: its aim is locked from the start.
 		_aim_locked = true
 		_locked_aim = now.normalized()
+	elif sense != null and sense.turns and warns():
+		# A foe's cast that turns who it hits goes to where its target stands as it begins, with no lead: who
+		# starts to walk then is clear of it, however chilled.
+		_aim_locked = true
+		_locked_aim = _aim_for(_chosen_sense, now, 0.0)
 	else:
 		_locked_aim = _aim_for(_chosen_sense, now, _attack_lead)
 	intent.aim = _locked_aim

@@ -121,7 +121,7 @@ An attack leads a moving target by its profile's `lead` and is otherwise exact: 
 
 **An elite's rolled staffs** (docs/milestones/run-loop.md, RL5b; the owner, 2026-12-03): an elite holds one or more rolled staffs beside its own (`Actor.elite_staffs`, `EliteStaffs`: more and richer by depth, each a build in which every card works and every cast hurts, `BuildCheck`, chosen to go together and for how its profile fights, `EliteStaffs.style_of`: [content/staff_recipes](../../content/staff_recipes/README.md)), and the brain plays them as any staff it holds: no logic of their own, nothing moved onto them, and they drop exactly as they were used. A later idea (the owner, not now): enemies are staffs themselves, so a staff wielding staffs (a boss) could show what it holds in its look.
 
-**An elite's own trick** (`EnemyBase.elite_staff`, content/enemies/README.md): one more staff of its data's, on the hand before its rolled ones, played as any. A cast that turns who it hits (`CastSense.turns`, a Polymorph) is pressed before any that only hurts, but hardly at one that is a sheep already (`behaviours/fight.gd`).
+**An elite's own trick** (`EnemyBase.elite_staff`, content/enemies/README.md): one more staff of its data's, on the hand before its rolled ones, played as any. A cast that turns who it hits (`CastSense.turns`, a Polymorph) is pressed before any that only hurts, but hardly at one that is a sheep already (`behaviours/fight.gd`). A foe aims it where its target stands as the wind-up begins, with no lead, and keeps that aim (`AIBrain._begin_windup`), so whoever walks aside then is missed, chilled too.
 
 ## Souls
 

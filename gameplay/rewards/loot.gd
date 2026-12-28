@@ -113,6 +113,12 @@ func filled(room: int, foes: int, scale: float = 1.0) -> void:
 	_left[room] = 0
 
 
+## Room `room` has `foes` foes that drop, not what it was filled with (`room_foes_changed`), before its fight begins.
+func recount(room: int, foes: int) -> void:
+	if room >= 0 and room < _filled.size() and _due[room] == NOT_BEGUN:
+		_filled[room] = maxi(foes, 0)
+
+
 ## Room `room`'s fight began, giving `cards_due` cards over its foes: its budget, frozen now. Once a
 ## room; a room never filled has no foes to give them.
 func begin(room: int, cards_due: int) -> void:

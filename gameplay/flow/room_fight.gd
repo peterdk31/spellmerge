@@ -52,6 +52,24 @@ func fresh() -> RoomFight:
 	return made
 
 
+## Its enemy `at` leaves the list, with its elite's card and staffs, before the fight starts (`Wanderers`).
+func take_out(at: int) -> void:
+	enemies.remove_at(at)
+	if at < elites.size():
+		elites.remove_at(at)
+	if at < elite_staffs.size():
+		elite_staffs.remove_at(at)
+
+
+## An ordinary enemy `id` joins the list at `at`.
+func put_in(at: int, id: StringName) -> void:
+	enemies.insert(at, id)
+	if at < elites.size():
+		elites.insert(at, &"")
+	if at < elite_staffs.size():
+		elite_staffs.insert(at, [])
+
+
 ## The elite card of the fight's enemy `at` (empty: no elite).
 func elite_of(at: int) -> StringName:
 	return elites[at] if at >= 0 and at < elites.size() else &""

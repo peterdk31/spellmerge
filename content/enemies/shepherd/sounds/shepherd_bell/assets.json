@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/shepherd/sounds/shepherd_bell/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/shepherd/sounds/shepherd_bell/shepherd_bell.sound.json",
+			"recipe_hash": "sha256:99e4181a353db68b5ef4b7d7b19369065ed6b6f37d421bde48f3644b0a55e5a0",
+			"audio_hash": "sha256:40cde58a740c3b3937f561ab930a645cdb52855d547a7f044a581fbae753370e",
+			"loudness": -34.0,
+			"peak": -14.2
+		},
+		{
+			"path": "content/enemies/shepherd/sounds/shepherd_bell/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/shepherd/sounds/shepherd_bell/shepherd_bell.sound.json",
+			"recipe_hash": "sha256:99e4181a353db68b5ef4b7d7b19369065ed6b6f37d421bde48f3644b0a55e5a0",
+			"audio_hash": "sha256:5d2c269fc751a4953bbbf9807045eb24b1f4a7992112ac6343521430516407e7",
+			"loudness": -34.0,
+			"peak": -13.1
+		},
+		{
+			"path": "content/enemies/shepherd/sounds/shepherd_bell/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/shepherd/sounds/shepherd_bell/shepherd_bell.sound.json",
+			"recipe_hash": "sha256:99e4181a353db68b5ef4b7d7b19369065ed6b6f37d421bde48f3644b0a55e5a0",
+			"audio_hash": "sha256:2187599a4bab6412d4395366f1bf931fdd02655efd8e9fa8df3c1a31976a5c86",
+			"loudness": -34.0,
+			"peak": -14.5
+		},
+		{
+			"path": "content/enemies/shepherd/sounds/shepherd_bell/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/shepherd/sounds/shepherd_bell/shepherd_bell.sound.json",
+			"recipe_hash": "sha256:99e4181a353db68b5ef4b7d7b19369065ed6b6f37d421bde48f3644b0a55e5a0",
+			"audio_hash": "sha256:4a95182c04313bb5b3f82e22c5adffd1db2179242944f5c174820c513f03a689",
+			"loudness": -34.0,
+			"peak": -14.3
+		}
+	]
+}

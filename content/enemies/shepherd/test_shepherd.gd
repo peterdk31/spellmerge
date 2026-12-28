@@ -1,15 +1,16 @@
 extends "res://tests/support/suite.gd"
-## The Rime Crook as the elite that turns players into sheep (the owner, 2026-12-27: "Yes, a few elites"), by its own
-## data: only an elite that holds its `elite_staff` does; it gathers wool for a second, throws a slow ball that may be
-## walked out of, waits longer than a sheep lasts, and holds its fire a moment after it has turned somebody.
+## The Shepherd, the one enemy that turns players into sheep (the owner, 2026-12-28), by its own data: it gathers wool
+## for a second, throws a slow ball that may be walked out of, waits longer than a sheep lasts, holds its fire a moment
+## after it has turned somebody, and its hook draws in whom it strikes. Several take turns.
 const AiFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const CombatScript := preload("res://gameplay/combat/combat.gd")
 const Fight := preload("res://gameplay/ai/behaviours/fight.gd")
-const CROOK: EnemyBase = preload("res://content/enemies/rime_crook/rime_crook.tres")
+const SHEPHERD: EnemyBase = preload("res://content/enemies/shepherd/shepherd.tres")
 const SHEEP: PolymorphKind = preload("res://content/spells/carriers/polymorph/sheep.tres")
 const TOUGH: float = 100000.0
-## The hand its wool is on: after its own two staffs.
-const WOOL: int = 2
+## The hands its hook and its wool are on.
+const HOOK: int = 0
+const WOOL: int = 1
 
 var _world: AiFixture
 
@@ -28,31 +29,28 @@ func _wizard() -> Actor:
 	return _world.players[0]
 
 
-func _crook(at: Vector2, holds: bool = true) -> Actor:
-	var body: Actor = _world.enemy(CROOK.scene, CROOK, at, func(made: Actor) -> void:
-		made.elite_card = &"bigger"
-		made.has_elite_staff = holds)
-	AiFixture.ai(body).profile = CROOK.profile
+func _shepherd(at: Vector2) -> Actor:
+	var body: Actor = _world.enemy(SHEPHERD.scene, SHEPHERD, at)
+	AiFixture.ai(body).profile = SHEPHERD.profile
 	AiFixture.ai(body).started(body)
 	body.health.max_health = TOUGH
 	body.health.health = TOUGH
 	return body
 
 
-func test_only_an_elite_given_it_holds_the_wool() -> void:
-	check_equal(CROOK.problems(), PackedStringArray(), "its data is sound")
-	var with: Actor = _crook(Vector2(100.0, 60.0))
-	var without: Actor = _crook(Vector2(100.0, 140.0), false)
-	check_equal(with.caster.cards_of(WOOL), [&"slow", &"faster", &"polymorph"] as Array[StringName], "after its own two")
-	check(not without.caster.has_staff(WOOL), "an elite without it has its own two")
-	check_equal(with.caster.levels_of(WOOL).count(CardLevels.FIRST), with.caster.levels_of(WOOL).size(), "its cards are of the first level: 3 seconds")
-	check_equal(with.caster.cards_of(0)[0], &"bigger", "its elite card is on its own first staff still")
+func test_it_belongs_to_no_place_and_holds_the_wool() -> void:
+	check_equal(SHEPHERD.problems(), PackedStringArray(), "its data is sound")
+	check(SHEPHERD.biomes.is_empty() and SHEPHERD.wanders != null, "it comes in any place, by its own rule")
+	var body: Actor = _shepherd(Vector2(100.0, 60.0))
+	check_equal(body.caster.cards_of(WOOL), [&"slow", &"faster", &"polymorph"] as Array[StringName], "its wool")
+	check_equal(body.caster.levels_of(WOOL).count(CardLevels.FIRST), body.caster.levels_of(WOOL).size(), "its cards are of the first level: 3 seconds")
+	check(body.caster.cards_of(HOOK).has(&"reel"), "its hook")
 
 
 ## Two throws apart by more than a sheep lasts, each after a second of wool, and never at once.
 func test_its_throws_are_told_and_far_apart() -> void:
 	_wizard().set_local_place(Vector2(230.0, 100.0))
-	var body: Actor = _crook(Vector2(100.0, 100.0))
+	var body: Actor = _shepherd(Vector2(100.0, 100.0))
 	var begins: Array[float] = []
 	var leaves: Array[float] = []
 	var was: bool = false
@@ -74,9 +72,9 @@ func test_its_throws_are_told_and_far_apart() -> void:
 
 func test_its_ball_is_slower_than_a_wizard_and_turns_who_stands() -> void:
 	_wizard().set_local_place(Vector2(200.0, 100.0))
-	var body: Actor = _crook(Vector2(100.0, 100.0))
+	var body: Actor = _shepherd(Vector2(100.0, 100.0))
 	var speed: float = 1.0
-	for id: StringName in CROOK.elite_staff.cards:
+	for id: StringName in SHEPHERD.staffs[WOOL].cards:
 		var card: Resource = _world.registry.get_resource(&"spells", id)
 		speed *= (card as CarrierCard).speed if card is CarrierCard else (card as ModifierBase).speed_mult
 	check(speed < _wizard().mover.speed, "its ball flies slower (%.0f) than a wizard walks (%.0f)" % [speed, _wizard().mover.speed])
@@ -99,7 +97,7 @@ func test_its_ball_is_slower_than_a_wizard_and_turns_who_stands() -> void:
 
 ## What a wizard turns costs the wizard nothing, and a foe that turned a foe is not held either.
 func test_only_a_foe_that_turned_a_player_rests() -> void:
-	var body: Actor = _crook(Vector2(100.0, 100.0))
+	var body: Actor = _shepherd(Vector2(100.0, 100.0))
 	Polymorph.spare(body, _wizard(), SHEEP)
 	check(not _wizard().caster.rests(), "a wizard that turned a foe casts on")
 	Polymorph.spare(body, body, SHEEP)
@@ -116,12 +114,12 @@ func test_it_would_rather_turn_who_is_no_sheep_yet() -> void:
 	check(Fight.turning_worth(Fight.READY, _wizard()) < Fight.READY, "after the lightest, at a sheep")
 
 
-## It chills, too: a wizard who starts to walk aside as the wool begins is missed from near and far, at its own chill
-## and at twice that, and one frozen just then, who walks once thawed.
+## A wizard who starts to walk aside as the wool begins is missed from near and far, one that something chilled too, and
+## one frozen just then, who walks once thawed.
 func test_a_chilled_wizard_walks_out_of_its_way() -> void:
 	var frost: Resource = _world.registry.get_resource(&"spells", &"frost")
 	var chilled: float = 1.0 - float(frost.get(&"status_strength")) / 100.0
-	check(chilled < 1.0, "it chills")
+	check(chilled < 1.0, "a chill slows")
 	for far: float in [30.0, 80.0, 160.0]:
 		check(not _hits_a_walker(far, chilled, 0.0), "chilled, %.0f px off" % far)
 		check(not _hits_a_walker(far, 0.2, 0.0), "chilled to the bone, %.0f px off" % far)
@@ -134,7 +132,7 @@ func _hits_a_walker(far: float, pace: float, after: float) -> bool:
 	before_each()
 	var stands := Vector2(100.0, 300.0)
 	var from: Vector2 = stands + Vector2(far, 0.0)
-	var body: Actor = _crook(stands)
+	var body: Actor = _shepherd(stands)
 	var began: int = -1
 	for tick in roundi(20.0 / AiFixture.STEP):
 		_world.run_all(1)
@@ -159,7 +157,90 @@ func _hits_a_walker(far: float, pace: float, after: float) -> bool:
 
 ## Its ball flies straight: it follows nobody.
 func test_its_ball_does_not_home() -> void:
-	var compiled := _world.spells.compile_staff(CROOK.elite_staff.cards, CROOK.elite_staff.staff) as CompiledStaff
+	var compiled := _world.spells.compile_staff(SHEPHERD.staffs[WOOL].cards, SHEPHERD.staffs[WOOL].staff) as CompiledStaff
 	var spell: CompiledSpell = compiled.casts[0].group.spells[0]
 	check(spell.hit.turns_into != null, "the ball")
 	check_equal(spell.homing_range, 0.0, "it homes on nobody")
+
+
+## The wool in its hook goes as the ball leaves, grows back little by little, and is whole again before the next.
+func test_its_hook_shows_its_wool() -> void:
+	_wizard().set_local_place(Vector2(230.0, 100.0))
+	var body: Actor = _shepherd(Vector2(100.0, 100.0))
+	var wool := body.get_node(^"Sprite/Hook/Wool") as MomentPart
+	_world.run_all(30)
+	check(wool.visible and wool.scale.x > 0.99, "there from the start")
+	var was: bool = false
+	var emptied: bool = false
+	var last: float = 0.0
+	var most_step: float = 0.0
+	for tick in roundi(40.0 / AiFixture.STEP):
+		_world.run_all(1)
+		_wizard().set_local_place(Vector2(230.0, 100.0))
+		if _wizard().polymorph != null:
+			_wizard().polymorph.drop()
+		var winds: bool = body.caster.is_winding(WOOL)
+		var size: float = wool.scale.x if wool.visible else 0.0
+		if emptied:
+			most_step = maxf(most_step, size - last)
+			if winds and not was:
+				check(size > 0.99, "whole before it winds up again (%.2f)" % size)
+				check(most_step < 0.05, "and grown back with no jump (%.3f in a step)" % most_step)
+				return
+		elif not wool.visible and not winds:
+			emptied = true
+		last = size
+		was = winds
+	check(false, "its hook emptied and it threw again (emptied: %s)" % emptied)
+
+
+## Struck by its hook, a wizard is drawn to its feet.
+func test_its_hook_draws_in_whom_it_strikes() -> void:
+	_wizard().set_local_place(Vector2(210.0, 100.0))
+	var body: Actor = _shepherd(Vector2(100.0, 100.0))
+	body.mover.speed = 0.0
+	for tick in roundi(12.0 / AiFixture.STEP):
+		_world.run_all(1)
+		_wizard().tick_step(AiFixture.STEP)
+		if _wizard().polymorph != null:
+			_wizard().polymorph.drop()
+		if _wizard().position.distance_to(body.position) < 60.0:
+			return
+	check(false, "never drawn in (%.0f px off)" % _wizard().position.distance_to(body.position))
+
+
+## Three of them round one who stands still: only one gathers wool at a time, none while the wizard is a sheep, and the
+## wizard is itself for longer between two turns than a throw is told.
+func test_several_take_turns() -> void:
+	_wizard().set_local_place(Vector2(200.0, 100.0))
+	var flock: Array[Actor] = [_shepherd(Vector2(100.0, 40.0)), _shepherd(Vector2(100.0, 160.0)), _shepherd(Vector2(300.0, 100.0))]
+	var was: bool = false
+	var free: float = INF
+	var turns: int = 0
+	var sheep: int = 0
+	var steps: int = roundi(60.0 / AiFixture.STEP)
+	var began: PackedByteArray = [0, 0, 0]
+	for tick in steps:
+		_world.run_all(1)
+		_wizard().tick_step(AiFixture.STEP)
+		_wizard().set_local_place(Vector2(200.0, 100.0))
+		var turned: bool = _wizard().is_polymorphed()
+		var winding: int = 0
+		for n in flock.size():
+			var winds: bool = flock[n].caster.is_winding(WOOL)
+			winding += int(winds)
+			if winds and began[n] == 0:
+				check(not was, "none begins while the wizard is a sheep")
+			began[n] = int(winds)
+		check(winding <= 1, "one at a time")
+		if turned:
+			sheep += 1
+			if not was:
+				turns += 1
+				check(free >= 2.0, "itself for %.1f s in between" % free)
+			free = 0.0
+		else:
+			free += AiFixture.STEP
+		was = turned
+	check(turns >= 4, "they do turn who never moves (%d times)" % turns)
+	check(float(sheep) / float(steps) < 0.6, "%d%% of the time a sheep" % roundi(100.0 * float(sheep) / float(steps)))

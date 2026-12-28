@@ -1,0 +1,56 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.5,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 8126
+ },
+ "layers": [
+  {
+   "name": "tap",
+   "source": "sharp_tap",
+   "pitch": 640,
+   "ring": 0.04,
+   "gain": -2
+  },
+  {
+   "name": "bell",
+   "source": "body",
+   "material": "metal",
+   "pitch": 1250,
+   "hardness": 0.8,
+   "ring": 0.16,
+   "gain": 0
+  },
+  {
+   "name": "edge",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 2400,
+    "to": 6000
+   },
+   "last": 0.006,
+   "gain": -1
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 200
+   }
+  ],
+  "limit": 11
+ },
+ "gain": -8,
+ "notes": "The herder's brass bell, shaken: a small, dry clonk with a short ring, once a shake. Quiet: it is pleased, and warns of nothing."
+}

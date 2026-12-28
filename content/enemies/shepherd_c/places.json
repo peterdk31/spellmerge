@@ -1,0 +1,57 @@
+{
+	"hook": {
+		"position": [
+			0.0,
+			-18.0
+		],
+		"offset": [
+			7.0,
+			-25.0
+		],
+		"under": ""
+	},
+	"ball": {
+		"position": [
+			4.0,
+			-29.0
+		],
+		"offset": [
+			1.0,
+			1.0
+		],
+		"under": "hook"
+	},
+	"knot": {
+		"position": [
+			0.0,
+			-7.0
+		],
+		"offset": [
+			0.0,
+			-10.0
+		],
+		"under": ""
+	},
+	"bell": {
+		"position": [
+			0.0,
+			-5.5
+		],
+		"offset": [
+			0.0,
+			7.0
+		],
+		"under": ""
+	},
+	"shaft": {
+		"position": [
+			0.0,
+			14.0
+		],
+		"offset": [
+			0.0,
+			-25.0
+		],
+		"under": ""
+	}
+}

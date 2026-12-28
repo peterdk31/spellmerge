@@ -1,0 +1,57 @@
+{
+	"horn": {
+		"position": [
+			-0.5,
+			-9.0
+		],
+		"offset": [
+			3.0,
+			-28.0
+		],
+		"under": ""
+	},
+	"heart": {
+		"position": [
+			-0.5,
+			-9.0
+		],
+		"offset": [
+			3.0,
+			-31.0
+		],
+		"under": ""
+	},
+	"bells": {
+		"position": [
+			-0.5,
+			-8.0
+		],
+		"offset": [
+			-1.0,
+			11.0
+		],
+		"under": ""
+	},
+	"wool": {
+		"position": [
+			29.0,
+			-12.0
+		],
+		"offset": [
+			1.0,
+			6.0
+		],
+		"under": "horn"
+	},
+	"shaft": {
+		"position": [
+			0.0,
+			14.0
+		],
+		"offset": [
+			0.0,
+			-26.0
+		],
+		"under": ""
+	}
+}

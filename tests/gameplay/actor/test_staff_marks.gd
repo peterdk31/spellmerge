@@ -23,13 +23,14 @@ func test_only_a_fast_staff_smears_and_it_clears() -> void:
 func test_a_scar_opens_stays_and_closes_and_knows_the_floor() -> void:
 	var grid := RoomGrid.new()
 	grid.size_to(Rect2(0.0, 0.0, 400.0, 300.0))
+	grid.add_hole(Rect2(80.0, 120.0, 80.0, 64.0))
 	var scar := own(StrikeScar.new(SCAR)) as StrikeScar
 	root.add_child(scar)
-	scar.strike(Vector2(20.0, 150.0), 90.0, 80.0, grid)
+	scar.strike(Vector2(200.0, 150.0), 90.0, 80.0, grid)
 	check(scar.visible, "there at once")
 	scar.step(1.0)
 	check(is_equal_approx(scar._open(), 1.0), "wide open a second later")
-	check(scar._is_floor(Vector2(40.0, 0.0)) and not scar._is_floor(Vector2(-60.0, 0.0)), "on the floor, and not past the wall")
+	check(scar._is_floor(Vector2(40.0, 0.0)) and not scar._is_floor(Vector2(-60.0, 0.0)), "on the floor, and not over the hole")
 	scar.step(StrikeScar.LASTS)
 	check(not scar.visible, "closed in the end")
 

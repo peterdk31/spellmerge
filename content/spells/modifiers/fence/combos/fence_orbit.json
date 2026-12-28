@@ -1,7 +1,7 @@
 {
 	"id": "fence_orbit",
 	"name": "Fence orbit",
-	"does": "Runes circle you with lightning between them.",
+	"does": "Runes circle you with fences between them.",
 	"casts": [
 		{
 			"staff": 0,

@@ -454,10 +454,11 @@ const MOST_BODIES: int = 125
 ## The order the first batches' nodes are made in (their draw order at one z); a body's pair is made
 ## after them, when it is numbered.
 const BATCH_ORDER: Array[int] = [BATCH_BOLT, BATCH_STILL, BATCH_ENEMY, BATCH_ENEMY_STILL]
-## `_draw_out`: the totals of a drawing first (the particles asked for, 0 (was the trails' cost), the
+## `_draw_out`: the totals of a drawing first (the particles asked for, the players' giants found, the
 ## shots drawn, the enemy shots drawn, the tail births laid, the tail asked for), then each batch's
 ## instances written from DRAW_OUT_FIRST on, so the totals stay put as batches are added.
 const DRAW_ASKED: int = 0
+const DRAW_GIANTS: int = 1
 const DRAW_SHOTS: int = 2
 const DRAW_ENEMY: int = 3
 const DRAW_BIRTHS: int = 4
@@ -582,6 +583,13 @@ const TAILLESS_PARTICLE_CAP: int = 2048
 const TAIL_JUMP: float = 96.0
 ## A shot's flags in its instance (the shader's HF_*): its shot is alive (the core is drawn).
 const HEAD_LIVE: int = 1
+## A player's giants (`ShotGiants`; the shader's BIG_FROM): from this hit radius on. One kindles over its first
+## GIANT_KINDLE seconds: how much of them is left travels in its flags' fraction, up to GIANT_YOUNG. The drawing keeps
+## the slots of the first GIANTS_MOST each frame (`_giant_slots`), to draw the enemies' shots over them so they are seen.
+const GIANT_FROM: float = 14.0
+const GIANT_KINDLE: float = 0.35
+const GIANT_YOUNG: float = 0.4
+const GIANTS_MOST: int = 16
 ## The quad kinds of a shot's mesh (`head_mesh`; the shader's Q_*): the core's light, the core.
 const HEAD_Q_LIGHT: int = 0
 const HEAD_Q_CORE: int = 1
@@ -793,7 +801,7 @@ const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
 ## the frame's `_process`, `update_draw` and the sparks it gives off, on real time and the drawing's
 ## own generator).
-const VIEW: Array[StringName] = [&"_process", &"update_draw", &"_catch_up_batches", &"_batch_nodes_due", &"_restyle_bodies", &"_give_off_sparks", &"_give_off_spark", &"_body", &"_body_shaders", &"_body_meshes", &"_body_exact", &"_batch_total", &"_nodes", &"_buffers", &"_mirrors", &"_still_views", &"_body_shapes", &"_body_ground", &"_merges", &"_draw_node", &"_still_node", &"_enemy_node", &"_enemy_still_node", &"_rooms", &"_batch_counts", &"_draw_out", &"drawn", &"draws", &"particle_demand", &"particle_share", &"drawn_enemy", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"spark_births", &"spark_birth_count", &"tail_births_on", &"tail_thin_most", &"tail_spacing", &"tail_births", &"tail_demand", &"_tail_from", &"_tail_carry", &"_tail_n", &"_tail_wanted", &"_tail_thin", &"_end_births", &"_end_count", &"_end_wanted", &"_spark_moment", &"_spark_rng", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_wide", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_draw_frame", &"tailless_particle_cap", &"tail_births_cap", &"_draw_regions", &"_no_rows"]
+const VIEW: Array[StringName] = [&"_process", &"update_draw", &"_catch_up_batches", &"_batch_nodes_due", &"_restyle_bodies", &"_give_off_sparks", &"_give_off_spark", &"_body", &"_body_shaders", &"_body_meshes", &"_body_exact", &"_batch_total", &"_nodes", &"_buffers", &"_mirrors", &"_still_views", &"_body_shapes", &"_body_ground", &"_merges", &"_draw_node", &"_still_node", &"_enemy_node", &"_enemy_still_node", &"_rooms", &"_batch_counts", &"_draw_out", &"drawn", &"draws", &"particle_demand", &"particle_share", &"drawn_enemy", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"spark_births", &"spark_birth_count", &"giants", &"_giant_slots", &"tail_births_on", &"tail_thin_most", &"tail_spacing", &"tail_births", &"tail_demand", &"_tail_from", &"_tail_carry", &"_tail_n", &"_tail_wanted", &"_tail_thin", &"_end_births", &"_end_count", &"_end_wanted", &"_spark_moment", &"_spark_rng", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_wide", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_draw_frame", &"tailless_particle_cap", &"tail_births_cap", &"_draw_regions", &"_no_rows"]
 ## The run's rules a new run keeps (`begin_run`): the cap and the hit-test work a step may do, set
 ## from the session's rules just before (`take_rules`, online-ready N11). The tailless motes' pool,
 ## its tail births and whether something takes the births are this machine's look (VIEW): they
@@ -1276,7 +1284,7 @@ var _body_ground: Dictionary = {}
 var _merges: Dictionary = {}
 var _batch_total: int = BATCH_BODY_FIRST
 ## What the drawing wrote (`_draw_shots`, `ShotKernel.draw_shots`): the instances of each batch
-## (BATCH_*), then the particles asked for, 0 (was the trails' cost), the shots drawn, the enemy shots drawn,
+## (BATCH_*), then the particles asked for, the players' giants, the shots drawn, the enemy shots drawn,
 ## the tail births laid (`spark_births`' first) and the tail asked for (`tail_demand`).
 var _draw_out: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 ## The shots' mesh (`head_mesh`), made once.
@@ -1452,6 +1460,9 @@ var tailless_particle_cap: int = TAILLESS_PARTICLE_CAP
 ## holds `spark_birth_count` births of the last `update_draw` (reused; read before the next one).
 var spark_births: PackedFloat32Array = PackedFloat32Array()
 var spark_birth_count: int = 0
+## The players' giants, and the slots of those the last drawing drew (`_draw_out`'s DRAW_GIANTS of them).
+var giants: ShotGiants = ShotGiants.new()
+var _giant_slots: PackedInt32Array = PackedInt32Array()
 ## Tails as motes (see SPARK_TAIL): whether the shots lay them this frame (the tails off and
 ## something takes the births), the most a frame (`set_tailless_pool` scales TAIL_BIRTHS), the
 ## most the thinned groups lay together this frame (see TAIL_FRESH), the widest spacing a group's
@@ -2040,6 +2051,7 @@ func set_cap(value: int) -> void:
 	_core.resize(_cap)
 	_look.resize(_cap)
 	_tail_from.resize(_cap)
+	_giant_slots.resize(GIANTS_MOST)
 	_tail_carry.resize(_cap)
 	_tail_n.resize(_cap)
 	_group.resize(_cap)
@@ -4618,7 +4630,7 @@ func _end_tail(slot: int, to: Vector2) -> void:
 		return
 	if _motion[slot] == MOTION_ORBIT:
 		to = _job_moves._drawn_at(slot, to)
-	draw_log.ended(slot, to, _seq[slot], _core[slot], _group[slot], _ramp[slot], _look[slot], _tag[slot])
+	draw_log.ended(slot, to, _seq[slot], _core[slot], _group[slot], _ramp[slot], _look[slot], _tag[slot], _radius[slot], _body[slot])
 
 
 ## The shot in `slot` joins `group` (see GROUPS).

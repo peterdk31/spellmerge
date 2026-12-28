@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/modifiers/fence/sounds/fence_hum/fence_hum.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/modifiers/fence/sounds/fence_hum/fence_hum.sound.json",
+			"recipe_hash": "sha256:980286a2dfafc7f0cd251fb985eb6b41f13813a6ff3a7618ace2c2e96cfa1d7a",
+			"audio_hash": "sha256:117d0fac52afbe78bd896197351f982cd98c2d576e0c07356f5205d321fb6914",
+			"loudness": -33.0,
+			"peak": -10.1
+		}
+	]
+}

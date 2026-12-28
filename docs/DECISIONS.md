@@ -2,6 +2,14 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-12-28: Electric Fence is Fence, of any element (owner decision)
+
+- **The owner:** "Can we rework the "electric fence" to just be a "fence"? It then becomes electric if the shots are lightning infused? But it can also become a fire fence and a frost fence etc."
+- **How different the fences are:** "Own look, same rule": each hurts what crosses it and passes on its element; only look and sound differ.
+- **With no element:** "A taut thread of magic", a line in the caster's colour that hurts "a bit less than today's lightning, so adding an element is a real step up": 80 % (`SpellLimits.FENCE_PLAIN`).
+- **Two elements:** "Half and half", meeting in the middle, its ends striking in turn as before.
+- The card's id stays `fence`. The Lightning Rod's fenced shots all carry Lightning, so his fences are as they were.
+
 ## 2026-12-27: no sounds are readied while the menu shows (owner decision)
 
 - **The owner,** asked whether the game may ready its sounds while the main menu is up, to shorten the first load: "No, keep the rule". Readying them behind the loading screen, spread over its frames, stays allowed (audio/README.md, "How soon a sound is heard").

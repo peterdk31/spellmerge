@@ -35,10 +35,10 @@ const ENDED: int = 2
 const RESTYLE: int = 3
 
 ## The arrays of the rows, by name (`take_from`).
-const ARRAYS: Array[StringName] = [&"kind", &"slot", &"at", &"seq", &"core", &"group", &"ramp", &"look", &"tag"]
+const ARRAYS: Array[StringName] = [&"kind", &"slot", &"at", &"seq", &"core", &"group", &"ramp", &"look", &"tag", &"radius", &"body"]
 
 ## Rows waiting, and each row's: what it is, its slot and place; an ENDED row's shot's `seq`,
-## colour, tail group, ramp, look bits and spell tag (a BORN row's `seq` too).
+## colour, tail group, ramp, look bits, spell tag, hit radius and card body (a BORN row's `seq` too).
 var rows: int = 0
 var kind: PackedByteArray = PackedByteArray()
 var slot: PackedInt32Array = PackedInt32Array()
@@ -49,6 +49,8 @@ var group: PackedInt32Array = PackedInt32Array()
 var ramp: PackedInt32Array = PackedInt32Array()
 var look: PackedInt32Array = PackedInt32Array()
 var tag: PackedInt64Array = PackedInt64Array()
+var radius: PackedFloat32Array = PackedFloat32Array()
+var body: PackedInt32Array = PackedInt32Array()
 
 
 func _init() -> void:
@@ -67,8 +69,8 @@ func jump(shot_slot: int, to: Vector2) -> void:
 
 
 ## The shot in `shot_slot` ended in flight at `to`: its `seq`, colour, tail group, ramp, look bits
-## and spell tag, as it ended.
-func ended(shot_slot: int, to: Vector2, shot_seq: int, shot_core: Color, shot_group: int, shot_ramp: int, shot_look: int, shot_tag: int) -> void:
+## and spell tag, hit radius and card body, as it ended.
+func ended(shot_slot: int, to: Vector2, shot_seq: int, shot_core: Color, shot_group: int, shot_ramp: int, shot_look: int, shot_tag: int, shot_radius: float, shot_body: int) -> void:
 	var row: int = _next(ENDED, shot_slot, to)
 	seq[row] = shot_seq
 	core[row] = shot_core
@@ -76,6 +78,8 @@ func ended(shot_slot: int, to: Vector2, shot_seq: int, shot_core: Color, shot_gr
 	ramp[row] = shot_ramp
 	look[row] = shot_look
 	tag[row] = shot_tag
+	radius[row] = shot_radius
+	body[row] = shot_body
 
 
 ## The shot in `shot_slot` changed how it looks.
@@ -137,3 +141,5 @@ func _size(size: int) -> void:
 	ramp.resize(size)
 	look.resize(size)
 	tag.resize(size)
+	radius.resize(size)
+	body.resize(size)

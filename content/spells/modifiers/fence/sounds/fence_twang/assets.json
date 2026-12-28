@@ -1,0 +1,69 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/modifiers/fence/sounds/fence_twang/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/modifiers/fence/sounds/fence_twang/fence_twang.sound.json",
+			"recipe_hash": "sha256:727c2aeefcbc91a080792bafa49b45ccc9c14fa4de59ffd21c022893f70c74e8",
+			"audio_hash": "sha256:bf95790a956434169933bf5fcc61926f0c126f099454a5aae527fd56e445056f",
+			"loudness": -30.0,
+			"peak": -4.9
+		},
+		{
+			"path": "content/spells/modifiers/fence/sounds/fence_twang/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/modifiers/fence/sounds/fence_twang/fence_twang.sound.json",
+			"recipe_hash": "sha256:727c2aeefcbc91a080792bafa49b45ccc9c14fa4de59ffd21c022893f70c74e8",
+			"audio_hash": "sha256:2fb92c9ee0e09db82f8d38f112c84c65c8853d63eff83ddc26b59136723e36aa",
+			"loudness": -30.0,
+			"peak": -5.4
+		},
+		{
+			"path": "content/spells/modifiers/fence/sounds/fence_twang/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/modifiers/fence/sounds/fence_twang/fence_twang.sound.json",
+			"recipe_hash": "sha256:727c2aeefcbc91a080792bafa49b45ccc9c14fa4de59ffd21c022893f70c74e8",
+			"audio_hash": "sha256:b415e8d0432fa445a6b6ac5033b0c075c4a83f1198638b269fce764cbd0ad3ba",
+			"loudness": -30.0,
+			"peak": -4.7
+		},
+		{
+			"path": "content/spells/modifiers/fence/sounds/fence_twang/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/modifiers/fence/sounds/fence_twang/fence_twang.sound.json",
+			"recipe_hash": "sha256:727c2aeefcbc91a080792bafa49b45ccc9c14fa4de59ffd21c022893f70c74e8",
+			"audio_hash": "sha256:b9c3dee4282838a495b82c9b8aec808479b6ad773c70a67949fc0bc174dd753e",
+			"loudness": -30.0,
+			"peak": -5.0
+		},
+		{
+			"path": "content/spells/modifiers/fence/sounds/fence_twang/variants/5.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/modifiers/fence/sounds/fence_twang/fence_twang.sound.json",
+			"recipe_hash": "sha256:727c2aeefcbc91a080792bafa49b45ccc9c14fa4de59ffd21c022893f70c74e8",
+			"audio_hash": "sha256:2432661f19da7b8cc7e7c3dbb71e31eaf55709f21caf1665c613bf65d7e664aa",
+			"loudness": -30.0,
+			"peak": -5.2
+		}
+	]
+}

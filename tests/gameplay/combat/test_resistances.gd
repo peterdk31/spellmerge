@@ -5,6 +5,7 @@ extends "res://tests/support/suite.gd"
 ## it is a weakness, longer and more by the whole of it. One place works it out (Combat's
 ## `_element_times`) for every kind of hit; a mixed hit feels only its element's part.
 const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
+const STAFF: StaffBase = preload("res://content/wizard/staffs/dev/dev.tres")
 const CombatScript := preload("res://gameplay/combat/combat.gd")
 
 const FIRE: int = CombatScript.ST_BURN
@@ -210,3 +211,27 @@ func test_a_killing_blow_says_so_too() -> void:
 	body.damaged.connect(func(_by: int, _amount: float, _element: StringName) -> void: bits.append(body.stats.told_elements))
 	_lost(body, _profile([&"frost"]))
 	check_equal(bits, [2] as Array[int], "frost")
+
+
+## A fence between two shots (the Fence card) strikes with its shots' elements, so a body resists it as any hit.
+func test_a_fences_strike_is_resisted() -> void:
+	var lost: Array[float] = []
+	for share: float in [0.0, 0.5]:
+		var world := Fixture.new(root)
+		for x: float in [0.0, 80.0]:
+			var caster: Actor = world.actor(Vector2(x, 0.0), [&"health", &"hurtbox", &"mover"], Fixture.Scripted.new())
+			world.spells.install_staff(caster.id, 0, world.spells.compile_staff([&"fence", &"lightning", &"rune"] as Array[StringName], STAFF))
+			check(world.spells.cast_staff(caster.id, 0, Vector2(x - 28.0, 200.0), Vector2.RIGHT, 100.0) >= 0, "a post is laid")
+		var body: Actor = world.actor(Vector2(40.0, 200.0), [&"health", &"hurtbox", &"mover"], Fixture.Scripted.new())
+		body.health.max_health = 1000.0
+		body.health.reset(1000.0)
+		body.stats.resist[LIGHTNING] = share
+		# Its hurt circle, not its feet, stands in the line.
+		body.set_local_place(body.position - body.body_offset)
+		for step in 90:
+			world.run(1)
+			if body.health.health < 1000.0:
+				break
+		lost.append(1000.0 - body.health.health)
+		world.free_all()
+	check(lost[0] > 0.0 and is_equal_approx(lost[1], lost[0] * 0.75), "half resisted takes a quarter off (%s)" % [lost])

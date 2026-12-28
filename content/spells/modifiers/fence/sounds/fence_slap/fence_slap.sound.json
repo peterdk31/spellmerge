@@ -1,0 +1,66 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.26,
+	"variants": 4,
+	"vary": {
+		"pitch": 0.06,
+		"time": 0.05,
+		"seed": 7302
+	},
+	"layers": [
+		{
+			"name": "smack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 700,
+				"to": 4200
+			},
+			"last": 0.005,
+			"gain": -3
+		},
+		{
+			"name": "thick",
+			"source": "plop",
+			"pitch": 310,
+			"last": 0.05,
+			"gain": -3
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 210,
+			"ring": 0.06,
+			"gain": -3
+		},
+		{
+			"name": "drops",
+			"source": "element_drops",
+			"pitch": {
+				"from": 400,
+				"to": 1500
+			},
+			"count": 3,
+			"over": 0.1,
+			"start": 0.03,
+			"gain": -6
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -18
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		],
+		"limit": 12
+	},
+	"gain": -5,
+	"notes": "An oil fence strikes: a thick, wet smack, and a drop or two off it."
+}

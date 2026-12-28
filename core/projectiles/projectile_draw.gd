@@ -16,7 +16,7 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 ## Not state (core/sim/README.md): the manager and its view of the shots, the job this one calls
 ## and the arrays it works on, each an alias (shared, never a copy) linked by `link`: the view's
 ## for a name in `ShotView.SIM` and for `_solids`, else the manager's own.
-const DERIVED: Array[StringName] = [&"pm", &"view", &"_job_batches", &"_orbit_centre", &"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_ramp", &"_tag", &"_motion", &"_body", &"_seq", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"_flags", &"_alive", &"_solids", &"_room_grid", &"_core", &"_look", &"_born", &"_nodes", &"_rooms", &"_buffers", &"_mirrors", &"_still_views", &"_draw_regions", &"_no_rows", &"_batch_counts", &"_body_meshes", &"_body_exact", &"_draw_out", &"spark_births", &"_tail_from", &"_tail_carry", &"_tail_n", &"_end_births", &"_group", &"_group_count", &"_groups", &"_group_at", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_wide", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_sparks", &"_sparks_refused", &"_spark_arrays"]
+const DERIVED: Array[StringName] = [&"pm", &"view", &"_job_batches", &"_orbit_centre", &"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_ramp", &"_tag", &"_motion", &"_body", &"_seq", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"_flags", &"_alive", &"_solids", &"_room_grid", &"_core", &"_look", &"_born", &"_nodes", &"_rooms", &"_buffers", &"_mirrors", &"_still_views", &"_draw_regions", &"_no_rows", &"_batch_counts", &"_body_meshes", &"_body_exact", &"_draw_out", &"_giant_slots", &"spark_births", &"_tail_from", &"_tail_carry", &"_tail_n", &"_end_births", &"_group", &"_group_count", &"_groups", &"_group_at", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_wide", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_sparks", &"_sparks_refused", &"_spark_arrays"]
 ## Of DERIVED, the members this job keeps itself (`link` takes the rest from the manager): the
 ## manager's native kernel that took the sparks' numbers (`_spark_kernel`), one that refused them,
 ## and the arrays the sparks are rolled from (SPARK_ARRAYS).
@@ -69,6 +69,7 @@ var _batch_counts: PackedInt32Array
 var _body_meshes: PackedInt32Array
 var _body_exact: PackedByteArray
 var _draw_out: PackedInt32Array
+var _giant_slots: PackedInt32Array
 var spark_births: PackedFloat32Array
 var _tail_from: PackedVector2Array
 var _tail_carry: PackedFloat32Array
@@ -165,6 +166,7 @@ func update_draw(fraction: float = -1.0) -> void:
 	else:
 		_draw_shots(fraction)
 	_job_batches._hand_merges(kernel_draw, batches)
+	_show_giants(fraction)
 	pm.spark_birth_count = _draw_out[Manager.DRAW_BIRTHS]
 	pm.tail_demand = _draw_out[Manager.DRAW_TAIL] + int(pm._end_wanted)
 	if pm.tail_births_on:
@@ -346,9 +348,34 @@ static func _nth_bit(bits: int, n: int) -> int:
 	return 0
 
 
+## A giant's flags in its row, `age` seconds after it was born: what is left of its kindling in their fraction.
+static func young_flags(flags: int, age: float) -> float:
+	return float(flags) + Manager.GIANT_YOUNG * clampf(1.0 - age / Manager.GIANT_KINDLE, 0.0, 1.0)
+
+
+## The players' giants this frame, told to the enemy shots' shaders (`ShotGiants`): nothing while there are none.
+func _show_giants(fraction: float) -> void:
+	var giants: ShotGiants = pm.giants
+	if not giants.due(_draw_out[Manager.DRAW_GIANTS], view.sim_time):
+		return
+	giants.open()
+	for n in _draw_out[Manager.DRAW_GIANTS]:
+		var slot: int = _giant_slots[n]
+		var at: Vector2 = _prev[slot].lerp(_pos[slot], fraction)
+		if _motion[slot] == Manager.MOTION_ORBIT:
+			at = ProjectileMoves.orbit_drawn_at(view.sim_time, _born[slot], _orbit_centre[slot], at)
+		giants.see(at, _radius[slot])
+	giants.close(view.sim_time)
+	giants.tell(_nodes[Manager.BATCH_ENEMY].material as ShaderMaterial)
+	for body in range(1, _body_meshes.size() + 1):
+		var node: MultiMeshInstance2D = _nodes[Manager.body_batch(body, true)]
+		if node != null and _body_meshes[body - 1] == Manager.MESH_HEAD:
+			giants.tell(node.material as ShaderMaterial)
+
+
 ## `update_draw`'s writing (what `ShotKernel.draw_shots` does natively): every live shot into the
 ## manager's batch buffers at `fraction` of the last step; `_draw_out` gets the instances written per
-## batch (BATCH_*), the particles asked for, 0 (was the trails' cost), the shots drawn, the enemy
+## batch (BATCH_*), the particles asked for, the players' giants (their slots in `_giant_slots`), the shots drawn, the enemy
 ## shots drawn, the tail births laid and the tail asked for. `_count_batches` brought each shot's drawn data up to date.
 func _draw_shots(fraction: float) -> void:
 	var batches: int = view._batch_total
@@ -358,6 +385,7 @@ func _draw_shots(fraction: float) -> void:
 	pm._tail_wanted = 0.0
 	pm._tail_thin = 0
 	var asked: int = 0
+	var giants_seen: int = 0
 	for slot in view._high:
 		if _alive[slot] == 0:
 			continue
@@ -380,7 +408,12 @@ func _draw_shots(fraction: float) -> void:
 		var flags: int = Manager.HEAD_LIVE
 		var row: int = _draw_out[Manager.DRAW_OUT_FIRST + batch] * Manager.DRAW_STRIDE
 		var buffer: PackedFloat32Array = _buffers[batch]
-		_write_head(buffer, row, at, flags, look_data, _core[slot], _pos[slot] - _prev[slot])
+		_write_head(buffer, row, at, flags, look_data, _core[slot], _pos[slot] - _prev[slot], _radius[slot])
+		if _radius[slot] >= Manager.GIANT_FROM:
+			buffer[row + 5] = young_flags(flags, now - _born[slot])
+			if giants_seen < Manager.GIANTS_MOST and Manager.is_hat_ramp(_ramp[slot]):
+				_giant_slots[giants_seen] = slot
+				giants_seen += 1
 		_draw_out[Manager.DRAW_OUT_FIRST + batch] += 1
 		if pm.tail_births_on:
 			_lay_tail(slot, at)
@@ -393,7 +426,7 @@ func _draw_shots(fraction: float) -> void:
 	_draw_out[Manager.DRAW_SHOTS] = shots
 	_draw_out[Manager.DRAW_ENEMY] = enemy_shots
 	_draw_out[Manager.DRAW_ASKED] = asked
-	_draw_out[Manager.DRAW_ASKED + 1] = 0
+	_draw_out[Manager.DRAW_GIANTS] = giants_seen
 	_draw_out[Manager.DRAW_BIRTHS] = pm.spark_birth_count
 	_draw_out[Manager.DRAW_TAIL] = int(pm._tail_wanted)
 
@@ -438,6 +471,8 @@ func take_log() -> void:
 				_tail_from[slot] = places[row]
 			ShotDrawLog.ENDED:
 				_lay_end(told, row)
+				if told.radius[row] >= Manager.GIANT_FROM and Manager.is_hat_ramp(told.ramp[row]):
+					pm.giants.take(told, row, view.sim_time)
 			ShotDrawLog.RESTYLE:
 				_drawn_seq[slot] = -1
 	told.clear()
@@ -768,10 +803,10 @@ static func _write_quad(buffer: PackedFloat32Array, i: int, dir: Vector2, diamet
 
 ## Write a live shot's instance at float index `i` of `buffer`: its data in the transform, which
 ## `shot_head.gdshader` reads back (its quads are placed from it; the batch sits untransformed at
-## the origin): the head `at`, no path (-1: a tail is motes), the way it flies `way`, its flags, the
+## the origin): the head `at`, its hit radius `radius`, the way it flies `way`, its flags, the
 ## colour and the core.
-static func _write_head(buffer: PackedFloat32Array, i: int, at: Vector2, flags: int, color: Color, core: Color, way: Vector2) -> void:
-	buffer[i] = -1.0
+static func _write_head(buffer: PackedFloat32Array, i: int, at: Vector2, flags: int, color: Color, core: Color, way: Vector2, radius: float) -> void:
+	buffer[i] = radius
 	buffer[i + 1] = way.x
 	buffer[i + 2] = 0.0
 	buffer[i + 3] = at.x

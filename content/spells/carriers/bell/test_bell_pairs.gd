@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## The Bell card beside what moves a body about or acts through walls: Burrow and Leap (never up or down in
-## its rim), Reel (nobody is dragged through its wall), Electric Fence (no arc through it) and Copycat (it
+## its rim), Reel (nobody is dragged through its wall), Fence (no arc through it) and Copycat (it
 ## casts one). Real actors (tests/gameplay/ai/ai_fixture.gd).
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")

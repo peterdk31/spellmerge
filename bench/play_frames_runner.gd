@@ -28,6 +28,7 @@ extends "res://bench/biome_frames_runner.gd"
 ##  - **4p ghosts web**: four wizards with their eight ghosts (the Second Chance card, gameplay/ai/README.md, "Ghosts")
 ##    beside eight foes; **4p ghosts living web**, the same with eight living foes in the ghosts' stead, and
 ##    **4p ghosts off web**, with neither; by name alone;
+##  - **4p suns web**: four wizards there who fire Bolts with five Bigger, a sun each; by name alone;
 ##  - **4p beach web**: four wizards fighting on the beach's trial sand, with its waves (docs/milestones/third-place.md);
 ##  - **4p oil fire web**: four wizards fighting in a crypt room round wide slicks of oil that burn all through (floor_work.gd);
 ##  - **4p gardens web**: four wizards fighting in the castle gardens' room that costs a frame most (`GARDENS`);
@@ -77,6 +78,8 @@ const FOUR_ROOMS: Array[StringName] = [
 	&"arena_01", &"arena_02", &"arena_03", &"arena_04", &"arena_06", &"arena_07", &"arena_08", &"arena_11",
 	&"arena_12", &"arena_13", &"arena_14", &"arena_15", &"arena_16", &"arena_17", &"arena_18", &"arena_20",
 ]
+## The hands of "4p suns web" by element: a player's biggest Bolts (docs/CARRIERS.md, "Size").
+const SUNS: Array[StringName] = [&"fire", &"frost", &"void"]
 ## The largest chain a full Favourite pays for (394 of its 400 mana, `ChainPrice`; "4p chains web").
 const CHAIN: Array[StringName] = [&"on_expire", &"nova", &"plus_two", &"bolt", &"on_expire", &"nova", &"plus_two", &"bolt", &"plus_two", &"plus_two", &"fire", &"homing", &"bolt"]
 const CHAIN_STAFF: StringName = &"favourite_staff"
@@ -220,6 +223,14 @@ static func play_rows() -> Array[Dictionary]:
 	chains["label"] = "4p chains web"
 	chains["chain"] = CHAIN
 	out.append(chains)
+	# Four in the crypt's fight room as "4p oil fire web"'s, every hand firing the biggest Bolts, an element each.
+	var suns: Dictionary = _row("4p suns web", 4, FOES_A_ROOM, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	var hands: Array[Array] = []
+	for element: StringName in SUNS:
+		hands.append([&"bigger", &"bigger", &"bigger", &"bigger", &"bigger", element, &"bolt"] as Array[StringName])
+	suns["chain"] = hands[0]
+	suns["hands"] = hands
+	out.append(suns)
 	# A boss's hall alone, four in it: a phase of its data each, never fought out of it (`_wake_boss`).
 	out.append(_boss_row("4p castaway jungle web", &"castaway_trial", 0))
 	out.append(_boss_row("4p castaway tide web", &"castaway_trial", 1))
@@ -415,15 +426,16 @@ func _scenario_started(scenario: Dictionary) -> void:
 	_scenario_ready(scenario)
 
 
-## A row with a "chain": every hand of its wizards holds CHAIN_STAFF with those cards, its pool full again in 3 seconds.
+## A row with a "chain": every hand of its wizards holds CHAIN_STAFF with those cards (or each its own of "hands"), its pool full again in 3 seconds.
 func _hand_chains(scenario: Dictionary) -> void:
 	if not scenario.has("chain"):
 		return
 	var staff := (get_tree().root.get_node(^"Registry").call("get_resource", &"wizard", CHAIN_STAFF) as StaffBase).duplicate() as StaffBase
 	staff.mana_regen = staff.max_mana / staff.cooldown
 	var chain: Array[StringName] = scenario["chain"]
+	var hands: Array = scenario.get("hands", [chain, chain, chain])
 	for wizard: Actor in _wizards:
-		wizard.caster.replace_staffs([staff, staff, staff] as Array[StaffBase], [chain, chain, chain])
+		wizard.caster.replace_staffs([staff, staff, staff] as Array[StaffBase], hands)
 
 
 ## A row with a "lair": its run is that room alone (`PinnedRun`), its "mini_boss" in it, which for this process

@@ -1130,6 +1130,13 @@ func end_actor(actor: int) -> void:
 		i -= 1
 
 
+## A broken hole does not collapse.
+func drop_shots(slots: PackedInt32Array) -> void:
+	for i in range(_bh_slot.size() - 1, -1, -1):
+		if slots.has(_bh_slot[i]) and kit.projectiles.get_seq_of(_bh_slot[i]) == _bh_seq[i]:
+			_drop(i)
+
+
 ## Every hole gone at once (`Spells.clear`): their shots go with the manager's.
 func clear() -> void:
 	var told: PackedInt32Array = PackedInt32Array()

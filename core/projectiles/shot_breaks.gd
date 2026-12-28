@@ -1,6 +1,6 @@
 class_name ShotBreaks
 extends RefCounted
-## The shots that a cleared air broke (`Spells.clear_air`, `clear_left` with a `ShotShatter`), as they were last drawn, for the
+## The shots that a cleared air broke (`Spells.clear_air`, `clear_left`, `break_shots` with a `ShotShatter`), as they were last drawn, for the
 ## drawing alone (Feel's `shatter_looks.gd`): one row a shot, written as it is removed. The game has no shot any more:
 ## a row only says what to draw where it was.
 ##

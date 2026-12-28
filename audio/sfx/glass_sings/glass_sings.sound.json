@@ -1,0 +1,96 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 1.1,
+	"vary": {
+		"pitch": 0.012,
+		"time": 0.02,
+		"seed": 7741
+	},
+	"layers": [
+		{
+			"name": "note",
+			"source": "chime",
+			"pitch": 1568,
+			"ring": 4.0,
+			"env": {
+				"points": [[0, 0.032], [0.09, 0.251], [0.42, 1.0], [0.46, 0.2], [0.55, 0]]
+			},
+			"gain": 4
+		},
+		{
+			"name": "wet finger",
+			"source": "chime",
+			"pitch": 1580,
+			"ring": 4.0,
+			"env": {
+				"points": [[0, 0.01], [0.16, 0.2], [0.42, 1.0], [0.46, 0.126], [0.53, 0]]
+			},
+			"gain": 0
+		},
+		{
+			"name": "octave",
+			"source": "chime",
+			"pitch": 3136,
+			"ring": 4.0,
+			"env": {
+				"points": [[0, 0], [0.22, 0.079], [0.44, 1.0], [0.48, 0.01]]
+			},
+			"gain": -9
+		},
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1800,
+				"to": 7600
+			},
+			"last": 0.004,
+			"start": 0.45,
+			"gain": -9
+		},
+		{
+			"name": "goblet",
+			"source": "body",
+			"material": "glass",
+			"pitch": 1568,
+			"hardness": 0.9,
+			"ring": 0.14,
+			"start": 0.45,
+			"gain": -5
+		},
+		{
+			"name": "bits",
+			"source": "debris",
+			"material": "glass",
+			"pitch": {
+				"from": 2200,
+				"to": 5200
+			},
+			"count": 7,
+			"over": 0.24,
+			"bunch": 0.7,
+			"hardness": 0.5,
+			"ring": 0.14,
+			"start": 0.47,
+			"gain": -10
+		}
+	],
+	"room": {
+		"kind": "chamber",
+		"seconds": 0.6,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 180
+			}
+		],
+		"limit": 8
+	},
+	"gain": -4,
+	"notes": "The Singing Glass: a wet finger's one clear, high note swells until the goblet cracks (0.45 s, as its shots burst: content/relics/singing_glass/shatter.tres) and its pieces fall."
+}

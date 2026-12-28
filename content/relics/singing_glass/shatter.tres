@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ShotShatter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/shot_shatter.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+hold = 0.45
+spread = 0.45
+sound = &"air_clears"

@@ -74,9 +74,13 @@ func test_every_usable_item_binds_and_is_used_by_its_arm() -> void:
 		var rifts: Array = []
 		var heard := func(actor: int, _place: Vector2, kind: StringName, rift_id: StringName) -> void: rifts.append([actor, kind, rift_id])
 		_world.bus.pocket_open_requested.connect(heard)
+		var cues: Array[StringName] = []
+		var shown := func(_caster: int, cue: StringName, _at: Vector2, _way: Vector2, _size: float, _tint: Color, _look: int) -> void: cues.append(cue)
+		_world.bus.cue_shown.connect(shown)
 		_world.bus.quick_use_requested.emit(0, 2)
 		_world.run(1)
 		_world.bus.pocket_open_requested.disconnect(heard)
+		_world.bus.cue_shown.disconnect(shown)
 		var use: ItemUse = ItemKinds.use_of(bag, id, _world.registry)
 		if use.consumed:
 			check_equal(wizard.inventory.count_of(bag, id), 0, "%s: its arm used one" % id)
@@ -85,7 +89,7 @@ func test_every_usable_item_binds_and_is_used_by_its_arm() -> void:
 			check_equal(wizard.inventory.count_of(bag, id), 1, "%s: kept" % id)
 			check(wizard.inventory.recharge_left(bag, id) > 0.0, "%s: and it recharges" % id)
 		if use.effect != null:
-			check(wizard.hovers() or wizard.fade.is_fading() or wizard.actors.stopped.is_on(), "%s: and its effect began" % id)
+			check(wizard.hovers() or wizard.fade.is_fading() or wizard.actors.stopped.is_on() or cues.has(BreakShotsUse.CUE), "%s: and its effect began" % id)
 		if use.gives_health():
 			check(wizard.health.health > before, "%s: and it did something" % id)
 		if use.opens_pocket:

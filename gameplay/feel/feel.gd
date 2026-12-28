@@ -234,6 +234,7 @@ const WoolWindsScript := preload("res://gameplay/feel/wool_winds.gd")
 const GhostLookScript := preload("res://gameplay/feel/ghost_look.gd")
 const HoverEndLookScript := preload("res://gameplay/feel/hover_end_look.gd")
 const StoppedTimeLookScript := preload("res://gameplay/feel/stopped_time_look.gd")
+const GlassLookScript := preload("res://gameplay/feel/glass_look.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
 const LitShadesScript := preload("res://gameplay/feel/lit_shades.gd")
 const ShadeFieldScript := preload("res://gameplay/feel/shade_field.gd")
@@ -763,6 +764,8 @@ var _ghost_look: GhostLookScript = null
 var _hover_end_look: HoverEndLookScript = null
 ## Time standing still: the watch's face, the drained enemies, the dust (`stopped_time_look.gd`).
 var _stopped_time_look: StoppedTimeLookScript = null
+## The Singing Glass over its user's head as it is used (`glass_look.gd`).
+var _glass_look: GlassLookScript = null
 ## The clock the status looks are drawn by: Feel's, but still while time stands still.
 var _status_clock: float = 0.0
 ## The party's camera: it holds this machine's wizards (`Frames.seats_here`), eased as it is drawn.
@@ -1426,6 +1429,11 @@ func _ready() -> void:
 	_stopped_time_look.air_z = MOTE_Z
 	_stopped_time_look.play_cue = _play_look_cue
 	add_child(_stopped_time_look)
+	_glass_look = GlassLookScript.new()
+	_glass_look.name = "GlassLook"
+	_glass_look.z_index = MOTE_Z
+	_glass_look.play_cue = _play_look_cue
+	add_child(_glass_look)
 	_party_rings = PartyRings.new()
 	add_child(_party_rings)
 	# Before the lanes, so a move's lane on the same floor lies over what an earlier one swept.
@@ -1617,6 +1625,7 @@ func _ready() -> void:
 	_tricks.density = func() -> float: return _spectacle.mote_density
 	add_child(_tricks)
 	_tricks.bind(events)
+	_glass_look.bind(events)
 	_lodgers = LodgerLooksScript.new()
 	_lodgers.name = "LodgerLooks"
 	_lodgers.registry = registry
@@ -2130,6 +2139,8 @@ func step(real_delta: float) -> void:
 		_hover_end_look.step(_actor_table(), _near_bodies, real_delta)
 	if _stopped_time_look != null:
 		_stopped_time_look.step(_actor_table(), _near_bodies, real_delta)
+	if _glass_look != null:
+		_glass_look.step(_actor_table(), real_delta)
 	if not _rise_motes.is_valid():
 		_rise_motes = _throw_rise_motes
 	if _departure_rise != null:

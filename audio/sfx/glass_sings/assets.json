@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/glass_sings/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/glass_sings/glass_sings.sound.json",
+			"recipe_hash": "sha256:013b62e0940d5483e9c9a3e3b43c26ac30cc37fd8b3b0c84edf006d0be830f57",
+			"audio_hash": "sha256:67e22d1e713e2edefa47d02c174572655bdd8c1218194be7576f18446959cd44",
+			"loudness": -21.0,
+			"peak": -10.7
+		},
+		{
+			"path": "audio/sfx/glass_sings/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/glass_sings/glass_sings.sound.json",
+			"recipe_hash": "sha256:013b62e0940d5483e9c9a3e3b43c26ac30cc37fd8b3b0c84edf006d0be830f57",
+			"audio_hash": "sha256:0dfb016b19daf45adc9de58268f5db655a1e8c1dc20c4584aadc4bf16fa73687",
+			"loudness": -21.0,
+			"peak": -10.3
+		},
+		{
+			"path": "audio/sfx/glass_sings/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/glass_sings/glass_sings.sound.json",
+			"recipe_hash": "sha256:013b62e0940d5483e9c9a3e3b43c26ac30cc37fd8b3b0c84edf006d0be830f57",
+			"audio_hash": "sha256:2a46fb60a5f71398efdd5d23cf1145b8e0dab50d30d07c425efac54459e368f5",
+			"loudness": -21.0,
+			"peak": -11.1
+		}
+	]
+}

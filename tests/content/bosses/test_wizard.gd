@@ -194,6 +194,25 @@ func _check_patterns_go_on() -> void:
 	check(under >= 3, "his patterns go on under his blows (%d of them)" % under)
 
 
+## Every staff of a pattern that stands on casts, the one whose turn comes after the attack too (the Bloom's fourth, the
+## Galaxy's third): no blow in between takes the hand it is on.
+func _check_every_voice() -> void:
+	var staffs: Array[StaffCards] = DATA.phases[boss.phases.current].staffs if boss.phases.current >= 0 else DATA.staffs
+	for plan: AttackPlan in (boss.controller as AIController).brain.profile.attack_plans:
+		var named: String = staffs[plan.staffs[0]].staff.display_name
+		if not (plan.stays > 0.0) or not stood.has(named):
+			continue
+		var hands: Dictionary[int, bool] = {}
+		var first: int = -1
+		for cast: Array in casts:
+			if cast[0] != named or not cast[4]:
+				continue
+			first = cast[1] if first < 0 else first
+			if (cast[1] - first) * DT < plan.stays:
+				hands[cast[5]] = true
+		check_equal(hands.size(), plan.staffs.size(), "%s: each of its staffs casts" % named)
+
+
 ## A blow he walks up for is walked out of, with no dash: from as far out as he strikes, seen late, a player is past its
 ## reach as it lands. (It reached 123 px at first, and nobody ever got out.)
 func _check_way_out() -> void:
@@ -217,6 +236,7 @@ func test_the_hand_has_its_order_and_its_beat() -> void:
 	_check_fair()
 	_check_way_out()
 	_check_patterns_go_on()
+	_check_every_voice()
 	check_equal(hits.is_empty(), false, "it strikes")
 	for what in hits:
 		check(hits[what] <= (17.0 if what.contains("katana") else 30.0), "phase 1 is the teacher, a hex on them or not: %s for %.1f" % [what, hits[what]])
@@ -230,6 +250,7 @@ func test_the_room_has_its_order() -> void:
 	_check_fair()
 	_check_way_out()
 	_check_patterns_go_on()
+	_check_every_voice()
 	check_equal(boss.health.health, boss.health.max_health * DATA.phases[ROOM].health_below, "his own seals do him no harm")
 	_check_costs()
 
@@ -241,6 +262,7 @@ func test_the_night_has_its_order() -> void:
 	_check_fair()
 	_check_way_out()
 	_check_patterns_go_on()
+	_check_every_voice()
 	_check_costs()
 
 
@@ -251,6 +273,7 @@ func test_the_fall_has_its_order() -> void:
 	_check_fair()
 	_check_way_out()
 	_check_patterns_go_on()
+	_check_every_voice()
 	_check_costs()
 
 
@@ -262,6 +285,7 @@ func test_everyone_has_its_order() -> void:
 	_check_fair()
 	_check_way_out()
 	_check_patterns_go_on()
+	_check_every_voice()
 	_check_costs()
 
 

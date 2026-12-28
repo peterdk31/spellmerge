@@ -168,7 +168,8 @@ func play() -> void:
 		var casts: Dictionary[String, int] = {}
 		EventBus.of(root).cast_left.connect(func(actor: int, staff: int) -> void:
 			if actor == _boss.id:
-				var named: String = "%d %s" % [_boss.phases.current + 1, _boss.caster.staff_of(staff).display_name]
+				var cast_from: StaffBase = _boss.caster.staff_of(staff)
+				var named: String = "%d %s" % [_boss.phases.current + 1, cast_from.display_name]
 				casts[named] = casts.get(named, 0) + 1)
 		for leg in walk:
 			_run_ways(leg.ways, LEG, false)

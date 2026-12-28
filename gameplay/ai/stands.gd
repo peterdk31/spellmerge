@@ -3,7 +3,7 @@ extends RefCounted
 ## The staffs a body planted (`AttackPlan.plants`) and what still casts from there: each casts from the point its foot
 ## stood on, along its own line, and with `AttackPlan.stays` goes on after its attack while the body walks off and
 ## makes the next. So a pattern sounds on under its blows. The brain keeps what is state (`stand_left`, `stand_at`,
-## `stand_angle`, `stand_turns`); these are steps of a brain, with nothing kept here.
+## `stand_angle`, `stand_turns`, `stand_casts`); these are steps of a brain, with nothing kept here.
 
 
 ## Every staff of `plan` stands where the body plants its staff now, until the attack is over (`leave`).

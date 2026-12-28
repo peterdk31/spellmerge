@@ -1459,30 +1459,6 @@ staff = SubResource("Staff_all_c")
 cards = Array[StringName]([&"on_expire", &"bigger", &"bigger", &"bigger", &"linger", &"linger", &"linger", &"slow", &"reach", &"bolt", &"bigger", &"thunderbolt"])
 
 
-[sub_resource type="Resource" id="Staff_all_d"]
-script = ExtResource("staff")
-id = &"wizard"
-display_name = "Everyone"
-slots = 7
-draw = 1
-wind_up = 0.8
-cooldown = 0.35
-spread = 0.0
-max_mana = 5000.0
-mana_regen = 5000.0
-wind_cue = &"wizard_plants"
-ring_turn = 0.1
-throws_orbs = true
-pours = true
-damage_mult = 4.0
-
-
-[sub_resource type="Resource" id="Cards_all_d"]
-script = ExtResource("cards")
-staff = SubResource("Staff_all_d")
-cards = Array[StringName]([&"faster_casting", &"nova", &"curl", &"slow", &"reach", &"reach", &"bolt"])
-
-
 [sub_resource type="Resource" id="Foot"]
 script = ExtResource("plant")
 foot = Vector2(66, -6)

@@ -1740,7 +1740,7 @@ func count_anew(actor: int, staff: int) -> void:
 		_cast_count[actor * SpellLimits.STAFFS + staff] = 0
 
 
-## How many casts `actor`'s staff `staff` has made since its count began (`count_anew`, or since it was put in the hand).
+## How many casts `actor`'s staff `staff` has made since its count began (`count_anew`, or the caster's own start).
 func casts_made(actor: int, staff: int) -> int:
 	return _cast_count[actor * SpellLimits.STAFFS + staff] if actor >= 0 and actor < ACTORS and staff >= 0 and staff < SpellLimits.STAFFS else 0
 

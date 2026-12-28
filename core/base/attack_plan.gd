@@ -69,7 +69,8 @@ extends Resource
 ## once and the body has its hands free.
 @export_range(0.0, 60.0) var stays: float = 0.0
 ## The most casts each of `staffs` makes there, by its place in the list (0 or not given: as many as the time allows):
-## a pattern of a fixed number, whatever shifts its beats. `stays` is then only the longest it may take.
+## a pattern of a fixed number, whatever shifts its beats. `stays` is then only the longest it may take. Counted from
+## the attack's start, but heeded only once the attack is over: keep its `seconds` shorter than they take.
 @export var stays_casts: PackedInt32Array = PackedInt32Array()
 
 @export_group("Cast by its circle")

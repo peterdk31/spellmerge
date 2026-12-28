@@ -98,7 +98,7 @@ That is his only line. Any player's A moves it on. Everybody is on their feet, w
 
 **Remade 2026-12-27.** The owner: "The wizard seems to easy. He should have more health, 4 phases and way more bullet hell patterns. His melee attacks seem kinda weak." What follows replaces the three phases he came with (they are in the history of this page).
 
-**The one new idea under all of it: his patterns go on under his blows.** Until now he did one thing at a time. Now he plants the staff, the light stays standing on the floor where its foot stood, and that light goes on casting for 11 to 13 seconds (the Hours about 6, until all twelve stand) while he walks to you and strikes (`AttackPlan.stays`). So the patterns fill nearly the whole fight and not only its big moments, and each blow falls into a picture you are already walking through. The picture is the same each time. Where he strikes you is up to where you stand in it.
+**The one new idea under all of it: his patterns go on under his blows.** Until now he did one thing at a time. Now he plants the staff, the light stays standing on the floor where its foot stood, and that light goes on casting for 11 to 13 seconds (the Hours about 6, until all twelve stand; Everyone 22) while he walks to you and strikes (`AttackPlan.stays`). So the patterns fill nearly the whole fight and not only its big moments, and each blow falls into a picture you are already walking through. The picture is the same each time. Where he strikes you is up to where you stand in it.
 
 | | Health | What it is | The room and he |
 | --- | --- | --- | --- |
@@ -107,7 +107,7 @@ That is his only line. Any player's A moves it on. Everybody is on their feet, w
 | **3, the night** | 50 to 25% | light that turns: gold beams, and stars that look at you | the candles go out |
 | **4, the fall** | 25 to 0% | everything at once, and his blows come in runs of three | the floor of the room gives way |
 
-Each phase has three patterns (the second four) that go on under his blows, always in the same order, and ends in one that stands alone and fills the room while his health waits.
+Each phase has three patterns (the second four) that go on under his blows, always in the same order, and ends in one that stands alone and fills the room while his health waits (the last one, Everyone, has his blows in it too).
 
 **The patterns,** in the order you learn them. The cards of each are in `content/bosses/wizard/wizard.tres`; every shot comes from a staff of real cards.
 
@@ -198,7 +198,7 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 | The night | 76 s, a whole round and more, in two stretches (0 to 46 s and 36 to 76 s) | 15 s, from 28 s on, the Hours in it |
 | The Lighthouse | 32 s, all of it | not measured again |
 | The fall | 55 s, every pit open from 34 s on (one search over 75 s ran out of time after 62 s) | 15 s, from 4 s on |
-| Everyone | 32 s, all of it | 15 s, from 4 s on |
+| Everyone, with his blows in it | 40 s, a whole round and more | 15 s, from 4 s on |
 
 Every wizard has the same hurt circle and nothing a player can take changes it, so there is no bigger body to prove it for.
 
@@ -206,9 +206,9 @@ Every wizard has the same hurt circle and nothing a player can take changes it, 
 
 | | Length | Shots in the air at most |
 | --- | --- | --- |
-| Alone, two plays | 5:02 and 6:21 | 365 |
-| Two | 6:21 | 367 |
-| Four | 5:34 | 354 |
+| Alone, two plays | 5:56 and 6:12 | 368 |
+| Two | 5:46 | 366 |
+| Four | 5:48 to 5:53 | not counted again |
 
 A pattern is in the air for 75 to 100% of every phase but the Lesson (59 to 85%: it begins in an empty room) and the Lighthouse, whose beams stand instead (66 to 78%). Bots are hit most in the Room, the Night and the Fall, each a quarter or so of all they lose alone.
 
@@ -311,7 +311,7 @@ He can only be learned in a real run, so this stays a boss for people who play t
 
 **A strong build does not skip him:**
 
-- **Each phase ends with its big pattern.** His health stops at 76, 50, 25 and 8%, he casts it at once, and his health moves again when it is over. In Everyone it moves again after 20 seconds, so you can win during it. A mark on his health bar shows it, so nobody thinks the damage is lost by mistake.
+- **Each phase ends with its big pattern.** His health stops at 76, 50, 25 and 8%, he casts it at once, and his health moves again when it is over. In Everyone it moves again after 20 seconds, so you can win during it. Everyone begins 3 seconds after midnight has struck. A mark on his health bar shows it, so nobody thinks the damage is lost by mistake.
 - **More damage makes the fight shorter, not empty.** The strongest build still meets all four big patterns, about a minute in which he cannot be beaten.
 - **The answer** punishes a build that shoots without looking. It does nothing to blades and beams, which have to come close or stand still.
 - **Shields, dodges and healing work on him** as on everybody else. A shield takes some of a big pattern, not all of it: there are more shots than it can hold. Not tried yet, and the first thing to measure with real builds.

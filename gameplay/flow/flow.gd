@@ -453,6 +453,8 @@ var lodger: CupLodger = CupLodger.new()
 ## A biome's islands across a gap (docs/milestones/across-the-void.md, `Isles`): warded until their room
 ## is cleared, then open to whoever can cross, then bridged for everyone.
 var isles: Isles = Isles.new()
+## The floors that give way in a fight (a boss's, `EnemyPhase.breaks`).
+var floor_breaks: FloorBreaks = FloorBreaks.new()
 ## The teleports from the held Y map and their hints (the owner, 2026-11-19; `MapTeleport`).
 var teleports: MapTeleport = MapTeleport.new()
 ## The short fade round every far move of a wizard (the owner, 2026-12-13, `MoveFade`): its view dark
@@ -574,6 +576,7 @@ func _ready() -> void:
 	tricks.scarf.stand = _stand_knot
 	tricks.scarf.let_go = _let_go_knot
 	isles.events = events
+	floor_breaks.events = events
 	teleports.events = events
 	fades.events = events
 	boss_joins.events = events
@@ -624,6 +627,7 @@ func _ready() -> void:
 	events.card_given.connect(_on_card_given)
 	events.hit_landed.connect(_on_hit_landed)
 	events.props_set_requested.connect(_on_props_set_requested)
+	events.floor_break_requested.connect(_on_floor_break_requested)
 	events.prop_dig_requested.connect(_on_prop_dig_requested)
 	events.floor_touched.connect(_on_floor_touched)
 	events.floor_passed.connect(_on_floor_passed)
@@ -655,6 +659,8 @@ func step(delta: float) -> void:
 		bursts.forget_gone()
 		_step_entrances()
 		_step_graves(delta)
+		if floor_breaks.step(delta, biome):
+			TreeLater.lay(_lay_fallen_floor)
 		room_answers.step(delta, contents.bodies, prop_calls)
 		if not foes_stand:
 			_step_regrowth(delta)
@@ -2904,6 +2910,19 @@ func _on_props_set_requested(actor: int, props: PhaseProps, phase: int) -> void:
 		prop_calls.add(caller, props, phase, _room_at(caller.place()))
 
 
+## The floor of the room `actor` is in gives way as `how` says.
+func _on_floor_break_requested(actor: int, how: FloorBreak) -> void:
+	var body: Actor = _enemy_of(actor) if world != null and state != State.IDLE else null
+	if body != null:
+		floor_breaks.begin(_room_at(body.place()), how, biome)
+
+
+## What fell of a floor this tick is a hole from the tick's close on.
+func _lay_fallen_floor() -> void:
+	if projectiles != null:
+		floor_breaks.lay_fallen(projectiles.grid(), biome)
+
+
 ## The body `actor` digs the prop `dig` names near `toward`: where there is ground to walk all round it, clear of what
 ## its room lays out as it is cleared, of every body and of the others (`Diggings`); nothing with no such place.
 func _on_prop_dig_requested(actor: int, dig: PropDig, toward: Vector2) -> void:
@@ -3109,6 +3128,7 @@ func _clear_run() -> void:
 	tricks.forget()
 	lodger.forget()
 	isles.forget()
+	floor_breaks.clear()
 	passed_gates.clear()
 	runes.clear()
 	teleports.forget()
@@ -3818,6 +3838,7 @@ func _retell_grid() -> void:
 		puzzles.relay(grid, biome.laid_set())
 		tricks.relay(grid, biome.laid_set())
 		isles.relay(grid, biome.laid_set())
+		floor_breaks.relay(grid, biome)
 		return
 	life.tell_seals(grid)
 	life.tell_awake(grid)
@@ -3830,6 +3851,8 @@ func _retell_grid() -> void:
 	tricks.relay(grid, biome.laid_set())
 	# The islands' wards and bridges, in the rooms laid (docs/milestones/across-the-void.md).
 	isles.relay(grid, biome.laid_set())
+	# The floors a fight broke.
+	floor_breaks.relay(grid, biome)
 
 
 ## The joins between the world's biomes opened as the rooms' life now says (a room entered or cleared:
@@ -5051,6 +5074,7 @@ func _rebuild_biome() -> void:
 	tricks.lay(biome, _trick_rooms(), _trick_rules(tricks.ids))
 	lodger.lay(biome)
 	isles.lay(biome)
+	floor_breaks.tell_all(biome)
 	# The ground's cap a biome reads the areas, a biome's or none (open-world OW10a).
 	_tell_biome_areas()
 	_tell_last_foe()

@@ -70,7 +70,7 @@ extends RefCounted
 const VIEW_ONLY: bool = true
 
 ## The runtime's arrays by actor and staff, and by actor, that the views read, by the runtime's names.
-const SIM: Array[StringName] = [&"_cooldown", &"_wind_due", &"_cursor", &"_installed", &"_aim_origin", &"_aim_dir", &"_aim_seen", &"_ray_most", &"_cast_count"]
+const SIM: Array[StringName] = [&"_cooldown", &"_wind_due", &"_cursor", &"_installed", &"_aim_origin", &"_aim_dir", &"_aim_seen", &"_ray_most", &"_cast_count", &"_stands"]
 
 ## True while this view holds copies of its own (see the class doc).
 var detached: bool = false
@@ -87,6 +87,7 @@ var _aim_origin: PackedVector2Array
 var _aim_dir: PackedVector2Array
 var _aim_seen: PackedByteArray
 var _ray_most: PackedFloat64Array
+var _stands: Dictionary[int, Vector4]
 var _cast_count: PackedInt32Array
 ## The spells by tag (`SpellRuntime._profiles`): the runtime's own dictionary attached, a copy
 ## detached, taken again when the runtime's count of its writes is not `_profiles_at`.
@@ -158,6 +159,16 @@ static func seen_of(spells: Object) -> Object:
 	return runtime.view if runtime != null else spells
 
 
+## Where `actor`'s staff `staff` casts from and which way (`cast_origin_of`, `cast_way_of`), asked of what `seen_of`
+## gave; a stand-in that knows no staff that stands apart answers with its caster's staff tip and aim.
+static func cast_from(seen: Object, actor: int, staff: int) -> Vector2:
+	return seen.call(&"cast_origin_of", actor, staff) if seen.has_method(&"cast_origin_of") else seen.call(&"aim_origin_of", actor)
+
+
+static func cast_along(seen: Object, actor: int, staff: int) -> Vector2:
+	return seen.call(&"cast_way_of", actor, staff) if seen.has_method(&"cast_way_of") else seen.call(&"aim_of", actor)
+
+
 ## Attached: every array is the runtime's own again (after the runtime's were set anew: a snapshot
 ## restored, a run's start) and `poses` the runtime's. Nothing for a detached view, which holds its
 ## copies.
@@ -195,9 +206,9 @@ func detach() -> void:
 		return
 	detached = true
 	for name in SIM:
-		# A new array of the runtime's type, emptied: `duplicate()` alone shares its buffer until a write.
+		# A new array (or dictionary) of the runtime's type, emptied: `duplicate()` alone shares its buffer until a write.
 		var own: Variant = _rt.get(name).duplicate()
-		own.resize(0)
+		own.clear()
 		set(name, own)
 	_profiles = {}
 	_profiles_at = -1
@@ -286,6 +297,9 @@ func _take_aims() -> void:
 	_aim_dir.append_array(_rt._aim_dir)
 	_aim_seen.clear()
 	_aim_seen.append_array(_rt._aim_seen)
+	if not _stands.is_empty() or not _rt._stands.is_empty():
+		_stands.clear()
+		_stands.merge(_rt._stands)
 
 
 ## The back view takes the runtime as it is now (perf plan T4-11l: the tick's thread, at its steps'
@@ -338,6 +352,9 @@ func trade() -> void:
 	var aim_seen: PackedByteArray = _aim_seen
 	_aim_seen = b._aim_seen
 	b._aim_seen = aim_seen
+	var stands: Dictionary[int, Vector4] = _stands
+	_stands = b._stands
+	b._stands = stands
 	var cast_count: PackedInt32Array = _cast_count
 	_cast_count = b._cast_count
 	b._cast_count = cast_count
@@ -726,6 +743,22 @@ func aim_origin_of(actor: int) -> Vector2:
 
 func aim_of(actor: int) -> Vector2:
 	return _aim_dir[actor] if actor >= 0 and actor < _aim_seen.size() and _aim_seen[actor] != 0 else Vector2.INF
+
+
+## `SpellRuntime.is_standing`, `cast_origin_of` and `cast_way_of`: a staff that stands apart from its caster casts
+## from there.
+func is_standing(actor: int, staff: int) -> bool:
+	return _stands.has(actor * SpellLimits.STAFFS + staff)
+
+
+func cast_origin_of(actor: int, staff: int) -> Vector2:
+	var stand: Vector4 = _stands.get(actor * SpellLimits.STAFFS + staff, Vector4.INF)
+	return Vector2(stand.x, stand.y) if stand.is_finite() else aim_origin_of(actor)
+
+
+func cast_way_of(actor: int, staff: int) -> Vector2:
+	var stand: Vector4 = _stands.get(actor * SpellLimits.STAFFS + staff, Vector4.INF)
+	return Vector2(stand.z, stand.w) if stand.is_finite() else aim_of(actor)
 
 
 ## `SpellRuntime.shown_of_seat`: the body seat `seat`'s HUD is about, asked of the actor table's

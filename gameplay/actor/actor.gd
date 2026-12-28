@@ -1698,10 +1698,7 @@ func _land() -> void:
 		if combat == null or not combat.die_of_fall(self, fell_by):
 			die(fell_by)
 		return
-	var at: Vector2 = ground
-	if not has_ground:
-		at = projectiles.grid().nearest_ground(place(), wall_radius(), hovers()) if projectiles != null else place()
-	set_place(at)
+	set_place(_ground_left())
 	stand_clear()
 	fell_by = ActorsScript.NONE
 	if combat != null:
@@ -1710,6 +1707,13 @@ func _land() -> void:
 		health.protect(HoleRules.RETURN_PROTECTION)
 	if events != null and not _dying:
 		events.body_returned.emit(id, place())
+
+
+## Its last ground, or the nearest there is: it has none yet, or that has given way since (`FloorBreak`).
+func _ground_left() -> Vector2:
+	if has_ground and (projectiles == null or not projectiles.grid().is_hole(ground)):
+		return ground
+	return projectiles.grid().nearest_ground(place(), wall_radius(), hovers()) if projectiles != null else place()
 
 
 ## A body in a fall, or over a hole however it is held there (a dash, a hover, downed), is stood on its last ground
@@ -1725,7 +1729,7 @@ func stand_off_holes() -> void:
 	velocity = Vector2.ZERO
 	if mover != null:
 		mover.stop()
-	set_place(ground if has_ground else projectiles.grid().nearest_ground(place(), wall_radius()))
+	set_place(_ground_left())
 	stand_clear()
 	write_row()
 	if falls and events != null:

@@ -545,6 +545,9 @@ const LOOK_ENEMY_RAMP: int = 1 << 28
 ## light, whose ramp is earth's.
 const LOOK_CLOD: int = 1 << (LOOK_COUNT - 1)
 const CLOD_TINT: Color = Color("b88a3e")
+## An orb (`StaffBase.throws_orbs`): the clod's flag and the weave's together, for the look has no bit left in a birth's
+## float. A clod never weaves (`clod_look`), so the two are told apart by it.
+const LOOK_ORB: int = LOOK_CLOD | (1 << (LOOK_WEAVE - 1))
 ## A shot is drawn in a quad of LOOK_GRID x zoom screen pixels across: a rune's is
 ## square round its centre, a bolt's LOOK_LENGTH x zoom long with the shot
 ## LOOK_GRID / 2 x zoom from its front, for its tail (48 px at zoom 1), the particles it gives off
@@ -644,6 +647,8 @@ const SPARK_TAIL: int = 60
 const TAIL_KINDS: int = 3
 const TAIL_SPACING: float = 2.0
 const TAIL_BIRTHS: int = 256
+## An orb's tail (`LOOK_ORB`) is thinner: a trace of where it came from.
+const ORB_TAIL_SPACING: float = 18.0
 const TAIL_PLAYER_SHARE: float = 0.25
 ## **The births are shared by staff** (the owner, 2026-11-05: a Storm that keeps splitting took
 ## every tail, so a Fireball cast through it had none, while the Storm's own tails were too dense
@@ -788,7 +793,7 @@ const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
 ## the frame's `_process`, `update_draw` and the sparks it gives off, on real time and the drawing's
 ## own generator).
-const VIEW: Array[StringName] = [&"_process", &"update_draw", &"_catch_up_batches", &"_batch_nodes_due", &"_restyle_bodies", &"_give_off_sparks", &"_give_off_spark", &"_body", &"_body_shaders", &"_body_meshes", &"_body_exact", &"_batch_total", &"_nodes", &"_buffers", &"_mirrors", &"_still_views", &"_body_shapes", &"_body_ground", &"_merges", &"_draw_node", &"_still_node", &"_enemy_node", &"_enemy_still_node", &"_rooms", &"_batch_counts", &"_draw_out", &"drawn", &"draws", &"particle_demand", &"particle_share", &"drawn_enemy", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"spark_births", &"spark_birth_count", &"tail_births_on", &"tail_thin_most", &"tail_spacing", &"tail_births", &"tail_demand", &"_tail_from", &"_tail_carry", &"_tail_n", &"_tail_wanted", &"_tail_thin", &"_end_births", &"_end_count", &"_end_wanted", &"_spark_moment", &"_spark_rng", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_draw_frame", &"tailless_particle_cap", &"tail_births_cap", &"_draw_regions", &"_no_rows"]
+const VIEW: Array[StringName] = [&"_process", &"update_draw", &"_catch_up_batches", &"_batch_nodes_due", &"_restyle_bodies", &"_give_off_sparks", &"_give_off_spark", &"_body", &"_body_shaders", &"_body_meshes", &"_body_exact", &"_batch_total", &"_nodes", &"_buffers", &"_mirrors", &"_still_views", &"_body_shapes", &"_body_ground", &"_merges", &"_draw_node", &"_still_node", &"_enemy_node", &"_enemy_still_node", &"_rooms", &"_batch_counts", &"_draw_out", &"drawn", &"draws", &"particle_demand", &"particle_share", &"drawn_enemy", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"spark_births", &"spark_birth_count", &"tail_births_on", &"tail_thin_most", &"tail_spacing", &"tail_births", &"tail_demand", &"_tail_from", &"_tail_carry", &"_tail_n", &"_tail_wanted", &"_tail_thin", &"_end_births", &"_end_count", &"_end_wanted", &"_spark_moment", &"_spark_rng", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_wide", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_draw_frame", &"tailless_particle_cap", &"tail_births_cap", &"_draw_regions", &"_no_rows"]
 ## The run's rules a new run keeps (`begin_run`): the cap and the hit-test work a step may do, set
 ## from the session's rules just before (`take_rules`, online-ready N11). The tailless motes' pool,
 ## its tail births and whether something takes the births are this machine's look (VIEW): they
@@ -1496,6 +1501,7 @@ var _group_end: PackedInt32Array = PackedInt32Array()
 var _group_tail: PackedFloat32Array = PackedFloat32Array()
 var _group_ask: PackedFloat32Array = PackedFloat32Array()
 var _group_spacing: PackedFloat32Array = PackedFloat32Array()
+var _group_wide: PackedFloat32Array = PackedFloat32Array()
 var _group_share: PackedFloat32Array = PackedFloat32Array()
 var _group_want: PackedFloat32Array = PackedFloat32Array()
 var _group_frame: PackedInt32Array = PackedInt32Array()
@@ -1647,6 +1653,8 @@ func _init() -> void:
 	_group_share.resize(GROUPS)
 	_group_want.resize(GROUPS)
 	_group_spacing.fill(TAIL_SPACING)
+	_group_wide.resize(GROUPS)
+	_group_wide.fill(TAIL_SPACING)
 	_group_share.fill(1.0)
 	set_cap(DEFAULT_CAP_WEB if OS.has_feature("web") else DEFAULT_CAP_DESKTOP)
 	set_bounds(_bounds)
@@ -4351,6 +4359,11 @@ static func fair_level(sorted: PackedFloat32Array, cap: float) -> float:
 
 
 ## See `ProjectileDraw.particles_of`.
+## Whether a shot of the look `look` is a clod of earth (`StaffBase.throws_clods`), an orb none.
+static func is_clod(look: int) -> bool:
+	return look & LOOK_ORB == LOOK_CLOD
+
+
 static func particles_of(look: int) -> int:
 	return ProjectileDraw.particles_of(look)
 

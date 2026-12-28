@@ -84,6 +84,10 @@ extends Resource
 ## that infuses them still colours them; with void in them they are balls of black smoke, a violet rim round each and an
 ## ember in it (a snuffer's).
 @export var throws_clods: bool = false
+## Its shots are orbs (the Wizard's): a clear body as big as what it hits with, a bright core in it and a dark rim round
+## it, so a room full of them is read at a glance; with void in them a star of four points. A look only: what its
+## modifiers give off is left out, an element still colours them.
+@export var throws_orbs: bool = false
 ## Its hits hurt what its holder dug itself too (`Health.spared_by`), which the holder's others spare.
 @export var breaks_own: bool = false
 ## Its hits cut what can be cut (`PropTrigger.When.CUT`: a garden hedge), whatever they hurt. Only a staff that says so

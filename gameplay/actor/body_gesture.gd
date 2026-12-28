@@ -74,6 +74,9 @@ extends Resource
 @export var beats_up: float = 0.0
 ## How far along its aim from its feet its strike lands (px): where `strike_cue` and `free_cue` play.
 @export var strikes_at: float = 0.0
+## How far over its feet that is (px), and how big (px; 0: its `thrust`).
+@export var strikes_up: float = 0.0
+@export var strikes_size: float = 0.0
 ## It is stuck where it struck: it tugs so many times through its follow-through, and comes free with a cue.
 @export_range(0, 6) var tugs: int = 0
 @export var free_cue: StringName = &""

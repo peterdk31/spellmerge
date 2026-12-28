@@ -22,6 +22,9 @@ extends Resource
 @export var at_rest: bool = false
 ## Its aim goes with its target all through; else it holds the line it began with.
 @export var follows: bool = false
+## Its body stands with its feet planted all through, a blow with its whole weight in it: its place in its room
+## (`AIProfile.most_below`, `stays_in`) walks it on only once it is over. What would hurt it still moves it.
+@export var rooted: bool = false
 ## How many broken props of its room rise again as it starts (`RoomBase.regrowth`), dealt round the
 ## standing players, the nearest to each first: cover from what is coming. They stand before it hits if
 ## its wind-up is longer than their rise.
@@ -61,6 +64,10 @@ extends Resource
 ## Its body plants its staff on the floor for it, and every cast leaves from there along one line (`StaffPlant`; null:
 ## from its hand, at its target): a pattern that is the same each time it is made.
 @export var plants: StaffPlant = null
+## Its light goes on standing where the staff's foot stood for so many seconds after the attack, its staffs casting on
+## from there while the body makes its next attacks (0: it ends with it). Give them `StaffBase.pours`, so each winds up
+## once and the body has its hands free.
+@export_range(0.0, 60.0) var stays: float = 0.0
 
 @export_group("Cast by its circle")
 ## The adds that circle the body (`EnemyAdds.circle_radius`) cast it, not the body: `staffs` are places in
@@ -172,6 +179,8 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 			found.append("plants: %s" % line)
 		if follows or each_another or by_circle or hooks != null or lies != null or burrows != null or shuts > 0.0 or on_wave > 0.0:
 			found.append("its staff is planted (plants), so it is aimed at nobody and stays where it is.")
+	if not is_finite(stays) or stays < 0.0 or (stays > 0.0 and (plants == null or casts_once())):
+		found.append("stays %s; 0 or more, and only for a staff that is planted (plants) and casts on (no once)." % stays)
 	if lights_most >= 0 and lights_least > lights_most:
 		found.append("lights_least %d is over lights_most %d." % [lights_least, lights_most])
 	if by_circle and alone:

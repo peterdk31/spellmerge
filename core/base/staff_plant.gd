@@ -8,6 +8,13 @@ extends Resource
 @export var foot: Vector2 = Vector2.ZERO
 ## The line its casts begin along, in degrees clockwise from pointing right.
 @export_range(-360.0, 360.0) var degrees: float = 0.0
+## Marks of the attack's staffs that stand elsewhere in the room than at the foot, one a staff in their order, by turns:
+## x and y a share of the room (0 to 1 each way), z the degrees its line is turned by. Empty: they all stand at the foot.
+## So a pattern comes from a corner, or closes in from two walls, and nowhere in the room is out of its way.
+@export var marks: PackedVector3Array = PackedVector3Array()
+## How fast that line turns meanwhile, in degrees a second clockwise (below 0 the other way): what is held on, a beam,
+## goes round with it.
+@export_range(-360.0, 360.0) var turns: float = 0.0
 
 
 ## The line its casts begin along.
@@ -15,9 +22,25 @@ func way() -> Vector2:
 	return DMath.rotated(Vector2.RIGHT, deg_to_rad(degrees))
 
 
+## Where the attack's staff number `number` stands, for a body at `feet`, `scaled` times its size, in the room `room`.
+func place_of(number: int, feet: Vector2, scaled: float, room: Rect2) -> Vector2:
+	if marks.is_empty() or not room.has_area():
+		return feet + foot * scaled
+	var mark: Vector3 = marks[number % marks.size()]
+	return room.position + Vector2(mark.x, mark.y) * room.size
+
+
+## The angle of its line (radians).
+func angle_of(number: int) -> float:
+	return deg_to_rad(degrees + (marks[number % marks.size()].z if not marks.is_empty() else 0.0))
+
+
 ## What is wrong with it, one line each.
 func problems() -> PackedStringArray:
 	var found := PackedStringArray()
-	if not foot.is_finite() or not is_finite(degrees):
-		found.append("foot %s, degrees %s; both need numbers." % [foot, degrees])
+	if not foot.is_finite() or not is_finite(degrees) or not is_finite(turns):
+		found.append("foot %s, degrees %s, turns %s; all need numbers." % [foot, degrees, turns])
+	for mark: Vector3 in marks:
+		if not mark.is_finite() or not Rect2(0.0, 0.0, 1.0, 1.0).has_point(Vector2(mark.x, mark.y)):
+			found.append("mark %s; x and y are shares of the room, 0 to 1." % mark)
 	return found

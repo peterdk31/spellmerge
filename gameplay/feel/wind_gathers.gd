@@ -123,7 +123,7 @@ var _glow_buffer: PackedFloat32Array = PackedFloat32Array()
 ## The spell runtime (`Spells`, or a view of it), asked whether a staff winds, what it has left and
 ## where its tip is.
 var spells: Object = null
-## Where the staff tip `tip` of `caster` is drawn: (caster, tip) -> Vector2 (`FeelCasts.drawn_tip`; not set:
+## Where the staff tip `tip` of `caster` is drawn: (caster, tip, staff) -> Vector2 (`FeelCasts.drawn_tip`; not set:
 ## where it is).
 var drawn_tip: Callable = Callable()
 ## Whether a card's own look shows on a wind-up now: (caster, staff, seconds run) -> bool
@@ -243,9 +243,9 @@ func step(now: float, pool: MotesScript, share: float) -> void:
 			var run: float = maxf(_total[s] - _left[s], 0.0)
 			_through[s] = clampf(run / _total[s], 0.0, 1.0)
 			_quiet[s] = 1 if quiet.is_valid() and bool(quiet.call(_caster[s], _staff[s], run)) else 0
-			var tip: Vector2 = seen.call(&"aim_origin_of", _caster[s])
+			var tip: Vector2 = SpellsView.cast_from(seen, _caster[s], _staff[s])
 			if tip.is_finite():
-				_tip[s] = drawn_tip.call(_caster[s], tip) if drawn_tip.is_valid() else tip
+				_tip[s] = drawn_tip.call(_caster[s], tip, _staff[s]) if drawn_tip.is_valid() else tip
 	# The motes a tip may show, the frame's share over the wind-ups winding.
 	var most: int = 0
 	if pool != null and winding > 0:

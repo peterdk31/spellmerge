@@ -56,6 +56,20 @@ func test_every_blow_is_heard_to_land() -> void:
 	check_equal(heard, 4, "blade, hammer, scythe and needle")
 
 
+## The hour strikes as each of his four great patterns begins, and midnight as the last does.
+func test_the_hour_strikes_at_each_great_pattern() -> void:
+	var struck: Array[StringName] = []
+	for phase in WIZARD.phases:
+		if phase.look != null and phase.look.cue != &"":
+			check(phase.clears_air, "his shots fall silent under it")
+			struck.append(phase.look.cue)
+			var cue: CueBase = _cue(phase.look.cue)
+			check(cue != null, "%s is there" % phase.look.cue)
+			if cue != null:
+				_check_own(cue.sound, cue.id)
+	check_equal(struck, [&"wizard_tolls", &"wizard_tolls", &"wizard_tolls", &"wizard_midnight"] as Array[StringName], "three hours and midnight")
+
+
 func test_his_way_in_and_his_end_are_heard() -> void:
 	var heard: int = 0
 	for passage: GroundPassage in [WIZARD.entrance, WIZARD.burial]:

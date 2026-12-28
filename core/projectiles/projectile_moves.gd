@@ -616,12 +616,12 @@ func half_way_left(start: float, end: float, ease_power: float) -> float:
 	var curve := Vector3(start, end, ease_power)
 	if curve == _half_curve:
 		return _half_left
-	var half: float = _flown(start, end, ease_power, 0.0) * 0.5
+	var half: float = flown(start, end, ease_power, 0.0) * 0.5
 	var low: float = 0.5
 	var high: float = 1.0
 	for n in 16:
 		var middle: float = (low + high) * 0.5
-		if _flown(start, end, ease_power, middle) > half:
+		if flown(start, end, ease_power, middle) > half:
 			low = middle
 		else:
 			high = middle
@@ -632,7 +632,7 @@ func half_way_left(start: float, end: float, ease_power: float) -> float:
 
 ## How far a shot of that curve has flown with `left` of its life left, as a share of its whole life at
 ## its even speed: `speed_factor` summed over the life gone.
-static func _flown(start: float, end: float, ease_power: float, left: float) -> float:
+static func flown(start: float, end: float, ease_power: float, left: float) -> float:
 	return end * (1.0 - left) + (start - end) * (1.0 - DMath.pow(left, ease_power + 1.0)) / (ease_power + 1.0)
 
 

@@ -21,6 +21,7 @@
 [ext_resource type="Script" path="res://gameplay/actor/soul_storm.gd" id="storm"]
 [ext_resource type="Script" path="res://gameplay/actor/stand_marks.gd" id="marks"]
 [ext_resource type="Script" path="res://gameplay/actor/stand_beams.gd" id="beams"]
+[ext_resource type="Script" path="res://gameplay/actor/strike_rings.gd" id="strike_rings"]
 [ext_resource type="Shader" path="res://content/bosses/wizard/light_mark.gdshader" id="light_mark"]
 [ext_resource type="Shader" path="res://content/bosses/wizard/strike_scar.gdshader" id="strike_scar"]
 
@@ -185,6 +186,9 @@ shader = ExtResource("light_mark")
 
 [node name="Beams" type="Node2D" parent="."]
 script = ExtResource("beams")
+
+[node name="StrikeRings" type="Node2D" parent="."]
+script = ExtResource("strike_rings")
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1

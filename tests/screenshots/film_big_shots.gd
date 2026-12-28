@@ -2,20 +2,20 @@ extends "res://tests/support/screenshot.gd"
 ## A player's biggest shots in a fight, for a film (`--write-movie`) or stills: SCENE picks what is cast (SCENES), each shot
 ## by player 1 from the left at foes that stand their ground. Prints the movie's frame it begins and ends at.
 ##
-##   SCENE=globe godot --path . --write-movie x.avi --fixed-fps 60 --script res://tests/screenshots/film_big_shots.gd
+##   SCENE=sun godot --path . --write-movie x.avi --fixed-fps 60 --script res://tests/screenshots/film_big_shots.gd
 
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
-const MATERIALS: Array[StringName] = [&"fire", &"frost", &"lightning"]
-## By name: its look (`big_way`), and its casts: how long after the last (seconds), the cards before and after the element.
+const MATERIALS: Array[StringName] = [&"fire", &"frost", &"lightning", &"void", &"water", &"storm", &"oil", &"mend", &""]
+## By name: its casts, how long after the last (seconds), the cards before the element, how many casts and the first's element.
 const SCENES: Dictionary = {
-	"globe": [0, 1.15, [&"bigger", &"bigger", &"bigger", &"bigger"], 3],
-	"sun": [0, 1.25, [&"bigger", &"bigger", &"bigger", &"bigger", &"bigger"], 3],
-	"grows": [0, 1.75, [&"growth", &"growth", &"slow", &"bigger", &"bigger"], 3],
-	"element": [1, 1.0, [&"bigger", &"bigger", &"bigger", &"bigger"], 4],
-	"crowd": [0, 0.9, [&"bigger", &"bigger", &"bigger", &"bigger", &"bigger"], 5],
-	"read": [0, 1.0, [&"bigger", &"bigger", &"bigger", &"bigger", &"bigger"], 4],
+	"sun": [1.0, [&"bigger", &"bigger", &"bigger", &"bigger"], 5, 0],
+	"sun_more": [1.0, [&"bigger", &"bigger", &"bigger", &"bigger"], 4, 5],
+	"huge": [1.1, [&"bigger", &"bigger", &"bigger", &"bigger", &"bigger"], 3, 0],
+	"grows": [1.75, [&"growth", &"growth", &"slow", &"bigger", &"bigger"], 3, 0],
+	"crowd": [0.9, [&"bigger", &"bigger", &"bigger", &"bigger", &"bigger"], 5, 0],
+	"read": [1.0, [&"bigger", &"bigger", &"bigger", &"bigger", &"bigger"], 4, 0],
 }
-## A crowd is met by both looks in turn: every other shot has one Bigger fewer.
+## A crowd is met by two sizes in turn: every other shot has one Bigger fewer.
 const MIXED: StringName = &"crowd"
 
 ## An open room, so a big shot flies its whole way.
@@ -56,29 +56,30 @@ func take() -> void:
 			foes.append(body)
 			body.health.invincible = false
 	_line_up(foes, scene)
-	_set_way(int(told[0]))
 	var staffs: Array[CompiledStaff] = []
-	for element: StringName in MATERIALS + ([&"void"] as Array[StringName]):
+	for element: StringName in MATERIALS:
 		var cards: Array[StringName] = []
-		cards.assign(told[2])
+		cards.assign(told[1])
 		if scene == MIXED and staffs.size() % 2 == 1:
 			cards.pop_back()
-		cards.append_array([element, &"bolt"] as Array[StringName])
+		if element != &"":
+			cards.append(element)
+		cards.append(&"bolt")
 		staffs.append(spells.call("compile_staff", cards, STAFF, 1.0, 20) as CompiledStaff)
 	if movie:
 		draw_between = true
 		_set_drawing(true)
 	print("FILM from %d" % Engine.get_frames_drawn())
 	var frame: int = 0
-	for n in int(told[3]):
+	for n in int(told[2]):
 		_line_up(foes, scene)
 		Actor.set_place_of(wizard, Vector2(322.0, 262.0))
 		input.call("send_virtual_aim", 0, Vector2.RIGHT)
-		spells.call("install_staff", wizard.id, 3, staffs[n % staffs.size()])
+		spells.call("install_staff", wizard.id, 3, staffs[(n + int(told[3])) % staffs.size()])
 		spells.call("cast_staff", wizard.id, 3, wizard.place(), Vector2.RIGHT, 1000.0)
 		if scene == "read" and not foes[0].health.is_depleted():
 			_foes_shoot(spells, foes[0])
-		for tick in int(float(told[1]) * 60.0):
+		for tick in int(float(told[0]) * 60.0):
 			await physics_frame
 			frame += 1
 			if not movie and frame % (6 if scene == "read" else 20) == 0:
@@ -111,10 +112,3 @@ func _foes_shoot(spells: Node, foe: Actor) -> void:
 func _still(scene: String, frame: int) -> void:
 	save(await grab(), "film_%s_%03d" % [scene, frame])
 
-
-## PROTOTYPE: which of the looks, on every batch that has them.
-func _set_way(way: int) -> void:
-	for node: Node in root.find_children("*", "MultiMeshInstance2D", true, false):
-		var material := (node as CanvasItem).material as ShaderMaterial
-		if material != null:
-			material.set_shader_parameter(&"big_way", way)

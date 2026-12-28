@@ -23,6 +23,7 @@
 #include "res://core/projectiles/shot_look.gdshaderinc"
 #include "res://core/projectiles/shot_orb.gdshaderinc"
 #include "res://core/projectiles/shot_big.gdshaderinc"
+#include "res://core/projectiles/shot_giants.gdshaderinc"
 #include "res://core/projectiles/prop_tops.gdshaderinc"
 
 // The flags (HEAD_LIVE in projectile_manager.gd): the shot is alive (its core is drawn).
@@ -75,7 +76,7 @@ void vertex() {
 	float hits = MODEL_MATRIX[0].x;
 	bool big = false;
 #ifdef BIG_LOOK
-	big = big_way < 4 && hits > BIG_FROM && !bit_set(b, CLOD) && L.player != ENEMY_PLAYER;
+	big = hits > BIG_FROM && !bit_set(b, CLOD) && L.player != ENEMY_PLAYER;
 #endif
 	vec2 q_lo = vec2(0.0);
 	vec2 q_hi = vec2(0.0);
@@ -107,7 +108,7 @@ void vertex() {
 			a0 = vec4(mid_world, pull ? 0.45 : 0.0, 6.0);
 			a1 = vec4((speck ? 0.6 : 0.8) * flicker, speck ? 2.0 : 3.0 + z, 0.35 * flicker, reach);
 			// Its alpha: how much the ground under it glares.
-			k0 = vec4(hue, glare_at(head));
+			k0 = vec4(hue, shot_glare(head));
 			// On ground that glares it is a comet in its ramp (`glare_ball`): the way it flies beside it.
 			k1 = vec4(pull ? VOID_LIGHT : L.hi, fly.x);
 			k2 = vec4(pull ? VOID_BASE : L.mid, fly.y);
@@ -154,14 +155,16 @@ void vertex() {
 				k2 = vec4(pull ? VOID_BASE : L.mid, 1.0);
 				k3 = vec4(OUTLINE.rgb, 0.2);
 			} else if (big) {
-				// A big one (c3's alpha two fifths): it opens from its gem to as big as it hits.
-				float body = mix(0.6 + 0.9 * z, hits * ART_DETAIL, smoothstep(BIG_FROM, BIG_WHOLE, hits));
+				// A sun (c3's alpha two fifths): it opens from its gem to as big as it hits, and kindles over its first moment
+				// (the flags' fraction, `young_flags`), so its caster is seen in it.
+				float open = smoothstep(BIG_FROM, BIG_WHOLE, hits);
+				float body = mix(0.6 + 0.9 * z, hits * ART_DETAIL, open);
 				a0 = vec4(px, body, big_element(b));
 				a1 = vec4(fly, sim_time + L.seed, L.player);
-				q_lo = mid_world - (body * 1.95 + 6.0) / ART_DETAIL;
-				q_hi = mid_world + (body * 1.95 + 6.0) / ART_DETAIL;
+				q_lo = mid_world - (body * BIG_REACH + 6.0) / ART_DETAIL;
+				q_hi = mid_world + (body * BIG_REACH + 6.0) / ART_DETAIL;
 				k0 = vec4(L.hot, hits);
-				k1 = vec4(L.hi, 1.0);
+				k1 = vec4(L.hi, min(1.0 - fract(flags) * 2.5, 0.3 + 0.7 * open));
 				k2 = vec4(L.mid, 1.0);
 				k3 = vec4(L.lo, 0.4);
 			} else if (bit_set(b, CLOD)) {
@@ -243,8 +246,7 @@ void fragment() {
 		bool speck = v0.z < 0.0;
 		if (c3.a > 0.35 && c3.a < 0.45) {
 			int who = int(v1.w);
-			BigRamp ramp = BigRamp(c0.rgb, c1.rgb, c2.rgb, c3.rgb, P_LIGHT[who], P_BASE[who], P_SHADOW[who]);
-			colour = big_colour(q, v0.z, c0.a, v1.z, v0.w, v1.xy, ramp);
+			colour = big_sun(q, v0.z, v1.z, v0.w, v1.xy, c1.a, BigRamp(c0.rgb, c1.rgb, c2.rgb, c3.rgb, P_LIGHT[who], P_BASE[who]));
 			// The gem it opens from fades in it.
 			float gem = 1.0 - smoothstep(BIG_FROM, BIG_FROM + 5.0, c0.a);
 			if (gem > 0.0) {

@@ -20,6 +20,7 @@ render_mode blend_premul_alpha, world_vertex_coords;
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
+#include "res://core/projectiles/shot_giants.gdshaderinc"
 #include "res://core/projectiles/prop_tops.gdshaderinc"
 
 // The flags (HEAD_LIVE in projectile_manager.gd): the shot is alive (its core is drawn).
@@ -100,7 +101,7 @@ void vertex() {
 			q_hi = px + 0.5 + reach;
 			a0 = vec4(px + 0.5, pull ? 0.45 : 0.0, 6.0);
 			a1 = vec4((speck ? 0.6 : 0.8) * flicker, speck ? 2.0 : 3.0 + z, 0.35 * flicker, reach);
-			k0 = vec4(L.glow, glare_at(head));
+			k0 = vec4(L.glow, shot_glare(head));
 		} else {
 			// The pair round the head, a pixel of circle more a zoom, its trail behind along the
 			// way it flies: the box holds them all, and a twinkle's plus a pixel round a spark.

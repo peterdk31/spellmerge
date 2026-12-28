@@ -1,7 +1,6 @@
 extends Node2D
-## A player's biggest shots as they end (on a body, a wall, or their time run out): a globe's glass flies apart and what
-## was in it bursts out, a sun flares up and burns away. From the rows the shots' drawing keeps (`ShotView.big_ends`),
-## one batch for all of them, a row each in a ring of MOST: written once, its whole flight worked out in the shader
+## A player's biggest shots, the suns, as they end (on a body, a wall, or their time run out): one flares up, opens to a
+## ring and burns away. From the rows the shots' drawing keeps (`ShotView.giants`), one batch for all of them, a row each in a ring of MOST: written once, its whole flight worked out in the shader
 ## (`big_shot_burst.gdshader`) from `clock`. With none under way nothing is drawn.
 
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
@@ -12,13 +11,12 @@ const VIEW_ONLY: bool = true
 ## The most at once: past it the oldest gives way.
 const MOST: int = 48
 ## The seconds one takes.
-const LASTS: float = 0.55
+const LASTS: float = ShotGiants.BURST
 ## A shot's body whose shader says this has the big look.
 const BIG_LOOK: String = "#define BIG_LOOK"
 const STRIDE: int = ProjectilesScript.DRAW_STRIDE
-## Its sounds, and the least seconds between two.
-const GLASS_SOUND: StringName = &"reaction_shatter"
-const SUN_SOUND: StringName = &"reaction_flare"
+## Its sound, and the least seconds between two.
+const SOUND: StringName = &"reaction_flare"
 const SOUND_EVERY: float = 0.06
 
 ## Plays a sound (its id, where): Feel's.
@@ -44,7 +42,8 @@ func _init() -> void:
 	material.set_shader_parameter(&"lasts", LASTS)
 	_batch.material = material
 	_batch.top_level = true
-	_batch.z_index = ProjectilesScript.DRAW_Z
+	# Under every shot: an enemy's is seen over it.
+	_batch.z_index = ProjectilesScript.DRAW_Z - 1
 	_batch.visible = false
 	add_child(_batch)
 	ShaderWarmupScript.want(SHADER, ShaderWarmupScript.BATCH)
@@ -54,7 +53,7 @@ func _init() -> void:
 func step(now: float, projectiles: ProjectilesScript) -> void:
 	if projectiles == null:
 		return
-	var told: BigShotEnds = projectiles.shot_view.big_ends()
+	var told: ShotGiants = projectiles.shot_view.giants()
 	for n in told.rows:
 		if _is_big(told.body[n], projectiles.shot_view):
 			_begin(told, n, now)
@@ -74,7 +73,7 @@ func ends() -> float:
 	return _ends
 
 
-func _begin(told: BigShotEnds, n: int, now: float) -> void:
+func _begin(told: ShotGiants, n: int, now: float) -> void:
 	var at: Vector2 = told.at[n]
 	var radius: float = told.radius[n]
 	# Its reach in the axes (the shader puts the quad there), its radius and its start in the free numbers.
@@ -86,7 +85,7 @@ func _begin(told: BigShotEnds, n: int, now: float) -> void:
 	_ends = now + LASTS
 	if play.is_valid() and now - _heard >= SOUND_EVERY:
 		_heard = now
-		play.call(GLASS_SOUND if radius < 48.0 else SUN_SOUND, at)
+		play.call(SOUND, at)
 
 
 func _is_big(body: int, view: ShotView) -> bool:

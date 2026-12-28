@@ -74,7 +74,7 @@ const SIM: Array[StringName] = SLOTS + WHOLE
 ## The drawing's own arrays the native draw asks for (see the class doc), by the manager's names.
 const DRAWN: Array[StringName] = [&"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles",
 		&"_tail_from", &"_tail_carry", &"_tail_n", &"_by_group", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing",
-		&"_draw_out", &"_rooms", &"_batch_counts", &"spark_births"]
+		&"_draw_out", &"_giant_slots", &"_rooms", &"_batch_counts", &"spark_births"]
 
 ## True while this view holds copies of its own (see the class doc).
 var detached: bool = false
@@ -162,6 +162,7 @@ var _group_tail: PackedFloat32Array
 var _group_ask: PackedFloat32Array
 var _group_spacing: PackedFloat32Array
 var _draw_out: PackedInt32Array
+var _giant_slots: PackedInt32Array
 var _rooms: PackedInt32Array
 var _batch_counts: PackedInt32Array
 var spark_births: PackedFloat32Array
@@ -487,12 +488,12 @@ func bounds() -> Rect2:
 
 # --- What the last drawing made, for the frame that drew it (LOOKS in the class doc) ---
 
+## The players' giants: those that ended since they were last read, which the reader empties.
+func giants() -> ShotGiants:
+	return _pm.giants
+
+
 ## How many births the last drawing left in `spark_births` (SPARK_BIRTH_STRIDE floats each).
-## The big shots that ended since they were last read; the reader empties it.
-func big_ends() -> BigShotEnds:
-	return _pm.big_ends
-
-
 func spark_birth_count() -> int:
 	return _pm.spark_birth_count
 

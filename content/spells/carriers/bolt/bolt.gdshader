@@ -16,7 +16,7 @@ render_mode blend_premul_alpha, world_vertex_coords;
 #define HEAD_BODY(q) (abs(q.x) + abs(q.y))
 #define HEAD_RAY(a, r, reach) (a.x == a.y && a.x + a.y > r && a.x <= reach * 0.75)
 
-// A player's biggest bolts are globes and suns (shot_big.gdshaderinc).
+// A player's biggest bolts are suns (shot_big.gdshaderinc).
 #define BIG_LOOK
 
 #include "res://core/projectiles/shot_head.gdshaderinc"

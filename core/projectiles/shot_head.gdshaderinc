@@ -22,6 +22,7 @@
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
 #include "res://core/projectiles/shot_orb.gdshaderinc"
+#include "res://core/projectiles/shot_big.gdshaderinc"
 #include "res://core/projectiles/prop_tops.gdshaderinc"
 
 // The flags (HEAD_LIVE in projectile_manager.gd): the shot is alive (its core is drawn).
@@ -70,6 +71,7 @@ void vertex() {
 	// The light: lightning flickers, void's is dimmer, and a clod hardly gives any.
 	float flicker = (lightning ? 0.55 + 0.9 * hash_seeded(floor(sim_time * 20.0), 0.0, 21.0, L.seed) : 1.0) * (pull ? 0.6 : 1.0) * (bit_set(b, CLOD) && !pull && !orb ? 0.35 : 1.0);
 	vec3 hue = L.glow;
+	bool big = big_idea > 0 && !orb && L.player != ENEMY_PLAYER && z >= 5.0;
 	vec2 q_lo = vec2(0.0);
 	vec2 q_hi = vec2(0.0);
 	float m = M_PIXELS;
@@ -94,7 +96,7 @@ void vertex() {
 		if (quad == Q_LIGHT) {
 			m = M_GLOW;
 			// A speck's light is a smaller one.
-			float reach = speck ? 6.0 : 8.0 + 2.0 * z;
+			float reach = speck ? 6.0 : big ? 6.4 * z : 8.0 + 2.0 * z;
 			q_lo = mid_world - reach;
 			q_hi = mid_world + reach;
 			a0 = vec4(mid_world, pull ? 0.45 : 0.0, 6.0);
@@ -146,6 +148,16 @@ void vertex() {
 				k1 = vec4(L.hot, 1.0);
 				k2 = vec4(pull ? VOID_BASE : L.mid, 1.0);
 				k3 = vec4(OUTLINE.rgb, 0.2);
+			} else if (big) {
+				float body = 8.0 * z;
+				a0 = vec4(px, body, big_element(b));
+				a1 = vec4(fly, sim_time + L.seed, L.player);
+				q_lo = mid_world - (body * 1.75 + 6.0) / ART_DETAIL;
+				q_hi = mid_world + (body * 1.75 + 6.0) / ART_DETAIL;
+				k0 = vec4(L.hot, 1.0);
+				k1 = vec4(L.hi, 1.0);
+				k2 = vec4(L.mid, 1.0);
+				k3 = vec4(L.lo, 0.4);
 			} else if (bit_set(b, CLOD)) {
 				// A clod (c3's alpha 0): bigger than a bead, and no rays.
 				a0 = vec4(px, r + 4.5, -1.0);
@@ -223,7 +235,9 @@ void fragment() {
 		float lit = q.x + q.y;
 		float along;
 		bool speck = v0.z < 0.0;
-		if (c3.a > 0.15 && c3.a < 0.25) {
+		if (c3.a > 0.35 && c3.a < 0.45) {
+			colour = big_colour(q, v0.z, v1.z, v0.w, v1.w, v1.xy, c0.rgb, c1.rgb, c2.rgb, c3.rgb);
+		} else if (c3.a > 0.15 && c3.a < 0.25) {
 			// An orb (shot_orb.gdshaderinc): v0.w its form, v1 its inside's turn and beat.
 			colour = orb_colour(q, v0.z, v0.w, v1.xy, v1.z, c0, c1, c2, c3);
 		} else if (c3.a > 0.0 && c3.a < 0.25) {

@@ -196,7 +196,7 @@ func test_shots_are_drawn_about_their_hit_size_in_whole_pixels() -> void:
 	mgr.update_draw(1.0)
 	var buffer: PackedFloat32Array = mgr._draw_node.multimesh.buffer
 	check(slot >= 0 and is_equal_approx(buffer[3], 100.0) and is_equal_approx(buffer[7], 100.0), "a flying shot's instance holds its head where it is drawn")
-	check_equal(roundi(buffer[0]), -1, "and no path in the transform's x axis (its tail is motes)")
+	check_equal(buffer[0], 5.0, "and its hit radius in the transform's x axis")
 	check_equal(roundi(buffer[5]), ManagerScript.HEAD_LIVE, "flagged alive: the core is drawn")
 
 
@@ -664,7 +664,7 @@ func test_a_shot_is_drawn_as_its_core_told_its_way() -> void:
 	var found: bool = false
 	for i in mgr._draw_node.multimesh.visible_instance_count:
 		var at: int = i * ManagerScript.DRAW_STRIDE
-		check_equal(buffer[at], -1.0, "no path")
+		check_equal(buffer[at], 4.0, "its hit radius")
 		if is_equal_approx(buffer[at + 7], 100.0):
 			found = true
 			check(buffer[at + 1] > 1.0 and is_zero_approx(buffer[at + 4]), "it flies right: its way, %s" % [Vector2(buffer[at + 1], buffer[at + 4])])

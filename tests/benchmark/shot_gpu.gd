@@ -27,6 +27,8 @@ extends SceneTree
 ##   ... -- --tail-motes              with a mote pool (Feel's, gameplay/feel/mote.gd) throwing the
 ##                                    shots' tails and particles (P1d, S5): the births' and the throws' CPU time is printed too, and
 ##                                    the motes are in the GPU time.
+##   ... -- --giants=N                every shot a bolt by its card's shader, about N of them players' giants (docs/CARRIERS.md,
+##                                    "Size"): half as big as four Bigger, half as five, an element each
 ##   ... -- --tailless-cap=N          the births' pool (TAILLESS_PARTICLE_CAP)
 ## (Since 2026-11-05 a shot's tail is motes, laid with --tail-motes: the shots are their cores
 ## and lights alone, and the trail rows and their `--no-tails` switch are gone.)
@@ -60,6 +62,10 @@ const LIGHT_Z: int = 15
 
 const ROOM := Rect2(0.0, 0.0, 640.0, 360.0)
 const DT: float = 1.0 / 60.0
+## `--giants`: a bolt's own shader, and the hit radius of one with four and with five Bigger.
+const BOLT: Shader = preload("res://content/spells/carriers/bolt/bolt.gdshader")
+const GIANT_RADIUS: Array[float] = [32.8, 52.4]
+const GIANT_LOOKS: Array[int] = [ManagerScript.LOOK_EMBERS, ManagerScript.LOOK_FLECKS, ManagerScript.LOOK_SPARKS, ManagerScript.LOOK_PULL]
 ## Steps before the first frame is kept (the tails grow to their length), frames saved and frames timed.
 const WARM_STEPS: int = 90
 const SAVED_FRAMES: int = 4
@@ -105,6 +111,8 @@ var _motes_only: bool = false
 var _marks_only: bool = false
 var _use_motes: bool = false
 var _tailless_cap: int = -1
+var _giants: int = -1
+var _bolt: int = 0
 var _motes: MotesScript = null
 var _mote_kinds: Array[MoteKind] = []
 
@@ -134,6 +142,8 @@ func _initialize() -> void:
 			_use_motes = true
 		elif arg.begins_with("--tailless-cap="):
 			_tailless_cap = maxi(arg.substr(15).to_int(), 0)
+		elif arg.begins_with("--giants="):
+			_giants = maxi(arg.substr(9).to_int(), 0)
 		elif arg.begins_with("--timed="):
 			_timed = maxi(arg.substr(8).to_int(), 4)
 	_run.call_deferred()
@@ -210,6 +220,8 @@ func _scenario(scenario: Dictionary) -> void:
 	if _tailless_cap >= 0:
 		_mgr.tailless_particle_cap = _tailless_cap
 	root.add_child(_mgr)
+	if _giants >= 0:
+		_bolt = _mgr.register_body(BOLT, ManagerScript.MESH_HEAD)
 	if _light:
 		_spell_light = SpellLightScript.new(LIGHT_Z)
 		root.add_child(_spell_light)
@@ -231,7 +243,7 @@ func _scenario(scenario: Dictionary) -> void:
 	_mgr.set_process(false)
 	_mgr.set_walls([Rect2(0.0, 0.0, 640.0, 8.0), Rect2(0.0, 352.0, 640.0, 8.0), Rect2(0.0, 0.0, 8.0, 360.0), Rect2(632.0, 0.0, 8.0, 360.0)] as Array[Rect2])
 	for i in shots:
-		_spawn()
+		_spawn(shots)
 	for _n in WARM_STEPS:
 		_step(shots)
 	var label: String = scenario["label"]
@@ -331,18 +343,27 @@ func _vertices() -> int:
 func _step(shots: int) -> void:
 	_mgr.step(DT)
 	while _mgr.get_count() < shots:
-		_spawn()
+		_spawn(shots)
 
 
-func _spawn() -> void:
+func _spawn(shots: int) -> void:
 	var caster: int = _rng.randi_range(-1, 3)
 	var radius: float = _rng.randf_range(2.0, 8.0)
+	var giant: bool = _giants > 0 and caster >= 0 and _rng.randf() < 1.25 * float(_giants) / float(shots)
+	if giant:
+		radius = GIANT_RADIUS[_rng.randi_range(0, 1)]
 	var at := Vector2(_rng.randf_range(24.0, 616.0), _rng.randf_range(24.0, 336.0))
 	var velocity := Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(90.0, 520.0)
 	var slot: int = _mgr.spawn(caster, at, velocity, _rng.randf_range(0.5, 2.0), radius)
 	if slot >= 0 and _rng.randf() < 0.33:
 		_mgr.set_bounce(slot, 3)
 	if slot < 0:
+		return
+	if _giants >= 0:
+		_mgr.set_body(slot, _bolt)
+	if giant:
+		_mgr.set_look(slot, ManagerScript.pack_look(PackedInt32Array([GIANT_LOOKS[_rng.randi_range(0, GIANT_LOOKS.size() - 1)]])))
+		_mgr.set_core(slot, Color.from_hsv(_rng.randf(), 0.7, 1.0))
 		return
 	var kinds := PackedInt32Array()
 	if _rng.randf() < 0.2 and not _plain:

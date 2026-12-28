@@ -142,6 +142,10 @@ constexpr double TAIL_SPACING = 2.0;
 constexpr double TAIL_PLAYER_SHARE = 0.25;
 constexpr double ORBIT_GROW = 0.25;
 constexpr int HEAD_LIVE = 1;
+constexpr double GIANT_FROM = 14.0;
+constexpr double GIANT_KINDLE = 0.35;
+constexpr double GIANT_YOUNG = 0.4;
+constexpr int GIANTS_MOST = 16;
 constexpr int DRAW_STRIDE = 16;
 constexpr int KIND_BOLT = 1;
 constexpr int KIND_RUNE = 2;
@@ -158,6 +162,7 @@ constexpr int BATCH_BODY_FIRST = 4;
 // `_draw_out`: its totals first (DRAW_*), then each batch's rows written from DRAW_OUT_FIRST on; how
 // many batches there are is the manager's `_batch_total`, which grows with the card bodies.
 constexpr int DRAW_ASKED = 0;
+constexpr int DRAW_GIANTS = 1;
 constexpr int DRAW_SHOTS = 2;
 constexpr int DRAW_ENEMY = 3;
 constexpr int DRAW_BIRTHS = 4;
@@ -335,6 +340,7 @@ constexpr int64_t HANDED_ERROR = -2;
 	X(batch_counts, "_batch_counts", PACKED_INT32_ARRAY) \
 	X(anchors, "_anchors", PACKED_VECTOR2_ARRAY) \
 	X(draw_out, "_draw_out", PACKED_INT32_ARRAY) \
+	X(giant_slots, "_giant_slots", PACKED_INT32_ARRAY) \
 	X(rooms, "_rooms", PACKED_INT32_ARRAY) \
 	X(tail_from, "_tail_from", PACKED_VECTOR2_ARRAY) \
 	X(tail_carry, "_tail_carry", PACKED_FLOAT32_ARRAY) \
@@ -1575,6 +1581,10 @@ const Constant CONSTANTS[] = {
 	{ "TAIL_PLAYER_SHARE", (double)TAIL_PLAYER_SHARE },
 	{ "ORBIT_GROW", (double)ORBIT_GROW },
 	{ "HEAD_LIVE", (double)HEAD_LIVE },
+	{ "GIANT_FROM", GIANT_FROM },
+	{ "GIANT_KINDLE", GIANT_KINDLE },
+	{ "GIANT_YOUNG", GIANT_YOUNG },
+	{ "GIANTS_MOST", (double)GIANTS_MOST },
 	{ "DRAW_STRIDE", (double)DRAW_STRIDE },
 	{ "KIND_BOLT", (double)KIND_BOLT },
 	{ "KIND_RUNE", (double)KIND_RUNE },
@@ -1589,6 +1599,7 @@ const Constant CONSTANTS[] = {
 	{ "BATCH_ENEMY_STILL", (double)BATCH_ENEMY_STILL },
 	{ "BATCH_BODY_FIRST", (double)BATCH_BODY_FIRST },
 	{ "DRAW_ASKED", (double)DRAW_ASKED },
+	{ "DRAW_GIANTS", (double)DRAW_GIANTS },
 	{ "DRAW_SHOTS", (double)DRAW_SHOTS },
 	{ "DRAW_ENEMY", (double)DRAW_ENEMY },
 	{ "DRAW_BIRTHS", (double)DRAW_BIRTHS },
@@ -2387,8 +2398,8 @@ void ShotKernel::draw_shots(Object *m, double fraction) {
 	const Names &k = *names;
 	Arr<PackedByteArray> alive, motion, drawn_batch, body;
 	Arr<PackedVector2Array> prev, pos, vel, facing, orbit_centre;
-	Arr<PackedFloat32Array> drawn_size, born, life;
-	Arr<PackedInt32Array> drawn_particles, draw_out, rooms, flags;
+	Arr<PackedFloat32Array> drawn_size, born, life, radius;
+	Arr<PackedInt32Array> drawn_particles, draw_out, rooms, flags, giant_slots, ramp;
 	Arr<PackedColorArray> drawn_color, core;
 	flags.load(m, k.flags);
 	life.load(m, k.life);
@@ -2399,19 +2410,22 @@ void ShotKernel::draw_shots(Object *m, double fraction) {
 	pos.load(m, k.pos);
 	vel.load(m, k.vel);
 	facing.load(m, k.facing);
+	radius.load(m, k.radius);
 	orbit_centre.load(m, k.orbit_centre);
 	drawn_size.load(m, k.drawn_size);
 	born.load(m, k.born);
 	body.load(m, k.body);
 	drawn_particles.load(m, k.drawn_particles);
 	draw_out.load(m, k.draw_out);
+	giant_slots.load(m, k.giant_slots);
+	ramp.load(m, k.ramp);
 	rooms.load(m, k.rooms);
 	drawn_color.load(m, k.drawn_color);
 	core.load(m, k.core);
 	const int64_t high = m->get(k.high);
 	const double sim_time = m->get(k.sim_time);
 	const int64_t batches = m->get(k.batch_total);
-	ERR_FAIL_COND(high > alive.n || high > body.n || high > life.n || batches < BATCH_BODY_FIRST || draw_out.n < DRAW_OUT_FIRST + batches || rooms.n < batches);
+	ERR_FAIL_COND(high > alive.n || high > body.n || high > life.n || high > radius.n || high > ramp.n || giant_slots.n < GIANTS_MOST || batches < BATCH_BODY_FIRST || draw_out.n < DRAW_OUT_FIRST + batches || rooms.n < batches);
 	// The groups (the manager's GROUPS, `_plan_groups`): each drawn slot is placed with its group's
 	// in `_by_group`, and its particles and tail asked for are added to its group's.
 	Arr<PackedInt32Array> group, group_end, by_group;
@@ -2429,14 +2443,13 @@ void ShotKernel::draw_shots(Object *m, double fraction) {
 	const int64_t thin_most = m->get(k.tail_thin_most);
 	Arr<PackedVector2Array> tail_from;
 	Arr<PackedFloat32Array> tail_carry, births;
-	Arr<PackedInt32Array> tail_n, ramp, look;
+	Arr<PackedInt32Array> tail_n, look;
 	Arr<PackedInt64Array> seq, tag;
 	if (tails_on) {
 		tail_from.load(m, k.tail_from);
 		tail_carry.load(m, k.tail_carry);
 		births.load(m, k.spark_births);
 		tail_n.load(m, k.tail_n);
-		ramp.load(m, k.ramp);
 		look.load(m, k.look);
 		seq.load(m, k.seq);
 		tag.load(m, k.tag);
@@ -2544,14 +2557,14 @@ void ShotKernel::draw_shots(Object *m, double fraction) {
 		out_buffer[b] = _buffers[b].ptrw();
 		room[b] = rooms[b];
 	}
-	// `_write_head` into the row at `buf`: no path (-1), and the way it flies, `way`.
-	auto write_head = [](float *buf, const Vector2 &at, int64_t flags, const Color &color, const Color &cr, const Vector2 &way) {
-		buf[0] = -1.0f;
+	// `_write_head` into the row at `buf`: its hit radius, and the way it flies, `way`.
+	auto write_head = [](float *buf, const Vector2 &at, double head_flags, const Color &color, const Color &cr, const Vector2 &way, float hit_radius) {
+		buf[0] = hit_radius;
 		buf[1] = (float)way.x;
 		buf[2] = 0.0f;
 		buf[3] = at.x;
 		buf[4] = (float)way.y;
-		buf[5] = (float)flags;
+		buf[5] = (float)head_flags;
 		buf[6] = 0.0f;
 		buf[7] = at.y;
 		buf[8] = color.r;
@@ -2629,13 +2642,19 @@ void ShotKernel::draw_shots(Object *m, double fraction) {
 				}
 				write_quad(b, dir, size, at, look_data, core[slot], KIND_RUNE, still_code(sim_time - (double)born[slot], (double)life[slot]));
 			} else {
-				write_head(b, at, HEAD_LIVE, look_data, core[slot], pos[slot] - prev[slot]);
+				double head_flags = HEAD_LIVE;
+				if ((double)radius[slot] >= GIANT_FROM) {
+					// `young_flags`: what is left of a giant's kindling.
+					head_flags += GIANT_YOUNG * CLAMP(1.0 - (sim_time - (double)born[slot]) / GIANT_KINDLE, 0.0, 1.0);
+				}
+				write_head(b, at, head_flags, look_data, core[slot], pos[slot] - prev[slot], radius[slot]);
 			}
 		}
 	});
 	// In slot order, on this thread: what adds up (the particles asked for, each group's shots and
 	// asks; floats, so in the GDScript's order) and the tails, whose births run until the cap.
 	int64_t asked = 0;
+	int giants = 0;
 	for (int64_t slot = 0; slot < high; slot++) {
 		if (alive[slot] == 0) {
 			continue;
@@ -2648,6 +2667,10 @@ void ShotKernel::draw_shots(Object *m, double fraction) {
 		group_end[g] += 1;
 		if (tails_on && is_tail(slot)) {
 			lay_tail(slot, tails[slot]);
+		}
+		if ((double)radius[slot] >= GIANT_FROM && giants < GIANTS_MOST && (flags[slot] & F_QUAD) == 0 && is_hat_ramp(ramp[slot])) {
+			giant_slots[giants] = (int32_t)slot;
+			giants += 1;
 		}
 	}
 	int64_t shots = 0;
@@ -2663,7 +2686,7 @@ void ShotKernel::draw_shots(Object *m, double fraction) {
 		draw_out[DRAW_OUT_FIRST + b] = (int32_t)used[b];
 	}
 	draw_out[DRAW_ASKED] = (int32_t)asked;
-	draw_out[DRAW_ASKED + 1] = 0;
+	draw_out[DRAW_GIANTS] = giants;
 	draw_out[DRAW_SHOTS] = (int32_t)shots;
 	draw_out[DRAW_ENEMY] = (int32_t)enemy_shots;
 	draw_out[DRAW_BIRTHS] = (int32_t)tail_count;

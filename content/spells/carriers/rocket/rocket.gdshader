@@ -17,6 +17,7 @@ render_mode blend_premul_alpha, world_vertex_coords;
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
+#include "res://core/projectiles/shot_giants.gdshaderinc"
 #include "res://core/projectiles/prop_tops.gdshaderinc"
 
 // The flags (HEAD_LIVE in projectile_manager.gd): the shot is alive (its core is drawn).
@@ -106,7 +107,7 @@ void vertex() {
 			q_hi = lamp + reach;
 			a0 = vec4(lamp, 0.0, 6.0);
 			a1 = vec4(0.8, 3.0 + z, 0.35, reach);
-			k0 = vec4(L.glow, glare_at(head));
+			k0 = vec4(L.glow, shot_glare(head));
 		} else {
 			// Its box: its flame's tip (its flicker at most 2 x zoom) or a fin's, whichever is further.
 			float half_size = (long_half + (LOOK_FLAME + 2.0) * z + 2.0) / ART_DETAIL;

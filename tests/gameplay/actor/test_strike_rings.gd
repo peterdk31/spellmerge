@@ -64,6 +64,13 @@ func test_a_stop_on_the_way_does_not_move_it() -> void:
 	check(told[0] >= 0.7 and (told[1] as Vector2).distance_to(_ended) < 4.0, "%s, %s" % [told, _ended])
 
 
+## (A ring once stayed on the floor for good: they were looked for only so long after the cast.)
+func test_a_long_flight_is_watched_to_its_end() -> void:
+	var told: Array = _ring_of([&"on_expire", &"linger", &"linger", &"linger", &"linger", &"linger", &"bolt", &"thunderbolt"] as Array[StringName])
+	check(told[0] >= 0.7 and (told[1] as Vector2).distance_to(_ended) < 4.0, "%s, %s" % [told, _ended])
+	check(not told[3], "and gone after")
+
+
 func test_a_wall_ends_it_sooner() -> void:
 	var ends: Array[StringName] = [&"on_expire", &"reach", &"reach", &"bolt", &"thunderbolt"]
 	var walls: Array[StringName] = [&"on_wall", &"reach", &"linger", &"reach", &"bolt", &"thunderbolt"]

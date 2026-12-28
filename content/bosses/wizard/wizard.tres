@@ -767,7 +767,7 @@ mana_regen = 5000.0
 wind_cue = &"wizard_plants"
 throws_orbs = true
 pours = true
-damage_mult = 2.2
+damage_mult = 1.6
 
 
 [sub_resource type="Resource" id="Cards_moon"]
@@ -1064,10 +1064,10 @@ cards = Array[StringName]([&"faster_casting", &"nova", &"plus_two", &"slow", &"r
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "The Hours"
-slots = 10
+slots = 13
 draw = 1
 wind_up = 0.8
-cooldown = 0.333
+cooldown = 0.25
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
@@ -1080,7 +1080,7 @@ damage_mult = 2.6
 [sub_resource type="Resource" id="Cards_hours"]
 script = ExtResource("cards")
 staff = SubResource("Staff_hours")
-cards = Array[StringName]([&"on_expire", &"bigger", &"bigger", &"bigger", &"linger", &"slow", &"reach", &"bolt", &"bigger", &"thunderbolt"])
+cards = Array[StringName]([&"on_expire", &"faster_casting", &"bigger", &"bigger", &"bigger", &"linger", &"linger", &"linger", &"slow", &"reach", &"bolt", &"bigger", &"thunderbolt"])
 
 
 [sub_resource type="Resource" id="Staff_hours_b"]
@@ -1145,7 +1145,7 @@ mana_regen = 5000.0
 wind_cue = &"wizard_plants"
 throws_orbs = true
 pours = true
-damage_mult = 2.4
+damage_mult = 1.6
 
 
 [sub_resource type="Resource" id="Cards_eye"]
@@ -1357,7 +1357,7 @@ mana_regen = 5000.0
 wind_cue = &"wizard_plants"
 throws_orbs = true
 pours = true
-damage_mult = 2.4
+damage_mult = 1.6
 
 
 [sub_resource type="Resource" id="Cards_galaxy_c"]
@@ -1464,7 +1464,7 @@ cards = Array[StringName]([&"nova", &"bigger", &"bigger", &"bigger", &"return", 
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "Everyone"
-slots = 10
+slots = 12
 draw = 1
 wind_up = 0.8
 cooldown = 0.5
@@ -1480,7 +1480,7 @@ damage_mult = 2.6
 [sub_resource type="Resource" id="Cards_all_c"]
 script = ExtResource("cards")
 staff = SubResource("Staff_all_c")
-cards = Array[StringName]([&"on_expire", &"bigger", &"bigger", &"bigger", &"linger", &"slow", &"reach", &"bolt", &"bigger", &"thunderbolt"])
+cards = Array[StringName]([&"on_expire", &"bigger", &"bigger", &"bigger", &"linger", &"linger", &"linger", &"slow", &"reach", &"bolt", &"bigger", &"thunderbolt"])
 
 
 [sub_resource type="Resource" id="Staff_all_d"]
@@ -1537,7 +1537,7 @@ degrees = 163.3
 script = ExtResource("plant")
 foot = Vector2(66, -6)
 degrees = 163.3
-turns = 90.0
+turns = 58.06
 
 
 [sub_resource type="Resource" id="Foot_galaxy"]
@@ -2032,7 +2032,7 @@ seconds = 1.2
 pause = 0.5
 at_rest = true
 plants = SubResource("Foot_hours")
-stays = 12.0
+stays = 15.0
 
 
 [sub_resource type="Resource" id="Profile_night"]

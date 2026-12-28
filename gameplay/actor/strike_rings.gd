@@ -16,8 +16,8 @@ const TEXTURE: Texture2D = preload("res://art/vfx/beam.svg")
 ## How long before the strike a ring is there (s), and the most at once.
 const SHOWS: float = 1.1
 const MOST: int = 12
-## How long after such a cast began its shots are looked for (s): past the longest flight.
-const WATCHES: float = 15.0
+## How long after such a cast began, or the last of its shots or rings was seen, they are looked for (s).
+const WATCHES: float = 3.0
 ## How soon a ring is whole, and how soon it goes once its bolt has struck (shares a second).
 const COMES: float = 6.0
 const GOES: float = 5.0
@@ -94,6 +94,7 @@ func _process(delta: float) -> void:
 	for at in MOST:
 		if _seq[at] < 0:
 			continue
+		_watch = WATCHES
 		var lives: bool = shots.is_alive(_slot[at]) and shots.get_seq_of(_slot[at]) == _seq[at]
 		_left[at] -= delta
 		_show(at, move_toward(_shown[at], 1.0 if lives else 0.0, (COMES if lives else GOES) * delta))
@@ -109,6 +110,8 @@ func _look_at(shots: ShotView, slot: int) -> void:
 	if _seq.has(shots.get_seq_of(slot)):
 		return
 	var strike: Vector4 = strike_of(shots, _seen(), _room, slot)
+	if strike.z > 0.0:
+		_watch = WATCHES
 	if strike.z > 0.0 and strike.w <= SHOWS:
 		_begin(slot, shots.get_seq_of(slot), Vector2(strike.x, strike.y), strike.z, strike.w)
 

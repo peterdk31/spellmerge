@@ -2,10 +2,13 @@
 // How an orb is drawn (`StaffBase.throws_orbs`), by how big it is: three sizes, each with a form of its own, so the eye
 // reads a room of them at once (docs/milestones/wizard-boss.md, "The sizes of his shots").
 //   small  a bright core in a body: the thread of a pattern
-//   large  from ORB_LARGE on: a heart with three arcs turning round it, slowly: a wall one walks between
-//   huge   from ORB_HUGE on: a moon with a lit side and seas; with void in it an eye that looks where it flies
+//   large  from ORB_LARGE on: a wheel of a clock turning in it round a star that turns the other way; with void in it a
+//          gem whose facets catch the light one after another: a wall one walks between
+//   huge   from ORB_HUGE on: a silver moon, round in five steps of light, with few craters; with void in it an eye that
+//          looks where it flies, and blinks
 // With void in it a small or a large one has four points. `q` is an art pixel's place from its middle, `body` its radius
-// in art pixels, `turn` the way (cos, sin) its inside has turned to (an eye's: the way it looks), `beat` 0 to 1.
+// in art pixels, `turn` the way (cos, sin) its inside has turned to (an eye's: the way it looks), `beat` 0 to 1 (an eye's:
+// how far open it is).
 
 const float ORB_LARGE = 4.0;
 const float ORB_HUGE = 9.0;
@@ -27,62 +30,113 @@ float orb_far(vec2 q, float form) {
 	return form == ORB_STAR || form == ORB_STAR_ARCS ? (a.x + a.y) * 0.62 + max(a.x, a.y) * 0.12 : length(q);
 }
 
+// The moon's five steps of light, and its halo.
+const vec3 MOON_A = vec3(0.957, 0.969, 1.0);
+const vec3 MOON_B = vec3(0.776, 0.816, 0.902);
+const vec3 MOON_C = vec3(0.561, 0.604, 0.741);
+const vec3 MOON_D = vec3(0.365, 0.388, 0.553);
+const vec3 MOON_E = vec3(0.224, 0.224, 0.376);
+const vec3 MOON_LIT = vec3(-0.52, -0.58, 0.63);
+
+// The step of light (0 the brightest) a crater at `c`, `r` wide, adds at `s`: its near side lies in shade, its far wall
+// and the rim before it are lit.
+float crater(vec2 s, vec2 c, float r) {
+	vec2 v = s - c;
+	float l = length(v) / r;
+	float away = dot(v, MOON_LIT.xy) / (r * 0.78);
+	if (l < 1.0) {
+		return away > 0.35 ? 2.0 : away < -0.55 ? -1.0 : 1.0;
+	}
+	return l < 1.25 && away > 0.5 ? -1.0 : 0.0;
+}
+
+vec4 moon_colour(vec2 q, vec2 turn, float body) {
+	vec2 s = q / body;
+	float d = dot(vec3(s, sqrt(max(1.0 - dot(s, s), 0.0))), MOON_LIT);
+	float step_of = d > 0.86 ? 0.0 : d > 0.6 ? 1.0 : d > 0.32 ? 2.0 : d > 0.02 ? 3.0 : 4.0;
+	// Its craters go round with it, their light stays where it is.
+	mat2 on = mat2(turn, vec2(-turn.y, turn.x));
+	step_of += crater(s, on * vec2(0.3, 0.16), 0.24) + crater(s, on * vec2(-0.36, -0.2), 0.15) + crater(s, on * vec2(-0.12, 0.52), 0.1);
+	return vec4(step_of < 0.5 ? MOON_A : step_of < 1.5 ? MOON_B : step_of < 2.5 ? MOON_C : step_of < 3.5 ? MOON_D : MOON_E, 1.0);
+}
+
+vec4 eye_colour(vec2 q, float body, vec2 looks, float open, vec4 light, vec4 white, vec4 base, vec4 dark) {
+	vec2 s = q / body;
+	float part = length(s);
+	if (part > 0.92) {
+		return light;
+	}
+	vec4 skin = vec4(mix(base.rgb, dark.rgb, 0.62), 1.0);
+	float lid = 0.6 * (1.0 - s.x * s.x * 1.25) * open;
+	if (abs(s.y) > lid || lid <= 0.0) {
+		// Its lids: a bright edge, and a fold over the upper one.
+		float over = abs(s.y) - max(lid, 0.0);
+		return over < 0.06 && abs(s.x) < 0.9 ? light : over > 0.15 && over < 0.2 && s.y < 0.0 && abs(s.x) < 0.7 ? base : skin;
+	}
+	vec4 ball = vec4(dark.rgb, 1.0);
+	vec2 p = s - looks * vec2(0.24, 0.14);
+	float iris = length(p);
+	// The upper lid's shade lies on it.
+	bool shaded = s.y < -lid + 0.14;
+	if (iris < 0.42) {
+		if (length(p - vec2(-0.15, -0.17)) < 0.065 || length(p - vec2(0.13, 0.17)) < 0.035) {
+			return white;
+		}
+		if (abs(p.x) < 0.085 * (1.0 - p.y * p.y * 7.5)) {
+			return ball;
+		}
+		if (iris > 0.37) {
+			return base;
+		}
+		// Rays, long and short by turns, out from the slit.
+		float ray = fract(atan(p.y, p.x) / TAU * 18.0);
+		bool lit = ray < 0.5 && iris > 0.14 || iris < 0.2;
+		return shaded ? (lit ? base : skin) : lit ? white : light;
+	}
+	return shaded ? ball : iris < 0.48 ? ball : skin;
+}
+
 vec4 orb_colour(vec2 q, float body, float form, vec2 turn, float beat, vec4 light, vec4 white, vec4 base, vec4 dark) {
 	float far = orb_far(q, form);
 	// Its rim: a dark line, thicker the bigger it is.
 	float rim = body > 60.0 ? 4.0 : body > 24.0 ? 3.0 : 2.0;
 	if (far > body) {
-		return far <= body + rim ? vec4(dark.rgb, 1.0) : vec4(0.0);
+		// (The moon's halo: a thin cold ring round its rim.)
+		return far <= body + rim ? vec4(dark.rgb, 1.0) : form == ORB_MOON && far <= body + rim + 1.5 ? vec4(MOON_C, 1.0) : vec4(0.0);
 	}
 	if (form >= ORB_STAR) {
 		return far <= body * 0.42 ? white : far > body * 0.62 && far <= body - 1.5 ? base : light;
 	}
-	// Turned with its inside.
-	vec2 t = vec2(dot(q, turn), dot(q, vec2(-turn.y, turn.x)));
-	float part = far / body;
-	if (form >= ORB_STAR_ARCS) {
-		if (part > 0.9) {
-			return light;
-		}
-		if (part <= 0.26 + 0.07 * beat) {
-			return white;
-		}
-		// Three arcs round the heart, each a third of the way round less a gap.
-		float third = fract(atan(t.y, t.x) / TAU * 3.0);
-		if (part > 0.5 && part <= 0.7 && third < 0.62) {
-			return part > 0.6 ? light : white;
-		}
-		return part <= 0.38 + 0.07 * beat ? light : base;
-	}
 	if (form == ORB_MOON) {
-		// Its lit side up and left, a bright line round all of it, and seas that wander over it.
-		float lit = dot(q, vec2(-0.6, -0.8)) / body;
-		if (part > 0.94) {
+		return moon_colour(q, turn, body);
+	}
+	if (form == ORB_EYE) {
+		return eye_colour(q, body, turn, beat, light, white, base, dark);
+	}
+	float part = far / body;
+	vec4 deep = vec4(mix(base.rgb, dark.rgb, 0.5), 1.0);
+	if (part > 0.8) {
+		// Its edge glows inward by steps.
+		return part > 0.9 ? light : part > 0.85 ? base : deep;
+	}
+	if (form == ORB_STAR_ARCS) {
+		// The gem: a bright table, and round it eight facets, each lit as the light goes by.
+		if (part < 0.3 + 0.05 * beat) {
 			return white;
 		}
-		vec2 s = t / body;
-		float seas = min(min(length(s - vec2(0.34, 0.2)) - 0.2, length(s - vec2(-0.3, 0.36)) - 0.14), min(length(s - vec2(-0.16, -0.38)) - 0.24, length(s - vec2(0.42, -0.36)) - 0.1));
-		if (seas <= 0.0) {
-			return lit > -0.15 ? base : vec4(mix(base.rgb, dark.rgb, 0.45), 1.0);
-		}
-		return seas < 0.035 ? base : lit > 0.3 ? white : lit > -0.35 ? light : base;
+		vec2 a = abs(q);
+		vec2 facet = normalize((a.x > a.y ? vec2(2.4, 1.0) : vec2(1.0, 2.4)) * sign(q + 0.01));
+		float lit = dot(facet, turn);
+		return part < 0.36 + 0.05 * beat ? light : lit > 0.8 ? white : lit > 0.2 ? light : lit > -0.5 ? base : deep;
 	}
-	// The eye: two lids that meet at its corners, and in it an iris with a slit, on the side it looks to.
-	if (part > 0.93) {
-		return light;
+	// The wheel, its teeth out, and the star in it that turns the other way.
+	vec2 t = vec2(dot(q, turn), dot(q, vec2(-turn.y, turn.x)));
+	vec2 u = vec2(dot(q, vec2(turn.x, -turn.y)), dot(q, vec2(turn.y, turn.x))) / body;
+	float tooth = fract(atan(t.y, t.x) / TAU * 10.0);
+	if (part > 0.46 && (part < 0.57 || (part < 0.69 && tooth < 0.5))) {
+		return part < 0.52 ? white : light;
 	}
-	vec2 s = q / body;
-	float lid = 0.62 * (1.0 - s.x * s.x * 1.25);
-	if (abs(s.y) > lid) {
-		return abs(s.y) < lid + 0.07 ? light : vec4(mix(base.rgb, dark.rgb, 0.55), 1.0);
-	}
-	vec2 p = s - turn * vec2(0.26, 0.16);
-	float iris = length(p);
-	if (iris < 0.4) {
-		if (length(p - vec2(-0.13, -0.16)) < 0.07) {
-			return white;
-		}
-		return abs(p.x) < 0.09 * (1.0 - abs(p.y) * 2.7) + 0.05 * beat * step(abs(p.y), 0.25) ? vec4(dark.rgb, 1.0) : iris > 0.34 ? vec4(dark.rgb, 1.0) : iris > 0.22 ? base : light;
-	}
-	return white;
+	vec2 b = abs(u);
+	float star = b.x + b.y + 3.0 * min(b.x, b.y);
+	return star < 0.3 + 0.06 * beat ? white : star < 0.42 + 0.06 * beat ? light : base;
 }

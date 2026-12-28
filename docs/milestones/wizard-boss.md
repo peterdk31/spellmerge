@@ -124,7 +124,7 @@ Each phase has three patterns (the second four) that go on under his blows, alwa
 | 2, alone | **The Breath** | rings that come back, the arms, then large shots that wait | breathe out with the rings, and in with them |
 | 3 | **The Two Lights** | two gold beams that turn 18° a second, with two rings | walk round before the beam, through the rings |
 | 3 | **The Stars** | a ring that stops, looks, and flies at where you stand, over a wheel; a huge eye drifts through | lead it away, then turn |
-| 3 | **The Hours** (its signature) | large shots leave one after another and stop as a clock's hours, fly on, and a bolt of lightning falls where each ends, hour after hour; rings and thin arms go through them | walk behind the hand: it strikes in the order they left |
+| 3 | **The Hours** (its signature) | large shots leave one after another and stop as a clock's hours until all twelve stand; then hour after hour they fly on, and a bolt of lightning falls where each ends; rings and thin arms go through them | walk behind the hand: it strikes in the order they left |
 | 3, alone | **The Lighthouse** | eight beams from the middle, 11° a second, with big slow rings and large shots from two sides | live in one slice and walk with it; the rings make you go in and out |
 | 4 | **The Rose** (its signature) | two wheels on one point, turned against each other: their arms cross and draw petals as wide as the room, with large shots as islands | from petal to petal as each opens; an island is a wall you can see |
 | 4 | **The Galaxy** | two broad arms and two thin bent ones sweep round the whole room, with a huge eye between them | in the wide dark between two arms, round with them |
@@ -140,8 +140,8 @@ The owner, 2026-12-27: "Can you create some larger bullets for the final boss an
 | Size | About | Its look | What it does |
 | --- | --- | --- | --- |
 | **small** | a player's head | a core, a body, a dark rim | the thread a pattern is made of: many |
-| **large** (`bigger` three times) | a player's whole body | arcs that turn round a bright heart | a wall you walk round: few and slow |
-| **huge** (`bigger` five times) | two to three bodies | a moon in gold, an eye in violet | shapes the whole room: one or two at a time |
+| **large** (`bigger` three times) | a player's whole body | gold: a clock's wheel turning round a star; violet: a gem whose facets catch the light in turn | a wall you walk round: few and slow |
+| **huge** (`bigger` five times) | two to three bodies | a silver moon, or with void in it an eye that looks where it flies, and blinks | shapes the whole room: one or two at a time |
 
 Each is drawn a little larger than it hits, never smaller.
 

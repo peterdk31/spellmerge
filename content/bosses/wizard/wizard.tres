@@ -1395,7 +1395,7 @@ display_name = "Everyone"
 slots = 8
 draw = 1
 wind_up = 0.8
-cooldown = 0.25
+cooldown = 0.15
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
@@ -2197,9 +2197,9 @@ attack_first = 3.0
 [sub_resource type="Resource" id="Everyone"]
 script = ExtResource("plan")
 staffs = PackedInt32Array(0, 1, 2, 3)
-gap = 5.0
+gap = 3.0
 seconds = 26.0
-pause = 3.0
+pause = 2.0
 at_rest = true
 plants = SubResource("Foot_all")
 

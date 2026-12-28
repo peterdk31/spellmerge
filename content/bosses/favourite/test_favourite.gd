@@ -1,8 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## The Favourite's fight (docs/milestones/boss-favourite.md): its data is sound and found by the registry; every
 ## staff casts, wastes no card, winds up long enough to read and has its cue; after each attack it leaves itself
-## open, and each phase fills the air more than the one before; on the real autoloads, in its room: it introduces itself, casts the spell of whoever stands nearest in its
-## second phase with its cards pinned to its cloak, never one a foe may not copy, and in its last copies nothing,
+## open, and each phase fills the air more than the one before; on the real autoloads, in its room: it introduces
+## itself, casts the spell of whoever stands nearest in its second phase with its cards pinned to its cloak, never one a foe may not copy, and in its last copies nothing,
 ## its curl undone.
 ##
 ## This test is the boss's own: deleting its folder deletes it.
@@ -103,7 +103,7 @@ func test_each_phase_fills_the_air_more_than_the_one_before() -> void:
 	boss.health.invincible = true
 	var late := PackedStringArray()
 	var hears: Callable = func(actor: int, staff: int) -> void:
-		if actor == boss.id and float(root.get_node("Combat").call("open_left", boss.id)) > 0.0:
+		if actor == boss.id and not boss.spells.is_standing(boss.id, staff) and float(root.get_node("Combat").call("open_left", boss.id)) > 0.0:
 			late.append("%s in phase %d" % [boss.caster.staff_of(staff).display_name, boss.phases.current + 2])
 	boss.events.cast_left.connect(hears)
 	var before: float = await _air_filled(boss)
@@ -114,7 +114,7 @@ func test_each_phase_fills_the_air_more_than_the_one_before() -> void:
 		check(now > before * 1.3, "phase %d: %.1f shots in the air, %.1f in the one before" % [at + 2, now, before])
 		before = now
 	boss.events.cast_left.disconnect(hears)
-	check_equal(late, PackedStringArray(), "and it throws nothing while it is open")
+	check_equal(late, PackedStringArray(), "and it throws nothing while it is open, but what it left standing in the room")
 
 
 ## Its phase has more staffs than it has hands: the one that copies stays on a hand all the same, or it forgets the

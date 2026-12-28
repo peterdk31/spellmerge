@@ -240,6 +240,7 @@ full_speed = 160.0
 hops = false
 steady = true
 stiff = true
+glows = 0.25
 gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_volley"), SubResource("Gesture_bow"), SubResource("Gesture_runes"), SubResource("Gesture_curl"), SubResource("Gesture_copy"), SubResource("Gesture_sniffs"), SubResource("Gesture_admire"), SubResource("Gesture_undone"), SubResource("Gesture_fling"), SubResource("Gesture_swing"), SubResource("Gesture_stumble")])
 acts = SubResource("Acts")
 

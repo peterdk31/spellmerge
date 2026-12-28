@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EnemyBase" load_steps=65 format=3]
+[gd_resource type="Resource" script_class="EnemyBase" load_steps=78 format=3]
 
 [ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
 [ext_resource type="PackedScene" path="res://content/bosses/old_broom/old_broom.tscn" id="2_scene"]
@@ -17,6 +17,7 @@
 [ext_resource type="Script" path="res://core/base/boss_entrance.gd" id="16_entrance"]
 [ext_resource type="Script" path="res://core/base/entrance_stage.gd" id="17_stage"]
 [ext_resource type="Texture2D" path="res://content/props/dust_heap/heap@2x.svg" id="18_mound"]
+[ext_resource type="Script" path="res://core/base/staff_plant.gd" id="19_plant"]
 
 [sub_resource type="Resource" id="Staff_swat"]
 script = ExtResource("3_staff")
@@ -238,12 +239,91 @@ script = ExtResource("4_entry")
 staff = SubResource("Staff_big_burning")
 cards = Array[StringName]([&"timer", &"on_wall", &"reach", &"reach", &"lumber", &"plow", &"fire", &"dash", &"slow", &"fire", &"pool", &"pulse"])
 
+[sub_resource type="Resource" id="Staff_rows"]
+script = ExtResource("3_staff")
+id = &"old_broom"
+display_name = "Swept Rows"
+slots = 10
+draw = 1
+wind_up = 1.6
+wind_cue = &"broom_rows"
+cooldown = 8.0
+damage_mult = 0.5
+spread = 0.0
+max_mana = 1000.0
+mana_regen = 1000.0
+throws_orbs = true
+
+[sub_resource type="Resource" id="Cards_rows"]
+script = ExtResource("4_entry")
+staff = SubResource("Staff_rows")
+cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"broadside", &"plus_two", &"plus_three", &"slow", &"reach", &"reach", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_rows_back"]
+script = ExtResource("3_staff")
+id = &"old_broom"
+display_name = "Swept Rows"
+slots = 11
+draw = 1
+wind_up = 1.6
+wind_cue = &"broom_rows"
+cooldown = 8.0
+damage_mult = 0.5
+spread = 0.0
+max_mana = 1000.0
+mana_regen = 1000.0
+throws_orbs = true
+
+[sub_resource type="Resource" id="Cards_rows_back"]
+script = ExtResource("4_entry")
+staff = SubResource("Staff_rows_back")
+cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"broadside", &"plus_two", &"plus_three", &"slow", &"reach", &"reach", &"void", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_rows_2"]
+script = ExtResource("3_staff")
+id = &"old_broom"
+display_name = "Swept Rows"
+slots = 9
+draw = 1
+wind_up = 1.1
+wind_cue = &"broom_rows"
+cooldown = 1.35
+damage_mult = 0.5
+spread = 0.0
+max_mana = 1000.0
+mana_regen = 1000.0
+throws_orbs = true
+
+[sub_resource type="Resource" id="Cards_rows_2"]
+script = ExtResource("4_entry")
+staff = SubResource("Staff_rows_2")
+cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_three", &"plus_three", &"slow", &"reach", &"reach", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_rows_2_back"]
+script = ExtResource("3_staff")
+id = &"old_broom"
+display_name = "Swept Rows"
+slots = 10
+draw = 1
+wind_up = 1.1
+wind_cue = &"broom_rows"
+cooldown = 1.35
+damage_mult = 0.5
+spread = 0.0
+max_mana = 1000.0
+mana_regen = 1000.0
+throws_orbs = true
+
+[sub_resource type="Resource" id="Cards_rows_2_back"]
+script = ExtResource("4_entry")
+staff = SubResource("Staff_rows_2_back")
+cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_three", &"plus_three", &"slow", &"reach", &"reach", &"void", &"bolt"])
+
 [sub_resource type="Resource" id="Attack_sweep"]
 script = ExtResource("15_attack")
 staffs = PackedInt32Array(2)
 seconds = 2.2
 pause = 1.2
-opens = true
 
 [sub_resource type="Resource" id="Attack_flick"]
 script = ExtResource("15_attack")
@@ -251,6 +331,7 @@ staffs = PackedInt32Array(3)
 seconds = 3.6
 pause = 1.0
 follows = true
+weight = 0.6
 far_lean = 0.5
 
 [sub_resource type="Resource" id="Attack_stroke"]
@@ -328,7 +409,51 @@ seconds = 3.4
 pause = 1.0
 follows = true
 raises = 2
+weight = 0.6
 far_lean = 0.5
+
+[sub_resource type="Resource" id="Plant_rows"]
+script = ExtResource("19_plant")
+marks = PackedVector3Array(0.2, 0.5, 0, 0.8, 0.54, 180)
+
+[sub_resource type="Resource" id="Plant_rows_wide"]
+script = ExtResource("19_plant")
+marks = PackedVector3Array(0.2, 0.43, 0, 0.8, 0.606, 180)
+
+[sub_resource type="Resource" id="Attack_rows"]
+script = ExtResource("15_attack")
+staffs = PackedInt32Array(6, 7)
+seconds = 8.4
+pause = 0.8
+gap = 1.8
+rooted = true
+plants = SubResource("Plant_rows_wide")
+opens = true
+then = 0
+weight = 0.5
+
+[sub_resource type="Resource" id="Attack_rows_2"]
+script = ExtResource("15_attack")
+staffs = PackedInt32Array(6, 7)
+seconds = 5.2
+pause = 1.0
+gap = 1.4
+rooted = true
+plants = SubResource("Plant_rows")
+every = 18.0
+urgent = true
+
+[sub_resource type="Resource" id="Attack_rows_3"]
+script = ExtResource("15_attack")
+staffs = PackedInt32Array(5, 6)
+seconds = 5.0
+pause = 0.3
+gap = 1.4
+rooted = true
+plants = SubResource("Plant_rows")
+every = 20.0
+urgent = true
+then = 0
 
 [sub_resource type="Resource" id="Profile_tidying"]
 script = ExtResource("5_profile")
@@ -340,7 +465,7 @@ dodge = 0.0
 aim_lock = 10.0
 turns = 0.5
 teamwork = 0.0
-attack_plans = Array[ExtResource("15_attack")]([SubResource("Attack_sweep"), SubResource("Attack_flick"), SubResource("Attack_stroke"), SubResource("Attack_edges")])
+attack_plans = Array[ExtResource("15_attack")]([SubResource("Attack_sweep"), SubResource("Attack_flick"), SubResource("Attack_stroke"), SubResource("Attack_edges"), SubResource("Attack_rows")])
 attack_pause_least = 0.6
 
 [sub_resource type="Resource" id="Profile_rug"]
@@ -353,7 +478,7 @@ dodge = 0.0
 aim_lock = 0.3
 turns = 0.6
 teamwork = 0.0
-attack_plans = Array[ExtResource("15_attack")]([SubResource("Attack_back"), SubResource("Attack_stroke_2"), SubResource("Attack_edges_flick")])
+attack_plans = Array[ExtResource("15_attack")]([SubResource("Attack_back"), SubResource("Attack_stroke_2"), SubResource("Attack_edges_flick"), SubResource("Attack_rows_2")])
 attack_pause_least = 0.6
 
 [sub_resource type="Resource" id="Profile_spring"]
@@ -366,7 +491,7 @@ dodge = 0.0
 aim_lock = 0.3
 turns = 0.7
 teamwork = 0.0
-attack_plans = Array[ExtResource("15_attack")]([SubResource("Attack_burning"), SubResource("Attack_sparks"), SubResource("Attack_embers"), SubResource("Attack_big_burning")])
+attack_plans = Array[ExtResource("15_attack")]([SubResource("Attack_burning"), SubResource("Attack_sparks"), SubResource("Attack_embers"), SubResource("Attack_big_burning"), SubResource("Attack_rows_3")])
 attack_pause_least = 0.6
 
 [sub_resource type="Resource" id="Resource_sparks"]
@@ -447,7 +572,7 @@ called_cue = &"broom_beats"
 [sub_resource type="Resource" id="Phase_rug"]
 script = ExtResource("6_phase")
 health_below = 0.66
-staffs = Array[ExtResource("4_entry")]([SubResource("Cards_swat"), SubResource("Cards_big"), SubResource("Cards_back"), SubResource("Cards_stroke"), SubResource("Cards_edges"), SubResource("Cards_flick")])
+staffs = Array[ExtResource("4_entry")]([SubResource("Cards_swat"), SubResource("Cards_big"), SubResource("Cards_back"), SubResource("Cards_stroke"), SubResource("Cards_edges"), SubResource("Cards_flick"), SubResource("Cards_rows_2"), SubResource("Cards_rows_2_back")])
 profile = SubResource("Profile_rug")
 adds = Array[ExtResource("11_adds")]([SubResource("Adds_mites")])
 look = SubResource("Resource_dusty")
@@ -457,7 +582,7 @@ clears_air = true
 [sub_resource type="Resource" id="Phase_spring"]
 script = ExtResource("6_phase")
 health_below = 0.33
-staffs = Array[ExtResource("4_entry")]([SubResource("Cards_swat"), SubResource("Cards_big_burning"), SubResource("Cards_burning"), SubResource("Cards_sparks"), SubResource("Cards_embers")])
+staffs = Array[ExtResource("4_entry")]([SubResource("Cards_swat"), SubResource("Cards_big_burning"), SubResource("Cards_burning"), SubResource("Cards_sparks"), SubResource("Cards_embers"), SubResource("Cards_rows_2"), SubResource("Cards_rows_2_back")])
 profile = SubResource("Profile_spring")
 stats = SubResource("Resource_stats_3")
 look = SubResource("Resource_burning")
@@ -531,7 +656,7 @@ coins = 25
 stats = SubResource("Resource_stats")
 stagger = &"boss"
 hit_color = Color(0.949, 0.761, 0.188, 1)
-staffs = Array[ExtResource("4_entry")]([SubResource("Cards_swat"), SubResource("Cards_big"), SubResource("Cards_sweep"), SubResource("Cards_flick"), SubResource("Cards_stroke"), SubResource("Cards_edges")])
+staffs = Array[ExtResource("4_entry")]([SubResource("Cards_swat"), SubResource("Cards_big"), SubResource("Cards_sweep"), SubResource("Cards_flick"), SubResource("Cards_stroke"), SubResource("Cards_edges"), SubResource("Cards_rows"), SubResource("Cards_rows_back")])
 profile = SubResource("Profile_tidying")
 phases = Array[ExtResource("6_phase")]([SubResource("Phase_rug"), SubResource("Phase_spring")])
 entrance = SubResource("Resource_entrance")

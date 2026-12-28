@@ -1,0 +1,92 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 1228
+ },
+ "layers": [
+  {
+   "name": "straw",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     600
+    ],
+    [
+     0.45,
+     1500
+    ],
+    [
+     0.95,
+     3000
+    ],
+    [
+     1.15,
+     1700
+    ]
+   ],
+   "wide": 1.1,
+   "env": {
+    "attack": 0.75,
+    "decay": 0.4
+   },
+   "gain": 0
+  },
+  {
+   "name": "joints",
+   "source": "knocks",
+   "pitch": 175,
+   "snaps": [
+    [
+     0.05,
+     0.6
+    ],
+    [
+     0.27,
+     0.7
+    ],
+    [
+     0.47,
+     0.8
+    ],
+    [
+     0.65,
+     0.9
+    ],
+    [
+     0.8,
+     1
+    ],
+    [
+     0.93,
+     1
+    ]
+   ],
+   "ring": 0.08,
+   "edge": -4,
+   "gain": -8
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "drive": 4,
+  "limit": 10
+ },
+ "gain": -4,
+ "notes": "The Swept Rows wind up: one long, wide draw across the whole hall that grows, the floor's joints knocking faster under the bristles."
+}

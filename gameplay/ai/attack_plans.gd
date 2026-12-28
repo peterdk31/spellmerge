@@ -403,7 +403,11 @@ static func finish(brain: AIBrain) -> void:
 	if current(brain).takes_turn:
 		brain.opening_until = brain.attack_due
 		brain.turn_since = brain.attack_due
-	draw(brain)
+	var then: int = current(brain).then
+	if then >= 0 and serves(brain, brain.profile.attack_plans[then]):
+		take(brain, then)
+	else:
+		draw(brain)
 
 
 ## What the body is open for as the attack under way ends now (null: nothing).

@@ -87,6 +87,9 @@ extends Resource
 ## Where they end, rolled there from `looks` the short way round by its end (zero: they stay). From the one side to
 ## the other a little over level, they roll up and over.
 @export var looks_to: Vector2 = Vector2.ZERO
+## It is done the way its own staff casts where that stands planted apart from the body (`AttackPlan.plants`), each of an
+## attack's its own way, not the way the body aims.
+@export var goes_its_way: bool = false
 ## Seconds the cast's follow-through lasts.
 @export var follows: float = 0.22
 

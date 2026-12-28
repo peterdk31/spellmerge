@@ -546,3 +546,31 @@ func test_a_daze_or_a_phase_ends_an_opening() -> void:
 	check(fx.combat.open_left(body) > 1.0, "open")
 	fx.combat.daze(body, 0.5)
 	check_equal(fx.combat.open_left(body), 0.0, "dazed, it is not")
+
+
+## An attack may name the one made right after it (`AttackPlan.then`), with no draw; one that cannot be made then is drawn
+## as ever; and a name that is no other attack of the profile is caught.
+func test_one_may_name_the_one_after_it() -> void:
+	var plans: Array[AttackPlan] = [_plan([0], 0.4, 0.2), _plan([1], 0.4, 0.2), _plan([2], 0.4, 0.2)]
+	plans[0].then = 2
+	plans[2].weight = 0.01
+	var body: Actor = _enemy(3, plans)
+	var brain: AIBrain = Fixture.ai(body).brain
+	var made: Array[int] = []
+	var was: AIBrain.State = brain.state
+	for i in roundi(12.0 / STEP):
+		_tick(body)
+		if brain.state == AIBrain.State.ATTACK and was != AIBrain.State.ATTACK:
+			made.append(brain.attack_next)
+		was = brain.state
+	check(made.count(0) >= 3, "it came round: %s" % [made])
+	for n in made.size() - 1:
+		check(made[n] != 0 or made[n + 1] == 2, "the third after each first: %s" % [made])
+	plans[2].alone = true
+	brain.actor.circled_by = 1
+	AIAttackPlans.take(brain, 0)
+	AIAttackPlans.finish(brain)
+	check_equal(brain.attack_next, 1, "one that cannot be made is passed over")
+	for wrong: int in [0, 3]:
+		plans[0].then = wrong
+		check_equal(body.data.problems().size(), 1, "%d is no other attack of its own" % wrong)

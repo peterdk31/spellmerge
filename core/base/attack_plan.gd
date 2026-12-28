@@ -125,6 +125,10 @@ extends Resource
 ## holds no spell or passes over the closest wizard's last (`Caster.passes_over`): one clock (`every`) for both
 ## (below 0: in place of none).
 @export_range(-1, 30) var instead_of: int = -1
+## The attack made right after it, by its place in its profile's list, without a draw (below 0: one is drawn): two that
+## belong together, as a pattern that goes on (`stays`) and the blow that comes through it. One that cannot be made then
+## is drawn as ever.
+@export_range(-1, 30) var then: int = -1
 ## Drawn only while no adds circle the body: what it does itself until they come again.
 @export var alone: bool = false
 

@@ -104,7 +104,8 @@ func test_its_attacks() -> void:
 		check_equal(planned.has(BIG), phases[n] == BROOM.phases[SPRING].staffs, "phase %d: the Big Sweep's turn" % (n + 1))
 		for at in range(SWEEP, phases[n].size()):
 			check(planned.has(at), "phase %d: %s is an attack's" % [n + 1, phases[n][at].staff.display_name])
-		check(profiles[n].attack_plans[0].opens and profiles[n].attack_plans[0].staffs[0] == SWEEP, "phase %d opens with its Sweep" % (n + 1))
+		# (Its first opens with the rows alone, and its Sweep right after them: test_old_broom_rows.gd.)
+		check(profiles[n].attack_plans[0].opens == (n > 0) and profiles[n].attack_plans[0].staffs[0] == SWEEP, "phase %d opens with its Sweep" % (n + 1))
 		for entry: StaffCards in phases[n]:
 			check(entry.staff.wind_up >= 0.35, "phase %d: %s warns %s s" % [n + 1, entry.staff.display_name, entry.staff.wind_up])
 

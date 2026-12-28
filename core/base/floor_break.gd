@@ -2,7 +2,7 @@ class_name FloorBreak
 extends Resource
 ## The parts of a room's floor that give way in a fight, piece by piece (`EnemyPhase.breaks`;
 ## docs/milestones/wizard-boss.md, "The fall"). Each piece cracks for `cracks` seconds, then it is a hole as the room's own
-## are (`RoomGrid.add_hole`: whoever stands there falls, `HoleRules`), until the room is left. Flow lets them fall
+## are (`RoomGrid.add_hole`: whoever stands there falls, `HoleRules`), for as long as the run's place stands. Flow lets them fall
 ## (`FloorBreaks`), the view draws it (gameplay/feel `FloorBreakLook`).
 ##
 ## Drawn and written by tools/floor_break.py from a room's `<room>.break.json`: never by hand.

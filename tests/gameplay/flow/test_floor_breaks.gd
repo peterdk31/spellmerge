@@ -108,6 +108,11 @@ func test_whoever_stands_there_falls_and_comes_back_on_floor_that_is_left() -> v
 	_ticks(60)
 	check(not player.is_falling(), "it is back")
 	check(not flow.projectiles.grid().is_hole(player.place()), "on floor")
+	# As the game stops for the ending: its last ground is the piece that fell.
+	player.ground = HOW.middle_of(3) + flow.biome.room_rect(0).position
+	player.set_local_place(HOW.middle_of(3))
+	player.stand_off_holes()
+	check(not flow.projectiles.grid().is_hole(player.place()), "stood beside it, not back in it")
 	check(player.health.health < full and player.health.health > 0.0, "and pays for it")
 
 

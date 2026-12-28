@@ -79,7 +79,8 @@ func _process(delta: float) -> void:
 			continue
 		any = true
 		_gone[hand] += delta
-		var winds: bool = seen != null and _gone[hand] < _seconds[hand] and seen.is_standing(_actor.id, hand)
+		# (By the cast itself: one that is held, or broken off, keeps its line or loses it.)
+		var winds: bool = seen != null and seen.is_winding(_actor.id, hand) and seen.is_standing(_actor.id, hand)
 		if winds:
 			# They turn with it.
 			_from[hand] = seen.cast_origin_of(_actor.id, hand)

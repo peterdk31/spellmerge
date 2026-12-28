@@ -39,15 +39,25 @@ func _lines_of(cards: Array[StringName]) -> Array:
 	Fixture.ai(body).brain.profile = profile
 	var beams := StandBeams.new()
 	body.add_child(beams)
+	var marks := StandMarks.new()
+	marks.shader = load("res://content/bosses/wizard/light_mark.gdshader")
+	body.add_child(marks)
+	var lit: float = 0.0
 	var most: int = 0
 	var after: bool = false
 	for i in 40:
 		fx.run_all(1)
 		beams._process(Fixture.STEP)
+		marks._process(Fixture.STEP)
+		lit = maxf(lit, marks._shown[0])
 		if beams._shown[0] > 0.5:
 			most = maxi(most, beams._ways[0])
+	check(is_equal_approx(lit, 1.0), "and a light where it stands")
+	fx.spells.call(&"lift_stand", body.id, 0)
 	for i in 20:
 		beams._process(1.0)
+		marks._process(1.0)
+	check_equal(marks._shown[0], 0.0, "gone with it")
 	after = beams._ways[0] == 0
 	return [most, after]
 

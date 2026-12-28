@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-28: A boss's parts are drawn from one page
+
+The web row `4p spade` was one draw call over its limit (118 of 117), for the new looks of the statuses on a body draw in batches of their own. A boss is drawn in parts, each from a file of its own and so a draw call of its own. They are drawn from one page a boss now, as the foes' are, with the same pixels (`CreatureLook._put_parts_on_page`), and the row is back at 116. A part keeps its file where a shader reads it, where there is no more room (two of the Snuffer's), and in what it puts on in a later phase. No limit was changed.
+
 ## 2026-12-27: A room's floor picture is here only while it is near
 
 The 1x pictures of the rooms' floors were held in video memory in every run. Each of 0.25 MB or more is now loaded with its room's other large pictures (the entry below); the hub's, the islets' and the small ones of the walkways are held as before. The game reads a floor's commonest colours as a room is entered, for its marks and its walls' motes; they now stand in its scene, written by `tools/near_pictures.py` and held to the picture by a test. Held from a run's start: 167 MB of pictures, from 313.

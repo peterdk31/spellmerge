@@ -442,9 +442,8 @@ func _share_layers(place: StringName) -> void:
 
 
 ## A body's parts on no place's page (a boss's, a half of one's) drawn from one page of its kind's, so those one after
-## another are one draw call: the same pixels. As
-## many of its pictures as stand side by side on a page no wider than any browser takes; the rest keep their files, and
-## so does what a part puts on in a later phase. A shader handed a part's picture asks for its own (`TexturePage.source_of`).
+## another are one draw call: the same pixels. As many of its pictures as stand side by side on a page no wider than any
+## browser takes; the rest keep their files, and so does what a part puts on in a later phase. A shader handed a part's picture asks for its own (`TexturePage.source_of`).
 func _put_parts_on_page() -> void:
 	var layers: Array[Sprite2D] = _pageable_layers()
 	var art: Array[Texture2D] = []

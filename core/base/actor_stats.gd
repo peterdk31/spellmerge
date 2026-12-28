@@ -7,9 +7,14 @@ extends Resource
 ## `Stats`, gameplay/actor); what changes them later (a phase, and later relics and difficulty)
 ## changes the copy, never this resource. Every default leaves the game as it is.
 
-## The statuses a body may resist, as the data names them; `possess` is the possession's seconds.
-## A freeze is a chill's (three chills in a row): it lasts as the chill's share says.
-const RESISTED: Array[StringName] = [&"burn", &"chill", &"gust", &"hex", &"static", &"soak", &"possess"]
+## The elements a body resists or is weak to, one number each (the owner, 2026-12-28: "Fire, frost and
+## lightning"; docs/milestones/resistances.md): it counts for the element's status and for its damage.
+const ELEMENTS: Array[StringName] = [&"fire", &"frost", &"lightning"]
+## How much of a resistance its damage feels, and the most of an element's damage any resistance takes
+## away: half as much as of its status's time, and never more than a quarter, so nothing is ever proof
+## against a staff of one element (the wizard, whom no frost slows, too). A weakness counts whole.
+const DAMAGE_PART: float = 0.5
+const MOST_DAMAGE_RESISTED: float = 0.25
 
 ## × the damage of the body's spell hits and what follows from them: heavy's slam, a burn its hit
 ## puts on. Not its contact damage (its own number) nor its heals.
@@ -27,30 +32,40 @@ const RESISTED: Array[StringName] = [&"burn", &"chill", &"gust", &"hex", &"stati
 ## × the size of the body's spells (a shot's radius, a pulse's ring, a blast, a swing's arc, a pool): the
 ## actor's counterpart of `bigger`'s radius, without its damage or speed. Above 0.
 @export_range(0.05, 4.0, 0.05, "or_greater") var spell_scale: float = 1.0
-## Each status's share resisted (0 to 1): it lasts (1 - share) as long; 1 never takes it.
-@export_range(0.0, 1.0, 0.05) var resist_burn: float = 0.0
-@export_range(0.0, 1.0, 0.05) var resist_chill: float = 0.0
+## The three elements' resistances (-1 to 1; below 0 a weakness): the element's status (a burn; a chill
+## and a freeze; a static charge) lasts (1 - share) as long, 1 never takes it, and the element's hits do
+## `damage_times` their damage.
+@export_range(-1.0, 1.0, 0.05) var resist_fire: float = 0.0
+@export_range(-1.0, 1.0, 0.05) var resist_frost: float = 0.0
+@export_range(-1.0, 1.0, 0.05) var resist_lightning: float = 0.0
+## The other statuses' shares resisted (0 to 1), of their time alone: (1 - share) as long.
 @export_range(0.0, 1.0, 0.05) var resist_gust: float = 0.0
 @export_range(0.0, 1.0, 0.05) var resist_hex: float = 0.0
-@export_range(0.0, 1.0, 0.05) var resist_static: float = 0.0
 @export_range(0.0, 1.0, 0.05) var resist_soak: float = 0.0
 ## A possession of the body lasts (1 - share) as long.
 @export_range(0.0, 1.0, 0.05) var resist_possess: float = 0.0
 
 
-## The share of `status` resisted (0 to 1); a freeze as a chill, anything else 0.
+## How many times its damage an element's hit does to a body that resists `share` of the element: less
+## by DAMAGE_PART of the share (at most MOST_DAMAGE_RESISTED), or more by the whole of a weakness.
+static func damage_times(share: float) -> float:
+	return 1.0 - (minf(share * DAMAGE_PART, MOST_DAMAGE_RESISTED) if share > 0.0 else share)
+
+
+## The share of `status` resisted (0 to 1; below 0 a weakness, an element's alone): a burn is fire's, a
+## chill and a freeze frost's, static lightning's; anything else 0.
 func resist_of(status: StringName) -> float:
 	match status:
 		&"burn":
-			return clampf(resist_burn, 0.0, 1.0)
+			return clampf(resist_fire, -1.0, 1.0)
 		&"chill", &"freeze":
-			return clampf(resist_chill, 0.0, 1.0)
+			return clampf(resist_frost, -1.0, 1.0)
 		&"gust":
 			return clampf(resist_gust, 0.0, 1.0)
 		&"hex":
 			return clampf(resist_hex, 0.0, 1.0)
 		&"static":
-			return clampf(resist_static, 0.0, 1.0)
+			return clampf(resist_lightning, -1.0, 1.0)
 		&"soak":
 			return clampf(resist_soak, 0.0, 1.0)
 		&"possess":
@@ -59,7 +74,7 @@ func resist_of(status: StringName) -> float:
 
 
 ## What is wrong with the numbers, as lines for the content checks (empty when nothing is): a mass
-## or spell scale of 0 or less, a power below 0, a share outside 0 to 1.
+## or spell scale of 0 or less, a power below 0, a share outside its range.
 func problems() -> PackedStringArray:
 	var out := PackedStringArray()
 	if not (power >= 0.0):
@@ -70,8 +85,12 @@ func problems() -> PackedStringArray:
 		out.append("mass is 0 or less: set it above 0 (1 leaves shoves as they are)")
 	if not (spell_scale > 0.0):
 		out.append("spell_scale is 0 or less: set it above 0 (1 leaves the spells' size as it is)")
-	var shares: Array[float] = [resist_burn, resist_chill, resist_gust, resist_hex, resist_static, resist_soak, resist_possess]
-	for i in RESISTED.size():
-		if not (shares[i] >= 0.0 and shares[i] <= 1.0):
-			out.append("resist_%s is outside 0 to 1: a share of the status's time" % RESISTED[i])
+	var elements: Dictionary[StringName, float] = {&"fire": resist_fire, &"frost": resist_frost, &"lightning": resist_lightning}
+	for element: StringName in elements:
+		if not (absf(elements[element]) <= 1.0):
+			out.append("resist_%s is outside -1 to 1: a share of the element's time, below 0 a weakness" % element)
+	var shares: Dictionary[StringName, float] = {&"gust": resist_gust, &"hex": resist_hex, &"soak": resist_soak, &"possess": resist_possess}
+	for status: StringName in shares:
+		if not (shares[status] >= 0.0 and shares[status] <= 1.0):
+			out.append("resist_%s is outside 0 to 1: a share of the status's time" % status)
 	return out

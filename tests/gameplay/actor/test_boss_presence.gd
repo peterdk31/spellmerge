@@ -156,3 +156,23 @@ func test_a_foe_that_shows_a_bar_tells_bar_shown() -> void:
 	check_equal(_of(&"health").size(), 1, "its health told")
 	var plain: Actor = fx.imp(Vector2(60.0, 0.0), Fixture.staffed([[&"bolt"]]))
 	check_equal(_presences(plain), 0, "a foe with no bar has none")
+
+
+## What it resists is told as it is shown, and that a hit showed it the first time one does, an element each
+## (docs/milestones/resistances.md); an element it neither resists nor is weak to tells nothing.
+func test_an_element_it_resists_is_told_struck_once() -> void:
+	var data: EnemyBase = _boss_data()
+	data.stats = ActorStats.new()
+	data.stats.resist_fire = -0.25
+	data.stats.resist_frost = 0.5
+	fx.bus.boss_elements_told.connect(func(actor: int, foe: StringName, resists: PackedFloat32Array) -> void: heard.append([&"elements", actor, foe, resists]))
+	fx.bus.boss_element_struck.connect(func(actor: int, foe: StringName, element: StringName) -> void: heard.append([&"struck", actor, foe, element]))
+	var body: Actor = fx.imp(Vector2.ZERO, data)
+	check_equal(heard[1], [&"elements", body.id, &"test_boss", PackedFloat32Array([-0.25, 0.5, 0.0])], "told right after it is shown")
+	var profile := HitProfile.new()
+	profile.damage = 5.0
+	for elements: Array[StringName] in [[&"lightning"] as Array[StringName], [&"storm", &"frost"] as Array[StringName], [&"frost"] as Array[StringName], [&"fire"] as Array[StringName]]:
+		profile.element_ids = elements
+		profile.element_id = elements[0]
+		fx.combat._apply_spell(-1, fx.combat._row_of(body), body.global_position, profile, &"shot")
+	check_equal(_of(&"struck"), [[&"struck", body.id, &"test_boss", &"frost"], [&"struck", body.id, &"test_boss", &"fire"]] as Array[Array], "once each, as each is first felt")

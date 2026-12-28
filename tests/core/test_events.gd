@@ -188,6 +188,8 @@ const EVENTS: Dictionary = {
 	&"boss_health_changed": [["actor", TYPE_INT], ["health", TYPE_FLOAT], ["max_health", TYPE_FLOAT]],
 	&"boss_health_waits": [["actor", TYPE_INT], ["waits", TYPE_BOOL]],
 	&"boss_hidden": [["actor", TYPE_INT]],
+	&"boss_elements_told": [["actor", TYPE_INT], ["foe", TYPE_STRING_NAME], ["resists", TYPE_PACKED_FLOAT32_ARRAY]],
+	&"boss_element_struck": [["actor", TYPE_INT], ["foe", TYPE_STRING_NAME], ["element", TYPE_STRING_NAME]],
 	&"boss_buried": [["actor", TYPE_INT], ["at", TYPE_VECTOR2]],
 	&"bar_shown": [["actor", TYPE_INT], ["bar_name", TYPE_STRING], ["marks", TYPE_PACKED_FLOAT32_ARRAY]],
 	&"boss_drawn": [["actor", TYPE_INT], ["box", TYPE_RECT2]],

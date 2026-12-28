@@ -6,6 +6,13 @@
 [ext_resource type="Script" path="res://core/base/staff_cards.gd" id="4_entry"]
 [ext_resource type="Resource" path="res://content/enemies/profiles/zoner.tres" id="5_profile"]
 
+[ext_resource type="Script" path="res://core/base/actor_stats.gd" id="stats_script"]
+
+[sub_resource type="Resource" id="stats"]
+script = ExtResource("stats_script")
+resist_fire = 0.2
+resist_lightning = -0.25
+
 [sub_resource type="Resource" id="staff_shots"]
 script = ExtResource("3_staff")
 id = &"watering_can"
@@ -53,6 +60,7 @@ display_name = "Watering Can"
 max_health = 16.0
 move_speed = 32.0
 contact_damage = 0
+stats = SubResource("stats")
 scene = ExtResource("2_scene")
 staffs = Array[ExtResource("4_entry")]([SubResource("entry_shots"), SubResource("entry_water")])
 profile = ExtResource("5_profile")

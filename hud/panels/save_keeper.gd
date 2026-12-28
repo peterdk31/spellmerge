@@ -37,6 +37,10 @@ extends Node
 ##
 ## - **The run's ending seen** (`ENDING_SEEN`, `FAREWELL_SEEN`): asked for and set by the ending's words (`ending/ending_words.gd`).
 ##
+## - **The signs found on the bosses' bars** (docs/milestones/resistances.md): the first hit in a fight that shows what a
+##   boss resists or is weak to (`boss_element_struck`) is kept in the slot's `[meta]` boss signs, by the codex's rule (in
+##   a run, no dev run, no replay); `boss_signs_known` hands the boss's bar those known already.
+##
 ## Only a used slot is written (a slot deleted meanwhile stays deleted). Added by the HUD (`panels.gd`).
 
 const EventsScript := preload("res://core/events/events.gd")
@@ -106,6 +110,7 @@ func bind(bus: EventsScript, frames_service: FramesScript, registry_service: Reg
 	ViewLater.hear(events.main_menu_requested, _on_main_menu_requested)
 	ViewLater.hear(events.hub_meta_told, _on_hub_meta_told)
 	ViewLater.hear(events.seat_joined, _on_seat_joined)
+	ViewLater.hear(events.boss_element_struck, _on_boss_element_struck)
 
 
 ## The hub's meta was told: where this machine's own save has woken the run's last foe and the party's has not (a guest's:
@@ -126,18 +131,28 @@ func _tell_waking() -> void:
 	var deeds: Array[Resource] = registry.get_all(RegistryScript.META_FOLDER)
 	if DeedRule.is_woken(_hub_meta, deeds):
 		return
-	# A guest plays by no slot (it joins with `SaveSlots.NONE`, and nothing is written to one): any save on its machine will do.
 	var own := RunMeta.new()
-	for at in SaveSlots.COUNT:
-		if (at == slot or not has_slot()) and slots.is_used(at):
-			for deed: StringName in slots.open(at).meta().ids(SaveMeta.DEEDS):
-				own.add(RunMeta.DEEDS, deed)
+	for kept: SaveMeta in _own_metas():
+		for deed: StringName in kept.ids(SaveMeta.DEEDS):
+			own.add(RunMeta.DEEDS, deed)
 	if not DeedRule.is_woken(own, deeds):
 		return
 	var here: int = frames.screen_seats()
 	for seat in FramesScript.SEATS:
 		if here & (1 << seat) != 0:
 			events.waking_told_requested.emit(seat)
+
+
+## What this machine's own player has kept: the slot in play's meta; with none in play every used slot's (a guest plays
+## by no slot, it joins with `SaveSlots.NONE`, and nothing is written to one: any save on its machine will do).
+func _own_metas() -> Array[SaveMeta]:
+	var metas: Array[SaveMeta] = []
+	if slots == null:
+		return metas
+	for at in SaveSlots.COUNT:
+		if (at == slot or not has_slot()) and slots.is_used(at):
+			metas.append(slots.open(at).meta())
+	return metas
 
 
 ## Make the codex's keeper (once) and hand it the services: the HUD's own where it stands in the game.
@@ -300,6 +315,24 @@ func _on_currency_changed(currency: StringName, amount: int) -> void:
 func _on_codex_seen(id: StringName) -> void:
 	if _writes():
 		slots.open(slot).add_meta_id(SaveMeta.CODEX_SEEN, id)
+
+
+## A hit showed what the enemy `foe` resists or is weak to (`boss_element_struck`): its sign kept, once.
+func _on_boss_element_struck(_actor: int, foe: StringName, element: StringName) -> void:
+	var id: StringName = SaveMeta.boss_sign(foe, element)
+	if codex != null and codex.records() and _writes() and not slots.open(slot).meta().has(SaveMeta.BOSS_SIGNS, id):
+		slots.open(slot).add_meta_id(SaveMeta.BOSS_SIGNS, id)
+
+
+## Which of the enemy `foe`'s signs this machine's player has found out before (a bit an element, by
+## `ActorStats.ELEMENTS`' place), for the boss's bar.
+func boss_signs_known(foe: StringName) -> int:
+	var bits: int = 0
+	for kept: SaveMeta in _own_metas():
+		for at in ActorStats.ELEMENTS.size():
+			if kept.has(SaveMeta.BOSS_SIGNS, SaveMeta.boss_sign(foe, ActorStats.ELEMENTS[at])):
+				bits |= 1 << at
+	return bits
 
 
 ## The codex's keeper reached milestone `id`, paying `amount` Runedust: the milestone kept (once) and

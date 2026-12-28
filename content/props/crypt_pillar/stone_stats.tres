@@ -4,9 +4,9 @@
 
 [resource]
 script = ExtResource("1")
-resist_burn = 1.0
-resist_chill = 1.0
+resist_fire = 1.0
+resist_frost = 1.0
 resist_gust = 1.0
 resist_hex = 1.0
-resist_static = 1.0
+resist_lightning = 1.0
 resist_soak = 1.0

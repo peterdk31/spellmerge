@@ -107,10 +107,9 @@ func test_it_comes_for_ordinary_foes_worth_as_much() -> void:
 	check_equal(alone.enemies, [&"splinter"] as Array[StringName], "never the last foe's place")
 
 
-## With the pact they take nobody's place: they stand in the first group, which is that much bigger, as are the next.
+## With the pact they take nobody's place: they stand in the first group, and the others come at the pace they would without.
 func test_the_pacts_come_on_top() -> void:
 	var sim: Sim = _sim(5, true)
-	var cost: int = (registry.call("get_resource", &"enemies", SHEPHERD) as EnemyBase).cost
 	var came: int = 0
 	for room in 40:
 		var fight: RoomFight = _fight()
@@ -119,9 +118,19 @@ func test_the_pacts_come_on_top() -> void:
 		Wanderers.join(fight, room, 0, 4, registry, sim)
 		var count: int = fight.enemies.count(SHEPHERD)
 		came += count
-		check_equal([fight.enemies.count(&"splinter"), fight.group, fight.refill_at], [7, 4 + cost * count, 2 + cost * count], "%d came on top" % count)
-		for at in count:
-			check_equal(fight.enemies[1 + at], SHEPHERD, "in the first group")
+		check_equal([fight.enemies.count(&"splinter"), fight.group, fight.refill_at], [7, 4, 2], "%d came on top" % count)
+		if count > 0:
+			var costs := PackedInt32Array()
+			for id in fight.enemies:
+				costs.append(fight.cost_of(registry.call("get_resource", &"enemies", id) as EnemyBase))
+			fight.queue.begin(fight.enemies, costs, fight.group, fight.refill_at, 0.0)
+			var first: Array[StringName] = []
+			while first.size() < 20:
+				var id: StringName = fight.queue.next(0.0, 4)
+				if id == &"":
+					break
+				first.append(id)
+			check_equal([first.count(SHEPHERD), first.count(&"splinter")], [count, 2], "with the first two Splinters")
 		check_equal(fight.elite_of(fight.enemies.size() - 1), &"bigger", "the elite is still itself")
 	check(came > 20, "%d came" % came)
 

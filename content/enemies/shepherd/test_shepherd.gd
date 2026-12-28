@@ -250,6 +250,7 @@ func test_several_take_turns() -> void:
 func test_two_that_planned_together_do_not_throw_together() -> void:
 	_wizard().set_local_place(Vector2(200.0, 100.0))
 	var two: Array[Actor] = [_shepherd(Vector2(100.0, 40.0)), _shepherd(Vector2(100.0, 160.0))]
+	var wound: bool = false
 	for tick in roundi(20.0 / AiFixture.STEP):
 		# Whatever each decided, it now plans its wool.
 		for body in two:
@@ -259,5 +260,7 @@ func test_two_that_planned_together_do_not_throw_together() -> void:
 		_world.run_all(1)
 		var winding: int = two.reduce(func(sum: int, body: Actor) -> int: return sum + int(body.caster.is_winding(WOOL)), 0)
 		check(winding <= 1, "one at a time")
+		wound = wound or winding == 1
 		if winding > 1:
 			return
+	check(wound, "and one does wind it up")

@@ -2399,6 +2399,7 @@ func _stand_queued(id: StringName, places: RoomPlaces, queue: RoomSpawning, room
 ## (a biome's room `room`: those standing in it; NO_PLACE: all of them).
 func _standing_cost(room: int = RoomGrid.NO_PLACE) -> int:
 	var cost: int = 0
+	var fight: RoomFight = life.fights[room] if room >= 0 and room < life.fights.size() else null
 	for enemy: Node in _enemies:
 		if not is_instance_valid(enemy):
 			continue
@@ -2406,7 +2407,7 @@ func _standing_cost(room: int = RoomGrid.NO_PLACE) -> int:
 		if body != null and room != RoomGrid.NO_PLACE and body.room != room:
 			continue
 		if body != null and body.data != null:
-			cost += body.data.cost
+			cost += fight.cost_of(body.data) if fight != null else body.data.cost
 	return cost
 
 
@@ -4325,7 +4326,7 @@ func _enter_biome_room(room: int) -> void:
 			# No actor ids free for it and its partners: it comes as the room's other foes do, once they are
 			# (with no intro). `FarProps` leaves ids free, so this is only the last resort.
 		queued.append(id)
-		queued_costs.append(data.cost)
+		queued_costs.append(fight.cost_of(data))
 		queued_cards.append(fight.elite_of(at))
 		queued_staffs.append(fight.elite_staff_of(at))
 	fight.queue.begin(queued, queued_costs, fight.group, fight.refill_at, fight.stagger, queued_cards, queued_staffs)

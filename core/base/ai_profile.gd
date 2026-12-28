@@ -239,6 +239,8 @@ func attack_plan_problems(staffs: Array[StaffCards], hands: int, circle: int = 0
 		var stands_in: int = attack_plans[at].instead_of
 		if stands_in >= attack_plans.size() or stands_in == at or (stands_in >= 0 and (attack_plans[stands_in] == null or attack_plans[stands_in].instead_of >= 0)):
 			found.append("attack plan %d is made instead of %d, which is no other attack of its own." % [at, stands_in])
+		if attack_plans[at].then >= attack_plans.size() or attack_plans[at].then == at or (attack_plans[at].then >= 0 and not attack_order.is_empty()):
+			found.append("attack plan %d is followed by %d (then), which is no other attack of its own, or its attacks have a fixed order." % [at, attack_plans[at].then])
 		if attack_plans[at].casts_once() and Array(attack_plans[at].staffs).any(func(n: int) -> bool: return n < staffs.size() and staffs[n] != null and staffs[n].staff != null and staffs[n].staff.wind_up <= 0.0):
 			found.append("attack plan %d casts each staff once, told by its wind-up: each needs one." % at)
 		if attack_plans[at].by_circle:

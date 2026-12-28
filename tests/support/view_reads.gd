@@ -278,11 +278,11 @@ static func _key_of(allowed: Dictionary, path: String, function: String) -> Stri
 	return ""
 
 
-## The functions the frame's scripts hear a moment with (`ViewLater.hear_at`'s third argument), by
-## name.
+## The functions the frame's scripts hear a moment with (`ViewLater.hear_at`'s third argument, with or without
+## values bound to it), by name.
 static func moment_functions() -> PackedStringArray:
 	var names := PackedStringArray()
-	var heard := RegEx.create_from_string("\\bhear_at\\([^,]+,[^,]+,\\s*(?:[A-Za-z_0-9.]+\\.)?([A-Za-z_0-9]+)\\s*[,)]")
+	var heard := RegEx.create_from_string("\\bhear_at\\([^,]+,[^,]+,\\s*(?:[A-Za-z_0-9.]+\\.)?([A-Za-z_0-9]+)(?:\\.bindv?\\((?:[^()]|\\([^()]*\\))*\\))?\\s*[,)]")
 	var frame: Dictionary[String, Array] = frame_scripts()
 	for path: String in frame:
 		for hit in heard.search_all(FileAccess.get_file_as_string(path)):

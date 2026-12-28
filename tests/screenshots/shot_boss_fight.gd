@@ -11,7 +11,7 @@ extends "res://tests/support/screenshot.gd"
 ##   godot --headless --fixed-fps 60 --path . --script res://tests/screenshots/shot_boss_fight.gd -- --boss=last_mourner --room=boss_mourner --players=4
 ##
 ## At its end, and at each phase's: how long it could be hurt, was held unhurt, and had adds circling it,
-## and the damage a second the players did to it and to its adds (`pace`).
+## the damage a second the players did to it and to its adds, and the health a player lost to it a minute (`pace`).
 ##
 ## `--boss=<id>` (none: a still of each boss of a biome, a few seconds into its fight), `--room=<id>` (its
 ## room; a crypt arena), `--run=<id>` (in place of a room: a run whose first room stands the boss itself, as the
@@ -75,8 +75,8 @@ var _scale: float = 1.0
 ## Which boss of a world run the bots' builds have grown to (`--grown`; 0: as they leave the hub).
 var _grown: int = 0
 ## Of the phase under way and of the whole fight: ticks it could be hurt, ticks it was held or protected,
-## ticks adds circled it, the players' damage to it and to its adds.
-var _pace: Dictionary[StringName, PackedFloat64Array] = {&"phase": PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0]), &"fight": PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0])}
+## ticks adds circled it, the players' damage to it and to its adds, and what they lost to it.
+var _pace: Dictionary[StringName, PackedFloat64Array] = {&"phase": PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0]), &"fight": PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])}
 ## Summed over a phase's frames: draw calls, canvas items, live motes, and the frames.
 var _drawn := PackedInt64Array([0, 0, 0, 0])
 var _from_phase: int = -1
@@ -328,7 +328,7 @@ func _count_pace() -> void:
 		_pace[of][2] += float(_boss.circled_by > 0)
 
 
-## The players' damage to the boss (3) or to its adds (4).
+## The players' damage to the boss (3) or to its adds (4), or what they lost to it (5).
 func _add_pace(which: int, amount: float) -> void:
 	for of: StringName in _pace:
 		_pace[of][which] += amount
@@ -339,8 +339,8 @@ func _say_pace(of: StringName) -> void:
 	var told: PackedFloat64Array = _pace[of]
 	var open: float = told[0] / 60.0
 	var whole: float = maxf((told[0] + told[1]) / 60.0, 1.0)
-	_say("pace of the %s: %.0f s, %.0f s it could be hurt, %.0f s circled; players' damage %.0f to it (%.1f a second it could be hurt), %.0f to its adds (%.0f%%), %.1f a second in all" % [of, whole, open, told[2] / 60.0, told[3], told[3] / maxf(open, 1.0), told[4], 100.0 * told[4] / maxf(told[3] + told[4], 1.0), (told[3] + told[4]) / whole])
-	_pace[of] = PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0])
+	_say("pace of the %s: %.0f s, %.0f s it could be hurt, %.0f s circled; players' damage %.0f to it (%.1f a second it could be hurt), %.0f to its adds (%.0f%%), %.1f a second in all; a player lost %.1f a minute to it" % [of, whole, open, told[2] / 60.0, told[3], told[3] / maxf(open, 1.0), told[4], 100.0 * told[4] / maxf(told[3] + told[4], 1.0), (told[3] + told[4]) / whole, 60.0 * told[5] / whole / _players])
+	_pace[of] = PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 
 
 ## Counts a tick its eyes cannot be seen in: past the picture's edge, or behind the boss bar at its top.
@@ -490,6 +490,8 @@ func _on_hit(caster: int, target: Node, amount: float, _at: Vector2, kind: Strin
 	for seat in _players:
 		if _flow.call("get_wizard", seat) == target:
 			_hurt[seat] += amount
+			if is_instance_valid(_boss) and caster == _boss.id:
+				_add_pace(5, amount)
 			var by: String = "%s %s" % ["boss" if is_instance_valid(_boss) and caster == _boss.id else "mates" if _is_mate(caster) else _teammate(caster), card]
 			_by_card[by] = snappedf(float(_by_card.get(by, 0.0)) + amount, 0.1)
 			_hits[by] = int(_hits.get(by, 0)) + 1

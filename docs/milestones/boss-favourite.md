@@ -9,8 +9,10 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 | Phase | Health | What it does | The opening |
 | --- | --- | --- | --- |
 | 1. Showing Off | 100 to 65% | Plays the four starter staffs, each perfectly, one at a time | After each it shuts its eyes to be admired: 1.7 s, and every hit counts 1.25 times |
-| 2. "I Have That One Too" | 65 to 25% | Holds your spell up, pinned to its cloak, then casts it; its own attacks between | The same, 1.5 s |
-| 3. Undone | 25 to 0% | The curl springs open, half the cloak tears off, plain wood shows. The same attacks, all at once and badly; no more copying | It stumbles over its own throw: 1.2 s, hits count 1.25 times |
+| 2. "I Have That One Too" | 65 to 25% | Holds your spell up, pinned to its cloak, then casts it with a fan of its own behind it. Its own figures rise out of the hole in the floor, two voices in one, and go on turning while it makes its next attack | The same, 1.2 s |
+| 3. Undone | 25 to 0% | The curl springs open, half the cloak tears off, plain wood shows. The loose curl whirls, the figures of phase 2 come undone and lie two over one another; no more copying | It stumbles over its own throw: 1 s, hits count 1.25 times |
+
+**Harder towards the end** (the owner, 2026-12-27, shown that it got gentler as it broke: "His first phase stays as it is. The second and third get denser patterns and faster attacks, so the last phase is the hardest. The fight stays at about two minutes."). What had made it gentle: in the second phase it had one ring, one fan and one blow between copies held to 14 points each, and in the third 6 to 14 shots an attack, slow, light and thrown wide, then 1.2 s of rest. In the air there were 2.7 shots on average in his second phase, 2.4 in his first. Now some 50 to 110 are in the room at any moment of the second and 50 to 190 of the third. The pictures get fuller step by step, and none is as thick as the wizard's after him ([wizard-boss.md](wizard-boss.md)).
 
 **Attacks** (player cards only; no new card is needed):
 
@@ -18,9 +20,18 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 - **The Bow** (the Brawler's): `bigger heavy hammer`, struck along the floor where its head comes down. A king's bow, and it hits. Step aside; the head lies there for a moment.
 - **The Runes** (the Stormcaller's): a pirouette, and `plus_two zap rune` round you. Leave the ring.
 - **The Curl** (its own): it winds itself tight and lets go, `nova curl bolt`, a ring of bolts that bend. Walk with the bend.
-- **The Copy** (phase 2): the Copycat sigil. It casts the last spell of the closest wizard it can see.
-- **No, Thank You** (phase 2): the spell it is offered is harmless. It rolls its eyes and lets its own curl go instead, harder than in phase 1.
-- **Undone:** the volley and the ring thrown wide of the mark, two at a time, and the loose curl swung as a `flail`, the gem on its end.
+- **The later phases' figures** are bodies, not specks (`StaffBase.throws_orbs`), in two voices: gold coins (`bolt`) and violet gems (`void bolt`), all slow. The staff that casts them stands in the middle of the hole and goes on for some seconds after the King has turned to his next attack (`AttackPlan.plants`, `stays`), so a figure is always turning round one spot everybody can see, and not where he happens to hover (but in No, Thank You, which leaves him himself).
+- **The Copy** (phase 2, every 7.5 s): the Copycat sigil. It casts the last spell of the closest wizard it can see, and **the Fan** at you after it. Dodge your own spell, then step out of the fan's way.
+- **The Ruff** (phase 2, its first): nested rings of 24 coins, each turned on a little, so that their gaps wander; between them **the Pearls**, rings of 8 large gems. Stand in a gap, and walk with it as it wanders.
+- **The String of Pearls** (phase 2): eight strings of gems that swing. Stay between two and swing with them.
+- **The Crown** (phase 2): a crown of coins that opens, with **its Points**, 8 large gems, between. Go out through the gap it opens to.
+- **The Fan** (phase 2): seven coins at you that fold back to him (`return`). Step aside twice, as they go and as they come.
+- **The Bow** (phase 2, near it): the blow of phase 1.
+- **No, Thank You** (phase 2): the spell it is offered is harmless. It rolls its eyes, and lets a crown of coins go and a fan after it.
+- **The Minuet** (phase 3, its first): two wheels in one, He a ring of 24 coins that turns one way, She a ring of 8 gems that turns the other. Walk round with one and let the other pass.
+- **The Ruff, Undone** and **the Crown, Undone** (phase 3): those of phase 2, quicker. The strings of pearls lie over both, in the Ruff in place of its large gems.
+- **All of It** (phase 3): one fan after another, folding and unfolding.
+- **The Loose End** (phase 3, near it): the loose curl swung as a `flail`, the gem on its end.
 
 ## Copying, and odd spells
 
@@ -35,11 +46,22 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 
 - One wizard always chooses what it copies. With four it is the closest one, so somebody can step in with a harmless spell on purpose.
 - It turns to another wizard after every attack; no attack asks for a second player.
-- Health 50% more a player, damage the same. Its openings are as long for four as for one.
+- Health 60% more a player, damage the same. Its openings are as long for four as for one.
 
 ## As built
 
-- **Health is 1920,** and 50% more for each extra player. Dodging bots holding their ready-made staffs (six seeds each): alone they win 5 of 6, in 100 s (standard deviation 6); two win 6 of 6 in 138 s (16), three in 90 s (10), four in 91 s (6). Two are the slowest because the bots' second player heals more than it hurts; one share per player cannot bring all four between 100 and 130 s.
+- **Health is 1920,** and 60% more for each extra player (50% until 2026-12-27: four were through it in 96 s). As first built, with 50% and before its later phases grew harder, against dodging bots holding their ready-made staffs (six seeds each): alone they win 5 of 6, in 100 s (standard deviation 6); two win 6 of 6 in 138 s (16), three in 90 s (10), four in 91 s (6). Two are the slowest because the bots' second player heals more than it hurts; one share per player cannot bring all four between 100 and 130 s.
+- **What it costs, by phase** (2026-12-27, "Harder towards the end"): health a player loses a minute to the King alone, computer players with the fourth boss's builds in his room at three times its health, seeds 1 to 3 (`tests/screenshots/shot_boss_fight.gd --boss=favourite --run=king_trial --grown=4 --sturdy --scale=3 --players=N --seed=N`):
+
+  | Players | Before, phases 1 / 2 / 3 | Now | The fight |
+  | --- | --- | --- | --- |
+  | 1 | 27 / 35 / 18 | 27 / 43 / 102 | 146 s (141 before) |
+  | 2 | 42 / 39 / 13 | 44 / 68 / 95 | 130 s (124) |
+  | 4 | 33 / 30 / 20 | 33 / 60 / 85 | 107 s (96) |
+
+  Burns are not in it, and single seeds vary by half. The later phases' hits are light (about 2 each), and one cast takes no more than 14 from a wizard (`cast_at_most`): the rise is in how many there are.
+
+  A search that plays the real game (`tests/bots/wizard_perfect.gd --king`) finds a walk through 24 s of the second and of the third phase in which nobody is ever hit, with no dash, alone, and through 12 s of each with four. With `--casts` the walker shoots at it, so it copies: 24 s of the second phase are walked unhit too. While it is open for an attack only what it left standing in the hole goes on (`test_favourite.gd`).
 - **It never leaves its carpet** (`AIProfile.stays_in`): nobody leads it into a corner, and its room and the desk stay in the picture.
 - **It hovers** (the Trailing Hem), over the hole too, and keeps 24 px below the lowest wizard: it is so tall that its face would be under the boss bar otherwise.
 - **It admires itself in the light:** as it shuts its eyes the light of the room gathers on it, gold falls, and nobody claps. Hit it then and its eyes snap open.
@@ -55,7 +77,7 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 
 Each is a cue in `content/cues/`. Times are seconds from the start of the attack or the change.
 
-- **Wind-ups** (each a staff's own `wind_cue`): `king_volley` 0.8, `king_bow` 1.05, `king_runes` 1.1, `king_curl` 1.1, `king_copy` 1.4, `king_sniffs` 1.1 (it turns a harmless spell down), and undone `king_fling` 0.6 and `king_swing` 0.75, which may overlap.
+- **Wind-ups** (each a staff's own `wind_cue`): `king_volley` 0.8, `king_bow` 1.05, `king_runes` 1.1, `king_curl` 1.1 (0.9 for the Ruff and the String of Pearls, 1.0 for the Crown), `king_copy` 1.4, `king_sniffs` 1.0 (it turns a harmless spell down), and undone `king_fling` 0.7 to 0.9 and `king_swing` 0.75, which may overlap.
 - **Blows:** `king_bow_lands` (its head hits the floor), `king_curl_springs` (the ring lets go).
 - **Admired:** `king_adored`, once each time it admires itself (asked for with each shimmer; `ONCE_IN`, core/audio/audio.gd).
 - **Copying:** `king_card_taken` as the cards leave the wizard, then `king_card_pinned` for each card from 0.42 on, 0.09 apart, five at most.

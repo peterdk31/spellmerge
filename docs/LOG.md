@@ -2,6 +2,12 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-27: The Favourite gets harder as he breaks, not gentler
+
+The owner's choice, shown that the castle's last staff grew easier phase by phase: "Harder towards the end: His first phase stays as it is. The second and third get denser patterns and faster attacks, so the last phase is the hardest. The fight stays at about two minutes." He was gentle because his later attacks came one at a time, with few, slow, light shots. Now figures of large gold coins and violet gems rise out of the hole in the floor and turn on while he makes his next attack: a ruff whose gaps wander, strings of pearls that swing, a crown that opens, a fan that folds back; undone, a minuet of two wheels turning against each other, and the ruff and the crown each with the pearls laid over it. Health lost to him a minute, by phase, bots with late builds: alone 27 / 35 / 18 before, 27 / 43 / 102 now; four players 33 / 30 / 20 and 33 / 60 / 85. A search in the real game walks through his later phases without a hit or a dash (docs/milestones/boss-favourite.md). His wind-up no longer lights his whole body so brightly that his face and the copied cards are lost (`CreatureLook.glows`).
+
+On the way, a rule for any boss: a staff that copies is never put down for another attack's (`AIAttackPlans._take_up`), or it forgets the spell it holds.
+
 ## 2026-12-28: A far room's baked floor is let go as early as before
 
 Since the rooms' large pictures load late, a piece was let go by the box of all it shows, not of its floor. So a baked floor stayed in video memory longer than it is of use: in the crypt 7 MB more on average, 47 at the worst. It goes by the floor's distance again, but never while something the piece shows is near enough to bring it back (`GroundLayout.is_far`). `tests/benchmark/test_gpu_census.gd` had caught it.

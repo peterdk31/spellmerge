@@ -2460,6 +2460,7 @@ func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool =
 			var stack: ItemStack = StaffRow.stack_of(row as Array, registry) if row is Array else null
 			if stack != null:
 				enemy.elite_staffs.append(stack)
+		enemy.has_elite_staff = data.elite_staff != null and not _has_elite_staff_up(home)
 	enemy.players = _players_in_play()
 	if spawn_in:
 		var style: SpawnStyle = spawn_style_for(data, _room_standing_at(at) if home == RoomGrid.NO_PLACE else home)
@@ -2475,6 +2476,15 @@ func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool =
 	if not data.partners.is_empty():
 		_stand_partners(enemy, home)
 	return enemy
+
+
+## True while an elite filled into room `home` that holds its data's `elite_staff` is up: one at a time.
+func _has_elite_staff_up(home: int) -> bool:
+	for node: Node in _enemies:
+		var body := node as Actor
+		if body != null and body.has_elite_staff and body.home_room == home and not body.is_dying():
+			return true
+	return false
 
 
 ## The partners of the boss `lead` stand beside it (`EnemyBase.partners`), each a foe of the room as it is

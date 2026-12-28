@@ -55,6 +55,13 @@ static func turn(body: Actor, into: PolymorphKind, for_seconds: float) -> bool:
 	return true
 
 
+## `turner` turned the player's body `turned` just now: no player itself, it casts nothing for a moment
+## (`PolymorphKind.turner_rests`), so nobody is struck helpless by the very one that made it so.
+static func spare(turned: Actor, turner: Actor, into: PolymorphKind) -> void:
+	if turner != null and turner.caster != null and turned.is_seat_body() and not turner.is_seat_body():
+		turner.caster.rest(into.turner_rests)
+
+
 static func can_turn(body: Actor) -> bool:
 	if body.prop != null or body.belongs_to != ActorsScript.NONE or body.is_dying() or body.is_down():
 		return false

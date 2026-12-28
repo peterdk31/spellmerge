@@ -214,6 +214,8 @@ var _move_since: float = SIGIL_CLOCK_MOST
 var _still_for: float = 0.0
 var _still_from: Vector2 = Vector2.INF
 var _beat_since: PackedFloat64Array = PackedFloat64Array()
+## The seconds it still rests (`rest`).
+var _rest_left: float = 0.0
 ## The hands whose staff holds a sigil that summons (`SigilBase.summons`, a bit each, 1 << hand): its
 ## holder cannot cast it (`may_cast`), and it calls a soul every `_soul_every[hand]` seconds
 ## (`_soul_since`, its clock: the simulation's own time, state, at most SIGIL_CLOCK_MOST). Set with the
@@ -367,6 +369,8 @@ func detach() -> void:
 func step(delta: float) -> void:
 	if number < 0:
 		return
+	if _rest_left > 0.0:
+		_step_rest(delta)
 	if _soul_bits != 0:
 		_step_soul_turns(delta)
 	if pool_holder != null:
@@ -1304,6 +1308,23 @@ func cancel_winds() -> void:
 	for at in staff_count:
 		if _own_winds & (1 << at) == 0:
 			actor.spells.cancel_wind(number, at)
+
+
+## It casts nothing for `seconds` (`Actor.holds_casts`), and what it winds up leaves no more, for free, from
+## its next step on: never inside the hit that asks it.
+func rest(seconds: float) -> void:
+	_rest_left = maxf(_rest_left, seconds)
+
+
+## True while it rests.
+func rests() -> bool:
+	return _rest_left > 0.0
+
+
+func _step_rest(delta: float) -> void:
+	if is_casting():
+		cancel_winds()
+	_rest_left = maxf(_rest_left - delta, 0.0)
 
 
 ## The cast staff `at` winds up leaves no more, for free (a prop left the state that cast it).

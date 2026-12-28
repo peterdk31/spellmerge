@@ -1,0 +1,106 @@
+extends "res://tests/support/suite.gd"
+## The Rime Crook as the elite that turns players into sheep (the owner, 2026-12-27: "Yes, a few elites"), by its own
+## data: only an elite that holds its `elite_staff` does; it gathers wool for a second, throws a slow ball that may be
+## walked out of, waits longer than a sheep lasts, and holds its fire a moment after it has turned somebody.
+const AiFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
+const CROOK: EnemyBase = preload("res://content/enemies/rime_crook/rime_crook.tres")
+const SHEEP: PolymorphKind = preload("res://content/spells/carriers/polymorph/sheep.tres")
+const TOUGH: float = 100000.0
+## The hand its wool is on: after its own two staffs.
+const WOOL: int = 2
+
+var _world: AiFixture
+
+
+func before_each() -> void:
+	_world = AiFixture.new(root)
+	_wizard().health.max_health = TOUGH
+	_wizard().health.health = TOUGH
+
+
+func after_each() -> void:
+	_world.free_all()
+
+
+func _wizard() -> Actor:
+	return _world.players[0]
+
+
+func _crook(at: Vector2, holds: bool = true) -> Actor:
+	var body: Actor = _world.enemy(CROOK.scene, CROOK, at, func(made: Actor) -> void:
+		made.elite_card = &"bigger"
+		made.has_elite_staff = holds)
+	AiFixture.ai(body).profile = CROOK.profile
+	AiFixture.ai(body).started(body)
+	body.health.max_health = TOUGH
+	body.health.health = TOUGH
+	return body
+
+
+func test_only_an_elite_given_it_holds_the_wool() -> void:
+	check_equal(CROOK.problems(), PackedStringArray(), "its data is sound")
+	var with: Actor = _crook(Vector2(100.0, 60.0))
+	var without: Actor = _crook(Vector2(100.0, 140.0), false)
+	check_equal(with.caster.cards_of(WOOL), [&"slow", &"faster", &"polymorph"] as Array[StringName], "after its own two")
+	check(not without.caster.has_staff(WOOL), "an elite without it has its own two")
+	check_equal(with.caster.levels_of(WOOL).count(CardLevels.FIRST), with.caster.levels_of(WOOL).size(), "its cards are of the first level: 3 seconds")
+	check_equal(with.caster.cards_of(0)[0], &"bigger", "its elite card is on its own first staff still")
+
+
+## Two throws apart by more than a sheep lasts, each after a second of wool, and never at once.
+func test_its_throws_are_told_and_far_apart() -> void:
+	_wizard().set_local_place(Vector2(230.0, 100.0))
+	var body: Actor = _crook(Vector2(100.0, 100.0))
+	var begins: Array[float] = []
+	var leaves: Array[float] = []
+	var was: bool = false
+	for tick in roundi(60.0 / AiFixture.STEP):
+		_world.run_all(1)
+		_wizard().set_local_place(Vector2(230.0, 100.0))
+		if _wizard().polymorph != null:
+			_wizard().polymorph.drop()
+		var winds: bool = body.caster.is_winding(WOOL)
+		if winds != was:
+			(begins if winds else leaves).append(float(tick) * AiFixture.STEP)
+		was = winds
+	check(leaves.size() >= 3, "it throws, and again (%d in a minute)" % leaves.size())
+	check(begins[0] >= 2.5 and begins[0] < 6.0, "not as the fight begins, and soon after (%.1f s)" % begins[0])
+	check(leaves[0] - begins[0] >= 1.0, "a second and more of wool first (%.2f s)" % (leaves[0] - begins[0]))
+	for n in range(1, leaves.size()):
+		check(leaves[n] - leaves[n - 1] > 6.0, "twice what a sheep lasts between two throws (%.1f s)" % (leaves[n] - leaves[n - 1]))
+
+
+func test_its_ball_is_slower_than_a_wizard_and_turns_who_stands() -> void:
+	_wizard().set_local_place(Vector2(200.0, 100.0))
+	var body: Actor = _crook(Vector2(100.0, 100.0))
+	var speed: float = 1.0
+	for id: StringName in CROOK.elite_staff.cards:
+		var card: Resource = _world.registry.get_resource(&"spells", id)
+		speed *= (card as CarrierCard).speed if card is CarrierCard else (card as ModifierBase).speed_mult
+	check(speed < _wizard().mover.speed, "its ball flies slower (%.0f) than a wizard walks (%.0f)" % [speed, _wizard().mover.speed])
+	var turned: bool = false
+	for tick in roundi(30.0 / AiFixture.STEP):
+		_world.run_all(1)
+		_wizard().set_local_place(Vector2(200.0, 100.0))
+		if _wizard().is_polymorphed():
+			turned = true
+			check(absf(_wizard().polymorph.seconds - 3.0) < 0.1, "for 3 seconds (%.2f)" % _wizard().polymorph.seconds)
+			break
+	check(turned, "who stands still is turned")
+	check(body.caster.rests() and body.holds_casts(), "and the one that did it holds its fire")
+	for tick in roundi(1.25 / AiFixture.STEP):
+		_world.run_all(1)
+		check(not body.caster.is_casting(), "winding up nothing")
+	_world.run_all(roundi(0.5 / AiFixture.STEP))
+	check(not body.caster.rests(), "a moment only")
+
+
+## What a wizard turns costs the wizard nothing, and a foe that turned a foe is not held either.
+func test_only_a_foe_that_turned_a_player_rests() -> void:
+	var body: Actor = _crook(Vector2(100.0, 100.0))
+	Polymorph.spare(body, _wizard(), SHEEP)
+	check(not _wizard().caster.rests(), "a wizard that turned a foe casts on")
+	Polymorph.spare(body, body, SHEEP)
+	check(not body.caster.rests(), "nor a foe among foes")
+	Polymorph.spare(_wizard(), body, SHEEP)
+	check(body.caster.rests(), "a foe that turned a wizard rests")

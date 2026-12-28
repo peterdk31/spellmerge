@@ -144,9 +144,12 @@ func imp(at: Vector2 = Vector2.ZERO, data: EnemyBase = ImpData) -> Actor:
 
 ## An enemy actor of `scene` with `data`, this world's services, in the tree at `at`, stepped
 ## only by hand.
-func enemy(scene: PackedScene, data: EnemyBase, at: Vector2 = Vector2.ZERO) -> Actor:
+## `ready`: (body) -> void, called with it before it enters play (an elite's card).
+func enemy(scene: PackedScene, data: EnemyBase, at: Vector2 = Vector2.ZERO, ready: Callable = Callable()) -> Actor:
 	var body: Actor = scene.instantiate() as Actor
 	body.data = data
+	if ready.is_valid():
+		ready.call(body)
 	body.set_local_place(at)
 	wire(body)
 	_root.add_child(body)

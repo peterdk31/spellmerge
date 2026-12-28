@@ -18,6 +18,10 @@ func numbers() -> int:
 	return CarrierNumbers.REACH | CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.PIERCE
 
 
+func reach_of(spell: CompiledSpell) -> float:
+	return spell.speed * spell.lifetime
+
+
 func required_fields() -> Dictionary:
 	return {
 		"speed": "A polymorph shot needs a `speed` above 0.",

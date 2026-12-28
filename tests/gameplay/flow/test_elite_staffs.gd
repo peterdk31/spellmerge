@@ -419,3 +419,46 @@ func test_a_card_not_for_elites_is_none_of_theirs() -> void:
 	var cards: RewardCards = _builder().cards
 	check(not cards.ids.has(&"polymorph") and cards.ids.has(&"bolt"), "an elite's builder has no polymorph to draw")
 	check((registry.call(&"run_content") as RunContent).cards.ids.has(&"polymorph"), "a player's rewards have")
+
+
+## The Rime Crook's wool (`EnemyBase.elite_staff`; the owner, 2026-12-27: "Yes, a few elites"): of two such elites in
+## one room one holds it, a snapshot keeps which, no kill lays it on the ground, and who it turned with it is spared
+## a moment.
+func test_one_elite_a_room_holds_its_elite_staff() -> void:
+	const CROOK: StringName = &"rime_crook"
+	var staffs: Array = [_rows(1, 0), _rows(1, 1), []]
+	var stood: Array[Actor] = _stand(_start([CROOK, CROOK, CROOK], [&"faster", &"pierce", &""], staffs))
+	check_equal(stood.size(), 3, "all stand")
+	var holders: Array[Actor] = stood.filter(func(body: Actor) -> bool: return body.has_elite_staff)
+	check_equal(holders.size(), 1, "one holds it")
+	if holders.is_empty():
+		return
+	var holder: Actor = holders[0]
+	check(holder.is_elite(), "an elite")
+	check(holder.caster.cards_of(2).has(&"polymorph"), "after its own two")
+	check_equal(holder.rolled_hand(0), 3, "its rolled staff on the hand after that")
+	var living: Snapshot = Snapshot.take(tick.state_areas(), root)
+	check_equal(living.problems, PackedStringArray(), "nothing it cannot save")
+	var wizard := flow.get_wizard(0) as Actor
+	var ball := HitProfile.new()
+	ball.damage = 1.0
+	ball.turns_into = load("res://content/spells/carriers/polymorph/sheep.tres") as PolymorphKind
+	ball.turned_seconds = 3.0
+	# (Come into play it is kept from harm for a while.)
+	wizard.health.set(&"_protect_left", 0.0)
+	root.get_node("Combat").call(&"_apply_spell", holder.id, wizard.id, wizard.place(), ball, &"shot")
+	check(wizard.is_polymorphed(), "the wizard is a sheep")
+	check(holder.caster.rests(), "and who did it holds its fire")
+	EventBus.of(root).emit_signal("enemy_died", 0, holder, holder.position, -1)
+	_ticks(2)
+	for ground: GroundItem in _staffs_lying():
+		check(not ground.stack.cards.has(&"polymorph"), "its wool is not laid on the ground")
+	check_equal(living.restore(tick.state_areas(), root), PackedStringArray(), "restored")
+	_ticks(1)
+	var again: int = 0
+	for enemy: Node in flow.get(&"_enemies"):
+		var body := enemy as Actor
+		if body != null and body.has_elite_staff:
+			again += 1
+			check(body.caster.cards_of(2).has(&"polymorph"), "it holds it again")
+	check_equal(again, 1, "one still")

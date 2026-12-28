@@ -100,6 +100,9 @@ const DEFAULT_HIT_COLOR: Color = Color("e0592f")
 
 ## Its staffs, one per button (at most 4); empty for an enemy that only chases.
 @export var staffs: Array[StaffCards] = []
+## One more staff that only an elite of it holds, after `staffs` (null: none, as most): a trick a room is
+## to see once, so of its elites up in one room only one holds it (`Actor.has_elite_staff`, given by Flow).
+@export var elite_staff: StaffCards = null
 ## How it plays them (null: `AIProfile.fallback()`).
 @export var profile: AIProfile = null
 ## A boss's phases, in order (empty: one phase).
@@ -156,6 +159,9 @@ const MAX_LISTED: int = 16
 ## The registry folders an enemy's data is found in: the enemies, then the bosses (content/bosses;
 ## boss OB2: a run's map stands both).
 const FOLDERS: Array[StringName] = [&"enemies", &"bosses"]
+
+## `elite_staffs`, made once: the data is content, whole before play.
+var _elite_staffs: Array[StaffCards] = []
 
 
 ## The fewest and the most coins it carries (`coins`, `coins_most`): [fewest, most].
@@ -259,6 +265,13 @@ func entry_of(at: int, staff: StaffBase, phase: int = -1, own: Array[StaffCards]
 	return entry_in(entries_in(phase, own), at, staff)
 
 
+## `staffs` and its `elite_staff`: what an elite that holds that came with. The same list each time.
+func elite_staffs() -> Array[StaffCards]:
+	if _elite_staffs.is_empty() and elite_staff != null:
+		_elite_staffs.assign(staffs + ([elite_staff] as Array[StaffCards]))
+	return _elite_staffs
+
+
 ## The entry of the list `entries` whose staff is `staff`, on hand `at`: that hand's own first, else the
 ## one an attack took up, in a list longer than its hands (`AttackPlan`); null for a staff that is no entry's.
 static func entry_in(entries: Array[StaffCards], at: int, staff: StaffBase) -> StaffCards:
@@ -287,6 +300,11 @@ func entries_in(phase: int = -1, own: Array[StaffCards] = staffs) -> Array[Staff
 ## phase that bursts (`EnemyPhase.bursts`) but is not the last, leaves nothing that stays or names waves.
 func problems() -> PackedStringArray:
 	var found: PackedStringArray = StaffCards.list_problems(String(id), staffs, _most_staffs(profile))
+	if elite_staff != null:
+		# On a hand of its own, always (an attack's longer list has none to spare).
+		found.append_array(StaffCards.list_problems("%s as an elite" % id, elite_staffs(), MAX_STAFFS))
+		if not phases.is_empty():
+			found.append("%s: it has phases, whose staffs leave no room for an elite_staff." % id)
 	if stats != null:
 		for line: String in stats.problems():
 			found.append("%s: stats: %s" % [id, line])

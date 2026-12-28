@@ -230,6 +230,7 @@ const StatusLooksScript := preload("res://gameplay/feel/status_looks.gd")
 const ReelLinesScript := preload("res://gameplay/feel/reel_lines.gd")
 const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
 const SheepLooksScript := preload("res://gameplay/feel/sheep_looks.gd")
+const WoolWindsScript := preload("res://gameplay/feel/wool_winds.gd")
 const GhostLookScript := preload("res://gameplay/feel/ghost_look.gd")
 const HoverEndLookScript := preload("res://gameplay/feel/hover_end_look.gd")
 const StoppedTimeLookScript := preload("res://gameplay/feel/stopped_time_look.gd")
@@ -752,6 +753,8 @@ var _boss_night: BossNight = BossNight.new()
 var _fade_look: FadeLookScript = null
 ## Bodies that are sheep for a while (`sheep_looks.gd`).
 var _sheep_looks: SheepLooksScript = null
+## The wool gathering at the staff tip of who is about to turn somebody into one (a cue's `wool` part).
+var _wool_winds: WoolWindsScript = null
 ## Bodies that got up again as ghosts (`ghost_look.gd`).
 var _ghost_look: GhostLookScript = null
 ## The sign that a hover for a while is about to end (`hover_end_look.gd`).
@@ -1402,6 +1405,10 @@ func _ready() -> void:
 	_sheep_looks.lift_of = _leap_look.height_of
 	_sheep_looks.play_cue = _play_look_cue
 	add_child(_sheep_looks)
+	_wool_winds = WoolWindsScript.new()
+	_wool_winds.z_index = MOTE_Z
+	_wool_winds.drawn_tip = _job_casts.drawn_tip
+	add_child(_wool_winds)
 	_ghost_look = GhostLookScript.new()
 	_ghost_look.name = "GhostLook"
 	add_child(_ghost_look)
@@ -1777,6 +1784,7 @@ func _ready() -> void:
 	_job_cues.add_cue_part(&"flash", _job_flashes._play_flash, _job_flashes._prepare_flash)
 	_job_cues.add_cue_part(&"lane", _job_casts._play_lane)
 	_job_cues.add_cue_part(&"spiral", _job_casts._play_spiral)
+	_job_cues.add_cue_part(&"wool", _job_casts._play_wool)
 	var parts: Dictionary = _spectacle.cue_parts()
 	for type: StringName in parts:
 		var row: Array = parts[type] as Array
@@ -2099,6 +2107,8 @@ func step(real_delta: float) -> void:
 	_fall_look.step(_actor_table(), real_delta, _fall_motes if _spectacle.motes_on() else Callable())
 	if _sheep_looks != null:
 		_sheep_looks.step(_actor_table(), _near_bodies, real_delta)
+	if _wool_winds != null:
+		_wool_winds.step(real_delta)
 	_leap_look.step(_actor_table(), _near_bodies, real_delta)
 	if _fade_look != null:
 		_fade_look.step(_actor_table(), _near_bodies, real_delta)

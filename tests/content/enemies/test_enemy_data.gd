@@ -30,7 +30,7 @@ func test_every_enemy_is_sound() -> void:
 	check(all.size() >= 7, "the enemies are found: %d" % all.size())
 	for data in all:
 		check_equal(data.problems(), PackedStringArray(), "%s: its data is sound" % data.id)
-		for entry: StaffCards in data.staffs:
+		for entry: StaffCards in _came_with(data):
 			check_equal(SpellValidator.check_staff(entry.staff).size(), 0, "%s: its staff is valid" % data.id)
 		for phase: EnemyPhase in data.phases:
 			for entry: StaffCards in phase.staffs:
@@ -52,7 +52,7 @@ func test_no_two_mini_bosses_share_a_home() -> void:
 func test_every_enemy_can_pay_for_its_casts() -> void:
 	var world := Fixture.new(root)
 	for data in _enemies():
-		var entries: Array[StaffCards] = data.staffs.duplicate()
+		var entries: Array[StaffCards] = _came_with(data)
 		for phase: EnemyPhase in data.phases:
 			entries.append_array(phase.staffs)
 			for adds: EnemyAdds in phase.adds:
@@ -150,7 +150,7 @@ func test_every_cue_an_enemy_names_is_a_cue() -> void:
 	var registry := RegistryScript.new()
 	registry.call("scan")
 	for data in _enemies():
-		var entries: Array[StaffCards] = data.staffs.duplicate()
+		var entries: Array[StaffCards] = _came_with(data)
 		for phase: EnemyPhase in data.phases:
 			entries.append_array(phase.staffs)
 			if phase.look != null and phase.look.cue != &"":
@@ -467,10 +467,26 @@ func test_a_use_the_cast_can_never_do_is_caught() -> void:
 	check_equal(AIBehaviours.use_problems([StaffUses.HEAL_ALLY, StaffUses.RUN_UP] as Array[StringName], leap).size(), 2, "it heals nobody and runs along no way")
 	# Every enemy's lists fit what its staffs cast first.
 	for data in _enemies():
-		var entries: Array[StaffCards] = data.staffs.duplicate()
+		var entries: Array[StaffCards] = _came_with(data)
 		for phase: EnemyPhase in data.phases:
 			entries.append_array(phase.staffs)
 		for entry: StaffCards in entries:
 			if entry != null and not entry.uses.is_empty():
 				check_equal(AIBehaviours.use_problems(entry.uses, body.caster.sense_of_build(entry.staff, entry.cards)), PackedStringArray(), "%s: its staff's uses fit its cards" % data.id)
 	fx.free_all()
+
+
+## Its own staffs, the one only an elite of it holds too.
+static func _came_with(data: EnemyBase) -> Array[StaffCards]:
+	return (data.elite_staffs() if data.elite_staff != null else data.staffs).duplicate()
+
+
+## `EnemyBase.elite_staff` counts as one more of its hands, and stands beside no phases.
+func test_an_elite_staff_has_a_hand_of_its_own() -> void:
+	var data := EnemyBase.new()
+	data.id = &"test"
+	for n in EnemyBase.MAX_STAFFS:
+		data.staffs.append(StaffCards.make(_staff(1), [&"bolt"] as Array[StringName]))
+	var before: int = data.problems().size()
+	data.elite_staff = StaffCards.make(_staff(1), [&"bolt"] as Array[StringName])
+	check_equal(data.problems().size(), before + 1, "a fifth staff has no hand: %s" % [data.problems()])

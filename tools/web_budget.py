@@ -133,6 +133,9 @@ class Cost:
 ## The wizard's night and Everyone (2026-12-27) took 18.9 / 26.3 ms, 5.8 a tick and 17.5 / 24.9, 5.6 at the most in three runs,
 ## 114 draws each, on a machine then fast: the king 17.4 / 24.9, 4.9 beside them. So they are set by the king's limits, as much
 ## higher as the night took more than he, and 10% over their draws.
+## Since 2026-12-28 a boss's row plays him at his full pace, past his change into the phase (bench/boss_stand.gd): chilled
+## and frozen by the four, most had stood through half of it or more. No limit was changed for it. Over its limit since
+## then: the Spade, 123 draws of 117 (116 as it was before).
 BUDGETS: dict[str, Cost] = {
     "1p hub web": Cost(10.7, 13.5, 3.1, 84),
     "1p start web": Cost(13.5, 20.0, 3.7, 57),

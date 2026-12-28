@@ -37,6 +37,7 @@ SPELLS = ROOT / "content/spells"
 SIGILS = ROOT / "content/sigils"
 RELICS = ROOT / "content/relics"
 REACTIONS = ROOT / "content/spells/reactions"
+VFX = ROOT / "art/vfx"
 
 
 def _star(c: tuple[float, float], outer: float, inner: float, points: int, turn: float = 0.0) -> list[tuple[float, float]]:
@@ -814,6 +815,29 @@ def pocket_watch() -> list[Part]:
     return parts
 
 
+def _goblet(cracked: bool) -> list[Part]:
+    """A crystal goblet; `cracked`: a crack runs down its bowl."""
+    parts: list[Part] = [
+        ball((7.6, 14.0), 4.0, 1.2, material="Ice"),
+        rod((7.6, 8.6), (7.6, 13.6), 0.75, material="Ice"),
+        poly([(2.8, 2.2), (12.4, 2.2), (12.0, 5.8), (9.8, 8.8), (7.6, 9.6), (5.4, 8.8), (3.2, 5.8)], bevel=1.3, material="Ice", surface="streak", glint=True),
+        ball((7.6, 2.4), 4.8, 1.0, colour=sr.PALETTE["Ice"][2]),
+    ]
+    crack = ((10.0, 2.6), (8.6, 4.6), (10.0, 6.2), (8.4, 8.2)) if cracked else ()
+    for a, b in zip(crack, crack[1:]):
+        parts.append(rod(a, b, 0.32, colour=OUTLINE, seam=False))
+    return parts
+
+
+def singing_glass() -> list[Part]:
+    """A crystal goblet that has just rung: a crack down its bowl, two shards flying off."""
+    parts = _goblet(True)
+    for x, y, size, turn in ((14.0, 3.0, 1.5, 0.4), (14.4, 7.4, 1.2, 2.0)):
+        parts.append(poly([(x + math.cos(turn + a) * size * r, y + math.sin(turn + a) * size * r) for a, r in ((0.0, 1.0), (2.2, 0.8), (3.9, 1.1))],
+                          bevel=0.3, material="Ice", seam=False))
+    return parts
+
+
 def trailing_hem() -> list[Part]:
     """The torn hem of a mourner's veil on its bone rod, in tatters that end short of the ground: only its shadow lies there."""
     return [
@@ -1546,6 +1570,12 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "thistledown": (RELICS / "thistledown", thistledown),
     "pocket_watch": (RELICS / "pocket_watch", pocket_watch),
     "trailing_hem": (RELICS / "trailing_hem", trailing_hem),
+    "singing_glass": (RELICS / "singing_glass", singing_glass),
+}
+
+## What a relic shows in play as it is used, at 2x only: the Singing Glass over its user's head (gameplay/feel/glass_look.gd).
+SHOWN: dict[str, Callable[[], list[Part]]] = {
+    "singing_glass_whole": lambda: _goblet(False), "singing_glass_cracked": lambda: _goblet(True),
 }
 
 
@@ -1700,12 +1730,14 @@ def files() -> dict[Path, Callable[[], Canvas]]:
         out[folder / "icon.svg"] = lambda p=parts: sr.draw_1x(p(), SIZE, SIZE)
     for name, parts in REACTION_ICONS.items():
         out[REACTIONS / f"{name}@2x.svg"] = lambda p=parts: sr.draw(p(), SIZE, SIZE)
+    for name, parts in SHOWN.items():
+        out[VFX / f"{name}@2x.svg"] = lambda p=parts: sr.draw(p(), SIZE, SIZE)
     return out
 
 
 def _name_of(path: Path) -> str:
-    """The name `main` picks a file by: a reaction's id, else its folder's name."""
-    return path.name.removesuffix("@2x.svg") if path.parent == REACTIONS else path.parent.name
+    """The name `main` picks a file by: a reaction's id, a shown thing's, else its folder's name."""
+    return path.name.removesuffix("@2x.svg") if path.parent in (REACTIONS, VFX) else path.parent.name
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1714,7 +1746,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("names", nargs="*", help="only these (a card's, a sigil's or a relic's folder name, a reaction's id)")
     args = parser.parse_args(argv)
     every = files()
-    unknown = [n for n in args.names if n not in ICONS and n not in REACTION_ICONS]
+    unknown = [n for n in args.names if n not in ICONS and n not in REACTION_ICONS and n not in SHOWN]
     if unknown:
         parser.error(f"no such icon: {', '.join(unknown)}")
     status = 0

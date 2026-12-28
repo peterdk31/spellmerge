@@ -10,10 +10,15 @@ extends "res://tests/support/screenshot.gd"
 ## `--cards=pool,wall`: staged: the first foe has cast the first of them, the next the next, `--before=` s before.
 ## `--full=`: not before so many shots fly. `--budget=`: what the room's foes cost together. The player walks to `--near=` px from the first of
 ## them and is healed after every hit.
+## `--use=singing_glass`: nobody falls; the player uses that relic then instead, and with `--every=` again each so many seconds,
+## past its recharge (four players who each hold one: a quarter of it).
 ## `--write-movie` films all of it with its sound. It prints how many shots flew, broke and hit from the fall on.
 
 const BotScript := preload("res://bench/bots/bot.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
 const HEALS: float = 1000.0
+## So many shots or fewer are as good as none.
+const FEW: int = 5
 
 var _room: String = "arena_01"
 var _run: StringName = &""
@@ -30,6 +35,14 @@ var _most: int = 0
 var _sum: float = 0.0
 var _hits: int = 0
 var _fallen: bool = false
+var _use: StringName = &""
+var _every: float = 0.0
+## From the first use on, ticks with a foe up: with nothing of theirs in the air, with next to nothing, all of them; and what
+## each use broke.
+var _empty: int = 0
+var _few: int = 0
+var _watched: int = 0
+var _broke: PackedInt32Array = PackedInt32Array()
 
 
 func _init() -> void:
@@ -54,6 +67,8 @@ func take() -> void:
 			"--cards": _cards = value.split(",")
 			"--before": _before = value.to_float()
 			"--full": _full = value.to_int()
+			"--use": _use = StringName(value)
+			"--every": _every = value.to_float()
 			"--budget": _budget = value.to_int()
 	var flow: Node = root.get_node("Flow")
 	var bot := BotScript.new()
@@ -98,6 +113,16 @@ func _play(flow: Node) -> void:
 		if tick == falls - roundi(_before * 60.0):
 			for n in mini(_cards.size(), foes.size()):
 				_cast_card(foes[n], StringName(_cards[n]))
+		if tick >= falls and not foes.is_empty():
+			var theirs: int = _theirs(shots)
+			_empty += int(theirs == 0)
+			_few += int(theirs <= FEW)
+			_watched += 1
+		if _use != &"":
+			var since: int = tick - falls
+			if since == 0 or (since > 0 and _every > 0.0 and since % roundi(_every * 60.0) == 0):
+				_use_it(wizard, shots)
+			continue
 		if tick == falls:
 			print("at %.2f s" % (tick / 60.0))
 			print("%d foes, %d shots fly" % [foes.size(), shots.call("get_count")])
@@ -109,6 +134,27 @@ func _play(flow: Node) -> void:
 		_fallen = _fallen or (tick > falls and foes.is_empty())
 	print("at most %d shots flew, %.1f as a rule" % [_most, _sum / (_seconds * 60.0)])
 	print("%d hits on the player after it" % _hits)
+	if _watched > 0:
+		print("from then on, of %.0f s with a foe up: %.1f%% with no shot of theirs, %.1f%% with %d or fewer; broken by each use: %s" % [_watched / 60.0, 100.0 * _empty / _watched, 100.0 * _few / _watched, FEW, _broke])
+
+
+## The relic's effect, at once.
+func _use_it(wizard: Actor, shots: Node) -> void:
+	var relic := root.get_node("Registry").call("get_resource", &"relics", _use) as RelicBase
+	var before: int = _theirs(shots)
+	if relic == null:
+		return
+	relic.active_use.effect.begin(wizard)
+	_broke.append(before - _theirs(shots))
+	print("at %.2f s it is used: %d of %d gone" % [Engine.get_physics_frames() / 60.0, _broke[-1], before])
+
+
+## How many shots of the foes fly.
+func _theirs(shots: Node) -> int:
+	var count: int = 0
+	for slot: int in shots.get("_high"):
+		count += int(shots.call("is_alive", slot) and shots.get("_team")[slot] == ActorsScript.TEAM_ENEMIES)
+	return count
 
 
 ## The player a step towards its place by the first foe, and whole.

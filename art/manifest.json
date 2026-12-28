@@ -343,6 +343,24 @@
       "prompt": "The golden example of an enemy, a stray: content/enemies/ember_imp/idle.svg (the Cinder Rod) with the stray eyes from art/faces/eyes.svg in fire's light shade #ffa23c and the angry brows from art/faces/brows.svg at its face anchor, as one 32x32 picture. Only non-overlapping rect elements, whole-number coordinates, palette colours from docs/STYLE.md."
     },
     {
+      "path": "art/vfx/singing_glass_cracked@2x.svg",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "tools/icon_art.py (shape and light rules, tools/sprite_rules.py), written by Claude",
+      "prompt": "The Singing Glass over its user's head as it is used, 16x16 world units at 2x detail: a crystal goblet, cracked, a crack down its bowl. Palette colours from docs/STYLE.md only."
+    },
+    {
+      "path": "art/vfx/singing_glass_whole@2x.svg",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "tools/icon_art.py (shape and light rules, tools/sprite_rules.py), written by Claude",
+      "prompt": "The Singing Glass over its user's head as it is used, 16x16 world units at 2x detail: a crystal goblet, whole. Palette colours from docs/STYLE.md only."
+    },
+    {
       "path": "art/vfx/beam.svg",
       "origin": "ai",
       "author": "Claude",

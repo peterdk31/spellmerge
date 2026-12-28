@@ -99,18 +99,18 @@ func _draw() -> void:
 		var full: float = clampf(_gone[hand] / _seconds[hand], 0.0, 1.0)
 		for at in _ways[hand]:
 			var way: Vector2 = _way[hand].rotated(TAU * at / _ways[hand])
-			var to: Vector2 = _from[hand] + way * _within(_from[hand], way, _long[hand])
+			var to: Vector2 = _from[hand] + way * within(_room, _from[hand], way, _long[hand])
 			draw_line(_from[hand], to, Color(color, 0.22 * _shown[hand] * (0.5 + full)), lerpf(GLOWS.x, GLOWS.y, full))
 			draw_line(_from[hand], to, Color(color.lightened(0.5 * full), _shown[hand] * lerpf(0.45, 0.95, full)), lerpf(WIDE.x, WIDE.y, full))
 
 
-## How far a line of `long` px goes from `from` along `way` before it leaves the room.
-func _within(from: Vector2, way: Vector2, long: float) -> float:
-	if not _room.has_point(from):
+## How far a line of `long` px goes from `from` along `way` before it leaves `room`.
+static func within(room: Rect2, from: Vector2, way: Vector2, long: float) -> float:
+	if not room.has_point(from):
 		return long
 	var least: float = long
 	if absf(way.x) > 0.0001:
-		least = minf(least, ((_room.end.x if way.x > 0.0 else _room.position.x) - from.x) / way.x)
+		least = minf(least, ((room.end.x if way.x > 0.0 else room.position.x) - from.x) / way.x)
 	if absf(way.y) > 0.0001:
-		least = minf(least, ((_room.end.y if way.y > 0.0 else _room.position.y) - from.y) / way.y)
+		least = minf(least, ((room.end.y if way.y > 0.0 else room.position.y) - from.y) / way.y)
 	return least

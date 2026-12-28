@@ -73,8 +73,7 @@ func test_a_line_for_each_beam_and_none_for_shots() -> void:
 
 
 func test_a_line_ends_at_the_rooms_edge() -> void:
-	var beams := own(StandBeams.new()) as StandBeams
-	beams._room = Rect2(0.0, 0.0, 400.0, 300.0)
-	check(is_equal_approx(beams._within(Vector2(100.0, 100.0), Vector2.RIGHT, 1000.0), 300.0), "to the right wall")
-	check(is_equal_approx(beams._within(Vector2(100.0, 100.0), Vector2.UP, 1000.0), 100.0), "to the top")
-	check(is_equal_approx(beams._within(Vector2(100.0, 100.0), Vector2.RIGHT, 50.0), 50.0), "no farther than its beam")
+	var room := Rect2(0.0, 0.0, 400.0, 300.0)
+	check(is_equal_approx(StandBeams.within(room, Vector2(100.0, 100.0), Vector2.RIGHT, 1000.0), 300.0), "to the right wall")
+	check(is_equal_approx(StandBeams.within(room, Vector2(100.0, 100.0), Vector2.UP, 1000.0), 100.0), "to the top")
+	check(is_equal_approx(StandBeams.within(room, Vector2(100.0, 100.0), Vector2.RIGHT, 50.0), 50.0), "no farther than its beam")

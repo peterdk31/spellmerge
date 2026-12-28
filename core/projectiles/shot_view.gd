@@ -31,7 +31,7 @@ extends RefCounted
 ##     ASKED     what Feel asks of single shots, by the manager's names for them (`guarded_count`,
 ##               `guarded_slot`, `is_alive`, `get_shield_of`, `get_seq_of`, `get_tag_of`,
 ##               `get_actor_of`, `get_position_of`, `get_radius_of`, `get_solid_half_of`,
-##               `get_look_of`, `get_core_of`; a caster's anchor, `get_anchor`; the room's bounds,
+##               `get_look_of`, `get_core_of`, `time_left`, `way_left`, `time_to`, `heading_of`; a caster's anchor, `get_anchor`; the room's bounds,
 ##               `bounds`; how many slots there are, `slot_count`, and one past the highest in use,
 ##               `slot_high`; perf plan T4-10f; the hub's magic field's trails, hub awakening HA-R): the shields' shells, a stream's and a cue's caster,
 ##               the void round the room. Each answers as the manager does, from the arrays here.
@@ -67,7 +67,7 @@ const Walls := preload("res://core/projectiles/projectile_walls.gd")
 const SLOTS: Array[StringName] = [&"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_ramp", &"_tag", &"_motion", &"_flags", &"_alive",
 		&"_seq", &"_core", &"_look", &"_born", &"_orbit_centre", &"_body", &"_group",
 		# What only the questions about single shots read (ASKED in the class doc).
-		&"_shield", &"_actor"]
+		&"_shield", &"_actor", &"_span", &"_kinds", &"_linger", &"_hold", &"_stop_at", &"_curve_from", &"_curve_to", &"_curve_ease", &"_curve_speed"]
 const WHOLE: Array[StringName] = [&"_body_meshes", &"_body_exact", &"_group_count", &"_groups", &"_group_at", &"_anchors"]
 const SIM: Array[StringName] = SLOTS + WHOLE
 ## The drawing's own arrays the native draw asks for (see the class doc), by the manager's names.
@@ -103,6 +103,15 @@ var _groups: PackedInt32Array
 var _group_at: PackedInt32Array
 var _shield: PackedInt32Array
 var _actor: PackedInt32Array
+var _span: PackedFloat32Array
+var _kinds: PackedInt32Array
+var _linger: PackedFloat32Array
+var _hold: PackedFloat32Array
+var _stop_at: PackedFloat32Array
+var _curve_from: PackedFloat32Array
+var _curve_to: PackedFloat32Array
+var _curve_ease: PackedFloat32Array
+var _curve_speed: PackedFloat32Array
 var _anchors: PackedVector2Array
 ## The guarded shots' slots (`guarded_slot`) and how many, as the last copy held them: read only
 ## detached (attached, the manager's own list is asked).
@@ -364,6 +373,57 @@ func _slot_count() -> int:
 
 func get_position_of(slot: int) -> Vector2:
 	return _pos[slot] if slot >= 0 and slot < _alive.size() and _alive[slot] != 0 else Vector2.INF
+
+
+## The seconds until the shot in `slot` has flown out, a stop on its way (`linger`) counted (0 for an empty slot).
+func time_left(slot: int) -> float:
+	if slot < 0 or slot >= _alive.size() or _alive[slot] == 0:
+		return 0.0
+	return _life[slot] + (_linger[slot] if _hold[slot] < 0.0 else 0.0)
+
+
+## How far the shot in `slot` still flies along its way (px, slowing as its speed curve has it; no wall, turn or curl
+## reckoned): 0 for an empty slot.
+func way_left(slot: int) -> float:
+	if slot < 0 or slot >= _alive.size() or _alive[slot] == 0:
+		return 0.0
+	return _way_until(slot, 0.0)
+
+
+## The seconds until the shot in `slot` has flown `far` px on (`time_left` where it never gets so far): as `way_left`
+## and `time_left` reckon.
+func time_to(slot: int, far: float) -> float:
+	if far >= way_left(slot):
+		return time_left(slot)
+	# The life left as it is there, by halves.
+	var low: float = 0.0
+	var high: float = _life[slot] - maxf(_hold[slot], 0.0)
+	var flies: float = high
+	for n in 12:
+		var middle: float = (low + high) * 0.5
+		if _way_until(slot, middle) > far:
+			low = middle
+		else:
+			high = middle
+	var stops: float = maxf(_hold[slot], 0.0)
+	if _hold[slot] < 0.0 and low <= _span[slot] * _stop_at[slot]:
+		stops = _linger[slot]
+	return flies - low + stops
+
+
+## How far the shot in `slot` flies until `until` seconds of its life are left.
+func _way_until(slot: int, until: float) -> float:
+	var flies: float = _life[slot] - maxf(_hold[slot], 0.0)
+	if (_kinds[slot] >> Manager.B_CURVE) & 1 == 0:
+		return _vel[slot].length() * (flies - until)
+	var span: float = _span[slot]
+	var gone: float = ProjectileMoves.flown(_curve_from[slot], _curve_to[slot], _curve_ease[slot], clampf(flies / span, 0.0, 1.0))
+	return _curve_speed[slot] * span * (ProjectileMoves.flown(_curve_from[slot], _curve_to[slot], _curve_ease[slot], clampf(until / span, 0.0, 1.0)) - gone)
+
+
+## The way the shot in `slot` flies (a unit; ZERO for an empty slot).
+func heading_of(slot: int) -> Vector2:
+	return _vel[slot].normalized() if slot >= 0 and slot < _alive.size() and _alive[slot] != 0 else Vector2.ZERO
 
 
 func get_radius_of(slot: int) -> float:

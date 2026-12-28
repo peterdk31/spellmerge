@@ -1,0 +1,142 @@
+class_name StrikeRings
+extends Node2D
+## Where the shots of its body will call a strike from the sky (`on expire` with a Thunderbolt after it): a ring on the
+## floor at the end of each one's way, as wide as the bolt strikes, a cloud's shadow gathering in it, from `SHOWS`
+## seconds before. The Thunderbolt itself has no warning, and a shot is seen, but not where it ends
+## (gameplay/actor/README.md). Put under an actor.
+##
+## Reckoned along a straight way up to the room's wall, so it is right for shots that fly straight, slowed or stopped on
+## the way or not; one that bends (`SpellsView.strike_at_end`) gets none. Drawn only; nothing here allocates once its rings are made.
+
+## View as a whole: the state walk never enters it (core/sim/README.md).
+const VIEW_ONLY: bool = true
+const RING_SHADER: Shader = preload("res://gameplay/feel/telegraph_ring.gdshader")
+## Its region gives the ring its square; nothing of it is seen.
+const TEXTURE: Texture2D = preload("res://art/vfx/beam.svg")
+## How long before the strike a ring is there (s), and the most at once.
+const SHOWS: float = 1.1
+const MOST: int = 12
+## How long after such a cast began its shots are looked for (s): past the longest flight.
+const WATCHES: float = 15.0
+## How soon a ring is whole, and how soon it goes once its bolt has struck (shares a second).
+const COMES: float = 6.0
+const GOES: float = 5.0
+
+@export var ramp_base: Color = Color(1.0, 0.72, 0.2)
+@export var ramp_light: Color = Color(1.0, 0.94, 0.68)
+
+var actor: Actor = null
+var _rings: Array[Sprite2D] = []
+var _looks: Array[ShaderMaterial] = []
+## By ring: the shot it is of (its birth; -1: none), its slot, how much of it is shown, the seconds until its strike,
+## and how many there were as it began.
+var _seq: PackedInt64Array = PackedInt64Array()
+var _slot: PackedInt32Array = PackedInt32Array()
+var _shown: PackedFloat32Array = PackedFloat32Array()
+var _left: PackedFloat32Array = PackedFloat32Array()
+var _whole: PackedFloat32Array = PackedFloat32Array()
+## Seconds still to look for shots that call a strike, and the room they fly in: no ring lies beyond its walls.
+var _watch: float = 0.0
+var _room: Rect2 = Rect2()
+
+
+func _ready() -> void:
+	actor = get_parent() as Actor
+	top_level = true
+	z_as_relative = false
+	z_index = RoomBase.FLOOR_Z + 1
+	for column: Variant in [_seq, _slot, _shown, _left, _whole]:
+		column.resize(MOST)
+	_seq.fill(-1)
+	for at in MOST:
+		var ring := Sprite2D.new()
+		var look := ShaderMaterial.new()
+		look.shader = RING_SHADER
+		look.set_shader_parameter(&"ramp_base", ramp_base)
+		look.set_shader_parameter(&"ramp_light", ramp_light)
+		look.set_shader_parameter(&"ring_cloud", 1.0)
+		ring.texture = TEXTURE
+		ring.material = look
+		ring.region_enabled = true
+		ring.visible = false
+		add_child(ring)
+		_rings.append(ring)
+		_looks.append(look)
+
+
+	if actor != null and actor.events != null:
+		ViewLater.hear(actor.events.cast_winding, _on_winding)
+
+
+func _exit_tree() -> void:
+	if actor != null and actor.events != null and ViewLater.hears(actor.events.cast_winding, _on_winding):
+		ViewLater.unhear(actor.events.cast_winding, _on_winding)
+
+
+func _on_winding(caster: int, _hand: int, _card: StringName, _origin: Vector2, _direction: Vector2, _seconds: float, _tint: Color, _look: int, tag: int, _cue: StringName, _cards: Array[StringName], _each: PackedFloat32Array) -> void:
+	if caster != actor.id or _seen().strike_at_end(tag, true) <= 0.0:
+		return
+	_watch = WATCHES
+	var grid: RoomGrid = actor.projectiles.grid()
+	var place: int = grid.place_at(actor.seen.place_seen())
+	_room = grid.place_rect(place) if place != RoomGrid.NO_PLACE else Rect2()
+
+
+func _seen() -> SpellsView:
+	return SpellsView.seen_of(actor.spells) as SpellsView
+
+
+func _process(delta: float) -> void:
+	if _watch <= 0.0:
+		return
+	_watch -= delta
+	var shots: ShotView = actor.projectiles.shot_view
+	for at in MOST:
+		if _seq[at] < 0:
+			continue
+		var lives: bool = shots.is_alive(_slot[at]) and shots.get_seq_of(_slot[at]) == _seq[at]
+		_left[at] -= delta
+		_show(at, move_toward(_shown[at], 1.0 if lives else 0.0, (COMES if lives else GOES) * delta))
+		if not lives and _shown[at] <= 0.0:
+			_seq[at] = -1
+	for slot in shots.slot_high():
+		if shots.get_actor_of(slot) == actor.id and shots.is_alive(slot):
+			_look_at(shots, slot)
+
+
+## Begins a ring for the shot in `slot` if it calls a strike within `SHOWS` seconds and has none yet.
+func _look_at(shots: ShotView, slot: int) -> void:
+	# (Most shots call none at all.)
+	if _seq.has(shots.get_seq_of(slot)) or _seen().strike_at_end(shots.get_tag_of(slot), true) <= 0.0:
+		return
+	var long: float = shots.way_left(slot)
+	var from: Vector2 = shots.get_position_of(slot)
+	var way: Vector2 = shots.heading_of(slot)
+	var to: float = StandBeams.within(_room, from, way, long)
+	var left: float = shots.time_to(slot, to)
+	var wide: float = _seen().strike_at_end(shots.get_tag_of(slot), to < long)
+	if wide > 0.0 and left <= SHOWS:
+		_begin(slot, shots.get_seq_of(slot), from + way * to, wide, left)
+
+
+func _begin(slot: int, seq: int, at: Vector2, wide: float, left: float) -> void:
+	var row: int = _seq.find(-1)
+	if row < 0:
+		return
+	_seq[row] = seq
+	_slot[row] = slot
+	_left[row] = left
+	_whole[row] = maxf(left, 0.01)
+	var side: float = ceilf(wide * 2.0 + 8.0)
+	_rings[row].position = at.round()
+	_rings[row].region_rect = Rect2(0.0, 0.0, side, side)
+	_looks[row].set_shader_parameter(&"ring_radius", wide)
+	_looks[row].set_shader_parameter(&"ring_side", side)
+	_show(row, 0.0)
+
+
+func _show(row: int, share: float) -> void:
+	_shown[row] = share
+	_rings[row].visible = share > 0.0
+	_looks[row].set_shader_parameter(&"ring_share", share)
+	_looks[row].set_shader_parameter(&"telegraph_progress", clampf(1.0 - _left[row] / _whole[row], 0.0, 1.0))

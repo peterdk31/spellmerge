@@ -125,6 +125,8 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 			# (Once a wind-up: the room a planted staff stands in; once a blow: the one it struck in.)
 			"res://gameplay/actor/stand_beams.gd": {ViewReads.ANY: 2},
 			"res://gameplay/actor/strike_scar.gd": {ViewReads.ANY: 1},
+			# (Once a wind-up whose shots will call a strike: the room they fly in.)
+			"res://gameplay/actor/strike_rings.gd": {ViewReads.ANY: 2},
 			"res://gameplay/feel/air_motes.gd": {ViewReads.ANY: 1},
 			"res://gameplay/feel/feel.gd": {ViewReads.ANY: 1},
 			"res://gameplay/feel/bed_aim.gd": {ViewReads.ANY: 2},

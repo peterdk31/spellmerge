@@ -280,6 +280,9 @@ func _make(spell: CompiledSpell, element: StringName) -> CompiledSpell:
 	made.echo_blast_hit = lent_hit(spell.echo_blast_hit, element)
 	made.zap_hit = lent_hit(spell.zap_hit, element)
 	made.echo_zap_hit = lent_hit(spell.echo_zap_hit, element)
+	if spell.fence_arcs > 0:
+		made.fence_hit = StaffCompiler.fence_hit(made.zap_hit)
+		made.echo_fence_hit = StaffCompiler.fence_hit(made.echo_zap_hit)
 	if spell.element_ids.is_empty():
 		made.element_id = element
 		made.element_name = rt._job_views._name_of(card)

@@ -411,3 +411,59 @@ func test_the_native_kernel_lights_as_the_gdscript_to_the_byte() -> void:
 					check(false, "frame %d: %s differs" % [frame, COLUMNS[part - 2] if part >= 2 and part - 2 < COLUMNS.size() else str(part)])
 					return
 	check(true, "the same")
+
+
+## A fence lights the floor in its ends' colours, takes no light from a shot, and one that stands keeps its light
+## however many come before it with no room left for theirs.
+func test_fences_light_the_floor_from_the_room_that_is_left() -> void:
+	var glow := WorldGlowScript.new(LightGridScript.new())
+	var view := SpellsView.new()
+	view.detached = true
+	glow.spells = view
+	glow._boxes.append(Vector4(0.0, 0.0, 640.0, 360.0))
+	var fences: FenceView = view.fences()
+	fences.hold(2)
+	_fence_at(fences, 0, 7, Vector2(100.0, 100.0))
+	fences.arcs = 1
+	glow.lights.begin()
+	glow._follow_fences(1.0)
+	var beams: int = _count(glow.lights, GlowScript.BEAM)
+	check_equal(beams, 2, "a light a half")
+	var free: int = GlowScript.MOVING - beams
+	for n in free:
+		check(glow.lights.hold(GlowScript.SHOT, n) >= 0, "a shot's light")
+	# An older one comes before it, and there is no room for it.
+	_fence_at(fences, 0, 3, Vector2(100.0, 200.0))
+	_fence_at(fences, 1, 7, Vector2(100.0, 100.0))
+	fences.arcs = 2
+	glow.lights.begin()
+	for n in free:
+		glow.lights.hold(GlowScript.SHOT, n)
+	glow._follow_fences(1.0)
+	check_equal(_count(glow.lights, GlowScript.SHOT), free, "the shots keep theirs")
+	var held: int = 0
+	for k in GlowScript.MOVING:
+		if glow.lights.source[k] == GlowScript.BEAM and glow.lights.held[k] == 1:
+			held += 1
+	check_equal(held, 2, "and the fence that stood its own")
+	glow.let_go()
+
+
+static func _count(lights: GlowScript, from: int) -> int:
+	var found: int = 0
+	for k in GlowScript.MOVING:
+		if lights.source[k] == from:
+			found += 1
+	return found
+
+
+static func _fence_at(view: FenceView, n: int, seq: int, at: Vector2) -> void:
+	view.a_seq[n] = seq
+	view.b_seq[n] = seq + 1
+	view.a_was[n] = at
+	view.a_at[n] = at
+	view.b_was[n] = at + Vector2(80.0, 0.0)
+	view.b_at[n] = at + Vector2(80.0, 0.0)
+	view.age[n] = 1.0
+	view.a_core[n] = Color.WHITE
+	view.b_core[n] = Color.WHITE

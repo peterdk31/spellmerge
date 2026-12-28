@@ -73,12 +73,14 @@ const BEAM_FADE: float = 0.25
 const ZAP_SPARKS: float = 3.0
 const ZAP_SPARK_SHORTEST: float = 8.0
 const ZAP_SPARK_LONGEST: float = 22.0
-## Electric Fence (core/spells/spell_fences.gd): the shots of one caster that are posts at a time, its
+## Fence (core/spells/spell_fences.gd): the shots of one caster that are posts at a time, its
 ## oldest (pacing: a post after them takes its place as they end); the steps between two looks at who
 ## is joined, and between two looks of an arc for what crosses it (both tuned at 60 ticks a second:
 ## `Tick.at_rate`); the seconds an arc grows before it can strike, and between
 ## its strikes (twice a beam's: a net held in the air is to cost what it does as three Pools do); how far either side of its line it
-## touches; and the bodies one strike passes (more than ever stand on an arc).
+## touches; the bodies one strike passes (more than ever stand on an arc);
+## and the share of its damage an arc strikes with whose shot has no element (the owner, 2026-12-28: "a bit less
+## than today's lightning, so adding an element is a real step up").
 const FENCE_POSTS: int = 32
 const FENCE_PAIR: int = 4
 const FENCE_LOOK: int = 2
@@ -86,6 +88,7 @@ const FENCE_GROW: float = 0.12
 const FENCE_BEAT: float = 0.3
 const FENCE_HALF_WIDTH: float = 2.0
 const FENCE_PIERCE: int = 64
+const FENCE_PLAIN: float = 0.8
 ## Magnet shots that may pull in one physics step; the others take turns.
 const MAX_PULLS_PER_STEP: int = 16
 ## Pixels per second a `magnet` shot pulls the enemies near it toward itself.

@@ -1,5 +1,5 @@
 extends "res://tests/support/screenshot.gd"
-## The builds of the Electric Fence card (content/spells/modifiers/fence/), each cast by a wizard in the
+## The builds of the Fence card (content/spells/modifiers/fence/), each cast by a wizard in the
 ## hub at a crate or two and pictured as a strip of moments, left to right: `fence_<name>`. The last is
 ## an enemy's cast of the ring, in the enemies' colour and with its gaps (core/spells/fence_gaps.gd). Names after `--` take only those.
 

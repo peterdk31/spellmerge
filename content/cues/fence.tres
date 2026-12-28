@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1_base")
 id = &"fence"
-parts = Array[Dictionary]([{"flash": &"arc", "seconds": 0.2}])
-sound = &"zap_crack"
+parts = Array[Dictionary]([])
+sound = &"fence_twang"

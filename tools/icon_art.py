@@ -1318,17 +1318,11 @@ def zap() -> list[Part]:
 
 
 def fence() -> list[Part]:
-    """Two shots standing as posts, two jagged arcs of lightning strung between them."""
-
-    def strung(y: float) -> Part:
-        top = [(3.6, y), (6.4, y - 1.5), (8.0, y + 0.6), (10.0, y - 1.3), (12.4, y)]
-        return poly(top + [(x, low + 1.5) for x, low in reversed(top)], bevel=0.4, material="Arc", glint=True)
-
-    return [
-        strung(4.8), strung(9.6),
-        rod((3.0, 2.4), (3.0, 13.8), 1.3, material="Bone", seam=False),
-        rod((13.0, 2.4), (13.0, 13.8), 1.3, material="Bone", seam=False),
-    ]
+    """A picket fence: three pale stakes on two glowing rails, of no element."""
+    parts = [box(0.8, 6.0, 15.2, 7.3, bevel=0.3, material="Spark"), box(0.8, 10.6, 15.2, 11.9, bevel=0.3, material="Spark")]
+    for x in (3.2, 8.0, 12.8):
+        parts.append(poly([(x - 1.4, 4.2), (x, 1.4), (x + 1.4, 4.2), (x + 1.4, 14.6), (x - 1.4, 14.6)], bevel=0.5, material="Bone", glint=x == 3.2))
+    return parts
 
 
 # --- multicasts -----------------------------------------------------------------------------------

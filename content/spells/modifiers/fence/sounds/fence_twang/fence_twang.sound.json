@@ -1,0 +1,58 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.3,
+	"variants": 5,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 7301
+	},
+	"layers": [
+		{
+			"name": "pick",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1500,
+				"to": 6500
+			},
+			"last": 0.003,
+			"gain": -4
+		},
+		{
+			"name": "string",
+			"source": "body",
+			"material": "cord",
+			"pitch": 392,
+			"hardness": 0.8,
+			"ring": 0.22,
+			"gain": 0
+		},
+		{
+			"name": "octave",
+			"source": "body",
+			"material": "thin_steel",
+			"pitch": 1176,
+			"hardness": 0.5,
+			"ring": 0.12,
+			"gain": -9
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.15,
+		"mix": -18
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 90
+			}
+		],
+		"limit": 12
+	},
+	"gain": -4,
+	"notes": "A fence with no element strikes: a taut string plucked hard, gone at once."
+}

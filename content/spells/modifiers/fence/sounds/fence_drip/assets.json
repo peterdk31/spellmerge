@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/modifiers/fence/sounds/fence_drip/fence_drip.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/modifiers/fence/sounds/fence_drip/fence_drip.sound.json",
+			"recipe_hash": "sha256:afc902c8a26f485af5ac66c4f53af7363f82dfc7320868a582ca51b786b7c30e",
+			"audio_hash": "sha256:c758dcf052c4c6eddd878598335b7c472722b87ef3e94a528f618ea4ee718f00",
+			"loudness": -32.0,
+			"peak": -11.6
+		}
+	]
+}

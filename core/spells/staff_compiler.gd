@@ -959,6 +959,9 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 		spell.zap_hit = zap_hit(spell.hit)
 		if spell.echo_hit != null:
 			spell.echo_zap_hit = zap_hit(spell.echo_hit)
+	if spell.fence_arcs > 0:
+		spell.fence_hit = fence_hit(spell.zap_hit)
+		spell.echo_fence_hit = fence_hit(spell.echo_zap_hit)
 	_cast.mana += spell.mana_cost
 	if not _in_payload:
 		_cast.wind_down += spell.wind_down
@@ -982,6 +985,14 @@ static func zap_hit(hit: HitProfile) -> HitProfile:
 	zap.card = &""
 	zap.turns_into = null
 	return zap
+
+
+## What a fence's arc of a shot whose zap is `zap` (null: null) hits with: the zap itself with any element on
+## it, less with none (SpellLimits.FENCE_PLAIN).
+static func fence_hit(zap: HitProfile) -> HitProfile:
+	if zap == null or not zap.element_ids.is_empty():
+		return zap
+	return zap.scaled(SpellLimits.FENCE_PLAIN, SpellLimits.FENCE_PLAIN)
 
 
 ## What a blast's strike of a carrier that hits with `hit` does: the same hit, kind `burst` (its

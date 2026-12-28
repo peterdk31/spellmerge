@@ -4,8 +4,8 @@ extends Node2D
 ## `Spells.stand_staff`; the Lightning Rod: docs/milestones/boss-lightning-rod.md, "The feather in the roof"). Put
 ## under the actor. As its body winds the pattern up, the highest feather its charge has raised leaves the tail, flies
 ## over and lands on its quill where the shots will come from; there it turns with the pattern as a vane does, the
-## cross on the floor under it pointing the ways they leave. It bends and shivers in the wind, before what it casts. As
-## the pattern ends it falls over and goes out, and its place in the tail grows a new one.
+## cross on the floor under it pointing the ways they leave. It bends and shivers in the wind, before what it casts. Its
+## place in the tail grows a new one meanwhile, and as the pattern ends it falls over and goes out.
 ##
 ## **Put out by a prop that takes its lightning** (`SkyCall.run_off`), it shows who did it: a thick bolt out of it into that
 ## prop, it goes dark, stands a moment as a burnt feather and falls that way.
@@ -48,6 +48,8 @@ const SHADE_SLANT: float = 0.9
 const SHADE_DARK: float = 0.5
 ## Seconds what still stands takes to go out once its body is gone.
 const LEFT_BEHIND: float = 0.6
+## When, while it stands, the tail grows another in its place (seconds, from and to): the tail shows the body's charges.
+const REGROWS := Vector2(0.8, 1.8)
 ## The share a second its cross grows at, and the seconds it takes to go: it falls over, and the tail grows it again.
 const COMES: float = 1.7
 const GOES: float = 0.8
@@ -94,6 +96,10 @@ var _clock: float = 0.0
 ## Which way it stood first; how far it is burnt, where its lightning went (INF: nowhere) and how long ago.
 var _first: float = 0.0
 var _burnt: float = 0.0
+## How far it is charged and bends (0 to 1), and how it leaned as it began to go.
+var _charge: float = 0.0
+var _bends: float = 0.0
+var _leaned: float = 0.0
 var _went: Vector2 = Vector2.INF
 ## The tail feather it is, and how that one is drawn as it leaves.
 var _part: VanePart = null
@@ -248,12 +254,13 @@ func step(hand: int, seen: SpellsView, delta: float) -> void:
 	if _does == Does.NOTHING:
 		return
 	_age += delta
-	if hand < 0 and (_does == Does.WAITS or _does == Does.STANDS):
+	if hand < 0 and _does != Does.GOES:
 		if _does == Does.WAITS:
 			# Its feather never left: only the cross goes.
 			_part = null
 		_does = Does.GOES
 		_age = 0.0
+		_leaned = _turns.rotation
 	if hand >= 0 and _does != Does.GOES:
 		_turn_with(seen.cast_way_of(_actor.id, hand).angle(), delta)
 	match _does:
@@ -279,6 +286,8 @@ func _begin(foot: Vector2, way: float) -> void:
 	_climbs = 0.0
 	_first = way
 	_burnt = 0.0
+	_charge = 0.0
+	_bends = 0.0
 	_went = Vector2.INF
 	if _stand == null:
 		_make_stand()
@@ -358,6 +367,8 @@ func _stand_there() -> void:
 	_turns.position = Vector2(0.0, DEEP)
 	_turns.scale = Vector2(_facing(), 1.0)
 	_turns.rotation = LEANS * _wind + QUIVER.x * sin(_age * QUIVER.y * TAU) * exp(-QUIVER.z * _age)
+	if _part != null:
+		_part.shed = 1.0 - smoothstep(REGROWS.x, REGROWS.y, _age)
 
 
 func _go(delta: float) -> void:
@@ -367,13 +378,13 @@ func _go(delta: float) -> void:
 	_shown = minf(_shown, 1.0 - (minf(way * 3.0, 1.0) if drained else way))
 	var over: float = -1.0 if drained and _went.x < _foot.x else 1.0
 	var falls: float = maxf((way - HOLDS) / (1.0 - HOLDS), 0.0) if drained else way
-	_turns.rotation = lerpf(_turns.rotation, over * FALLS, falls * falls)
+	_turns.rotation = lerpf(_leaned, over * FALLS, falls * falls)
 	if drained:
 		_burnt = smoothstep(BOLT * 0.4, BOLT, _age)
 		_strike(clampf(_age / BOLT, 0.0, 1.0))
 	_turns.modulate.a = 1.0 - smoothstep(0.55, 1.0, falls)
 	if _part != null:
-		_part.shed = 1.0 - smoothstep(0.3, 1.0, way)
+		_part.shed = minf(_part.shed, 1.0 - smoothstep(0.3, 1.0, way))
 	if way >= 1.0:
 		_does = Does.NOTHING
 		_turns.visible = false
@@ -419,18 +430,20 @@ func _show() -> void:
 	_cross_look.set_shader_parameter(&"turned", _way)
 	_cross_look.set_shader_parameter(&"wind", _wind)
 	_cross_look.set_shader_parameter(&"t", _clock)
-	var charged: float = clampf(_age / FLIES, 0.0, 1.0) if _does == Does.FLIES else 1.0
 	if _does == Does.GOES:
-		charged = 1.0 - _burnt if _went.is_finite() else clampf(1.0 - 2.0 * _age / GOES, 0.0, 1.0)
-	_feather_look.set_shader_parameter(&"charge", charged)
+		_charge = minf(_charge, 1.0 - _burnt if _went.is_finite() else clampf(1.0 - 2.0 * _age / GOES, 0.0, 1.0))
+		_bends = minf(_bends, 1.0 - _burnt)
+	else:
+		_charge = clampf(_age / FLIES, 0.0, 1.0) if _does == Does.FLIES else 1.0
+		_bends = _charge
+	_feather_look.set_shader_parameter(&"charge", _charge)
 	_feather_look.set_shader_parameter(&"burnt", _burnt)
-	var landed: float = charged if _does == Does.FLIES else 1.0 - _burnt
-	_feather_look.set_shader_parameter(&"bend", landed * (BENDS * _wind + SWAYS.x * sin(_clock * SWAYS.y) + SHIVERS.x * sin(_clock * SHIVERS.y)))
+	_feather_look.set_shader_parameter(&"bend", _bends * (BENDS * _wind + SWAYS.x * sin(_clock * SWAYS.y) + SHIVERS.x * sin(_clock * SHIVERS.y)))
 	_feather_look.set_shader_parameter(&"run", fposmod(_clock * RUNS, 1.0))
 	if _does == Does.STANDS:
 		_climbs = clampf(_shown * 2.0 - 0.9, 0.0, 1.0)
 	elif _does == Does.GOES:
-		_climbs = minf(_climbs, charged)
+		_climbs = minf(_climbs, _charge)
 	_climbing.visible = _climbs > 0.0
 	if _climbing.visible:
 		_climb_look.set_shader_parameter(&"shown", _climbs)

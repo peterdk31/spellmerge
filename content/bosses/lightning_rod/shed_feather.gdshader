@@ -14,8 +14,11 @@ uniform float bend = 0.0;
 uniform float burnt = 0.0;
 // It is drawn on a larger sheet than its art, with room to bend and for its rim.
 const float ROOM = 1.7;
+// How it is modulated. (The fragment's own COLOR has the art at its unbent place in it already.)
+varying vec4 tint;
 
 void vertex() {
+	tint = COLOR;
 	vec2 out_by = UV - vec2(0.5);
 	VERTEX += out_by * (ROOM - 1.0) / TEXTURE_PIXEL_SIZE;
 	UV = out_by * ROOM + vec2(0.5);
@@ -39,6 +42,5 @@ void fragment() {
 	lit = mix(lit, burn.rgb * (0.6 + 2.0 * dot(own.rgb, vec3(0.333))), burnt);
 	float rim = step(0.5, beside) * (1.0 - step(0.5, own.a));
 	vec4 edge = vec4(mix(lime.rgb, pale.rgb, 0.35 + 0.65 * band), rim * charge);
-	COLOR = (own.a >= 0.5 ? vec4(lit, own.a) : edge) * COLOR.a;
-	COLOR.rgb = own.a >= 0.5 ? lit : edge.rgb;
+	COLOR = (own.a >= 0.5 ? vec4(lit * tint.rgb, own.a) : edge) * vec4(1.0, 1.0, 1.0, tint.a);
 }

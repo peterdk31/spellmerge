@@ -368,7 +368,7 @@ func _say_pace(of: StringName) -> void:
 	var told: PackedFloat64Array = _pace[of]
 	var open: float = told[0] / 60.0
 	var whole: float = maxf((told[0] + told[1]) / 60.0, 1.0)
-	_say("pace of the %s: %.0f s, %.0f s it could be hurt, %.0f s circled; players' damage %.0f to it (%.1f a second it could be hurt), %.0f to its adds (%.0f%%), %.1f a second in all; a player lost %.1f a minute to it; fences stood %.0f s" % [of, whole, open, told[2] / 60.0, told[3], told[3] / maxf(open, 1.0), told[4], 100.0 * told[4] / maxf(told[3] + told[4], 1.0), (told[3] + told[4]) / whole, 60.0 * told[5] / whole / _players, told[6] / 60.0])
+	_say("pace of the %s: %.0f s, %.0f s it could be hurt, %.0f s circled; players' damage %.0f to it (%.1f a second it could be hurt), %.0f to its adds (%.0f%%), %.1f a second in all; a player lost %.1f a minute to it; a fence stood or was warned of for %.0f s" % [of, whole, open, told[2] / 60.0, told[3], told[3] / maxf(open, 1.0), told[4], 100.0 * told[4] / maxf(told[3] + told[4], 1.0), (told[3] + told[4]) / whole, 60.0 * told[5] / whole / _players, told[6] / 60.0])
 	_pace[of] = PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 
 

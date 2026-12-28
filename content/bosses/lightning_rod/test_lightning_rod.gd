@@ -234,29 +234,38 @@ func test_a_fallen_rod_ends_its_feather() -> void:
 
 
 ## Nobody is ever shut in between its arms and a fence: from every place of the roof as its first spark leaves there is a
-## walk at a wizard's pace, till its last one is gone, that neither touches. (Its fences are driven as hard as they come.)
+## walk at a wizard's pace over open roof, till its last one is gone, that neither touches. (Its fences are driven as hard
+## as they come.)
 func test_every_place_has_a_way_through_its_arms() -> void:
 	var boss: Actor = await _on_the_roof()
 	if boss == null:
 		return
 	var wizard := flow.get_wizard(0) as Actor
 	var fences: RodFences = boss.rod_fences
-	boss.phases.begin(1)
 	fences.every = PackedFloat32Array([0.1])
 	var burnt: Array[int] = [0]
-	for feather in 2:
+	for feather in 4:
+		if feather % 2 == 0:
+			@warning_ignore("integer_division")
+			boss.phases.begin(feather / 2)
 		# (A fence burns as it is planted, if ever one can.)
 		check(await _until(func() -> bool:
 			_stand_up()
 			boss.sky_call.charges = 1
 			return _vane_left(boss) > 0.0 and not _sparks(boss).is_empty(), 40.0), "its feather casts")
-		var walk := Walk.new(boss.projectiles.grid().place_rect(boss.projectiles.grid().place_at(boss.place())), wizard.mover.speed)
-		var blocks: Array[Rect2] = []
-		for body: Node in flow.world_parent.find_children("*", "Actor", true, false):
-			var prop := body as Actor
-			if prop.prop != null and prop.hurtbox != null:
-				blocks.append(Rect2(prop.place() - prop.hurtbox.size * 0.5, prop.hurtbox.size))
-		check(blocks.size() >= 4, "round %d props" % blocks.size())
+		var grid: RoomGrid = boss.projectiles.grid()
+		var walk := Walk.new(grid, grid.place_rect(grid.place_at(boss.place())), wizard.mover.speed)
+		if feather == 0:
+			# (It does tell a cage: four walls of fence that close in.)
+			var cage := Walk.new(grid, walk._room, wizard.mover.speed)
+			var mid: Vector2 = boss.spells.cast_origin_of(boss.id, _vane_hand(boss))
+			for near: float in [80.0, 40.0, 0.0]:
+				var ends := PackedVector2Array([Vector2(-near, -near), Vector2(near, -near), Vector2(near, near), Vector2(-near, near)])
+				var around: Array[PackedVector2Array] = []
+				for n in 4:
+					around.append(PackedVector2Array([mid + ends[n], mid + ends[(n + 1) % 4]]))
+				cage.look([] as Array[Vector3], around, 20.0)
+			check(cage.places() > 1000 and cage.shut_in() > 0, "a cage shuts %d of %d in" % [cage.shut_in(), cage.places()])
 		var ticks: Array[int] = [0]
 		await _until(func() -> bool:
 			_stand_up()
@@ -264,12 +273,12 @@ func test_every_place_has_a_way_through_its_arms() -> void:
 			if ticks[0] % walk.every == 0:
 				var lines: Array[PackedVector2Array] = _burning(boss)
 				burnt[0] += int(not lines.is_empty())
-				walk.look(sparks, lines, blocks, wizard.hurtbox.size.length() * 0.5)
+				walk.look(sparks, lines, wizard.hurtbox.size.length() * 0.5)
 			ticks[0] += 1
 			return sparks.is_empty() and not _vane_left(boss) > 0.0, 20.0)
 		check(walk.looks.size() * walk.every * DT > 5.0, "its sparks are followed for %.1f s" % (walk.looks.size() * walk.every * DT))
 		check_equal(walk.shut_in(), 0, "places with no way out, of %d" % walk.places())
-	print("  fences burnt in %d looks, a wizard's pace %.0f" % [burnt[0], wizard.mover.speed])
+	check(burnt[0] > 0, "fences burnt meanwhile")
 
 
 ## The sparks of its feather in the air: where, and how wide they hit.
@@ -305,28 +314,28 @@ class Walk:
 	var _room: Rect2
 	var _wide: int
 	var _high: int
+	## 1 where one may stand: no wall, no prop's ground, no pit.
+	var _open := PackedByteArray()
 
-	func _init(room: Rect2, speed: float) -> void:
+	func _init(grid: RoomGrid, room: Rect2, speed: float) -> void:
 		_room = room
 		_wide = floori(room.size.x / CELL)
 		_high = floori(room.size.y / CELL)
 		# (Slanting it walks a cell across and one down: so slowly that this too is within its pace.)
 		every = ceili(CELL * sqrt(2.0) / speed * 60.0)
+		for y in _high:
+			for x in _wide:
+				_open.append(int(not grid.circle_blocked(_room.position + (Vector2(x, y) + Vector2(0.5, 0.5)) * CELL, CELL * 0.5, true)))
 
 	func places() -> int:
-		return _wide * _high
+		return _open.count(1)
 
-	func look(sparks: Array[Vector3], fences: Array[PackedVector2Array], blocks: Array[Rect2], own: float) -> void:
-		var free := PackedByteArray()
-		free.resize(places())
-		free.fill(1)
+	func look(sparks: Array[Vector3], fences: Array[PackedVector2Array], own: float) -> void:
+		var free: PackedByteArray = _open.duplicate()
 		for spark in sparks:
 			_shut(free, Vector2(spark.x, spark.y), Vector2(spark.x, spark.y), spark.z + own)
 		for fence in fences:
 			_shut(free, fence[0], fence[1], FENCE + own)
-		# (Its foot goes round a prop: half its body.)
-		for block in blocks:
-			_shut(free, Vector2(block.position.x, block.get_center().y), Vector2(block.end.x, block.get_center().y), block.size.y * 0.5 + own * 0.5)
 		looks.append(free)
 
 	func _shut(free: PackedByteArray, from: Vector2, to: Vector2, far: float) -> void:

@@ -163,7 +163,7 @@ As built, 2026-12-28. The owner wanted one more boss to have the wizard's trick,
 1. It goes to the middle of the roof. A cross grows on the slates, with an arrow each way the sparks will leave. A charged feather leaves its tail, flies over and lands on its quill (1.1 s).
 2. The feather stands for 7 s and casts four slow arms of sparks. It turns with them like a vane in a wind that shifts: about 50 degrees one way, then back.
 3. The Rod attacks on meanwhile.
-4. It falls over and goes out, and the tail grows it again.
+4. It falls over and goes out. (The tail has grown a new one by then: it shows the charges.)
 
 **How it looks:** a third larger than in the tail, before its sparks and with a shadow of its own, its rim lit and light running up it; it bends with the turn and shivers. The cross is its own and not a `StandMarks` light: those spin by themselves, and its arrows must point where the sparks go.
 
@@ -175,7 +175,7 @@ As built, 2026-12-28. The owner wanted one more boss to have the wizard's trick,
 
 **What steps back for it:**
 
-- While it stands the small rods wake no new fence: the storm goes down through the feather. With four players a fence stands for 12% of phase 2 (23% before) and 19% of the last (32%); with two 12% (31%) and 24% (33%).
+- While it stands the small rods wake no new fence: the storm goes down through the feather. With four players a fence stands or is warned of for 12% of phase 2 (23% before) and 19% of the last (32%); with two 12% (31%) and 24% (33%).
 - The Rod plants instead of a second ball or Fork; "Let it all go" still comes (33 of 52 fights; 20 of 52 before).
 - In phases 2 and 3 ball lightning comes every 14 s (it was 10), the Fork and the Thunderclap less often, and the call's strike hurts a fifth less.
 - After planting, the Rod waits a breath before its next attack (1.2 s, in phase 3 2 s).

@@ -62,7 +62,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if _actor != null and _actor.is_dying() and _actor.get_parent() != null:
+	if _actor != null and _actor.seen.is_dying() and _actor.get_parent() != null:
 		_leave_to(_actor.get_parent())
 
 

@@ -60,8 +60,12 @@ float tops_shown_at(vec2 at, float line) {
 	return 1.0 - max(hidden, max(tops_hides(at, line, columns.z), tops_hides(at, line, columns.w)));
 }
 
+// How much of all that this material draws is seen (1: whole): for one that fades whole (Feel's `shatter_looks.gd`).
+// Not by its node's `modulate`: that changes COLOR, where a shot's look is told.
+uniform float whole_share = 1.0;
+
 float tops_shown() {
-	return tops_shown_at(tops_at.xy, tops_at.z);
+	return tops_shown_at(tops_at.xy, tops_at.z) * whole_share;
 }
 
 #endif

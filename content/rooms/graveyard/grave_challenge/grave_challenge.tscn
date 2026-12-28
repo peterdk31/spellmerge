@@ -1,4 +1,4 @@
-[gd_scene load_steps=51 format=3]
+[gd_scene load_steps=52 format=3]
 
 [ext_resource type="PackedScene" path="res://content/rooms/graveyard/grave_challenge/grave_challenge_ground.tscn" id="ground"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop_stand_in"]
@@ -19,11 +19,16 @@
 [ext_resource type="Resource" path="res://content/props/tombstone_leaning/tombstone_leaning.tres" id="tombstone_leaning"]
 [ext_resource type="Resource" path="res://content/props/tombstone_tilted/tombstone_tilted.tres" id="tombstone_tilted"]
 [ext_resource type="Resource" path="res://content/props/tombstone_round/tombstone_round.tres" id="tombstone_round"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_thin@2x.png" id="dusk_lane_thin"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_long@2x.png" id="dusk_lane_long"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/shade_leaf@2x.png" id="dusk_shade_leaf"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/shade_claw@2x.png" id="dusk_shade_claw"]
-[ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/wood@2x.png" id="dusk_wood"]
+
+[sub_resource type="AtlasTexture" id="near_dusk_wood"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/graveyard/dusk/wood@2x.png"
+region = Rect2(0, 0, 1024, 916)
 
 [sub_resource type="AtlasTexture" id="dusk_1"]
 atlas = ExtResource("dusk_lane_thin")
@@ -181,7 +186,7 @@ position = Vector2(0.5, -643.5)
 texture_filter = 1
 position = Vector2(-255.5, -244)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(122, 0, 256, 250)
 
@@ -189,7 +194,7 @@ region_rect = Rect2(122, 0, 256, 250)
 texture_filter = 1
 position = Vector2(-127.5, -244)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(380, 0, 256, 250)
 
@@ -197,7 +202,7 @@ region_rect = Rect2(380, 0, 256, 250)
 texture_filter = 1
 position = Vector2(0.5, -244)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(380, 0, 256, 250)
 
@@ -205,7 +210,7 @@ region_rect = Rect2(380, 0, 256, 250)
 texture_filter = 1
 position = Vector2(128.5, -244)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(380, 0, 256, 250)
 
@@ -213,7 +218,7 @@ region_rect = Rect2(380, 0, 256, 250)
 texture_filter = 1
 position = Vector2(256.5, -244)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(638, 0, 256, 250)
 
@@ -221,7 +226,7 @@ region_rect = Rect2(638, 0, 256, 250)
 texture_filter = 1
 position = Vector2(-237, -222)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(188, 750, 50, 166)
 
@@ -229,7 +234,7 @@ region_rect = Rect2(188, 750, 50, 166)
 texture_filter = 1
 position = Vector2(-191.5, -222)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(436, 750, 40, 166)
 
@@ -237,7 +242,7 @@ region_rect = Rect2(436, 750, 40, 166)
 texture_filter = 1
 position = Vector2(-173, -222)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(900, 528, 50, 166)
 
@@ -245,7 +250,7 @@ region_rect = Rect2(900, 528, 50, 166)
 texture_filter = 1
 position = Vector2(-123.5, -222)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(46, 750, 56, 166)
 
@@ -253,7 +258,7 @@ region_rect = Rect2(46, 750, 56, 166)
 texture_filter = 1
 position = Vector2(-109.5, -222)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(286, 750, 48, 166)
 
@@ -261,7 +266,7 @@ region_rect = Rect2(286, 750, 48, 166)
 texture_filter = 1
 position = Vector2(-64, -222)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(148, 750, 38, 166)
 
@@ -269,7 +274,7 @@ region_rect = Rect2(148, 750, 38, 166)
 texture_filter = 1
 position = Vector2(63, -222)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(188, 750, 50, 166)
 
@@ -277,7 +282,7 @@ region_rect = Rect2(188, 750, 50, 166)
 texture_filter = 1
 position = Vector2(108.5, -222)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(436, 750, 40, 166)
 
@@ -285,7 +290,7 @@ region_rect = Rect2(436, 750, 40, 166)
 texture_filter = 1
 position = Vector2(127, -222)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(900, 528, 50, 166)
 
@@ -293,7 +298,7 @@ region_rect = Rect2(900, 528, 50, 166)
 texture_filter = 1
 position = Vector2(176.5, -222)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(46, 750, 56, 166)
 
@@ -301,7 +306,7 @@ region_rect = Rect2(46, 750, 56, 166)
 texture_filter = 1
 position = Vector2(190.5, -222)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(286, 750, 48, 166)
 
@@ -309,7 +314,7 @@ region_rect = Rect2(286, 750, 48, 166)
 texture_filter = 1
 position = Vector2(236, -222)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(148, 750, 38, 166)
 
@@ -317,7 +322,7 @@ region_rect = Rect2(148, 750, 38, 166)
 texture_filter = 1
 position = Vector2(-213, -232.5)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(816, 286, 50, 220)
 
@@ -325,7 +330,7 @@ region_rect = Rect2(816, 286, 50, 220)
 texture_filter = 1
 position = Vector2(-180, -232.5)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(366, 286, 74, 220)
 
@@ -333,7 +338,7 @@ region_rect = Rect2(366, 286, 74, 220)
 texture_filter = 1
 position = Vector2(-149, -232.5)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(816, 286, 50, 220)
 
@@ -341,7 +346,7 @@ region_rect = Rect2(816, 286, 50, 220)
 texture_filter = 1
 position = Vector2(-116, -232.5)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(366, 286, 74, 220)
 
@@ -349,7 +354,7 @@ region_rect = Rect2(366, 286, 74, 220)
 texture_filter = 1
 position = Vector2(-85, -232.5)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(816, 286, 50, 220)
 
@@ -357,7 +362,7 @@ region_rect = Rect2(816, 286, 50, 220)
 texture_filter = 1
 position = Vector2(-52, -232.5)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(366, 286, 74, 220)
 
@@ -365,7 +370,7 @@ region_rect = Rect2(366, 286, 74, 220)
 texture_filter = 1
 position = Vector2(56, -232.5)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(366, 286, 74, 220)
 
@@ -373,7 +378,7 @@ region_rect = Rect2(366, 286, 74, 220)
 texture_filter = 1
 position = Vector2(87, -232.5)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(816, 286, 50, 220)
 
@@ -381,7 +386,7 @@ region_rect = Rect2(816, 286, 50, 220)
 texture_filter = 1
 position = Vector2(120, -232.5)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(366, 286, 74, 220)
 
@@ -389,7 +394,7 @@ region_rect = Rect2(366, 286, 74, 220)
 texture_filter = 1
 position = Vector2(151, -232.5)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(816, 286, 50, 220)
 
@@ -397,7 +402,7 @@ region_rect = Rect2(816, 286, 50, 220)
 texture_filter = 1
 position = Vector2(184, -232.5)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(366, 286, 74, 220)
 
@@ -405,7 +410,7 @@ region_rect = Rect2(366, 286, 74, 220)
 texture_filter = 1
 position = Vector2(215, -232.5)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dusk_wood")
+texture = SubResource("near_dusk_wood")
 region_enabled = true
 region_rect = Rect2(816, 286, 50, 220)
 

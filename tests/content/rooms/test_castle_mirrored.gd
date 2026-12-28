@@ -51,7 +51,7 @@ func _laid(id: StringName, mirror: int) -> Node2D:
 
 ## The middle of the topmost drawn row of `sprite`'s picture, or (`below`) of its lowest: where a shade starts, where a foot stands.
 func _edge(sprite: Sprite2D, below: bool) -> Vector2:
-	var image: Image = sprite.texture.get_image()
+	var image: Image = (load(NearPicture.file_of(sprite.texture)) as Texture2D).get_image()
 	var used: Rect2i = image.get_used_rect()
 	var row: int = used.end.y - 1 if below else used.position.y
 	var drawn: Rect2i = image.get_region(Rect2i(0, row, image.get_width(), 1)).get_used_rect()

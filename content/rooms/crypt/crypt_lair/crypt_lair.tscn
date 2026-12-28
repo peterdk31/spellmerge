@@ -10,8 +10,17 @@
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/claw_marks@2x.png" id="cl_claw_marks"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wall_tumbled@2x.png" id="cn_wall_tumbled"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wall_stub@2x.png" id="cn_wall_stub"]
-[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/strongroom@2x.png" id="cn_strongroom"]
-[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/strongroom_light@2x.png" id="cn_strongroom_light"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_cn_strongroom"]
+script = ExtResource("near_picture")
+path = "res://art/grounds/crypt_floor/strongroom@2x.png"
+region = Rect2(0, 0, 480, 232)
+
+[sub_resource type="AtlasTexture" id="near_cn_strongroom_light"]
+script = ExtResource("near_picture")
+path = "res://art/grounds/crypt_floor/strongroom_light@2x.png"
+region = Rect2(0, 0, 520, 660)
 
 [node name="CryptLair" type="Node2D"]
 
@@ -60,7 +69,7 @@ texture = ExtResource("cn_wall_stub")
 texture_filter = 1
 position = Vector2(440, -10)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cn_strongroom")
+texture = SubResource("near_cn_strongroom")
 
 [node name="Lying" type="Node2D" parent="." groups=["north_side"]]
 z_index = -2
@@ -69,7 +78,7 @@ z_index = -2
 texture_filter = 1
 position = Vector2(440, 213)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cn_strongroom_light")
+texture = SubResource("near_cn_strongroom_light")
 
 [node name="BankLight" type="Marker2D" parent="." groups=["light_spot", "north_side"]]
 position = Vector2(440, 40)

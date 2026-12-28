@@ -5,6 +5,8 @@ extends "res://tests/support/screenshot.gd"
 ## (`hold`). `beams_dark_room` is the whole screen, `beams_dark_room_3x` a crop round the middle.
 
 const ActorSeats := preload("res://tests/support/actor_seats.gd")
+const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
+const RegistryScript := preload("res://core/registry/registry.gd")
 const ROOM := preload("res://content/rooms/crypt/arena_02.tscn")
 const STARTER := preload("res://content/wizard/staffs/curl/curl.tres")
 ## The room's light: a dark room, so a light that lifts it shows.
@@ -32,6 +34,7 @@ func take() -> void:
 		return
 	var wizards: PackedInt32Array = ActorSeats.seat_wizards(actors, 1)
 	var room: Node = ROOM.instantiate()
+	GroundArtScript.wear_now(room, root.get_node("Registry") as RegistryScript, true)
 	root.add_child(room)
 	projectiles.call("set_bounds", Rect2(Vector2.ZERO, SCREEN))
 	feel.call("set_spell_light", true)

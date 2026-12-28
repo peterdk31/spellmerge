@@ -45,7 +45,7 @@ func _rooms() -> Array[RoomBase]:
 
 ## What the picture of `thing` is called, without its folder and `@2x.png`.
 func _picture(thing: Sprite2D) -> String:
-	return thing.texture.resource_path.get_file().trim_suffix("@2x.png")
+	return NearPicture.file_of(thing.texture).get_file().trim_suffix("@2x.png")
 
 
 func test_what_lies_there_is_baked_into_the_floor_and_inside_the_room() -> void:
@@ -201,7 +201,7 @@ var _images: Dictionary[Texture2D, Image] = {}
 ## The picture of `texture`, read once.
 func _image(texture: Texture2D) -> Image:
 	if not _images.has(texture):
-		_images[texture] = texture.get_image()
+		_images[texture] = (load(NearPicture.file_of(texture)) as Texture2D).get_image()
 	return _images[texture]
 
 

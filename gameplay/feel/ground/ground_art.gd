@@ -47,9 +47,11 @@ var keep_bytes: int = KEEP_BYTES_WEB if OS.has_feature("web") else KEEP_BYTES
 var loaded: int = 0
 var reused: int = 0
 
-## The art kept, by key: {path: Texture2D or Image}, each key's bytes, and when each was last asked for.
+## The art kept, by key: {path: Texture2D or Image}, and when each was last asked for; how many keys hold each path, and
+## the bytes of them all, a picture several keys hold once.
 var _kept: Dictionary = {}
-var _bytes: Dictionary = {}
+var _holders: Dictionary[String, int] = {}
+var _held: int = 0
 var _used: Dictionary = {}
 var _clock: int = 0
 ## The keys waiting to load and the keys loading now, each to its distinct paths (PackedStringArray).
@@ -57,11 +59,15 @@ var _waiting: Dictionary = {}
 var _loading: Dictionary = {}
 ## The keys `step` found loaded this frame (made once, cleared, never freed: no frame allocates).
 var _done_keys: Array[String] = []
+## The near pictures each piece wears, by its layout's instance id, and `let_go_of_gone`'s own.
+var _near_worn: Dictionary[int, Array] = {}
+var _gone: PackedInt64Array = PackedInt64Array()
+const _NONE: Array = []
 
 
-## The paths a laid layout's layers name (`ART_META`), by the layer's path from `root` (empty: none,
-## its art is its own).
-static func paths_of(root: Node) -> Dictionary:
+## The paths a laid layout's layers name (`ART_META`, or the file of a `NearPicture` they show), by the layer's path from
+## `root` (empty: none, its art is its own). `near_only`: only the near pictures' (a mirrored piece draws its own ground).
+static func paths_of(root: Node, near_only: bool = false) -> Dictionary:
 	var found: Dictionary = {}
 	if root == null:
 		return found
@@ -70,15 +76,21 @@ static func paths_of(root: Node) -> Dictionary:
 		var node: Node = stack.pop_back()
 		for child: Node in node.get_children():
 			stack.append(child)
-		if node is Sprite2D and node.has_meta(ART_META):
+		if node is Sprite2D and (node as Sprite2D).texture is NearPicture:
+			# One Feel laid in it later (a watcher in a window) shows its window's own: that is worn already.
+			if node.owner == null and node != root:
+				continue
+			found[root.get_path_to(node)] = ((node as Sprite2D).texture as NearPicture).path
+		elif not near_only and node is Sprite2D and node.has_meta(ART_META):
 			found[root.get_path_to(node)] = String(node.get_meta(ART_META))
 	return found
 
 
 ## `root`'s layers given their art at once, as the game shows them laid (for tests and tools that
 ## read a ground scene's art: none is kept here, and each load is a wait the registry counts).
-static func wear_now(root: Node, registry: RegistryScript) -> void:
-	var paths: Dictionary = paths_of(root)
+## `near_only`: only the near pictures (its floor stays the 1x one).
+static func wear_now(root: Node, registry: RegistryScript, near_only: bool = false) -> void:
+	var paths: Dictionary = paths_of(root, near_only)
 	for at: NodePath in paths:
 		var layer := root.get_node_or_null(at) as Sprite2D
 		if layer != null and registry != null:
@@ -98,10 +110,11 @@ static func wear_walls_now(root: Node, registry: RegistryScript) -> void:
 
 ## `root`'s layers whose art was put on for a bake (`let_go_meta`) let it go (the piece far from every
 ## view): `GroundArt` keeps it by template a while, and it is put on again as the piece comes back.
-static func let_go(root: Node, let_go_meta: StringName) -> void:
+func let_go(root: Node, let_go_meta: StringName) -> void:
+	_take_off(root.get_instance_id())
 	for at: NodePath in paths_of(root):
 		var layer := root.get_node_or_null(at) as Sprite2D
-		if layer != null and layer.has_meta(let_go_meta):
+		if layer != null and layer.has_meta(let_go_meta) and not layer.texture is NearPicture:
 			layer.texture = null
 
 
@@ -114,9 +127,9 @@ static func worn(layout: Node, tree_root: Node) -> Node:
 
 ## A layout's key: its ground scene's paths, the same for every piece of one template.
 static func key_of(paths: Dictionary) -> String:
-	var list: Array = paths.values()
+	var list: PackedStringArray = _distinct(paths)
 	list.sort()
-	return "|".join(PackedStringArray(list))
+	return "|".join(list)
 
 
 ## Start loading `key`'s art (`paths`, `paths_of`'s) unless it is kept, waiting or loading: the
@@ -170,9 +183,10 @@ func put_on(root: Node, key: String, paths: Dictionary, let_go_meta: StringName)
 func put_on_bare(root: Node, key: String, paths: Dictionary, let_go_meta: StringName) -> Dictionary:
 	var art: Dictionary = take(key, paths)
 	var pictures: Dictionary = {}
+	put_on_near(root, art, paths)
 	for at: NodePath in paths:
 		var layer := root.get_node_or_null(at) as Sprite2D
-		if layer == null:
+		if layer == null or layer.texture is NearPicture:
 			continue
 		var picture := art.get(paths[at], null) as Image
 		if picture != null:
@@ -180,6 +194,38 @@ func put_on_bare(root: Node, key: String, paths: Dictionary, let_go_meta: String
 		layer.texture = art.get(paths[at], null) as Texture2D
 		layer.set_meta(let_go_meta, true)
 	return pictures
+
+
+## Puts `art` ({path: Texture2D}) on the near pictures `root`'s layers show (`paths`), each once, until `root` lets them
+## go or is gone.
+func put_on_near(root: Node, art: Dictionary, paths: Dictionary) -> void:
+	var worn: Array[NearPicture] = []
+	for at: NodePath in paths:
+		var layer := root.get_node_or_null(at) as Sprite2D
+		var near: NearPicture = layer.texture as NearPicture if layer != null else null
+		if near != null and not worn.has(near):
+			near.wear(art.get(near.path, null) as Texture2D)
+			worn.append(near)
+	# (Put on again: the last are taken off after, so nothing is bare between.)
+	_take_off(root.get_instance_id())
+	if not worn.is_empty():
+		_near_worn[root.get_instance_id()] = worn
+
+
+func _take_off(root_id: int) -> void:
+	for near: NearPicture in _near_worn.get(root_id, _NONE):
+		near.take_off()
+	_near_worn.erase(root_id)
+
+
+## Once a drawn frame: the near pictures of pieces that are gone are taken off.
+func let_go_of_gone() -> void:
+	_gone.clear()
+	for root_id: int in _near_worn:
+		if not is_instance_id_valid(root_id):
+			_gone.append(root_id)
+	for root_id: int in _gone:
+		_take_off(root_id)
 
 
 ## Once a drawn frame: the loads done are kept (a failed one too, as null art: its layers draw
@@ -221,17 +267,15 @@ func step() -> void:
 ## on and are kept as they finish: each must be taken from the loader, or its art stays held for good.
 func forget() -> void:
 	_kept.clear()
-	_bytes.clear()
+	_holders.clear()
+	_held = 0
 	_used.clear()
 	_waiting.clear()
 
 
 ## The bytes kept now (for tests and the census).
 func kept_bytes() -> int:
-	var total: int = 0
-	for key: String in _bytes:
-		total += int(_bytes[key])
-	return total
+	return _held
 
 
 ## Whether `key`'s art is kept (for tests).
@@ -260,16 +304,35 @@ func _nearest_waiting() -> String:
 
 
 func _keep(key: String, art: Dictionary) -> void:
-	var bytes: int = 0
-	for texture: Variant in art.values():
-		if texture is Image:
-			bytes += (texture as Image).get_data_size()
-		elif texture is Texture2D:
-			bytes += int((texture as Texture2D).get_width() * (texture as Texture2D).get_height() * 4)
+	_drop(key)
 	_kept[key] = art
-	_bytes[key] = bytes
+	for path: String in art:
+		_holders[path] = _holders.get(path, 0) + 1
+		if _holders[path] == 1:
+			_held += _bytes_of(art[path])
 	_touch(key)
 	_trim(key)
+
+
+func _drop(key: String) -> void:
+	if not _kept.has(key):
+		return
+	var art: Dictionary = _kept[key]
+	for path: String in art:
+		_holders[path] -= 1
+		if _holders[path] == 0:
+			_holders.erase(path)
+			_held -= _bytes_of(art[path])
+	_kept.erase(key)
+	_used.erase(key)
+
+
+static func _bytes_of(art: Variant) -> int:
+	if art is Image:
+		return (art as Image).get_data_size()
+	if art is Texture2D:
+		return int((art as Texture2D).get_width() * (art as Texture2D).get_height() * 4)
+	return 0
 
 
 func _touch(key: String) -> void:
@@ -279,15 +342,11 @@ func _touch(key: String) -> void:
 
 ## The least used keys let go until the bytes kept are within `keep_bytes` (never `keep`, the newest).
 func _trim(keep: String) -> void:
-	var total: int = kept_bytes()
-	while total > keep_bytes and _kept.size() > 1:
+	while _held > keep_bytes and _kept.size() > 1:
 		var oldest: String = ""
 		for key: String in _used:
 			if key != keep and (oldest == "" or int(_used[key]) < int(_used[oldest])):
 				oldest = key
 		if oldest == "":
 			return
-		total -= int(_bytes[oldest])
-		_kept.erase(oldest)
-		_bytes.erase(oldest)
-		_used.erase(oldest)
+		_drop(oldest)

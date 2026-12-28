@@ -6,7 +6,6 @@
 [ext_resource type="Script" path="res://tools/cover_preview.gd" id="gc_preview"]
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="rz_zone"]
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles_skull.tscn" id="cl_candles_skull"]
-[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/floor_ring@2x.png" id="cl_floor_ring"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wall_ruin@2x.png" id="cn_wall_ruin"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/niche_great@2x.png" id="cn_niche_great"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wall_stub@2x.png" id="cn_wall_stub"]
@@ -14,12 +13,26 @@
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/bank_high.tscn" id="cn_bank_high"]
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/bank_high_b.tscn" id="cn_bank_high_b"]
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/bank_mid_b.tscn" id="cn_bank_mid_b"]
-[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/bank_light@2x.png" id="cn_bank_light"]
-[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wall_glow@2x.png" id="cn_wall_glow"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wax_runs_long@2x.png" id="cn_wax_runs_long"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wax_runs@2x.png" id="cn_wax_runs"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wax_drops@2x.png" id="cn_wax_drops"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/old_wizard@2x.png" id="cn_old_wizard"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_cl_floor_ring"]
+script = ExtResource("near_picture")
+path = "res://art/grounds/crypt_floor/floor_ring@2x.png"
+region = Rect2(0, 0, 320, 320)
+
+[sub_resource type="AtlasTexture" id="near_cn_bank_light"]
+script = ExtResource("near_picture")
+path = "res://art/grounds/crypt_floor/bank_light@2x.png"
+region = Rect2(0, 0, 1536, 656)
+
+[sub_resource type="AtlasTexture" id="near_cn_wall_glow"]
+script = ExtResource("near_picture")
+path = "res://art/grounds/crypt_floor/wall_glow@2x.png"
+region = Rect2(0, 0, 480, 224)
 
 [sub_resource type="CanvasItemMaterial" id="glow_add"]
 blend_mode = 1
@@ -33,7 +46,7 @@ z_index = -2
 texture_filter = 1
 position = Vector2(240, 144)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cl_floor_ring")
+texture = SubResource("near_cl_floor_ring")
 centered = false
 
 [node name="NorthWall" type="Node2D" parent="." groups=["north_side"]]
@@ -62,7 +75,7 @@ material = SubResource("glow_add")
 texture_filter = 1
 position = Vector2(480, -10)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cn_wall_glow")
+texture = SubResource("near_cn_wall_glow")
 
 [node name="Bank" type="Node2D" parent="." groups=["north_side"]]
 z_index = -2
@@ -86,7 +99,7 @@ z_index = -2
 texture_filter = 1
 position = Vector2(480, 203)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cn_bank_light")
+texture = SubResource("near_cn_bank_light")
 
 [node name="WaxRunsLong1" type="Sprite2D" parent="Lying"]
 texture_filter = 1

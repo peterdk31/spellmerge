@@ -11,16 +11,33 @@
 [ext_resource type="Resource" path="res://content/props/palm/palm.tres" id="palm"]
 [ext_resource type="Resource" path="res://content/props/sandcastle/sandcastle.tres" id="sandcastle"]
 [ext_resource type="Resource" path="res://content/props/shells/shells.tres" id="shells"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/dune_b@2x.png" id="lying_dune_b"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/dune_c@2x.png" id="lying_dune_c"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/hops@2x.png" id="lying_hops"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/moss_b@2x.png" id="lying_moss_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/pool_c@2x.png" id="lying_pool_c"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/root_run@2x.png" id="lying_root_run"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/spiral@2x.png" id="lying_spiral"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft@2x.png" id="lying_tuft"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft_b@2x.png" id="lying_tuft_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/wrack_b@2x.png" id="lying_wrack_b"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_lying_dune_b"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/dune_b@2x.png"
+region = Rect2(0, 0, 576, 224)
+
+[sub_resource type="AtlasTexture" id="near_lying_dune_c"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/dune_c@2x.png"
+region = Rect2(0, 0, 416, 192)
+
+[sub_resource type="AtlasTexture" id="near_lying_root_run"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/root_run@2x.png"
+region = Rect2(0, 0, 448, 224)
+
+[sub_resource type="AtlasTexture" id="near_lying_spiral"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/spiral@2x.png"
+region = Rect2(0, 0, 544, 416)
 
 [node name="ShoreRest" type="Node2D"]
 
@@ -35,19 +52,19 @@ z_index = -2
 texture_filter = 1
 position = Vector2(121, 236)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_dune_c")
+texture = SubResource("near_lying_dune_c")
 
 [node name="DuneB1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(287, 150)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_dune_b")
+texture = SubResource("near_lying_dune_b")
 
 [node name="Spiral1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(224, 192)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_spiral")
+texture = SubResource("near_lying_spiral")
 
 [node name="WrackB1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
@@ -83,7 +100,7 @@ texture = ExtResource("lying_hops")
 texture_filter = 1
 position = Vector2(129, 82)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_root_run")
+texture = SubResource("near_lying_root_run")
 
 [node name="TuftB1" type="Sprite2D" parent="Lying"]
 texture_filter = 1

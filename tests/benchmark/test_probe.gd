@@ -24,6 +24,14 @@ func _initialize() -> void:
 	_check(float(probe.call("percentile_95")) >= 0.0, "a percentile exists after frames")
 	_check(float(probe.call("steps_per_frame_average")) > 0.0, "physics steps per frame are counted")
 	_check(int(probe.call("steps_per_frame_max")) >= 1, "at least one physics step ran in the busiest frame")
+	# A paused tree (a run's start pauses it between the slices of its work) draws frames, and each is one.
+	paused = true
+	for i in 10:
+		await process_frame
+	paused = false
+	await process_frame
+	var through: int = int(probe.call("frame_count")) - frames
+	_check(through >= 10, "the frames of a paused tree are counted each (%d of 10)" % through)
 	_check(EffectSlots.DEFAULT > 0, "the effect slots are readable")
 	# Its own clock (the monitors are each the longest of a second): every step's scripts are timed
 	# from the first marker to the probe, which run first and last.

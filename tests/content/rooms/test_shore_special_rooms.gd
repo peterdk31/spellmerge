@@ -181,7 +181,7 @@ func test_every_room_has_a_big_picture_of_its_own() -> void:
 			continue
 		for thing: Node in (own(room.build()) as Node).find_children("*", "Sprite2D", true, false):
 			var texture: Texture2D = (thing as Sprite2D).texture
-			var path: String = texture.resource_path if texture != null else ""
+			var path: String = NearPicture.file_of(texture)
 			if path.contains("/shore/wrecks/") or path.contains("/shore/places/"):
 				check(held.get(path, room.id) == room.id, "%s stands in %s and %s" % [path.get_file(), held.get(path, &""), room.id])
 				held[path] = room.id

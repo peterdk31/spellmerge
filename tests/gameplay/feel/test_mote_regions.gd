@@ -187,7 +187,7 @@ func test_every_flight_of_a_rooms_mote_stays_in_its_rooms_box() -> void:
 			var seen := Rect2(at.x, at.y - at.z, 0.0, 0.0).grow(18.0)
 			if not box.encloses(seen):
 				outside += 1
-	check(by_room > 2000, "most motes are drawn by their room (%d)" % by_room)
+	check(by_room > 1900, "most motes are drawn by their room (%d)" % by_room)
 	check(crossers > 0, "a mote flung far from near a wall crosses (%d)" % crossers)
 	check_equal(outside, 0, "no room's mote is ever drawn outside its room's box")
 

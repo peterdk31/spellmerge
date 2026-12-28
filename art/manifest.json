@@ -349,7 +349,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "good",
       "tool": "tools/icon_art.py (shape and light rules, tools/sprite_rules.py), written by Claude",
-      "prompt": "The Singing Glass over its user's head as it is used, 16x16 world units at 2x detail: a crystal goblet, cracked, a crack down its bowl. Palette colours from docs/STYLE.md only."
+      "prompt": "The Singing Glass over its user's head as it is used, 24x24 world units at 2x detail: a crystal goblet, cracked, a crack down its bowl. Palette colours from docs/STYLE.md only."
     },
     {
       "path": "art/vfx/singing_glass_whole@2x.svg",
@@ -358,7 +358,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "good",
       "tool": "tools/icon_art.py (shape and light rules, tools/sprite_rules.py), written by Claude",
-      "prompt": "The Singing Glass over its user's head as it is used, 16x16 world units at 2x detail: a crystal goblet, whole. Palette colours from docs/STYLE.md only."
+      "prompt": "The Singing Glass over its user's head as it is used, 24x24 world units at 2x detail: a crystal goblet, whole. Palette colours from docs/STYLE.md only."
     },
     {
       "path": "art/vfx/beam.svg",

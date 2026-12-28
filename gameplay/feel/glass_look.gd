@@ -13,19 +13,21 @@ const VIEW_ONLY: bool = true
 
 const BREAKS_CUE: StringName = &"glass_breaks"
 ## Its size in the world, and how high its middle stands over its user's.
-const SIZE: float = 16.0
-const UP: float = 30.0
+const SIZE: float = 24.0
+const UP: float = 34.0
 ## How far it rises as it comes, and the share of its time that takes; from which share on it is cracked.
 const RISES: float = 8.0
-const COMES: float = 0.35
-const CRACKS_AT: float = 0.55
+const COMES: float = 0.22
+const CRACKS_AT: float = 0.6
 const CRACKS_BY: float = 0.75
 ## How far it trembles at the end (pixels), and how fast (turns a second).
 const TREMBLES: float = 0.9
 const TREMBLE_RATE: float = 34.0
-## The drink, from the goblet's corner in its 16 by 16 units: a row each, wider to the top.
-const DRINK: Array[Rect2] = [Rect2(4.0, 4.5, 7.0, 1.0), Rect2(4.0, 5.5, 7.0, 1.0), Rect2(5.0, 6.5, 5.0, 1.0), Rect2(6.0, 7.5, 3.5, 1.0)]
+## The drink, from the goblet's corner: a row each, wider to the top.
+const DRINK: Array[Rect2] = [Rect2(5.5, 6.5, 12.0, 1.5), Rect2(6.0, 8.0, 11.0, 1.5), Rect2(7.0, 9.5, 9.0, 1.5), Rect2(8.0, 11.0, 7.0, 1.0), Rect2(9.0, 12.0, 5.0, 1.0)]
+## How strongly it is seen, and once the glass is cracked.
 const DRINK_SHOWS: float = 0.8
+const DRINK_LEFT: float = 0.4
 
 ## Plays a cue (Feel's): (cue, actor, at, way, size).
 var play_cue: Callable = Callable()
@@ -114,8 +116,9 @@ func _draw() -> void:
 		var corner: Vector2 = place_of(n) + Vector2(shake - SIZE * 0.5, -SIZE * 0.5)
 		var box := Rect2(corner, Vector2(SIZE, SIZE))
 		draw_texture_rect(WHOLE, box, false, Color(1.0, 1.0, 1.0, shown))
-		var drink := Color(_tint[n], shown * DRINK_SHOWS)
+		if cracked > 0.0:
+			draw_texture_rect(CRACKED, box, false, Color(1.0, 1.0, 1.0, shown * cracked))
+		# The drink runs out through the crack.
+		var drink := Color(_tint[n], shown * lerpf(DRINK_SHOWS, DRINK_LEFT, cracked))
 		for row: Rect2 in DRINK:
 			draw_rect(Rect2(corner + row.position, row.size), drink)
-		if cracked > 0.0:
-			draw_texture_rect(CRACKED, box, false, Color(1.0, 1.0, 1.0, shown * cracked * 0.75))

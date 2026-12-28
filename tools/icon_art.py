@@ -815,17 +815,20 @@ def pocket_watch() -> list[Part]:
     return parts
 
 
-def _goblet(cracked: bool) -> list[Part]:
-    """A crystal goblet; `cracked`: a crack runs down its bowl."""
+def _goblet(cracked: bool, k: float = 1.0) -> list[Part]:
+    """A crystal goblet, `k` times its icon's size; `cracked`: a crack runs down its bowl."""
+    def at(*points: tuple[float, float]) -> list[tuple[float, float]]:
+        return [(x * k, y * k) for x, y in points]
+
     parts: list[Part] = [
-        ball((7.6, 14.0), 4.0, 1.2, material="Ice"),
-        rod((7.6, 8.6), (7.6, 13.6), 0.75, material="Ice"),
-        poly([(2.8, 2.2), (12.4, 2.2), (12.0, 5.8), (9.8, 8.8), (7.6, 9.6), (5.4, 8.8), (3.2, 5.8)], bevel=1.3, material="Ice", surface="streak", glint=True),
-        ball((7.6, 2.4), 4.8, 1.0, colour=sr.PALETTE["Ice"][2]),
+        ball(at((7.6, 14.0))[0], 4.0 * k, 1.2 * k, material="Ice"),
+        rod(*at((7.6, 8.6), (7.6, 13.6)), 0.75 * k, material="Ice"),
+        poly(at((2.8, 2.2), (12.4, 2.2), (12.0, 5.8), (9.8, 8.8), (7.6, 9.6), (5.4, 8.8), (3.2, 5.8)), bevel=1.3 * k, material="Ice", surface="streak", glint=True),
+        ball(at((7.6, 2.4))[0], 4.8 * k, 1.0 * k, colour=sr.PALETTE["Ice"][2]),
     ]
-    crack = ((10.0, 2.6), (8.6, 4.6), (10.0, 6.2), (8.4, 8.2)) if cracked else ()
+    crack = at((10.0, 2.6), (8.6, 4.6), (10.0, 6.2), (8.4, 8.2)) if cracked else []
     for a, b in zip(crack, crack[1:]):
-        parts.append(rod(a, b, 0.32, colour=OUTLINE, seam=False))
+        parts.append(rod(a, b, 0.32 * k, colour=OUTLINE, seam=False))
     return parts
 
 
@@ -1574,8 +1577,9 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
 }
 
 ## What a relic shows in play as it is used, at 2x only: the Singing Glass over its user's head (gameplay/feel/glass_look.gd).
+SHOWN_SIZE = 24
 SHOWN: dict[str, Callable[[], list[Part]]] = {
-    "singing_glass_whole": lambda: _goblet(False), "singing_glass_cracked": lambda: _goblet(True),
+    "singing_glass_whole": lambda: _goblet(False, 1.5), "singing_glass_cracked": lambda: _goblet(True, 1.5),
 }
 
 
@@ -1731,7 +1735,7 @@ def files() -> dict[Path, Callable[[], Canvas]]:
     for name, parts in REACTION_ICONS.items():
         out[REACTIONS / f"{name}@2x.svg"] = lambda p=parts: sr.draw(p(), SIZE, SIZE)
     for name, parts in SHOWN.items():
-        out[VFX / f"{name}@2x.svg"] = lambda p=parts: sr.draw(p(), SIZE, SIZE)
+        out[VFX / f"{name}@2x.svg"] = lambda p=parts: sr.draw(p(), SHOWN_SIZE, SHOWN_SIZE)
     return out
 
 

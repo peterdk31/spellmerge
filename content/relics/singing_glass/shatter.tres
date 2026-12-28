@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-hold = 0.3
+hold = 0.45
 spread = 0.45
 sound = &"air_clears"

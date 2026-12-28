@@ -469,47 +469,42 @@ func test_the_dash_ghosts_fall_behind_the_moving_wizard() -> void:
 	check(look._trail[0].x <= wizard.global_position.x, "no ghost is ahead of the wizard")
 
 
-## The ghosts of a dashing wizard: solid copies drawn by the shot shader (the glow look), never
-## see-through, falling apart pixel by pixel, the older the more, and gone when the dash ends.
-func _ghosts(wizard: Actor) -> Array[Sprite2D]:
+## The ghosts of a dashing wizard: solid copies drawn as the shots are (the glow look), never see-through, falling apart
+## pixel by pixel, the older the more, and gone when the dash ends.
+func _ghosts(wizard: Actor) -> DashGhosts:
 	var look: StaffLook = WizardFixture.look(wizard)
 	look._apply_dash_look(true)
 	return look.ghosts()
 
 
-func test_a_dash_ghost_is_solid_while_dashing() -> void:
-	for ghost: Sprite2D in _ghosts(_dashing_wizard(&"move_right")):
-		check(ghost.visible and ghost.modulate.a == 1.0 and ghost.self_modulate.a == 1.0, "a ghost is solid while dashing")
-
-
-func test_a_dash_ghost_glows() -> void:
-	for ghost: Sprite2D in _ghosts(_dashing_wizard(&"move_right")):
-		check(((ghost.material as ShaderMaterial).get_shader_parameter(&"sprite_glow") as float) > 0.0, "a ghost glows")
+func test_the_dash_ghosts_stand_and_glow_while_dashing() -> void:
+	var ghosts: DashGhosts = _ghosts(_dashing_wizard(&"move_right"))
+	check(ghosts.visible and ghosts.modulate == Color.WHITE and ghosts.self_modulate == Color.WHITE, "shown in no other colour")
+	for copy in ghosts.count():
+		check(ghosts.whole(copy) > 0.0, "ghost %d stands" % copy)
+	check(((ghosts.material as ShaderMaterial).get_shader_parameter(&"sprite_glow") as float) > 0.0, "and glows")
 
 
 func test_the_dash_ghosts_are_under_the_wizards_own_sprite() -> void:
 	var wizard: Actor = _dashing_wizard(&"move_right")
-	for ghost: Sprite2D in _ghosts(wizard):
-		check(ghost.get_index() < _sprite(wizard).get_index(), "a ghost is under the wizard's own sprite")
+	check(_ghosts(wizard).get_index() < _sprite(wizard).get_index(), "under the wizard's own sprite")
 
 
 func test_the_older_dash_ghost_is_the_more_fallen_apart() -> void:
-	var ghosts: Array[Sprite2D] = _ghosts(_dashing_wizard(&"move_right"))
-	check(ghosts.size() > 1, "a trail of ghosts")
-	for i in range(1, ghosts.size()):
-		var newer: float = (ghosts[i - 1].material as ShaderMaterial).get_shader_parameter(&"dissolve") as float
-		var older: float = (ghosts[i].material as ShaderMaterial).get_shader_parameter(&"dissolve") as float
-		check(newer < older, "ghost %d is more fallen apart than ghost %d" % [i, i - 1])
+	var ghosts: DashGhosts = _ghosts(_dashing_wizard(&"move_right"))
+	check(ghosts.count() > 1, "a trail of ghosts")
+	for copy in range(1, ghosts.count()):
+		check(ghosts.whole(copy - 1) > ghosts.whole(copy), "ghost %d is more fallen apart than ghost %d" % [copy, copy - 1])
 
 
 func test_the_dash_ghosts_hide_when_the_dash_ends() -> void:
 	var wizard: Actor = _dashing_wizard(&"move_right")
-	var ghosts: Array[Sprite2D] = _ghosts(wizard)
+	var ghosts: DashGhosts = _ghosts(wizard)
 	while wizard.mover.is_moving():
 		_run(1)
-	check(ghosts.size() > 0 and ghosts[0].visible, "they fall apart as the dash ends, never at once")
+	check(ghosts.visible, "they fall apart as the dash ends, never at once")
 	_run(ceili(StaffLook.DASH_OFF / WizardFixture.STEP) + 1)
-	check(not ghosts[0].visible, "and are gone after")
+	check(not ghosts.visible, "and are gone after")
 
 
 ## The sprite's stretch: its scale without its art's detail (a 2x head is drawn at half, ArtDetail).

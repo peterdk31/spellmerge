@@ -229,8 +229,8 @@ var _dash_look: bool = false
 ## overwritten), and the time to the next tick.
 var _trail: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 var _trail_timer: float = 0.0
-## The dash ghosts (sprites made the first time they are needed), newest first.
-var _ghosts: Array[Sprite2D] = []
+## The dash ghosts (made the first time they are needed; null: none yet).
+var _ghosts: DashGhosts = null
 ## True while the invulnerable look (translucent body and ring) is shown.
 var _invulnerable_look: bool = false
 ## What the last draw showed, to redraw only on a change.
@@ -506,8 +506,8 @@ func is_invulnerable_look() -> bool:
 	return _invulnerable_look
 
 
-## The ghost sprites (empty until the first dash), newest first.
-func ghosts() -> Array[Sprite2D]:
+## The dash ghosts (null until the first dash), the newest first.
+func ghosts() -> DashGhosts:
 	return _ghosts
 
 
@@ -1161,51 +1161,25 @@ func _apply_dash_look(dashing: bool) -> void:
 func _pose_ghosts() -> void:
 	if _sprite == null or _sprite.texture == null:
 		return
-	if _ghosts.is_empty():
+	if _ghosts == null:
 		if not _dash_look:
 			return
 		_make_ghosts()
 	_ghosts_shown = _dash_look or _dash_share > 0.0
-	var light: Color = ProjectilesScript.ramp_light(actor.ramp)
-	for i in _ghosts.size():
-		var ghost: Sprite2D = _ghosts[i]
-		ghost.visible = _ghosts_shown
-		if not ghost.visible:
-			continue
-		ghost.texture = _sprite.texture
-		ghost.hframes = _sprite.hframes
-		ghost.vframes = _sprite.vframes
-		ghost.frame = _sprite.frame
-		ghost.offset = _sprite.offset
-		ghost.centered = _sprite.centered
-		ghost.position = _sprite.position + _trail[i] - actor.global_position
-		ghost.scale = _sprite.scale
-		ghost.rotation = _sprite.rotation
-		var material_of := ghost.material as ShaderMaterial
-		material_of.set_shader_parameter(&"dissolve_color", light)
-		# They come together as it starts, and fall apart once it is over.
-		material_of.set_shader_parameter(&"dissolve", lerpf(1.0, GHOST_DISSOLVE[i], _dash_share))
-
-
-## The ghost sprites, drawn under the staff's own sprite.
-func _make_ghosts() -> void:
+	if not _ghosts_shown:
+		_ghosts.hide()
+		return
 	for i in GHOST_DISSOLVE.size():
-		var ghost := Sprite2D.new()
-		ghost.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		ghost.material = _ghost_material(GHOST_DISSOLVE[i])
-		actor.add_child(ghost)
-		# Under the staff: before its sprite among the actor's children.
-		actor.move_child(ghost, _sprite.get_index())
-		_ghosts.append(ghost)
+		# They come together as it starts, and fall apart once it is over.
+		_ghosts.put(i, _trail[i] - actor.global_position, lerpf(1.0, GHOST_DISSOLVE[i], _dash_share))
+	_ghosts.show_in(ProjectilesScript.ramp_light(actor.ramp))
 
 
-func _ghost_material(dissolve: float) -> ShaderMaterial:
-	var material := ShaderMaterial.new()
-	material.shader = SPRITE_SHADER
-	material.set_shader_parameter(&"core_override", Color.WHITE)
-	material.set_shader_parameter(&"dissolve", dissolve)
-	material.set_shader_parameter(&"sprite_glow", GHOST_GLOW)
-	return material
+## The ghosts, drawn under the staff's own sprite: before it among the actor's children.
+func _make_ghosts() -> void:
+	_ghosts = DashGhosts.new(_sprite, GHOST_DISSOLVE.size(), GHOST_GLOW)
+	actor.add_child(_ghosts)
+	actor.move_child(_ghosts, _sprite.get_index())
 
 
 ## Note where the staff is every GHOST_INTERVAL of the dash (shifts 3 values).

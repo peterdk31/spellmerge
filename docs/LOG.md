@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-28: A dash's ghosts and the clods in the air take a draw call each, not thirty
+
+At his full pace the Spade's benchmark row was over its draw calls, 123 of 117, and little of it was he: the four dodge more, and a dash left three sprites with a material each; three of his clods in the air were some thirty draws, a call a circle and a blade of grass. A wizard's ghosts are drawn by one node now, all the balls and clods in the air as one batch (the wizards' own Lob too), and a body's parts cut at the floor's line share a material. The picture is the same: the balls to the pixel, the ghosts but for 24 of 16,000 pixels by at most 6 of 255. On the way: the web's renderer starts a new draw call wherever a sprite's own colour changes (core/README.md, "What joins into one draw call"). The row is at SPADE_NOW.
+
 ## 2026-12-28: A boss's benchmark row plays the boss, not a frozen one
 
 The web budget's boss rows told less than their names: four bots' ice held most bosses at a tenth to two thirds of their pace, and up to 5.6 of the 10 measured seconds could be the change into the phase, in which a boss does nothing. The owner's word: at full pace, and the limits stay. In these rows, and only there, nothing chills or freezes a boss now, and the measuring begins once he fights; a row that saw anything else counts as not measured (`bench/boss_stand.gd`). Three runs a side in turns: the honest rows cost much the same, from 1.1 ms less to 1.5 ms more a frame (medians of three runs). One is over its limit: the Spade, 123 draw calls of 117.

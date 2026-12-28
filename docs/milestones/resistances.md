@@ -44,6 +44,7 @@ Each number is fire / frost / lightning; `-` is 0. An elite has its enemy's numb
 | Fallen Frost | -0.25 | 0.3 | - | an ice crystal |
 | Snow Globe | -0.25 | 0.5 | - | full of snow |
 | Moth Rod | -0.25 | - | - | a moth to a flame |
+| Shepherd | -0.25 | 0.2 | - | wool: it burns, and keeps the cold out |
 | Storm Fork | - | - | 0.3 | it sparks |
 | Fallen Storm | - | - | 0.3 | it sparks |
 | Paddle | 0.2 | - | -0.25 | dripping wet |

@@ -6,6 +6,12 @@
 [ext_resource type="Script" path="res://core/base/staff_cards.gd" id="4_entry"]
 [ext_resource type="Resource" path="res://content/enemies/profiles/shooter.tres" id="5_profile"]
 [ext_resource type="Script" path="res://core/base/wander_rule.gd" id="6_wander"]
+[ext_resource type="Script" path="res://core/base/actor_stats.gd" id="stats_script"]
+
+[sub_resource type="Resource" id="stats"]
+script = ExtResource("stats_script")
+resist_fire = -0.25
+resist_frost = 0.2
 
 [sub_resource type="Resource" id="hook_staff"]
 script = ExtResource("3_staff")
@@ -53,6 +59,7 @@ most = 1
 
 [resource]
 script = ExtResource("1_base")
+stats = SubResource("stats")
 id = &"shepherd"
 display_name = "Shepherd"
 max_health = 22.0

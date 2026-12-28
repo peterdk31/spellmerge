@@ -116,7 +116,7 @@ Each phase has three patterns (the second four) that go on under his blows, alwa
 | 1 | **The Rings** | two rings by turns from two places, one of round gold shots, one of violet diamonds | stand still and let a gap pass over you |
 | 1 | **The Rows** | long rows of sixteen, one after another, turning a little each time | cross behind a row, through its next gap |
 | 1 | **The Bloom** (its signature) | two flowers of bent arms open on the left and the right, over a thin ring; eight large shots stop, hang and fly on | go round a flower's edge, and round the large ones |
-| 1, alone | **The Lesson** | slow large shots, then the wheel, then thick slow arms the other way | the arms cross and make diamonds: one step from diamond to diamond |
+| 1, alone | **The Lesson** | slow, thicker shots, then the wheel, then thick slow arms the other way | the arms cross and make diamonds: one step from diamond to diamond |
 | 2 | **The Ring That Waits** | two wide rings that stop for 2 seconds, then fly on | pass while they hang |
 | 2 | **The Petals** (its signature) | rings that curl out, turn and come back past you, with large ones among them; a third ring goes straight through both | go out behind them, and in again before they turn |
 | 2 | **The Moon That Breaks** | a huge moon goes slowly out, and breaks into twenty shots; large violet ones call a bolt of lightning where they meet the wall | be on the other side of the room, and off the walls |

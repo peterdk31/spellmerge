@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-27: A room's large pictures are here only while it is near
+
+What lies on the rooms' floors and hangs on their walls (carpets, wrecks, papered walls, patches of light) was held in video memory in every run, for every room there is. Most of those of 0.25 MB or more are now loaded as their room comes near and let go behind the wizard, the last ones used kept a while (`NearPicture`, `tools/near_pictures.py`). Held from a run's start: 313 MB of pictures, from 417.
+
 ## 2026-12-27: The castle's last four rooms have the long shades
 
 The one shared light is now in every room of the castle (the owner, 2026-12-27: "Yes, all four"). The Corridor, the Post Room and the Snuffer's round got a light of their own on the wall, which nobody lights: a tall broken window with the moon in it, a lamp over the letters, and the moon behind the clock. The first pictures lit the whole room, and the owner chose "New lights, but keep the dark": each is a pool that eases out, with long shades in it, and beyond it the room is as black as before, with only the eyes showing, until someone lights the candles. The candles throw shades too, and as the Snuffer covers one, its shades draw in with it. The way over the roof lies in the roof's moonlight.

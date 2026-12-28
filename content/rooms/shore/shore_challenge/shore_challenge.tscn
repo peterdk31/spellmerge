@@ -4,8 +4,6 @@
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/dune_c@2x.png" id="art_dune_c"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/places/sail@2x.png" id="art_sail"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/wrecks/anchor@2x.png" id="art_anchor"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft_b@2x.png" id="art_tuft_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft_c@2x.png" id="art_tuft_c"]
@@ -15,6 +13,17 @@
 [ext_resource type="Resource" path="res://content/props/driftwood/driftwood.tres" id="driftwood"]
 [ext_resource type="Resource" path="res://content/props/sandcastle/sandcastle.tres" id="sandcastle"]
 [ext_resource type="Resource" path="res://content/props/shells/shells.tres" id="shells"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_art_dune_c"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/dune_c@2x.png"
+region = Rect2(0, 0, 416, 192)
+
+[sub_resource type="AtlasTexture" id="near_art_sail"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/places/sail@2x.png"
+region = Rect2(0, 0, 880, 536)
 
 [node name="ShoreChallenge" type="Node2D"]
 
@@ -29,13 +38,13 @@ z_index = -2
 texture_filter = 1
 position = Vector2(134, 86)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("art_dune_c")
+texture = SubResource("near_art_dune_c")
 
 [node name="Sail1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(320, 230)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("art_sail")
+texture = SubResource("near_art_sail")
 
 [node name="Anchor1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1

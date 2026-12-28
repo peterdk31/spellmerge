@@ -6,12 +6,9 @@
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/sorting_lamp@2x.png" id="sorting_lamp"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/planks_end@2x.png" id="planks_end"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/parcels_end@2x.png" id="parcels_end"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/post/lip_post_east@2x.png" id="lip_post_east"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/post/lip_post_west@2x.png" id="lip_post_west"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/decals/letter_comes.tscn" id="letter_comes"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/castle_post/castle_post_ground.tscn" id="castle_post_ground"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop_stand_in"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/post/planks@2x.png" id="planks"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/print_right@2x.png" id="print_right"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/print_left@2x.png" id="print_left"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/fallen_b@2x.png" id="fallen_b"]
@@ -20,18 +17,10 @@
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/letter_a@2x.png" id="letter_a"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/straw_a@2x.png" id="straw_a"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/straw_b@2x.png" id="straw_b"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/post/straw_box@2x.png" id="straw_box"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/string@2x.png" id="string"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/button_red@2x.png" id="button_red"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/button_brass@2x.png" id="button_brass"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/spoon@2x.png" id="spoon"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/post/parcels_1@2x.png" id="parcels_1"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/post/parcels_2@2x.png" id="parcels_2"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/post/parcels_5@2x.png" id="parcels_5"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/post/box_star@2x.png" id="box_star"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/post/box_moon@2x.png" id="box_moon"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/post/box_orb@2x.png" id="box_orb"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/post/slide@2x.png" id="slide"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/look_pupils@2x.png" id="look_pupils"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/lids_star@2x.png" id="lids_star"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/lids_moon@2x.png" id="lids_moon"]
@@ -46,6 +35,62 @@
 [ext_resource type="Resource" path="res://content/props/castle_parcel_wide/castle_parcel_wide.tres" id="castle_parcel_wide"]
 [ext_resource type="Resource" path="res://content/props/castle_parcel_open/castle_parcel_open.tres" id="castle_parcel_open"]
 [ext_resource type="Resource" path="res://content/props/castle_bundles/castle_bundles.tres" id="castle_bundles"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_lip_post_east"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/post/lip_post_east@2x.png"
+region = Rect2(0, 0, 832, 88)
+
+[sub_resource type="AtlasTexture" id="near_lip_post_west"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/post/lip_post_west@2x.png"
+region = Rect2(0, 0, 1152, 88)
+
+[sub_resource type="AtlasTexture" id="near_planks"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/post/planks@2x.png"
+region = Rect2(0, 0, 416, 416)
+
+[sub_resource type="AtlasTexture" id="near_straw_box"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/post/straw_box@2x.png"
+region = Rect2(0, 0, 660, 300)
+
+[sub_resource type="AtlasTexture" id="near_parcels_1"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/post/parcels_1@2x.png"
+region = Rect2(0, 0, 416, 384)
+
+[sub_resource type="AtlasTexture" id="near_parcels_2"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/post/parcels_2@2x.png"
+region = Rect2(0, 0, 416, 384)
+
+[sub_resource type="AtlasTexture" id="near_parcels_5"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/post/parcels_5@2x.png"
+region = Rect2(0, 0, 416, 384)
+
+[sub_resource type="AtlasTexture" id="near_box_star"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/post/box_star@2x.png"
+region = Rect2(0, 0, 200, 330)
+
+[sub_resource type="AtlasTexture" id="near_box_moon"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/post/box_moon@2x.png"
+region = Rect2(0, 0, 200, 330)
+
+[sub_resource type="AtlasTexture" id="near_box_orb"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/post/box_orb@2x.png"
+region = Rect2(0, 0, 200, 330)
+
+[sub_resource type="AtlasTexture" id="near_slide"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/post/slide@2x.png"
+region = Rect2(0, 0, 760, 560)
 
 [node name="CastlePost" type="Node2D"]
 
@@ -58,61 +103,61 @@ z_index = -2
 texture_filter = 1
 position = Vector2(104, 296)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("planks")
+texture = SubResource("near_planks")
 
 [node name="Planks2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(312, 296)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("planks")
+texture = SubResource("near_planks")
 
 [node name="Planks3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(520, 296)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("planks")
+texture = SubResource("near_planks")
 
 [node name="Planks4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(728, 296)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("planks")
+texture = SubResource("near_planks")
 
 [node name="Planks5" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(936, 296)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("planks")
+texture = SubResource("near_planks")
 
 [node name="Planks6" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(104, 504)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("planks")
+texture = SubResource("near_planks")
 
 [node name="Planks7" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(312, 504)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("planks")
+texture = SubResource("near_planks")
 
 [node name="Planks8" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(520, 504)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("planks")
+texture = SubResource("near_planks")
 
 [node name="Planks9" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(728, 504)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("planks")
+texture = SubResource("near_planks")
 
 [node name="Planks10" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(936, 504)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("planks")
+texture = SubResource("near_planks")
 
 [node name="Planks11" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
@@ -208,7 +253,7 @@ texture = ExtResource("straw_b")
 texture_filter = 1
 position = Vector2(470, 374)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("straw_box")
+texture = SubResource("near_straw_box")
 
 [node name="String1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -244,31 +289,31 @@ texture = ExtResource("spoon")
 texture_filter = 1
 position = Vector2(104, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parcels_1")
+texture = SubResource("near_parcels_1")
 
 [node name="Wall2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(312, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parcels_2")
+texture = SubResource("near_parcels_2")
 
 [node name="Wall3" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(520, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parcels_5")
+texture = SubResource("near_parcels_5")
 
 [node name="Wall4" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(728, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parcels_1")
+texture = SubResource("near_parcels_1")
 
 [node name="Wall5" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(936, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parcels_2")
+texture = SubResource("near_parcels_2")
 
 [node name="Wall6" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -280,19 +325,19 @@ texture = ExtResource("parcels_end")
 texture_filter = 1
 position = Vector2(150, 110)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("box_star")
+texture = SubResource("near_box_star")
 
 [node name="Box2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(430, 110)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("box_moon")
+texture = SubResource("near_box_moon")
 
 [node name="Box3" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(986, 110)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("box_orb")
+texture = SubResource("near_box_orb")
 
 [node name="SortingLamp1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -304,13 +349,13 @@ texture = ExtResource("sorting_lamp")
 texture_filter = 1
 position = Vector2(288, 534)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lip_post_west")
+texture = SubResource("near_lip_post_west")
 
 [node name="LipEast1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(848, 534)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lip_post_east")
+texture = SubResource("near_lip_post_east")
 
 [node name="Decor" type="Node2D" parent="."]
 z_index = -1
@@ -319,7 +364,7 @@ z_index = -1
 texture_filter = 1
 position = Vector2(780, 148)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("slide")
+texture = SubResource("near_slide")
 
 [node name="LetterComes1" parent="Decor" instance=ExtResource("letter_comes")]
 position = Vector2(780, 36)

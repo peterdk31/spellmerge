@@ -5,7 +5,6 @@
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/places/shelter@2x.png" id="art_shelter"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/places/den_floor@2x.png" id="art_den_floor"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/places/den_mat@2x.png" id="art_den_mat"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/places/den_fire@2x.png" id="art_den_fire"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft@2x.png" id="art_tuft"]
@@ -14,6 +13,12 @@
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop_stand_in"]
 [ext_resource type="Resource" path="res://content/props/fern/fern.tres" id="fern"]
 [ext_resource type="Resource" path="res://content/props/broad_leaves/broad_leaves.tres" id="broad_leaves"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_art_den_floor"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/places/den_floor@2x.png"
+region = Rect2(0, 0, 432, 264)
 
 [node name="JungleDen" type="Node2D"]
 
@@ -51,7 +56,7 @@ z_index = -2
 texture_filter = 1
 position = Vector2(160, 128)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("art_den_floor")
+texture = SubResource("near_art_den_floor")
 
 [node name="DenMat1" type="Sprite2D" parent="Lying"]
 texture_filter = 1

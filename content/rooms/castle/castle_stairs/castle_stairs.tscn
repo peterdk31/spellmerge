@@ -1,17 +1,9 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/parquet@2x.png" id="parquet"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/stair_top@2x.png" id="stair_top"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/stair_landing@2x.png" id="stair_landing"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/stair_tread@2x.png" id="stair_tread"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/stair_front@2x.png" id="stair_front"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/stair_scarf@2x.png" id="stair_scarf"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/stair_books_1@2x.png" id="stair_books_1"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/stair_books_2@2x.png" id="stair_books_2"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/stair_books_3@2x.png" id="stair_books_3"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/stairwell@2x.png" id="stairwell"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/roof_door_over@2x.png" id="roof_door_over"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/roof_door@2x.png" id="roof_door"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/letter_b@2x.png" id="letter_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/sock@2x.png" id="sock"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/button_red@2x.png" id="button_red"]
@@ -24,6 +16,47 @@
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/castle_stairs/castle_stairs_ground.tscn" id="ground"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_parquet"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/parquet@2x.png"
+region = Rect2(0, 0, 512, 512)
+
+[sub_resource type="AtlasTexture" id="near_stair_top"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/stair_top@2x.png"
+region = Rect2(0, 0, 896, 192)
+
+[sub_resource type="AtlasTexture" id="near_stair_landing"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/stair_landing@2x.png"
+region = Rect2(0, 0, 896, 192)
+
+[sub_resource type="AtlasTexture" id="near_stair_tread"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/stair_tread@2x.png"
+region = Rect2(0, 0, 896, 128)
+
+[sub_resource type="AtlasTexture" id="near_stair_scarf"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/stair_scarf@2x.png"
+region = Rect2(0, 0, 300, 808)
+
+[sub_resource type="AtlasTexture" id="near_stairwell"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/wall/stairwell@2x.png"
+region = Rect2(0, 0, 512, 384)
+
+[sub_resource type="AtlasTexture" id="near_roof_door_over"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/wall/roof_door_over@2x.png"
+region = Rect2(0, 0, 340, 384)
+
+[sub_resource type="AtlasTexture" id="near_roof_door"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/wall/roof_door@2x.png"
+region = Rect2(0, 0, 340, 384)
 
 [sub_resource type="RectangleShape2D" id="front_160"]
 size = Vector2(160, 32)
@@ -45,55 +78,55 @@ z_index = -2
 texture_filter = 1
 position = Vector2(128, 896)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parquet")
+texture = SubResource("near_parquet")
 
 [node name="Parquet2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(384, 896)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parquet")
+texture = SubResource("near_parquet")
 
 [node name="StairTop1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(256, 240)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("stair_top")
+texture = SubResource("near_stair_top")
 
 [node name="StairLanding1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(256, 560)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("stair_landing")
+texture = SubResource("near_stair_landing")
 
 [node name="StairTread1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(256, 768)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("stair_tread")
+texture = SubResource("near_stair_tread")
 
 [node name="StairTread2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(256, 672)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("stair_tread")
+texture = SubResource("near_stair_tread")
 
 [node name="StairTread3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(256, 448)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("stair_tread")
+texture = SubResource("near_stair_tread")
 
 [node name="StairTread4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(256, 352)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("stair_tread")
+texture = SubResource("near_stair_tread")
 
 [node name="StairScarf1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(256, 752)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("stair_scarf")
+texture = SubResource("near_stair_scarf")
 
 [node name="StairBooks1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -117,19 +150,19 @@ texture = ExtResource("stair_books_3")
 texture_filter = 1
 position = Vector2(128, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("stairwell")
+texture = SubResource("near_stairwell")
 
 [node name="Stairwell2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(384, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("stairwell")
+texture = SubResource("near_stairwell")
 
 [node name="RoofDoor1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(256, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("roof_door")
+texture = SubResource("near_roof_door")
 
 [node name="LetterB1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -328,7 +361,7 @@ z_index = -1
 texture_filter = 1
 position = Vector2(256, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("roof_door_over")
+texture = SubResource("near_roof_door_over")
 z_index = 2
 
 [node name="SleepyClock1" parent="Decor" instance=ExtResource("sleepy_clock")]

@@ -175,7 +175,8 @@ As built, 2026-12-28. The owner wanted one more boss to have the wizard's trick,
 
 - While it stands the small rods wake no new fence: the storm goes down through the feather.
 - "Let it all go" needs three charges, which it now seldom has in these phases.
-- In phases 2 and 3 ball lightning comes every 14 s (it was 10), the Fork a little less often, and the call's strike hurts a fifth less.
+- In phases 2 and 3 ball lightning comes every 14 s (it was 10), the Fork and the Thunderclap less often, and the call's strike hurts a fifth less.
+- After planting, the Rod waits a breath before its next attack (1.2 s, in phase 3 2 s).
 
 **Thought of and left out:** the small rods casting the pattern (too like the fences), and a bare spark left on the slates (the wizard's light in yellow).
 
@@ -185,14 +186,14 @@ As built, 2026-12-28. The owner wanted one more boss to have the wizard's trick,
 
 | Players | The whole fight | The last phase | Its length |
 | --- | --- | --- | --- |
-| 1, walks into everything (8 fights) | 58, now 64 | 61, now 57 | 77 s, now 78 s |
-| 2, the same (8) | 123, now 130 | 133, now 137 | 74 s, now 77 s |
-| 4, the same (8) | 87, now 107 | 91, now 133 | 59 s, now 62 s |
-| 1, dodges (4) | 26, now 32 | 40, now 42 | 110 s, now 110 s |
-| 2, dodges (4) | 60, now 53 | 61, now 58 | 85 s, now 84 s |
-| 4, dodges (4) | 40, now 29 | 50, now 46 | 78 s, now 76 s |
+| 1, walks into everything (8 fights) | 58, now 54 | 60, now 52 | 77 s, now 77 s |
+| 2, the same (8) | 123, now 112 | 131, now 112 | 74 s, now 77 s |
+| 4, the same (24) | 95, now 96 | 89, now 102 | 61 s, now 63 s |
+| 1, dodges (4) | 25, now 28 | 35, now 37 | 110 s, now 110 s |
+| 2, dodges (4) | 58, now 44 | 59, now 50 | 85 s, now 83 s |
+| 4, dodges (4) | 41, now 33 | 53, now 41 | 78 s, now 77 s |
 
-One fight differs a lot from the next: the last phase of the eight with four players was 22 to 168 before and 58 to 193 now. Those four, who stand in the arms, are the only ones likely worse off. The feather comes once to three times a phase.
+One fight differs a lot from the next, so with four who walk into everything 24 were played: the last phase's 89 and 102 are each good to about 9 and 6. (Eight had hidden that the feather first made it 123: its sparks then hurt twice as much, and the Rod struck again at once after planting.) The feather comes once or twice a phase.
 
 **On the web** ("4p roof web", three runs in turn, the middle one): 18.4 ms a frame and 6.8 a tick before, 19.5 and 7.1 now, 112 draws and now 117; limits 29.0, 7.7 and 133. In that row four wizards knock the small rods over at once, so no feather comes; with the rods left out of it (a build only for this) it stands for ten of its thirteen seconds: 18.8 ms, 6.8 a tick, 116 draws. The row had measured the Rod's first phase, and the Favourite's row his, since the benchmark found neither boss; it finds every boss now, and ends as failed if it finds none.
 

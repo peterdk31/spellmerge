@@ -261,7 +261,9 @@ func test_every_bolt_is_shown_on_the_floor() -> void:
 		await _play(told[0], told[1], null, func() -> void: watch.look(boss))
 		check(watch.bolts >= 3, "phase %d calls bolts (%d)" % [told[0], watch.bolts])
 		check(watch.bare.is_empty(), "phase %d: %d bolts, not shown for %.1f s: %s" % [told[0], watch.bolts, BoltWatch.LEAST, watch.bare.slice(0, 5)])
-		check(watch.most_at_once() <= 6, "phase %d: at most three flashes a second (%d in two)" % [told[0], watch.most_at_once()])
+		# (A shot that hits somebody strikes before its beat, so one second alone may have one more.)
+		check(watch.most_in(2.0) <= 6, "phase %d: at most three flashes a second, over two (%d)" % [told[0], watch.most_in(2.0)])
+		check(watch.most_in(1.0) <= 4, "phase %d: never more than four in one second (%d)" % [told[0], watch.most_in(1.0)])
 		if told[0] == NIGHT:
 			_check_clocks()
 		check(watch.idle < 10, "and no ring lies on with nothing to come (%d ticks)" % watch.idle)
@@ -269,7 +271,7 @@ func test_every_bolt_is_shown_on_the_floor() -> void:
 		before_each()
 
 
-## Each clock he sets up has twelve hours, in the first round of the night and the next, and only their thin rays with them.
+## Each clock he sets up has twelve hours, in the first round of the night and the next, and no third voice of its own.
 func _check_clocks() -> void:
 	var clocks: Array[int] = []
 	# The hand that opens a clock casts its hours; whichever is free takes them.
@@ -285,7 +287,7 @@ func _check_clocks() -> void:
 			hours_hand = cast[5]
 		last = cast[1]
 		hands[cast[5]] = true
-		check(hands.size() <= 2, "the hours and their thin rays, and nothing else with them")
+		check(hands.size() <= 2, "the hours and their thin rays, no third voice")
 		if cast[5] == hours_hand:
 			clocks[-1] += 1
 	check_equal(clocks, [12, 12] as Array[int], "each clock has twelve hours")
@@ -309,12 +311,12 @@ class BoltWatch extends RefCounted:
 	var _seen: Dictionary[int, bool] = {}
 	var _when: Array[int] = []
 
-	## The most bolts in any two seconds. (Over one alone chance decides: a shot that hits somebody strikes before its beat.)
-	func most_at_once() -> int:
+	## The most bolts in any `seconds`.
+	func most_in(seconds: float) -> int:
 		var most: int = 0
 		for at in _when.size():
 			var near: int = 0
-			while at + near < _when.size() and (_when[at + near] - _when[at]) * DT < 2.0:
+			while at + near < _when.size() and (_when[at + near] - _when[at]) * DT < seconds:
 				near += 1
 			most = maxi(most, near)
 		return most

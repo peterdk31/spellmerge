@@ -518,6 +518,12 @@ func clear_actor(actor: int) -> void:
 	end_actor(actor)
 
 
+## The shots that were in `slots` were broken in this very tick (`Spells.break_shots`; `get_seq_of` is theirs still): a
+## carrier whose row does something as its shot ends drops the row here, quietly.
+func drop_shots(_slots: PackedInt32Array) -> void:
+	pass
+
+
 ## True while a cast of `actor`'s of it works from the hand that made it (a beam, a swing), so its caster
 ## is still at it; false for what leaves the hand as it is cast.
 func in_hand(_actor: int) -> bool:

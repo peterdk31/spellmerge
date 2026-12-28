@@ -4693,7 +4693,7 @@ func remove_left(area: Rect2, left: Callable, shatter: ShotShatter = null, from:
 
 
 ## See `ProjectileRows.remove_against`.
-func remove_against(area: Rect2, team: int, shatter: ShotShatter = null, from: Vector2 = Vector2.ZERO) -> int:
+func remove_against(area: Rect2, team: int, shatter: ShotShatter = null, from: Vector2 = Vector2.ZERO) -> PackedInt32Array:
 	return _job_rows.remove_against(area, team, shatter, from)
 
 

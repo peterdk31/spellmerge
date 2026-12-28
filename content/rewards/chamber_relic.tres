@@ -112,70 +112,70 @@ script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"cast_when_hurt"
 count = 1
-weight = 0.0925
+weight = 0.1025
 
 [sub_resource type="Resource" id="sigil_cast_when_close"]
 script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"cast_when_close"
 count = 1
-weight = 0.0925
+weight = 0.1025
 
 [sub_resource type="Resource" id="sigil_cast_on_kill"]
 script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"cast_on_kill"
 count = 1
-weight = 0.0925
+weight = 0.1025
 
 [sub_resource type="Resource" id="sigil_cast_when_still"]
 script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"cast_when_still"
 count = 1
-weight = 0.0925
+weight = 0.1025
 
 [sub_resource type="Resource" id="sigil_cast_after_move"]
 script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"cast_after_move"
 count = 1
-weight = 0.0925
+weight = 0.1025
 
 [sub_resource type="Resource" id="sigil_cast_when_full"]
 script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"cast_when_full"
 count = 1
-weight = 0.0925
+weight = 0.1025
 
 [sub_resource type="Resource" id="sigil_cast_when_drained"]
 script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"cast_when_drained"
 count = 1
-weight = 0.0925
+weight = 0.1025
 
 [sub_resource type="Resource" id="sigil_cast_every_beat"]
 script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"cast_every_beat"
 count = 1
-weight = 0.0925
+weight = 0.1025
 
 [sub_resource type="Resource" id="sigil_staff_souls"]
 script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"staff_souls"
 count = 1
-weight = 0.0925
+weight = 0.1025
 
 [sub_resource type="Resource" id="sigil_copycat"]
 script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"copycat"
 count = 1
-weight = 0.0925
+weight = 0.1025
 
 [resource]
 script = ExtResource("1_table")

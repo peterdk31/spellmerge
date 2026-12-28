@@ -7,7 +7,7 @@
 script = ExtResource("2_entry")
 kind = &"card"
 count = 1
-weight = 1.5
+weight = 1.3
 max_complexity = 0
 
 [sub_resource type="Resource" id="Resource_card_level_2"]

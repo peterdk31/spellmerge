@@ -73,3 +73,22 @@ func test_with_nothing_in_the_air_it_is_spent_all_the_same() -> void:
 	check_equal(_refused, [] as Array[String], "not refused")
 	check(body.inventory.recharge_left(ItemKinds.bag_of(ItemKinds.RELIC), ID) > 0.0, "it recharges")
 	check_equal(_shots.breaks.rows, 0, "nothing breaks")
+
+
+func test_a_broken_black_hole_does_not_collapse() -> void:
+	var body: Actor = _wizard([&"black_hole"], ID)
+	var hole: CarrierBlackHole = _world.spells._carriers[&"black_hole"] as CarrierBlackHole
+	body.spells.cast_staff(body.id, 0, body.place(), Vector2.RIGHT, 200.0)
+	for n in 240:
+		if hole._bh_slot.size() > 0:
+			break
+		_world.run(1)
+	check_equal(hole._bh_slot.size(), 1, "a hole is open")
+	var ends: Array[int] = [0, 0]
+	_world.bus.carrier_ended.connect(func(_caster: int, _card: StringName, _at: Vector2, _way: Vector2, _size: float, _tint: Color, _look: int) -> void: ends[0] += 1)
+	_world.bus.carrier_spell_ended.connect(func(_actor: int, _tag: int) -> void: ends[1] += 1)
+	# (For whom every wizard's shot is an enemy's.)
+	_world.spells.break_shots(HERE.merge(NEXT), ActorsScript.TEAM_ENEMIES)
+	check_equal(hole._bh_slot.size(), 0, "it is gone with its shot")
+	_world.run(1)
+	check_equal(ends, [0, 1] as Array[int], "without its collapse, and its look is told to go")

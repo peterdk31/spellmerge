@@ -105,6 +105,15 @@ func clear_actor(actor: int) -> void:
 			kit.shot_ended(tag)
 
 
+## The moves carried by the shots that were in `slots`, broken in this very tick (`Spells.break_shots`), pay nothing off.
+func drop_shots(slots: PackedInt32Array) -> void:
+	for i in range(_mv_count - 1, -1, -1):
+		if slots.has(_mv_slot[i]) and kit.projectiles.get_seq_of(_mv_slot[i]) == _mv_seq[i]:
+			var tag: int = _mv_tag[i]
+			_remove(i)
+			kit.shot_ended(tag)
+
+
 ## The body of the actor `body` was asked for a move that strikes where it lands, at `goal`
 ## (`CarrierMove.launch`): kept until that move, and any other such move of the body, has ended.
 func aim_goal(body: int, goal: Vector2) -> void:

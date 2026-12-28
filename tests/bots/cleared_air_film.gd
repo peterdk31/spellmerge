@@ -122,6 +122,7 @@ func _play(flow: Node) -> void:
 			var since: int = tick - falls
 			if since == 0 or (since > 0 and _every > 0.0 and since % roundi(_every * 60.0) == 0):
 				_use_it(wizard, shots)
+				_fallen = true
 			continue
 		if tick == falls:
 			print("at %.2f s" % (tick / 60.0))

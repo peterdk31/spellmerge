@@ -254,17 +254,17 @@ func remove_by_actor(actor: int, shatter: ShotShatter = null, from: Vector2 = Ve
 ## and of whose tag `left` says that who cast it is gone. A shot turned back is its new owner's. Returns how many. For `Spells.clear_left`.
 func remove_left(area: Rect2, left: Callable, shatter: ShotShatter = null, from: Vector2 = Vector2.ZERO) -> int:
 	# (A payload fired once its caster was gone has no team: NONE.)
-	return _remove_against(area, Manager.ActorsScript.TEAM_WIZARDS, left, shatter, from)
+	return _remove_against(area, Manager.ActorsScript.TEAM_WIZARDS, left, shatter, from).size()
 
 
 ## End, as `remove_by_actor` does, every spell's shot in `area` (world pixels) that is neither `team`'s nor the world's (a
-## trap's), whoever cast it: what a use breaks (`BreakShotsUse`). Returns how many.
-func remove_against(area: Rect2, team: int, shatter: ShotShatter = null, from: Vector2 = Vector2.ZERO) -> int:
+## trap's), whoever cast it. Returns their slots, each still with its shot's birth (`get_seq_of`) until a shot is born there. For `Spells.break_shots`.
+func remove_against(area: Rect2, team: int, shatter: ShotShatter = null, from: Vector2 = Vector2.ZERO) -> PackedInt32Array:
 	return _remove_against(area, team, Callable(), shatter, from)
 
 
-func _remove_against(area: Rect2, team: int, only: Callable, shatter: ShotShatter, from: Vector2) -> int:
-	var removed: int = 0
+func _remove_against(area: Rect2, team: int, only: Callable, shatter: ShotShatter, from: Vector2) -> PackedInt32Array:
+	var removed := PackedInt32Array()
 	for slot in pm._high:
 		if _alive[slot] == 0 or not area.has_point(_pos[slot]) or not SpellTag.is_spell_tag(_tag[slot]):
 			continue
@@ -274,7 +274,7 @@ func _remove_against(area: Rect2, team: int, only: Callable, shatter: ShotShatte
 			pm.breaks.tell(pm, slot, from, shatter)
 		pm._end_tail(slot, _pos[slot])
 		pm._kill(slot)
-		removed += 1
+		removed.append(slot)
 	return removed
 
 

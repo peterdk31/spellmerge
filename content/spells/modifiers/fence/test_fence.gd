@@ -225,6 +225,22 @@ func test_an_enemys_ring_has_a_way_out() -> void:
 	arena.free_all()
 
 
+## What the fallen left breaks as a room is won (`ProjectileRows.remove_left`, which ends a shot as
+## `remove_by_actor` does): a fence goes with its posts in that tick.
+func test_a_fence_goes_with_its_posts_as_a_room_is_won() -> void:
+	var arena := _posts([Vector2(-28.0, 0.0), Vector2(52.0, 0.0)] as Array[Vector2])
+	var between: Node2D = arena.add_imp(Vector2(40.0, 0.0), 500.0)
+	arena.run(0.5)
+	check(arena.spells.view.fences().arcs == 1 and arena.lost(between) > 0, "a fence that strikes")
+	for seat in 2:
+		check(arena.projectiles.remove_by_actor(seat) > 0, "post %d ends" % seat)
+	var before: int = arena.lost(between)
+	check_equal(arena.spells.view.fences().arcs, 0, "none is drawn")
+	arena.run(1.0)
+	check_equal(arena.lost(between), before, "and none strikes")
+	arena.free_all()
+
+
 ## Whatever an enemy's posts do, a wizard (a circle of 12 px) at any open spot can walk to any other
 ## without crossing an arc: walked cell by cell.
 func test_no_enemy_fence_shuts_anybody_in() -> void:

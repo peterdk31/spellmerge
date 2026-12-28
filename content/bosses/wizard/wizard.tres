@@ -2032,7 +2032,7 @@ seconds = 1.2
 pause = 0.5
 at_rest = true
 plants = SubResource("Foot_hours")
-stays = 15.0
+stays = 12.4
 
 
 [sub_resource type="Resource" id="Profile_night"]

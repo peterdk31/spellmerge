@@ -2,7 +2,8 @@ extends RefCounted
 ## A room's ground art loaded only for the pieces near a view (the near-only ground art, 2026-12-14:
 ## the rooms' scenes held every template's 2x floor, glow, rock face and walls' art, all of it loaded
 ## in a run). A ground scene names those layers' art by path (`ART_META`, tools/ground_shape.py;
-## its 1x floor stays its own texture: the room's readers measure and sample it), and an unmirrored
+## its 1x floor, but for a small one's or the hub's, is a `NearPicture`: the room's readers measure it by its region and
+## read its colours beside it, `RoomBase.floor_shades`), and an unmirrored
 ## piece (a mirrored one draws its own, `GroundShape`) asks for it here as the look-ahead reaches it
 ## (`prepare`, from `LaidLooks.ahead`) and bakes its floor of it once it is loaded (`is_ready`, a job's
 ## readiness; `take`; `ground_layout.gd`). It stays here, kept by template, up to KEEP_BYTES (the least
@@ -28,6 +29,8 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 
 ## The metadata naming a layer's art by path (tools/ground_shape.py's `ART_META`).
 const ART_META: StringName = &"ground_art"
+## The ground's floor, the layout's own child (tools/ground_shape.py).
+const FLOOR: StringName = &"Floor"
 ## The bytes of art kept when no layer shows it (memory; the glows' video memory): about a fight
 ## room's and its neighbours'. Less on the web.
 const KEEP_BYTES: int = 96 * 1024 * 1024
@@ -66,8 +69,9 @@ const _NONE: Array = []
 
 
 ## The paths a laid layout's layers name (`ART_META`, or the file of a `NearPicture` they show), by the layer's path from
-## `root` (empty: none, its art is its own). `near_only`: only the near pictures' (a mirrored piece draws its own ground).
-static func paths_of(root: Node, near_only: bool = false) -> Dictionary:
+## `root` (empty: none, its art is its own). `near_only`: only the near pictures'; `own_floor`: not its
+## floor's (a mirrored piece draws its own ground).
+static func paths_of(root: Node, near_only: bool = false, own_floor: bool = false) -> Dictionary:
 	var found: Dictionary = {}
 	if root == null:
 		return found
@@ -80,6 +84,8 @@ static func paths_of(root: Node, near_only: bool = false) -> Dictionary:
 			# One Feel laid in it later (a watcher in a window) shows its window's own: that is worn already.
 			if node.owner == null and node != root:
 				continue
+			if own_floor and node.get_parent() == root and node.name == FLOOR:
+				continue
 			found[root.get_path_to(node)] = ((node as Sprite2D).texture as NearPicture).path
 		elif not near_only and node is Sprite2D and node.has_meta(ART_META):
 			found[root.get_path_to(node)] = String(node.get_meta(ART_META))
@@ -88,7 +94,7 @@ static func paths_of(root: Node, near_only: bool = false) -> Dictionary:
 
 ## `root`'s layers given their art at once, as the game shows them laid (for tests and tools that
 ## read a ground scene's art: none is kept here, and each load is a wait the registry counts).
-## `near_only`: only the near pictures (its floor stays the 1x one).
+## `near_only`: only the near pictures (its floor the 1x one).
 static func wear_now(root: Node, registry: RegistryScript, near_only: bool = false) -> void:
 	var paths: Dictionary = paths_of(root, near_only)
 	for at: NodePath in paths:

@@ -1,11 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The rooms' scenes hold no large picture (tools/near_pictures.py)."""
 import re
+import struct
 import unittest
+import zlib
 
-from near_pictures import NEAR, REGION, ROOT, held, off_the_pages, rewritten, resized, scenes
+from near_pictures import COLOURS, NEAR, REGION, ROOT, as_written, coloured, held, off_the_pages, rewritten, lacks_colours, resized, scenes
 
 NODE = '[gd_scene format=3]\n\n[ext_resource type="Texture2D" path="res://%s" id="big"]\n\n[node name="A" type="Sprite2D"]\ntexture = ExtResource("big")\n%s'
+GROUND = "art/grounds/castle_corridor/castle_corridor_ground_floor.png"
 BIG = "content/rooms/castle/lying/dial@2x.png"
 
 
@@ -14,6 +17,7 @@ class NearPictures(unittest.TestCase):
         off = off_the_pages(ROOT)
         self.assertGreater(len(off), 5)
         for scene in scenes(ROOT):
+            self.assertFalse(lacks_colours(scene.read_text()), f"{scene.relative_to(ROOT)}: its floor's colours: python3 tools/near_pictures.py")
             large = [path for _, path, _, _ in held(scene.read_text(), ROOT, off)]
             self.assertEqual(large, [], f"{scene.relative_to(ROOT)}: python3 tools/near_pictures.py")
 
@@ -55,6 +59,26 @@ class NearPictures(unittest.TestCase):
         frames = '[sub_resource type="SpriteFrames" id="f"]\nanimations = [{\n"frames": [{\n"texture": ExtResource("big")\n}]\n}]\n\n[node '
         both = (NODE % (BIG, "")).replace("[node ", frames)
         self.assertEqual(rewritten(both, ROOT, off), both)
+
+    def test_a_floor_says_its_colours_and_says_them_again(self) -> None:
+        off = off_the_pages(ROOT)
+        floor = (NODE % (GROUND, "centered = false\n")).replace('name="A"', 'name="Floor"')
+        near = rewritten(floor, ROOT, off)
+        self.assertTrue(lacks_colours(near))
+        new = coloured(near, ROOT)
+        self.assertFalse(lacks_colours(new))
+        self.assertEqual(coloured(new, ROOT), new)
+        stale = re.sub(COLOURS + r" = [^\n]*", COLOURS + " = [1]", new)
+        self.assertEqual(coloured(stale, ROOT), new)
+        self.assertEqual(coloured(near.replace('name="Floor"', 'name="A"'), ROOT).count(COLOURS), 0)
+
+    def test_a_picture_the_tool_cannot_read_is_told(self) -> None:
+        def png(kind: int, rows: bytes) -> bytes:
+            chunks = [(b"IHDR", struct.pack(">IIBBBBB", 1, 2, 8, kind, 0, 0, 0)), (b"IDAT", zlib.compress(rows))]
+            return b"\x89PNG\r\n\x1a\n" + b"".join(struct.pack(">I", len(b)) + n + b + b"\0" * 4 for n, b in chunks)
+        self.assertTrue(as_written(png(6, b"\0abcd" * 2)))
+        self.assertFalse(as_written(png(6, b"\0abcd\1abcd")), "a filtered row")
+        self.assertFalse(as_written(png(2, b"\0abc" * 2)), "no alpha")
 
 
 if __name__ == "__main__":

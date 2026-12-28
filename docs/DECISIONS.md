@@ -2,6 +2,10 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-12-27: no sounds are readied while the menu shows (owner decision)
+
+- **The owner,** asked whether the game may ready its sounds while the main menu is up, to shorten the first load: "No, keep the rule". Readying them behind the loading screen, spread over its frames, stays allowed (audio/README.md, "How soon a sound is heard").
+
 ## 2026-12-26: the menu's wizard and his old clothes in the hub are violet (owner decision)
 
 - **The owner,** of the main menu's wizard (an orange hat, a green robe) and of his robe and hat in the hub (gold-brown): "Both become violet". So he wears Night with gold stitches wherever he is drawn: in the menu, on the washing line, in the wardrobe, on the training dummies, in the Lost and Found and drifting in the void. The slipper that falls in the menu is red, as his are.

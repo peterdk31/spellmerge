@@ -5,9 +5,10 @@ extends "res://tests/support/suite.gd"
 # In a process of its own (tests/README.md): another suite's pictures would be counted.
 # unit-test-heavy
 
-## Megabytes of video memory, 4 bytes a pixel: 313 as this was set (417 with the rooms' large pictures, 482 with the
+## Megabytes of video memory, 4 bytes a pixel: 167 as this was set (313 with the rooms' floors, 417 with
+## their other large pictures, 482 with the
 ## ending's).
-const MOST: float = 350.0
+const MOST: float = 200.0
 const TOLD: int = 12
 
 

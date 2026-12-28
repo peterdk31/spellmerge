@@ -3,7 +3,7 @@ extends RefCounted
 ## of the films, the third way without its lightning arms, and "Glowing edges"): what holds its parts together.
 ## The spectacle makes one with the spell light ("Dynamic lighting") and steps it once a frame.
 ##
-##     lights    `spell_glow.gd`: a light a shot, lob, disc, wisp, beam's stretch, hit and blast, eased
+##     lights    `spell_glow.gd`: a light a shot, lob, disc, wisp, beam's stretch, fence's half, hit and blast, eased
 ##     field     `glow_field.gd`: this frame's lights on a small grid a view, one picture
 ##     still     `still_glow.gd`: the lamps and other lights that stand (`still_on`)
 ##     floor     `ground/lit_floor.gdshader`: the baked floor's own shader reads the field
@@ -29,6 +29,10 @@ const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 
+## The fences' halves lit a frame (a line of light each, as a beam's stretch), how strongly and how far.
+const FENCE_HALVES: int = 8
+const FENCE_STRENGTH: float = 0.45
+const FENCE_REACH: float = 44.0
 ## A thunderbolt's light: how far, how strong, how long.
 const BOLT_REACH: float = 110.0
 const BOLT_STRENGTH: float = 1.1
@@ -128,6 +132,9 @@ func step(now: float, delta: float, manager: ProjectileManagerScript, table: Act
 			_follow_beams()
 		_follow_shots(manager.shot_view, delta)
 		_follow_spells(delta)
+		# Last: they take only the room that is left.
+		if spells != null:
+			_follow_fences(Engine.get_physics_interpolation_fraction())
 	_ask_places()
 	lights.write(now, delta)
 	if still_on and light != null:
@@ -228,6 +235,43 @@ func _follow_beams() -> void:
 				lights.most[slot] = GlowScript.BEAM_STRENGTH
 				lights.reach[slot] = GlowScript.BEAM_REACH
 				_dress(slot, beams.caster[r], beams.look(r), beams.tint(r))
+
+
+## The first FENCE_HALVES halves of the fences in a view, each a line in its own end's light. Their shots have lights
+## of their own, so these only join them, and push none out.
+func _follow_fences(fraction: float) -> void:
+	var fences: FenceView = spells.fences()
+	if fences == null:
+		return
+	var halves: int = 0
+	for n in fences.arcs:
+		var a: Vector2 = fences.a_was[n].lerp(fences.a_at[n], fraction)
+		var b: Vector2 = fences.b_was[n].lerp(fences.b_at[n], fraction)
+		var middle: Vector2 = (a + b) * 0.5
+		if fences.age[n] < SpellLimits.FENCE_GROW or not _seen(middle):
+			continue
+		for second in 2:
+			if halves >= FENCE_HALVES:
+				return
+			halves += 1
+			# A beam's stretch has an id over 0.
+			var slot: int = lights.hold(GlowScript.BEAM, -((fences.a_seq[n] * 65536 + fences.b_seq[n] % 65536) * 2 + second) - 1)
+			if slot < 0:
+				return
+			lights.at[slot] = b if second == 1 else a
+			lights.end[slot] = middle
+			if lights.begun_count > 0:
+				lights.most[slot] = FENCE_STRENGTH
+				lights.reach[slot] = FENCE_REACH
+				_dress(slot, fences.b_caster[n] if second == 1 else fences.a_caster[n], fences.b_look[n] if second == 1 else fences.a_look[n], fences.b_core[n] if second == 1 else fences.a_core[n])
+
+
+## Whether `place` is in one of this frame's views.
+func _seen(place: Vector2) -> bool:
+	for box: Vector4 in _boxes:
+		if place.x >= box.x and place.y >= box.y and place.x <= box.z and place.y <= box.w:
+			return true
+	return false
 
 
 ## A burst for each thunderbolt that struck since the last frame.

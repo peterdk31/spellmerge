@@ -1,0 +1,42 @@
+{
+	"version": 2,
+	"kind": "held",
+	"family": "held",
+	"seconds": 6.0,
+	"layers": [
+		{
+			"name": "tremble",
+			"source": "chatter",
+			"pitch": 588,
+			"rate": {
+				"from": 18,
+				"to": 11
+			},
+			"bouts": 0.8,
+			"last": 0.5,
+			"uneven": 0.5,
+			"material": "cord",
+			"hardness": 0.7,
+			"ring": 0.12
+		},
+		{
+			"name": "air",
+			"source": "element_gusts",
+			"pitch": 2300,
+			"rate": 0.7,
+			"wide": 0.3,
+			"gain": -7
+		}
+	],
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 60
+			}
+		],
+		"limit": 14
+	},
+	"gain": -9,
+	"notes": "A fence with no element stands: a taut string that trembles now and then, soft, and a thin breath over it."
+}

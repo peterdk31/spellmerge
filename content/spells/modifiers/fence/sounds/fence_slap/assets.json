@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/modifiers/fence/sounds/fence_slap/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/modifiers/fence/sounds/fence_slap/fence_slap.sound.json",
+			"recipe_hash": "sha256:d8c679344fa978632050ce1ccfd71dfed3d9edb1b7d1eb4b5930b54e7e7b34f6",
+			"audio_hash": "sha256:d88782ccb37171b9c6219fa1dbe021b71307850fef6245c4a470c4d50677c117",
+			"loudness": -31.0,
+			"peak": -10.2
+		},
+		{
+			"path": "content/spells/modifiers/fence/sounds/fence_slap/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/modifiers/fence/sounds/fence_slap/fence_slap.sound.json",
+			"recipe_hash": "sha256:d8c679344fa978632050ce1ccfd71dfed3d9edb1b7d1eb4b5930b54e7e7b34f6",
+			"audio_hash": "sha256:477117754631ab0dea281c7a6453f7ebb36f60da214c12e48b9fe93b276f4680",
+			"loudness": -31.0,
+			"peak": -10.4
+		},
+		{
+			"path": "content/spells/modifiers/fence/sounds/fence_slap/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/modifiers/fence/sounds/fence_slap/fence_slap.sound.json",
+			"recipe_hash": "sha256:d8c679344fa978632050ce1ccfd71dfed3d9edb1b7d1eb4b5930b54e7e7b34f6",
+			"audio_hash": "sha256:f3af24b2ce75945b47acc20e32196fd781551b7938283e2c9cd88a85bfe3b2ff",
+			"loudness": -31.0,
+			"peak": -10.1
+		},
+		{
+			"path": "content/spells/modifiers/fence/sounds/fence_slap/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/modifiers/fence/sounds/fence_slap/fence_slap.sound.json",
+			"recipe_hash": "sha256:d8c679344fa978632050ce1ccfd71dfed3d9edb1b7d1eb4b5930b54e7e7b34f6",
+			"audio_hash": "sha256:1de97793d48cfc0a08caaefc0767f3c6ed2e66da2b1254c8643bca2b778368ef",
+			"loudness": -31.0,
+			"peak": -10.1
+		}
+	]
+}

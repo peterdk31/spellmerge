@@ -1,0 +1,36 @@
+{
+	"version": 2,
+	"kind": "held",
+	"family": "held",
+	"seconds": 6.0,
+	"layers": [
+		{
+			"name": "drops",
+			"source": "element_drops",
+			"pitch": {
+				"from": 420,
+				"to": 2600
+			},
+			"rate": 2.6
+		},
+		{
+			"name": "slide",
+			"source": "element_gusts",
+			"pitch": 2600,
+			"rate": 0.5,
+			"wide": 0.4,
+			"gain": -6
+		}
+	],
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 60
+			}
+		],
+		"limit": 16
+	},
+	"gain": -8,
+	"notes": "An oil fence stands: slow, fat drops, one by one, and it slides."
+}

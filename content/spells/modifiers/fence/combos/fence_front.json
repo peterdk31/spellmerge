@@ -1,7 +1,7 @@
 {
 	"id": "fence_front",
-	"name": "Lightning front",
-	"does": "Broadside sets five bolts in a wide row, and the lightning between them sweeps up the imps that stand in the gaps.",
+	"name": "Fence front",
+	"does": "Broadside sets five bolts in a wide row, and the fences between them sweep up the imps that stand in the gaps.",
 	"needs": "fence",
 	"casts": [{"staff": 0, "cards": ["fence", "broadside", "broadside", "pierce", "plus_two", "plus_two", "bolt"]}],
 	"imps": [[150, 18], [150, -18]],

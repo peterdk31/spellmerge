@@ -19,8 +19,8 @@ script = ExtResource("bp_rule")
 [resource]
 script = ExtResource("1_base")
 id = &"fence"
-display_name = "Electric Fence"
-description = "Lightning joins the next shots to each other and zaps all that cross it, you too."
+display_name = "Fence"
+description = "Joins the next shots to each other. All that cross are hit with the shots' elements, you too."
 complexity = 3
 foes_copy = 1
 icon = ExtResource("2_icon_2x")

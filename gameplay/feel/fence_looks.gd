@@ -113,7 +113,7 @@ func _init() -> void:
 	ShaderWarmupScript.want(SHADER, ShaderWarmupScript.BATCH)
 
 
-## Arcs drawn now, those drawing back too (tests).
+## Arcs drawn now, those drawing back too.
 func shown() -> int:
 	return _shown
 
@@ -123,9 +123,14 @@ func calm() -> float:
 	return _calm
 
 
-## What drawn arc `n` is made of now, each end's elements (tests).
+## What drawn arc `n` is made of now, each end's elements (`code_of`).
 func codes(n: int) -> Vector2i:
 	return Vector2i(_last.a_code[n], _last.b_code[n])
+
+
+## Where drawn arc `n` begins, or with `second` ends.
+func end_of(n: int, second: bool) -> Vector2:
+	return _last.to[n] if second else _last.from[n]
 
 
 ## The cue of a strike by an end of the look bits `look`: lightning's flashes along the whole line, a thread twangs,

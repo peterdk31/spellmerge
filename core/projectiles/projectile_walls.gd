@@ -312,7 +312,7 @@ func _step_solid(slot: int, solid: Manager.Solid) -> void:
 
 
 ## True when no wall stands between the shots in `a` and `b`, neither being one itself: a solid shot
-## is not in the way of a line that starts or ends in it (Electric Fence's arcs).
+## is not in the way of a line that starts or ends in it (Fence's arcs).
 func shots_clear(a: int, b: int) -> bool:
 	var solid_a: Manager.Solid = _solids.get(a)
 	var solid_b: Manager.Solid = _solids.get(b)

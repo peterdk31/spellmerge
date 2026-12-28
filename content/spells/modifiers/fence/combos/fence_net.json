@@ -1,7 +1,7 @@
 {
 	"id": "fence_net",
 	"name": "Fence net",
-	"does": "Five bolts fan out, stop far ahead and hold a net of lightning there for two seconds.",
+	"does": "Five bolts fan out, stop far ahead and hold a net of fences there for two seconds.",
 	"casts": [
 		{
 			"staff": 0,

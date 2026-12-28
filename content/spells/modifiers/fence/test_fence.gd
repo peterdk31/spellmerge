@@ -1,13 +1,14 @@
 extends "res://tests/support/suite.gd"
-## The Electric Fence card (content/spells/modifiers/fence/): lightning joins each shot with it to its
-## two nearest others within 96 px, whoever cast them, and zaps whatever crosses it, the caster too, at
-## half the shot's damage with its infusions, once a beat (core/spells/spell_fences.gd). The arcs
+## The Fence card (content/spells/modifiers/fence/): each shot with it is joined to its two
+## nearest others within 96 px, whoever cast them, and whatever crosses is struck, the caster too, at half the
+## shot's damage with its infusions (less with none), once a beat (core/spells/spell_fences.gd). The arcs
 ## of an enemy's cast never shut anybody in (core/spells/fence_gaps.gd).
 ##
 ## Good builds are the card's combos (posts that stay, spread about). A stream of plain bolts gains next
 ## to nothing, as its arcs lie along the bolts' own way: that is fine as it is, and not said on the card.
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const LooksScript := preload("res://gameplay/feel/fence_looks.gd")
+const SoundsScript := preload("res://gameplay/feel/fence_sounds.gd")
 const RUNES: Array = ["fence", "rune"]
 
 
@@ -27,7 +28,7 @@ func _arcs(arena: ArenaScript) -> int:
 
 func test_the_card_is_a_valid_modifier() -> void:
 	var card: ModifierBase = load("res://content/spells/modifiers/fence/fence.tres") as ModifierBase
-	check(card != null and card.id == &"fence" and card.display_name == "Electric Fence", "fence.tres is the card")
+	check(card != null and card.id == &"fence" and card.display_name == "Fence", "fence.tres is the card")
 	check_equal(card.behaviour, ModifierBase.Behaviour.FENCE, "the fence behaviour")
 	check(card.range_problems().is_empty(), "inside every range: %s" % [card.range_problems()])
 
@@ -53,7 +54,7 @@ func test_two_wizards_shots_join_and_zap_what_stands_between() -> void:
 
 
 ## A wall is a post too: its own stones do not stand in the way of its arcs, another wall does.
-func test_two_walls_hold_lightning_between_them() -> void:
+func test_two_walls_hold_a_fence_between_them() -> void:
 	var arena := _posts([Vector2(-28.0, 0.0), Vector2(52.0, 0.0)] as Array[Vector2], ["fence", "wall"])
 	var between: Node2D = arena.add_imp(Vector2(40.0, 0.0), 500.0)
 	arena.run(1.0)
@@ -347,14 +348,14 @@ func test_its_look_grows_and_draws_back() -> void:
 	var ramp_of: Callable = func(_actor: int) -> int: return 0
 	view.age[0] = SpellLimits.FENCE_GROW * 0.5
 	looks.step(view, ramp_of, 0.0, 0.016, 1.0)
-	var half: float = looks._rows[0] - 2.0 * LooksScript.MARGIN
+	var half: float = looks._rows[12] * 80.0
 	view.age[0] = 1.0
 	looks.step(view, ramp_of, 0.1, 0.016, 1.0)
-	var whole: float = looks._rows[0] - 2.0 * LooksScript.MARGIN
+	var whole: float = looks._rows[12] * 80.0
 	check(half > 0.0 and half < whole and is_equal_approx(whole, 80.0), "it grows from post to post (%s, %s)" % [half, whole])
 	view.arcs = 0
 	looks.step(view, ramp_of, 0.2, LooksScript.GOING * 0.5, 1.0)
-	check(looks.shown() == 1 and looks._rows[0] - 2.0 * LooksScript.MARGIN < whole, "then draws back")
+	check(looks.shown() == 1 and looks._rows[12] * 80.0 < whole, "then draws back")
 	looks.step(view, ramp_of, 0.3, LooksScript.GOING, 1.0)
 	check_equal(looks.shown(), 0, "until nothing is left")
 	view.hold(40)
@@ -368,3 +369,124 @@ func test_its_look_grows_and_draws_back() -> void:
 	check_equal(looks.calm(), 1.0, "and are calm")
 	check_equal((looks.material as ShaderMaterial).get_shader_parameter(&"calm"), 1.0, "as the shader is told")
 	looks.free()
+
+
+func _spell(cards: Array[StringName]) -> CompiledSpell:
+	var arena := ArenaScript.new(root)
+	var spell: CompiledSpell = arena.install_cards(0, 0, cards).casts[0].group.spells[0]
+	arena.free_all()
+	return spell
+
+
+## A flower bed's element makes a plain shot's fence strike as one that carries it.
+func test_a_lent_element_is_a_step_up_too() -> void:
+	var arena := ArenaScript.new(root)
+	var plain: CompiledSpell = arena.install_cards(0, 0, RUNES).casts[0].group.spells[0]
+	var lent: CompiledSpell = arena.spells._beds.lent(plain, &"fire")
+	check(lent != plain and lent.fence_hit == lent.zap_hit and not lent.fence_hit.element_ids.is_empty(), "its zap whole, with fire")
+	arena.free_all()
+
+
+## An element is a step up (the owner, 2026-12-28), in one number for every element.
+func test_with_no_element_it_strikes_a_bit_less() -> void:
+	var plain: CompiledSpell = _spell([&"fence", &"rune"])
+	check(is_equal_approx(plain.fence_hit.damage, plain.zap_hit.damage * SpellLimits.FENCE_PLAIN), "%s of %s" % [plain.fence_hit.damage, plain.zap_hit.damage])
+	check(SpellLimits.FENCE_PLAIN < 1.0, "less")
+	for element: StringName in [&"fire", &"frost", &"lightning", &"oil", &"mend"]:
+		var spell: CompiledSpell = _spell([&"fence", element, &"rune"])
+		check(spell.fence_hit == spell.zap_hit, "with %s it is its zap's" % element)
+	var echoed: CompiledSpell = _spell([&"fence", &"echo", &"rune"])
+	check(is_equal_approx(echoed.echo_fence_hit.damage, echoed.echo_zap_hit.damage * SpellLimits.FENCE_PLAIN), "an echo's too")
+	check(_spell([&"rune"]).fence_hit == null, "none without the card")
+
+
+func test_it_strikes_with_what_its_shots_carry() -> void:
+	var lost: Array[int] = []
+	for cards: Array in [RUNES, ["fence", "lightning", "rune"]]:
+		var arena := _posts([Vector2(-28.0, 0.0), Vector2(52.0, 0.0)] as Array[Vector2], cards)
+		var between: Node2D = arena.add_imp(Vector2(40.0, 0.0), 500.0)
+		# Its first strike alone.
+		for tick in 60:
+			arena.run(1.0 / 60.0)
+			if arena.lost(between) > 0:
+				break
+		lost.append(arena.lost(between))
+		arena.free_all()
+	check(lost[0] > 0 and lost[0] < lost[1], "a plain strike %d, a lightning one %d" % [lost[0], lost[1]])
+
+
+## The look a shot of `cards` is drawn with, as its fence reads it.
+func _code(looks: LooksScript, cards: Array[StringName]) -> int:
+	var spell: CompiledSpell = _spell(cards)
+	return looks.code_of(spell.look, spell.tint if not spell.element_ids.is_empty() else Color.WHITE)
+
+
+## A new element needs a look of its own (`fence.gdshader`) and a hum.
+func test_every_element_has_a_look() -> void:
+	var looks := LooksScript.new()
+	var seen: Dictionary[int, bool] = {}
+	for card: Resource in root.get_node("Registry").call("get_all", &"spells"):
+		if not card is ElementBase:
+			continue
+		var element := card as ElementBase
+		check(LooksScript.ELEMENTS.has(element.look_id), "%s (%s) has a look in FenceLooks.ELEMENTS" % [element.id, element.look_id])
+		var code: int = _code(looks, [&"fence", element.id, &"rune"])
+		check(code > LooksScript.PLAIN and not seen.has(code), "%s is drawn as itself (%d)" % [element.id, code])
+		seen[code] = true
+	check_equal(SoundsScript.HUMS.size(), LooksScript.ELEMENTS.size(), "and each a hum")
+	check_equal(_code(looks, [&"fence", &"rune"]), LooksScript.PLAIN, "none: the thread")
+	looks.free()
+
+
+func test_several_elements_share_their_shots_half_in_order() -> void:
+	var looks := LooksScript.new()
+	check_equal(_code(looks, [&"fence", &"lightning", &"fire", &"rune"]), 24, "the first nearest its shot, then the other")
+	check_equal(_code(looks, [&"fence", &"fire", &"lightning", &"rune"]), 42, "whichever is first")
+	check(_code(looks, [&"fence", &"fire", &"frost", &"lightning", &"void", &"rune"]) < 10 ** LooksScript.MOST, "three at most")
+	looks.free()
+
+
+func test_the_cue_of_a_strike() -> void:
+	var cue: Callable = func(cards: Array[StringName]) -> StringName: return LooksScript.cue_of(_spell(cards).look)
+	check_equal(cue.call([&"fence", &"rune"] as Array[StringName]), &"fence", "a thread twangs")
+	check_equal(cue.call([&"fence", &"fire", &"lightning", &"rune"] as Array[StringName]), &"fence_lightning", "lightning flashes")
+	check_equal(cue.call([&"fence", &"oil", &"rune"] as Array[StringName]), &"fence_oil", "oil slaps")
+	check_equal(cue.call([&"fence", &"frost", &"rune"] as Array[StringName]), &"", "frost's hit is heard already")
+
+
+## Nothing changes its look at once: a fence whose shot takes on an element shrinks and comes up again in it.
+func test_a_new_element_shrinks_the_old_look_first() -> void:
+	var looks := LooksScript.new()
+	root.add_child(looks)
+	var view := FenceView.new()
+	view.hold(1)
+	view.arcs = 1
+	view.a_seq[0] = 1
+	view.b_seq[0] = 2
+	view.b_at[0] = Vector2(80.0, 0.0)
+	view.age[0] = 1.0
+	view.struck[0] = INF
+	view.a_core[0] = Color.WHITE
+	view.b_core[0] = Color.WHITE
+	var ramp_of: Callable = func(actor: int) -> int: return actor
+	view.b_caster[0] = 1
+	looks.step(view, ramp_of, 0.0, 0.016, 1.0)
+	check_equal(looks.codes(0), Vector2i(1, 1), "a thread")
+	check(is_equal_approx(looks._rows[8] * 1023.0, 8.0), "each end in its caster's colour")
+	var fire: CompiledSpell = _spell([&"fence", &"fire", &"rune"])
+	view.a_look[0] = fire.look
+	view.a_core[0] = fire.tint
+	looks.step(view, ramp_of, 0.0, LooksScript.TURNS * 0.5, 1.0)
+	check(looks.codes(0) == Vector2i(1, 1) and is_equal_approx(looks._rows[14], 0.5), "still a thread, half as whole")
+	looks.step(view, ramp_of, 0.0, LooksScript.TURNS * 0.6, 1.0)
+	check(looks.codes(0) == Vector2i(2, 1) and looks._rows[14] < 0.1, "then fire, from nothing")
+	looks.step(view, ramp_of, 0.0, LooksScript.TURNS, 1.0)
+	check(is_equal_approx(looks._rows[14], 1.0), "and whole")
+	view.struck[0] = 0.0
+	view.struck_by_b[0] = 1
+	looks.step(view, ramp_of, 0.0, 0.016, 1.0)
+	check(is_equal_approx(looks._rows[11] * 1023.0, 511.0), "it flares on the end that struck")
+	view.b_caster[0] = -1
+	looks.step(view, ramp_of, 0.0, 0.016, 1.0)
+	check(is_equal_approx(looks._rows[8] * 1023.0, 36.0), "all in the enemies' ramp when either end is theirs")
+	looks.queue_free()

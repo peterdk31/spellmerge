@@ -111,6 +111,7 @@ const PulseRingsScript := preload("res://gameplay/feel/pulse_rings.gd")
 const SmokeRingsScript := preload("res://gameplay/feel/smoke_rings.gd")
 const LobLooksScript := preload("res://gameplay/feel/lob_looks.gd")
 const FenceLooksScript := preload("res://gameplay/feel/fence_looks.gd")
+const FenceSoundsScript := preload("res://gameplay/feel/fence_sounds.gd")
 const LampHalosScript := preload("res://gameplay/feel/lamp_halos.gd")
 const ThunderboltLooksScript := preload("res://gameplay/feel/thunderbolt_looks.gd")
 const BellLooksScript := preload("res://gameplay/feel/bell_looks.gd")
@@ -671,8 +672,9 @@ var _thunderbolt_looks: ThunderboltLooksScript = null
 ## The bells (`bell_looks.gd`, the Bell card), read each frame through the spell runtime's view
 ## (`SpellsView.bells`, a `BellView`).
 var _bell_looks: BellLooksScript = null
-## The arcs between fenced shots (`fence_looks.gd`, the Electric Fence card).
+## The arcs between fenced shots (`fence_looks.gd`, the Fence card), and their hums (`fence_sounds.gd`).
 var _fence_looks: FenceLooksScript = null
+var _fence_sounds: FenceSoundsScript = FenceSoundsScript.new()
 ## The saw discs rolling (`saw_looks.gd`, the Saw Disc card): each disc turning, its sparks where it
 ## grinds a wall, every frame, from one typed read of them (`SpellsView.saws`, a `SawView`).
 var _saw_looks: SawLooksScript = null
@@ -1492,6 +1494,7 @@ func _ready() -> void:
 	_element_sounds.audio = audio
 	_element_sounds.held = _held
 	_element_sounds.cards = _card_sounds
+	_fence_sounds.held = _held
 	_ambience = RoomAmbienceScript.new()
 	_ambience.name = "RoomAmbience"
 	_ambience.events = events
@@ -2206,6 +2209,8 @@ func step(real_delta: float) -> void:
 	if _held != null:
 		_held.spells = spells
 		_job_statuses._status_sounds(real_delta, focus)
+		if _fence_looks != null:
+			_fence_sounds.step(_fence_looks, real_delta, focus)
 		_held.step()
 	_job_view._step_rooms(real_delta, seats_here)
 	if _body_sounds != null:

@@ -10,6 +10,7 @@ const FeelScript := preload("res://gameplay/feel/feel.gd")
 const HeldSoundsScript := preload("res://gameplay/feel/held_sounds.gd")
 const ElementSoundsScript := preload("res://gameplay/feel/element_sounds.gd")
 const CardSoundsScript := preload("res://gameplay/feel/card_sounds.gd")
+const CrowdLoopsScript := preload("res://gameplay/feel/crowd_loops.gd")
 const HOLDER: int = ElementSoundsScript.HOLDER
 
 var fx: Fixture
@@ -50,7 +51,7 @@ func _burn(places: Array[Vector2], middle: Vector2 = Vector2.ZERO, delta: float 
 
 
 func test_as_many_bodies_are_counted_as_feel_shows_statuses_on() -> void:
-	check_equal(ElementSoundsScript.MOST_BODIES, FeelScript.STATUS_SLOTS, "one past them shows no status, and hums none")
+	check_equal(CrowdLoopsScript.MOST_THINGS, FeelScript.STATUS_SLOTS, "one past them shows no status, and hums none")
 
 
 func test_every_element_that_casts_a_sound_hits_with_one_and_hums_its_status() -> void:
@@ -116,7 +117,7 @@ func test_a_burning_crowd_is_one_fire_a_little_louder() -> void:
 	check_equal(_burn(crowd), 1, "twenty are one loop")
 	check_equal(sounds.held.count, 1, "held once")
 	var many: float = sounds.held.volume_of(HOLDER, &"fire_hum")
-	check(many > one and many <= one + ElementSoundsScript.CROWD_MOST + 0.01, "a little louder (%s, %s)" % [one, many])
+	check(many > one and many <= one + CrowdLoopsScript.CROWD_MOST + 0.01, "a little louder (%s, %s)" % [one, many])
 
 
 func test_the_fire_is_heard_from_the_bodies_near_the_middle_of_the_picture() -> void:
@@ -143,7 +144,7 @@ func test_only_the_most_common_statuses_are_heard_and_they_do_not_take_turns() -
 			for i in counts[element] as int:
 				sounds.afflicted(element, Vector2(i, 0))
 		return sounds.end_bodies(0.016, Vector2.ZERO)
-	check_equal(told.call({&"fire": 3, &"frost": 2, &"void": 1}), ElementSoundsScript.MOST_LOOPS, "at most so many")
+	check_equal(told.call({&"fire": 3, &"frost": 2, &"void": 1}), CrowdLoopsScript.MOST_LOOPS, "at most so many")
 	check(not sounds.held.is_held(HOLDER, &"void_hum"), "the rarest is left out")
 	told.call({&"fire": 3, &"frost": 1, &"void": 2})
 	check(sounds.held.is_held(HOLDER, &"frost_hum") and not sounds.held.is_held(HOLDER, &"void_hum"), "one more body does not take a loop's place")

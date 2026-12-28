@@ -603,7 +603,7 @@ var _poses: StaffPoses = null
 var _moves: CasterMoves = null
 ## What Plow carries (`core/spells/plow.gd`).
 var _plow: Plow = null
-## The arcs between the shots with Electric Fence (core/spells/spell_fences.gd).
+## The arcs between the shots with Fence (core/spells/spell_fences.gd).
 var _fences: SpellFences = null
 ## The Skyfall modifier, all of it (`core/spells/skyfall.gd`).
 var _skyfall: Skyfall = null

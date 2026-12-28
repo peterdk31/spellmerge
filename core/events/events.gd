@@ -1522,6 +1522,10 @@ signal rune_shrine_changed(room: int, at: Vector2, waiting: int, shown: bool)
 ## (it sealed and woke its foes; once a room), with the seats whose wizards stood or lay down in it
 ## then (`seats`, rising). Heard by rewards, which keeps the room's card budget from it, frozen then.
 signal room_fight_begun(room: int, seats: PackedInt32Array)
+## Sender: flow, just before `room_fight_begun`. Room `room` has `foes` foes in place of those it was filled with
+## (`run_room_filled`): one that belongs to no place came, for some of them or on top (`WanderRule`). Heard by rewards (a foe's
+## share of the room's cards).
+signal room_foes_changed(room: int, foes: int)
 ## Sender: rewards (docs/milestones/run-loop.md, RL3a, "Drops"). A dying foe of the fight room
 ## `room` (its home room) drops `stack` (a card, one copy) where it fell, `place` (world pixels):
 ## the Items area lays it as it lays a dropped item, the first free way a step away, shared, first

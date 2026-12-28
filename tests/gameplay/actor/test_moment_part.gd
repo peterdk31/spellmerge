@@ -144,3 +144,30 @@ func test_what_lies_in_wait_shivers_now_and_then() -> void:
 		still += 1 if absf(rad_to_deg(tuft.rotation)) < 0.3 else 0
 	check(most > 5.0, "it shivers: %.1f degrees" % most)
 	check(still > 100, "and rests between: %d of 300 steps" % still)
+
+
+## What `grows_back` (the Shepherd's wool) is gone with the cast, comes again out of nothing at its full strength, and
+## is whole at the end of `cast_out`, never by a jump.
+func test_wool_thrown_grows_back() -> void:
+	var wool: MomentPart = _part(func(part: MomentPart) -> void:
+		part.at_cast = MomentPart.AtCast.GOES
+		part.grows_back = true
+		part.cast_in = 0.1
+		part.cast_for = 0.5
+		part.cast_out = 2.0)
+	var motion: StaffMotion = _motion()
+	wool.move_by(motion)
+	motion.pressed = 0
+	motion.release(Vector2.RIGHT)
+	var last: float = 0.0
+	for i in roundi(3.0 / STEP):
+		motion.step(STEP, Vector2.ZERO, Vector2.RIGHT, -1.0, false, false, false, false)
+		wool.move_by(motion)
+		var size: float = wool.scale.x / wool.rest_scale.x if wool.visible else 0.0
+		if i == roundi(0.4 / STEP):
+			check(_shows(wool) == 0.0, "gone")
+		if i > roundi(0.4 / STEP):
+			check(size >= last - 0.0001 and size - last < 0.03, "it only grows, and by little (%.3f to %.3f)" % [last, size])
+			check(size < 0.05 or wool.self_modulate.a > 0.99, "and is no ghost of itself")
+		last = size
+	check(is_equal_approx(_shows(wool), 1.0), "whole again")

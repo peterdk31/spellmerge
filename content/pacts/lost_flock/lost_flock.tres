@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="PactBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/pact_base.gd" id="1_script"]
+[ext_resource type="Script" path="res://core/base/meta_effect.gd" id="2_base"]
+[ext_resource type="Script" path="res://core/base/wander_effect.gd" id="3_wander"]
+[ext_resource type="Script" path="res://core/base/wander_rule.gd" id="4_rule"]
+[ext_resource type="Script" path="res://core/base/dust_effect.gd" id="5_dust"]
+[ext_resource type="Texture2D" path="res://content/pacts/lost_flock/icon@2x.svg" id="6_icon"]
+
+[sub_resource type="Resource" id="Resource_rule"]
+script = ExtResource("4_rule")
+from_place = 0
+share = 0.6
+again = 0.5
+most = 2
+most_of_crowd = 3
+on_top = true
+
+[sub_resource type="Resource" id="Resource_wander"]
+script = ExtResource("3_wander")
+enemy = &"shepherd"
+rule = SubResource("Resource_rule")
+
+[sub_resource type="Resource" id="Resource_dust"]
+script = ExtResource("5_dust")
+share_bp = 2000
+
+[resource]
+script = ExtResource("1_script")
+id = &"lost_flock"
+display_name = "Lost Flock"
+description = "Extra Shepherds from the first place on, up to 3 at once. Runedust +20%."
+icon = ExtResource("6_icon")
+cost = 30
+effects = Array[ExtResource("2_base")]([SubResource("Resource_wander"), SubResource("Resource_dust")])
+order = 3

@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="EnemyBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
+[ext_resource type="PackedScene" path="res://content/enemies/shepherd/shepherd.tscn" id="2_scene"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="3_staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="4_entry"]
+[ext_resource type="Resource" path="res://content/enemies/profiles/shooter.tres" id="5_profile"]
+[ext_resource type="Script" path="res://core/base/wander_rule.gd" id="6_wander"]
+
+[sub_resource type="Resource" id="hook_staff"]
+script = ExtResource("3_staff")
+id = &"shepherd"
+display_name = "Shepherd's hook"
+slots = 2
+draw = 1
+wind_up = 0.8
+wind_cue = &"shepherd_hook"
+cooldown = 2.6
+spread = 0.0
+max_mana = 40.0
+mana_regen = 10.0
+damage_mult = 0.6
+
+[sub_resource type="Resource" id="hook_entry"]
+script = ExtResource("4_entry")
+staff = SubResource("hook_staff")
+cards = Array[StringName]([&"reel", &"bolt"])
+
+[sub_resource type="Resource" id="wool_staff"]
+script = ExtResource("3_staff")
+id = &"shepherd"
+display_name = "Shepherd's wool"
+slots = 3
+draw = 1
+wind_up = 1.0
+wind_cue = &"wool_wind"
+cooldown = 4.0
+first_wait = 3.0
+max_mana = 110.0
+mana_regen = 11.0
+
+[sub_resource type="Resource" id="wool_entry"]
+script = ExtResource("4_entry")
+staff = SubResource("wool_staff")
+cards = Array[StringName]([&"slow", &"faster", &"polymorph"])
+uses = Array[StringName]([&"fight"])
+
+[sub_resource type="Resource" id="wanders"]
+script = ExtResource("6_wander")
+from_place = 2
+share = 0.25
+most = 1
+
+[resource]
+script = ExtResource("1_base")
+id = &"shepherd"
+display_name = "Shepherd"
+max_health = 22.0
+move_speed = 36.0
+contact_damage = 0
+scene = ExtResource("2_scene")
+staffs = Array[ExtResource("4_entry")]([SubResource("hook_entry"), SubResource("wool_entry")])
+profile = ExtResource("5_profile")
+cost = 4
+wanders = SubResource("wanders")
+coins = 3
+coins_most = 4

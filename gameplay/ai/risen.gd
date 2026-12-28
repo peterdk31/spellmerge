@@ -57,7 +57,6 @@ static func make(fallen: Actor, raiser: Actor, seconds: float) -> Actor:
 	body.players = fallen.players
 	body.called_as = fallen.called_as
 	body.elite_card = fallen.elite_card
-	body.has_elite_staff = fallen.has_elite_staff
 	for stack: ItemStack in fallen.elite_staffs:
 		body.elite_staffs.append(stack.copy())
 	body.is_add = true

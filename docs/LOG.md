@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-28: A boss's benchmark row plays the boss, not a frozen one
+
+The web budget's boss rows told less than their names: four bots' ice held most bosses at a tenth to two thirds of their pace, and up to 5.6 of the 10 measured seconds could be the change into the phase, in which a boss does nothing. The owner's word: at full pace, and the limits stay. In these rows, and only there, nothing chills or freezes a boss now, and the measuring begins once he fights; a row that saw anything else counts as not measured (`bench/boss_stand.gd`). Three runs a side in turns: the honest rows cost much the same, from 1.1 ms less to 1.5 ms more a frame (medians of three runs). One is over its limit: the Spade, 123 draw calls of 117.
+
 ## 2026-12-28: On the web a sound starts for nearly nothing
 
 The boss rows' time was looked through, and the dearest single thing in a fight was no pattern: starting a sound, about once a frame, took 1.2 to 1.4 ms of the page's main thread. Godot sets up an `.ogg`'s decoder on every play, though the browser plays its own decoded copy. A voice now plays a stand-in, a moment of silence under the same browser copy (`SampleStreams`). The browser holds the same 1,472 sounds bit for bit and starts the same ones. In the Favourite's and the Lightning Rod's rows, three runs a side in turns: the median 17.0 to 16.2 and 16.4 to 15.2 ms, the slow frames (p95) 25.7 to 22.4 and 23.6 to 20.3, the tick 5.4 to 5.1 and 5.6 to 5.1.

@@ -300,7 +300,7 @@ look = SubResource("Cracked")
 [sub_resource type="Resource" id="Stats"]
 script = ExtResource("stats")
 mass = 6.0
-resist_chill = 0.3
+resist_frost = 0.3
 resist_possess = 0.7
 
 [sub_resource type="Resource" id="Looks_up"]

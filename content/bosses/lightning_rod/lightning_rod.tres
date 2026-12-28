@@ -314,7 +314,7 @@ attack_pause_least = 0.7
 script = ExtResource("stats")
 power = 1.8
 mass = 10.0
-resist_chill = 0.4
+resist_frost = 0.4
 resist_possess = 1.0
 
 [sub_resource type="Resource" id="Look_2"]

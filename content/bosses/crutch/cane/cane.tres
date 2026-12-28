@@ -336,7 +336,7 @@ script = ExtResource("stats")
 power = 1.8
 mass = 3.0
 spell_scale = 1.0
-resist_chill = 0.6
+resist_frost = 0.6
 resist_possess = 1.0
 
 [sub_resource type="Resource" id="Phase_last"]

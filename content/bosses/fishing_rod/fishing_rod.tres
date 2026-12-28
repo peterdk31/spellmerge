@@ -156,8 +156,8 @@ transition = 1.0
 [sub_resource type="Resource" id="Stats"]
 script = ExtResource("10_stats")
 mass = 6.0
-resist_burn = 0.3
-resist_chill = 0.3
+resist_fire = 0.3
+resist_frost = 0.3
 resist_possess = 0.7
 
 [sub_resource type="Resource" id="Rise"]

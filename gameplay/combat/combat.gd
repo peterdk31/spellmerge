@@ -57,7 +57,8 @@ extends Node
 ##  - **stats** (boss plan OB7, the body's `Stats`): a spell hit's damage, its slam and the burn it
 ##    puts on are × its caster's power (read at the hit from the caster's body, `_power_of`; not
 ##    contact, not heals, not reactions; a static discharge is a share of the hit, so it follows); a shove (a hit's push, a pull) is ÷ the body's mass; a
-##    status lasts (1 - the body's resist) as long, a freeze as a chill.
+##    status lasts (1 - the body's resist) as long, a freeze as a chill; a hit of fire, frost or
+##    lightning does less to a body that resists its element, more to one weak to it (`_element_times`).
 ##
 ## Knockback: Combat only keeps each actor's push. It never moves a body: whoever moves it adds
 ## `consume_knockback(actor, delta)` to its own velocity each physics step and multiplies its
@@ -593,6 +594,10 @@ func _on_hit_room_asked(target: Node, room: HitRoom) -> void:
 		if kit.is_down() or kit.is_dying() or _air[row] != 0 or life == null or life.is_depleted() or life.is_protected() or life.invincible:
 			return
 		health = life.health
+		# What it resists is not foreseen either (the room is any spell's): the room of the least any
+		# hit does, so no shot flies on past a body that still stands.
+		if kit.stats != null and kit.stats.has_elements():
+			health /= kit.stats.least_times()
 	elif health <= 0.0:
 		return
 	room.known = true
@@ -1325,8 +1330,9 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 			kept = 0.0 if share >= 1.0 else kept * (1.0 - share)
 			if kept == 0.0:
 				element = _warded_element(row, profile, elements)
-	if profile != null and _body[row] == BODY_ACTOR:
-		kept *= _weakness(row, profile)
+	# What the body resists of it, or is weak to.
+	var times: float = _element_times(row, profile, elements)
+	kept *= times
 	if by >= 0 and not (profile != null and profile.breaks_own) and _spares(row, by):
 		kept = 0.0
 	if kept > 0.0 and by >= 0 and by < _body.size() and by != row and _body[by] == BODY_ACTOR:
@@ -1364,7 +1370,12 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 		if node is Actor:
 			# The actor's own listeners (its AI's grudge, its look's hurt pose) hear it directly.
 			# (A hit its ward took whole is one of 0 in the ward's element: its number is the ward's sign.)
+			var stats: Stats = (node as Actor).stats
+			if stats != null:
+				stats.told_times = times
 			(node as Actor).damaged.emit(by, kept, element)
+			if is_instance_valid(stats):
+				stats.told_times = 1.0
 		# A burn tick is not a hit: cards that fire on hurt are not set off by it; nor a hit that hurt
 		# nothing (a ward took it all).
 		if not tick and kept > 0.0:
@@ -1400,13 +1411,32 @@ func _left_of(row: int) -> float:
 	return _health[row]
 
 
-## How many times the harm of a spell's hit (`profile`) the row's kit body takes: more when the hit has the
-## element it is weak to (`Health.weak_to`), else 1.
-func _weakness(row: int, profile: HitProfile) -> float:
-	var health: Health = (_nodes[row] as Actor).health
-	if health == null or health.weak_to == &"":
+## How many times a hit's damage the row's body takes for what it resists and is weak to
+## (docs/milestones/resistances.md): the one place it is worked out, for a spell's shots, beams, swings,
+## blasts and pools, the floor's strike, a burn's tick, a discharge and a reaction. A spell's hit
+## (`profile`): the mean over its elements, each an equal share as for a ward (`_ward_share`), so a mixed
+## hit loses or gains only that element's part; a hit with no profile: the mean over its `elements`
+## (ward bits), 1 with none (a contact, a slam, a fall).
+func _element_times(row: int, profile: HitProfile, elements: int) -> float:
+	if _body[row] != BODY_ACTOR or (profile == null and elements == 0):
 		return 1.0
-	return health.weak_takes if profile.element_id == health.weak_to or profile.element_ids.has(health.weak_to) else 1.0
+	var stats: Stats = (_nodes[row] as Actor).stats
+	if stats == null or not stats.has_elements():
+		return 1.0
+	if profile != null and profile.element_ids.is_empty():
+		return stats.times_of(profile.element_id)
+	var sum: float = 0.0
+	var count: int = 0
+	if profile != null:
+		count = profile.element_ids.size()
+		for id: StringName in profile.element_ids:
+			sum += stats.times_of(id)
+	else:
+		for at in RelicBase.WARD_ELEMENTS.size():
+			if elements & (1 << at) != 0:
+				count += 1
+				sum += stats.times_of(RelicBase.WARD_ELEMENTS[at])
+	return sum / float(count) if count > 0 else 1.0
 
 
 ## Whether nothing the actor `by` does hurts the row's kit body (`Health.spared_by`: what it dug itself;

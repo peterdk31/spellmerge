@@ -715,14 +715,14 @@ attack_pause_least = 1.0
 script = ExtResource("stats")
 power = 0.61
 mass = 9.0
-resist_chill = 0.4
+resist_frost = 0.4
 resist_possess = 1.0
 
 [sub_resource type="Resource" id="Stats_later"]
 script = ExtResource("stats")
 power = 0.61
 mass = 9.0
-resist_chill = 0.4
+resist_frost = 0.4
 resist_possess = 1.0
 cast_at_most = 14.0
 spares_itself = true

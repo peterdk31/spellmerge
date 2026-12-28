@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FloorBreak" format=3]
+
+[ext_resource type="Script" path="res://core/base/floor_break.gd" id="break"]
+[ext_resource type="Texture2D" path="res://art/grounds/wizards_room/wizards_room_ground_floor.png" id="floor"]
+[ext_resource type="Texture2D" path="res://art/grounds/wizards_room/wizards_room_break@2x.png" id="fallen"]
+[ext_resource type="Texture2D" path="res://art/grounds/wizards_room/wizards_room_break_map.png" id="map"]
+
+[resource]
+script = ExtResource("break")
+size = Vector2(864, 544)
+falls_at = PackedFloat32Array(3, 3.35, 3.7, 16, 16.4, 16.2, 16.6, 34, 34.4, 34.2, 34.6)
+holes = Array[Rect2]([Rect2(424, 232, 40, 8), Rect2(408, 240, 80, 8), Rect2(360, 248, 136, 8), Rect2(352, 256, 72, 8), Rect2(440, 256, 40, 8), Rect2(368, 264, 32, 8), Rect2(464, 264, 8, 8), Rect2(496, 248, 16, 8), Rect2(480, 256, 48, 8), Rect2(472, 264, 64, 16), Rect2(480, 280, 56, 8), Rect2(488, 288, 56, 16), Rect2(480, 304, 56, 8), Rect2(472, 312, 56, 8), Rect2(456, 320, 72, 8), Rect2(432, 328, 72, 16), Rect2(440, 344, 40, 8), Rect2(440, 352, 32, 8), Rect2(344, 264, 24, 8), Rect2(336, 272, 56, 8), Rect2(328, 280, 56, 8), Rect2(336, 288, 48, 8), Rect2(336, 296, 40, 16), Rect2(336, 312, 48, 8), Rect2(336, 320, 56, 8), Rect2(336, 328, 96, 8), Rect2(352, 336, 80, 8), Rect2(392, 344, 48, 8), Rect2(432, 352, 8, 8), Rect2(144, 200, 32, 8), Rect2(128, 208, 48, 8), Rect2(120, 216, 64, 8), Rect2(128, 224, 56, 8), Rect2(136, 232, 56, 16), Rect2(144, 248, 56, 8), Rect2(168, 256, 32, 8), Rect2(168, 192, 40, 8), Rect2(176, 200, 56, 8), Rect2(176, 208, 64, 8), Rect2(184, 216, 56, 16), Rect2(192, 232, 48, 8), Rect2(192, 240, 40, 8), Rect2(200, 248, 16, 8), Rect2(664, 352, 16, 8), Rect2(624, 360, 48, 8), Rect2(616, 368, 56, 16), Rect2(608, 384, 64, 8), Rect2(616, 392, 56, 8), Rect2(624, 400, 48, 8), Rect2(648, 408, 16, 8), Rect2(680, 352, 32, 8), Rect2(672, 360, 56, 40), Rect2(672, 400, 48, 8), Rect2(664, 408, 48, 8), Rect2(168, 352, 8, 8), Rect2(152, 360, 24, 8), Rect2(144, 368, 40, 8), Rect2(136, 376, 48, 8), Rect2(136, 384, 56, 8), Rect2(144, 392, 56, 8), Rect2(152, 400, 48, 8), Rect2(192, 408, 16, 8), Rect2(176, 352, 48, 8), Rect2(176, 360, 64, 8), Rect2(184, 368, 56, 8), Rect2(184, 376, 64, 8), Rect2(192, 384, 56, 8), Rect2(200, 392, 40, 8), Rect2(200, 400, 32, 8), Rect2(208, 408, 8, 8), Rect2(664, 216, 8, 8), Rect2(624, 224, 40, 8), Rect2(616, 232, 48, 8), Rect2(608, 240, 56, 16), Rect2(616, 256, 48, 8), Rect2(632, 264, 32, 8), Rect2(672, 216, 8, 8), Rect2(664, 224, 32, 8), Rect2(664, 232, 56, 24), Rect2(664, 256, 48, 8), Rect2(664, 264, 40, 8)])
+pieces = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 10, 10, 10, 10, 10)
+floor = ExtResource("floor")
+fallen = ExtResource("fallen")
+map = ExtResource("map")

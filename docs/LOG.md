@@ -6,6 +6,12 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 The web row `4p spade` was one draw call over its limit (118 of 117), for the new looks of the statuses on a body draw in batches of their own. A boss is drawn in parts, each from a file of its own and so a draw call of its own. They are drawn from one page a boss now, as the foes' are, with the same pixels (`CreatureLook._put_parts_on_page`), and the row is back at 116. A part keeps its file where a shader reads it, where there is no more room (two of the Snuffer's), and in what it puts on in a later phase. No limit was changed.
 
+## 2026-12-28: A far room's baked floor is let go as early as before
+
+Since the rooms' large pictures load late, a piece was let go by the box of all it shows, not of its floor. So a baked floor stayed in video memory longer than it is of use: in the crypt 7 MB more on average, 47 at the worst. It goes by the floor's distance again, but never while something the piece shows is near enough to bring it back (`GroundLayout.is_far`). `tests/benchmark/test_gpu_census.gd` had caught it.
+
+A second red test came from the same work: a room's near pictures are shared by all its pieces, and Feel's ground art left them on as it went itself, for the next suite of the same process to find. It takes them off now (`GroundArt`).
+
 ## 2026-12-27: A room's floor picture is here only while it is near
 
 The 1x pictures of the rooms' floors were held in video memory in every run. Each of 0.25 MB or more is now loaded with its room's other large pictures (the entry below); the hub's, the islets' and the small ones of the walkways are held as before. The game reads a floor's commonest colours as a room is entered, for its marks and its walls' motes; they now stand in its scene, written by `tools/near_pictures.py` and held to the picture by a test. Held from a run's start: 167 MB of pictures, from 313.

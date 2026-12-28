@@ -57,6 +57,9 @@ const FLOOR: StringName = &"Floor"
 ## thread and a frame a tile for its bake (three on the middle, twelve the largest piece); a floor the
 ## picture reaches sooner shows its layers (`FloorBake.see`).
 const RETURN_MARGIN: float = 512.0
+## As near is what a piece shows past its floor (a wall's light) when it brings it back by itself: less than what keeps
+## the piece (RETURN_MARGIN), so one on that edge does not come and go either.
+const SHOWN_MARGIN: float = 384.0
 const RELEASE_MARGIN: float = 768.0
 ## A piece's bake: kept (laid or shown), let go, or coming back (its job handed to `later`).
 const PIECE_KEPT: int = 0
@@ -84,10 +87,12 @@ var art: ArtScript = ArtScript.new()
 ## How bright the ground is by place, for the shots' looks (`ground_glare.gd`; null: no registry).
 var glare: GlareScript = null
 ## The baked pieces kept near the picture (`keep_near`): each layout root, its room (null: none in the
-## registry), its floor's box in the world and its state (`PIECE_*`), by the same index.
+## registry), the box in the world of all it shows (`shown_box`), its floor's (`box_of`) and its state (`PIECE_*`), by the
+## same index.
 var _pieces: Array[Node] = []
 var _piece_rooms: Array[RoomBase] = []
 var _piece_boxes: Array[Rect2] = []
+var _piece_floors: Array[Rect2] = []
 var _piece_state: PackedByteArray = PackedByteArray()
 ## This world's mirrored pieces by drawing (`_key`): each piece's box in the world by its number, so a
 ## drawing is ranked by its nearest piece (`_rank_of`).
@@ -361,9 +366,9 @@ func _bake_drawn(room: RoomBase, root: Node, floor_only: bool = false) -> FloorT
 ## of 2026-12-13, "cut it": a bake is a render target with its depth buffer, and the open world keeps
 ## some fifty pieces laid round a wizard, about 240 MB of video memory, two or three of them seen):
 ##
-## - a piece beyond `RELEASE_MARGIN` of the picture lets its bake go, and a mirrored piece its drawn
+## - a piece whose floor is beyond `RELEASE_MARGIN` of the picture, and all it shows beyond `RETURN_MARGIN` (`is_far`), lets its bake go, and a mirrored piece its drawn
 ##   floor with it (an unmirrored one keeps its art, loaded from a file: its floor is as it was laid);
-## - one let go that comes within `RETURN_MARGIN` (nearer, so a piece on the edge does not come and go)
+## - one let go whose floor comes within `RETURN_MARGIN`, or what it shows within `SHOWN_MARGIN` (`is_near`; nearer, so a piece on the edge does not come and go)
 ##   is baked again as a job handed to `later`, of its art or of its drawing (loaded, or drawn on a
 ##   worker thread, meanwhile), as when it was first laid: a tile a frame, the nearest floors first
 ##   (`FloorBake.step`), a margin ahead of any view.
@@ -376,8 +381,6 @@ func keep_near(picture: Rect2) -> void:
 	if not picture.has_area():
 		return
 	bake.see(picture)
-	var near: Rect2 = picture.grow(RETURN_MARGIN)
-	var far: Rect2 = picture.grow(RELEASE_MARGIN)
 	for at in range(_pieces.size() - 1, -1, -1):
 		var root: Node = _pieces[at]
 		if not is_instance_valid(root):
@@ -390,15 +393,28 @@ func keep_near(picture: Rect2) -> void:
 		match _piece_state[at]:
 			PIECE_KEPT:
 				# Only a bake shown: one still waiting to be drawn holds the floor's drawn layers too.
-				if not box.intersects(far) and FloorBakeScript.is_baked(root) and _can_lay_again(at):
+				if is_far(_piece_floors[at], box, picture) and FloorBakeScript.is_baked(root) and _can_lay_again(at):
 					bake.release(root)
 					# The art loaded for it goes too, the walls' (drawn live, never baked) among it; put on
 					# again as the piece comes back (`_art_again`).
 					art.let_go(root, FloorBakeScript.LET_GO_META)
 					_piece_state[at] = PIECE_LET_GO
 			PIECE_LET_GO:
-				if box.intersects(near):
+				if is_near(_piece_floors[at], box, picture):
 					_bake_again(at)
+
+
+## Whether a piece whose floor's box is `floor_box`, and that of all it shows (`shown_box`) `shown`, lets its bake go
+## with `picture` on screen: the floor past RELEASE_MARGIN of it, for the bake is the floor's memory (2026-12-28: by all
+## it shows, a crypt held 7 MB more, 47 at the worst), and nothing it shows within RETURN_MARGIN.
+static func is_far(floor_box: Rect2, shown: Rect2, picture: Rect2) -> bool:
+	return not floor_box.intersects(picture.grow(RELEASE_MARGIN)) and not shown.intersects(picture.grow(RETURN_MARGIN))
+
+
+## Whether a piece let go is brought back with `picture` on screen (`is_far`'s boxes): never one `is_far` would let go
+## within 128 px of it.
+static func is_near(floor_box: Rect2, shown: Rect2, picture: Rect2) -> bool:
+	return floor_box.intersects(picture.grow(RETURN_MARGIN)) or shown.intersects(picture.grow(SHOWN_MARGIN))
 
 
 ## The layout roots of the baked pieces kept near the picture (the developer's view's `ground` and
@@ -428,6 +444,7 @@ func _baked(room: RoomBase, root: Node, tiles: FloorTilesScript) -> void:
 	_pieces.append(root)
 	_piece_rooms.append(room)
 	_piece_boxes.append(shown_box(root))
+	_piece_floors.append(box_of(root))
 	_piece_state.append(PIECE_KEPT)
 
 
@@ -507,6 +524,7 @@ func _forget_piece(at: int) -> void:
 	_pieces.remove_at(at)
 	_piece_rooms.remove_at(at)
 	_piece_boxes.remove_at(at)
+	_piece_floors.remove_at(at)
 	_piece_state.remove_at(at)
 
 

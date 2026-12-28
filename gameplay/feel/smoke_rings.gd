@@ -44,7 +44,7 @@ func step(view: PulseView, delta: float) -> void:
 
 
 static func is_smoke(look: int) -> bool:
-	return look & SMOKE == SMOKE
+	return look & SMOKE == SMOKE and ProjectilesScript.is_clod(look)
 
 
 ## How big ball `n` of ring `r` is now (a share; 0: it is gone).

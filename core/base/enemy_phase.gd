@@ -35,6 +35,8 @@ enum Front { KEEP, OPEN, SHUT, GONE }
 ## The waves of its room from this phase on, in place of the room's own, one after another in turn, the first as it
 ## starts (`RoomTide`; empty: as they were). Only in a room that has a tide.
 @export var tides: Array[RoomTide] = []
+## The parts of its room's floor that give way from this phase on (null: none). Only in the room they were made for.
+@export var breaks: FloorBreak = null
 ## What the body carries before it from this phase on.
 @export var front: Front = Front.KEEP
 ## How many charges it has as the phase starts, for a body the storm charges (gameplay/actor `SkyCall`; below 0: as

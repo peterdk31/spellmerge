@@ -22,6 +22,8 @@ enum How {
 ## there (`StaffBearer.floor_at`; px, for where a wizard stands, so its hurt circle is counted; zero: nothing is shown) and how wide (degrees, 360: all round it, 0: one round spot).
 @export var hurts: Vector2 = Vector2.ZERO
 @export var hurts_arc: float = 360.0
+## Half how wide a thrust hurts along its line, a wizard's hurt circle counted (px): its light is a lane, and no arc (0: it is no lane).
+@export var hurts_wide: float = 0.0
 ## Where its first hand is once the staff is drawn back (px from its body's middle, for an aim to the right: it is
 ## mirrored for one to the left), and the way the staff's head points then (degrees from upright, toward its aim).
 @export var wound_hand: Vector2 = Vector2(-20.0, 10.0)
@@ -34,3 +36,11 @@ enum How {
 @export var leans_in: float = 22.0
 ## Whether both hands are on the staff.
 @export var both: bool = true
+## What it leaves in the floor where it strikes (`StrikeScar`): how far its cracks reach (px; 0: nothing), and how far the
+## ring of its shock runs.
+@export var scars: float = 0.0
+@export var shocks: float = 0.0
+## How deep the staff's head is in the floor while it lies where it struck (px; 0: on it).
+@export var sinks: float = 0.0
+## Seconds it takes to heave the staff up again after its follow-through (0: it goes home at once).
+@export var heaves: float = 0.0

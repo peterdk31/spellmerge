@@ -80,10 +80,11 @@ const AT_BOUNDARY: Dictionary[String, Array] = {
 	"res://gameplay/flow/flow.gd": ["_lay_islets"],
 }
 ## The works asked of `TreeLater.lay`, by script: Flow's laying of the pieces and of its far props (those
-## that take an actor id or give one back, `FarProps`), and a body back from
+## that take an actor id or give one back, `FarProps`), the holes of a floor that gave way (`FloorBreaks`: no body's
+## step may find the grid half changed), and a body back from
 ## resting in the steps put back in its place once it has joined the tree at the close (`Actor.unrest`).
 const LAID: Dictionary[String, Array] = {
-	"res://gameplay/flow/flow.gd": ["TreeLater.lay(_lay_pieces)", "TreeLater.lay(_lay_far_props)", "TreeLater.lay(_lay_far_props_for_moves)"],
+	"res://gameplay/flow/flow.gd": ["TreeLater.lay(_lay_pieces)", "TreeLater.lay(_lay_far_props)", "TreeLater.lay(_lay_far_props_for_moves)", "TreeLater.lay(_lay_fallen_floor)"],
 	"res://gameplay/actor/actor.gd": ["TreeLater.lay(_take_join_place)"],
 }
 const KINDS: Array[String] = ["tree", "lookups", "props", "transforms"]

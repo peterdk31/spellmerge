@@ -65,8 +65,9 @@ void vertex() {
 	bool live = flag_set(flags, HF_LIVE);
 	bool lightning = bit_set(b, L_SPARKS);
 	bool pull = bit_set(b, L_PULL);
+	bool orb = bit_set(b, CLOD) && bit_set(b, L_WEAVE);
 	// The light: lightning flickers, void's is dimmer, and a clod hardly gives any.
-	float flicker = (lightning ? 0.55 + 0.9 * hash_seeded(floor(sim_time * 20.0), 0.0, 21.0, L.seed) : 1.0) * (pull ? 0.6 : 1.0) * (bit_set(b, CLOD) && !pull ? 0.35 : 1.0);
+	float flicker = (lightning ? 0.55 + 0.9 * hash_seeded(floor(sim_time * 20.0), 0.0, 21.0, L.seed) : 1.0) * (pull ? 0.6 : 1.0) * (bit_set(b, CLOD) && !pull && !orb ? 0.35 : 1.0);
 	vec3 hue = L.glow;
 	vec2 q_lo = vec2(0.0);
 	vec2 q_hi = vec2(0.0);
@@ -82,7 +83,7 @@ void vertex() {
 		shown = true;
 		vec2 fly = length(way) > 0.01 ? normalize(way) : vec2(1.0, 0.0);
 		vec2 at = head;
-		if (bit_set(b, L_WEAVE)) {
+		if (bit_set(b, L_WEAVE) && !orb) {
 			// Homing weaves it a world pixel either side.
 			at += vec2(-fly.y, fly.x) * (triangle(sim_time * 3.0 + L.seed * 0.25) > 0.0 ? 1.0 : 0.0);
 		}
@@ -127,7 +128,19 @@ void vertex() {
 			k2 = vec4(pull ? VOID_BASE : L.mid, 1.0);
 			// Void's dark heart (c3's alpha half: its middle dark, never its lit half).
 			k3 = vec4(pull ? VOID_BASE : L.lo, pull ? 0.5 : 1.0);
-			if (bit_set(b, CLOD)) {
+			if (orb) {
+				// An orb (c3's alpha a fifth): its body as big as it hits (`LOOK_CELL_PER_RADIUS`), its dark rim just
+				// past that; with void a star of four points (v0.w).
+				float body = 2.0 + 6.5 * z;
+				a0 = vec4(px, body, pull ? -2.0 : -1.0);
+				float wide = pull ? body * 1.35 : body;
+				q_lo = min(q_lo, mid_world - (wide + 3.5) / ART_DETAIL);
+				q_hi = max(q_hi, mid_world + (wide + 3.5) / ART_DETAIL);
+				k0 = vec4(pull ? VOID_LIGHT : L.hi, 1.0);
+				k1 = vec4(L.hot, 1.0);
+				k2 = vec4(pull ? VOID_BASE : L.mid, 1.0);
+				k3 = vec4(OUTLINE.rgb, 0.2);
+			} else if (bit_set(b, CLOD)) {
 				// A clod (c3's alpha 0): bigger than a bead, and no rays.
 				a0 = vec4(px, r + 4.5, -1.0);
 				q_lo = min(q_lo, mid_world - (r + 7.5) / ART_DETAIL);
@@ -204,7 +217,12 @@ void fragment() {
 		float lit = q.x + q.y;
 		float along;
 		bool speck = v0.z < 0.0;
-		if (c3.a > 0.0 && c3.a < 0.25) {
+		if (c3.a > 0.15 && c3.a < 0.25) {
+			// An orb: a white core, a bright ring round it, its body, and a dark rim. A star's edge is drawn in between
+			// its points.
+			float far = v0.w < -1.5 ? (a.x + a.y) * 0.62 + max(a.x, a.y) * 0.12 : length(q);
+			colour = far <= v0.z * 0.42 ? c1 : (far > v0.z * 0.62 && far <= v0.z - 1.5) ? c2 : far <= v0.z ? c0 : far <= v0.z + 2.0 ? vec4(c3.rgb, 1.0) : colour;
+		} else if (c3.a > 0.0 && c3.a < 0.25) {
 			// Smoke: three lumps grown together, dark, its rim lit up and left, an ember in it, its dark edge outside.
 			float lumps = min(length(q), min(length(q - vec2(2.5, -1.5)), length(q + vec2(2.0, -2.5))) + 1.5);
 			if (length(q) < 2.6) {

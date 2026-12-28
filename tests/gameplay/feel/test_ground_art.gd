@@ -66,6 +66,23 @@ func test_a_ground_scene_holds_its_1x_floor_and_names_the_rest() -> void:
 	check_equal(ArtScript.key_of(paths), ArtScript.key_of(ArtScript.paths_of(_layout())), "one key a template")
 
 
+## The near pictures are the rooms' own, so Feel's art takes them off as it goes, its pieces gone or not (2026-12-28: a
+## suite before this one left a room dressed).
+func test_ground_art_that_goes_takes_its_near_pictures_off() -> void:
+	var layout: Node = _layout(&"arena_08")
+	var layer := layout.get_node(ArtScript.paths_of(layout, true).keys()[0] as NodePath) as Sprite2D
+	check(_worn_a_while(layout, layer), "worn")
+	check(not _shows(layer), "taken off as it goes")
+
+
+## Whether `layer` shows its near picture while an art of its own dresses `layout`, gone as this returns.
+func _worn_a_while(layout: Node, layer: Sprite2D) -> bool:
+	var art: ArtScript = _art(_registry())
+	var near: Dictionary = ArtScript.paths_of(layout, true)
+	art.put_on_near(layout, art.take(ArtScript.key_of(near), near), near)
+	return _shows(layer)
+
+
 func test_the_registry_loads_only_art_and_counts_each_wait() -> void:
 	var registry: RegistryScript = _registry()
 	check(not registry.art_request("res://content/rooms/crypt/arena_03.tres"), "no path that is no art")

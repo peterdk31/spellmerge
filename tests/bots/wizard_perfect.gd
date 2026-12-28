@@ -8,7 +8,10 @@ extends "res://tests/bots/wizard_fight.gd"
 ## a walk through what it saw (tests/support/way_planner.gd), plays that, and plans again while somebody is still hit;
 ## then a leg of LEG ticks of it stands. With no way through it goes back some legs and plans farther. The walk found is
 ## played once more from the start and its hits counted. `--turn=` how far from him they like to stand (a row of
-## FARS), `--players=` how many walk; `--limit=` the seconds after which it gives up.
+## FARS), `--players=` how many walk; `--safe=` how many of them must stay unhit (else all): the others walk by the eye
+## (`_way_by`) and may be hit, so it shows that each has a way in the middle of a full party; `--from=` the seconds of
+## the phase that are played first, everybody walking by the eye, before it searches (a long phase of a full party is
+## shown in stretches that overlap); `--limit=` the seconds after which it gives up.
 
 const ReaderScript := preload("res://tests/support/pattern_reader.gd")
 const POLICIES: int = 7
@@ -34,6 +37,8 @@ const BLOW_LASTS: int = 12
 ## How far past a blow's edge they walk (its own size with it), and how near him they walk round him.
 const CLEAR_BY: float = 16.0
 const KEEPS_OFF: float = 50.0
+## A beam is marked on the plan as points so far apart.
+const BEAM_STEP: float = 6.0
 
 
 ## A seat that walks a list of ways, one each `PlannerScript.STEP` ticks.
@@ -66,6 +71,10 @@ var _turn: int = 0
 ## The tick of the play under way, and its hits: seat, tick, where, whether a shot's.
 var _at: int = 0
 var _hits: Array[Array] = []
+## So many of the seats must stay unhit (0: all).
+var _safe: int = 0
+## The seconds played before the search.
+var _from: float = 0.0
 ## Blows that struck in the plays from the place it plans at now: x, y, how far round, and the tick.
 var _blows: Array[Vector4] = []
 ## The hits since it last came further, in words, by the attack under way: what stops it.
@@ -73,6 +82,9 @@ var _by: Dictionary[String, int] = {}
 ## How far his widest blow without a hollow middle reaches.
 var _all_round: float = 0.0
 var _tick_node: Node = null
+## How many holes the floor of the plan has of those that gave way, and how far off their edge it walks (px).
+var _gone: int = -1
+const EDGE: float = 2.0
 
 
 func read_arg(name: String, value: String) -> void:
@@ -80,22 +92,25 @@ func read_arg(name: String, value: String) -> void:
 	match name:
 		"--limit": _limit = value.to_float()
 		"--turn": _turn = value.to_int()
+		"--safe": _safe = value.to_int()
+		"--from": _from = value.to_float()
 
 
 func play() -> void:
 	_tick_node = root.get_node("Tick")
 	_tick_node.call("go_one_thread")
+	_safe = clampi(_safe, 1, _players) if _safe > 0 else _players
 	for seat in _players:
 		_walks.append(Walk.new())
 		root.get_node("Frames").call("set_source", seat, _walks[seat])
 	EventBus.of(root).hit_landed.connect(_on_perfect_hit)
-	var grid: RoomGrid = _boss.projectiles.grid()
-	_planner.lay(grid, grid.place_rect(grid.place_at(_boss.place())), _wizard.footprint.radius if _wizard.footprint != null else 6.0)
+	_lay_floor()
 	_tick_node.set_physics_process(false)
 	for hand in _boss.caster.staff_count:
 		var sense: CastSense = _boss.caster.next_cast_sense(hand)
 		if sense != null and sense.strikes_from == 0.0 and sense.close_reach > 30.0 and sense.close_reach < 120.0 and sense.reach > 0.0:
 			_all_round = maxf(_all_round, sense.close_reach)
+	await _play_on(_from)
 	var legs: int = ceili(_seconds * 60.0 / LEG)
 	var walk: Array[Leg] = []
 	var began: int = Time.get_ticks_msec()
@@ -126,7 +141,7 @@ func play() -> void:
 			break
 	var found: bool = walk.size() >= legs
 	var seconds: float = deepest * LEG / 60.0
-	print("%s: phase %d, %d players, %.1f of %.1f s walked unhit, %.0f s searched" % ["FOUND" if found else "NOT FOUND, at best", _phase, _players, seconds, _seconds, (Time.get_ticks_msec() - began) / 1000.0])
+	print("%s: phase %d from %.0f s, %d of %d players, %.1f of %.1f s walked unhit, %.0f s searched" % ["FOUND" if found else "NOT FOUND, at best", _phase, _from, _safe, _players, seconds, _seconds, (Time.get_ticks_msec() - began) / 1000.0])
 	if not found:
 		print("ran into, past there: %s" % [_by])
 	else:
@@ -137,6 +152,22 @@ func play() -> void:
 			hits += _hits.size()
 		print("played again: %d hits; his health %.0f of %.0f" % [hits, _boss.health.health, _boss.health.max_health])
 	_tick_node.set_physics_process(true)
+
+
+## `seconds` of the fight with everybody walking by the eye, whatever hits them.
+func _play_on(seconds: float) -> void:
+	var must: int = _safe
+	_safe = 0
+	for leg in roundi(seconds * 60.0 / LEG):
+		await process_frame
+		_lay_floor()
+		_planner.seen.clear()
+		var ways: Array[PackedInt32Array] = []
+		for seat in _players:
+			ways.append(PackedInt32Array())
+		_run_ways(ways, LEG, true)
+	_safe = must
+	_by.clear()
 
 
 ## A leg from `here` in which nobody is hit, and for as long after it as can be had; null: none was found. First
@@ -150,6 +181,7 @@ func _find_leg(here: Snapshot, ahead: int) -> Leg:
 	var longest: int = LEG + FAIR
 	for plan in PLANS + POLICIES:
 		_restore(here)
+		_lay_floor()
 		var heart: Vector2 = _boss.place()
 		var feet := PackedVector2Array()
 		for wizard in _wizards:
@@ -170,7 +202,9 @@ func _find_leg(here: Snapshot, ahead: int) -> Leg:
 		if plan >= PLANS - 1:
 			continue
 		_mark_blows()
-		for seat in _players:
+		for seat in range(_safe, _players):
+			ways[seat] = PackedInt32Array()
+		for seat in _safe:
 			var wizard: Actor = _wizards[seat]
 			ways[seat] = _planner.plan(feet[seat], wizard.body_offset, wizard.hurtbox.outer_radius(), wizard.mover.speed / 60.0, heart, FARS[_turn % FARS.size()])
 			ways[seat].remove_at(ways[seat].size() - 1)
@@ -181,6 +215,25 @@ func _find_leg(here: Snapshot, ahead: int) -> Leg:
 	leg.before = here
 	leg.ways = best
 	return leg
+
+
+## The floor as it can be walked on, without what is about to give way (`FloorBreaks`): read anew as that changes.
+func _lay_floor() -> void:
+	var breaks: FloorBreaks = (root.get_node("Flow") as Object).get("floor_breaks")
+	var goes: Array[Rect2] = []
+	var biome: BiomeWorld = (root.get_node("Flow") as Object).get("biome")
+	for row in breaks.rooms.size():
+		var how: FloorBreak = breaks.breaks[row]
+		for n in how.holes.size():
+			if how.falls_at[how.pieces[n]] - breaks.clocks[row] < FAR_AHEAD / 60.0:
+				goes.append(Rect2(how.holes[n].position + biome.room_rect(breaks.rooms[row]).position, how.holes[n].size))
+	if goes.size() == _gone and _planner.wide > 0:
+		return
+	_gone = goes.size()
+	var grid: RoomGrid = _boss.projectiles.grid()
+	_planner.lay(grid, grid.place_rect(grid.place_at(_boss.place())), _wizard.footprint.radius if _wizard.footprint != null else 6.0)
+	for hole: Rect2 in goes:
+		_planner.shut(hole.grow(EDGE))
 
 
 ## The blow he winds up now: from how near and how far it strikes (ZERO: none).
@@ -204,19 +257,21 @@ func _way_by(seat: int) -> int:
 	var wizard: Actor = _wizards[seat]
 	var off: Vector2 = wizard.place() - _boss.place()
 	var to: Vector2 = off.normalized()
-	match _policy:
+	# (Beside those who must stay unhit, each its own.)
+	var policy: int = _policy if _policy >= 0 else 3 + seat % 3
+	match policy:
 		1: to = to.rotated(PI * 0.4)
 		2: to = to.rotated(-PI * 0.4)
 		3: to = _reader.way_out(wizard, _boss.place(), _planner.box.grow(-40.0)) - wizard.place()
-	if _policy >= 4:
+	if policy >= 4:
 		var blow: Vector2 = _blow_now()
 		var far: float = off.length()
 		if blow != Vector2.ZERO and far < blow.y + CLEAR_BY and far > blow.x - CLEAR_BY:
 			to = -off.normalized() if blow.x > CLEAR_BY and far - blow.x < blow.y - far else off.normalized()
-		elif _policy == 4 or far < KEEPS_OFF:
+		elif policy == 4 or far < KEEPS_OFF:
 			to = _reader.way_out(wizard, _boss.place(), _planner.box.grow(-60.0)) - wizard.place()
 		else:
-			to = to.rotated(PI * (0.5 if _policy == 5 else -0.5))
+			to = to.rotated(PI * (0.5 if policy == 5 else -0.5))
 	if to.length() < 0.5:
 		return PlannerScript.WAYS
 	var way: int = posmod(roundi(to.angle() / TAU * PlannerScript.WAYS), PlannerScript.WAYS)
@@ -244,8 +299,8 @@ func _run_ways(ways: Array[PackedInt32Array], ticks: int, looks: bool) -> void:
 		_walks[seat].tick = 0
 	for i in ticks:
 		_at = i
-		if _policy >= 0 and i % PlannerScript.STEP == 0:
-			for seat in _players:
+		if i % PlannerScript.STEP == 0 and (_policy >= 0 or looks):
+			for seat in range(0 if _policy >= 0 else _safe, _players):
 				ways[seat].append(_way_by(seat))
 				_walks[seat].ways = ways[seat]
 		_tick_node.call("run", 1.0 / 60.0)
@@ -257,6 +312,13 @@ func _run_ways(ways: Array[PackedInt32Array], ticks: int, looks: bool) -> void:
 			for mark: Vector4 in _reader.marks:
 				if mark.w <= 4.0:
 					shots.append_array([mark.x, mark.y, mark.z])
+			for beam: PackedFloat32Array in _reader.beams.values():
+				var from := Vector2(beam[0], beam[1])
+				var to := Vector2(beam[2], beam[3])
+				var points: int = ceili(from.distance_to(to) / BEAM_STEP)
+				for point in points + 1:
+					var on: Vector2 = from.lerp(to, float(point) / maxi(points, 1))
+					shots.append_array([on.x, on.y, beam[4]])
 			_planner.saw(shots)
 
 
@@ -274,8 +336,12 @@ func _on_perfect_hit(_by_whom: int, target: Node, amount: float, _where: Vector2
 	var seat: int = _wizards.find(target)
 	if seat < 0 or amount <= 0.0:
 		return
-	_hits.append([seat, _at])
+	# Kept alive, so what comes after is seen too.
 	var wizard: Actor = _wizards[seat]
+	wizard.health.heal(1000.0)
+	if seat >= _safe:
+		return
+	_hits.append([seat, _at])
 	if kind != &"shot":
 		var middle: Vector2 = wizard.place() + wizard.body_offset
 		if ROUND_HIM.has(card):
@@ -285,8 +351,6 @@ func _on_perfect_hit(_by_whom: int, target: Node, amount: float, _where: Vector2
 			_blows.append(Vector4(middle.x, middle.y, BLOW, _at))
 	var what: String = "attack %d %s %s" % [(_boss.controller as AIController).brain.attack_next, kind, card]
 	_by[what] = _by.get(what, 0) + 1
-	# Kept alive, so what comes after is seen too.
-	wizard.health.heal(1000.0)
 
 
 ## The single hits are the search's own: nothing is printed for them.

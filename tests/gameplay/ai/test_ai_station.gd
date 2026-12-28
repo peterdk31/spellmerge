@@ -306,3 +306,27 @@ func test_a_profile_says_what_is_wrong_with_its_places() -> void:
 	profile.rest_at = Vector2(0.5, 0.5)
 	check_equal(profile.place_problems(50.0).size(), 0, "sound")
 	check_equal(profile.place_problems(0.0).size(), 1, "a body that never walks there")
+
+
+## A blow it stands through (`AttackPlan.rooted`): its place in its room walks it on only once that is over.
+func test_a_rooted_attack_stands_where_it_began() -> void:
+	for rooted: bool in [false, true]:
+		var profile: AIProfile = _profile()
+		profile.rest_at = Vector2.ZERO
+		profile.most_below = -24.0
+		var plan: AttackPlan = _there(1.0, 0.1)
+		plan.at_rest = false
+		plan.rooted = rooted
+		var enemy: Actor = _enemy([[[&"bolt"], 0.1]], _with(profile, plan), Vector2(200.0, 60.0))
+		var brain: AIBrain = Fixture.ai(enemy).brain
+		var moved: float = 0.0
+		var attacked: int = 0
+		for n in 120:
+			var from: Vector2 = enemy.place()
+			var attacks: bool = brain.state == AIBrain.State.ATTACK
+			fx.run(enemy, 1)
+			if attacks and brain.state == AIBrain.State.ATTACK:
+				attacked += 1
+				moved += enemy.place().distance_to(from)
+		check(attacked > 20, "it attacks (%d steps)" % attacked)
+		check((moved < 1.0) == rooted, "rooted %s: it walked %.1f px in its attacks" % [rooted, moved])

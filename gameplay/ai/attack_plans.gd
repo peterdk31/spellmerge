@@ -305,7 +305,7 @@ static func begin(brain: AIBrain) -> bool:
 		# The wave is on its way.
 		return false
 	for hand in brain.actor.caster.staff_count:
-		if has(brain, hand) and brain.actor.caster.is_winding(hand):
+		if has(brain, hand) and brain.actor.caster.is_winding(hand) and not AIStands.goes_on(brain, hand):
 			# The last one's still leaves (a chill holds a wind-up back): no attack starts into another.
 			return false
 	if not ordered and plan.sees and not _is_clear(brain, plan):
@@ -348,6 +348,7 @@ static func begin(brain: AIBrain) -> bool:
 ## The body plants its staff for `plan`, and the count its rings turn by starts anew.
 static func _plant(brain: AIBrain, plan: AttackPlan) -> void:
 	brain.actor.plant_staff(plan.plants.foot, plan.plants.way())
+	AIStands.plant(brain, plan)
 	if brain.actor.spells == null:
 		return
 	for at: int in plan.staffs:
@@ -531,10 +532,12 @@ static func _take_up(brain: AIBrain, plan: AttackPlan, at: int) -> void:
 	var entries: Array[StaffCards] = brain.actor.staff_entries()
 	var free: int = -1
 	for hand in mini(entries.size(), brain.actor.caster.staff_count):
-		if plan.staffs.has(_entry_on(brain, hand)) or (brain.actor.caster.holds(hand) and not has(brain, hand)):
+		if AIStands.goes_on(brain, hand) or plan.staffs.has(_entry_on(brain, hand)) or (brain.actor.caster.holds(hand) and not has(brain, hand)):
 			continue
 		if free < 0 or brain.attack_used[hand] < brain.attack_used[free]:
 			free = hand
+	if free < 0:
+		free = AIStands.soonest(brain)
 	if free >= 0 and at < entries.size():
 		brain.actor.inventory.take_up(entries[at], free)
 		brain.attack_used[free] = brain.clock

@@ -64,7 +64,8 @@ func _delay(wait: float, group: CompiledGroup, spell: CompiledSpell, actor: int,
 	launch.anchor = Vector2.INF
 	launch.caster = rt._caster
 	launch.caster_seq = rt._caster_seq
-	if from_caster and projectiles != null:
+	# (What a staff that stands on the floor fires leaves from there, wherever its body goes.)
+	if from_caster and projectiles != null and not rt.is_standing(actor, staff):
 		launch.anchor = projectiles.get_anchor(Runtime.body_of(rt._caster, actor))
 	if launch.caster != Runtime.CASTER_BODY:
 		_job_generations._add_live(SpellTag.generation_key(SpellTag.make(actor, staff, 0, generation)))
@@ -131,7 +132,9 @@ func _run_pending() -> void:
 		elif _hold_tags[actor * SpellLimits.STAFFS + staff].has(SpellTag.make(actor, staff, spell.node, generation)):
 			# A held carrier cast again while it is on, along where its body aims now.
 			var holder: int = Runtime.body_of(caster, actor)
-			if holder >= 0 and _aim_dir[holder].is_finite():
+			if rt.is_standing(actor, staff):
+				heading = rt.cast_way_of(actor, staff)
+			elif holder >= 0 and _aim_dir[holder].is_finite():
 				heading = _aim_dir[holder]
 			_job_launches._fire_spell(spell, actor, staff, generation, origin, heading, source, from_caster, echoed, true)
 		_job_launches._cast_done()

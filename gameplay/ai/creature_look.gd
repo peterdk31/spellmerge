@@ -660,9 +660,9 @@ func _throw_up() -> void:
 	var one: BodyGesture = _body.acting
 	var strikes: bool = _body.struck > 0.0
 	if _body.strikes and not _threw:
-		_struck_at = BodyView.drawn_of(actor) + _body.strikes_way * one.strikes_at
+		_struck_at = BodyView.drawn_of(actor) + _body.strikes_way * one.strikes_at + Vector2.UP * one.strikes_up
 		_frees = one.free_cue
-		LookCues.ask(one.strike_cue, actor.id, _struck_at, _body.strikes_way, one.thrust)
+		LookCues.ask(one.strike_cue, actor.id, _struck_at, _body.strikes_way, one.strikes_size if one.strikes_size > 0.0 else one.thrust)
 		if one.gusts > 0.0:
 			Gusts.blow(_struck_at, one.gusts)
 	if _threw and not strikes:

@@ -385,6 +385,12 @@ var attack_aimed: PackedInt64Array = PackedInt64Array()
 var attack_wound: int = 0
 ## When (its `clock`) its attacks last held each hand's staff.
 var attack_used: PackedFloat64Array = PackedFloat64Array([-INF, -INF, -INF, -INF])
+## The staffs it planted that cast on from where they stand (`AIStands`), by hand: the seconds each still does (0: none;
+## INF: as long as the attack that planted it goes on), where, along which angle, and how fast that turns (radians).
+var stand_left: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
+var stand_at: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+var stand_angle: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
+var stand_turns: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
 
 var _chosen_sense: CastSense = null
 ## The intent `think` wrote last (the actor's own, or a bot's spare one), for letting go of holds.
@@ -522,6 +528,7 @@ func reset() -> void:
 	behaviour = null
 	_stuck_since.fill(INF)
 	_clear_plan()
+	AIStands.end_all(self)
 	_let_go()
 	if actor != null:
 		actor.lift_staff()
@@ -651,7 +658,8 @@ func think(delta: float, intent: ActorIntent) -> void:
 			_call(delta, intent)
 		State.ATTACK:
 			_attack(delta, intent)
-	if state != State.OPEN and (profile.most_below != 0.0 or profile.stays_in.has_area() or profile.has_rest() or AIStation.goes_next(self)):
+	AIStands.step(self, delta, intent)
+	if state != State.OPEN and (profile.most_below != 0.0 or profile.stays_in.has_area() or profile.has_rest() or profile.drives_in or AIStation.goes_next(self)):
 		AIStation.steer(self, intent)
 	_keep_leash(intent)
 	if actor.lies_flat():
@@ -900,6 +908,7 @@ func carry_grudge(attacker: Node2D, seconds: float) -> void:
 func transition(seconds: float, next: AIProfile) -> void:
 	if next != null:
 		profile = next
+	AIStands.end_all(self)
 	_let_go()
 	actor.lift_staff()
 	AIAttackPlans.restart(self)
@@ -1995,9 +2004,11 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 	if AIAttackPlans.has_stuck(self):
 		_state_left = 0.0
 	if _state_left <= 0.0 or not casts_now() or (plan.by_circle and actor.circled_by == 0):
+		AIStands.leave(self, plan)
 		_let_go()
 		if casts_now() and _sees_out(intent):
 			return
+		AIStands.lift(self)
 		actor.lift_staff()
 		if plan.turns_on:
 			_turn_by_seat()
@@ -2142,7 +2153,8 @@ func _let_go() -> void:
 	if _last_intent == null:
 		return
 	for at in ActorIntent.STAFFS:
-		_last_intent.hold(at, false)
+		if not AIStands.goes_on(self, at):
+			_last_intent.hold(at, false)
 
 
 func _to_chase() -> void:

@@ -554,6 +554,9 @@ var _aim_seen: PackedByteArray = PackedByteArray()
 var _strike_place: PackedVector2Array = PackedVector2Array()
 ## The farthest the beams an actor casts itself reach (`set_ray_most`), INF for as far as they do.
 var _ray_most: PackedFloat64Array = PackedFloat64Array()
+## caster * STAFFS + staff -> where that staff stands apart from its caster (`stand_staff`): x and y the point its
+## casts leave from, z and w the way they go. None for a staff that is held.
+var _stands: Dictionary[int, Vector4] = {}
 ## actor -> the wizard's hand (`set_aim`'s `pivot`; INF when not given): what a swing turns round.
 var _aim_pivot: PackedVector2Array = PackedVector2Array()
 ## caster * STAFFS + staff -> the last generation that staff used, so a build after an empty
@@ -1699,6 +1702,37 @@ func set_aim(actor: int, origin: Vector2, direction: Vector2, pivot: Vector2 = V
 	_aim_pivot[actor] = pivot if pivot.is_finite() else Vector2.INF
 
 
+## `actor`'s staff `staff` stands at `origin` from now on: every cast of it, one that winds up now too, and the beams
+## it holds leave from there along `direction`, wherever its caster goes and aims, until `lift_stand`
+## (`AttackPlan.stays`).
+func stand_staff(actor: int, staff: int, origin: Vector2, direction: Vector2) -> void:
+	if not _job_casts._in_range(actor, staff) or not origin.is_finite() or not direction.is_finite() or direction.is_zero_approx():
+		return
+	var way: Vector2 = direction.normalized()
+	_stands[actor * SpellLimits.STAFFS + staff] = Vector4(origin.x, origin.y, way.x, way.y)
+
+
+## It is held again.
+func lift_stand(actor: int, staff: int) -> void:
+	_stands.erase(actor * SpellLimits.STAFFS + staff)
+
+
+func is_standing(actor: int, staff: int) -> bool:
+	return _stands.has(actor * SpellLimits.STAFFS + staff)
+
+
+## Where `actor`'s staff `staff` casts from: where it stands, else its caster's staff tip (INF: not known).
+func cast_origin_of(actor: int, staff: int) -> Vector2:
+	var stand: Vector4 = _stands.get(actor * SpellLimits.STAFFS + staff, Vector4.INF)
+	return Vector2(stand.x, stand.y) if stand.is_finite() else aim_origin_of(actor)
+
+
+## The way it casts: along its stand, else its caster's aim (INF: not known).
+func cast_way_of(actor: int, staff: int) -> Vector2:
+	var stand: Vector4 = _stands.get(actor * SpellLimits.STAFFS + staff, Vector4.INF)
+	return Vector2(stand.z, stand.w) if stand.is_finite() else aim_of(actor)
+
+
 ## The count the rings of `actor`'s staff `staff` turn on by (`StaffBase.ring_turn`) starts anew: its next cast is as its
 ## first, so an attack made again looks the same (`AttackPlan.plants`).
 func count_anew(actor: int, staff: int) -> void:
@@ -1963,6 +1997,7 @@ func clear() -> void:
 	_aim_origin.fill(Vector2.INF)
 	_aim_dir.fill(Vector2.INF)
 	_aim_seen.fill(0)
+	_stands.clear()
 	_strike_place.fill(Vector2.INF)
 	_ray_most.fill(INF)
 	for launch in _pending:

@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/wizard/sounds/wizard_pierces/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_pierces/wizard_pierces.sound.json",
+			"recipe_hash": "sha256:52b7c57dbdb36684bd9ac6d07bc596122230bafe5d3cc7ceafc5ea21767713dc",
+			"audio_hash": "sha256:4f93015f37b00ef2d033d2c83cc43a120f1b9a1a2cd17880e867d6f9d7da8a2d",
+			"loudness": -19.8,
+			"peak": -4.7
+		},
+		{
+			"path": "content/bosses/wizard/sounds/wizard_pierces/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_pierces/wizard_pierces.sound.json",
+			"recipe_hash": "sha256:52b7c57dbdb36684bd9ac6d07bc596122230bafe5d3cc7ceafc5ea21767713dc",
+			"audio_hash": "sha256:722a11ba6173e5fd7a801ecf664516ba5d61be102cb693942477f9dbcf4db269",
+			"loudness": -19.8,
+			"peak": -4.5
+		},
+		{
+			"path": "content/bosses/wizard/sounds/wizard_pierces/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_pierces/wizard_pierces.sound.json",
+			"recipe_hash": "sha256:52b7c57dbdb36684bd9ac6d07bc596122230bafe5d3cc7ceafc5ea21767713dc",
+			"audio_hash": "sha256:874d159ca2b877196fd609320101e785fa42437195c4cebb54ba7eb88eac7b3c",
+			"loudness": -19.8,
+			"peak": -3.8
+		}
+	]
+}

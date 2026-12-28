@@ -40,6 +40,9 @@ func _follow(body: Actor) -> void:
 func is_telegraphing() -> bool:
 	return winds > 0.0
 
+func telegraph_staff() -> int:
+	return maxi(_hand, 0)
+
 func telegraph_progress() -> float:
 	return 1.0 - winds / winds_for if winds > 0.0 else 0.0
 

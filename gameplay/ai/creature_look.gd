@@ -698,12 +698,9 @@ func _follow_staff(dir: Vector2, telegraphing: bool) -> void:
 		_body.swing.read(blade, pose_side(), true)
 
 
-## The gesture of the staff that winds up (null: it has none).
+## The gesture of what its driver winds up (null: it has none).
 func _gesture_now() -> BodyGesture:
-	if seen.winds_by() != &"":
-		return _gesture_of(seen.winds_by())
-	var staff: StaffBase = seen.staff
-	return _gesture_of(staff.wind_cue) if staff != null else null
+	return _gesture_of(seen.winds_by())
 
 
 ## The way the planted staff that winds up casts (zero: none does; `BodyGesture.goes_its_way`).

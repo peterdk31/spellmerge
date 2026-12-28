@@ -834,7 +834,7 @@ func open_progress() -> float:
 
 
 ## The gesture of the dig it winds up now (`PropDig.wind_cue`; empty: none).
-func winds_by() -> StringName:
+func digs_by() -> StringName:
 	return AIAttackPlans.current(self).digs.wind_cue if state == State.ATTACK and _digging() >= 0.0 else &""
 
 

@@ -1,0 +1,121 @@
+extends "res://tests/support/suite.gd"
+## Every boss does what it is seen to do (content/bosses/README.md): each attack of each phase of each boss is begun by its
+## own AI, and where a staff of it winds up under a cue its body has a gesture for (`StaffBase.wind_cue`,
+## `CreatureLook.gestures`), that gesture is done, whether the staff is in its hand or planted (`AttackPlan.plants`). What casts
+## on by itself after its attack (`AttackPlan.stays`) moves no body. Shared code picks the gesture, so a change of it is caught
+## here, whichever boss it was made for.
+
+const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
+const STEP: float = Fixture.STEP
+const ROOM := Rect2(0.0, 0.0, 832.0, 544.0)
+## Seconds an attack is watched beyond its own.
+const BEYOND: float = 1.0
+
+var fx: Fixture
+## The ticks something cast on by itself after its attack.
+var _alone: int = 0
+
+
+func before_each() -> void:
+	fx = Fixture.new(root, 1)
+	fx.projectiles.set_bounds(ROOM)
+
+
+func after_each() -> void:
+	fx.free_all()
+
+
+func test_every_attack_with_a_gesture_shows_it() -> void:
+	var shown: int = 0
+	var planted: int = 0
+	for data: EnemyBase in fx.registry.call("get_all", &"bosses"):
+		var cues: Array[StringName] = _cues_of(data)
+		if cues.is_empty():
+			continue
+		for phase in range(-1, data.phases.size()):
+			var count: int = _profile_of(data, phase).attack_plans.size()
+			for at in count:
+				var wanted: Array[StringName] = _wanted(data, phase, at, cues)
+				if wanted.is_empty():
+					continue
+				var name: String = "%s, phase %d, attack %d" % [data.id, phase, at]
+				var done: Array[StringName] = _watch(data, phase, at, name)
+				for cue in wanted:
+					check(cue in done, "%s: its body does \"%s\" (it did %s)" % [name, cue, done])
+				shown += 1
+				planted += int(_profile_of(data, phase).attack_plans[at].plants != null)
+	check(shown >= 60 and planted >= 6, "the bosses' attacks were found, %d and %d of them planted" % [shown, planted])
+	check(_alone > 0, "some cast on by themselves")
+
+
+## The gestures `data`'s body did in the attack `at` of its phase `phase` (-1: before its first), begun as its AI does.
+func _watch(data: EnemyBase, phase: int, at: int, name: String) -> Array[StringName]:
+	var done: Array[StringName] = []
+	fx.players[0].set_local_place(ROOM.get_center() + Vector2(90.0, 60.0))
+	fx.players[0].health.invincible = true
+	var body: Actor = fx.enemy(data.scene, data, ROOM.get_center())
+	body.health.invincible = true
+	var look: CreatureLook = Fixture.look(body)
+	var brain: AIBrain = Fixture.ai(body).brain
+	fx.run(body, 2)
+	if phase >= 0:
+		body.phases.begin(phase)
+	brain.profile = _profile_of(data, phase)
+	AIAttackPlans.restart(brain)
+	brain.target = fx.players[0]
+	var plan: AttackPlan = brain.profile.attack_plans[at]
+	brain.attack_next = at
+	for staff: int in plan.staffs:
+		AIAttackPlans._take_up(brain, plan, staff)
+	if plan.plants != null:
+		AIAttackPlans._plant(brain, plan)
+	brain.begin_attack(plan.seconds)
+	for n in ceili((plan.seconds + BEYOND) / STEP):
+		fx.run(body, 1)
+		var acting: BodyGesture = look.body().acting
+		if brain.state == AIBrain.State.ATTACK and brain.attack_next == at:
+			if acting != null and body.seen.is_telegraphing() and acting.cue not in done:
+				done.append(acting.cue)
+		elif brain.state != AIBrain.State.ATTACK and range(body.caster.staff_count).any(func(hand: int) -> bool: return AIStands.goes_on(brain, hand)):
+			_alone += 1
+			check(body.seen.winds_by() == &"", "%s: what casts on after it moves no body" % name)
+	fx.enemies.erase(body)
+	body.free()
+	return done
+
+
+## The cues the staffs of that attack wind up under that its body has a gesture for.
+func _wanted(data: EnemyBase, phase: int, at: int, cues: Array[StringName]) -> Array[StringName]:
+	var found: Array[StringName] = []
+	var plan: AttackPlan = _profile_of(data, phase).attack_plans[at]
+	if plan.by_circle:
+		return found
+	var entries: Array[StaffCards] = data.staffs
+	for n in phase + 1:
+		if not data.phases[n].staffs.is_empty():
+			entries = data.phases[n].staffs
+	for staff: int in plan.staffs:
+		var cue: StringName = entries[staff].staff.wind_cue
+		# (One that copies holds no spell yet, so it winds up nothing.)
+		if entries[staff].staff.copies_at_most > 0.0:
+			continue
+		if cue != &"" and cue in cues and cue not in found:
+			found.append(cue)
+	return found
+
+
+func _profile_of(data: EnemyBase, phase: int) -> AIProfile:
+	for n in range(phase, -1, -1):
+		if data.phases[n].profile != null:
+			return data.phases[n].profile
+	return data.profile
+
+
+func _cues_of(data: EnemyBase) -> Array[StringName]:
+	var found: Array[StringName] = []
+	var scene: Node = own(data.scene.instantiate()) as Node
+	var look := scene.get_node_or_null(^"CreatureLook") as CreatureLook
+	if look != null:
+		for one: BodyGesture in look.gestures:
+			found.append(one.cue)
+	return found

@@ -488,11 +488,11 @@ func set_staff_plan(staff: int, plan: Dictionary, icons: Array[Texture2D], sigil
 
 ## The staff's next cast and the seconds of its delay left (`Spells.cast_index`,
 ## `Spells.cooldown_left`), whether it winds up (`is_winding`) and the cast a press would fire
-## with its mana (`firing_cast`; `StaffRow.set_timing`). Called every frame for a shown tile;
+## with its mana (`firing_cast`; `StaffRow.set_timing`); `shut`: over 0 while its body is a sheep. Called every frame for a shown tile;
 ## allocates nothing.
-func set_staff_timing(staff: int, cursor: int, left: float, winding: bool = false, firing: int = StaffRowScript.FIRING_UNKNOWN) -> void:
+func set_staff_timing(staff: int, cursor: int, left: float, winding: bool = false, firing: int = StaffRowScript.FIRING_UNKNOWN, shut: float = 0.0) -> void:
 	if staff >= 0 and staff < STAFF_COUNT and _rows[staff].visible:
-		_rows[staff].set_timing(cursor, left, winding, firing)
+		_rows[staff].set_timing(cursor, left, winding, firing, shut)
 	if staff == STAFF_COUNT - 1:
 		# Once a frame: the strip's tab slides and its sequences cross-fade a step.
 		_strip.step()

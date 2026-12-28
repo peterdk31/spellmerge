@@ -1,0 +1,50 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.26,
+	"variants": 3,
+	"vary": {
+		"pitch": 0.06,
+		"time": 0.06,
+		"seed": 9102
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1000,
+				"to": 6500
+			},
+			"last": 0.004,
+			"gain": 0
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 170,
+			"ring": 0.1,
+			"gain": 0
+		},
+		{
+			"source": "plop",
+			"pitch": 260,
+			"last": 0.06,
+			"gain": -6
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		]
+	},
+	"gain": -7,
+	"notes": "A ball of wool lands: low, soft and short, like a cushion thrown at somebody."
+}

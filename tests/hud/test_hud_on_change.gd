@@ -198,11 +198,12 @@ func test_a_row_with_sigils_and_a_long_strip_matches_its_every_frame_twin() -> v
 	var winding: bool = false
 	var firing: int = RowScript.FIRING_UNKNOWN
 	var live: bool = false
+	var shut: float = 0.0
 	var first_difference: String = ""
 	for frame in 900:
 		# A change every few frames, else the same numbers (the quiet frames between).
 		if random.randi() % 6 == 0:
-			match random.randi() % 7:
+			match random.randi() % 8:
 				0:
 					cursor = (cursor + 1) % 12
 					left = 0.4
@@ -227,8 +228,10 @@ func test_a_row_with_sigils_and_a_long_strip_matches_its_every_frame_twin() -> v
 							row.fizzle()
 						else:
 							row.strip_width = width
+				7:
+					shut = 0.0 if shut > 0.0 else 5.0
 		for row in rows:
-			row.set_timing(cursor, left, winding, firing)
+			row.set_timing(cursor, left, winding, firing, shut)
 		if first_difference == "":
 			var a: Array = _row_state(rows[0])
 			var b: Array = _row_state(rows[1])

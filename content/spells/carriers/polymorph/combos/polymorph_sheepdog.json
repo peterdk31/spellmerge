@@ -1,0 +1,10 @@
+{
+	"id": "polymorph_sheepdog",
+	"name": "Sheepdog",
+	"does": "The shot turns after an enemy off your aim and makes a sheep of it.",
+	"needs": "polymorph",
+	"casts": [{"staff": 0, "cards": ["homing", "polymorph"]}],
+	"imps": [[110, 26]],
+	"seconds": 1.6,
+	"checks": [{"kind": "damaged", "imps": [0]}]
+}

@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/polymorph/sounds/sheep_bleat/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/polymorph/sounds/sheep_bleat/sheep_bleat.sound.json",
+			"recipe_hash": "sha256:a77b400f42c0c13eb26d64311e59cf966e00071f7f10abfac0633a97abb21a0a",
+			"audio_hash": "sha256:a5f8803af040a82d4648df09497376fe432a5fbfea69e6dae8c2d58be26d03c1",
+			"loudness": -33.0,
+			"peak": -7.3
+		},
+		{
+			"path": "content/spells/carriers/polymorph/sounds/sheep_bleat/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/polymorph/sounds/sheep_bleat/sheep_bleat.sound.json",
+			"recipe_hash": "sha256:a77b400f42c0c13eb26d64311e59cf966e00071f7f10abfac0633a97abb21a0a",
+			"audio_hash": "sha256:825dcd0d4ac4b7c87f00b6ba519cc4e019f6f57555fd30449004618585ed6a00",
+			"loudness": -33.0,
+			"peak": -10.6
+		},
+		{
+			"path": "content/spells/carriers/polymorph/sounds/sheep_bleat/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/polymorph/sounds/sheep_bleat/sheep_bleat.sound.json",
+			"recipe_hash": "sha256:a77b400f42c0c13eb26d64311e59cf966e00071f7f10abfac0633a97abb21a0a",
+			"audio_hash": "sha256:bf3eb11b76c7b0e8286efe3db29605bad40564d7635db73e1ccd31ed418d2bbc",
+			"loudness": -33.0,
+			"peak": -9.6
+		},
+		{
+			"path": "content/spells/carriers/polymorph/sounds/sheep_bleat/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/polymorph/sounds/sheep_bleat/sheep_bleat.sound.json",
+			"recipe_hash": "sha256:a77b400f42c0c13eb26d64311e59cf966e00071f7f10abfac0633a97abb21a0a",
+			"audio_hash": "sha256:216900e0e332a8f174c24a7affec1541a7057921c9598043fdc78e6597af3ea5",
+			"loudness": -33.0,
+			"peak": -9.2
+		}
+	]
+}

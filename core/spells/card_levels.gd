@@ -57,6 +57,7 @@ const DOWN: int = -1
 ## (`TICK`).
 const NUMBERS: Dictionary = {
 	&"base_damage": [UP, false, "damage", ""],
+	&"turned_seconds": [UP, false, "sheep time", "s"],
 	&"mana_cost": [DOWN, false, "mana", ""],
 	&"mana_share": [DOWN, false, "mana per repeat", ""],
 	&"wind_down": [DOWN, false, "delay", "s"],

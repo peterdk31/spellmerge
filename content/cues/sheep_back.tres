@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"sheep_back"
+sound = &"sheep_back"
+parts = Array[Dictionary]([{"flash": &"poof", "zoom": 2, "color": Color(0.956863, 0.945098, 0.917647, 1)}, {"part": &"motes", "kind": &"wool", "count": 22, "radius": 12.0, "spread": 360.0, "up": 1.2}])
+shake = 0.15

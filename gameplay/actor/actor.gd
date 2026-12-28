@@ -479,6 +479,8 @@ var phases: Phases = null
 ## Its vanishing (`FadeAway`): a wizard's from its scene, an enemy's added by the actor when it wears
 ## relics; null otherwise.
 var fade: FadeAway = null
+## What it was turned into (`Polymorph`; null: never turned yet).
+var polymorph: Polymorph = null
 ## The props it dug (`Digs`; null: none of its attacks digs).
 var digs: Digs = null
 ## How it lies in wait (`Ambush`; null: none of its attacks does).
@@ -1828,6 +1830,20 @@ func vanisher() -> FadeAway:
 	return fade
 
 
+## Its `Polymorph`, made as it is first turned.
+func polymorpher() -> Polymorph:
+	if polymorph == null:
+		polymorph = Polymorph.new()
+		_add_component(polymorph, "Polymorph")
+		polymorph.setup(self)
+	return polymorph
+
+
+## True while it is something else (a sheep; `Polymorph`).
+func is_polymorphed() -> bool:
+	return polymorph != null and polymorph.kind != null
+
+
 ## True while a daze or a freeze holds it still.
 func is_held() -> bool:
 	return combat != null and combat.own_pace(self, id) <= 0.0
@@ -1859,9 +1875,9 @@ func is_present() -> bool:
 	return not is_down() and not is_gone()
 
 
-## True while it may cast nothing, whoever drives it: all through a vanish.
+## True while it may cast nothing, whoever drives it: all through a vanish, and as a sheep.
 func holds_casts() -> bool:
-	return fade != null and fade.is_fading()
+	return (fade != null and fade.is_fading()) or is_polymorphed()
 
 
 ## How high it is drawn now (pixels; 0 on the floor): its jump's arc (`AirRules`). For looks only.
@@ -1896,6 +1912,8 @@ func placed() -> void:
 	velocity = Vector2.ZERO
 	if fade != null:
 		fade.drop()
+	if polymorph != null:
+		polymorph.drop()
 	if mover != null:
 		mover.drop()
 	if caster != null:
@@ -1958,6 +1976,9 @@ func step(delta: float) -> void:
 	# a fall), as an item lying on the ground does (the recharge is the item's: ItemStack).
 	if inventory != null and inventory.is_recharging():
 		inventory.step(full)
+	if polymorph != null:
+		# So does the time it is a sheep: nobody is one for longer than its kind says.
+		polymorph.count(full)
 	# Each component is called only when it has something to do (performance pass, 2026-10-28):
 	# a step runs for every actor every frame, and a call costs more than the checks here.
 	if actors != null and (actors.held_count > 0 or actors.resting_count > 0) and id != ActorsScript.NONE:
@@ -2423,6 +2444,7 @@ func rebuild_derived() -> void:
 	# A restore: its view rows and its node are walked again whatever they held.
 	_asleep_takes = 0
 	_mark_node_moved()
+	_keep_restored_components()
 	if id != ActorsScript.NONE and actors != null:
 		# The place the snapshot gave it (`set_state_position`), which its node holds, and the
 		# velocity it gave it (`velocity`'s setter keeps `_velocity` too: a body the restore made again
@@ -2442,6 +2464,16 @@ func rebuild_derived() -> void:
 	for look in _looks:
 		if is_instance_valid(look):
 			look.sync()
+
+
+## The part a body gets in play (`polymorpher`) as a restore left it: one taken back to before it had it holds
+## it no more, and one the restore made again is among its components.
+func _keep_restored_components() -> void:
+	for at in range(_components.size() - 1, -1, -1):
+		if not is_instance_valid(_components[at]) or _components[at].is_queued_for_deletion():
+			_components.remove_at(at)
+	if polymorph != null and not _components.has(polymorph):
+		_components.append(polymorph)
 
 
 ## Step and draw `look` from now on (a look made while the game runs: the possession ring). It
@@ -2598,6 +2630,8 @@ func _find_components() -> void:
 		elif child is FadeAway:
 			# A wizard's (its scene's); an enemy's is added by its data (`_apply_data`).
 			fade = _first(fade, child) as FadeAway
+		elif child is Polymorph:
+			polymorph = _first(polymorph, child) as Polymorph
 		elif child is Digs:
 			digs = _first(digs, child) as Digs
 		elif child is Ambush:
@@ -2642,7 +2676,7 @@ func _find_components() -> void:
 	# spell scale), health, the caster after the hurtbox (it names it), a prop's state triggers last
 	# (they shape the hurt shape and footprint, and cast).
 	# The inventory after the caster: it takes the staffs the caster was made with (items I3).
-	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, hooks, sky_call, rod_fences, inventory, state_triggers, fade, digs, ambush, snuffing, ghost]
+	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, hooks, sky_call, rod_fences, inventory, state_triggers, fade, polymorph, digs, ambush, snuffing, ghost]
 	var at: int = 0
 	for component in ordered:
 		if component != null:

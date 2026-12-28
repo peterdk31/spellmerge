@@ -128,6 +128,8 @@ const OTHER_TINT: Color = Color(0.72, 0.72, 0.78, 1.0)
 const SHADE: Color = Color(0.04, 0.03, 0.07, 0.74)
 const EDGE_DELAY: Color = Color("#7fd6f5")
 const EDGE_RECHARGE: Color = Color("#f08a3c")
+## And of a staff shut because its body is a sheep: wool (docs/STYLE.md, Bone), two pixels of it.
+const EDGE_SHUT: Color = Color("#f4f1ea")
 ## The edge of a wind-up's charge.
 const EDGE_WIND: Color = Color("#f2c230")
 ## Short of mana: the palette's Fire base (the owner's decision of 2026-11-27, ART4).
@@ -218,6 +220,8 @@ var _cursor: int = 0
 var _left: float = 0.0
 var _total: float = 0.0
 var _recharging: bool = false
+## Over 0 while the staff is shut (its body is a sheep): the whole of that time; `_left` is what is left of it.
+var _shut: float = 0.0
 ## True while the staff winds up a cast (`Spells.is_winding`).
 var _winding: bool = false
 ## The cast a press would fire with the staff's mana (`Spells.firing_cast`): -1 when the mana pays
@@ -333,6 +337,7 @@ func _step_look() -> void:
 	var winding: bool = _winding
 	var fizzles: int = _fizzle_frames
 	var rims: int = _rim_frames
+	var shut: float = _shut
 	_take_plan(_coming, _coming_icons, _coming_sigils, _coming_signs)
 	_left = left
 	_total = total
@@ -340,6 +345,7 @@ func _step_look() -> void:
 	_winding = winding
 	_fizzle_frames = fizzles
 	_rim_frames = rims
+	_shut = shut
 	plan_taken.emit()
 
 
@@ -400,6 +406,7 @@ func _take_plan(plan: Dictionary, icons: Array[Texture2D], sigil_icons: Array[Te
 	_left = 0.0
 	_total = 0.0
 	_recharging = false
+	_shut = 0.0
 	_winding = false
 	_firing = FIRING_UNKNOWN
 	_fizzle_frames = 0
@@ -427,15 +434,22 @@ func _face_of(c: int) -> int:
 ##
 ## `winding`: the staff winds up a cast (`Spells.is_winding`; the seconds left are its wind-up's).
 ## `firing`: the cast a press would fire with the staff's mana (`Spells.firing_cast`, -1 for none).
-func set_timing(cursor: int, left: float, winding: bool = false, firing: int = FIRING_UNKNOWN) -> void:
+## `shut`: over 0 while the staff is shut (`staffs_shut`), the whole of the time `left` is left of: the shade runs as a
+## delay's, its edge wool.
+func set_timing(cursor: int, left: float, winding: bool = false, firing: int = FIRING_UNKNOWN, shut: float = 0.0) -> void:
 	left = maxf(left, 0.0)
-	if _at_rest and not every_frame and cursor == _cursor and left == _left and winding == _winding and firing == _firing:
+	if _at_rest and not every_frame and cursor == _cursor and left == _left and winding == _winding and firing == _firing and shut == _shut:
 		rests += 1
 		return
 	_step_look()
 	var was_waiting: bool = _left > 0.0
-	var cast: bool = (left > _left + 0.0001 and not winding) or (winding and not _winding)
-	if left > _left + 0.0001 or winding != _winding:
+	var opened: bool = shut <= 0.0 and _shut > 0.0
+	var cast: bool = shut <= 0.0 and not opened and ((left > _left + 0.0001 and not winding) or (winding and not _winding))
+	_shut = shut
+	if shut > 0.0:
+		_total = shut
+		_recharging = false
+	elif left > _left + 0.0001 or winding != _winding or opened:
 		_total = left
 		_recharging = cursor == 0 and not winding
 	if left <= 0.0:
@@ -918,19 +932,20 @@ func _draw_shade_onto(target: CanvasItem, at: Vector2) -> void:
 	if shade.size.x > 0.0 and shade.size.y > 0.0:
 		var edge: Rect2
 		var edge_color: Color
+		var thick: float = HudArt.A * (2.0 if _shut > 0.0 else 1.0)
 		if style == Style.BUTTON:
 			if is_winding():
 				edge = Rect2(shade.position.x, shade.position.y, shade.size.x, HudArt.A)
 				edge_color = EDGE_WIND
 			else:
-				edge = Rect2(shade.position.x, shade.end.y - HudArt.A, shade.size.x, HudArt.A)
-				edge_color = EDGE_RECHARGE if is_recharging() else EDGE_DELAY
+				edge = Rect2(shade.position.x, shade.end.y - thick, shade.size.x, thick)
+				edge_color = _edge_color()
 		elif is_winding():
 			edge = Rect2(shade.end.x - HudArt.A, shade.position.y, HudArt.A, shade.size.y)
 			edge_color = EDGE_WIND
 		else:
-			edge = Rect2(shade.position, Vector2(HudArt.A, shade.size.y))
-			edge_color = EDGE_RECHARGE if is_recharging() else EDGE_DELAY
+			edge = Rect2(shade.position, Vector2(thick, shade.size.y))
+			edge_color = _edge_color()
 		target.draw_rect(Rect2(shade.position + at, shade.size), SHADE)
 		target.draw_rect(Rect2(edge.position + at, edge.size), edge_color)
 		_drawn_shade = shade
@@ -959,6 +974,13 @@ func _draw_sleep(target: CanvasItem, tile: Rect2) -> void:
 			for step in int((side - 2.0) / a):
 				target.draw_rect(Rect2(x + side - a * 2.0 - step * a, y + a * 2.0 + step * a, a * 2.0, a).grow(grow), colour)
 		x += side + 1.5
+
+
+## The colour of the edge of a shade that goes back: why the staff waits.
+func _edge_color() -> Color:
+	if _shut > 0.0:
+		return EDGE_SHUT
+	return EDGE_RECHARGE if is_recharging() else EDGE_DELAY
 
 
 ## The shade in the tile's coordinates (empty for none): `BUTTON` over the whole tile, falling from its
@@ -1036,7 +1058,7 @@ func _cover_looks() -> int:
 	# A sleeper's sign fades and breathes: thirty pictures a second.
 	if sleep_share() > 0.0:
 		looks |= (int(_left * 30.0) & 0x3ff) << 40
-	return looks | (int(_held_share() * LOOK_FRAMES) << 34) | (int(style == Style.BUTTON) << 28) | (int(is_winding()) << 29) | (int(is_recharging()) << 30) | (int(_fizzle_frames > 0) << 31) | (int(_rim_frames > 0) << 32) | (int(dim) << 33)
+	return looks | (int(_held_share() * LOOK_FRAMES) << 34) | (int(style == Style.BUTTON) << 28) | (int(is_winding()) << 29) | (int(is_recharging()) << 30) | (int(_fizzle_frames > 0) << 31) | (int(_rim_frames > 0) << 32) | (int(dim) << 33) | (int(_shut > 0.0) << 50)
 
 
 ## Redraw only what looks other than it was drawn (`set_timing`'s frames: a delay counted down draws

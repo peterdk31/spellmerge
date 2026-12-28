@@ -185,7 +185,17 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 
 Every wizard has the same hurt circle and nothing a player can take changes it, so there is no bigger body to prove it for.
 
-@@LENGTH@@
+**How long he takes** (`tests/bots/wizard_bots.gd --undying`, bots of the bench's step 4 that cannot die), with 3,000 health (9,000 alone, 14,850 for two, 29,250 for four):
+
+| | Length | Shots in the air at most |
+| --- | --- | --- |
+| Alone, two plays | 5:16 and 6:35 | 402 |
+| Two | 5:24 | 399 |
+| Four | 6:07 | 400 |
+
+A pattern is in the air for 81 to 100% of every phase but the Lighthouse, whose beams stand instead (65 to 72%). In the Room a bot is hit most, about four tenths of all it loses alone.
+
+**How many meetings** a good player needs until the first win cannot be measured with these bots: they dodge by the eye, learn nothing, and lose about 2,900 to 3,300 health in a fight alone, many times what a wizard has. The guess is 25 to 40, where it was 15 to 25 for the three phases.
 
 **What changed from the page, and why:**
 
@@ -268,12 +278,12 @@ He comes when at least one player of the party has won before. A player who join
 
 **One try a run is right for this boss, but it is expensive.** Four bots needed 49 to 70 minutes for a whole run when they explored, and 29 minutes straight for the bosses. People differ, but it is about an hour for one look at him.
 
-| | Before | Now |
-| --- | --- | --- |
-| Meetings until a good player beats him | 20 to 40 | **15 to 25** |
-| That is, if every other run gets as far as him | 40 to 80 runs | 30 to 50 runs, about an hour each |
-| The first meeting | over after 40 seconds | about 2 minutes, to the end of phase 1 |
-| One win, a normal build | about 4 minutes | about 4 minutes |
+| | Before | Three phases | Four phases (a guess, see "Measured") |
+| --- | --- | --- | --- |
+| Meetings until a good player beats him | 20 to 40 | 15 to 25 | **25 to 40** |
+| That is, if every other run gets as far as him | 40 to 80 runs | 30 to 50 runs, about an hour each | 50 to 80 runs |
+| The first meeting | over after 40 seconds | about 2 minutes, to the end of phase 1 | the same |
+| One win, a normal build | about 4 minutes | about 4 minutes | 5 to 6.5 minutes |
 
 He can only be learned in a real run, so this stays a boss for people who play the game for a long time. **He stays just as hard to beat perfectly.** What gets cheaper is learning him:
 
@@ -291,7 +301,7 @@ He can only be learned in a real run, so this stays a boss for people who play t
 
 | | Alone | Each extra player |
 | --- | --- | --- |
-| His health | 2,600, times the run's depth (7,800) | plus 50%, as the Favourite, and up to 1.3 times with four, as every enemy: 12,870 for two and 25,350 for four |
+| His health | 3,000, times the run's depth (9,000) | plus 50%, as the Favourite, and up to 1.3 times with four, as every enemy: 14,850 for two and 29,250 for four |
 | Blades, hammer, needle | at you | he turns to the next player after each set of three, always in the same order |
 | Seals | one set | the same |
 | Big patterns | the same | **the same.** More shots would close the ways through |

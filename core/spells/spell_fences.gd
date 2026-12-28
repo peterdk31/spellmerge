@@ -447,12 +447,15 @@ func _strike_along(slot: int, actor: int, from: Vector2, to: Vector2, spared: No
 		return
 	var way: Vector2 = from.direction_to(to)
 	var caster: int = kit.shot_caster(slot)
+	# As its shot looks now, with what it picked up on its way (the strike may end it).
+	var look: int = projectiles.get_look_of(slot)
+	var tint: Color = spell.tint if look == spell.look else projectiles.get_core_of(slot)
 	kit.cast_as(caster, projectiles.get_seq_of(caster) if caster >= 0 else 0)
 	kit.ray_begin(tag, way, 0, 0, kit.shot_fence(slot, spell), slot)
 	var got: float = projectiles.ray(actor, from, way, from.distance_to(to), SpellLimits.FENCE_PIERCE, SpellRuntime.HITS, tag, SpellLimits.FENCE_HALF_WIDTH, spared, 0, true)
 	kit.ray_end()
 	if got > 0.0 and kit.events != null:
-		kit.events.carrier_shown.emit(actor, CARD, from, way, got, spell.tint, spell.look)
+		kit.events.carrier_shown.emit(actor, CARD, from, way, got, tint, look)
 	kit.cast_jumps()
 	kit.cast_done()
 

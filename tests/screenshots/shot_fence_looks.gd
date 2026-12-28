@@ -36,6 +36,7 @@ const RUNE_OUT: float = 28.0
 const MOMENTS: Array[int] = [8, 30, 41, 52]
 ## The frames each kind is filmed for.
 const FILM_EACH: int = 72
+const FILM_UP: float = 14.0
 const HALF := Vector2i(62, 34)
 const ZOOM: int = 3
 
@@ -168,15 +169,23 @@ func _all() -> void:
 
 ## Each kind over the dummy, one after another.
 func _film() -> void:
-	var looks: Array[Node] = root.find_children("*", "DummyLook", true, false)
-	var up: Node = looks[0] if not looks.is_empty() else null
-	while up != null and not up is Actor:
-		up = up.get_parent()
-	var dummy := up as Actor
+	# The one nearest: others stand among the beach's foes.
+	var dummy: Actor = null
+	for look: Node in root.find_children("*", "DummyLook", true, false):
+		var up: Node = look
+		while up != null and not up is Actor:
+			up = up.get_parent()
+		var body := up as Actor
+		if body != null and (dummy == null or Actor.place_of(body).distance_to(ALL_MIDDLE) < Actor.place_of(dummy).distance_to(ALL_MIDDLE)):
+			dummy = body
 	if dummy == null:
 		fail("there is no dummy on the beach")
 		return
-	var at: Vector2 = Actor.place_of(dummy)
+	# Through its body, over its feet.
+	var at: Vector2 = Actor.place_of(dummy) - Vector2(0.0, FILM_UP)
+	var strikes: Array[int] = [0]
+	(root.get_node("Events").get("bus") as Object).connect(&"carrier_shown", func(_caster: int, card: StringName, _from: Vector2, _way: Vector2, _length: float, _tint: Color, _look: int) -> void:
+		strikes[0] += int(card == &"fence"))
 	for seat in 4:
 		_wizards[seat].set_place(at + Vector2(-90.0 + 60.0 * seat, 70.0))
 	_shots.call("clear")
@@ -185,8 +194,13 @@ func _film() -> void:
 	await settle(10)
 	print("FILM from frame %d" % Engine.get_process_frames())
 	for kind: String in KINDS:
+		for other: Node in root.find_children("*", "Actor", true, false):
+			if other != dummy and not _wizards.has(other):
+				(other as Actor).set_place(at + Vector2(900.0, 0.0))
+		strikes[0] = 0
 		_fence(kind, at - Vector2(LONG * 0.5, 0.0), at + Vector2(LONG * 0.5, 0.0))
 		await settle(FILM_EACH)
+		print("FILM %s: %d strikes" % [kind, strikes[0]])
 		_shots.call("clear")
 		await settle(12)
 	print("FILM to frame %d" % Engine.get_process_frames())

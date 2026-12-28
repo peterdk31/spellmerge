@@ -350,12 +350,15 @@ func test_its_look_grows_and_draws_back() -> void:
 	looks.step(view, ramp_of, 0.0, 0.016, 1.0)
 	var half: float = looks._rows[12] * 80.0
 	view.age[0] = 1.0
+	view.struck[0] = 0.0
 	looks.step(view, ramp_of, 0.1, 0.016, 1.0)
+	var flare: float = looks._rows[11] * 1023.0
 	var whole: float = looks._rows[12] * 80.0
 	check(half > 0.0 and half < whole and is_equal_approx(whole, 80.0), "it grows from post to post (%s, %s)" % [half, whole])
 	view.arcs = 0
 	looks.step(view, ramp_of, 0.2, LooksScript.GOING * 0.5, 1.0)
 	check(looks.shown() == 1 and looks._rows[12] * 80.0 < whole, "then draws back")
+	check(looks._rows[11] > 0.0 and looks._rows[11] * 1023.0 < flare, "its last strike fading on")
 	looks.step(view, ramp_of, 0.3, LooksScript.GOING, 1.0)
 	check_equal(looks.shown(), 0, "until nothing is left")
 	view.hold(40)
@@ -384,6 +387,25 @@ func test_a_lent_element_is_a_step_up_too() -> void:
 	var plain: CompiledSpell = arena.install_cards(0, 0, RUNES).casts[0].group.spells[0]
 	var lent: CompiledSpell = arena.spells._beds.lent(plain, &"fire")
 	check(lent != plain and lent.fence_hit == lent.zap_hit and not lent.fence_hit.element_ids.is_empty(), "its zap whole, with fire")
+	arena.free_all()
+
+
+## A strike is shown in what its shot carries then, not in what its spell was cast with.
+func test_a_lent_element_is_shown_by_the_strike() -> void:
+	var arena := _posts([Vector2(-28.0, 0.0), Vector2(52.0, 0.0)] as Array[Vector2])
+	var looks: Array[int] = []
+	var listen: Callable = func(_caster: int, card: StringName, _from: Vector2, _way: Vector2, _length: float, _tint: Color, look: int) -> void:
+		if card == LooksScript.CARD:
+			looks.append(look)
+	arena.bus.carrier_shown.connect(listen)
+	for slot in arena.projectiles.get_cap():
+		if arena.projectiles.is_alive(slot):
+			check(arena.spells._beds.lend_shot(slot, arena.projectiles.get_tag_of(slot), &"lightning"), "lent")
+	arena.add_imp(Vector2(40.0, 0.0), 500.0)
+	arena.run(1.0)
+	check(not looks.is_empty(), "it strikes")
+	for look in looks:
+		check_equal(LooksScript.cue_of(look), LooksScript.CUE_LIGHTNING, "and flashes")
 	arena.free_all()
 
 

@@ -34,7 +34,7 @@ const MOST: int = 3
 ## Numbers a row (a 2D transform, a colour, custom data).
 const STRIDE: int = 16
 ## The quad round a fence: past each end (the shader's FENCE_END), and across it, where it may be lightning and else.
-const MARGIN: float = 12.0
+const MARGIN: float = 18.0
 const ACROSS: float = 56.0
 const ACROSS_LOW: float = 40.0
 ## How many times a second lightning's jags are rolled anew: calmer than a zap's 30, as it stays.
@@ -259,7 +259,8 @@ func _go(old: int, out: int, seconds: float) -> int:
 	_now.b_code[out] = _last.b_code[old]
 	_now.whole[out] = _last.whole[old]
 	_now.ramps[out] = _last.ramps[old]
-	_now.strike[out] = 0
+	# Its last strike fades on as it goes: the end that struck, and how fresh it is.
+	_now.strike[out] = (_last.strike[old] & 256) + maxi((_last.strike[old] & 255) - ceili(255.0 * seconds / STRIKES), 0)
 	return out + 1
 
 

@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-28: The Electric Fence is a Fence, of any element
+
+The owner: "Can we rework the 'electric fence' to just be a 'fence'?" It strikes and passes on its shots' elements as it always did, but now it looks and sounds like them too: a wall of flames, hanging ice, a bolt, wound-up wind, mending motes. With no element it is a taut thread of magic in the caster's colour, striking at 80 % (`SpellLimits.FENCE_PLAIN`). Between two elements each has its half and a knot where they meet. A staff's damage a mana, a rune ring on one body: 0.38 without the card, 0.72 with it, 0.86 with frost or lightning as well. No bot's starting build holds the card. The Lightning Rod's fences are as they were (docs/DECISIONS.md).
+
 ## 2026-12-28: On the web a sound starts for nearly nothing
 
 The boss rows' time was looked through, and the dearest single thing in a fight was no pattern: starting a sound, about once a frame, took 1.2 to 1.4 ms of the page's main thread. Godot sets up an `.ogg`'s decoder on every play, though the browser plays its own decoded copy. A voice now plays a stand-in, a moment of silence under the same browser copy (`SampleStreams`). The browser holds the same 1,472 sounds bit for bit and starts the same ones. In the Favourite's and the Lightning Rod's rows, three runs a side in turns: the median 17.0 to 16.2 and 16.4 to 15.2 ms, the slow frames (p95) 25.7 to 22.4 and 23.6 to 20.3, the tick 5.4 to 5.1 and 5.6 to 5.1.

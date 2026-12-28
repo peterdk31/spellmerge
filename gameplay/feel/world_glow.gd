@@ -257,7 +257,8 @@ func _follow_fences(fraction: float) -> void:
 			# A beam's stretch has an id over 0.
 			var slot: int = lights.hold(GlowScript.BEAM, -((fences.a_seq[n] * 65536 + fences.b_seq[n] % 65536) * 2 + second) - 1)
 			if slot < 0:
-				return
+				# No room for a new one; those after it may have theirs already.
+				continue
 			lights.at[slot] = b if second == 1 else a
 			lights.end[slot] = middle
 			if lights.begun_count > 0:

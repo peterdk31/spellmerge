@@ -39,7 +39,8 @@ uniform float glow_strength = 1.0;
 uniform float roll = 0.0;
 uniform float calm = 0.0;
 
-const float FENCE_END = 12.0;
+// As far as what stands on an end may reach, flaring.
+const float FENCE_END = 18.0;
 // The elements (FenceLooks.ELEMENTS, in order, from 1).
 const float E_PLAIN = 1.0;
 const float E_FIRE = 2.0;

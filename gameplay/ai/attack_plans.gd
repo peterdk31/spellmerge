@@ -525,14 +525,15 @@ static func _entry_on(brain: AIBrain, hand: int) -> int:
 
 ## Takes staff `at` of its list onto a hand if it is on none: the hand its attacks used longest ago, so
 ## what the last attack left in the air keeps its own staff, and none `plan` needs. A staff no attack has
-## keeps its hand: its behaviours press it.
+## keeps its hand: its behaviours press it. So does one that copies (`SigilBase.copies`): put down, it forgets the spell
+## it holds.
 static func _take_up(brain: AIBrain, plan: AttackPlan, at: int) -> void:
 	if hand_of(brain, at) >= 0:
 		return
 	var entries: Array[StaffCards] = brain.actor.staff_entries()
 	var free: int = -1
 	for hand in mini(entries.size(), brain.actor.caster.staff_count):
-		if AIStands.goes_on(brain, hand) or plan.staffs.has(_entry_on(brain, hand)) or (brain.actor.caster.holds(hand) and not has(brain, hand)):
+		if AIStands.goes_on(brain, hand) or plan.staffs.has(_entry_on(brain, hand)) or brain.actor.caster.copies(hand) or (brain.actor.caster.holds(hand) and not has(brain, hand)):
 			continue
 		if free < 0 or brain.attack_used[hand] < brain.attack_used[free]:
 			free = hand

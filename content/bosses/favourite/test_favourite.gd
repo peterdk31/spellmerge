@@ -1,8 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## The Favourite's fight (docs/milestones/boss-favourite.md): its data is sound and found by the registry; every
 ## staff casts, wastes no card, winds up long enough to read and has its cue; after each attack it leaves itself
-## open; on the real autoloads, in its room: it introduces itself, casts the spell of whoever stands nearest in its
-## second phase with its cards pinned to its cloak, never one a foe may not copy, and in its last copies nothing,
+## open, and each phase fills the air more than the one before; on the real autoloads, in its room: it introduces
+## itself, casts the spell of whoever stands nearest in its second phase with its cards pinned to its cloak, never one a foe may not copy, and in its last copies nothing,
 ## its curl undone.
 ##
 ## This test is the boss's own: deleting its folder deletes it.
@@ -15,6 +15,10 @@ const TRIAL: StringName = &"king_trial"
 const DT: float = 1.0 / 60.0
 ## The hand it copies with in its second phase.
 const COPIES: int = 0
+## Seconds each phase is watched for what it puts in the air: three attacks or so.
+const WATCHED: float = 12.0
+## Seconds of its second phase in which every attack of its own comes round (the wizard casts nothing: no copy).
+const COPYING: float = 40.0
 
 var flow: FlowScript
 var _in_run: bool = false
@@ -89,6 +93,50 @@ func test_it_copies_and_comes_undone() -> void:
 	check(boss.caster.shown_copy.is_empty(), "it copies nothing any more")
 	var curl := boss.find_child("Curl", true, false) as CoilPart
 	check(await _until(func() -> bool: return curl.undone_by() > 0.8, 3.0), "and its curl comes undone")
+
+
+## The owner, 2026-12-27: "Harder towards the end".
+func test_each_phase_fills_the_air_more_than_the_one_before() -> void:
+	var boss: Actor = await _in_the_room(0)
+	if boss == null:
+		return
+	boss.health.invincible = true
+	var late := PackedStringArray()
+	var hears: Callable = func(actor: int, staff: int) -> void:
+		if actor == boss.id and not boss.spells.is_standing(boss.id, staff) and float(root.get_node("Combat").call("open_left", boss.id)) > 0.0:
+			late.append("%s in phase %d" % [boss.caster.staff_of(staff).display_name, boss.phases.current + 2])
+	boss.events.cast_left.connect(hears)
+	var before: float = await _air_filled(boss)
+	for at in KING.phases.size():
+		boss.phases.begin(at)
+		await _until(func() -> bool: return not boss.health.is_protected(), 8.0)
+		var now: float = await _air_filled(boss)
+		check(now > before * 1.3, "phase %d: %.1f shots in the air, %.1f in the one before" % [at + 2, now, before])
+		before = now
+	boss.events.cast_left.disconnect(hears)
+	check_equal(late, PackedStringArray(), "and it throws nothing while it is open, but what it left standing in the room")
+
+
+## Its phase has more staffs than it has hands: the one that copies stays on a hand all the same, or it forgets the
+## spell it holds and neither casts it nor turns it down.
+func test_the_staff_that_copies_stays_on_its_hand() -> void:
+	var boss: Actor = await _in_the_room(0)
+	if boss == null:
+		return
+	boss.health.invincible = true
+	boss.phases.begin(0)
+	await _until(func() -> bool: return not boss.health.is_protected(), 8.0)
+	var lost: bool = await _until(func() -> bool: return not boss.caster.copies(COPIES), COPYING)
+	check(not lost, "it holds the staff that copies through %.0f s of its second phase" % COPYING)
+
+
+## The mean of the shots in the air over the next WATCHED seconds of the fight of `boss`.
+func _air_filled(boss: Actor) -> float:
+	var sum: int = 0
+	for i in roundi(WATCHED / DT):
+		await physics_frame
+		sum += boss.projectiles.get_count_for(boss.id)
+	return sum * DT / WATCHED
 
 
 func _staffs() -> Array[StaffCards]:

@@ -2,9 +2,21 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-27: The Favourite gets harder as he breaks, not gentler
+
+The owner's choice, shown that the castle's last staff grew easier phase by phase: "Harder towards the end: His first phase stays as it is. The second and third get denser patterns and faster attacks, so the last phase is the hardest. The fight stays at about two minutes." He was gentle because his later attacks came one at a time, with few, slow, light shots. Now figures of large gold coins and violet gems rise out of the hole in the floor and turn on while he makes his next attack: a ruff whose gaps wander, strings of pearls that swing, a crown that opens, a fan that folds back; undone, a minuet of two wheels turning against each other, and the ruff and the crown each with the pearls laid over it. Health lost to him a minute, by phase, bots with late builds: alone 27 / 35 / 18 before, 27 / 43 / 102 now; four players 33 / 30 / 20 and 33 / 60 / 85. A search in the real game walks through his later phases without a hit or a dash (docs/milestones/boss-favourite.md). His wind-up no longer lights his whole body so brightly that his face and the copied cards are lost (`CreatureLook.glows`).
+
+On the way, a rule for any boss: a staff that copies is never put down for another attack's (`AIAttackPlans._take_up`), or it forgets the spell it holds.
+
+## 2026-12-28: A boss's parts are drawn from one page
+
+The web row `4p spade` was one draw call over its limit (118 of 117), for the new looks of the statuses on a body draw in batches of their own. A boss is drawn in parts, each from a file of its own and so a draw call of its own. They are drawn from one page a boss now, as the foes' are, with the same pixels (`CreatureLook._put_parts_on_page`), and the row is back at 115 to 116. A part keeps its file where a shader reads it, where there is no more room (two of the Snuffer's), and in what it puts on in a later phase. No limit was changed.
+
 ## 2026-12-28: A far room's baked floor is let go as early as before
 
 Since the rooms' large pictures load late, a piece was let go by the box of all it shows, not of its floor. So a baked floor stayed in video memory longer than it is of use: in the crypt 7 MB more on average, 47 at the worst. It goes by the floor's distance again, but never while something the piece shows is near enough to bring it back (`GroundLayout.is_far`). `tests/benchmark/test_gpu_census.gd` had caught it.
+
+A second red test came from the same work: a room's near pictures are shared by all its pieces, and Feel's ground art left them on as it went itself, for the next suite of the same process to find. It takes them off now (`GroundArt`).
 
 ## 2026-12-27: A room's floor picture is here only while it is near
 

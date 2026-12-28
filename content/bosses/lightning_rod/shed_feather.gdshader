@@ -24,17 +24,20 @@ void vertex() {
 	UV = out_by * ROOM + vec2(0.5);
 }
 
-vec4 art(sampler2D from, vec2 at) {
-	bool on = at.x >= 0.0 && at.y >= 0.0 && at.x <= 1.0 && at.y <= 1.0;
-	return texture(from, clamp(at, vec2(0.0), vec2(1.0))) * (on ? 1.0 : 0.0);
+// Whether `at` lies on its art.
+float on_art(vec2 at) {
+	return at.x >= 0.0 && at.y >= 0.0 && at.x <= 1.0 && at.y <= 1.0 ? 1.0 : 0.0;
 }
+
+// Its art at `at`, nothing beside it. (No function: Godot logs an error where TEXTURE is handed to one.)
+#define ART(at) (texture(TEXTURE, clamp(at, vec2(0.0), vec2(1.0))) * on_art(at))
 
 void fragment() {
 	float up = clamp(UV.x, 0.0, 1.0);
 	vec2 at = UV + vec2(0.0, bend * up * up);
 	vec2 px = TEXTURE_PIXEL_SIZE * 1.5;
-	vec4 own = art(TEXTURE, at);
-	float beside = max(max(art(TEXTURE, at + vec2(px.x, 0.0)).a, art(TEXTURE, at - vec2(px.x, 0.0)).a), max(art(TEXTURE, at + vec2(0.0, px.y)).a, art(TEXTURE, at - vec2(0.0, px.y)).a));
+	vec4 own = ART(at);
+	float beside = max(max(ART(at + vec2(px.x, 0.0)).a, ART(at - vec2(px.x, 0.0)).a), max(ART(at + vec2(0.0, px.y)).a, ART(at - vec2(0.0, px.y)).a));
 	float band = 1.0 - smoothstep(0.0, 0.2, abs(up - (run * 1.5 - 0.25)));
 	band = floor(band * 4.0 + 0.4) / 4.0;
 	vec3 lit = own.rgb * (1.0 + 0.7 * charge) + lime.rgb * 0.16 * charge;

@@ -123,6 +123,8 @@ func _dazed(wizard: Actor) -> void:
 	var body: Actor = _stray(BROOM, wizard.global_position - Vector2(150.0, 0.0))
 	await settle(30)
 	var meters: Object = _combat().get("stagger")
+	# (Nothing breaks its first attack, `AttackPlan.takes_stagger`.)
+	_combat().call("set_stagger_rate", body, 1.0)
 	meters.call("fill", body.id, float(meters.call("whole_of", body.id)))
 	if not bool(meters.call("is_dazed", body.id)):
 		fail("the broom did not daze")

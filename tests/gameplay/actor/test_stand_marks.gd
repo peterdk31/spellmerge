@@ -4,6 +4,10 @@ extends "res://tests/support/suite.gd"
 
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const KING: Shader = preload("res://content/bosses/favourite/curl_mark.gdshader")
+const DATA: Dictionary[String, EnemyBase] = {
+	"favourite": preload("res://content/bosses/favourite/favourite.tres"),
+	"wizard": preload("res://content/bosses/wizard/wizard.tres"),
+}
 const SPOT := Vector2(120.0, 100.0)
 
 
@@ -102,3 +106,12 @@ func test_its_lights_go_out_by_themselves_as_the_body_dies() -> void:
 		await process_frame
 		check(not is_instance_valid(left), "and is gone once it is out")
 	fx.free_all()
+
+
+func test_the_king_and_the_wizard_have_their_own() -> void:
+	for id: String in DATA:
+		var scene: PackedScene = DATA[id].scene
+		var body: Node = own(scene.instantiate())
+		var marks := body.get_node_or_null("Marks") as StandMarks
+		check(marks != null and marks.shader != null, "%s plants staffs that cast on: a light shows where" % id)
+		check(marks != null and (marks.shader == KING) == (id == "favourite"), "in a look of its own")

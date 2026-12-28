@@ -479,19 +479,22 @@ func _pin_rooms(scenario: Dictionary) -> void:
 func _wake_boss(scenario: Dictionary) -> void:
 	if not scenario.has("boss_phase"):
 		return
-	var bodies: Array = ((_flow.get(&"entrances") as Object).get(&"bodies") as Array).duplicate()
-	# (A boss its room stands itself, with no entrance.)
-	for body: Node in (_flow.get(&"contents") as Object).get(&"bodies"):
-		if body is Actor and (body as Actor).phases != null and not bodies.has(body):
-			bodies.append(body)
-	for body: Node in bodies:
+	var woken: int = 0
+	# (Every body in the world that has phases, however it was stood: an entrance, its room, a trial.)
+	for body: Node in get_tree().root.find_children("*", "Actor", true, false):
 		var boss := body as Actor
+		if boss.phases == null:
+			continue
 		boss.spawn_waits = false
 		boss.spawn_left = minf(boss.spawn_left, 0.01)
 		boss.health.max_health *= BOSS_LASTS
 		boss.phases.begin(int(scenario["boss_phase"]))
 		boss.health.health = boss.health.max_health * boss.data.phases[int(scenario["boss_phase"])].health_below
 		print("BENCH: play frames %s: %s stands, phase %d" % [scenario["label"], boss.data.id, boss.phases.current])
+		woken += 1
+	if woken == 0:
+		# (An error ends the run as failed: else the row would measure another phase and say nothing.)
+		push_error("play frames %s: no boss stands to put into its phase" % scenario["label"])
 
 
 ## `--biomes=N`: the crypt run's world holds N of its listed biomes (`WorldRules.biomes_held`, on the

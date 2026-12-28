@@ -194,7 +194,7 @@ As built, 2026-12-28. The owner wanted one more boss to have the wizard's trick,
 
 One fight differs a lot from the next: the last phase of the eight with four players was 22 to 168 before and 58 to 193 now. Those four, who stand in the arms, are the only ones likely worse off. The feather comes once to three times a phase.
 
-@@WEB@@
+**On the web** ("4p roof web", three runs in turn, the middle one): 18.4 ms a frame and 6.8 a tick before, 19.5 and 7.1 now, 112 draws and now 117; limits 29.0, 7.7 and 133. In that row four wizards knock the small rods over at once, so no feather comes; with the rods left out of it (a build only for this) it stands for ten of its thirteen seconds: 18.8 ms, 6.8 a tick, 116 draws. The row had measured the Rod's first phase, and the Favourite's row his, since the benchmark found neither boss; it finds every boss now, and ends as failed if it finds none.
 
 ### Water
 

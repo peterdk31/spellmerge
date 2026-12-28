@@ -42,9 +42,9 @@ const STANDS_Z: int = Manager.DRAW_Z + 1
 const BENDS: float = 0.22
 const SWAYS := Vector2(0.09, 2.6)
 ## How it shivers at each cast: how hard it is struck (shares a second), how fast it shakes (radians a second), how fast that
-## dies away, and the longest step it is worked out in (seconds).
+## dies away; the longest step it is worked out in, and the longest frame (seconds).
 const SHIVERS := Vector3(3.0, 48.0, 14.0)
-const SHIVER_STEP: float = 1.0 / 60.0
+const SHIVER_STEP := Vector2(1.0 / 60.0, 0.1)
 ## Its shadow on the floor: how long (a share of its height) and slanted (a share of that), and how dark.
 const SHADE_LONG: float = 0.55
 const SHADE_SLANT: float = 0.9
@@ -277,7 +277,8 @@ func step(hand: int, seen: SpellsView, delta: float) -> void:
 	if _does == Does.NOTHING:
 		return
 	_age += delta
-	if hand < 0 and _does != Does.GOES:
+	# (In flight it lands first.)
+	if hand < 0 and (_does == Does.WAITS or _does == Does.STANDS):
 		if _does == Does.WAITS:
 			# Its feather never left: only the cross goes.
 			_part = null
@@ -293,6 +294,8 @@ func step(hand: int, seen: SpellsView, delta: float) -> void:
 				_leave_tail()
 		Does.FLIES:
 			_fly()
+			if _does == Does.STANDS and hand >= 0:
+				LookCues.ask(lands_cue, _actor.id, _foot, Vector2.UP)
 		Does.STANDS:
 			_stand_there()
 		Does.GOES:
@@ -350,9 +353,11 @@ func _shiver(seen: SpellsView, delta: float) -> void:
 	if _does == Does.STANDS and waits > _waits + 0.001:
 		_shakes += SHIVERS.x
 	_waits = waits
-	var step_by: float = minf(delta, SHIVER_STEP)
-	_shakes += (-SHIVERS.y * SHIVERS.y * _shaken - 2.0 * SHIVERS.z * _shakes) * step_by
-	_shaken += _shakes * step_by
+	var whole: float = minf(delta, SHIVER_STEP.y)
+	var steps: int = ceili(whole / SHIVER_STEP.x - 0.001)
+	for n in steps:
+		_shakes += (-SHIVERS.y * SHIVERS.y * _shaken - 2.0 * SHIVERS.z * _shakes) * whole / steps
+		_shaken += _shakes * whole / steps
 
 
 func _turn_with(way: float, delta: float) -> void:
@@ -407,7 +412,6 @@ func _fly() -> void:
 	if way >= 1.0:
 		_age -= FLIES
 		_land()
-		LookCues.ask(lands_cue, _actor.id, _foot, Vector2.UP)
 		_stand_there()
 
 

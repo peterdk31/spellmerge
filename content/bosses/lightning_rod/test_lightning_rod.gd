@@ -252,6 +252,10 @@ func test_its_feather_stands_there_as_it_wakes() -> void:
 		shaken[0] = maxf(shaken[0], absf(shed._shaken))
 		return false, 0.6)
 	check(shaken[0] > 0.02, "it shivers as it casts: %.3f" % shaken[0])
+	check(await _until(func() -> bool:
+		_stand_up()
+		return shed._age > ShedFeather.REGROWS.y, 2.0) and shed._does == ShedFeather.Does.STANDS and part.shed == 0.0, "its tail has grown another meanwhile")
+	part.shed = 0.5
 	boss.actors.set_dormant(boss.id, true)
 	boss.rest()
 	check_equal(part.shed, 0.0, "resting, its tail is whole")
@@ -275,6 +279,30 @@ func test_its_feather_stands_there_as_it_wakes() -> void:
 	check(await _until(func() -> bool: return shed._bolt.visible, 0.3), "and the bolt is seen as it is put out")
 
 
+## A new phase ends its planting as the feather flies: it lands where it was going and falls over, never in one jump.
+func test_a_new_phase_ends_its_flight_without_a_jump() -> void:
+	var boss: Actor = await _on_the_roof()
+	if boss == null:
+		return
+	boss.phases.begin(0)
+	var shed: ShedFeather = boss.get_node("ShedFeather")
+	check(await _until(func() -> bool: return shed._does == ShedFeather.Does.FLIES and shed._age > 0.2, 8.0), "its feather flies")
+	boss.phases.begin(1)
+	var last: Array = [shed._feather.global_position, shed._shade.global_position, shed._shade.modulate.a]
+	var leap: Array[float] = [0.0, 0.0, 0.0]
+	check(await _until(func() -> bool:
+		if not shed._turns.visible:
+			return true
+		var now: Array = [shed._feather.global_position, shed._shade.global_position, shed._shade.modulate.a]
+		leap[0] = maxf(leap[0], (now[0] as Vector2).distance_to(last[0] as Vector2))
+		leap[1] = maxf(leap[1], (now[1] as Vector2).distance_to(last[1] as Vector2))
+		leap[2] = maxf(leap[2], absf(float(now[2]) - float(last[2])))
+		last.assign(now)
+		return false, 2.5), "and is gone")
+	check(leap[0] < 24.0 and leap[1] < 24.0 and leap[2] < 0.15, "it, its shadow and how dark that is go smoothly: %s" % [leap])
+	check(shed._foot.distance_to(last[0] as Vector2) < 24.0, "it fell over where it landed")
+
+
 ## Nobody is ever shut in between its arms and a fence: from every place of the roof as its first spark leaves there is a
 ## walk at a wizard's pace over open roof, till its last one is gone, that neither touches. (Its fences are driven as hard
 ## as they come.)
@@ -296,10 +324,10 @@ func test_every_place_has_a_way_through_its_arms() -> void:
 			boss.sky_call.charges = 1
 			return _vane_left(boss) > 0.0 and not _sparks(boss).is_empty(), 40.0), "its feather casts")
 		var grid: RoomGrid = boss.projectiles.grid()
-		var walk := Walk.new(grid, grid.place_rect(grid.place_at(boss.place())), wizard.mover.speed)
+		var walk := Walk.new(grid, grid.place_rect(grid.place_at(boss.place())), wizard)
 		if feather == 0:
 			# (It does tell a cage: four walls of fence that close in.)
-			var cage := Walk.new(grid, walk._room, wizard.mover.speed)
+			var cage := Walk.new(grid, walk._room, wizard)
 			var mid: Vector2 = boss.spells.cast_origin_of(boss.id, _vane_hand(boss))
 			for near: float in [80.0, 40.0, 0.0]:
 				var ends := PackedVector2Array([Vector2(-near, -near), Vector2(near, -near), Vector2(near, near), Vector2(-near, near)])
@@ -356,18 +384,18 @@ class Walk:
 	var _room: Rect2
 	var _wide: int
 	var _high: int
-	## 1 where one may stand: no wall, no prop's ground, no pit.
+	## 1 where a wizard may be hit and stand under it: no wall, no prop's ground, no pit.
 	var _open := PackedByteArray()
 
-	func _init(grid: RoomGrid, room: Rect2, speed: float) -> void:
+	func _init(grid: RoomGrid, room: Rect2, wizard: Actor) -> void:
 		_room = room
 		_wide = floori(room.size.x / CELL)
 		_high = floori(room.size.y / CELL)
 		# (Slanting it walks a cell across and one down: so slowly that this too is within its pace.)
-		every = ceili(CELL * sqrt(2.0) / speed * 60.0)
+		every = ceili(CELL * sqrt(2.0) / wizard.mover.speed * 60.0)
 		for y in _high:
 			for x in _wide:
-				_open.append(int(not grid.circle_blocked(_room.position + (Vector2(x, y) + Vector2(0.5, 0.5)) * CELL, CELL * 0.5, true)))
+				_open.append(int(not grid.circle_blocked(_room.position + (Vector2(x, y) + Vector2(0.5, 0.5)) * CELL - wizard.hurtbox.offset, wizard.footprint.radius, true)))
 
 	func places() -> int:
 		return _open.count(1)

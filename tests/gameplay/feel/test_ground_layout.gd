@@ -218,3 +218,15 @@ func _lines(ground: Node) -> int:
 		if child is Line2D and child.is_in_group(MoteSource.GROUP):
 			count += 1
 	return count
+
+
+## A piece's bake goes by how far its floor is, not by a picture that hangs past it (2026-12-28), and never while
+## something it shows is near enough to fetch it back.
+func test_a_bake_goes_by_its_floor_s_distance() -> void:
+	var picture := Rect2(0.0, 0.0, 640.0, 360.0)
+	var edge: float = picture.end.x + LayoutScript.RELEASE_MARGIN
+	var floor_box := Rect2(edge + 10.0, 0.0, 400.0, 300.0)
+	check(LayoutScript.is_far(floor_box, floor_box.grow(120.0), picture), "the floor past the margin, a picture of its wall within it")
+	check(not LayoutScript.is_far(Rect2(edge - 10.0, 0.0, 400.0, 300.0), floor_box, picture), "the floor within it")
+	var reach: float = edge - picture.end.x - LayoutScript.RETURN_MARGIN + 20.0
+	check(not LayoutScript.is_far(floor_box, floor_box.grow(reach), picture), "what it shows near enough to fetch it back")

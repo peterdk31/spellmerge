@@ -106,17 +106,25 @@ func _process(delta: float) -> void:
 
 ## Begins a ring for the shot in `slot` if it calls a strike within `SHOWS` seconds and has none yet.
 func _look_at(shots: ShotView, slot: int) -> void:
-	# (Most shots call none at all.)
-	if _seq.has(shots.get_seq_of(slot)) or _seen().strike_at_end(shots.get_tag_of(slot), true) <= 0.0:
+	if _seq.has(shots.get_seq_of(slot)):
 		return
+	var strike: Vector4 = strike_of(shots, _seen(), _room, slot)
+	if strike.z > 0.0 and strike.w <= SHOWS:
+		_begin(slot, shots.get_seq_of(slot), Vector2(strike.x, strike.y), strike.z, strike.w)
+
+
+## The strike the shot in `slot` will call as it ends in `room`: x, y, how wide (0: none), and the seconds until then.
+static func strike_of(shots: ShotView, seen: SpellsView, room: Rect2, slot: int) -> Vector4:
+	var tag: int = shots.get_tag_of(slot)
+	# (Most shots call none at all.)
+	if seen.strike_at_end(tag, true) <= 0.0:
+		return Vector4.ZERO
 	var long: float = shots.way_left(slot)
 	var from: Vector2 = shots.get_position_of(slot)
 	var way: Vector2 = shots.heading_of(slot)
-	var to: float = StandBeams.within(_room, from, way, long)
-	var left: float = shots.time_to(slot, to)
-	var wide: float = _seen().strike_at_end(shots.get_tag_of(slot), to < long)
-	if wide > 0.0 and left <= SHOWS:
-		_begin(slot, shots.get_seq_of(slot), from + way * to, wide, left)
+	var to: float = StandBeams.within(room, from, way, long)
+	var at: Vector2 = from + way * to
+	return Vector4(at.x, at.y, seen.strike_at_end(tag, to < long), shots.time_to(slot, to))
 
 
 func _begin(slot: int, seq: int, at: Vector2, wide: float, left: float) -> void:

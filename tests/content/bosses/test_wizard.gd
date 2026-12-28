@@ -212,7 +212,7 @@ func _check_way_out() -> void:
 func test_the_hand_has_its_order_and_its_beat() -> void:
 	await _play(HAND, 34.0)
 	check_equal(_blow_names().slice(0, 8), ["The Blade", "The Blade", "The Late One", "The Blade", "The Blade", "The Blade", "The Late One", "The Blade"], "a blade, the Rings, a blade and the hammer slowly; then runs, with the Rows under them")
-	check_equal(stood, ["The Rings", "The Rows", "The Wheel"], "a pattern at a time")
+	check_equal(stood, ["The Rings", "The Rows", "The Bloom"], "a pattern at a time")
 	_check_fair()
 	_check_way_out()
 	_check_patterns_go_on()
@@ -224,7 +224,7 @@ func test_the_hand_has_its_order_and_its_beat() -> void:
 func test_the_room_has_its_order() -> void:
 	await _play(ROOM, 42.0)
 	check_equal(_blow_names().slice(0, 8), ["The Crescent", "The Blade", "The Needle", "The Late One", "The Needle", "The Seals", "The Blade", "The Late One"], "a crescent and a blade, needle, hammer; needle, seals, blade, hammer")
-	check_equal(stood, ["The Ring That Waits", "The Panes", "The Tide"], "three patterns, one after another")
+	check_equal(stood, ["The Ring That Waits", "The Petals", "The Tide", "The Moon That Breaks"], "four patterns, one after another")
 	check(_blow_names().has("The Answer"), "and the answer")
 	_check_fair()
 	_check_way_out()
@@ -236,7 +236,7 @@ func test_the_room_has_its_order() -> void:
 func test_the_night_has_its_order() -> void:
 	await _play(NIGHT, 42.0)
 	check_equal(_blow_names().slice(0, 9), ["The Scythe", "The Needle", "The Needle", "The Late One", "The Three", "The Three", "The Three", "The Scythe", "The Needle"], "scythe, two needles, hammer; three shots, scythe, needle")
-	check_equal(stood, ["The Two Lights", "The Stars", "The Clock"], "three patterns, one after another")
+	check_equal(stood, ["The Two Lights", "The Stars", "The Hours"], "three patterns, one after another")
 	_check_fair()
 	_check_way_out()
 	_check_patterns_go_on()
@@ -246,7 +246,7 @@ func test_the_night_has_its_order() -> void:
 func test_the_fall_has_its_order() -> void:
 	await _play(FALL, 42.0)
 	check_equal(_blow_names().slice(0, 9), ["The Crescent", "The Blade", "The Scythe", "The Needle", "The Late One", "The Needle", "The Needle", "The Blade", "The Late One"], "his blows come in runs")
-	check_equal(stood, ["The Mill", "The Seeds", "The Curtains"], "three patterns, one after another")
+	check_equal(stood, ["The Rose", "The Galaxy", "The Curtains"], "three patterns, one after another")
 	_check_fair()
 	_check_way_out()
 	_check_patterns_go_on()

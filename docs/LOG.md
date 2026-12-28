@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2026-12-28: The web's stress run is two scenarios, not three
 
-The daily build's web stress run went past its 1,300 s twice: a drawn frame took 2.4 to 2.5 s on those machines. Its third scenario, without the hit particles, only explains a frame time and checks nothing, so a web build leaves it out unless it is named (`--only=web-hit-particles-off`). On such a machine the run then takes some 800 s. What it checks is as before: 100 enemies, 1,000 shots, the bots' casts and hits, no error logged. Why the machines were so slow is still being looked into.
+The daily build's web stress run went past its 1,300 s twice: a drawn frame took 2.4 to 2.5 s on those machines. Its third scenario, without the hit particles, only explains a frame time and checks nothing the first does not, so a web build leaves it out unless it is named (`--only=web-hit-particles-off`). On such a machine the run then takes some 800 s. What it checks is as before: 100 enemies, 1,000 shots, the bots' casts and hits, no error logged. Why the machines were so slow is still being looked into.
 
 ## 2026-12-28: The crossing's picture test knows the dark of a far move
 

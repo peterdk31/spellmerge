@@ -12,7 +12,7 @@ extends Node
 ## drawn, so the frame is game logic only) and one with the hit particles off. The four
 ## scenarios (web, web with the render loop off, web with hit particles off, desktop) run one
 ## after the other. A web build leaves out the hit particles off one unless it is named
-## (`--only=web-hit-particles-off`): it explains a frame time and checks nothing, and on a slow CI machine, where
+## (`--only=web-hit-particles-off`): it explains a frame time and checks nothing the web scenario does not, and on a slow CI machine, where
 ## a drawn frame took 2.5 s, it alone took some 650 s and the run no longer ended in time (2026-12-28).
 ## It skips the desktop one always (`scenarios_for`): it is the desktop's
 ## budget, which the desktop export measures, and in CI's software renderer it alone took about

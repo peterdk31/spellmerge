@@ -185,17 +185,17 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 
 Every wizard has the same hurt circle and nothing a player can take changes it, so there is no bigger body to prove it for.
 
-**How long he takes** (`tests/bots/wizard_bots.gd --undying`, bots of the bench's step 4 that cannot die), with 3,000 health (9,000 alone, 14,850 for two, 29,250 for four):
+**How long he takes** (`tests/bots/wizard_bots.gd --undying`, bots of the bench's step 4 that cannot die), with 2,700 health (8,100 alone, 13,365 for two, 26,325 for four):
 
 | | Length | Shots in the air at most |
 | --- | --- | --- |
-| Alone, two plays | 5:16 and 6:35 | 402 |
-| Two | 5:24 | 399 |
-| Four | 6:07 | 400 |
+| Alone, three plays | 4:56, 6:07 and 6:17 | 401 |
+| Two | 5:53 | 400 |
+| Four | 5:30 | 391 |
 
-A pattern is in the air for 81 to 100% of every phase but the Lighthouse, whose beams stand instead (65 to 72%). In the Room a bot is hit most, about four tenths of all it loses alone.
+A pattern is in the air for 76 to 100% of every phase but the Lighthouse, whose beams stand instead (65 to 78%). Bots are hit most in the Room, the Night and the Fall, each a quarter or so of all they lose alone.
 
-**How many meetings** a good player needs until the first win cannot be measured with these bots: they dodge by the eye, learn nothing, and lose about 2,900 to 3,300 health in a fight alone, many times what a wizard has. The guess is 25 to 40, where it was 15 to 25 for the three phases.
+**How many meetings** a good player needs until the first win cannot be measured with these bots: they dodge by the eye, learn nothing, and lose about 2,650 health in a fight alone, many times what a wizard has. The guess is 25 to 40, where it was 15 to 25 for the three phases.
 
 **What changed from the page, and why:**
 
@@ -203,7 +203,7 @@ A pattern is in the air for 81 to 100% of every phase but the Lighthouse, whose 
 - **One set of seals with more players too.** A second set on the same ring leaves 40 units between two seals, and a seal strikes whoever is within 22 on either side: the ring would be shut around those inside.
 - **The hammer lands on a spot 82 units from him,** and its shock goes 41 round that. Close to him it misses.
 - **The blade reaches 77 units, not 123.** He strikes from up to 70, and in the half second of warning you walk 45. With `bigger` on it nobody ever got out, however good. The scythe in phase 3 is as wide as planned, so its warning is 0.75 s instead of 0.6.
-- **His health is 3,000** (2,000 until 2026-12-27), times the run's depth: 3 times in the wizard's room, 9,000 alone. His trial run has the same scaling, so it plays as the real fight does.
+- **His health is 2,700** (2,000 until 2026-12-27), times the run's depth: 3 times in the wizard's room, 8,100 alone. His trial run has the same scaling, so it plays as the real fight does.
 - **He stands still while he strikes** (`AttackPlan.rooted`). He used to walk on down past a player as he wound up, and then a blade could not be walked out of.
 - **A longer breath after the seals (1.1 s) and after the hanging ring of phase 3 (0.9 s),** so the next blow comes when you have had time to walk out.
 - **He walks at 95 units a second,** a little faster than a player (90), over nearly the whole room and not only the carpet, so there is no safe place along the walls. He comes no nearer than 64 units: struck at from closer, you could not get out in time.
@@ -283,7 +283,7 @@ He comes when at least one player of the party has won before. A player who join
 | Meetings until a good player beats him | 20 to 40 | 15 to 25 | **25 to 40** |
 | That is, if every other run gets as far as him | 40 to 80 runs | 30 to 50 runs, about an hour each | 50 to 80 runs |
 | The first meeting | over after 40 seconds | about 2 minutes, to the end of phase 1 | the same |
-| One win, a normal build | about 4 minutes | about 4 minutes | 5 to 6.5 minutes |
+| One win, a normal build | about 4 minutes | about 4 minutes | 5 to 6 minutes |
 
 He can only be learned in a real run, so this stays a boss for people who play the game for a long time. **He stays just as hard to beat perfectly.** What gets cheaper is learning him:
 
@@ -301,7 +301,7 @@ He can only be learned in a real run, so this stays a boss for people who play t
 
 | | Alone | Each extra player |
 | --- | --- | --- |
-| His health | 3,000, times the run's depth (9,000) | plus 50%, as the Favourite, and up to 1.3 times with four, as every enemy: 14,850 for two and 29,250 for four |
+| His health | 2,700, times the run's depth (8,100) | plus 50%, as the Favourite, and up to 1.3 times with four, as every enemy: 13,365 for two and 26,325 for four |
 | Blades, hammer, needle | at you | he turns to the next player after each set of three, always in the same order |
 | Seals | one set | the same |
 | Big patterns | the same | **the same.** More shots would close the ways through |

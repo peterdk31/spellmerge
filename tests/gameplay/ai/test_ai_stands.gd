@@ -25,11 +25,12 @@ func after_each() -> void:
 
 
 ## An enemy that plants its first staff, which stands on for `stays`, and then strikes with its second.
-func _enemy(stays: float, turns: float = 0.0) -> Actor:
+func _enemy(stays: float, turns: float = 0.0, veers: float = 0.0) -> Actor:
 	var plants := StaffPlant.new()
 	plants.foot = FOOT
 	plants.degrees = 90.0
 	plants.turns = turns
+	plants.veers = veers
 	var pattern := AttackPlan.new()
 	pattern.staffs = PackedInt32Array([0])
 	pattern.seconds = 0.6
@@ -94,6 +95,20 @@ func test_it_stands_on_under_the_next_attacks_and_then_ends() -> void:
 	check(casts.all(func(cast: Array) -> bool: return cast[0] != 0 or (cast[2] as Vector2).distance_to(mark) < 1.0), "every cast of the pattern leaves from its mark")
 
 
+## Regression (the Lightning Rod's feather): each cast of what stood apart put that staff on show in the hand again, so
+## two of them took turns there every step, each turn with the poof of a changed staff.
+func test_what_stands_apart_is_not_shown_in_the_hand() -> void:
+	var body: Actor = _enemy(2.0)
+	var shown: Array[int] = []
+	body.events.staff_shown.connect(func(by: int, _actor: Actor, hand: int) -> void:
+		if by == body.id:
+			shown.append(hand))
+	_until_stands(body)
+	while body.spells.is_standing(body.caster_number(), 0) and ticks < 300:
+		_run(body, 1)
+	check(casts.size() > 3 and shown.count(0) == 0, "its hand shows only what it holds: %s" % [shown])
+
+
 func test_without_stays_it_ends_with_its_attack() -> void:
 	var body: Actor = _enemy(0.0)
 	var stood: int = 0
@@ -113,6 +128,33 @@ func test_its_line_turns() -> void:
 	_run(body, roundi(1.0 / STEP))
 	var turned: float = rad_to_deg(before.angle_to(body.spells.cast_way_of(body.caster_number(), 0)))
 	check(absf(turned - 90.0) < 2.0, "a quarter in a second: %.1f" % turned)
+
+
+## A line that veers goes there and back (`StaffPlant.veers`): as far one way as the other, and slowest where it turns.
+func test_its_line_veers_there_and_back() -> void:
+	var body: Actor = _enemy(3.0, 90.0, 2.0)
+	while not body.spells.is_standing(body.caster_number(), 0) and ticks < 300:
+		_run(body, 1)
+	var began: Vector2 = Vector2.from_angle(PI * 0.5)
+	var least: float = 0.0
+	var most: float = 0.0
+	for n in roundi(2.0 / STEP) - 1:
+		_run(body, 1)
+		var turned: float = rad_to_deg(began.angle_to(body.spells.cast_way_of(body.caster_number(), 0)))
+		least = minf(least, turned)
+		most = maxf(most, turned)
+	# (A quarter of its time at a cosine's pace: `turns` * `veers` / TAU.)
+	check(absf(most - least - 2.0 * 90.0 / PI) < 1.0 and most > 25.0 and least < -25.0, "there and back: %.1f to %.1f" % [least, most])
+	var last: float = rad_to_deg(began.angle_to(body.spells.cast_way_of(body.caster_number(), 0)))
+	check(absf(last) < 4.0, "it is where it began: %.1f" % last)
+
+
+func test_only_a_line_that_turns_can_veer() -> void:
+	var plants := StaffPlant.new()
+	plants.veers = 2.0
+	check(not plants.problems().is_empty(), "a still line veers nowhere")
+	plants.turns = 10.0
+	check_equal(plants.problems(), PackedStringArray(), "one that turns may")
 
 
 func test_a_new_phase_ends_what_stands() -> void:

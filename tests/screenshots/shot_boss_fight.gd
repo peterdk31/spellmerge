@@ -18,7 +18,7 @@ extends "res://tests/support/screenshot.gd"
 ## castle's trials do), `--players=N` (1), `--limit=S` (most seconds of fight, 420), `--sturdy` (the
 ## wizards are healed as they are hurt, so nobody goes down), `--phase=N` (the fight starts with that phase of
 ## its data, 0 its first, at the health it begins at), `--dazed=S` (with `--phase`: it is dazed first, and the phase begins S seconds into the fight), `--read` (the bots read the shots of the whole
-## room and walk by that, as a player does who dodges: `pattern_reader.gd`), `--seed=N` (the run's), `--scale=S` (its health, and its adds', that many times as much, as it is met deeper in a run), `--grown=N` (the bots' attack staffs as a person has them by the Nth boss of a world run, 1 to 3: grown_builds.gd; 0, as the hub gives them), `--clip=FROM,TO` (every `--every`-th frame,
+## room and walk by that, as a player does who dodges: `pattern_reader.gd`), `--idle` (the wizards stand where they came in and cast nothing: the boss's patterns by themselves), `--seed=N` (the run's), `--scale=S` (its health, and its adds', that many times as much, as it is met deeper in a run), `--grown=N` (the bots' attack staffs as a person has them by the Nth boss of a world run, 1 to 3: grown_builds.gd; 0, as the hub gives them), `--clip=FROM,TO` (every `--every`-th frame,
 ## 3, of those seconds of the fight as `clip_fight_<id>_<players>_<n>`; needs a display), `--bare` (the clip
 ## without the HUD and the banners), `--close` (the picture stays on the boss, whole, for a strip of its
 ## moves: cut `CLOSE` px round it), `--fell=S` (it is killed S seconds into the fight, and the clip goes on
@@ -111,6 +111,7 @@ class Reading extends "res://bench/bots/bot.gd":
 
 var _reader := ReaderScript.new()
 var _reads: bool = false
+var _idle: bool = false
 var _panels: Node = null
 ## Hits on the players by the staffs of the attack under way (or last made).
 var _by_attack: Dictionary[String, int] = {}
@@ -145,6 +146,7 @@ func take() -> void:
 			"--fell": _fell = value.to_float()
 			"--wakes": _wakes = true
 			"--read": _reads = true
+			"--idle": _idle = true
 			"--phase": _from_phase = value.to_int()
 			"--dazed": _dazed = value.to_float()
 			"--seed": _seed = value.to_int()
@@ -156,7 +158,7 @@ func take() -> void:
 	_events.hit_landed.connect(_on_hit)
 	for index in _players:
 		var bot: BotScript = Reading.new() if _reads else BotScript.new()
-		if not bot.join(index, BotScript.Mode.FIGHTER, root.get_node("PlayerInput"), _flow):
+		if not bot.join(index, BotScript.Mode.IDLER if _idle else BotScript.Mode.FIGHTER, root.get_node("PlayerInput"), _flow):
 			fail("bot %d could not join" % (index + 1))
 			return
 		_bots.append(bot)

@@ -386,11 +386,14 @@ var attack_wound: int = 0
 ## When (its `clock`) its attacks last held each hand's staff.
 var attack_used: PackedFloat64Array = PackedFloat64Array([-INF, -INF, -INF, -INF])
 ## The staffs it planted that cast on from where they stand (`AIStands`), by hand: the seconds each still does (0: none;
-## INF: as long as the attack that planted it goes on), where, along which angle, and how fast that turns (radians).
+## INF: as long as the attack that planted it goes on), where, along which angle, how fast that turns at the most (radians),
+## in what time the turning goes there and back (`StaffPlant.veers`; 0: ever on), and for how long it has stood.
 var stand_left: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
 var stand_at: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var stand_angle: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
 var stand_turns: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
+var stand_veers: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
+var stand_age: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
 
 var _chosen_sense: CastSense = null
 ## The intent `think` wrote last (the actor's own, or a bot's spare one), for letting go of holds.

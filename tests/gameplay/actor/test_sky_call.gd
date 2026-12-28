@@ -146,3 +146,36 @@ func test_letting_go_takes_every_charge() -> void:
 	check_equal(body.sky_call.charges, 2, "not before it leaves")
 	_run(body, 0.75)
 	check_equal(body.sky_call.charges, 0, "then all at once")
+
+
+## What it left standing is lightning too: a rod that lies near takes it, with an arc from the one to the other.
+func test_what_it_planted_runs_off_into_a_fallen_rod() -> void:
+	var body: Actor = _body()
+	var arcs: Array[Vector2] = []
+	body.events.discharge_arc.connect(func(_by: int, from: Vector2, to: Vector2) -> void: arcs.append_array([from, to]))
+	var planted := Vector2(0.0, 60.0)
+	var rod: Actor = _rod(Vector2(80.0, 60.0), &"fallen")
+	check(not body.sky_call.runs_off(planted), "a body with no `drains` loses nothing")
+	body.sky_call.drains = 60.0
+	check(not body.sky_call.runs_off(planted), "one too far off takes none")
+	body.sky_call.drains = 100.0
+	check(body.sky_call.runs_off(planted), "one within reach does")
+	body.sky_call.run_off(planted)
+	check_equal(arcs, [planted, rod.place()] as Array[Vector2], "with an arc")
+	rod.state_triggers.enter(&"standing")
+	check(not body.sky_call.runs_off(planted), "a standing one takes none")
+
+
+func test_an_attack_takes_its_charges() -> void:
+	var body: Actor = _body()
+	body.sky_call.charges = 2
+	body.sky_call.spend(1)
+	check_equal(body.sky_call.charges, 1, "one less")
+	body.sky_call.spend(3)
+	check_equal(body.sky_call.charges, 0, "never below none")
+	var plan := AttackPlan.new()
+	plan.staffs = PackedInt32Array([0])
+	plan.charge_costs = 1
+	check(not plan.problems(1, false).is_empty(), "an attack costs no more than it asks for")
+	plan.charge_least = 1
+	check_equal(plan.problems(1, false), PackedStringArray(), "that much it may")

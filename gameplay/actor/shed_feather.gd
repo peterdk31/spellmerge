@@ -1,0 +1,293 @@
+class_name ShedFeather
+extends Node2D
+## The feather a weathercock (`VaneBody`) leaves standing where it planted a staff that casts on (`AttackPlan.stays`,
+## `Spells.stand_staff`; the Lightning Rod: docs/milestones/boss-lightning-rod.md, "The feather in the roof"). Put
+## under the actor. As its body winds the pattern up, the highest feather its charge has raised leaves the tail, flies
+## over and lands on its quill where the shots will come from; there it turns with the pattern as a vane does, the
+## cross on the floor under it pointing the ways they leave. As the pattern ends it falls over and goes out, and its
+## place in the tail grows a new one.
+##
+## Drawn only, and nothing of it jumps: the next one waits till the last is gone. Nothing here allocates once it flies.
+
+## View as a whole: the state walk never enters it (core/sim/README.md).
+const VIEW_ONLY: bool = true
+
+## Seconds from the start of the wind-up till it leaves the tail, those it flies, how high, and its whole turns there.
+const LEAVES: float = 0.45
+const FLIES: float = 0.6
+const HIGH: float = 46.0
+const SPINS: float = 1.0
+## How it stands: how far its art is turned (radians), how deep the quill goes in (px), and how it quivers as it lands
+## (radians, how often a second, how fast that dies away).
+const UPRIGHT: float = -1.05
+const DEEP: float = 3.0
+const QUIVER := Vector3(0.24, 9.0, 4.5)
+## The narrowest it is drawn as it turns edge on, how far it leans with the wind (radians at its fastest).
+const EDGE: float = 0.12
+const LEANS: float = 0.16
+## The share a second its cross grows at, and the seconds it takes to go: it falls over, and the tail grows it again.
+const COMES: float = 1.7
+const GOES: float = 0.8
+const FALLS: float = 1.35
+## How often a second a band of light runs down it.
+const RUNS: float = 1.1
+## How fast what it takes for the wind follows it (a second), and what is its fastest (radians a second).
+const FOLLOWS: float = 6.0
+const FASTEST: float = 0.8
+const BLANK: int = 2
+
+enum Does { NOTHING, WAITS, FLIES, STANDS, GOES }
+
+## The body's foot, whose `VanePart`s with a `charge` are its feathers.
+@export var vane: VaneBody = null
+## The look of its charge, on the floor and up the feather (`size`, `shown`, `turned`, `wind`, `t`, `on_floor`), and the
+## feather's own (`charge`, `run`).
+@export var shader: Shader = null
+@export var feather_shader: Shader = null
+@export var size: Vector2 = Vector2(128.0, 128.0)
+@export var climbs: Vector2 = Vector2(48.0, 64.0)
+## The moment as it lands (content/cues).
+@export var lands_cue: StringName = &""
+
+var _actor: Actor = null
+var _does: Does = Does.NOTHING
+var _age: float = 0.0
+var _foot: Vector2 = Vector2.ZERO
+var _way: float = 0.0
+var _wind: float = 0.0
+var _shown: float = 0.0
+var _clock: float = 0.0
+## The tail feather it is, and how that one is drawn as it leaves.
+var _part: VanePart = null
+var _from: Transform2D = Transform2D.IDENTITY
+var _feathers: Array[VanePart] = []
+## What stands among the bodies, at its foot: it turns, and the feather in it is turned upright.
+var _stand: Node2D = null
+var _turns: Node2D = null
+var _feather: Sprite2D = null
+var _climbing: Sprite2D = null
+var _cross: Sprite2D = null
+var _feather_look: ShaderMaterial = null
+var _climb_look: ShaderMaterial = null
+var _cross_look: ShaderMaterial = null
+
+
+func _ready() -> void:
+	_actor = get_parent() as Actor
+	if vane != null:
+		for part: Node in vane.find_children("*", "Sprite2D", true, false):
+			if part is VanePart and (part as VanePart).charge > 0:
+				_feathers.append(part as VanePart)
+	var blank: Image = Image.create_empty(BLANK, BLANK, false, Image.FORMAT_RGBA8)
+	blank.fill(Color.WHITE)
+	var quad: ImageTexture = ImageTexture.create_from_image(blank)
+	_cross_look = _look_of(size, 1.0)
+	_cross = _quad_of(quad, size, _cross_look, "Cross")
+	_cross.offset = Vector2.ONE * -0.5 * BLANK
+	_cross.top_level = true
+	_cross.z_as_relative = false
+	_cross.z_index = RoomBase.FLOOR_Z + 1
+	add_child(_cross)
+	_stand = Node2D.new()
+	_stand.name = "ShedFeather"
+	_stand.visible = false
+	_turns = Node2D.new()
+	_turns.name = "Turns"
+	_stand.add_child(_turns)
+	_feather_look = ShaderMaterial.new()
+	_feather_look.shader = feather_shader
+	_feather = Sprite2D.new()
+	_feather.name = "Feather"
+	_feather.material = _feather_look
+	_feather.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_turns.add_child(_feather)
+	_climb_look = _look_of(climbs, 0.0)
+	_climbing = _quad_of(quad, climbs, _climb_look, "Climbing")
+	_climbing.offset = Vector2(-0.5, -1.0) * BLANK
+	_stand.add_child(_climbing)
+
+
+func _exit_tree() -> void:
+	# It stands among the bodies, not under this one.
+	if _stand != null and _stand.get_parent() != null:
+		_stand.queue_free()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_stand) and _stand.get_parent() == null:
+		_stand.free()
+
+
+func _look_of(large: Vector2, floors: float) -> ShaderMaterial:
+	var look := ShaderMaterial.new()
+	look.shader = shader
+	look.set_shader_parameter(&"size", large)
+	look.set_shader_parameter(&"on_floor", floors)
+	return look
+
+
+func _quad_of(texture: Texture2D, large: Vector2, look: ShaderMaterial, called: String) -> Sprite2D:
+	var quad := Sprite2D.new()
+	quad.name = called
+	quad.texture = texture
+	quad.centered = false
+	quad.scale = large / BLANK
+	quad.material = look
+	quad.visible = false
+	return quad
+
+
+func _process(delta: float) -> void:
+	if _actor == null or _actor.spells == null or vane == null or _stand == null:
+		return
+	var seen: SpellsView = SpellsView.seen_of(_actor.spells) as SpellsView
+	if seen == null:
+		return
+	step(_hand(seen), seen, delta)
+
+
+## The first hand whose staff stands apart from its body (-1: none).
+func _hand(seen: SpellsView) -> int:
+	for hand in SpellLimits.STAFFS:
+		if seen.is_standing(_actor.id, hand):
+			return hand
+	return -1
+
+
+func step(hand: int, seen: SpellsView, delta: float) -> void:
+	_clock = fmod(_clock + delta, 3600.0)
+	if hand >= 0 and _does == Does.NOTHING:
+		_begin(seen.cast_origin_of(_actor.id, hand), seen.cast_way_of(_actor.id, hand).angle())
+	if _does == Does.NOTHING:
+		return
+	_age += delta
+	if hand < 0 and _does != Does.GOES:
+		if _does == Does.WAITS:
+			_does = Does.NOTHING
+			_shown = 0.0
+			_cross.visible = false
+			return
+		if _does == Does.STANDS:
+			_does = Does.GOES
+			_age = 0.0
+	if hand >= 0 and _does != Does.GOES:
+		_turn_with(seen.cast_way_of(_actor.id, hand).angle(), delta)
+	match _does:
+		Does.WAITS:
+			if _age >= LEAVES:
+				_leave_tail()
+		Does.FLIES:
+			_fly()
+		Does.STANDS:
+			_stand_there()
+		Does.GOES:
+			_go(delta)
+	_show()
+
+
+func _begin(foot: Vector2, way: float) -> void:
+	_does = Does.WAITS
+	_age = 0.0
+	_foot = foot
+	_way = way
+	_wind = 0.0
+	_shown = 0.0
+	_cross.global_position = foot
+	_cross.visible = true
+	_part = null
+	for part: VanePart in _feathers:
+		if _part == null or vane.charged(part.charge) + 0.01 * part.charge > vane.charged(_part.charge) + 0.01 * _part.charge:
+			_part = part
+
+
+func _turn_with(way: float, delta: float) -> void:
+	var by: float = angle_difference(_way, way)
+	_way = way
+	if delta > 0.0:
+		_wind = lerpf(_wind, clampf(by / delta / FASTEST, -1.0, 1.0), 1.0 - exp(-FOLLOWS * delta))
+	# Two shares: where it will stand is seen before it is there.
+	_shown = move_toward(_shown, 0.45 if _does == Does.WAITS or _does == Does.FLIES else 1.0, COMES * delta)
+
+
+func _leave_tail() -> void:
+	_does = Does.FLIES
+	_age -= LEAVES
+	if _part == null:
+		return
+	_feather.texture = _part.texture
+	_feather.offset = _part.offset
+	_from = _part.global_transform
+	_part.shed = 1.0
+	if _stand.get_parent() == null:
+		_actor.get_parent().add_child(_stand)
+	_stand.visible = true
+	_fly()
+
+
+func _fly() -> void:
+	var way: float = clampf(_age / FLIES, 0.0, 1.0)
+	var eased: float = way * way * (3.0 - 2.0 * way)
+	# Its foot goes along the floor from under where it was, so it is over and under the bodies it passes as it should.
+	var under := Vector2(_from.origin.x, _actor.global_position.y)
+	_stand.global_position = under.lerp(_foot, eased)
+	var up: float = (_from.origin.y - under.y) * (1.0 - way * way) - HIGH * 4.0 * way * (1.0 - way)
+	var side: float = signf(_from.determinant())
+	_turns.position = Vector2(0.0, up + DEEP * way)
+	_turns.scale = Vector2(lerpf(side, _facing(), way), 1.0)
+	_turns.rotation = 0.0
+	var art: float = 1.0 / float(ArtDetail.of(_feather.texture)) if _feather.texture != null else 1.0
+	_feather.scale = Vector2.ONE * lerpf(_from.get_scale().abs().y, art, way)
+	var was: float = side * (_from.x * side).angle()
+	_feather.rotation = lerpf(was, UPRIGHT - TAU * SPINS, eased)
+	if way >= 1.0:
+		_does = Does.STANDS
+		_age -= FLIES
+		_feather.rotation = UPRIGHT
+		LookCues.ask(lands_cue, _actor.id, _foot, Vector2.UP)
+		_stand_there()
+
+
+## How wide it is drawn as it goes round with the pattern (below 0: mirrored), edge on never quite nothing.
+func _facing() -> float:
+	var across: float = cos(_way)
+	return across if absf(across) >= EDGE else EDGE * (1.0 if across >= 0.0 else -1.0)
+
+
+func _stand_there() -> void:
+	_stand.global_position = _foot
+	_turns.position = Vector2(0.0, DEEP)
+	_turns.scale = Vector2(_facing(), 1.0)
+	_turns.rotation = LEANS * _wind + QUIVER.x * sin(_age * QUIVER.y * TAU) * exp(-QUIVER.z * _age)
+
+
+func _go(delta: float) -> void:
+	var way: float = clampf(_age / GOES, 0.0, 1.0)
+	_wind = move_toward(_wind, 0.0, delta * 3.0)
+	_shown = minf(_shown, 1.0 - way)
+	var over: float = 1.0 if _turns.scale.x >= 0.0 else -1.0
+	_turns.rotation = lerpf(_turns.rotation, over * FALLS, way * way)
+	_stand.modulate.a = 1.0 - smoothstep(0.55, 1.0, way)
+	if _part != null:
+		_part.shed = 1.0 - smoothstep(0.3, 1.0, way)
+	if way >= 1.0:
+		_does = Does.NOTHING
+		_stand.visible = false
+		_stand.modulate.a = 1.0
+		_cross.visible = false
+		_climbing.visible = false
+
+
+func _show() -> void:
+	_cross_look.set_shader_parameter(&"shown", _shown)
+	_cross_look.set_shader_parameter(&"turned", _way)
+	_cross_look.set_shader_parameter(&"wind", _wind)
+	_cross_look.set_shader_parameter(&"t", _clock)
+	var charged: float = 1.0
+	if _does == Does.GOES:
+		charged = clampf(1.0 - 2.0 * _age / GOES, 0.0, 1.0)
+	_feather_look.set_shader_parameter(&"charge", charged)
+	_feather_look.set_shader_parameter(&"run", fposmod(_clock * RUNS, 1.0))
+	_climbing.visible = _does == Does.STANDS or (_does == Does.GOES and charged > 0.0)
+	if _climbing.visible:
+		_climb_look.set_shader_parameter(&"shown", charged * minf(_shown * 2.0 - 0.9, 1.0) if _does == Does.STANDS else charged)
+		_climb_look.set_shader_parameter(&"t", _clock)

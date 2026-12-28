@@ -3,7 +3,7 @@ extends "res://tests/support/suite.gd"
 ## registry; every staff casts, wastes no card, winds up long enough to read and has its cue; on the real
 ## autoloads, on its roof: it calls the storm by its clock, each strike that lands on it is a charge and costs
 ## it no health, at three it lets it all go; a rod that lies there takes the strike and it is dazed; and its
-## last phase begins with two charges.
+## last phase begins with two charges. In both later phases it leaves a feather standing in the roof that casts on.
 ##
 ## This test is the boss's own: deleting its folder deletes it. Its body: test_vane_body.gd.
 # unit-test-heavy
@@ -17,6 +17,11 @@ const DT: float = 1.0 / 60.0
 const CROW: float = 2.0
 ## The staff it calls with.
 const CALL: int = 2
+## The staff of its ball lightning in its later phases, and that ball's least radius (px): the feather's sparks are smaller.
+const BALL: int = 4
+const BALL_WIDE: float = 8.0
+## Its feather in the roof: the attack's place in its later profiles.
+const VANE: int = 5
 
 var flow: FlowScript
 var _in_run: bool = false
@@ -117,18 +122,98 @@ func test_each_later_phase_has_its_ball() -> void:
 	for at in ROD.phases.size():
 		boss.phases.begin(at)
 		check(await _until(func() -> bool: return _winds(boss, &"rod_ball"), 30.0), "phase %d: a ball" % at)
-		check_equal(boss.phases.list[at].staffs.back().cards.has(&"fence"), at == 1, "phase %d: joined" % at)
+		var ball: StaffCards = ROD.phases[at].staffs[BALL]
+		check_equal(ball.cards.has(&"fence"), at == 1, "phase %d: joined" % at)
 		# Drawn as large as it hits, from its first moment to its last: it never grows (`OrbLooks`).
-		check(not boss.phases.list[at].staffs.back().cards.has(&"growth"), "phase %d: it keeps its size" % at)
+		check(not ball.cards.has(&"growth"), "phase %d: it keeps its size" % at)
 		var looks: OrbLooks = own(OrbLooks.new()) as OrbLooks
 		var many: int = 3 if at == 1 else 1
 		check(await _until(func() -> bool:
 			looks.step(boss.projectiles.shot_view, 0.016, 1.0)
-			return looks.shown() == many, 3.0), "phase %d: %d drawn as balls" % [at, many])
+			return looks.shown(BALL_WIDE) == many, 3.0), "phase %d: %d drawn as balls" % [at, many])
 		if many > 1:
 			await _until(func() -> bool: return false, 1.5)
 			looks.step(boss.projectiles.shot_view, 0.016, 1.0)
-			check(looks.shown() < 2 or boss.projectiles.shot_view.get_position_of(looks._slots[0]).distance_to(boss.projectiles.shot_view.get_position_of(looks._slots[1])) > looks._rows[12] * 2.0, "with room between them")
+			var balls := PackedVector2Array()
+			for n in looks._slots.size():
+				if looks._rows[n * OrbLooks.STRIDE + 12] >= BALL_WIDE:
+					balls.append(boss.projectiles.shot_view.get_position_of(looks._slots[n]))
+			check(balls.size() < 2 or balls[0].distance_to(balls[1]) > BALL_WIDE * 2.0, "with room between them")
+
+
+## From its second phase on it leaves a feather standing in the roof: that costs it a charge, casts on under its next
+## attacks, and spares the rods and itself.
+func test_its_feather_casts_on_under_its_next_attacks() -> void:
+	var boss: Actor = await _on_the_roof()
+	if boss == null:
+		return
+	check(ROD.profile.attack_plans.all(func(plan: AttackPlan) -> bool: return not plan.stays > 0.0), "none in its first phase")
+	boss.phases.begin(0)
+	check_equal(boss.sky_call.charges, 1, "its second begins with a charge")
+	check(await _until(func() -> bool: return _winds(boss, &"rod_plants"), 6.0), "so it plants one first")
+	check_equal(boss.sky_call.charges, 0, "which takes the charge")
+	var health: float = boss.health.health
+	var ways := PackedVector2Array()
+	var others: Array[int] = [0]
+	var stood: Array[int] = [0]
+	var warned: Array[int] = [0]
+	await _until(func() -> bool:
+		_stand_up()
+		if _vane_left(boss) > 0.0:
+			stood[0] += 1
+			ways.append(boss.spells.cast_way_of(boss.id, _vane_hand(boss)))
+			if not _mind(boss).attack_began == false and _mind(boss).attack_next != VANE:
+				others[0] += 1
+			for id in boss.rod_fences.from:
+				warned[0] += int((boss.actors.node_of(id) as Actor).caster.is_winding(0))
+		return stood[0] > 0 and not _vane_left(boss) > 0.0, 14.0)
+	check(stood[0] * DT > ROD.phases[0].profile.attack_plans[VANE].stays - 0.2, "it stands for %.1f s" % (stood[0] * DT))
+	check(others[0] * DT > 2.0, "the Rod attacks on meanwhile, %.1f s of them" % (others[0] * DT))
+	check(warned[0] <= 1, "no fence is warned of meanwhile")
+	check(boss.health.health >= health, "and its sparks cost it nothing")
+	var most: float = 0.0
+	for way in ways:
+		most = maxf(most, absf(ways[0].angle_to(way)))
+	check(most > 0.6 and most < 1.6, "its arms turn, a part of the way round: %.2f" % most)
+
+
+## A small rod that lies by the feather is the lightning's easier way down: it ends at once. None is planted there either.
+func test_a_fallen_rod_ends_its_feather() -> void:
+	var boss: Actor = await _on_the_roof()
+	if boss == null:
+		return
+	boss.phases.begin(1)
+	check(await _until(func() -> bool:
+		_stand_up()
+		return _vane_left(boss) > 0.0 and _vane_left(boss) < INF, 8.0), "its feather stands")
+	await _until(func() -> bool: return false, 1.0)
+	var arcs: Array[int] = [0]
+	var id: int = boss.id
+	var heard := func(by: int, _from: Vector2, _to: Vector2) -> void: arcs[0] += int(by == id)
+	EventBus.of(root).discharge_arc.connect(heard)
+	_rods()[0].state_triggers.enter(&"fallen")
+	check(await _until(func() -> bool: return not _vane_left(boss) > 0.0, 0.1), "a rod that falls takes it")
+	EventBus.of(root).discharge_arc.disconnect(heard)
+	check_equal(arcs[0], 1, "with one arc")
+	boss.sky_call.charges = 2
+	var plan: AttackPlan = _mind(boss).profile.attack_plans[VANE]
+	check(not AIStands.serves(_mind(boss), plan), "none is planted where one lies")
+	_stand_up()
+	check(AIStands.serves(_mind(boss), plan), "but as they stand")
+
+
+func _mind(boss: Actor) -> AIBrain:
+	return (boss.controller as AIController).brain
+
+
+## The hand its feather is cast by, and the seconds that still stands (0: none does).
+func _vane_hand(boss: Actor) -> int:
+	return AIAttackPlans.hand_of(_mind(boss), VANE)
+
+
+func _vane_left(boss: Actor) -> float:
+	var hand: int = _vane_hand(boss)
+	return _mind(boss).stand_left[hand] if hand >= 0 else 0.0
 
 
 func _winds(boss: Actor, cue: StringName) -> bool:
@@ -356,7 +441,7 @@ func test_its_sounds_are_made() -> void:
 	var ids: Array[StringName] = ROD.music.layers.duplicate()
 	ids.append(ROD.death_sound)
 	var registry: Node = root.get_node("Registry")
-	for cue: StringName in [&"rod_ball", &"rod_burst", &"rod_call", &"rod_clap", &"rod_fence", &"rod_fork", SkyStrikes.STRUCK_CUE, ROD.boss_intro.dark_cue, ROD.boss_intro.reveal_cue]:
+	for cue: StringName in [&"rod_ball", &"rod_burst", &"rod_call", &"rod_clap", &"rod_fence", &"rod_fork", &"rod_plants", &"rod_feather_lands", &"rod_feather_drains", SkyStrikes.STRUCK_CUE, ROD.boss_intro.dark_cue, ROD.boss_intro.reveal_cue]:
 		ids.append((registry.get_resource(&"cues", cue) as CueBase).sound)
 	for id: StringName in ids:
 		check(id != &"" and registry.get_sound(id) != null, "%s is there" % id)

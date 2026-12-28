@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/lightning_rod/sounds/feather_shed/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/lightning_rod/sounds/feather_shed/feather_shed.sound.json",
+			"recipe_hash": "sha256:28233e1e1462682ff0570e83331262692c5f94b278a0b4da6fc8f1e1417680b4",
+			"audio_hash": "sha256:320c9839d4effe4de702dcccec067ae5a6702b457c379796e785ace591e82fde",
+			"loudness": -22.0,
+			"peak": -4.6
+		},
+		{
+			"path": "content/bosses/lightning_rod/sounds/feather_shed/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/lightning_rod/sounds/feather_shed/feather_shed.sound.json",
+			"recipe_hash": "sha256:28233e1e1462682ff0570e83331262692c5f94b278a0b4da6fc8f1e1417680b4",
+			"audio_hash": "sha256:6fe51755dd4bb4b4811805ce65df4c446da69bf30d8ac8c97f1217fee472f61b",
+			"loudness": -22.0,
+			"peak": -5.8
+		},
+		{
+			"path": "content/bosses/lightning_rod/sounds/feather_shed/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/lightning_rod/sounds/feather_shed/feather_shed.sound.json",
+			"recipe_hash": "sha256:28233e1e1462682ff0570e83331262692c5f94b278a0b4da6fc8f1e1417680b4",
+			"audio_hash": "sha256:89d668d8dd4b05cc18c29cd3b27380c5aa9cec10549190afd6ef0b2330879eae",
+			"loudness": -22.0,
+			"peak": -5.9
+		}
+	]
+}

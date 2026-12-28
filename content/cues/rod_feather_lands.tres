@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"rod_feather_lands"
+sound = &"feather_lands"
+parts = Array[Dictionary]([{"part": &"light", "radius": 60.0, "seconds": 0.7}, {"part": &"motes", "kind": &"spark", "count": 16, "radius": 6.0, "spread": 360.0, "up": 1.0}, {"part": &"motes", "kind": &"droplet", "count": 26, "radius": 16.0, "spread": 360.0, "ring": true, "up": 1.6, "color": Color(0.6, 0.72, 0.94, 1)}, {"part": &"motes", "kind": &"dust", "count": 10, "radius": 12.0, "spread": 360.0, "ring": true, "up": 0.5, "color": Color(0.42, 0.52, 0.74, 1)}])

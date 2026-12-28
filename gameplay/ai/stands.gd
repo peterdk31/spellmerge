@@ -3,14 +3,14 @@ extends RefCounted
 ## The staffs a body planted (`AttackPlan.plants`) and what still casts from there: each casts from the point its foot
 ## stood on, along its own line, and with `AttackPlan.stays` goes on after its attack while the body walks off and
 ## makes the next. So a pattern sounds on under its blows. The brain keeps what is state (`stand_left`, `stand_at`,
-## `stand_angle`, `stand_turns`, `stand_casts`); these are steps of a brain, with nothing kept here.
+## `stand_angle`, `stand_turns`, `stand_veers`, `stand_age`, `stand_casts`); these are steps of a brain, with nothing kept here.
 
 
 ## Every staff of `plan` stands where the body plants its staff now, until the attack is over (`leave`).
 static func plant(brain: AIBrain, plan: AttackPlan) -> void:
 	if brain.actor.spells == null:
 		return
-	var room: Rect2 = brain.actor.projectiles.grid().place_rect(brain.actor.projectiles.grid().place_at(brain.actor.place()))
+	var room: Rect2 = _room(brain)
 	for number in plan.staffs.size():
 		var hand: int = AIAttackPlans.hand_of(brain, plan.staffs[number])
 		if hand < 0:
@@ -19,8 +19,28 @@ static func plant(brain: AIBrain, plan: AttackPlan) -> void:
 		brain.stand_at[hand] = plan.plants.place_of(number, brain.actor.place(), brain.actor.size, room)
 		brain.stand_angle[hand] = plan.plants.angle_of(number)
 		brain.stand_turns[hand] = deg_to_rad(plan.plants.turns)
+		brain.stand_veers[hand] = plan.plants.veers
+		brain.stand_age[hand] = 0.0
 		brain.stand_casts[hand] = plan.stays_casts[number] if number < plan.stays_casts.size() else 0
 		_tell(brain, hand)
+
+
+## Whether `plan`, whose staffs stand on, may be planted now by a body the storm charges (`SkyCall`): what it plants is
+## lightning, so not while a prop that would take it lies there, nor while its last one still stands. Any other body's: yes.
+static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
+	var call: SkyCall = brain.actor.sky_call
+	if call == null or plan.plants == null or not (plan.stays > 0.0):
+		return true
+	for at: int in plan.staffs:
+		var hand: int = AIAttackPlans.hand_of(brain, at)
+		if hand >= 0 and brain.stand_left[hand] > 0.0:
+			return false
+	return not call.runs_off(plan.plants.place_of(0, brain.actor.place(), brain.actor.size, _room(brain)))
+
+
+static func _room(brain: AIBrain) -> Rect2:
+	var grid: RoomGrid = brain.actor.projectiles.grid()
+	return grid.place_rect(grid.place_at(brain.actor.place()))
 
 
 ## The attack `plan` is over: its staffs stand on for its `stays`, or until they have made their `stays_casts`.
@@ -62,13 +82,17 @@ static func soonest(brain: AIBrain) -> int:
 	return found
 
 
-## A step of `delta` seconds: each line turns, and what goes on alone is held down until its time or its casts are over.
+## A step of `delta` seconds: each line turns, and what goes on alone is held down until its time or its casts are over, or
+## its lightning finds an easier way down (`SkyCall.runs_off`).
 static func step(brain: AIBrain, delta: float, intent: ActorIntent) -> void:
+	_let_run_off(brain, intent)
 	for hand in brain.stand_left.size():
 		if not (brain.stand_left[hand] > 0.0):
 			continue
 		if brain.stand_turns[hand] != 0.0:
-			brain.stand_angle[hand] = wrapf(brain.stand_angle[hand] + brain.stand_turns[hand] * delta, -PI, PI)
+			var turning: float = brain.stand_turns[hand] * StaffPlant.turning(brain.stand_age[hand], brain.stand_veers[hand])
+			brain.stand_angle[hand] = wrapf(brain.stand_angle[hand] + turning * delta, -PI, PI)
+			brain.stand_age[hand] += delta
 			_tell(brain, hand)
 		if brain.stand_left[hand] == INF:
 			continue
@@ -81,6 +105,24 @@ static func step(brain: AIBrain, delta: float, intent: ActorIntent) -> void:
 			intent.press(hand)
 		intent.hold(hand, true)
 		brain.attack_used[hand] = brain.clock
+
+
+## What a body the storm charges left standing ends as a prop that takes lightning lies near it: all of it that stands on
+## that spot at once, with one arc.
+static func _let_run_off(brain: AIBrain, intent: ActorIntent) -> void:
+	if brain.actor.sky_call == null:
+		return
+	var from := Vector2.INF
+	for hand in brain.stand_left.size():
+		if not goes_on(brain, hand):
+			continue
+		if brain.stand_at[hand] != from:
+			if not brain.actor.sky_call.runs_off(brain.stand_at[hand]):
+				continue
+			from = brain.stand_at[hand]
+			brain.actor.sky_call.run_off(from)
+		_end(brain, hand)
+		intent.hold(hand, false)
 
 
 ## Whether what stands on hand `hand` has made every cast it is to make there (`AttackPlan.stays_casts`).

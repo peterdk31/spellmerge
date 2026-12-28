@@ -1,0 +1,85 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.1,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.03,
+  "seed": 2612
+ },
+ "layers": [
+  {
+   "name": "slate",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1400,
+    "to": 8000
+   },
+   "last": 0.005,
+   "gain": 4
+  },
+  {
+   "name": "stuck",
+   "source": "sharp_tap",
+   "pitch": 175,
+   "ring": 0.1,
+   "gain": 1
+  },
+  {
+   "name": "copper",
+   "source": "body",
+   "material": "iron",
+   "pitch": 392,
+   "hardness": 0.75,
+   "ring": 0.8,
+   "gain": -1
+  },
+  {
+   "name": "quivers",
+   "source": "fly_snaps",
+   "pitch": {
+    "from": 1600,
+    "to": 4600
+   },
+   "count": 9,
+   "gap": 0.075,
+   "keep": 0.93,
+   "lose": 1.6,
+   "last": 0.002,
+   "uneven": 0.12,
+   "start": 0.05,
+   "gain": -3
+  },
+  {
+   "name": "charge",
+   "source": "element_arc",
+   "pitch": 3400,
+   "rate": {
+    "from": 160,
+    "to": 20
+   },
+   "start": 0.03,
+   "length": 0.6,
+   "gain": -9
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.9,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 85
+   }
+  ],
+  "drive": 4,
+  "limit": 9
+ },
+ "gain": -5,
+ "notes": "It strikes the slates quill first, stays stuck and quivers, and the charge in it spits."
+}

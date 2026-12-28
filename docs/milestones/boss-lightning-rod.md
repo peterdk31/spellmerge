@@ -143,6 +143,8 @@ Each spell is made of cards that exist, and the staff compiler took every list w
 | **Footsteps** | `skyfall lightning thunderbolt`, one after another | a ring each, 1.0 s | keep walking. Each in turn goes for a different player. Alone, all come for you | 3 |
 | **Fences** | `pierce lightning beam` | a lane, 1.0 s | above | 1 |
 
+**As built, 2026-12-28:** from phase 2 on it also leaves a feather standing in the roof ([below](#the-feather-in-the-roof)).
+
 What each feather adds:
 
 | Feathers up | |
@@ -151,6 +153,51 @@ What each feather adds:
 | 1 | Fork and Ball lightning are warned 10% shorter, never under 0.5 s. Strikes, rings and fences never are |
 | 2 | Fork throws two more, Ball lightning comes in twos |
 | 3 | "Let it all go" comes next |
+
+### The feather in the roof
+
+As built, 2026-12-28. The owner wanted one more boss to have the wizard's trick, a pattern that goes on while its boss makes the next attacks. This is the Rod's own way to it: a weathervane, with the charge the storm gave it.
+
+**What it does, in phases 2 and 3:**
+
+1. It goes to the middle of the roof. A cross grows on the slates, with an arrow each way the sparks will leave. A charged feather leaves its tail, flies over and lands on its quill (1.1 s).
+2. The feather stands for 7 s and casts four slow arms of sparks. It turns with them like a vane in a wind that shifts: a slow swing, about 50 degrees to either side.
+3. The Rod attacks on meanwhile.
+4. It falls over and goes out. (The tail has grown a new one by then: it shows the charges.)
+
+**How it looks:** a third larger than in the tail, before its sparks and with a shadow of its own, its rim lit and light running up it; it bends with the turn and shivers at each cast. The cross is its own and not a `StandMarks` light: those spin by themselves, and its arrows must point where the sparks go.
+
+**Its cost and its end:**
+
+- In phase 2 it takes one charge. That phase begins with one, so it is seen at once. In the last phase it comes first too, takes none and is rare after that, so that "Let it all go" is not starved of its three charges.
+- **The two small rods nearest it take its lightning as they fall** (130 px). So players can end it early the same way they answer the call. It shows who did it: a thick bolt out of the feather into that rod, the feather goes dark, stands a moment as a burnt one and falls that way. None is planted while one of the two lies there.
+- What its sparks hit is never the Rod nor a small rod (`StaffBase.spares_own`; the static they leave on a player may still jump to the Rod): else it would fell the rods and end itself in four seconds.
+
+**What steps back for it:**
+
+- While it stands the small rods wake no new fence: the storm goes down through the feather. With four players a fence stands or is warned of for 12% of phase 2 (23% before) and 19% of the last (32%); with two 12% (31%) and 24% (33%).
+- The Rod plants instead of a second ball or Fork; "Let it all go" still comes (33 of 52 fights; 20 of 52 before).
+- In phases 2 and 3 ball lightning comes every 14 s (it was 10), the Fork and the Thunderclap less often, and the call's strike hurts a fifth less.
+- After planting, the Rod waits a breath before its next attack (1.2 s, in phase 3 2 s).
+
+**Thought of and left out:** the small rods casting the pattern (too like the fences), and a bare spark left on the slates (the wizard's light in yellow).
+
+**Where it is:** two staffs of `lightning_rod.tres` that cast together, `AttackPlan.plants`, `stays` and `charge_costs`, `StaffPlant.veers`, `SkyCall.drains`, and the look in `gameplay/actor/shed_feather.gd`.
+
+**Measured:** whole fights of computer players on the trial run, before and after, the same seeds (`tests/screenshots/shot_boss_fight.gd`, `--grown=4 --scale=4`). Health a player lost to the Rod a minute, the small rods' fences not counted:
+
+| Players | The whole fight | The last phase | Its length |
+| --- | --- | --- | --- |
+| 1, walks into everything (8 fights) | 58, now 55 | 60, now 54 | 77 s, now 77 s |
+| 2, the same (8) | 123, now 112 | 131, now 115 | 74 s, now 76 s |
+| 4, the same (24) | 95, now 95 | 89, now 99 | 61 s, now 63 s |
+| 1, dodges (4) | 25, now 28 | 35, now 37 | 110 s, now 110 s |
+| 2, dodges (4) | 58, now 44 | 59, now 50 | 85 s, now 83 s |
+| 4, dodges (4) | 41, now 33 | 53, now 41 | 78 s, now 77 s |
+
+One fight differs a lot from the next, so with four who walk into everything 24 were played: the last phase's 89 and 99 are each good to about 9 and 6. (Eight had hidden that the feather first made it 123: its sparks then hurt twice as much, and the Rod struck again at once after planting.) The feather comes once or twice in phase 2 and mostly once in the last. **Never shut in:** from every place of the roof there is a walk at a wizard's pace through all its sparks and the fences that still burn, without a hit (`test_every_place_has_a_way_through_its_arms`).
+
+**On the web** ("4p roof web", three runs in turn, the middle one): 18.4 ms a frame and 6.8 a tick before, 18.2 and 6.6 now, 112 draws and now 117; limits 29.0, 7.7 and 133. In that row four wizards knock the small rods over at once, so no feather comes; with the rods left out of it (a build only for this) it stands for ten of its thirteen seconds: 18.2 ms, 6.5 and 120. The row had measured the Rod's first phase, and the Favourite's row his, since the benchmark found neither boss; it finds every boss now, and ends as failed if it finds none.
 
 ### Water
 

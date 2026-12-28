@@ -14,10 +14,10 @@ const Batches := preload("res://core/projectiles/batches.gd")
 const SHADER: Shader = preload("res://gameplay/feel/orb.gdshader")
 const WANTED: Array[StringName] = [&"sparks", &"drift", &"glints"]
 const LOOKED: int = 256
-const MOST: int = 24
+const MOST: int = 96
 const LAST: float = 1.6
 ## Seconds a new ball takes to its full look, and one that is no enemy's any more (thrown back) to lose it.
-const GROWS: float = 0.2
+const GROWS: float = 0.35
 ## Half a quad, in the ball's radius: room for its halo and its tail (the shader's own).
 const ROOM: float = 4.0
 const STRIDE: int = 16
@@ -62,9 +62,12 @@ func _init() -> void:
 		add_child(drawn)
 
 
-## How many balls are drawn (tests).
-func shown() -> int:
-	return _slots.size()
+## How many balls are drawn, of those whose radius is `least` px or more (tests).
+func shown(least: float = 0.0) -> int:
+	var count: int = 0
+	for n in _slots.size():
+		count += int(_rows[n * STRIDE + 12] >= least)
+	return count
 
 
 ## The balls of `view` (null: none) at `fraction` between the last two ticks, `delta` real seconds on.

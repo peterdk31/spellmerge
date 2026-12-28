@@ -3,7 +3,7 @@ extends "res://tests/support/suite.gd"
 ## registry; every staff casts, wastes no card, winds up long enough to read and has its cue; on the real
 ## autoloads, on its roof: it calls the storm by its clock, each strike that lands on it is a charge and costs
 ## it no health, at three it lets it all go; a rod that lies there takes the strike and it is dazed; and its
-## last phase begins with two charges.
+## last phase begins with two charges. In both later phases it leaves a feather standing in the roof that casts on.
 ##
 ## This test is the boss's own: deleting its folder deletes it. Its body: test_vane_body.gd.
 # unit-test-heavy
@@ -17,6 +17,11 @@ const DT: float = 1.0 / 60.0
 const CROW: float = 2.0
 ## The staff it calls with.
 const CALL: int = 2
+## The staff of its ball lightning in its later phases, and that ball's least radius (px): the feather's sparks are smaller.
+const BALL: int = 4
+const BALL_WIDE: float = 8.0
+## Its feather in the roof: the attack's place in its later profiles.
+const VANE: int = 5
 
 var flow: FlowScript
 var _in_run: bool = false
@@ -117,18 +122,341 @@ func test_each_later_phase_has_its_ball() -> void:
 	for at in ROD.phases.size():
 		boss.phases.begin(at)
 		check(await _until(func() -> bool: return _winds(boss, &"rod_ball"), 30.0), "phase %d: a ball" % at)
-		check_equal(boss.phases.list[at].staffs.back().cards.has(&"fence"), at == 1, "phase %d: joined" % at)
+		var ball: StaffCards = ROD.phases[at].staffs[BALL]
+		check_equal(ball.cards.has(&"fence"), at == 1, "phase %d: joined" % at)
 		# Drawn as large as it hits, from its first moment to its last: it never grows (`OrbLooks`).
-		check(not boss.phases.list[at].staffs.back().cards.has(&"growth"), "phase %d: it keeps its size" % at)
+		check(not ball.cards.has(&"growth"), "phase %d: it keeps its size" % at)
 		var looks: OrbLooks = own(OrbLooks.new()) as OrbLooks
 		var many: int = 3 if at == 1 else 1
 		check(await _until(func() -> bool:
 			looks.step(boss.projectiles.shot_view, 0.016, 1.0)
-			return looks.shown() == many, 3.0), "phase %d: %d drawn as balls" % [at, many])
+			return looks.shown(BALL_WIDE) == many, 3.0), "phase %d: %d drawn as balls" % [at, many])
 		if many > 1:
 			await _until(func() -> bool: return false, 1.5)
 			looks.step(boss.projectiles.shot_view, 0.016, 1.0)
-			check(looks.shown() < 2 or boss.projectiles.shot_view.get_position_of(looks._slots[0]).distance_to(boss.projectiles.shot_view.get_position_of(looks._slots[1])) > looks._rows[12] * 2.0, "with room between them")
+			var balls := PackedVector2Array()
+			for n in looks._slots.size():
+				if looks._rows[n * OrbLooks.STRIDE + 12] >= BALL_WIDE:
+					balls.append(boss.projectiles.shot_view.get_position_of(looks._slots[n]))
+			check(balls.size() < 2 or balls[0].distance_to(balls[1]) > BALL_WIDE * 2.0, "with room between them")
+
+
+## From its second phase on it leaves a feather standing in the roof: that costs it a charge, casts on under its next
+## attacks, and spares the rods and itself.
+func test_its_feather_casts_on_under_its_next_attacks() -> void:
+	var boss: Actor = await _on_the_roof()
+	if boss == null:
+		return
+	check(ROD.profile.attack_plans.all(func(plan: AttackPlan) -> bool: return not plan.stays > 0.0), "none in its first phase")
+	boss.phases.begin(0)
+	check_equal(boss.sky_call.charges, 1, "its second begins with a charge")
+	check(await _until(func() -> bool: return _winds(boss, &"rod_plants"), 6.0), "so it plants one first")
+	check_equal(boss.sky_call.charges, 0, "which takes the charge")
+	# (Its other attacks may cost it some: everything hurts everything.)
+	var spent: Array[float] = [0.0]
+	var id: int = boss.id
+	var hurt := func(actor: int, amount: float, _at: Vector2, tag: int, _kind: StringName) -> void:
+		if (actor == id or _rods().any(func(rod: Actor) -> bool: return rod.id == actor)) and SpellTag.caster_of(tag) == id and SpellTag.staff_of(tag) in [_vane_hand(boss), AIAttackPlans.hand_of(_mind(boss), VANE + 1)]:
+			spent[0] += amount
+	EventBus.of(root).actor_hurt.connect(hurt)
+	var ways := PackedVector2Array()
+	var others: Array[int] = [0]
+	var stood: Array[int] = [0]
+	var warned: Array[int] = [0]
+	# What is drawn: its cross where the sparks come from, and the feather that flies there and turns, never in one jump.
+	var shed: ShedFeather = boss.get_node("ShedFeather")
+	var drawn: Array[Vector2] = [Vector2.INF]
+	var leap: Array[float] = [0.0, 0.0]
+	await _until(func() -> bool:
+		_stand_up()
+		if shed._turns.visible:
+			var tip: Vector2 = shed._feather.global_transform * (shed._feather.get_rect().get_center())
+			leap[0] = maxf(leap[0], tip.distance_to(drawn[0]) if drawn[0].is_finite() else 0.0)
+			leap[1] = maxf(leap[1], shed._stand.global_position.distance_to(shed._cross.global_position) if shed._does == ShedFeather.Does.STANDS else 0.0)
+			drawn[0] = tip
+		if _vane_left(boss) > 0.0:
+			stood[0] += 1
+			ways.append(boss.spells.cast_way_of(boss.id, _vane_hand(boss)))
+			if _mind(boss).state == AIBrain.State.ATTACK and _mind(boss).attack_next != VANE:
+				others[0] += 1
+			for rod in boss.rod_fences.from:
+				warned[0] += int((boss.actors.node_of(rod) as Actor).caster.is_winding(0))
+		return stood[0] > 0 and not _vane_left(boss) > 0.0, 14.0)
+	check(stood[0] * DT > ROD.phases[0].profile.attack_plans[VANE].stays - 0.2, "it stands for %.1f s" % (stood[0] * DT))
+	check(others[0] * DT > 2.0, "the Rod attacks on meanwhile, %.1f s of them" % (others[0] * DT))
+	check(warned[0] <= 1, "no fence is warned of meanwhile")
+	EventBus.of(root).actor_hurt.disconnect(hurt)
+	check_equal(spent[0], 0.0, "and its sparks cost neither it nor the rods anything")
+	var most: float = 0.0
+	for way in ways:
+		most = maxf(most, absf(ways[0].angle_to(way)))
+	check(drawn[0].is_finite() and leap[0] < 24.0, "its feather is drawn and never jumps: %.1f px in a frame" % leap[0])
+	check_equal(leap[1], 0.0, "it stands on its cross")
+	check(await _until(func() -> bool: return shed._does == ShedFeather.Does.NOTHING, 1.5), "and is gone after")
+	check(shed._feathers.all(func(part: VanePart) -> bool: return part.shed == 0.0), "its tail whole again")
+	check(most > 0.6 and most < 1.6, "its arms turn, a part of the way round: %.2f" % most)
+
+
+## A small rod that lies by the feather is the lightning's easier way down: it ends at once. None is planted there either.
+func test_a_fallen_rod_ends_its_feather() -> void:
+	var boss: Actor = await _on_the_roof()
+	if boss == null:
+		return
+	boss.phases.begin(1)
+	check(await _until(func() -> bool:
+		_stand_up()
+		return _vane_left(boss) > 0.0 and _vane_left(boss) < INF, 8.0), "its feather stands")
+	await _until(func() -> bool: return false, 1.0)
+	var arcs: Array[int] = [0]
+	var id: int = boss.id
+	var heard := func(by: int, _from: Vector2, _to: Vector2) -> void: arcs[0] += int(by == id)
+	EventBus.of(root).discharge_arc.connect(heard)
+	var at: Vector2 = boss.spells.cast_origin_of(boss.id, _vane_hand(boss))
+	var rods: Array[Actor] = _rods()
+	rods.sort_custom(func(one: Actor, other: Actor) -> bool: return one.place().distance_squared_to(at) < other.place().distance_squared_to(at))
+	check(rods[1].place().distance_to(at) < boss.sky_call.drains and rods[2].place().distance_to(at) > boss.sky_call.drains, "the two nearest take it: %s" % [rods.map(func(rod: Actor) -> float: return rod.place().distance_to(at))])
+	rods[3].state_triggers.enter(&"fallen")
+	await _until(func() -> bool: return false, 0.2)
+	check(_vane_left(boss) > 0.0, "one that falls farther off does not")
+	rods[1].state_triggers.enter(&"fallen")
+	check(await _until(func() -> bool: return not _vane_left(boss) > 0.0, 0.1), "a rod that falls takes it")
+	EventBus.of(root).discharge_arc.disconnect(heard)
+	check_equal(arcs[0], 1, "with one arc")
+	var shed: ShedFeather = boss.get_node("ShedFeather")
+	check(await _until(func() -> bool: return shed._bolt.visible, 0.2) and shed._went == rods[1].place(), "drawn as a bolt out of the feather into that rod")
+	check(await _until(func() -> bool: return shed._burnt >= 1.0, 1.0) and shed._turns.visible, "which goes dark where it stands")
+	check(await _until(func() -> bool: return shed._does == ShedFeather.Does.NOTHING, 1.5) and signf(shed._turns.rotation) == signf(rods[1].place().x - at.x), "and falls that way")
+	boss.sky_call.charges = 2
+	var plan: AttackPlan = _mind(boss).profile.attack_plans[VANE]
+	check(not AIStands.serves(_mind(boss), plan), "none is planted where one lies")
+	_stand_up()
+	check(AIStands.serves(_mind(boss), plan), "but as they stand")
+
+
+## A body that rests as its feather stands (a far room of a run) wakes with its tail whole and the feather where it stood, and
+## what puts it out is still seen.
+func test_its_feather_stands_there_as_it_wakes() -> void:
+	var boss: Actor = await _on_the_roof()
+	if boss == null:
+		return
+	boss.phases.begin(1)
+	var shed: ShedFeather = boss.get_node("ShedFeather")
+	check(await _until(func() -> bool:
+		_stand_up()
+		return shed._does == ShedFeather.Does.STANDS, 8.0), "its feather stands")
+	var part: VanePart = shed._part
+	check(part != null and part.shed > 0.9, "out of its tail")
+	var shaken: Array[float] = [0.0]
+	await _until(func() -> bool:
+		_stand_up()
+		shaken[0] = maxf(shaken[0], absf(shed._shaken))
+		return false, 0.6)
+	check(shaken[0] > 0.02, "it shivers as it casts: %.3f" % shaken[0])
+	check(await _until(func() -> bool:
+		_stand_up()
+		return shed._age > ShedFeather.REGROWS.y, 2.0) and shed._does == ShedFeather.Does.STANDS and part.shed == 0.0, "its tail has grown another meanwhile")
+	part.shed = 0.5
+	boss.actors.set_dormant(boss.id, true)
+	boss.rest()
+	check_equal(part.shed, 0.0, "resting, its tail is whole")
+	await physics_frame
+	boss.actors.set_dormant(boss.id, false)
+	boss.unrest()
+	var flew: Array[bool] = [false]
+	var least: Array[float] = [1.0]
+	check(await _until(func() -> bool:
+		_stand_up()
+		flew[0] = flew[0] or shed._does == ShedFeather.Does.WAITS or shed._does == ShedFeather.Does.FLIES
+		if shed._does == ShedFeather.Does.STANDS:
+			least[0] = minf(least[0], shed._turns.modulate.a)
+		return shed._does == ShedFeather.Does.STANDS and shed._turns.modulate.a >= 1.0, 1.5), "awake, it stands there again")
+	check(not flew[0] and least[0] < 0.2, "seen little by little, and it does not fly out once more")
+	check_equal(part.shed, 0.0, "its tail still whole")
+	var at: Vector2 = boss.spells.cast_origin_of(boss.id, _vane_hand(boss))
+	var rods: Array[Actor] = _rods()
+	rods.sort_custom(func(one: Actor, other: Actor) -> bool: return one.place().distance_squared_to(at) < other.place().distance_squared_to(at))
+	rods[0].state_triggers.enter(&"fallen")
+	check(await _until(func() -> bool: return shed._bolt.visible, 0.3), "and the bolt is seen as it is put out")
+
+
+## A new phase ends its planting as the feather flies: it lands where it was going and falls over, never in one jump.
+func test_a_new_phase_ends_its_flight_without_a_jump() -> void:
+	var boss: Actor = await _on_the_roof()
+	if boss == null:
+		return
+	boss.phases.begin(0)
+	var shed: ShedFeather = boss.get_node("ShedFeather")
+	check(await _until(func() -> bool: return shed._does == ShedFeather.Does.FLIES and shed._age > 0.2, 8.0), "its feather flies")
+	boss.phases.begin(1)
+	var last: Array = [shed._feather.global_position, shed._shade.global_position, shed._shade.modulate.a]
+	var leap: Array[float] = [0.0, 0.0, 0.0]
+	check(await _until(func() -> bool:
+		if not shed._turns.visible:
+			return true
+		var now: Array = [shed._feather.global_position, shed._shade.global_position, shed._shade.modulate.a]
+		leap[0] = maxf(leap[0], (now[0] as Vector2).distance_to(last[0] as Vector2))
+		leap[1] = maxf(leap[1], (now[1] as Vector2).distance_to(last[1] as Vector2))
+		leap[2] = maxf(leap[2], absf(float(now[2]) - float(last[2])))
+		last.assign(now)
+		return false, 2.5), "and is gone")
+	check(leap[0] < 24.0 and leap[1] < 24.0 and leap[2] < 0.15, "it, its shadow and how dark that is go smoothly: %s" % [leap])
+	check(shed._foot.distance_to(last[0] as Vector2) < 24.0, "it fell over where it landed")
+
+
+## Nobody is ever shut in between its arms and a fence: from every place of the roof as its first spark leaves there is a
+## walk at a wizard's pace over open roof, till its last one is gone, that neither touches. (Its fences are driven as hard
+## as they come.)
+func test_every_place_has_a_way_through_its_arms() -> void:
+	var boss: Actor = await _on_the_roof()
+	if boss == null:
+		return
+	var wizard := flow.get_wizard(0) as Actor
+	var fences: RodFences = boss.rod_fences
+	fences.every = PackedFloat32Array([0.1])
+	var burnt: Array[int] = [0]
+	for feather in 4:
+		if feather % 2 == 0:
+			@warning_ignore("integer_division")
+			boss.phases.begin(feather / 2)
+		# (A fence burns as it is planted, if ever one can.)
+		check(await _until(func() -> bool:
+			_stand_up()
+			boss.sky_call.charges = 1
+			return _vane_left(boss) > 0.0 and not _sparks(boss).is_empty(), 40.0), "its feather casts")
+		var grid: RoomGrid = boss.projectiles.grid()
+		var walk := Walk.new(grid, grid.place_rect(grid.place_at(boss.place())), wizard)
+		if feather == 0:
+			# (It does tell a cage: four walls of fence that close in.)
+			var cage := Walk.new(grid, walk._room, wizard)
+			var mid: Vector2 = boss.spells.cast_origin_of(boss.id, _vane_hand(boss))
+			for near: float in [80.0, 40.0, 0.0]:
+				var ends := PackedVector2Array([Vector2(-near, -near), Vector2(near, -near), Vector2(near, near), Vector2(-near, near)])
+				var around: Array[PackedVector2Array] = []
+				for n in 4:
+					around.append(PackedVector2Array([mid + ends[n], mid + ends[(n + 1) % 4]]))
+				cage.look([] as Array[Vector3], around, 20.0)
+			check(cage.places() > 1000 and cage.shut_in() > 0, "a cage shuts %d of %d in" % [cage.shut_in(), cage.places()])
+		var ticks: Array[int] = [0]
+		await _until(func() -> bool:
+			_stand_up()
+			var sparks: Array[Vector3] = _sparks(boss)
+			if ticks[0] % walk.every == 0:
+				var lines: Array[PackedVector2Array] = _burning(boss)
+				burnt[0] += int(not lines.is_empty())
+				walk.look(sparks, lines, wizard.hurtbox.size.length() * 0.5)
+			ticks[0] += 1
+			return sparks.is_empty() and not _vane_left(boss) > 0.0, 20.0)
+		check(walk.looks.size() * walk.every * DT > 5.0, "its sparks are followed for %.1f s" % (walk.looks.size() * walk.every * DT))
+		check_equal(walk.shut_in(), 0, "places with no way out, of %d" % walk.places())
+	check(burnt[0] > 0, "fences burnt meanwhile")
+
+
+## The sparks of its feather in the air: where, and how wide they hit.
+func _sparks(boss: Actor) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var hands: Array = [_vane_hand(boss), AIAttackPlans.hand_of(_mind(boss), VANE + 1)]
+	var view: ShotView = boss.projectiles.shot_view
+	for slot in view.slot_high():
+		var tag: int = view.get_tag_of(slot)
+		if view.is_alive(slot) and SpellTag.caster_of(tag) == boss.id and SpellTag.staff_of(tag) in hands:
+			var at: Vector2 = view.get_position_of(slot)
+			out.append(Vector3(at.x, at.y, view.get_radius_of(slot)))
+	return out
+
+
+## The fences that burn now, end to end.
+func _burning(boss: Actor) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	for n in boss.rod_fences.from.size():
+		var one := boss.actors.node_of(boss.rod_fences.from[n]) as Actor
+		if one.caster.is_holding(0) and not one.caster.is_winding(0):
+			out.append(PackedVector2Array([one.place(), (boss.actors.node_of(boss.rod_fences.to[n]) as Actor).place()]))
+	return out
+
+
+## The places of a room, look by look, at which nothing hits; and from how many of the first there is no walk through all.
+class Walk:
+	const CELL: float = 8.0
+	## Half a fence's width (px).
+	const FENCE: float = 8.0
+	var every: int = 1
+	var looks: Array[PackedByteArray] = []
+	var _room: Rect2
+	var _wide: int
+	var _high: int
+	## 1 where a wizard may be hit and stand under it: no wall, no prop's ground, no pit.
+	var _open := PackedByteArray()
+
+	func _init(grid: RoomGrid, room: Rect2, wizard: Actor) -> void:
+		_room = room
+		_wide = floori(room.size.x / CELL)
+		_high = floori(room.size.y / CELL)
+		# (Slanting it walks a cell across and one down: so slowly that this too is within its pace.)
+		every = ceili(CELL * sqrt(2.0) / wizard.mover.speed * 60.0)
+		for y in _high:
+			for x in _wide:
+				_open.append(int(not grid.circle_blocked(_room.position + (Vector2(x, y) + Vector2(0.5, 0.5)) * CELL - wizard.hurtbox.offset, wizard.footprint.radius, true)))
+
+	func places() -> int:
+		return _open.count(1)
+
+	func look(sparks: Array[Vector3], fences: Array[PackedVector2Array], own: float) -> void:
+		var free: PackedByteArray = _open.duplicate()
+		for spark in sparks:
+			_shut(free, Vector2(spark.x, spark.y), Vector2(spark.x, spark.y), spark.z + own)
+		for fence in fences:
+			_shut(free, fence[0], fence[1], FENCE + own)
+		looks.append(free)
+
+	func _shut(free: PackedByteArray, from: Vector2, to: Vector2, far: float) -> void:
+		var box: Rect2 = Rect2(from, Vector2.ZERO).expand(to).grow(far)
+		var least := Vector2i(((box.position - _room.position) / CELL).floor()).max(Vector2i.ZERO)
+		var most := Vector2i(((box.end - _room.position) / CELL).ceil()).min(Vector2i(_wide, _high))
+		for y in range(least.y, most.y):
+			for x in range(least.x, most.x):
+				var at: Vector2 = _room.position + (Vector2(x, y) + Vector2(0.5, 0.5)) * CELL
+				if Geometry2D.get_closest_point_to_segment(at, from, to).distance_to(at) < far:
+					free[y * _wide + x] = 0
+
+	## Told backwards: a place is good at a look if it is free then and it or one beside it is good at the next.
+	func shut_in() -> int:
+		if looks.is_empty():
+			return places()
+		var good: PackedByteArray = looks[-1]
+		for n in range(looks.size() - 2, -1, -1):
+			var now: PackedByteArray = looks[n].duplicate()
+			for at in now.size():
+				if now[at] != 0 and good[at] == 0 and not _beside(good, at):
+					now[at] = 0
+			good = now
+		var lost: int = 0
+		for at in good.size():
+			lost += int(looks[0][at] != 0 and good[at] == 0)
+		return lost
+
+	func _beside(good: PackedByteArray, at: int) -> bool:
+		var x: int = at % _wide
+		@warning_ignore("integer_division")
+		var y: int = at / _wide
+		for down in range(maxi(y - 1, 0), mini(y + 2, _high)):
+			for across in range(maxi(x - 1, 0), mini(x + 2, _wide)):
+				if good[down * _wide + across] != 0:
+					return true
+		return false
+
+
+func _mind(boss: Actor) -> AIBrain:
+	return (boss.controller as AIController).brain
+
+
+## The hand its feather is cast by, and the seconds that still stands (0: none does).
+func _vane_hand(boss: Actor) -> int:
+	return AIAttackPlans.hand_of(_mind(boss), VANE)
+
+
+func _vane_left(boss: Actor) -> float:
+	var hand: int = _vane_hand(boss)
+	return _mind(boss).stand_left[hand] if hand >= 0 else 0.0
 
 
 func _winds(boss: Actor, cue: StringName) -> bool:
@@ -356,7 +684,7 @@ func test_its_sounds_are_made() -> void:
 	var ids: Array[StringName] = ROD.music.layers.duplicate()
 	ids.append(ROD.death_sound)
 	var registry: Node = root.get_node("Registry")
-	for cue: StringName in [&"rod_ball", &"rod_burst", &"rod_call", &"rod_clap", &"rod_fence", &"rod_fork", SkyStrikes.STRUCK_CUE, ROD.boss_intro.dark_cue, ROD.boss_intro.reveal_cue]:
+	for cue: StringName in [&"rod_ball", &"rod_burst", &"rod_call", &"rod_clap", &"rod_fence", &"rod_fork", &"rod_plants", &"rod_feather_lands", &"rod_feather_drains", SkyStrikes.STRUCK_CUE, ROD.boss_intro.dark_cue, ROD.boss_intro.reveal_cue]:
 		ids.append((registry.get_resource(&"cues", cue) as CueBase).sound)
 	for id: StringName in ids:
 		check(id != &"" and registry.get_sound(id) != null, "%s is there" % id)

@@ -29,6 +29,8 @@ extends BodyPart
 const CHARGED := Color(0.35, 0.6, 0.25, 0.0)
 const SHIVER_RATE: float = 13.0
 
+## How much of it is gone from the body (0 to 1; `ShedFeather`): it lies elsewhere, or grows again.
+var shed: float = 0.0
 var _vane: VaneBody = null
 ## It is on what swings, so it is mirrored with it.
 var _swung: bool = false
@@ -54,6 +56,10 @@ func show_pose(body: BodyPose) -> void:
 		if self_modulate != bright:
 			self_modulate = bright
 	super.show_pose(body)
+	if shed > 0.0:
+		scale *= maxf(1.0 - shed, 0.001)
+	if charge > 0 and visible != (shed < 1.0):
+		visible = shed < 1.0
 
 
 ## On the bird, forward is the bird's own: as much as it is turned, so nothing jumps as it goes round.

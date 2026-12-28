@@ -66,7 +66,7 @@ enum When {
 func progress(seen: BodyView, telegraphing: bool, wound: float, since_cast: float) -> float:
 	match when:
 		When.WINDS:
-			return wound if telegraphing and (cue == &"" or (seen.staff != null and seen.staff.wind_cue == cue)) else -1.0
+			return wound if telegraphing and (cue == &"" or cue == seen.winds_by()) else -1.0
 		When.RUNS:
 			return 0.0 if seen.is_dashing() else -1.0
 		When.OPEN:

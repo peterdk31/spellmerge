@@ -31,6 +31,10 @@
 [ext_resource type="Texture2D" path="res://content/bosses/lightning_rod/eyes@2x.png" id="art_eyes"]
 [ext_resource type="Texture2D" path="res://content/bosses/lightning_rod/brows@2x.png" id="art_brows"]
 
+[ext_resource type="Script" path="res://gameplay/actor/shed_feather.gd" id="shed_feather"]
+[ext_resource type="Shader" path="res://content/bosses/lightning_rod/vane_charge.gdshader" id="vane_charge"]
+[ext_resource type="Shader" path="res://content/bosses/lightning_rod/shed_feather.gdshader" id="feather_look"]
+
 [sub_resource type="Resource" id="Resource_face"]
 script = ExtResource("face_art")
 eyes = ExtResource("art_eyes")
@@ -95,6 +99,20 @@ follows = 0.5
 gathers = 0.06
 crows = 0.7
 opens = 0.6
+
+[sub_resource type="Resource" id="Gesture_plants"]
+script = ExtResource("vane_gesture")
+cue = &"rod_plants"
+back = 9.0
+strike = 14.0
+lift = 6.0
+quiver = 0.7
+follows = 0.5
+gathers = 0.05
+slams = 0.08
+crows = 0.35
+opens = 1.0
+crows_in = Vector2(0.05, 0.38)
 
 [sub_resource type="Resource" id="Gesture_wakes"]
 script = ExtResource("vane_gesture")
@@ -170,6 +188,8 @@ takes = &"copper_rod"
 lying = Array[StringName]([&"fallen", &"rocking", &"rising"])
 struck = &"burnt"
 reach = 200.0
+drains = 130.0
+drains_cue = &"rod_feather_drains"
 daze_takes = 2.0
 
 [node name="RodFences" type="Node" parent="."]
@@ -189,7 +209,14 @@ full_speed = 160.0
 hops = false
 steady = true
 stiff = true
-gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_fork"), SubResource("Gesture_clap"), SubResource("Gesture_call"), SubResource("Gesture_burst"), SubResource("Gesture_ball"), SubResource("Gesture_wakes"), SubResource("Gesture_struck")])
+gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_fork"), SubResource("Gesture_clap"), SubResource("Gesture_call"), SubResource("Gesture_burst"), SubResource("Gesture_ball"), SubResource("Gesture_plants"), SubResource("Gesture_wakes"), SubResource("Gesture_struck")])
+
+[node name="ShedFeather" type="Node2D" parent="." node_paths=PackedStringArray("vane")]
+script = ExtResource("shed_feather")
+vane = NodePath("../Sprite/Shaft")
+shader = ExtResource("vane_charge")
+feather_shader = ExtResource("feather_look")
+lands_cue = &"rod_feather_lands"
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1

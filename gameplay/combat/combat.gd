@@ -1450,6 +1450,11 @@ func _spares(row: int, by: int) -> bool:
 	return actor.health != null and actor.health.spared_by == by
 
 
+## Whether the row is a prop's body (a pattern that spares them does it nothing, `StaffBase.spares_own`).
+func _is_prop(row: int) -> bool:
+	return _body[row] == BODY_ACTOR and (_nodes[row] as Actor).prop != null
+
+
 # --- Wards (run loop RL7b) -----------------------------------------------------
 
 ## The share (0 to 1) of a hit's damage the row's wards take: a spell's hit (`profile`) its warded
@@ -1816,7 +1821,7 @@ func _apply_hit(caster: int, target: Node, position: Vector2, tag: int, shot: in
 	if row == ActorsScript.NONE:
 		return
 	var profile: HitProfile = spells.hit_profile(tag, shot) if spells != null else null
-	if profile == null or _passes(caster, row):
+	if profile == null or _passes(caster, row) or (profile.spares_own and (caster == row or _is_prop(row))):
 		return
 	# A shot never hits a body it carries again (Plow, `Plow.rides_on`).
 	if shot >= 0 and spells.plow().carried_count() > 0 and spells.plow().rides_on(row, shot):

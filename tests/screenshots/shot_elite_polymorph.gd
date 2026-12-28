@@ -42,7 +42,10 @@ func take() -> void:
 	_wizard.health.grow(100000.0)
 	for foe in _foes():
 		foe.health.grow(100000.0)
-		foe.drive(Still.new())
+		# (The body's child, so it is freed with it: a node left at the exit is an error in the daily build.)
+		var still := Still.new()
+		foe.add_child(still)
+		foe.drive(still)
 		Actor.set_place_of(foe, _at + Vector2(-500.0, 0.0))
 	_crook = _flow.call("_stand_enemy", _flow.get("world"), CROOK, _wizard.position + Vector2(APART, 0.0), false, &"bigger") as Actor
 	if _crook == null or not _crook.has_elite_staff:

@@ -188,7 +188,7 @@ takes = &"copper_rod"
 lying = Array[StringName]([&"fallen", &"rocking", &"rising"])
 struck = &"burnt"
 reach = 200.0
-drains = 190.0
+drains = 130.0
 drains_cue = &"rod_feather_drains"
 daze_takes = 2.0
 

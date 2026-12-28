@@ -168,19 +168,33 @@ As built, 2026-12-28. The owner wanted one more boss to have the wizard's trick,
 **Its cost and its end:**
 
 - It takes one charge. Phase 2 begins with one, so it is seen at once.
-- **A small rod that lies within 190 px of it takes its lightning**, with an arc from the one to the other, a sound and the feather falling over. So players can end it early the same way they answer the call. None is planted while a rod lies there.
+- **The two small rods nearest it take its lightning as they fall** (130 px), with an arc from the one to the other, a sound and the feather falling over. So players can end it early the same way they answer the call. None is planted while one of the two lies there.
 - What its sparks hit is never the Rod nor a small rod (`StaffBase.spares_own`; the static they leave on a player may still jump to the Rod): else it would fell the rods and end itself in four seconds.
 
 **What steps back for it:**
 
 - While it stands the small rods wake no new fence: the storm goes down through the feather.
 - "Let it all go" needs three charges, which it now seldom has in these phases.
+- In phases 2 and 3 ball lightning comes every 14 s (it was 10), the Fork a little less often, and the call's strike hurts a fifth less.
 
 **Thought of and left out:** the small rods casting the pattern (too like the fences), and a bare spark left on the slates (the wizard's light in yellow).
 
 **Where it is:** two staffs of `lightning_rod.tres` that cast together, `AttackPlan.plants`, `stays` and `charge_costs`, `StaffPlant.veers`, `SkyCall.drains`, and the look in `gameplay/actor/shed_feather.gd`.
 
-@@NUMBERS@@
+**Measured:** whole fights of computer players on the trial run, before and after, the same seeds (`tests/screenshots/shot_boss_fight.gd`, `--grown=4 --scale=4`). Health a player lost to the Rod a minute, the small rods' fences not counted:
+
+| Players | The whole fight | The last phase | Its length |
+| --- | --- | --- | --- |
+| 1, walks into everything (8 fights) | 58, now 64 | 61, now 57 | 77 s, now 78 s |
+| 2, the same (8) | 123, now 130 | 133, now 137 | 74 s, now 77 s |
+| 4, the same (8) | 87, now 107 | 91, now 133 | 59 s, now 62 s |
+| 1, dodges (4) | 26, now 32 | 40, now 42 | 110 s, now 110 s |
+| 2, dodges (4) | 60, now 53 | 61, now 58 | 85 s, now 84 s |
+| 4, dodges (4) | 40, now 29 | 50, now 46 | 78 s, now 76 s |
+
+One fight differs a lot from the next: the last phase of the eight with four players was 22 to 168 before and 58 to 193 now. Those four, who stand in the arms, are the only ones likely worse off. The feather comes once to three times a phase.
+
+@@WEB@@
 
 ### Water
 

@@ -123,6 +123,10 @@ func _init() -> void:
 
 
 func take() -> void:
+	# (`--write-movie`: every frame is drawn, the fight with its sound; with `--bare`, give it a `--clip` too.)
+	if OS.has_feature("movie"):
+		draw_between = true
+		_set_drawing(true)
 	if not need(["Registry", "Flow", "PlayerInput", "Events", "Projectiles"]):
 		return
 	_flow = root.get_node("Flow")

@@ -306,7 +306,9 @@ static func _page(sources: Array[Texture2D]) -> Array[Texture2D]:
 		page.blit_rect(image, Rect2i(Vector2i.ZERO, image.get_size()), Vector2i(x, 0))
 		x += image.get_width() + GAP
 	var page_texture := ImageTexture.create_from_image(page)
-	_images[page_texture] = page
+	# (The page's CPU copy, for tests, as the shared pages'.)
+	if OS.is_debug_build():
+		_images[page_texture] = page
 	var made: Array[Texture2D] = []
 	var regions: Dictionary[Texture2D, AtlasTexture] = {}
 	for texture: Texture2D in sources:

@@ -216,7 +216,8 @@ func _set_up(body: BodyPose) -> void:
 	if texture != null:
 		_shade.set_shader_parameter(&"top", (texture.get_size() * 0.5 - offset) / float(ArtDetail.of(texture)))
 	if pole != null and pole.texture != null:
-		_shade.set_shader_parameter(&"pole_art", pole.texture)
+		# (Its own picture: a shader handed a region reads the whole page, `CreatureLook._put_parts_on_page`.)
+		_shade.set_shader_parameter(&"pole_art", TexturePage.source_of(pole.texture))
 		_shade.set_shader_parameter(&"pole_top", pole.texture.get_size() * 0.5 - pole.offset + rest_position)
 	else:
 		_shade.set_shader_parameter(&"pole_top", -Vector2.ONE * NO_FLOOR)

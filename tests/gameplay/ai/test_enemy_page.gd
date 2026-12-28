@@ -92,10 +92,35 @@ func test_a_boss_s_parts_are_on_one_page_of_their_own_pixels() -> void:
 				check_equal(ArtDetail.of(region), ArtDetail.of(source), "%s's %s: its own detail" % [boss.id, layer.name])
 				check(TexturePage.pixels_of(region).get_data() == _pixels(source), "%s's %s: its own pixels" % [boss.id, layer.name])
 			check(pages.size() <= 1, "%s: one page (%d)" % [boss.id, pages.size()])
-			check(own.size() <= 1 or not pages.is_empty(), "%s: its parts are on it (%d files)" % [boss.id, own.size()])
+			var left: int = TexturePage.SHARED_SIDE
+			for texture: Texture2D in own:
+				left = mini(left, texture.get_width())
+			check(own.is_empty() or (own.size() == 1 and pages.is_empty()) or wide + TexturePage.GAP + left > TexturePage.SHARED_SIDE - TexturePage.GAP, "%s: every part there is room for is on it (%d files, %d px wide)" % [boss.id, own.size(), wide])
 			check(wide <= TexturePage.SHARED_SIDE, "%s: no wider than WebGL 2 promises (%d)" % [boss.id, wide])
 			look.sync()
 	check(paged > 60, "parts looked at (%d)" % paged)
+
+
+## A shader is never handed a region, which it would read as the whole page: the Castaway's canopy leaves out what its
+## pole hides by the pole's own picture.
+func test_no_shader_of_a_boss_is_handed_a_page_s_region() -> void:
+	var handed: int = 0
+	for boss: EnemyBase in root.get_node(^"/root/Registry").call(&"get_all", &"bosses"):
+		var body: Actor = _world.enemy(boss.scene, boss, Vector2.ZERO)
+		var look := body.get_node_or_null(^"CreatureLook") as CreatureLook
+		if look == null:
+			continue
+		look.step(1.0 / 60.0)
+		for item: Node in body.find_children("*", "CanvasItem", true, false):
+			var paint := (item as CanvasItem).material as ShaderMaterial
+			if paint == null or paint.shader == null:
+				continue
+			for uniform: Dictionary in paint.shader.get_shader_uniform_list():
+				var value: Variant = paint.get_shader_parameter(uniform.name)
+				if value is Texture2D:
+					handed += 1
+					check(not value is AtlasTexture, "%s's %s: %s" % [boss.id, item.name, uniform.name])
+	check(handed > 0, "pictures handed (%d)" % handed)
 
 
 func test_its_poses_go_on_the_page_too() -> void:

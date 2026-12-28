@@ -13,10 +13,12 @@ extends Node2D
 ## View as a whole: the state walk never enters it (core/sim/README.md).
 const VIEW_ONLY: bool = true
 
-## Seconds from the start of the wind-up till it leaves the tail, those it flies, how high, and its whole turns there.
+## Seconds from the start of the wind-up till it leaves the tail, those it flies, how high and how far out over the
+## bird's head (px), and its whole turns there.
 const LEAVES: float = 0.45
 const FLIES: float = 0.6
-const HIGH: float = 46.0
+const HIGH: float = 84.0
+const OUT: float = 44.0
 const SPINS: float = 1.0
 ## How it stands: how far its art is turned (radians), how deep the quill goes in (px), and how it quivers as it lands
 ## (radians, how often a second, how fast that dies away).
@@ -250,9 +252,10 @@ func _fly() -> void:
 	var eased: float = way * way * (3.0 - 2.0 * way)
 	# In the tail it lay behind the bird: so it passes behind its body, and is before it only once it has landed.
 	var behind: float = _actor.global_position.y - 1.0
-	_stand.global_position = Vector2(lerpf(_from.origin.x, _foot.x, eased), behind)
-	var up: float = lerpf(_from.origin.y, _foot.y, eased) - behind - HIGH * 4.0 * way * (1.0 - way)
+	var arc: float = 4.0 * way * (1.0 - way)
 	var side: float = signf(_from.determinant())
+	_stand.global_position = Vector2(lerpf(_from.origin.x, _foot.x, eased) - side * OUT * arc, behind)
+	var up: float = lerpf(_from.origin.y, _foot.y, eased) - behind - HIGH * arc
 	_turns.position = Vector2(0.0, up + DEEP * way)
 	_turns.scale = Vector2(lerpf(side, _facing(), way), 1.0)
 	_turns.rotation = 0.0

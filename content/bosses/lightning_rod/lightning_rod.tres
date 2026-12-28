@@ -71,6 +71,25 @@ script = ExtResource("cards")
 staff = SubResource("Staff_call")
 cards = Array[StringName]([&"bigger", &"bigger", &"lightning", &"thunderbolt"])
 
+[sub_resource type="Resource" id="Staff_call_late"]
+script = ExtResource("staff")
+id = &"lightning_rod"
+display_name = "The Call"
+slots = 4
+draw = 1
+wind_up = 2.0
+wind_cue = &"rod_call"
+cooldown = 1.0
+damage_mult = 0.62
+spread = 0.0
+max_mana = 400.0
+mana_regen = 300.0
+
+[sub_resource type="Resource" id="Cards_call_late"]
+script = ExtResource("cards")
+staff = SubResource("Staff_call_late")
+cards = Array[StringName]([&"bigger", &"bigger", &"lightning", &"thunderbolt"])
+
 [sub_resource type="Resource" id="Staff_burst"]
 script = ExtResource("staff")
 id = &"lightning_rod"
@@ -401,7 +420,7 @@ storm_torn = 0.5
 [sub_resource type="Resource" id="Phase_2"]
 script = ExtResource("phase")
 look = SubResource("Look_2")
-staffs = Array[ExtResource("cards")]([SubResource("Cards_fork"), SubResource("Cards_clap"), SubResource("Cards_call"), SubResource("Cards_burst"), SubResource("Cards_ball"), SubResource("Cards_vane_1"), SubResource("Cards_vane_2")])
+staffs = Array[ExtResource("cards")]([SubResource("Cards_fork"), SubResource("Cards_clap"), SubResource("Cards_call_late"), SubResource("Cards_burst"), SubResource("Cards_ball"), SubResource("Cards_vane_1"), SubResource("Cards_vane_2")])
 ends_daze = true
 health_below = 0.65
 profile = SubResource("Profile_2")
@@ -418,7 +437,7 @@ storm_torn = 1.0
 [sub_resource type="Resource" id="Phase_3"]
 script = ExtResource("phase")
 look = SubResource("Look_3")
-staffs = Array[ExtResource("cards")]([SubResource("Cards_fork"), SubResource("Cards_clap"), SubResource("Cards_call"), SubResource("Cards_burst"), SubResource("Cards_balls"), SubResource("Cards_vane_1"), SubResource("Cards_vane_2")])
+staffs = Array[ExtResource("cards")]([SubResource("Cards_fork"), SubResource("Cards_clap"), SubResource("Cards_call_late"), SubResource("Cards_burst"), SubResource("Cards_balls"), SubResource("Cards_vane_1"), SubResource("Cards_vane_2")])
 ends_daze = true
 health_below = 0.3
 profile = SubResource("Profile_3")

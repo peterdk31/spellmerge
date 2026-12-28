@@ -352,7 +352,7 @@ func test_a_prop_s_layer_and_a_laid_decal_draw_from_it_too() -> void:
 			check((nodes[i] as Sprite2D).texture == floor_textures[i], "the floor's art is left as it is")
 
 
-func test_with_no_pages_everything_draws_as_it_is() -> void:
+func test_with_no_pages_everything_draws_the_same() -> void:
 	TexturePage.forget_shared()
 	LaidPlaces.forget()
 	var layer: PropLayer = Pillar.looks[0].layers[0]
@@ -363,7 +363,7 @@ func test_with_no_pages_everything_draws_as_it_is() -> void:
 	check(sprite.texture == layer.texture, "dressed with its own art")
 	var imp: Actor = _world.imp()
 	var body: Texture2D = AiFixture.art_of(imp)
-	check(body != null and not body is AtlasTexture, "a body in parts too")
+	check(body != null and not TexturePage.is_shared(body), "a body in parts is on a page of its own, or on none")
 
 
 ## A foe's eyes are drawn from a copy of the eye sheet tinted by its glow, with a white modulate (a

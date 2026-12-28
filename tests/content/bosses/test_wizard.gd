@@ -254,6 +254,17 @@ func test_the_fall_has_its_order() -> void:
 	_check_costs()
 
 
+## The end is all of him: he plants its three voices and strikes in them.
+func test_everyone_has_its_order() -> void:
+	await _play(EVERYONE, 28.0)
+	check_equal(_blow_names().slice(0, 8), ["The Scythe", "The Crescent", "The Blade", "The Needle", "The Needle", "The Late One", "The Crescent", "The Blade"], "his blows fall into it")
+	check_equal(stood, ["Everyone"], "one pattern")
+	_check_fair()
+	_check_way_out()
+	_check_patterns_go_on()
+	_check_costs()
+
+
 ## A bolt his shots call has no warning of its own: a ring lay whole where it struck, long enough to walk out of it.
 func test_every_bolt_is_shown_on_the_floor() -> void:
 	for told: Array in [[ROOM, 54.0], [NIGHT, 80.0], [EVERYONE, 27.0]]:

@@ -129,7 +129,7 @@ Each phase has three patterns (the second four) that go on under his blows, alwa
 | 4 | **The Rose** (its signature) | two wheels on one point, turned against each other: their arms cross and draw petals as wide as the room, with large shots as islands | from petal to petal as each opens; an island is a wall you can see |
 | 4 | **The Galaxy** | two broad arms and two thin bent ones sweep round the whole room, with a huge eye between them | in the wide dark between two arms, round with them |
 | 4 | **The Curtains** | the Rows, from three sides and turning | as the Rows, sooner |
-| 4, alone | **Everyone** | four voices, 5 s apart: an arm of the Rose, the Petals' large ones that come back, the Hours with their lightning, a flower of the Bloom | one voice of each phase, all at once in the end |
+| 4, the end | **Everyone** | three voices, 1.4 s apart, planted: the Rose's arms, the Petals' large ones that come back, the Hours with their lightning; and he walks out and strikes in them, blow after blow | something of each phase, all at once: the first one's blade, the second's petals, the third's hours, the fourth's rose |
 
 **What makes them readable.** His shots are orbs (`StaffBase.throws_orbs`): a bright core, a coloured body, a dark rim, about as big as a player's head. There are two voices, round gold and violet diamonds, so two patterns over each other stay two. The sparks behind a shot are weaker than the shot. Where a pattern comes from a light lies on the floor, and a beam is a thin line there for a second before it is a beam.
 
@@ -211,6 +211,8 @@ Every wizard has the same hurt circle and nothing a player can take changes it, 
 | Four | 5:34 | 354 |
 
 A pattern is in the air for 75 to 100% of every phase but the Lesson (59 to 85%: it begins in an empty room) and the Lighthouse, whose beams stand instead (66 to 78%). Bots are hit most in the Room, the Night and the Fall, each a quarter or so of all they lose alone.
+
+**The end is the peak.** The same bots, a minute in one phase, four plays each: in the Fall they lose 7.5 health a second alone and 5.6 as one of four, in Everyone 13.0 and 5.8. While he only stood and cast there, it was about a tenth of the Fall.
 
 **How many meetings** a good player needs until the first win cannot be measured with these bots: they dodge by the eye, learn nothing, and lose about 2,000 health in a fight alone, many times what a wizard has. The guess is 25 to 40, where it was 15 to 25 for the three phases.
 

@@ -602,6 +602,7 @@ func _ready() -> void:
 	root_control.add_child(_boss_bar)
 	_boss_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 0)
 	_boss_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_boss_bar.signs_known = _save_keeper.boss_signs_known
 	_boss_bar.bind(events)
 	# Under the menus and the loading screen (the pause menu's shade dims it).
 	root_control.move_child(_boss_bar, _pause_menu.get_index())

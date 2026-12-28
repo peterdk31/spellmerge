@@ -36,14 +36,23 @@ static func of(registry: Node) -> PlaceContent:
 			if prop != null:
 				for place: StringName in foe.biomes:
 					made._add(place, prop)
+	var fought_in: Array[StringName] = []
+	var wandering: Array[EnemyBase] = []
 	for item: Resource in registry.call(&"get_all", &"enemies"):
 		var foe := item as EnemyBase
 		if foe == null:
 			continue
 		for place: StringName in foe.biomes:
 			made._add(place, foe)
-		if foe.biomes.is_empty():
+			if not fought_in.has(place):
+				fought_in.append(place)
+		if foe.wanders != null:
+			wandering.append(foe)
+		elif foe.biomes.is_empty():
 			made.loose.append(foe)
+	for foe in wandering:
+		for place in fought_in:
+			made._add(place, foe)
 	made.loose.append_array(registry.call(&"get_all", &"props"))
 	return made
 

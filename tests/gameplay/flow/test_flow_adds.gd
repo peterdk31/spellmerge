@@ -231,8 +231,13 @@ func test_the_adds_crumble_when_the_boss_dies_and_the_room_is_cleared_after() ->
 	var imps: int = _imps().size()
 	check(imps > 0, "its adds stand")
 	Spawning.land(flow)
+	var spells: Node = root.get_node("Spells")
+	projectiles.breaks.clear()
+	for each: Actor in _imps() + ([boss] as Array[Actor]):
+		projectiles.spawn(each.id, each.place(), Vector2(8.0, 0.0), 5.0, 3.0, projectiles.LAYER_POST, 0, spells.current_tag(each.id, 0))
 	combat.call("hit", -1, boss, 10000.0)
 	check_equal(_imps().size(), imps, "they stand the moment the boss dies")
+	check_equal(projectiles.breaks.rows, 1, "its own shot breaks, theirs do not yet")
 	check_equal(cleared, 0, "the room is not cleared while they stand")
 	deaths.clear()
 	flow.step(0.01)
@@ -240,6 +245,8 @@ func test_the_adds_crumble_when_the_boss_dies_and_the_room_is_cleared_after() ->
 	check_equal(deaths.size(), imps, "each death told")
 	check(deaths.all(func(killer: int) -> bool: return killer == -1), "nobody's kill")
 	check_equal(cleared, 1, "the room is cleared once, after the last")
+	check_equal(projectiles.breaks.rows, imps + 1, "their shots break with the room")
+	check(projectiles.breaks.how.all(func(how: ShotShatter) -> bool: return how == ClearedAir.BOSS), "as the boss's did: one breaking, one sound")
 
 
 func test_the_adds_stand_at_the_rooms_spawns_when_asked() -> void:

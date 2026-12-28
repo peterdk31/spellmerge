@@ -10,11 +10,19 @@ extends RefCounted
 ## Flow's state, as its joins are (`WorldJoins`): the scales fixed, by biome. A world of one biome,
 ## or one whose rules have no steps, plays every biome at 1. A pocket world (open-world OW13) is a
 ## biome too, its scale fixed as its portal opens (`lift`): its host's and its steps up.
+##
+## It keeps the order the biomes were entered in too (`place_of`), counted as their scales are fixed: what comes only
+## from the third place on (`WanderRule`) asks it. A pocket world is no further place: it counts as the last one entered.
 
 ## By biome: its main joins from the start biome (set as the world begins) and its scale once first
 ## entered (0: not entered yet).
 var depths: PackedInt32Array = PackedInt32Array()
 var scales: PackedFloat32Array = PackedFloat32Array()
+## By biome: how many places were entered before it (NOT_ENTERED: it was not yet), and how many were entered.
+var places: PackedInt32Array = PackedInt32Array()
+var entered: int = 0
+
+const NOT_ENTERED: int = -1
 
 
 ## A world's biomes begin from `map`: none entered.
@@ -25,12 +33,16 @@ func begin(map: BiomeMap) -> void:
 	depths = WorldJoins.biome_depths(map, map.biome_count())
 	scales.resize(depths.size())
 	scales.fill(0.0)
+	places.resize(depths.size())
+	places.fill(NOT_ENTERED)
 
 
 ## No world.
 func clear() -> void:
 	depths.resize(0)
 	scales.resize(0)
+	places.resize(0)
+	entered = 0
 
 
 ## Biome `biome` first entered with `bosses` biomes' bosses down: its scale fixed by `map`'s steps (once:
@@ -39,6 +51,8 @@ func fix(biome: int, bosses: int, map: BiomeMap) -> bool:
 	if biome < 0 or biome >= scales.size() or scales[biome] > 0.0 or map == null:
 		return false
 	scales[biome] = scale_now(biome, bosses, map)
+	places[biome] = entered
+	entered += 1
 	return true
 
 
@@ -56,6 +70,12 @@ func lift(biome: int, scale: float) -> void:
 	if biome < 0 or biome >= scales.size() or scales[biome] > 0.0:
 		return
 	scales[biome] = maxf(scale, 1.0)
+	places[biome] = maxi(entered - 1, 0)
+
+
+## How many places the run had entered before biome `biome` (0: it is the first; NOT_ENTERED: not entered yet).
+func place_of(biome: int) -> int:
+	return places[biome] if biome >= 0 and biome < places.size() else NOT_ENTERED
 
 
 ## Biome `biome`'s depth in the world: its main joins from the start biome (0: the start biome, a

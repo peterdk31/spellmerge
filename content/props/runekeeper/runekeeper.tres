@@ -79,7 +79,7 @@ cards = Array[StringName]([&"fire", &"slow", &"faster", &"faster", &"faster", &"
 script = ExtResource("5")
 power = 0.0
 spell_scale = 2.0
-resist_chill = 1.0
+resist_frost = 1.0
 
 [sub_resource type="Resource" id="smoulder_0_motes_0"]
 script = ExtResource("9")

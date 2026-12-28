@@ -255,9 +255,8 @@ look = SubResource("Look_more")
 [sub_resource type="Resource" id="Stats"]
 script = ExtResource("10_stats")
 mass = 6.0
-resist_burn = 0.3
-resist_chill = 0.3
 resist_possess = 0.7
+resist_fire = 0.3
 
 [sub_resource type="Resource" id="Rise"]
 script = ExtResource("13_stage")

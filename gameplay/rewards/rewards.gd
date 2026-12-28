@@ -348,6 +348,7 @@ func _ready() -> void:
 	events.run_stats_ruled.connect(_on_run_stats_ruled)
 	events.run_room_filled.connect(_on_run_room_filled)
 	events.room_fight_begun.connect(_on_room_fight_begun)
+	events.room_foes_changed.connect(_on_room_foes_changed)
 	events.room_cleared.connect(_on_room_cleared)
 	events.dev_run_marked.connect(_on_dev_run_marked)
 	events.run_outcome_decided.connect(_on_run_outcome_decided)
@@ -1624,6 +1625,11 @@ func _on_run_room_filled(room: int, enemies: Array[StringName], _scale: float, _
 		if data != null and data.scene != null and not data.boss:
 			foes += 1
 	loot.filled(room, foes, loot_scale)
+
+
+## Room `room` has `foes` foes in place of those it was filled with, before its fight begins.
+func _on_room_foes_changed(room: int, foes: int) -> void:
+	loot.recount(room, foes)
 
 
 ## Room `room`'s fight began with the wizards of `seats` in it: its card budget, the sum of their

@@ -190,6 +190,7 @@ Every kind of unlock is new data in a new folder; nothing central is edited to a
 | `WizardEffect` | `wizard`: seat wizards' stats, times (`most_health`, `power`, `move_speed`, `staff_regen`: a staff sets its pool and regen, docs/DESIGN.md) | Player; a staff's pool for `staff_regen` | the tome, a pact |
 | `StarterCardEffect` | `starter`: how many of each build's own rank cards (`StarterBuild.rank_cards`) | Flow's Armory | the Armory's ranks |
 | `DustEffect` | `dust`: shares added to the run's dust scale (basis points) | Rewards (every pile) | pacts |
+| `WanderEffect` | `wanderers`: by enemy, the `WanderRule` it comes by | Flow (`Wanderers`) | a pact |
 
 **A new kind of effect** is two files (its effect and its section) and its one reader. Session rules (a relic slot, a bag's size) are left out of the first version: their place is where the meta's source is built (`meta_now`, written into the header's rules once), never Frames, so they are not applied twice; a later effect class adds them.
 

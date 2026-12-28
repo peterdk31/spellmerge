@@ -101,6 +101,8 @@ power = 1.0
 mass = 2.5
 spell_scale = 0.8
 resist_possess = 0.4
+resist_fire = -0.25
+resist_frost = 0.3
 
 [resource]
 script = ExtResource("1_base")

@@ -783,6 +783,19 @@ func _may_press(within: float, at: int) -> bool:
 	return casts_now() and not AIAttackPlans.has(self, at) and actor.caster.cast_ready(within, at)
 
 
+## Whether a foe of the players may wind up a cast that turns whom it hits: while no player is turned, and no other of
+## its team began one a moment ago (`TeamBoard.may_turn`). Whoever turns foes may always.
+func may_turn() -> bool:
+	if not warns():
+		return true
+	if actor.actors != null:
+		for seat in actor.actors.SEATS:
+			var body := actor.actors.node_of(actor.actors.home_of_seat(seat)) as Actor
+			if body != null and body.is_polymorphed():
+				return false
+	return board == null or board.may_turn(actor.team(), actor.id)
+
+
 ## Its profile casts at all, and the quiet after a relic's use (`RelicPlan.quiet_seconds`) is over.
 func casts_now() -> bool:
 	return clock >= _quiet_until and not profile.holds_fire
@@ -1623,7 +1636,7 @@ func _read_staffs() -> void:
 		var entry: StaffCards = EnemyBase.entry_in(actor.staff_entries(), at, caster.staff_of(at)) if sense != null and actor.data != null else null
 		uses[at] = PLANNED if sense != null and AIAttackPlans.has(self, at) else (entry.use_mask() if entry != null else 0)
 		# The sense just read is the one `windup_for` would read again.
-		ready[at] = 1 if sense != null and not sense.empty and _may_press(sense.wind_up, at) else 0
+		ready[at] = 1 if sense != null and not sense.empty and _may_press(sense.wind_up, at) and (not sense.turns or may_turn()) else 0
 		if sense == null or sense.empty or not sense.harms() or (uses[at] != 0 and uses[at] & fight == 0):
 			# Nothing a fight may press, or an attack's own (`AIAttackPlans`), whatever the distance: it
 			# gives no range band and is no strike.
@@ -1840,6 +1853,9 @@ func _chase(intent: ActorIntent) -> void:
 		return
 	# Read once: nothing between here and the press changes what the staff casts next.
 	var sense: CastSense = _sense_of(plan_staff)
+	if sense != null and sense.turns and not may_turn():
+		# Another of its team began one since the decision, or somebody was just turned: not now.
+		return
 	var windup: float = sense.wind_up if sense != null else 0.0
 	var move_way: Vector2 = intent.move if intent.move != Vector2.ZERO else aim_way
 	if plan_hop and aim_way != Vector2.ZERO:
@@ -1891,8 +1907,8 @@ func _call(delta: float, intent: ActorIntent) -> void:
 	_state_left -= delta * _pace()
 	if _state_left > 0.0:
 		return
-	if plan_staff >= 0 and actor.caster != null and _may_press(0.0, plan_staff):
-		var sense: CastSense = _sense_of(plan_staff)
+	var sense: CastSense = _sense_of(plan_staff) if plan_staff >= 0 else null
+	if plan_staff >= 0 and actor.caster != null and _may_press(0.0, plan_staff) and (sense == null or not sense.turns or may_turn()):
 		_begin_windup(plan_staff, sense, sense.wind_up if sense != null else 0.0, now, intent)
 	else:
 		_to_chase()
@@ -1931,6 +1947,8 @@ func _begin_windup(at: int, sense: CastSense, windup: float, now: Vector2, inten
 		intent.move = DMath.rotated(_locked_aim, plan_turn)
 	if board != null:
 		board.started(actor.team(), actor.id)
+		if sense != null and sense.turns and warns():
+			board.turning(actor.team(), actor.id)
 	if windup <= 0.0:
 		_release(intent)
 

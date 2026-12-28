@@ -58,6 +58,8 @@ attack_first = 0.8
 [sub_resource type="Resource" id="stats"]
 script = ExtResource("stats")
 mass = 2.5
+resist_fire = -0.25
+resist_frost = 0.5
 
 [resource]
 script = ExtResource("base")

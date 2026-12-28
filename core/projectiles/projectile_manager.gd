@@ -4699,6 +4699,11 @@ func remove_by_actor(actor: int, shatter: ShotShatter = null, from: Vector2 = Ve
 	return _job_rows.remove_by_actor(actor, shatter, from)
 
 
+## See `ProjectileRows.remove_left`.
+func remove_left(area: Rect2, left: Callable, shatter: ShotShatter = null, from: Vector2 = Vector2.ZERO) -> int:
+	return _job_rows.remove_left(area, left, shatter, from)
+
+
 ## A local stop (hit-stop in co-op, melee I7): the shot in `slot` holds where it is for `seconds` of
 ## simulation, its life and motion paused, while every other shot flies on. The longer of two
 ## stops stands. Returns false for a shot that is not alive.

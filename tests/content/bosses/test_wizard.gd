@@ -495,7 +495,7 @@ func test_nothing_stops_him() -> void:
 		check_equal(boss.combat.stagger.broke_of(boss.id), 0, "phase %d: no cast broken" % phase)
 		flow.stop_run()
 	for stats: ActorStats in [DATA.stats, DATA.phases[1].stats]:
-		check_equal([stats.resist_chill, stats.resist_possess], [1.0, 1.0], "nor chilled or taken over, in any phase")
+		check_equal([stats.resist_frost, stats.resist_possess], [1.0, 1.0], "nor chilled or taken over, in any phase")
 	check_equal(DATA.stagger, &"", "no meter to fill")
 
 

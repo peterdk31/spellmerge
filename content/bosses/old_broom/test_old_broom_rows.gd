@@ -125,7 +125,8 @@ func _pair(phase: int) -> Array[Told]:
 	if phase >= 0:
 		boss.health.health = boss.health.max_health * broom.phases[phase].health_below
 		check(_until(func() -> bool: return boss.phases.current == phase, 3.0) >= 0.0, "phase %d" % phase)
-	told.clear()
+		# (Not for its first: that may have begun in the very tick it stood.)
+		told.clear()
 	check(_until(func() -> bool: return _rows().size() >= 2 and _rows()[1].left_after > 0.0, 45.0) >= 0.0, "phase %d: its rows come" % phase)
 	return _rows()
 

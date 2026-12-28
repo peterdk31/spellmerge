@@ -277,6 +277,18 @@ func test_the_fall_has_its_order() -> void:
 	_check_costs()
 
 
+## The end is all of him: he plants its three voices and strikes in them.
+func test_everyone_has_its_order() -> void:
+	await _play(EVERYONE, 28.0)
+	check_equal(_blow_names().slice(0, 8), ["The Scythe", "The Crescent", "The Blade", "The Needle", "The Needle", "The Late One", "The Crescent", "The Blade"], "his blows fall into it")
+	check_equal(stood, ["Everyone"], "one pattern")
+	_check_fair()
+	_check_way_out()
+	_check_patterns_go_on()
+	_check_every_voice()
+	_check_costs()
+
+
 ## A bolt his shots call has no warning of its own: a ring lay whole where it struck, long enough to walk out of it.
 func test_every_bolt_is_shown_on_the_floor() -> void:
 	for told: Array in [[ROOM, 54.0], [NIGHT, 80.0], [EVERYONE, 27.0]]:
@@ -294,7 +306,7 @@ func test_every_bolt_is_shown_on_the_floor() -> void:
 		before_each()
 
 
-## Each clock he sets up has all its twelve hours, in the first round of the night and the next, and no third voice of its own.
+## Each clock he sets up has twelve hours, in the first round of the night and the next, and no third voice of its own.
 func _check_clocks() -> void:
 	var clocks: Array[int] = []
 	# The hand that opens a clock casts its hours; whichever is free takes them.
@@ -313,10 +325,7 @@ func _check_clocks() -> void:
 		check(hands.size() <= 2, "the hours and their thin rays, no third voice")
 		if cast[5] == hours_hand:
 			clocks[-1] += 1
-	# (The light goes out by time, and blows shift the beats: now and then a thirteenth leaves before it does.)
-	check_equal(clocks.size(), 2, "two clocks: %s" % [clocks])
-	for hours in clocks:
-		check(hours == 12 or hours == 13, "each clock has its twelve hours, one more at most (%d)" % hours)
+	check_equal(clocks, [12, 12] as Array[int], "each clock has twelve hours")
 
 
 ## What lay on the floor before each bolt from the sky that he calls.

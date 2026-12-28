@@ -381,7 +381,6 @@ script = ExtResource("15_attack")
 staffs = PackedInt32Array(2)
 seconds = 4.2
 pause = 1.6
-opens = true
 follows = true
 raises = 2
 weight = 1.5
@@ -431,6 +430,7 @@ plants = SubResource("Plant_rows_wide")
 opens = true
 then = 0
 weight = 0.5
+takes_stagger = 0.0
 
 [sub_resource type="Resource" id="Attack_rows_2"]
 script = ExtResource("15_attack")
@@ -451,8 +451,8 @@ pause = 0.3
 gap = 1.4
 rooted = true
 plants = SubResource("Plant_rows")
-every = 20.0
-urgent = true
+opens = true
+weight = 0.5
 then = 0
 
 [sub_resource type="Resource" id="Profile_tidying"]

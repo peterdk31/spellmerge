@@ -574,3 +574,32 @@ func test_one_may_name_the_one_after_it() -> void:
 	for wrong: int in [0, 3]:
 		plans[0].then = wrong
 		check_equal(body.data.problems().size(), 1, "%d is no other attack of its own" % wrong)
+
+
+## An attack may take no stagger while it is under way (`AttackPlan.takes_stagger`): no hit breaks its cast, each hurts as
+## ever, and once it is over the meter fills again. From its first: a boss begins that before Combat has its row, and the
+## rate it said then was lost.
+func test_one_may_not_be_broken() -> void:
+	var plan: AttackPlan = _plan([0], 1.0, 1.0)
+	plan.takes_stagger = 0.0
+	var body: Actor = _enemy(1, [plan] as Array[AttackPlan], 0.6)
+	var brain: AIBrain = Fixture.ai(body).brain
+	var broke: Array[int] = [0]
+	body.events.cast_interrupted.connect(func(_by: int, _staff: int, _tag: int) -> void: broke[0] += 1)
+	for i in roundi(3.0 / STEP):
+		_tick(body)
+		if body.caster.is_winding(0):
+			break
+	var health: float = body.health.health
+	fx.combat.hit(0, body, health * 0.4)
+	_tick(body)
+	check_equal(broke[0], 0, "a hard hit does not break it")
+	check(body.caster.is_winding(0), "it winds up still")
+	check(body.health.health < health, "and is hurt")
+	for i in roundi(3.0 / STEP):
+		if brain.state != AIBrain.State.ATTACK:
+			break
+		_tick(body)
+	check(not brain.braced, "over, it is as it was")
+	fx.combat.hit(0, body, health * 0.3)
+	check(fx.combat.stagger_of(body).x > 0.0, "and its meter fills")

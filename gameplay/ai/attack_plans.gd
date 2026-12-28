@@ -357,6 +357,22 @@ static func _plant(brain: AIBrain, plan: AttackPlan) -> void:
 			brain.actor.spells.count_anew(brain.actor.caster_number(), hand)
 
 
+## The body takes the stagger `plan` says while it is under way (`AttackPlan.takes_stagger`). Said at each step of it, for a
+## boss's first attack begins in the tick it stands, before Combat has its row, and a row begins at 1.
+static func brace(brain: AIBrain, plan: AttackPlan) -> void:
+	if plan.takes_stagger != 1.0 and brain.actor.combat != null:
+		brain.braced = true
+		brain.actor.combat.set_stagger_rate(brain.actor, plan.takes_stagger)
+
+
+## The attack it braced for is over, or broken off: what fills its meter counts as it is again.
+static func unbrace(brain: AIBrain) -> void:
+	if brain.braced:
+		brain.braced = false
+		if brain.actor != null and brain.actor.combat != null:
+			brain.actor.combat.set_stagger_rate(brain.actor, 1.0)
+
+
 ## The player the body turns to after an attack that turns on (`AttackPlan.turns_on`): the next standing one of its
 ## room by seat after its target's, round and round; null with no other.
 static func next_by_seat(brain: AIBrain) -> Actor:

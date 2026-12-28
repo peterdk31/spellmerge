@@ -150,6 +150,16 @@ func test_it_opens_with_its_rows_alone() -> void:
 	check(from.distance_to(boss.place()) < 60.0, "it stands while they fly (%.0f px)" % from.distance_to(boss.place()))
 
 
+## However hard it is hit, the lesson is seen: nothing breaks its first rows (`AttackPlan.takes_stagger`), and they hurt it
+## as ever.
+func test_nothing_breaks_its_first_rows() -> void:
+	var combat: Node = root.get_node("Combat")
+	check(_until(func() -> bool:
+		combat.call("hit", 0, boss, 6.0)
+		return told.size() >= 2 and told[1].left_after > 0.0, 12.0) >= 0.0, "both fly")
+	check_equal(_rows().size(), 2, "neither was begun again")
+
+
 ## In every phase: each row is shown a good while before it flies; the two are of two shapes and colours, face to face;
 ## between any two shots of a row a wizard has room to spare, and the later ones' are no wider than the first's.
 func test_every_row_is_shown_and_leaves_room() -> void:

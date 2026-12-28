@@ -104,8 +104,10 @@ func test_its_attacks() -> void:
 		check_equal(planned.has(BIG), phases[n] == BROOM.phases[SPRING].staffs, "phase %d: the Big Sweep's turn" % (n + 1))
 		for at in range(SWEEP, phases[n].size()):
 			check(planned.has(at), "phase %d: %s is an attack's" % [n + 1, phases[n][at].staff.display_name])
-		# (Its first opens with the rows alone, and its Sweep right after them: test_old_broom_rows.gd.)
-		check(profiles[n].attack_plans[0].opens == (n > 0) and profiles[n].attack_plans[0].staffs[0] == SWEEP, "phase %d opens with its Sweep" % (n + 1))
+		# Its first and its last open with the rows, and its Sweep right after them: test_old_broom_rows.gd.
+		var first: AttackPlan = profiles[n].attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.opens)[0]
+		check(first.staffs[0] == SWEEP or (first.then == 0 and first.plants != null), "phase %d opens with its Sweep, or its rows and then that" % (n + 1))
+		check_equal(profiles[n].attack_plans[0].staffs[0], SWEEP, "phase %d: its first is its Sweep" % (n + 1))
 		for entry: StaffCards in phases[n]:
 			check(entry.staff.wind_up >= 0.35, "phase %d: %s warns %s s" % [n + 1, entry.staff.display_name, entry.staff.wind_up])
 
@@ -182,8 +184,9 @@ func test_a_sweep_is_no_wider_than_its_bristles() -> void:
 	for phase in range(-1, BROOM.phases.size()):
 		if phase >= 0:
 			_to_phase(fx, body, phase)
-			# Its transition over and its casts done, so each Sweep can be cast by hand.
-			fx.run(body, int(BROOM.phases[phase].transition / Fixture.STEP) + 2)
+			# Its casts done, and its transition almost over: the last phase opens with the rows, whose staffs take the
+			# Sweep's hand.
+			fx.run(body, int(BROOM.phases[phase].transition / Fixture.STEP) - 2)
 		for at: int in [BIG, SWEEP]:
 			var name: String = "phase %d, %s" % [phase + 2, body.caster.staff_of(at).display_name]
 			var tag: int = SpellTag.make(body.id, at, 0, int(fx.spells.get("_current")[body.id * SpellLimits.STAFFS + at]))

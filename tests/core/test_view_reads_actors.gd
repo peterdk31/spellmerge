@@ -129,6 +129,11 @@ func test_the_moments_read_their_views_services_only_and_call_no_node() -> void:
 		check(false, problem)
 
 
+## A moment heard with a value bound to it (`SweptLook`'s, its cue) is held to the rule like any.
+func test_a_moment_with_a_bound_value_is_known() -> void:
+	check(ViewReads.moment_functions().has("_swept_moment"), "swept_look.gd's moment is found")
+
+
 ## The mutation check of the moments' rule: a scratch view whose moment breaks each clause, each
 ## found at its line, and the rule's own way passes.
 func test_a_scratch_moment_that_breaks_each_clause_is_caught() -> void:

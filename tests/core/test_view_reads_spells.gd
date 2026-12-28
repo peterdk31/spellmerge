@@ -66,6 +66,8 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 		# `_winding_moment` (`carrier_ways`, `carrier_pace`, `carrier_ease`, `flower_beds`: where the rows of a cast that winds up will
 		# fly, how fast, and the beds in their way), and `_shown_moment` (`flower_beds`, as its boss is announced).
 		"res://gameplay/ai/furrow_look.gd": {"_winding_moment": 4, "_shown_moment": 1},
+		# `_swept_moment` (`carrier_ways`, `carrier_pace`, `carrier_ease`: where the shots of a row that winds up will fly, and how fast).
+		"res://gameplay/ai/swept_look.gd": {"_swept_moment": 3},
 		# `_winding_moment` (`is_standing`, `profile`, `carrier_reach`: how many beams a planted staff winds up, and how long).
 		"res://gameplay/actor/stand_beams.gd": {"_winding_moment": 3},
 	},

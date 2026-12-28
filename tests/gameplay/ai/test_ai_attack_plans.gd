@@ -546,3 +546,60 @@ func test_a_daze_or_a_phase_ends_an_opening() -> void:
 	check(fx.combat.open_left(body) > 1.0, "open")
 	fx.combat.daze(body, 0.5)
 	check_equal(fx.combat.open_left(body), 0.0, "dazed, it is not")
+
+
+## An attack may name the one made right after it (`AttackPlan.then`), with no draw; one that cannot be made then is drawn
+## as ever; and a name that is no other attack of the profile is caught.
+func test_one_may_name_the_one_after_it() -> void:
+	var plans: Array[AttackPlan] = [_plan([0], 0.4, 0.2), _plan([1], 0.4, 0.2), _plan([2], 0.4, 0.2)]
+	plans[0].then = 2
+	plans[2].weight = 0.01
+	var body: Actor = _enemy(3, plans)
+	var brain: AIBrain = Fixture.ai(body).brain
+	var made: Array[int] = []
+	var was: AIBrain.State = brain.state
+	for i in roundi(12.0 / STEP):
+		_tick(body)
+		if brain.state == AIBrain.State.ATTACK and was != AIBrain.State.ATTACK:
+			made.append(brain.attack_next)
+		was = brain.state
+	check(made.count(0) >= 3, "it came round: %s" % [made])
+	for n in made.size() - 1:
+		check(made[n] != 0 or made[n + 1] == 2, "the third after each first: %s" % [made])
+	plans[2].alone = true
+	brain.actor.circled_by = 1
+	AIAttackPlans.take(brain, 0)
+	AIAttackPlans.finish(brain)
+	check_equal(brain.attack_next, 1, "one that cannot be made is passed over")
+	for wrong: int in [0, 3]:
+		plans[0].then = wrong
+		check_equal(body.data.problems().size(), 1, "%d is no other attack of its own" % wrong)
+
+
+## An attack may take no stagger while it is under way (`AttackPlan.takes_stagger`): no hit breaks its cast, each hurts as
+## ever, and once it is over the meter fills again. From its first: a boss begins that before Combat has its row, and the
+## rate it said then was lost.
+func test_one_may_not_be_broken() -> void:
+	var plan: AttackPlan = _plan([0], 1.0, 1.0)
+	plan.takes_stagger = 0.0
+	var body: Actor = _enemy(1, [plan] as Array[AttackPlan], 0.6)
+	var brain: AIBrain = Fixture.ai(body).brain
+	var broke: Array[int] = [0]
+	body.events.cast_interrupted.connect(func(_by: int, _staff: int, _tag: int) -> void: broke[0] += 1)
+	for i in roundi(3.0 / STEP):
+		_tick(body)
+		if body.caster.is_winding(0):
+			break
+	var health: float = body.health.health
+	fx.combat.hit(0, body, health * 0.4)
+	_tick(body)
+	check_equal(broke[0], 0, "a hard hit does not break it")
+	check(body.caster.is_winding(0), "it winds up still")
+	check(body.health.health < health, "and is hurt")
+	for i in roundi(3.0 / STEP):
+		if brain.state != AIBrain.State.ATTACK:
+			break
+		_tick(body)
+	check(not brain.braced, "over, it is as it was")
+	fx.combat.hit(0, body, health * 0.3)
+	check(fx.combat.stagger_of(body).x > 0.0, "and its meter fills")

@@ -49,8 +49,11 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 		# The staff as it is shown (`butt_position`, `aim`, `muzzle_position`).
 		"res://gameplay/feel/feel_cues.gd": {"_staff_shown_moment": 3},
 		# `start_position`, the moments' helper (the hurt shape's top as the hit lands: the body's
-		# `hurtbox`, and four questions asked of it; and its size), and the health as it was hit.
-		"res://gameplay/actor/damage_numbers.gd": {"start_position": 6, "_damaged_moment": 2},
+		# `hurtbox`, and four questions asked of it; and its size), the health as it was hit, and what its
+		# Stats say of that hit (`told_times`: a weak spot's or a resisted one).
+		"res://gameplay/actor/damage_numbers.gd": {"start_position": 6, "_damaged_moment": 5},
+		# The same Stats' word on the elements a boss was struck by (`told_elements`).
+		"res://gameplay/actor/boss_presence.gd": {"_damaged_moment": 3},
 	},
 	ViewReads.SETUP: {
 		# It hears its Caster's `cast_done` through `ViewLater` (a signal's hook, no value read), and
@@ -69,14 +72,14 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 		"res://gameplay/actor/boss_presence.gd": {"setup": 6},
 	},
 	ViewReads.OTHER: {
-		# A boss's health told as `boss_health_changed`, and whether it waits as `boss_health_waits`, when the boss is shown or a snapshot was
+		# What a boss resists (`boss_elements_told`), its health told as `boss_health_changed`, and whether it waits as `boss_health_waits`, when the boss is shown or a snapshot was
 		# restored. No drawn frame reads here: it is a sender of events, run where its body's
 		# signals fire (the tick's steps and its end), and a look only by its script. It reads the
 		# body as it is then, as a moment does, and stays. Shown and hidden as its body enters and
 		# leaves the tree (at the tick's close, or between ticks), it asks whether the body only rests
 		# (`is_resting`, dormant pieces: a rest and a wake tell nothing), which no row holds yet then; and whether it is still coming in (`is_spawning`,
 		# `BossEntrance`): told as it lands, in the tick, or as a snapshot is restored, before its row says so.
-		"res://gameplay/actor/boss_presence.gd": {"_tell_health": 4, "show_boss": 2, "hide_boss": 1, "sync": 1},
+		"res://gameplay/actor/boss_presence.gd": {"_tell_health": 4, "_tell_elements": 2, "show_boss": 2, "hide_boss": 1, "sync": 1},
 	},
 }
 

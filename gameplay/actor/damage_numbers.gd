@@ -13,7 +13,9 @@ extends ActorLook
 ## where the actor stood and as it was (its id, spared or not) as the hit landed.
 ##
 ## A hit a ward took whole (run loop RL7b: Combat tells a hit of 0 in the ward's element) is told as
-## warded, its sign in place of a number.
+## warded, its sign in place of a number. A hit that did more or less for what the body is weak to or
+## resists (`Stats.told_times`, docs/milestones/resistances.md) is told as weak or resisted, in the
+## element that made it so.
 ##
 ## A hit that took nothing (the actor is invincible: one of the hub's props) is told as spared, so
 ## a test there still reads what it would have done. View only, as every look.
@@ -51,18 +53,22 @@ func start_position() -> Vector2:
 
 
 ## The moment of the actor's `damaged` (`ViewLater.hear_at`, read as the hit lands: the actor
-## moves on, and may leave play, before a kept call is made): its id, where its number starts, and
-## whether the hit was spared. Null (no number) for a hit of nothing.
+## moves on, and may leave play, before a kept call is made): its id, where its number starts, which
+## kind of number it is and the element to show it in. Null (no number) for a hit of nothing.
 func _damaged_moment(args: Array) -> Variant:
 	if actor.events == null:
 		return null
 	if (args[1] as float) <= 0.0:
 		# A hit of 0 in an element is one its ward took whole (run loop RL7b, Combat): the ward's sign.
 		if (args[2] as StringName) != &"":
-			return [actor.id, start_position(), EventsScript.NUMBER_WARDED]
+			return [actor.id, start_position(), EventsScript.NUMBER_WARDED, args[2]]
 		return null
 	var spared: bool = actor.health != null and actor.health.invincible
-	return [actor.id, start_position(), EventsScript.NUMBER_SPARED if spared else EventsScript.NUMBER_HIT]
+	var stats: Stats = actor.stats
+	var told: StringName = stats.told_element() if stats != null and not spared else &""
+	if told != &"":
+		return [actor.id, start_position(), EventsScript.NUMBER_WEAK if stats.told_times > 1.0 else EventsScript.NUMBER_RESISTED, told]
+	return [actor.id, start_position(), EventsScript.NUMBER_SPARED if spared else EventsScript.NUMBER_HIT, args[2]]
 
 
 ## The moment of the actor's `healed`: its id and where its number starts. Null for a look that
@@ -73,8 +79,8 @@ func _healed_moment(args: Array) -> Variant:
 	return [actor.id, start_position()]
 
 
-func _on_damaged(_by: int, amount: float, element: StringName, id: int, at: Vector2, kind: StringName) -> void:
-	_tell(id, at, amount, element, kind)
+func _on_damaged(_by: int, amount: float, _element: StringName, id: int, at: Vector2, kind: StringName, shown: StringName) -> void:
+	_tell(id, at, amount, shown, kind)
 
 
 func _on_healed(_by: int, amount: float, id: int, at: Vector2) -> void:

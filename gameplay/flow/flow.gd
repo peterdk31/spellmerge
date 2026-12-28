@@ -2399,6 +2399,7 @@ func _stand_queued(id: StringName, places: RoomPlaces, queue: RoomSpawning, room
 ## (a biome's room `room`: those standing in it; NO_PLACE: all of them).
 func _standing_cost(room: int = RoomGrid.NO_PLACE) -> int:
 	var cost: int = 0
+	var fight: RoomFight = life.fights[room] if room >= 0 and room < life.fights.size() else null
 	for enemy: Node in _enemies:
 		if not is_instance_valid(enemy):
 			continue
@@ -2406,7 +2407,7 @@ func _standing_cost(room: int = RoomGrid.NO_PLACE) -> int:
 		if body != null and room != RoomGrid.NO_PLACE and body.room != room:
 			continue
 		if body != null and body.data != null:
-			cost += body.data.cost
+			cost += fight.cost_of(body.data) if fight != null else body.data.cost
 	return cost
 
 
@@ -2466,7 +2467,6 @@ func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool =
 			var stack: ItemStack = StaffRow.stack_of(row as Array, registry) if row is Array else null
 			if stack != null:
 				enemy.elite_staffs.append(stack)
-		enemy.has_elite_staff = data.elite_staff != null and not _has_elite_staff_up(home)
 	enemy.players = _players_in_play()
 	if spawn_in:
 		var style: SpawnStyle = spawn_style_for(data, _room_standing_at(at) if home == RoomGrid.NO_PLACE else home)
@@ -2482,16 +2482,6 @@ func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool =
 	if not data.partners.is_empty():
 		_stand_partners(enemy, home)
 	return enemy
-
-
-## True while an elite filled into room `home` that holds its data's `elite_staff` is up: one at a time.
-func _has_elite_staff_up(home: int) -> bool:
-	for node: Variant in _enemies:
-		# (One freed since is still listed until it is told gone.)
-		var body: Actor = node as Actor if is_instance_valid(node) else null
-		if body != null and body.has_elite_staff and body.home_room == home and not body.is_dying():
-			return true
-	return false
 
 
 ## The partners of the boss `lead` stand beside it (`EnemyBase.partners`), each a foe of the room as it is
@@ -4306,6 +4296,7 @@ func _enter_biome_room(room: int) -> void:
 	if not fight.has_enemies():
 		_clear_biome_room(room)
 		return
+	_let_wanderers_join(room, fight)
 	life.set_flag(room, RoomLife.STARTED, true)
 	life.set_flag(room, RoomLife.SEALED, true)
 	if projectiles != null:
@@ -4335,7 +4326,7 @@ func _enter_biome_room(room: int) -> void:
 			# No actor ids free for it and its partners: it comes as the room's other foes do, once they are
 			# (with no intro). `FarProps` leaves ids free, so this is only the last resort.
 		queued.append(id)
-		queued_costs.append(data.cost)
+		queued_costs.append(fight.cost_of(data))
 		queued_cards.append(fight.elite_of(at))
 		queued_staffs.append(fight.elite_staff_of(at))
 	fight.queue.begin(queued, queued_costs, fight.group, fight.refill_at, fight.stagger, queued_cards, queued_staffs)
@@ -4347,6 +4338,18 @@ func _enter_biome_room(room: int) -> void:
 				events.cue_shown.emit(actor.id, ROOM_START_CUE, actor.place(), Vector2.ZERO, 0.0, Color.WHITE, 0)
 	_check_biome_room(room)
 	_open_boss_intro(stood)
+
+
+## Who belongs to no place may come in an ordinary fight's room `room` (`Wanderers`), before its fight begins; how many
+## foes it has then is told (`room_foes_changed`).
+func _let_wanderers_join(room: int, fight: RoomFight) -> void:
+	if biome.map == null:
+		return
+	var kind: RoomKind = _kind_of(room)
+	if kind == null or kind.fill != RoomKind.FILL_ENEMIES:
+		return
+	if Wanderers.join(fight, room, world_scaling.place_of(biome.map.biome_of(room)), _players_in_play(), registry, Sim.found(self)) and events != null:
+		events.room_foes_changed.emit(room, fight.enemies.size())
 
 
 ## Room `room`'s fight began (it sealed; before its foes stand): `room_fight_begun` with the seats

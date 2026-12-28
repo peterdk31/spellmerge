@@ -38,8 +38,15 @@ extends Control
 ## notch where its next wind-up breaks. A full meter dazes it (its daze is drawn on its body,
 ## `StaggerBars`).
 
+## **What a boss resists and is weak to** (docs/milestones/resistances.md; the owner, 2026-12-28: "Only once you've found
+## out"): after its name, a sign an element (`ElementSigns`: a flame, a snowflake, a bolt) and beside it a shield it resists
+## it with (two from 0.5) or the arrows of a weak spot. A sign comes in, growing and fading in over SIGN_IN, with the first
+## hit of the fight that shows it (`boss_element_struck`); those found before stand there from the start (`signs_known`,
+## the save's; found earlier in the run, `_found`). An element it neither resists nor is weak to has none.
+
 const EventsScript := preload("res://core/events/events.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
+const WardMarks := preload("res://hud/widgets/ward_marks.gd")
 
 ## The panel's width in layout pixels: it fits between the top corner panels at 640x360.
 const WIDTH: float = 260.0
@@ -83,6 +90,16 @@ const CLEARS: float = 0.25
 const CLEAR_OF: float = 6.0
 const WORDS_EDGE: int = 3
 const FOLDED_HEIGHT: float = BAR_HEIGHT + 2.0 * STAGGER_GAP
+## The signs after the name: the gap before them, after one's element and after one, the seconds one takes to come in,
+## and the colours of a shield and of a weak spot's arrows.
+const SIGN_START: float = 7.0
+const SIGN_GAP: float = 1.0
+const SIGNS_APART: float = 4.0
+const SIGN_IN: float = 0.35
+const SHIELD_COLOR: Color = Color("b8bdd9")
+const WEAK_COLOR: Color = Color("ffd959")
+## The room kept between the signs and the percentage.
+const NUMBER_ROOM: float = 5.0
 ## A line between two whole rows.
 const DIVIDER: Color = Color(1.0, 1.0, 1.0, 0.08)
 
@@ -111,6 +128,12 @@ class Row:
 	var stagger_drawn: Vector2 = Vector2(0.0, 1.0)
 	## Where its body is drawn, as shares of the screen (`boss_drawn`; empty: nowhere).
 	var body: Rect2 = Rect2()
+	## Its enemy's id, what it resists of each element (`boss_elements_told`), which of its signs are found (bits), and
+	## how far each has come in (0 to 1), by `ActorStats.ELEMENTS`' place.
+	var foe: StringName = &""
+	var resists: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0])
+	var found: int = 0
+	var signs: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0])
 
 	func share() -> float:
 		return clampf(health / most, 0.0, 1.0) if most > 0.0 else 0.0
@@ -124,6 +147,10 @@ var _rows: Array[Row] = []
 ## Whether a boss is behind the panel, and how see-through it is for it (0 to 1).
 var _over: bool = false
 var _clear: float = 0.0
+## Which signs of an enemy the save knows (`func(foe: StringName) -> int`, bits; the panels hand the save keeper's), and
+## those found since the bars were last cleared (a boss that comes back keeps them, save or no).
+var signs_known: Callable = Callable()
+var _found: Dictionary[StringName, int] = {}
 
 
 func _init() -> void:
@@ -168,6 +195,8 @@ func bind(events: EventsScript) -> void:
 		ViewLater.hear(events.boss_health_changed, set_health)
 		ViewLater.hear(events.boss_health_waits, set_waits)
 		ViewLater.hear(events.boss_hidden, hide_boss)
+		ViewLater.hear(events.boss_elements_told, set_elements)
+		ViewLater.hear(events.boss_element_struck, find_sign)
 		ViewLater.hear(events.boss_drawn, set_body)
 
 
@@ -198,6 +227,44 @@ func _show(actor: int, bar_name: String, label: String, marks: PackedFloat32Arra
 	row.label = label
 	row.marks = marks.duplicate()
 	_resize()
+
+
+## The body `actor` of the enemy `foe` resists `resists` (`boss_elements_told`): the signs known already stand there.
+func set_elements(actor: int, foe: StringName, resists: PackedFloat32Array) -> void:
+	var row: Row = _row_of(actor)
+	if row == null or resists.size() != ActorStats.ELEMENTS.size():
+		return
+	if row.foe != foe:
+		# The id is another's now, its row not yet gone.
+		row.found = 0
+		row.signs.fill(0.0)
+	row.foe = foe
+	row.resists = resists.duplicate()
+	row.found |= _found.get(foe, 0) | (int(signs_known.call(foe)) if signs_known.is_valid() else 0)
+	for at in row.signs.size():
+		if _shows_sign(row, at):
+			row.signs[at] = 1.0
+	queue_redraw()
+
+
+## A hit showed what the body `actor` resists or is weak to of `element` (`boss_element_struck`): its sign comes in.
+func find_sign(actor: int, foe: StringName, element: StringName) -> void:
+	var bit: int = 1 << ActorStats.ELEMENTS.find(element)
+	_found[foe] = _found.get(foe, 0) | bit
+	var row: Row = _row_of(actor)
+	if row != null:
+		row.found |= bit
+
+
+## Whether `row` shows its sign of the element at `at`.
+static func _shows_sign(row: Row, at: int) -> bool:
+	return row.found & (1 << at) != 0 and row.resists[at] != 0.0
+
+
+## How far each sign on bar `actor` has come in, by `ActorStats.ELEMENTS`' place (for tests and screenshots).
+func signs_of(actor: int) -> PackedFloat32Array:
+	var row: Row = _row_of(actor)
+	return row.signs.duplicate() if row != null else PackedFloat32Array()
 
 
 ## The body `actor` has `health` of `max_health` (`boss_health_changed`); a body not shown is ignored.
@@ -319,6 +386,10 @@ func _ease(row: Row, delta: float) -> bool:
 	if row.waits_shown != waits:
 		row.waits_shown = move_toward(row.waits_shown, waits, delta / WAIT_FADE)
 		moved = true
+	for at in row.signs.size():
+		if row.signs[at] < 1.0 and _shows_sign(row, at):
+			row.signs[at] = minf(row.signs[at] + delta / SIGN_IN, 1.0)
+			moved = true
 	var goal := Vector2(row.stagger.x, row.stagger.y)
 	if not row.stagger_drawn.is_equal_approx(goal):
 		row.stagger_drawn = row.stagger_drawn.lerp(goal, minf(delta * STAGGER_RATE, 1.0))
@@ -361,6 +432,7 @@ func hide_boss(actor: int) -> void:
 ## No bar (a run starts or ends): every one goes at once.
 func clear() -> void:
 	_rows.clear()
+	_found.clear()
 	_over = false
 	_clear = 0.0
 	_resize()
@@ -533,14 +605,76 @@ func _draw_row(row: Row, top: float, eased: float) -> void:
 	var sub: int = UiText.size_of(UiText.Role.SUB)
 	var baseline: float = top + PAD_TOP + font.get_ascent(sub) * squeeze
 	var wide: float = font.get_string_size(row.name, HORIZONTAL_ALIGNMENT_LEFT, -1, sub).x
-	_word(_snap(Vector2((size.x - wide) * 0.5, baseline)), row.name, sub, _faded(HudArt.TEXT, words))
 	if row.label != "":
 		var label: int = UiText.size_of(UiText.Role.LABEL)
 		_word(_snap(Vector2(PAD_SIDE, baseline)), row.label, label, _faded(HudArt.TEXT_DIM, words))
 	var number: int = UiText.size_of(UiText.Role.NUMBER)
 	var percent: String = row.percent()
 	var number_wide: float = font.get_string_size(percent, HORIZONTAL_ALIGNMENT_LEFT, -1, number).x
+	# The name in the middle; it gives way to its signs only where they would reach the percentage.
+	var signs: float = _signs_wide(row)
+	var left: float = minf((size.x - wide) * 0.5, size.x - PAD_SIDE - number_wide - NUMBER_ROOM - signs - wide)
+	_word(_snap(Vector2(left, baseline)), row.name, sub, _faded(HudArt.TEXT, words))
+	if signs > 0.0:
+		_draw_signs(row, Vector2(left + wide, baseline), words)
 	_word(_snap(Vector2(size.x - PAD_SIDE - number_wide, baseline)), percent, number, _faded(HudArt.TEXT, words))
+
+
+## How wide the signs of `row` are now, the gap before them and all (each takes its room as it comes in).
+static func _signs_wide(row: Row) -> float:
+	var wide: float = 0.0
+	for at in row.signs.size():
+		wide += _sign_wide(row.resists[at]) * _eased(row.signs[at])
+	return wide + (SIGN_START - SIGNS_APART) * _eased(_most(row.signs)) if wide > 0.0 else 0.0
+
+
+## How wide the sign of a resistance of `share` is, with the gap after it.
+static func _sign_wide(share: float) -> float:
+	return float(ElementSigns.SIZE) + float(ElementSigns.marks_of(share)) * (SIGN_GAP + float(ElementSigns.MARK_WIDE)) + SIGNS_APART
+
+
+static func _most(of: PackedFloat32Array) -> float:
+	var most: float = 0.0
+	for one: float in of:
+		most = maxf(most, one)
+	return most
+
+
+## The signs of `row`, the first a gap after `from` (the name's end, on its baseline), at `alpha`: each grows from its
+## middle and fades in as it comes.
+func _draw_signs(row: Row, from: Vector2, alpha: float) -> void:
+	var x: float = from.x + SIGN_START * _eased(_most(row.signs))
+	for at in row.signs.size():
+		var come: float = _eased(row.signs[at])
+		if come <= 0.0:
+			continue
+		var share: float = row.resists[at]
+		var high: float = float(ElementSigns.SIZE)
+		var wide: float = _sign_wide(share) - SIGNS_APART
+		var middle := Vector2(x + wide * 0.5 * come, from.y - high * 0.5)
+		var top: Vector2 = _snap(middle - Vector2(wide, high) * 0.5) if come >= 1.0 else middle - Vector2(wide, high) * 0.5 * come
+		var shades: PackedColorArray = WardMarks.shades_of(ActorStats.ELEMENTS[at])
+		_draw_picture(ElementSigns.picture_of(ActorStats.ELEMENTS[at]), top, come, shades[1], shades[2], alpha * come)
+		var mark: Color = WEAK_COLOR if share < 0.0 else SHIELD_COLOR
+		for n in ElementSigns.marks_of(share):
+			var beside: float = high + SIGN_GAP + float(n) * (SIGN_GAP + float(ElementSigns.MARK_WIDE))
+			_draw_picture(ElementSigns.mark_of(share), top + Vector2(beside, 0.0) * come, come, mark, mark.darkened(0.45), alpha * come)
+		x += _sign_wide(share) * come
+
+
+## One of the signs' pictures with its top left at `top`, `px` layout pixels a pixel, outlined as the words are.
+func _draw_picture(picture: PackedStringArray, top: Vector2, px: float, base: Color, light: Color, alpha: float) -> void:
+	if _clear > 0.0:
+		var edge: Color = _faded(HudArt.OUTLINE, alpha * _eased(_clear))
+		for y in picture.size():
+			for x in picture[y].length():
+				if picture[y].unicode_at(x) != ElementSigns.NONE:
+					draw_rect(Rect2(top + Vector2(float(x) - 1.0, float(y) - 1.0) * px, Vector2(3.0, 3.0) * px), edge)
+	for y in picture.size():
+		for x in picture[y].length():
+			var c: int = picture[y].unicode_at(x)
+			if c != ElementSigns.NONE:
+				draw_rect(Rect2(top + Vector2(float(x), float(y)) * px, Vector2(px, px)), _faded(light if c == ElementSigns.LIGHT else base, alpha))
 
 
 ## One word at `at`, outlined as far as the panel is see-through.

@@ -218,3 +218,25 @@ func _scenes_in(folder: String, into: PackedStringArray) -> void:
 			into.append(folder.path_join(file))
 	for sub in DirAccess.get_directories_at(folder):
 		_scenes_in(folder.path_join(sub), into)
+
+
+## A hit that did more or less for what the body is weak to or resists says so, in the element that made it
+## so (docs/milestones/resistances.md); spared, it is a spared one.
+func test_a_weak_spot_and_a_resisted_hit_are_told() -> void:
+	var body: Actor = _world.actor(Vector2.ZERO, [&"health", &"hurtbox"])
+	body.stats.resist[Stats.ELEMENT_AT[&"fire"]] = 0.4
+	body.stats.resist[Stats.ELEMENT_AT[&"frost"]] = -0.25
+	var profile := HitProfile.new()
+	profile.damage = 10.0
+	for elements: Array[StringName] in [[&"fire"] as Array[StringName], [&"frost"] as Array[StringName], [&"lightning"] as Array[StringName], [&"storm", &"frost"] as Array[StringName]]:
+		profile.element_ids = elements
+		profile.element_id = elements[0]
+		_world.combat._apply_spell(-1, _world.combat._row_of(body), body.global_position, profile, &"shot")
+	var kinds: Array = _shown.map(func(row: Array) -> Array: return [row[3], row[4]])
+	check_equal(kinds, [[&"fire", Fixture.EventsScript.NUMBER_RESISTED], [&"frost", Fixture.EventsScript.NUMBER_WEAK], [&"lightning", Fixture.EventsScript.NUMBER_HIT], [&"frost", Fixture.EventsScript.NUMBER_WEAK]], "each as it was")
+	_shown.clear()
+	body.health.invincible = true
+	profile.element_ids = [&"frost"]
+	profile.element_id = &"frost"
+	_world.combat._apply_spell(-1, _world.combat._row_of(body), body.global_position, profile, &"shot")
+	check_equal(_shown[0][4], Fixture.EventsScript.NUMBER_SPARED, "a hit that took nothing stays one")

@@ -23,6 +23,8 @@ var elites: Array[StringName] = []
 ## of plain values (`StaffRow`s), an empty Array for one that is no elite; a short list: none past its
 ## end.
 var elite_staffs: Array = []
+## Its wanderers came on top of its foes (`WanderRule.on_top`): they count for nothing in the pace the rest come in at.
+var on_top: bool = false
 var queue: RoomSpawning = RoomSpawning.new()
 
 
@@ -49,7 +51,31 @@ func has_enemies() -> bool:
 func fresh() -> RoomFight:
 	var made: RoomFight = of(enemies, group, refill_at, stagger, scale, elites, elite_staffs)
 	made.level = level
+	made.on_top = on_top
 	return made
+
+
+## What one of `data` counts for in its pace: its cost, or nothing where it came on top.
+func cost_of(data: EnemyBase) -> int:
+	return 0 if on_top and data.wanders != null else data.cost
+
+
+## Its enemy `at` leaves the list, with its elite's card and staffs, before the fight starts (`Wanderers`).
+func take_out(at: int) -> void:
+	enemies.remove_at(at)
+	if at < elites.size():
+		elites.remove_at(at)
+	if at < elite_staffs.size():
+		elite_staffs.remove_at(at)
+
+
+## An ordinary enemy `id` joins the list at `at`.
+func put_in(at: int, id: StringName) -> void:
+	enemies.insert(at, id)
+	if at < elites.size():
+		elites.insert(at, &"")
+	if at < elite_staffs.size():
+		elite_staffs.insert(at, [])
 
 
 ## The elite card of the fight's enemy `at` (empty: no elite).

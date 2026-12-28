@@ -27,6 +27,8 @@ cards = Array[StringName]([&"mirror", &"bigger", &"slow", &"fire", &"bolt"])
 [sub_resource type="Resource" id="Resource_stats"]
 script = ExtResource("6_stats")
 mass = 20.0
+resist_fire = 0.3
+resist_frost = -0.25
 
 [resource]
 script = ExtResource("1_base")

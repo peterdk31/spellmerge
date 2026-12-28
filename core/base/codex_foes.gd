@@ -1,8 +1,8 @@
 class_name CodexFoes
 extends CodexSource
 ## A codex page's source of foes (meta progression MP12): every enemy and boss of the registry
-## (`EnemyBase.FOLDERS`) a run can meet, those that name a biome (`EnemyBase.biomes`: the training
-## dummies of the hub name none, so a page is never left short by one no run holds). Bosses first when
+## (`EnemyBase.FOLDERS`) a run can meet, those that name a biome or wander (`EnemyBase.biomes`, `wanders`: the training
+## dummies of the hub do neither, so a page is never left short by one no run holds). Bosses first when
 ## `bosses_first`, then by name. Each entry's look is its scene's first sprite (its first frame), so an
 ## unknown foe shows as its silhouette.
 
@@ -22,12 +22,12 @@ func entries(registry: Object) -> Array[CodexEntry]:
 	for folder: StringName in EnemyBase.FOLDERS:
 		for resource: Resource in registry.call(&"get_all", folder):
 			var foe := resource as EnemyBase
-			if foe != null and foe.id != &"" and not foe.biomes.is_empty():
+			if foe != null and foe.id != &"" and (not foe.biomes.is_empty() or foe.wanders != null):
 				foes.append(foe)
 	foes.sort_custom(_before)
 	for foe: EnemyBase in foes:
 		var title: String = foe.display_name if foe.display_name != "" else String(foe.id).capitalize()
-		var detail: String = "A boss" if foe.boss else ("A mini boss" if foe.is_mini_boss() else "Met in the %s" % ", ".join(PackedStringArray(foe.biomes)).capitalize())
+		var detail: String = "A boss" if foe.boss else ("A mini boss" if foe.is_mini_boss() else "Met anywhere, later on" if foe.wanders != null else "Met in the %s" % ", ".join(PackedStringArray(foe.biomes)).capitalize())
 		var made: CodexEntry = CodexEntry.make(foe.id, title, detail)
 		_look_of(foe.scene, made)
 		found.append(made)

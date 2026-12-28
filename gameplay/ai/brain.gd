@@ -388,12 +388,15 @@ var braced: bool = false
 ## When (its `clock`) its attacks last held each hand's staff.
 var attack_used: PackedFloat64Array = PackedFloat64Array([-INF, -INF, -INF, -INF])
 ## The staffs it planted that cast on from where they stand (`AIStands`), by hand: the seconds each still does (0: none;
-## INF: as long as the attack that planted it goes on), where, along which angle, how fast that turns (radians), and
-## the most casts it makes there (0: as many as its time allows).
+## INF: as long as the attack that planted it goes on), where, along which angle, how fast that turns at the most (radians),
+## in what time the turning goes there and back (`StaffPlant.veers`; 0: ever on), for how long it has stood, and the most
+## casts it makes there (0: as many as its time allows).
 var stand_left: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
 var stand_at: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var stand_angle: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
 var stand_turns: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
+var stand_veers: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
+var stand_age: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
 var stand_casts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 
 var _chosen_sense: CastSense = null
@@ -831,8 +834,13 @@ func open_progress() -> float:
 
 
 ## The gesture of the dig it winds up now (`PropDig.wind_cue`; empty: none).
-func winds_by() -> StringName:
-	return AIAttackPlans.current(self).digs.wind_cue if state == State.ATTACK and _digging() >= 0.0 else &""
+func digs_by() -> StringName:
+	return AIAttackPlans.current(self).digs.wind_cue if is_digging() else &""
+
+
+## Whether it winds up an attack that only digs, no staff's.
+func is_digging() -> bool:
+	return _digging() >= 0.0
 
 
 ## How far an attack that only digs has wound up (0 to 1), below 0 while none does.

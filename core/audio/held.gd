@@ -92,7 +92,8 @@ func hold(stream: AudioStream, follow: Node2D, at: Vector2, seconds: float, volu
 				if _left[i] < _left[slot]:
 					slot = i
 	var voice: AudioStreamPlayer2D = _voices[slot]
-	var again: bool = voice.stream != stream or not voice.playing
+	var played: AudioStream = SampleStreams.of(stream)
+	var again: bool = voice.stream != played or not voice.playing
 	_last_handle += 1
 	_handle[slot] = _last_handle
 	var followed: bool = follow != null and is_instance_valid(follow)
@@ -109,7 +110,7 @@ func hold(stream: AudioStream, follow: Node2D, at: Vector2, seconds: float, volu
 	voice.bus = bus
 	voice.global_position = ears.place(where)
 	if again:
-		voice.stream = stream
+		voice.stream = played
 		if audible:
 			PlacedVoice.play(voice)
 	return _last_handle

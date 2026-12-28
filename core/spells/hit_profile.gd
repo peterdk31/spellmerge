@@ -69,6 +69,8 @@ var turns_into: PolymorphKind = null
 var turned_seconds: float = 0.0
 ## It hurts what its caster dug itself too (`StaffBase.breaks_own`).
 var breaks_own: bool = false
+## It hurts neither its caster nor a prop (`StaffBase.spares_own`).
+var spares_own: bool = false
 ## It cuts a prop that can be cut (`StaffBase.cuts`).
 var cuts: bool = false
 
@@ -108,5 +110,6 @@ func scaled(share: float, knock_share: float) -> HitProfile:
 	made.turns_into = turns_into
 	made.turned_seconds = turned_seconds
 	made.breaks_own = breaks_own
+	made.spares_own = spares_own
 	made.cuts = cuts
 	return made

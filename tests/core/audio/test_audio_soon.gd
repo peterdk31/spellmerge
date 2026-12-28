@@ -24,6 +24,7 @@ func after_each() -> void:
 	audio.silence()
 	audio.free()
 	SoundWarmupScript.warmed = false
+	SampleStreams.forget()
 
 
 ## Whether the audio server has been given `player`'s sound (asked for alone, it has not).
@@ -75,6 +76,53 @@ func test_the_warm_up_decodes_every_variant_where_samples_are_played() -> void:
 	while not warmup.is_done():
 		warmup.step()
 	check(warmup.decoded > warmup.ids().size() * 2, "every variant of every effect: %d" % warmup.decoded)
+
+
+func test_a_browsers_sound_is_played_by_a_stand_in_with_nothing_to_set_up() -> void:
+	var registry: Node = root.get_node("Registry")
+	var sound := registry.call(&"get_sound", &"bolt_cast") as AudioStream
+	var loop := registry.call(&"get_sound", &"broom_burning") as AudioStreamOggVorbis
+	var one := SoundVariants.all(sound)[0] as AudioStreamOggVorbis
+	var length: float = one.get_length()
+	check(SampleStreams.of(one) == one, "itself, where no sound is readied for a browser")
+	check(SampleStreams.ready(one) and not SampleStreams.ready(one), "decoded once")
+	var stand := SampleStreams.of(one) as AudioStreamOggVorbis
+	check(stand != one and stand.can_be_sampled(), "then a stand-in of its own")
+	check_equal(stand.packet_sequence, SampleStreams.nothing(), "with no sound in it")
+	check(stand.get_length() * SampleStreams.RATE >= 128.0, "but silence enough for the frames Godot decodes as a playback starts: %s s" % stand.get_length())
+	var playback: AudioStreamPlayback = stand.instantiate_playback()
+	playback.start(PlacedVoice.FROM)
+	check(playback.is_playing(), "Godot takes it for an Ogg: a voice can start it")
+	for frame: Vector2 in playback.mix_audio(1.0, 256):
+		check(frame == Vector2.ZERO, "and it is silent")
+	check_equal(one.get_length(), length, "the sound itself is as it was")
+	check(one.packet_sequence != SampleStreams.nothing(), "its packets too")
+	SampleStreams.ready(loop)
+	check((SampleStreams.of(loop) as AudioStreamOggVorbis).loop, "one that loops is told to")
+	var wav: AudioStreamWAV = SoundBook.wav(4000, false)
+	check(SampleStreams.ready(wav) and SampleStreams.of(wav) == wav, "any other kind plays as it is")
+	check(SampleStreams.of(null) == null and not SampleStreams.ready(null), "none is none")
+
+
+func test_the_voices_play_the_stand_in_as_long_as_the_sound() -> void:
+	var registry: Node = root.get_node("Registry")
+	audio.registry = registry
+	audio.audible = false
+	audio.voices.audible = false
+	audio.held.audible = false
+	var sound := registry.call(&"get_sound", &"bolt_cast") as AudioStream
+	for variant: AudioStream in SoundVariants.all(sound):
+		SampleStreams.ready(variant)
+	var loop := registry.call(&"get_sound", &"broom_burning") as AudioStream
+	SampleStreams.ready(loop)
+	audio.voices.once_a_frame[&"bolt_cast"] = true
+	var voice: int = audio.play(&"bolt_cast", Vector2.ZERO, -12.0)
+	check((audio.voices.player(voice) as AudioStreamPlayer2D).stream != null and not SoundVariants.all(sound).has((audio.voices.player(voice) as AudioStreamPlayer2D).stream), "a stand-in")
+	audio.play(&"bolt_cast", Vector2.ZERO, -2.0)
+	audio.voices.step(audio.voices.MIN_SECONDS + 0.05)
+	check_equal(audio.voices.voices_of(&"bolt_cast"), 1, "it holds its voice for the sound's length, a louder start's too")
+	var handle: int = audio.hold(&"broom_burning", null, Vector2.ZERO, INF)
+	check(audio.held.voice_of(handle).stream == SampleStreams.of(loop) and SampleStreams.of(loop) != loop, "a held sound's as well")
 
 
 func test_a_sound_of_variants_plays_a_variant_never_the_randomizer() -> void:

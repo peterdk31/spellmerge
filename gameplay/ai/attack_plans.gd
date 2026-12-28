@@ -157,6 +157,8 @@ static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 		return false
 	if charges < plan.charge_least or (plan.charge_most >= 0 and charges > plan.charge_most):
 		return false
+	if not AIStands.serves(brain, plan):
+		return false
 	if plan.covers and not _partner_open(brain, plan.seconds):
 		return false
 	if not _copies_serve(brain, plan):
@@ -328,6 +330,8 @@ static func begin(brain: AIBrain) -> bool:
 		brain.actor.mover.ended_walled = false
 	if plan.plants != null:
 		_plant(brain, plan)
+	if plan.charge_costs > 0 and brain.actor.sky_call != null:
+		brain.actor.sky_call.spend(plan.charge_costs)
 	brain.begin_attack(plan.seconds)
 	if brain.actor.hooks != null:
 		brain.actor.hooks.line = plan.hooks

@@ -11,6 +11,8 @@ extends ActorComponent
 ## - **It strikes the body:** one more charge, up to `most`.
 ## - **It strikes a prop:** that goes into the state `struck`, every charge is gone, and the body is dazed for
 ##   `daze_seconds`, each hit taking `daze_takes` times its damage.
+## - **What it leaves standing** (`AttackPlan.stays`, `AIStands`) is lightning too: such a prop lying within `drains` px
+##   of it takes that as well, and it is over (`runs_off`, `run_off`). An attack may take charges off it (`spend`).
 ## - **A cast that lets it all go** (a staff that winds up `spend_cue`) takes every charge as it leaves.
 ##
 ## Wherever it lands, a call never costs the body health (its strike hurts whoever cast it: `SHELTER`).
@@ -34,6 +36,10 @@ const DERIVED: Array[StringName] = [&"_ids"]
 @export var struck: StringName = &""
 ## How far from the body such a prop may lie (px).
 @export var reach: float = 100.0
+## How far from what it planted such a prop takes that (px; 0: none does).
+@export var drains: float = 0.0
+## The moment where it stood as that happens (content/cues; empty: only the arc).
+@export var drains_cue: StringName = &""
 ## Seconds before the strike from which its place stays.
 @export var locks: float = 0.6
 @export_range(1, 8) var most: int = 3
@@ -83,7 +89,7 @@ func step(_delta: float) -> void:
 		calling = true
 		locked = false
 	if not locked:
-		target = _nearest_lying()
+		target = _nearest_lying(actor.place(), reach)
 		locked = actor.caster.wind_left(hand) <= locks
 	_tell_place()
 
@@ -94,6 +100,27 @@ func at_rest() -> bool:
 
 func scale_by(factor: float) -> void:
 	reach *= factor
+	drains *= factor
+
+
+## An attack that begins takes `many` charges (`AttackPlan.charge_costs`).
+func spend(many: int) -> void:
+	charges = maxi(charges - many, 0)
+
+
+## Whether lightning that stands at `at` has an easier way down: a prop that takes it lies near.
+func runs_off(at: Vector2) -> bool:
+	return drains > 0.0 and _nearest_lying(at, drains) != ActorsScript.NONE
+
+
+## It goes there: an arc, seen and heard.
+func run_off(at: Vector2) -> void:
+	var prop: Actor = _prop(_nearest_lying(at, drains))
+	if prop == null or actor.events == null:
+		return
+	actor.events.discharge_arc.emit(actor.id, at, prop.place())
+	if drains_cue != &"":
+		actor.events.cue_shown.emit(actor.id, drains_cue, at, at.direction_to(prop.place()), 0.0, Color.WHITE, 0)
 
 
 ## Where the strike it is calling will land, INF while it calls none.
@@ -158,13 +185,12 @@ func _winding(cue: StringName) -> int:
 	return -1
 
 
-## The nearest prop that lies within reach and takes a strike, NONE for none. Of two as near, the lower id.
-func _nearest_lying() -> int:
+## The nearest prop that lies within `within` px of `here` and takes a strike, NONE for none. Of two as near, the lower id.
+func _nearest_lying(here: Vector2, within: float) -> int:
 	var found: int = ActorsScript.NONE
 	if actor.actors == null or takes == &"":
 		return found
-	var here: Vector2 = actor.place()
-	var best: float = reach * reach
+	var best: float = within * within
 	for n in actor.actors.all_ids(_ids):
 		var id: int = _ids[n]
 		var off: float = actor.actors.places[id].distance_squared_to(here)

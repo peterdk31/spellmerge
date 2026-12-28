@@ -121,6 +121,8 @@ extends Resource
 ## number): what it does in the dark, and what it does while there is a light left.
 @export_range(0, 64) var lights_least: int = 0
 @export_range(-1, 64) var lights_most: int = -1
+## How many charges it takes off its body as it begins (what it plants holds them then); no more than `charge_least`.
+@export_range(0, 8) var charge_costs: int = 0
 ## At least so many seconds from one start of it to the next, and half of them before the first (0: no clock).
 @export_range(0.0, 120.0) var every: float = 0.0
 ## Next without a draw as soon as it can be made (its clock, its charges, its reach): what may not wait its turn.
@@ -222,6 +224,8 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 		found.append("within %s; 0 or more." % within)
 	if charge_most >= 0 and charge_least > charge_most:
 		found.append("charge_least %d is over charge_most %d." % [charge_least, charge_most])
+	if charge_costs < 0 or charge_costs > charge_least:
+		found.append("charge_costs %d; 0 to charge_least (%d)." % [charge_costs, charge_least])
 	if not is_finite(every) or every < 0.0:
 		found.append("every %s; 0 or more." % every)
 	if not is_finite(on_wave) or on_wave < 0.0:

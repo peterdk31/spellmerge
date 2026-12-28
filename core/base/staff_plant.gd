@@ -15,6 +15,9 @@ extends Resource
 ## How fast that line turns meanwhile, in degrees a second clockwise (below 0 the other way): what is held on, a beam,
 ## goes round with it.
 @export_range(-360.0, 360.0) var turns: float = 0.0
+## Seconds in which that turning goes over into the other way and back again, evenly, as a vane in a wind that shifts:
+## `turns` is then its fastest (0: it turns on the same way).
+@export_range(0.0, 60.0) var veers: float = 0.0
 
 
 ## The line its casts begin along.
@@ -35,9 +38,17 @@ func angle_of(number: int) -> float:
 	return deg_to_rad(degrees + (marks[number % marks.size()].z if not marks.is_empty() else 0.0))
 
 
+## The share of its fastest turning (`turns`) a line that veers in `there_and_back` seconds has once it has stood for
+## `age` (below 0: the other way).
+static func turning(age: float, there_and_back: float) -> float:
+	return DMath.cos(TAU * age / there_and_back) if there_and_back > 0.0 else 1.0
+
+
 ## What is wrong with it, one line each.
 func problems() -> PackedStringArray:
 	var found := PackedStringArray()
+	if not is_finite(veers) or veers < 0.0 or (veers > 0.0 and turns == 0.0):
+		found.append("veers %s; 0 or more, and only for a line that turns (turns)." % veers)
 	if not foot.is_finite() or not is_finite(degrees) or not is_finite(turns):
 		found.append("foot %s, degrees %s, turns %s; all need numbers." % [foot, degrees, turns])
 	for mark: Vector3 in marks:

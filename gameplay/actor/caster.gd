@@ -427,7 +427,10 @@ func step(delta: float) -> void:
 		var pressed: bool = intent.is_pressed(at)
 		var held: bool = intent.is_held(at) and not actor.spells.is_holding(number, at)
 		if pressed or held:
-			_show(at)
+			# One that stands apart (`Spells.stand_staff`) is not in the hand: two of them that pour would else take turns
+			# there each step, and each turn is a poof.
+			if not actor.spells.is_standing(number, at):
+				_show(at)
 			cast(at, pressed)
 
 

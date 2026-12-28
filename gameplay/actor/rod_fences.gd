@@ -17,6 +17,8 @@ extends ActorComponent
 ## - It ends them all as a phase begins, while the body is dazed, and as it falls.
 ## - **While the body calls the storm** (`SkyCall`) it makes none, and one still warned of goes: that ring is all
 ##   there is to look at.
+## - **While a staff it planted stands** (`Spells.stand_staff`: the feather it left in the roof) the same: the storm goes
+##   down through that one, and its pattern is all there is to walk through beside the body's own attacks.
 ## - A prop somebody possesses is theirs: no fence stands on it.
 
 const ActorsScript := preload("res://core/actors/actors.gd")
@@ -77,7 +79,7 @@ func step(delta: float) -> void:
 		_rest(FIRST)
 		return
 	_run(delta)
-	if actor.sky_call != null and actor.sky_call.calling:
+	if (actor.sky_call != null and actor.sky_call.calling) or _planted():
 		_hush()
 		return
 	if not way.is_ready() and pairs.is_empty():
@@ -91,6 +93,14 @@ func step(delta: float) -> void:
 	due -= delta
 	if due <= 0.0:
 		_look()
+
+
+## Whether a staff the body planted stands apart from it now.
+func _planted() -> bool:
+	for hand in SpellLimits.STAFFS:
+		if actor.spells.is_standing(actor.caster_number(), hand):
+			return true
+	return false
 
 
 ## What is only warned of goes, and the pairs being tried.

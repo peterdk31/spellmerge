@@ -259,9 +259,9 @@ func is_transitioning() -> bool:
 	return brain.state == AIBrain.State.TRANSITION or (_actor != null and _actor.health != null and _actor.health.held)
 
 
-## The gesture of a dig that no staff winds up.
+## The gesture of what it winds up: of a dig that no staff does, else its staff's.
 func winds_by() -> StringName:
-	return brain.winds_by()
+	return brain.digs_by() if brain.is_digging() else super()
 
 
 ## The gesture it does while it is open after an attack, and how far through it it is.

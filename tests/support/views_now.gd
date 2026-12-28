@@ -23,7 +23,7 @@ const CombatScript := preload("res://gameplay/combat/combat.gd")
 const BODY_ANSWERS: Array[StringName] = [&"place_seen", &"is_down", &"is_downed", &"is_dying", &"is_spawning", &"spawn_share", &"is_falling", &"fall_share",
 		&"is_airborne", &"air_height", &"is_moving", &"is_dashing", &"move_direction", &"foot_radius", &"foot_solid", &"hurt_radius", &"hurt_top",
 		&"state_id", &"revive_progress", &"wall_radius", &"is_protected", &"protect_left", &"reach", &"aim_pivot", &"muzzle_position",
-		&"is_telegraphing", &"telegraph_progress", &"is_transitioning", &"is_possessed", &"possess_left", &"possess_seconds", &"possess_ramp",
+		&"is_telegraphing", &"telegraph_progress", &"winds_by", &"telegraph_staff", &"is_transitioning", &"is_possessed", &"possess_left", &"possess_seconds", &"possess_ramp",
 		&"possess_bars", &"hovers", &"hover_left", &"hover_age", &"is_over_props", &"fade_shown", &"fade_glow", &"is_gone", &"is_empty"]
 const BODY_MEMBERS: Array[StringName] = [&"aim", &"velocity", &"intent_move", &"size", &"spawn_style", &"health", &"max_health", &"staff_current", &"staff",
 		&"mana", &"max_mana", &"phase"]

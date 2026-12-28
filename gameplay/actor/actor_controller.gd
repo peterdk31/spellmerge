@@ -152,9 +152,14 @@ func is_yet_to_attack() -> bool:
 	return false
 
 
-## The gesture of what it winds up without a staff (`PropDig.wind_cue`), empty for a cast's own. The base winds up none.
+## The gesture of what it winds up now (empty: none, or it has no name): the wind-up cue of the staff the telegraph is for
+## (`telegraph_staff`, `StaffBase.wind_cue`), in the hand or planted. Said by who drives the body, never guessed from the
+## staff on show: what casts on by itself moves no body, and what is shown in the hand decides only that.
 func winds_by() -> StringName:
-	return &""
+	if driving == null or driving.caster == null or not is_telegraphing():
+		return &""
+	var staff: StaffBase = driving.caster.staff_of(telegraph_staff())
+	return staff.wind_cue if staff != null else &""
 
 
 ## The gesture it does while it is open after an attack (`AttackOpening.cue`; empty: it is not), and how far through it

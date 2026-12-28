@@ -749,6 +749,14 @@ func test_a_staff_that_throws_clods_marks_its_shots() -> void:
 	check_equal(clod.damage, plain.damage, "and hurts as much")
 
 
+## What a pattern that goes on for long throws may spare its holder and the props (`Combat._apply_hit`).
+func test_a_staff_that_spares_its_own_marks_its_hits() -> void:
+	check(not _compile("bolt").casts[0].group.spells[0].hit.spares_own, "a staff's hits spare nobody")
+	_staff.spares_own = true
+	var hit: HitProfile = _compile("bolt").casts[0].group.spells[0].hit
+	check(hit.spares_own and hit.copy().spares_own, "one that does says so, a copy of it too")
+
+
 ## Two blades that shut strike the wedge between them, warn of all of it, and are drawn as such; other carriers are as ever.
 func test_a_staff_that_snips_narrows_its_swings_and_warns_of_them() -> void:
 	var swing: CarrierCard = _carrier_card(&"swing", 2, 1)

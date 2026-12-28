@@ -90,6 +90,9 @@ extends Resource
 @export var throws_orbs: bool = false
 ## Its hits hurt what its holder dug itself too (`Health.spared_by`), which the holder's others spare.
 @export var breaks_own: bool = false
+## Its hits hurt neither its holder nor the props of the room: they end there and take nothing. For a pattern that goes
+## on for long (`AttackPlan.stays`), which would else wear both down by itself.
+@export var spares_own: bool = false
 ## Its hits cut what can be cut (`PropTrigger.When.CUT`: a garden hedge), whatever they hurt. Only a staff that says so
 ## does, so no card and no other body cuts anything.
 @export var cuts: bool = false

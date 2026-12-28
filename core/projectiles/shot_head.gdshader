@@ -28,7 +28,7 @@ render_mode blend_premul_alpha, world_vertex_coords;
 // along each axis, so the box is inside it, and the fragment stage cuts it to the box (`box`), a
 // pixel in it when its centre is, as a square's two triangles take it.
 // The instance carries its data in its transform (the batch must sit untransformed at the
-// origin): origin the head (where the shot is drawn this frame), x axis (-1, the way it flies' y),
+// origin): origin the head (where the shot is drawn this frame), x axis (its hit radius, the way it flies' y),
 // y axis (the way it flies' x, HF_* flags). The colour and the custom data are the look
 // (`shot_look.gdshaderinc`; worked out per vertex here, `look_from_color`).
 

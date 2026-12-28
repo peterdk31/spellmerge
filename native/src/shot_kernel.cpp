@@ -2387,7 +2387,7 @@ void ShotKernel::draw_shots(Object *m, double fraction) {
 	const Names &k = *names;
 	Arr<PackedByteArray> alive, motion, drawn_batch, body;
 	Arr<PackedVector2Array> prev, pos, vel, facing, orbit_centre;
-	Arr<PackedFloat32Array> drawn_size, born, life;
+	Arr<PackedFloat32Array> drawn_size, born, life, radius;
 	Arr<PackedInt32Array> drawn_particles, draw_out, rooms, flags;
 	Arr<PackedColorArray> drawn_color, core;
 	flags.load(m, k.flags);
@@ -2399,6 +2399,7 @@ void ShotKernel::draw_shots(Object *m, double fraction) {
 	pos.load(m, k.pos);
 	vel.load(m, k.vel);
 	facing.load(m, k.facing);
+	radius.load(m, k.radius);
 	orbit_centre.load(m, k.orbit_centre);
 	drawn_size.load(m, k.drawn_size);
 	born.load(m, k.born);
@@ -2411,7 +2412,7 @@ void ShotKernel::draw_shots(Object *m, double fraction) {
 	const int64_t high = m->get(k.high);
 	const double sim_time = m->get(k.sim_time);
 	const int64_t batches = m->get(k.batch_total);
-	ERR_FAIL_COND(high > alive.n || high > body.n || high > life.n || batches < BATCH_BODY_FIRST || draw_out.n < DRAW_OUT_FIRST + batches || rooms.n < batches);
+	ERR_FAIL_COND(high > alive.n || high > body.n || high > life.n || high > radius.n || batches < BATCH_BODY_FIRST || draw_out.n < DRAW_OUT_FIRST + batches || rooms.n < batches);
 	// The groups (the manager's GROUPS, `_plan_groups`): each drawn slot is placed with its group's
 	// in `_by_group`, and its particles and tail asked for are added to its group's.
 	Arr<PackedInt32Array> group, group_end, by_group;
@@ -2544,9 +2545,9 @@ void ShotKernel::draw_shots(Object *m, double fraction) {
 		out_buffer[b] = _buffers[b].ptrw();
 		room[b] = rooms[b];
 	}
-	// `_write_head` into the row at `buf`: no path (-1), and the way it flies, `way`.
-	auto write_head = [](float *buf, const Vector2 &at, int64_t flags, const Color &color, const Color &cr, const Vector2 &way) {
-		buf[0] = -1.0f;
+	// `_write_head` into the row at `buf`: its hit radius, and the way it flies, `way`.
+	auto write_head = [](float *buf, const Vector2 &at, int64_t flags, const Color &color, const Color &cr, const Vector2 &way, float hit_radius) {
+		buf[0] = hit_radius;
 		buf[1] = (float)way.x;
 		buf[2] = 0.0f;
 		buf[3] = at.x;
@@ -2629,7 +2630,7 @@ void ShotKernel::draw_shots(Object *m, double fraction) {
 				}
 				write_quad(b, dir, size, at, look_data, core[slot], KIND_RUNE, still_code(sim_time - (double)born[slot], (double)life[slot]));
 			} else {
-				write_head(b, at, HEAD_LIVE, look_data, core[slot], pos[slot] - prev[slot]);
+				write_head(b, at, HEAD_LIVE, look_data, core[slot], pos[slot] - prev[slot], radius[slot]);
 			}
 		}
 	});

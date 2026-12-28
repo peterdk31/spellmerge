@@ -556,7 +556,7 @@ func test_a_draw_log_takes_the_rows_in_order() -> void:
 				told.born(k, Vector2(k, -k), 1000 + k)
 				expected.append([ShotDrawLog.BORN, k, Vector2(k, -k), 1000 + k])
 			else:
-				told.ended(k, Vector2(-k, k), 2000 + k, Color(0.1, 0.2, float(k % 7) / 7.0), k % 5, k % 4, k, 3000 + k)
+				told.ended(k, Vector2(-k, k), 2000 + k, Color(0.1, 0.2, float(k % 7) / 7.0), k % 5, k % 4, k, 3000 + k, 5.0 + k, k % 3)
 				expected.append([ShotDrawLog.ENDED, k, Vector2(-k, k), 2000 + k, Color(0.1, 0.2, float(k % 7) / 7.0), k % 5, k % 4, k, 3000 + k])
 	var same: Callable = func() -> bool:
 		if held.rows != expected.size():

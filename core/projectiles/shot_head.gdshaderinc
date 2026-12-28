@@ -53,7 +53,7 @@ varying flat vec4 c3;
 void vertex() {
 	float flags = MODEL_MATRIX[1].y;
 	vec2 head = MODEL_MATRIX[3].xy;
-	// The way it flies (`_write_head`), where a path's numbers once were.
+	// The way it flies (`_write_head`).
 	vec2 way = vec2(MODEL_MATRIX[1].x, MODEL_MATRIX[0].y);
 	// The mesh's vertex: its quad kind and corner in UV.y (kind + 0.25 or 0.75), its corner in
 	// UV.x; a corner of the triangle is 0 or twice the box.
@@ -71,7 +71,12 @@ void vertex() {
 	// The light: lightning flickers, void's is dimmer, and a clod hardly gives any.
 	float flicker = (lightning ? 0.55 + 0.9 * hash_seeded(floor(sim_time * 20.0), 0.0, 21.0, L.seed) : 1.0) * (pull ? 0.6 : 1.0) * (bit_set(b, CLOD) && !pull && !orb ? 0.35 : 1.0);
 	vec3 hue = L.glow;
-	bool big = big_idea > 0 && !orb && L.player != ENEMY_PLAYER && z >= 5.0;
+	// Its exact hit radius (`_write_head`): from BIG_FROM on a player's shot is a big one (shot_big.gdshaderinc).
+	float hits = MODEL_MATRIX[0].x;
+	bool big = false;
+#ifdef BIG_LOOK
+	big = big_way < 4 && hits > BIG_FROM && !bit_set(b, CLOD) && L.player != ENEMY_PLAYER;
+#endif
 	vec2 q_lo = vec2(0.0);
 	vec2 q_hi = vec2(0.0);
 	float m = M_PIXELS;
@@ -96,7 +101,7 @@ void vertex() {
 		if (quad == Q_LIGHT) {
 			m = M_GLOW;
 			// A speck's light is a smaller one.
-			float reach = speck ? 6.0 : big ? 6.4 * z : 8.0 + 2.0 * z;
+			float reach = speck ? 6.0 : big ? mix(8.0 + 2.0 * z, 1.7 * hits, smoothstep(BIG_FROM, BIG_WHOLE, hits)) : 8.0 + 2.0 * z;
 			q_lo = mid_world - reach;
 			q_hi = mid_world + reach;
 			a0 = vec4(mid_world, pull ? 0.45 : 0.0, 6.0);
@@ -149,12 +154,13 @@ void vertex() {
 				k2 = vec4(pull ? VOID_BASE : L.mid, 1.0);
 				k3 = vec4(OUTLINE.rgb, 0.2);
 			} else if (big) {
-				float body = 8.0 * z;
+				// A big one (c3's alpha two fifths): it opens from its gem to as big as it hits.
+				float body = mix(0.6 + 0.9 * z, hits * ART_DETAIL, smoothstep(BIG_FROM, BIG_WHOLE, hits));
 				a0 = vec4(px, body, big_element(b));
 				a1 = vec4(fly, sim_time + L.seed, L.player);
-				q_lo = mid_world - (body * 1.75 + 6.0) / ART_DETAIL;
-				q_hi = mid_world + (body * 1.75 + 6.0) / ART_DETAIL;
-				k0 = vec4(L.hot, 1.0);
+				q_lo = mid_world - (body * 1.95 + 6.0) / ART_DETAIL;
+				q_hi = mid_world + (body * 1.95 + 6.0) / ART_DETAIL;
+				k0 = vec4(L.hot, hits);
 				k1 = vec4(L.hi, 1.0);
 				k2 = vec4(L.mid, 1.0);
 				k3 = vec4(L.lo, 0.4);
@@ -236,7 +242,16 @@ void fragment() {
 		float along;
 		bool speck = v0.z < 0.0;
 		if (c3.a > 0.35 && c3.a < 0.45) {
-			colour = big_colour(q, v0.z, v1.z, v0.w, v1.w, v1.xy, c0.rgb, c1.rgb, c2.rgb, c3.rgb);
+			int who = int(v1.w);
+			BigRamp ramp = BigRamp(c0.rgb, c1.rgb, c2.rgb, c3.rgb, P_LIGHT[who], P_BASE[who], P_SHADOW[who]);
+			colour = big_colour(q, v0.z, c0.a, v1.z, v0.w, v1.xy, ramp);
+			// The gem it opens from fades in it.
+			float gem = 1.0 - smoothstep(BIG_FROM, BIG_FROM + 5.0, c0.a);
+			if (gem > 0.0) {
+				float was = 0.6 + 0.225 * c0.a;
+				vec4 stone = d <= was ? vec4(lit <= 0.0 ? c0.rgb : c1.rgb, 1.0) : vec4(0.0);
+				colour = mix(colour, stone, gem);
+			}
 		} else if (c3.a > 0.15 && c3.a < 0.25) {
 			// An orb (shot_orb.gdshaderinc): v0.w its form, v1 its inside's turn and beat.
 			colour = orb_colour(q, v0.z, v0.w, v1.xy, v1.z, c0, c1, c2, c3);

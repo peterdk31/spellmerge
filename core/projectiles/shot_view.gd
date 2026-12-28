@@ -488,6 +488,11 @@ func bounds() -> Rect2:
 # --- What the last drawing made, for the frame that drew it (LOOKS in the class doc) ---
 
 ## How many births the last drawing left in `spark_births` (SPARK_BIRTH_STRIDE floats each).
+## The big shots that ended since they were last read; the reader empties it.
+func big_ends() -> BigShotEnds:
+	return _pm.big_ends
+
+
 func spark_birth_count() -> int:
 	return _pm.spark_birth_count
 
@@ -526,6 +531,11 @@ func body_of(shader: Shader, mesh: int = Manager.MESH_QUAD) -> int:
 		if _body_shaders[at] == shader and _body_meshes[at] == drawn_as:
 			return at + 1
 	return 0
+
+
+## The shader card body `body` is drawn with; null for none.
+func shader_of(body: int) -> Shader:
+	return _body_shaders[body - 1] if body >= 1 and body <= _body_shaders.size() else null
 
 
 ## Hand out card body `body`'s shots each frame its batches draw any

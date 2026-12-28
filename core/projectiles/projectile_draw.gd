@@ -380,7 +380,7 @@ func _draw_shots(fraction: float) -> void:
 		var flags: int = Manager.HEAD_LIVE
 		var row: int = _draw_out[Manager.DRAW_OUT_FIRST + batch] * Manager.DRAW_STRIDE
 		var buffer: PackedFloat32Array = _buffers[batch]
-		_write_head(buffer, row, at, flags, look_data, _core[slot], _pos[slot] - _prev[slot])
+		_write_head(buffer, row, at, flags, look_data, _core[slot], _pos[slot] - _prev[slot], _radius[slot])
 		_draw_out[Manager.DRAW_OUT_FIRST + batch] += 1
 		if pm.tail_births_on:
 			_lay_tail(slot, at)
@@ -438,6 +438,8 @@ func take_log() -> void:
 				_tail_from[slot] = places[row]
 			ShotDrawLog.ENDED:
 				_lay_end(told, row)
+				if told.radius[row] >= BigShotEnds.FROM and Manager.is_hat_ramp(told.ramp[row]):
+					pm.big_ends.take(told, row)
 			ShotDrawLog.RESTYLE:
 				_drawn_seq[slot] = -1
 	told.clear()
@@ -768,10 +770,10 @@ static func _write_quad(buffer: PackedFloat32Array, i: int, dir: Vector2, diamet
 
 ## Write a live shot's instance at float index `i` of `buffer`: its data in the transform, which
 ## `shot_head.gdshader` reads back (its quads are placed from it; the batch sits untransformed at
-## the origin): the head `at`, no path (-1: a tail is motes), the way it flies `way`, its flags, the
+## the origin): the head `at`, its hit radius `radius`, the way it flies `way`, its flags, the
 ## colour and the core.
-static func _write_head(buffer: PackedFloat32Array, i: int, at: Vector2, flags: int, color: Color, core: Color, way: Vector2) -> void:
-	buffer[i] = -1.0
+static func _write_head(buffer: PackedFloat32Array, i: int, at: Vector2, flags: int, color: Color, core: Color, way: Vector2, radius: float) -> void:
+	buffer[i] = radius
 	buffer[i + 1] = way.x
 	buffer[i + 2] = 0.0
 	buffer[i + 3] = at.x

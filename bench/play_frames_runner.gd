@@ -326,6 +326,10 @@ static func with_quality(scenarios: Array[Dictionary], qualities: PackedStringAr
 ## at the scenario's fixed row (its "quality", `--quality=`: Feel's `set_effects_mode`,
 ## gameplay/feel/effects_quality.gd; never Auto, whose row follows the machine), told in a `BENCH:` line.
 func _start_play(scenario: Dictionary) -> void:
+	_boss = null
+	if is_nan(_own_warm_up):
+		_own_warm_up = warm_up
+	warm_up = _own_warm_up
 	var quality: String = String(scenario.get("quality", "high"))
 	if _feel != null and _feel.has_method(&"set_effects_mode"):
 		_feel.call(&"set_effects_mode", QUALITY_MODES.get(quality, EffectsSetting.HIGH))
@@ -397,10 +401,6 @@ func _start_hub(scenario: Dictionary) -> void:
 ## A hub row's wizard stays where the hub put it (no biome map, no rooms to fight in); a run's row
 ## is placed as the biome frames place it.
 func _scenario_started(scenario: Dictionary) -> void:
-	_boss = null
-	if is_nan(_own_warm_up):
-		_own_warm_up = warm_up
-	warm_up = _own_warm_up
 	if bool(scenario.get("beds_off", false)):
 		_events.emit_signal("floor_lends_told", 0, null)
 	if not bool(scenario.get("hub", false)):
@@ -569,8 +569,10 @@ func _frame_work(delta: float) -> void:
 	var events: EventBus = EventBus.of(get_tree().root)
 	if _active and events != null:
 		work_floor(events, delta)
-	if _active and _measuring and _boss != null:
-		_boss.watch()
+	if _active and _boss != null:
+		_boss.hold_halves()
+		if _measuring:
+			_boss.watch()
 
 
 ## What the row does to the floor in a frame `delta` real seconds long: the lakes asked for, and the oil of a row that burns.

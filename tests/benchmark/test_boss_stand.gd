@@ -74,10 +74,30 @@ func test_a_row_that_measured_less_says_so() -> void:
 	check(stand.problems()[0].contains("not in phase"), "out of its phase: %s" % [stand.problems()])
 
 
-func test_every_row_at_a_boss_names_a_phase_it_has() -> void:
-	var found: int = 0
-	for row: Dictionary in RunnerScript.play_rows():
-		if row.has("boss_phase"):
-			found += 1
-			check(int(row["boss_phase"]) >= 0, "%s" % row["label"])
-	check(found == 12, "the bosses' rows: %d" % found)
+func test_a_half_that_comes_off_is_held_as_its_whole() -> void:
+	stand.stand([boss] as Array[Node], "row", 0)
+	var half: Actor = fx.imp(Vector2(60.0, 0.0))
+	half.half_of = boss
+	boss.partners = [half] as Array[Actor]
+	stand.hold_halves()
+	var lasts: float = half.health.max_health
+	stand.hold_halves()
+	check_equal(half.health.max_health, lasts, "held once")
+	fx.run(boss, ceili(CHANGE / Fixture.STEP) + 1)
+	fx.combat.apply_status(fx.players[0].id, half, fx.combat.CHILL, 5.0, 0.5)
+	_watch(2)
+	check_equal(Array(stand.problems()), [], "no ice slows it either")
+	half.stats.resist[fx.combat.ST_CHILL] = 0.0
+	fx.combat.apply_status(fx.players[0].id, half, fx.combat.CHILL, 5.0, 0.5)
+	_watch(2)
+	check(stand.problems().size() == 1 and stand.problems()[0].contains("slowed"), "it is watched: %s" % [stand.problems()])
+
+
+func test_a_phase_the_boss_has_not_is_not_stood_in() -> void:
+	check_equal(stand.stand([boss] as Array[Node], "row", 1), 0, "too high")
+	check_equal(stand.stand([boss] as Array[Node], "row", -1), 0, "none by that name")
+
+
+func test_the_boss_rows_are_all_there() -> void:
+	var rows: Array[Dictionary] = RunnerScript.play_rows()
+	check_equal(rows.filter(func(row: Dictionary) -> bool: return row.has("boss_phase")).size(), 12, "the bosses' rows")

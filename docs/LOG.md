@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2026-12-28: A boss's benchmark row plays the boss, not a frozen one
 
-The web budget's boss rows told less than their names: four bots' ice held most bosses at a tenth to two thirds of their pace, and up to 5.6 of the 10 measured seconds could be the change into the phase, in which a boss does nothing. The owner's word: at full pace, and the limits stay. In these rows, and only there, nothing chills or freezes a boss now, and the measuring begins once he fights; a row that saw anything else counts as not measured (`bench/boss_stand.gd`). Three runs a side in turns: the honest rows cost much the same, from 1.7 ms less to 1.5 ms more a frame. One is over its limit: the Spade, 123 draw calls of 117.
+The web budget's boss rows told less than their names: four bots' ice held most bosses at a tenth to two thirds of their pace, and up to 5.6 of the 10 measured seconds could be the change into the phase, in which a boss does nothing. The owner's word: at full pace, and the limits stay. In these rows, and only there, nothing chills or freezes a boss now, and the measuring begins once he fights; a row that saw anything else counts as not measured (`bench/boss_stand.gd`). Three runs a side in turns: the honest rows cost much the same, from 1.1 ms less to 1.5 ms more a frame (medians of three runs). One is over its limit: the Spade, 123 draw calls of 117.
 
 ## 2026-12-28: On the web a sound starts for nearly nothing
 

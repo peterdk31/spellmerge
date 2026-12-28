@@ -98,7 +98,7 @@ That is his only line. Any player's A moves it on. Everybody is on their feet, w
 
 **Remade 2026-12-27.** The owner: "The wizard seems to easy. He should have more health, 4 phases and way more bullet hell patterns. His melee attacks seem kinda weak." What follows replaces the three phases he came with (they are in the history of this page).
 
-**The one new idea under all of it: his patterns go on under his blows.** Until now he did one thing at a time. Now he plants the staff, the light stays standing on the floor where its foot stood, and that light goes on casting for 11 to 12 seconds while he walks to you and strikes (`AttackPlan.stays`). So the patterns fill nearly the whole fight and not only its big moments, and each blow falls into a picture you are already walking through. The picture is the same each time. Where he strikes you is up to where you stand in it.
+**The one new idea under all of it: his patterns go on under his blows.** Until now he did one thing at a time. Now he plants the staff, the light stays standing on the floor where its foot stood, and that light goes on casting for 11 to 13 seconds (the Hours about 6, until all twelve stand) while he walks to you and strikes (`AttackPlan.stays`). So the patterns fill nearly the whole fight and not only its big moments, and each blow falls into a picture you are already walking through. The picture is the same each time. Where he strikes you is up to where you stand in it.
 
 | | Health | What it is | The room and he |
 | --- | --- | --- | --- |
@@ -195,7 +195,7 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 | The Breath | 32 s, all of it | not measured again |
 | The night | 76 s, a whole round and more, in two stretches (0 to 46 s and 36 to 76 s) | 15 s, from 28 s on, the Hours in it |
 | The Lighthouse | 32 s, all of it | not measured again |
-| The fall | 75 s, every pit open | 15 s, from 4 s on |
+| The fall | 55 s, every pit open from 34 s on (one search over 75 s ran out of time after 62 s) | 15 s, from 4 s on |
 | Everyone | 32 s, all of it | 15 s, from 4 s on |
 
 Every wizard has the same hurt circle and nothing a player can take changes it, so there is no bigger body to prove it for.

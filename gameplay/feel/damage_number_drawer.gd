@@ -67,7 +67,7 @@ const RESISTED_DULL: float = 0.6
 const DULL: Color = Color(0.5, 0.48, 0.55, 1.0)
 ## How many numbers back a new weak spot's looks for one it would stand over, and the most of them it
 ## is moved up over.
-const ROOM_BACK: int = 32
+const ROOM_BACK: int = 64
 const ROOM_LINES: int = 3
 ## The registry folder the element cards are in.
 const ELEMENT_FOLDER: StringName = &"spells"

@@ -99,7 +99,7 @@ func test_they_stop_crack_and_burst_from_the_body_outwards() -> void:
 	check_equal(looks.breaking(), 3, "all three break")
 	check_equal(mgr.breaks.rows, 0, "read once")
 	check_equal(heard, [&"breaks"] as Array[StringName], "one sound for all")
-	check_equal(looks._shards.map(func(node: MultiMeshInstance2D) -> int: return node.multimesh.instance_count), [2, 1], "the big one is cut into more")
+	check_equal(looks._shards.multimesh.instance_count, 3, "a row of shards each")
 	var stopped: ShatterLooksScript.Stopped = looks._stopped.values()[0]
 	check_equal(looks._stopped.size(), 1, "one batch for one kind of shot")
 	check(stopped.bursts[0] < stopped.bursts[2] and stopped.bursts[2] < stopped.bursts[1], "the nearest first: %s" % stopped.bursts)
@@ -122,7 +122,7 @@ func test_they_stop_crack_and_burst_from_the_body_outwards() -> void:
 			seen.append(live)
 	check_equal(seen, [3, 2, 1, 0] as Array[int], "one after another")
 	looks.step(10.0 + shatter.hold + shatter.spread + ShatterLooksScript.FLIES + 0.1, mgr)
-	check(looks.breaking() == 0 and looks._stopped.is_empty() and not looks._shards[0].visible, "and nothing is left of them")
+	check(looks.breaking() == 0 and looks._stopped.is_empty() and not looks._shards.visible, "and nothing is left of them")
 	check_equal(heard.size(), 1, "still one sound")
 
 
@@ -140,11 +140,15 @@ func test_the_pieces_are_the_whole_shot() -> void:
 	var whole: float = 0.0
 	for n in rim.size():
 		whole += rim[n].cross(rim[(n + 1) % rim.size()]) * 0.5
-	for cut: Array[Array] in [ShatterLooksScript.SMALL_CUT, ShatterLooksScript.BIG_CUT]:
-		var points: PackedVector2Array = ShatterLooksScript.shard_mesh(cut).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var arrays: Array = ShatterLooksScript.shard_mesh().surface_get_arrays(0)
+	var points: PackedVector2Array = arrays[Mesh.ARRAY_VERTEX]
+	var middles: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	for cut in 2:
 		var area: float = 0.0
 		for n in range(0, points.size(), 3):
+			if int(middles[n].x > ShatterLooksScript.CUT_AT * 0.5) != cut:
+				continue
 			var part: float = (points[n + 1] - points[n]).cross(points[n + 2] - points[n]) * 0.5
 			check(part > 0.0, "piece %d is turned the right way (%.3f)" % [n / 3, part])
 			area += part
-		check(absf(area - whole) < 0.001, "%d pieces: %.3f of %.3f" % [cut.size(), area, whole])
+		check(absf(area - whole) < 0.001, "cut %d: %.3f of %.3f" % [cut, area, whole])

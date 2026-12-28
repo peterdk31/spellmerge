@@ -9,8 +9,8 @@ extends Node2D
 ##    take its own colour again, turn, and shrink to nothing.
 ## Each stage begins as the last one ends, so nothing jumps. One sound for all of them (`play`), as they stop.
 ##
-## One batch for each kind of shot that broke, in place of the shots' own (which are empty then), and two for all the
-## shards, the small shots' and the big ones' (`BIG`: cut into more pieces): a row a shot, written once, its flight worked out in the shader (`shatter.gdshader`) from `clock`. The shots'
+## One batch for each kind of shot that broke, in place of the shots' own (which are empty then), and one for all the
+## shards (a big shot, `BIG`, is cut into more pieces; the mesh holds both cuts, the shader shows a shot its own): a row a shot, written once, its flight worked out in the shader (`shatter.gdshader`) from `clock`. The shots'
 ## own rows are written again only while they go out (`CLOSE` seconds before each bursts).
 
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
@@ -32,6 +32,8 @@ const CORNERS: Array[Vector2] = [Vector2(320.0, 0.12), Vector2(10.0, 0.5), Vecto
 		Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2(0.0, 1.0), Vector2(50.0, 1.0), Vector2(92.0, 1.0), Vector2(130.0, 1.0), Vector2(178.0, 1.0), Vector2(225.0, 1.0), Vector2(262.0, 1.0), Vector2(318.0, 1.0)]
 ## From this hit radius on a shot is a big one.
 const BIG: float = 10.0
+## How far to the right the middles of BIG_CUT's pieces are told (`shard_mesh`; the shader's CUT_AT).
+const CUT_AT: float = 4.0
 ## How many seconds the shards fly.
 const FLIES: float = 0.5
 ## The seconds a shot's own light goes out in under its shards, until it bursts.
@@ -55,9 +57,8 @@ class Stopped:
 var play: Callable = Callable()
 ## The stopped shots by batch, each batch's node kept for the next time its look is the same.
 var _stopped: Dictionary[int, Stopped] = {}
-## The shards of the small shots and of the big ones: their nodes and rows.
-var _shards: Array[MultiMeshInstance2D] = []
-var _rows: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array()]
+var _shards: MultiMeshInstance2D = null
+var _rows: PackedFloat32Array = PackedFloat32Array()
 var _count: int = 0
 ## Feel's clock as the first of these broke, this one's seconds since, when the first of them begins to go out and when
 ## the last shard is gone.
@@ -67,22 +68,22 @@ var _ends: float = 0.0
 
 
 func _init() -> void:
+	_shards = MultiMeshInstance2D.new()
+	_shards.name = "Shards"
+	_shards.multimesh = BatchesScript.multimesh()
+	_shards.multimesh.use_colors = true
+	_shards.multimesh.use_custom_data = true
+	_shards.multimesh.mesh = shard_mesh()
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
 	material.set_shader_parameter(&"flies", FLIES)
-	for cut: Array[Array] in [SMALL_CUT, BIG_CUT]:
-		var node := MultiMeshInstance2D.new()
-		node.multimesh = BatchesScript.multimesh()
-		node.multimesh.use_colors = true
-		node.multimesh.use_custom_data = true
-		node.multimesh.mesh = shard_mesh(cut)
-		node.material = material
-		node.top_level = true
-		# Over the stopped shots, both ramps' (`ProjectileManager._batch_z`).
-		node.z_index = ProjectilesScript.DRAW_Z + 2
-		node.visible = false
-		add_child(node)
-		_shards.append(node)
+	material.set_shader_parameter(&"big", BIG)
+	_shards.material = material
+	_shards.top_level = true
+	# Over the stopped shots, both ramps' (`ProjectileManager._batch_z`).
+	_shards.z_index = ProjectilesScript.DRAW_Z + 2
+	_shards.visible = false
+	add_child(_shards)
 	ShaderWarmupScript.want(SHADER, ShaderWarmupScript.BATCH)
 
 
@@ -106,7 +107,7 @@ func step(now: float, projectiles: ProjectilesScript) -> void:
 		told.clear()
 	if _count == 0:
 		return
-	(_shards[0].material as ShaderMaterial).set_shader_parameter(&"clock", _clock)
+	(_shards.material as ShaderMaterial).set_shader_parameter(&"clock", _clock)
 	for batch: int in _stopped:
 		_go_out(_stopped[batch])
 
@@ -115,9 +116,8 @@ func step(now: float, projectiles: ProjectilesScript) -> void:
 func clear() -> void:
 	_count = 0
 	_ends = 0.0
-	for at in _shards.size():
-		_rows[at].clear()
-		_shards[at].visible = false
+	_rows.clear()
+	_shards.visible = false
 	for batch: int in _stopped:
 		_stopped[batch].node.queue_free()
 	_stopped.clear()
@@ -148,11 +148,9 @@ func _take(told: ShotBreaks, projectiles: ProjectilesScript) -> void:
 			stopped.node.multimesh.instance_count = stopped.count
 			stopped.node.multimesh.buffer = stopped.drawn
 	_count += told.rows
-	for at in _shards.size():
-		_shards[at].visible = not _rows[at].is_empty()
-		if _shards[at].visible:
-			_shards[at].multimesh.instance_count = _rows[at].size() / STRIDE
-			_shards[at].multimesh.buffer = _rows[at]
+	_shards.multimesh.instance_count = _count
+	_shards.multimesh.buffer = _rows
+	_shards.visible = true
 
 
 ## Row `n` of `told` stands still in its batch's look until it bursts at `bursts`.
@@ -183,7 +181,7 @@ func _lay_shards(told: ShotBreaks, n: int, out: Vector2, waits: float) -> void:
 	var colour: Color = LobLooksScript.colour_of(told.core[n], told.ramp[n])
 	# Its own turn of the pieces, the same for the same place.
 	var turn: float = fposmod(at.x * 0.37 + at.y * 0.61, 1.0)
-	_rows[1 if radius >= BIG else 0].append_array([radius, 0.0, 0.0, at.x, 0.0, radius, 0.0, at.y,
+	_rows.append_array([radius, 0.0, 0.0, at.x, 0.0, radius, 0.0, at.y,
 			colour.r, colour.g, colour.b, 1.0, _clock, waits, turn, out.angle()])
 
 
@@ -212,19 +210,22 @@ func _go_out(stopped: Stopped) -> void:
 		stopped.node.multimesh.buffer = stopped.drawn
 
 
-## A disc of radius 1 cut as `cut` says (CORNERS): a vertex says where the middle of its piece is in UV.
-static func shard_mesh(cut: Array[Array]) -> ArrayMesh:
+## A disc of radius 1 cut both ways (CORNERS): a vertex says where the middle of its piece is in UV, of the
+## BIG_CUT moved by CUT_AT to the right, for the shader to tell the two apart (a canvas shader has one UV).
+static func shard_mesh() -> ArrayMesh:
 	var points := PackedVector2Array()
 	var middles := PackedVector2Array()
-	for piece: Array in cut:
-		var corners := PackedVector2Array()
-		var middle: Vector2 = Vector2.ZERO
-		for corner: int in piece:
-			corners.append(Vector2.from_angle(deg_to_rad(CORNERS[corner].x)) * CORNERS[corner].y)
-			middle += corners[-1] / piece.size()
-		for corner in range(1, corners.size() - 1):
-			points.append_array([corners[0], corners[corner], corners[corner + 1]])
-			middles.append_array([middle, middle, middle])
+	for which in 2:
+		for piece: Array in (BIG_CUT if which == 1 else SMALL_CUT):
+			var corners := PackedVector2Array()
+			var middle: Vector2 = Vector2.ZERO
+			for corner: int in piece:
+				corners.append(Vector2.from_angle(deg_to_rad(CORNERS[corner].x)) * CORNERS[corner].y)
+				middle += corners[-1] / piece.size()
+			for corner in range(1, corners.size() - 1):
+				points.append_array([corners[0], corners[corner], corners[corner + 1]])
+				var told: Vector2 = middle + Vector2(CUT_AT * which, 0.0)
+				middles.append_array([told, told, told])
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = points

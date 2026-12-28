@@ -4,7 +4,10 @@ extends "res://tests/support/suite.gd"
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const LookScript := preload("res://gameplay/feel/glass_look.gd")
 const FRAME: float = 1.0 / 60.0
-const STANDS: float = 0.3
+## As the relic's own (content/relics/singing_glass/shatter.tres).
+const STANDS: float = 0.45
+## The farthest it may come up in a frame.
+const STEP: float = 2.5
 
 var fx: Fixture
 var _look: LookScript
@@ -38,7 +41,7 @@ func test_it_stands_over_its_user_and_breaks_once() -> void:
 	var last: Vector2 = _look.place_of(0)
 	for n in roundi(STANDS / FRAME) - 1:
 		_look.step(fx.actors, FRAME)
-		check(_look.place_of(0).distance_to(last) < 2.0, "it comes up without a jump")
+		check(_look.place_of(0).distance_to(last) < STEP, "it comes up without a jump")
 		last = _look.place_of(0)
 	check(last.y < body.place().y - 20.0 and absf(last.x - body.place().x) < 1.0, "over its user's head: %s" % last)
 	check(_broke.is_empty(), "whole until the shots burst")

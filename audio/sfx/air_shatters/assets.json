@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/air_shatters/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/air_shatters/air_shatters.sound.json",
+			"recipe_hash": "sha256:47b80ee174aedd60e15e94bdcfe366803a750e81575115c47065a1fd647eff07",
+			"audio_hash": "sha256:a43d0317c0939d70452c708af5060c14180ac2cf7b74269e76c718c994f4d1b3",
+			"loudness": -24.0,
+			"peak": -13.0
+		},
+		{
+			"path": "audio/sfx/air_shatters/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/air_shatters/air_shatters.sound.json",
+			"recipe_hash": "sha256:47b80ee174aedd60e15e94bdcfe366803a750e81575115c47065a1fd647eff07",
+			"audio_hash": "sha256:124b7d07663d32adacef3c768a3fb4b15f675c1ff7974bad88f03a819af5048d",
+			"loudness": -24.0,
+			"peak": -12.6
+		},
+		{
+			"path": "audio/sfx/air_shatters/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/air_shatters/air_shatters.sound.json",
+			"recipe_hash": "sha256:47b80ee174aedd60e15e94bdcfe366803a750e81575115c47065a1fd647eff07",
+			"audio_hash": "sha256:4bef84e6bdecdb46746b5d2cb28d6488f88215349d28dde146ce8157a57be354",
+			"loudness": -24.0,
+			"peak": -14.2
+		}
+	]
+}

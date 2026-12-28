@@ -26,6 +26,11 @@ extends RefCounted
 ## within CALL_REACH of where it called are keener than ever to attack (`beat` above 1), so they
 ## join in, and its team calls no more for CALL_GAP seconds (`can_call`).
 ##
+## **One turns a player at a time:** the team's casts that turn whom they hit (`CastSense.turns`, a Shepherd's wool)
+## are spaced: once one of them winds such a cast up, no other does for TURN_GAP seconds (`turning`, `may_turn`), so
+## several of them do not keep a player turned without end. (That none winds one up while a player is turned at all is
+## the brain's to see, `AIBrain.may_turn`.)
+##
 ## Everything is in small packed arrays made once, a row per team: nothing is allocated after
 ## `_init`.
 
@@ -48,11 +53,16 @@ const CALL_TIME: float = 0.5
 const CALL_REACH: float = 160.0
 const CALL_GAP: float = 3.0
 const CALL_BOOST: float = 0.5
+## Seconds between one's turning cast begun and another's: its wind-up, its slow shot's flight and some more.
+const TURN_GAP: float = 6.0
 
 ## Seconds it has run (moved on by `step`).
 var clock: float = 0.0
 var _last_start: PackedFloat32Array = PackedFloat32Array()
 var _last_actor: PackedInt32Array = PackedInt32Array()
+## When each team's last turning cast began, and whose it was.
+var _turn_when: PackedFloat32Array = PackedFloat32Array()
+var _turn_who: PackedInt32Array = PackedInt32Array()
 ## The reports, PLACES per team (team × PLACES + slot): who (-1 for none), where, its health
 ## (a share of its most) and when.
 var _who: PackedInt32Array = PackedInt32Array()
@@ -82,6 +92,8 @@ var _call_when: PackedFloat32Array = PackedFloat32Array()
 func _init() -> void:
 	_last_start.resize(TEAMS)
 	_last_actor.resize(TEAMS)
+	_turn_when.resize(TEAMS)
+	_turn_who.resize(TEAMS)
 	_who.resize(TEAMS * PLACES)
 	_at.resize(TEAMS * PLACES)
 	_health.resize(TEAMS * PLACES)
@@ -106,6 +118,8 @@ func clear() -> void:
 	for team in TEAMS:
 		_last_start[team] = -INF
 		_last_actor[team] = -1
+		_turn_when[team] = -INF
+		_turn_who[team] = -1
 		_call_who[team] = -1
 		_call_when[team] = -INF
 	_who.fill(-1)
@@ -129,6 +143,20 @@ func started(team: int, who: int) -> void:
 		return
 	_last_start[team] = clock
 	_last_actor[team] = who
+
+
+## The actor `who` of `team` winds up a cast that turns whom it hits, now.
+func turning(team: int, who: int) -> void:
+	if team >= 0 and team < TEAMS:
+		_turn_when[team] = clock
+		_turn_who[team] = who
+
+
+## Whether `who` of `team` may wind one up now: no other of its team began one in the last TURN_GAP seconds.
+func may_turn(team: int, who: int) -> bool:
+	if team < 0 or team >= TEAMS or _turn_who[team] == who:
+		return true
+	return clock - _turn_when[team] >= TURN_GAP
 
 
 ## How keen `who` of `team`, standing at `at`, may be to start an attack now: above 1 while a

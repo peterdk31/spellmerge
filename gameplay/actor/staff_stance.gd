@@ -16,6 +16,8 @@ enum When {
 	OPEN,
 	## For `lasts` seconds after a cast.
 	AFTER,
+	## While it holds its fire, for it turned somebody just now (`PolymorphKind.turner_rests`).
+	RESTS,
 }
 
 @export var when: When = When.WINDS
@@ -74,6 +76,8 @@ func progress(seen: BodyView, telegraphing: bool, wound: float, since_cast: floa
 			return seen.open_progress() if opens != &"" and (cue == &"" or cue == opens) else -1.0
 		When.AFTER:
 			return since_cast / lasts if since_cast < lasts else -1.0
+		When.RESTS:
+			return 0.0 if seen.rests() else -1.0
 	return -1.0
 
 

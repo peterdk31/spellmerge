@@ -308,3 +308,27 @@ func test_a_guests_save_that_woke_the_last_foe_is_told_for_its_seats() -> void:
 	host.add(RunMeta.DEEDS, &"favourite_downed")
 	_bus.hub_meta_told.emit(host)
 	check_equal(told, [] as Array[int], "awake already: nothing to say")
+
+
+## A boss's sign found out (docs/milestones/resistances.md) is kept in the slot, once, in a run only; the bar asks for those
+## known. A guest (no slot) reads its machine's saves and writes none; a machine playing a replay writes none.
+func test_a_bosss_sign_found_is_kept_and_known_next_time() -> void:
+	_slots.create(0)
+	_bus.save_slot_chosen.emit(0)
+	_bus.boss_element_struck.emit(7, &"old_broom", &"fire")
+	check_equal(_keeper.boss_signs_known(&"old_broom"), 0, "in no run nothing is kept")
+	_bus.run_begun.emit(&"crypt", 1)
+	_bus.boss_element_struck.emit(7, &"old_broom", &"frost")
+	_bus.boss_element_struck.emit(7, &"old_broom", &"frost")
+	check_equal(SaveSlots.new(PREFIX).open(0).meta().ids(SaveMeta.BOSS_SIGNS), [&"old_broom/frost"] as Array[StringName], "kept once, read again from the file")
+	check_equal([_keeper.boss_signs_known(&"old_broom"), _keeper.boss_signs_known(&"rake")], [0b010, 0], "known for that boss only")
+	_keeper.frames = own(PlayingFrames.new()) as FramesScript
+	_bus.boss_element_struck.emit(7, &"rake", &"frost")
+	check_equal(_keeper.boss_signs_known(&"rake"), 0, "a machine playing a replay keeps nothing")
+	_keeper.frames = null
+	_bus.dev_run_marked.emit()
+	_bus.boss_element_struck.emit(7, &"rake", &"frost")
+	check_equal(_keeper.boss_signs_known(&"rake"), 0, "a dev run finds nothing out")
+	_bus.save_slot_chosen.emit(SaveSlots.NONE)
+	_bus.boss_element_struck.emit(7, &"rake", &"frost")
+	check_equal([_keeper.boss_signs_known(&"old_broom"), _keeper.boss_signs_known(&"rake")], [0b010, 0], "a guest knows what its own save does, and writes nothing")

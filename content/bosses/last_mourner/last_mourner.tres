@@ -23,6 +23,7 @@ script = ExtResource("3_stats")
 power = 2.0
 mass = 20.0
 spell_scale = 1.5
+resist_frost = 0.6
 
 [sub_resource type="Resource" id="Stage_wake"]
 script = ExtResource("6_stage")

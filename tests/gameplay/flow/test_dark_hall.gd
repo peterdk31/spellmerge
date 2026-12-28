@@ -167,11 +167,15 @@ func test_every_candle_lights_as_the_room_is_won_and_a_snapshot_in_the_middle_pl
 func test_a_hall_with_a_body_to_practise_on_is_won_without_it() -> void:
 	await _enter()
 	check(flow.contents.bodies.any(func(body: Variant) -> bool: return body is Actor and (body as Actor).data is EnemyBase and ((body as Actor).data as EnemyBase).for_practice), "one stands in it")
+	var shots: Node = root.get_node("Projectiles")
+	var last: int = -1
 	for foe: Actor in _foes():
+		last = shots.spawn(foe.id, foe.place(), Vector2(8.0, 0.0), 5.0, 3.0, shots.LAYER_POST, 0, root.get_node("Spells").current_tag(foe.id, 0))
 		check(not flow.room_answers.since.has(0.0), "not won while a foe stands")
 		Spawning.land_bodies([foe])
 		root.get_node("Combat").call("hit", 0, foe, 100000.0)
 	check(flow.room_answers.since.has(0.0), "won with the last of them")
+	check(last >= 0 and not shots.is_alive(last), "and what they shot is gone with them (`ClearedAir`)")
 
 
 ## The game steps on the tick's own thread, where the engine refuses to put a node of the tree into a container typed

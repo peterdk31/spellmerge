@@ -58,6 +58,8 @@ extends Resource
 ## The props of its room it sets into a state as it dies, one after another (`PhaseProps`; `every` 0): the lights it put
 ## out, lit again.
 @export var death_props: Array[PhaseProps] = []
+## A boss's: how what it still has in the air breaks as it falls (null: as any boss's, gameplay/flow `ClearedAir`).
+@export var shatter: ShotShatter = null
 ## Its intro (docs/milestones/boss-intro.md, `BossIntro`; null: none, the entrance banner): the
 ## overlay that stops the game as its fight starts, its portrait, lines, accent and cues. A
 ## sub-resource of its data, as its music is.
@@ -71,13 +73,9 @@ extends Resource
 
 ## The body's scale (1: as drawn); a boss is bigger.
 @export var size: float = 1.0
-## Its stats (boss plan OB7: power, mass, spell scale, resists; null: every default, the game as it
+## Its stats (boss plan OB7: power, mass, spell scale, resistances and weaknesses; null: every default, the game as it
 ## is). Copied into the body's own `Stats` as it enters play.
 @export var stats: ActorStats = null
-## The element it is weak to (a Topiary's fire): a spell's hit with it does `weak_takes` times its harm
-## (`Health.weak_to`). Empty: none.
-@export var weak_to: StringName = &""
-@export_range(1.0, 10.0) var weak_takes: float = 2.0
 ## Its kind of stagger meter (the owner's decision of 2026-12-07, gameplay/combat/README.md,
 ## "Stagger"): a row of `gameplay/combat/stagger_rules.tres` by its id. `enemy` for a regular enemy
 ## (an elite takes `elite` in its place), `boss` for a boss and `mini_boss` for a mini boss, whose
@@ -100,9 +98,6 @@ const DEFAULT_HIT_COLOR: Color = Color("e0592f")
 
 ## Its staffs, one per button (at most 4); empty for an enemy that only chases.
 @export var staffs: Array[StaffCards] = []
-## One more staff that only an elite of it holds, after `staffs` (null: none, as most): a trick for
-## one at a time, so of its elites up in one room only one holds it (`Actor.has_elite_staff`, given by Flow).
-@export var elite_staff: StaffCards = null
 ## How it plays them (null: `AIProfile.fallback()`).
 @export var profile: AIProfile = null
 ## A boss's phases, in order (empty: one phase).
@@ -115,6 +110,8 @@ const DEFAULT_HIT_COLOR: Color = Color("e0592f")
 ## The biomes it fights in (`RoomBase.biome`). Empty: no run's (the dummies). A mini boss's first is its
 ## home (`home_biome`).
 @export var biomes: Array[StringName] = []
+## It belongs to no place and comes in any (`WanderRule`; null: as most, it fights in its `biomes`).
+@export var wanders: WanderRule = null
 ## How it spawns in (spawn styles AS2, docs/milestones/spawn-styles.md): a style's id
 ## (content/spawn_styles), which wins over its room's biome's (`SpawnStyle.pick`). Empty: its room's.
 @export var spawn_style: StringName = &""
@@ -160,9 +157,6 @@ const MAX_LISTED: int = 20
 ## The registry folders an enemy's data is found in: the enemies, then the bosses (content/bosses;
 ## boss OB2: a run's map stands both).
 const FOLDERS: Array[StringName] = [&"enemies", &"bosses"]
-
-## `elite_staffs`, made once: the data is content, whole before play.
-var _elite_staffs: Array[StaffCards] = []
 
 
 ## The fewest and the most coins it carries (`coins`, `coins_most`): [fewest, most].
@@ -266,13 +260,6 @@ func entry_of(at: int, staff: StaffBase, phase: int = -1, own: Array[StaffCards]
 	return entry_in(entries_in(phase, own), at, staff)
 
 
-## `staffs` and its `elite_staff`: what an elite that holds that came with. The same list each time.
-func elite_staffs() -> Array[StaffCards]:
-	if _elite_staffs.is_empty() and elite_staff != null:
-		_elite_staffs.assign(staffs + ([elite_staff] as Array[StaffCards]))
-	return _elite_staffs
-
-
 ## The entry of the list `entries` whose staff is `staff`, on hand `at`: that hand's own first, else the
 ## one an attack took up, in a list longer than its hands (`AttackPlan`); null for a staff that is no entry's.
 static func entry_in(entries: Array[StaffCards], at: int, staff: StaffBase) -> StaffCards:
@@ -301,11 +288,10 @@ func entries_in(phase: int = -1, own: Array[StaffCards] = staffs) -> Array[Staff
 ## phase that bursts (`EnemyPhase.bursts`) but is not the last, leaves nothing that stays or names waves.
 func problems() -> PackedStringArray:
 	var found: PackedStringArray = StaffCards.list_problems(String(id), staffs, _most_staffs(profile))
-	if elite_staff != null:
-		# On a hand of its own, always (an attack's longer list has none to spare).
-		found.append_array(StaffCards.list_problems("%s as an elite" % id, elite_staffs(), MAX_STAFFS))
-		if not phases.is_empty():
-			found.append("%s: it has phases, whose staffs leave no room for an elite_staff." % id)
+	if wanders != null:
+		found.append_array(wanders.problems(String(id)))
+		if not biomes.is_empty():
+			found.append("%s: it wanders (wanders), so it belongs to no place: name no biomes." % id)
 	if stats != null:
 		for line: String in stats.problems():
 			found.append("%s: stats: %s" % [id, line])
@@ -344,6 +330,11 @@ func problems() -> PackedStringArray:
 			found.append("%s: it has a burial but is no boss." % id)
 		if phases.any(func(phase: EnemyPhase) -> bool: return phase != null and phase.bursts):
 			found.append("%s: it has a burial but bursts into pieces: nothing is left to bury." % id)
+	if shatter != null:
+		if not boss:
+			found.append("%s: it has a shatter but is no boss." % id)
+		for problem: String in shatter.problems():
+			found.append("%s: its shatter: %s" % [id, problem])
 	if not is_finite(health_per_player) or health_per_player < 0.0:
 		found.append("%s: its health_per_player is %s; 0 or more." % [id, health_per_player])
 	if cost < 1:

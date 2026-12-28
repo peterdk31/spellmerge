@@ -110,6 +110,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `room_rewards_due` | `flow` | `rewards` |
 | `chamber_left` | `flow` | `rewards` |
 | `room_dust_due` | `flow` | `rewards` (a rune shrine's pile, MP5c) |
+| `room_foes_changed` | `flow` | `rewards` |
 | `room_fight_begun` | `flow` | `rewards` |
 | `special_room_opened` | `flow` | `rewards` |
 | `key_door_shown`, `secret_rock_shown`, `key_shown` | `flow` | `feel` |

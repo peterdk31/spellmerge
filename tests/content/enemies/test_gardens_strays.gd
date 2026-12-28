@@ -238,10 +238,10 @@ static func _told(body: Node) -> Dictionary:
 	return told
 
 
-func test_fire_hurts_the_topiary_double() -> void:
+func test_the_topiary_burns_well() -> void:
 	var body: Actor = _foe(TOPIARY, Vector2(100.0, 100.0))
-	check_equal([body.health.weak_to, body.health.weak_takes], [&"fire", 2.0], "as its data says")
-	check_equal(_foe(HOE, Vector2(0.0, 0.0)).health.weak_to, &"", "and nobody else")
+	check_equal(body.stats.times_of(&"fire"), 1.5, "fire does half as much again")
+	check_equal(_foe(HOE, Vector2(0.0, 0.0)).stats.times_of(&"storm"), 1.0, "and nobody is weak to storm")
 
 
 ## Drawn only: its body stays where it is hit.

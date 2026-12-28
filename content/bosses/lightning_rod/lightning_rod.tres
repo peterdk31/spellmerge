@@ -386,9 +386,8 @@ rooted = true
 plants = SubResource("Vane")
 stays = 7.0
 charge_least = 1
-charge_costs = 1
 opens = true
-urgent = true
+weight = 0.4
 
 [sub_resource type="Resource" id="Profile_3"]
 script = ExtResource("profile")

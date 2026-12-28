@@ -2,7 +2,8 @@ shader_type canvas_item;
 render_mode unshaded, blend_premul_alpha;
 // The charge in the feather the Lightning Rod left standing in its roof (gameplay/actor/shed_feather.gd). `on_floor`:
 // the weathercock's cross under it, four arrows of lightning that point the ways its sparks leave, with a wake behind
-// each as long as the wind turns it fast. Else: the small lightning that climbs the feather.
+// each as long as the wind turns it fast. 0: the small lightning that climbs the feather. 2: the bolt out of it into the
+// small rod that put it out, along `size.x` (`turned`: how far along it has got, 0 to 1).
 uniform float on_floor = 1.0;
 uniform vec4 core : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform vec4 pale : source_color = vec4(0.93, 1.0, 0.70, 1.0);
@@ -101,9 +102,41 @@ vec4 climbing(vec2 p) {
 	return drawn;
 }
 
+vec4 out_of_it(vec2 p) {
+	// `p.x` from the feather, `p.y` beside its line. It thins as it goes.
+	float far = size.x - size.y * 0.5;
+	float up = p.x / far;
+	float ends = smoothstep(0.0, 0.06, up) * (1.0 - smoothstep(0.94, 1.0, up));
+	vec4 drawn = vec4(0.0);
+	float thick = 0.6 + 2.6 * shown;
+	for (int n = 0; n < 3; n++) {
+		float seed = float(n) * 7.0 + 3.0;
+		float line = (n == 0 ? 6.0 : 13.0) * jag(p.x / 11.0, seed) * ends;
+		float near = abs(p.y - line);
+		float own = n == 0 ? thick : thick * 0.35;
+		if (up >= 0.0 && up <= turned && near < own + 1.4) {
+			drawn = max(drawn, near < own ? vec4(mix(pale.rgb, core.rgb, 0.6), 1.0) : vec4(lime.rgb, 1.0) * 0.8);
+		}
+	}
+	// Where it goes in: a star that shrinks.
+	vec2 hit = abs(p - vec2(far, 0.0));
+	float star = size.y * 0.5 * shown * step(1.0, turned);
+	if (hit.x + hit.y * 5.0 < star || hit.y + hit.x * 5.0 < star) {
+		drawn = vec4(core.rgb, 1.0);
+	} else if (length(hit) < star * 0.7) {
+		drawn = max(drawn, vec4(lime.rgb, 1.0) * 0.45);
+	}
+	return drawn;
+}
+
 void fragment() {
 	// On whole art pixels.
+	if (on_floor > 1.5) {
+		vec2 at = (floor(vec2(UV.x, UV.y - 0.5) * size * 2.0) + 0.5) * 0.5;
+		COLOR = out_of_it(at) * smoothstep(0.0, 0.25, shown);
+	} else {
 	vec2 p = (floor((UV - vec2(0.5, on_floor > 0.5 ? 0.5 : 1.0)) * size * 2.0) + 0.5) * 0.5;
 	float grown = shown * (2.0 - shown);
 	COLOR = (on_floor > 0.5 ? floor_cross(p, grown) : climbing(p)) * smoothstep(0.0, 0.3, shown);
+	}
 }

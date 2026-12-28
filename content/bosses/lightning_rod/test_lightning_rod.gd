@@ -222,11 +222,148 @@ func test_a_fallen_rod_ends_its_feather() -> void:
 	check(await _until(func() -> bool: return not _vane_left(boss) > 0.0, 0.1), "a rod that falls takes it")
 	EventBus.of(root).discharge_arc.disconnect(heard)
 	check_equal(arcs[0], 1, "with one arc")
+	var shed: ShedFeather = boss.get_node("ShedFeather")
+	check(await _until(func() -> bool: return shed._bolt.visible, 0.2) and shed._went == rods[1].place(), "drawn as a bolt out of the feather into that rod")
+	check(await _until(func() -> bool: return shed._burnt >= 1.0, 1.0) and shed._turns.visible, "which goes dark where it stands")
+	check(await _until(func() -> bool: return shed._does == ShedFeather.Does.NOTHING, 1.5) and signf(shed._turns.rotation) == signf(rods[1].place().x - at.x), "and falls that way")
 	boss.sky_call.charges = 2
 	var plan: AttackPlan = _mind(boss).profile.attack_plans[VANE]
 	check(not AIStands.serves(_mind(boss), plan), "none is planted where one lies")
 	_stand_up()
 	check(AIStands.serves(_mind(boss), plan), "but as they stand")
+
+
+## Nobody is ever shut in between its arms and a fence: from every place of the roof as its first spark leaves there is a
+## walk at a wizard's pace, till its last one is gone, that neither touches. (Its fences are driven as hard as they come.)
+func test_every_place_has_a_way_through_its_arms() -> void:
+	var boss: Actor = await _on_the_roof()
+	if boss == null:
+		return
+	var wizard := flow.get_wizard(0) as Actor
+	var fences: RodFences = boss.rod_fences
+	boss.phases.begin(1)
+	fences.every = PackedFloat32Array([0.1])
+	var burnt: Array[int] = [0]
+	for feather in 2:
+		# (A fence burns as it is planted, if ever one can.)
+		check(await _until(func() -> bool:
+			_stand_up()
+			boss.sky_call.charges = 1
+			return _vane_left(boss) > 0.0 and not _sparks(boss).is_empty(), 40.0), "its feather casts")
+		var walk := Walk.new(boss.projectiles.grid().place_rect(boss.projectiles.grid().place_at(boss.place())), wizard.mover.speed)
+		var blocks: Array[Rect2] = []
+		for body: Node in flow.world_parent.find_children("*", "Actor", true, false):
+			var prop := body as Actor
+			if prop.prop != null and prop.hurtbox != null:
+				blocks.append(Rect2(prop.place() - prop.hurtbox.size * 0.5, prop.hurtbox.size))
+		check(blocks.size() >= 4, "round %d props" % blocks.size())
+		var ticks: Array[int] = [0]
+		await _until(func() -> bool:
+			_stand_up()
+			var sparks: Array[Vector3] = _sparks(boss)
+			if ticks[0] % walk.every == 0:
+				var lines: Array[PackedVector2Array] = _burning(boss)
+				burnt[0] += int(not lines.is_empty())
+				walk.look(sparks, lines, blocks, wizard.hurtbox.size.length() * 0.5)
+			ticks[0] += 1
+			return sparks.is_empty() and not _vane_left(boss) > 0.0, 20.0)
+		check(walk.looks.size() * walk.every * DT > 5.0, "its sparks are followed for %.1f s" % (walk.looks.size() * walk.every * DT))
+		check_equal(walk.shut_in(), 0, "places with no way out, of %d" % walk.places())
+	print("  fences burnt in %d looks, a wizard's pace %.0f" % [burnt[0], wizard.mover.speed])
+
+
+## The sparks of its feather in the air: where, and how wide they hit.
+func _sparks(boss: Actor) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var hands: Array = [_vane_hand(boss), AIAttackPlans.hand_of(_mind(boss), VANE + 1)]
+	var view: ShotView = boss.projectiles.shot_view
+	for slot in view.slot_high():
+		var tag: int = view.get_tag_of(slot)
+		if view.is_alive(slot) and SpellTag.caster_of(tag) == boss.id and SpellTag.staff_of(tag) in hands:
+			var at: Vector2 = view.get_position_of(slot)
+			out.append(Vector3(at.x, at.y, view.get_radius_of(slot)))
+	return out
+
+
+## The fences that burn now, end to end.
+func _burning(boss: Actor) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	for n in boss.rod_fences.from.size():
+		var one := boss.actors.node_of(boss.rod_fences.from[n]) as Actor
+		if one.caster.is_holding(0) and not one.caster.is_winding(0):
+			out.append(PackedVector2Array([one.place(), (boss.actors.node_of(boss.rod_fences.to[n]) as Actor).place()]))
+	return out
+
+
+## The places of a room, look by look, at which nothing hits; and from how many of the first there is no walk through all.
+class Walk:
+	const CELL: float = 8.0
+	## Half a fence's width (px).
+	const FENCE: float = 8.0
+	var every: int = 1
+	var looks: Array[PackedByteArray] = []
+	var _room: Rect2
+	var _wide: int
+	var _high: int
+
+	func _init(room: Rect2, speed: float) -> void:
+		_room = room
+		_wide = floori(room.size.x / CELL)
+		_high = floori(room.size.y / CELL)
+		# (Slanting it walks a cell across and one down: so slowly that this too is within its pace.)
+		every = ceili(CELL * sqrt(2.0) / speed * 60.0)
+
+	func places() -> int:
+		return _wide * _high
+
+	func look(sparks: Array[Vector3], fences: Array[PackedVector2Array], blocks: Array[Rect2], own: float) -> void:
+		var free := PackedByteArray()
+		free.resize(places())
+		free.fill(1)
+		for spark in sparks:
+			_shut(free, Vector2(spark.x, spark.y), Vector2(spark.x, spark.y), spark.z + own)
+		for fence in fences:
+			_shut(free, fence[0], fence[1], FENCE + own)
+		# (Its foot goes round a prop: half its body.)
+		for block in blocks:
+			_shut(free, Vector2(block.position.x, block.get_center().y), Vector2(block.end.x, block.get_center().y), block.size.y * 0.5 + own * 0.5)
+		looks.append(free)
+
+	func _shut(free: PackedByteArray, from: Vector2, to: Vector2, far: float) -> void:
+		var box: Rect2 = Rect2(from, Vector2.ZERO).expand(to).grow(far)
+		var least := Vector2i(((box.position - _room.position) / CELL).floor()).max(Vector2i.ZERO)
+		var most := Vector2i(((box.end - _room.position) / CELL).ceil()).min(Vector2i(_wide, _high))
+		for y in range(least.y, most.y):
+			for x in range(least.x, most.x):
+				var at: Vector2 = _room.position + (Vector2(x, y) + Vector2(0.5, 0.5)) * CELL
+				if Geometry2D.get_closest_point_to_segment(at, from, to).distance_to(at) < far:
+					free[y * _wide + x] = 0
+
+	## Told backwards: a place is good at a look if it is free then and it or one beside it is good at the next.
+	func shut_in() -> int:
+		if looks.is_empty():
+			return places()
+		var good: PackedByteArray = looks[-1]
+		for n in range(looks.size() - 2, -1, -1):
+			var now: PackedByteArray = looks[n].duplicate()
+			for at in now.size():
+				if now[at] != 0 and good[at] == 0 and not _beside(good, at):
+					now[at] = 0
+			good = now
+		var lost: int = 0
+		for at in good.size():
+			lost += int(looks[0][at] != 0 and good[at] == 0)
+		return lost
+
+	func _beside(good: PackedByteArray, at: int) -> bool:
+		var x: int = at % _wide
+		@warning_ignore("integer_division")
+		var y: int = at / _wide
+		for down in range(maxi(y - 1, 0), mini(y + 2, _high)):
+			for across in range(maxi(x - 1, 0), mini(x + 2, _wide)):
+				if good[down * _wide + across] != 0:
+					return true
+		return false
 
 
 func _mind(boss: Actor) -> AIBrain:

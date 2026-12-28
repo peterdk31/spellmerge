@@ -22,7 +22,8 @@ extends "res://tests/support/screenshot.gd"
 ## 3, of those seconds of the fight as `clip_fight_<id>_<players>_<n>`; needs a display), `--bare` (the clip
 ## without the HUD and the banners), `--close` (the picture stays on the boss, whole, for a strip of its
 ## moves: cut `CLOSE` px round it), `--fell=S` (it is killed S seconds into the fight, and the clip goes on
-## AFTER seconds past its end), `--wakes` (a clip of its entrance from the moment it stirs, as
+## AFTER seconds past its end), `--prop=<id>,<state>,S,X,Y` (the prop `id` nearest that place takes that state S seconds into the
+## fight, as if a player had done it), `--wakes` (a clip of its entrance from the moment it stirs, as
 ## `clip_wakes_<id>_<n>`).
 
 const BotScript := preload("res://bench/bots/bot.gd")
@@ -58,6 +59,9 @@ var _bare: bool = false
 var _close: bool = false
 var _close_at: Vector2 = Vector2.ZERO
 var _fell: float = -1.0
+## `--prop`: its kind, the state it takes, when (seconds) and near where; when, below 0: never.
+var _prop: PackedStringArray = PackedStringArray()
+var _prop_at: float = -1.0
 var _wakes: bool = false
 var _bots: Array[BotScript] = []
 var _ticks: int = 0
@@ -76,7 +80,7 @@ var _scale: float = 1.0
 var _grown: int = 0
 ## Of the phase under way and of the whole fight: ticks it could be hurt, ticks it was held or protected,
 ## ticks adds circled it, the players' damage to it and to its adds, and what they lost to it.
-var _pace: Dictionary[StringName, PackedFloat64Array] = {&"phase": PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0]), &"fight": PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])}
+var _pace: Dictionary[StringName, PackedFloat64Array] = {&"phase": PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]), &"fight": PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])}
 ## Summed over a phase's frames: draw calls, canvas items, live motes, and the frames.
 var _drawn := PackedInt64Array([0, 0, 0, 0])
 var _from_phase: int = -1
@@ -149,6 +153,9 @@ func take() -> void:
 			"--close": _close = true
 			"--fell": _fell = value.to_float()
 			"--wakes": _wakes = true
+			"--prop":
+				_prop = value.split(",")
+				_prop_at = _prop[2].to_float()
 			"--read": _reads = true
 			"--idle": _idle = true
 			"--phase": _from_phase = value.to_int()
@@ -301,6 +308,9 @@ func _fight(data: EnemyBase, limit: float) -> void:
 				_say("%s, with %d round it, %.0f health" % [led, _boss.circled_by, _boss.health.health])
 		if _sturdy:
 			_heal()
+		if _prop_at >= 0.0 and _seconds() >= _prop_at:
+			_prop_at = -1.0
+			_turn_prop()
 		if _seconds() >= _clip.x and _seconds() < _clip.y and _ticks % _every == 0:
 			await _clip_to("clip_fight_%s_%d_%04d" % [data.id, _players, roundi((_seconds() - _clip.x) * 60.0) / _every])
 		if _fell >= 0.0 and _seconds() >= _fell:
@@ -326,12 +336,25 @@ func _fight(data: EnemyBase, limit: float) -> void:
 	_say("its adds were hurt by %s" % _adds_hurt)
 
 
+## The prop of `--prop` takes its state.
+func _turn_prop() -> void:
+	var near := Vector2(_prop[3].to_float(), _prop[4].to_float())
+	var found: Actor = null
+	for body: Node in root.find_children("*", "Actor", true, false):
+		var one := body as Actor
+		if one.prop != null and one.prop.id == StringName(_prop[0]) and (found == null or one.place().distance_to(near) < found.place().distance_to(near)):
+			found = one
+	if found != null:
+		found.state_triggers.enter(StringName(_prop[1]))
+
+
 ## Counts a tick by whether the boss could be hurt in it, and whether adds circled it.
 func _count_pace() -> void:
 	var shut: bool = _boss.health.invincible or _boss.health.is_protected()
 	for of: StringName in _pace:
 		_pace[of][1 if shut else 0] += 1.0
 		_pace[of][2] += float(_boss.circled_by > 0)
+		_pace[of][6] += float(_boss.rod_fences != null and not _boss.rod_fences.from.is_empty())
 
 
 ## The players' damage to the boss (3) or to its adds (4), or what they lost to it (5).
@@ -345,8 +368,8 @@ func _say_pace(of: StringName) -> void:
 	var told: PackedFloat64Array = _pace[of]
 	var open: float = told[0] / 60.0
 	var whole: float = maxf((told[0] + told[1]) / 60.0, 1.0)
-	_say("pace of the %s: %.0f s, %.0f s it could be hurt, %.0f s circled; players' damage %.0f to it (%.1f a second it could be hurt), %.0f to its adds (%.0f%%), %.1f a second in all; a player lost %.1f a minute to it" % [of, whole, open, told[2] / 60.0, told[3], told[3] / maxf(open, 1.0), told[4], 100.0 * told[4] / maxf(told[3] + told[4], 1.0), (told[3] + told[4]) / whole, 60.0 * told[5] / whole / _players])
-	_pace[of] = PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	_say("pace of the %s: %.0f s, %.0f s it could be hurt, %.0f s circled; players' damage %.0f to it (%.1f a second it could be hurt), %.0f to its adds (%.0f%%), %.1f a second in all; a player lost %.1f a minute to it; fences stood %.0f s" % [of, whole, open, told[2] / 60.0, told[3], told[3] / maxf(open, 1.0), told[4], 100.0 * told[4] / maxf(told[3] + told[4], 1.0), (told[3] + told[4]) / whole, 60.0 * told[5] / whole / _players, told[6] / 60.0])
+	_pace[of] = PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 
 
 ## Counts a tick its eyes cannot be seen in: past the picture's edge, or behind the boss bar at its top.

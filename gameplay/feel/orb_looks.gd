@@ -17,7 +17,7 @@ const LOOKED: int = 256
 const MOST: int = 96
 const LAST: float = 1.6
 ## Seconds a new ball takes to its full look, and one that is no enemy's any more (thrown back) to lose it.
-const GROWS: float = 0.2
+const GROWS: float = 0.35
 ## Half a quad, in the ball's radius: room for its halo and its tail (the shader's own).
 const ROOM: float = 4.0
 const STRIDE: int = 16

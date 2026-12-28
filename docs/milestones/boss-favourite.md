@@ -20,16 +20,16 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 - **The Bow** (the Brawler's): `bigger heavy hammer`, struck along the floor where its head comes down. A king's bow, and it hits. Step aside; the head lies there for a moment.
 - **The Runes** (the Stormcaller's): a pirouette, and `plus_two zap rune` round you. Leave the ring.
 - **The Curl** (its own): it winds itself tight and lets go, `nova curl bolt`, a ring of bolts that bend. Walk with the bend.
-- **The later phases' figures** are bodies, not specks (`StaffBase.throws_orbs`), in two voices: gold coins (`bolt`) and violet gems (`void bolt`), all slow. The staff that casts them stands in the middle of the hole and goes on for some seconds after the King has turned to his next attack (`AttackPlan.plants`, `stays`), so a figure is always turning round one spot everybody can see, and never where he happens to hover.
+- **The later phases' figures** are bodies, not specks (`StaffBase.throws_orbs`), in two voices: gold coins (`bolt`) and violet gems (`void bolt`), all slow. The staff that casts them stands in the middle of the hole and goes on for some seconds after the King has turned to his next attack (`AttackPlan.plants`, `stays`), so a figure is always turning round one spot everybody can see, and not where he happens to hover (but in No, Thank You, which leaves him himself).
 - **The Copy** (phase 2, every 7.5 s): the Copycat sigil. It casts the last spell of the closest wizard it can see, and **the Fan** at you after it. Dodge your own spell, then step out of the fan's way.
 - **The Ruff** (phase 2, its first): nested rings of 24 coins, each turned on a little, so that their gaps wander; between them **the Pearls**, rings of 8 large gems. Stand in a gap, and walk with it as it wanders.
 - **The String of Pearls** (phase 2): eight strings of gems that swing. Stay between two and swing with them.
 - **The Crown** (phase 2): a crown of coins that opens, with **its Points**, 8 large gems, between. Go out through the gap it opens to.
 - **The Fan** (phase 2): seven coins at you that fold back to him (`return`). Step aside twice, as they go and as they come.
 - **The Bow** (phase 2, near it): the blow of phase 1.
-- **No, Thank You** (phase 2): the spell it is offered is harmless. It rolls its eyes, and lets the Crown go and a fan after it.
+- **No, Thank You** (phase 2): the spell it is offered is harmless. It rolls its eyes, and lets a crown of coins go and a fan after it.
 - **The Minuet** (phase 3, its first): two wheels in one, He a ring of 24 coins that turns one way, She a ring of 8 gems that turns the other. Walk round with one and let the other pass.
-- **The Ruff, Undone** and **the Crown, Undone** (phase 3): those of phase 2, quicker, each with a string of pearls laid over it.
+- **The Ruff, Undone** and **the Crown, Undone** (phase 3): those of phase 2, quicker. The strings of pearls lie over both, in the Ruff in place of its large gems.
 - **All of It** (phase 3): one fan after another, folding and unfolding.
 - **The Loose End** (phase 3, near it): the loose curl swung as a `flail`, the gem on its end.
 
@@ -77,7 +77,7 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 
 Each is a cue in `content/cues/`. Times are seconds from the start of the attack or the change.
 
-- **Wind-ups** (each a staff's own `wind_cue`): `king_volley` 0.8, `king_bow` 1.05, `king_runes` 1.1, `king_curl` 1.1 (0.9 for the Ruff and the String of Pearls), `king_copy` 1.4, `king_sniffs` 1.0 (the Crown, and it turns a harmless spell down), and undone `king_fling` 0.7 to 0.9 and `king_swing` 0.75, which may overlap.
+- **Wind-ups** (each a staff's own `wind_cue`): `king_volley` 0.8, `king_bow` 1.05, `king_runes` 1.1, `king_curl` 1.1 (0.9 for the Ruff and the String of Pearls, 1.0 for the Crown), `king_copy` 1.4, `king_sniffs` 1.0 (it turns a harmless spell down), and undone `king_fling` 0.7 to 0.9 and `king_swing` 0.75, which may overlap.
 - **Blows:** `king_bow_lands` (its head hits the floor), `king_curl_springs` (the ring lets go).
 - **Admired:** `king_adored`, once each time it admires itself (asked for with each shimmer; `ONCE_IN`, core/audio/audio.gd).
 - **Copying:** `king_card_taken` as the cards leave the wizard, then `king_card_pinned` for each card from 0.42 on, 0.09 apart, five at most.

@@ -52,9 +52,9 @@ Its bristles catch fire and its music's second layer comes in. No more mites are
 
 | Attack | Cards | Held, then pause |
 | --- | --- | --- |
-| **Burning Sweep** (opens), two heaps rise | `timer on_wall lumber plow fire dash · slow fire pool · pulse`, two or three of them | 4.2 s, 1.6 s |
+| **Swept Rows** (opens), then at once a Burning Sweep through the last of them | seven a row | 5 s, 0.3 s |
+| **Burning Sweep**, two heaps rise | `timer on_wall lumber plow fire dash · slow fire pool · pulse`, two or three of them | 4.2 s, 1.6 s |
 | Sparks | `nova · curl · slow · fire · bolt`: rings of embers that bend | 3.6 s, 1.2 s |
-| **Swept Rows** (after 10 s, then every 20 s), and a Burning Sweep through the last of them | seven a row | 5 s, 0.3 s |
 | Ember flick, two heaps rise (less often: weight 0.6) | `triple · fire bolt ×3` | 3.4 s, 1.0 s |
 | Big Sweep, burning | with the attacks now, no run-up first: its lane follows, then stays put | 3 s, 1.4 s |
 | Swat | as before, between attacks | |
@@ -66,15 +66,16 @@ The owner, 2026-12-28: "I also like the pattern i saw from the wizard, where mul
 He sweeps a row of shots across his hall from the left, and one from the right, a little lower, that fly through each other. It is the first pattern a player meets, so it is a **lesson**:
 
 - **It comes first, and alone.** The fight opens with it: one row from each side, and he does nothing else until they have flown. No mite is awake. Then comes the Sweep he is known by. Later in the phase it is drawn half as often as the rest.
+- **It is always seen.** Nothing breaks these first rows: his stagger meter does not fill while they are under way (`AttackPlan.takes_stagger`), though every hit hurts him as ever. Without that a strong player alone broke them in five fights of six, before they flew. A freeze still holds them back a moment. Later ones can be broken like any cast.
 - **It is shown.** A track runs out along the way of every shot as he draws back, as wide as it strikes, and stays until the shot has gone by. 1.6 s in phase 1, 1.1 s after it.
 - **There is room.** Six shots a row, 71 px apart, in phase 1; seven, 57 px apart, after it. A shot strikes 7.5 px either side.
 - **Two colours, two shapes** (for whoever cannot tell the colours apart): round gold orbs from the left, violet stars with four points from the right.
 - **It hurts little**: 5 a shot. The pillars stop the shots, so there is shelter too.
-- **Then harder.** In phase 2 it comes while the mites are awake. In phase 3 a Burning Sweep, which everybody knows by then, comes through the last of them.
+- **Then harder.** In phase 2 it comes while the mites are awake. Phase 3 opens with it, and a Burning Sweep, whose lane everybody knows by then, comes through the last of the rows.
 
 The gold rows stay dust in phase 3: fire shots would burst every heap they cross.
 
-What steps back for it: the Sweep opens phase 1 no more (it is second), the flicks of phases 1 and 3 are drawn 0.6 as often, and a clock keeps the rows of phases 2 and 3 rare enough for every other attack to have its turn. His health is as it was.
+What steps back for it: the Sweep opens phases 1 and 3 no more (it is second), the flicks of both are drawn 0.6 as often, and in phase 2 a clock keeps the rows rare enough for every other attack to have its turn. His health is as it was.
 
 The rows are the same in shares of the hall however a world lays it (its marks: `StaffPlant.marks`). `test_old_broom_rows.gd` checks the order, the warnings, the room between shots and the starts in all four layings; `tests/bots/broom_perfect.gd` finds a walk with no hit and no dash.
 
@@ -82,11 +83,11 @@ Measured with it and without it, 2026-12-28 (the bots of "The numbers", six figh
 
 | Players | Seconds, before | Seconds, now | By phase, before | By phase, now | Health a wizard lost by phase, before | Now | Falls, before and now |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 44 | 42 | 14, 17, 13 | 11, 18, 13 | 1, 8, 8 | 0, 2, 6 | 0, 0 |
-| 2 | 46 | 51 | 13, 18, 15 | 12, 25, 14 | 3, 14, 11 | 0, 7, 17 | 0, 0 |
-| 4 | 51 | 46 | 12, 18, 21 | 13, 17, 16 | 0, 9, 20 | 1, 10, 10 | 0, 1 |
+| 1 | 44 | 47 | 14, 17, 13 | 11, 21, 16 | 1, 8, 8 | 0, 5, 8 | 0, 0 |
+| 2 | 46 | 45 | 13, 18, 15 | 11, 18, 16 | 3, 14, 11 | 0, 15, 4 | 0, 0 |
+| 4 | 51 | 48 | 12, 18, 21 | 12, 20, 16 | 0, 9, 20 | 1, 9, 9 | 0, 0 |
 
-So the fight is as long and no harder; the bots read shots better than a new player does.
+So the fight is as long and no harder; the bots read shots better than a new player does. On the web, four players in his last phase (`4p broom web`, three runs each by turns): 20.8 ms a frame before, 21.8 with the rows coming all the while, 134 draw calls both; one run differs from the next by a tenth.
 
 **A heap that bursts** hurts everybody within its blast, the broom above all: `jolt ×2 fire blast pulse`, so it staggers many times over. For one player two bursts are about enough to daze it; with more players its meter is longer.
 
@@ -143,5 +144,6 @@ The dust and its own fire take up to 110 of its 720 health alone. The discs are 
 - **Something may lie heaped against a body in the ground** (`GroundPassage.mound`), sinking as the ground breaks.
 - **A buried part that shares its parent's material is cut at the floor too**, and the face it carries is cut with it and sleeps until it is out (`BodyPart.ground_cut`, `Face.go_under`).
 - **Bodies of strands, sweeping bodies, gestures and toppling parts** (`BrushBody`, `BodySweep`, `BodyGesture`, `BodyPart.topples`; gameplay/actor/README.md), and a second cue for a death (`EnemyBase.death_cue`).
+- **An attack may take less stagger, or none, while it is under way** (`AttackPlan.takes_stagger`).
 - **An attack may name the one right after it** (`AttackPlan.then`), with no draw: the rows, then the Sweep.
 - **A row of shots may show its ways first** (`SweptLook`, gameplay/ai/swept_look.gd), and a gesture may be done the way a planted staff casts (`BodyGesture.goes_its_way`).

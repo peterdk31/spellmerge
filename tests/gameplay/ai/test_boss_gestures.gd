@@ -78,6 +78,9 @@ func _watch(data: EnemyBase, phase: int, at: int, name: String) -> Array[StringN
 		var acting: BodyGesture = look.body().acting
 		if brain.state != AIBrain.State.ATTACK or not body.seen.is_telegraphing():
 			continue
+		var hand_now: int = brain.telegraph_staff()
+		if body.spells.is_standing(body.id, hand_now) and body.caster.is_winding(hand_now):
+			check(look._way_of_stand() == body.spells.cast_way_of(body.id, hand_now), "%s: it goes the way of the staff that winds up" % name)
 		# (The body was drawn before this tick's casts left: one that is out goes on for its last picture.)
 		if acting != null and look.body().struck <= 0.0 and n > 0:
 			var its: Array[StringName] = _cues_in(brain, body)

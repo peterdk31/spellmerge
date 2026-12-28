@@ -703,12 +703,12 @@ func _gesture_now() -> BodyGesture:
 	return _gesture_of(seen.winds_by())
 
 
-## The way the planted staff that winds up casts (zero: none does; `BodyGesture.goes_its_way`).
+## The way the staff its telegraph is for casts, if it is planted (zero: it is not; `BodyGesture.goes_its_way`).
 func _way_of_stand() -> Vector2:
 	var view: SpellsView = SpellsView.of(actor.spells) if actor.spells != null else null
-	for hand in SpellLimits.STAFFS if view != null else 0:
-		if view.is_winding(actor.id, hand) and view.is_standing(actor.id, hand):
-			return view.cast_way_of(actor.id, hand)
+	var hand: int = seen.telegraph_staff()
+	if view != null and view.is_winding(actor.id, hand) and view.is_standing(actor.id, hand):
+		return view.cast_way_of(actor.id, hand)
 	return Vector2.ZERO
 
 

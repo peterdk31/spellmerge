@@ -93,6 +93,8 @@ var _actor: Actor = null
 var _does: Does = Does.NOTHING
 var _age: float = 0.0
 var _foot: Vector2 = Vector2.ZERO
+## Where it is drawn now (its foot, or beneath it as it flies).
+var _stands_at: Vector2 = Vector2.ZERO
 var _way: float = 0.0
 var _wind: float = 0.0
 var _shown: float = 0.0
@@ -396,10 +398,11 @@ func _fly() -> void:
 	var way: float = clampf(_age / FLIES, 0.0, 1.0)
 	var eased: float = way * way * (3.0 - 2.0 * way)
 	# In the tail it lay behind the bird: so it passes behind its body, and is before it only once it has landed.
-	var behind: float = _actor.global_position.y - 1.0
+	var behind: float = BodyView.drawn_of(_actor).y - 1.0
 	var arc: float = 4.0 * way * (1.0 - way)
 	var side: float = signf(_from.determinant())
-	_stand.global_position = Vector2(lerpf(_from.origin.x, _foot.x, eased) - side * OUT * arc, behind)
+	_stands_at = Vector2(lerpf(_from.origin.x, _foot.x, eased) - side * OUT * arc, behind)
+	_stand.global_position = _stands_at
 	var up: float = lerpf(_from.origin.y, _foot.y, eased) - behind - HIGH * arc
 	_turns.position = Vector2(0.0, up + DEEP * way)
 	_turns.scale = Vector2(lerpf(side, _facing(), way), 1.0)
@@ -430,7 +433,8 @@ func _facing() -> float:
 
 
 func _stand_there() -> void:
-	_stand.global_position = _foot
+	_stands_at = _foot
+	_stand.global_position = _stands_at
 	_turns.position = Vector2(0.0, DEEP)
 	_turns.scale = Vector2(_facing(), 1.0)
 	_turns.rotation = LEANS * _wind + QUIVER.x * sin(_age * QUIVER.y * TAU) * exp(-QUIVER.z * _age)
@@ -488,7 +492,7 @@ func _cast_shade() -> void:
 	var own: Transform2D = Transform2D(_turns.rotation, _turns.scale, 0.0, Vector2.ZERO) * Transform2D(_feather.rotation, _feather.scale, 0.0, Vector2.ZERO)
 	var flat := Transform2D(Vector2(1.0, 0.0), Vector2(-SHADE_SLANT, -1.0) * SHADE_LONG, Vector2.ZERO)
 	var up: float = maxf(-_turns.position.y, 0.0) if _does == Does.FLIES else 0.0
-	_shade.global_transform = Transform2D(0.0, Vector2(_stand.global_position.x + up * SHADE_SLANT * SHADE_LONG, _foot.y)) * flat * own
+	_shade.global_transform = Transform2D(0.0, Vector2(_stands_at.x + up * SHADE_SLANT * SHADE_LONG, _foot.y)) * flat * own
 	var come: float = smoothstep(0.3, 1.0, _age / FLIES) if _does == Does.FLIES else 1.0
 	_shade.modulate = Color(0.0, 0.0, 0.0, SHADE_DARK * come * _turns.modulate.a)
 

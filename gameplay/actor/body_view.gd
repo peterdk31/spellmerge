@@ -119,6 +119,7 @@ var _muzzle: Vector2 = Vector2.ZERO
 var _telegraphing: bool = false
 var _telegraph_progress: float = 0.0
 var _winds_by: StringName = &""
+var _telegraph_staff: int = 0
 var _opens_by: StringName = &""
 var _open_progress: float = 0.0
 var _transitioning: bool = false
@@ -743,6 +744,11 @@ func winds_by() -> StringName:
 	return _winds_by if _of != null and _of.detached else (_body.controller.winds_by() if _body.controller != null else &"")
 
 
+## The staff its telegraph is for (`ActorController.telegraph_staff`; 0 while it has none).
+func telegraph_staff() -> int:
+	return _telegraph_staff if _of != null and _of.detached else (_body.controller.telegraph_staff() if is_telegraphing() else 0)
+
+
 ## `ActorController.opens_by` and `open_progress` of the controller driving it.
 func opens_by() -> StringName:
 	return _opens_by if _of != null and _of.detached else (_body.controller.opens_by() if _body.controller != null else &"")
@@ -944,6 +950,7 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 	_telegraphing = driver != null and driver.is_telegraphing()
 	_telegraph_progress = driver.telegraph_progress() if _telegraphing else 0.0
 	_winds_by = driver.winds_by() if _telegraphing else &""
+	_telegraph_staff = driver.telegraph_staff() if _telegraphing else 0
 	_opens_by = driver.opens_by() if driver != null else &""
 	_open_progress = driver.open_progress() if _opens_by != &"" else 0.0
 	_transitioning = driver != null and driver.is_transitioning()

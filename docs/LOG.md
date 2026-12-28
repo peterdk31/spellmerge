@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-28: Feel's ground art takes its near pictures off as it goes
+
+A room's near pictures are shared by all its pieces. When Feel's ground art went itself, it left them on, so `test_ground_art.gd` failed when run in one process after `test_floor_bake.gd`, as the daily build runs them. It takes them off now.
+
 ## 2026-12-28: A far room's baked floor is let go as early as before
 
 Since the rooms' large pictures load late, a piece was let go by the box of all it shows, not of its floor. So a baked floor stayed in video memory longer than it is of use: in the crypt 7 MB more on average, 47 at the worst. It goes by the floor's distance again, but never while something the piece shows is near enough to bring it back (`GroundLayout.is_far`). `tests/benchmark/test_gpu_census.gd` had caught it.

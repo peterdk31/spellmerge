@@ -11,7 +11,10 @@ extends Node
 ## web frame time (docs/DECISIONS.md, 2026-10-23): one with the render loop off (nothing is
 ## drawn, so the frame is game logic only) and one with the hit particles off. The four
 ## scenarios (web, web with the render loop off, web with hit particles off, desktop) run one
-## after the other. A web build skips the desktop one (`scenarios_for`): it is the desktop's
+## after the other. A web build leaves out the hit particles off one unless it is named
+## (`--only=web-hit-particles-off`): it explains a frame time and checks nothing, and on a slow CI machine, where
+## a drawn frame took 2.5 s, it alone took some 650 s and the run no longer ended in time (2026-12-28).
+## It skips the desktop one always (`scenarios_for`): it is the desktop's
 ## budget, which the desktop export measures, and in CI's software renderer it alone took about
 ## seven of the web run's fourteen minutes (2026-10-28, when the run went past its timeout).
 ##
@@ -100,12 +103,13 @@ var _due_delta: float = 0.0
 var _measured_frames: int = 0
 ## The scenarios: label, enemies, shots, and (variants only) whether the scene is drawn and
 ## whether hit particles start. The web and desktop scenarios follow the caps on purpose (each
-## budget is its cap). `desktop_only` scenarios are left out of a web build (`scenarios_for`).
+## budget is its cap). `desktop_only` scenarios are left out of a web build, `web_when_named` ones too
+## unless `--only=` names them (`scenarios_for`).
 const SCENARIOS: Array[Dictionary] = [
 	{"label": "web", "enemies": 100, "shots": ProjectileManagerScript.DEFAULT_CAP_WEB},
 	{"label": "desktop", "enemies": 200, "shots": ProjectileManagerScript.DEFAULT_CAP_DESKTOP, "desktop_only": true},
 	{"label": "web, render loop off", "enemies": 100, "shots": ProjectileManagerScript.DEFAULT_CAP_WEB, "render": false},
-	{"label": "web, hit particles off", "enemies": 100, "shots": ProjectileManagerScript.DEFAULT_CAP_WEB, "particles": false},
+	{"label": "web, hit particles off", "enemies": 100, "shots": ProjectileManagerScript.DEFAULT_CAP_WEB, "particles": false, "web_when_named": true},
 ]
 ## Game seconds a scenario takes to build up before frames are measured, and to measure.
 const WARM_UP: float = 3.0
@@ -296,13 +300,15 @@ func _ready() -> void:
 		_finish(["the Events, PlayerInput, Flow and Projectiles autoloads must exist"])
 		return
 	_default_cap = int(_projectiles.call("get_cap"))
-	scenarios = scenarios_for(scenarios, OS.has_feature("web"), rows)
 	var args: PackedStringArray = OS.get_cmdline_user_args() + OS.get_cmdline_args()
 	profile = profile or args.has("--profile")
 	# `--only=desktop` (a scenario's label, or several, comma separated): those scenarios alone.
+	var named: bool = false
 	for arg in args:
 		if arg.begins_with("--only="):
+			named = true
 			scenarios = scenarios_named(scenarios, arg.trim_prefix("--only=").split(","), rows)
+	scenarios = scenarios_for(scenarios, OS.has_feature("web"), rows, named)
 	# `--no-native` runs the projectile manager's and WallSlide's GDScript in place of the module
 	# (native/README.md).
 	if args.has("--no-native"):
@@ -330,21 +336,25 @@ func _ready() -> void:
 	_next_scenario()
 
 
-## `wanted` without the desktop-only scenarios when `web` (a web build measures the web budget
-## only); `table` is the rows `wanted` indexes.
-static func scenarios_for(wanted: Array[int], web: bool, table: Array[Dictionary] = SCENARIOS) -> Array[int]:
+## `wanted` as a web build runs them (`web`; else all): without the desktop-only scenarios (it measures the
+## web budget only), and without the `web_when_named` ones unless `named` (`--only=` chose `wanted`);
+## `table` is the rows `wanted` indexes.
+static func scenarios_for(wanted: Array[int], web: bool, table: Array[Dictionary] = SCENARIOS, named: bool = false) -> Array[int]:
 	var out: Array[int] = []
 	for index in wanted:
-		if not (web and bool(table[index].get("desktop_only", false))):
+		var row: Dictionary = table[index]
+		if not (web and (bool(row.get("desktop_only", false)) or (bool(row.get("web_when_named", false)) and not named))):
 			out.append(index)
 	return out
 
 
-## `wanted` with only the scenarios whose label is in `labels` (of the rows `table`).
+## `wanted` with only the scenarios whose label is in `labels` (of the rows `table`): as it is, or as one word
+## ("web, render loop off" is web-render-loop-off, for a list is split at its commas).
 static func scenarios_named(wanted: Array[int], labels: PackedStringArray, table: Array[Dictionary] = SCENARIOS) -> Array[int]:
 	var out: Array[int] = []
 	for index in wanted:
-		if labels.has(String(table[index]["label"])):
+		var label: String = table[index]["label"]
+		if labels.has(label) or labels.has(label.replace(",", "").replace(" ", "-")):
 			out.append(index)
 	return out
 

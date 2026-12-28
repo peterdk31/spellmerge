@@ -119,6 +119,7 @@ func _process(_delta: float) -> void:
 	bake.step()
 	drawings.step()
 	art.step()
+	art.let_go_of_gone()
 	if glare != null:
 		glare.step()
 
@@ -148,16 +149,48 @@ func _on_piece_laid(room_id: StringName, number: int, layout_root: Node) -> void
 	if room == null or not drawn_again(room, layout_root):
 		_lay_art(room, number, layout_root)
 	elif later == null:
-		_lay_later(room, layout_root)
+		var shown: Dictionary = ArtScript.paths_of(layout_root, true, true)
+		_lay_later(room, layout_root, _art_key(shown, number, shown_box(layout_root)), shown)
 	else:
 		var mirror: Vector2i = layout_root.get_meta(ShapeScript.MIRROR_META, Vector2i.ZERO)
 		var key: String = _key(room, mirror)
-		var box: Rect2 = box_of(layout_root)
+		var box: Rect2 = shown_box(layout_root)
 		if not _pieces_of.has(key):
 			_pieces_of[key] = {}
 		(_pieces_of[key] as Dictionary)[number] = box
-		later.ahead(number, box, prepare.bind(room, mirror, key))
-		later.want(box, _lay_later.bind(room, layout_root), _drawing_ready.bind(room, mirror, key))
+		var near: Dictionary = ArtScript.paths_of(layout_root, true, true)
+		var near_key: String = _art_key(near, number, box)
+		later.ahead(number, box, _prepare_mirrored.bind(room, mirror, key, near_key, near))
+		later.want(box, _lay_later.bind(room, layout_root, near_key, near), _mirrored_ready.bind(room, mirror, key, near_key, near))
+
+
+## The key of art `paths` ("": none), piece `number` in `box` counted among those that show it.
+func _art_key(paths: Dictionary, number: int, box: Rect2) -> String:
+	if paths.is_empty():
+		return ""
+	art.registry = registry
+	var key: String = ArtScript.key_of(paths)
+	if not _art_pieces_of.has(key):
+		_art_pieces_of[key] = {}
+	(_art_pieces_of[key] as Dictionary)[number] = box
+	return key
+
+
+## `prepare`, and the near pictures it shows.
+func _prepare_mirrored(room: RoomBase, mirror: Vector2i, key: String, near_key: String, near: Dictionary) -> void:
+	art.prepare(near_key, near)
+	prepare(room, mirror, key)
+
+
+func _mirrored_ready(room: RoomBase, mirror: Vector2i, key: String, near_key: String, near: Dictionary) -> bool:
+	var pictures: bool = art.is_ready(near_key, near)
+	return _drawing_ready(room, mirror, key) and pictures
+
+
+## The near pictures of a mirrored piece put on, loaded now if they are not here yet.
+func _wear_near(root: Node, near_key: String, near: Dictionary) -> void:
+	if not near.is_empty():
+		art.put_on_near(root, art.take(near_key, near), near)
 
 
 ## An unmirrored piece (its art is its template's): its layers' art put on and its floor baked. Art
@@ -169,14 +202,11 @@ func _lay_art(room: RoomBase, number: int, root: Node) -> void:
 		_baked(room, root, bake.bake(root))
 		return
 	art.registry = registry
-	var key: String = ArtScript.key_of(paths)
 	if later == null:
-		_art_later(room, root, key, paths)
+		_art_later(room, root, ArtScript.key_of(paths), paths)
 		return
-	var box: Rect2 = box_of(root)
-	if not _art_pieces_of.has(key):
-		_art_pieces_of[key] = {}
-	(_art_pieces_of[key] as Dictionary)[number] = box
+	var box: Rect2 = shown_box(root)
+	var key: String = _art_key(paths, number, box)
 	later.ahead(number, box, art.prepare.bind(key, paths))
 	later.want(box, _art_later.bind(room, root, key, paths), art.is_ready.bind(key, paths))
 
@@ -301,9 +331,10 @@ func _drawing_ready(room: RoomBase, mirror: Vector2i, key: String) -> bool:
 
 
 ## Draw `layout_root` as `later` reaches it and bake its floor (gone by then: nothing).
-func _lay_later(room: RoomBase, layout_root: Variant) -> void:
+func _lay_later(room: RoomBase, layout_root: Variant, near_key: String = "", near: Dictionary = {}) -> void:
 	if not is_instance_valid(layout_root):
 		return
+	_wear_near(layout_root as Node, near_key, near)
 	_baked(room, layout_root as Node, _bake_drawn(room, layout_root as Node))
 
 
@@ -363,7 +394,7 @@ func keep_near(picture: Rect2) -> void:
 					bake.release(root)
 					# The art loaded for it goes too, the walls' (drawn live, never baked) among it; put on
 					# again as the piece comes back (`_art_again`).
-					ArtScript.let_go(root, FloorBakeScript.LET_GO_META)
+					art.let_go(root, FloorBakeScript.LET_GO_META)
 					_piece_state[at] = PIECE_LET_GO
 			PIECE_LET_GO:
 				if box.intersects(near):
@@ -396,7 +427,7 @@ func _baked(room: RoomBase, root: Node, tiles: FloorTilesScript) -> void:
 		return
 	_pieces.append(root)
 	_piece_rooms.append(room)
-	_piece_boxes.append(box_of(root))
+	_piece_boxes.append(shown_box(root))
 	_piece_state.append(PIECE_KEPT)
 
 
@@ -429,13 +460,15 @@ func _bake_again(at: int) -> void:
 		later.want(_piece_boxes[at], _art_again.bind(root, key, paths), art.is_ready.bind(key, paths))
 		return
 	_piece_state[at] = PIECE_COMING
+	var near: Dictionary = ArtScript.paths_of(root, true, true)
+	var near_key: String = ArtScript.key_of(near)
 	if later == null:
-		_lay_again(root)
+		_lay_again(root, near_key, near)
 		return
 	var mirror: Vector2i = root.get_meta(ShapeScript.MIRROR_META, Vector2i.ZERO)
 	var key: String = _key(room, mirror)
-	prepare(room, mirror, key)
-	later.want(_piece_boxes[at], _lay_again.bind(root), _drawing_ready.bind(room, mirror, key))
+	_prepare_mirrored(room, mirror, key, near_key, near)
+	later.want(_piece_boxes[at], _lay_again.bind(root, near_key, near), _mirrored_ready.bind(room, mirror, key, near_key, near))
 
 
 ## A let-go unmirrored piece's floor baked again of its art (as `later` reaches it; gone or kept again by
@@ -448,9 +481,10 @@ func _art_again(root: Variant, key: String, paths: Dictionary) -> void:
 
 ## A let-go mirrored piece's floor drawn and baked again (as `later` reaches it; gone or kept again by
 ## then: nothing).
-func _lay_again(root: Variant) -> void:
+func _lay_again(root: Variant, near_key: String, near: Dictionary) -> void:
 	var at: int = _coming(root)
 	if at >= 0:
+		_wear_near(root as Node, near_key, near)
 		_kept_again(at, _bake_drawn(_piece_rooms[at], root as Node, true))
 
 
@@ -486,6 +520,29 @@ static func box_of(layout_root: Node) -> Rect2:
 		return Rect2(at, Vector2.ZERO)
 	var rect: Rect2 = ground.get_rect()
 	return Rect2(at + ground.position + rect.position, rect.size)
+
+
+## The world box of all a piece's looks are drawn in by a job: its floor (`box_of`) and its near pictures,
+## which reach past it (a wall's light, the wood behind a graveyard). A picture that shows only one of
+## those shows the piece.
+static func shown_box(layout_root: Node) -> Rect2:
+	var box: Rect2 = box_of(layout_root)
+	var piece := layout_root as Node2D
+	var at: Transform2D = piece.transform if piece != null else Transform2D.IDENTITY
+	return _with_near(layout_root, at, box)
+
+
+static func _with_near(node: Node, at: Transform2D, box: Rect2) -> Rect2:
+	for child: Node in node.get_children():
+		var item := child as Node2D
+		if item == null:
+			continue
+		var place: Transform2D = at * item.transform
+		var sprite := item as Sprite2D
+		if sprite != null and sprite.texture is NearPicture:
+			box = box.merge(place * sprite.get_rect())
+		box = _with_near(item, place, box)
+	return box
 
 
 ## True when `lay` would draw `room`'s ground on `layout_root` (a shape named, a `Floor`, mirrored).

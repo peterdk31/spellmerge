@@ -21,7 +21,12 @@
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_strays@2x.png" id="lying_thicket_strays"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_thorns@2x.png" id="lying_thicket_thorns"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_deep_b@2x.png" id="lying_thicket_deep_b"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_along@2x.png" id="lying_thicket_along"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_lying_thicket_along"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/gardens/night/thicket_along@2x.png"
+region = Rect2(0, 0, 380, 168)
 
 [node name="GardensShop" type="Node2D"]
 
@@ -194,7 +199,7 @@ texture = ExtResource("lying_thicket_deep_b")
 texture_filter = 1
 position = Vector2(330, 300)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_thicket_along")
+texture = SubResource("near_lying_thicket_along")
 
 [node name="Cover" type="Node2D" parent="."]
 

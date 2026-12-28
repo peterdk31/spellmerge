@@ -6,9 +6,14 @@
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/places/cave_wall_a@2x.png" id="art_cave_wall_a"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/places/cave_wall_b@2x.png" id="art_cave_wall_b"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/places/grotto@2x.png" id="art_grotto"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop_stand_in"]
 [ext_resource type="Resource" path="res://content/props/shells/shells.tres" id="shells"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_art_grotto"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/places/grotto@2x.png"
+region = Rect2(0, 0, 688, 560)
 
 [node name="ShoreCave" type="Node2D"]
 
@@ -73,7 +78,7 @@ z_index = -2
 texture_filter = 1
 position = Vector2(192, 160)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("art_grotto")
+texture = SubResource("near_art_grotto")
 
 [node name="Props" type="Node2D" parent="."]
 

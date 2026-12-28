@@ -12,21 +12,54 @@
 [ext_resource type="Resource" path="res://content/props/thicket/thicket.tres" id="thicket"]
 [ext_resource type="Script" path="res://core/base/mote_source.gd" id="motes"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/fringe@2x.png" id="lying_fringe"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/litter@2x.png" id="lying_litter"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/litter_b@2x.png" id="lying_litter_b"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/moss@2x.png" id="lying_moss"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/moss_b@2x.png" id="lying_moss_b"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/root_run@2x.png" id="lying_root_run"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/roots_b@2x.png" id="lying_roots_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/shrooms@2x.png" id="lying_shrooms"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/still@2x.png" id="lying_still"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/still_b@2x.png" id="lying_still_b"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/sun_way@2x.png" id="lying_sun_way"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/sun_way_b@2x.png" id="lying_sun_way_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft@2x.png" id="lying_tuft"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft_b@2x.png" id="lying_tuft_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft_c@2x.png" id="lying_tuft_c"]
 [ext_resource type="PackedScene" path="res://content/rooms/shore/shafts/sun_shafts.tscn" id="shafts"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_lying_litter"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/litter@2x.png"
+region = Rect2(0, 0, 320, 208)
+
+[sub_resource type="AtlasTexture" id="near_lying_litter_b"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/litter_b@2x.png"
+region = Rect2(0, 0, 320, 208)
+
+[sub_resource type="AtlasTexture" id="near_lying_moss"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/moss@2x.png"
+region = Rect2(0, 0, 352, 224)
+
+[sub_resource type="AtlasTexture" id="near_lying_root_run"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/root_run@2x.png"
+region = Rect2(0, 0, 448, 224)
+
+[sub_resource type="AtlasTexture" id="near_lying_roots_b"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/roots_b@2x.png"
+region = Rect2(0, 0, 400, 288)
+
+[sub_resource type="AtlasTexture" id="near_lying_still"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/still@2x.png"
+region = Rect2(0, 0, 416, 176)
+
+[sub_resource type="AtlasTexture" id="near_lying_sun_way"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/sun_way@2x.png"
+region = Rect2(0, 0, 672, 200)
+
+[sub_resource type="AtlasTexture" id="near_lying_sun_way_b"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/sun_way_b@2x.png"
+region = Rect2(0, 0, 672, 200)
 
 [sub_resource type="Resource" id="leaves"]
 script = ExtResource("motes")
@@ -102,7 +135,7 @@ texture = ExtResource("lying_fringe")
 texture_filter = 1
 position = Vector2(430, 190)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_moss")
+texture = SubResource("near_lying_moss")
 
 [node name="MossB1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
@@ -114,7 +147,7 @@ texture = ExtResource("lying_moss_b")
 texture_filter = 1
 position = Vector2(620, 270)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_moss")
+texture = SubResource("near_lying_moss")
 
 [node name="MossB2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
@@ -126,25 +159,25 @@ texture = ExtResource("lying_moss_b")
 texture_filter = 1
 position = Vector2(120, 142)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_roots_b")
+texture = SubResource("near_lying_roots_b")
 
 [node name="RootsB2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(776, 352)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_roots_b")
+texture = SubResource("near_lying_roots_b")
 
 [node name="RootRun1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(560, 92)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_root_run")
+texture = SubResource("near_lying_root_run")
 
 [node name="Still1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(716, 206)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_still")
+texture = SubResource("near_lying_still")
 
 [node name="StillB1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -156,13 +189,13 @@ texture = ExtResource("lying_still_b")
 texture_filter = 1
 position = Vector2(230, 130)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_litter")
+texture = SubResource("near_lying_litter")
 
 [node name="LitterB1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(700, 330)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_litter_b")
+texture = SubResource("near_lying_litter_b")
 
 [node name="Shrooms1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -312,13 +345,13 @@ texture = ExtResource("lying_tuft")
 texture_filter = 1
 position = Vector2(300, 338)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_sun_way")
+texture = SubResource("near_lying_sun_way")
 
 [node name="SunWayB1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(640, 334)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_sun_way_b")
+texture = SubResource("near_lying_sun_way_b")
 
 [node name="Props" type="Node2D" parent="."]
 

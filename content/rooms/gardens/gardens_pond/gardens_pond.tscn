@@ -4,7 +4,6 @@
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_short@2x.png" id="lying_rake_short"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_down@2x.png" id="lying_rake_down"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_short_down@2x.png" id="lying_rake_short_down"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_round@2x.png" id="lying_rake_round"]
 [ext_resource type="Texture2D" path="res://art/tilesets/gardens/bed_square@2x.png" id="lying_bed_square"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_frost@2x.png" id="lying_petals_frost"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_fire@2x.png" id="lying_petals_fire"]
@@ -23,8 +22,6 @@
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/dew@2x.png" id="lying_dew"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/dew_b@2x.png" id="lying_dew_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/window_pair_short@2x.png" id="lying_window_pair_short"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/window_lancet@2x.png" id="lying_window_lancet"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_strays@2x.png" id="lying_thicket_strays"]
@@ -32,8 +29,28 @@
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_up@2x.png" id="lying_thicket_up"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_deep_b@2x.png" id="lying_thicket_deep_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_thorns@2x.png" id="lying_thicket_thorns"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_along@2x.png" id="lying_thicket_along"]
 [ext_resource type="Resource" path="res://content/props/garden_lamp_dead/garden_lamp_dead.tres" id="garden_lamp_dead"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_lying_rake_round"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/gardens/lying/rake_round@2x.png"
+region = Rect2(0, 0, 544, 544)
+
+[sub_resource type="AtlasTexture" id="near_lying_dew"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/gardens/night/dew@2x.png"
+region = Rect2(0, 0, 440, 320)
+
+[sub_resource type="AtlasTexture" id="near_lying_dew_b"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/gardens/night/dew_b@2x.png"
+region = Rect2(0, 0, 440, 320)
+
+[sub_resource type="AtlasTexture" id="near_lying_thicket_along"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/gardens/night/thicket_along@2x.png"
+region = Rect2(0, 0, 380, 168)
 
 [node name="GardensPond" type="Node2D"]
 
@@ -251,19 +268,19 @@ texture = ExtResource("lying_rake_short_down")
 texture_filter = 1
 position = Vector2(416, 288)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_rake_round")
+texture = SubResource("near_lying_rake_round")
 
 [node name="Dew1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(560, 200)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_dew")
+texture = SubResource("near_lying_dew")
 
 [node name="DewB1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(250, 420)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_dew_b")
+texture = SubResource("near_lying_dew_b")
 
 [node name="WindowPairShort1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
@@ -377,7 +394,7 @@ texture = ExtResource("lying_thicket_thorns")
 texture_filter = 1
 position = Vector2(548, 528)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_thicket_along")
+texture = SubResource("near_lying_thicket_along")
 
 [node name="Cover" type="Node2D" parent="."]
 

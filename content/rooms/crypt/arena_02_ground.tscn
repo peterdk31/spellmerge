@@ -1,7 +1,12 @@
-[gd_scene load_steps=40 format=3]
+[gd_scene load_steps=42 format=3]
 
-[ext_resource type="Texture2D" path="res://art/grounds/arena_02/arena_02_ground_floor.png" id="1_floor"]
 [ext_resource type="Script" path="res://core/base/mote_source.gd" id="4_motes"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_1_floor"]
+script = ExtResource("near_picture")
+path = "res://art/grounds/arena_02/arena_02_ground_floor.png"
+region = Rect2(0, 0, 768, 384)
 
 [sub_resource type="CanvasItemMaterial" id="GlowAdd"]
 blend_mode = 1
@@ -128,9 +133,10 @@ size = Vector2(768, 16)
 [node name="Floor" type="Sprite2D"]
 z_index = -2
 texture_filter = 1
-texture = ExtResource("1_floor")
+texture = SubResource("near_1_floor")
 centered = false
 metadata/ground_inputs = "5db1fdcf542d5b2f"
+metadata/floor_colours = [942813439, 1734302207, 1751145215]
 
 [node name="Detail" type="Sprite2D" parent="."]
 texture_filter = 1

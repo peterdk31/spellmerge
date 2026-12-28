@@ -154,8 +154,9 @@ const MOST_MIN_DEPTH: int = 32
 
 ## The most staffs an enemy may hold (the staff buttons).
 const MAX_STAFFS: int = 4
-## The most in the list of a body whose attacks take them onto its hands (`AttackPlan`).
-const MAX_LISTED: int = 16
+## The most in the list of a body whose attacks take them onto its hands (`AttackPlan`): only so a list stays one that
+## somebody can read, for no more than MAX_STAFFS are ever on its hands. (The wizard's second phase has 17.)
+const MAX_LISTED: int = 20
 ## The registry folders an enemy's data is found in: the enemies, then the bosses (content/bosses;
 ## boss OB2: a run's map stands both).
 const FOLDERS: Array[StringName] = [&"enemies", &"bosses"]

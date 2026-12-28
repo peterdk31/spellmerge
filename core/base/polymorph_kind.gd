@@ -11,6 +11,8 @@ extends Resource
 @export var run_speed: float = 64.0
 ## The last seconds, in which it trembles: it is about to be itself again.
 @export var warns: float = 0.8
+## A foe that turned a player casts nothing for this long after (`Polymorph.spare`).
+@export var turner_rests: float = 1.5
 ## Shown and heard where it stands: as it turns, as it trembles, as it is itself again, and as a hit that
 ## turns nobody leaves only wool (on a boss, on one that is it already).
 @export var turn_cue: StringName = &""

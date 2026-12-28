@@ -7,6 +7,7 @@ script = ExtResource("1_base")
 walk_speed = 36.0
 run_speed = 64.0
 warns = 0.8
+turner_rests = 1.5
 turn_cue = &"sheep_turn"
 warn_cue = &"sheep_warn"
 back_cue = &"sheep_back"

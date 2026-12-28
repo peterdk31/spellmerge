@@ -35,6 +35,10 @@ extends Resource
 ##                not given; 1 keeps its pace)
 ## `gameplay/feel/wind_spirals.gd` draws it, as a black hole's arms (`hole_arms.gd`).
 ##
+## A `wool` part is a wind-up's look on its caster's staff tip too: tufts of wool drift in from `reach` pixels
+## round it (WOOL_REACH when not given; SPIRAL_REACHES' range) and pile up into a ball, packed tight as the cast
+## leaves (a foe's Polymorph). Played only by a wind-up's cue. `gameplay/feel/wool_winds.gd` draws it.
+##
 ## A `plume` part (the owner, 2026-12-17) leaves a smoke plume standing where the cue played: a
 ## burst's smoke, thinning as its seconds run (`gameplay/feel/plumes.gd`). Its keys:
 ##   `kind`       a plume kind's id (content/plumes; required)
@@ -243,6 +247,8 @@ const STREAM_KEYS: Array[String] = ["part", "kind", "rate", "side", "ahead", "fe
 const LANE_KEYS: Array[String] = ["part", "reach"]
 const HELD_KEYS: Array[String] = ["part", "sound", "seconds", "volume", "with_carrier"]
 const SPIRAL_KEYS: Array[String] = ["part", "reach", "pace"]
+const WOOL_KEYS: Array[String] = ["part", "reach"]
+const WOOL_REACH: float = 40.0
 const SKY_STRIKE_KEYS: Array[String] = ["part"]
 const STORM_RING_KEYS: Array[String] = ["part"]
 const PLUME_KEYS: Array[String] = ["part", "kind", "reach", "radius", "seconds", "along", "way"]
@@ -260,7 +266,7 @@ const HELD_VOLUME: float = 24.0
 ## The deepest `duck` (decibels; core/audio's buses hold the same).
 const DUCK_MOST: float = -24.0
 ## The part types a cue may have (a part's `part`; none is `flash`), each with the keys it may have.
-const PART_TYPES: Dictionary = {&"flash": PART_KEYS, &"motes": MOTE_KEYS, &"mark": MARK_KEYS, &"light": LIGHT_KEYS, &"stream": STREAM_KEYS, &"lane": LANE_KEYS, &"held": HELD_KEYS, &"spiral": SPIRAL_KEYS, &"plume": PLUME_KEYS, &"sky_strike": SKY_STRIKE_KEYS, &"storm_ring": STORM_RING_KEYS}
+const PART_TYPES: Dictionary = {&"flash": PART_KEYS, &"motes": MOTE_KEYS, &"mark": MARK_KEYS, &"light": LIGHT_KEYS, &"stream": STREAM_KEYS, &"lane": LANE_KEYS, &"held": HELD_KEYS, &"spiral": SPIRAL_KEYS, &"wool": WOOL_KEYS, &"plume": PLUME_KEYS, &"sky_strike": SKY_STRIKE_KEYS, &"storm_ring": STORM_RING_KEYS}
 ## What a `stream` part gives off (its `kind`).
 const STREAM_KINDS: Array[StringName] = [&"dash_path", &"spell"]
 ## The kinds a `motes` part names besides a kind's id, and a mark part's turns.
@@ -360,6 +366,8 @@ func _type_problems(type: StringName, i: int, part: Dictionary) -> PackedStringA
 			return _held_problems(i, part)
 		&"spiral":
 			return _spiral_problems(i, part)
+		&"wool":
+			return _wool_problems(i, part)
 		&"plume":
 			return _plume_problems(i, part)
 	return PackedStringArray()
@@ -387,6 +395,14 @@ func _spiral_problems(i: int, part: Dictionary) -> PackedStringArray:
 	if pace < SPIRAL_PACES.x or pace > SPIRAL_PACES.y:
 		found.append("%s: spiral part %d's pace %s is not from %s to %s" % [id, i, pace, SPIRAL_PACES.x, SPIRAL_PACES.y])
 	return found
+
+
+## What is wrong with the `wool` part `i` (`part`): its reach out of range.
+func _wool_problems(i: int, part: Dictionary) -> PackedStringArray:
+	var reach: float = float(part.get("reach", WOOL_REACH))
+	if reach < SPIRAL_REACHES.x or reach > SPIRAL_REACHES.y:
+		return PackedStringArray(["%s: wool part %d's reach %s is not from %s to %s pixels" % [id, i, reach, SPIRAL_REACHES.x, SPIRAL_REACHES.y]])
+	return PackedStringArray()
 
 
 ## What is wrong with the `held` part `i` (`part`): no sound, or its seconds or volume out of range.

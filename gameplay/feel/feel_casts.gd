@@ -245,6 +245,16 @@ func _play_spiral(part: Variant, cue: CueContextScript) -> void:
 	spirals.play(feel._cue_tip, feel._cue_wind, cue.at, float(row.get("reach", CueBase.SPIRAL_REACH)), float(row.get("pace", CueBase.SPIRAL_PACE)), MotesScript.spell_source(cue.ramp, cue.look), cue.tint, span, feel._cue_follows)
 
 
+## A cue's `wool` part (`CueBase`): wool gathering at its caster's staff tip while the wind-up playing it winds
+## (`wool_winds.gd`). Nothing outside a wind-up's cue.
+func _play_wool(part: Variant, cue: CueContextScript) -> void:
+	if feel._wool_winds == null or feel._cue_wind < 0 or feel._cue_tip == ActorsScript.NONE:
+		return
+	var row: Dictionary = part as Dictionary if part is Dictionary else {}
+	feel._wool_winds.spells = feel.spells
+	feel._wool_winds.play(feel._cue_tip, feel._cue_wind, cue.at, cue.size, float(row.get("reach", CueBase.WOOL_REACH)))
+
+
 ## A cue's `held` part (`CueBase`, boss plan OB15): its sound held while its moment lasts, from its
 ## caster's body: a wind-up cue's until the cast leaves (`HeldSounds.Until.WIND`), a move's (a staff's
 ## `move_cue`) until that move ends (`CARRIER`), any other cue's for its seconds where it was played.

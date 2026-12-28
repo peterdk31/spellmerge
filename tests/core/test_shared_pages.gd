@@ -270,9 +270,9 @@ func test_a_foe_in_parts_draws_whole_from_its_place_s_page() -> void:
 	check(seen >= 15, "foes in parts, in each of their places (%d)" % seen)
 
 
-## A boss is big and stands alone: its body's sprites keep their own art, off every page, whatever
-## place it stands in (its shader may read a whole sheet). Only the shared face comes from the page.
-func test_a_boss_s_own_art_stays_off_the_pages() -> void:
+## A boss is big and stands alone: its body's sprites are on no place's page, whatever place it stands in (they are on
+## one of its own: tests/gameplay/ai/test_enemy_page.gd). Only the shared face comes from the place's.
+func test_a_boss_s_own_art_stays_off_the_places_pages() -> void:
 	var bosses: int = 0
 	for boss: EnemyBase in _content_bosses():
 		bosses += 1
@@ -282,7 +282,7 @@ func test_a_boss_s_own_art_stays_off_the_pages() -> void:
 		layers.append(sprite)
 		for layer: Node in layers:
 			var texture: Texture2D = (layer as Sprite2D).texture
-			check(texture == null or TexturePage.source_of(texture) == texture, "%s: its %s keeps its own art" % [boss.id, layer.name])
+			check(texture == null or not TexturePage.is_shared(texture), "%s: its %s is on no place's page" % [boss.id, layer.name])
 	check(bosses > 0, "there is a boss")
 
 
@@ -352,7 +352,7 @@ func test_a_prop_s_layer_and_a_laid_decal_draw_from_it_too() -> void:
 			check((nodes[i] as Sprite2D).texture == floor_textures[i], "the floor's art is left as it is")
 
 
-func test_with_no_pages_everything_draws_as_it_is() -> void:
+func test_with_no_pages_everything_draws_the_same() -> void:
 	TexturePage.forget_shared()
 	LaidPlaces.forget()
 	var layer: PropLayer = Pillar.looks[0].layers[0]
@@ -363,7 +363,7 @@ func test_with_no_pages_everything_draws_as_it_is() -> void:
 	check(sprite.texture == layer.texture, "dressed with its own art")
 	var imp: Actor = _world.imp()
 	var body: Texture2D = AiFixture.art_of(imp)
-	check(body != null and not body is AtlasTexture, "a body in parts too")
+	check(body != null and not TexturePage.is_shared(body), "a body in parts is on a page of its own, or on none")
 
 
 ## A foe's eyes are drawn from a copy of the eye sheet tinted by its glow, with a white modulate (a

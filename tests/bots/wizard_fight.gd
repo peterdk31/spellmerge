@@ -1,6 +1,6 @@
 extends "res://tests/support/screenshot.gd"
 ## The wizard's fight (docs/milestones/wizard-boss.md) from his trial run, tick by tick, for measuring it. Not run in
-## the build. The Favourite before him is skipped.
+## the build. The Favourite before him is skipped, or with `--king` is the one it plays (docs/milestones/boss-favourite.md).
 ##
 ##     godot --headless --fixed-fps 60 --path . --script res://tests/bots/wizard_fight.gd -- --phase=0 --seconds=30
 ##
@@ -25,6 +25,8 @@ var _flow: Node = null
 var _boss: Actor = null
 var _wizard: Actor = null
 var _phase: int = 0
+## `--king`: the Favourite in its own trial, and not the wizard.
+var _king: bool = false
 var _seconds: float = 30.0
 ## The seconds it takes a picture at (`wizard_fight_<phase>_<second>`; it needs a display).
 var _shoot := PackedFloat64Array()
@@ -72,6 +74,7 @@ func take() -> void:
 func read_arg(name: String, value: String) -> void:
 	match name:
 		"--phase": _phase = value.to_int()
+		"--king": _king = true
 		"--seconds": _seconds = value.to_float()
 		"--side": _side = Vector2.from_angle(deg_to_rad(value.to_float()))
 		"--strip": _strip = true
@@ -95,7 +98,7 @@ func stand() -> bool:
 			return false
 		_bots.append(bot)
 	SessionRules.machine().boss_intros = 0
-	_flow.set(&"run_id_to_play", &"wizard_trial")
+	_flow.set(&"run_id_to_play", &"king_trial" if _king else &"wizard_trial")
 	if not _flow.call("start_run", 0) or not await wait_for(func() -> bool: return _flow.call("get_wizard", _players - 1) != null):
 		fail("the trial did not start")
 		return false
@@ -105,12 +108,9 @@ func stand() -> bool:
 	var first: Actor = _first()
 	for seat in _players:
 		_wizards.append(_flow.call("get_wizard", seat) as Actor)
-	EventBus.of(root).crumble_requested.emit(first.id)
-	var foe: LastFoe = _flow.get(&"last_foe")
-	if not await wait_for(func() -> bool: return foe.stage == LastFoe.Stage.FIGHTS, 1200):
-		fail("he did not come: stage %d" % foe.stage)
+	_boss = first if _king else await _wizard_after(first)
+	if _boss == null:
 		return false
-	_boss = foe.body as Actor
 	_wizard = _wizards[0]
 	EventBus.of(root).hit_landed.connect(_on_hit)
 	EventBus.of(root).cast_winding.connect(func(caster: int, _staff: int, _card: StringName, _origin: Vector2, _direction: Vector2, seconds: float, _tint: Color, _look: int, _tag: int, _cue: StringName, _look_cards: Array[StringName], _look_seconds: PackedFloat32Array) -> void:
@@ -123,6 +123,16 @@ func stand() -> bool:
 		_boss.health.health = _boss.health.max_health * _boss.data.phases[_phase - 1].health_below
 		_boss.phases.begin(_phase - 1)
 	return true
+
+
+## The wizard, as he comes once the Favourite `first` has fallen (null: he did not).
+func _wizard_after(first: Actor) -> Actor:
+	EventBus.of(root).crumble_requested.emit(first.id)
+	var foe: LastFoe = _flow.get(&"last_foe")
+	if not await wait_for(func() -> bool: return foe.stage == LastFoe.Stage.FIGHTS, 1200):
+		fail("he did not come: stage %d" % foe.stage)
+		return null
+	return foe.body as Actor
 
 
 func make_bot() -> BotScript:

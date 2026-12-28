@@ -3,8 +3,8 @@ extends "res://tests/support/suite.gd"
 ## the owner's choice of 2026-11-21, after #900: "an enemy is 1 draw call instead of 2"): set up, a
 ## body of one sprite wearing the shared face draws its body, its eyes and its brows from one page,
 ## each a copy of its own art (so the same pixels on screen), every enemy of its kind from the same
-## page; set up again it stays on that page; its poses' strips go on the page too. A boss (phases,
-## layered body, a face of its own) keeps its art. The game's enemies are drawn in loose parts, from the
+## page; set up again it stays on that page; its poses' strips go on the page too. A boss (phases, a layered body)
+## has its parts on a page of its kind's. The game's enemies are drawn in loose parts, from the
 ## page of the place they stand in: tests/core/test_shared_pages.gd guards that for every one of them.
 const AiFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const SharedPageTask := preload("res://core/loading/shared_page_task.gd")
@@ -62,6 +62,65 @@ func test_an_imp_s_body_and_face_are_one_page_of_their_own_pixels() -> void:
 	var look := imp.get_node(^"CreatureLook") as CreatureLook
 	look.setup(imp)
 	check(_drawn(imp) == drawn, "set up again: still the same regions")
+
+
+## Every boss: its parts with no material of the scene's are regions of one page, each its own art's pixels, so those
+## drawn one after another are one draw call (the Spade's seven were a call each, 2026-12-28). Set up again they stay.
+func test_a_boss_s_parts_are_on_one_page_of_their_own_pixels() -> void:
+	var paged: int = 0
+	for boss: EnemyBase in root.get_node(^"/root/Registry").call(&"get_all", &"bosses"):
+		var body: Actor = _world.enemy(boss.scene, boss, Vector2.ZERO)
+		var look := body.get_node_or_null(^"CreatureLook") as CreatureLook
+		if look == null or look.sprite == null:
+			continue
+		for again in 2:
+			var pages: Dictionary[Texture2D, bool] = {}
+			var own: Dictionary[Texture2D, bool] = {}
+			var wide: int = 0
+			for layer in look._pageable_layers():
+				if layer.texture == null:
+					continue
+				var region := layer.texture as AtlasTexture
+				if region == null or TexturePage.source_of(region) == region:
+					own[layer.texture] = true
+					continue
+				paged += 1
+				pages[region.atlas] = true
+				wide = maxi(wide, region.atlas.get_width())
+				var source: Texture2D = TexturePage.source_of(region)
+				check_equal(region.get_size(), source.get_size(), "%s's %s: its own size" % [boss.id, layer.name])
+				check_equal(ArtDetail.of(region), ArtDetail.of(source), "%s's %s: its own detail" % [boss.id, layer.name])
+				check(TexturePage.pixels_of(region).get_data() == _pixels(source), "%s's %s: its own pixels" % [boss.id, layer.name])
+			check(pages.size() <= 1, "%s: one page (%d)" % [boss.id, pages.size()])
+			var left: int = TexturePage.SHARED_SIDE
+			for texture: Texture2D in own:
+				left = mini(left, texture.get_width())
+			check(own.is_empty() or (own.size() == 1 and pages.is_empty()) or wide + TexturePage.GAP + left > TexturePage.SHARED_SIDE - TexturePage.GAP, "%s: every part there is room for is on it (%d files, %d px wide)" % [boss.id, own.size(), wide])
+			check(wide <= TexturePage.SHARED_SIDE, "%s: no wider than WebGL 2 promises (%d)" % [boss.id, wide])
+			look.sync()
+	check(paged > 60, "parts looked at (%d)" % paged)
+
+
+## A shader is never handed a region, which it would read as the whole page: the Castaway's canopy leaves out what its
+## pole hides by the pole's own picture.
+func test_no_shader_of_a_boss_is_handed_a_page_s_region() -> void:
+	var handed: int = 0
+	for boss: EnemyBase in root.get_node(^"/root/Registry").call(&"get_all", &"bosses"):
+		var body: Actor = _world.enemy(boss.scene, boss, Vector2.ZERO)
+		var look := body.get_node_or_null(^"CreatureLook") as CreatureLook
+		if look == null:
+			continue
+		look.step(1.0 / 60.0)
+		for item: Node in body.find_children("*", "CanvasItem", true, false):
+			var paint := (item as CanvasItem).material as ShaderMaterial
+			if paint == null or paint.shader == null:
+				continue
+			for uniform: Dictionary in paint.shader.get_shader_uniform_list():
+				var value: Variant = paint.get_shader_parameter(uniform.name)
+				if value is Texture2D:
+					handed += 1
+					check(not value is AtlasTexture, "%s's %s: %s" % [boss.id, item.name, uniform.name])
+	check(handed > 0, "pictures handed (%d)" % handed)
 
 
 func test_its_poses_go_on_the_page_too() -> void:

@@ -17,6 +17,8 @@
 [ext_resource type="Script" path="res://gameplay/actor/body_acts.gd" id="acts"]
 [ext_resource type="Script" path="res://gameplay/actor/coil_gesture.gd" id="gesture"]
 [ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="ai"]
+[ext_resource type="Script" path="res://gameplay/actor/stand_marks.gd" id="marks"]
+[ext_resource type="Shader" path="res://content/bosses/favourite/curl_mark.gdshader" id="curl_mark"]
 [ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="creature_look"]
 [ext_resource type="Script" path="res://core/base/face_art.gd" id="face_art"]
 [ext_resource type="Texture2D" path="res://content/bosses/favourite/shaft@2x.png" id="art_shaft"]
@@ -243,6 +245,11 @@ stiff = true
 glows = 0.25
 gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_volley"), SubResource("Gesture_bow"), SubResource("Gesture_runes"), SubResource("Gesture_curl"), SubResource("Gesture_copy"), SubResource("Gesture_sniffs"), SubResource("Gesture_admire"), SubResource("Gesture_undone"), SubResource("Gesture_fling"), SubResource("Gesture_swing"), SubResource("Gesture_stumble")])
 acts = SubResource("Acts")
+
+[node name="Marks" type="Node2D" parent="."]
+script = ExtResource("marks")
+shader = ExtResource("curl_mark")
+size = 80.0
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1

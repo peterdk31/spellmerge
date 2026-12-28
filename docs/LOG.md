@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2026-12-28: The crossing's picture test knows the dark of a far move
 
-`shot_world_crossing.gd` stopped the day's release: a look still waited in the picture. The picture was fully black then: Flow was moving the wizard into the boss's room behind its short fade, where looks may wait and the dark holds until they are done (2026-12-13). The test is older than that rule and had passed by luck; since the rooms' large pictures load late, one was not ready in time. It now asks for the whole rule: a look may wait only in a picture that is fully dark and held dark for it (`tests/support/looks_seen.gd`). `test_looks_behind_the_dark.gd` walks the same way without a display. The dark lasts two frames longer than before in one world of the four measured.
+`shot_world_crossing.gd` stopped the day's release: a look still waited in the picture. The picture was fully black then: Flow was moving the wizard into the boss's room behind its short fade, where looks may wait and the dark holds until they are done (2026-12-13). The test is older than that rule and had passed by luck; since the rooms' large pictures load late, one was not ready in time. The test first left dark frames out; it now asks for the whole rule: a look may wait only in a picture that is fully dark and held dark for it (`tests/support/looks_seen.gd`). `test_looks_behind_the_dark.gd` walks the same way without a display. The dark lasts two frames longer than before in one world of the four measured.
 
 ## 2026-12-27: The Favourite gets harder as he breaks, not gentler
 

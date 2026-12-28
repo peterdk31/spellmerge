@@ -26,8 +26,9 @@ Every Sweep has a lane on the floor, exactly as wide and as long as it strikes, 
 
 | Attack | Cards | Warning | Held, then pause | What it is | How to dodge |
 | --- | --- | --- | --- | --- | --- |
-| **Sweep** (opens) | `on_wall lumber plow dash · pulse` | 0.8 s, a lane that stays put | 2.2 s, 1.2 s | a charge that carries you to the wall; a ring of dust where a wall stops it | step out of the lane; a pillar stops it |
-| Dust flick | `triple · bolt bolt bolt` | a lane at you | 3.6 s, 1.0 s | quick flicks of three | keep walking sideways |
+| **Swept Rows** (opens, then the Sweep at once) | `broadside ×4 · plus_two · plus_three · slow · reach ×2 · (void) · bolt` | 1.6 s, a track where each shot will fly | 8.4 s, 0.8 s | a row of six shots from the left, a row of six from the right (below) | stand between two tracks; one step |
+| Sweep | `on_wall lumber plow dash · pulse` | 0.8 s, a lane that stays put | 2.2 s, 1.2 s | a charge that carries you to the wall; a ring of dust where a wall stops it | step out of the lane; a pillar stops it |
+| Dust flick (less often: weight 0.6) | `triple · bolt bolt bolt` | a lane at you | 3.6 s, 1.0 s | quick flicks of three | keep walking sideways |
 | Brushstroke | `plus_two ×2 · curl · slow · bolt`, two heaps rise | a lane at you | 4 s, 1.2 s | broad strokes of five that bend as they go | walk against the bend |
 | Round the edges | `mirror · reach · saw` | a lane | 1.6 s, 1.4 s | two discs that run along the walls, one each way | keep off the walls |
 | Swat (between attacks, close by) | `bigger heavy katana` | 0.35 s | | throws you off | don't stand on its bristles |
@@ -42,6 +43,7 @@ It beats the floor, the air clears, its brows come down and dust falls off its b
 | **Sweep, and back** (opens) | the Sweep there and back, as often as fits (two or three), aimed anew each time | 4.2 s, 1.4 s |
 | Brushstroke, two heaps rise | as before | 4 s, 1.2 s |
 | Round the edges and the flick | both, 1.2 s apart | 4 s, 1.4 s |
+| **Swept Rows** (after 9 s, then every 18 s) | seven a row | 5.2 s, 1 s |
 | Swat, Big Sweep | as before | |
 
 ### Phase 3: Spring cleaning (below 33%)
@@ -52,9 +54,39 @@ Its bristles catch fire and its music's second layer comes in. No more mites are
 | --- | --- | --- |
 | **Burning Sweep** (opens), two heaps rise | `timer on_wall lumber plow fire dash · slow fire pool · pulse`, two or three of them | 4.2 s, 1.6 s |
 | Sparks | `nova · curl · slow · fire · bolt`: rings of embers that bend | 3.6 s, 1.2 s |
-| Ember flick, two heaps rise | `triple · fire bolt ×3` | 3.4 s, 1.0 s |
+| **Swept Rows** (after 10 s, then every 20 s), and a Burning Sweep through the last of them | seven a row | 5 s, 0.3 s |
+| Ember flick, two heaps rise (less often: weight 0.6) | `triple · fire bolt ×3` | 3.4 s, 1.0 s |
 | Big Sweep, burning | with the attacks now, no run-up first: its lane follows, then stays put | 3 s, 1.4 s |
 | Swat | as before, between attacks | |
+
+### Swept Rows
+
+The owner, 2026-12-28: "I also like the pattern i saw from the wizard, where multiple parallel bullets fly towards (but offset a bit) another row of multiple parallel bullets (in a different color) from the other side. I think an earlier boss needs to cast this pattern. Players should learn early that this is a bullethell game and learn how to dodge".
+
+He sweeps a row of shots across his hall from the left, and one from the right, a little lower, that fly through each other. It is the first pattern a player meets, so it is a **lesson**:
+
+- **It comes first, and alone.** The fight opens with it: one row from each side, and he does nothing else until they have flown. No mite is awake. Then comes the Sweep he is known by. Later in the phase it is drawn half as often as the rest.
+- **It is shown.** A track runs out along the way of every shot as he draws back, as wide as it strikes, and stays until the shot has gone by. 1.6 s in phase 1, 1.1 s after it.
+- **There is room.** Six shots a row, 71 px apart, in phase 1; seven, 57 px apart, after it. A shot strikes 7.5 px either side.
+- **Two colours, two shapes** (for whoever cannot tell the colours apart): round gold orbs from the left, violet stars with four points from the right.
+- **It hurts little**: 5 a shot. The pillars stop the shots, so there is shelter too.
+- **Then harder.** In phase 2 it comes while the mites are awake. In phase 3 a Burning Sweep, which everybody knows by then, comes through the last of them.
+
+The gold rows stay dust in phase 3: fire shots would burst every heap they cross.
+
+What steps back for it: the Sweep opens phase 1 no more (it is second), the flicks of phases 1 and 3 are drawn 0.6 as often, and a clock keeps the rows of phases 2 and 3 rare enough for every other attack to have its turn. His health is as it was.
+
+The rows are the same in shares of the hall however a world lays it (its marks: `StaffPlant.marks`). `test_old_broom_rows.gd` checks the order, the warnings, the room between shots and the starts in all four layings; `tests/bots/broom_perfect.gd` finds a walk with no hit and no dash.
+
+Measured with it and without it, 2026-12-28 (the bots of "The numbers", six fights alone, four with two, four with four; every fight was won):
+
+| Players | Seconds, before | Seconds, now | By phase, before | By phase, now | Health a wizard lost by phase, before | Now | Falls, before and now |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 44 | 42 | 14, 17, 13 | 11, 18, 13 | 1, 8, 8 | 0, 2, 6 | 0, 0 |
+| 2 | 46 | 51 | 13, 18, 15 | 12, 25, 14 | 3, 14, 11 | 0, 7, 17 | 0, 0 |
+| 4 | 51 | 46 | 12, 18, 21 | 13, 17, 16 | 0, 9, 20 | 1, 10, 10 | 0, 1 |
+
+So the fight is as long and no harder; the bots read shots better than a new player does.
 
 **A heap that bursts** hurts everybody within its blast, the broom above all: `jolt ×2 fire blast pulse`, so it staggers many times over. For one player two bursts are about enough to daze it; with more players its meter is longer.
 
@@ -65,6 +97,7 @@ The owner, 2026-12-23: "The old broom should get new VFX / animations to look mu
 - **The body** (`tools/broom_art.py`, `content/bosses/old_broom/bristles.gdshader`): a crooked handle, a worn block with the face in it, a frayed binding, and bristles that are strands on springs: they trail a sweep, whip through at its end, splay when pressed and settle.
 - **The face** is sour at rest, sets itself for an attack, goes round-eyed and loose when he staggers, and is lit when he burns.
 - **Each attack has its own wind-up**: he rears back for a Sweep and farther, quivering, for the Big Sweep; swings up for a flick; rocks for a Brushstroke; stretches tall for Round the edges; shakes himself for Dust everywhere; and turns through a Swat.
+- **The Swept Rows**: he leans right back to the side a row comes from, straw quivering, and throws himself across as it leaves. The tracks are drawn over the floor in broken strokes of bristles, dust rolling at their fronts; dust jumps up where each shot sets off and settles over its track behind it. The sound is one long, wide draw of straw that grows (`broom_rows`).
 - **Dust is his element**: it rolls before the bristles, puffs as he comes down, and a brushstroke lies where he swept, never wider than the lane.
 - **The dust heaps matter, and look it**: high pale mounds with bristles and a bone sticking out, as wide as they are touched. They hop when he comes down near them, all of them as he pounds the floor before they wake, and embers glow in them once he burns.
 - **Spring cleaning**: the fire takes his bristles strand by strand and lights the hall, his strokes are scorched with cooling embers, and a dust heap he sweeps through goes up in a flash of embers and soot.
@@ -110,3 +143,5 @@ The dust and its own fire take up to 110 of its 720 health alone. The discs are 
 - **Something may lie heaped against a body in the ground** (`GroundPassage.mound`), sinking as the ground breaks.
 - **A buried part that shares its parent's material is cut at the floor too**, and the face it carries is cut with it and sleeps until it is out (`BodyPart.ground_cut`, `Face.go_under`).
 - **Bodies of strands, sweeping bodies, gestures and toppling parts** (`BrushBody`, `BodySweep`, `BodyGesture`, `BodyPart.topples`; gameplay/actor/README.md), and a second cue for a death (`EnemyBase.death_cue`).
+- **An attack may name the one right after it** (`AttackPlan.then`), with no draw: the rows, then the Sweep.
+- **A row of shots may show its ways first** (`SweptLook`, gameplay/ai/swept_look.gd), and a gesture may be done the way a planted staff casts (`BodyGesture.goes_its_way`).

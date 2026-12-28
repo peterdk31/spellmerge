@@ -8,19 +8,36 @@
 [ext_resource type="Texture2D" path="res://content/bosses/castaway/towel@2x.png" id="towel"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/crab@2x.png" id="lying_crab"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/crate@2x.png" id="lying_crate"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/dune@2x.png" id="lying_dune"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/dune_b@2x.png" id="lying_dune_b"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/dune_c@2x.png" id="lying_dune_c"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/hops@2x.png" id="lying_hops"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/pool@2x.png" id="lying_pool"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/pool_b@2x.png" id="lying_pool_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/pool_c@2x.png" id="lying_pool_c"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tallies@2x.png" id="lying_tallies"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft@2x.png" id="lying_tuft"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft_b@2x.png" id="lying_tuft_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft_c@2x.png" id="lying_tuft_c"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/wrack_down@2x.png" id="lying_wrack_down"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/wrack_down_b@2x.png" id="lying_wrack_down_b"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_lying_dune"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/dune@2x.png"
+region = Rect2(0, 0, 640, 256)
+
+[sub_resource type="AtlasTexture" id="near_lying_dune_b"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/dune_b@2x.png"
+region = Rect2(0, 0, 576, 224)
+
+[sub_resource type="AtlasTexture" id="near_lying_dune_c"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/dune_c@2x.png"
+region = Rect2(0, 0, 416, 192)
+
+[sub_resource type="AtlasTexture" id="near_lying_tallies"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/tallies@2x.png"
+region = Rect2(0, 0, 688, 480)
 
 [node name="BossCastaway" type="Node2D"]
 
@@ -41,37 +58,37 @@ z_index = -2
 texture_filter = 1
 position = Vector2(260, 300)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_dune")
+texture = SubResource("near_lying_dune")
 
 [node name="DuneB1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(700, 200)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_dune_b")
+texture = SubResource("near_lying_dune_b")
 
 [node name="DuneC1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(300, 460)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_dune_c")
+texture = SubResource("near_lying_dune_c")
 
 [node name="DuneB2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(650, 470)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_dune_b")
+texture = SubResource("near_lying_dune_b")
 
 [node name="Dune2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(560, 360)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_dune")
+texture = SubResource("near_lying_dune")
 
 [node name="Tallies1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(538, 266)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_tallies")
+texture = SubResource("near_lying_tallies")
 
 [node name="WrackDown1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1

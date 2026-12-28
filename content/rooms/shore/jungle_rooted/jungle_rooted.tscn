@@ -7,9 +7,7 @@
 [ext_resource type="Texture2D" path="res://content/rooms/shore/places/rooted_staff@2x.png" id="art_rooted_staff"]
 [ext_resource type="PackedScene" path="res://content/rooms/shore/shafts/sun_shafts.tscn" id="sun_shafts"]
 [ext_resource type="Script" path="res://core/base/mote_source.gd" id="motes"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/places/sun_blossom@2x.png" id="art_sun_blossom"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/moss_b@2x.png" id="art_moss_b"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/litter@2x.png" id="art_litter"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft@2x.png" id="art_tuft"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft_b@2x.png" id="art_tuft_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft_c@2x.png" id="art_tuft_c"]
@@ -17,6 +15,17 @@
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop_stand_in"]
 [ext_resource type="Resource" path="res://content/props/fern/fern.tres" id="fern"]
 [ext_resource type="Resource" path="res://content/props/broad_leaves/broad_leaves.tres" id="broad_leaves"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_art_sun_blossom"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/places/sun_blossom@2x.png"
+region = Rect2(0, 0, 560, 424)
+
+[sub_resource type="AtlasTexture" id="near_art_litter"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/litter@2x.png"
+region = Rect2(0, 0, 320, 208)
 
 [sub_resource type="Resource" id="motes_0"]
 script = ExtResource("motes")
@@ -72,7 +81,7 @@ z_index = -2
 texture_filter = 1
 position = Vector2(192, 164)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("art_sun_blossom")
+texture = SubResource("near_art_sun_blossom")
 
 [node name="MossB1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
@@ -84,7 +93,7 @@ texture = ExtResource("art_moss_b")
 texture_filter = 1
 position = Vector2(288, 240)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("art_litter")
+texture = SubResource("near_art_litter")
 
 [node name="Tuft1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1

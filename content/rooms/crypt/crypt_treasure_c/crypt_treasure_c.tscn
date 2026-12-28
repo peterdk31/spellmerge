@@ -8,7 +8,12 @@
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles_skull.tscn" id="cl_candles_skull"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/medallion@2x.png" id="cl_medallion"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/rack_barred@2x.png" id="cn_rack_barred"]
-[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/rack_barred_light@2x.png" id="cn_rack_barred_light"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_cn_rack_barred_light"]
+script = ExtResource("near_picture")
+path = "res://art/grounds/crypt_floor/rack_barred_light@2x.png"
+region = Rect2(0, 0, 264, 400)
 
 [node name="CryptTreasureC" type="Node2D"]
 
@@ -44,13 +49,13 @@ z_index = -2
 texture_filter = 1
 position = Vector2(100, 148)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cn_rack_barred_light")
+texture = SubResource("near_cn_rack_barred_light")
 
 [node name="RackBarredLight2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(284, 148)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cn_rack_barred_light")
+texture = SubResource("near_cn_rack_barred_light")
 
 [node name="RackLight1" type="Marker2D" parent="." groups=["light_spot", "north_side"]]
 position = Vector2(100, 30)

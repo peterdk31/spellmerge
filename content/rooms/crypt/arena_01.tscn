@@ -15,7 +15,6 @@
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wall_ruin@2x.png" id="cn_wall_ruin"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/niche_side@2x.png" id="cn_niche_side"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/niche_great@2x.png" id="cn_niche_great"]
-[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wall_glow@2x.png" id="cn_wall_glow"]
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/bank_low.tscn" id="cn_bank_low"]
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/bank_mid.tscn" id="cn_bank_mid"]
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/bank_high.tscn" id="cn_bank_high"]
@@ -23,9 +22,19 @@
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/bank_low_b.tscn" id="cn_bank_low_b"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/candle_box@2x.png" id="cn_candle_box"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/step_ladder@2x.png" id="cn_step_ladder"]
-[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/bank_light_great@2x.png" id="cn_bank_light_great"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wax_runs_long@2x.png" id="cn_wax_runs_long"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wax_runs@2x.png" id="cn_wax_runs"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_cn_wall_glow"]
+script = ExtResource("near_picture")
+path = "res://art/grounds/crypt_floor/wall_glow@2x.png"
+region = Rect2(0, 0, 480, 224)
+
+[sub_resource type="AtlasTexture" id="near_cn_bank_light_great"]
+script = ExtResource("near_picture")
+path = "res://art/grounds/crypt_floor/bank_light_great@2x.png"
+region = Rect2(0, 0, 2048, 864)
 
 [sub_resource type="CanvasItemMaterial" id="glow_add"]
 blend_mode = 1
@@ -72,7 +81,7 @@ material = SubResource("glow_add")
 texture_filter = 1
 position = Vector2(320, -28)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cn_wall_glow")
+texture = SubResource("near_cn_wall_glow")
 
 [node name="Bank" type="Node2D" parent="." groups=["north_side"]]
 z_index = -2
@@ -106,7 +115,7 @@ z_index = -2
 texture_filter = 1
 position = Vector2(320, 244)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cn_bank_light_great")
+texture = SubResource("near_cn_bank_light_great")
 
 [node name="WaxRunsLong1" type="Sprite2D" parent="Lying"]
 texture_filter = 1

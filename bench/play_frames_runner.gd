@@ -59,6 +59,7 @@ extends "res://bench/biome_frames_runner.gd"
 ## Started by `play_frames.gd` (it needs a window: a GPU, or `xvfb-run`, where llvmpipe draws).
 
 const FloorWorkScript := preload("res://bench/floor_work.gd")
+const BossStandScript := preload("res://bench/boss_stand.gd")
 
 const PLAY_SEED: int = 11
 ## The foes a room's fight holds (each room the wizards stand in gets its share of these).
@@ -99,8 +100,6 @@ const LIT: String = "lit"
 ## and how long he has been on his way as it begins (seconds): in the picture, his light and his shadow on the floor.
 const WALKS: String = "walks"
 const WALKS_FOR: float = 14.0
-## How many times over a boss's health lasts in a row that measures one of its phases.
-const BOSS_LASTS: float = 1000.0
 const PLAIN_AMBIENT: float = 0.62
 ## `--off=` names that are a Feel setting (not a part of the developer's view), and its setter.
 const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
@@ -125,6 +124,9 @@ const OIL_FIRE: String = "oil_fire"
 ## `--lake`: a big lake beside each wizard (the floor's look, docs/milestones/floor-look.md), cycling wet, live and spent.
 var _lake: bool = false
 var _floor: FloorWorkScript = null
+## The boss of a row that measures one of its phases (null: none), and the warm-up of a row without (`_wake_boss`).
+var _boss: BossStandScript = null
+var _own_warm_up: float = NAN
 ## The middle of the slicks (INF: not laid yet).
 var _slick_at: Vector2 = Vector2.INF
 
@@ -324,6 +326,10 @@ static func with_quality(scenarios: Array[Dictionary], qualities: PackedStringAr
 ## at the scenario's fixed row (its "quality", `--quality=`: Feel's `set_effects_mode`,
 ## gameplay/feel/effects_quality.gd; never Auto, whose row follows the machine), told in a `BENCH:` line.
 func _start_play(scenario: Dictionary) -> void:
+	_boss = null
+	if is_nan(_own_warm_up):
+		_own_warm_up = warm_up
+	warm_up = _own_warm_up
 	var quality: String = String(scenario.get("quality", "high"))
 	if _feel != null and _feel.has_method(&"set_effects_mode"):
 		_feel.call(&"set_effects_mode", QUALITY_MODES.get(quality, EffectsSetting.HIGH))
@@ -474,27 +480,22 @@ func _pin_rooms(scenario: Dictionary) -> void:
 	scenario["room_ids"] = ids.slice(0, int(scenario["players"]))
 
 
-## A row with a "boss_phase": the run's boss stands at once, in that phase of its data, with health enough to stay
-## in it while it is measured.
+## A row with a "boss_phase": the run's boss stands at once in that phase of its data and is watched there
+## (`boss_stand.gd`); the row warms up for as long as ever once the change into the phase is over.
 func _wake_boss(scenario: Dictionary) -> void:
 	if not scenario.has("boss_phase"):
 		return
-	var woken: int = 0
-	# (Every body in the world that has phases, however it was stood: an entrance, its room, a trial.)
-	for body: Node in get_tree().root.find_children("*", "Actor", true, false):
-		var boss := body as Actor
-		if boss.phases == null:
-			continue
-		boss.spawn_waits = false
-		boss.spawn_left = minf(boss.spawn_left, 0.01)
-		boss.health.max_health *= BOSS_LASTS
-		boss.phases.begin(int(scenario["boss_phase"]))
-		boss.health.health = boss.health.max_health * boss.data.phases[int(scenario["boss_phase"])].health_below
-		print("BENCH: play frames %s: %s stands, phase %d" % [scenario["label"], boss.data.id, boss.phases.current])
-		woken += 1
-	if woken == 0:
+	_boss = BossStandScript.new()
+	if _boss.stand(get_tree().root.find_children("*", "Actor", true, false), scenario["label"], int(scenario["boss_phase"])) == 0:
 		# (An error ends the run as failed: else the row would measure another phase and say nothing.)
 		push_error("play frames %s: no boss stands to put into its phase" % scenario["label"])
+	warm_up += _boss.changes_for
+
+
+func _report_more(label: String) -> void:
+	super(label)
+	if _boss != null:
+		_boss.report()
 
 
 ## `--biomes=N`: the crypt run's world holds N of its listed biomes (`WorldRules.biomes_held`, on the
@@ -568,6 +569,10 @@ func _frame_work(delta: float) -> void:
 	var events: EventBus = EventBus.of(get_tree().root)
 	if _active and events != null:
 		work_floor(events, delta)
+	if _active and _boss != null:
+		_boss.hold_halves()
+		if _measuring:
+			_boss.watch()
 
 
 ## What the row does to the floor in a frame `delta` real seconds long: the lakes asked for, and the oil of a row that burns.

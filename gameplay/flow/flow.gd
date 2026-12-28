@@ -2044,9 +2044,6 @@ func _on_enemy_died(player: int, enemy: Node, position: Vector2, _shot: int) -> 
 	var fallen := enemy as Actor
 	if fallen != null and fallen.data != null and fallen.data.boss:
 		ending.fell_at = position
-		if biome.map != null and biome.map.last_foe != &"" and fallen.spells != null:
-			# Nothing of the last one strikes in the next one's fight, nor after his.
-			fallen.spells.clear_air(fallen.id)
 	if not departure.is_under_way() and last_foe.fell(enemy):
 		# He falls before the party left: won, also with everybody down.
 		_restart_left = -1.0
@@ -2062,21 +2059,30 @@ func _on_enemy_died(player: int, enemy: Node, position: Vector2, _shot: int) -> 
 		var data: EnemyBase = _enemy_data_of(finished[1] as StringName)
 		if data != null:
 			events.burst_paid.emit(finished[0] as int, data, player, position)
+	var shatter: ShotShatter = null
+	if fallen != null and fallen.partners.is_empty() and not fallen.bursting and ((fallen.data != null and fallen.data.boss) or not finished.is_empty()):
+		# Its fight is over: nothing it cast strikes any more, nor in the fight of one who comes after it (`LastFoe`).
+		shatter = ClearedAir.of_boss(fallen.data if finished.is_empty() else _enemy_data_of(finished[1] as StringName))
+		ClearedAir.boss_fell(fallen, position, shatter)
 	var at: int = _enemies.find(enemy)
 	if at >= 0:
 		# Its room is checked at Flow's next step (`_step_biome`).
 		_enemies.remove_at(at)
 	if fallen != null and mode == MODE_RUN and fallen.room >= 0 and fallen.room < life.rooms():
-		_answer_fall(fallen.room, fallen.place())
+		_answer_fall(fallen, shatter)
 
 
-## A foe fell at `at` in `room`, which answers once it is won (`RoomAnswers`): as its fight is over
+## The foe `body` fell in its room, which answers once it is won (`RoomAnswers`): as its fight is over
 ## (`_clear_biome_room`), or, with foes its layout placed and no fight of its own (a trial's), as the last of them falls.
-func _answer_fall(room: int, at: Vector2) -> void:
+## `shatter`: a boss's, whose fight ended with it (null for any other).
+func _answer_fall(body: Actor, shatter: ShotShatter) -> void:
+	var room: int = body.room
+	var at: Vector2 = body.place()
 	if life.has(room, RoomLife.STARTED) and life.has(room, RoomLife.CLEARED):
 		return  # Its fight was won before: it has answered.
-	room_answers.fell(room, at)
+	room_answers.fell(room, at, body.id, shatter)
 	if not life.has(room, RoomLife.STARTED) and not _foes_left_in(room) and not contents.has_foe_in(room):
+		ClearedAir.room_won(spells, _world_xf * biome.room_rect(room), room_answers, room)
 		room_answers.won(room, at)
 
 
@@ -4450,6 +4456,7 @@ func _foes_left_in(room: int) -> bool:
 ## Room `room` is cleared: its seal opens and `room_cleared` is sent, once.
 func _clear_biome_room(room: int) -> void:
 	if life.has(room, RoomLife.STARTED):
+		ClearedAir.room_won(spells, _world_xf * biome.room_rect(room), room_answers, room)
 		room_answers.won(room, _world_global(biome.room_rect(room).get_center()))
 	life.set_flag(room, RoomLife.CLEARED, true)
 	life.set_flag(room, RoomLife.SEALED, false)

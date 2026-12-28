@@ -8,10 +8,23 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/bosses/wizard/sounds/wizard_tolls/wizard_tolls.sound.json",
-			"recipe_hash": "sha256:793c25f9e3e08f6a72f9e784ce017272801420b30b625086332f3f11a00e0b01",
-			"audio_hash": "sha256:974c2388f44e82fb5e74ed0b3ad6f6dd6f73f9c54cb1df53e4f7bd6b1fd2f87e",
+			"recipe_hash": "sha256:b4fdfd72eb91415073b536bde003dae0817fce7f1855b9732d0bf8fcb2a57432",
+			"audio_hash": "sha256:534d2bae6b7b0dfd3acd5b9aceedaf70c904c4ee175cd276c6b9fc29a8d10757",
 			"loudness": -16.5,
-			"peak": -5.2
+			"peak": -4.8
+		},
+		{
+			"path": "content/bosses/wizard/sounds/wizard_tolls/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_tolls/wizard_tolls.sound.json",
+			"recipe_hash": "sha256:b4fdfd72eb91415073b536bde003dae0817fce7f1855b9732d0bf8fcb2a57432",
+			"audio_hash": "sha256:5a560e48025c1344ee8359bd4a0d47d51ca41ccc434390cb4fc97129c7129a4a",
+			"loudness": -16.5,
+			"peak": -4.5
 		}
 	]
 }

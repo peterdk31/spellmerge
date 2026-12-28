@@ -8,10 +8,23 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/bosses/wizard/sounds/wizard_midnight/wizard_midnight.sound.json",
-			"recipe_hash": "sha256:62808449ec00d3768f2d7b97687b450381e15fd4b0a7220a41fd33c5461195a5",
-			"audio_hash": "sha256:9defee0ead1122ed916b3fe4f9726919060e609be861ee241c34893495399ad0",
+			"recipe_hash": "sha256:46ee26efcb9b6512b8cc40f5a2ef8b511eaf2a701b5663ce8a37816b5f6b9b9d",
+			"audio_hash": "sha256:0e96bde8cfc10ca36ad12ae845a1c25e9c3b33762e16c5c8767833636b17bf24",
 			"loudness": -16.5,
-			"peak": -4.7
+			"peak": -4.9
+		},
+		{
+			"path": "content/bosses/wizard/sounds/wizard_midnight/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_midnight/wizard_midnight.sound.json",
+			"recipe_hash": "sha256:46ee26efcb9b6512b8cc40f5a2ef8b511eaf2a701b5663ce8a37816b5f6b9b9d",
+			"audio_hash": "sha256:bf93018b78951099955cd964ab4f95e443d00a3c1616a1bfe48a5cf0c124fe17",
+			"loudness": -16.5,
+			"peak": -5.1
 		}
 	]
 }

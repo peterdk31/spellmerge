@@ -8,6 +8,10 @@ The owner's choice, shown that the castle's last staff grew easier phase by phas
 
 On the way, a rule for any boss: a staff that copies is never put down for another attack's (`AIAttackPlans._take_up`), or it forgets the spell it holds.
 
+## 2026-12-28: A far room's baked floor is let go as early as before
+
+Since the rooms' large pictures load late, a piece was let go by the box of all it shows, not of its floor. So a baked floor stayed in video memory longer than it is of use: in the crypt 7 MB more on average, 47 at the worst. It goes by the floor's distance again, but never while something the piece shows is near enough to bring it back (`GroundLayout.is_far`). `tests/benchmark/test_gpu_census.gd` had caught it.
+
 ## 2026-12-27: A room's floor picture is here only while it is near
 
 The 1x pictures of the rooms' floors were held in video memory in every run. Each of 0.25 MB or more is now loaded with its room's other large pictures (the entry below); the hub's, the islets' and the small ones of the walkways are held as before. The game reads a floor's commonest colours as a room is entered, for its marks and its walls' motes; they now stand in its scene, written by `tools/near_pictures.py` and held to the picture by a test. Held from a run's start: 167 MB of pictures, from 313.

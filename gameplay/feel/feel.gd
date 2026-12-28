@@ -1375,6 +1375,7 @@ func _ready() -> void:
 	_cover_rooms.set_plumes(_spectacle.plumes)
 	_spectacle.water_at = _cover_rooms.water_at
 	_lob_looks.plumes = _spectacle.plumes
+	_spectacle.shatter_looks.play = _play
 	# The floor flashes (a slam's burst and star) share the floor marks' z; at one z the later node
 	# draws on top, so they come after the spectacle, whose mark layer (made whenever the setting
 	# turns on) is inside it: a new strike shows over the marks earlier ones left.

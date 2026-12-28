@@ -1,0 +1,150 @@
+extends "res://tests/support/suite.gd"
+## A boss's shots seen to break as a phase clears the air (`PhaseLook.shatter`): the manager tells the drawing of each
+## as it was drawn (`ShotBreaks`) and has it no more, and Feel's `shatter_looks.gd` stops, cracks and bursts them, the
+## nearest first, with one sound.
+const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
+const EventsScript := preload("res://core/events/events.gd")
+const ActorSeats := preload("res://tests/support/actor_seats.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
+const ShatterLooksScript := preload("res://gameplay/feel/shatter_looks.gd")
+const BOSS: int = 5
+const FROM := Vector2(100.0, 100.0)
+
+var mgr: ManagerScript
+var looks: ShatterLooksScript
+var shatter: ShotShatter
+var heard: Array[StringName] = []
+
+
+func before_each() -> void:
+	mgr = own(ManagerScript.new()) as ManagerScript
+	mgr.native = false
+	mgr.actors = own(ActorSeats.table()) as ActorsScript
+	mgr.events = own(EventsScript.new()) as EventsScript
+	mgr.set_bounds(Rect2(0.0, 0.0, 640.0, 360.0))
+	mgr.set_cap(200)
+	root.add_child(mgr)
+	looks = own(ShatterLooksScript.new()) as ShatterLooksScript
+	root.add_child(looks)
+	heard = []
+	looks.play = func(id: StringName, _at: Vector2) -> void: heard.append(id)
+	shatter = ShotShatter.new()
+	shatter.hold = 0.3
+	shatter.spread = 0.5
+	shatter.sound = &"breaks"
+
+
+func _shot(caster: int, at: Vector2, radius: float = 5.0, still: bool = false) -> int:
+	return mgr.spawn(caster, at, Vector2.ZERO if still else Vector2(60.0, 0.0), 9.0, radius, ManagerScript.LAYER_PLAYER, 0, 1, ManagerScript.MOTION_STILL if still else ManagerScript.MOTION_STRAIGHT)
+
+
+func test_a_broken_shot_is_told_as_it_was_drawn() -> void:
+	_shot(BOSS, Vector2(150.0, 100.0))
+	_shot(BOSS, Vector2(300.0, 200.0), 12.0, true)
+	mgr.step(1.0 / 60.0)
+	mgr.update_draw(1.0)
+	var before: Dictionary[int, PackedFloat32Array] = {}
+	for batch in mgr._batch_total:
+		if mgr._draw_out[ManagerScript.DRAW_OUT_FIRST + batch] > 0:
+			before[batch] = mgr._buffers[batch].slice(0, ManagerScript.DRAW_STRIDE)
+	check_equal(before.size(), 2, "a flying one and a still one, each in its batch")
+	check_equal(mgr.remove_by_actor(BOSS, shatter, FROM), 2, "both are gone from the game at once")
+	check_equal(mgr.get_count(), 0, "and hurt nobody")
+	check_equal(mgr.breaks.rows, 2, "the drawing is told of both")
+	for n in mgr.breaks.rows:
+		var row: PackedFloat32Array = mgr.breaks.drawn.slice(n * ManagerScript.DRAW_STRIDE, (n + 1) * ManagerScript.DRAW_STRIDE)
+		var was: PackedFloat32Array = before[mgr.breaks.batch[n]]
+		for f in ManagerScript.DRAW_STRIDE:
+			# (The last: the still one's clock, which had only begun.)
+			if f < 15:
+				check(is_equal_approx(row[f], was[f]), "row %d, number %d: %s, drawn %s" % [n, f, row[f], was[f]])
+
+
+func test_only_his_and_only_with_a_shatter() -> void:
+	_shot(BOSS, Vector2(150.0, 100.0))
+	_shot(0, Vector2(200.0, 100.0))
+	mgr.remove_by_actor(BOSS)
+	check_equal(mgr.breaks.rows, 0, "with none they only end")
+	_shot(BOSS, Vector2(150.0, 100.0))
+	var wall: int = _shot(BOSS, Vector2(250.0, 100.0), 8.0, true)
+	mgr.set_solid(wall, Vector2.RIGHT, 3, 2.0)
+	mgr.remove_by_actor(BOSS, shatter, FROM)
+	check_equal(mgr.breaks.rows, 1, "a wall's row of stones is no shot that breaks")
+	check_equal(mgr.get_count(), 1, "another's shot flies on")
+
+
+func test_a_detached_view_is_handed_them_and_nobody_reading_is_bounded() -> void:
+	mgr.detach_shot_view()
+	_shot(BOSS, Vector2(150.0, 100.0))
+	mgr.remove_by_actor(BOSS, shatter, FROM)
+	check_equal(mgr.shot_view.breaks.rows, 0, "not before the copy")
+	mgr.shot_view.copy_from(mgr)
+	check(mgr.shot_view.breaks.rows == 1 and mgr.breaks.rows == 0, "the copy takes them")
+	mgr.attach_shot_view()
+	check(mgr.shot_view.breaks == mgr.breaks and mgr.breaks.rows == 1, "attached again: the manager's own, with the one not yet read")
+	for n in ShotBreaks.MOST / 100 + 2:
+		for k in 100:
+			_shot(BOSS, Vector2(150.0, 100.0))
+		mgr.remove_by_actor(BOSS, shatter, FROM)
+	check(mgr.breaks.rows <= ShotBreaks.MOST, "at most so many wait (%d)" % mgr.breaks.rows)
+
+
+func test_they_stop_crack_and_burst_from_the_body_outwards() -> void:
+	_shot(BOSS, Vector2(120.0, 100.0))
+	_shot(BOSS, Vector2(500.0, 100.0))
+	_shot(BOSS, Vector2(300.0, 100.0), 20.0)
+	mgr.step(1.0 / 60.0)
+	mgr.remove_by_actor(BOSS, shatter, FROM)
+	looks.step(10.0, mgr)
+	check_equal(looks.breaking(), 3, "all three break")
+	check_equal(mgr.breaks.rows, 0, "read once")
+	check_equal(heard, [&"breaks"] as Array[StringName], "one sound for all")
+	check_equal(looks._shards.map(func(node: MultiMeshInstance2D) -> int: return node.multimesh.instance_count), [2, 1], "the big one is cut into more")
+	var stopped: ShatterLooksScript.Stopped = looks._stopped.values()[0]
+	check_equal(looks._stopped.size(), 1, "one batch for one kind of shot")
+	check(stopped.bursts[0] < stopped.bursts[2] and stopped.bursts[2] < stopped.bursts[1], "the nearest first: %s" % stopped.bursts)
+	check(stopped.bursts[0] >= shatter.hold and is_equal_approx(stopped.bursts[1], shatter.hold + shatter.spread), "after the hold, the farthest last")
+	check(stopped.drawn == stopped.told, "as they were drawn, at first")
+	var seen: Array[int] = []
+	var clock: float = 0.0
+	var last: float = INF
+	while clock < 1.25:
+		clock += 1.0 / 60.0
+		looks.step(10.0 + clock, mgr)
+		var live: int = 0
+		for n in 3:
+			var here: bool = stopped.drawn[n * ManagerScript.DRAW_STRIDE] != 0.0
+			check(here == (clock < stopped.bursts[n]), "shot %d at %.2f s" % [n, clock])
+			live += 1 if here else 0
+		check(live <= last, "none comes back")
+		last = live
+		if not seen.has(live):
+			seen.append(live)
+	check_equal(seen, [3, 2, 1, 0] as Array[int], "one after another")
+	looks.step(10.0 + shatter.hold + shatter.spread + ShatterLooksScript.FLIES + 0.1, mgr)
+	check(looks.breaking() == 0 and looks._stopped.is_empty() and not looks._shards[0].visible, "and nothing is left of them")
+	check_equal(heard.size(), 1, "still one sound")
+
+
+func test_no_shot_no_sound() -> void:
+	mgr.remove_by_actor(BOSS, shatter, FROM)
+	looks.step(1.0, mgr)
+	check(heard.is_empty() and looks.breaking() == 0, "nothing in the air: nothing breaks")
+
+
+## The pieces are the whole shot and lie beside each other: their areas add up to the disc's.
+func test_the_pieces_are_the_whole_shot() -> void:
+	var rim := PackedVector2Array()
+	for corner in range(9, ShatterLooksScript.CORNERS.size()):
+		rim.append(Vector2.from_angle(deg_to_rad(ShatterLooksScript.CORNERS[corner].x)))
+	var whole: float = 0.0
+	for n in rim.size():
+		whole += rim[n].cross(rim[(n + 1) % rim.size()]) * 0.5
+	for cut: Array[Array] in [ShatterLooksScript.SMALL_CUT, ShatterLooksScript.BIG_CUT]:
+		var points: PackedVector2Array = ShatterLooksScript.shard_mesh(cut).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var area: float = 0.0
+		for n in range(0, points.size(), 3):
+			var part: float = (points[n + 1] - points[n]).cross(points[n + 2] - points[n]) * 0.5
+			check(part > 0.0, "piece %d is turned the right way (%.3f)" % [n / 3, part])
+			area += part
+		check(absf(area - whole) < 0.001, "%d pieces: %.3f of %.3f" % [cut.size(), area, whole])

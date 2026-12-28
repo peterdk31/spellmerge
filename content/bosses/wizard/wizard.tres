@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="EnemyBase" format=3]
 
+[ext_resource type="Script" path="res://core/base/shot_shatter.gd" id="shatter"]
 [ext_resource type="Resource" path="res://content/rooms/castle/wizards_room/wizards_room_break.tres" id="floor"]
 [ext_resource type="Script" path="res://core/base/enemy_base.gd" id="base"]
 [ext_resource type="Script" path="res://core/base/staff_base.gd" id="staff"]
@@ -2288,26 +2289,37 @@ night = 1.0
 script = ExtResource("phaselook")
 
 
+[sub_resource type="Resource" id="Shatters"]
+script = ExtResource("shatter")
+hold = 0.3
+spread = 0.5
+sound = &"wizard_shatters"
+
+
 [sub_resource type="Resource" id="Lesson_tolls"]
 script = ExtResource("phaselook")
 cue = &"wizard_tolls"
+shatter = SubResource("Shatters")
 
 
 [sub_resource type="Resource" id="Dusk_tolls"]
 script = ExtResource("phaselook")
 night = 0.45
 cue = &"wizard_tolls"
+shatter = SubResource("Shatters")
 
 
 [sub_resource type="Resource" id="Night_tolls"]
 script = ExtResource("phaselook")
 night = 1.0
 cue = &"wizard_tolls"
+shatter = SubResource("Shatters")
 
 
 [sub_resource type="Resource" id="Midnight"]
 script = ExtResource("phaselook")
 cue = &"wizard_midnight"
+shatter = SubResource("Shatters")
 
 
 [sub_resource type="Resource" id="Phase_lesson"]

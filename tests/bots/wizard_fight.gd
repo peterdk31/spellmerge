@@ -10,6 +10,7 @@ extends "res://tests/support/screenshot.gd"
 ## `--late`: with it, the first of each is 0.2 s before it lands. `--hold=x,y`: he is kept there (px from the room's
 ## middle).
 ## `--side=90`: the player stands that way from him (degrees; 90: below him). `--coming`: the seconds begin with his way in, not with his fight. `--dies=4`: he falls at that second.
+## `--ends=12`: the phase he is in falls at that second (his health at the next one's mark), his air full.
 ## `--film=4,2,30`: a picture every 4 ticks from second 2 to 30, `film_<tick>.jpg` in `--into=` (for ffmpeg).
 ## It prints each attack as it begins, each cast as it leaves and each hit on the player, who stands `--near=` px beside
 ## him and is healed after every hit.
@@ -40,6 +41,8 @@ var _after: PackedInt32Array = PackedInt32Array()
 var _side: Vector2 = Vector2.ZERO
 ## The second he falls at (below 0: he does not).
 var _dies: float = -1.0
+## The second his phase falls at (below 0: as it comes).
+var _ends: float = -1.0
 var _late: bool = false
 var _hold: Vector2 = Vector2.INF
 ## How long the blow he winds up takes (s).
@@ -82,6 +85,7 @@ func read_arg(name: String, value: String) -> void:
 		"--hold": _hold = Vector2(value.get_slice(",", 0).to_float(), value.get_slice(",", 1).to_float())
 		"--coming": _coming = true
 		"--dies": _dies = value.to_float()
+		"--ends": _ends = value.to_float()
 		"--near": _near = value.to_float()
 		"--film": _film = Vector3(value.get_slice(",", 0).to_float(), value.get_slice(",", 1).to_float(), value.get_slice(",", 2).to_float())
 		"--into": _into = value
@@ -154,6 +158,8 @@ func play() -> void:
 	var was: AIBrain.State = brain.state
 	for i in roundi(_seconds * 60.0):
 		await _next_tick()
+		if _ends >= 0.0 and _tick == roundi(_ends * 60.0) and _boss.phases.current + 1 < _boss.data.phases.size():
+			_boss.health.health = _boss.health.max_health * _boss.data.phases[_boss.phases.current + 1].health_below
 		if _dies >= 0.0 and _tick == roundi(_dies * 60.0):
 			events.crumble_requested.emit(_boss.id)
 			say("he falls")

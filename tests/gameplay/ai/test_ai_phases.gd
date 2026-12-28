@@ -3,6 +3,7 @@ extends "res://tests/support/suite.gd"
 ## here: the imp's body with a bolt staff, then, under half health, a protected pause, a nova and a
 ## dash, a bigger body, a calmer face and an aggressive profile; then, after a while, a beam.
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
+const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const ImpData: EnemyBase = preload("res://content/enemies/ember_imp/ember_imp.tres")
 
 var fx: Fixture
@@ -298,3 +299,32 @@ func test_a_staff_may_wait_before_its_first_cast() -> void:
 	check(not boss.caster.cast_ready(0.0, 1), "the one that waits is not")
 	fx.run(boss, int(2.0 / Fixture.STEP))
 	check(boss.caster.cast_ready(0.0, 1), "and is after its wait")
+
+
+## A phase that clears the air breaks its shots outwards from the body where its look says how (`PhaseLook.shatter`).
+func test_a_phase_breaks_its_shots() -> void:
+	fx.players[0].set_local_place(Vector2(150.0, 0.0))
+	var data: EnemyBase = _boss()
+	data.phases[0].clears_air = true
+	data.phases[0].look.shatter = ShotShatter.new()
+	var boss: Actor = fx.imp(Vector2.ZERO, data)
+	fx.run(boss, 4)
+	var shots := boss.spells.projectiles as ManagerScript
+	shots.spawn(boss.id, Vector2(40.0, 0.0), Vector2(0.0, 30.0), 5.0)
+	var had: int = shots.get_count_for(boss.id)
+	fx.combat.hit(fx.players[0].id, boss, 55.0)
+	fx.run(boss, 1)
+	check_equal(boss.phases.current, 0, "the phase starts")
+	check_equal(shots.get_count_for(boss.id), 0, "his shots are gone")
+	check_equal(shots.shot_view.breaks.rows, had, "and each is told to the drawing")
+	check(shots.shot_view.breaks.origin[0].distance_to(boss.global_position) < 5.0, "outwards from him")
+
+
+func test_a_shatter_needs_a_cleared_air() -> void:
+	var data: EnemyBase = _boss()
+	data.phases[0].look.shatter = ShotShatter.new()
+	var before: int = data.problems().size()
+	data.phases[0].clears_air = true
+	check_equal(data.problems().size(), before - 1, "it breaks nothing where the air is not cleared")
+	data.phases[0].look.shatter.hold = 0.0
+	check_equal(data.problems().size(), before, "and it holds for a moment")

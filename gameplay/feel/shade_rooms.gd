@@ -16,7 +16,7 @@ const PAGE_LEAST: int = 128
 ## endless sky's light, how much of its shades its floor shows (0 to 1), how dark a body's shade is and how much of it
 ## is gone at its end; then POINT numbers a point light: where it stands, how strong it is (0 to 1) and how far it
 ## reaches (px; 0: everywhere).
-const ROW: int = 52
+const ROW: int = 84
 const R_LONG: int = 4
 const R_FADE: int = 5
 const R_COLOUR: int = 6
@@ -46,6 +46,8 @@ class LitRoom:
 	var light: ShadeLight = null
 	var box: Rect2 = Rect2()
 	## Whether it is laid mirrored left and right.
+	## A way with walls and a light of its own (`RoomBase.own_way`).
+	var own_way: bool = false
 	var across: bool = false
 	## Its point lights in the world (none: its sky's), how strong each is and how far it reaches (0: everywhere).
 	var points: PackedVector2Array = PackedVector2Array()
@@ -161,6 +163,7 @@ func lay(number: int, room: RoomBase, layout: Node2D) -> bool:
 	lit.index = rooms.size()
 	lit.layout = weakref(layout)
 	lit.light = room.shade_light
+	lit.own_way = room.own_way
 	lit.box = Rect2(layout.position, PieceShape.extent_of(layout))
 	lit.across = PieceShape.mirror_of(layout) & PieceShape.MIRROR_X != 0
 	if lit.light.flames:
@@ -174,7 +177,28 @@ func lay(number: int, room: RoomBase, layout: Node2D) -> bool:
 	rooms[number] = lit
 	_numbers_on_web = _numbers_on_web or lit.light.numbers_on_web
 	_write(lit)
+	for other: int in rooms:
+		if lit.own_way:
+			_leave_to(rooms[other], lit)
+		elif rooms[other].own_way:
+			_leave_to(lit, rooms[other])
 	return true
+
+
+## The way `way` goes in under the north wall of the room `lit` (`RoomBase.own_way`): what of that room lies beside it is
+## wall, so it is the way's, and who walks there stands in the way's light. Whichever is laid first.
+func _leave_to(lit: LitRoom, way: LitRoom) -> void:
+	if lit.own_way or not lit.box.intersects(way.box) or way.box.position.y >= lit.box.position.y:
+		return
+	var cells: int = floori((way.box.end.y - lit.box.position.y) / CELL)
+	lit.box = lit.box.grow_side(SIDE_TOP, -cells * CELL)
+	var at: int = lit.index * ROW
+	rows[at + 1] = lit.box.position.y
+	if lit.floor_size != Vector2i.ZERO:
+		lit.floor_at.y += cells
+		lit.floor_size.y -= cells
+		rows[at + R_FLOOR_AT + 1] = lit.floor_at.y
+		rows[at + R_FLOOR_AT + 3] = lit.floor_size.y
 
 
 ## Whether bodies are told apart by number here, `on_web` (where that costs draw calls) or not.

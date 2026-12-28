@@ -67,6 +67,17 @@ func _lights_of(rooms: Array[RoomBase]) -> RoomLightsScript:
 	return lights
 
 
+## A way between rooms has their light, but one of its own that names what lights it: the castle's over its roof.
+func test_a_way_that_names_its_light_is_lit_by_it() -> void:
+	for named: bool in [false, true]:
+		var way: RoomBase = _room(null, 1.0)
+		way.walkway = true
+		way.own_way = true
+		way.shade_light = ShadeLight.new() if named else null
+		var lights: RoomLightsScript = _lights_of([_room(null, 0.1), way, _room(null, 0.2)] as Array[RoomBase])
+		var at := Vector2i(((Vector2(1024.0, 320.0) - lights.map_rect.position) / lights.map_rect.size * Vector2(lights.map.get_size())).floor())
+		var shown: float = lights.map.get_image().get_pixelv(at).r
+		check((shown > 0.9) == named, "%s: %s" % ["its own" if named else "the rooms' by it", shown])
 
 
 func test_every_rooms_slow_light_is_sound() -> void:

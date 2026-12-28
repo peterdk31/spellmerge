@@ -9,6 +9,10 @@ extends Node
 ## time (game time runs at real speed). Headless runs do no
 ## rendering, so this is game-logic time, as the PLAN says.
 ##
+## It counts through a paused tree: a run's start pauses it between the slices of its work while the loading
+## screen is drawn (core/sim/tick.gd, `_settle_a_slice`), and a probe paused with it took all those
+## frames for one, seconds long and with hundreds of physics steps.
+##
 ## Nothing is allocated per frame: the samples go into an array sized once.
 ##
 ## The physics step's real cost: the engine's TIME_PHYSICS_PROCESS and TIME_PROCESS monitors are
@@ -44,6 +48,8 @@ var _frames: int = 0
 var _last_usec: int = -1
 var _sum_ms: float = 0.0
 var _max_ms: float = 0.0
+## Which frame the longest was, counted from 1.
+var _max_frame: int = 0
 var _peak_nodes: int = 0
 var _peak_projectiles: int = 0
 var _peak_memory: float = 0.0
@@ -92,6 +98,8 @@ class FirstMarker:
 
 
 func _ready() -> void:
+	# Through a paused tree too (the class doc).
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_samples.resize(max_samples)
 	process_priority = PRIORITY_LAST
 	process_physics_priority = PRIORITY_LAST
@@ -203,8 +211,10 @@ func record(ms: float) -> void:
 		_samples[_count] = ms
 		_count += 1
 	_sum_ms += ms
-	_max_ms = maxf(_max_ms, ms)
 	_frames += 1
+	if ms > _max_ms:
+		_max_ms = ms
+		_max_frame = _frames
 
 
 ## Average frame time so far, in milliseconds (0 with no frames).
@@ -238,6 +248,7 @@ func report() -> void:
 		return
 	var average: float = average_ms()
 	print("BENCH: frames %d, frame time avg %.2f ms, p95 %.2f ms, max %.2f ms (60 FPS budget %.1f ms; game logic only if headless)" % [_frames, average, percentile_95(), _max_ms, FRAME_BUDGET_MS])
+	print("BENCH: the longest frame was frame %d of %d" % [_max_frame, _frames])
 	var cap: int = 0
 	var dropped: int = 0
 	if _projectiles != null:

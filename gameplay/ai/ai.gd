@@ -261,8 +261,7 @@ func is_transitioning() -> bool:
 
 ## The gesture of what it winds up: of a dig that no staff does, else its staff's.
 func winds_by() -> StringName:
-	var digs: StringName = brain.digs_by()
-	return digs if digs != &"" else super()
+	return brain.digs_by() if brain.is_digging() else super()
 
 
 ## The gesture it does while it is open after an attack, and how far through it it is.

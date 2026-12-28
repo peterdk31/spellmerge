@@ -835,7 +835,12 @@ func open_progress() -> float:
 
 ## The gesture of the dig it winds up now (`PropDig.wind_cue`; empty: none).
 func digs_by() -> StringName:
-	return AIAttackPlans.current(self).digs.wind_cue if state == State.ATTACK and _digging() >= 0.0 else &""
+	return AIAttackPlans.current(self).digs.wind_cue if is_digging() else &""
+
+
+## Whether it winds up an attack that only digs, no staff's.
+func is_digging() -> bool:
+	return _digging() >= 0.0
 
 
 ## How far an attack that only digs has wound up (0 to 1), below 0 while none does.

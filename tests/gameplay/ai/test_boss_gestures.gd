@@ -1,8 +1,9 @@
 extends "res://tests/support/suite.gd"
-## Every boss does what it is seen to do (content/bosses/README.md): each attack of each phase of each boss is begun by its
-## own AI, and where a staff of it winds up under a cue its body has a gesture for (`StaffBase.wind_cue`,
-## `CreatureLook.gestures`), that gesture is done, whether the staff is in its hand or planted (`AttackPlan.plants`). What casts
-## on by itself after its attack (`AttackPlan.stays`) moves no body. Shared code picks the gesture, so a change of it is caught
+## Every boss does what it is seen to do (content/bosses/README.md): each attack of each phase of each boss is set going, and
+## where a staff of it or its dig winds up under a cue its body has a gesture for (`StaffBase.wind_cue`,
+## `PropDig.wind_cue`, `CreatureLook.gestures`), that gesture is done and no other attack's, whether the staff is in its hand
+## or planted (`AttackPlan.plants`). What casts on by itself (`AttackPlan.stays`) does not move the body in its next attacks
+## either, which its AI chooses. (Not here: attacks its adds play for it, and staffs that copy.) Shared code picks the gesture, so a change of it is caught
 ## here, whichever boss it was made for.
 
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
@@ -10,9 +11,10 @@ const STEP: float = Fixture.STEP
 const ROOM := Rect2(0.0, 0.0, 832.0, 544.0)
 ## Seconds an attack is watched beyond its own.
 const BEYOND: float = 1.0
+const BEYOND_STAND: float = 4.0
 
 var fx: Fixture
-## The ticks something cast on by itself after its attack.
+## The ticks a next attack wound up while the last one's staffs cast on.
 var _alone: int = 0
 
 
@@ -45,7 +47,7 @@ func test_every_attack_with_a_gesture_shows_it() -> void:
 				shown += 1
 				planted += int(_profile_of(data, phase).attack_plans[at].plants != null)
 	check(shown >= 60 and planted >= 6, "the bosses' attacks were found, %d and %d of them planted" % [shown, planted])
-	check(_alone > 0, "some cast on by themselves")
+	check(_alone > 0, "some cast on under a next attack (%d)" % _alone)
 
 
 ## The gestures `data`'s body did in the attack `at` of its phase `phase` (-1: before its first), begun as its AI does.
@@ -70,15 +72,21 @@ func _watch(data: EnemyBase, phase: int, at: int, name: String) -> Array[StringN
 	if plan.plants != null:
 		AIAttackPlans._plant(brain, plan)
 	brain.begin_attack(plan.seconds)
-	for n in ceili((plan.seconds + BEYOND) / STEP):
+	var was: Array[StringName] = []
+	for n in ceili((plan.seconds + (BEYOND_STAND if plan.stays > 0.0 else BEYOND)) / STEP):
 		fx.run(body, 1)
 		var acting: BodyGesture = look.body().acting
-		if brain.state == AIBrain.State.ATTACK and brain.attack_next == at:
-			if acting != null and body.seen.is_telegraphing() and acting.cue not in done:
-				done.append(acting.cue)
-		elif brain.state != AIBrain.State.ATTACK and range(body.caster.staff_count).any(func(hand: int) -> bool: return AIStands.goes_on(brain, hand)):
+		if brain.state != AIBrain.State.ATTACK or not body.seen.is_telegraphing():
+			continue
+		# (The body was drawn before this tick's casts left: one that is out goes on for its last picture.)
+		if acting != null and look.body().struck <= 0.0 and n > 0:
+			var its: Array[StringName] = _cues_in(brain, body)
+			check(acting.cue in its or acting.cue in was, "%s: \"%s\" is not of the attack under way (%d: %s)" % [name, acting.cue, brain.attack_next, its])
+		was = _cues_in(brain, body)
+		if brain.attack_next == at and acting != null and acting.cue not in done:
+			done.append(acting.cue)
+		if brain.attack_next != at and range(body.caster.staff_count).any(func(hand: int) -> bool: return AIStands.goes_on(brain, hand)):
 			_alone += 1
-			check(body.seen.winds_by() == &"", "%s: what casts on after it moves no body" % name)
 	fx.enemies.erase(body)
 	body.free()
 	return done
@@ -90,6 +98,8 @@ func _wanted(data: EnemyBase, phase: int, at: int, cues: Array[StringName]) -> A
 	var plan: AttackPlan = _profile_of(data, phase).attack_plans[at]
 	if plan.by_circle:
 		return found
+	if plan.digs != null and plan.staffs.is_empty() and plan.digs.wind_cue in cues:
+		found.append(plan.digs.wind_cue)
 	var entries: Array[StaffCards] = data.staffs
 	for n in phase + 1:
 		if not data.phases[n].staffs.is_empty():
@@ -101,6 +111,19 @@ func _wanted(data: EnemyBase, phase: int, at: int, cues: Array[StringName]) -> A
 			continue
 		if cue != &"" and cue in cues and cue not in found:
 			found.append(cue)
+	return found
+
+
+## The cues of the attack under way.
+func _cues_in(brain: AIBrain, body: Actor) -> Array[StringName]:
+	var plan: AttackPlan = AIAttackPlans.current(brain)
+	var found: Array[StringName] = []
+	if plan.digs != null:
+		found.append(plan.digs.wind_cue)
+	for staff: int in plan.staffs:
+		var hand: int = AIAttackPlans.hand_of(brain, staff)
+		if hand >= 0:
+			found.append(body.caster.staff_of(hand).wind_cue)
 	return found
 
 

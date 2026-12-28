@@ -953,6 +953,7 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_rests = caster.rests()
 	else:
 		_mana = 0.0
+		_rests = false
 	var driver: ActorController = body.controller
 	_telegraphing = driver != null and driver.is_telegraphing()
 	_telegraph_progress = driver.telegraph_progress() if _telegraphing else 0.0

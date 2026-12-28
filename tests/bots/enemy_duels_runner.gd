@@ -5,7 +5,8 @@ extends Node
 ## (`EnemyBase.cost`). A new enemy should land among the others of its cost. Prints `DUELS OK` and quits
 ## 0, or `DUELS FAILED` and 1. `--only=paddle,spitter` plays those; `--bots=2` (up to 4) sends so many wizards together
 ## (what they all lose is counted); `--foes=1` sends so many of the kind, `--company=splinter,torch` those beside them,
-## `--scale=3` makes their health so many times as much (a later place's; 1000: a fight of a whole LIMIT).
+## `--scale=3` makes their health so many times as much (a later place's; 1000: a fight of a whole LIMIT);
+## `--seeds=4` plays so many seeds.
 ## A line says how long the wizards were sheep (the Shepherd): how often each was turned, the share of the fight, and
 ## the longest and the shortest time between two turns. Started by `enemy_duels.gd`.
 
@@ -40,6 +41,7 @@ var _flow: FlowScript = null
 var _bots: Array[BotScript] = []
 var _foes: int = FOES
 var _scale: float = 1.0
+var _seeds: int = SEEDS
 var _company: Array[EnemyBase] = []
 ## Of a kind's fights, by wizard and tick: the ticks as a sheep, the times turned, all ticks and the fewest between two turns.
 var _sheep: int = 0
@@ -59,6 +61,8 @@ func _ready() -> void:
 			_foes = maxi(arg.trim_prefix("--foes=").to_int(), 0)
 		elif arg.begins_with("--scale="):
 			_scale = maxf(arg.trim_prefix("--scale=").to_float(), 1.0)
+		elif arg.begins_with("--seeds="):
+			_seeds = maxi(arg.trim_prefix("--seeds=").to_int(), 1)
 		elif arg.begins_with("--company="):
 			for id in arg.trim_prefix("--company=").split(",", false):
 				_company.append(root.get_node("Registry").call("get_resource", &"enemies", StringName(id)) as EnemyBase)
@@ -87,7 +91,7 @@ func _run() -> void:
 		_fewest_free = LIMIT
 		var lost: Array[float] = []
 		var stood: Array[float] = []
-		for at in SEEDS:
+		for at in _seeds:
 			seed(100 + at)
 			if not _flow.start_run(0):
 				_finish("the room did not start")
@@ -107,7 +111,7 @@ func _run() -> void:
 		var points: int = maxi(_foes * kind.cost + _cost_of(_company), 1)
 		print("DUEL: %d x %s (cost %d)%s: lost %.1f %s, stood %.1f s %s; a point: %.1f health, %.1f s" % [_foes, kind.id, kind.cost, " and %d more" % _company.size() if not _company.is_empty() else "", _mean(lost), lost, _mean(stood), stood, _mean(lost) / points, _mean(stood) / points])
 		if _turned > 0:
-			print("SHEEP: %s: each wizard turned %.2f times a fight, %.1f%% of it a sheep; at least %.1f s between two" % [kind.id, float(_turned) / (SEEDS * _bots.size()), 100.0 * _sheep / maxi(_ticks, 1), _fewest_free / 60.0])
+			print("SHEEP: %s: each wizard turned %.2f times a fight, %.1f%% of it a sheep; at least %.1f s between two" % [kind.id, float(_turned) / (_seeds * _bots.size()), 100.0 * _sheep / maxi(_ticks, 1), _fewest_free / 60.0])
 	_finish("" if played > 0 else "no enemy of KINDS is named in --only")
 
 

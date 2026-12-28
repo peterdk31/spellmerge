@@ -684,7 +684,8 @@ func clear_air(actor: int, shatter: ShotShatter = null, from: Vector2 = Vector2.
 
 ## See `Spells.clear_left`.
 func clear_left(area: Rect2, fallen: PackedInt32Array, shatter: ShotShatter = null, from: Vector2 = Vector2.ZERO) -> void:
-	_job_fires._drop_pending(func(launch: Runtime.PendingLaunch) -> bool: return area.has_point(launch.origin) and not _cast_by_standing(SpellTag.make(launch.actor, launch.staff, 0, launch.generation)))
+	var left: Callable = func(tag: int) -> bool: return fallen.has(SpellTag.caster_of(tag)) and not _cast_by_standing(tag)
+	_job_fires._drop_pending(func(launch: Runtime.PendingLaunch) -> bool: return area.has_point(launch.origin) and left.call(SpellTag.make(launch.actor, launch.staff, 0, launch.generation)))
 	var table: Runtime.ActorsScript = rt._actor_table()
 	for actor: int in fallen:
 		if actor < 0 or actor >= Runtime.ACTORS or (table != null and table.is_open(actor) and not _dies(actor)):
@@ -692,8 +693,9 @@ func clear_left(area: Rect2, fallen: PackedInt32Array, shatter: ShotShatter = nu
 		for carrier: Carrier in rt._carriers.values():
 			carrier.clear_actor(actor)
 		rt._moves.clear_actor(actor)
+		rt._job_lasting._lc_leave_actor(actor)
 	if rt.projectiles != null:
-		rt.projectiles.remove_left(area, _cast_by_standing, shatter, from)
+		rt.projectiles.remove_left(area, left, shatter, from)
 
 
 ## `cast_by_open`, of a caster that is not dying: one that fell in this very tick keeps its id until the tick's close.

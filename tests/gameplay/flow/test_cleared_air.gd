@@ -138,11 +138,28 @@ func test_only_what_the_gone_left_in_the_room_goes() -> void:
 	var gone: int = _shot(foes[1].id, foes[1].place())
 	var beyond: int = _shot(foes[1].id, foes[1].place() + Vector2(200.0, 0.0))
 	_fell(foes[1])
-	spells.clear_left(Rect2(foes[0].place(), Vector2.ZERO).expand(shots.get_position_of(gone)).grow(4.0), PackedInt32Array())
+	spells.clear_left(Rect2(foes[0].place(), Vector2.ZERO).expand(shots.get_position_of(gone)).grow(4.0), PackedInt32Array([foes[1].id]))
 	check(shots.is_alive(standing), "a foe that stands (one of another room) keeps its own")
 	check(not shots.is_alive(gone), "the fallen one's is gone")
 	check_equal(shots.breaks.rows, 0, "with no shatter none is seen to break")
 	check(shots.is_alive(beyond), "one outside the room flies on")
+	spells.clear_left(Rect2(-5000.0, -5000.0, 10000.0, 10000.0), PackedInt32Array([foes[0].id]))
+	check(shots.is_alive(beyond), "and so does one of a body gone that did not fall there (a wizard's who left)")
+
+
+## Who fell in a room, and how it breaks, is state: a game resumed in between breaks the same.
+func test_who_fell_is_in_a_snapshot() -> void:
+	_play(&"", RoomKind.FILL_ENEMIES)
+	var foe: Actor = _foes()[0]
+	var id: int = foe.id
+	_fell(foe)
+	flow.room_answers.breaks[0] = ClearedAir.BOSS
+	await process_frame
+	var areas: Dictionary = root.get_node("Tick").call("state_areas")
+	var snapshot := Snapshot.take(areas, root)
+	flow.room_answers.clear()
+	check_equal(snapshot.restore(areas, root), PackedStringArray(), "written back whole")
+	check(flow.room_answers.fallen[0].has(id) and flow.room_answers.breaks[0] == ClearedAir.BOSS, "with who fell, and how it breaks")
 
 
 ## A spell that waits to leave where the fallen stood (a payload's next shots) never leaves; a standing one's does.

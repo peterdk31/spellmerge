@@ -5,8 +5,9 @@ extends RefCounted
 ## (`ShotShatter`), outwards from where the last of them fell.
 ##
 ## - **A room's fight is won** (`room_won`): what its fallen left there (`Spells.clear_left`).
-## - **A boss or a mini boss falls** (`boss_fell`), the last of its partners or of the pieces it burst into: all that it
-##   still casts, from its body. Its room, won a moment after, breaks the rest the same way, and one sound is heard.
+## - **A boss or a mini boss falls** (`boss_fell`), the last of its partners or of the pieces it burst into: what this last
+##   body cast, from its place. Its room, won in the same tick or as its helpers have crumbled, breaks the rest (theirs, and
+##   what an earlier partner or piece left) the same way, and one sound is heard.
 ##
 ## Never as a foe falls while others fight on, and never what a wizard cast or turned back. Flow tells it; it keeps
 ## nothing. How each breaks is here, for all of them; a boss may bring its own (`EnemyBase.shatter`).

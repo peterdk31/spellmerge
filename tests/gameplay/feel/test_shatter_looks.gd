@@ -81,6 +81,7 @@ func test_only_his_and_only_with_a_shatter() -> void:
 	mgr.set_solid(wall, Vector2.RIGHT, 3, 2.0)
 	mgr.remove_by_actor(BOSS, shatter, FROM)
 	check_equal(mgr.breaks.fades, PackedByteArray([0, 1, 1, 1]), "a shot breaks, a wall's three stones only fade")
+	check(mgr.breaks.at.slice(1) == PackedVector2Array([Vector2(248.0, 100.0), Vector2(250.0, 100.0), Vector2(252.0, 100.0)]), "each stone where it stood: %s" % [mgr.breaks.at.slice(1)])
 	check_equal(mgr.get_count(), 1, "another's shot flies on")
 
 

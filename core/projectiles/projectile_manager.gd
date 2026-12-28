@@ -4688,8 +4688,8 @@ func remove_by_actor(actor: int, shatter: ShotShatter = null, from: Vector2 = Ve
 
 
 ## See `ProjectileRows.remove_left`.
-func remove_left(area: Rect2, stands: Callable, shatter: ShotShatter = null, from: Vector2 = Vector2.ZERO) -> int:
-	return _job_rows.remove_left(area, stands, shatter, from)
+func remove_left(area: Rect2, left: Callable, shatter: ShotShatter = null, from: Vector2 = Vector2.ZERO) -> int:
+	return _job_rows.remove_left(area, left, shatter, from)
 
 
 ## A local stop (hit-stop in co-op, melee I7): the shot in `slot` holds where it is for `seconds` of

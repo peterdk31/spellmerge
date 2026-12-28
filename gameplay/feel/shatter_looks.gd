@@ -40,6 +40,8 @@ const CUT_AT: float = 4.0
 const FLIES: float = 0.5
 ## The share of the hold after which a stopped shot begins to fade under its shards.
 const FADES_FROM: float = 0.65
+## The seconds in which one way of breaking is heard once.
+const HEARD_FOR: float = 0.5
 const STRIDE: int = ProjectilesScript.DRAW_STRIDE
 
 
@@ -61,7 +63,8 @@ var _stopped: Array[Stopped] = []
 var _shards: MultiMeshInstance2D = null
 var _rows: PackedFloat32Array = PackedFloat32Array()
 var _count: int = 0
-var _sounded: Array[ShotShatter] = []
+## The ways of breaking heard, and the seconds (`_clock`) each was heard at last.
+var _sounded: Dictionary[ShotShatter, float] = {}
 ## Feel's clock as the first of these broke, the seconds since, and when the last shard is gone.
 var _from: float = 0.0
 var _clock: float = 0.0
@@ -154,9 +157,9 @@ func _take(told: ShotBreaks, projectiles: ProjectilesScript) -> void:
 		_ends = maxf(_ends, _clock + waits + FLIES)
 		if how != heard:
 			heard = how
-			# One sound for one way of breaking, until all of it is over: a boss falls, and its room is won with it.
-			if how.sound != &"" and play.is_valid() and not _sounded.has(how):
-				_sounded.append(how)
+			# One sound for one way of breaking at a time: a boss falls, and its room is won with it.
+			if how.sound != &"" and play.is_valid() and _clock - _sounded.get(how, -INF) >= HEARD_FOR:
+				_sounded[how] = _clock
 				play.call(how.sound, told.origin[n])
 	for batch: int in fresh:
 		var stopped: Stopped = fresh[batch]

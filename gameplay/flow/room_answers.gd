@@ -50,7 +50,7 @@ static func came_in(room: int, bodies: Array[Node], wizards: Array[Node2D]) -> v
 
 
 ## A foe fell at `at` in `room`: the last one's place is where the wave begins. Its actor id (NONE: not known), and how
-## the air breaks if it was the last (null: as a room's).
+## the air of the room breaks once it is won (a boss's; null: as it did, a room's where no boss fell).
 func fell(room: int, at: Vector2, id: int = ActorsScript.NONE, shatter: ShotShatter = null) -> void:
 	var row: int = rooms.find(room)
 	if row < 0:
@@ -62,7 +62,9 @@ func fell(room: int, at: Vector2, id: int = ActorsScript.NONE, shatter: ShotShat
 		return
 	if id != ActorsScript.NONE and not fallen[row].has(id):
 		fallen[row].append(id)
-	breaks[row] = shatter
+	# (A boss's helpers crumble after it: the room breaks as the boss did.)
+	if shatter != null:
+		breaks[row] = shatter
 
 
 ## The fight of `room` is won; the wave begins at `middle` when no foe was seen to fall in it.

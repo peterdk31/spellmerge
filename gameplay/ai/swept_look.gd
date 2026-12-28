@@ -8,7 +8,7 @@ extends ActorLook
 ##   planted staff's does, `AttackPlan.plants`).
 ## - **As it leaves** dust jumps up where each shot sets off, and the dust settles over each track behind its shot, so what
 ##   is still to come stays marked.
-## - **Broken off** the whole row fades.
+## - **Broken off**, or its shots gone with a phase that clears the air, the whole row fades.
 ##
 ## A row is one node: its tracks are drawn once, as it begins, and its shader does the rest. It runs on its own clock
 ## (`_process`, only while there is a row), so a body far off the screen warns too. Drawn only.
@@ -77,6 +77,8 @@ func setup(owner_actor: Actor) -> void:
 	if actor.events != null and not ViewLater.hears(actor.events.cast_winding, _on_cast_winding):
 		ViewLater.hear_at(actor.events.cast_winding, _on_cast_winding, _winding_moment)
 		ViewLater.hear(actor.events.cast_left, _on_cast_left)
+	if actor.phases != null and not ViewLater.hears(actor.phases.started, _on_phase_started):
+		ViewLater.hear(actor.phases.started, _on_phase_started)
 
 
 func _make_rows() -> void:
@@ -153,6 +155,13 @@ func _on_cast_left(caster: int, staff: int) -> void:
 			@warning_ignore("integer_division")
 			for n in row.ways.size() / 2:
 				LookCues.ask(leaves_cue, actor.id, row.ways[n * 2], (row.ways[n * 2 + 1] - row.ways[n * 2]).normalized())
+
+
+## Its shots are gone (`EnemyPhase.clears_air`): their tracks fade, for nothing comes along them any more.
+func _on_phase_started(_index: int, phase: EnemyPhase) -> void:
+	if phase.clears_air:
+		for row in _rows:
+			row.shown = minf(row.shown, 0.99)
 
 
 func _process(delta: float) -> void:

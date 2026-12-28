@@ -47,7 +47,7 @@ void fragment() {
 		there = lump > 0.34 ? 0.62 : 0.12;
 	}
 	// Its colour runs along with its front, and lies faintly in all of it.
-	float lead = clamp(1.0 - (front - p.x) / 46.0, 0.0, 1.0) * step(passed, -0.5);
+	float lead = clamp(1.0 - (front - p.x) / 46.0, 0.0, 1.0) * (1.0 - smoothstep(0.0, 40.0, passed));
 	colour = mix(colour, tint.rgb, 0.25 + 0.6 * lead);
 	there = max(there, lead * 0.6 * step(0.25, worn));
 	// The dust settles again behind the shot, grain by grain.

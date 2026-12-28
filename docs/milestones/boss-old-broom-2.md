@@ -66,7 +66,7 @@ The owner, 2026-12-28: "I also like the pattern i saw from the wizard, where mul
 He sweeps a row of shots across his hall from the left, and one from the right, a little lower, that fly through each other. It is the first pattern a player meets, so it is a **lesson**:
 
 - **It comes first, and alone.** The fight opens with it: one row from each side, and he does nothing else until they have flown. No mite is awake. Then comes the Sweep he is known by. Later in the phase it is drawn half as often as the rest.
-- **It is always seen.** Nothing breaks these first rows: his stagger meter does not fill while they are under way (`AttackPlan.takes_stagger`), though every hit hurts him as ever. Without that a strong player alone broke them in five fights of six, before they flew. A freeze still holds them back a moment. Later ones can be broken like any cast.
+- **It is always seen.** Nothing breaks the rows of phase 1: his stagger meter does not fill while they are under way (`AttackPlan.takes_stagger`), though every hit hurts him as ever. Without that a strong player alone broke them in five fights of six, before they flew. A freeze still holds them back a moment. Those of phases 2 and 3 can be broken like any cast.
 - **It is shown.** A track runs out along the way of every shot as he draws back, as wide as it strikes, and stays until the shot has gone by. 1.6 s in phase 1, 1.1 s after it.
 - **There is room.** Six shots a row, 71 px apart, in phase 1; seven, 57 px apart, after it. A shot strikes 7.5 px either side.
 - **Two colours, two shapes** (for whoever cannot tell the colours apart): round gold orbs from the left, violet stars with four points from the right.

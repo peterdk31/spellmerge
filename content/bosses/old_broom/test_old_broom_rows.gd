@@ -221,9 +221,25 @@ func test_its_tracks_lie_where_its_shots_fly() -> void:
 	for n in mini(drawn.size(), told[0].ways.size()):
 		check(drawn[n].distance_to(told[0].ways[n] + hall.position) < 0.5, "the track's end is the shot's: %s, %s" % [drawn[n], told[0].ways[n] + hall.position])
 	check(_until(func() -> bool: return told.size() == 2 and told[1].left_after > 0.0, 10.0) >= 0.0, "both leave")
+	for n in 30:
+		look._process(STEP)
+	check_equal(look.lying(), 2, "they lie on while the shots fly")
 	for n in 60 * 11:
 		look._process(STEP)
 	check_equal(look.lying(), 0, "none lies on for ever")
+
+
+## A phase that clears the air takes the shots: their tracks fade with them.
+func test_its_tracks_fade_with_shots_a_phase_clears() -> void:
+	var look: SweptLook = boss.get_node(^"SweptLook") as SweptLook
+	check(_until(func() -> bool: return told.size() == 2 and told[1].left_after > 0.0, 12.0) >= 0.0, "both fly")
+	check(broom.phases[0].clears_air, "its second phase clears the air")
+	boss.health.health = boss.health.max_health * broom.phases[0].health_below
+	check(_until(func() -> bool: return boss.phases.current == 0, 3.0) >= 0.0, "it begins")
+	_until(func() -> bool: return false, 0.1)
+	for n in 60:
+		look._process(STEP)
+	check_equal(look.lying(), 0, "no track is left")
 
 
 ## A row broken off as it winds up fades, and does not blink out.

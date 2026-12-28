@@ -1392,15 +1392,15 @@ cards = Array[StringName]([&"broadside", &"plus_three", &"plus_three", &"plus_th
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "Everyone"
-slots = 8
+slots = 9
 draw = 1
 wind_up = 0.8
-cooldown = 0.15
+cooldown = 0.2
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
-ring_turn = 0.09
+ring_turn = 0.07
 throws_orbs = true
 pours = true
 damage_mult = 4.0
@@ -1409,7 +1409,7 @@ damage_mult = 4.0
 [sub_resource type="Resource" id="Cards_all_a"]
 script = ExtResource("cards")
 staff = SubResource("Staff_all_a")
-cards = Array[StringName]([&"faster_casting", &"faster_casting", &"nova", &"slow", &"reach", &"reach", &"void", &"bolt"])
+cards = Array[StringName]([&"faster_casting", &"faster_casting", &"nova", &"plus_two", &"slow", &"reach", &"reach", &"void", &"bolt"])
 
 
 [sub_resource type="Resource" id="Staff_all_b"]
@@ -1419,7 +1419,7 @@ display_name = "Everyone"
 slots = 10
 draw = 1
 wind_up = 0.8
-cooldown = 2.8
+cooldown = 2.1
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
@@ -1604,7 +1604,7 @@ script = ExtResource("plant")
 foot = Vector2(66, -6)
 degrees = 0.0
 turns = 60.0
-marks = PackedVector3Array(0.505, 0.6, 0, 0.505, 0.6, 0, 0.505, 0.6, 0, 0.8, 0.42, 0)
+marks = PackedVector3Array(0.505, 0.6, 0, 0.505, 0.6, 0, 0.505, 0.6, 0)
 
 
 [sub_resource type="Resource" id="Blade_slow"]
@@ -2197,12 +2197,67 @@ attack_first = 3.0
 
 [sub_resource type="Resource" id="Everyone"]
 script = ExtResource("plan")
-staffs = PackedInt32Array(0, 1, 2, 3)
-gap = 3.0
-seconds = 26.0
-pause = 2.0
+staffs = PackedInt32Array(0, 1, 2)
+gap = 1.4
+seconds = 3.6
+pause = 0.4
 at_rest = true
 plants = SubResource("Foot_all")
+stays = 22.0
+
+
+[sub_resource type="Resource" id="Blade_5"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(3)
+seconds = 0.8
+pause = 0.1
+within = 70.0
+once = true
+follows = true
+rooted = true
+
+
+[sub_resource type="Resource" id="Blade_5b"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(4)
+seconds = 0.75
+pause = 0.1
+within = 70.0
+once = true
+follows = true
+rooted = true
+
+
+[sub_resource type="Resource" id="Scythe_5"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(5)
+seconds = 1.05
+pause = 0.8
+within = 70.0
+once = true
+follows = true
+rooted = true
+
+
+[sub_resource type="Resource" id="Needle_5"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(6)
+seconds = 0.85
+pause = 0.15
+once = true
+follows = true
+rooted = true
+
+
+[sub_resource type="Resource" id="Hammer_5"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(7)
+seconds = 1.1
+pause = 0.9
+turns_on = true
+once = true
+follows = true
+rooted = true
 
 
 [sub_resource type="Resource" id="Profile_everyone"]
@@ -2220,9 +2275,10 @@ stays_in = Rect2(0.122, 0.18, 0.756, 0.63)
 rest_at = Vector2(0.5, 0.385)
 stands_off = 64.0
 drives_in = true
-attack_plans = Array[ExtResource("plan")]([SubResource("Everyone")])
-attack_order = PackedInt32Array(0)
+attack_plans = Array[ExtResource("plan")]([SubResource("Everyone"), SubResource("Blade_5"), SubResource("Blade_5b"), SubResource("Scythe_5"), SubResource("Needle_5"), SubResource("Hammer_5")])
+attack_order = PackedInt32Array(0, 3, 1, 2, 4, 4, 5, 1, 2, 3, 4, 5)
 attack_order_again = 0
+attack_first = 3.0
 
 
 [sub_resource type="Resource" id="Stats"]
@@ -2354,7 +2410,7 @@ script = ExtResource("phase")
 health_below = 0.08
 health_waits = 20.0
 profile = SubResource("Profile_everyone")
-staffs = Array[ExtResource("cards")]([SubResource("Cards_all_a"), SubResource("Cards_all_b"), SubResource("Cards_all_c"), SubResource("Cards_all_d")])
+staffs = Array[ExtResource("cards")]([SubResource("Cards_all_a"), SubResource("Cards_all_b"), SubResource("Cards_all_c"), SubResource("Cards_blade2"), SubResource("Cards_blade2b"), SubResource("Cards_scythe3"), SubResource("Cards_needle"), SubResource("Cards_hammer2")])
 intensity = 4
 transition = 0.0
 clears_air = true

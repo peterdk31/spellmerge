@@ -233,6 +233,48 @@ func test_a_fallen_rod_ends_its_feather() -> void:
 	check(AIStands.serves(_mind(boss), plan), "but as they stand")
 
 
+## A body that rests as its feather stands (a far room of a run) wakes with its tail whole and the feather where it stood, and
+## what puts it out is still seen.
+func test_its_feather_stands_there_as_it_wakes() -> void:
+	var boss: Actor = await _on_the_roof()
+	if boss == null:
+		return
+	boss.phases.begin(1)
+	var shed: ShedFeather = boss.get_node("ShedFeather")
+	check(await _until(func() -> bool:
+		_stand_up()
+		return shed._does == ShedFeather.Does.STANDS, 8.0), "its feather stands")
+	var part: VanePart = shed._part
+	check(part != null and part.shed > 0.9, "out of its tail")
+	var shaken: Array[float] = [0.0]
+	await _until(func() -> bool:
+		_stand_up()
+		shaken[0] = maxf(shaken[0], absf(shed._shaken))
+		return false, 0.6)
+	check(shaken[0] > 0.02, "it shivers as it casts: %.3f" % shaken[0])
+	boss.actors.set_dormant(boss.id, true)
+	boss.rest()
+	check_equal(part.shed, 0.0, "resting, its tail is whole")
+	await physics_frame
+	boss.actors.set_dormant(boss.id, false)
+	boss.unrest()
+	var flew: Array[bool] = [false]
+	var least: Array[float] = [1.0]
+	check(await _until(func() -> bool:
+		_stand_up()
+		flew[0] = flew[0] or shed._does == ShedFeather.Does.WAITS or shed._does == ShedFeather.Does.FLIES
+		if shed._does == ShedFeather.Does.STANDS:
+			least[0] = minf(least[0], shed._turns.modulate.a)
+		return shed._does == ShedFeather.Does.STANDS and shed._turns.modulate.a >= 1.0, 1.5), "awake, it stands there again")
+	check(not flew[0] and least[0] < 0.2, "seen little by little, and it does not fly out once more")
+	check_equal(part.shed, 0.0, "its tail still whole")
+	var at: Vector2 = boss.spells.cast_origin_of(boss.id, _vane_hand(boss))
+	var rods: Array[Actor] = _rods()
+	rods.sort_custom(func(one: Actor, other: Actor) -> bool: return one.place().distance_squared_to(at) < other.place().distance_squared_to(at))
+	rods[0].state_triggers.enter(&"fallen")
+	check(await _until(func() -> bool: return shed._bolt.visible, 0.3), "and the bolt is seen as it is put out")
+
+
 ## Nobody is ever shut in between its arms and a fence: from every place of the roof as its first spark leaves there is a
 ## walk at a wizard's pace over open roof, till its last one is gone, that neither touches. (Its fences are driven as hard
 ## as they come.)

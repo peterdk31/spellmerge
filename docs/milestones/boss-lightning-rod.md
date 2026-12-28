@@ -161,11 +161,11 @@ As built, 2026-12-28. The owner wanted one more boss to have the wizard's trick,
 **What it does, in phases 2 and 3:**
 
 1. It goes to the middle of the roof. A cross grows on the slates, with an arrow each way the sparks will leave. A charged feather leaves its tail, flies over and lands on its quill (1.1 s).
-2. The feather stands for 7 s and casts four slow arms of sparks. It turns with them like a vane in a wind that shifts: about 50 degrees one way, then back.
+2. The feather stands for 7 s and casts four slow arms of sparks. It turns with them like a vane in a wind that shifts: a slow swing, about 50 degrees to either side.
 3. The Rod attacks on meanwhile.
 4. It falls over and goes out. (The tail has grown a new one by then: it shows the charges.)
 
-**How it looks:** a third larger than in the tail, before its sparks and with a shadow of its own, its rim lit and light running up it; it bends with the turn and shivers. The cross is its own and not a `StandMarks` light: those spin by themselves, and its arrows must point where the sparks go.
+**How it looks:** a third larger than in the tail, before its sparks and with a shadow of its own, its rim lit and light running up it; it bends with the turn and shivers at each cast. The cross is its own and not a `StandMarks` light: those spin by themselves, and its arrows must point where the sparks go.
 
 **Its cost and its end:**
 

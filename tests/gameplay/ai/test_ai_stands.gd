@@ -26,6 +26,10 @@ func after_each() -> void:
 
 ## An enemy that plants its first staff, which stands on for `stays`, and then strikes with its second.
 func _enemy(stays: float, turns: float = 0.0, veers: float = 0.0) -> Actor:
+	return _made(_data(stays, turns, veers))
+
+
+func _data(stays: float, turns: float = 0.0, veers: float = 0.0) -> EnemyBase:
 	var plants := StaffPlant.new()
 	plants.foot = FOOT
 	plants.degrees = 90.0
@@ -55,9 +59,14 @@ func _enemy(stays: float, turns: float = 0.0, veers: float = 0.0) -> Actor:
 	data.max_health = 1000.0
 	data.contact_damage = 0
 	data.profile = profile
+	return data
+
+
+## `data`'s body, whose casts are written down.
+func _made(data: EnemyBase) -> Actor:
 	var body: Actor = fx.imp(Vector2(100.0, 100.0), data)
-	Fixture.ai(body).profile = profile
-	Fixture.ai(body).brain.profile = profile
+	Fixture.ai(body).profile = data.profile
+	Fixture.ai(body).brain.profile = data.profile
 	body.events.cast_winding.connect(func(by: int, hand: int, _card: StringName, from: Vector2, _way: Vector2, _seconds: float, _tint: Color, _look: int, _tag: int, _cue: StringName, _cards: Array[StringName], _each: PackedFloat32Array) -> void:
 		if by == body.id:
 			casts.append([hand, ticks, from]))
@@ -119,6 +128,26 @@ func test_without_stays_it_ends_with_its_attack() -> void:
 		if stood > 0 and not body.spells.is_standing(body.caster_number(), 0):
 			return
 	check(false, "it never planted it and took it up again (%d)" % stood)
+
+
+## The third staff's turn comes after the attack is over: it begins then, with those that stand (`AttackPlan.problems` calls
+## the plan sound; the wizard's Bloom and Galaxy). Without `stays` it never would, and the plan says so.
+func test_a_staff_whose_turn_comes_after_the_attack_begins_as_it_stands() -> void:
+	var data: EnemyBase = _data(2.0)
+	data.staffs.append(Fixture.staff_entry([&"bolt"], 1000.0, 1000.0, 0.2))
+	var pattern: AttackPlan = data.profile.attack_plans[0]
+	pattern.staffs = PackedInt32Array([0, 1, 2])
+	pattern.gap = 0.4
+	check_equal(pattern.problems(3, false), PackedStringArray(), "a sound plan")
+	data.profile.attack_plans = [pattern] as Array[AttackPlan]
+	data.profile.attack_order = PackedInt32Array([0])
+	data.profile.attack_order_again = 0
+	var body: Actor = _made(data)
+	_run(body, roundi(3.0 / STEP))
+	for hand in 3:
+		check(casts.any(func(cast: Array) -> bool: return cast[0] == hand), "staff %d of the pattern casts" % hand)
+	pattern.stays = 0.0
+	check(not pattern.problems(3, false).is_empty(), "a pattern that ends with its attack would leave one out")
 
 
 func test_its_line_turns() -> void:

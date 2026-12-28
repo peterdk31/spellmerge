@@ -144,7 +144,8 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 			found.append("it names staff %d twice." % staffs[at])
 	if not (seconds > 0.0) or not is_finite(seconds) or pause < 0.0 or not is_finite(pause) or gap < 0.0:
 		found.append("seconds %s (above 0), pause %s, gap %s (0 or more)." % [seconds, pause, gap])
-	elif gap * (staffs.size() - 1) >= seconds:
+	elif gap * (staffs.size() - 1) >= seconds and not (stays > 0.0):
+		# (Where they stand on, one not begun by then begins as the attack is over: `AIStands.step` holds them all.)
 		found.append("its last staff would start after it is over (gap %s, seconds %s)." % [gap, seconds])
 	if hooks != null:
 		for line: String in hooks.problems():

@@ -168,10 +168,22 @@ def counted(scene: str) -> str:
     return re.sub(r"(?<=load_steps=)\d+", str(many), scene, count=1)
 
 
+def is_looked_at(scene: Path, root: Path) -> bool:
+    """Whether `scene` is one this tool rewrites: a room's but the hub's."""
+    at = str(scene.relative_to(root))
+    return at.startswith(ROOMS + "/") and not at.startswith(SKIP)
+
+
 def scenes(root: Path) -> list[Path]:
-    """The rooms' scenes but the hub's, and their decals' that keep their pictures."""
-    found = [p for p in sorted((root / ROOMS).rglob("*.tscn")) if not str(p.relative_to(root)).startswith(SKIP)]
+    """The scenes this tool rewrites, but the decals' that keep their pictures."""
+    found = [p for p in sorted((root / ROOMS).rglob("*.tscn")) if is_looked_at(p, root)]
     return [p for p in found if "decals" not in p.parts or not is_paged_decal(p.read_text())]
+
+
+def as_committed(scene: Path, text: str, root: Path = ROOT) -> str:
+    """`text`, written for `scene` by a tool that knows nothing of near pictures (tools/ground_shape.py), as this one
+    leaves it."""
+    return coloured(rewritten(text, root, off_the_pages(root)), root) if is_looked_at(scene, root) else text
 
 
 def main(args: list[str]) -> int:

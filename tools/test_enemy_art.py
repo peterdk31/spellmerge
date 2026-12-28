@@ -19,8 +19,8 @@ load_tests = side_by_side.load_tests
 PLAYER = {c for ramp in RAMPS for c in ramp}
 STONE_SHADOW = sr.PALETTE["Stone"][0]
 # The castle's foes are of mixed ramps (`castle_shapes`: old brass, wax, plumes), so of gold, bone and wood they have one shade
-# or two; and the Fallen Storm's gold is tarnished.
-TARNISHED = {(name, material) for name in ("candelabra", "door_knocker", "feather_duster", "latchkey", "snow_globe") for material in ("Spark", "Bone", "Wood")} | {("fallen_storm", "Spark")}
+# or two; and the Fallen Storm's gold is tarnished, and the Shepherd's collar is of that old brass.
+TARNISHED = {(name, material) for name in ("candelabra", "door_knocker", "feather_duster", "latchkey", "snow_globe") for material in ("Spark", "Bone", "Wood")} | {("fallen_storm", "Spark"), ("shepherd", "Spark")}
 # The gardens' foes the owner picked as drawn (2026-12-24) whose light is the look itself, by folder, picture and
 # material: what shines (the bloom's middle, a rainbow, the light in the Can's glass) and a white beard in white flower.
 AS_PICKED = {
@@ -28,6 +28,8 @@ AS_PICKED = {
     ("topiary", "beard", "Bone"),
     # The whites of its eyes, all the bone there is on its head.
     ("rake", "head", "Bone"),
+    # Ram's horn: the light and shadow of bone, its own warm shade between them.
+    ("shepherd", "hook", "Bone"),
 }
 
 

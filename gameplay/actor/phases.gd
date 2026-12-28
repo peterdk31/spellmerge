@@ -281,7 +281,7 @@ func _clear_air(index: int) -> void:
 		actor.caster.forget_waits()
 	if actor.spells != null:
 		var look: PhaseLook = list[index].look
-		actor.spells.clear_air(actor.id, look.shatter if look != null else null, actor.global_position)
+		actor.spells.clear_air(actor.id, look.shatter if look != null else null, actor.place())
 	if actor.mover != null:
 		actor.mover.hush()
 	for at in index:

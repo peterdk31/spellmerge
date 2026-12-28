@@ -48,6 +48,8 @@ class Row extends Node2D:
 	## What a shot of it strikes either side (px).
 	var radius: float = 0.0
 	var staff: int = -1
+	## The phase its body was in as it swept.
+	var phase: int = -1
 	var seconds: float = 1.0
 	var since: float = 0.0
 	var pace: Vector4 = Vector4.ZERO
@@ -77,8 +79,6 @@ func setup(owner_actor: Actor) -> void:
 	if actor.events != null and not ViewLater.hears(actor.events.cast_winding, _on_cast_winding):
 		ViewLater.hear_at(actor.events.cast_winding, _on_cast_winding, _winding_moment)
 		ViewLater.hear(actor.events.cast_left, _on_cast_left)
-	if actor.phases != null and not ViewLater.hears(actor.phases.started, _on_phase_started):
-		ViewLater.hear(actor.phases.started, _on_phase_started)
 
 
 func _make_rows() -> void:
@@ -129,6 +129,7 @@ func _on_cast_winding(_caster: int, staff: int, _card: StringName, _origin: Vect
 		row.longest = maxf(row.longest, ways[n * 2].distance_to(ways[n * 2 + 1]))
 	row.radius = radius
 	row.staff = staff
+	row.phase = seen.phase
 	row.seconds = maxf(seconds, 0.05)
 	row.since = 0.0
 	row.pace = pace
@@ -157,11 +158,9 @@ func _on_cast_left(caster: int, staff: int) -> void:
 				LookCues.ask(leaves_cue, actor.id, row.ways[n * 2], (row.ways[n * 2 + 1] - row.ways[n * 2]).normalized())
 
 
-## Its shots are gone (`EnemyPhase.clears_air`): their tracks fade, for nothing comes along them any more.
-func _on_phase_started(_index: int, phase: EnemyPhase) -> void:
-	if phase.clears_air:
-		for row in _rows:
-			row.shown = minf(row.shown, 0.99)
+## Whether the shots of `row` are gone with the phase its body went into since (`EnemyPhase.clears_air`).
+func _is_cleared(row: Row) -> bool:
+	return seen.phase > row.phase and actor.data != null and actor.data.phases[seen.phase].clears_air
 
 
 func _process(delta: float) -> void:
@@ -171,16 +170,16 @@ func _process(delta: float) -> void:
 		if not row.visible:
 			continue
 		row.since += delta
-		if row.passed >= 0.0 and row.shown >= 1.0:
+		if row.passed >= 0.0 and row.shown >= 1.0 and not _is_cleared(row):
 			# (At their own pace while they live; then the last of the dust settles at the speed they set off with.)
 			var left: float = 1.0 - (row.flown + delta * 0.5) / maxf(row.pace.w, 0.001)
 			row.passed += row.pace.x * (ProjectileMoves.speed_factor(row.pace.y, row.pace.z, row.ease_power, left) if left > 0.0 else maxf(row.pace.y, 1.0)) * delta
 			row.flown += delta
 			row.visible = row.passed < row.longest + SETTLES
-		elif row.shown >= 1.0 and view != null and view.is_winding(actor.id, row.staff) and not seen.is_dying():
+		elif row.passed < 0.0 and row.shown >= 1.0 and view != null and view.is_winding(actor.id, row.staff) and not seen.is_dying():
 			_run_out(row)
 		else:
-			# (Broken off, or its body is gone.)
+			# (Broken off, its shots gone, or its body.)
 			row.shown -= minf(GOES * delta, row.shown)
 			row.visible = row.shown > 0.0
 		if row.visible:

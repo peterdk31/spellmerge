@@ -124,7 +124,7 @@ Each phase has three patterns (the second four) that go on under his blows, alwa
 | 2, alone | **The Breath** | rings that come back, the arms, then large shots that wait | breathe out with the rings, and in with them |
 | 3 | **The Two Lights** | two gold beams that turn 18° a second, with two rings | walk round before the beam, through the rings |
 | 3 | **The Stars** | a ring that stops, looks, and flies at where you stand, over a wheel; a huge eye drifts through | lead it away, then turn |
-| 3 | **The Hours** (its signature) | large shots leave one after another and stop as a clock's hours until all twelve stand; then hour after hour they fly on, and a bolt of lightning falls where each ends; rings and thin arms go through them | walk behind the hand: it strikes in the order they left |
+| 3 | **The Hours** (its signature) | twelve large shots leave one after another, from twelve o'clock on, and stop as a clock as wide as the room, thin violet rays behind them until all twelve stand; then nothing else, and hour after hour they fly on, and a bolt of lightning falls where each ends | walk behind the hand: it strikes in the order they left |
 | 3, alone | **The Lighthouse** | eight beams from the middle, 11° a second, with big slow rings and large shots from two sides | live in one slice and walk with it; the rings make you go in and out |
 | 4 | **The Rose** (its signature) | two wheels on one point, turned against each other: their arms cross and draw petals as wide as the room, with large shots as islands | from petal to petal as each opens; an island is a wall you can see |
 | 4 | **The Galaxy** | two broad arms and two thin bent ones sweep round the whole room, with a huge eye between them | in the wide dark between two arms, round with them |
@@ -193,7 +193,7 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 | The Lesson | 20 s, all of it | 19 s, all of it |
 | The room | 55 s | 15 s, from 38 s on, the moons in it |
 | The Breath | 32 s, all of it | not measured again |
-| The night | 85 s, a whole round and more, in two stretches (0 to 48 s and 45 to 85 s) | 15 s, from 32 s on, the Hours in it |
+| The night | 76 s, a whole round and more, in two stretches (0 to 46 s and 36 to 76 s) | 15 s, from 28 s on, the Hours in it |
 | The Lighthouse | 32 s, all of it | not measured again |
 | The fall | 75 s, every pit open | 15 s, from 4 s on |
 | Everyone | 32 s, all of it | 15 s, from 4 s on |

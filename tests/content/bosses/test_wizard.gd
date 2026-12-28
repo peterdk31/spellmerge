@@ -103,7 +103,7 @@ func _last_cast(named: String) -> int:
 
 func _on_left(by: int, hand: int) -> void:
 	if boss != null and by == boss.id:
-		casts.append([_name_of(hand), ticks, boss.spells.cast_origin_of(boss.id, hand), boss.spells.cast_way_of(boss.id, hand), boss.spells.is_standing(boss.id, hand)])
+		casts.append([_name_of(hand), ticks, boss.spells.cast_origin_of(boss.id, hand), boss.spells.cast_way_of(boss.id, hand), boss.spells.is_standing(boss.id, hand), hand])
 
 
 func _on_hit(by: int, target: Node, amount: float, _at: Vector2, kind: StringName, _shot: int, card: StringName) -> void:
@@ -261,6 +261,10 @@ func test_every_bolt_is_shown_on_the_floor() -> void:
 		await _play(told[0], told[1], null, func() -> void: watch.look(boss))
 		check(watch.bolts >= 3, "phase %d calls bolts (%d)" % [told[0], watch.bolts])
 		check(watch.bare.is_empty(), "phase %d: %d bolts, not shown for %.1f s: %s" % [told[0], watch.bolts, BoltWatch.LEAST, watch.bare.slice(0, 5)])
+		check(watch.most_at_once() <= 3, "phase %d: at most three flashes a second (%d)" % [told[0], watch.most_at_once()])
+		if told[0] == NIGHT:
+			var hours: Array = casts.filter(func(cast: Array) -> bool: return cast[0] == "The Hours")
+			check_equal(hours.filter(func(cast: Array) -> bool: return cast[5] == hours[0][5]).size(), 12, "a clock has twelve hours")
 		check(watch.idle < 10, "and no ring lies on with nothing to come (%d ticks)" % watch.idle)
 		await after_each()
 		before_each()
@@ -282,6 +286,17 @@ class BoltWatch extends RefCounted:
 	var _n: int = 0
 	var _at: Dictionary[int, Vector2] = {}
 	var _seen: Dictionary[int, bool] = {}
+	var _when: Array[int] = []
+
+	## The most bolts in any one second.
+	func most_at_once() -> int:
+		var most: int = 0
+		for at in _when.size():
+			var near: int = 0
+			while at + near < _when.size() and (_when[at + near] - _when[at]) * DT < 1.0:
+				near += 1
+			most = maxi(most, near)
+		return most
 
 	func look(boss: Actor) -> void:
 		_n += 1
@@ -305,6 +320,7 @@ class BoltWatch extends RefCounted:
 
 	func _struck(at: Vector2) -> void:
 		bolts += 1
+		_when.append(_n)
 		var most: float = 0.0
 		var shown: int = -1
 		for seq: int in _at:

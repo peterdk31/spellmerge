@@ -9,8 +9,9 @@ extends "res://tests/bots/wizard_fight.gd"
 ## then a leg of LEG ticks of it stands. With no way through it goes back some legs and plans farther. The walk found is
 ## played once more from the start and its hits counted. `--turn=` how far from him they like to stand (a row of
 ## FARS), `--players=` how many walk; `--safe=` how many of them must stay unhit (else all): the others walk by the eye
-## (`_way_by`) and may be hit, so it shows that each has a way in the middle of a full party; `--limit=` the seconds after
-## which it gives up.
+## (`_way_by`) and may be hit, so it shows that each has a way in the middle of a full party; `--from=` the seconds of
+## the phase that are played first, everybody walking by the eye, before it searches (a long phase of a full party is
+## shown in stretches that overlap); `--limit=` the seconds after which it gives up.
 
 const ReaderScript := preload("res://tests/support/pattern_reader.gd")
 const POLICIES: int = 7
@@ -72,6 +73,8 @@ var _at: int = 0
 var _hits: Array[Array] = []
 ## So many of the seats must stay unhit (0: all).
 var _safe: int = 0
+## The seconds played before the search.
+var _from: float = 0.0
 ## Blows that struck in the plays from the place it plans at now: x, y, how far round, and the tick.
 var _blows: Array[Vector4] = []
 ## The hits since it last came further, in words, by the attack under way: what stops it.
@@ -90,6 +93,7 @@ func read_arg(name: String, value: String) -> void:
 		"--limit": _limit = value.to_float()
 		"--turn": _turn = value.to_int()
 		"--safe": _safe = value.to_int()
+		"--from": _from = value.to_float()
 
 
 func play() -> void:
@@ -106,6 +110,7 @@ func play() -> void:
 		var sense: CastSense = _boss.caster.next_cast_sense(hand)
 		if sense != null and sense.strikes_from == 0.0 and sense.close_reach > 30.0 and sense.close_reach < 120.0 and sense.reach > 0.0:
 			_all_round = maxf(_all_round, sense.close_reach)
+	await _play_on(_from)
 	var legs: int = ceili(_seconds * 60.0 / LEG)
 	var walk: Array[Leg] = []
 	var began: int = Time.get_ticks_msec()
@@ -136,7 +141,7 @@ func play() -> void:
 			break
 	var found: bool = walk.size() >= legs
 	var seconds: float = deepest * LEG / 60.0
-	print("%s: phase %d, %d of %d players, %.1f of %.1f s walked unhit, %.0f s searched" % ["FOUND" if found else "NOT FOUND, at best", _phase, _safe, _players, seconds, _seconds, (Time.get_ticks_msec() - began) / 1000.0])
+	print("%s: phase %d from %.0f s, %d of %d players, %.1f of %.1f s walked unhit, %.0f s searched" % ["FOUND" if found else "NOT FOUND, at best", _phase, _from, _safe, _players, seconds, _seconds, (Time.get_ticks_msec() - began) / 1000.0])
 	if not found:
 		print("ran into, past there: %s" % [_by])
 	else:
@@ -147,6 +152,22 @@ func play() -> void:
 			hits += _hits.size()
 		print("played again: %d hits; his health %.0f of %.0f" % [hits, _boss.health.health, _boss.health.max_health])
 	_tick_node.set_physics_process(true)
+
+
+## `seconds` of the fight with everybody walking by the eye, whatever hits them.
+func _play_on(seconds: float) -> void:
+	var must: int = _safe
+	_safe = 0
+	for leg in roundi(seconds * 60.0 / LEG):
+		await process_frame
+		_lay_floor()
+		_planner.seen.clear()
+		var ways: Array[PackedInt32Array] = []
+		for seat in _players:
+			ways.append(PackedInt32Array())
+		_run_ways(ways, LEG, true)
+	_safe = must
+	_by.clear()
 
 
 ## A leg from `here` in which nobody is hit, and for as long after it as can be had; null: none was found. First

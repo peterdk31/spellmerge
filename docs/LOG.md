@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-29: A hit wizard's panel is no longer drawn anew every frame
+
+A corner panel is drawn into a picture of its own and shown as that until something on it changes. The stagger line under the health does change, a little every frame while the meter drains after a hit, and so the whole panel was drawn again each of those frames: about 12 draw calls a player on the web, near 50 with four in a fight. The benchmark never told, for its wizards could not be hurt. Both lines are drawn over the picture by the panel's live layer now, as the staffs' mana lines are.
+
 ## 2026-12-28: A dash's ghosts and the clods in the air take a draw call each, not thirty
 
 At his full pace the Spade's benchmark row was over its draw calls, 123 of 117, and little of it was he: the four dodge more, and a dash left three sprites with a material each; three of his clods in the air were some thirty draws, a call a circle and a blade of grass. A wizard's ghosts wear one material now, all the balls and clods in the air as one batch (the wizards' own Lob too), and a body's parts cut at the floor's line share a material. The picture is the same (compared on both renderers). On the way: the web's renderer starts a new draw call wherever a sprite's own colour changes (core/README.md, "What joins into one draw call"). His shaft is on his page with the rest of him. The Spade's row is at 120 draws from 125, the king's at 118 from 122, the wizard's night at 125 from 127: the Spade is still over his 117, as the resistances' numbers in more sizes and the signs on the bar came on top (about 2 in every row). Next: the lamps' flames, some three calls a lamp.

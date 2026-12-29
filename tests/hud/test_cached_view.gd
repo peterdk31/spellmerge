@@ -383,6 +383,36 @@ func test_a_cooldown_draws_the_live_layer_only_as_its_shade_moves_a_pixel_and_ne
 	check_equal(_cache().refreshes, after, "and not the picture")
 
 
+## A wizard hit in a fight has a stagger meter that drains a little every frame: drawn into the picture, its line
+## had the whole panel drawn again each time, some twelve draw calls a player (2026-12-29).
+func test_a_draining_stagger_and_the_health_easing_draw_the_live_layer_only() -> void:
+	_build(0, 3)
+	var panel: PanelScript = _panel()
+	panel.set_stats(100.0, 100.0)
+	var wizard: int = _mgr.actors.home_of_seat(0)
+	_bus.stagger_changed.emit(wizard, 1.0, 1.0, false)
+	for _frame in 20:
+		await process_frame
+	var pictures: int = _cache().refreshes
+	var live_draws: Array[int] = [0]
+	panel.live_layer().draw.connect(func() -> void: live_draws[0] += 1)
+	var before: int = panel.stagger_line().shown_pixels()
+	for frame in 40:
+		_bus.stagger_changed.emit(wizard, 1.0 - 0.02 * frame, 1.0, false)
+		await process_frame
+	check(panel.stagger_line().shown_pixels() < before, "the meter drained")
+	check(live_draws[0] > 5, "the live layer drew it (%d times)" % live_draws[0])
+	check_equal(_cache().refreshes, pictures, "and not the picture")
+	# A hit: the number is the picture's, drawn once; the line eases after it on the live layer.
+	panel.set_stats(20.0, 100.0)
+	var drew: int = live_draws[0]
+	for _frame in 20:
+		await process_frame
+	check_equal(panel.health_line().shown_pixels(), panel.health_line().target_pixels(), "the health line came to rest")
+	check(live_draws[0] - drew >= 3, "eased on the live layer (%d draws)" % (live_draws[0] - drew))
+	check(_cache().refreshes - pictures <= 3, "the picture was drawn again for the number alone (%d times)" % (_cache().refreshes - pictures))
+
+
 func test_nothing_in_the_panel_lies_past_its_picture_s_pad() -> void:
 	# The picture is drawn back over the panel's rect and PAD round it: a part laid out past that
 	# would be cut off.

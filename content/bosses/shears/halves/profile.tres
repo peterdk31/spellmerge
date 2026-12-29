@@ -51,6 +51,16 @@ follows = true
 within = 120.0
 weight = 2.0
 
+[sub_resource type="Resource" id="Attack_flicks"]
+script = ExtResource("attack")
+staffs = PackedInt32Array(2, 5, 6, 1)
+seconds = 2.4
+pause = 0.15
+gap = 0.35
+each_another = true
+players_least = 2
+weight = 2.5
+
 [resource]
 script = ExtResource("profile")
 name = "shears: in two"
@@ -65,5 +75,5 @@ parts_targets = true
 attack_first = 0.2
 rest_at = Vector2(0.24, 0.68)
 rests = true
-attack_plans = Array[ExtResource("attack")]([SubResource("Attack_teeth"), SubResource("Attack_leaves"), SubResource("Attack_throw"), SubResource("Attack_shut"), SubResource("Attack_nip")])
+attack_plans = Array[ExtResource("attack")]([SubResource("Attack_teeth"), SubResource("Attack_leaves"), SubResource("Attack_throw"), SubResource("Attack_shut"), SubResource("Attack_nip"), SubResource("Attack_flicks")])
 attack_pause_least = 0.6

@@ -36,6 +36,22 @@ func test_it_smokes_before_it_burns_and_burns_out() -> void:
 		check(not state.blocks, "'%s' is walked over" % state.state_id)
 
 
+## It is low: no shot ends on it, the Shears' own rings no more than a wizard's, or it could stand by one and be mute.
+func test_every_shot_flies_over_it() -> void:
+	for state in HEAP.states.list:
+		check(not state.hittable, "nothing hits it while it is '%s'" % state.state_id)
+
+
+func test_a_burn_asked_of_it_lights_it() -> void:
+	var heap: Actor = _world.add(PropBody.make(HEAP), AT)
+	_world.bus.prop_state_requested.emit(heap.id, &"lying")
+	heap.tick_step(1.0 / 60.0)
+	check_equal(heap.state_triggers.state_id(), &"lying", "it lies there")
+	_world.bus.status_requested.emit(-1, heap, &"burn", 1.0, 1.0)
+	heap.tick_step(1.0 / 60.0)
+	check_equal(heap.state_triggers.state_id(), &"smokes", "a pool of fire under it lights it")
+
+
 func test_only_a_burning_one_hurts_and_only_who_steps_in_it() -> void:
 	for state in HEAP.states.list:
 		for row in state.triggers:

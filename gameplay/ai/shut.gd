@@ -7,7 +7,7 @@ extends RefCounted
 ## This near its side of the target it is there.
 const THERE: float = 28.0
 ## Seconds past the time it was due after which they shut from where they stand: between them is between them.
-const PATIENCE: float = 3.0
+const PATIENCE: float = 1.5
 ## This near each other they have met (px).
 const MET: float = 30.0
 

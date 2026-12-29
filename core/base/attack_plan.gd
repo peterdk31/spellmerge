@@ -98,6 +98,9 @@ extends Resource
 @export_range(-1.0, 1.0) var far_lean: float = 0.0
 ## Drawn, and begun, only with its target within so many px (0: from anywhere).
 @export_range(0.0, 1000.0) var within: float = 0.0
+## Drawn only with so many players or more in play: with `each_another`, one with something of its own for each of a party,
+## who would else share one aim.
+@export_range(1, 4) var players_least: int = 1
 ## Begun only with nothing in the way to its target; till then the body walks to where that is so. For a body that shares
 ## its room with pillars, whose shots or runs would end in them.
 @export var sees: bool = false

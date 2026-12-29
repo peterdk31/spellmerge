@@ -250,14 +250,16 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 
 | Phase | Attacks |
 | --- | --- |
-| **1. A Light Trim** | **Leaves:** rings alone. **Snip:** a cut, its edge flying on, a ring behind it. **Hedge run:** out of rings, along its line, stuck 1.2 s |
-| **2. In Two** | The halves go to the two ends of the hall (`AIProfile.rest_at`, the half's across the room), each with the same attacks at its own time, so what they throw crosses: **Teeth and Leaves:** rows and rings by turns. **Throw:** two blades out of rings. **Shut:** from 230 px on either side, rings after it, stuck 1 s. **Nip** within 120 px |
-| **3. Nothing Left Standing** | Always two things at once: **Whirl:** rings and rows. **Mow**, **Clippings** and **Snip with its edge**, each out of rings. **Both blades** through rings and rows |
+| **1. A Light Trim** | **Leaves:** rings, with an edge between them. **Snip:** a cut, its edge flying on, a ring behind it. **Hedge run:** out of rings, along its line, stuck 1.2 s. **Flicks** (a party only) |
+| **2. In Two** | The halves go to the two ends of the hall (`AIProfile.rest_at`, the half's across the room), each with the same attacks at its own time, so what they throw crosses: **Teeth and Leaves:** rows and rings by turns. **Throw:** two blades out of rings. **Shut:** from 230 px on either side, rings after it, stuck 1 s. **Nip** within 120 px. **Flicks** (a party only), after a thrown blade |
+| **3. Nothing Left Standing** | Always two things at once: **Whirl:** rings and rows. **Mow**, **Clippings** and **Snip with its edge**, each out of rings. **Both blades** through rings and rows. **Flicks** (a party only), then both blades |
 
 - **How hard a hit is:** set for the fourth place of a run (a boss's damage goes up by place, 1.7 times there): a leaf about a tenth of a wizard's 100 health, a thrown blade 15 to 18, a Snip or a Nip 20, what is seen coming from far (the Hedge run, Shut, the Mow) 30. Nothing takes more in one hit.
 - **Its health** is 1,400 (1,200 before), so the fight stays about as long though it now stays where it can be shot.
 - **Its body** puts more behind a cut: drawn back farther, held still longer before it strikes, thrown farther and jarred harder; its blades open wider.
 - **With more players** each half goes for another one (`AIProfile.parts_targets`), and in the last phase each attack turns to whom it aimed at longest ago (`turns`).
+- **Flicks, for two players or more** (`AttackPlan.players_least`, 2026-12-29): a short edge of leaves for each of them in turn, 0.35 s apart, each as strong as a Snip's. One aim among four left each of them aimed at a fifth of the time, where one alone is most of it, and what is aimed is what hits a wizard far away.
+- **Nothing of the hall silences it** (2026-12-29): a heap of clippings lies too low to stop a shot (one by its resting place ate every ring, up to 10 s long), and a half's thrown blade cuts hedges as every other blade does. A fire shot flies over a heap too; a pool of fire still lights it.
 - **It stays in the picture:** at most 20 px over the lowest wizard's feet (`most_below`).
 - **Its thrown blades** are drawn whole, with a white edge and a dark rim, as every enemy's chakram in flight (`StandInView.ring_foe`): what hurts most is seen best.
 - **Measured** (the far player's measure, `far_fights.gd`, a change of its own): a player who keeps 235 px away with a strong staff, eight fights, hits as at the fourth place.
@@ -276,6 +278,18 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
   That bot also dashed without looking. One that dashes only where it sees a free place lost 69 a minute alone and 29 each with four, one that never dashes 104 and 33.
 
   The change of phase (2.7 and 3.3 s, always quiet) is in it. The wizard himself takes 412 a minute from the same player.
+
+  Filled again the same day (phase 1, a party), by the neutral measure, damage by place on: eight seeds, two staffs (Lance, Seeker), a dash only to a free place. Bars are what each lost in the whole fight.
+
+  | | Alone, before | Alone, now | Four, before | Four, now |
+  | --- | --- | --- | --- | --- |
+  | Bars lost, mean (range) | 1.5 (0.1-4.5) | 1.3 (0.0-2.6) | 0.3 (0.0-0.8) | 0.8 (0.2-1.7) |
+  | Lance, Seeker | 2.6, 0.4 | 1.8, 0.7 | 0.5, 0.15 | 1.2, 0.3 |
+  | Quiet | 40% | 39% | 45% | 42% |
+  | in phases 1, 2, 3 | 49, 45, 25% | 45, 45, 27% | 53, 48, 36% | 39, 46, 39% |
+  | The longest quiet | 6.1 s | 4.5 s | 6.5 s | 5.6 s |
+  | From one attack to the next | 0.22 s | 0.18 s | 0.60 s | 0.17 s |
+  | A fight | 74 s | 71 s | 55 s | 54 s |
 
 **Its end.** The pin drops and rolls away. Both blades fall point down in the lawn and stand there, dead straight. Behind them is the castle before a huge moon. It is a good view.
 

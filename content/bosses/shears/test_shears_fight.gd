@@ -142,9 +142,14 @@ func _play_all(profile: AIProfile, phase: int) -> void:
 	var wound: Dictionary[StaffBase, bool] = {}
 	var attacking: bool = false
 	var health: float = boss.health.health
+	var comes: int = profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.players_least <= boss.players).size()
+	var from_afar: int = profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.players_least <= boss.players and plan.within <= 0.0).size()
 	for i in roundi(90.0 / STEP):
 		tick.run(STEP)
 		boss.health.health = health
+		if made.size() == from_afar:
+			# (What it does to one who comes near waits for one who does.)
+			(flow.get_wizard(0) as Actor).set_place(boss.place() + Vector2(60.0, 0.0))
 		var now: bool = _brain().state == AIBrain.State.ATTACK
 		if now and not attacking:
 			made[_brain().attack_next] = true
@@ -153,11 +158,36 @@ func _play_all(profile: AIProfile, phase: int) -> void:
 			for hand in boss.caster.staff_count:
 				if boss.caster.is_winding(hand):
 					wound[boss.caster.staff_of(hand)] = true
-		if attacking and not now and made.size() == profile.attack_plans.size():
+		if attacking and not now and made.size() == comes:
 			break
 		attacking = now
 	for at in profile.attack_plans.size():
+		if profile.attack_plans[at].players_least > boss.players:
+			check(not made.has(at), "phase %d, attack %d is for a party" % [phase, at])
+			continue
 		check(made.has(at), "phase %d, attack %d came round: %s" % [phase, at, made.keys()])
+
+
+## With four, the Flicks of each phase go to every one of them: she aims at one after another.
+func test_each_of_a_party_is_flicked_at() -> void:
+	_begin(4, Vector2(90.0, 40.0))
+	for phase in range(-1, shears.phases.size()):
+		if phase >= 0:
+			_to_phase(phase)
+		var plans: Array[AttackPlan] = (shears.profile if phase < 0 else shears.phases[phase].profile).attack_plans
+		var health: float = boss.health.health
+		var aimed: Dictionary[int, bool] = {}
+		for i in roundi(90.0 / STEP):
+			tick.run(STEP)
+			boss.health.health = health
+			for body: Actor in [boss] + boss.partners:
+				var brain: AIBrain = (body.controller as AIController).brain
+				if brain.state == AIBrain.State.ATTACK and plans[brain.attack_next].each_another:
+					for key in brain.attack_aimed:
+						aimed[key] = true
+			if aimed.size() == 4:
+				break
+		check_equal(aimed.size(), 4, "phase %d: all four aimed at" % phase)
 
 
 ## A wizard who hides behind a hedge is cut out of it; nobody else ever cuts one.
@@ -186,6 +216,12 @@ func test_it_comes_apart_and_together_and_cuts_all_that_is_left() -> void:
 	check(_until(func() -> bool: return _half() == null, 1.0) >= 0.0, "one body again")
 	check(_until(func() -> bool: return _hedges(&"tall") == 0, 6.0) >= 0.0, "nothing left standing: %d" % _hedges(&"tall"))
 	check(_until(func() -> bool: return _props([&"clippings"], &"burns") > 0, 16.0) >= 0.0, "and what fell catches fire")
+
+
+## No half rests for long behind a hedge: the blade it throws cuts it, as every blade of theirs does.
+func test_a_thrown_blade_cuts_a_hedge() -> void:
+	var blade: StaffBase = (load("res://content/bosses/shears/halves/throw.tres") as StaffCards).staff
+	check(blade.cuts, "it cuts what it meets")
 
 
 ## Killed while it is two, it is one death.

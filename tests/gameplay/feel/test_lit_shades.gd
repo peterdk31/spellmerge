@@ -443,6 +443,23 @@ func test_every_room_names_its_light_or_says_why_it_has_none() -> void:
 	check(read > 100, "every room was read (%d)" % read)
 
 
+## A light that is the room's flames needs one: a spot that says where it stands, or a prop that lights.
+func test_every_room_lit_by_its_flames_has_one() -> void:
+	var read: int = 0
+	for id: StringName in root.get_node("Registry").call("get_ids", &"rooms"):
+		var room := root.get_node("Registry").call("get_resource", &"rooms", id) as RoomBase
+		if room == null or room.scene == null or room.shade_light == null or not room.shade_light.flames:
+			continue
+		read += 1
+		var layout: Node = room.scene.instantiate()
+		var burns: bool = layout.find_children("*", "", true, false).any(func(node: Node) -> bool: return node.has_meta(LightSpot.FOOT))
+		for prop: PropBase in RoomPlaces.read(layout).placed_of(PropBase):
+			burns = burns or prop.looks.any(func(look: PropStateLook) -> bool: return look.light_reach > 0.0)
+		layout.free()
+		check(burns, "%s: its shades answer to flames, but nothing in it has `light_foot` or is a prop that lights" % id)
+	check(read >= 4, "every such room was read (%d)" % read)
+
+
 ## Nothing throws a shade in a room that names no light: a thing made to would stand there without one.
 func test_every_room_with_a_live_shade_has_its_light() -> void:
 	for id: StringName in root.get_node("Registry").call("get_ids", &"rooms"):

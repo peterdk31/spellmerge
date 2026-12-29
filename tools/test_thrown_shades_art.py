@@ -19,6 +19,11 @@ class ThrownShadesArtTest(unittest.TestCase):
     def test_the_files_are_what_the_rules_draw(self) -> None:
         self.assertEqual(tsa.main(["--check"]), 0, "run tools/thrown_shades_art.py and commit its files")
 
+    def test_a_thing_is_asked_for_by_its_name(self) -> None:
+        self.assertEqual({tsa.thing_of(path) for path in tsa.looks()}, set(tsa.THINGS))
+        with self.assertRaises(SystemExit):
+            tsa.main(["--check", "nosuch"])
+
     def test_the_lights_fall_as_the_shapes_were_worked_out_for(self) -> None:
         for name in tsa.LIGHTS:
             self.assertEqual(tsa.light_of(name), (tsa.WAY, tsa.LONG), name)

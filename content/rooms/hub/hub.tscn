@@ -28,6 +28,9 @@
 [ext_resource type="Texture2D" path="res://art/tilesets/hub/lantern_thrown_flipped@2x.png" id="lantern_thrown_flipped"]
 [ext_resource type="Texture2D" path="res://art/tilesets/hub/washing_line_thrown@2x.png" id="washing_line_thrown"]
 [ext_resource type="Texture2D" path="res://art/tilesets/hub/heap_thrown@2x.png" id="heap_thrown"]
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/tower_thrown@2x.png" id="tower_thrown"]
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/boot_thrown@2x.png" id="boot_thrown"]
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/wardrobe_thrown@2x.png" id="wardrobe_thrown"]
 [ext_resource type="Texture2D" path="res://art/tilesets/hub/turret@2x.png" id="34_turret"]
 
 [sub_resource type="Resource" id="MoteSource_void"]
@@ -666,27 +669,36 @@ scale = Vector2(0.5, 0.5)
 texture = ExtResource("4_arch")
 offset = Vector2(0, -98)
 
-[node name="Tower" type="Sprite2D" parent="Scenery"]
+[node name="Tower" type="Sprite2D" parent="Scenery" groups=["cast_shade"]]
 texture_filter = 1
 position = Vector2(688, 298)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("4_tower")
 offset = Vector2(0, -104)
+metadata/casts = 124.5
+metadata/casts_art = ExtResource("tower_thrown")
+metadata/casts_below = 165.0
 
-[node name="Boot" type="Sprite2D" parent="Scenery"]
+[node name="Boot" type="Sprite2D" parent="Scenery" groups=["cast_shade"]]
 texture_filter = 1
 position = Vector2(890, 304)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("4_boot")
 offset = Vector2(0, -84)
+metadata/casts = 81.5
+metadata/casts_art = ExtResource("boot_thrown")
+metadata/casts_below = 71.0
 
-[node name="Wardrobe" type="Sprite2D" parent="Scenery" groups=["hub_wardrobe"]]
+[node name="Wardrobe" type="Sprite2D" parent="Scenery" groups=["hub_wardrobe", "cast_shade"]]
 texture_filter = 1
 position = Vector2(972, 324)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("4_wardrobe")
 offset = Vector2(0, -78)
 hframes = 5
+metadata/casts = 100.0
+metadata/casts_art = ExtResource("wardrobe_thrown")
+metadata/casts_below = 44.0
 
 [node name="Heap" type="Sprite2D" parent="Scenery" groups=["hub_heap", "cast_shade"]]
 texture_filter = 1

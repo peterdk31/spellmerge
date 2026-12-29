@@ -8,6 +8,8 @@ extends RefCounted
 const VIEW_ONLY: bool = true
 ## The least time a change of height takes when its look says none (s).
 const EASE_LEAST: float = 0.3
+## Two looks whose shapes begin before the foot by this much of their height apart have one: their px are rounded.
+const SAME_BELOW: float = 0.01
 
 var node: CastShade = null
 var _from: float = 0.0
@@ -72,7 +74,7 @@ func _put(holder: Node, look: PropStateLook, ground: Rect2, place: Vector2) -> v
 			region = Rect2i(Vector2i(body.rest_frame() * body.frame_px().x, 0), body.frame_px())
 			at = body.offset
 	var below: float = look.casts_below / look.casts
-	if node != null and node.art == art and node.region == region and node.position == at and node.below == below:
+	if node != null and node.art == art and node.region == region and node.position == at and absf(node.below - below) < SAME_BELOW:
 		return
 	var replaces: bool = node != null
 	if replaces:

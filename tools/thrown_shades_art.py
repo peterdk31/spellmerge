@@ -6,7 +6,7 @@
 (docs/milestones/hub-look.md). A prop's is `thrown@2x.png` beside its own picture (content/props/<thing>/), one for each of
 its drawings; a scenery sprite's is `<name>_thrown@2x.png`.
 
-    python3 tools/thrown_shades_art.py [names]    # writes every file, or those named
+    python3 tools/thrown_shades_art.py [things]   # writes every file, or those of the things named (`THINGS`)
     python3 tools/thrown_shades_art.py --check    # fails when a file differs from what the rules draw
 
 A shade is thrown live (`LIGHTS`: the `ShadeLight` files, each with this tool's `WAY` and `LONG`), and what is laid along
@@ -86,6 +86,9 @@ THINGS = {
     "lantern": Thing(("", "_flipped"), 0, 2, scenery=True),
     "washing_line": Thing(("",), 0, 1, scenery=True),
     "heap": Thing(("",), 0, 14, scenery=True),
+    "tower": Thing(("",), 0, 40, scenery=True),
+    "boot": Thing(("",), 0, 16, scenery=True),
+    "wardrobe": Thing(("",), 0, 10, 5, scenery=True),
 }
 
 
@@ -223,8 +226,13 @@ def light_of(name: str) -> tuple[tuple[float, float], float]:
     return (float(x), float(y)), float(re.search(r"^long = ([\d.]+)", text, re.M).group(1))  # type: ignore[union-attr]
 
 
+def thing_of(path: Path) -> str:
+    """The thing whose thrown shape the file `path` is."""
+    return path.parent.name if path.is_relative_to(PROPS) else path.name.partition("_thrown")[0]
+
+
 def main(argv: list[str] | None = None) -> int:
-    return run("thrown_shades_art", looks(), __doc__ or "", argv)
+    return run("thrown_shades_art", looks(), __doc__ or "", argv, thing_of)
 
 
 if __name__ == "__main__":

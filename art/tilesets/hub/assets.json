@@ -179,6 +179,33 @@
       "tier": "good",
       "tool": "Claude (drawn per pixel by tools/thrown_shades_art.py from the thing's own picture; new at 2x detail, 2026-12-29)",
       "prompt": "The shape this thing throws on the ground under a light high over it, worked out from its own picture and how deep the ground is that it stands on; one dark colour, never drawn itself."
+    },
+    {
+      "path": "art/tilesets/hub/tower_thrown@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn per pixel by tools/thrown_shades_art.py from the thing's own picture; new at 2x detail, 2026-12-29)",
+      "prompt": "The shape this thing throws on the ground under a light high over it, worked out from its own picture and how deep the ground is that it stands on; one dark colour, never drawn itself."
+    },
+    {
+      "path": "art/tilesets/hub/boot_thrown@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn per pixel by tools/thrown_shades_art.py from the thing's own picture; new at 2x detail, 2026-12-29)",
+      "prompt": "The shape this thing throws on the ground under a light high over it, worked out from its own picture and how deep the ground is that it stands on; one dark colour, never drawn itself."
+    },
+    {
+      "path": "art/tilesets/hub/wardrobe_thrown@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn per pixel by tools/thrown_shades_art.py from the thing's own picture; new at 2x detail, 2026-12-29)",
+      "prompt": "The shape this thing throws on the ground under a light high over it, worked out from its own picture and how deep the ground is that it stands on; one dark colour, never drawn itself."
     }
   ]
 }

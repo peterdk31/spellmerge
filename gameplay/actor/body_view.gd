@@ -879,6 +879,12 @@ func take_changed(place: Vector2, velocity: Vector2, cold_due: bool) -> void:
 	_muzzle = _aim_pivot + _aim * _reach
 
 
+## Whether the row counts something down or up that nobody marks as it ends (`take_changed`: spawning,
+## falling, possessed).
+func runs_a_clock() -> bool:
+	return _spawning or _falling or _possessed
+
+
 ## The hot part (`take_changed`).
 func _take_hot(body: Actor, velocity: Vector2) -> void:
 	_aim = body.aim

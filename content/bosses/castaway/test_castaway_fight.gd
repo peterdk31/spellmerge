@@ -102,6 +102,7 @@ func _thickets(state: StringName) -> Array[Actor]:
 
 
 func test_its_data_is_sound_and_its_body_s() -> void:
+	check_equal(castaway.stats.cast_at_most, 25.0, "one cast costs a wizard at most a quarter of its bar: what strikes hardest at the third place")
 	check_equal(castaway.problems(), PackedStringArray(), "the data")
 	var moments := load("res://content/bosses/castaway/moments.tres") as BodyMoments
 	check(castaway.entrance == moments.entrance and castaway.scene == moments.body, "the entrance and the body made for it")

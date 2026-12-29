@@ -213,3 +213,18 @@ func test_the_warm_up_readies_every_effect_and_leaves_the_long_ones() -> void:
 
 func test_a_warm_up_with_no_registry_is_done_at_once() -> void:
 	check(SoundWarmupScript.new(null).is_done(), "nothing to ready")
+
+
+## In a browser the engine has each sounding sample tell the page's main thread where it is, 344 times a second,
+## for a position nobody reads: both web presets put a silent node in that one's place.
+func test_no_sound_reports_its_position_in_a_browser() -> void:
+	var presets := ConfigFile.new()
+	check_equal(presets.load("res://export_presets.cfg"), OK, "the presets load")
+	var heads: Array[String] = []
+	for section: String in presets.get_sections():
+		if String(presets.get_value(section, "platform", "")) == "Web":
+			heads.append(String(presets.get_value(section + ".options", "html/head_include", "")))
+	check_equal(heads.size(), 2, "the web's presets")
+	for head: String in heads:
+		check(head.contains("!== 'godot-position-reporting-processor'"), "the engine's reporting node, and no other, is replaced")
+		check_equal(head, heads[0], "in both presets alike")

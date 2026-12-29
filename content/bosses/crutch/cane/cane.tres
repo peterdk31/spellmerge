@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EnemyBase" load_steps=71 format=3]
+[gd_resource type="Resource" script_class="EnemyBase" load_steps=85 format=3]
 
 [ext_resource type="Script" path="res://core/base/staff_base.gd" id="staff"]
 [ext_resource type="Script" path="res://core/base/staff_cards.gd" id="cards"]
@@ -182,6 +182,63 @@ staff = SubResource("Staff_thrown")
 cards = Array[StringName]([&"on_expire", &"homing", &"overcharge", &"overcharge", &"reach", &"reach", &"faster", &"leap", &"nova", &"slow", &"frost", &"bolt"])
 levels = PackedInt32Array(1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
 
+[sub_resource type="Resource" id="Staff_each_1"]
+script = ExtResource("staff")
+id = &"cane"
+display_name = "One Each, Dears"
+slots = 6
+draw = 1
+wind_up = 0.7
+wind_cue = &"cane_crook"
+cooldown = 0.8
+damage_mult = 1.35
+spread = 0.0
+max_mana = 1000.0
+mana_regen = 1000.0
+
+[sub_resource type="Resource" id="Cards_each_1"]
+script = ExtResource("cards")
+staff = SubResource("Staff_each_1")
+cards = Array[StringName]([&"plus_three", &"slow", &"reach", &"reach", &"bigger", &"chakram"])
+
+[sub_resource type="Resource" id="Staff_each_2"]
+script = ExtResource("staff")
+id = &"cane"
+display_name = "One Each, Dears"
+slots = 6
+draw = 1
+wind_up = 0.7
+wind_cue = &"cane_crook"
+cooldown = 0.8
+damage_mult = 1.35
+spread = 0.0
+max_mana = 1000.0
+mana_regen = 1000.0
+
+[sub_resource type="Resource" id="Cards_each_2"]
+script = ExtResource("cards")
+staff = SubResource("Staff_each_2")
+cards = Array[StringName]([&"plus_three", &"slow", &"reach", &"reach", &"bigger", &"chakram"])
+
+[sub_resource type="Resource" id="Staff_each_3"]
+script = ExtResource("staff")
+id = &"cane"
+display_name = "One Each, Dears"
+slots = 6
+draw = 1
+wind_up = 0.7
+wind_cue = &"cane_crook"
+cooldown = 0.8
+damage_mult = 1.35
+spread = 0.0
+max_mana = 1000.0
+mana_regen = 1000.0
+
+[sub_resource type="Resource" id="Cards_each_3"]
+script = ExtResource("cards")
+staff = SubResource("Staff_each_3")
+cards = Array[StringName]([&"plus_three", &"slow", &"reach", &"reach", &"bigger", &"chakram"])
+
 [sub_resource type="Resource" id="Plant_rows"]
 script = ExtResource("plant")
 marks = PackedVector3Array(0.05, 0.4875, 0, 0.95, 0.606, 180)
@@ -261,6 +318,17 @@ follows = true
 once = true
 called = true
 
+[sub_resource type="Resource" id="Plan_each"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(8, 9, 10)
+seconds = 2.2
+pause = 0.05
+gap = 0.25
+each_another = true
+players_least = 2
+every = 9.0
+urgent = true
+
 [sub_resource type="Resource" id="Profile_first"]
 script = ExtResource("profile")
 name = "The Cane"
@@ -273,7 +341,7 @@ randomness = 0.15
 teamwork = 0.0
 parts_targets = true
 most_below = 110.0
-attack_plans = Array[ExtResource("plan")]([SubResource("Plan_rows"), SubResource("Plan_ice"), SubResource("Plan_fan"), SubResource("Plan_crook"), SubResource("Plan_after"), SubResource("Plan_gap"), SubResource("Plan_thrown")])
+attack_plans = Array[ExtResource("plan")]([SubResource("Plan_rows"), SubResource("Plan_ice"), SubResource("Plan_fan"), SubResource("Plan_crook"), SubResource("Plan_after"), SubResource("Plan_gap"), SubResource("Plan_thrown"), SubResource("Plan_each")])
 attack_pause_least = 0.6
 attack_first = 1.7
 turn_patience = 1.5
@@ -463,6 +531,63 @@ script = ExtResource("cards")
 staff = SubResource("Staff_m_rows_cross")
 cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_three", &"plus_three", &"plus_three", &"slow", &"reach", &"reach", &"bolt"])
 
+[sub_resource type="Resource" id="Staff_m_each_1"]
+script = ExtResource("staff")
+id = &"cane"
+display_name = "One Each, Dears"
+slots = 6
+draw = 1
+wind_up = 0.7
+wind_cue = &"cane_crook"
+cooldown = 0.8
+damage_mult = 1.35
+spread = 0.0
+max_mana = 1000.0
+mana_regen = 1000.0
+
+[sub_resource type="Resource" id="Cards_m_each_1"]
+script = ExtResource("cards")
+staff = SubResource("Staff_m_each_1")
+cards = Array[StringName]([&"plus_three", &"slow", &"reach", &"reach", &"bigger", &"chakram"])
+
+[sub_resource type="Resource" id="Staff_m_each_2"]
+script = ExtResource("staff")
+id = &"cane"
+display_name = "One Each, Dears"
+slots = 6
+draw = 1
+wind_up = 0.7
+wind_cue = &"cane_crook"
+cooldown = 0.8
+damage_mult = 1.35
+spread = 0.0
+max_mana = 1000.0
+mana_regen = 1000.0
+
+[sub_resource type="Resource" id="Cards_m_each_2"]
+script = ExtResource("cards")
+staff = SubResource("Staff_m_each_2")
+cards = Array[StringName]([&"plus_three", &"slow", &"reach", &"reach", &"bigger", &"chakram"])
+
+[sub_resource type="Resource" id="Staff_m_each_3"]
+script = ExtResource("staff")
+id = &"cane"
+display_name = "One Each, Dears"
+slots = 6
+draw = 1
+wind_up = 0.7
+wind_cue = &"cane_crook"
+cooldown = 0.8
+damage_mult = 1.35
+spread = 0.0
+max_mana = 1000.0
+mana_regen = 1000.0
+
+[sub_resource type="Resource" id="Cards_m_each_3"]
+script = ExtResource("cards")
+staff = SubResource("Staff_m_each_3")
+cards = Array[StringName]([&"plus_three", &"slow", &"reach", &"reach", &"bigger", &"chakram"])
+
 [sub_resource type="Resource" id="Plant_m_rows"]
 script = ExtResource("plant")
 marks = PackedVector3Array(0.05, 0.4875, 0, 0.95, 0.606, 180, 0.5, 0.34, 90)
@@ -524,6 +649,17 @@ once = true
 within = 220.0
 far_lean = -0.6
 
+[sub_resource type="Resource" id="Plan_m_each"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(9, 10, 11)
+seconds = 2.2
+pause = 0.05
+gap = 0.25
+each_another = true
+players_least = 2
+every = 9.0
+urgent = true
+
 [sub_resource type="Resource" id="Profile_last"]
 script = ExtResource("profile")
 name = "The Cane, carrying the Crutch"
@@ -536,7 +672,7 @@ randomness = 0.15
 teamwork = 0.0
 parts_targets = true
 most_below = 110.0
-attack_plans = Array[ExtResource("plan")]([SubResource("Plan_m_rows"), SubResource("Plan_m_fan"), SubResource("Plan_m_vault"), SubResource("Plan_m_knock"), SubResource("Plan_m_leg"), SubResource("Plan_m_back")])
+attack_plans = Array[ExtResource("plan")]([SubResource("Plan_m_rows"), SubResource("Plan_m_fan"), SubResource("Plan_m_vault"), SubResource("Plan_m_knock"), SubResource("Plan_m_leg"), SubResource("Plan_m_back"), SubResource("Plan_m_each")])
 attack_pause_least = 0.6
 turns = 1.0
 
@@ -565,7 +701,7 @@ partner_falls = true
 clears_air = true
 heals_to = 0.8
 done_cue = &"crutch_joined"
-staffs = Array[ExtResource("cards")]([SubResource("Cards_fan_2"), SubResource("Cards_blink_2"), SubResource("Cards_m_rows"), SubResource("Cards_m_rows_back"), SubResource("Cards_m_leg"), SubResource("Cards_m_knock"), SubResource("Cards_m_vault"), SubResource("Cards_m_back"), SubResource("Cards_m_rows_cross")])
+staffs = Array[ExtResource("cards")]([SubResource("Cards_fan_2"), SubResource("Cards_blink_2"), SubResource("Cards_m_rows"), SubResource("Cards_m_rows_back"), SubResource("Cards_m_leg"), SubResource("Cards_m_knock"), SubResource("Cards_m_vault"), SubResource("Cards_m_back"), SubResource("Cards_m_rows_cross"), SubResource("Cards_m_each_1"), SubResource("Cards_m_each_2"), SubResource("Cards_m_each_3")])
 profile = SubResource("Profile_last")
 look = SubResource("Look_last")
 intensity = 2
@@ -589,7 +725,7 @@ coins = 0
 stats = SubResource("Stats_first")
 stagger = &"elite"
 hit_color = Color(0.949, 0.761, 0.188, 1)
-staffs = Array[ExtResource("cards")]([SubResource("Cards_fan"), SubResource("Cards_blink"), SubResource("Cards_rows"), SubResource("Cards_rows_back"), SubResource("Cards_ice"), SubResource("Cards_crook"), SubResource("Cards_after"), SubResource("Cards_thrown")])
+staffs = Array[ExtResource("cards")]([SubResource("Cards_fan"), SubResource("Cards_blink"), SubResource("Cards_rows"), SubResource("Cards_rows_back"), SubResource("Cards_ice"), SubResource("Cards_crook"), SubResource("Cards_after"), SubResource("Cards_thrown"), SubResource("Cards_each_1"), SubResource("Cards_each_2"), SubResource("Cards_each_3")])
 profile = SubResource("Profile_first")
 music = ExtResource("music")
 phases = Array[ExtResource("phase")]([SubResource("Phase_last")])

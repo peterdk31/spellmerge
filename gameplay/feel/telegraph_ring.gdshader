@@ -29,6 +29,10 @@ uniform float telegraph_beat = 0.0;
 uniform float ring_cloud = 0.0;
 // How strong the whole ring is: one crossing a dark hall's edge is drawn on the floor and over the dark.
 uniform float ring_share = 1.0;
+// How much of the round it strikes to either side of its way, and that way (radians; PI and more: all of it), for a blade
+// that sweeps an arc: a wedge of the ring, its two sides dotted as its edge is.
+uniform float ring_half = 3.2;
+uniform float ring_way = 0.0;
 
 // The pixel's place in the world: the glare is read there (a long lane may cross sand and shade).
 varying vec2 world;
@@ -59,7 +63,14 @@ void fragment() {
 	float dots = 2.0 * max(floor(PI * edge / 3.0), 2.0);
 	float along = min(floor((atan(at.y, at.x) + PI) / TAU * dots), dots - 1.0);
 	float inner = edge * p;
-	if (abs(far - edge) < 0.75 && (last || beat > 0.0 || mod(along, 2.0) < 1.0)) {
+	// How far inside the wedge's nearer side.
+	float off = abs(mod(atan(at.y, at.x) - ring_way + PI, TAU) - PI);
+	float inside = ring_half >= PI ? edge : far * sin(clamp(ring_half - off, -0.5 * PI, 0.5 * PI));
+	if (inside < -0.75) {
+		COLOR = vec4(0.0);
+	} else if (inside < 0.75 && far < edge) {
+		COLOR = (last || beat > 0.0 || mod(floor(far / 3.0), 2.0) < 1.0) ? vec4((last || beat > 0.0) ? hot : mid, 1.0) : vec4(0.0);
+	} else if (abs(far - edge) < 0.75 && (last || beat > 0.0 || mod(along, 2.0) < 1.0)) {
 		COLOR = vec4((last || beat > 0.0) ? hot : mid, 1.0);
 	} else if (p > 0.0 && p < 1.0 && abs(far - inner) < 0.75) {
 		// The ring closing on the edge: how long is left.

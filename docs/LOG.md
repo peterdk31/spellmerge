@@ -8,7 +8,9 @@ What every frame paid for nothing: the four seats' hints were laid out anew thou
 
 ## 2026-12-29: The Spade's graves give something back
 
-It did nothing to a player who stays away. Now every grave it has dug throws sheaves of clods and pale lights, one grave after another in the order they were dug, so the field fills and where it digs matters. The earth shakes first; shoot a heap down and its grave is shut. It flings earth as it digs, comes up by whoever stays away, and lasts half a minute. (`LightRound.dug`, `BurrowMove.seeks`, `PropDig.aside`; docs/milestones/mini-bosses.md.)
+## 2026-12-29: The Spade's graves give back what it threw in them
+
+A player who kept away from the graveyard's mini boss had little to dodge. Each open grave now throws in its turn, in the order dug: sheaves of clods, and a second round of pale lights with one sheaf at a player, at most two graves at once. Shooting a heap down shuts its grave. The grave shakes for a second first, long enough to walk out of it from its middle; who stays in it is hit by all of it. A walk of 20 s without a hit or a dash exists in both halves.
 
 ## 2026-12-29: The Rake rakes the leaves in from behind you
 

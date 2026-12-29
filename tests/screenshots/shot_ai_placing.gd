@@ -8,7 +8,9 @@ extends "res://tests/support/screenshot.gd"
 ## falling out of its hole, and `carried_wall`, across the bolt's way): the same shots, farther off.
 
 const RIME := preload("res://content/bosses/bound_three/rime_staff/rime_staff.tres")
-## How far the Rime Staff starts from the wizard.
+## How far from the wizard the Rime Staff starts, and how far it is set back once it has placed both from there: a bolt
+## carries one only to a target far off, and which it casts goes by the distance.
+const NEAR: float = 200.0
 const AWAY: float = 340.0
 ## The least distance between the two as a placing lands, for it to count as from range.
 const RANGE: float = 80.0
@@ -36,7 +38,8 @@ func take() -> void:
 	var body := RIME.scene.instantiate() as Actor
 	body.data = RIME
 	root.add_child(body)
-	Actor.set_place_of(body, wizard.place() + Vector2(AWAY, 0.0))
+	Actor.set_place_of(body, wizard.place() + Vector2(NEAR, 0.0))
+	var set_back: bool = false
 	var seen: Dictionary = {}
 	# Each hazard is told once, as it lands (a rune that has crept off is no carried one).
 	var known: Dictionary = {}
@@ -44,6 +47,9 @@ func take() -> void:
 		await physics_frame
 		if not is_instance_valid(body) or seen.size() >= 4:
 			break
+		if not set_back and seen.has("rune") and seen.has("wall"):
+			set_back = true
+			Actor.set_place_of(body, wizard.place() + Vector2(AWAY, 0.0))
 		Actor.set_place_of(wizard, wizard.place())
 		# Kept whole by hand, not protected: a protected body lets the bolts through.
 		if wizard.health != null:

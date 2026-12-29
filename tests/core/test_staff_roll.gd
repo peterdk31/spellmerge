@@ -279,7 +279,7 @@ func test_a_staff_s_tier_is_its_value_a_sigil_one_up() -> void:
 			var scale: Vector2 = StaffRoll.SCALE[field]
 			even.set(field, roundi(lerpf(scale.x, scale.y, quality)) if field == &"slots" else lerpf(scale.x, scale.y, quality))
 		check(absf(StaffRoll.value(even) - quality) < 0.0001, "every number at %s is worth %s (%s)" % [quality, quality, StaffRoll.value(even)])
-	var expected: Dictionary = {0.3: LootTier.COMMON, 0.5: LootTier.UNCOMMON, 0.6: LootTier.RARE, 0.68: LootTier.VERY_RARE, 1.0: LootTier.FABLED}
+	var expected: Dictionary = {0.3: LootTier.COMMON, 0.6: LootTier.UNCOMMON, 0.75: LootTier.RARE, 0.87: LootTier.VERY_RARE, 1.0: LootTier.FABLED}
 	for quality: float in expected:
 		var even := StaffNumbers.new()
 		for field: StringName in StaffNumbers.FIELDS:

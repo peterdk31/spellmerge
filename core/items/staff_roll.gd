@@ -47,7 +47,9 @@ const DIE_SIGIL_PICK: int = 13
 ## by itself.
 const DIE_FLOOR: float = 0.05
 
-## Every staff's numbers on one scale: by field, Vector2(worst, best). A rule's ranges lie within it.
+## Every staff's numbers on one scale: by field, Vector2(worst, best). A rule's ranges lie within it. Its best ends
+## are the first place's: a later place's staffs roll past them (`GROWTH`), told by the number and not by a richer
+## tier, else most late staffs would look fabled.
 const SCALE: Dictionary = {
 	&"slots": Vector2(2.0, 12.0),
 	&"max_mana": Vector2(50.0, 300.0),
@@ -56,19 +58,17 @@ const SCALE: Dictionary = {
 	&"wind_up": Vector2(0.5, 0.0),
 	&"first_wait": Vector2(1.0, 0.0),
 	&"spread": Vector2(10.0, 0.0),
-	# A quarter to four times the cards' damage: wider than any roll of biome 1 (0.5 to 2), so a later
-	# biome's rules may roll wider by data alone and be worth more for it.
-	&"damage_mult": Vector2(0.25, 4.0),
+	&"damage_mult": Vector2(0.25, 2.0),
 }
 ## How a roll's ranges grow with the place it is found in.
 const GROWTH: StaffGrowth = preload("res://core/items/staff_growth.tres")
 ## How much each number counts in a staff's value (the rules weigh their spend the same way, so a
-## roll's value follows its spend). Damage counts over its whole wide scale: biome 1's range (0.5 to
-## 2) is two fifths of it, so its 5 there is the 2 the rules spend on that range, the most of any
-## number, since it scales every hit as a cooldown only paces a cycle.
+## roll's value follows its spend). Damage counts over its whole scale, a little wider than the rules' range (0.5 to
+## 2), so its weight there is the 2 the rules spend on that range, the most of any number, since it scales every
+## hit as a cooldown only paces a cycle.
 const WEIGHTS: Dictionary = {
 	&"slots": 1.5, &"max_mana": 1.0, &"mana_regen": 1.0, &"cooldown": 1.5, &"wind_up": 1.0, &"first_wait": 0.5, &"spread": 0.5,
-	&"damage_mult": 5.0,
+	&"damage_mult": 7.0 / 3.0,
 }
 ## The whole steps of each number: a slot, 5 mana, half a mana a second, a twentieth of a second,
 ## half a degree, a twentieth of the cards' damage. A rolled number is always one, so a loadout
@@ -80,8 +80,7 @@ const STEPS: Dictionary = {
 ## The value where each tier above common starts (uncommon, rare, very rare, fabled): where the common
 ## rules' (`content/staff_rolls/common.tres`) rolls cross a half, four fifths, nineteen twentieths and
 ## 199 two-hundredths.
-## (Damage counts over its wide scale, so a common roll's value lies lower than its spend.)
-const TIER_AT: PackedFloat64Array = [0.394, 0.554, 0.662, 0.699]
+const TIER_AT: PackedFloat64Array = [0.5066, 0.7123, 0.8511, 0.8987]
 
 
 ## The dice of one roll: DICE rolls of the run's chance `sim` under `purpose` and `key`, the

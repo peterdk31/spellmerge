@@ -79,3 +79,16 @@ func test_a_staff_of_sixteen_slots_is_carried_whole() -> void:
 	var back: ItemStack = StaffRow.stack_of(StaffRow.of(stack), root.get_node("Registry"))
 	check(back.rolled.same_as(stack.rolled), "its numbers")
 	check_equal(back.cards, stack.cards, "its sixteen cards")
+
+
+## The colour stays special: in the last places a staff off a shop's or a staff door's lines still seldom looks
+## fabled, and a boss's hardly ever.
+func test_late_staffs_seldom_look_fabled() -> void:
+	var most: Dictionary[StringName, float] = {&"common": 0.1, &"uncommon": 0.2, &"rare": 0.3, &"boss": 0.1}
+	for tier: StringName in most:
+		var rules := root.get_node("Registry").call("get_resource", StaffRoll.FOLDER, tier) as StaffRollRules
+		var fabled: int = 0
+		for at in 1000:
+			var stack: ItemStack = StaffRoll.roll(rules, StaffRoll.dice_of(Sim.seeded(5), &"late", 0, at), null, StaffGrowth.LAST)
+			fabled += 1 if StaffRoll.tier_of(stack.rolled, not stack.sigils.is_empty()) == LootTier.FABLED else 0
+		check(float(fabled) / 1000.0 <= most[tier], "%s: %d of 1000 look fabled" % [tier, fabled])

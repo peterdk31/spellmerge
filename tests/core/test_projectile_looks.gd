@@ -762,6 +762,10 @@ func test_a_leafs_flag_is_the_shaders() -> void:
 	check_equal(ManagerScript.look_of_channels(c.g, c.b, c.a) & ~ManagerScript.LOOK_ENEMY_RAMP, ManagerScript.LOOK_LEAF, "the instance colour carries it")
 	check_equal(int(PackedFloat32Array([float(ManagerScript.LOOK_LEAF)])[0]), ManagerScript.LOOK_LEAF, "a float holds it")
 	check(not ManagerScript.is_clod(ManagerScript.LOOK_LEAF), "no clod")
+	for fish: int in [ManagerScript.LOOK_FISH, ManagerScript.LOOK_FISH_CORAL]:
+		c = ManagerScript.look_color(4, 1, fish)
+		check_equal(ManagerScript.look_of_channels(c.g, c.b, c.a) & ~ManagerScript.LOOK_ENEMY_RAMP, fish, "the instance colour carries a fish")
+		check(int(PackedFloat32Array([float(fish)])[0]) == fish and fish < ManagerScript.LOOK_END, "a float holds it, and a shot may have it")
 	check_equal(ManagerScript.particles_of(ManagerScript.LOOK_LEAF), ManagerScript.particles_of(ManagerScript.LOOK_ORB), "it gives off what an orb does")
 
 

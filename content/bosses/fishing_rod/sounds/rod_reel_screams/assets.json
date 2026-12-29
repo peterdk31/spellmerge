@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/fishing_rod/sounds/rod_reel_screams/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/fishing_rod/sounds/rod_reel_screams/rod_reel_screams.sound.json",
+			"recipe_hash": "sha256:299508acdd657eebbe56c849f6d38a41a3a8b0e544d6e9963d828c799a2d0cf1",
+			"audio_hash": "sha256:b5c65516cc3cc2acb210c4459377c19ad6162023238e6208957dba67694d37ff",
+			"loudness": -21.0,
+			"peak": -9.3
+		},
+		{
+			"path": "content/bosses/fishing_rod/sounds/rod_reel_screams/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/fishing_rod/sounds/rod_reel_screams/rod_reel_screams.sound.json",
+			"recipe_hash": "sha256:299508acdd657eebbe56c849f6d38a41a3a8b0e544d6e9963d828c799a2d0cf1",
+			"audio_hash": "sha256:b10c3921c7da2d48bccb7ca5b9324910bc4f0ceb6f652405c3ff0855ae7a5204",
+			"loudness": -21.0,
+			"peak": -9.1
+		},
+		{
+			"path": "content/bosses/fishing_rod/sounds/rod_reel_screams/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/fishing_rod/sounds/rod_reel_screams/rod_reel_screams.sound.json",
+			"recipe_hash": "sha256:299508acdd657eebbe56c849f6d38a41a3a8b0e544d6e9963d828c799a2d0cf1",
+			"audio_hash": "sha256:7ee2fd6995865e2cb802c8981d17ecd1de3f2ae99a6a1ce14f2fdf33b11bd0ea",
+			"loudness": -21.0,
+			"peak": -9.5
+		}
+	]
+}

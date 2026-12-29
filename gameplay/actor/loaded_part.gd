@@ -99,11 +99,20 @@ func take_shape() -> void:
 		return
 	var wide: float = faces if absf(faces) >= EDGE_ON else (EDGE_ON if faces >= 0.0 else -EDGE_ON)
 	var shape: Vector2 = Vector2(rest_scale.x * wide, rest_scale.y)
+	var skewed: float = 0.0
 	var over := get_parent() as Node2D
 	if stiff and over != null and not is_zero_approx(over.scale.x * over.scale.y):
-		shape /= over.scale.abs()
+		# (Turned under a body that is squashed it would be sheared: it is skewed back as far, so what is round stays so.)
+		var squashed: Vector2 = over.scale.abs()
+		var across := Vector2(squashed.x * cos(rotation), squashed.y * sin(rotation))
+		var down := Vector2(-squashed.x * sin(rotation), squashed.y * cos(rotation))
+		var leans: float = across.dot(down) / across.length_squared()
+		shape *= Vector2(1.0 / across.length(), across.length() / (squashed.x * squashed.y) * sqrt(1.0 + leans * leans))
+		skewed = atan(leans)
 	if scale != shape:
 		scale = shape
+	if skew != skewed:
+		skew = skewed
 
 
 func depart() -> PartLeaving:

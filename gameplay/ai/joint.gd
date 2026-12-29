@@ -4,7 +4,7 @@ extends RefCounted
 ## attack calls waits until the other's own is over, then both begin at once, each at its part. A part is never drawn by
 ## itself. It keeps nothing: questions of a brain.
 
-## Seconds past the time it was due after which they begin from where they stand, however far apart (`AttackPlan.meets`).
+## Seconds past the time both were free after which they begin from where they stand, however far apart (`AttackPlan.meets`).
 const PATIENCE: float = 2.5
 ## Seconds into the caller's attack in which its partner still falls in.
 const FALLS_IN: float = 0.3
@@ -70,7 +70,7 @@ static func ready(brain: AIBrain, plan: AttackPlan) -> bool:
 	var other: AIBrain = partner_for(brain, plan)
 	if other == null or other.state == AIBrain.State.ATTACK or other.attack_next != plan.calls or AIAttackPlans.winds_plan(other):
 		return false
-	return not (plan.meets > 0.0) or brain.clock - brain.attack_due >= PATIENCE or other.actor.place().distance_to(brain.actor.place()) <= plan.meets
+	return not (plan.meets > 0.0) or brain.clock - maxf(brain.attack_due, other.attack_due) >= PATIENCE or other.actor.place().distance_to(brain.actor.place()) <= plan.meets
 
 
 ## Where the one who is called walks before it: up to its partner (`AttackPlan.meets`). Vector2.INF: nowhere.

@@ -108,12 +108,37 @@ func test_both_begin_at_once_each_at_its_part() -> void:
 
 
 func test_a_part_is_never_drawn_and_nobody_calls_one_who_is_gone() -> void:
-	var first: Actor = _enemy(HERE, [_caller(0, 1), _plan(1, 0.5, 0.3)] as Array[AttackPlan])
+	var first: Actor = _enemy(HERE, [_plan(0, 0.5, 0.3)] as Array[AttackPlan])
 	var second: Actor = _enemy(THERE, [_plan(0, 0.5, 0.3), _part(1)] as Array[AttackPlan])
-	for one: Vector3i in _begun([second] as Array[Actor], 8.0):
-		check_equal(one.z, 0, "alone it makes its own")
-	for one: Vector3i in _begun([first] as Array[Actor], 8.0):
-		check_equal(one.z, 1, "and the caller what it can by itself")
+	_pair(first, second)
+	var own: Array[Vector3i] = _begun([first, second] as Array[Actor], 8.0).filter(func(one: Vector3i) -> bool: return one.y == 1)
+	check(own.size() >= 4 and own.all(func(one: Vector3i) -> bool: return one.z == 0), "beside a partner who calls nobody it makes its own: %s" % [own])
+	var calls: Actor = _enemy(HERE, [_caller(0, 1), _plan(1, 0.5, 0.3)] as Array[AttackPlan])
+	var gone: Actor = _enemy(THERE, [_plan(0, 0.5, 0.3), _part(1)] as Array[AttackPlan])
+	_pair(calls, gone)
+	check(AIJoint.partner_for(_brain(calls), _brain(calls).profile.attack_plans[0]) == _brain(gone), "it has one to call")
+	fx.enemies.erase(gone)
+	gone.free()
+	var alone: Array[Vector3i] = _begun([calls] as Array[Actor], 8.0)
+	check(alone.size() >= 4 and alone.all(func(one: Vector3i) -> bool: return one.z == 1), "and once that one is gone, what it can by itself: %s" % [alone])
+
+
+## Regression: its patience ran out while its partner was still at an attack of its own, so that one never came up.
+func test_the_caller_waits_for_a_busy_partner_to_come_up() -> void:
+	var first: Actor = _enemy(HERE, [_caller(0, 1, 60.0)] as Array[AttackPlan])
+	var second: Actor = _enemy(HERE + Vector2(150.0, 0.0), [_plan(0, AIJoint.PATIENCE + 1.5, 30.0), _part(1)] as Array[AttackPlan], 120.0)
+	_pair(first, second)
+	for tick in roundi(5.0 / STEP):
+		_tick([second] as Array[Actor])
+		if _brain(second).state == AIBrain.State.ATTACK:
+			break
+	check(_brain(second).state == AIBrain.State.ATTACK, "it is busy")
+	for tick in roundi(12.0 / STEP):
+		_tick([first, second] as Array[Actor])
+		if _brain(first).state == AIBrain.State.ATTACK:
+			break
+	check(_brain(first).state == AIBrain.State.ATTACK, "they made it")
+	check(first.place().distance_to(second.place()) <= 60.0, "side by side: %.0f px" % first.place().distance_to(second.place()))
 
 
 func test_the_one_called_comes_up_first() -> void:

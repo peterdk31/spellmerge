@@ -37,7 +37,7 @@ script = ExtResource("body_moment")
 id = &"tap"
 seconds = 1.6
 cue = &"cane_tap"
-wind_up = 0.45
+wind_up = 0.5
 aim = Vector2(1, 0.2)
 
 [sub_resource type="Resource" id="Moment_ice"]
@@ -53,7 +53,7 @@ script = ExtResource("body_moment")
 id = &"point"
 seconds = 1.9
 cue = &"cane_point"
-wind_up = 0.7
+wind_up = 0.9
 aim = Vector2(1, 0.2)
 
 [sub_resource type="Resource" id="Moment_crook"]
@@ -61,7 +61,7 @@ script = ExtResource("body_moment")
 id = &"crook"
 seconds = 2.0
 cue = &"cane_crook"
-wind_up = 0.8
+wind_up = 0.7
 aim = Vector2(1, 0.2)
 
 [sub_resource type="Resource" id="Moment_after"]
@@ -77,7 +77,7 @@ script = ExtResource("body_moment")
 id = &"point_last"
 seconds = 2.1
 cue = &"cane_point"
-wind_up = 0.9
+wind_up = 0.7
 aim = Vector2(1, 0.2)
 phase = 1
 
@@ -86,7 +86,7 @@ script = ExtResource("body_moment")
 id = &"crook_last"
 seconds = 2.0
 cue = &"cane_crook"
-wind_up = 0.8
+wind_up = 0.7
 aim = Vector2(1, 0.2)
 phase = 1
 

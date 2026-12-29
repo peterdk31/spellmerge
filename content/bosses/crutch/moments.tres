@@ -75,7 +75,7 @@ script = ExtResource("body_moment")
 id = &"swing_last"
 seconds = 2.3
 cue = &"crutch_swing"
-wind_up = 0.6
+wind_up = 0.7
 aim = Vector2(1, 0.2)
 phase = 1
 

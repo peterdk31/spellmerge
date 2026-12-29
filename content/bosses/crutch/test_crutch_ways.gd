@@ -24,11 +24,12 @@ func _compiled(data: EnemyBase, entry: StaffCards, aim_lock: float, cards: Array
 	return _spells.compile_staff(cards, staff, data.stats.spell_scale)
 
 
-func _check_way(name: String, staffs: Array[CompiledStaff], waits: PackedFloat32Array, from: PackedFloat32Array = FROM) -> void:
+func _check_way(name: String, staffs: Array[CompiledStaff], waits: PackedFloat32Array, from: PackedFloat32Array = FROM, places: Array[Transform2D] = [], gap: float = 0.8) -> void:
 	_mgr.set_cap(2048)
 	var way := WayThrough.new(_spells, _mgr)
 	way.ranges = from
-	way.play(staffs, waits, SECONDS)
+	way.places = places
+	way.play(staffs, waits, SECONDS, gap)
 	check(way.struck, "%s strikes somewhere" % name)
 	check(way.lost().is_empty(), "%s leaves no way out from %s" % [name, way.lost()])
 	after_each()
@@ -104,3 +105,36 @@ func test_every_attack_of_either_alone_leaves_a_way_through() -> void:
 	_check_plans(CANE, CANE.phases[0].profile, CANE.phases[0].staffs, null)
 	_check_small(CRUTCH, CRUTCH.phases[0].profile, CRUTCH.phases[0].staffs)
 	_check_small(CANE, CANE.phases[0].profile, CANE.phases[0].staffs)
+
+
+## The grid of rows, nearer than in their hall, where there is more time to see them come: the Cane's from both sides with
+## the Crutch's from the north, and the Cane's own three once it is alone.
+func test_the_crossing_rows_leave_a_way_through() -> void:
+	var gap: AttackPlan = CANE.profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.calls >= 0)[0]
+	var cross: AttackPlan = CRUTCH.profile.attack_plans[gap.calls]
+	_check_grid("Mind the Gap", [CANE.staffs[gap.staffs[0]], CANE.staffs[gap.staffs[1]], CRUTCH.staffs[cross.staffs[0]]])
+	var last: EnemyPhase = CANE.phases[-1]
+	var three: Array = last.profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.staffs.size() == 3)
+	check_equal(three.size(), 1, "one attack of three rows")
+	_check_grid("Mind the Step, alone", Array(three[0].staffs).map(func(at: int) -> StaffCards: return last.staffs[at]))
+
+
+## Rows from the west, the east and the north, all at once.
+func _check_grid(title: String, rows: Array) -> void:
+	var staffs: Array[CompiledStaff] = []
+	var waits := PackedFloat32Array()
+	for entry: StaffCards in rows:
+		staffs.append(_compiled(CANE, entry, INF, entry.cards))
+		waits.append(entry.staff.wind_up + entry.staff.cooldown)
+	var half: Vector2 = WayThrough.HALF - Vector2(20.0, 20.0)
+	_check_way(title, staffs, waits, FROM, [Transform2D(0.0, Vector2(-half.x, 0.0)), Transform2D(PI, Vector2(half.x, 0.0)), Transform2D(PI * 0.5, Vector2(0.0, -half.y))], 0.0)
+
+
+## The two who come down on one spot, one after the other: what both throw there.
+func test_two_leaps_on_one_spot_leave_a_way_through() -> void:
+	var staffs: Array[CompiledStaff] = []
+	for pair: Array in [[CANE, CANE.staffs[7]], [CRUTCH, CRUTCH.staffs[1]]]:
+		var entry: StaffCards = pair[1]
+		check(entry.cards.has(&"leap"), "%s leaps" % entry.staff.display_name)
+		staffs.append(_compiled(pair[0], entry, INF, entry.cards.slice(entry.cards.find(&"leap") + 1)))
+	_check_way("Give Me a Hand, both", staffs, PackedFloat32Array([INF, INF]))

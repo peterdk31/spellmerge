@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EnemyBase" load_steps=69 format=3]
+[gd_resource type="Resource" script_class="EnemyBase" load_steps=71 format=3]
 
 [ext_resource type="Script" path="res://core/base/staff_base.gd" id="staff"]
 [ext_resource type="Script" path="res://core/base/staff_cards.gd" id="cards"]
@@ -184,7 +184,7 @@ levels = PackedInt32Array(1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
 
 [sub_resource type="Resource" id="Plant_rows"]
 script = ExtResource("plant")
-marks = PackedVector3Array(0.05, 0.55, 0, 0.95, 0.62, 180)
+marks = PackedVector3Array(0.05, 0.4875, 0, 0.95, 0.606, 180)
 
 [sub_resource type="Resource" id="Plant_ice"]
 script = ExtResource("plant")
@@ -194,18 +194,18 @@ foot = Vector2(0, -4)
 script = ExtResource("plan")
 staffs = PackedInt32Array(2, 3)
 seconds = 2.2
-pause = 0.8
+pause = 0.55
 gap = 1.0
 opens = true
 plants = SubResource("Plant_rows")
 stays = 3.6
-every = 14.0
+every = 12.0
 
 [sub_resource type="Resource" id="Plan_ice"]
 script = ExtResource("plan")
 staffs = PackedInt32Array(4)
 seconds = 2.0
-pause = 0.9
+pause = 0.6
 plants = SubResource("Plant_ice")
 stays = 2.4
 every = 9.0
@@ -214,7 +214,7 @@ every = 9.0
 script = ExtResource("plan")
 staffs = PackedInt32Array(0)
 seconds = 2.2
-pause = 0.8
+pause = 0.55
 follows = true
 within = 330.0
 far_lean = 0.5
@@ -231,11 +231,13 @@ within = 260.0
 [sub_resource type="Resource" id="Plan_after"]
 script = ExtResource("plan")
 staffs = PackedInt32Array(6)
-seconds = 1.1
-pause = 0.5
+seconds = 0.65
+pause = 0.4
 follows = true
 covers = true
 within = 270.0
+every = 10.0
+urgent = true
 
 [sub_resource type="Resource" id="Plan_gap"]
 script = ExtResource("plan")
@@ -319,12 +321,12 @@ uses = Array[StringName]([&"evade", &"dodge"])
 script = ExtResource("staff")
 id = &"cane"
 display_name = "Mind the Step"
-slots = 9
+slots = 11
 draw = 1
 wind_up = 0.7
 wind_cue = &"cane_point"
-cooldown = 1.0
-damage_mult = 0.8
+cooldown = 0.8
+damage_mult = 0.75
 spread = 0.0
 pours = true
 throws_orbs = true
@@ -334,18 +336,18 @@ mana_regen = 1000.0
 [sub_resource type="Resource" id="Cards_m_rows"]
 script = ExtResource("cards")
 staff = SubResource("Staff_m_rows")
-cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_three", &"plus_three", &"heavy", &"reach", &"reach", &"bolt"])
+cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_three", &"plus_three", &"heavy", &"reach", &"reach", &"reach", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_m_rows_back"]
 script = ExtResource("staff")
 id = &"cane"
 display_name = "Mind the Step"
-slots = 9
+slots = 11
 draw = 1
 wind_up = 0.7
 wind_cue = &"cane_point"
-cooldown = 1.0
-damage_mult = 0.8
+cooldown = 0.8
+damage_mult = 0.75
 spread = 0.0
 pours = true
 throws_orbs = true
@@ -355,7 +357,7 @@ mana_regen = 1000.0
 [sub_resource type="Resource" id="Cards_m_rows_back"]
 script = ExtResource("cards")
 staff = SubResource("Staff_m_rows_back")
-cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_three", &"plus_three", &"heavy", &"reach", &"reach", &"bolt"])
+cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_three", &"plus_three", &"heavy", &"reach", &"reach", &"reach", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_m_leg"]
 script = ExtResource("staff")
@@ -438,27 +440,48 @@ script = ExtResource("cards")
 staff = SubResource("Staff_m_back")
 cards = Array[StringName]([&"nova", &"heavy", &"on_expire", &"bolt", &"bigger", &"overcharge", &"scythe"])
 
+[sub_resource type="Resource" id="Staff_m_rows_cross"]
+script = ExtResource("staff")
+id = &"cane"
+display_name = "Mind the Step"
+slots = 10
+draw = 1
+wind_up = 0.6
+wind_cue = &"cane_point"
+cooldown = 1.7
+damage_mult = 0.75
+spread = 0.0
+pours = true
+throws_orbs = true
+max_mana = 1000.0
+mana_regen = 1000.0
+
+[sub_resource type="Resource" id="Cards_m_rows_cross"]
+script = ExtResource("cards")
+staff = SubResource("Staff_m_rows_cross")
+cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_three", &"plus_three", &"plus_three", &"slow", &"reach", &"reach", &"bolt"])
+
 [sub_resource type="Resource" id="Plant_rows"]
 script = ExtResource("plant")
-marks = PackedVector3Array(0.05, 0.55, 0, 0.95, 0.62, 180)
+marks = PackedVector3Array(0.05, 0.4875, 0, 0.95, 0.606, 180, 0.5, 0.34, 90)
 
 [sub_resource type="Resource" id="Plan_m_rows"]
 script = ExtResource("plan")
-staffs = PackedInt32Array(2, 3)
-seconds = 1.1
+staffs = PackedInt32Array(2, 3, 8)
+seconds = 1.4
 pause = 0.1
-gap = 0.4
+gap = 0.3
 opens = true
 plants = SubResource("Plant_rows")
 stays = 6.0
-every = 7.0
+every = 6.6
 urgent = true
 
 [sub_resource type="Resource" id="Plan_m_fan"]
 script = ExtResource("plan")
 staffs = PackedInt32Array(0)
 seconds = 1.5
-pause = 0.3
+pause = 0.2
 follows = true
 within = 330.0
 far_lean = 0.4
@@ -478,7 +501,7 @@ then = 3
 script = ExtResource("plan")
 staffs = PackedInt32Array(5)
 seconds = 1.4
-pause = 0.35
+pause = 0.2
 follows = true
 within = 280.0
 
@@ -486,7 +509,7 @@ within = 280.0
 script = ExtResource("plan")
 staffs = PackedInt32Array(4)
 seconds = 1.4
-pause = 0.35
+pause = 0.2
 follows = true
 within = 280.0
 
@@ -539,7 +562,7 @@ partner_falls = true
 clears_air = true
 heals_to = 0.8
 done_cue = &"crutch_joined"
-staffs = Array[ExtResource("cards")]([SubResource("Cards_fan_2"), SubResource("Cards_blink_2"), SubResource("Cards_m_rows"), SubResource("Cards_m_rows_back"), SubResource("Cards_m_leg"), SubResource("Cards_m_knock"), SubResource("Cards_m_vault"), SubResource("Cards_m_back")])
+staffs = Array[ExtResource("cards")]([SubResource("Cards_fan_2"), SubResource("Cards_blink_2"), SubResource("Cards_m_rows"), SubResource("Cards_m_rows_back"), SubResource("Cards_m_leg"), SubResource("Cards_m_knock"), SubResource("Cards_m_vault"), SubResource("Cards_m_back"), SubResource("Cards_m_rows_cross")])
 profile = SubResource("Profile_last")
 look = SubResource("Look_last")
 intensity = 2

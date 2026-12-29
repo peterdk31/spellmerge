@@ -169,6 +169,8 @@ func test_they_press_in_turn_and_leave_nobody_out_of_reach() -> void:
 		check(data.profile.parts_targets, "%s goes for another player than its partner" % data.id)
 	var covers: Array[AttackPlan] = CANE.profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.covers)
 	check_equal(covers.size(), 1, "the Cane covers the Crutch")
+	var fits: int = CRUTCH.profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.takes_turn and covers[0].seconds + 0.05 < plan.pause * CRUTCH.profile.attack_pause_least).size()
+	check(fits >= 2, "within the opening of %d of its big ones, badly hurt as well" % fits)
 
 
 ## Alone it lets nobody breathe for long, wherever they stand.
@@ -296,3 +298,20 @@ func test_each_left_alone_takes_up_the_others_staff() -> void:
 		flow.run_id_to_play = was_run
 		input.leave(0)
 		await commands_applied()
+
+
+## Regression: the last of the lone Cane's three rows had not wound up as its attack ended, so it never flew.
+func test_each_planted_staff_has_wound_up_before_its_attack_ends() -> void:
+	for data: EnemyBase in [CRUTCH, CANE]:
+		_check_planted(data.staffs, data.profile)
+		for phase: EnemyPhase in data.phases:
+			_check_planted(phase.staffs, phase.profile)
+
+
+func _check_planted(entries: Array[StaffCards], profile: AIProfile) -> void:
+	for plan: AttackPlan in profile.attack_plans:
+		if plan.plants == null:
+			continue
+		for n in plan.staffs.size():
+			var staff: StaffBase = entries[plan.staffs[n]].staff
+			check(plan.gap * n + staff.wind_up < plan.seconds, "%s is up in time, number %d" % [staff.display_name, n])

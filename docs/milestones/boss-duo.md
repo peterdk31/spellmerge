@@ -34,14 +34,16 @@ Each spell of a last phase is one card list, built the way a player builds one: 
 
 The owner, 2026-12-29: the late bosses, these two among them, "are simply not very difficult. And their attacks are very slow and has too much of a delay between attacks", "I guess for a ranged character they are too easy", "bosses should hit harder"; and how hard: "Clearly harder": "About half the pause between attacks, and always something to dodge, also from far away. A good player still wins on the first or second try with a good staff." The attacks below are that rework's; `tests/bots/far_fights.gd` measured it, against a player who keeps as far off as they can:
 
-| Alone, against a far player | Before | After |
+| Against a far player who dodges little, who loses health but never falls | Before | After |
 | --- | --- | --- |
-| Quiet (nothing coming at you), both standing | 96 % | 42 % |
-| Quiet, one left alone: the Cane, the Crutch | 78 % | 24 %, 33 % (the merge scene counted) |
-| Seconds from one attack to the next, the Cane alone | 1.7 | 0.3 |
-| Health lost a minute, both standing; the Cane alone, the Crutch alone | 0; 32 | 138; 64, 182 (the wizard's phases: 110 to 634) |
-| Length of the fight | 31 s | 85 s (50 to 118) |
-| With four players: quiet, health each loses a minute | 88 %, 5 | 42 %, 93 |
+| One player: quiet (nothing coming at them), both standing | 96 % | 40 % |
+| Quiet, one left alone: the Cane, the Crutch (the merge scene counted) | 78 % | 34 %, 30 % |
+| Health lost a minute: both standing; the Cane alone, the Crutch alone (the wizard's phases: 110 to 634) | 0; 32 | 223; 138, 238 |
+| Length of the fight | 31 s | 79 s (42 to 106) |
+| Four players: quiet, both standing; one left alone | 94 %; 81 % | 45 to 53 %; 33 to 51 % |
+| Four players: health each loses a minute | 5 | 90 |
+
+(After: eight fights each, `tests/bots/far_fights.gd`; one fight differs from the next by 15 % and more.)
 
 ## Two that work together
 
@@ -50,7 +52,7 @@ The owner, 2026-12-29: the late bosses, these two among them, "are simply not ve
 3. **Twice they do one thing together** (`AttackPlan.calls`), each with its own time (22 and 24 s):
    - **Give Me a Hand:** the Cane comes up to the Crutch, which swings and flings it at you, and leaps after it.
    - **Mind the Gap:** the Cane's rows come from both sides while the Crutch stamps rows down from the north: a grid with holes that walk.
-4. **The Cane covers the Crutch.** As the Crutch's opening begins it may send one short, cold fan.
+4. **The Cane covers the Crutch.** As the Crutch's opening begins it may send one short, cold fan (once in 10 s at most).
 5. **They go for different players.** Each takes the nearest player the other is not after, while there is one.
 6. **Their attacks hit each other,** as every enemy's do, but neither turns on the other for it, and neither's ice slows the other: both are proof against frost.
 
@@ -73,7 +75,7 @@ Every attack winds up with a lane or a ring on the floor, as wide as it strikes,
 
 | Attack | Cards | Warning | What it is | How to dodge |
 | --- | --- | --- | --- | --- |
-| **Mind the Step** (first, every 14 s) | `broadside ×3 plus_three ×2 slow reach ×2 bolt`, planted at both walls | 0.9 s | rows of seven that cross the hall from both sides | walk through a gap, then the next |
+| **Mind the Step** (first, every 12 s) | `broadside ×3 plus_three ×2 slow reach ×2 bolt`, planted at both walls | 0.9 s | rows of seven that come from both sides, the one's lanes between the other's | walk through a gap, then the next |
 | **Black Ice** (every 9 s) | `nova plus_two slow reach frost bolt`, planted | 0.8 s | rings that open as they go, each turned a little from the last | through a gap |
 | **By the Crook** (big) | `plus_two reach ×2 bigger chakram` | 0.7 s | three hooks out and back | between them, both times |
 | Tap, Tap, Tap | `plus_two ×2 heavy reach bolt` | 0.5 s | fans of five, over and over | one step sideways |
@@ -93,7 +95,7 @@ Every attack winds up with a lane or a ring on the floor, as wide as it strikes,
 
 | Attack | Cards | What it is |
 | --- | --- | --- |
-| **Mind the Step** (first, every 7 s) | quicker rows, for 6 s | it no longer waits for them: it fights on through its own rows |
+| **Mind the Step** (first, every 6.6 s) | quicker rows, for 6 s, that cross the whole hall, and the Crutch's slow row from the north with them | it no longer waits for them: it fights on through its own rows, and no corner of the hall is safe |
 | **Upsy-Daisy**, then **Knock, Knock** | the leap, `· bigger pulse`; `plus_two on_expire heavy curl bolt · bigger overcharge hammer` | it comes down on you, then three bending shots with a blow where each ends |
 | **Lend a Leg** | `timer heavy bigger reach bolt · bigger overcharge scythe` | a shot that spins a blade every half second |
 | **Stand Back** (close by) | `nova heavy on_expire bolt · bigger overcharge scythe` | eight shots that end in a ring of blades |

@@ -4,8 +4,8 @@ extends "res://tests/support/screenshot.gd"
 ##   elites holding the staffs `EliteStaffs` rolls (the spitter two, as at depth 5; the storm fork one;
 ##   an enemy draws no staff it holds, the owner's call of 2026-12-03), P1
 ##   in the room with them;
-## - elite_staff_dropped: the elites gone, each one's staff lying where it fell, P1 at one (its name in
-##   the pickup hint, in its tier's colour);
+## - elite_staff_dropped: the elites gone, one staff of each lying where it fell (made sure here: in play
+##   it is rare, `EliteSpoils`), P1 at one (its name in the pickup hint, in its tier's colour);
 ## - elite_staff_0, elite_staff_1: each elite close up;
 ## - staff_altar_plinth: close up, the staff and sigil altar's sigil and staff on their plinths;
 ## - staff_altar: in the hub, a shop of the crypt's ten spots stocked by the Rewards area from
@@ -91,12 +91,16 @@ func _elites() -> bool:
 	for at in elites.size():
 		await snap(elites[at].global_position, "elite_staff_%d" % at, Vector2i(32, 32), 4)
 	var fell: Vector2 = elites[0].local_place()
+	var spoils := load("res://gameplay/rewards/elite_spoils.tres") as EliteSpoils
+	var chance: float = spoils.staff_chance
+	spoils.staff_chance = 1.0
 	for body: Actor in elites:
 		events.enemy_died.emit(0, body, body.position, -1)
 	await settle(30)
+	spoils.staff_chance = chance
 	var lying: Array = (root.get_node("Items").call("lying") as Array).filter(func(row: GroundItem) -> bool: return row.stack.rolled != null)
-	if lying.size() != 3:
-		fail("the elites laid %d staffs, not 3" % lying.size())
+	if lying.size() != elites.size():
+		fail("the elites laid %d staffs, not one each" % lying.size())
 		return false
 	Actor.set_local_place_of(wizard, (lying[0] as GroundItem).at + Vector2(0, 6))
 	await settle(40)

@@ -28,6 +28,9 @@ const DIAL: int = 8
 const BELL: int = 7
 const BELL_SECONDS: float = 3.0
 
+## Where the way through a round of the lights has them aim.
+const AIMED := Vector2(-40.0, 90.0)
+
 var flow: FlowScript
 var tick: TickScript
 var input: Node
@@ -341,10 +344,12 @@ func test_in_the_first_dark_the_candles_throw_in_turn() -> void:
 	check(_until(func() -> bool: return _lit() == 0, 5.0) >= 0.0, "all dark")
 	var wound: Dictionary[int, bool] = {}
 	var glowing: Array[Vector2] = []
+	var early: Array[int] = [0, 0]
 	var hear: Callable = func(_by: int, cue: StringName, at: Vector2, _way: Vector2, _size: float, _tint: Color, _cards: int) -> void:
 		if cue == &"snuffer_wick_glows":
 			glowing.append(at)
 	boss.events.cue_shown.connect(hear)
+	var aimed: Array[int] = [0, 0]
 	var hours := PackedInt32Array()
 	var candles: Array[Actor] = _candles()
 	_until(func() -> bool:
@@ -358,14 +363,24 @@ func test_in_the_first_dark_the_candles_throw_in_turn() -> void:
 			for n in HOURS:
 				if candles[n].place().distance_to(from) < 80.0 and candles[n].place().distance_to(from) <= _nearest(candles, from) and (hours.is_empty() or hours[-1] != n):
 					hours.append(n)
+					# (It glowed two casts ago; now the one two on does.)
+					early[0] += 1
+					early[1] += int(_glowed(glowing, candles[n]) and _glowed(glowing, candles[(n + 2) % HOURS]))
+		var other: int = AIAttackPlans.hand_of(_brain(), DIAL + 1)
+		if other >= 0 and boss.spells.is_standing(boss.caster_number(), other):
+			aimed[0] += 1
+			var to: Vector2 = wizard.place() - boss.spells.cast_origin_of(boss.caster_number(), other)
+			aimed[1] += int(absf(to.angle_to(boss.spells.cast_way_of(boss.caster_number(), other))) < 0.2)
 		return hours.size() >= HOURS, 14.0)
 	boss.events.cue_shown.disconnect(hear)
 	check(wound.has(DIAL) and wound.has(DIAL + 1), "flames and smoke: %s" % [wound.keys()])
+	check_equal(early[1], early[0], "each glows before its turn")
+	check(aimed[0] > 60 and aimed[1] > aimed[0] * 0.95, "the smoke comes at the wizard (%d of %d steps)" % [aimed[1], aimed[0]])
 	var clockwise := PackedInt32Array([HOURS - 1])
 	clockwise.append_array(PackedInt32Array(range(HOURS - 1)))
 	check_equal(hours, clockwise, "from every hour in its turn, twelve o'clock first")
 	for n in HOURS:
-		check(glowing.any(func(at: Vector2) -> bool: return absf(at.x - candles[n].place().x) < 1.0 and at.y < candles[n].place().y - 20.0), "the wick of hour %d glows" % (n + 1))
+		check(_glowed(glowing, candles[n]), "the wick of hour %d glows" % (n + 1))
 	check(_lit() > 0, "and light the candles again")
 	for staff: int in wound:
 		var entry: StaffCards = data.phases[0].staffs[staff]
@@ -420,11 +435,16 @@ func test_every_pattern_leaves_a_way_through() -> void:
 
 
 ## Where staff number `number` of a round of the lights casts for the time `cast`: from an hour of the dial (its size as
-## the room has it) across it.
+## the room has it) across it, or at whom it is for, here one who stands at `AIMED`.
 func _round_the_dial(number: int, cast: int, rounds: LightRound) -> Vector3:
 	var way: Vector2 = Vector2.UP.rotated(TAU * float(rounds.light_of(number, cast)) / HOURS)
 	var from: Vector2 = way * Vector2(230.0, 150.0)
-	return Vector3(from.x, from.y, (-from).angle())
+	return Vector3(from.x, from.y, ((AIMED if rounds.at_target.has(number) else -from) - from).angle())
+
+
+## Whether the wick of `candle` is among `glowing`.
+static func _glowed(glowing: Array[Vector2], candle: Actor) -> bool:
+	return glowing.any(func(at: Vector2) -> bool: return absf(at.x - candle.place().x) < 1.0 and at.y < candle.place().y - 20.0)
 
 
 static func _nearest(candles: Array[Actor], from: Vector2) -> float:

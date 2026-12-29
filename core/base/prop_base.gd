@@ -12,6 +12,9 @@ extends Resource
 ## `PropStates` of their own: what fires when, `PropState`, `PropTrigger`).
 
 ## Unique name of the prop, also its folder name.
+## No element asked for (`put_out_by`).
+const ANY_ELEMENT: Array[StringName] = []
+
 @export var id: StringName = &""
 ## Its name for people; empty: its id in words.
 @export var display_name: String = ""
@@ -160,7 +163,7 @@ func flame_at() -> Vector2:
 func _burning() -> PropStateLook:
 	if states != null:
 		for state in states.list:
-			if put_out_by(state, []):
+			if put_out_by(state, ANY_ELEMENT):
 				return look_of(state.state_id)
 	return null
 

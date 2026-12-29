@@ -3,7 +3,7 @@ extends RefCounted
 ## The staffs a body planted (`AttackPlan.plants`) and what still casts from there: each casts from the point its foot
 ## stood on, along its own line, and with `AttackPlan.stays` goes on after its attack while the body walks off and
 ## makes the next. So a pattern sounds on under its blows. The brain keeps what is state (`stand_left`, `stand_at`,
-## `stand_angle`, `stand_turns`, `stand_veers`, `stand_age`, `stand_casts`, `stand_plan`, `stand_number`, `stand_cast`); these are steps of a brain, with nothing kept here.
+## `stand_angle`, `stand_turns`, `stand_veers`, `stand_age`, `stand_casts`, `stand_plan`, `stand_number`, `stand_cast`, `stand_light`); these are steps of a brain, with nothing kept here.
 
 ## So far past a light's edge a cast of one that goes round them leaves (px).
 const CLEAR: float = 10.0
@@ -49,6 +49,7 @@ static func plant(brain: AIBrain, plan: AttackPlan) -> void:
 		brain.stand_plan[hand] = brain.profile.attack_plans.find(plan) if plan.plants.rounds != null else -1
 		brain.stand_number[hand] = number
 		brain.stand_cast[hand] = -1
+		brain.stand_light[hand] = -1
 		_tell(brain, hand)
 
 
@@ -178,15 +179,21 @@ static func _go_round(brain: AIBrain, hand: int) -> void:
 	var seeks: bool = goes.at_target.has(number)
 	if cast == brain.stand_cast[hand] and not seeks:
 		return
-	var dial: PackedInt32Array = RoomLights.dial(brain.actor)
-	if dial.is_empty():
-		return
+	var to: Actor = brain.target if seeks else null
 	if cast != brain.stand_cast[hand]:
+		var dial: PackedInt32Array = RoomLights.dial(brain.actor)
+		if dial.is_empty():
+			return
+		var hour: int = goes.light_of(number, cast)
 		for ahead in range(0 if brain.stand_cast[hand] < 0 else goes.ahead, goes.ahead + 1):
 			_glow(brain, goes.glow_of(number), _light(brain, dial, goes.light_of(number, cast + ahead)))
 		brain.stand_cast[hand] = cast
-	var light: Actor = _light(brain, dial, goes.light_of(number, cast))
-	var to: Actor = brain.target if seeks and brain.target != null else _light(brain, dial, goes.light_of(number, cast) + floori(dial.size() * 0.5))
+		brain.stand_light[hand] = _light(brain, dial, hour).id
+		if to == null:
+			to = _light(brain, dial, hour + floori(dial.size() * 0.5))
+	var light := brain.actor.actors.node_of(brain.stand_light[hand]) as Actor
+	if light == null or to == null:
+		return
 	var way: Vector2 = Actor.place_of(to) - light.place()
 	if way.is_zero_approx():
 		way = Vector2.DOWN

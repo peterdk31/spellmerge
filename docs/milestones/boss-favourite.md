@@ -17,7 +17,7 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 **It hits harder, from afar too** (the owner, 2026-12-29: late bosses are "simply not very difficult. And their attacks are very slow and has too much of a delay between attacks", "for a ranged character they are too easy", "bosses should hit harder"; chosen: "Clearly harder"). A far player had nothing to dodge for 89 % of his first phase, lost a fifth of their health in the whole fight, and a typical hit was 2 of 100. Now:
 
 - **0.4 s between two attacks,** and he rests only after his showpieces. In the later phases he plants a figure and goes straight on to a fan while it turns.
-- **The Guard of Honour** (new, phase 1) reaches every corner, all phase long.
+- **The Guard of Honour** (new, phase 1) crosses the whole hall, all phase long. Only the narrow strip behind where it sets off is free of it, and his other attacks reach there.
 - **What hits hard is large:** a guard, a coin or a gem of a figure takes 7 to 14 of 100, two shots of a fan at once some 20, a hammer, a rune or the loose curl 25 to 28. The Volley and the Curl gain a `bigger`, the Crown's coins and All of It a second one, and the figures' coins and gems, large already, fly half as fast again: they cross the hall sooner, so fewer are in the air than before (44 on average in the second phase and 81 in the third, with four players and nobody shooting back; 53 and 115 before).
 - **One cast takes at most 32 from one wizard** in the first phase and 28 later (`cast_at_most`), so a figure walked into costs one mistake and not the fight.
 
@@ -66,10 +66,10 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
   | | Fight | Quiet, by phase | Between attacks | Bars lost, by phase |
   | --- | --- | --- | --- | --- |
   | 1 player, before | 68 s | 44 % (89 / 12 / 39) | 1.4 s | 0.2 |
-  | 1 player | 64 s | 41 % (39 / 33 / 49) | 0.5 s | 2.5 (0.7 / 0.7 / 1.2) |
-  | 1 player, no dash | 67 s | 33 % (31 / 29 / 38) | 0.5 s | 3.2 (0.8 / 1.0 / 1.4) |
+  | 1 player | 65 s | 33 % (31 / 24 / 44) | 0.5 s | 2.3 (0.5 / 0.6 / 1.2) |
+  | 1 player, no dash | 67 s | 33 % (29 / 30 / 40) | 0.5 s | 3.6 (1.0 / 1.2 / 1.4) |
   | 4 players, before | 66 s | 41 % | 1.4 s | 0.1 each |
-  | 4 players | 63 s | 41 % (44 / 33 / 47) | 0.5 s | 1.0 each |
+  | 4 players | 64 s | 37 % (41 / 26 / 45) | 0.5 s | 1.2 each |
 
   The longest quiet is his coming undone, 6 s of a scene nobody should have to dodge in; without it the last phase is quiet for about a fifth.
 - **What it cost, by phase, before 2026-12-29** (2026-12-27, "Harder towards the end"): health a player loses a minute to the King alone, computer players with the fourth boss's builds in his room at three times its health, seeds 1 to 3 (`tests/screenshots/shot_boss_fight.gd --boss=favourite --run=king_trial --grown=4 --sturdy --scale=3 --players=N --seed=N`):
@@ -82,7 +82,7 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 
   Burns are not in it, and single seeds vary by half. The later phases' hits were light then (about 2 each): the rise was in how many there were.
 
-  A search that plays the real game (`tests/bots/wizard_perfect.gd --king`) finds a walk through 40 s of the first phase, 24 s of the third and 23.5 s of the second, in which nobody is ever hit, with no dash, alone (2026-12-29); for all of four through 24 s of the first, and for one of four through 12 s of each later phase. With `--casts` the walker shoots at it, so it copies: 14 s of the second phase are walked unhit too. `test_favourite_ways.gd` shows it of every attack by itself, cast again and again from one spot, for wizards who start all round it at 90 and 130 px; the layers together are the search's. While it is open for an attack only what it left standing goes on, in the hole or, the Guard, at the wall (`test_favourite.gd`).
+  A search that plays the real game (`tests/bots/wizard_perfect.gd --king`) finds a walk through 30 s of the first phase, 24 s of the third and 23.5 s of the second, in which nobody is ever hit, with no dash, alone (2026-12-29); for one of four through 24 s of the first and 12 s of each later phase. With `--casts` the walker shoots at it, so it copies: 14 s of the second phase are walked unhit too. `test_favourite_ways.gd` shows it of every attack by itself, cast again and again from one spot, for wizards who start all round it at 90 and 130 px; the layers together are the search's. While it is open for an attack only what it left standing goes on, in the hole or, the Guard, where its files set off (`test_favourite.gd`).
 - **It never leaves its carpet** (`AIProfile.stays_in`): nobody leads it into a corner, and its room and the desk stay in the picture.
 - **It hovers** (the Trailing Hem), over the hole too, and keeps 24 px below the lowest wizard: it is so tall that its face would be under the boss bar otherwise.
 - **It admires itself in the light:** as it shuts its eyes the light of the room gathers on it, gold falls, and nobody claps. Hit it then and its eyes snap open.

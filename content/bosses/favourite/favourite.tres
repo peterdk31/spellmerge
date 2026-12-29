@@ -166,7 +166,7 @@ sigils = Array[ExtResource("sigil")]([ExtResource("copycat")])
 
 [sub_resource type="Resource" id="Files"]
 script = ExtResource("plant")
-marks = PackedVector3Array(0.17, 0.265, 0.0, 0.17, 0.76, 0.0)
+marks = PackedVector3Array(0.14, 0.265, 0.0, 0.14, 0.76, 0.0)
 turns = 3.0
 veers = 9.0
 

@@ -727,19 +727,51 @@ const BENDS: Array[int] = [ModifierBase.Behaviour.CURL, ModifierBase.Behaviour.S
 ## one if it ends on a wall, `walled`; 0: none, or it bends on its way), and how long after that it strikes (its own wind-up,
 ## s): what a ring on the floor asks (`StrikeRings`).
 func strike_at_end(tag: int, walled: bool) -> Vector2:
-	var spell: CompiledSpell = _profiles.get(tag)
-	if spell == null or spell.triggers.is_empty() or spell.homing_range > 0.0:
+	var spell: CompiledSpell = _calls_straight(tag)
+	if spell == null:
 		return Vector2.ZERO
-	for bend in BENDS:
-		if spell.behaviour(bend) != 0.0:
-			return Vector2.ZERO
 	var strike := Vector2.ZERO
 	for trigger in spell.triggers:
 		if trigger.payload != null and (trigger.event == TriggerBase.Event.EXPIRE or (walled and trigger.event == TriggerBase.Event.WALL)):
-			for held in trigger.payload.spells:
-				if held.has_trait(CarrierTraits.SKY) and held.radius > strike.x:
-					strike = Vector2(held.radius, trigger.payload.wind_up)
+			var wide: float = _sky_wide(trigger.payload)
+			if wide > strike.x:
+				strike = Vector2(wide, trigger.payload.wind_up)
 	return strike
+
+
+## How wide a strike from the sky is that the shot of `tag` calls down where it is, again and again as it flies (its
+## `timer` spell; 0: none, or it bends or stops on its way), and how long from one to the next (s): its widest timer's.
+func strike_on_timer(tag: int) -> Vector2:
+	var spell: CompiledSpell = _calls_straight(tag)
+	if spell == null or spell.behaviour(ModifierBase.Behaviour.LINGER) != 0.0:
+		return Vector2.ZERO
+	var strike := Vector2.ZERO
+	for trigger in spell.triggers:
+		if trigger.payload != null and trigger.event == TriggerBase.Event.TIMER and trigger.interval > 0.0:
+			var wide: float = _sky_wide(trigger.payload)
+			if wide > strike.x:
+				strike = Vector2(wide, trigger.interval)
+	return strike
+
+
+## The spell of `tag` if it has triggers and its shot goes where its way points; else null.
+func _calls_straight(tag: int) -> CompiledSpell:
+	var spell: CompiledSpell = _profiles.get(tag)
+	if spell == null or spell.triggers.is_empty() or spell.homing_range > 0.0:
+		return null
+	for bend in BENDS:
+		if spell.behaviour(bend) != 0.0:
+			return null
+	return spell
+
+
+## How wide the widest strike from the sky in `payload` is, 0 for none.
+static func _sky_wide(payload: CompiledGroup) -> float:
+	var wide: float = 0.0
+	for held in payload.spells:
+		if held.has_trait(CarrierTraits.SKY):
+			wide = maxf(wide, held.radius)
+	return wide
 
 
 ## How wide the cast `tag` strikes where it sets `actor`'s body down (`Carrier.landing_radius`), 0

@@ -180,6 +180,11 @@ func _mark() -> void:
 	for lob in lobs.lobs:
 		if (1.0 - lobs.share[lob]) * lobs.seconds[lob] <= DT * 1.5:
 			_shut_round(lobs.to[lob], lobs.radius[lob] + body)
+	# A thunderbolt strikes as it comes down.
+	var bolts: ThunderboltView = spells.view.bolts()
+	for bolt in bolts.bolts:
+		if bolts.age[bolt] <= DT * 1.5:
+			_shut_round(bolts.at[bolt], bolts.radius[bolt] + body)
 
 
 ## Shuts what the blades out can reach, more than they strike at once: all round a swing and a whirl, all of a

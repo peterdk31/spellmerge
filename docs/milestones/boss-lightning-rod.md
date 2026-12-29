@@ -206,22 +206,23 @@ The owner, 2026-12-29: late bosses are "simply not very difficult. And their att
 - **The squall:** hail from one side of the roof, rows of large pale-gold stones in straight lines with room to stand between, shifting as it blows. It is there all through the fight, under everything else: from the west in phase 1, from the east and denser later. It is weather, not the Rod's lightning (`StaffBase.rains`): no feather stands for it, no fallen rod ends it, the fences go on under it, and it spares the Rod and its rods. No element: water would soak the slates, which carry the Rod's own lightning to everybody on them, and a bolt of storm is drawn as a thin streak, not as heavy as it hits (`throws_orbs`: a stone is drawn as large as it is).
 - **The Fork's** fence is four faster bolts and not three, still joined by lightning, each bursting into three more. Pass round its end or let it by.
 - **Crackle** (new, all phases): a stream of sparks at you for 1.7 s that bend a little your way. Keep walking one way.
+- **Rolling Thunder** (new, all phases, and the first thing it does; the owner, 2026-12-29: "The lightning rod should cast parallel lightning bolts with on timer, thunderbolt as an attack"): a row of bolts side by side comes at you, 86 px apart, and every 0.65 s a thunderbolt comes down where each bolt is, up to five times on its way over the roof. A ring lies on the slates at each place, for 1.2 s before (the first ones for the 0.65 s there are) (`StrikeRings`, which knew only strikes at a shot's end). Stand between two bolts, or cross where no ring lies. Four bolts in phase 1; six later, and a second row 1.8 s after the first, aimed at where you went. The strikes fell none of its own rods (`spares_own`). Cards: `timer, five broadside, plus_three, bigger, slow, two faster, lightning bolt · thunderbolt` (later `plus_two` too).
 - **St Elmo's Fire** (new, phase 1): while it calls the storm, which was 2 s of waiting, rings of quick small sparks leave it. (Not later: the feather needs that hand, and lost two of its four arms to it.)
 - **It hardly pauses:** 0.4 s between two attacks (1.9 before), half a second after its burst.
 - **It leads its aim,** a third of the way in phase 1 and most of it in phase 3 (`AIProfile.lead`).
 - **Health 1950** (800 before), and a daze lasts 2.2 s (3), since every daze is a rest for you too: still long enough for a full round of any staff, at double damage.
 - **What hit for 32 was not the Fork** but a chimney: brick struck by lightning held a charge, and the next shot at it, the player's own, threw it at whoever stood near. Brick holds no charge now (`roof_chimney.tres`, `resist_lightning`).
-- **As felt** (after damage by place): a spark 9 of 100, a hailstone 12, a Fork's bolt some 13 and two of them 26, the feather's sparks 9, the strike of the call at most 30, which is the most one cast takes (`cast_at_most`).
+- **As felt** (after damage by place): a spark 9 of 100, a hailstone 12, a Fork's bolt some 13 and two of them 26, the feather's sparks 9, a bolt of Rolling Thunder 12 and its strike 35. Nothing limits what one cast may cost (the owner, 2026-12-29: "Don't add custom limits. Attacks should hurt, and if a player is not positioner correctly they shall pay").
 
-**Measured** (`tests/bots/far_fights.gd`: computer players who keep their distance and dodge, two strong staffs, seeds 1 and 2; "quiet" is the share of the time with nothing to dodge near, a bar is 100 health):
+**Measured** (`tests/bots/far_fights.gd`: computer players who keep their distance and dodge, two strong staffs, seeds 1 to 4, and 1 and 2 with no dash; "quiet" is the share of the time with nothing to dodge near, a bar is 100 health):
 
 | | Fight | Quiet, by phase | Longest quiet | Between attacks | Bars lost, by phase |
 | --- | --- | --- | --- | --- | --- |
 | 1 player, before | 30 s | 69 % (88 / 56 / 61) | | 1.9 s | 1.1, most of it by chimneys |
-| 1 player | 63 s | 39 % (41 / 36 / 41) | 5.1 s | 0.4 s | 1.2 (0.9 / 0.2 / 0.1) |
-| 1 player, no dash | 64 s | 37 % (38 / 36 / 37) | 5.1 s | 0.4 s | 2.1 |
+| 1 player | 63 s | 41 % (45 / 40 / 38) | 6.5 s | 0.4 s | 1.2 (0.8 / 0.3 / 0.1) |
+| 1 player, no dash | 63 s | 38 % (39 / 39 / 34) | 5.5 s | 0.4 s | 2.5 |
 | 4 players, before | 27 s | 61 % | | | 0.4 each |
-| 4 players | 59 s | 43 % (50 / 40 / 40) | 5.1 s | 0.4 s | 1.0 each |
+| 4 players | 59 s | 42 % (49 / 38 / 41) | 5.7 s | 0.4 s | 0.7 each |
 
 About a third of the quiet left are the players' own dazes and the changes of phase.
 

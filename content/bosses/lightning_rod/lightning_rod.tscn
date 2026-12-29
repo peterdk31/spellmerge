@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://gameplay/actor/sky_call.gd" id="sky_call"]
 [ext_resource type="Script" path="res://gameplay/actor/rod_fences.gd" id="rod_fences"]
 [ext_resource type="Script" path="res://gameplay/actor/face.gd" id="face"]
+[ext_resource type="Script" path="res://gameplay/actor/strike_rings.gd" id="strike_rings"]
 [ext_resource type="Script" path="res://gameplay/actor/vane_body.gd" id="vane_body"]
 [ext_resource type="Script" path="res://gameplay/actor/vane_part.gd" id="vane_part"]
 [ext_resource type="Script" path="res://gameplay/actor/body_gesture.gd" id="body_gesture"]
@@ -218,6 +219,9 @@ vane = NodePath("../Sprite/Shaft")
 shader = ExtResource("vane_charge")
 feather_shader = ExtResource("feather_look")
 lands_cue = &"rod_feather_lands"
+
+[node name="StrikeRings" type="Node2D" parent="."]
+script = ExtResource("strike_rings")
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1

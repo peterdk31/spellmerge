@@ -236,6 +236,46 @@ script = ExtResource("cards")
 staff = SubResource("Staff_squall")
 cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_three", &"plus_three", &"bigger", &"faster", &"faster", &"slow", &"reach", &"bolt"])
 
+[sub_resource type="Resource" id="Staff_roll"]
+script = ExtResource("staff")
+id = &"lightning_rod"
+display_name = "Rolling Thunder"
+slots = 14
+draw = 1
+wind_up = 0.7
+wind_cue = &"rod_fork"
+cooldown = 1.1
+damage_mult = 0.9
+spread = 0.0
+max_mana = 400.0
+mana_regen = 300.0
+spares_own = true
+
+[sub_resource type="Resource" id="Cards_roll"]
+script = ExtResource("cards")
+staff = SubResource("Staff_roll")
+cards = Array[StringName]([&"timer", &"broadside", &"broadside", &"broadside", &"broadside", &"broadside", &"plus_three", &"bigger", &"slow", &"faster", &"faster", &"lightning", &"bolt", &"thunderbolt"])
+
+[sub_resource type="Resource" id="Staff_roll_late"]
+script = ExtResource("staff")
+id = &"lightning_rod"
+display_name = "Rolling Thunder"
+slots = 15
+draw = 1
+wind_up = 0.7
+wind_cue = &"rod_fork"
+cooldown = 0.7
+damage_mult = 0.9
+spread = 0.0
+max_mana = 400.0
+mana_regen = 300.0
+spares_own = true
+
+[sub_resource type="Resource" id="Cards_roll_late"]
+script = ExtResource("cards")
+staff = SubResource("Staff_roll_late")
+cards = Array[StringName]([&"timer", &"broadside", &"broadside", &"broadside", &"broadside", &"broadside", &"plus_three", &"plus_two", &"bigger", &"slow", &"faster", &"faster", &"lightning", &"bolt", &"thunderbolt"])
+
 [sub_resource type="Resource" id="Clouds"]
 script = ExtResource("plant")
 degrees = 0.0
@@ -311,6 +351,15 @@ follows = true
 far_lean = 0.6
 weight = 1.6
 within = 330.0
+
+[sub_resource type="Resource" id="Plan_roll_1"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(7)
+seconds = 0.9
+pause = 0.4
+follows = true
+far_lean = 0.6
+weight = 1.8
 opens = true
 
 [sub_resource type="Resource" id="Plan_clap_1"]
@@ -373,7 +422,7 @@ teamwork = 0.0
 most_below = 15.0
 stands_off = 48.0
 rest_at = Vector2(0.5, 0.645)
-attack_plans = Array[ExtResource("plan")]([SubResource("Plan_fork_1"), SubResource("Plan_clap_1"), SubResource("Plan_call_1"), SubResource("Plan_burst_1"), SubResource("Plan_crackle_1"), SubResource("Plan_squall_1")])
+attack_plans = Array[ExtResource("plan")]([SubResource("Plan_fork_1"), SubResource("Plan_clap_1"), SubResource("Plan_call_1"), SubResource("Plan_burst_1"), SubResource("Plan_crackle_1"), SubResource("Plan_squall_1"), SubResource("Plan_roll_1")])
 attack_pause_least = 0.7
 
 [sub_resource type="Resource" id="Plan_fork_2"]
@@ -385,6 +434,15 @@ follows = true
 far_lean = 0.6
 weight = 1.2
 within = 330.0
+
+[sub_resource type="Resource" id="Plan_roll_2"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(9)
+seconds = 2.3
+pause = 0.3
+follows = true
+far_lean = 0.6
+weight = 1.8
 
 [sub_resource type="Resource" id="Plan_clap_2"]
 script = ExtResource("plan")
@@ -470,7 +528,7 @@ teamwork = 0.0
 most_below = 15.0
 stands_off = 48.0
 rest_at = Vector2(0.5, 0.645)
-attack_plans = Array[ExtResource("plan")]([SubResource("Plan_fork_2"), SubResource("Plan_clap_2"), SubResource("Plan_call_2"), SubResource("Plan_burst_2"), SubResource("Plan_ball_2"), SubResource("Plan_vane_2"), SubResource("Plan_crackle_2"), SubResource("Plan_squall_2")])
+attack_plans = Array[ExtResource("plan")]([SubResource("Plan_fork_2"), SubResource("Plan_clap_2"), SubResource("Plan_call_2"), SubResource("Plan_burst_2"), SubResource("Plan_ball_2"), SubResource("Plan_vane_2"), SubResource("Plan_crackle_2"), SubResource("Plan_squall_2"), SubResource("Plan_roll_2")])
 attack_pause_least = 0.7
 
 [sub_resource type="Resource" id="Plan_fork_3"]
@@ -482,6 +540,15 @@ follows = true
 far_lean = 0.6
 weight = 1.2
 within = 330.0
+
+[sub_resource type="Resource" id="Plan_roll_3"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(9)
+seconds = 2.3
+pause = 0.3
+follows = true
+far_lean = 0.6
+weight = 1.8
 
 [sub_resource type="Resource" id="Plan_clap_3"]
 script = ExtResource("plan")
@@ -567,7 +634,7 @@ teamwork = 0.0
 most_below = 15.0
 stands_off = 48.0
 rest_at = Vector2(0.5, 0.645)
-attack_plans = Array[ExtResource("plan")]([SubResource("Plan_fork_3"), SubResource("Plan_clap_3"), SubResource("Plan_call_3"), SubResource("Plan_burst_3"), SubResource("Plan_ball_3"), SubResource("Plan_vane_3"), SubResource("Plan_crackle_3"), SubResource("Plan_squall_3")])
+attack_plans = Array[ExtResource("plan")]([SubResource("Plan_fork_3"), SubResource("Plan_clap_3"), SubResource("Plan_call_3"), SubResource("Plan_burst_3"), SubResource("Plan_ball_3"), SubResource("Plan_vane_3"), SubResource("Plan_crackle_3"), SubResource("Plan_squall_3"), SubResource("Plan_roll_3")])
 attack_pause_least = 0.7
 
 [sub_resource type="Resource" id="Stats"]
@@ -577,7 +644,6 @@ mass = 10.0
 resist_possess = 1.0
 resist_frost = 0.2
 resist_lightning = 0.6
-cast_at_most = 30.0
 
 [sub_resource type="Resource" id="Look_2"]
 script = ExtResource("phase_look")
@@ -587,7 +653,7 @@ storm_torn = 0.5
 [sub_resource type="Resource" id="Phase_2"]
 script = ExtResource("phase")
 look = SubResource("Look_2")
-staffs = Array[ExtResource("cards")]([SubResource("Cards_fork"), SubResource("Cards_clap"), SubResource("Cards_call_late"), SubResource("Cards_burst"), SubResource("Cards_ball"), SubResource("Cards_vane_1"), SubResource("Cards_vane_2"), SubResource("Cards_crackle"), SubResource("Cards_squall_late")])
+staffs = Array[ExtResource("cards")]([SubResource("Cards_fork"), SubResource("Cards_clap"), SubResource("Cards_call_late"), SubResource("Cards_burst"), SubResource("Cards_ball"), SubResource("Cards_vane_1"), SubResource("Cards_vane_2"), SubResource("Cards_crackle"), SubResource("Cards_squall_late"), SubResource("Cards_roll_late")])
 ends_daze = true
 health_below = 0.65
 profile = SubResource("Profile_2")
@@ -604,7 +670,7 @@ storm_torn = 1.0
 [sub_resource type="Resource" id="Phase_3"]
 script = ExtResource("phase")
 look = SubResource("Look_3")
-staffs = Array[ExtResource("cards")]([SubResource("Cards_fork"), SubResource("Cards_clap"), SubResource("Cards_call_late"), SubResource("Cards_burst"), SubResource("Cards_balls"), SubResource("Cards_vane_1"), SubResource("Cards_vane_2"), SubResource("Cards_crackle"), SubResource("Cards_squall_late")])
+staffs = Array[ExtResource("cards")]([SubResource("Cards_fork"), SubResource("Cards_clap"), SubResource("Cards_call_late"), SubResource("Cards_burst"), SubResource("Cards_balls"), SubResource("Cards_vane_1"), SubResource("Cards_vane_2"), SubResource("Cards_crackle"), SubResource("Cards_squall_late"), SubResource("Cards_roll_late")])
 ends_daze = true
 health_below = 0.3
 profile = SubResource("Profile_3")
@@ -646,7 +712,7 @@ coins = 20
 stats = SubResource("Stats")
 stagger = &"boss"
 hit_color = Color(0.91, 0.42, 0.14, 1)
-staffs = Array[ExtResource("cards")]([SubResource("Cards_fork"), SubResource("Cards_clap"), SubResource("Cards_call"), SubResource("Cards_burst"), SubResource("Cards_crackle"), SubResource("Cards_squall"), SubResource("Cards_elmo")])
+staffs = Array[ExtResource("cards")]([SubResource("Cards_fork"), SubResource("Cards_clap"), SubResource("Cards_call"), SubResource("Cards_burst"), SubResource("Cards_crackle"), SubResource("Cards_squall"), SubResource("Cards_elmo"), SubResource("Cards_roll")])
 profile = SubResource("Profile_1")
 phases = Array[ExtResource("phase")]([SubResource("Phase_2"), SubResource("Phase_3")])
 biomes = Array[StringName]([])

@@ -76,3 +76,30 @@ func test_the_squalls_hail_each_keep_their_own_line() -> void:
 		for i in range(1, lines.size()):
 			check(lines[i] - lines[i - 1] >= 40.0, "%s: %.0f px between two lines" % [entry.staff.display_name, lines[i] - lines[i - 1]])
 		fx.free_all()
+
+
+## (A thunderbolt has no warning of its own.)
+func test_each_strike_its_bolts_call_has_a_ring() -> void:
+	var body: Node = ROD.scene.instantiate()
+	check(body.has_node(^"StrikeRings"), "it lays rings where its shots call a strike")
+	body.free()
+	var told: int = 0
+	for entry: StaffCards in ROD.staffs + ROD.phases[0].staffs + ROD.phases[1].staffs:
+		if not entry.cards.has(&"timer"):
+			continue
+		var fx := AIFixture.new(root, 0)
+		fx.projectiles.set_bounds(Rect2(-FLOOR, FLOOR * 2.0))
+		fx.projectiles.set_anchor(0, Vector2.ZERO)
+		fx.spells.install_staff(0, 0, _compiled(fx, entry))
+		fx.spells.cast_staff(0, 0, Vector2.ZERO, Vector2.RIGHT, 10000.0)
+		for i in roundi((entry.staff.wind_up + 0.2) / DT):
+			fx.projectiles.step(DT)
+			fx.spells.step(DT)
+		var view: ShotView = fx.projectiles.shot_view
+		for slot in view.slot_high():
+			if view.is_alive(slot):
+				var strike: Vector4 = StrikeRings.timed_strike_of(view, SpellsView.seen_of(fx.spells) as SpellsView, fx.projectiles.grid().view, slot, 0)
+				check(strike.z > 0.0 and strike.w <= StrikeRings.SHOWS, "%s: its first strike is shown: %s" % [entry.staff.display_name, strike])
+				told += 1
+		fx.free_all()
+	check(told >= 12, "%d bolts" % told)

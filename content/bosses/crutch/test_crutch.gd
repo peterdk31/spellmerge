@@ -30,7 +30,8 @@ func _all_staffs() -> Array[StaffCards]:
 	var entries: Array[StaffCards] = []
 	for data: EnemyBase in _both():
 		entries.append_array(data.staffs)
-		entries.append_array(data.phases[0].staffs)
+		for phase: EnemyPhase in data.phases:
+			entries.append_array(phase.staffs)
 	return entries
 
 

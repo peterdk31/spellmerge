@@ -10,8 +10,9 @@ const FlowScript := preload("res://gameplay/flow/flow.gd")
 const StepAway := preload("res://tests/support/step_away.gd")
 const DATA: EnemyBase = preload("res://content/bosses/wizard/wizard.tres")
 const DT: float = 1.0 / 60.0
-## The fights' seed: a run rolls its own, and by it a moon strikes a wall three times in a phase or only twice.
-const RUN_SEED: int = 28122026
+## The seed of the fight whose bolts are counted: a run rolls its own, and by it a moon strikes a wall three times in the
+## room's phase or only twice.
+const BOLT_SEED: int = 28122026
 const LEAST_WARNING: float = 0.5
 const REST: float = 1.0
 ## How long a player takes to see a warning, seconds.
@@ -122,12 +123,13 @@ func _on_hit(by: int, target: Node, amount: float, _at: Vector2, kind: StringNam
 
 
 ## He stands, in his phase `phase` (-1: his first), and plays `seconds` against a player beside him who does not die, or who walks by `steps`;
-## `meanwhile` is called before each tick.
-func _play(phase: int, seconds: float, steps: StepsOut = null, meanwhile: Callable = Callable()) -> void:
+## `meanwhile` is called before each tick. `run_seed`: the run's (0: the one it rolls).
+func _play(phase: int, seconds: float, steps: StepsOut = null, meanwhile: Callable = Callable(), run_seed: int = 0) -> void:
 	flow.run_id_to_play = &"wizard_trial"
 	root.get_node("PlayerInput").call(&"add_virtual_device", 0)
 	events.play_requested.emit(0)
-	tick.sim.run_seed = RUN_SEED
+	if run_seed != 0:
+		tick.sim.run_seed = run_seed
 	_run_until(func() -> bool: return flow.fallen_boss.stands, 600)
 	events.crumble_requested.emit((flow.fallen_boss.boss as Actor).id)
 	# The Favourite's body goes as a frame ends.
@@ -300,7 +302,7 @@ func test_everyone_has_its_order() -> void:
 func test_every_bolt_is_shown_on_the_floor() -> void:
 	for told: Array in [[ROOM, 54.0], [NIGHT, 80.0], [EVERYONE, 27.0]]:
 		var watch := BoltWatch.new()
-		await _play(told[0], told[1], null, func() -> void: watch.look(boss))
+		await _play(told[0], told[1], null, func() -> void: watch.look(boss), BOLT_SEED)
 		check(watch.bolts >= 3, "phase %d calls bolts (%d)" % [told[0], watch.bolts])
 		check(watch.bare.is_empty(), "phase %d: %d bolts, not shown for %.1f s: %s" % [told[0], watch.bolts, BoltWatch.LEAST, watch.bare.slice(0, 5)])
 		# (A shot that hits somebody strikes before its beat, so one second alone may have one more.)

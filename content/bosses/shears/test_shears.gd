@@ -48,7 +48,7 @@ func test_every_blade_of_it_and_its_edge_cuts_and_nothing_else_does() -> void:
 			sets.append(phase.staffs)
 		for staffs: Array in sets:
 			for entry: StaffCards in staffs:
-				var blade: bool = [&"katana", &"scythe"].has(entry.cards[-1]) or entry.staff.display_name == "Edge"
+				var blade: bool = [&"katana", &"scythe"].has(entry.cards[-1]) or ["Edge", "Throw"].has(entry.staff.display_name)
 				check_equal(entry.staff.cuts, blade, "%s: %s" % [data.id, entry.staff.display_name])
 
 

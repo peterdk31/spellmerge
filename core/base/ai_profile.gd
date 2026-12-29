@@ -225,6 +225,9 @@ func attack_plan_problems(staffs: Array[StaffCards], hands: int, circle: int = 0
 	if not (attack_first >= 0.0 and attack_first <= 10.0):
 		found.append("attack_first is %s; 0 to 10." % attack_first)
 	found.append_array(_order_problems())
+	for count in range(1, 5 if not attack_plans.is_empty() else 1):
+		if attack_plans.all(func(plan: AttackPlan) -> bool: return plan != null and not plan.is_for(count)):
+			found.append("no attack plan is for %d in play (players_least, players_most)." % count)
 	for at in range(hands, staffs.size() if not attack_plans.is_empty() else 0):
 		if planned_staffs() & (1 << at) == 0:
 			found.append("staff %d is past its %d hands and no attack plan has it." % [at, hands])

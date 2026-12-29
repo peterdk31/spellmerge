@@ -12,7 +12,7 @@ const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
 const AIFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
-const WayThrough := preload("res://tests/support/way_through.gd")
+const AttackWays := preload("res://tests/support/attack_ways.gd")
 const LAIR: StringName = &"test_castaway_lair"
 const JUNGLE: int = 0
 const HIGH_TIDE: int = 1
@@ -112,27 +112,24 @@ func test_its_data_is_sound_and_its_body_s() -> void:
 		check(root.get_node("Registry").call("get_resource", &"cues", entry.staff.wind_cue) != null, "%s warns" % entry.staff.display_name)
 
 
-## Each pattern of shots, played again and again from one spot, leaves a wizard who only walks a way through,
-## from wherever they start.
+## Each attack, played again and again from one spot, leaves a player a way through from wherever they start: a walk, or
+## one dash. Each staff of it strikes somewhere, or the test would prove nothing of it.
 func test_every_pattern_leaves_a_way_through() -> void:
-	for profile: AIProfile in [castaway.profile, castaway.phases[JUNGLE].profile, castaway.phases[HIGH_TIDE].profile]:
-		var staffs: Array[StaffCards] = castaway.staffs
-		if profile != castaway.profile:
-			staffs = castaway.phases[JUNGLE if profile == castaway.phases[JUNGLE].profile else HIGH_TIDE].staffs
-		for plan: AttackPlan in profile.attack_plans:
-			var fx := AIFixture.new(root, 1)
-			var way := WayThrough.new(fx.spells, fx.projectiles)
-			var compiled: Array[CompiledStaff] = []
-			var waits := PackedFloat32Array()
-			var words := PackedStringArray()
-			for at: int in plan.staffs:
-				var entry: StaffCards = staffs[at]
-				compiled.append(fx.spells.compile_staff(entry.cards, entry.staff, castaway.stats.spell_scale))
-				waits.append(entry.staff.wind_up + entry.staff.cooldown)
-				words.append(entry.staff.display_name)
-			way.play(compiled, waits, plan.seconds + 3.0, plan.gap)
-			check(way.lost().is_empty(), "%s: no way out from %s" % [" and ".join(words), way.lost()])
-			fx.free_all()
+	var sets: Array = [[castaway.profile, castaway.staffs]]
+	for phase in castaway.phases:
+		sets.append([phase.profile, phase.staffs])
+	var ways := AttackWays.new(root, castaway.stats.spell_scale)
+	var fx := AIFixture.new(root, 0)
+	var radius: float = fx.enemy(castaway.scene, castaway).wall_radius()
+	fx.free_all()
+	for one: Array in sets:
+		var staffs: Array[StaffCards] = one[1]
+		for plan: AttackPlan in (one[0] as AIProfile).attack_plans:
+			var words: String = " and ".join(Array(plan.staffs).map(func(at: int) -> String: return staffs[at].staff.display_name))
+			ways.play(one[0] as AIProfile, plan, staffs)
+			check(ways.idle.is_empty(), "%s: %s strikes nothing" % [words, ways.idle])
+			check(ways.lost.is_empty(), "%s: no way out from %s" % [words, ways.lost])
+			check(ways.lane_missed(one[0] as AIProfile, plan, staffs, radius) <= 0.0, "%s: no way out of its lane" % words)
 
 
 ## In Low Tide it guards its towel: it never walks off after anybody.

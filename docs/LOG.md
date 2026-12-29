@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-29: A split screen no longer makes its views' pictures anew in most frames
+
+Each view of a split draws only the part of the screen its cell needs, and that part was given a new size as soon as the line between two views had moved 16 pixels. A new size is a new render target for the view and one for its light, and the browser holds the frame until the GPU has said each is whole. It happened in a quarter of the frames with the wizards apart and in up to 80% of a fight where they split and meet. A view's part now keeps its size and slides, with some room, and gets smaller only after half a second with much to spare: 19 frames in 60 make one at the worst, where 56 did. And what the first split of a run makes is made behind the loading screen now, when two or more play on the machine.
+
 ## 2026-12-29: The staffs' animations are copied without asking the whole actor table
 
 On the web the simulation runs on a thread of its own, and at each tick's end it writes the views a copy of all they read. A quarter of the tick was that, and half of it one loop: where each staff's blow lands was asked of all 1024 slots of the actor table, for the few staffs that move. The staff animations keep a list of who began one now, and the copy (and a stopped time) walks that. Nothing a player sees or the simulation answers is changed.

@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-29: The Favourite reaches who stands far off
+
+The owner found the late bosses too easy for a ranged player, and slow. The last boss before the wizard was the plainest case: nothing in his first phase came near a far player for 89 % of the time, and the whole fight cost a fifth of a health bar. Rows of guards walk across the hall from both walls now, all through the first phase; he pauses 0.4 s and not 1.4; and a figure's coin takes 7 to 14 of 100 health and not 2. A far player alone has something to dodge two thirds of the time and loses about two bars. On the way: the tests of a pattern's way through (`WayThrough`) cast from a wizard's own place where the test had seated one, a thousand pixels off, and so tested nothing for a staff that winds up; his ask that the pattern strikes at all.
+
 ## 2026-12-29: The staffs' animations are copied without asking the whole actor table
 
 On the web the simulation runs on a thread of its own, and at each tick's end it writes the views a copy of all they read. A quarter of the tick was that, and half of it one loop: where each staff's blow lands was asked of all 1024 slots of the actor table, for the few staffs that move. The staff animations keep a list of who began one now, and the copy (and a stopped time) walks that. Nothing a player sees or the simulation answers is changed.

@@ -15,7 +15,7 @@ const HAND: float = 12.0
 ## The shaders of what does not fly, by why; every other one must go behind a tall prop.
 const BESIDE: Dictionary[String, Array] = {
 	"a body, or a staff in a hand (it stands among the props, by its feet)": [
-		"shot_sprite", "staff_spear", "staff_claws", "staff_flail", "staff_morph", "staff_bazooka", "staff_chakram", "staff_hammer", "staff_scythe",
+		"shot_sprite", "dash_ghost", "staff_spear", "staff_claws", "staff_flail", "staff_morph", "staff_bazooka", "staff_chakram", "staff_hammer", "staff_scythe",
 		"staff_katana", "staff_ghost", "canopy", "ground_cut", "sheep_cut", "body_dissolve", "lit_body", "lit_body_numbered", "hit_flash", "body_drained", "bristles", "shed_feather", "shroud", "flat", "ghost", "ghost_eyes", "night", "staff_light",
 	],
 	"on the floor, under the props": [

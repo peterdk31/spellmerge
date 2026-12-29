@@ -44,6 +44,7 @@ const MESH_SHADERS: Array[Shader] = [
 ]
 const RECT_SHADERS: Array[Shader] = [
 	preload("res://core/projectiles/shot_sprite.gdshader"),
+	preload("res://core/projectiles/dash_ghost.gdshader"),
 	preload("res://core/projectiles/staff_hammer.gdshader"),
 	preload("res://core/projectiles/staff_spear.gdshader"),
 	preload("res://core/projectiles/staff_scythe.gdshader"),

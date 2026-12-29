@@ -171,7 +171,7 @@ func _set_up(time: float) -> void:
 	_shades.append(over)
 
 
-func _cut_at_floor(on: bool, floor_line: float) -> void:
+func _cut_at_floor(on: bool, floor_line: float, _body: BodyPose = null) -> void:
 	_floor = floor_line + FLOOR_UNDER if on else NO_FLOOR
 
 

@@ -75,6 +75,9 @@ const DASH_LEAN: float = 0.12
 const GHOST_INTERVAL: float = 0.045
 const GHOST_DISSOLVE: Array[float] = [0.05, 0.3, 0.55]
 const GHOST_GLOW: float = 0.7
+const GHOST_SHADER: Shader = preload("res://core/projectiles/dash_ghost.gdshader")
+## A ghost's picture begins so much further right than the one's before it (texels), which tells its shader which it is.
+const GHOST_MARK: float = 1.0 / 8.0
 ## A dash ducks first, already on its way (it delays nothing): pressed to DASH_DUCK in DASH_ON seconds, then out to its
 ## stretch in DASH_OUT more, eyes shut tight for DASH_SHUT. It goes in DASH_OFF, its ghosts falling apart: the staff comes
 ## down in a ring of dust, pressed by DASH_SETTLE along the dash, and springs back. Its eyes trail it by DASH_TRAIL px.
@@ -231,6 +234,9 @@ var _trail: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 var _trail_timer: float = 0.0
 ## The dash ghosts (sprites made the first time they are needed), newest first.
 var _ghosts: Array[Sprite2D] = []
+## What they wear: all of them one where a region's mark is read right (`ghosts_marked`), for with one material and no
+## colour of their own they are one draw call; else each its own.
+var _ghosts_wear: Array[ShaderMaterial] = []
 ## True while the invulnerable look (translucent body and ring) is shown.
 var _invulnerable_look: bool = false
 ## What the last draw showed, to redraw only on a change.
@@ -1166,13 +1172,19 @@ func _pose_ghosts() -> void:
 			return
 		_make_ghosts()
 	_ghosts_shown = _dash_look or _dash_share > 0.0
-	var light: Color = ProjectilesScript.ramp_light(actor.ramp)
+	if _ghosts_shown:
+		var light: Color = ProjectilesScript.ramp_light(actor.ramp)
+		for worn: ShaderMaterial in _ghosts_wear:
+			worn.set_shader_parameter(&"turns_to", light)
+			# They come together as it starts, and fall apart once it is over.
+			worn.set_shader_parameter(&"stands", _dash_share)
 	for i in _ghosts.size():
 		var ghost: Sprite2D = _ghosts[i]
 		ghost.visible = _ghosts_shown
 		if not ghost.visible:
 			continue
 		ghost.texture = _sprite.texture
+		ghost.region_rect = Rect2(Vector2(GHOST_MARK * i if _ghosts_wear.size() == 1 else 0.0, 0.0), _sprite.texture.get_size())
 		ghost.hframes = _sprite.hframes
 		ghost.vframes = _sprite.vframes
 		ghost.frame = _sprite.frame
@@ -1181,31 +1193,33 @@ func _pose_ghosts() -> void:
 		ghost.position = _sprite.position + _trail[i] - actor.global_position
 		ghost.scale = _sprite.scale
 		ghost.rotation = _sprite.rotation
-		var material_of := ghost.material as ShaderMaterial
-		material_of.set_shader_parameter(&"dissolve_color", light)
-		# They come together as it starts, and fall apart once it is over.
-		material_of.set_shader_parameter(&"dissolve", lerpf(1.0, GHOST_DISSOLVE[i], _dash_share))
 
 
 ## The ghost sprites, drawn under the staff's own sprite.
 func _make_ghosts() -> void:
+	var marked: bool = ghosts_marked()
+	for i in 1 if marked else GHOST_DISSOLVE.size():
+		var worn := ShaderMaterial.new()
+		worn.shader = GHOST_SHADER
+		worn.set_shader_parameter(&"dissolves", PackedFloat32Array(GHOST_DISSOLVE))
+		worn.set_shader_parameter(&"sprite_glow", GHOST_GLOW)
+		worn.set_shader_parameter(&"which", -1.0 if marked else float(i))
+		_ghosts_wear.append(worn)
 	for i in GHOST_DISSOLVE.size():
 		var ghost := Sprite2D.new()
 		ghost.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		ghost.material = _ghost_material(GHOST_DISSOLVE[i])
+		ghost.material = _ghosts_wear[mini(i, _ghosts_wear.size() - 1)]
+		ghost.region_enabled = true
 		actor.add_child(ghost)
 		# Under the staff: before its sprite among the actor's children.
 		actor.move_child(ghost, _sprite.get_index())
 		_ghosts.append(ghost)
 
 
-func _ghost_material(dissolve: float) -> ShaderMaterial:
-	var material := ShaderMaterial.new()
-	material.shader = SPRITE_SHADER
-	material.set_shader_parameter(&"core_override", Color.WHITE)
-	material.set_shader_parameter(&"dissolve", dissolve)
-	material.set_shader_parameter(&"sprite_glow", GHOST_GLOW)
-	return material
+## Whether a shader reads where a region begins to a fraction of a texel: the web's renderer hands it as it is, the
+## desktop's rounds it.
+static func ghosts_marked() -> bool:
+	return RenderingServer.get_rendering_device() == null
 
 
 ## Note where the staff is every GHOST_INTERVAL of the dash (shifts 3 values).

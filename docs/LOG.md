@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2026-12-29: A still room costs a little less
 
-What every frame paid for nothing: the four seats' hints were laid out anew though hidden, and the beams' drawing was worked out with no beam anywhere. Both now rest. About 3 % of a still chamber's script time on the web; the picture is the same.
+What every frame paid for nothing: the four seats' hints were laid out anew though hidden, and the beams' drawing was worked out with no beam anywhere. Both now rest. About 2 % of a still chamber's script time on the web; the picture is the same.
 
 ## 2026-12-29: The Spade's graves give something back
 

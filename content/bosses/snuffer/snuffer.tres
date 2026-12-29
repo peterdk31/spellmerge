@@ -457,6 +457,7 @@ within = 150.0
 far_lean = -0.7
 weight = 1.5
 lights_least = 3
+after_stands = true
 
 [sub_resource type="Resource" id="Cap_2"]
 script = ExtResource("attack")
@@ -472,6 +473,7 @@ weight = 2.0
 script = ExtResource("round")
 begins = PackedInt32Array(0, 6)
 goes_on = PackedInt32Array(1, -1)
+casts = PackedInt32Array(3, 1)
 at_target = PackedInt32Array(1)
 glows = Array[StringName]([&"snuffer_wick_glows", &"snuffer_wick_smokes"])
 
@@ -487,7 +489,7 @@ pause = 0.1
 gap = 0.1
 plants = SubResource("Plant_dial")
 opens = true
-stays = 6.0
+stays = 12.0
 stands_once = true
 weight = 3.0
 
@@ -498,6 +500,7 @@ seconds = 3.4
 pause = 0.1
 gap = 0.6
 at_rest = true
+after_stands = true
 weight = 2.0
 then = 0
 

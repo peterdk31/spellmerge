@@ -191,6 +191,8 @@ static func _go_round(brain: AIBrain, hand: int) -> void:
 			return
 		var hour: int = goes.light_of(number, cast)
 		for ahead in range(0 if brain.stand_cast[hand] < 0 else goes.ahead, goes.ahead + 1):
+			if not goes.is_first(number, cast + ahead):
+				continue
 			_glow(brain, goes.glow_of(number), _light(brain, dial, goes.light_of(number, cast + ahead)))
 		brain.stand_cast[hand] = cast
 		brain.stand_light[hand] = _light(brain, dial, hour).id

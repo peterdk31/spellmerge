@@ -271,5 +271,8 @@ func test_the_lights_of_a_round_by_cast() -> void:
 	goes.begins = PackedInt32Array([0, 6])
 	goes.goes_on = PackedInt32Array([1, -1])
 	check_equal([goes.light_of(0, 0), goes.light_of(0, 3), goes.light_of(1, 0), goes.light_of(1, 8)], [0, 3, 6, -2], "one on, the other back")
+	goes.casts = PackedInt32Array([3, 1])
+	check_equal([goes.light_of(0, 2), goes.light_of(0, 3), goes.light_of(1, 1)], [0, 1, 5], "three casts from each, and one")
+	check(goes.is_first(0, 3) and not goes.is_first(0, 4), "a light's first cast")
 	goes.goes_on = PackedInt32Array([0])
 	check(not goes.problems().is_empty(), "one that goes nowhere is told")

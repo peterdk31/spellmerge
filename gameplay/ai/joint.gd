@@ -21,8 +21,9 @@ static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 
 ## The first partner who has the part `plan` calls for and is there to make it (null: none).
 static func partner_for(brain: AIBrain, plan: AttackPlan) -> AIBrain:
-	for partner: Actor in brain.actor.partners:
-		var other: AIBrain = AIAttackPlans.brain_of(partner) if is_instance_valid(partner) else null
+	# (Typed as the list is: a freed one may not be put in an `Actor`.)
+	for partner: Node2D in brain.actor.partners:
+		var other: AIBrain = AIAttackPlans.brain_of(partner as Actor) if is_instance_valid(partner) else null
 		if other != null and other.casts_now() and _has_part(other, plan.calls):
 			return other
 	return null
@@ -36,8 +37,9 @@ static func part_called(brain: AIBrain) -> int:
 
 ## The partner who calls it now (null: none): its joint attack is due, or has only just begun.
 static func caller(brain: AIBrain) -> AIBrain:
-	for partner: Actor in brain.actor.partners:
-		var other: AIBrain = AIAttackPlans.brain_of(partner) if is_instance_valid(partner) else null
+	# (Typed as the list is: a freed one may not be put in an `Actor`.)
+	for partner: Node2D in brain.actor.partners:
+		var other: AIBrain = AIAttackPlans.brain_of(partner as Actor) if is_instance_valid(partner) else null
 		if other == null or not other.casts_now():
 			continue
 		var plan: AttackPlan = AIAttackPlans.current(other)

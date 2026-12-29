@@ -87,6 +87,19 @@ func test_its_data_is_sound() -> void:
 	check_equal(data.problems(), PackedStringArray(), "no problems")
 	var hooked: AttackPlan = data.phases[0].profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.hooks != null)[0]
 	check_equal(hooked.staffs.size(), Hooks.MOST, "as many hooks at once as a body has")
+	var loose := data.duplicate() as EnemyBase
+	loose.staffs = data.phases[0].staffs
+	loose.profile = data.phases[0].profile.duplicate() as AIProfile
+	var opened := hooked.duplicate() as AttackPlan
+	opened.hooks = null
+	loose.profile.attack_plans = [opened] as Array[AttackPlan]
+	check(" ".join(loose.problems()).contains("staff"), "a second hook held with no plan for it is told (%s)" % [loose.problems()])
+	var sudden: Array[StaffCards] = data.staffs.duplicate()
+	sudden[0] = data.staffs[0].duplicate() as StaffCards
+	sudden[0].staff = sudden[0].staff.duplicate() as StaffBase
+	sudden[0].staff.wind_up = 0.0
+	var told: PackedStringArray = data.profile.attack_plan_problems(sudden, 4)
+	check(told.size() == 1 and "once" in told[0], "a hook with no wind-up is told (%s)" % [told])
 	for profile: AIProfile in [data.profile, data.phases[0].profile]:
 		check(profile.attack_plans[0].opens and profile.attack_plans[0].stands_once, "the shoal comes first, and stands under the rest")
 	var cues: Node = root.get_node("Registry")
@@ -101,13 +114,18 @@ func test_it_brings_who_stands_in_the_open_to_its_feet() -> void:
 	check(_until_it_tows(), "it hooks it")
 	var brain: AIBrain = (boss.controller as AIController).brain
 	var others: int = 0
+	var number: int = boss.caster_number()
+	# What it has begun before the hook took hold may still leave.
+	_until(func() -> bool: return false, 0.1)
+	var before: Array = range(1, 4).map(func(hand: int) -> int: return boss.spells.casts_made(number, hand))
 	var let_go: Callable = func() -> bool:
 		others += int(boss.seen.is_telegraphing() and brain.attack_next != 1)
 		return not boss.hooks.states.has(Hooks.State.TOWS)
 	check(_until(let_go, 4.0) >= 0.0, "and lets it go")
 	var far: float = _wizard(0).place().distance_to(boss.place())
 	check(far > 20.0 and far < 64.0, "at its feet (%.0f px)" % far)
-	check_equal(others, 0, "and casts nothing else at whom it draws in")
+	check_equal(others, 0, "and winds up nothing else at whom it draws in")
+	check_equal(range(1, 4).map(func(hand: int) -> int: return boss.spells.casts_made(number, hand)), before, "nor does its shoal swim meanwhile")
 
 
 ## Whether it hooks the first wizard, who stands in the open again and again until it does.
@@ -168,7 +186,7 @@ func test_every_attack_comes_round_and_is_seen_coming() -> void:
 		check_equal(made.size(), profile.attack_plans.size(), "every attack of half %d came round: %s" % [phase + 1, made.keys()])
 
 
-## Each pattern, played again and again from one spot, leaves a wizard who only walks a way through, from wherever they start.
+## Each pattern by itself, played again and again from one spot, leaves a wizard who only walks a way through, from wherever they start.
 func test_every_pattern_leaves_a_way_through() -> void:
 	var data: EnemyBase = root.get_node("Registry").call("get_resource", &"bosses", &"fishing_rod") as EnemyBase
 	for phase in 2:

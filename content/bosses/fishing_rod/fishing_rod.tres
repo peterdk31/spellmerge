@@ -58,7 +58,7 @@ slots = 11
 draw = 1
 wind_up = 1.0
 wind_cue = &"rod_shoal"
-cooldown = 1.7
+cooldown = 1.4
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
@@ -82,7 +82,7 @@ slots = 11
 draw = 1
 wind_up = 1.0
 wind_cue = &"rod_shoal"
-cooldown = 1.7
+cooldown = 1.4
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
@@ -106,7 +106,7 @@ slots = 11
 draw = 1
 wind_up = 1.0
 wind_cue = &"rod_shoal"
-cooldown = 1.7
+cooldown = 1.4
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
@@ -236,66 +236,6 @@ bite_cue = &"rod_bite"
 stuck_cue = &"rod_stuck"
 miss_cue = &"rod_splash"
 loose_cue = &"rod_loose"
-
-[sub_resource type="Resource" id="Plant_in"]
-script = ExtResource("15_plant")
-marks = PackedVector3Array(0.07, 0.48, 0, 0.07, 0.516, 0)
-
-[sub_resource type="Resource" id="Plant_both"]
-script = ExtResource("15_plant")
-marks = PackedVector3Array(0.07, 0.48, 0, 0.93, 0.516, 180)
-
-[sub_resource type="Resource" id="Shoal_1"]
-script = ExtResource("7_attack")
-staffs = PackedInt32Array(2, 3)
-gap = 1.25
-seconds = 2.3
-pause = 0.2
-plants = SubResource("Plant_in")
-stays = 14.0
-opens = true
-stands_once = true
-urgent = true
-
-[sub_resource type="Resource" id="Plant_in"]
-script = ExtResource("15_plant")
-marks = PackedVector3Array(0.07, 0.48, 0, 0.07, 0.516, 0)
-
-[sub_resource type="Resource" id="Plant_both"]
-script = ExtResource("15_plant")
-marks = PackedVector3Array(0.07, 0.48, 0, 0.93, 0.516, 180)
-
-[sub_resource type="Resource" id="Shoal_1"]
-script = ExtResource("7_attack")
-staffs = PackedInt32Array(2, 3)
-gap = 1.0
-seconds = 2.3
-pause = 0.2
-plants = SubResource("Plant_in")
-stays = 14.0
-opens = true
-stands_once = true
-urgent = true
-
-[sub_resource type="Resource" id="Plant_in"]
-script = ExtResource("15_plant")
-marks = PackedVector3Array(0.07, 0.39, 0, 0.07, 0.572, 0)
-
-[sub_resource type="Resource" id="Plant_both"]
-script = ExtResource("15_plant")
-marks = PackedVector3Array(0.07, 0.48, 0, 0.88, 0.516, 180)
-
-[sub_resource type="Resource" id="Shoal_1"]
-script = ExtResource("7_attack")
-staffs = PackedInt32Array(2, 3)
-gap = 0.85
-seconds = 2.2
-pause = 0.2
-plants = SubResource("Plant_in")
-stays = 14.0
-opens = true
-stands_once = true
-urgent = true
 
 [sub_resource type="Resource" id="Plant_in"]
 script = ExtResource("15_plant")
@@ -482,7 +422,7 @@ id = &"fishing_rod"
 display_name = "The Fishing Rod"
 lore = "It fished for a week and caught the wizard's hat. The wizard broke it over one knee."
 death_sound = &"bound_fall"
-max_health = 480.0
+max_health = 560.0
 health_per_player = 0.8
 move_speed = 40.0
 contact_damage = 0

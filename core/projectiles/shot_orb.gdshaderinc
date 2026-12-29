@@ -48,7 +48,7 @@ const float FISH_MIDDLE = 0.2;
 const vec2 FISH_SPAN = vec2(1.3, 0.94);
 const vec2 FISH_TAIL = vec2(-1.95, 0.8);
 // Its box to its body's radius.
-const float FISH_REACH = 2.0;
+const float FISH_REACH = 2.2;
 
 // Its form by its zoom and whether void is in it.
 float orb_form(float steps, bool pull) {

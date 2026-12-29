@@ -25,7 +25,7 @@ draw = 1
 wind_up = 0.5
 wind_cue = &"cane_tap"
 cooldown = 0.62
-damage_mult = 0.75
+damage_mult = 0.68
 spread = 0.0
 pours = true
 first_wait = 1.7
@@ -227,7 +227,7 @@ pause = 1.0
 follows = true
 takes_turn = true
 within = 260.0
-every = 9.0
+every = 12.0
 
 [sub_resource type="Resource" id="Plan_after"]
 script = ExtResource("plan")
@@ -288,7 +288,7 @@ draw = 1
 wind_up = 0.5
 wind_cue = &"cane_tap"
 cooldown = 0.55
-damage_mult = 0.75
+damage_mult = 0.68
 spread = 0.0
 pours = true
 throws_orbs = true

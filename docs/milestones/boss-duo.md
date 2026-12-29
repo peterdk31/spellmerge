@@ -36,17 +36,19 @@ The owner, 2026-12-29: the late bosses, these two among them, "are simply not ve
 
 | Against a far player who never falls | Before | After |
 | --- | --- | --- |
-| One player: quiet (nothing coming at them), both standing | 96 % | 36 % |
-| Quiet, one left alone: mostly the Cane; the Crutch | 78 % | 39 %; 32 % |
-| Health lost a minute, both standing: with a careful dash; with none | 0 (none) | 128; 127 |
-| The same, one left alone: mostly the Cane; the Crutch | 32 (none) | 121, 134; 202 |
-| Length of the fight | 31 s | 81 s |
-| Four players: quiet, both standing; one left alone | 94 %; 81 % | 48 %; 49 % |
-| Four players: health each loses a minute | 5 | 84; 58 |
+| Health lost in the whole fight, one player: with a careful dash; with none (the middle one of sixteen fights; their mean) | | 157; 153 (183; 155) |
+| One player: quiet (nothing coming at them) in the whole fight: with the dash; with none | | 37 %; 32 % |
+| Quiet, both standing: the same two | 96 % | 35 %; 30 % |
+| Quiet, one left alone: mostly the Cane, the same two; the Crutch | 78 % | 39 %, 34 %; 38 % |
+| Health lost a minute, both standing: the same two | 0 (none) | 163; 120 |
+| The same, one left alone: mostly the Cane; the Crutch | 32 (none) | 134, 122; 128 |
+| Length of the fight | 31 s | 75 s |
+| Four players: quiet, both standing; one left alone | 94 %; 81 % | 46 %; 48 % |
+| Four players: health each loses in the whole fight | | 57 (mean 70) |
 
-(After: sixteen fights for one player, eight for four and for the lone Crutch, by the far-player measure of the branch `claude/far-player-measure`, with the factor of the fifth place, 1.8. Before: without that factor, which did not exist yet. One fight differs from the next by a third and more. A bot pinned in a corner with the boss on top of it is counted as quiet, while it loses the most.)
+(After: sixteen fights a number for one player, eight for four and for the lone Crutch, by the newest far-player measure, with the factor of the fifth place, 1.8. Before: with the older measure and without that factor, which did not exist yet. Fights differ a great deal: 9 to 536 lost. A bot pinned in a corner with the boss on top of it is counted as quiet, while it loses the most.)
 
-**How hard one hit is** , of 100 health, before the factor of the fifth place (1.8) and with it: a small shot 4 to 7 (7 to 13), the big one 10 (18), melee 11 to 13 (20 to 23), a slam or a burst seen coming 17 to 19 (31 to 34). One cast takes 45 at most of one player (`cast_at_most`): a ring of 24 shots is born on one spot, and took 149 at once of who stood on it. The small shots are not Heavy: that shoved the player into a wall, a second hit nobody saw coming, and was a sixth of all that was lost. **With several players** each of the two turns to whoever it aimed at longest ago (`AIProfile.turns`), so nobody rests far away.
+**How hard one hit is**, of 100 health, before the factor of the fifth place (1.8) and with it: a small shot 4 to 7 (7 to 13), the big one 10 (18), melee 11 to 13 (20 to 23), a slam or a burst seen coming 17 to 19 (31 to 34). One cast takes 45 at most of one player (`cast_at_most`): a ring of 24 shots is born on one spot, and took 149 at once of who stood on it. The small shots are not Heavy: that shoved the player into a wall, a second hit nobody saw coming, and was a sixth of all that was lost. **With several players** each of the two turns to whoever it aimed at longest ago (`AIProfile.turns`), so nobody rests far away.
 
 ## Two that work together
 

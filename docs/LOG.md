@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-29: Polymorph and the black hole keep to their thread
+
+The first time a body was turned into a sheep, the game added a part to it from the wrong thread; the engine refused, and a replay or an online session could part from the game it came from. A body taken under the ground for the first time went the same way. A black hole beside things it can swallow asked the wrong thread where they stand. All are put right. A new test found them: it plays 51 cards in three rooms, several ticks in a row, and compares each run with its recording.
+
 ## 2026-12-29: The mists wait for no threads with nothing to do
 
 With four or more rooms' mists near, they were handed to the worker threads each frame, and the frame waited for them, though only a mist with somebody walking in it has any work. Now only that many busy ones are worth it: 0.15 ms less a frame in the open world on the web, the picture the same.

@@ -310,7 +310,7 @@ func _on_well_engulfed(caster: int, position: Vector2, reach: float, tag: int, s
 	var now: PropState = current()
 	if now == null or not now.hittable:
 		return
-	var middle: Vector2 = actor.state_position() + actor.body_offset
+	var middle: Vector2 = actor.place() + actor.body_offset
 	if middle.distance_squared_to(position) > reach * reach:
 		return
 	var most: float = actor.health.max_health if actor.health != null else 0.0

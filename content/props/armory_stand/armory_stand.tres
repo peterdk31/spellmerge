@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" path="res://content/props/armory_stand/idle@2x.png" id="6_stand"]
 
 [ext_resource type="Texture2D" path="res://content/props/armory_stand/sock@2x.png" id="7_sock"]
+[ext_resource type="Texture2D" path="res://content/props/armory_stand/thrown@2x.png" id="thrown"]
 [sub_resource type="Resource" id="stand"]
 script = ExtResource("5_layer")
 texture = ExtResource("6_stand")
@@ -22,6 +23,10 @@ motion_seconds = 3.4
 [sub_resource type="Resource" id="look"]
 script = ExtResource("4_look")
 layers = Array[ExtResource("5_layer")]([SubResource("stand"), SubResource("sock")])
+casts = 50.0
+casts_shape = true
+casts_art = ExtResource("thrown")
+casts_below = 39.0
 
 [resource]
 script = ExtResource("1_base")

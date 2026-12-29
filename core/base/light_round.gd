@@ -9,9 +9,6 @@ extends Resource
 ## they were dug, and each cast leaves from its middle. With none, nothing is cast, and what stands ends; one that leaves
 ## the state under a wind-up breaks it off. None: the lights.
 @export var dug: StringName = &""
-## One a player stands in, this near its middle (px), lies still and is left out: a whole ring let go under somebody's feet
-## would hit with every shot at once.
-@export_range(0.0, 100.0) var clear: float = 0.0
 ## By place in the attack's staffs (the last one's goes for any more): the light it begins at, and how many lights on
 ## it goes on after its `casts` (below 0: against the clock).
 @export var begins: PackedInt32Array = PackedInt32Array([0])

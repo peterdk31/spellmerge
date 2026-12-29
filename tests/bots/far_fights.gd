@@ -7,6 +7,10 @@ extends "res://tests/support/screenshot.gd"
 ## Each boss stands in its own room with the health, the aim and the adds of its row in a chamber run (`Chambers`: the
 ## run players play), whoever plays it. The players cannot fall: what they lose is counted, and given back at once.
 ##
+## **Several players keep `ThreatReader.APART` px apart** (since 2026-12-29, after #1898). Before, they stood in a heap
+## most of the time, so one blow struck all of them: four players' figures from before do not compare with those since;
+## one player's do. The new ones to compare with are in tests/bots/README.md, "A boss from far away".
+##
 ## `--boss=a,b` (all), `--players=1,4`, `--builds=lance,seeker`, `--seeds=1-2`, `--limit=S` (180: the most seconds of a
 ## fight), `--phase=S` (45: after so long in one phase the boss's health is set to the next one's mark, so every phase
 ## of a boss that is hardly hurt is seen; the table says how often), `--rounds` (they go round a front that stops their
@@ -249,6 +253,7 @@ func _fight(boss: StringName, players: int, build: StringName, dice: int) -> voi
 		bot.reader = _reader
 		bot.dashes = _dashes
 		bot.wizard = wizard
+		bot.party = _wizards
 		bot.grid = grid
 		bot.floor_box = grid.place_rect(grid.place_at(_boss.place())).grow(-40.0)
 	while _tick < _limit * 60.0 and _look_round():

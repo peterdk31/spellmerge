@@ -177,6 +177,8 @@ const STATICS: Dictionary[String, Array] = {
 	"res://gameplay/ai/behaviours/across_bed.gd:_shares": [TICK, "scratch of `FloorLends.crossed` (DERIVED), one for every AI: a brain's decision in a step alone asks"],
 	"res://gameplay/ai/behaviours/across_bed.gd:_numbers": [TICK, "as `_shares`"],
 	"res://gameplay/actor/room_lights.gd:_ids": [TICK, "scratch of its searches (DERIVED), one for every body: a brain's decision and a body's own step alone ask"],
+	"res://gameplay/actor/room_lights.gd:_dial": [TICK, "as `_ids`: filled anew by `dial`, which a brain's stand asks (gameplay/ai/stands.gd)"],
+	"res://gameplay/actor/room_lights.gd:_hours": [TICK, "as `_dial`"],
 	"res://gameplay/actor/snuffing.gd:_ids": [TICK, "scratch of its search (DERIVED), one for every body: a brain's decision in a step alone asks"],
 	"res://gameplay/ai/entities.gd:found": [BEFORE, "the Entities autoload, as it enters and leaves the tree", ["_enter_tree", "_exit_tree"]],
 	"res://gameplay/ai/ways.gd:_shared": [TICK, "the way-finding's scratch (DERIVED, stamped per ask), made by the first ask: `AIWays.toward`, asked only by a brain's decision in a step"],

@@ -60,7 +60,7 @@ static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 	if plan.after_stands and _any_goes_on(brain):
 		return false
 	if plan.plants != null and plan.plants.rounds != null and plan.plants.rounds.dug != &"":
-		if brain.actor.digs == null or brain.actor.digs.by_turn(0, plan.plants.rounds.dug, plan.plants.rounds.clear) == AIBrain.ActorsScript.NONE:
+		if brain.actor.digs == null or brain.actor.digs.by_turn(0, plan.plants.rounds.dug) == AIBrain.ActorsScript.NONE:
 			return false
 	var call: SkyCall = brain.actor.sky_call
 	if plan.plants == null or not (plan.stays > 0.0) or (call == null and not plan.stands_once):
@@ -307,16 +307,16 @@ static func _go_round(brain: AIBrain, hand: int) -> void:
 
 
 ## The staff on hand `hand` goes on to the next prop its body dug as it has cast from one (`LightRound.dug`), and leaves one
-## that is shut under it, or that somebody steps into, its wind-up broken off. Whether there is one.
+## that is shut under it, its wind-up broken off. Whether there is one.
 static func _go_by_dug(brain: AIBrain, hand: int, goes: LightRound) -> bool:
 	var digs: Digs = brain.actor.digs
 	var number: int = brain.stand_number[hand]
 	var cast: int = brain.actor.spells.casts_made(brain.actor.caster_number(), hand)
-	var stays: bool = digs.may_take_turn(brain.stand_light[hand], goes.dug, goes.clear)
+	var stays: bool = digs.is_in(brain.stand_light[hand], goes.dug)
 	if cast != brain.stand_cast[hand] or not stays:
 		if cast == brain.stand_cast[hand] and brain.actor.caster.is_winding(hand):
 			brain.actor.caster.cancel_wind(hand)
-		brain.stand_light[hand] = digs.by_turn(goes.light_of(number, cast), goes.dug, goes.clear)
+		brain.stand_light[hand] = digs.by_turn(goes.light_of(number, cast), goes.dug)
 		brain.stand_cast[hand] = cast
 	if brain.stand_light[hand] == AIBrain.ActorsScript.NONE:
 		return false

@@ -196,7 +196,6 @@ cards = Array[StringName]([&"nova", &"plus_two", &"slow", &"faster", &"reach", &
 [sub_resource type="Resource" id="By_graves"]
 script = ExtResource("15_round")
 dug = &"open"
-clear = 34.0
 begins = PackedInt32Array(0, 1)
 goes_on = PackedInt32Array(1)
 casts = PackedInt32Array(1)

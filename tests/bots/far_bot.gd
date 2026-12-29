@@ -1,8 +1,8 @@
 extends "res://tests/bots/elite_fights.gd".Reading
 ## A player who keeps far away: a fighter (bench/bots/bot.gd) that holds its attack staff down all the time, aimed at the
 ## boss, and walks by what it reads in the air (tests/support/threat_reader.gd): as far from the boss as the picture lets
-## both be seen, round it one way and then the other, and out of the way of what comes. It dashes only when walking no
-## longer saves it, and only to where nothing threatens.
+## both be seen, round it one way and then the other, apart from the others, and out of the way of what comes. It dashes
+## only when walking no longer saves it, and only to where nothing threatens.
 
 const ThreatReader := preload("res://tests/support/threat_reader.gd")
 ## Ticks it goes round one way.
@@ -24,6 +24,8 @@ const LOOKS: int = 4
 var dashes: bool = true
 ## The room (null: none, as in a test), whose holes no dash ends in.
 var grid: RoomGrid = null
+## Everybody who plays, itself among them: it keeps apart from the others.
+var party: Array[Actor] = []
 var _dash_left: int = 0
 var _dash_way: Vector2 = Vector2.ZERO
 var _foe_was: Vector2 = Vector2.INF
@@ -33,6 +35,7 @@ func fill_frame(frame: InputFrame, delta: float) -> void:
 	if reader != null:
 		@warning_ignore("integer_division")
 		(reader as ThreatReader).side = 1.0 if (ticks / TURNS + player) % 2 == 0 else -1.0
+		(reader as ThreatReader).mates = _mates()
 	super.fill_frame(frame, delta)
 	# (The brain's dash goes the way the reader walks, which the brain never looked down.)
 	frame.held_bits &= ~(1 << DASH)
@@ -50,6 +53,15 @@ func fill_frame(frame: InputFrame, delta: float) -> void:
 	_foe_was = at
 	frame.set_aim(way.normalized())
 	frame.held_bits |= 1 << HAND
+
+
+## Where the others of its party stand (one reader serves them all, so each says its own before it walks).
+func _mates() -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for mate in party:
+		if is_instance_valid(mate) and mate != wizard:
+			out.append(mate.place())
+	return out
 
 
 ## Holds the dash, and walks its way, once something is about to strike and a dash ends clear of everything.

@@ -597,20 +597,3 @@ func test_with_its_grave_gone_it_does_not_cast_from_itself() -> void:
 	for i in 60:
 		tick.run(STEP)
 		check(not _gives("Given back").is_finite() and not _gives("Grave lights").is_finite(), "nothing winds up")
-
-
-## Whoever stands in a grave keeps it still, and its wind-up ends as they step in.
-func test_a_grave_somebody_stands_in_lies_still() -> void:
-	_begin(1, Vector2(-190.0, 60.0))
-	check(_until(func() -> bool: return _gives("Given back").is_finite(), 60.0) >= 0.0, "it throws")
-	var at: Vector2 = _gives("Given back")
-	var wizard := flow.get_wizard(0) as Actor
-	for i in 60 * 4:
-		wizard.set_place(at)
-		tick.run(STEP)
-		if i <= 1:
-			continue
-		for called: String in ["Given back", "Grave lights"]:
-			var from: Vector2 = _gives(called)
-			if from.is_finite():
-				check(_open().any(func(one: Actor) -> bool: return one.place().distance_to(from) < 1.0 and from.distance_to(at) > 30.0), "from another grave than under their feet, not %s" % from)

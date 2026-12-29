@@ -61,15 +61,32 @@ func test_what_its_graves_give_back_leaves_a_way_through() -> void:
 				var way := WayThrough.new(_spells, _mgr)
 				way.ranges = FROM
 				var goes: LightRound = plan.plants.rounds
-				way.goes = func(hand: int, cast: int) -> Vector3:
-					var from: Vector2 = graves[posmod(goes.light_of(hand, cast), many)]
-					return Vector3(from.x, from.y, 0.0)
+				way.goes = func(hand: int, cast: int) -> Transform2D:
+					return Transform2D(0.0, graves[posmod(goes.light_of(hand, cast), many)])
 				way.play(staffs, waits, 8.0, plan.gap)
 				var called: String = "%s, %d graves" % [profile.name, many]
 				check(way.struck, "%s: it comes near somebody" % called)
 				check(way.lost().is_empty(), "%s leave no way out from %s" % [called, way.lost()])
 				after_each()
 				before_each()
+
+
+## Whoever stands in the very middle of a grave as it shakes has the time to walk out of what comes up; who stays there is
+## hit. (Nothing spares them: the owner, 2026-12-29, no custom limits.)
+func test_who_stands_in_a_grave_can_walk_out_of_it() -> void:
+	for entry: StaffCards in SPADE.staffs:
+		if not ["Given back", "Grave lights"].has(entry.staff.display_name):
+			continue
+		_mgr.set_cap(4096)
+		var way := WayThrough.new(_spells, _mgr)
+		way.ranges = [90.0] as PackedFloat32Array
+		way.goes = func(_hand: int, _cast: int) -> Transform2D:
+			return Transform2D(0.0, Vector2(90.0, 0.0))
+		way.play([_spells.compile_staff(entry.cards, entry.staff, 1.0)] as Array[CompiledStaff], [100.0] as PackedFloat32Array, 5.0)
+		check(way.struck, "%s: it comes up there" % entry.staff.display_name)
+		check(way.lost().is_empty(), "%s: no way out from %s" % [entry.staff.display_name, way.lost()])
+		after_each()
+		before_each()
 
 
 ## All but its smack, for whoever comes close, does something to a wizard far away.

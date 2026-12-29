@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://core/base/prop_layer.gd" id="layer"]
 [ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="look"]
 [ext_resource type="Script" path="res://core/base/prop_base.gd" id="base"]
+[ext_resource type="Texture2D" path="res://content/props/sandcastle/thrown@2x.png" id="thrown"]
 
 [sub_resource type="Resource" id="still_layer"]
 script = ExtResource("layer")
@@ -15,6 +16,10 @@ offset = Vector2(0, 5)
 [sub_resource type="Resource" id="still_look"]
 script = ExtResource("look")
 layers = Array[ExtResource("layer")]([SubResource("still_layer")])
+casts = 46.5
+casts_shape = true
+casts_art = ExtResource("thrown")
+casts_below = 40.5
 
 [resource]
 script = ExtResource("base")

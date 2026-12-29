@@ -44,7 +44,7 @@ z_index = -2
 texture_filter = 1
 texture = SubResource("near_1_floor")
 centered = false
-metadata/ground_inputs = "49ac379592528ede"
+metadata/ground_inputs = "9176d2c74c49eb8c"
 metadata/floor_colours = [2086813951, 2322549503, 724058367]
 
 [node name="Detail" type="Sprite2D" parent="."]

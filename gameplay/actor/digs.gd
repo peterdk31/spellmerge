@@ -61,30 +61,17 @@ func is_in(id: int, state: StringName) -> bool:
 	return prop != null and prop.state_triggers.state_id() == state
 
 
-## Whether the prop `id` it dug may have its turn: it is in the state `state`, with no player within `clear` of its middle.
-func may_take_turn(id: int, state: StringName, clear: float) -> bool:
-	return is_in(id, state) and not (clear > 0.0 and _stood_in(middle(id), clear))
-
-
-func _stood_in(at: Vector2, clear: float) -> bool:
-	for seat in ActorsScript.SEATS:
-		var one := actor.actors.node_of(actor.actors.actor_of_seat(seat)) as Actor
-		if one != null and one.is_present() and not one.is_down() and one.place().distance_squared_to(at) < clear * clear:
-			return true
-	return false
-
-
-## The one of its props that may take a turn (`may_take_turn`) whose turn is number `turn`, round and round in the order they were dug; NONE
+## The one of its props in the state `state` whose turn is number `turn`, round and round in the order they were dug; NONE
 ## with none.
-func by_turn(turn: int, state: StringName, clear: float = 0.0) -> int:
+func by_turn(turn: int, state: StringName) -> int:
 	var many: int = 0
 	for id: int in ids:
-		many += int(may_take_turn(id, state, clear))
+		many += int(is_in(id, state))
 	if many == 0:
 		return ActorsScript.NONE
 	var left_over: int = posmod(turn, many)
 	for id: int in ids:
-		if may_take_turn(id, state, clear):
+		if is_in(id, state):
 			if left_over == 0:
 				return id
 			left_over -= 1

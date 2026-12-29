@@ -288,7 +288,7 @@ func _hashes() -> PackedInt64Array:
 	return found
 
 
-## Three eighths of its health gone it breathes in and puts all twelve out itself, from twelve o'clock back to one; nothing strikes
+## A quarter of its health gone it breathes in and puts all twelve out itself, from twelve o'clock back to one; nothing strikes
 ## meanwhile, no candle takes light for a while after, by nobody, and it hunts. Then one lit calls it back.
 func test_as_it_wakes_it_puts_out_every_hour_and_hunts() -> void:
 	_begin()
@@ -453,10 +453,10 @@ func test_every_pattern_leaves_a_way_through() -> void:
 
 ## Where staff number `number` of a round of the lights casts for the time `cast`: from an hour of the dial (its size as
 ## the room has it) across it, or at whom it is for, here one who stands at `AIMED`.
-func _round_the_dial(number: int, cast: int, rounds: LightRound) -> Vector3:
+func _round_the_dial(number: int, cast: int, rounds: LightRound) -> Transform2D:
 	var way: Vector2 = Vector2.UP.rotated(TAU * float(rounds.light_of(number, cast)) / HOURS)
 	var from: Vector2 = way * Vector2(230.0, 150.0)
-	return Vector3(from.x, from.y, ((AIMED if rounds.at_target.has(number) else -from) - from).angle())
+	return Transform2D(((AIMED if rounds.at_target.has(number) else -from) - from).angle(), from)
 
 
 ## Whether the wick of `candle` is among `glowing`.

@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://gameplay/actor/strike_rings.gd" id="strike_rings"]
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
 [ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="hurtbox"]
@@ -676,6 +677,11 @@ sprite = NodePath("../Sprite")
 gestures = Array[ExtResource("gesture")]([SubResource("G_shears_snip_wind"), SubResource("G_shears_run_wind"), SubResource("G_shears_leaves_wind"), SubResource("G_shears_throw_wind"), SubResource("G_shears_nip_wind"), SubResource("G_shears_shut_wind"), SubResource("G_shears_mow_wind"), SubResource("G_shears_both_wind"), SubResource("G_shears_clip_wind"), SubResource("G_shears_strains"), SubResource("G_shears_whirls")])
 steady = true
 full_speed = 120.0
+
+[node name="StrikeRings" type="Node2D" parent="."]
+script = ExtResource("strike_rings")
+ramp_base = Color(0.878, 0.349, 0.184, 1)
+ramp_light = Color(1, 0.635, 0.235, 1)
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1

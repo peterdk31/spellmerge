@@ -14,8 +14,10 @@ extends CanvasLayer
 ## MAP_CELL world pixels a map pixel, read once from the grid as the biome is laid); each bridge with a
 ## seen room at an end, and the room at its other end in the stone's shadow too, so no bridge ends in
 ## the dark (the owner, 2026-11-20: "There should be no dead ends!"; a secret room not yet found, and
-## its bridge, stay undrawn); each room's kind symbol (`RoomKind.symbol`) on the rooms seen and on those a
-## drawn bridge leads to (their mouth tells it already, `mouth_symbols.gd`); and every wizard, a dot in
+## its bridge, stay undrawn); each room's icon (`RoomKind.icon`, `kind_icon.gd`:
+## the same as on a chamber run's doors, the owner, 2026-12-29; at the size drawn for the map's scale,
+## `icon_side`) on the rooms seen and on those a drawn bridge leads to (their mouth tells it already,
+## `mouth_symbols.gd`); and every wizard, a dot in
 ## its hat colour. **A player's own sense** (the run stat `secret_sense`, told for each seat by
 ## `run_stats_told`; the owner's answer of 2026-11-19): on that player's map only, each secret
 ## room (a kind whose door is `RoomKind.DOOR_SECRET`) not otherwise drawn whose rectangle lies within
@@ -38,7 +40,7 @@ extends CanvasLayer
 ## closes the same way back. While it is open, a piece newly drawn comes in through the stone's shades
 ## (none, shadow, base, light; a room only shown stops at its shadow, a bridge at its base; a sensed
 ## secret room through the stone's shadow, the void's shadow and the void's base), a room
-## entered climbs from its shadow to its light, and a symbol rises in by rows, each a step a frame at
+## entered climbs from its shadow to its light, and an icon rises in by rows, each a step a frame at
 ## FPS; and a piece's shape comes in by IN_STAGES too (the owner, 2026-11-20: a room only known through
 ## a bridge never pops in): a quarter of its pixels, then half (keeping the quarter), then all, a stage
 ## a frame beside its shades; with every map shut they are drawn as they stand. A frame whose size or scale must change (the
@@ -47,18 +49,18 @@ extends CanvasLayer
 ##
 ## **A done room** (the owner, 2026-11-20, #883 and #888): a room that is done (Feel's room hearing,
 ## `is_done`: a fight's cleared, a fountain drawn dry, a reward, treasure or secret room's rewards
-## taken; `KindSymbol.done_by`, never a shop) shows its symbol in the calm done look
-## (`kind_symbol.gd`: dimmed, a check across it), as its doorway signs do; on an open map it steps in a
+## taken; `KindIcon.done_by`, never a shop) shows its icon in the calm done look
+## (`kind_icon.gd`: dimmed, a tick over it), as its doorway signs do; on an open map it steps in a
 ## stage a frame at FPS, with every map shut (or told again after a restore) drawn as it stands. A
-## secret room's symbol is drawn only once the room is found (its rock broken: `is_opened`).
+## secret room's icon is drawn only once the room is found (its rock broken: `is_opened`).
 ##
 ## **A gate's need mark** (open-world OW4, `gate_marks.gd`): over a room behind a gate not passed yet whose
-## symbol is drawn, a small mark of what passes it (a key; a rock's element as a gem in its tint), lit
+## icon is drawn, a small mark of what passes it (a key; a rock's element as a gem in its tint), lit
 ## while any seat holds the answer and dimmed while none does, a shade a frame at FPS either way; it
-## rises in by rows as a symbol does, and sinks out by rows once its gate is passed. With every map shut
+## rises in by rows as an icon does, and sinks out by rows once its gate is passed. With every map shut
 ## (or told again after a restore) it is drawn as it stands.
 ##
-## **The portal home** (`home_mark.gd`): over the symbol of the room it stands open in, a small ring in
+## **The portal home** (`home_mark.gd`): over the icon of the room it stands open in, a small ring in
 ## the void's light, rising in by rows from the moment it opens (drawn as it stands with every map shut or
 ## told again).
 ##
@@ -90,7 +92,8 @@ extends CanvasLayer
 
 const ActorsScript := preload("res://core/actors/actors.gd")
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
-const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
+const KindIconScript := preload("res://gameplay/feel/kind_icon.gd")
+const PixelMarkScript := preload("res://gameplay/feel/pixel_mark.gd")
 const ScreenViewsScript := preload("res://core/display/screen_views.gd")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
@@ -109,6 +112,8 @@ const ACTION: StringName = &"map"
 const MAP_CELL: float = 16.0
 ## Places' floors read in one slice of a run's start (`_read_floors`).
 const FLOORS_A_SLICE: int = 8
+## How wide the floors' sheet is (`_lay_sheet`), in map pixels.
+const SHEET_WIDE: int = 512
 ## The opening's heights (0 shut ... OPEN_STAGES open) and the frames a second it steps at.
 const OPEN_STAGES: int = 4
 const FPS: float = 12.0
@@ -134,6 +139,8 @@ const PAD: int = 4
 ## A room's level in `rooms_seen`.
 const SHOWN: int = 1
 const ENTERED: int = 2
+## The most a room's icon takes, in map pixels (`icon_side`): inside the smallest room.
+const ICON_SIDE: int = 12
 ## A wizard's dot, its side in map pixels (inside its dark edge of a screen pixel).
 const DOT: int = 2
 ## One art pixel, in layout pixels (ART4: the dots and the pick are drawn at the art's detail).
@@ -161,11 +168,17 @@ var chamber_doors: ChamberDoorLooksScript = null
 var _chambers: ChamberMapLookScript = ChamberMapLookScript.new()
 
 ## The biome as the map draws it, by place: its rectangle (world pixels), its floor (a white mask at
-## MAP_CELL), whether it is a room, a walkway's two rooms (-1: none), a room's symbol and its shades.
+## MAP_CELL), whether it is a room, a walkway's two rooms (-1: none), a room's icon on the sheet.
 var _rects: Array[Rect2] = []
 var _floors: Array[ImageTexture] = []
 ## How many of them are read (`_read_floors`).
 var _floors_read: int = 0
+## Every floor on one sheet (`_lay_sheet`, once the last is read; null before), so a map draws them all in
+## one call, and by place where its floor lies on it.
+## The floors' pictures are kept only until it is laid, so none is read back from the GPU.
+var _floor_sheet: ImageTexture = null
+var _floor_images: Array[Image] = []
+var _sheet_at: PackedVector2Array = PackedVector2Array()
 ## By place, its floor thinned to each stage before whole (`thinned`: IN_STAGES - 1 of them; null until
 ## first drawn, `_thinned_floor`: a world's places are many and few are drawn thinned), and the stage its
 ## shape is drawn at (0 none ... IN_STAGES whole).
@@ -173,8 +186,7 @@ var _floors_in: Array = []
 var _in: PackedInt32Array = PackedInt32Array()
 var _room: PackedByteArray = PackedByteArray()
 var _ends: PackedInt32Array = PackedInt32Array()
-var _symbols: Array[PackedByteArray] = []
-var _symbol_shades: Array[PackedColorArray] = []
+var _icons: Array[Rect2] = []
 ## The pieces' box (world pixels).
 var _area: Rect2 = Rect2()
 ## The party's map as told last (`rooms_seen`).
@@ -234,9 +246,9 @@ var _laid_full: PackedByteArray = PackedByteArray([0, 0, 0, 0])
 var _scroll: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 ## By seat: the pick's box told to the HUD last (`map_pick_shown`).
 var _told_pick: Array[Rect2i] = [Rect2i(), Rect2i(), Rect2i(), Rect2i()]
-## By place: the stone's shade drawn (0 none, 1 shadow, 2 base, 3 light) and its symbol's rows shown.
+## By place: the stone's shade drawn (0 none, 1 shadow, 2 base, 3 light) and its icon's rows shown.
 var _shade: PackedInt32Array = PackedInt32Array()
-var _symbol_rows: PackedInt32Array = PackedInt32Array()
+var _icon_rows: PackedInt32Array = PackedInt32Array()
 ## By place: a room whose kind shows the done look once done (1), and that look's stage drawn; the room
 ## hearing's `done_again` read last.
 var _tells_done: PackedByteArray = PackedByteArray()
@@ -399,21 +411,21 @@ func shown_rect(seat: int) -> Rect2i:
 
 
 ## Place `place`'s shade drawn now (0 none, 1 the stone's shadow, 2 its base, 3 its light) and its
-## symbol's rows shown (for tests).
+## icon's rows shown (for tests).
 func shade_of(place: int) -> int:
 	_settled()
 	return _shade[place] if place >= 0 and place < _shade.size() else 0
 
 
-## Room `place`'s symbol's done look's stage (0 none ... `KindSymbol.DONE_STAGES`; for tests).
+## Room `place`'s icon's done look's stage (0 none ... `KindIcon.DONE_STAGES`; for tests).
 func done_of(place: int) -> int:
 	_settled()
 	return _done[place] if place >= 0 and place < _done.size() else 0
 
 
-func symbol_rows_of(place: int) -> int:
+func icon_rows_of(place: int) -> int:
 	_settled()
-	return _symbol_rows[place] if place >= 0 and place < _symbol_rows.size() else 0
+	return _icon_rows[place] if place >= 0 and place < _icon_rows.size() else 0
 
 
 ## Room `place` as sensed on seat `seat`'s map now (0 not drawn, then its stage: 1 the stone's
@@ -564,12 +576,12 @@ func _may_draw(room: int) -> bool:
 	return _level(room) >= ENTERED or (pieces != null and pieces.is_opened(room))
 
 
-## True when the map draws room `place`'s symbol now (seen, or led to by a drawn bridge).
-func draws_symbol(place: int) -> bool:
-	if place < 0 or place >= _rects.size() or _room[place] == 0 or _symbols[place].is_empty() or in_chambers():
+## True when the map draws room `place`'s icon now (seen, or led to by a drawn bridge).
+func draws_icon(place: int) -> bool:
+	if place < 0 or place >= _rects.size() or _room[place] == 0 or not _icons[place].has_area() or in_chambers():
 		return false
 	if _secret[place] != 0 and (pieces == null or not pieces.is_opened(place)):
-		# A secret room's symbol only once it is discovered (its rock broken; the owner, #888).
+		# A secret room's icon only once it is discovered (its rock broken; the owner, #888).
 		return false
 	if _secret[place] != 0:
 		# Found: drawn with its room, however it is reached (a rune's has no bridge to draw it for).
@@ -630,7 +642,7 @@ func _chambers_entered() -> PackedInt32Array:
 ## A world was laid on `grid` (perf plan T4-11i; core/sim/README.md, "Laying"): its places' floors read
 ## now, at the laying's event (Feel's: `room_entered` of a new world, `rooms_seen` again after a
 ## restore), on the main thread with the tick parked, before a step may shut or open a door's mouth
-## (`RoomGrid.shut_mouth` writes the room's mark `floor_of` reads).
+## (`RoomGrid.shut_mouth` writes the room's mark `floor_image_of` reads).
 func laid(grid: RoomGrid) -> void:
 	_lay(grid, grid.places() if grid != null else 0, pieces.world() if pieces != null else 0)
 
@@ -652,12 +664,12 @@ func step(delta: float, table: ActorsScript, seats_here: int, grid: RoomGrid, vi
 	var again: int = pieces.done_again() if pieces != null else 0
 	if again != _read_again:
 		# The rooms done (cleared, opened, rewards left, fountains) told again after a restore: drawn as
-		# they stand, a secret room's symbol found or lost by it too.
+		# they stand, a secret room's icon found or lost by it too.
 		_read_again = again
 		for place in _done.size():
 			_done[place] = _done_wanted(place)
 			if _secret[place] != 0:
-				_symbol_rows[place] = _rows_wanted(place)
+				_icon_rows[place] = _rows_wanted(place)
 	var marks_again: int = marks.told_again if marks != null else 0
 	if marks_again != _marks_again:
 		# The gates told again after a restore: their marks drawn as they stand.
@@ -770,7 +782,7 @@ func is_moving() -> bool:
 		if _home_rows != _home_rows_wanted():
 			return true
 		for place in _shade.size():
-			if _shade[place] != _shade_wanted(place) or _in[place] != _in_wanted(place) or _symbol_rows[place] != _rows_wanted(place) or _done[place] != _done_wanted(place):
+			if _shade[place] != _shade_wanted(place) or _in[place] != _in_wanted(place) or _icon_rows[place] != _rows_wanted(place) or _done[place] != _done_wanted(place):
 				return true
 			if _mark_rows[place] != _mark_rows_wanted(place) or _mark_lit[place] != _mark_lit_wanted(place) or _seal_rows[place] != _seal_rows_wanted(place):
 				return true
@@ -798,7 +810,7 @@ func advance() -> void:
 	for place in _shade.size():
 		_shade[place] += signi(_shade_wanted(place) - _shade[place])
 		_in[place] += signi(_in_wanted(place) - _in[place])
-		_symbol_rows[place] += signi(_rows_wanted(place) - _symbol_rows[place])
+		_icon_rows[place] += signi(_rows_wanted(place) - _icon_rows[place])
 		_done[place] += signi(_done_wanted(place) - _done[place])
 		_mark_rows[place] += signi(_mark_rows_wanted(place) - _mark_rows[place])
 		_mark_lit[place] += signi(_mark_lit_wanted(place) - _mark_lit[place])
@@ -854,17 +866,17 @@ func _in_wanted(place: int) -> int:
 
 
 func _rows_wanted(place: int) -> int:
-	return RoomKind.SYMBOL_SIDE if draws_symbol(place) else 0
+	return KindIconScript.ROWS if draws_icon(place) else 0
 
 
-## A need mark's rows: whole over a room behind a gate not passed whose symbol is drawn.
+## A need mark's rows: whole over a room behind a gate not passed whose icon is drawn.
 func _mark_rows_wanted(place: int) -> int:
-	return GateMarksScript.MARK_SIDE if marks != null and marks.shows(place) and draws_symbol(place) else 0
+	return GateMarksScript.MARK_SIDE if marks != null and marks.shows(place) and draws_icon(place) else 0
 
 
-## The portal home's mark's rows: whole while the symbol of the room it stands in is drawn.
+## The portal home's mark's rows: whole while the icon of the room it stands in is drawn.
 func _home_rows_wanted() -> int:
-	return GateMarksScript.MARK_SIDE if _home_place >= 0 and _home_place < _rects.size() and draws_symbol(_home_place) else 0
+	return GateMarksScript.MARK_SIDE if _home_place >= 0 and _home_place < _rects.size() and draws_icon(_home_place) else 0
 
 
 ## The room the portal home is marked over (-1: none) and its mark's rows shown (for tests).
@@ -907,7 +919,7 @@ func mark_lit_of(place: int) -> int:
 func _done_wanted(place: int) -> int:
 	if _tells_done[place] == 0 or pieces == null or not pieces.is_done(place):
 		return 0
-	return KindSymbolScript.DONE_STAGES
+	return KindIconScript.DONE_STAGES
 
 
 func _any_open() -> bool:
@@ -937,7 +949,7 @@ func _settle() -> void:
 	for place in _shade.size():
 		_shade[place] = _shade_wanted(place)
 		_in[place] = _in_wanted(place)
-		_symbol_rows[place] = _rows_wanted(place)
+		_icon_rows[place] = _rows_wanted(place)
 		_done[place] = _done_wanted(place)
 		_mark_rows[place] = _mark_rows_wanted(place)
 		_mark_lit[place] = _mark_lit_wanted(place)
@@ -1141,21 +1153,27 @@ func draw_map(canvas: SeatMap, seat: int) -> void:
 		var stage: int = _in[place]
 		if _shade[place] > 0 and stage > 0 and stage < IN_STAGES and texture != null:
 			texture = _thinned_floor(stage - 1, place)
-		if texture != null:
-			canvas.draw_texture_rect(texture, Rect2(at, texture.get_size() * scale), false, colour)
-	for place in _rects.size():
-		if _symbol_rows[place] > 0:
-			var middle: Vector2 = origin + ((_rects[place].get_center() - _area.position) / MAP_CELL).floor() * scale
-			var half: float = float(RoomKind.SYMBOL_SIDE * scale / 2)
-			KindSymbolScript.draw(canvas, _symbols[place], _symbol_shades[place], middle - Vector2(half, half), _symbol_rows[place], scale, RoomKind.SYMBOL_SIDE, _done[place])
+		if texture == null:
+			continue
+		var on := Rect2(at, texture.get_size() * scale)
+		if texture == _floors[place] and _floor_sheet != null:
+			canvas.draw_texture_rect_region(_floor_sheet, on, Rect2(_sheet_at[place], texture.get_size()), colour)
+		else:
+			canvas.draw_texture_rect(texture, on, false, colour)
+	# Every icon, then every mark: the icons are one draw call.
+	var icon: float = icon_side(scale)
+	for place in places:
+		if _icon_rows[place] > 0:
+			KindIconScript.draw_told(canvas, _icons[place], _middle_of(origin, scale, place) - Vector2(icon, icon) * 0.5, icon, _icon_rows[place], _done[place])
+	for place in places:
 		if _mark_rows[place] > 0 and marks != null:
-			KindSymbolScript.draw(canvas, marks.pixels_of(place), marks.shades_of(place, _mark_lit[place]), mark_corner(origin, scale, place), _mark_rows[place], scale, GateMarksScript.MARK_SIDE)
+			PixelMarkScript.draw(canvas, marks.pixels_of(place), marks.shades_of(place, _mark_lit[place]), mark_corner(origin, scale, place), _mark_rows[place], scale, GateMarksScript.MARK_SIDE)
 		if _seal_rows[place] > 0:
 			_draw_seal(canvas, origin, scale, place)
 	if marks != null and marks.skulls.map_rows > 0:
 		marks.skulls.draw_on_map(canvas, origin + ((marks.skulls.mouth.get_center() - _area.position) / MAP_CELL).floor() * scale, scale)
 	if home != null and _home_rows > 0 and _home_place >= 0 and _home_place < _rects.size():
-		KindSymbolScript.draw(canvas, home.pixels, home.shades, mark_corner(origin, scale, _home_place), _home_rows, scale, GateMarksScript.MARK_SIDE)
+		PixelMarkScript.draw(canvas, home.pixels, home.shades, mark_corner(origin, scale, _home_place), _home_rows, scale, GateMarksScript.MARK_SIDE)
 	if in_chambers():
 		_chambers.draw(canvas, origin, _area.position, ceili(_area.size.x / MAP_CELL), scale, MAP_CELL)
 	_draw_loot(canvas, seat, origin, scale)
@@ -1180,11 +1198,21 @@ func _draw_seal(canvas: Control, origin: Vector2, scale: int, place: int) -> voi
 
 
 ## Where room `place`'s need mark's corner is drawn on a map at `origin` and `scale`: centred over its
-## symbol, a map pixel above it.
+## icon, a map pixel above it.
 func mark_corner(origin: Vector2, scale: int, place: int) -> Vector2:
-	var middle: Vector2 = origin + ((_rects[place].get_center() - _area.position) / MAP_CELL).floor() * scale
 	var half: int = GateMarksScript.MARK_SIDE / 2
-	return middle - Vector2(half, RoomKind.SYMBOL_SIDE / 2 + 1 + GateMarksScript.MARK_SIDE) * scale
+	return _middle_of(origin, scale, place) - Vector2(half, 1 + GateMarksScript.MARK_SIDE) * scale - Vector2(0.0, icon_side(scale) * 0.5)
+
+
+## A room's icon's side, in layout pixels, on a map at `scale`: the largest size drawn that fits in
+## ICON_SIDE map pixels, and never larger than a sign's (a small world's map stays calm).
+static func icon_side(scale: int) -> float:
+	return minf(KindIconScript.side_for(float(ICON_SIDE * scale)), KindIconScript.SIDE)
+
+
+## Where the middle of room `place` is drawn on a map at `origin` and `scale`.
+func _middle_of(origin: Vector2, scale: int, place: int) -> Vector2:
+	return origin + ((_rects[place].get_center() - _area.position) / MAP_CELL).floor() * scale
 
 
 ## The loot icons on seat `seat`'s map: each chest of that seat and each item of rare or better
@@ -1336,26 +1364,27 @@ static func _outline_round(canvas: Control, rect: Rect2) -> void:
 
 
 ## A new biome's pieces as the map draws them: each place's floor read from `grid` at MAP_CELL (once a
-## biome), its walkway's rooms and its room's symbol.
+## biome), its walkway's rooms and its room's icon.
 func _lay(grid: RoomGrid, places: int, world_now: int) -> void:
 	_laid_places = places
 	_laid_world = world_now
 	_rects.clear()
 	_floors.clear()
 	_floors_read = 0
+	_floor_sheet = null
+	_floor_images.clear()
 	_floors_in.clear()
 	for stage in IN_STAGES - 1:
 		_floors_in.append([])
 	_in.resize(places)
-	_symbols.clear()
-	_symbol_shades.clear()
+	_icons.clear()
 	_room.resize(places)
 	_secret.resize(places)
 	_sense_shade.resize(places * ActorsScript.SEATS)
 	_sense_shade.fill(0)
 	_sensed_stale = true
 	_shade.resize(places)
-	_symbol_rows.resize(places)
+	_icon_rows.resize(places)
 	_tells_done.resize(places)
 	_done.resize(places)
 	_done.fill(0)
@@ -1383,10 +1412,9 @@ func _lay(grid: RoomGrid, places: int, world_now: int) -> void:
 		for stage in IN_STAGES - 1:
 			(_floors_in[stage] as Array).append(null)
 		var kind: RoomKind = pieces.kind_of(place) if pieces != null and _room[place] != 0 else null
-		_secret[place] = 1 if KindSymbolScript.hidden_until_opened(kind) else 0
-		_tells_done[place] = 1 if KindSymbolScript.shows_done(kind) else 0
-		_symbols.append(kind.symbol_pixels() if kind != null else PackedByteArray())
-		_symbol_shades.append(KindSymbolScript.shades_of(kind))
+		_secret[place] = 1 if KindIconScript.hidden_until_opened(kind) else 0
+		_tells_done[place] = 1 if KindIconScript.shows_done(kind) else 0
+		_icons.append(KindIconScript.region_of(kind))
 	for place in places:
 		if _room[place] != 0 or pieces == null:
 			continue
@@ -1408,15 +1436,48 @@ func _lay(grid: RoomGrid, places: int, world_now: int) -> void:
 		map.queue_redraw()
 
 
-## The next FLOORS_A_SLICE places' floors read (`floor_of`), in a run's start the slices after the one that
-## laid the map: true while there are more of the world laid then.
+## The next FLOORS_A_SLICE places' floors read (`floor_image_of`), in a run's start the slices after the one that
+## laid the map: true while there are more of the world laid then. After the last, their sheet is laid.
 func _read_floors(grid: RoomGrid, world_now: int) -> bool:
 	if world_now != _laid_world or _floors_read >= _floors.size():
 		return false
 	for n in mini(FLOORS_A_SLICE, _floors.size() - _floors_read):
-		_floors[_floors_read] = floor_of(grid, _floors_read)
+		var image: Image = floor_image_of(grid, _floors_read)
+		_floor_images.append(image)
+		_floors[_floors_read] = ImageTexture.create_from_image(image) if image != null else null
 		_floors_read += 1
-	return _floors_read < _floors.size()
+	if _floors_read < _floors.size():
+		return true
+	_lay_sheet()
+	return false
+
+
+## Every floor read put on one sheet, side by side in rows SHEET_WIDE pixels wide (more for a wider floor),
+## a clear pixel between any two.
+func _lay_sheet() -> void:
+	var images: Array[Image] = _floor_images
+	_floor_images = []
+	var wide: int = SHEET_WIDE
+	for image: Image in images:
+		wide = maxi(wide, image.get_width() if image != null else 0)
+	_sheet_at.resize(images.size())
+	var pen := Vector2i.ZERO
+	var row: int = 0
+	for place in images.size():
+		var size: Vector2i = images[place].get_size() if images[place] != null else Vector2i.ZERO
+		if pen.x + size.x > wide:
+			pen = Vector2i(0, pen.y + row + 1)
+			row = 0
+		_sheet_at[place] = Vector2(pen)
+		pen.x += size.x + 1
+		row = maxi(row, size.y)
+	if pen.y + row <= 0:
+		return
+	var sheet: Image = Image.create_empty(wide, pen.y + row, false, Image.FORMAT_RGBA8)
+	for place in images.size():
+		if images[place] != null:
+			sheet.blit_rect(images[place], Rect2i(Vector2i.ZERO, images[place].get_size()), Vector2i(_sheet_at[place]))
+	_floor_sheet = ImageTexture.create_from_image(sheet)
 
 
 ## Place `place`'s floor thinned to stage `stage` + 1 (`thinned`), made the first time it is drawn so.
@@ -1427,7 +1488,7 @@ func _thinned_floor(stage: int, place: int) -> ImageTexture:
 	return thin[place] as ImageTexture
 
 
-## `texture` (a floor, `floor_of`) at coming-in stage `stage` (1 to IN_STAGES - 1): stage 1 only its
+## `texture` (a floor, `floor_image_of`) at coming-in stage `stage` (1 to IN_STAGES - 1): stage 1 only its
 ## pixels at even columns of even rows (a quarter), stage 2 those whose column and row add up even
 ## (half, the quarter among them). Null for none.
 static func thinned(texture: ImageTexture, stage: int) -> ImageTexture:
@@ -1450,7 +1511,7 @@ func in_stage_of(place: int) -> int:
 
 ## Place `place`'s floor on `grid` as a white mask, a pixel a MAP_CELL square (open ground of the
 ## place: no wall, no hole), or null when it has none.
-static func floor_of(grid: RoomGrid, place: int) -> ImageTexture:
+static func floor_image_of(grid: RoomGrid, place: int) -> Image:
 	var rect: Rect2 = grid.place_rect(place)
 	var w: int = ceili(rect.size.x / MAP_CELL)
 	var h: int = ceili(rect.size.y / MAP_CELL)
@@ -1468,4 +1529,4 @@ static func floor_of(grid: RoomGrid, place: int) -> ImageTexture:
 	while cell >= 0:
 		pixels[cell] = -1
 		cell = mask.find(1, cell + 1)
-	return ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, pixels.to_byte_array()))
+	return Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, pixels.to_byte_array())

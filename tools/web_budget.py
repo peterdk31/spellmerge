@@ -16,8 +16,9 @@ round burning oil, and four at the wizard himself in his night and at the end of
   simulation runs on a thread of its own beside it, and is in it only as far as the frame waits for it);
 - the same time's mean over the row's worst second (SECOND_FRAMES in a row): a boss's blow, say, which the
   median never shows (only the Spade's and the Rake's rows have a budget for it);
-- the simulation's time a tick, on whichever thread: a late frame carries two or three ticks and waits for
-  all but the last, which this benchmark, one tick a frame, never does (bench/README.md);
+- the simulation's time a tick, on whichever thread, with the copies it writes the views at its end: a late
+  frame carries two or three ticks and waits for all but the last, which this benchmark, one tick a frame,
+  never does (bench/README.md);
 - the WebGL draw calls a frame.
 
 The exit code is 1 when a row is over, was not measured, or the game wrote an error while it played. A
@@ -84,8 +85,8 @@ SECOND_FRAMES: int = 60
 
 @dataclass(frozen=True)
 class Cost:
-    """A frame's cost: the main thread's median and 95th percentile (ms), a tick's (ms), its draw calls, and
-    the main thread's mean over the worst second (ms; a budget may leave it out)."""
+    """A frame's cost: the main thread's median and 95th percentile (ms), a tick's (ms; its steps and the views'
+    copies), its draw calls, and the main thread's mean over the worst second (ms; a budget may leave it out)."""
 
     median_ms: float
     p95_ms: float
@@ -140,7 +141,8 @@ class Cost:
 ## and wore the ring of that all the time. The draws were set anew where they came down, 10% over what a row takes (the
 ## Shears in two 20%, as they were), and none went up. Most came down by the ring and by what was joined since the row was
 ## set; the oil's and the gardens' foes' (138 of 265 the same hour, 216 of 272) because the four, hit, keep together and
-## the views seldom stand apart. The times are as they were. Still over: the Spade, 123 draws of 117, with what hits show.
+## the views seldom stand apart. The times are as they were. The Spade then took 123 of its 117 with what hits show;
+## 117 since the reactions' names and the damage numbers' sizes share their calls.
 ## The Old Broom in its last phase ("4p broom web", set that night): 16.0 / 21.4 ms, 4.8 a tick, 124 draws at the most in
 ## three runs, the king 16.3 / 20.6, 4.9 beside them on a machine then fast. So its times are the king's, and its draws
 ## 10% over its own.

@@ -84,9 +84,11 @@ static func soonest(brain: AIBrain) -> int:
 
 
 ## A step of `delta` seconds: each line turns, and what goes on alone is held down until its time or its casts are over, or
-## its lightning finds an easier way down (`SkyCall.runs_off`).
+## its lightning finds an easier way down (`SkyCall.runs_off`). It holds its fire while the body tows somebody in, who can
+## dodge nothing (`AIAttackPlans.draws_in`).
 static func step(brain: AIBrain, delta: float, intent: ActorIntent) -> void:
 	_let_run_off(brain, intent)
+	var draws_in: bool = AIAttackPlans.draws_in(brain)
 	for hand in brain.stand_left.size():
 		if not (brain.stand_left[hand] > 0.0):
 			continue
@@ -100,6 +102,9 @@ static func step(brain: AIBrain, delta: float, intent: ActorIntent) -> void:
 		brain.stand_left[hand] -= delta
 		if brain.stand_left[hand] <= 0.0 or _has_cast_all(brain, hand) or not brain.casts_now():
 			_end(brain, hand)
+			intent.hold(hand, false)
+			continue
+		if draws_in:
 			intent.hold(hand, false)
 			continue
 		if not intent.is_held(hand):

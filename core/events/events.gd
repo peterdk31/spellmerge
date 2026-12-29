@@ -817,7 +817,7 @@ signal run_foreseen(run_id: StringName, players: int)
 ## `elite_staffs` (docs/milestones/run-loop.md, RL5b), by the same index: each elite's rolled staffs, an
 ## Array of plain values (`StaffRow`s: head, numbers, name, cards and sigils; `EliteStaffs`, by the room's
 ## depth, under `staff_roll_elite`, keyed by the room, counted by the elite staffs filled), an empty
-## Array for one that is no elite; it fights with exactly those staffs and drops them as they were.
+## Array for one that is no elite; it fights with exactly those staffs and now and then drops one of them as it was.
 ## `loot_scale` (open-world OW2, decision 10): how much richer its drops are, a plain number, 1 for
 ## most rooms, the biome's `MapRules.off_way_loot` for a fight off the way to the boss (its card
 ## budget times it, its cards' tiers a step richer above 1), 0 for a room whose foes drop no cards (a
@@ -851,6 +851,10 @@ signal run_room_scaled(scale: float)
 ## scale with one player, by its depth only; the owner, 2026-11-19), sent with `run_room_scaled`.
 ## Heard by difficulty, which keeps it on each enemy (`Actor.room_level`) for its aim (`AimTuning`).
 signal run_room_leveled(level: float)
+## Sender: flow. The world's room `room`, just entered for the first time (after its `room_entered`), is of the
+## run's `place`th place, from 1 in the order the party enters them (a chamber run's level, a world's biome; a
+## pocket world is no further place: of the last one entered). Heard by rewards: the staffs found there grow with it (`StaffGrowth`).
+signal run_place_told(room: int, place: int)
 ## Sender: flow. How much harder the foes of the place the room lies in hit (`RunScaling.per_place`): its bosses, its
 ## elites and the others, sent with `run_room_scaled`. Heard by difficulty, which puts it on each that stands
 ## (`Actor.harm`).
@@ -1064,6 +1068,10 @@ signal room_cleared(room_id: StringName, room: int)
 ## pixels, on clear ground apart from the room's things; the owner's ask of 2026-11-19: a reward is
 ## an item in the room, opened with A at it). Heard by rewards.
 signal room_rewards_due(room: int, table: StringName, spots: PackedVector2Array)
+## Sender: flow, right after a boss room's `room_rewards_due` (`RoomKind.staff_pick`; the owner, 2026-12-29: "Everyone
+## picks 1 of 3, empty"), but where the run ends in it: each player's own pick of staffs is due in room `room`, lying
+## at each seat's spot of `spots` (by seat, world pixels). Heard by rewards (`BossStaffs`).
+signal room_staffs_due(room: int, spots: PackedVector2Array)
 ## Sender: flow (meta progression MP5c, the Rune Hollow). The biome's room `room`, just cleared, is of
 ## a kind whose rune shrine offers each seat a pile of Runedust beside its power rewards: `dust` its
 ## kind's pile (`RoomKind.dust`), `deeper` how many biomes deeper in the world its biome is than the

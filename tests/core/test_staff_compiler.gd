@@ -759,6 +759,19 @@ func test_a_staff_that_throws_leaves_marks_its_orbs() -> void:
 	check(_compile("fire bolt").casts[0].group.spells[0].look & ProjectilesScript.LOOK_LEAF & ~ProjectilesScript.LOOK_ORB == 0, "fire's is an orb of fire")
 
 
+## The Fishing Rod's fish: a leaf's flag with a drip, and with a ripple too a coral one; an infused one is an orb.
+func test_a_staff_that_throws_fish_marks_its_orbs() -> void:
+	_staff.throws_fish = 1
+	check(_compile("bolt").casts[0].group.spells[0].look & ProjectilesScript.LOOK_LEAF == 0, "no fish without orbs")
+	_staff.throws_orbs = true
+	var fish: CompiledSpell = _compile("bolt").casts[0].group.spells[0]
+	check(fish.look == ProjectilesScript.LOOK_FISH and fish.tint == ProjectilesScript.FISH_TINT, "a silver one")
+	_staff.throws_fish = 2
+	fish = _compile("bolt").casts[0].group.spells[0]
+	check(fish.look == ProjectilesScript.LOOK_FISH_CORAL and fish.tint == ProjectilesScript.FISH_CORAL_TINT, "a coral one")
+	check(_compile("fire bolt").casts[0].group.spells[0].look & ProjectilesScript.LOOK_LEAF_FLAG == 0, "fire's is an orb of fire")
+
+
 ## What a pattern that goes on for long throws may spare its holder and the props (`Combat._apply_hit`).
 func test_a_staff_that_spares_its_own_marks_its_hits() -> void:
 	check(not _compile("bolt").casts[0].group.spells[0].hit.spares_own, "a staff's hits spare nobody")

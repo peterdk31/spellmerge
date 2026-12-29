@@ -17,7 +17,7 @@ extends "res://tests/support/screenshot.gd"
 ## room; a crypt arena), `--run=<id>` (in place of a room: a run whose first room stands the boss itself, as the
 ## castle's trials do), `--players=N` (1), `--limit=S` (most seconds of fight, 420), `--sturdy` (the
 ## wizards are healed as they are hurt, so nobody goes down), `--phase=N` (the fight starts with that phase of
-## its data, 0 its first, at the health it begins at), `--dazed=S` (with `--phase`: it is dazed first, and the phase begins S seconds into the fight), `--read` (the bots read the shots of the whole
+## its data, 0 its first, at the health it begins at; of two partners the last form of the one named by `--left=ID`), `--dazed=S` (with `--phase`: it is dazed first, and the phase begins S seconds into the fight), `--read` (the bots read the shots of the whole
 ## room and walk by that, as a player does who dodges: `pattern_reader.gd`), `--idle` (the wizards stand where they came in and cast nothing: the boss's patterns by themselves), `--seed=N` (the run's), `--scale=S` (its health, and its adds', that many times as much, as it is met deeper in a run), `--grown=N` (the bots' attack staffs as a person has them by the Nth boss of a world run, 1 to 3: grown_builds.gd; 0, as the hub gives them), `--clip=FROM,TO` (every `--every`-th frame,
 ## 3, of those seconds of the fight as `clip_fight_<id>_<players>_<n>`; needs a display), `--bare` (the clip
 ## without the HUD and the banners), `--close` (the picture stays on the boss, whole, for a strip of its
@@ -84,6 +84,8 @@ var _pace: Dictionary[StringName, PackedFloat64Array] = {&"phase": PackedFloat64
 ## Summed over a phase's frames: draw calls, canvas items, live motes, and the frames.
 var _drawn := PackedInt64Array([0, 0, 0, 0])
 var _from_phase: int = -1
+## Of two partners the one that is left standing for the phase asked for (empty: the boss).
+var _left: StringName = &""
 var _dazed: float = 0.0
 var _boss_hurt: Dictionary[String, float] = {}
 ## What its adds took, by the players and by the attack the rest came from.
@@ -159,6 +161,7 @@ func take() -> void:
 			"--read": _reads = true
 			"--idle": _idle = true
 			"--phase": _from_phase = value.to_int()
+			"--left": _left = StringName(value)
 			"--dazed": _dazed = value.to_float()
 			"--seed": _seed = value.to_int()
 			"--scale": _scale = value.to_float()
@@ -246,7 +249,11 @@ func _fight(data: EnemyBase, limit: float) -> void:
 		root.get_node("Difficulty").set("level", _scale)
 		_boss.health.max_health *= _scale
 		_boss.health.health = _boss.health.max_health
-	if _from_phase >= 0 and _from_phase < data.phases.size():
+	if _from_phase >= 0 and _from_phase < data.phases.size() and data.phases[_from_phase].partner_falls:
+		for body: Actor in [_boss] + _boss.partners:
+			if body.data.id != (_left if _left != &"" else data.id):
+				_boss.combat.hit(-1, body, body.health.max_health * 10.0)
+	elif _from_phase >= 0 and _from_phase < data.phases.size():
 		_boss.health.health = _boss.health.max_health * data.phases[_from_phase].health_below
 		if _dazed > 0.0:
 			# Its phases wait for the last one's daze: they are held back by it, not by its own.

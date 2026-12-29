@@ -91,6 +91,9 @@ extends Resource
 ## Its orbs are clipped leaves (the Shears'): a leaf that turns as it flies, across its narrow way as wide as an orb, a pale edge
 ## and a dark rim round it so that it never passes for a hedge's own. With `throws_orbs`; an infused shot stays an orb.
 @export var throws_leaves: bool = false
+## Its orbs are fish (the Fishing Rod's), silver or coral: each swims the way it flies, its back up, a dark rim round it,
+## and drips. With `throws_orbs`, not with `throws_leaves`; an infused shot stays an orb.
+@export_enum("none", "silver", "coral") var throws_fish: int = 0
 ## Its hits hurt what its holder dug itself too (`Health.spared_by`), which the holder's others spare.
 @export var breaks_own: bool = false
 ## Its hits hurt neither its holder nor the props of the room: they end there and take nothing. For a pattern that goes

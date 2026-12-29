@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/fishing_rod/sounds/rod_shoal_leaps/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/fishing_rod/sounds/rod_shoal_leaps/rod_shoal_leaps.sound.json",
+			"recipe_hash": "sha256:7dee84d06ebdb23ba9a72cb807b612bc6fded907faf64d356f22c27cc9e0856a",
+			"audio_hash": "sha256:2e27cb4a56d86bc03719828d13b76ef2c0afec15567e3a1f513464a413805704",
+			"loudness": -29.0,
+			"peak": -14.0
+		},
+		{
+			"path": "content/bosses/fishing_rod/sounds/rod_shoal_leaps/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/fishing_rod/sounds/rod_shoal_leaps/rod_shoal_leaps.sound.json",
+			"recipe_hash": "sha256:7dee84d06ebdb23ba9a72cb807b612bc6fded907faf64d356f22c27cc9e0856a",
+			"audio_hash": "sha256:36e80085abfa43853fe14e05086b478f536cb2bce292fcc55b445f6e180ff0c4",
+			"loudness": -29.0,
+			"peak": -14.4
+		},
+		{
+			"path": "content/bosses/fishing_rod/sounds/rod_shoal_leaps/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/fishing_rod/sounds/rod_shoal_leaps/rod_shoal_leaps.sound.json",
+			"recipe_hash": "sha256:7dee84d06ebdb23ba9a72cb807b612bc6fded907faf64d356f22c27cc9e0856a",
+			"audio_hash": "sha256:a5b6f2503234da401539cb0e41285f4035bcc24c9e72447d37a56a929507c49f",
+			"loudness": -29.0,
+			"peak": -14.0
+		},
+		{
+			"path": "content/bosses/fishing_rod/sounds/rod_shoal_leaps/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/fishing_rod/sounds/rod_shoal_leaps/rod_shoal_leaps.sound.json",
+			"recipe_hash": "sha256:7dee84d06ebdb23ba9a72cb807b612bc6fded907faf64d356f22c27cc9e0856a",
+			"audio_hash": "sha256:a48fc63944541c91051080042aab4ae189cf53dfa5ae6afde1e5b50ff55ffeae",
+			"loudness": -29.0,
+			"peak": -15.5
+		}
+	]
+}

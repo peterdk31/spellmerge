@@ -7,6 +7,8 @@
 //   huge   from ORB_HUGE on: a silver moon, round in five steps of light, with few craters; with void in it an eye that
 //          looks where it flies, and blinks
 //   a leaf  of any size, with the flag LEAF (`StaffBase.throws_leaves`): clipped from a hedge, turning
+//   a fish  of any size, with LEAF and a drip or a ripple (`StaffBase.throws_fish`): out of the sea, swimming the way it
+//          flies, silver or coral
 // With void in it a small or a large one has four points. `q` is an art pixel's place from its middle, `body` its radius
 // in art pixels, `turn` the way (cos, sin) its inside has turned to (an eye's: the way it looks), `beat` 0 to 1 (an eye's:
 // how far open it is).
@@ -30,6 +32,23 @@ const vec3 LEAF_RIM = vec3(0.055, 0.086, 0.094);
 // How long and how wide it is to its body's radius: the round it hits with is as wide as the leaf is across its narrow
 // way, its rim counted, so nothing it hits is past what is drawn.
 const vec2 LEAF_SPAN = vec2(1.36, 0.9);
+
+// A fish: a back, sides, a belly, and a rim darker than any floor; silver, then coral.
+const float ORB_FISH = -8.0;
+const float ORB_FISH_CORAL = -9.0;
+const vec3 FISH_BACK = vec3(0.055, 0.420, 0.475);
+const vec3 FISH_SIDE = vec3(0.322, 0.835, 0.812);
+const vec3 FISH_CORAL_BACK = vec3(0.690, 0.106, 0.180);
+const vec3 FISH_CORAL_SIDE = vec3(1.0, 0.420, 0.298);
+const vec3 FISH_BELLY = vec3(1.0, 0.996, 0.945);
+const vec3 FISH_RIM = vec3(0.043, 0.067, 0.129);
+// Its body's middle, its half length and half height, where its tail ends and how high that is, to its body's radius: the
+// round it hits with lies inside it.
+const float FISH_MIDDLE = 0.2;
+const vec2 FISH_SPAN = vec2(1.3, 0.94);
+const vec2 FISH_TAIL = vec2(-1.95, 0.8);
+// Its box to its body's radius.
+const float FISH_REACH = 2.2;
 
 // Its form by its zoom and whether void is in it.
 float orb_form(float steps, bool pull) {
@@ -130,9 +149,50 @@ vec4 leaf_colour(vec2 q, float body, vec2 turn) {
 	return vec4(mix(LEAF_SHADE, LEAF_LIT, clamp(0.5 + lit, 0.0, 1.0)), 1.0);
 }
 
+// A fish that swims along `turn`, its back up whichever way that is; `beat` where its tail is in its stroke.
+vec4 fish_colour(vec2 q, float body, vec2 turn, float beat, bool coral) {
+	float up = turn.x < 0.0 ? -1.0 : 1.0;
+	vec2 t = vec2(dot(q, turn), dot(q, vec2(-turn.y, turn.x)) * up) / body;
+	// Its tail sweeps, its head hardly.
+	t.y += sin(beat * TAU + t.x * 1.8) * 0.13 * (1.0 - smoothstep(-1.6, 1.0, t.x));
+	vec2 b = vec2(t.x - FISH_MIDDLE, t.y) / FISH_SPAN;
+	float past = (length(b) - 1.0) * FISH_SPAN.y;
+	// Its tail: two lobes, notched between.
+	float back = clamp((-0.75 - t.x) / (-0.75 - FISH_TAIL.x), 0.0, 1.0);
+	float notch = FISH_TAIL.x + 0.42 * (1.0 - abs(t.y) / FISH_TAIL.y);
+	float tail = max(max(abs(t.y) - mix(0.14, FISH_TAIL.y, back), t.x + 0.6), notch - t.x);
+	float rim = (body > 24.0 ? 3.0 : 2.0) / body;
+	float edge = min(past, tail);
+	if (edge > 0.0) {
+		return edge <= rim ? vec4(FISH_RIM, 1.0) : vec4(0.0);
+	}
+	vec3 dark = coral ? FISH_CORAL_BACK : FISH_BACK;
+	vec3 side = coral ? FISH_CORAL_SIDE : FISH_SIDE;
+	if (past > 0.0) {
+		// Its tail's rays.
+		return vec4(fract(abs(t.y) * 3.2) < 0.4 ? dark : side, 1.0);
+	}
+	vec2 eye = t - vec2(0.92, -0.2);
+	float round_eye = length(eye);
+	if (round_eye < 0.24) {
+		return vec4(round_eye < 0.13 ? FISH_RIM : FISH_BELLY, 1.0);
+	}
+	// Its gill, its back, its shining side and its belly.
+	if (abs(length(t - vec2(1.0, 0.0)) - 0.62) < 0.06 && abs(t.y) < 0.5) {
+		return vec4(dark, 1.0);
+	}
+	if (t.y < -0.42) {
+		return vec4(dark, 1.0);
+	}
+	return vec4(t.y < -0.02 ? side : t.y < 0.16 && t.x < 0.4 ? mix(side, FISH_BELLY, 0.5) : FISH_BELLY, 1.0);
+}
+
 vec4 orb_colour(vec2 q, float body, float form, vec2 turn, float beat, vec4 light, vec4 white, vec4 base, vec4 dark) {
 	if (form == ORB_LEAF) {
 		return leaf_colour(q, body, turn);
+	}
+	if (form <= ORB_FISH) {
+		return fish_colour(q, body, turn, beat, form == ORB_FISH_CORAL);
 	}
 	float far = orb_far(q, form);
 	// Its rim: a dark line, thicker the bigger it is.

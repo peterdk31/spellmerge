@@ -235,6 +235,9 @@ shots the next carrier would send out in a fan leave side by side in a straight 
 - **One always flies on the aim**; an even row has one more on its right. The staff's spread turns the
   whole row once. Beside a wall the row moves over by whole gaps (`Broadside.origin_of`); only between
   two walls too near for it do its outermost shots share a way. Ghost and Skyfall do not mind walls.
+- **An enemy's row leaves out the shots its room has no way for** (`CarrierKit.launch_count`): two on one way hit as one
+  for twice the harm, with nothing to show it. Swarms and exits do not ask it (no enemy has a row of them). `tests/content/enemies/test_foes_rows.gd` casts every enemy's rows
+  between walls near and far.
 - **Beams** stay as far beside the staff as they started while their caster moves and turns.
 
 ## Wisp Swarm: a loose cloud that mills ahead, and seeks with Homing

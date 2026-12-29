@@ -1,0 +1,30 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/fishing_rod/sounds/rod_big_one_comes/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/fishing_rod/sounds/rod_big_one_comes/rod_big_one_comes.sound.json",
+			"recipe_hash": "sha256:2773a7348c72e71e0d0c198a5b8ddb8f38d8c601360fef7269c0a74e414139c2",
+			"audio_hash": "sha256:ca28fd6773049434fe5ae80d2f4f09052370f2207162e3e883934becbe4e65cf",
+			"loudness": -19.0,
+			"peak": -4.0
+		},
+		{
+			"path": "content/bosses/fishing_rod/sounds/rod_big_one_comes/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/fishing_rod/sounds/rod_big_one_comes/rod_big_one_comes.sound.json",
+			"recipe_hash": "sha256:2773a7348c72e71e0d0c198a5b8ddb8f38d8c601360fef7269c0a74e414139c2",
+			"audio_hash": "sha256:73e23bbf7b9663cc5ef691274af2e4d7deb2f41665fc9f876830de86ea3be76c",
+			"loudness": -19.0,
+			"peak": -3.6
+		}
+	]
+}

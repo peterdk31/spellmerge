@@ -716,20 +716,31 @@ func test_a_births_flags_and_layers_come_back_whole() -> void:
 
 ## ART2: a shot's core is drawn at the art's detail (docs/STYLE.md, "The picture and the art's
 ## detail"): in art pixels, ART_DETAIL a world unit (ArtDetail's), moving by them, its box holding
-## its rays; pierce's line is drawn for a speck too and over the shadow edge; the bolt reshapes it
+## its rays; pierce's line is drawn for a speck too and over the dark edge; the bolt reshapes it
 ## with its own measure and rays.
 func test_a_shot_core_is_drawn_at_the_arts_detail() -> void:
 	var include: String = FileAccess.get_file_as_string("res://core/projectiles/shot_head.gdshaderinc")
 	check(not include.contains("const float HEAD_DETAIL"), "it reads the one ART_DETAIL (shot_palette), tied to ArtDetail.DETAIL there")
 	check(include.contains("vec2 px = floor(at * ART_DETAIL);") and include.contains("vec2 A = floor(P * ART_DETAIL);"), "its middle and its pixels are art pixels")
-	check(include.contains("float half_size = (reach + 2.0) / ART_DETAIL;"), "its box holds its rays and its edge, in world units")
+	check(include.contains("float half_size = (max(reach, r + EDGE_WIDE) + 1.0) / ART_DETAIL;"), "its box holds its rays and its edge, in world units")
 	var fragments: String = include.get_slice("// ---- Fragments ----", 1)
 	var line: int = fragments.find("on_line(A + 0.5")
-	var edge: int = fragments.find("shadow edge, on the lower right")
-	check(line > 0 and edge > line, "pierce's line is drawn before (over) the shadow edge")
+	var edge: int = fragments.find("c3.rgb * EDGE_DEEP")
+	check(line > 0 and edge > line, "pierce's line is drawn before (over) the dark edge")
 	check(fragments.find("} else if (v1.x < 1.0e6") > 0 and not fragments.contains("!speck && v1.x"), "and for a speck too")
 	var bolt: String = FileAccess.get_file_as_string("res://content/spells/carriers/bolt/bolt.gdshader")
-	check(bolt.contains("#define HEAD_BODY") and bolt.contains("#define HEAD_RAY") and bolt.find("#define HEAD_RAY") < bolt.find("#include"), "the bolt reshapes the core before it includes the head")
+	check(bolt.contains("#define HEAD_BODY") and bolt.contains("#define HEAD_RAY") and bolt.find("#define HEAD_RAY_EDGE") > 0 and bolt.find("#define HEAD_RAY_EDGE") < bolt.find("#include"), "the bolt reshapes the core before it includes the head")
+
+
+## The owner, 2026-12-29: "Thin dark edge everywhere". Every core has it, a speck's and the swap's sparks too, whatever
+## it flies over; and a player's gem keeps it as it opens into a sun.
+func test_every_core_has_a_thin_dark_edge() -> void:
+	var include: String = FileAccess.get_file_as_string("res://core/projectiles/shot_head.gdshaderinc")
+	var fragments: String = include.get_slice("// ---- Fragments ----", 1)
+	check(fragments.contains("} else if (speck ? q.x >= -1.0 && q.y >= -1.0 && q.x <= 2.0 && q.y <= 2.0 : d <= v0.z + EDGE_WIDE || HEAD_RAY_EDGE(a, v0.w)) {"), "round a speck, a body and its rays")
+	check(FileAccess.get_file_as_string("res://content/spells/carriers/swap/swap.gdshader").contains("vec4(c3.rgb * EDGE_DEEP, 1.0)"), "the swap's sparks have it")
+	var gem: String = FileAccess.get_file_as_string("res://core/projectiles/shot_big.gdshaderinc").get_slice("vec4 big_gem(", 1)
+	check(gem.contains("d <= r + EDGE_WIDE || HEAD_RAY_EDGE(") and gem.contains("dark.rgb * EDGE_DEEP"), "a sun opens from the same gem")
 
 
 ## ART2: the other shot shaders work their shapes out at the middle of each art pixel (`art_centre`,
@@ -762,6 +773,10 @@ func test_a_leafs_flag_is_the_shaders() -> void:
 	check_equal(ManagerScript.look_of_channels(c.g, c.b, c.a) & ~ManagerScript.LOOK_ENEMY_RAMP, ManagerScript.LOOK_LEAF, "the instance colour carries it")
 	check_equal(int(PackedFloat32Array([float(ManagerScript.LOOK_LEAF)])[0]), ManagerScript.LOOK_LEAF, "a float holds it")
 	check(not ManagerScript.is_clod(ManagerScript.LOOK_LEAF), "no clod")
+	for fish: int in [ManagerScript.LOOK_FISH, ManagerScript.LOOK_FISH_CORAL]:
+		c = ManagerScript.look_color(4, 1, fish)
+		check_equal(ManagerScript.look_of_channels(c.g, c.b, c.a) & ~ManagerScript.LOOK_ENEMY_RAMP, fish, "the instance colour carries a fish")
+		check(int(PackedFloat32Array([float(fish)])[0]) == fish and fish < ManagerScript.LOOK_END, "a float holds it, and a shot may have it")
 	check_equal(ManagerScript.particles_of(ManagerScript.LOOK_LEAF), ManagerScript.particles_of(ManagerScript.LOOK_ORB), "it gives off what an orb does")
 
 

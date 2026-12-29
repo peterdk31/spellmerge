@@ -10,16 +10,16 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const ElementSoundsScript := preload("res://gameplay/feel/element_sounds.gd")
 const StatusLooksScript := preload("res://gameplay/feel/status_looks.gd")
 
+## How far over its spot a reaction's name begins, and a note over a downed wizard (pixels).
+const REACTION_UP: float = 18.0
+const NOTE_UP: float = 22.0
+
 ## Not Feel's own: Feel, the other jobs this one calls and Feel's containers it works on, each
 ## Feel's own (shared, never a copy), linked by `link`.
-const LINKED: Array[StringName] = [&"feel", &"_job_cues", &"_labels", &"_label_left", &"_label_total", &"_label_start", &"_status_enemies", &"_status_effect", &"_status_age", &"_status_shown", &"_status_next_poll", &"_status_cards", &"_reaction_cues", &"_reaction_names", &"_reaction_heard", &"_label_id", &"_element_sounds"]
+const LINKED: Array[StringName] = [&"feel", &"_job_cues", &"_status_enemies", &"_status_effect", &"_status_age", &"_status_shown", &"_status_next_poll", &"_status_cards", &"_reaction_cues", &"_reaction_names", &"_reaction_heard", &"_element_sounds"]
 
 var feel: FeelScript = null
 var _job_cues: FeelCues = null
-var _labels: Array[Label]
-var _label_left: PackedFloat32Array
-var _label_total: PackedFloat32Array
-var _label_start: PackedVector2Array
 var _status_enemies: PackedInt64Array
 var _status_effect: PackedInt32Array
 var _status_age: PackedFloat32Array
@@ -29,7 +29,6 @@ var _status_cards: Dictionary
 var _reaction_cues: Dictionary
 var _reaction_names: Dictionary
 var _reaction_heard: Dictionary
-var _label_id: Array[StringName]
 var _element_sounds: ElementSoundsScript
 
 
@@ -39,21 +38,6 @@ func link(owner: FeelScript) -> void:
 	for name: StringName in LINKED:
 		if name != &"feel":
 			set(name, owner.get(name))
-
-
-## A line of text rising from `position` for `seconds`, in a label slot of the reactions.
-func _show_note(text: String, position: Vector2, tint: Color, seconds: float) -> void:
-	var slot: int = feel._next_reaction
-	feel._next_reaction = (feel._next_reaction + 1) % FeelScript.REACTION_SLOTS
-	var label: Label = _labels[slot]
-	label.text = text
-	label.modulate = feel.letters_at(tint, position)
-	_label_start[slot] = position + Vector2(-label.get_minimum_size().x * 0.5, -22.0)
-	label.global_position = _label_start[slot]
-	label.visible = true
-	_label_left[slot] = seconds
-	_label_total[slot] = seconds
-	_label_id[slot] = &"note"
 
 
 ## An element reaction fired at `position`: its cue (`reaction_<id>`, else `reaction`;
@@ -94,23 +78,11 @@ func reaction(caster: int, reaction_id: StringName, position: Vector2, tag: int,
 	# lengthens, so whichever of the two comes first, the caster is held for the longer one.
 	# The cue takes the tag read then, never the slot's now (a shot of no tag: none).
 	_job_cues.play_cue(id, caster, position, Vector2.ZERO, 0.0, Color.WHITE, look, ActorsScript.NONE, shot if tag != 0 else -1, -1, tag, not heard)
-	if _label_showing(reaction_id, position):
+	if feel._words.is_near(reaction_id, position):
 		return
 	var cue: CueBase = _job_cues.cue_of(id)
-	var slot: int = feel._next_reaction
-	feel._next_reaction = (feel._next_reaction + 1) % FeelScript.REACTION_SLOTS
-	var label: Label = _labels[slot]
-	var shown: String = _reaction_names[reaction_id] as String
-	if label.text != shown:
-		label.text = shown
 	var tint: Color = cue.color if cue != null and cue.color.a > 0.0 else Color.WHITE
-	label.modulate = feel.letters_at(tint, position)
-	_label_start[slot] = position + Vector2(-label.get_minimum_size().x * 0.5, -18.0)
-	label.global_position = _label_start[slot]
-	label.visible = true
-	_label_left[slot] = FeelScript.REACTION_NAME_SECONDS
-	_label_total[slot] = 0.0
-	_label_id[slot] = reaction_id
+	feel._words.rise(_reaction_names[reaction_id] as String, reaction_id, position, REACTION_UP, feel.letters_at(tint, position), FeelScript.REACTION_NAME_SECONDS)
 
 
 ## A discharge jumped from `from` to `to`: the cue `discharge_arc` from the one to the other, as
@@ -320,40 +292,6 @@ func live_statuses() -> int:
 	return count
 
 
-## Is the name of `reaction_id` already rising near `position`?
-func _label_showing(reaction_id: StringName, position: Vector2) -> bool:
-	for i in FeelScript.REACTION_SLOTS:
-		if _label_left[i] > 0.0 and _label_id[i] == reaction_id \
-				and _label_start[i].distance_to(position) < FeelScript.REACTION_LABEL_NEAR:
-			return true
-	return false
-
-
-## Raise and fade the reaction names.
-func _step_labels(real_delta: float) -> void:
-	for i in FeelScript.REACTION_SLOTS:
-		if _label_left[i] <= 0.0:
-			continue
-		_label_left[i] -= real_delta
-		var label: Label = _labels[i]
-		if _label_left[i] <= 0.0:
-			label.visible = false
-			continue
-		var total: float = _label_total[i] if _label_total[i] > 0.0 else FeelScript.REACTION_NAME_SECONDS
-		var t: float = _label_left[i] / total
-		label.global_position = _label_start[i] + Vector2(0.0, -FeelScript.REACTION_RISE * (1.0 - t))
-		label.modulate.a = minf(t * 2.0, 1.0)
-
-
-## Reaction names showing right now (for tests).
-func live_labels() -> int:
-	var count: int = 0
-	for i in FeelScript.REACTION_SLOTS:
-		if _label_left[i] > 0.0:
-			count += 1
-	return count
-
-
 ## A seat's wizard went down (`player_downed`): the cue `player_downed`, and the note of whose
 ## spell did it over the seat's own body as it was downed (`_downed_moment`: `actor`, the seat's
 ## home actor; `note`; `place`, where its body stood).
@@ -366,7 +304,7 @@ func _on_player_downed(_player: int, actor: int, note: String, place: Vector2) -
 	var table: ActorsView = feel._actor_view()
 	if actor == ActorsScript.NONE or table == null or note.is_empty() or not place.is_finite():
 		return
-	_show_note(note, place, ProjectileManagerScript.ramp_light(table.ramp_of(actor)), feel.preset.downed_note_seconds)
+	feel._words.rise(note, &"note", place, NOTE_UP, feel.letters_at(ProjectileManagerScript.ramp_light(table.ramp_of(actor)), place), feel.preset.downed_note_seconds)
 
 
 ## The moment of a `player_downed` (`ViewLater.hear_at`, read as it is sent: its body may move on

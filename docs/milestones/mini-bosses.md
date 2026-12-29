@@ -167,17 +167,19 @@ A foe's health grows with how deep its room is and with the players. Two players
 
 | | Where it stands | Grows there, for two | Health to start from | In the room, for two |
 | --- | --- | --- | --- | --- |
-| the Bound Three | halfway through the first place | 1.40 | 138 in all, measured (first guess: 295) | 300, 29 to 34 s |
+| the Bound Three | halfway through the first place | 1.40 | 138 in all, measured (first guess: 295); 196 since 2026-12-29 | 300, 29 to 34 s |
 | **the Spade** | halfway through the second | 2.12 | **180** | 610, 41 s |
 | **the Fishing Rod** | the third place or later | 2.83 | **145**, measured (first 150, then 165); 560 since 2026-12-29, for strong staffs | 595, 45 to 52 s |
 | **the Rake** | the third place or later | 2.48 | **130** (it can be hit only when it is up) | 515, 34 s of hitting |
-| the Snuffer | the castle | 2.48 | 150 (built: 280, 65% more a player) | 595, 40 s |
+| the Snuffer | the castle | 2.48 | 150 (built: 280, 65% more a player; 760 since 2026-12-29, when every late boss was made harder) | 595, 40 s |
 
 - **Each extra player adds 60%,** as for the bosses. It is in the last column.
 - **How it grows** is the chamber run's own rule (`content/runs/chambers.tres`): from 1 at the start to 2.9 at row 35 (2.25 at row 23, as before the third place), on by the same line to 3.55 at row 47, the gardens' end, and 1.1 for a second player. So halfway through the third place it is 2.83 for two, not the 2.48 of the table: the Fishing Rod has 595 there. Two bots with the cards of one level take 45 to 52 s for that (four fights in `shore_chambers`, its health raised to match; 50 to 59 s with the 165 it had). In the full run itself it is not measured: bots do not get past the second boss.
 - **15 a second is a guess.** Two bots did about 10 at the end of the first place ([chamber-runs.md](chamber-runs.md), "The bosses there, measured"). They never use the cards they find, so people should do more, and more still in later places. At the bots' 10 the Spade lasts 62 s.
 
 **The Bound Three, measured (2026-12-24):** two bots do about 10 damage a second there, not 15. With 140 for the bound staff, which comes apart at half, and 19, 21 and 28 for the three let loose (138 to deal in all, 630 before) the fight takes them 29 to 34 s in the Vaults and 34 to 49 s in the Graveyard, where the Bound Three stand in until the Spade is there. The numbers are in [chamber-runs.md](chamber-runs.md), "The mini boss halfway".
+
+**A little more health, and a longer arm (2026-12-29):** a strong staff from far away had it down in 18 s, untouched. It has 200 now (27, 30 and 39 for the three let loose), so 25 s against that staff, alone and with four; weaker ones take longer in proportion. The Rime Mark's bolt ends after 264 px (422), so the frost lies down round a far player's feet and no more at the wall behind them (of ten casts none reached; now a quarter alone, and all with four), and the free Rime Staff throws its far Ice Wall first, where its own near one stood in its way. It stays gentle: nothing hits harder or comes faster.
 
 **The Spade, measured (2026-12-25):** alone in its room at the health its place gives it, with builds picked by the seed and bots that dodge, six fights each: one bot takes 56 s (31 to 110), two take 75 s (51 to 105), and nobody goes down. It has 200 to start from. Its `body_offset`, where bots aim, is 24 px over its feet and not its box's middle (42): from there the gravestones hide it from bots more often, and they hold their fire (74 and 84 s). People aim for themselves, so its health is not set by that. The Bound Three measured the same way in the Vaults: 15 s for one bot, 22 s for two, the three let loose counted, shorter than in a run, where bots have the hub's cards.
 

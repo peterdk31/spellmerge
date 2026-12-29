@@ -84,7 +84,7 @@ var reused: int = 0
 var drawings: DrawingsScript = DrawingsScript.new()
 ## An unmirrored piece's ground art, loaded only near a view (`ground_art.gd`).
 var art: ArtScript = ArtScript.new()
-## How bright the ground is by place, for the shots' looks (`ground_glare.gd`; null: no registry).
+## How bright the ground is by place, for the marks on it (`ground_glare.gd`; null: no registry).
 var glare: GlareScript = null
 ## The baked pieces kept near the picture (`keep_near`): each layout root, its room (null: none in the
 ## registry), the box in the world of all it shows (`shown_box`), its floor's (`box_of`) and its state (`PIECE_*`), by the

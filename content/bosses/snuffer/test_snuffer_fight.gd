@@ -10,15 +10,27 @@ extends "res://tests/support/suite.gd"
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
+const AIFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
+const WayThrough := preload("res://tests/support/way_through.gd")
 const LitShadesScript := preload("res://gameplay/feel/lit_shades.gd")
 const TRIAL: StringName = &"snuffer_trial"
 const STEP: float = 1.0 / 60.0
 ## The fights' seed: a run rolls its own, and which attack comes next is by it.
 const RUN_SEED: int = 28122026
 const HOURS: int = 12
-const CAP: int = 2
-const BELL: int = 3
+## So many are lit again before it puts any out (`LightSnuff.rekindled`).
+const RELIT: int = 3
+## Its room's floor round the middle.
+const FLOOR := Rect2(-384.0, -204.0, 768.0, 408.0)
+## Places in its list of staffs (snuffer.tres).
+const CAP: int = 3
+const DIAL: int = 8
+const CLOCK: int = 10
+const BELL: int = 7
 const BELL_SECONDS: float = 3.0
+
+## Where the way through a round of the lights has them aim.
+const AIMED := Vector2(-40.0, 90.0)
 
 var flow: FlowScript
 var tick: TickScript
@@ -78,9 +90,33 @@ func _lit() -> int:
 	return RoomLights.count(boss, HOURS)
 
 
+func _brain() -> AIBrain:
+	return (boss.home_controller as AIController).brain
+
+
+## Whether it winds up staff number `staff` of its list.
+func _winds(staff: int) -> bool:
+	var hand: int = AIAttackPlans.hand_of(_brain(), staff)
+	return hand >= 0 and boss.caster.is_winding(hand)
+
+
+## Every candle out but those of these hours.
+func _only(hours: PackedInt32Array) -> void:
+	var candles: Array[Actor] = _candles()
+	for n in candles.size():
+		var state: StringName = &"lit" if hours.has(n) else &"unlit"
+		if candles[n].state_triggers.state_id() != state:
+			candles[n].state_triggers.enter(state)
+
+
 func _all(state: StringName) -> void:
 	for candle: Actor in _candles():
 		candle.state_triggers.enter(state)
+
+
+## Whether what `entry` casts puts candles out.
+func _puts_out(entry: StaffCards) -> bool:
+	return not entry.staff.spares_own and (entry.cards.has(&"void") or entry.cards.has(&"bell"))
 
 
 func test_its_data_is_sound() -> void:
@@ -90,15 +126,18 @@ func test_its_data_is_sound() -> void:
 	check(StoryValidator.check_lore("snuffer.tres", data.lore, true).is_empty(), "its story fits its card")
 	var spells := own(SpellsScript.new()) as SpellsScript
 	spells.registry = registry
-	for entry: StaffCards in data.phases[0].staffs:
+	for entry: StaffCards in data.staffs + data.phases[0].staffs:
 		var called: String = entry.staff.display_name
 		check_equal(SpellValidator.check_staff(entry.staff).size(), 0, "%s is a sound staff" % called)
 		var view: Dictionary = spells.staff_view(entry.cards, entry.staff)
 		check(not bool(view.get("empty", true)), "%s casts" % called)
 		check_equal(view.get("wasted"), {}, "%s wastes no card" % called)
 		check(registry.call("get_resource", &"cues", entry.staff.wind_cue) is CueBase, "%s is seen coming" % called)
-	for profile: AIProfile in data.profiles():
-		for plan: AttackPlan in profile.attack_plans:
+	for at in 2:
+		var held: Array[StaffCards] = data.staffs if at == 0 else data.phases[0].staffs
+		for plan: AttackPlan in (data.profile if at == 0 else data.phases[0].profile).attack_plans:
+			for staff: int in plan.staffs:
+				check(plan.lights_least >= RELIT or not _puts_out(held[staff]), "%s puts out none of the first candles lit after a dark" % held[staff].staff.display_name)
 			if plan.snuffs != null:
 				for cue: StringName in [plan.snuffs.lower_cue, plan.snuffs.cover_cue, plan.snuffs.raise_cue]:
 					check(registry.call("get_resource", &"cues", cue) is CueBase, "the cue '%s'" % cue)
@@ -178,12 +217,6 @@ func test_in_the_dark_it_hunts_until_candles_are_lit() -> void:
 		return boss.snuffing.stage == Snuffing.Stage.LOWERS, 14.0) >= 0.0, "three candles, and it is back at them")
 
 
-## Whether it winds its bell up.
-func _rings() -> bool:
-	var plan: AttackPlan = AIAttackPlans.current((boss.home_controller as AIController).brain)
-	return plan != null and plan.staffs.has(BELL) and boss.caster.is_winding(AIAttackPlans.hand_of((boss.home_controller as AIController).brain, BELL))
-
-
 func test_its_bell_costs_a_lone_wizard_one_candle_at_most() -> void:
 	_begin()
 	boss.health.health = boss.health.max_health * 0.45
@@ -194,9 +227,9 @@ func test_its_bell_costs_a_lone_wizard_one_candle_at_most() -> void:
 		if _until(func() -> bool:
 			if _lit() < 3:
 				_all(&"lit")
-			return _rings(), 60.0) < 0.0:
+			return _winds(BELL), 60.0) < 0.0:
 			break
-		_until(func() -> bool: return not _rings(), 5.0)
+		_until(func() -> bool: return not _winds(BELL), 5.0)
 		# (What flew before it is not the bell's.)
 		_all(&"lit")
 		bells += 1
@@ -255,7 +288,7 @@ func _hashes() -> PackedInt64Array:
 	return found
 
 
-## Half its health gone it breathes in and puts all twelve out itself, from twelve o'clock back to one; nothing strikes
+## Three eighths of its health gone it breathes in and puts all twelve out itself, from twelve o'clock back to one; nothing strikes
 ## meanwhile, no candle takes light for a while after, by nobody, and it hunts. Then one lit calls it back.
 func test_as_it_wakes_it_puts_out_every_hour_and_hunts() -> void:
 	_begin()
@@ -289,30 +322,153 @@ func test_as_it_wakes_it_puts_out_every_hour_and_hunts() -> void:
 	check(lit_at > 3.5 and lit_at < 6.0, "no candle takes light for about four seconds (%.2f)" % lit_at)
 	wizard.set_place(Vector2(416.0, 420.0))
 	_until(func() -> bool: return false, 2.0)
-	for n in HOURS:
-		candles[n].state_triggers.enter(&"lit" if n == 2 else &"unlit")
+	# (The hours it strikes light candles too: none but these are left burning.)
+	_only([2])
 	check(_until(func() -> bool:
-		wizard.set_place(Vector2(416.0, 420.0))
-		return boss.snuffing.is_busy() or _lit() == 0, 9.0) < 0.0, "that one alone it leaves: not dark twice running by its doing (%s, %d lit)" % [boss.snuffing.stage, _lit()])
-	candles[3].state_triggers.enter(&"lit")
-	candles[4].state_triggers.enter(&"lit")
-	check(_until(func() -> bool: return boss.snuffing.stage == Snuffing.Stage.LOWERS, 14.0) >= 0.0, "three, and it is back at its candles")
+		if candles[2].state_triggers.state_id() != &"lit":
+			return true
+		_only([2])
+		return boss.snuffing.is_busy(), 9.0) < 0.0, "that one alone it leaves: not dark twice running by its doing")
+	check(_until(func() -> bool:
+		_only([2, 3, 4])
+		return boss.snuffing.stage == Snuffing.Stage.LOWERS, 14.0) >= 0.0, "three, and it is back at its candles")
 
 
-## It slams in that first dark: whoever does not go near is come for.
-func test_the_first_dark_is_a_hunt() -> void:
+## In that first dark the dead candles themselves throw: each of the twelve flares up in its turn, clockwise, glowing
+## before it does, its flames go across the dial and light what they reach, and smoke comes the other way round. Nothing
+## cast there would put out the first candle lit.
+func test_in_the_first_dark_the_candles_throw_in_turn() -> void:
 	_begin()
+	var data: EnemyBase = boss.data
 	boss.health.health = boss.health.max_health * 0.45
 	_until(func() -> bool: return boss.phases.current == 0, 2.0)
 	check(_until(func() -> bool: return _lit() == 0, 5.0) >= 0.0, "all dark")
-	var wound: Array[bool] = [false]
-	_until(func() -> bool:
-		wizard.set_place(Vector2(416.0, 420.0))
-		wound[0] = wound[0] or boss.caster.is_winding(CAP)
-		for staff: int in [0, 1, BELL] as Array[int]:
-			check(not boss.caster.is_winding(staff), "nothing of void in the dark, which would put out the first candle lit")
-		return _lit() > 0 or wound[0], 4.0)
-	check(wound[0] and _lit() == 0, "it strikes before a candle can be lit")
+	var wound: Dictionary[int, bool] = {}
+	var glowing: Array[Vector2] = []
+	var early: Array[int] = [0, 0]
+	var known: Array[int] = [0]
+	var half: Array[int] = [HOURS]
+	var hear: Callable = func(_by: int, cue: StringName, at: Vector2, _way: Vector2, _size: float, _tint: Color, _cards: int) -> void:
+		if cue == &"snuffer_wick_glows":
+			glowing.append(at)
+	boss.events.cue_shown.connect(hear)
+	var aimed: Array[int] = [0, 0]
+	var hours := PackedInt32Array()
+	var candles: Array[Actor] = _candles()
+	var took: float = _until(func() -> bool:
+		wizard.set_place(Vector2(416.0, 480.0))
+		for staff in data.phases[0].staffs.size():
+			if _winds(staff):
+				wound[staff] = true
+		var hand: int = AIAttackPlans.hand_of(_brain(), DIAL)
+		if hand >= 0 and boss.spells.is_standing(boss.caster_number(), hand):
+			var from: Vector2 = boss.spells.cast_origin_of(boss.caster_number(), hand)
+			for n in HOURS:
+				if candles[n].place().distance_to(from) < 80.0 and candles[n].place().distance_to(from) <= _nearest(candles, from) and (hours.is_empty() or hours[-1] != n):
+					hours.append(n)
+					# (The first glows as its staff winds up there.)
+					early[0] += int(hours.size() > 1)
+					early[1] += int(hours.size() > 1 and _glowed(glowing.slice(0, known[0]), candles[n]))
+					if hours.size() == HOURS / 2:
+						half[0] = _lit()
+		known[0] = glowing.size()
+		var other: int = AIAttackPlans.hand_of(_brain(), DIAL + 1)
+		if other >= 0 and boss.spells.is_standing(boss.caster_number(), other):
+			aimed[0] += 1
+			var to: Vector2 = wizard.place() - boss.spells.cast_origin_of(boss.caster_number(), other)
+			aimed[1] += int(absf(to.angle_to(boss.spells.cast_way_of(boss.caster_number(), other))) < 0.2)
+		return hours.size() >= HOURS, 18.0)
+	var glows: int = glowing.size()
+	var lit: int = _lit()
+	check(took > 10.0 and took < 15.0, "about a second an hour (%.1f s)" % took)
+	check(glows >= HOURS and glows <= HOURS + 1, "one glow an hour (%d)" % glows)
+	# Then it is over, and the hours strike in the light it left, before any more of it.
+	var again: Array[int] = [0]
+	check(_until(func() -> bool:
+		wizard.set_place(Vector2(416.0, 480.0))
+		again[0] += int(_winds(DIAL) and glowing.size() > HOURS + 2)
+		return _winds(CLOCK), 12.0) >= 0.0, "soon the hours strike")
+	check_equal(again[0], 0, "and the candles do not begin again")
+	boss.events.cue_shown.disconnect(hear)
+	check(wound.has(DIAL) and wound.has(DIAL + 1), "flames and smoke: %s" % [wound.keys()])
+	check_equal(early[1], early[0], "each glows before its turn")
+	check(aimed[0] > 60 and aimed[1] > aimed[0] * 0.95, "the smoke comes at the wizard (%d of %d steps)" % [aimed[1], aimed[0]])
+	var clockwise := PackedInt32Array([HOURS - 1])
+	clockwise.append_array(PackedInt32Array(range(HOURS - 1)))
+	check_equal(hours, clockwise, "from every hour in its turn, twelve o'clock first")
+	for n in HOURS:
+		check(_glowed(glowing, candles[n]), "the wick of hour %d glows" % (n + 1))
+	check(half[0] <= HOURS / 2 and lit > half[0], "and the light comes back with the hours struck: %d by the sixth, %d by the last" % [half[0], lit])
+	for staff: int in wound:
+		var entry: StaffCards = data.phases[0].staffs[staff]
+		check(not _puts_out(entry), "%s puts no candle out in the dark" % entry.staff.display_name)
+
+
+## Whoever keeps far off has something to dodge within two seconds, and it goes on with its round as it throws it.
+func test_it_opens_at_once_and_from_afar_as_it_walks() -> void:
+	_begin()
+	wizard.health.invincible = false
+	wizard.health.max_health = 1000.0
+	wizard.health.health = 1000.0
+	var far := Vector2(416.0, 510.0)
+	var from: Vector2 = boss.place()
+	var winds: float = _until(func() -> bool:
+		wizard.set_place(far)
+		return _winds(1), 2.0)
+	check(winds >= 0.0 and winds < 1.0, "its smoke winds up at once (%.2f s)" % winds)
+	var struck: float = _until(func() -> bool:
+		wizard.set_place(far)
+		return wizard.health.health < 1000.0, 6.0)
+	check(struck >= 0.0, "and one who stands still at the room's other end is hit (%.2f s)" % struck)
+	check(boss.place().distance_to(from) > 60.0, "it has walked on meanwhile (%.0f px)" % boss.place().distance_to(from))
+
+
+## Each pattern of shots, played again and again from one spot, leaves a wizard who only walks a way through, from
+## wherever they start.
+func test_every_pattern_leaves_a_way_through() -> void:
+	var data: EnemyBase = root.get_node("Registry").call("get_resource", &"bosses", &"snuffer") as EnemyBase
+	for at in 2:
+		var profile: AIProfile = data.profile if at == 0 else data.phases[0].profile
+		var staffs: Array[StaffCards] = data.staffs if at == 0 else data.phases[0].staffs
+		for plan: AttackPlan in profile.attack_plans:
+			# (Nobody in it: a wizard there would have the rings leave from where they stand.)
+			var fx := AIFixture.new(root, 0)
+			var way := WayThrough.new(fx.spells, fx.projectiles)
+			var compiled: Array[CompiledStaff] = []
+			var waits := PackedFloat32Array()
+			var words := PackedStringArray()
+			for number: int in plan.staffs:
+				var entry: StaffCards = staffs[number]
+				compiled.append(fx.spells.compile_staff(entry.cards, entry.staff, data.stats.spell_scale))
+				waits.append(entry.staff.cooldown if entry.staff.pours else entry.staff.wind_up + entry.staff.cooldown)
+				words.append(entry.staff.display_name)
+			way.room = FLOOR
+			if plan.plants != null:
+				way.goes = _round_the_dial.bind(plan.plants.rounds)
+			way.play(compiled, waits, maxf(plan.seconds, plan.stays) + 3.0, plan.gap)
+			check(way.struck, "%s strikes somewhere" % " and ".join(words))
+			check(way.lost().is_empty(), "%s: no way out from %s" % [" and ".join(words), way.lost()])
+			fx.free_all()
+
+
+## Where staff number `number` of a round of the lights casts for the time `cast`: from an hour of the dial (its size as
+## the room has it) across it, or at whom it is for, here one who stands at `AIMED`.
+func _round_the_dial(number: int, cast: int, rounds: LightRound) -> Vector3:
+	var way: Vector2 = Vector2.UP.rotated(TAU * float(rounds.light_of(number, cast)) / HOURS)
+	var from: Vector2 = way * Vector2(230.0, 150.0)
+	return Vector3(from.x, from.y, ((AIMED if rounds.at_target.has(number) else -from) - from).angle())
+
+
+## Whether the wick of `candle` is among `glowing`.
+static func _glowed(glowing: Array[Vector2], candle: Actor) -> bool:
+	return glowing.any(func(at: Vector2) -> bool: return absf(at.x - candle.place().x) < 1.0 and at.y < candle.place().y - 20.0)
+
+
+static func _nearest(candles: Array[Actor], from: Vector2) -> float:
+	var best: float = INF
+	for candle in candles:
+		best = minf(best, candle.place().distance_to(from))
+	return best
 
 
 func test_struck_down_in_that_dark_the_hours_light_all_the_same() -> void:

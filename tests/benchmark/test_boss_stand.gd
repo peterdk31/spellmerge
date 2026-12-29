@@ -100,4 +100,4 @@ func test_a_phase_the_boss_has_not_is_not_stood_in() -> void:
 
 func test_the_boss_rows_are_all_there() -> void:
 	var rows: Array[Dictionary] = RunnerScript.play_rows()
-	check_equal(rows.filter(func(row: Dictionary) -> bool: return row.has("boss_phase")).size(), 12, "the bosses' rows")
+	check_equal(rows.filter(func(row: Dictionary) -> bool: return row.has("boss_phase")).size(), 13, "the bosses' rows")

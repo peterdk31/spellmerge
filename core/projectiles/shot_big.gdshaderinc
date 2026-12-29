@@ -201,7 +201,7 @@ vec4 big_gem(vec2 q, float d, float hits, float el, BigRamp c) {
 	if (HEAD_RAY(a, r, 2.0 * z + 0.5)) {
 		return HEAD_RAY((a + step(vec2(0.5), a)), r, 2.0 * z + 0.5) ? light : base;
 	}
-	return d <= r + 1.0 && lit >= 1.0 ? dark : vec4(0.0);
+	return d <= r + EDGE_WIDE || HEAD_RAY_EDGE(a, 2.0 * z + 0.5) ? vec4(dark.rgb * EDGE_DEEP, 1.0) : vec4(0.0);
 }
 #endif
 

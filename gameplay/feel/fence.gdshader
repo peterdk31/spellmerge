@@ -28,7 +28,6 @@ render_mode blend_premul_alpha;
 //   custom g  its seed; custom b how whole its look is (it shrinks and grows again as its elements change)
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"
-#include "res://core/projectiles/ground_glare.gdshaderinc"
 #include "res://core/projectiles/prop_tops.gdshaderinc"
 #include "res://core/display/time_drain.gdshaderinc"
 #include "res://gameplay/feel/fence_bolt.gdshaderinc"
@@ -57,7 +56,6 @@ const int ASKED = 8;
 // Mending is the green of what heals (content/cues/heal.tres), its crosses white.
 const vec3 MEND_LIGHT = vec3(0.561, 0.93, 0.5);
 const vec3 MEND_BASE = vec3(0.247, 0.68, 0.33);
-const vec3 MEND_SHADOW = vec3(0.09, 0.26, 0.17);
 
 // The line: its first end and its way; its length and how much is drawn; its elements; its ramps, its last strike
 // and who struck; its seed and how whole it is; the longest stretch of lightning on it and that one's forks.
@@ -68,7 +66,8 @@ varying flat vec4 bolt;
 varying flat vec4 forks0;
 varying flat vec4 forks1;
 varying flat vec4 forks2;
-varying vec3 ground;
+// The pixel in the world.
+varying vec2 world;
 
 float pow_ten(float k) {
 	return k < 0.5 ? 1.0 : (k < 1.5 ? 10.0 : 100.0);
@@ -135,9 +134,8 @@ void vertex() {
 	forks0 = bolt_fork(0.0, bolt.y - bolt.x, now, wander, marks.z);
 	forks1 = bolt_fork(1.0, bolt.y - bolt.x, now, wander, marks.z);
 	forks2 = bolt_fork(2.0, bolt.y - bolt.x, now, wander, marks.z);
-	ground.xy = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
-	ground.z = glare_at(ground.xy);
-	TOPS_PLACE(ground.xy, ground.y);
+	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	TOPS_PLACE(world, world.y);
 }
 
 // `over` in front of `under` (premultiplied).
@@ -187,13 +185,8 @@ bool has_at(float element, float s, out vec3 stretch) {
 	return stretch.x == element && s >= 0.0 && s <= nums.y;
 }
 
-// The dark rim of a light thing on ground that glares: `far` pixels from its edge.
-vec4 rim(float far, vec3 lo) {
-	return ground.z > 0.0 && far < 1.0 ? vec4(lo * RIM_DEEP, 1.0) * ground.z : vec4(0.0);
-}
-
 vec4 light_round(vec3 c, float lit) {
-	return shed_light(c * lit * glow_strength * (1.0 - 0.4 * calm), 0.0, ground.z);
+	return vec4(c * lit * glow_strength * (1.0 - 0.4 * calm), 0.0);
 }
 
 // The ramp of the end `s` along the line is of.
@@ -205,11 +198,9 @@ vec4 thread(float s, float d, bool on_line, float time) {
 	int ramp = ramp_at(s);
 	vec3 hi = P_LIGHT[ramp];
 	vec3 mid = P_BASE[ramp];
-	vec3 lo = P_SHADOW[ramp];
 	if (ramp == 4) {
 		hi = drained(hi);
 		mid = drained(mid);
-		lo = drained(lo);
 	}
 	// Plucked as it strikes: it swings between its ends and comes to rest.
 	float fresh = struck_at(s);
@@ -227,7 +218,7 @@ vec4 thread(float s, float d, bool on_line, float time) {
 	if (off < thick) {
 		return vec4(bead < 3.0 ? hi : mid, 1.0);
 	}
-	return in_front(rim(off - thick, lo), c);
+	return c;
 }
 
 vec4 flames(vec2 w, float s, float d, bool on_line, float time) {
@@ -264,7 +255,7 @@ vec4 flames(vec2 w, float s, float d, bool on_line, float time) {
 			float heat = abs(x) / wide + share * 0.9;
 			c = vec4(heat < 0.55 ? SPARK_LIGHT : (heat < 1.0 ? FIRE_LIGHT : (heat < 1.45 ? FIRE_BASE : SHADES[0])), 1.0);
 		} else if (abs(x) < wide + 0.5 && share < 1.0) {
-			c = vec4(SHADES[0] * mix(1.0, RIM_DEEP, ground.z), 1.0);
+			c = vec4(SHADES[0], 1.0);
 		} else if (abs(x) < 0.5 && abs(up - high - 1.0 - 2.5 * fract(beat)) < 0.5 && flicker > 0.45) {
 			c = vec4(FIRE_LIGHT, 1.0);
 		}
@@ -308,7 +299,7 @@ vec4 crystals(vec2 w, float s, float d, bool on_line, float time) {
 			bool shines = abs(at - glint) < 4.0 || fresh > 0.5;
 			c = vec4(x < -wide * 0.1 ? (shines ? vec3(1.0) : ICE_LIGHT) : (shines ? ICE_LIGHT : mid), 1.0);
 		} else if (abs(x) < wide + 0.7) {
-			c = vec4(lo * mix(0.8, RIM_DEEP, ground.z), 1.0);
+			c = vec4(lo * 0.8, 1.0);
 		}
 	}
 	return c;
@@ -345,7 +336,7 @@ vec4 lightning(float s, float d, vec3 stretch) {
 		return vec4(mid, 1.0);
 	}
 	float lit = bright * (0.55 * falloff(off, 3.0) + 0.35 * falloff(off, 10.0) + 0.4 * falloff(fork, 4.0)) * (1.0 - 0.5 * calm);
-	return in_front(rim(min(off - 2.0, fork - 0.75), SHADES[12]), shed_light(mix(mid, hi, 0.35) * lit * glow_strength, 0.0, ground.z));
+	return vec4(mix(mid, hi, 0.35) * lit * glow_strength, 0.0);
 }
 
 vec4 slit(float s, float d, bool on_line, float time) {
@@ -354,7 +345,7 @@ vec4 slit(float s, float d, bool on_line, float time) {
 	float middle = (1.3 * sin(s * 0.13 + time * 1.4) + 0.8 * sin(s * 0.29 - time * 2.1)) * ends;
 	float open = (0.7 + 1.5 * (0.5 + 0.5 * sin(s * 0.24 - time * 2.6)) + 1.8 * fresh) * ends;
 	float off = abs(d - middle);
-	vec4 c = shed_light(VOID_BASE * 0.4 * falloff(off, 11.0) * glow_strength, 0.45 * falloff(off, 8.0), ground.z);
+	vec4 c = vec4(VOID_BASE * 0.4 * falloff(off, 11.0) * glow_strength, 0.45 * falloff(off, 8.0));
 	if (!on_line) {
 		return c;
 	}
@@ -365,7 +356,7 @@ vec4 slit(float s, float d, bool on_line, float time) {
 		return vec4(sin(s * 0.5 + time * 4.0) > -0.3 ? VOID_LIGHT : VOID_BASE, 1.0);
 	}
 	if (off < open + 1.2) {
-		return vec4(VOID_BASE * mix(1.0, RIM_DEEP, ground.z), 1.0);
+		return vec4(VOID_BASE, 1.0);
 	}
 	// Motes drawn in from both sides, faster the nearer they are.
 	float slot = floor(s / 6.0);
@@ -391,7 +382,7 @@ vec4 stream(vec2 w, float s, float d, bool on_line, float time) {
 		bool cap = fract((s - time * 38.0) / 17.0) < 0.3;
 		c = vec4(up > wide - 0.9 ? (cap ? vec3(0.95, 1.0, 0.98) : WATER_LIGHT) : (cap && up > 0.0 ? WATER_LIGHT : WATER_BASE), 1.0);
 	} else if (on_line && abs(up) < wide + 0.6) {
-		c = vec4(SHADES[18] * mix(1.0, RIM_DEEP, ground.z), 1.0);
+		c = vec4(SHADES[18], 1.0);
 	}
 	vec3 near = standing_near(w, 8.0, STANDS, 4.0);
 	for (int k = 0; k < ASKED; k++) {
@@ -446,9 +437,9 @@ vec4 whirl(float s, float d, bool on_line, float time) {
 			}
 		}
 	}
-	// Its bright strands are nearly the colour of bright sand: there a whole dark pixel rims them.
-	if (dark > 0.0 && dark < mix(1.3, 2.0, ground.z) && (c.a < 0.9 || ground.z > 0.5)) {
-		c = in_front(vec4(mix(SHADES[3], OUTLINE, 0.75 * ground.z), 1.0) * mix(0.55, 1.0, ground.z), c);
+	// A soft dark pixel round its bright strands.
+	if (dark > 0.0 && dark < 1.3 && c.a < 0.9) {
+		c = in_front(vec4(SHADES[3], 1.0) * 0.55, c);
 	}
 	return c;
 }
@@ -503,8 +494,6 @@ vec4 mending(vec2 w, float s, float d, bool on_line, float time) {
 			c = vec4(MEND_LIGHT, 1.0);
 		} else if (off < 1.2) {
 			c = vec4(MEND_BASE, 1.0);
-		} else {
-			c = in_front(rim(off - 1.2, MEND_SHADOW), c);
 		}
 	}
 	vec3 near = standing_near(w, 9.0, STANDS + 2.0, 3.5);
@@ -526,7 +515,7 @@ vec4 mending(vec2 w, float s, float d, bool on_line, float time) {
 		if (max(q.x, q.y) < arm && min(q.x, q.y) < 0.8) {
 			c = vec4(BONE_LIGHT, 1.0);
 		} else if (max(q.x, q.y) < arm + 0.5 && min(q.x, q.y) < 1.3) {
-			c = vec4(ground.z > 0.5 ? MEND_SHADOW : MEND_BASE, 1.0);
+			c = vec4(MEND_BASE, 1.0);
 		}
 	}
 	return c;
@@ -602,7 +591,7 @@ vec4 knot(float s, float d, float at, float time) {
 }
 
 void fragment() {
-	vec2 w = art_centre(ground.xy) - line.xy;
+	vec2 w = art_centre(world) - line.xy;
 	float s = dot(w, line.zw);
 	float d = dot(w, vec2(-line.w, line.z));
 	float time = mod(sim_time, 1024.0);

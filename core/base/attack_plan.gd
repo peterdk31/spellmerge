@@ -55,8 +55,13 @@ extends Resource
 ## is on it, along the way it lies, and its `seconds` run from there. With nobody's it ends uncast.
 @export var lies: LieInWait = null
 ## It puts out a light of its room (`LightSnuff`; null: none). It walks to the nearest for it, is drawn only while one
-## shines, and is over as its cap is back on. It casts nothing meanwhile, so it has no staffs.
+## shines, and is over as its cap is back on. What was light comes back as something thrown: it may have two staffs at
+## most, each casting from the light's foot. The first pours while the cap is down, wound up so that it begins as the
+## light goes out; the second is cast once, as the cap is lifted off. With none it casts nothing meanwhile.
 @export var snuffs: LightSnuff = null
+## Its body goes on with its round meanwhile: it walks to the light its profile would put out next (`snuffs`), and with
+## none to go to it comes after its target (as near as `AIProfile.stands_off`).
+@export var walks: bool = false
 
 ## Once it is over the body turns to the next player, by seat, and stays on that one until an attack that says so again
 ## (a profile with a fixed order, `AIProfile.attack_order`): each has a set of its blows, always in the same turn.
@@ -75,6 +80,9 @@ extends Resource
 ## Drawn only while none of its staffs stands yet. With `stays` and `urgent` it is planted anew as soon as the last one is
 ## over: a pattern that is always there under the body's other attacks.
 @export var stands_once: bool = false
+## Drawn only while nothing its body planted still casts: a blow that what flies of a pattern would spoil (a bell, which
+## rings at every shot that strikes it).
+@export var after_stands: bool = false
 
 @export_group("Cast by its circle")
 ## The adds that circle the body (`EnemyAdds.circle_radius`) cast it, not the body: `staffs` are places in
@@ -108,6 +116,13 @@ extends Resource
 @export var covers: bool = false
 ## With so many players or more it waits for no turn: they make it at once (0: always in turn).
 @export_range(0, 4) var no_turns_from: int = 0
+## Two partners make it together (`AIJoint`): the place in its partner's list of the part the partner makes, begun as this
+## one is, or -1. The partner's own attack ends first.
+@export_range(-1, 30) var calls: int = -1
+## It is such a part: made only when a partner calls it to it, never drawn.
+@export var called: bool = false
+## With `calls`: the partner first comes this near it, px (0: each begins from where it stands).
+@export_range(0.0, 400.0) var meets: float = 0.0
 ## The two halves of one body (`EnemyAdds.halves`) make it together: they walk to two sides of its target, so many
 ## pixels from it, and wind up at once, each aiming at the other. Both their profiles have such a plan, and the
 ## whole's calls the half's (0: it is no such attack).
@@ -193,8 +208,10 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 	if snuffs != null:
 		for line: String in snuffs.problems():
 			found.append("snuffs: %s" % line)
-		if not staffs.is_empty() or by_circle or at_rest or takes_turn or covers or shuts > 0.0 or on_wave > 0.0 or digs != null or burrows != null or lies != null or opening != null:
-			found.append("it puts a light out (snuffs), and nothing else.")
+		if staffs.size() > LightSnuff.STAFFS or gap > 0.0 or by_circle or at_rest or takes_turn or covers or shuts > 0.0 or on_wave > 0.0 or digs != null or burrows != null or lies != null or opening != null:
+			found.append("it puts a light out (snuffs), with %d staffs at most, no gap between them (its cap says when each casts) and nothing else." % LightSnuff.STAFFS)
+	if walks and (at_rest or rooted or by_circle or snuffs != null or burrows != null or lies != null or shuts > 0.0 or on_wave > 0.0):
+		found.append("its body walks on meanwhile (walks), so nothing else says where it stands.")
 	if plants != null:
 		for line: String in plants.problems():
 			found.append("plants: %s" % line)
@@ -220,6 +237,12 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 		found.append("turns %d with no beat to share." % turns)
 	if shuts > 0.0 and (at_rest or takes_turn or covers or by_circle or burrows != null or digs != null or on_wave > 0.0 or each_another):
 		found.append("two halves make it together (shuts), so nothing else says where, when or at whom.")
+	if called and (calls >= 0 or takes_turn or covers or opens or urgent or every > 0.0 or by_circle or shuts > 0.0 or burrows != null or snuffs != null):
+		found.append("a partner calls it to this part (called), so nothing else says when or where.")
+	if calls >= 0 and (by_circle or shuts > 0.0 or burrows != null or snuffs != null or covers):
+		found.append("it calls a partner (calls), so its circle, its other half, a door or a light has no say in it.")
+	if not is_finite(meets) or meets < 0.0 or (meets > 0.0 and calls < 0):
+		found.append("meets %s; 0 or more, and only where it calls a partner (calls)." % meets)
 	if no_turns_from > 0 and not takes_turn:
 		found.append("no_turns_from %d, but it takes no turn." % no_turns_from)
 	if not is_finite(stuck) or stuck < 0.0 or not (stuck_takes >= 1.0):
@@ -250,7 +273,7 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 ## Whether it may be made only when something else than its body and its target allows it, so it cannot have a place in
 ## a fixed order (`AIProfile.attack_order`).
 func is_drawn_by_state() -> bool:
-	return by_circle or alone or takes_turn or covers or shuts > 0.0 or on_wave > 0.0 or burrows != null or lies != null or snuffs != null or digs != null or needs_front or stands_once or instead_of >= 0 or urgent or every > 0.0 or charge_least > 0 or charge_most >= 0 or lights_least > 0 or lights_most >= 0
+	return by_circle or alone or called or calls >= 0 or takes_turn or covers or shuts > 0.0 or on_wave > 0.0 or burrows != null or lies != null or snuffs != null or digs != null or needs_front or stands_once or after_stands or instead_of >= 0 or urgent or every > 0.0 or charge_least > 0 or charge_most >= 0 or lights_least > 0 or lights_most >= 0
 
 
 ## Whether each of its staffs casts one time at most.

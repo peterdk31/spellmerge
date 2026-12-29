@@ -134,9 +134,9 @@ func test_every_element_has_a_sun_of_its_own() -> void:
 		check(element != null and telling.contains("L_%s)" % String(element.look_id).to_upper()), "%s's (%s)" % [id, element.look_id if element != null else &""])
 
 
-## Every flying shot's shader that an enemy may be drawn with asks for the giants, not the ground alone.
+## Every flying shot's shader that an enemy may be drawn with asks for the giants.
 func test_every_flying_shots_shader_is_seen_over_a_giant() -> void:
 	for path: String in ["res://core/projectiles/shot_head.gdshaderinc", "res://content/spells/carriers/rocket/rocket.gdshader",
 			"res://content/spells/carriers/swap/swap.gdshader", "res://content/spells/carriers/polymorph/polymorph.gdshader"]:
 		var code: String = FileAccess.get_file_as_string(path)
-		check(code.contains("shot_glare(head)") and not code.contains("glare_at(head)"), path)
+		check(code.contains("giant_glare(head)"), path)

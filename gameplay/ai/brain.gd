@@ -10,7 +10,7 @@ extends RefCounted
 ## **Perceiving and deciding** run on the profile's `reaction` timer (staggered per brain), and at
 ## once when an attack is over or the target was lost, never every step. Targeting is as before:
 ## the nearest actor of another team that can be hit now (`Projectiles.nearest_target`; a totem
-## is one, chased when it is the nearest), a teammate that hurt it for GRUDGE_TIME (infighting).
+## is one, chased when it is the nearest), a teammate that hurt it for GRUDGE_TIME (infighting; never one's it fights beside, `Actor.fights_beside`).
 ##
 ## **The steps of the executor** (`state`): CHASE (walk as planned, aim at the target, wind up the
 ## planned staff once it is ready), WINDUP (it presses the staff at once and stands while the
@@ -398,6 +398,13 @@ var stand_turns: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
 var stand_veers: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
 var stand_age: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
 var stand_casts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+## And of those that go round the lights (`LightRound`): which of the profile's attacks each is of (-1: it stands still),
+## its place in that attack's staffs, and the cast (from 0) it is at the light for (-1: at none yet),
+## and that light (an actor id).
+var stand_plan: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
+var stand_number: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+var stand_cast: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
+var stand_light: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 
 var _chosen_sense: CastSense = null
 ## The intent `think` wrote last (the actor's own, or a bot's spare one), for letting go of holds.
@@ -555,7 +562,7 @@ func think(delta: float, intent: ActorIntent) -> void:
 	hurt_left = maxf(hurt_left - delta, 0.0)
 	if _grudge_left > 0.0:
 		_grudge_left -= delta
-		if _grudge_left <= 0.0 or not _is_valid_target(grudge):
+		if _grudge_left <= 0.0 or not _is_valid_target(grudge) or _spares(grudge):
 			_drop_grudge()
 	_track_target()
 	_look_hazards()
@@ -921,9 +928,10 @@ func hurt_by(caster: int) -> void:
 	carry_grudge(attacker, GRUDGE_TIME)
 
 
-## Chase `attacker` for `seconds`, as if hurt by it just now.
+## Chase `attacker` for `seconds`, as if hurt by it just now. Never one it fights beside (`Actor.fights_beside`): those
+## hit each other now and then, and go on at the players.
 func carry_grudge(attacker: Node2D, seconds: float) -> void:
-	if seconds <= 0.0 or not _is_valid_target(attacker):
+	if seconds <= 0.0 or not _is_valid_target(attacker) or _spares(attacker):
 		return
 	grudge = attacker
 	_grudge_left = seconds
@@ -1439,7 +1447,8 @@ func _track_target() -> void:
 	var lost: bool = false
 	if _target_id != 0:
 		if _target_actor != null:
-			lost = TreeLater.is_gone(_target_actor) or _target_actor.is_down() or _target_actor.is_dying() or _target_actor.is_hidden()
+			# (Lost too: one it fights beside, that a player possessed until now.)
+			lost = TreeLater.is_gone(_target_actor) or _target_actor.is_down() or _target_actor.is_dying() or _target_actor.is_hidden() or _spares(_target_actor)
 		else:
 			lost = not _is_valid_target(target)
 	if _retarget_left <= 0.0 or lost or not _looked:
@@ -2036,6 +2045,7 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 		_locked_aim = actor.place().direction_to(actor.snuffing.at)
 		intent.aim = _locked_aim
 		if actor.snuffing.is_busy():
+			AIAttackPlans.hold(self, _state_left, intent)
 			return
 		_state_left = 0.0
 	_state_left -= delta * _pace()
@@ -2185,6 +2195,12 @@ func _aim_attack() -> void:
 		_locked_aim = now.normalized()
 	else:
 		_locked_aim = _aim_for(actor.caster.next_cast_sense(maxi(AIAttackPlans.hand_of(self, AIAttackPlans.current(self).staffs[0]), 0)), now, _attack_lead)
+
+
+## Lets go of the staff on hand `hand`.
+func let_go_of(hand: int) -> void:
+	if _last_intent != null:
+		_last_intent.hold(hand, false)
 
 
 ## Lets go of every staff it holds down.
@@ -2732,7 +2748,7 @@ func _find_target() -> Node2D:
 	if grudge != null and _grudge_left > 0.0:
 		return grudge
 	if _turn_to != null:
-		if can_target(_turn_to):
+		if can_target(_turn_to) and not _spares(_turn_to):
 			return _turn_to
 		_turn_to = null
 	if _target_actor != null and can_target(_target_actor) and _target_actor.is_gone():
@@ -2748,8 +2764,8 @@ func _parted(found: Node2D) -> Node2D:
 	var body := found as Actor
 	if body != null and body.target_rank == Actor.RANK_TAUNTS:
 		return found
-	for partner: Actor in actor.partners:
-		var mind := partner.controller as AIController
+	for partner: Node2D in actor.partners:
+		var mind: AIController = (partner as Actor).controller as AIController if is_instance_valid(partner) else null
 		if mind == null or mind.brain == null or mind.brain.target != found:
 			continue
 		var other: Node2D = _nearest_in(actor, actor.place() + actor.body_offset, SIGHT, found)
@@ -2817,6 +2833,11 @@ static func can_target(node: Variant) -> bool:
 
 func _is_valid_target(node: Variant) -> bool:
 	return can_target(node)
+
+
+## Whether `node` is a body it fights beside, which it never goes for.
+func _spares(node: Node2D) -> bool:
+	return node is Actor and actor.fights_beside(node as Actor)
 
 
 func _drop_grudge() -> void:

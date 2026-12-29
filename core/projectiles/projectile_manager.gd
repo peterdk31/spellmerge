@@ -4403,6 +4403,11 @@ static func is_clod(look: int) -> bool:
 	return look & LOOK_ORB == LOOK_CLOD
 
 
+## Whether a shot of the look `look` is a candle's flame: a clod with fire in it, and no void (`StaffBase.throws_clods`).
+static func is_flame(look: int) -> bool:
+	return is_clod(look) and look & (1 << (LOOK_EMBERS - 1)) != 0 and look & (1 << (LOOK_PULL - 1)) == 0
+
+
 static func particles_of(look: int) -> int:
 	return ProjectileDraw.particles_of(look)
 

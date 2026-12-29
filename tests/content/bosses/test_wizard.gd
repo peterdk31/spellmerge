@@ -367,7 +367,7 @@ class BoltWatch extends RefCounted:
 		var rings := boss.get_node(^"StrikeRings") as StrikeRings
 		rings._process(DT)
 		for row in rings._seq.size():
-			if rings._seq[row] < 0:
+			if rings._of[row] == StrikeRings.Of.NONE:
 				continue
 			idle = maxi(idle, roundi(-rings._left[row] / DT) if rings._shown[row] >= 1.0 else 0)
 			if rings._shown[row] < 1.0:

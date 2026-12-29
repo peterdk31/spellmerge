@@ -61,8 +61,9 @@ func look(projectiles: Node, spells: Node, mover: Actor = null) -> void:
 		if projectiles.call("is_alive", slot) and team[slot] != ActorsScript.TEAM_WIZARDS:
 			var at: Vector2 = projectiles.call("get_position_of", slot)
 			shots[slot] = Vector3(at.x, at.y, radius[slot])
-			# (Its ring on the floor, `StrikeRings`.)
-			var strike: Vector4 = StrikeRings.strike_of(projectiles.get("shot_view"), seen, grid.view, slot)
+			# (Its ring on the floor, `StrikeRings`, of a body that shows them.)
+			var from: Node = projectiles.get_node(^"/root/Actors").node_of(projectiles.get("_actor")[slot])
+			var strike: Vector4 = StrikeRings.strike_of(projectiles.get("shot_view"), seen, grid.view, slot) if from != null and from.has_node(^"StrikeRings") else Vector4.ZERO
 			if strike.z > 0.0 and strike.w <= StrikeRings.SHOWS:
 				marks.append(Vector4(strike.x, strike.y, strike.z, strike.w * 60.0))
 				marks_of.append(projectiles.get("_actor")[slot])

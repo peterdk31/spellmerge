@@ -29,8 +29,8 @@ func _world(players: int) -> void:
 	lie.miss_takes = 1.5
 
 
-## A body that does nothing but lie in wait.
-func _waiter() -> Actor:
+## A body that does nothing but lie in wait; `far`: the cards it casts meanwhile at who stays away (none: nothing).
+func _waiter(far: Array[StringName] = []) -> Actor:
 	var plan := AttackPlan.new()
 	plan.staffs = PackedInt32Array([0])
 	plan.once = true
@@ -44,6 +44,10 @@ func _waiter() -> Actor:
 	data.staffs.append(Fixture.staff_entry([&"heavy", &"bigger", &"bigger", &"bigger", &"hammer"] as Array[StringName], 1000.0, 1000.0, 1.0, 0.7))
 	data.staffs[0].staff.strikes_along = true
 	data.staffs[0].staff.flings_over = true
+	if not far.is_empty():
+		data.staffs.append(Fixture.staff_entry(far, 1000.0, 1000.0, 0.1, 0.3))
+		data.staffs[1].staff.spares_own = true
+		plan.staffs = PackedInt32Array([0, 1])
 	data.contact_damage = 0
 	data.move_speed = 40.0
 	data.max_health = 1000.0
@@ -125,6 +129,47 @@ func test_a_miss_dazes_it() -> void:
 	check(fx.combat.own_dazed(body, body.id), "for as long as it says")
 	_run(0.4)
 	check(not fx.combat.own_dazed(body, body.id), "and no longer")
+
+
+## With staffs after its blow in its attack: they are cast from its head at who stays away, again and again while it lies
+## and no longer, and its own shots do not spring it.
+func test_it_casts_at_who_stays_away_while_it_lies() -> void:
+	var body: Actor = _waiter([&"bolt"] as Array[StringName])
+	var wizard: Actor = fx.players[0]
+	wizard.set_place(START + Vector2(0.0, 160.0))
+	var stages: Array[Ambush.Stage] = []
+	var off: Array[float] = []
+	var hear := func(caster: int, hand: int, _card: StringName, origin: Vector2, way: Vector2, _s: float, _t: Color, _l: int, _tag: int, _cue: StringName, _c: Array[StringName], _ls: PackedFloat32Array) -> void:
+		if caster == body.id and hand != body.ambush.blow:
+			stages.append(body.ambush.stage)
+			off.append(origin.distance_to(body.place() + body.ambush.way * body.ambush.lie.head_from))
+			check(way.dot((wizard.place() - origin).normalized()) > 0.95, "at who stays away")
+	fx.spells.events.cast_winding.connect(hear)
+	check(_until(body, Ambush.Stage.LIES), "it lies")
+	# (Round it once, so it is aimed anew each time.)
+	_run(0.9)
+	wizard.set_place(START + Vector2(-160.0, 60.0))
+	check(_until(body, Ambush.Stage.UP), "nobody treads on it: it gets up")
+	check(not body.caster.is_casting(), "and nothing winds up")
+	_run(0.3)
+	fx.spells.events.cast_winding.disconnect(hear)
+	check(stages.size() >= 3 and stages.all(func(one: Ambush.Stage) -> bool: return one == Ambush.Stage.LIES), "cast as it lies: %s" % [stages])
+	check(off.max() < 24.0, "from its head: %s" % [off])
+
+
+## Only its blow is its blow: another staff of its own that casts on meanwhile does not end its wait for it, and a shot of
+## its own that lands far away is nobody struck.
+func test_only_its_blow_counts_as_its_blow() -> void:
+	var body: Actor = _sprung()
+	fx.spells.events.cast_left.emit(body.id, body.ambush.blow + 1)
+	fx.spells.events.cast_interrupted.emit(body.id, body.ambush.blow + 1, 0)
+	check_equal(body.ambush.stage, Ambush.Stage.SPRUNG, "another staff's cast is not its blow")
+	fx.spells.events.hit_landed.emit(body.id, fx.players[0], 5.0, fx.players[0].place(), &"shot", 3, &"bolt")
+	fx.spells.events.hit_landed.emit(body.id, fx.players[0], 5.0, fx.players[0].place(), &"status", -1, &"")
+	check(not body.ambush.struck, "a shot or a status is not its blow")
+	check(_until(body, Ambush.Stage.WHIPS, 1.0), "its own leaves")
+	_run(0.6)
+	check(fx.combat.own_dazed(body, body.id), "and, a miss, dazes it")
 
 
 func test_only_a_foot_on_it_counts() -> void:

@@ -46,7 +46,7 @@ static func plant(brain: AIBrain, plan: AttackPlan) -> void:
 		brain.stand_veers[hand] = plan.plants.veers
 		brain.stand_age[hand] = 0.0
 		brain.stand_casts[hand] = plan.stays_casts[number] if number < plan.stays_casts.size() else 0
-		brain.stand_plan[hand] = brain.profile.attack_plans.find(plan) if plan.plants.rounds != null else -1
+		brain.stand_plan[hand] = brain.profile.attack_plans.find(plan) if plan.plants.moves_on() else -1
 		brain.stand_number[hand] = number
 		brain.stand_cast[hand] = -1
 		brain.stand_light[hand] = -1
@@ -71,7 +71,7 @@ static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 
 static func _room(brain: AIBrain) -> Rect2:
 	var grid: RoomGrid = brain.actor.projectiles.grid()
-	return grid.place_rect(grid.place_at(brain.actor.place()))
+	return grid.place_rect(grid.place_at(brain.actor.place())) if grid.places() > 0 else grid.bounds()
 
 
 ## The attack `plan` is over: its staffs stand on for its `stays`, or until they have made their `stays_casts`.
@@ -88,6 +88,37 @@ static func lift(brain: AIBrain) -> void:
 	for hand in brain.stand_left.size():
 		if brain.stand_left[hand] == INF:
 			_end(brain, hand)
+
+
+## The staffs after the blow of the attack `plan`, whose body lies in wait (`AttackPlan.lies`): while it lies flat each
+## stands where its head lies and is held down, aimed as each wind-up begins at the next player in turn. What still winds up
+## as it lies no more is broken off (`Ambush`).
+static func lie(brain: AIBrain, plan: AttackPlan, intent: ActorIntent) -> void:
+	var ambush: Ambush = brain.actor.ambush
+	var number: int = brain.actor.caster_number()
+	for n in range(1, plan.staffs.size()):
+		var hand: int = AIAttackPlans.hand_of(brain, plan.staffs[n])
+		if hand < 0 or brain.actor.spells == null:
+			continue
+		if ambush.stage != Ambush.Stage.LIES or brain.target == null:
+			if brain.stand_left[hand] > 0.0:
+				_end(brain, hand)
+			intent.hold(hand, false)
+			continue
+		if brain.stand_left[hand] != INF:
+			brain.stand_left[hand] = INF
+			brain.stand_turns[hand] = 0.0
+			brain.stand_casts[hand] = 0
+			brain.actor.spells.count_anew(number, hand)
+		if not brain.actor.caster.is_winding(hand):
+			brain.stand_at[hand] = brain.actor.place() + ambush.way * ambush.lie.head_from
+			var at: Actor = AIAttackPlans.by_turn(brain, brain.actor.spells.casts_made(number, hand))
+			brain.stand_angle[hand] = DMath.angle((at.place() if at != null else Actor.place_of(brain.target)) - brain.stand_at[hand])
+			_tell(brain, hand)
+		if not intent.is_held(hand):
+			intent.press(hand)
+		intent.hold(hand, true)
+		brain.attack_used[hand] = brain.clock
 
 
 ## None stands any more (its phase is over, another drives it).
@@ -137,7 +168,7 @@ static func step(brain: AIBrain, delta: float, intent: ActorIntent) -> void:
 			brain.stand_age[hand] += delta
 			_tell(brain, hand)
 		if brain.stand_plan[hand] >= 0:
-			_go_round(brain, hand)
+			_move_on(brain, hand)
 		if brain.stand_left[hand] == INF:
 			continue
 		brain.stand_left[hand] -= delta
@@ -175,6 +206,55 @@ static func _let_run_off(brain: AIBrain, intent: ActorIntent) -> void:
 ## Whether what stands on hand `hand` has made every cast it is to make there (`AttackPlan.stays_casts`).
 static func _has_cast_all(brain: AIBrain, hand: int) -> bool:
 	return brain.stand_casts[hand] > 0 and brain.actor.spells.casts_made(brain.actor.caster_number(), hand) >= brain.stand_casts[hand]
+
+
+## The staff on hand `hand` goes where its next cast leaves from (`StaffPlant.moves_on`).
+static func _move_on(brain: AIBrain, hand: int) -> void:
+	var plants: StaffPlant = brain.profile.attack_plans[brain.stand_plan[hand]].plants
+	if plants.beyond != null:
+		_go_beyond(brain, hand, plants.beyond)
+	else:
+		_go_round(brain, hand)
+
+
+## It stands behind the player whose turn it is (`StaffBeyond`), and stays there from the start of its wind-up on: where
+## its warning shows is where it casts from. One that casts from the body goes with it.
+static func _go_beyond(brain: AIBrain, hand: int, beyond: StaffBeyond) -> void:
+	if brain.target == null:
+		return
+	var from_body: bool = beyond.from_body.has(brain.stand_number[hand])
+	if from_body:
+		# (It walks on as it winds up.)
+		brain.stand_at[hand] = brain.actor.place()
+	if brain.actor.caster.is_winding(hand):
+		if from_body:
+			_tell(brain, hand)
+		return
+	var cast: int = brain.actor.spells.casts_made(brain.actor.caster_number(), hand)
+	var at: Actor = AIAttackPlans.by_turn(brain, cast + brain.stand_number[hand])
+	var sought: Vector2 = at.place() if at != null else Actor.place_of(brain.target)
+	if from_body:
+		brain.stand_angle[hand] = DMath.angle(sought - brain.actor.place())
+		_tell(brain, hand)
+		return
+	var there: Vector3 = beyond.place(brain.actor.place(), sought, _room(brain), cast + brain.stand_number[hand])
+	var from := Vector2(there.x, there.y)
+	brain.stand_at[hand] = _this_side(brain, sought, from, beyond.cover_within)
+	brain.stand_angle[hand] = there.z
+	_tell(brain, hand)
+
+
+## The farthest point from `at` toward `to` with nothing solid between (`AISight`), or `to` itself where that would be
+## nearer than `least`: what stands so near is cover.
+static func _this_side(brain: AIBrain, at: Vector2, to: Vector2, least: float) -> Vector2:
+	var far: float = at.distance_to(to)
+	var step: Vector2 = at.direction_to(to) * CLEAR
+	var from: Vector2 = at
+	for n in floori(far / CLEAR):
+		if not AISight.fire_clear(brain.actor.projectiles, from, from + step):
+			return to if n * CLEAR < least + CLEAR else from - step
+		from += step
+	return to
 
 
 ## The staff on hand `hand` goes on to the next light as it has cast from one (`LightRound`), and one a few casts on
@@ -236,5 +316,7 @@ static func _tell(brain: AIBrain, hand: int) -> void:
 
 static func _end(brain: AIBrain, hand: int) -> void:
 	brain.stand_left[hand] = 0.0
+	# (What stands on this hand next may stay where it is put: `lie`.)
+	brain.stand_plan[hand] = -1
 	if brain.actor != null and brain.actor.spells != null:
 		brain.actor.spells.lift_stand(brain.actor.caster_number(), hand)

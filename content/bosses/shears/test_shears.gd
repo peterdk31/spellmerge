@@ -7,6 +7,7 @@ extends "res://tests/support/suite.gd"
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const SHEARS: EnemyBase = preload("res://content/bosses/shears/shears.tres")
 const HALF: EnemyBase = preload("res://content/bosses/shears/right_half/shears_right.tres")
+const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const TWO: int = 0
 const LAST: int = 1
 
@@ -120,3 +121,16 @@ func _shown(parts: Array[BodyPart]) -> bool:
 		if part.comes_off:
 			shown = shown and part.visible
 	return shown
+
+
+## A leaf is drawn as wide as it hits: its narrow way, the dark rim counted, reaches past its hit circle and little more
+## (the shader's body and LEAF_SPAN, shot_head.gdshaderinc and shot_orb.gdshaderinc: art pixels, two to a world unit).
+func test_a_leaf_hits_no_wider_than_it_is_drawn() -> void:
+	var fx := Fixture.new(root)
+	for entry: StaffCards in [SHEARS.staffs[1], SHEARS.staffs[3], HALF.staffs[0], HALF.staffs[1], SHEARS.phases[LAST].staffs[0], SHEARS.phases[LAST].staffs[3], SHEARS.phases[LAST].staffs[6]]:
+		check(entry.staff.throws_leaves, "%s throws leaves" % entry.staff.display_name)
+		var leaf: CompiledSpell = fx.spells.compile_staff(entry.cards, entry.staff, SHEARS.stats.spell_scale).casts[0].group.spells[0]
+		var body: float = maxf(8.5, 8.0 * ProjectilesScript.look_zoom(leaf.radius) + 1.5)
+		var narrow: float = (body * 0.9 + 2.0) / 2.0
+		check(leaf.radius <= narrow and leaf.radius > narrow * 0.7, "%s hits %.1f px wide, drawn %.1f" % [entry.staff.display_name, leaf.radius, narrow])
+	fx.free_all()

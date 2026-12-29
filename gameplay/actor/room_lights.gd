@@ -4,10 +4,14 @@ extends RefCounted
 ## (`PropBase.put_out_by`). Questions only, by the actor table; nothing here names a prop, and nothing is kept.
 
 ## Not state: scratch.
-const DERIVED: Array[StringName] = [&"_ids"]
+const DERIVED: Array[StringName] = [&"_ids", &"_dial", &"_hours"]
 ## No element asked for.
 const ANY: Array[StringName] = []
 static var _ids: PackedInt32Array = PackedInt32Array()
+static var _dial: PackedInt32Array = PackedInt32Array()
+static var _hours: PackedFloat64Array = PackedFloat64Array()
+## The topmost may stand this little (radians) short of straight above the middle and still be the first.
+const TOP: float = 0.05
 
 
 ## The nearest to `actor` that one of `elements` puts out (of two as near the lower id), or null.
@@ -44,3 +48,36 @@ static func shines(actor: Actor, id: int, elements: Array[StringName]) -> bool:
 	if body == null or body.prop == null or body.room != actor.room or body.state_triggers == null or body.is_dying():
 		return false
 	return body.prop.put_out_by(body.state_triggers.current(), elements)
+
+
+## The lights of the room of `actor`, burning or not, as the hours of a dial: from the topmost clockwise round their
+## middle. (One list for all who ask: read it at once.)
+static func dial(actor: Actor) -> PackedInt32Array:
+	_dial.clear()
+	_hours.clear()
+	if actor.actors == null:
+		return _dial
+	var middle := Vector2.ZERO
+	for n in actor.actors.open_ids(_ids):
+		if _is_light_of(actor, _ids[n]):
+			_dial.append(_ids[n])
+			middle += actor.actors.places[_ids[n]]
+	middle /= maxf(_dial.size(), 1.0)
+	for id: int in _dial:
+		_hours.append(wrapf(DMath.angle(actor.actors.places[id] - middle) + PI * 0.5 + TOP, 0.0, TAU))
+	for n in range(1, _dial.size()):
+		var id: int = _dial[n]
+		var hour: float = _hours[n]
+		var to: int = n
+		while to > 0 and _hours[to - 1] > hour:
+			_dial[to] = _dial[to - 1]
+			_hours[to] = _hours[to - 1]
+			to -= 1
+		_dial[to] = id
+		_hours[to] = hour
+	return _dial
+
+
+static func _is_light_of(actor: Actor, id: int) -> bool:
+	var body := actor.actors.node_of(id) as Actor
+	return body != null and body.prop != null and body.room == actor.room and not body.is_dying() and body.prop.is_light()

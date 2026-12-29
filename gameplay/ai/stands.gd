@@ -3,7 +3,31 @@ extends RefCounted
 ## The staffs a body planted (`AttackPlan.plants`) and what still casts from there: each casts from the point its foot
 ## stood on, along its own line, and with `AttackPlan.stays` goes on after its attack while the body walks off and
 ## makes the next. So a pattern sounds on under its blows. The brain keeps what is state (`stand_left`, `stand_at`,
-## `stand_angle`, `stand_turns`, `stand_veers`, `stand_age`, `stand_casts`); these are steps of a brain, with nothing kept here.
+## `stand_angle`, `stand_turns`, `stand_veers`, `stand_age`, `stand_casts`, `stand_plan`, `stand_number`, `stand_cast`, `stand_light`); these are steps of a brain, with nothing kept here.
+
+## So far past a light's edge a cast of one that goes round them leaves (px).
+const CLEAR: float = 10.0
+
+
+## The staffs of an attack that puts a light out (`AttackPlan.snuffs`) cast from that light, toward whom it aims at.
+static func plant_at_light(brain: AIBrain, plan: AttackPlan) -> void:
+	if brain.actor.spells == null:
+		return
+	var from: Vector2 = brain.actor.snuffing.casts_from()
+	for at: int in plan.staffs:
+		var hand: int = AIAttackPlans.hand_of(brain, at)
+		if hand < 0:
+			continue
+		brain.stand_left[hand] = INF
+		brain.stand_at[hand] = from
+		brain.stand_angle[hand] = DMath.angle(Actor.place_of(brain.target) - from)
+		brain.stand_turns[hand] = 0.0
+		brain.stand_veers[hand] = 0.0
+		brain.stand_age[hand] = 0.0
+		brain.stand_casts[hand] = 0
+		brain.stand_plan[hand] = -1
+		_tell(brain, hand)
+		brain.actor.spells.count_anew(brain.actor.caster_number(), hand)
 
 
 ## Every staff of `plan` stands where the body plants its staff now, until the attack is over (`leave`).
@@ -22,13 +46,19 @@ static func plant(brain: AIBrain, plan: AttackPlan) -> void:
 		brain.stand_veers[hand] = plan.plants.veers
 		brain.stand_age[hand] = 0.0
 		brain.stand_casts[hand] = plan.stays_casts[number] if number < plan.stays_casts.size() else 0
+		brain.stand_plan[hand] = brain.profile.attack_plans.find(plan) if plan.plants.rounds != null else -1
+		brain.stand_number[hand] = number
+		brain.stand_cast[hand] = -1
+		brain.stand_light[hand] = -1
 		_tell(brain, hand)
 
 
 ## Whether `plan` may be planted now. One that `stands_once` (`AttackPlan`) not while a staff of it still stands; nor that
 ## of a body the storm charges (`SkyCall`), and that not while a prop that would take it lies there either: what it plants
-## is lightning. Any other body's: yes.
+## is lightning. One that comes `after_stands` not while anything it planted does. Any other: yes.
 static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
+	if plan.after_stands and _any_goes_on(brain):
+		return false
 	var call: SkyCall = brain.actor.sky_call
 	if plan.plants == null or not (plan.stays > 0.0) or (call == null and not plan.stands_once):
 		return true
@@ -103,6 +133,13 @@ static func goes_on(brain: AIBrain, hand: int) -> bool:
 	return brain.stand_left[hand] > 0.0 and brain.stand_left[hand] != INF
 
 
+static func _any_goes_on(brain: AIBrain) -> bool:
+	for hand in brain.stand_left.size():
+		if goes_on(brain, hand):
+			return true
+	return false
+
+
 ## The one that would end first, ended and let go of, for an attack that needs a hand and finds none free (-1: none
 ## stands): held down still, what that hand takes up would wind up at once, before its turn (`AttackPlan.gap`).
 static func soonest(brain: AIBrain) -> int:
@@ -130,6 +167,8 @@ static func step(brain: AIBrain, delta: float, intent: ActorIntent) -> void:
 			brain.stand_angle[hand] = wrapf(brain.stand_angle[hand] + turning * delta, -PI, PI)
 			brain.stand_age[hand] += delta
 			_tell(brain, hand)
+		if brain.stand_plan[hand] >= 0:
+			_go_round(brain, hand)
 		if brain.stand_left[hand] == INF:
 			continue
 		brain.stand_left[hand] -= delta
@@ -167,6 +206,59 @@ static func _let_run_off(brain: AIBrain, intent: ActorIntent) -> void:
 ## Whether what stands on hand `hand` has made every cast it is to make there (`AttackPlan.stays_casts`).
 static func _has_cast_all(brain: AIBrain, hand: int) -> bool:
 	return brain.stand_casts[hand] > 0 and brain.actor.spells.casts_made(brain.actor.caster_number(), hand) >= brain.stand_casts[hand]
+
+
+## The staff on hand `hand` goes on to the next light as it has cast from one (`LightRound`), and one a few casts on
+## glows. It casts from the edge of that light, so the light itself is not in its way.
+static func _go_round(brain: AIBrain, hand: int) -> void:
+	var goes: LightRound = brain.profile.attack_plans[brain.stand_plan[hand]].plants.rounds
+	var number: int = brain.stand_number[hand]
+	var cast: int = brain.actor.spells.casts_made(brain.actor.caster_number(), hand)
+	var seeks: bool = goes.at_target.has(number)
+	if cast == brain.stand_cast[hand] and not seeks:
+		return
+	var to: Actor = brain.target if seeks else null
+	if cast != brain.stand_cast[hand]:
+		var dial: PackedInt32Array = RoomLights.dial(brain.actor)
+		if dial.is_empty():
+			return
+		var hour: int = goes.light_of(number, cast)
+		for ahead in range(0 if brain.stand_cast[hand] < 0 else goes.ahead, goes.ahead + 1):
+			if not goes.is_first(number, cast + ahead):
+				continue
+			_glow(brain, goes.glow_of(number), _light(brain, dial, goes.light_of(number, cast + ahead)))
+		brain.stand_cast[hand] = cast
+		brain.stand_light[hand] = _light(brain, dial, hour).id
+		if to == null:
+			to = _light(brain, dial, hour + floori(dial.size() * 0.5))
+	var light := brain.actor.actors.node_of(brain.stand_light[hand]) as Actor
+	if light == null or to == null:
+		return
+	var way: Vector2 = Actor.place_of(to) - light.place()
+	if way.is_zero_approx():
+		way = Vector2.DOWN
+	brain.stand_angle[hand] = DMath.angle(way)
+	brain.stand_at[hand] = light.place() + _out_of(light.prop.hurt_rect(), way.normalized())
+	_tell(brain, hand)
+
+
+static func _light(brain: AIBrain, dial: PackedInt32Array, hour: int) -> Actor:
+	return brain.actor.actors.node_of(dial[posmod(hour, dial.size())]) as Actor
+
+
+static func _glow(brain: AIBrain, cue: StringName, light: Actor) -> void:
+	if cue != &"" and brain.actor.events != null:
+		brain.actor.events.cue_shown.emit(brain.actor.id, cue, light.place() + light.prop.flame_at(), Vector2.UP, 0.0, Color.WHITE, 0)
+
+
+## From a light's foot along `way` to a little past the edge of `box`, its body round the foot.
+static func _out_of(box: Rect2, way: Vector2) -> Vector2:
+	var far: float = INF
+	if way.x != 0.0:
+		far = maxf(box.end.x if way.x > 0.0 else -box.position.x, 0.0) / absf(way.x)
+	if way.y != 0.0:
+		far = minf(far, maxf(box.end.y if way.y > 0.0 else -box.position.y, 0.0) / absf(way.y))
+	return way * (far + CLEAR)
 
 
 static func _tell(brain: AIBrain, hand: int) -> void:

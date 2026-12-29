@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-29: The Snuffer throws back the light it takes
+
+The castle's mini boss was dead in nine seconds, and a wizard who kept far off had nothing to dodge for 95 % of them. It attacks as it walks its round now, and the candle it covers leaks rings of flames and bursts as its hood lifts. When it puts all twelve out the dead candles throw by themselves, one after another round the dial: a wick glows, its flames go across to the candle opposite and light it, and smoke comes the other way round. Under them it hunts, and strikes the hours. More health, harder hits; a far player has something to dodge three quarters of the time. A plan that snuffs may have staffs now, cast from the light, any plan may let its body walk on (`walks`), and planted staffs may go round a room's lights (`LightRound`); a clod with fire in it is drawn as a candle's flame.
+
 ## 2026-12-29: A split screen no longer makes its views' pictures anew in most frames
 
 Each view of a split draws only the part of the screen its cell needs, and that part was given a new size as soon as the line between two views had moved 16 pixels. A new size is a new render target for the view and one for its light, and the browser holds the frame until the GPU has said each is whole. It happened in 43% of the frames while two wizards circle each other and in up to 80% of a fight where they split and meet; not in an equal split, whose panes stand still. A view's part now keeps its size and slides, with some room, and is fitted again only when it is too small or has had much to spare for half a second, and exactly once the line stands still: 19 frames in 60 make one at the worst, where 56 did. And what the first split of a run makes is made behind the loading screen now, when two or more play on the machine.

@@ -19,6 +19,8 @@ static func rest_spot(brain: AIBrain) -> Vector2:
 	if plan != null and plan.burrows != null:
 		var door: int = AIAttackPlans.door_of(brain, plan)
 		return actor.digs.spot(door, plan.burrows) if door != AIBrain.ActorsScript.NONE else Vector2.INF
+	if plan != null and plan.walks:
+		return AIAttackPlans.next_on_round(brain)
 	if plan != null and plan.snuffs != null:
 		return AIAttackPlans.light_spot(brain, plan) if brain.state != AIBrain.State.ATTACK else Vector2.INF
 	if plan != null and plan.shuts > 0.0:
@@ -79,7 +81,7 @@ static func goes_next(brain: AIBrain) -> bool:
 	if plan != null and plan.called:
 		# Up to its partner until they start.
 		return brain.state != AIBrain.State.ATTACK
-	return brain.profile.rests or (plan != null and (plan.at_rest or plan.burrows != null or plan.snuffs != null))
+	return brain.profile.rests or (plan != null and (plan.at_rest or plan.burrows != null or plan.snuffs != null or plan.walks))
 
 
 ## Whether it is to be at its resting place `spot` now, or on its way to it: its profile rests there, or
@@ -103,6 +105,8 @@ static func steer(brain: AIBrain, intent: ActorIntent) -> void:
 		if spot.is_finite() and rest_is_due(brain, spot):
 			_walk_to(brain, spot, intent, THERE)
 			return
+		if not spot.is_finite() and brain.state == AIBrain.State.ATTACK and AIAttackPlans.current(brain).walks and brain.target != null:
+			_walk_to(brain, Actor.place_of(brain.target), intent, brain.profile.stands_off)
 	if brain.state == AIBrain.State.ATTACK and AIAttackPlans.current(brain).rooted:
 		return
 	if brain.profile.drives_in and brain.state != AIBrain.State.ATTACK:

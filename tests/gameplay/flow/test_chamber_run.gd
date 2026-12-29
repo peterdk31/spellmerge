@@ -143,7 +143,7 @@ func test_each_levels_foes_hit_by_its_place() -> void:
 		flow.world_scaling.fix(level, level, map)
 		flow._scale_for(room)
 		var told: Vector3 = root.get_node("Difficulty").get(&"place_harm")
-		check_equal(told, Vector3(scaling.per_place[level].bosses, 1.0, 1.0), "level %d" % level)
+		check_equal(told, Vector3(scaling.per_place[level].bosses, scaling.per_place[level].elites, scaling.per_place[level].others), "level %d" % level)
 		level += 1
 	check_equal(level, 5, "every level")
 

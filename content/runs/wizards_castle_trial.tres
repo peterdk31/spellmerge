@@ -22,6 +22,8 @@ easing = 1.0
 [sub_resource type="Resource" id="harm_1"]
 script = ExtResource("place_harm")
 bosses = 1.8
+elites = 1.4
+others = 1.4
 
 [sub_resource type="Resource" id="scaling"]
 script = ExtResource("4_scaling")

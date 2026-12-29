@@ -490,18 +490,26 @@ bosses = 1.0
 [sub_resource type="Resource" id="harm_2"]
 script = ExtResource("place_harm")
 bosses = 1.2
+elites = 1.1
+others = 1.1
 
 [sub_resource type="Resource" id="harm_3"]
 script = ExtResource("place_harm")
 bosses = 1.5
+elites = 1.2
+others = 1.2
 
 [sub_resource type="Resource" id="harm_4"]
 script = ExtResource("place_harm")
 bosses = 1.7
+elites = 1.3
+others = 1.3
 
 [sub_resource type="Resource" id="harm_5"]
 script = ExtResource("place_harm")
 bosses = 1.8
+elites = 1.4
+others = 1.4
 
 [sub_resource type="Resource" id="scaling"]
 script = ExtResource("4_scaling")

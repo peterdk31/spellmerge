@@ -557,7 +557,6 @@ mass = 3.0
 spell_scale = 1.0
 resist_possess = 1.0
 resist_frost = 0.6
-returned_at_most = 15.0
 
 [sub_resource type="Resource" id="Phase_last"]
 script = ExtResource("phase")

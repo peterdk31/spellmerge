@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## The wizard (content/bosses/wizard, docs/milestones/wizard-boss.md) keeps his promises in the real game: the same
-## order each time, every attack warned of for half a second or more, no blow within a second of a hammer or a scythe, an
-## answer of no more than his page says, his patterns made from the same place along the same line, and going on there under
+## order each time, every attack warned of for half a second or more, no blow within a second of a hammer or a scythe, a
+## shot of no more than his page says, his patterns made from the same place along the same line, and going on there under
 ## his blows.
 
 const SpellsScript := preload("res://core/spells/spells.gd")
@@ -10,6 +10,8 @@ const FlowScript := preload("res://gameplay/flow/flow.gd")
 const StepAway := preload("res://tests/support/step_away.gd")
 const DATA: EnemyBase = preload("res://content/bosses/wizard/wizard.tres")
 const DT: float = 1.0 / 60.0
+## The fights' seed: a run rolls its own, and by it a moon strikes a wall three times in a phase or only twice.
+const RUN_SEED: int = 28122026
 const LEAST_WARNING: float = 0.5
 const REST: float = 1.0
 ## How long a player takes to see a warning, seconds.
@@ -125,6 +127,7 @@ func _play(phase: int, seconds: float, steps: StepsOut = null, meanwhile: Callab
 	flow.run_id_to_play = &"wizard_trial"
 	root.get_node("PlayerInput").call(&"add_virtual_device", 0)
 	events.play_requested.emit(0)
+	tick.sim.run_seed = RUN_SEED
 	_run_until(func() -> bool: return flow.fallen_boss.stands, 600)
 	events.crumble_requested.emit((flow.fallen_boss.boss as Actor).id)
 	# The Favourite's body goes as a frame ends.
@@ -505,8 +508,7 @@ func test_nothing_stops_him() -> void:
 	check_equal(DATA.stagger, &"", "no meter to fill")
 
 
-func test_nothing_he_does_costs_more_than_his_page_says() -> void:
-	check_equal(DATA.stats.returned_at_most, 20.0, "an answer")
+func test_his_health_waits_as_his_page_says() -> void:
 	check_equal(DATA.phases.map(func(phase: EnemyPhase) -> float: return phase.health_waits), [13.0, 0.0, 14.0, 0.0, 14.0, 0.0, 20.0], "his health waits at the big patterns")
 
 

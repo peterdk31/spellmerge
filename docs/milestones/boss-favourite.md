@@ -18,7 +18,7 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 
 - **0.4 s between two attacks,** and he rests only after his showpieces. In the later phases he plants a figure and goes straight on to a fan while it turns.
 - **The Guard of Honour** (new, phase 1) reaches every corner, all phase long.
-- **What hits hard is large:** a typical hit is about 14 of 100 (a guard, a coin or a gem of a figure), All of It and the Crown's coins up to 20, a hammer, a rune or the loose curl 25 to 28. The Volley, the Curl, the Crown's coins and All of It are a size up from what they were (`bigger` once more), and the figures' coins and gems, large already, fly half as fast again: they cross the hall sooner, so fewer are in the air than before (44 on average in the second phase and 81 in the third, with four players and nobody shooting back; 53 and 115 before).
+- **What hits hard is large:** a guard, a coin or a gem of a figure takes 7 to 14 of 100, two shots of a fan at once some 20, a hammer, a rune or the loose curl 25 to 28. The Volley, the Curl, the Crown's coins and All of It are a size up from what they were (`bigger` once more), and the figures' coins and gems, large already, fly half as fast again: they cross the hall sooner, so fewer are in the air than before (44 on average in the second phase and 81 in the third, with four players and nobody shooting back; 53 and 115 before).
 - **One cast takes at most 32 from one wizard** in the first phase and 28 later (`cast_at_most`), so a figure walked into costs one mistake and not the fight.
 
 **His own numbers, not the place's** (`EnemyBase.own_harm`): damage by place would have made all his hits 1.8 times as hard alike, his copies of your spells and his great blows too. His figures needed five to seven times, his blows a little, the copies nothing. So he stays out of it, and the numbers above are his data's.
@@ -61,7 +61,16 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 ## As built
 
 - **Health is 2100** (1920 until 2026-12-29), and 60% more for each extra player (50% until 2026-12-27: four were through it in 96 s). As first built, with 50% and before its later phases grew harder, against dodging bots holding their ready-made staffs (six seeds each): alone they win 5 of 6, in 100 s (standard deviation 6); two win 6 of 6 in 138 s (16), three in 90 s (10), four in 91 s (6). Two are the slowest because the bots' second player heals more than it hurts; one share per player cannot bring all four between 100 and 130 s.
-@@FAR@@
+- **What he costs one who stays far off** (2026-12-29; computer players who keep their distance and dodge, with two strong staffs, seeds 1 and 2; "quiet" is the share of the time with nothing to dodge near, a bar is 100 health):
+
+  | | Fight | Quiet, by phase | Between attacks | Bars lost, by phase |
+  | --- | --- | --- | --- | --- |
+  | 1 player, before | 68 s | 44 % (89 / 12 / 39) | 1.4 s | 0.2 |
+  | 1 player | 66 s | 32 % (25 / 28 / 43) | 0.5 s | 1.9 (0 / 0.8 / 1.1) |
+  | 4 players, before | 66 s | 41 % | 1.4 s | 0.1 each |
+  | 4 players | 63 s | 36 % (31 / 28 / 49) | 0.5 s | 0.8 each |
+
+  With no dash he costs one player 2.8 bars. The longest quiet is his coming undone, 6 s of a scene nobody should have to dodge in; without it the last phase is quiet for about a fifth.
 - **What it cost, by phase, before 2026-12-29** (2026-12-27, "Harder towards the end"): health a player loses a minute to the King alone, computer players with the fourth boss's builds in his room at three times its health, seeds 1 to 3 (`tests/screenshots/shot_boss_fight.gd --boss=favourite --run=king_trial --grown=4 --sturdy --scale=3 --players=N --seed=N`):
 
   | Players | Before, phases 1 / 2 / 3 | Now | The fight |

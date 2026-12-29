@@ -72,7 +72,7 @@ static func ways_of(kit: CarrierKit, spell: CompiledSpell, origin: Vector2, dire
 	var found: PackedVector2Array = PackedVector2Array()
 	var count: int = fits(kit, count_of(spell), spell, origin, direction) if spell.abreast > 0.0 else 1
 	for n in count:
-		var from: Vector2 = kit.shot_origin(n, count, spell, origin, direction)
+		var from: Vector2 = origin_of(kit, n, count, spell, origin, direction) if spell.abreast > 0.0 else origin
 		var to: Vector2 = from + direction.normalized() * reach
 		found.append(from)
 		found.append(to if _passes_walls(kit, spell) else kit.projectiles.grid().clip_to_walls(from, to))

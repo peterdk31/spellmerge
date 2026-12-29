@@ -248,7 +248,7 @@ func fan_angle(n: int, count: int, spell: CompiledSpell) -> float:
 func shot_origin(n: int, count: int, spell: CompiledSpell, origin: Vector2, direction: Vector2) -> Vector2:
 	if spell.opens_at > 0.0:
 		var out: Vector2 = origin + DMath.from_angle(DMath.angle(direction) + fan_angle(n, count, spell)) * spell.opens_at
-		return out if ghost(spell) or projectiles.grid().clip_to_walls(origin, out) == out else Vector2.INF
+		return out if ghost(spell) or is_finite(floor_now()) or projectiles.grid().clip_to_walls(origin, out) == out else Vector2.INF
 	if spell.abreast <= 0.0:
 		return origin
 	return Broadside.origin_of(self, n, count, spell, origin, direction)

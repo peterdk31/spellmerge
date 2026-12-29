@@ -223,21 +223,44 @@ func test_the_strands_leave_a_way_through() -> void:
 ## left from one point struck them with a dozen at once, which felled every new player (measured, 2026-12-29).
 func test_a_strand_never_strikes_one_who_stands_close_many_times() -> void:
 	for data: EnemyBase in [BOUND, FLARE, RIME, CAIRN]:
+		check(data.stats.cast_at_most > 0.0 and data.stats.cast_at_most <= 14.0, "%s: one cast takes %.0f at most" % [data.id, data.stats.cast_at_most])
+		# What the way it opens does by itself, without that cap.
+		var bare := data.duplicate() as EnemyBase
+		bare.stats = data.stats.duplicate() as ActorStats
+		bare.stats.cast_at_most = 0.0
 		for entry: StaffCards in data.staffs:
-			if not entry.cards.has(&"slow"):
-				continue
-			# Its first ring alone: the cards after the last spell, rush or leap before it.
-			var ring: int = entry.cards.find(&"nova")
-			var cards: Array[StringName] = entry.cards.slice(maxi(entry.cards.rfind(&"bolt", ring), maxi(entry.cards.rfind(&"dash"), entry.cards.rfind(&"leap"))) + 1, entry.cards.find(&"bolt", ring) + 1)
-			# One shot, its burn and all: the same ring of only eight, too far apart to strike twice.
-			var sparse: Array[StringName] = cards.filter(func(card: StringName) -> bool: return card != &"plus_two")
-			var one: float = 0.0
-			for turn: float in 6:
-				one = maxf(one, _taken_held(data, entry.staff, sparse, 100.0, turn * 0.13))
-			var worst: float = 0.0
-			for off: float in range(15, 131, 5):
-				worst = maxf(worst, _taken_held(data, entry.staff, cards, off, off))
-			check(one > 0.0 and worst >= one - 0.1 and worst <= one * 2.0 + 0.1, "%s: %.1f at most, one shot of it %.1f" % [data.id, worst, one])
+			for ring: int in entry.cards.size():
+				if entry.cards[ring] != &"nova" or not entry.cards.has(&"slow"):
+					continue
+				# That ring alone: the cards after the last spell, rush or leap before it.
+				var from: int = maxi(entry.cards.rfind(&"bolt", ring), maxi(entry.cards.rfind(&"dash", ring), entry.cards.rfind(&"leap", ring))) + 1
+				var cards: Array[StringName] = entry.cards.slice(from, entry.cards.find(&"bolt", ring) + 1)
+				# One shot, its burn and all: the same ring of only eight, too far apart to strike twice.
+				var sparse: Array[StringName] = cards.filter(func(card: StringName) -> bool: return card != &"plus_two")
+				var one: float = 0.0
+				for turn: float in 6:
+					one = maxf(one, _taken_held(bare, entry.staff, sparse, 100.0, turn * 0.13))
+				var worst: float = 0.0
+				for off: float in range(15, 131, 8):
+					worst = maxf(worst, _taken_held(bare, entry.staff, cards, off, off))
+				check(one > 0.0 and worst >= one - 0.1 and worst <= one * 2.0 + 0.1, "%s, %s: %.1f at most, one shot of it %.1f" % [data.id, cards[0], worst, one])
+
+
+## One player alone breaks the knot after 7 seconds: the first strand is in the air before that.
+func test_one_player_alone_sees_the_first_strand() -> void:
+	var fx := AIFixture.new(root, 1)
+	fx.projectiles.set_bounds(Rect2(-320.0, -200.0, 640.0, 400.0))
+	fx.enemy(BOUND.scene, BOUND, Vector2.ZERO)
+	fx.players[0].set_place(Vector2(200.0, 0.0))
+	fx.players[0].health.invincible = true
+	var most: int = 0
+	var ticks: int = 0
+	while most < 20 and float(ticks) * AIFixture.STEP < 7.0:
+		fx.run_all(1)
+		ticks += 1
+		most = maxi(most, fx.projectiles.get_count())
+	check(most >= 20, "a ring of it within 7 s (%.1f s, %d shots at once)" % [float(ticks) * AIFixture.STEP, most])
+	fx.free_all()
 
 
 ## What a wizard held `off` pixels from `data`'s body, at `angle` round it, loses to one cast of `cards` by `staff`.

@@ -48,22 +48,22 @@ The owner, 2026-12-29: the late bosses, these two among them, "are simply not ve
 
 (After: sixteen fights a number for one player, eight for four and for the lone Crutch, by the newest far-player measure, with the factor of the fifth place, 1.8. Before: with the older measure and without that factor, which did not exist yet. Fights differ a great deal: 9 to 536 lost. A bot pinned in a corner with the boss on top of it is counted as quiet, while it loses the most.)
 
-**How hard one hit is**, of 100 health, before the factor of the fifth place (1.8) and with it: a small shot 4 to 7 (7 to 13), the big one 10 (18), melee 11 to 13 (20 to 23), a slam or a burst seen coming 17 to 19 (31 to 34). One cast takes 45 at most of one player (`cast_at_most`): a ring of 24 shots is born on one spot, and took 149 at once of who stood on it. The small shots are not Heavy: that shoved the player into a wall, a second hit nobody saw coming, and was a sixth of all that was lost. **With several players** each of the two turns to whoever it aimed at longest ago (`AIProfile.turns`), so nobody rests far away.
+**How hard one hit is**, of 100 health, before the factor of the fifth place (1.8) and with it: a small shot 4 to 7 (7 to 13), the big one 10 (18), melee 11 to 13 (20 to 23), a slam or a burst seen coming 17 to 19 (31 to 34). One cast takes 45 at most of one player (`cast_at_most`): a ring of 24 shots is born on one spot, and took 149 at once of who stood on it. While both stand, the small shots are not Heavy: that shoved the player into a wall, a second hit nobody saw coming, and was a sixth of all that was lost. **With several players** each of the two turns to whoever it aimed at longest ago (`AIProfile.turns`), so nobody rests far away.
 
 ## Two that work together
 
 1. **One presses, one holds the floor.** The Crutch comes for you wherever you are: a leap that lands where you stood, a charge, a sweep. The Cane fills the hall: rows from both walls, rings, fans. Keep far from the one and you are in the other's.
 2. **They take turns at the big ones.** A big attack starts only while the other is not in a big one, nor in the short opening after it. One that cannot take its turn loses it after 1.2 s (the Crutch) or 1.5 s (the Cane).
 3. **Twice they do one thing together** (`AttackPlan.calls`), each with its own time (22 and 24 s):
-   - **A Leg Up:** the Cane comes up to the Crutch, which swings and flings it at you, and leaps after it.
-   - **Mind the Gap:** the Cane's rows come from both sides while the Crutch stamps rows down from the north: a grid with holes that walk.
+   - **A Leg Up:** the Cane comes up to the Crutch, which swings and flings it at you (`on_expire homing overcharge ×2 reach ×2 faster leap · nova slow frost bolt`), and leaps after it.
+   - **Mind the Gap:** the Cane's rows come from both sides while the Crutch stamps rows down from the north (`broadside ×3 plus_three ×3 slow reach ×2 bolt`): a grid with holes that walk.
 4. **The Cane covers the Crutch.** As the Crutch's opening begins it may send one short, cold fan (once in 10 s at most).
 5. **They go for different players.** Each takes the nearest player the other is not after, while there is one.
 6. **Their attacks hit each other,** as every enemy's do, but neither turns on the other for it; both resist frost (0.6, the most a boss may), so the other's ice slows them little.
 
 ## The attacks
 
-Every attack winds up with a lane or a ring on the floor, as wide as it strikes, 0.45 s at the least and 0.55 to 0.9 s for what hurts much. One that follows you stops 0.35 s before it goes (the Cane 0.3 s); a leap comes down where you stood as it left the floor. In a card list, `·` stands before what a trigger casts, or between the casts of a multicast. A full bar is 100: a small shot takes about 9, a hook 15, a blade 17 to 25, a hammer 27, a leap 29 to 36. A shot of your own that the Crutch strikes back takes 15 at most.
+Every attack winds up with a lane or a ring on the floor, as wide as it strikes, 0.45 s at the least and 0.55 to 0.9 s for what hurts much. One that follows you stops 0.35 s before it goes (the Cane 0.3 s); a leap comes down where you stood as it left the floor. In a card list, `·` stands before what a trigger casts, or between the casts of a multicast. How much each takes is above ("How hard one hit is"). A shot of your own that the Crutch strikes back takes 15 at most.
 
 ### The Crutch
 

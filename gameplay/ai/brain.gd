@@ -2750,8 +2750,8 @@ func _parted(found: Node2D) -> Node2D:
 	var body := found as Actor
 	if body != null and body.target_rank == Actor.RANK_TAUNTS:
 		return found
-	for partner: Actor in actor.partners:
-		var mind := partner.controller as AIController
+	for partner: Node2D in actor.partners:
+		var mind: AIController = (partner as Actor).controller as AIController if is_instance_valid(partner) else null
 		if mind == null or mind.brain == null or mind.brain.target != found:
 			continue
 		var other: Node2D = _nearest_in(actor, actor.place() + actor.body_offset, SIGHT, found)

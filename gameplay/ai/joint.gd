@@ -19,12 +19,12 @@ static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 	return partner_for(brain, plan) != null
 
 
-## The first partner who has the part `plan` calls for and is there to make it (null: none).
+## The first partner who has the part `plan` calls for and is there to make it, not dazed (null: none).
 static func partner_for(brain: AIBrain, plan: AttackPlan) -> AIBrain:
 	# (Typed as the list is: a freed one may not be put in an `Actor`.)
 	for partner: Node2D in brain.actor.partners:
 		var other: AIBrain = AIAttackPlans.brain_of(partner as Actor) if is_instance_valid(partner) else null
-		if other != null and other.casts_now() and _has_part(other, plan.calls):
+		if other != null and other.casts_now() and not AIAttackPlans.is_dazed(other) and _has_part(other, plan.calls):
 			return other
 	return null
 
@@ -40,7 +40,7 @@ static func caller(brain: AIBrain) -> AIBrain:
 	# (Typed as the list is: a freed one may not be put in an `Actor`.)
 	for partner: Node2D in brain.actor.partners:
 		var other: AIBrain = AIAttackPlans.brain_of(partner as Actor) if is_instance_valid(partner) else null
-		if other == null or not other.casts_now():
+		if other == null or not other.casts_now() or AIAttackPlans.is_dazed(other):
 			continue
 		var plan: AttackPlan = AIAttackPlans.current(other)
 		if plan == null or plan.calls < 0 or not _has_part(brain, plan.calls) or partner_for(other, plan) != brain:
@@ -72,7 +72,7 @@ static func ready(brain: AIBrain, plan: AttackPlan) -> bool:
 	var other: AIBrain = partner_for(brain, plan)
 	if other == null or other.state == AIBrain.State.ATTACK or other.attack_next != plan.calls or AIAttackPlans.winds_plan(other):
 		return false
-	return not (plan.meets > 0.0) or brain.clock - maxf(brain.attack_due, other.attack_due) >= PATIENCE or other.actor.place().distance_to(brain.actor.place()) <= plan.meets
+	return not (plan.meets > 0.0) or minf(brain.clock - brain.attack_due, other.clock - other.attack_due) >= PATIENCE or other.actor.place().distance_to(brain.actor.place()) <= plan.meets
 
 
 ## Where the one who is called walks before it: up to its partner (`AttackPlan.meets`). Vector2.INF: nowhere.

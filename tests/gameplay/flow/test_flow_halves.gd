@@ -175,9 +175,17 @@ func test_neither_half_goes_for_the_other() -> void:
 	var tick: Node = root.get_node("Tick")
 	combat.call("hit", _half().id, _whole(), 1.0)
 	combat.call("hit", _whole().id, _half(), 1.0)
+	for body: Actor in [_whole(), _half()]:
+		check((body.controller as AIController).brain.grudge == null, "hit by the other: no grudge")
+	# A grudge held as the snapshot was taken (one from before this rule) comes back, and is let go at the first thought.
+	var held: AIBrain = (_whole().controller as AIController).brain
+	held.grudge = _half()
+	held._grudge_left = 4.0
 	var snapshot: Snapshot = Snapshot.take(tick.call("state_areas"), root)
-	for when: String in ["hit by the other", "restored"]:
-		for body: Actor in [_whole(), _half()]:
-			check((body.controller as AIController).brain.grudge == null, "%s: no grudge" % when)
-		check_equal(snapshot.restore(tick.call("state_areas"), root), PackedStringArray(), "restored without problems")
+	held._drop_grudge()
+	check_equal(snapshot.restore(tick.call("state_areas"), root), PackedStringArray(), "restored without problems")
+	held = (_whole().controller as AIController).brain
+	check(held.grudge == _half(), "restored with it")
+	held.think(0.01, ActorIntent.new())
+	check(held.grudge == null, "and let go")
 	check(_whole().fights_beside(_half()) and _half().fights_beside(_whole()), "side by side")

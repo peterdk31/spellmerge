@@ -161,7 +161,7 @@ func test_the_caller_waits_only_so_long_for_one_who_cannot_come() -> void:
 
 
 ## Regression: each waited for the other to take its part, for good.
-func test_two_who_call_each_other_go_one_after_the_other() -> void:
+func test_two_who_call_each_other_never_both_wait() -> void:
 	var plans: Callable = func() -> Array[AttackPlan]:
 		var call: AttackPlan = _caller(0, 1)
 		call.urgent = true
@@ -171,7 +171,50 @@ func test_two_who_call_each_other_go_one_after_the_other() -> void:
 	_pair(first, second)
 	var made: Array[Vector3i] = _begun([first, second] as Array[Actor], 10.0)
 	check(made.size() >= 8, "%d halves" % made.size())
-	check(made.any(func(one: Vector3i) -> bool: return one.y == 0 and one.z == 0) or made.any(func(one: Vector3i) -> bool: return one.y == 1 and one.z == 0), "one of them calls")
+	check(made.any(func(one: Vector3i) -> bool: return one.z == 0), "one of them calls (with all alike, always the same)")
+
+
+## Regression: a dazed partner was called as if it could come, so the caller threw one who stood still. The caller makes
+## what it can by itself meanwhile, and the two of them go together again after it.
+func test_a_dazed_partner_is_not_called() -> void:
+	for urgent: bool in [false, true]:
+		var call: AttackPlan = _caller(0, 1)
+		call.urgent = urgent
+		var first: Actor = _enemy(HERE, [call, _plan(1, 0.5, 0.3)] as Array[AttackPlan])
+		var second: Actor = _enemy(THERE, [_plan(0, 0.5, 0.3), _part(1)] as Array[AttackPlan])
+		_pair(first, second)
+		fx.combat.daze(second, 4.0)
+		var during: Array[Vector3i] = _begun([first, second] as Array[Actor], 3.8)
+		check(during.size() >= 3 and during.all(func(one: Vector3i) -> bool: return one.z == (1 if one.y == 0 else 0)), "dazed (urgent %s): %s" % [urgent, during])
+		var after: Array[Vector3i] = _begun([first, second] as Array[Actor], 8.0)
+		check(after.any(func(one: Vector3i) -> bool: return one.y == 1 and one.z == 1), "up again, it is called (urgent %s): %s" % [urgent, after])
+		for body: Actor in [first, second]:
+			fx.enemies.erase(body)
+			body.free()
+
+
+## Regression: the caller's patience compared its partner's due time with its own clock; the clocks drift apart.
+func test_its_patience_is_by_each_one_s_own_clock() -> void:
+	var first: Actor = _enemy(HERE, [_caller(0, 1, 20.0)] as Array[AttackPlan])
+	var second: Actor = _enemy(THERE, [_plan(0, 0.5, 0.3), _part(1)] as Array[AttackPlan])
+	_pair(first, second)
+	_brain(second).clock += 10.0
+	_brain(second).attack_due += 10.0
+	var made: Array[Vector3i] = _begun([first, second] as Array[Actor], AIJoint.PATIENCE + 2.0)
+	check(made.any(func(one: Vector3i) -> bool: return one.y == 0), "it goes from where it stands after its patience, not ten seconds later")
+
+
+## Regression: a partner freed without falling raised an error wherever a turn or a target of its own was asked for.
+func test_a_freed_partner_is_minded_nowhere() -> void:
+	var big: AttackPlan = _plan(0, 0.5, 0.3)
+	big.takes_turn = true
+	var first: Actor = _enemy(HERE, [big] as Array[AttackPlan])
+	_brain(first).profile.parts_targets = true
+	var second: Actor = _enemy(THERE, [_plan(0, 0.5, 0.3)] as Array[AttackPlan])
+	_pair(first, second)
+	fx.enemies.erase(second)
+	second.free()
+	check(_begun([first] as Array[Actor], 6.0).size() >= 3, "it fights on")
 
 
 ## Regression: the Crutch and the Cane turned on each other whenever a shot of the one brushed the other.

@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## Nobody of a boss's fight goes for another of it (the owner, 2026-12-29: "Duo bosses should not aggro eachother";
 ## `Actor.fights_beside`, gameplay/ai/README.md, "Partners"), however they come to hurt or face each other: any
-## spell, any element, a homing shot, a staff left standing, one sent back, a grudge from before, a possession that ends.
+## spell, any element, a homing shot, what is left on the floor, a grudge from before, a possession that ends.
 
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const STEP: float = Fixture.STEP
@@ -108,18 +108,18 @@ func test_nor_any_two_of_a_boss_s_fight() -> void:
 	check(_brain(add).grudge == stranger, "a foe of the room's own is answered, as ever")
 
 
-## A shot sent back is the sender's: the one it came from is hurt by its partner's hand.
-func test_a_shot_sent_back_is_forgiven() -> void:
+## What a shot sent back comes to: it is the sender's from then on, so its shooter is hurt by its partner's hand.
+func test_a_hit_by_its_partner_s_hand_is_forgiven() -> void:
 	var shooter: Actor = fx.imp(HERE, _data([&"bolt"]))
 	var sender: Actor = fx.imp(BETWEEN, _data())
 	_pair(shooter, sender)
 	fx.run_all(1)
 	_hit(sender, shooter)
 	fx.run_all(1)
-	_check_at_player(shooter, "its own shot sent back")
+	_check_at_player(shooter, "hit by its partner")
 
 
-## One hurt in the tick before they came apart, or restored so, lets go of it.
+## One hurt in the tick before they came apart lets go of it.
 func test_a_grudge_from_before_is_let_go() -> void:
 	var whole: Actor = fx.imp(HERE, _data())
 	var half: Actor = fx.imp(BETWEEN, _data())
@@ -162,3 +162,8 @@ func test_the_last_of_two_and_an_add() -> void:
 	var add: Actor = fx.enemy(Fixture.ImpData.scene, _data(), BETWEEN + Vector2(0.0, 40.0), func(body: Actor) -> void: body.is_add = true)
 	first.partner_fell(second)
 	check(first.partners.is_empty() and first.fights_beside(add), "alone, still of the fight")
+	_hit(add, first)
+	_hit(first, add)
+	fx.run_all(2)
+	_check_at_player(first, "the last one, hit by an add")
+	_check_at_player(add, "the add, hit by it")

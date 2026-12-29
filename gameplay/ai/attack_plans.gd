@@ -231,8 +231,8 @@ static func _passed_over(brain: AIBrain, plan: AttackPlan) -> bool:
 ## one, and it did not make the last one itself, but where its partners let `AIProfile.turn_patience` go by (one that is
 ## dazed, or finds nobody within reach, never stops the fight).
 static func has_turn(brain: AIBrain) -> bool:
-	for partner: Actor in brain.actor.partners:
-		var other: AIBrain = brain_of(partner)
+	for partner: Node2D in brain.actor.partners:
+		var other: AIBrain = brain_of(partner as Actor) if is_instance_valid(partner) else null
 		if other == null:
 			continue
 		if _in_big(other) or other.clock < other.opening_until:
@@ -242,10 +242,15 @@ static func has_turn(brain: AIBrain) -> bool:
 	return true
 
 
+## Whether `brain`'s body is dazed: it thinks on, but does nothing.
+static func is_dazed(brain: AIBrain) -> bool:
+	return brain.actor.combat != null and brain.actor.combat.dazed_left(brain.actor) > 0.0
+
+
 ## Whether a partner of `brain`'s body is in the opening after a big attack of its own, `seconds` of it left.
 static func _partner_open(brain: AIBrain, seconds: float) -> bool:
-	for partner: Actor in brain.actor.partners:
-		var other: AIBrain = brain_of(partner)
+	for partner: Node2D in brain.actor.partners:
+		var other: AIBrain = brain_of(partner as Actor) if is_instance_valid(partner) else null
 		if other != null and other.clock + seconds < other.opening_until and not _in_big(other):
 			return true
 	return false
@@ -334,8 +339,8 @@ static func begin(brain: AIBrain) -> bool:
 		brain.went_last = true
 		# Should a daze end it before `finish`, its partners' patience counts from here.
 		brain.turn_since = brain.clock + plan.seconds
-		for partner: Actor in brain.actor.partners:
-			var other: AIBrain = brain_of(partner)
+		for partner: Node2D in brain.actor.partners:
+			var other: AIBrain = brain_of(partner as Actor) if is_instance_valid(partner) else null
 			if other != null:
 				other.went_last = false
 	var clock_of: int = plan.instead_of if plan.instead_of >= 0 else brain.attack_next

@@ -112,6 +112,22 @@ func test_its_attacks() -> void:
 			check(entry.staff.wind_up >= 0.35, "phase %d: %s warns %s s" % [n + 1, entry.staff.display_name, entry.staff.wind_up])
 
 
+## Each phase has a thin ring of dust from the hall's middle under its other attacks, so that nobody is long left with
+## nothing to dodge, wherever they stand and whomever it goes for.
+func test_dust_settles_under_its_other_attacks() -> void:
+	var phases: Array[Array] = _phases()
+	for n in phases.size():
+		var profile: AIProfile = BROOM.profile if n == 0 else BROOM.phases[n - 1].profile
+		var found: Array[AttackPlan] = profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.stays > 0.0)
+		check_equal(found.size(), 1, "phase %d: one goes on under the others" % (n + 1))
+		var haze: AttackPlan = found[0]
+		check(haze.stands_once and not haze.opens and haze.every >= 20.0, "once at a time, and well after its opening")
+		check_equal(haze.plants.marks, PackedVector3Array([Vector3(0.5, 0.5, 0.0)]), "from the hall's middle")
+		var entry: StaffCards = phases[n][haze.staffs[0]]
+		check(entry.staff.wind_up >= 1.0 and entry.staff.cooldown >= 4.0, "gentle: warned of for %s s, and %s s apart" % [entry.staff.wind_up, entry.staff.cooldown])
+		check(entry.cards.has(&"slow") and entry.cards.has(&"nova") and not entry.cards.has(&"fire"), "a slow ring, that bursts no heap")
+
+
 func test_the_big_sweep() -> void:
 	# Boss plan OB14: about 610 px long, every 20 s or so.
 	var big: StaffCards = BROOM.staffs[BIG]

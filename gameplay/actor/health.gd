@@ -147,6 +147,7 @@ func grow(more: float) -> void:
 	if not (more > 0.0) or not is_finite(more):
 		return
 	max_health += more
+	_mark_row()
 	if health > 0.0:
 		health = minf(health + more, max_health)
 	_signals.changed.emit(health, max_health)
@@ -166,6 +167,7 @@ func rescale(most: float) -> void:
 		return
 	health = clampf(health * most / max_health, 0.0, most) if max_health > 0.0 else most
 	max_health = most
+	_mark_row()
 	_signals.changed.emit(health, max_health)
 
 
@@ -182,6 +184,14 @@ func protect(seconds: float) -> void:
 ## Unhurtable from now on (`on`), or no more: as `protect`, with no time of its own.
 func hold(on: bool) -> void:
 	held = on
+	_mark_row()
+
+
+## The body's view rows take it again at the next hand-over: what changes here outside its step, on a body
+## the hand-over may be passing over (`Actor._rows_settled`; its health itself is compared there).
+func _mark_row() -> void:
+	if actor != null:
+		actor.view_due = true
 
 
 ## No hit takes the health under `share` of its most from now on (0: none stops it): hits still land, but what would go

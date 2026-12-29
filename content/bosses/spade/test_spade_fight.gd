@@ -569,13 +569,34 @@ func test_its_graves_give_back_in_the_order_they_were_dug() -> void:
 			from.append(at)
 		return from.size() >= 3, 12.0)
 	check(from.size() >= 2, "it throws from more than one: %s" % from)
+	var first: int = 0 if from[0].distance_to(graves[0].place()) < 1.0 else 1
 	for n in from.size():
-		check(from[n].distance_to(graves[0].place()) < 1.0 or from[n].distance_to(graves[1].place()) < 1.0, "from a grave's middle")
+		check(from[n].distance_to(graves[(first + n) % 2].place()) < 1.0, "from each grave's middle in its turn: %s" % from)
 	for grave: Actor in _open():
 		_shut(grave)
 	tick.run(STEP)
 	tick.run(STEP)
-	check(not _gives("Given back").is_finite(), "with every grave shut nothing comes")
+	for i in 60:
+		if not _open().is_empty():
+			break
+		check(not _gives("Given back").is_finite() and not _gives("Grave lights").is_finite(), "with every grave shut nothing comes")
+		tick.run(STEP)
+
+
+## With the only grave shut as the attack that plants them begins, they cast nothing at all: not from the Spade itself
+## (review finding).
+func test_with_its_grave_gone_it_does_not_cast_from_itself() -> void:
+	_begin(1, Vector2(-190.0, 60.0))
+	check(_until(func() -> bool: return _gives("Given back").is_finite(), 20.0) >= 0.0, "it throws")
+	var brain: AIBrain = (boss.controller as AIController).brain
+	check(AIAttackPlans.current(brain).plants != null, "as its attack is under way")
+	for grave: Actor in _open():
+		_shut(grave)
+	tick.run(STEP)
+	tick.run(STEP)
+	for i in 60:
+		tick.run(STEP)
+		check(not _gives("Given back").is_finite() and not _gives("Grave lights").is_finite(), "nothing winds up")
 
 
 ## Whoever stands in a grave keeps it still, and its wind-up ends as they step in.
@@ -587,5 +608,9 @@ func test_a_grave_somebody_stands_in_lies_still() -> void:
 	for i in 60 * 4:
 		wizard.set_place(at)
 		tick.run(STEP)
-		if i > 1:
-			check(_gives("Given back") != at and _gives("Grave lights") != at, "not from under their feet")
+		if i <= 1:
+			continue
+		for called: String in ["Given back", "Grave lights"]:
+			var from: Vector2 = _gives(called)
+			if from.is_finite():
+				check(_open().any(func(one: Actor) -> bool: return one.place().distance_to(from) < 1.0 and from.distance_to(at) > 30.0), "from another grave than under their feet, not %s" % from)

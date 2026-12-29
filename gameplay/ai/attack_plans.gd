@@ -546,6 +546,9 @@ static func hold(brain: AIBrain, left: float, intent: ActorIntent) -> void:
 		if plan.snuffs != null and not brain.actor.snuffing.holds(n, brain.windup_for(hand)) and not brain.actor.caster.is_winding(hand):
 			intent.hold(hand, false)
 			continue
+		if AIStands.has_no_place(brain, plan, hand):
+			intent.hold(hand, false)
+			continue
 		if plan.casts_once() and brain.attack_wound & (1 << n) != 0 and not brain.actor.caster.is_winding(hand):
 			# It has cast: a button still held would cast again.
 			intent.hold(hand, false)

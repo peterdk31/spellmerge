@@ -296,7 +296,7 @@ Its health is 200, and 30% more for each extra player. The healer of a pair hard
 - **It flings as it digs** (Spoil: sheaves of clods all round, one at its target). A dig was a second of free time.
 - **It comes up by whoever stays away** (`BurrowMove.seeks`), out of the grave nearest a player drawn by lot, with a ring of clods round its pulse. It is under for about 1 s, not 1.5; the earth still shakes for 0.9 s first.
 - **It digs to the side** of the line to its target (`PropDig.aside`). On the line itself every shot fired at the Spade shut its graves, and it hardly ever went under.
-- Pauses of 0.2 to 0.6 s (0.4 to 1.2 before), 430 health (200 before) and 45% more for each extra player (30% before), a little faster on its foot. As felt there: a shot takes 6 to 8 of 100 health, its smack 15.
+- Pauses of 0.1 to 0.6 s (0.4 to 1.2 before), 430 health (200 before) and 45% more for each extra player (30% before), a little faster on its foot. As felt there: a shot takes 6 to 8 of 100 health, its smack 15.
 - **The light on its blade shows now:** its motes named a kind there is not.
 
 **Measured** (`tests/bots/far_fights.gd`: a player who keeps 235 px away with a strong staff, eight fights, at its place):

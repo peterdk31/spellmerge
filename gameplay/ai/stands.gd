@@ -136,6 +136,12 @@ static func goes_on(brain: AIBrain, hand: int) -> bool:
 	return brain.stand_left[hand] > 0.0 and brain.stand_left[hand] != INF
 
 
+## Whether hand `hand` of the attack under way, `plan`, goes round what its body dug (`LightRound.dug`) and there is none
+## left: it casts nothing then, rather than from the body.
+static func has_no_place(brain: AIBrain, plan: AttackPlan, hand: int) -> bool:
+	return plan.plants != null and plan.plants.rounds != null and plan.plants.rounds.dug != &"" and not (brain.stand_left[hand] > 0.0)
+
+
 static func _any_goes_on(brain: AIBrain) -> bool:
 	for hand in brain.stand_left.size():
 		if goes_on(brain, hand):

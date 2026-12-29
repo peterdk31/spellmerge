@@ -259,19 +259,78 @@ func test_it_stays_longer_over_a_light_with_one_player() -> void:
 	check_equal(stayed, [snuff.cover_seconds + 0.5, snuff.cover_seconds] as Array[float], "longer alone")
 
 
-func test_a_plan_that_snuffs_does_nothing_else() -> void:
+func test_a_plan_that_snuffs_has_two_staffs_at_most_and_does_nothing_else() -> void:
 	var plan := AttackPlan.new()
 	plan.snuffs = snuff
-	check_equal(plan.problems(1, false), PackedStringArray(), "sound with no staff")
-	plan.staffs = PackedInt32Array([0])
-	check_equal(plan.problems(1, false).size(), 1, "not with one")
+	check_equal(plan.problems(3, false), PackedStringArray(), "sound with no staff")
+	plan.staffs = PackedInt32Array([0, 1])
+	check_equal(plan.problems(3, false), PackedStringArray(), "with one under the cap and one as it is lifted")
+	plan.gap = 0.5
+	check_equal(plan.problems(3, false).size(), 1, "its cap says when each casts, not a gap")
+	plan.gap = 0.0
+	plan.staffs = PackedInt32Array([0, 1, 2])
+	check_equal(plan.problems(3, false).size(), 1, "not with three")
 	plan.staffs = PackedInt32Array()
+	plan.rooted = true
+	plan.walks = true
+	check(plan.problems(3, false).size() >= 1, "nor does it walk on meanwhile")
+	plan.rooted = false
+	plan.walks = false
 	snuff.cover_seconds = 0.0
 	check_equal(plan.problems(1, false).size(), 1, "nor with no time")
 	plan.snuffs = LightSnuff.new()
 	plan.lights_least = 2
 	plan.lights_most = 1
 	check_equal(plan.problems(1, false).size(), 1, "nor for no number of lights")
+
+
+## What was light comes back as something thrown: from before the light's foot, the first staff as the cap is down, the
+## second as it is lifted.
+func test_its_staffs_cast_from_the_light() -> void:
+	var light: Actor = _candle(START + Vector2(130.0, 0.0))
+	_snuffer()
+	var brain: AIBrain = Fixture.ai(body).brain
+	brain.profile.attack_plans[0].staffs = PackedInt32Array([0, 1])
+	brain.profile.attack_plans[0].pause = 5.0
+	var foot: Vector2 = light.place() + Vector2(0.0, Snuffing.BEFORE_IT)
+	var wound: Array[float] = []
+	fx.bus.cast_winding.connect(func(caster: int, _staff: int, _card: StringName, from: Vector2, _way: Vector2, _seconds: float, _tint: Color, _look: int, _tag: int, _cue: StringName, _cards: Array[StringName], _takes: PackedFloat32Array) -> void:
+		if caster == body.id:
+			wound.append(from.distance_to(foot)))
+	var cast: Array[Array] = [[], []]
+	fx.bus.cast_left.connect(func(caster: int, staff: int) -> void:
+		if caster == body.id:
+			cast[staff].append(body.snuffing.stage))
+	check(_until(Snuffing.Stage.LOWERS), "it is at a light")
+	check(_until(Snuffing.Stage.NONE), "and done with it")
+	check(not cast[0].is_empty() and not cast[0].has(Snuffing.Stage.LOWERS), "the first once the light is out: %s" % [cast[0]])
+	check(cast[1].size() == 1 and cast[1][0] != Snuffing.Stage.LOWERS, "the second once, no sooner: %s" % [cast[1]])
+	check(not wound.is_empty() and wound.max() < 40.0 and body.place().distance_to(foot) > 60.0, "from the light, not from its body: %s" % [wound])
+
+
+## Its round goes on as it attacks (`AttackPlan.walks`): toward the light it puts out next, and with none left after
+## whom it fights, no nearer than it keeps.
+func test_it_attacks_as_it_walks() -> void:
+	for dark: bool in [false, true]:
+		var light: Actor = _candle(START + Vector2(150.0, 150.0), &"unlit" if dark else &"lit")
+		_snuffer()
+		var brain: AIBrain = Fixture.ai(body).brain
+		var walks := AttackPlan.new()
+		walks.staffs = PackedInt32Array([0])
+		walks.seconds = 1.2
+		walks.walks = true
+		walks.opens = true
+		brain.profile.stands_off = 70.0
+		brain.profile.attack_plans[0].urgent = false
+		brain.profile.attack_plans.append(walks)
+		AIAttackPlans.restart(brain)
+		check(_run(3.0, func() -> bool: return brain.state == AIBrain.State.ATTACK and AIAttackPlans.current(brain) == walks), "dark %s: it attacks" % dark)
+		var to: Vector2 = Actor.place_of(brain.target) if dark else light.place()
+		var from: float = body.place().distance_to(to)
+		_run(0.6)
+		check(brain.state == AIBrain.State.ATTACK and body.place().distance_to(to) < from - 25.0, "dark %s: %.0f px nearer as it does" % [dark, from - body.place().distance_to(to)])
+		after_each()
+		before_each()
 
 
 ## A chill stretches what it does with its cap, as it does all its body does.

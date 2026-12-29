@@ -322,3 +322,6 @@ func _check_planted(entries: Array[StaffCards], profile: AIProfile) -> void:
 		for n in plan.staffs.size():
 			var staff: StaffBase = entries[plan.staffs[n]].staff
 			check(plan.gap * n + staff.wind_up < plan.seconds, "%s is up in time, number %d" % [staff.display_name, n])
+		# Regression: two plants of one id, and the lone Cane's third row stood on the first in place of coming from the north.
+		if plan.staffs.size() > 1:
+			check_equal(plan.plants.marks.size(), plan.staffs.size(), "a mark of its own for each staff of \"%s\"" % entries[plan.staffs[0]].staff.display_name)

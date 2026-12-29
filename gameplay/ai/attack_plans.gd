@@ -247,6 +247,12 @@ static func is_dazed(brain: AIBrain) -> bool:
 	return brain.actor.combat != null and brain.actor.combat.dazed_left(brain.actor) > 0.0
 
 
+## Whether somebody is on its hook now (`AttackPlan.hooks`), who can dodge nothing: it draws them in first,
+## with no new attack, and what it left standing holds its fire (`AIStands`).
+static func draws_in(brain: AIBrain) -> bool:
+	return brain.actor.hooks != null and brain.actor.hooks.states.has(Hooks.State.TOWS)
+
+
 ## Whether a partner of `brain`'s body is in the opening after a big attack of its own, `seconds` of it left.
 static func _partner_open(brain: AIBrain, seconds: float) -> bool:
 	for partner: Node2D in brain.actor.partners:
@@ -304,7 +310,7 @@ static func begin(brain: AIBrain) -> bool:
 	if not ordered and not brain.profile.attack_plans.is_empty() and (brain.attack_next < 0 or not serves(brain, current(brain))):
 		draw(brain)
 	var plan: AttackPlan = current(brain)
-	if plan == null or brain.target == null or brain.actor.caster == null or not brain.casts_now() or brain.clock < brain.attack_due:
+	if plan == null or brain.target == null or brain.actor.caster == null or not brain.casts_now() or brain.clock < brain.attack_due or draws_in(brain):
 		return false
 	if ordered and _order_waits(brain, plan):
 		return false

@@ -140,7 +140,8 @@ class Cost:
 ## and wore the ring of that all the time. The draws were set anew where they came down, 10% over what a row takes (the
 ## Shears in two 20%, as they were), and none went up. Most came down by the ring and by what was joined since the row was
 ## set; the oil's and the gardens' foes' (138 of 265 the same hour, 216 of 272) because the four, hit, keep together and
-## the views seldom stand apart. The times are as they were. Still over: the Spade, 123 draws of 117, with what hits show.
+## the views seldom stand apart. The times are as they were. The Spade then took 123 of its 117 with what hits show;
+## 117 since the reactions' names and the damage numbers' sizes share their calls.
 ## The Old Broom in its last phase ("4p broom web", set that night): 16.0 / 21.4 ms, 4.8 a tick, 124 draws at the most in
 ## three runs, the king 16.3 / 20.6, 4.9 beside them on a machine then fast. So its times are the king's, and its draws
 ## 10% over its own.

@@ -12,7 +12,8 @@ extends RefCounted
 ##   picks a head, draws a spend (a share of the whole) and splits it over the numbers by a die each,
 ##   so the numbers' qualities, each by its weight, add up to the spend: one number high leaves less
 ##   for the rest. Each number is then a whole step (`STEPS`) between its range's ends. It may put a
-##   card and a sigil on it, and names it by its best number ("Quick Curl staff").
+##   card and a sigil on it, and names it by its best number ("Quick Curl staff"). Its ranges grow with the
+##   place of the run it is found in (`GROWTH`, `StaffGrowth`): the first place's are the rules' own.
 ## - **The value** (`value(numbers)`, 0 to 1) is the numbers' qualities on one scale for every staff
 ##   (`SCALE`, weighed by `WEIGHTS`), rolled or premade, so a premade staff has a tier as a rolled one
 ##   does. The tiers are cut where the common rules' rolls are: the bottom half common, then uncommon
@@ -46,7 +47,9 @@ const DIE_SIGIL_PICK: int = 13
 ## by itself.
 const DIE_FLOOR: float = 0.05
 
-## Every staff's numbers on one scale: by field, Vector2(worst, best). A rule's ranges lie within it.
+## Every staff's numbers on one scale: by field, Vector2(worst, best). A rule's ranges lie within it. Its best ends
+## are the first place's: a later place's staffs roll past them (`GROWTH`), told by the number and not by a richer
+## tier, else most late staffs would look fabled.
 const SCALE: Dictionary = {
 	&"slots": Vector2(2.0, 12.0),
 	&"max_mana": Vector2(50.0, 300.0),
@@ -55,17 +58,17 @@ const SCALE: Dictionary = {
 	&"wind_up": Vector2(0.5, 0.0),
 	&"first_wait": Vector2(1.0, 0.0),
 	&"spread": Vector2(10.0, 0.0),
-	# A quarter to four times the cards' damage: wider than any roll of biome 1 (0.5 to 2), so a later
-	# biome's rules may roll wider by data alone and be worth more for it.
-	&"damage_mult": Vector2(0.25, 4.0),
+	&"damage_mult": Vector2(0.25, 2.0),
 }
+## How a roll's ranges grow with the place it is found in.
+const GROWTH: StaffGrowth = preload("res://core/items/staff_growth.tres")
 ## How much each number counts in a staff's value (the rules weigh their spend the same way, so a
-## roll's value follows its spend). Damage counts over its whole wide scale: biome 1's range (0.5 to
-## 2) is two fifths of it, so its 5 there is the 2 the rules spend on that range, the most of any
-## number, since it scales every hit as a cooldown only paces a cycle.
+## roll's value follows its spend). Damage counts over its whole scale, a little wider than the rules' range (0.5 to
+## 2), so its weight there is the 2 the rules spend on that range, the most of any number, since it scales every
+## hit as a cooldown only paces a cycle.
 const WEIGHTS: Dictionary = {
 	&"slots": 1.5, &"max_mana": 1.0, &"mana_regen": 1.0, &"cooldown": 1.5, &"wind_up": 1.0, &"first_wait": 0.5, &"spread": 0.5,
-	&"damage_mult": 5.0,
+	&"damage_mult": 7.0 / 3.0,
 }
 ## The whole steps of each number: a slot, 5 mana, half a mana a second, a twentieth of a second,
 ## half a degree, a twentieth of the cards' damage. A rolled number is always one, so a loadout
@@ -77,8 +80,7 @@ const STEPS: Dictionary = {
 ## The value where each tier above common starts (uncommon, rare, very rare, fabled): where the common
 ## rules' (`content/staff_rolls/common.tres`) rolls cross a half, four fifths, nineteen twentieths and
 ## 199 two-hundredths.
-## (Damage counts over its wide scale, so a common roll's value lies lower than its spend.)
-const TIER_AT: PackedFloat64Array = [0.394, 0.554, 0.662, 0.699]
+const TIER_AT: PackedFloat64Array = [0.5066, 0.7123, 0.8511, 0.8987]
 
 
 ## The dice of one roll: DICE rolls of the run's chance `sim` under `purpose` and `key`, the
@@ -94,8 +96,9 @@ static func dice_of(sim: SimScript, purpose: StringName, key: int, counter: int)
 ## A staff rolled by `rules` with `dice` (DICE rolls in [0, 1)): its head, its numbers (`rolled`),
 ## its name, maybe a card and a sigil, its pool full. Null for rules with no head or too few dice.
 ## The card and the sigil are picked among those of the rules that `pool`, the run's content, allows
-## (`ContentPool.kept`, meta progression MP4; null: all of them).
-static func roll(rules: StaffRollRules, dice: PackedFloat64Array, pool: ContentPool = null) -> ItemStack:
+## (`ContentPool.kept`, meta progression MP4; null: all of them). `place`: the place of the run it is found in (1:
+## the first), whose ranges it rolls in (`GROWTH`).
+static func roll(rules: StaffRollRules, dice: PackedFloat64Array, pool: ContentPool = null, place: int = StaffGrowth.FIRST) -> ItemStack:
 	if rules == null or rules.heads.is_empty() or dice.size() < DICE:
 		return null
 	var head: StaffBase = rules.heads[_pick(dice[DIE_HEAD], rules.heads.size())]
@@ -107,7 +110,7 @@ static func roll(rules: StaffRollRules, dice: PackedFloat64Array, pool: ContentP
 	for field: StringName in StaffNumbers.FIELDS:
 		if not quality.has(field):
 			continue
-		var span: Vector2 = rules.range_of(field)
+		var span: Vector2 = GROWTH.range_at(field, place, rules.range_of(field))
 		numbers.set(field, _stepped(field, lerpf(span.x, span.y, float(quality[field])), span))
 		if rules.words.has(String(field)) and (best == &"" or _better(field, best, quality, dice)):
 			best = field
@@ -135,6 +138,23 @@ static func value(numbers: StaffNumbers) -> float:
 		total += weight * quality_on(numbers.value_of(field), SCALE[field])
 		whole += weight
 	return total / whole
+
+
+## The number (one of `StaffNumbers.FIELDS`) a staff of `numbers` is strongest at: the one its name says ("Mighty Moon
+## staff", by the words of the roll tiers `rules`), else, for a name with none of their words, its best on SCALE,
+## the one that counts most of those alike.
+static func strongest(numbers: StaffNumbers, rules: Array[StaffRollRules]) -> StringName:
+	var word: String = numbers.name.get_slice(" ", 0)
+	for tier: StaffRollRules in rules:
+		for field: String in tier.words:
+			if word != "" and str(tier.words[field]) == word:
+				return StringName(field)
+	var best: StringName = &""
+	for field: StringName in StaffNumbers.FIELDS:
+		var more: float = quality_on(numbers.value_of(field), SCALE[field]) - (quality_on(numbers.value_of(best), SCALE[best]) if best != &"" else -1.0)
+		if more > 0.0 or (more == 0.0 and WEIGHTS[field] > WEIGHTS[best]):
+			best = field
+	return best
 
 
 ## The rarity tier (`LootTier`) of a staff of `numbers`: by its value against TIER_AT, one tier up

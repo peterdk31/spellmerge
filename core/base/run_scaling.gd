@@ -20,6 +20,10 @@ const MOST_PLAYERS: int = InputFrame.SEATS
 @export var per_depth: ScaleCurve = null
 ## The factor per extra player: its start with one player, its end with four (null: 1 for any number).
 @export var per_player: ScaleCurve = null
+## How much harder the foes hit in each place of the run, by how many places the party entered before it
+## (a chamber run's level, a world's biome; the last entry holds for every place past it; empty: as
+## their data says everywhere).
+@export var per_place: Array[PlaceHarm] = []
 
 
 ## A copy of its own, its curves too (run generation RG6, `RunDefinition.copied`).
@@ -27,6 +31,7 @@ func copied() -> RunScaling:
 	var made: RunScaling = duplicate(false)
 	made.per_depth = per_depth.duplicate(false) if per_depth != null else null
 	made.per_player = per_player.duplicate(false) if per_player != null else null
+	made.per_place = per_place.duplicate()
 	return made
 
 
@@ -47,6 +52,15 @@ static func for_players(curve: ScaleCurve, players: int) -> float:
 	return curve.at(float(clampi(players, 1, MOST_PLAYERS) - 1) / float(MOST_PLAYERS - 1))
 
 
+## `per_place` as plain numbers, for the map (`BiomeMap.place_harm`): by place its bosses', its elites' and
+## the others' factor.
+func harm_table() -> PackedFloat32Array:
+	var made := PackedFloat32Array()
+	for place: PlaceHarm in per_place:
+		made.append_array([place.bosses, place.elites, place.others])
+	return made
+
+
 ## A room's enemy budget `budget` (`MapRules.room_budget`) at the scale `scale`: rounded, 1 at least.
 static func scaled_budget(budget: int, scale: float) -> int:
 	return maxi(1, roundi(float(budget) * scale))
@@ -59,4 +73,10 @@ func problems(what: String) -> PackedStringArray:
 		found.append_array(per_depth.problems("%s: scaling per depth" % what))
 	if per_player != null:
 		found.append_array(per_player.problems("%s: scaling per player" % what))
+	for at in per_place.size():
+		var named: String = "%s: harm of place %d" % [what, at]
+		if per_place[at] == null:
+			found.append("%s is empty." % named)
+		else:
+			found.append_array(per_place[at].problems(named))
 	return found

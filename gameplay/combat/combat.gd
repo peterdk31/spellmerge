@@ -621,7 +621,7 @@ func _on_hit_damage_asked(tag: int, shot: int, answer: HitDamage) -> void:
 	var profile: HitProfile = spells.hit_profile(tag, shot)
 	if profile == null or profile.heal > 0:
 		return
-	answer.damage = profile.damage * _power_of(tag)
+	answer.damage = profile.damage * _power_of(tag, profile.own_harm)
 
 
 ## A swing's block (the projectile manager's `impact_carrier` while it is sent, no shot of its own)
@@ -1882,7 +1882,7 @@ func _strike(by: int, row: int, position: Vector2, profile: HitProfile, kind: St
 	# The actor table, found once for the caster's power and the target's team (perf plan H3b).
 	var table: ActorsScript = _table()
 	# The caster's power (boss plan OB7), read now from its body: its hit, its slam and its burn.
-	var power: float = _power_in(table, _tag) if _caster_open(_tag) else 1.0
+	var power: float = _power_in(table, _tag, profile.own_harm) if _caster_open(_tag) else 1.0
 	if power <= 0.0:
 		_powerless_touch(by, node, profile)
 		return
@@ -1995,12 +1995,13 @@ static func _slam_of(profile: HitProfile, damage: float, gust: float, power: flo
 	return maxi(roundi(damage * GUST_SLAM_SHARE), 1) if gust > 0.0 else 0
 
 
-## The power of the caster of the spell `tag` (boss plan OB7: its body's `Stats.power`), read at
+## The power of the caster of the spell `tag` (boss plan OB7: `Actor.hits_with`, its body's `Stats.power` × its
+## place's `Actor.harm`), read at
 ## the hit, so compiled spells stay shared between bodies and a change counts at once. 1 when the
 ## caster is gone or its id is another body's now (`Spells.cast_by_open`), when it has no stats, or
-## for no spell (a plain hit).
-func _power_of(tag: int) -> float:
-	return _power_in(_table(), tag) if _caster_open(tag) else 1.0
+## for no spell (a plain hit). With `own_harm` (`HitProfile.own_harm`) its place has no part in it.
+func _power_of(tag: int, own_harm: bool) -> float:
+	return _power_in(_table(), tag, own_harm) if _caster_open(tag) else 1.0
 
 
 ## Whether the spell `tag`'s caster is still the one that cast it (`Spells.cast_by_open`): false for
@@ -2011,9 +2012,9 @@ func _caster_open(tag: int) -> bool:
 
 ## `_power_of` with the actor table already found (`_table()`), for a spell whose caster is open
 ## (`_caster_open`).
-func _power_in(table: ActorsScript, tag: int) -> float:
+func _power_in(table: ActorsScript, tag: int, own_harm: bool) -> float:
 	var body: Actor = table.node_of(SpellTag.caster_of(tag)) as Actor if table != null else null
-	return body.stats.power if body != null and body.stats != null else 1.0
+	return body.hits_with(own_harm) if body != null else 1.0
 
 
 ## The row's body's share resisted of the status `st` (its `Stats`, boss plan OB7), 0 for a plain

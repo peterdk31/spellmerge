@@ -5,8 +5,9 @@ extends "res://tests/support/suite.gd"
 ## as the room is filled (more and richer by depth, each a full build: `EliteStaffs`, `staff_roll_elite`,
 ## keyed by the room, counted by the elite staffs filled) and tells them as plain values in
 ## `run_room_filled`; the elite stands holding exactly those staffs beside its own (its elite card on its
-## own first staff, none moved onto a rolled one) and fights with them; on its death it lays each as it
-## was, cards and sigils on (a boss's staffs never); a staff lying keeps its numbers through a snapshot,
+## own first staff, none moved onto a rolled one) and fights with them; on its death it rarely lays one as it
+## was, cards and sigils on, else one of their cards and a pile of coins (`EliteSpoils`; the owner,
+## 2026-12-29), and always what a player put on them (`EliteDrops`; a boss's staffs never); a staff lying keeps its numbers through a snapshot,
 ## and a living elite restored holds its staffs again. On the real autoloads, in CB3's split test map
 ## (tests/support/biome_maps.gd), as test_special_rooms.gd.
 const FlowScript := preload("res://gameplay/flow/flow.gd")
@@ -14,6 +15,7 @@ const TickScript := preload("res://core/sim/tick.gd")
 const RunScript := preload("res://gameplay/run/run.gd")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 const EntitiesScript := preload("res://gameplay/ai/entities.gd")
+const RewardsScript := preload("res://gameplay/rewards/rewards.gd")
 const DT: float = 1.0 / 60.0
 const SPITTER: StringName = &"spitter"
 const MITE: StringName = &"crypt_mite"
@@ -129,6 +131,30 @@ func _staffs_lying() -> Array[GroundItem]:
 		if row.stack.kind == ItemKinds.STAFF:
 			out.append(row)
 	return out
+
+
+## The cards lying on the ground.
+func _cards_lying() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for row: GroundItem in items.call(&"lying"):
+		if row.stack.kind == ItemKinds.CARD:
+			out.append(row.stack.id)
+	return out
+
+
+func _coins_lying() -> int:
+	return (root.get_node("Rewards").get(&"_coin_numbers") as PackedInt32Array).size()
+
+
+## The foes `bodies` fall, an elite's staff falling by `chance` for the while (`EliteSpoils.staff_chance`).
+func _kill(bodies: Array[Actor], chance: float) -> void:
+	var spoils: EliteSpoils = RewardsScript.SPOILS
+	var was: float = spoils.staff_chance
+	spoils.staff_chance = chance
+	for body: Actor in bodies:
+		EventBus.of(root).emit_signal("enemy_died", 0, body, body.position, -1)
+	_ticks(2)
+	spoils.staff_chance = was
 
 
 func test_an_elite_s_staffs_are_full_builds_more_and_richer_by_depth() -> void:
@@ -270,7 +296,7 @@ func _holds_exactly(body: Actor, rows: Array, plain: EnemyBase) -> void:
 		check_equal(body.caster.slot_count(0), plain.staffs[0].staff.slots + 1, "in its slot more, as before")
 
 
-func test_an_elite_fights_with_exactly_its_staffs_and_lays_them_as_they_were() -> void:
+func test_an_elite_fights_with_exactly_its_staffs_and_lays_one_as_it_was() -> void:
 	var spitter_rows: Array = _rows(DEEP, 0, &"cast_on_kill")
 	var mite_rows: Array = _rows(3, 2)
 	var staffs: Array = [spitter_rows, mite_rows]
@@ -292,18 +318,17 @@ func test_an_elite_fights_with_exactly_its_staffs_and_lays_them_as_they_were() -
 			_holds_exactly(body, mite_rows, plain_mite)
 	var living: Snapshot = Snapshot.take(tick.state_areas(), root)
 	check_equal(living.problems, PackedStringArray(), "the living elites: nothing it cannot save")
-	for body: Actor in stood:
-		EventBus.of(root).emit_signal("enemy_died", 0, body, body.position, -1)
-	_ticks(2)
+	_kill(stood, 1.0)
 	var lying: Array[GroundItem] = _staffs_lying()
-	check_equal(lying.size(), spitter_rows.size() + mite_rows.size(), "each elite laid each of its staffs")
-	for row: Array in spitter_rows + mite_rows:
-		var want: ItemStack = StaffRow.stack_of(row, registry)
+	check_equal(lying.size(), 2, "each elite laid one of its staffs, never more")
+	for ground: GroundItem in lying:
 		var found: bool = false
-		for ground: GroundItem in lying:
+		for row: Array in spitter_rows + mite_rows:
+			var want: ItemStack = StaffRow.stack_of(row, registry)
 			if ground.stack.rolled != null and ground.stack.rolled.same_as(want.rolled) and ground.stack.cards == want.cards and ground.stack.sigils == want.sigils:
 				found = true
-		check(found, "%s lies as it was used: its numbers, cards and sigils" % want.shown_name())
+		check(found, "%s lies as it was used: its numbers, cards and sigils" % ground.stack.shown_name())
+	check(_cards_lying().is_empty(), "and no card beside it")
 	var snapshot: Snapshot = Snapshot.take(tick.state_areas(), root)
 	check_equal(snapshot.problems, PackedStringArray(), "nothing it cannot save")
 	var before: Array = lying.map(func(row: GroundItem) -> Array: return StaffRow.of(row.stack))
@@ -322,6 +347,108 @@ func test_an_elite_fights_with_exactly_its_staffs_and_lays_them_as_they_were() -
 		_holds_exactly(body, spitter_rows if body.data.id == SPITTER else mite_rows, plain if body.data.id == SPITTER else plain_mite)
 		again += 1
 	check_equal(again, 2, "both elites stand again, holding their staffs")
+
+
+func test_an_elite_gives_one_card_it_fought_with_and_a_pile_of_coins() -> void:
+	var rows: Array = _rows(DEEP, 0, &"cast_on_kill")
+	var stood: Array[Actor] = _stand(_start([SPITTER], [&"faster"], [rows]))
+	var carried: int = stood[0].inventory.carried_kept()
+	_kill(stood, 0.0)
+	check(_staffs_lying().is_empty(), "no staff")
+	var cards: Array[StringName] = _cards_lying()
+	check_equal(cards.size(), 1, "one card")
+	var had: Array[StringName] = []
+	for row: Array in rows:
+		had.append_array(StaffRow.stack_of(row, registry).cards)
+	check(cards.size() == 1 and had.has(cards[0]), "of a staff it fought with (%s of %s)" % [cards, had])
+	check_equal(_coins_lying(), carried + RewardsScript.SPOILS.coins, "its coins and a pile on top")
+
+
+## A room of many elites pays for the first few to fall: the rest leave only the coins they carried.
+func test_only_the_first_few_elites_of_a_room_give_spoils() -> void:
+	var most: int = RewardsScript.SPOILS.most_a_room
+	var foes: Array[StringName] = []
+	var elites: Array[StringName] = []
+	var staffs: Array = []
+	for at in most + 2:
+		foes.append(SPITTER)
+		elites.append(&"faster")
+		staffs.append(_rows(DEEP, at * 2))
+	var stood: Array[Actor] = _stand(_start(foes, elites, staffs))
+	check_equal(stood.size(), most + 2, "they stand")
+	var carried: int = 0
+	for body: Actor in stood:
+		carried += body.inventory.carried_kept()
+	_kill(stood, 0.0)
+	check_equal(_cards_lying().size(), most, "a card each for the first %d" % most)
+	check_equal(_coins_lying(), carried + most * RewardsScript.SPOILS.coins, "and a pile")
+
+
+func test_an_add_gives_no_spoils() -> void:
+	var stood: Array[Actor] = _stand(_start([SPITTER], [&"faster"], [_rows(DEEP, 0)]))
+	stood[0].is_add = true
+	_kill(stood, 1.0)
+	check(_staffs_lying().is_empty() and _cards_lying().is_empty() and _coins_lying() == 0, "waves without end give nothing")
+
+
+## What a player put on a possessed elite falls whatever the elite gives, and nothing of its own with it.
+func test_what_a_player_put_on_an_elite_always_falls() -> void:
+	for chance: float in [0.0, 1.0]:
+		items.call(&"clear")
+		var rows: Array = _rows(DEEP, 0)
+		var stood: Array[Actor] = _stand(_start([SPITTER], [&"faster"], [rows]))
+		var body: Actor = stood[0]
+		var bag: Inventory = body.inventory
+		var mine: PackedInt32Array = bag.rolled_staffs()
+		# A card on its rolled staff (at a level of its own), one left in the bag, a sigil, and a whole staff of the player's.
+		bag.add(ItemStack.card(&"rocket", 1, 2))
+		bag.add(ItemStack.card(&"rocket", 1, 3))
+		bag.add(ItemStack.of(ItemKinds.SIGIL, &"cast_when_hurt"))
+		var cards: Array[StringName] = bag.cards_of(mine[0])
+		var levels: PackedInt32Array = bag.levels_of(mine[0])
+		var out: StringName = cards[0]
+		cards[0] = &"rocket"
+		levels[0] = 2
+		check_equal(bag.set_cards(mine[0], cards, levels), Inventory.Refusal.NONE, "the player's card for one of its own")
+		check_equal(bag.put_sigil(mine[1], &"cast_when_hurt"), Inventory.Refusal.NONE, "the player's sigil")
+		var given: ItemStack = StaffRow.stack_of(_rows(3, 9)[0], registry)
+		bag.add(given.copy())
+		_kill(stood, chance)
+		var staffs: Array[GroundItem] = _staffs_lying()
+		var rockets: PackedInt32Array = PackedInt32Array()
+		var sigils: int = 0
+		for row: GroundItem in items.call(&"lying"):
+			if row.stack.kind == ItemKinds.CARD and row.stack.id == &"rocket":
+				rockets.append(row.stack.level)
+			sigils += 1 if row.stack.kind == ItemKinds.SIGIL else 0
+			if row.stack.kind == ItemKinds.STAFF:
+				for slot in row.stack.cards.size():
+					if row.stack.cards[slot] == &"rocket" and row.stack.level_at(slot) == 2:
+						rockets.append(2)
+				sigils += 1 if row.stack.sigils.has(&"cast_when_hurt") else 0
+		rockets.sort()
+		check(rockets.has(2) and rockets.has(3), "both rockets are back at their levels (%s)" % rockets)
+		check(sigils >= 1, "and the sigil")
+		check(staffs.any(func(row: GroundItem) -> bool: return row.stack.rolled.same_as(given.rolled) and row.stack.cards == given.cards), "and the player's staff, whole")
+		check_equal(staffs.size(), 1 + roundi(chance), "beside at most one of its own")
+		if chance == 1.0:
+			check(not _cards_lying().has(out), "its own %s, moved to the bag, is no player's (%s)" % [out, _cards_lying()])
+		if chance == 0.0:
+			check(_cards_lying().size() <= 3, "its own %s, moved to the bag, is not given with them (%s)" % [out, _cards_lying()])
+		flow.stop_run()
+		tick.begin_run()
+
+
+func test_the_card_an_elite_gives_leans_to_the_rarer_ones() -> void:
+	var tiers: Dictionary[StringName, int] = {&"a": LootTier.COMMON, &"b": LootTier.RARE}
+	var tier_of: Callable = func(card: StringName) -> int: return tiers[card]
+	var cards: Array[StringName] = [&"a", &"a", &"b"]
+	var rare: int = 0
+	for at in 100:
+		rare += 1 if EliteDrops.drawn(cards, RewardsScript.SPOILS, tier_of, float(at) / 100.0) == &"b" else 0
+	check(rare > 60, "the rare one of three most of the time (%d of 100)" % rare)
+	check_equal(EliteDrops.drawn([], RewardsScript.SPOILS, tier_of, 0.5), &"", "no cards: none")
+	check_equal(RewardsScript.SPOILS.problems(), PackedStringArray(), "the numbers are sound")
 
 
 func test_a_boss_s_staffs_never_drop() -> void:
@@ -409,9 +536,12 @@ func test_an_elite_with_staff_souls_summons_souls_that_fight_the_players_and_end
 			if mind != null and mind.brain.target == wizard:
 				aimed += 1
 	check(aimed > 0, "its souls go for the wizard")
-	EventBus.of(root).emit_signal("enemy_died", 0, elite, elite.position, -1)
+	var its_id: int = elite.id
+	# It falls in earnest: its staff may well not (`EliteSpoils`), so the souls must go with the body.
+	elite.health.take(elite.health.health + 1000.0)
+	await process_frame
 	_ticks(2)
-	check_equal(entities.call(&"count", EntitiesScript.SOUL, elite.id), 0, "its souls end with it")
+	check_equal(entities.call(&"count", EntitiesScript.SOUL, its_id), 0, "its souls end with it")
 
 
 ## A card that says so (`SpellComponent.elites_roll`: a Polymorph) is on no elite's staff, whatever is rolled.

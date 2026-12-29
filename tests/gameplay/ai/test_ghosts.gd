@@ -297,8 +297,10 @@ func test_an_elite_rises_as_one() -> void:
 	foe.elite_card = &"faster"
 	world.wire(foe)
 	root.add_child(foe)
+	foe.harm = 1.4
 	_kill(foe)
 	var ghost: Actor = _ghosts()[0]
+	check_equal(ghost.harm, 1.4, "hitting as hard for its place")
 	check(ghost.is_elite() and ghost.caster.cards_of(0).has(&"faster"), "with its card on its staff")
 
 

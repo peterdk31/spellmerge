@@ -6,6 +6,10 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 Since the benchmark's wizards are hit, the Spade's web row was 6 draw calls over its limit (123 of 117). Five were the reactions' names: each was a Label, and a Label with an outline takes two calls. They are drawn from one place now, all the outlines and then all the letters. One was the damage numbers' sizes: a plain, a weak and a resisted hit each had a sheet, and they share a page now. The row is at 117. Every word and number is the same picture to the pixel; only where two words cross, an outline no longer covers the other's letters.
 
+## 2026-12-29: The staffs' animations are copied without asking the whole actor table
+
+On the web the simulation runs on a thread of its own, and at each tick's end it writes the views a copy of all they read. A quarter of the tick was that, and half of it one loop: where each staff's blow lands was asked of all 1024 slots of the actor table, for the few staffs that move. The staff animations keep a list of who began one now, and the copy (and a stopped time) walks that. Nothing a player sees or the simulation answers is changed.
+
 ## 2026-12-29: The benchmark's wizards are hit as in play
 
 They were kept alive by the protection a wizard has for a moment after it is brought back, so in every row four wizards wore its ring all through, which play never shows, and nothing hit them, so what a hit shows and moves was not measured. Now hits land and only take no health. The first thing it told was the panel drawn anew at each drain of the stagger line (the entry below). The web rows' draw limits came down where a row takes less, none went up, and the Old Broom's row has limits. The Spade is still 6 draw calls over its limit.

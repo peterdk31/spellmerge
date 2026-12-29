@@ -814,6 +814,7 @@ contact_damage = 0
 scene = ExtResource("scene")
 size = 1.0
 boss = true
+own_harm = true
 coins = 30
 relics = Array[StringName]([&"trailing_hem"])
 stats = SubResource("Stats")

@@ -12,6 +12,8 @@ const SpellsScript := preload("res://core/spells/spells.gd")
 const TRIAL: StringName = &"rake_trial"
 const LAWN: StringName = &"rake_lawn"
 const STEP: float = 1.0 / 60.0
+## The fights' seed: a run rolls its own, and which attack comes next is by it.
+const RUN_SEED: int = 28122026
 const SMACK: int = 0
 const COMB: int = 1
 
@@ -47,6 +49,7 @@ func _begin(offs: Array[Vector2], mirror: int = 0) -> void:
 		input.call("add_virtual_device", seat)
 	if mirror == 0:
 		EventBus.of(root).play_requested.emit(0)
+		tick.sim.run_seed = RUN_SEED
 	else:
 		check(_start_mirrored(mirror), "its lawn, mirrored %d" % mirror)
 	boss = flow.entrances.bodies[0] as Actor

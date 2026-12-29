@@ -87,6 +87,8 @@ var _throws_leaves: bool = false
 var _breaks_own: bool = false
 ## They hurt neither it nor the props (`StaffBase.spares_own`).
 var _spares_own: bool = false
+## Their caster's place makes them no harder (`StaffBase.own_harm`).
+var _own_harm: bool = false
 ## Its hits cut what can be cut (`StaffBase.cuts`).
 var _cuts: bool = false
 ## Its hammers strike along their length (`StaffBase.strikes_along`).
@@ -120,6 +122,7 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 	_damage_mult = staff.damage_mult if staff != null else 1.0
 	_breaks_own = staff != null and staff.breaks_own
 	_spares_own = staff != null and staff.spares_own
+	_own_harm = staff != null and staff.own_harm
 	_cuts = staff != null and staff.cuts
 	_strikes_along = staff != null and staff.strikes_along
 	_flings_over = staff != null and staff.flings_over
@@ -913,6 +916,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.hit.stagger = stagger
 	spell.hit.breaks_own = _breaks_own
 	spell.hit.spares_own = _spares_own
+	spell.hit.own_harm = _own_harm
 	spell.hit.cuts = _cuts
 	spell.hit.element_id = spell.element_id
 	spell.hit.element_ids = spell.element_ids

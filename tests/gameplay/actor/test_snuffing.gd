@@ -265,6 +265,9 @@ func test_a_plan_that_snuffs_has_two_staffs_at_most_and_does_nothing_else() -> v
 	check_equal(plan.problems(3, false), PackedStringArray(), "sound with no staff")
 	plan.staffs = PackedInt32Array([0, 1])
 	check_equal(plan.problems(3, false), PackedStringArray(), "with one under the cap and one as it is lifted")
+	plan.gap = 0.5
+	check_equal(plan.problems(3, false).size(), 1, "its cap says when each casts, not a gap")
+	plan.gap = 0.0
 	plan.staffs = PackedInt32Array([0, 1, 2])
 	check_equal(plan.problems(3, false).size(), 1, "not with three")
 	plan.staffs = PackedInt32Array()

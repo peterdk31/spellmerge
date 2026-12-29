@@ -408,6 +408,7 @@ script = ExtResource("attack")
 staffs = PackedInt32Array(0, 2)
 seconds = 1.5
 pause = 0.2
+lights_least = 3
 gap = 0.4
 once = true
 within = 150.0
@@ -456,7 +457,7 @@ once = true
 within = 150.0
 far_lean = -0.7
 weight = 1.5
-lights_least = 1
+lights_least = 3
 
 [sub_resource type="Resource" id="Cap_2"]
 script = ExtResource("attack")

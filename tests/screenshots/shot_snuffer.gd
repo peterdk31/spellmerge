@@ -4,8 +4,8 @@ extends "res://tests/screenshots/shot_rake.gd"
 ## - `snuffer_snuffs`: its hood off, over the flame and back; `snuffer_room`, `_out`: the room before and after;
 ## - `snuffer_turns`: it turns round to a wizard who walked past it;
 ## - `snuffer_puffs`, `snuffer_smokes`, `snuffer_cap_left`, `_right`, `_down`, `_up`: its attacks;
-## - `snuffer_wakes`: half its health is gone; `snuffer_bell`: a bell over the wizard, rung;
-## - `snuffer_round_out`: at half its health it puts all twelve out; `snuffer_first_hunt`: and hunts in the dark;
+## - `snuffer_wakes`: its second half begins; `snuffer_bell`: a bell over the wizard, rung;
+## - `snuffer_round_out`: as that begins it puts all twelve out; `snuffer_first_hunt`: and hunts in the dark;
 ## - `snuffer_rows`, `snuffer_strikes`: the lights come back from both sides, and the hours strike;
 ## - `snuffer_dark`: every candle out; `snuffer_hunts`: it hunts; `snuffer_relit`: one candle, and it goes back to work;
 ## - `snuffer_dies`, `snuffer_hours`: it goes out, and the hours light again.

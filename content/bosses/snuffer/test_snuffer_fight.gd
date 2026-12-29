@@ -18,6 +18,10 @@ const STEP: float = 1.0 / 60.0
 ## The fights' seed: a run rolls its own, and which attack comes next is by it.
 const RUN_SEED: int = 28122026
 const HOURS: int = 12
+## So many are lit again before it puts any out (`LightSnuff.rekindled`).
+const RELIT: int = 3
+## Its room's floor round the middle.
+const FLOOR := Rect2(-384.0, -204.0, 768.0, 408.0)
 ## Places in its list of staffs (snuffer.tres).
 const CAP: int = 3
 const ROWS: int = 8
@@ -107,6 +111,11 @@ func _all(state: StringName) -> void:
 		candle.state_triggers.enter(state)
 
 
+## Whether what `entry` casts puts candles out.
+func _puts_out(entry: StaffCards) -> bool:
+	return not entry.staff.spares_own and (entry.cards.has(&"void") or entry.cards.has(&"bell"))
+
+
 func test_its_data_is_sound() -> void:
 	var registry: Node = root.get_node("Registry")
 	var data: EnemyBase = registry.call("get_resource", &"bosses", &"snuffer") as EnemyBase
@@ -114,15 +123,18 @@ func test_its_data_is_sound() -> void:
 	check(StoryValidator.check_lore("snuffer.tres", data.lore, true).is_empty(), "its story fits its card")
 	var spells := own(SpellsScript.new()) as SpellsScript
 	spells.registry = registry
-	for entry: StaffCards in data.phases[0].staffs:
+	for entry: StaffCards in data.staffs + data.phases[0].staffs:
 		var called: String = entry.staff.display_name
 		check_equal(SpellValidator.check_staff(entry.staff).size(), 0, "%s is a sound staff" % called)
 		var view: Dictionary = spells.staff_view(entry.cards, entry.staff)
 		check(not bool(view.get("empty", true)), "%s casts" % called)
 		check_equal(view.get("wasted"), {}, "%s wastes no card" % called)
 		check(registry.call("get_resource", &"cues", entry.staff.wind_cue) is CueBase, "%s is seen coming" % called)
-	for profile: AIProfile in data.profiles():
-		for plan: AttackPlan in profile.attack_plans:
+	for at in 2:
+		var held: Array[StaffCards] = data.staffs if at == 0 else data.phases[0].staffs
+		for plan: AttackPlan in (data.profile if at == 0 else data.phases[0].profile).attack_plans:
+			for staff: int in plan.staffs:
+				check(plan.lights_least >= RELIT or not _puts_out(held[staff]), "%s puts out none of the first candles lit after a dark" % held[staff].staff.display_name)
 			if plan.snuffs != null:
 				for cue: StringName in [plan.snuffs.lower_cue, plan.snuffs.cover_cue, plan.snuffs.raise_cue]:
 					check(registry.call("get_resource", &"cues", cue) is CueBase, "the cue '%s'" % cue)
@@ -273,7 +285,7 @@ func _hashes() -> PackedInt64Array:
 	return found
 
 
-## Half its health gone it breathes in and puts all twelve out itself, from twelve o'clock back to one; nothing strikes
+## Three eighths of its health gone it breathes in and puts all twelve out itself, from twelve o'clock back to one; nothing strikes
 ## meanwhile, no candle takes light for a while after, by nobody, and it hunts. Then one lit calls it back.
 func test_as_it_wakes_it_puts_out_every_hour_and_hunts() -> void:
 	_begin()
@@ -308,7 +320,10 @@ func test_as_it_wakes_it_puts_out_every_hour_and_hunts() -> void:
 	wizard.set_place(Vector2(416.0, 420.0))
 	_until(func() -> bool: return false, 2.0)
 	# (The hours it strikes light candles too: none but these are left burning.)
+	_only([2])
 	check(_until(func() -> bool:
+		if candles[2].state_triggers.state_id() != &"lit":
+			return true
 		_only([2])
 		return boss.snuffing.is_busy(), 9.0) < 0.0, "that one alone it leaves: not dark twice running by its doing")
 	check(_until(func() -> bool:
@@ -336,7 +351,7 @@ func test_in_the_first_dark_the_lights_come_back() -> void:
 	check(_lit() > 0, "and light the candles again")
 	for staff: int in wound:
 		var entry: StaffCards = data.phases[0].staffs[staff]
-		check(entry.staff.spares_own or not (entry.cards.has(&"void") or entry.cards.has(&"bell")), "%s puts no candle out in the dark" % entry.staff.display_name)
+		check(not _puts_out(entry), "%s puts no candle out in the dark" % entry.staff.display_name)
 
 
 ## Whoever keeps far off has something to dodge within two seconds, and it goes on with its round as it throws it.
@@ -366,7 +381,8 @@ func test_every_pattern_leaves_a_way_through() -> void:
 		var profile: AIProfile = data.profile if at == 0 else data.phases[0].profile
 		var staffs: Array[StaffCards] = data.staffs if at == 0 else data.phases[0].staffs
 		for plan: AttackPlan in profile.attack_plans:
-			var fx := AIFixture.new(root, 1)
+			# (Nobody in it: a wizard there would have the rings leave from where they stand.)
+			var fx := AIFixture.new(root, 0)
 			var way := WayThrough.new(fx.spells, fx.projectiles)
 			var compiled: Array[CompiledStaff] = []
 			var waits := PackedFloat32Array()
@@ -376,7 +392,13 @@ func test_every_pattern_leaves_a_way_through() -> void:
 				compiled.append(fx.spells.compile_staff(entry.cards, entry.staff, data.stats.spell_scale))
 				waits.append(entry.staff.cooldown if entry.staff.pours else entry.staff.wind_up + entry.staff.cooldown)
 				words.append(entry.staff.display_name)
-			way.play(compiled, waits, plan.seconds + 3.0, plan.gap)
+			way.room = FLOOR
+			if plan.plants != null:
+				for number in plan.staffs.size():
+					way.stands.append(plan.plants.place_of(number, Vector2.ZERO, 1.0, FLOOR))
+					way.angles.append(plan.plants.angle_of(number))
+			way.play(compiled, waits, maxf(plan.seconds, plan.stays) + 3.0, plan.gap)
+			check(way.struck, "%s strikes somewhere" % " and ".join(words))
 			check(way.lost().is_empty(), "%s: no way out from %s" % [" and ".join(words), way.lost()])
 			fx.free_all()
 

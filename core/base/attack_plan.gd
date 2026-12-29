@@ -198,8 +198,8 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 	if snuffs != null:
 		for line: String in snuffs.problems():
 			found.append("snuffs: %s" % line)
-		if staffs.size() > LightSnuff.STAFFS or by_circle or at_rest or takes_turn or covers or shuts > 0.0 or on_wave > 0.0 or digs != null or burrows != null or lies != null or opening != null:
-			found.append("it puts a light out (snuffs), with %d staffs at most and nothing else." % LightSnuff.STAFFS)
+		if staffs.size() > LightSnuff.STAFFS or gap > 0.0 or by_circle or at_rest or takes_turn or covers or shuts > 0.0 or on_wave > 0.0 or digs != null or burrows != null or lies != null or opening != null:
+			found.append("it puts a light out (snuffs), with %d staffs at most, no gap between them (its cap says when each casts) and nothing else." % LightSnuff.STAFFS)
 	if walks and (at_rest or rooted or by_circle or snuffs != null or burrows != null or lies != null or shuts > 0.0 or on_wave > 0.0):
 		found.append("its body walks on meanwhile (walks), so nothing else says where it stands.")
 	if plants != null:

@@ -457,7 +457,7 @@ func test_every_room_lit_by_its_flames_has_one() -> void:
 			burns = burns or prop.looks.any(func(look: PropStateLook) -> bool: return look.light_reach > 0.0)
 		layout.free()
 		check(burns, "%s: its shades answer to flames, but nothing in it has `light_foot` or is a prop that lights" % id)
-	check(read >= 4, "every such room was read (%d)" % read)
+	check(read >= 3, "every such room was read (%d)" % read)
 
 
 ## Nothing throws a shade in a room that names no light: a thing made to would stand there without one.

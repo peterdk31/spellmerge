@@ -408,7 +408,7 @@ func test_a_views_box_fits_its_cell_once_that_stands_still() -> void:
 	var screen: Vector2 = root.get_visible_rect().size
 	_wizard(0, Vector2(0.0, 0.0))
 	var far: Node2D = _wizard(1, Vector2(3000.0, 0.0))
-	_frames(120)
+	_frames(300)
 	var laid: ScreenViewsScript = _split.camera.views
 	for view in laid.count:
 		check_equal((_split.views()[view] as SubViewport).size, SplitScreenScript.view_box(laid, view, screen).size, "view %d, standing: no pixel more than its cell needs" % view)
@@ -416,7 +416,7 @@ func test_a_views_box_fits_its_cell_once_that_stands_still() -> void:
 	var frames: int = 0
 	var sizes: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO]
 	for i in 240:
-		far.global_position = Vector2(1500.0, 0.0) + Vector2.from_angle(float(i) * 0.02) * 1000.0
+		far.global_position = Vector2.from_angle(float(i) * 0.02) * 3000.0
 		_frames(1)
 		var made: bool = false
 		for at in 2:

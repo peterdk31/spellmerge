@@ -82,8 +82,13 @@ func _init() -> void:
 ## previous one and the row's the last; a new body or a jump snaps. Each is drawn at its place until
 ## the next frame's follow.
 func turn(view: ActorsView, ids: PackedInt32Array, count: int) -> void:
+	turn_to(view, ids, count, view.places)
+
+
+## `turn` to `places`, by actor id, in place of the view's rows: the tick before the last of a row of ticks
+## (`Tick._turn_row`).
+func turn_to(view: ActorsView, ids: PackedInt32Array, count: int, places: PackedVector2Array) -> void:
 	var nodes: PackedInt64Array = view.nodes()
-	var places: PackedVector2Array = view.places
 	var snap: float = SNAP * float(TickScript.TUNED_RATE) / float(TickScript.rate)
 	for i in count:
 		var id: int = ids[i]

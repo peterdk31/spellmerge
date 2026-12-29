@@ -36,6 +36,8 @@ var ranges: PackedFloat32Array = RANGES
 var body: float = BODY
 ## The floor looked over round the caster, half its size (`_init`; a boss's hall is larger than a small fight room).
 var half: Vector2 = HALF
+## By hand: where its staff casts from and which way (its x axis), for one planted off the body (none: the middle, along +x).
+var places: Array[Transform2D] = []
 ## The room round the caster, walls and all: what is thrown past it falls short, as in the game.
 var room: Rect2 = Rect2(-HALF, HALF * 2.0).grow(BODY)
 ## A swing shuts the arc it sweeps, not all round it: for one that says beforehand which way it goes.
@@ -106,7 +108,8 @@ func play(staffs: Array[CompiledStaff], waits: PackedFloat32Array, seconds: floa
 	for tick in int(seconds / DT):
 		for hand in staffs.size():
 			if since[hand] >= waits[hand] and quiet >= gap:
-				if spells.cast_staff(actor, hand, Vector2.ZERO, Vector2.RIGHT, MANA) != SpellsScript.REFUSED:
+				var place: Transform2D = places[hand] if hand < places.size() else Transform2D.IDENTITY
+				if spells.cast_staff(actor, hand, place.origin, place.x, MANA) != SpellsScript.REFUSED:
 					since[hand] = 0.0
 					quiet = 0.0
 		projectiles.set_anchor(actor, Vector2.ZERO)

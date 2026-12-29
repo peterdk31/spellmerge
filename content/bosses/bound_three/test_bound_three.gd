@@ -406,6 +406,11 @@ func test_it_snaps_into_three_and_the_room_ends_when_all_fall() -> void:
 		Spawning.land(flow)
 		flow.step(0.01)
 		check_equal(flow.enemies_left(), 3, "they fight on as the room's own")
+		for body in free:
+			for other in free:
+				if other != body:
+					combat.call("hit", other.id, body, 1.0)
+			check((body.controller as AIController).brain.grudge == null, "%s goes for none of the other two" % body.data.id)
 		for at in free.size():
 			check_equal(cleared[0], 0, "not cleared with %d down" % at)
 			check(paid.is_empty(), "no payoff with %d down" % at)

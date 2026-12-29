@@ -98,6 +98,11 @@ static func may_go(wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeMap)
 ## Why `wizard` (a seat's own, its body driven `driven`) may not teleport now (see WHY_*): WHY_NONE
 ## when `may_go` holds, or out of a biome.
 static func why_not(wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeMap) -> StringName:
+	return _why(wizard, driven, life, map, may_go(wizard, driven, life, map))
+
+
+## `why_not`, `goes` being what `may_go` said.
+static func _why(wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeMap, goes: bool) -> StringName:
 	if wizard == null or not is_instance_valid(wizard) or map == null or life == null or life.rooms() <= 0:
 		return WHY_NONE
 	if wizard.is_down() or wizard.is_leaving() or wizard.is_dying():
@@ -106,7 +111,7 @@ static func why_not(wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeMap
 		return WHY_NONE
 	if driven != wizard:
 		return WHY_DRIVING
-	if wizard.room >= 0 and not may_go(wizard, driven, life, map):
+	if wizard.room >= 0 and not goes:
 		return WHY_FIGHT
 	return WHY_NONE
 
@@ -120,10 +125,9 @@ static func rooms_for(wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeM
 	var own: int = rooms.find(wizard.room) if wizard.room >= 0 else -1
 	if own >= 0:
 		rooms.remove_at(own)
-	# A pocket world's rooms are reached by its portals alone (open-world OW13): never a target.
 	if map.pocket_first >= 0:
 		for at in range(rooms.size() - 1, -1, -1):
-			if map.pocket_of(rooms[at]) >= 0:
+			if _in_pocket(map, rooms[at]):
 				rooms.remove_at(at)
 	return rooms
 
@@ -134,16 +138,21 @@ static func may_go_to(wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeM
 		return false
 	if not life.has(room, RoomLife.CLEARED):
 		return false
-	return map.pocket_first < 0 or map.pocket_of(room) < 0
+	return not _in_pocket(map, room)
 
 
-## True when `told` is what `rooms_for` says now, read in place (no list made).
-static func _same_rooms(told: PackedInt32Array, wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeMap) -> bool:
-	if not may_go(wizard, driven, life, map):
+## True for a room of a pocket world, which is reached by its portals alone (open-world OW13): never a target.
+static func _in_pocket(map: BiomeMap, room: int) -> bool:
+	return map.pocket_first >= 0 and map.pocket_of(room) >= 0
+
+
+## True when `told` is what `rooms_for` says now, read in place (no list made); `goes` is what `may_go` said.
+static func _same_rooms(told: PackedInt32Array, wizard: Actor, life: RoomLife, map: BiomeMap, goes: bool) -> bool:
+	if not goes:
 		return told.is_empty()
 	var count: int = 0
 	for room in life.rooms():
-		if room == wizard.room or not life.has(room, RoomLife.CLEARED):
+		if room == wizard.room or not life.has(room, RoomLife.CLEARED) or _in_pocket(map, room):
 			continue
 		if count >= told.size() or told[count] != room:
 			return false
@@ -157,13 +166,14 @@ func tell(wizard_of: Callable, driven: Array[Node2D], biome: BiomeWorld, life: R
 	for seat in SEATS:
 		var wizard := wizard_of.call(seat) as Actor
 		var body: Node2D = driven[seat] if seat < driven.size() else null
-		var why: StringName = why_not(wizard, body, life, biome.map)
+		var goes: bool = may_go(wizard, body, life, biome.map)
+		var why: StringName = _why(wizard, body, life, biome.map, goes)
 		if why != _told_why[seat]:
 			_told_why[seat] = why
 			if events != null:
 				events.teleport_reason_shown.emit(seat, why)
 		# Compared where it stands, so a tick with nothing new makes no list (a world's every room).
-		if _none_told[seat] == 0 and _same_rooms(_told[seat], wizard, body, life, biome.map):
+		if _none_told[seat] == 0 and _same_rooms(_told[seat], wizard, life, biome.map, goes):
 			continue
 		var rooms: PackedInt32Array = rooms_for(wizard, body, life, biome.map)
 		_told[seat] = rooms

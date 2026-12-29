@@ -21,6 +21,8 @@ const GAPS: int = 4
 ## How long each lies and how long it fades (s), and half its width (px).
 const LIES: float = 2.6
 const FADES: float = 0.8
+## One its wave has run along is spent: it fades so long after (s), so those still to come are read at a glance.
+const SPENT: float = 0.15
 const WIDE: float = 3.0
 ## It is drawn in lengths of so many px, no two as wide.
 const APART: float = 10.0
@@ -116,7 +118,13 @@ func run_on(row: int, far: float) -> void:
 	_crest[row] += far
 	if _crest[row] > length_of(row) + WAVE:
 		_crest[row] = -1.0
+		spend(row)
 	_waves.queue_redraw()
+
+
+## Nothing comes along furrow `row` any more: it fades soon.
+func spend(row: int) -> void:
+	_age[row] = maxf(_age[row], LIES - SPENT)
 
 
 ## A blow lands at `at`, `wide` px across.

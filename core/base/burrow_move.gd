@@ -2,13 +2,17 @@ class_name BurrowMove
 extends UnderMove
 ## Going under the ground at one prop and coming up at another (`AttackPlan.burrows`; docs/milestones/mini-bosses.md,
 ## the Spade's graves): an `UnderMove` nobody steers. The doors are the props its body dug (`Digs`) that are in the
-## state `door`. While it is under, one is drawn; the ground there shakes for `warns` seconds, then it is up. A door shut
-## meanwhile is changed for another, warned of as long. With none left it is stuck: it comes up where it is, dazed.
+## state `door`. While it is under, one is drawn, or the one nearest a player is taken (`seeks`); the ground there shakes
+## for `warns` seconds, then it is up. A door shut meanwhile is changed for another, warned of as long. With none left it
+## is stuck: it comes up where it is, dazed.
 
 ## The state a dug prop is a door in.
 @export var door: StringName = &""
 ## How many doors there are at least as it goes under, so there is another to come up at.
 @export_range(1, 8) var least_doors: int = 2
+## It comes up at the door nearest a player, one of them by a roll each time (false: at any door by a roll), so that who
+## keeps away from it is come to.
+@export var seeks: bool = false
 ## Where it goes under and comes up, from the prop's feet (px).
 @export var beside: Vector2 = Vector2.ZERO
 ## Seconds the ground shakes where it comes up.

@@ -227,11 +227,14 @@ const DRAWING_ALONG: Vector2 = Vector2(0.161, 0.122)
 
 ## The drawing a prop standing at `place` shows: `texture`, or one of its `others` (null: it goes without).
 func drawing_at(place: Vector2) -> Texture2D:
-	if others.is_empty():
-		return texture
-	var count: int = others.size() + 1
+	return pick_at(texture, others, place)
+
+
+## Which of `first` and `more` a prop standing at `place` has: every such row of pictures as long picks alike.
+static func pick_at(first: Texture2D, more: Array[Texture2D], place: Vector2) -> Texture2D:
+	var count: int = more.size() + 1
 	var pick: int = mini(floori(fposmod(place.dot(DRAWING_ALONG), 1.0) * float(count)), count - 1)
-	return others[pick - 1] if pick > 0 else texture
+	return more[pick - 1] if pick > 0 else first
 
 
 ## `sprite`, dressed as `dress` does, showing the drawing of a prop standing at `stands` instead of the first,

@@ -29,8 +29,8 @@ func setup(owner_actor: Actor) -> void:
 	if _stars == null:
 		_stars = DizzyStars.new()
 		add_child(_stars)
-	if actor.events != null and not ViewLater.hears(actor.events.damage_dealt, _on_struck):
-		ViewLater.hear_at(actor.events.damage_dealt, _on_struck, _struck_moment)
+	if actor.events != null and not ViewLater.hears(actor.events.hit_landed, _on_struck):
+		ViewLater.hear_at(actor.events.hit_landed, _on_struck, _struck_moment)
 
 
 func step(delta: float) -> void:
@@ -57,13 +57,13 @@ func dizzy() -> int:
 
 ## Whom it strikes (a prop sees no stars): null leaves the event.
 func _struck_moment(sent: Array) -> Variant:
-	if actor == null or sent[0] != actor.id:
+	if actor == null or sent[0] != actor.id or not Ambush.is_blow(sent[5], sent[6]):
 		return null
 	var who := sent[1] as Actor
 	return [who.get_instance_id()] if who != null and who != actor and who.prop == null else null
 
 
-func _on_struck(_caster: int, _target: Node, _amount: float, _position: Vector2, who: int) -> void:
+func _on_struck(_caster: int, _target: Node, _amount: float, _position: Vector2, _kind: StringName, _shot: int, _card: StringName, who: int) -> void:
 	var body := instance_from_id(who) as Actor
 	if body != null and _stars != null and seen.ambush_stage() in [Ambush.Stage.SPRUNG, Ambush.Stage.WHIPS]:
 		_stars.over(body, stars_for)

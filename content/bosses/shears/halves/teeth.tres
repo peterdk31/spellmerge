@@ -24,4 +24,4 @@ mana_regen = 2000.0
 [resource]
 script = ExtResource("entry")
 staff = SubResource("Staff")
-cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"broadside", &"plus_three", &"plus_three", &"slow", &"faster", &"reach", &"reach", &"bolt"])
+cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"broadside", &"plus_two", &"plus_two", &"slow", &"faster", &"reach", &"reach", &"bolt"])

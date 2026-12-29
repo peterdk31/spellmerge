@@ -19,6 +19,18 @@ extends Resource
 ## `turns` is then its fastest (0: it turns on the same way).
 @export_range(0.0, 60.0) var veers: float = 0.0
 
+## Its staffs do not stand still but go round the room's lights, a cast from each (null: they stand). In a room without
+## lights they stand where they would else.
+@export var rounds: LightRound = null
+## They stand behind whom the body aims at instead, at the room's far edge, their lines back at the body (null: they do
+## not). With several players, behind one after another.
+@export var beyond: StaffBeyond = null
+
+
+## Whether its staffs move on between their casts (`AIStands.step`).
+func moves_on() -> bool:
+	return rounds != null or beyond != null
+
 
 ## The line its casts begin along.
 func way() -> Vector2:
@@ -49,6 +61,16 @@ func problems() -> PackedStringArray:
 	var found := PackedStringArray()
 	if not is_finite(veers) or veers < 0.0 or (veers > 0.0 and turns == 0.0):
 		found.append("veers %s; 0 or more, and only for a line that turns (turns)." % veers)
+	if rounds != null:
+		for line: String in rounds.problems():
+			found.append("rounds: %s" % line)
+		if turns != 0.0 or not marks.is_empty():
+			found.append("its staffs go round the lights (rounds), so neither turns nor marks say anything.")
+	if beyond != null:
+		for line: String in beyond.problems():
+			found.append("beyond: %s" % line)
+		if turns != 0.0 or not marks.is_empty() or rounds != null:
+			found.append("its staffs stand beyond the target (beyond), so neither turns, marks nor rounds say anything.")
 	if not foot.is_finite() or not is_finite(degrees) or not is_finite(turns):
 		found.append("foot %s, degrees %s, turns %s; all need numbers." % [foot, degrees, turns])
 	for mark: Vector3 in marks:

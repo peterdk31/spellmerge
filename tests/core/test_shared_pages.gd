@@ -150,6 +150,31 @@ func _small_art(item: Resource) -> Array[Texture2D]:
 	return build._textures
 
 
+## Regression: the shapes the shore's palms and trunks throw took a tenth of its page, though nothing draws them: a shade
+## is drawn from pictures of its own (ShadePictures). Their pixels are kept, so none is read back while playing.
+func test_a_thrown_shape_is_kept_beside_the_pages() -> void:
+	var thrown: int = 0
+	var props: Array = root.get_node(^"/root/Registry").call(&"get_all", &"props")
+	# A shape may also be a picture that is drawn (a whole tombstone's, thrown by its broken look): that one is on its page.
+	var drawn: Array[Texture2D] = []
+	for prop: PropBase in props:
+		for look: PropStateLook in prop.looks:
+			for layer: PropLayer in look.layers:
+				drawn.append_array([layer.texture] + layer.others)
+	for prop: PropBase in props:
+		for look: PropStateLook in prop.looks:
+			for art: Texture2D in [look.casts_art] + look.casts_others:
+				if art == null:
+					continue
+				thrown += 1
+				check(TexturePage.kept_image_of(art) != null, "%s: its pixels are kept" % art.resource_path)
+				if drawn.has(art):
+					continue
+				for place: StringName in TexturePage.shared_places():
+					check(not TexturePage.textures_of(place).has(art), "%s: not on the page of %s" % [art.resource_path, place])
+	check(thrown > 0, "props that throw a shape of their own")
+
+
 ## Should a place's art ever fill more than a page, its foes' is all on the first: a crowd stays one
 ## texture, and what spills is a prop's or a decal's.
 func test_what_spills_onto_a_second_page_is_never_a_foe_s() -> void:

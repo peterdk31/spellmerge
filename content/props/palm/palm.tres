@@ -17,6 +17,8 @@ offset = Vector2(0, 6)
 [sub_resource type="Resource" id="still_look"]
 script = ExtResource("look")
 layers = Array[ExtResource("layer")]([SubResource("still_layer")])
+casts = 106.0
+casts_shape = true
 
 [resource]
 script = ExtResource("base")

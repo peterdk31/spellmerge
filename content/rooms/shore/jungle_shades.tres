@@ -9,3 +9,6 @@ long = 0.45
 fade = 0.15
 soft = 0.02
 way = Vector2(0.72, 1)
+stays = true
+bodies_alike = true
+numbers_on_web = false

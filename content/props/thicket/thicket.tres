@@ -129,6 +129,8 @@ state_id = &"thick"
 flare = SubResource("rustle_flare")
 layers = Array[ExtResource("layer")]([SubResource("thick_body")])
 fade = 0.3
+casts = 34.0
+casts_shape = true
 
 [sub_resource type="Resource" id="catching_look"]
 script = ExtResource("look")
@@ -139,6 +141,8 @@ light_reach = 48.0
 light_at = Vector2(0, -16)
 light_strength = 0.4
 light_layer = 1
+casts = 34.0
+casts_shape = true
 
 [sub_resource type="Resource" id="burning_look"]
 script = ExtResource("look")
@@ -149,6 +153,8 @@ light_reach = 72.0
 light_at = Vector2(0, -16)
 light_layer = 1
 cue = &"dust_ignite"
+casts = 34.0
+casts_shape = true
 
 [sub_resource type="Resource" id="burnt_look"]
 script = ExtResource("look")
@@ -173,6 +179,8 @@ script = ExtResource("look")
 state_id = &"closing"
 layers = Array[ExtResource("layer")]([SubResource("closing_body")])
 fade = 0.2
+casts = 24.0
+casts_shape = true
 
 [sub_resource type="Resource" id="flat_look"]
 script = ExtResource("look")

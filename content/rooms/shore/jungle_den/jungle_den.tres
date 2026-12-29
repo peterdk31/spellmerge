@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://content/rooms/shore/jungle_slow_light.tres" id="slow_light"]
 [ext_resource type="Resource" path="res://content/rooms/shore/jungle_air.tres" id="air"]
 [ext_resource type="Resource" path="res://content/rooms/shore/rim/vines_rim.tres" id="rim"]
+[ext_resource type="Resource" path="res://content/rooms/shore/jungle_shades.tres" id="shade_light"]
 
 [resource]
 script = ExtResource("base")
@@ -17,6 +18,7 @@ biome = &"shore"
 kinds = Array[StringName]([&"secret"])
 scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
+shade_light = ExtResource("shade_light")
 ambient = 0.56
 slow_light = ExtResource("slow_light")
 body_lift = 1.6

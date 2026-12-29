@@ -306,6 +306,11 @@ static func free_owed() -> void:
 			node.free()
 
 
+## Whether a node is owed a free (`frees_owed`): the main thread's to ask.
+static func owes() -> bool:
+	return not _owed.is_empty()
+
+
 ## True for a node on its way out outside the steps: queued for deletion by the engine, or owed a
 ## free in the threaded mode (`frees_owed`). What the simulation's tools ask in place of
 ## `is_queued_for_deletion()`.

@@ -71,7 +71,7 @@ static func levels_of(build: StringName, place: int) -> PackedInt32Array:
 ## The numbers its attack staff was rolled at `place`.
 static func numbers_at(place: int) -> StaffNumbers:
 	var row: Array = STAFFS[place - 1]
-	var made := StaffNumbers.new()
+	var made: StaffNumbers = StaffNumbers.new()
 	made.slots = row[0]
 	made.max_mana = row[1]
 	made.mana_regen = row[2]

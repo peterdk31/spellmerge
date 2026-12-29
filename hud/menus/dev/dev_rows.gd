@@ -15,7 +15,8 @@ extends RefCounted
 ## - **Tools** (`TOOLS`): the overlays (`OVERLAYS_SECTION`), a row a developer's readout it
 ##   switches (the performance overlay, `PERF_TOOL`; the owner, 2026-12-16: reachable from a gamepad)
 ##   or works (its report measured and copied, `MEASURE_TOOL`, `COPY_TOOL`; the owner, 2026-12-23),
-##   its tag ON or OFF as the `flags` say; and the trial runs (`TRIALS_SECTION`; BJ1), a row a run on
+##   its tag ON or OFF as the `flags` say, and whether late frames run their ticks in a row
+##   (`ROW_TOOL`, `TickRow.on`, for this session: to feel the difference by); and the trial runs (`TRIALS_SECTION`; BJ1), a row a run on
 ##   trial (`RunDefinition.trial`), its tag IN HUB: they start from the hub alone.
 ##
 ## - **Sounds** (`SOUNDS`; the owner, 2026-12-26: to listen in the game itself): what Feel lists as the tab is first opened
@@ -48,6 +49,7 @@ const PERF_TOOL: StringName = &"perf_overlay"
 ## The rows that measure for the overlay's report and copy it as text (its F6 and F7, from a gamepad).
 const MEASURE_TOOL: StringName = &"perf_measure"
 const COPY_TOOL: StringName = &"perf_copy"
+const ROW_TOOL: StringName = &"ticks_in_a_row"
 const ON_TAG: String = "ON"
 const OFF_TAG: String = "OFF"
 ## The kind of a rolled staff's row (`DevGifts.ROLLED`: the Rewards area's word for it).
@@ -102,6 +104,7 @@ static func rows(tab: int, section: StringName, registry: RegistryScript, spells
 		out.append(_row(TOOL, PERF_TOOL, "Performance overlay", LootTier.COMMON, null, null, CardLevels.FIRST, ON_TAG if bool(flags.get(PERF_TOOL, false)) else OFF_TAG))
 		out.append(_row(TOOL, MEASURE_TOOL, "Measure performance", LootTier.COMMON))
 		out.append(_row(TOOL, COPY_TOOL, "Copy performance report", LootTier.COMMON))
+		out.append(_row(TOOL, ROW_TOOL, "Smooth late frames", LootTier.COMMON, null, null, CardLevels.FIRST, ON_TAG if TickRow.on else OFF_TAG))
 		return out
 	if registry == null:
 		return out

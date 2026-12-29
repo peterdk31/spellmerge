@@ -15,6 +15,9 @@ const WARNINGS: Dictionary[StringName, float] = {
 const SHROUD: Shader = preload("res://content/bosses/last_mourner/shroud.gdshader")
 ## The elements its raised staffs lend, in the order the owner settled (2026-12-22).
 const LENT: Array[StringName] = [&"fire", &"frost", &"lightning"]
+## The share of its enemy's damage a raised staff's own bolt does: charged by the others' elements it took 33 of 100
+## health whole, and takes 18 so (docs/milestones/graveyard.md, "Why the call").
+const RAISED: float = 0.55
 const SpellsScript := preload("res://core/spells/spells.gd")
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 ## How tall it is drawn, from its foot to its hood, and how far that may be out (px).
@@ -256,6 +259,26 @@ func _check_ghost(ghost: EnemyPhase) -> void:
 			check_equal(entry.burst_for(players), 1, "however many players")
 			var data := root.get_node("Registry").call("get_resource", &"enemies", entry.enemy) as EnemyBase
 			check(absf(entry.health_for(data, players) - [40.0, 66.67, 93.33, 120.0][players - 1]) < 0.1, "their health for %d" % players)
+
+
+## Who keeps away from the three that hold it has something to dodge too: each calls at them across the hall, and is
+## warned of as any staff is. Their own bolts may be charged by one another's elements, which doubles them.
+func test_what_holds_it_reaches_across_the_hall_and_hits_no_harder_than_planned() -> void:
+	var spells: SpellsScript = own(SpellsScript.new()) as SpellsScript
+	spells.registry = root.get_node("Registry")
+	for phase in 3:
+		for entry: EnemyAdds in MOURNER.phases[phase].adds:
+			var enemy := root.get_node("Registry").call("get_resource", &"enemies", entry.enemy) as EnemyBase
+			check_equal(entry.staffs.size(), 1 if phase == 1 else 2, "a call in ghost form alone")
+			check_equal(entry.staffs[0].cards, enemy.staffs[0].cards, "%s keeps its own pattern" % enemy.id)
+			check_equal(entry.staffs[0].staff.damage_mult, RAISED, "%s: softer than in the open" % enemy.id)
+			if phase == 1:
+				continue
+			var call: StaffCards = entry.staffs[1]
+			check(call.cards.has(&"reach") and call.cards.back() == &"bolt", "%s calls far" % enemy.id)
+			check(call.cards.has(enemy.staffs[0].cards[3]), "with its own element")
+			check_equal(call.staff.wind_up, 0.7, "warned of")
+			check_equal((spells.staff_view(call.cards, call.staff) as Dictionary).get("wasted"), {}, "%s wastes no card" % enemy.id)
 
 
 func test_the_waking_raises_more_for_more_players_and_all_lend() -> void:

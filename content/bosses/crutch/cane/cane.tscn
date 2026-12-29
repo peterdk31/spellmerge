@@ -122,6 +122,22 @@ slams = -0.22
 lift = 0.0
 follows = 0.5
 
+[sub_resource type="Resource" id="Gesture_cane_thrown"]
+script = ExtResource("body_gesture")
+cue = &"cane_thrown"
+back = 44.0
+strike = 96.0
+draw = 14.0
+thrust = 16.0
+lift = 4.0
+quiver = 0.9
+gathers = 0.2
+slams = -0.22
+holds = 0.14
+follows = 0.45
+strike_cue = &"cane_vaults"
+jolt = 1.5
+
 [sub_resource type="Resource" id="Act_opening"]
 script = ExtResource("body_gesture")
 begins_wound = true
@@ -226,7 +242,7 @@ script = ExtResource("look")
 sprite = NodePath("../Sprite")
 manner = ExtResource("manner")
 steady = true
-gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_cane_tap"), SubResource("Gesture_cane_ice"), SubResource("Gesture_cane_point"), SubResource("Gesture_cane_crook"), SubResource("Gesture_cane_after"), SubResource("Gesture_crutch_binds")])
+gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_cane_tap"), SubResource("Gesture_cane_ice"), SubResource("Gesture_cane_point"), SubResource("Gesture_cane_crook"), SubResource("Gesture_cane_after"), SubResource("Gesture_crutch_binds"), SubResource("Gesture_cane_thrown")])
 acts = SubResource("Acts")
 hurt_cue = &"cane_chips"
 hurt_from = NodePath("../Sprite/Shaft/Crook")

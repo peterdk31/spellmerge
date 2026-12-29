@@ -15,6 +15,12 @@ func fill_frame(_frame: InputFrame, _delta: float) -> void:
 	pass
 
 
+## True when its last frame may be held on for a late frame's further ticks (`Frames.repeat_tick`) without
+## asking it. A bot decides tick by tick and another machine's frames are one a tick, so none by default.
+func repeats() -> bool:
+	return false
+
+
 ## True when it passes on another machine's seat (the host's source for a guest's): this machine
 ## never speaks for that seat (`Frames.screen_seats`). A bot's is this machine's own.
 func is_remote() -> bool:

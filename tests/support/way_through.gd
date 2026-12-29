@@ -32,6 +32,8 @@ var half: Vector2 = HALF
 var ranges: PackedFloat32Array = RANGES
 ## How far round its middle a wizard is kept clear.
 var body: float = BODY
+## By hand: where its staff casts from and which way (its x axis), for one planted off the body (none: the middle, along +x).
+var places: Array[Transform2D] = []
 ## The room round the caster, walls and all: what is thrown past it falls short, as in the game.
 var room: Rect2 = Rect2(-HALF, HALF * 2.0).grow(BODY)
 ## By step: the fastest shot met past `FAR_OFF` of the caster (pixels a second), and the most shots at once.
@@ -85,7 +87,8 @@ func play(staffs: Array[CompiledStaff], waits: PackedFloat32Array, seconds: floa
 	for tick in int(seconds / DT):
 		for hand in staffs.size():
 			if since[hand] >= waits[hand] and quiet >= gap:
-				if spells.cast_staff(actor, hand, Vector2.ZERO, Vector2.RIGHT, MANA) != SpellsScript.REFUSED:
+				var place: Transform2D = places[hand] if hand < places.size() else Transform2D.IDENTITY
+				if spells.cast_staff(actor, hand, place.origin, place.x, MANA) != SpellsScript.REFUSED:
 					since[hand] = 0.0
 					quiet = 0.0
 		projectiles.set_anchor(actor, Vector2.ZERO)

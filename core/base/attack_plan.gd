@@ -267,6 +267,11 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 	return found
 
 
+## Whether it is one for `players` in play (`players_least`, `players_most`).
+func is_for(players: int) -> bool:
+	return players_least <= players and players <= players_most
+
+
 ## Whether it may be made only when something else than its body and its target allows it, so it cannot have a place in
 ## a fixed order (`AIProfile.attack_order`).
 func is_drawn_by_state() -> bool:

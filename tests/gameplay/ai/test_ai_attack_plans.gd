@@ -487,6 +487,22 @@ func test_one_for_a_lone_player_comes_to_no_party() -> void:
 		check_equal(_starts(body, 8.0).any(func(start: Vector2) -> bool: return int(start.x) == 2), count == 1, "with %d players" % count)
 
 
+## What never comes to as many as play does not put off what has waited too long.
+func test_one_for_others_does_not_count_for_what_is_overdue() -> void:
+	var plans: Array[AttackPlan] = [_plan([0], 0.5, 0.25), _plan([1], 0.5, 0.25)]
+	for more in 4:
+		var other: AttackPlan = _plan([2], 0.5, 0.25)
+		other.players_least = 2
+		plans.append(other)
+	plans[0].weight = 100.0
+	plans[1].weight = 0.01
+	var brain: AIBrain = (_enemy(3, plans).controller as AIController).brain
+	AIAttackPlans.restart(brain)
+	brain.attack_waits[1] = 3
+	AIAttackPlans.draw(brain)
+	check_equal(brain.attack_next, 1, "two there are: three draws are enough")
+
+
 ## Data that would leave a lone player unattacked, or wait for a party in a fixed order, says so.
 func test_one_for_a_party_cannot_be_all_there_is() -> void:
 	var staffs: Array[StaffCards] = [Fixture.staff_entry([&"bolt"]), Fixture.staff_entry([&"bolt"])]

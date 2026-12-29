@@ -36,7 +36,8 @@ static func hear(brain: AIBrain) -> void:
 	if _at_it(brain):
 		return
 	for at in brain.profile.attack_plans.size():
-		if brain.profile.attack_plans[at].shuts > 0.0:
+		var plan: AttackPlan = brain.profile.attack_plans[at]
+		if plan.shuts > 0.0 and plan.is_for(brain.actor.players):
 			AIAttackPlans.take(brain, at)
 			return
 

@@ -135,18 +135,13 @@ func test_every_attack_of_every_phase_is_played() -> void:
 		_play_all(shears.profile if phase < 0 else shears.phases[phase].profile, phase)
 
 
-## Whether `plan` is for as many as play.
-func _comes(plan: AttackPlan) -> bool:
-	return plan.players_least <= boss.players and boss.players <= plan.players_most
-
-
 func _play_all(profile: AIProfile, phase: int) -> void:
 	var made: Dictionary[int, bool] = {}
 	var wound: Dictionary[StaffBase, bool] = {}
 	var attacking: bool = false
 	var health: float = boss.health.health
-	var comes: int = profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return _comes(plan)).size()
-	var from_afar: int = profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return _comes(plan) and plan.within <= 0.0).size()
+	var comes: int = profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.is_for(boss.players)).size()
+	var from_afar: int = profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.is_for(boss.players) and plan.within <= 0.0).size()
 	for i in roundi(90.0 / STEP):
 		tick.run(STEP)
 		boss.health.health = health
@@ -165,8 +160,8 @@ func _play_all(profile: AIProfile, phase: int) -> void:
 			break
 		attacking = now
 	for at in profile.attack_plans.size():
-		if not _comes(profile.attack_plans[at]):
-			check(not made.has(at), "phase %d, attack %d is for a party" % [phase, at])
+		if not profile.attack_plans[at].is_for(boss.players):
+			check(not made.has(at), "phase %d, attack %d is not for %d" % [phase, at, boss.players])
 			continue
 		check(made.has(at), "phase %d, attack %d came round: %s" % [phase, at, made.keys()])
 
@@ -196,6 +191,37 @@ func test_each_of_a_party_is_flicked_at() -> void:
 			if most == least:
 				break
 		check(least >= 3 and most == least, "phase %d: %d of %d aimed at others" % [phase, most, least])
+
+
+## The halves take turns at a player who is alone: never both in a big attack at once.
+func test_the_halves_take_turns_at_one_player() -> void:
+	check_equal(_both_at_once(1), 0, "steps with both at once")
+
+
+func test_two_players_meet_both_halves_at_once() -> void:
+	check(_both_at_once(2) > 0, "both at once")
+
+
+## How many steps of 40 s of phase 2 both halves are in a big attack, with `count` wizards.
+func _both_at_once(count: int) -> int:
+	_begin(count, Vector2(-200.0, 0.0))
+	_to_phase(TWO)
+	check(_until(func() -> bool: return _half() != null, 6.0) >= 0.0, "its other half stands")
+	var health: float = boss.health.health
+	var both: int = 0
+	var big: Array[int] = [0, 0]
+	for i in roundi(40.0 / STEP):
+		tick.run(STEP)
+		boss.health.health = health
+		var at_it: int = 0
+		for side in 2:
+			var brain: AIBrain = AIAttackPlans.brain_of(boss if side == 0 else _half())
+			if brain.state == AIBrain.State.ATTACK and AIAttackPlans.current(brain).takes_turn:
+				big[side] += 1
+				at_it += 1
+		both += 1 if at_it == 2 else 0
+	check(big[0] > 120 and big[1] > 120, "each makes its own: %s steps" % [big])
+	return both
 
 
 ## No two of its shots fly as one, their damage added: a row against a wall, or two attacks laid over each other.

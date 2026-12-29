@@ -53,7 +53,7 @@ static func restart(brain: AIBrain) -> void:
 
 ## Draws the next attack (the owner, 2026-12-22: "somewhat random as to which it uses, but maybe weighted
 ## towards attack that have not been used yet"): each by its weight, its lean, and the draws since its last
-## one squared, never the last one again. One that has waited half as long again as there are attacks comes
+## one squared, never the last one again. One that has waited half as long again as there are attacks (for as many as play) comes
 ## without a roll, so all come round. One that is `urgent` comes before them all. Only those that can be made now (`serves`); the one there is, if there is one.
 ## A profile with a fixed order (`AIProfile.attack_order`) draws nothing: the next is the next in it.
 static func draw(brain: AIBrain) -> void:
@@ -63,8 +63,11 @@ static func draw(brain: AIBrain) -> void:
 		take(brain, order[brain.attack_step])
 		return
 	var plans: Array[AttackPlan] = brain.profile.attack_plans
+	var comes: int = 0
+	for plan: AttackPlan in plans:
+		comes += 1 if plan.is_for(brain.actor.players) else 0
 	@warning_ignore("integer_division")
-	var overdue: int = plans.size() + plans.size() / 2
+	var overdue: int = comes + comes / 2
 	if _took_urgent(brain):
 		return
 	var longest: int = -1
@@ -134,7 +137,7 @@ static func _weight(brain: AIBrain, at: int, far: float) -> float:
 static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 	if plan.within > 0.0 and (brain.target == null or Actor.place_of(brain.target).distance_to(brain.actor.place()) > plan.within):
 		return false
-	if brain.actor.players < plan.players_least or brain.actor.players > plan.players_most:
+	if not plan.is_for(brain.actor.players):
 		return false
 	if plan.takes_turn and not has_turn(brain) and not (plan.no_turns_from > 0 and brain.actor.players >= plan.no_turns_from):
 		return false
@@ -156,7 +159,9 @@ static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 		return false
 	var charges: int = brain.actor.sky_call.charges if brain.actor.sky_call != null else 0
 	var clock_of: int = plan.instead_of if plan.instead_of >= 0 else brain.profile.attack_plans.find(plan)
-	if (plan.every > 0.0 or plan.instead_of >= 0) and brain.clock < brain.attack_from[clock_of]:
+	# (A half joins its whole's Shut whatever its own clock says: the whole's holds for both.)
+	var joins: bool = plan.shuts > 0.0 and brain.actor.half_of != null
+	if (plan.every > 0.0 or plan.instead_of >= 0) and not joins and brain.clock < brain.attack_from[clock_of]:
 		return false
 	if charges < plan.charge_least or (plan.charge_most >= 0 and charges > plan.charge_most):
 		return false

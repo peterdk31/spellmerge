@@ -57,7 +57,21 @@ gap = 0.3
 shuts = 230.0
 stuck = 1.0
 stuck_takes = 1.5
+players_least = 2
+
+[sub_resource type="Resource" id="Attack_shut_alone"]
+script = ExtResource("attack")
+staffs = PackedInt32Array(3, 1)
+seconds = 1.7
+pause = 0.2
+follows = true
+once = true
+gap = 0.3
+shuts = 230.0
+stuck = 1.0
+stuck_takes = 1.5
 every = 9.0
+players_most = 1
 
 [sub_resource type="Resource" id="Attack_nip"]
 script = ExtResource("attack")
@@ -93,5 +107,5 @@ parts_targets = true
 attack_first = 0.2
 rest_at = Vector2(0.24, 0.68)
 rests = true
-attack_plans = Array[ExtResource("attack")]([SubResource("Attack_teeth"), SubResource("Attack_leaves"), SubResource("Attack_throw"), SubResource("Attack_shut"), SubResource("Attack_nip"), SubResource("Attack_flicks"), SubResource("Attack_throw_alone")])
+attack_plans = Array[ExtResource("attack")]([SubResource("Attack_teeth"), SubResource("Attack_leaves"), SubResource("Attack_throw"), SubResource("Attack_shut"), SubResource("Attack_nip"), SubResource("Attack_flicks"), SubResource("Attack_throw_alone"), SubResource("Attack_shut_alone")])
 attack_pause_least = 0.6

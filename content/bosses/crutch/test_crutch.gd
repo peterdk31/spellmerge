@@ -210,6 +210,13 @@ func test_a_shot_turned_back_has_its_limit() -> void:
 		check(data.stats.returned_at_most > 0.0 and data.stats.returned_at_most <= 20.0, "%s: %s at most" % [data.id, data.stats.returned_at_most])
 
 
+## Regression: a ring of 24 shots is born on one spot, and took 149 health at once of a wizard who stood on it.
+func test_no_cast_downs_a_wizard_who_stands_where_it_is_born() -> void:
+	for data: EnemyBase in _both():
+		check(data.stats.cast_at_most > 0.0 and data.stats.cast_at_most <= 45.0, "%s: %s at most" % [data.id, data.stats.cast_at_most])
+		check(data.phases.all(func(phase: EnemyPhase) -> bool: return phase.stats == null), "%s: in every form" % data.id)
+
+
 func test_the_last_form_has_both_their_ways() -> void:
 	for data: EnemyBase in _both():
 		check_equal(data.phases.size(), 1, "%s: one phase" % data.id)

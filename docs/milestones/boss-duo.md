@@ -34,16 +34,19 @@ Each spell of a last phase is one card list, built the way a player builds one: 
 
 The owner, 2026-12-29: the late bosses, these two among them, "are simply not very difficult. And their attacks are very slow and has too much of a delay between attacks", "I guess for a ranged character they are too easy", "bosses should hit harder"; and how hard: "Clearly harder": "About half the pause between attacks, and always something to dodge, also from far away. A good player still wins on the first or second try with a good staff." The attacks below are that rework's; `tests/bots/far_fights.gd` measured it, against a player who keeps as far off as they can:
 
-| Against a far player who dodges little, who loses health but never falls | Before | After |
+| Against a far player who never falls | Before | After |
 | --- | --- | --- |
-| One player: quiet (nothing coming at them), both standing | 96 % | 40 % |
-| Quiet, one left alone: the Cane, the Crutch (the merge scene counted) | 78 % | 34 %, 30 % |
-| Health lost a minute: both standing; the Cane alone, the Crutch alone (the wizard's phases: 110 to 634) | 0; 32 | 223; 138, 238 |
-| Length of the fight | 31 s | 79 s (42 to 106) |
-| Four players: quiet, both standing; one left alone | 94 %; 81 % | 45 to 53 %; 33 to 51 % |
-| Four players: health each loses a minute | 5 | 90 |
+| One player: quiet (nothing coming at them), both standing | 96 % | 44 % |
+| Quiet, one left alone: mostly the Cane; the Crutch | 78 % | 36 %; 38 % |
+| Health lost a minute, both standing: with a careful dash; with none | 0 (none) | 142; 182 |
+| The same, one left alone: mostly the Cane; the Crutch | 32 (none) | 48, 64; 157 |
+| Length of the fight | 31 s | 84 s (60 to 106) |
+| Four players: quiet, both standing; one left alone | 94 %; 81 % | 51 %; 48 % |
+| Four players: health each loses a minute | 5 | 34 |
 
-(After: eight fights each, `tests/bots/far_fights.gd`; one fight differs from the next by 15 % and more.)
+(After: eight fights each, `tests/bots/far_fights.gd`, without the factor of the place in the run; one fight differs from the next by 15 % and more.)
+
+**How hard one hit is** (`tests/bots/hit_sizes.gd`), of 100 health, before the factor of the fifth place (1.8) and with it: a small shot 4 to 7 (7 to 13), the big one 10 (18), melee 11 to 13 (20 to 23), a slam or a burst seen coming 17 to 19 (31 to 34). One cast takes 45 at most of one player (`cast_at_most`): a ring of 24 shots is born on one spot, and took 149 at once of who stood on it. **With several players** each of the two turns to whoever it aimed at longest ago (`AIProfile.turns`), so nobody rests far away.
 
 ## Two that work together
 

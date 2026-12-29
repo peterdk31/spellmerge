@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://core/base/prop_state.gd" id="state"]
 [ext_resource type="Script" path="res://core/base/prop_states.gd" id="states"]
 [ext_resource type="Texture2D" path="res://content/props/roof_chimney/standing@2x.png" id="standing"]
+[ext_resource type="Script" path="res://core/base/actor_stats.gd" id="stats"]
 
 [sub_resource type="Resource" id="stands"]
 script = ExtResource("state")
@@ -32,6 +33,10 @@ light_flicker = 0.12
 light_flame = true
 light_tint = Color(1, 0.66, 0.36, 1)
 
+[sub_resource type="Resource" id="its_stats"]
+script = ExtResource("stats")
+resist_lightning = 1.0
+
 [resource]
 script = ExtResource("base")
 id = &"roof_chimney"
@@ -46,5 +51,6 @@ footprint_offset = Vector2(0, -7)
 blocks_light = true
 shaft_size = Vector2(36, 60)
 shaft_offset = Vector2(0, -30)
+stats = SubResource("its_stats")
 states = SubResource("its_states")
 looks = Array[ExtResource("look")]([SubResource("its_look")])

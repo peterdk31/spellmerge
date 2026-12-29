@@ -96,6 +96,9 @@ extends Resource
 ## Its hits hurt neither its holder nor the props of the room: they end there and take nothing. For a pattern that goes
 ## on for long (`AttackPlan.stays`), which would else wear both down by itself.
 @export var spares_own: bool = false
+## What it casts is weather, not its holder's lightning: standing apart (`AttackPlan.stays`) by a body the storm charges
+## (`SkyCall`), no prop takes it, no feather stands for it (`ShedFeather`) and that body's fences go on.
+@export var rains: bool = false
 ## Its hits are as its own numbers say wherever its holder is met: no place of a run makes them harder (`PlaceHarm`),
 ## as `EnemyBase.own_harm` does for a body's every hit. For the one attack made as strong as it may be.
 @export var own_harm: bool = false

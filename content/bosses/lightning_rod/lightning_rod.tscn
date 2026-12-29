@@ -190,6 +190,7 @@ struck = &"burnt"
 reach = 200.0
 drains = 130.0
 drains_cue = &"rod_feather_drains"
+daze_seconds = 2.2
 daze_takes = 2.0
 
 [node name="RodFences" type="Node" parent="."]

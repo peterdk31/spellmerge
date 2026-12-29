@@ -13,6 +13,8 @@ const TickScript := preload("res://core/sim/tick.gd")
 const ROD: EnemyBase = preload("res://content/bosses/lightning_rod/lightning_rod.tres")
 const TRIAL: StringName = &"roof_trial"
 const DT: float = 1.0 / 60.0
+## The fights' seed: a run rolls its own, and which attack comes next is by it.
+const RUN_SEED: int = 29122026
 ## Its call's wind-up (seconds): the crow, seen and heard long before the strike.
 const CROW: float = 2.0
 ## The staff it calls with.
@@ -72,7 +74,7 @@ func test_the_storm_charges_it_and_a_fallen_rod_dazes_it() -> void:
 	_wounds = 0.0
 	EventBus.of(root).actor_hurt.connect(_on_hurt)
 	check(await _until(func() -> bool: return boss.sky_call.calling, 40.0), "it calls the storm")
-	var ring: Vector3 = boss.spells.carrier_landing(boss.spells._job_casts.winding_tag(boss.id * SpellLimits.STAFFS + 2), boss.id)
+	var ring: Vector3 = boss.spells.carrier_landing(boss.spells._job_casts.winding_tag(boss.id * SpellLimits.STAFFS + AIAttackPlans.hand_of(_mind(boss), CALL)), boss.id)
 	check(ring.z > 0.0 and Vector2(ring.x, ring.y).distance_to(boss.place()) < 1.0, "the ring lies round its foot, not up its shaft (%s, it stands at %s)" % [ring, boss.place()])
 	for charge: int in [1, 2, 3] as Array[int]:
 		check(await _until(func() -> bool:
@@ -121,8 +123,11 @@ func test_each_later_phase_has_its_ball() -> void:
 		return
 	for at in ROD.phases.size():
 		boss.phases.begin(at)
-		check(await _until(func() -> bool: return _winds(boss, &"rod_ball"), 30.0), "phase %d: a ball" % at)
 		var ball: StaffCards = ROD.phases[at].staffs[BALL]
+		# (Not by its cue: the squall and St Elmo's Fire wind up with the same one.)
+		check(await _until(func() -> bool:
+			var hand: int = AIAttackPlans.hand_of(_mind(boss), BALL)
+			return hand >= 0 and boss.caster.is_winding(hand), 30.0), "phase %d: a ball" % at)
 		check_equal(ball.cards.has(&"fence"), at == 1, "phase %d: joined" % at)
 		# Drawn as large as it hits, from its first moment to its last: it never grows (`OrbLooks`).
 		check(not ball.cards.has(&"growth"), "phase %d: it keeps its size" % at)
@@ -130,15 +135,23 @@ func test_each_later_phase_has_its_ball() -> void:
 		var many: int = 3 if at == 1 else 1
 		check(await _until(func() -> bool:
 			looks.step(boss.projectiles.shot_view, 0.016, 1.0)
-			return looks.shown(BALL_WIDE) == many, 3.0), "phase %d: %d drawn as balls" % [at, many])
+			return _balls(looks, boss).size() == many, 3.0), "phase %d: %d drawn as balls" % [at, many])
 		if many > 1:
 			await _until(func() -> bool: return false, 1.5)
 			looks.step(boss.projectiles.shot_view, 0.016, 1.0)
-			var balls := PackedVector2Array()
-			for n in looks._slots.size():
-				if looks._rows[n * OrbLooks.STRIDE + 12] >= BALL_WIDE:
-					balls.append(boss.projectiles.shot_view.get_position_of(looks._slots[n]))
+			var balls: PackedVector2Array = _balls(looks, boss)
 			check(balls.size() < 2 or balls[0].distance_to(balls[1]) > BALL_WIDE * 2.0, "with room between them")
+
+
+## Where its balls are drawn, by `looks`: large ones of the staff that casts them (the squall's gusts are as large).
+func _balls(looks: OrbLooks, boss: Actor) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var view: ShotView = boss.projectiles.shot_view
+	for n in looks._slots.size():
+		var tag: int = view.get_tag_of(looks._slots[n])
+		if looks._rows[n * OrbLooks.STRIDE + 12] >= BALL_WIDE and SpellTag.staff_of(tag) == AIAttackPlans.hand_of(_mind(boss), BALL):
+			out.append(view.get_position_of(looks._slots[n]))
+	return out
 
 
 ## From its second phase on it leaves a feather standing in the roof: that costs it a charge, casts on under its next
@@ -147,7 +160,7 @@ func test_its_feather_casts_on_under_its_next_attacks() -> void:
 	var boss: Actor = await _on_the_roof()
 	if boss == null:
 		return
-	check(ROD.profile.attack_plans.all(func(plan: AttackPlan) -> bool: return not plan.stays > 0.0), "none in its first phase")
+	check(ROD.staffs.all(func(entry: StaffCards) -> bool: return entry.staff.wind_cue != &"rod_plants"), "none in its first phase")
 	boss.phases.begin(0)
 	check_equal(boss.sky_call.charges, 1, "its second begins with a charge")
 	check(await _until(func() -> bool: return _winds(boss, &"rod_plants"), 6.0), "so it plants one first")
@@ -195,6 +208,44 @@ func test_its_feather_casts_on_under_its_next_attacks() -> void:
 	check(await _until(func() -> bool: return shed._does == ShedFeather.Does.NOTHING, 1.5), "and is gone after")
 	check(shed._feathers.all(func(part: VanePart) -> bool: return part.shed == 0.0), "its tail whole again")
 	check(most > 0.6 and most < 1.6, "its arms turn, a part of the way round: %.2f" % most)
+
+
+## The squall is weather and none of its own lightning (`StaffBase.rains`): it blows through every phase, sheds no feather,
+## holds no fence back, and no fallen rod ends it.
+func test_its_squall_is_weather() -> void:
+	var boss: Actor = await _on_the_roof()
+	if boss == null:
+		return
+	var blows: Callable = func() -> bool: return _squall_hand(boss) >= 0 and _mind(boss).stand_left[_squall_hand(boss)] > 0.0
+	check(await _until(blows, 6.0), "it blows from the first")
+	var shed: ShedFeather = boss.get_node("ShedFeather")
+	var fences: RodFences = boss.rod_fences
+	var seen: Array[int] = [0, 0]
+	await _until(func() -> bool:
+		_stand_up()
+		seen[0] += int(shed._does != ShedFeather.Does.NOTHING)
+		seen[1] += fences.from.size()
+		return false, 12.0)
+	check_equal(seen[0], 0, "no feather for it")
+	_rods()[0].state_triggers.enter(&"fallen")
+	await _until(func() -> bool: return false, 0.3)
+	check(blows.call(), "a fallen rod does not end it")
+	boss.phases.begin(0)
+	check(await _until(func() -> bool:
+		_stand_up()
+		return bool(blows.call()) and not fences.from.is_empty(), 25.0), "and fences burn under it")
+
+
+## Regression: a chimney the storm had struck held a charge, and the next shot at it threw 32 of 100 health at whoever
+## stood near. Brick holds none.
+func test_a_chimney_holds_no_charge() -> void:
+	var boss: Actor = await _on_the_roof()
+	if boss == null:
+		return
+	var chimneys: Array = flow.contents.bodies.filter(func(body: Node) -> bool: return body is Actor and (body as Actor).prop != null and (body as Actor).prop.id == &"roof_chimney")
+	check(not chimneys.is_empty(), "the roof has chimneys")
+	for chimney: Actor in chimneys:
+		check_equal(chimney.prop.stats.resist_lightning, 1.0, "it takes no lightning")
 
 
 ## A small rod that lies by the feather is the lightning's easier way down: it ends at once. None is planted there either.
@@ -303,7 +354,7 @@ func test_a_new_phase_ends_its_flight_without_a_jump() -> void:
 	check(shed._foot.distance_to(last[0] as Vector2) < 24.0, "it fell over where it landed")
 
 
-## Nobody is ever shut in between its arms and a fence: from every place of the roof as its first spark leaves there is a
+## Nobody is ever shut in between its arms, the squall and a fence: from every place of the roof as its first spark leaves there is a
 ## walk at a wizard's pace over open roof, till its last one is gone, that neither touches. (Its fences are driven as hard
 ## as they come.)
 func test_every_place_has_a_way_through_its_arms() -> void:
@@ -343,7 +394,7 @@ func test_every_place_has_a_way_through_its_arms() -> void:
 			if ticks[0] % walk.every == 0:
 				var lines: Array[PackedVector2Array] = _burning(boss)
 				burnt[0] += int(not lines.is_empty())
-				walk.look(sparks, lines, wizard.hurtbox.size.length() * 0.5)
+				walk.look(sparks + _gusts(boss), lines, wizard.hurtbox.size.length() * 0.5)
 			ticks[0] += 1
 			return sparks.is_empty() and not _vane_left(boss) > 0.0, 20.0)
 		check(walk.looks.size() * walk.every * DT > 5.0, "its sparks are followed for %.1f s" % (walk.looks.size() * walk.every * DT))
@@ -353,8 +404,17 @@ func test_every_place_has_a_way_through_its_arms() -> void:
 
 ## The sparks of its feather in the air: where, and how wide they hit.
 func _sparks(boss: Actor) -> Array[Vector3]:
+	return _shots(boss, [_vane_hand(boss), AIAttackPlans.hand_of(_mind(boss), VANE + 1)])
+
+
+## The squall's gusts in the air.
+func _gusts(boss: Actor) -> Array[Vector3]:
+	return _shots(boss, range(boss.caster.staff_count).filter(func(hand: int) -> bool: return boss.caster.staff_of(hand) != null and boss.caster.staff_of(hand).rains))
+
+
+## The shots the hands `hands` have in the air: where, and how wide they hit.
+func _shots(boss: Actor, hands: Array) -> Array[Vector3]:
 	var out: Array[Vector3] = []
-	var hands: Array = [_vane_hand(boss), AIAttackPlans.hand_of(_mind(boss), VANE + 1)]
 	var view: ShotView = boss.projectiles.shot_view
 	for slot in view.slot_high():
 		var tag: int = view.get_tag_of(slot)
@@ -450,6 +510,14 @@ func _mind(boss: Actor) -> AIBrain:
 
 
 ## The hand its feather is cast by, and the seconds that still stands (0: none does).
+## The hand its squall blows from, or -1.
+func _squall_hand(boss: Actor) -> int:
+	for hand in boss.caster.staff_count:
+		if boss.caster.staff_of(hand) != null and boss.caster.staff_of(hand).rains:
+			return hand
+	return -1
+
+
 func _vane_hand(boss: Actor) -> int:
 	return AIAttackPlans.hand_of(_mind(boss), VANE)
 
@@ -589,6 +657,7 @@ func _on_the_roof() -> Actor:
 	flow.step(DT)
 	EventBus.of(root).apply_command(&"dev_run_requested", [0, TRIAL])
 	await _until(func() -> bool: return flow.mode == FlowScript.MODE_RUN and flow.state == FlowScript.State.RUNNING and _boss() != null, 15.0)
+	(root.get_node("Tick") as TickScript).sim.run_seed = RUN_SEED
 	var boss: Actor = _boss()
 	check(boss != null and _rods().size() == 4, "the roof, the Rod and its four small rods")
 	if boss != null:
@@ -598,7 +667,7 @@ func _on_the_roof() -> Actor:
 
 func _on_hurt(actor: int, amount: float, _at: Vector2, tag: int, _kind: StringName) -> void:
 	var boss: Actor = _boss()
-	if boss != null and actor == boss.id and SpellTag.caster_of(tag) == boss.id and SpellTag.staff_of(tag) == CALL:
+	if boss != null and actor == boss.id and SpellTag.caster_of(tag) == boss.id and SpellTag.staff_of(tag) == AIAttackPlans.hand_of(_mind(boss), CALL):
 		_wounds += amount
 
 

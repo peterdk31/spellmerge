@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-29: A late frame no longer makes itself later
+
+The owner saw about 50 fps in a chamber and 20 with many bullets. On a slowed web build the same fight ran at 16 to 18 fps and under full game speed, half of it because a late frame carries up to three ticks and the main thread waited for all but the last. Those ticks now run one after the other on the simulation's thread while the frame is drawn: 31 to 35 fps at full speed in the same fight. The same ticks in the same order, with recordings that play back to the bit.
+
 ## 2026-12-29: A split screen no longer makes its views' pictures anew in most frames
 
 Each view of a split draws only the part of the screen its cell needs, and that part was given a new size as soon as the line between two views had moved 16 pixels. A new size is a new render target for the view and one for its light, and the browser holds the frame until the GPU has said each is whole. It happened in 43% of the frames while two wizards circle each other and in up to 80% of a fight where they split and meet; not in an equal split, whose panes stand still. A view's part now keeps its size and slides, with some room, and is fitted again only when it is too small or has had much to spare for half a second, and exactly once the line stands still: 19 frames in 60 make one at the worst, where 56 did. And what the first split of a run makes is made behind the loading screen now, when two or more play on the machine.

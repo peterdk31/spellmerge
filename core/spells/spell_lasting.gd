@@ -270,7 +270,9 @@ func _lc_near(i: int, trigger: CompiledSpell.Trigger) -> void:
 		_lc_armed[i] = 1
 	var team: int = rt._team(caster)
 	if team == Runtime.ActorsScript.NONE:
-		team = _lc_team[i]
+		# It fell: its shot is still its team's, turned or not.
+		var shot: int = _lc_shot(i)
+		team = projectiles.get_team_of(shot) if shot >= 0 else _lc_team[i]
 	var foe: Node2D = projectiles.nearest_target(at, trigger.reach, projectiles.hits_of(caster), null, null, team)
 	if foe == null:
 		_lc_clock[i] = SpellLimits.NEAR_LOOK_AGAIN
@@ -283,10 +285,16 @@ func _lc_near(i: int, trigger: CompiledSpell.Trigger) -> void:
 ## Whose live carrier `i` is: its shot's owner now (one that was turned back is its turner's, and so is what it sets
 ## off, as with `on hit`), else who cast it.
 func _lc_actor(i: int) -> int:
+	var shot: int = _lc_shot(i)
+	return rt.projectiles.get_actor_of(shot) if shot >= 0 else SpellTag.caster_of(_lc_tag[i])
+
+
+## The slot of the shot row `i` rides, -1 where it rides none or that one is gone.
+func _lc_shot(i: int) -> int:
 	var ref: int = _lc_ref[i]
 	if _lc_kind[i] == Runtime.LC_SLOT and rt.projectiles.is_alive(ref) and rt.projectiles.get_seq_of(ref) == _lc_seq[i]:
-		return rt.projectiles.get_actor_of(ref)
-	return SpellTag.caster_of(_lc_tag[i])
+		return ref
+	return -1
 
 
 ## Fires the payload of live carrier `i` from `from`, along its row's own way when its carrier

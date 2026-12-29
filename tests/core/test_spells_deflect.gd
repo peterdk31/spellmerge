@@ -202,3 +202,24 @@ func test_a_turned_shots_timer_fires_for_its_turner() -> void:
 	arena.run(1.0)
 	check(by.size() >= 2, "it strikes on: %s" % [by])
 	check(by.slice(1).all(func(actor: int) -> bool: return actor == enemy), "for who turned it: %s" % [by])
+
+
+## A shot an enemy turned still seeks the enemies' foes once that enemy fell, and not its friends.
+func test_a_turned_shot_keeps_its_turners_side_when_the_turner_falls() -> void:
+	for falls: bool in [false, true]:
+		after_each()
+		before_each()
+		var fired: Array[int] = [0]
+		arena.bus.carrier_ended.connect(func(_actor: int, card: StringName, _at: Vector2, _way: Vector2, _wide: float, _tint: Color, _look: int) -> void:
+			fired[0] += int(card == &"thunderbolt"))
+		_cast(["on_near", "slow", "bolt", "thunderbolt"])
+		arena.run(0.5)
+		for slot in 512:
+			if arena.projectiles.is_alive(slot):
+				arena.projectiles.deflect_shot(slot, enemy, Vector2.RIGHT, 0)
+				arena.add_imp(arena.projectiles.get_position_of(slot) + Vector2(30.0, 30.0))
+				break
+		if falls:
+			arena.projectiles.actors.close(enemy)
+		arena.run(0.5)
+		check_equal(fired[0], 0, "it leaves the enemies' own alone (turner fell: %s)" % falls)

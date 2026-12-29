@@ -333,9 +333,10 @@ var _mist_listed: PackedByteArray = PackedByteArray()
 ## Where the per-frame effects' independent pieces run (the rooms' mists, the light's views): on the
 ## worker threads where the build has them, the web's among them (`feel_jobs.gd`; `Feel.set_effect_threads`).
 var jobs: FeelJobsScript = FeelJobsScript.new()
-## The fewest mists stepped in a frame that are parted on the threads (fewer on this one): a room's
-## parting is about 0.05 ms, and handing a few to the workers cost more than it saved (measured
-## 2026-11-22, `play_frames.gd`, 1p near: Feel 0.45 ms slower with two or three rooms' mists threaded).
+## The fewest mists with cells open (`_mists_open`) in a frame that are parted on the threads (fewer on this one): a
+## room's parting is about 0.05 ms, and handing a few to the workers cost more than it saved (measured
+## 2026-11-22, `play_frames.gd`, 1p near: Feel 0.45 ms slower with two or three rooms' mists threaded; 2026-12-29, the web
+## build: 0.15 ms of waiting a frame with four or more near and a body in one).
 const MISTS_THREADED_FROM: int = 4
 ## The mists stepped this frame (`_step_mists`; the first `_mists_stepped`), and their piece, made once.
 var _stepping: Array[MistScript] = []
@@ -709,7 +710,7 @@ func _step_mists(now: float, seen: ViewBoxesScript) -> void:
 	for k in _mists_stepped:
 		_stepping[k].begin_step(now, stirs.version, stirs.hand_to)
 	# On the GPU a mist's part is only picking the feet near its room: not worth a thread.
-	if _mists_stepped >= MISTS_THREADED_FROM and parting_gpu == null:
+	if parting_gpu == null and _mists_open() >= MISTS_THREADED_FROM:
 		jobs.run(_part_mist, _mists_stepped)
 	else:
 		for k in _mists_stepped:
@@ -719,6 +720,15 @@ func _step_mists(now: float, seen: ViewBoxesScript) -> void:
 		_stepping[k] = null
 	if parting_gpu != null:
 		parting_gpu.flush()
+
+
+## How many of the mists stepped have work in them: cells parted or closing again. Of the others each
+## is a look at the feet near its room, far less than handing it to a thread and waiting.
+func _mists_open() -> int:
+	var open: int = 0
+	for k in _mists_stepped:
+		open += int(_stepping[k].parting.live_cells() > 0)
+	return open
 
 
 ## The later mists whose rooms the boxes of `seen` (grown by MIST_STEP_REACH) may meet, by their

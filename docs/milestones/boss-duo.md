@@ -36,17 +36,17 @@ The owner, 2026-12-29: the late bosses, these two among them, "are simply not ve
 
 | Against a far player who never falls | Before | After |
 | --- | --- | --- |
-| Health lost in the whole fight, one player: with a careful dash; with none (the middle one of sixteen fights; their mean) | | 157; 153 (183; 155) |
-| One player: quiet (nothing coming at them) in the whole fight: with the dash; with none | | 37 %; 32 % |
-| Quiet, both standing: the same two | 96 % | 35 %; 30 % |
-| Quiet, one left alone: mostly the Cane, the same two; the Crutch | 78 % | 39 %, 34 %; 38 % |
-| Health lost a minute, both standing: the same two | 0 (none) | 163; 120 |
-| The same, one left alone: mostly the Cane; the Crutch | 32 (none) | 134, 122; 128 |
+| Health lost in the whole fight, one player: with a careful dash; with none (the middle one of sixteen fights; their mean) | | 176; 163 (198; 176) |
+| One player: quiet (nothing coming at them) in the whole fight: with the dash; with none | | 36 %; 29 % |
+| Quiet, both standing: the same two | 96 % | 35 %; 28 % |
+| Quiet, one left alone (mostly the Cane): the same two | 78 % | 38 %; 31 % |
+| Health lost a minute, both standing: the same two | 0 (none) | 170; 163 |
+| The same, one left alone (mostly the Cane) | 32 (none) | 138; 124 |
 | Length of the fight | 31 s | 75 s |
-| Four players: quiet, both standing; one left alone | 94 %; 81 % | 46 %; 48 % |
-| Four players: health each loses in the whole fight | | 57 (mean 70) |
+| Four players: quiet, both standing; one left alone | 94 %; 81 % | 45 %; 44 % |
+| Four players: health each loses in the whole fight | | 65 (mean 74) |
 
-(After: sixteen fights a number for one player, eight for four and for the lone Crutch, by the newest far-player measure, with the factor of the fifth place, 1.8. Before: with the older measure and without that factor, which did not exist yet. Fights differ a great deal: 9 to 536 lost. A bot pinned in a corner with the boss on top of it is counted as quiet, while it loses the most.)
+(After: sixteen fights a number, by `tests/bots/far_fights.gd`, with the factor of the fifth place, 1.8. Before: with the older measure and without that factor, which did not exist yet. Fights differ a great deal: 0 to 578 lost. The lone Cane's third row, from the north, first came with these numbers: until then it stood on the first row by a mistake in the file. It brought four players' quiet from 48 % to 44 % and cost one player no more. A bot pinned in a corner with the boss on top of it is counted as quiet, while it loses the most.)
 
 **How hard one hit is**, of 100 health, before the factor of the fifth place (1.8) and with it: a small shot 4 to 7 (7 to 13), the big one 10 (18), melee 11 to 13 (20 to 23), a slam or a burst seen coming 17 to 19 (31 to 34). One cast takes 45 at most of one player (`cast_at_most`): a ring of 24 shots is born on one spot, and took 149 at once of who stood on it. While both stand, the small shots are not Heavy: that shoved the player into a wall, a second hit nobody saw coming, and was a sixth of all that was lost. **With several players** each of the two turns to whoever it aimed at longest ago (`AIProfile.turns`), so nobody rests far away.
 

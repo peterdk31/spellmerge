@@ -67,10 +67,10 @@ static func fits(kit: CarrierKit, count: int, spell: CompiledSpell, origin: Vect
 
 
 ## The ways the shots of a launch of `spell` from `origin` along `direction` fly, `reach` pixels long or up to a wall: where
-## each starts and ends, one after the other (one way for a spell that flies in no row).
+## each starts and ends, one after the other (one way for a spell that flies in no row; one that several share is told once).
 static func ways_of(kit: CarrierKit, spell: CompiledSpell, origin: Vector2, direction: Vector2, reach: float) -> PackedVector2Array:
 	var found: PackedVector2Array = PackedVector2Array()
-	var count: int = count_of(spell) if spell.abreast > 0.0 else 1
+	var count: int = fits(kit, count_of(spell), spell, origin, direction) if spell.abreast > 0.0 else 1
 	for n in count:
 		var from: Vector2 = kit.shot_origin(n, count, spell, origin, direction)
 		var to: Vector2 = from + direction.normalized() * reach

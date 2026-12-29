@@ -252,7 +252,8 @@ func shot_origin(n: int, count: int, spell: CompiledSpell, origin: Vector2, dire
 
 ## How many shots a launch of `spell` by `actor` makes: all of them, but for an enemy's row with more than its room has
 ## ways for (`Broadside.fits`): there the rest stay out, since two shots on one way hit as one for twice the harm, with
-## nothing to show it. A player's are theirs, however narrow the room.
+## nothing to show it. A player's are theirs, however narrow the room. (Whole swarms and a portal's exits launch by
+## themselves and do not ask: no enemy has a row of them.)
 func launch_count(spell: CompiledSpell, actor: int, origin: Vector2, direction: Vector2) -> int:
 	if spell.abreast <= 0.0 or spell.shots < 2 or team(actor) != SpellRuntime.ActorsScript.TEAM_ENEMIES:
 		return spell.shots

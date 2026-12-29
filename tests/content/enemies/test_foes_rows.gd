@@ -67,6 +67,31 @@ func test_each_shot_of_a_foes_row_has_a_way_of_its_own() -> void:
 			check(flown.x <= 1, "%s, walls %s: %d shots on one way" % [entry.staff.display_name, off, flown.x])
 
 
+func test_a_warning_shows_each_way_once() -> void:
+	var fx := AIFixture.new(root, 0)
+	var mgr := fx.projectiles as ProjectilesScript
+	mgr.grid().add_wall(Rect2(-900.0, -62.0, 1800.0, 32.0))
+	mgr.grid().add_wall(Rect2(-900.0, 100.0, 1800.0, 32.0))
+	var caster: int = fx.actors.open(ActorsScript.TEAM_ENEMIES, ActorsScript.RAMP_ENEMY)
+	fx.spells.install_staff(caster, 0, fx.spells.compile_staff([&"broadside", &"plus_three", &"plus_three", &"bolt"] as Array[StringName], StaffKit.plain_staff(16), 1.0))
+	fx.spells.cast_staff(caster, 0, Vector2.ZERO, Vector2.RIGHT, MANA)
+	var starts: Dictionary[float, bool] = {}
+	var flying: int = 0
+	var tag: int = 0
+	for slot in mgr.shot_view.slot_high():
+		if mgr.is_alive(slot):
+			flying += 1
+			tag = mgr.get_tag_of(slot)
+	var ways: PackedVector2Array = fx.spells.carrier_ways(tag, Vector2.ZERO, Vector2.RIGHT)
+	for n in range(0, ways.size(), 2):
+		starts[snappedf(ways[n].y, 0.1)] = true
+	check(flying > 1 and flying < 7, "some stay out: %d fly" % flying)
+	check_equal(ways.size(), flying * 2, "a way for each that flies")
+	check_equal(starts.size(), flying, "each told once")
+	fx.actors.close(caster)
+	fx.free_all()
+
+
 func test_a_players_row_is_left_whole() -> void:
 	var entry := StaffCards.new()
 	entry.staff = StaffKit.plain_staff(16)

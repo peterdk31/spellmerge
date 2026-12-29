@@ -549,6 +549,14 @@ const CLOD_TINT: Color = Color("b88a3e")
 ## An orb (`StaffBase.throws_orbs`): the clod's flag and the weave's together, for the look has no bit left in a birth's
 ## float. A clod never weaves (`clod_look`), so the two are told apart by it.
 const LOOK_ORB: int = LOOK_CLOD | (1 << (LOOK_WEAVE - 1))
+## An orb that is a leaf (`StaffBase.throws_leaves`): a flag just past the clod's (LEAF of the shader). A birth's float
+## holds it whole while no element's layer is beside it, and an infused shot is never one (`StaffCompiler`, `SpellBeds.lend_shot`).
+const LOOK_LEAF: int = LOOK_ORB | LOOK_LEAF_FLAG
+const LOOK_LEAF_FLAG: int = 1 << LOOK_COUNT
+## One past the greatest look a shot is given (`set_look`): the kinds, the clod's flag and the leaf's.
+const LOOK_END: int = 1 << (LOOK_COUNT + 1)
+## The colour of its glow and its trace.
+const LEAF_TINT: Color = Color("c6d46e")
 ## A shot is drawn in a quad of LOOK_GRID x zoom screen pixels across: a rune's is
 ## square round its centre, a bolt's LOOK_LENGTH x zoom long with the shot
 ## LOOK_GRID / 2 x zoom from its front, for its tail (48 px at zoom 1), the particles it gives off
@@ -2922,7 +2930,7 @@ func set_looks(slots: PackedInt32Array, count: int, launch: LaunchLook) -> void:
 	var carrier_card: StringName = launch.carrier_card
 	var core_ok: bool = is_finite(color.r) and is_finite(color.g) and is_finite(color.b)
 	var core: Color = Color(color.r, color.g, color.b, 1.0)
-	var look_ok: bool = look >= 0 and look < 1 << LOOK_COUNT
+	var look_ok: bool = look >= 0 and look < LOOK_END
 	var kind: int = clampi(launch.body, 0, _body_shaders.size())
 	for n in count:
 		var slot: int = slots[n]
@@ -2966,7 +2974,7 @@ func _set_body(slot: int, body: int) -> void:
 ## off and what its head shows (`shot_head.gdshader`). Returns false for an empty slot or a look with a
 ## bit for a kind that does not exist.
 func set_look(slot: int, look: int) -> bool:
-	if slot < 0 or slot >= _cap or _alive[slot] == 0 or look < 0 or look >= 1 << LOOK_COUNT:
+	if slot < 0 or slot >= _cap or _alive[slot] == 0 or look < 0 or look >= LOOK_END:
 		return false
 	_look[slot] = look
 	return true

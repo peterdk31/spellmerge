@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="StaffCards" format=3]
+
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="entry"]
+
+[sub_resource type="Resource" id="Staff"]
+script = ExtResource("staff")
+id = &"halves"
+display_name = "Teeth"
+slots = 11
+draw = 1
+wind_up = 0.6
+wind_cue = &"shears_throw_wind"
+cast_cue = &"shears_sheds"
+pours = true
+throws_orbs = true
+throws_leaves = true
+cooldown = 0.8
+damage_mult = 0.47
+spread = 0.0
+max_mana = 4000.0
+mana_regen = 2000.0
+
+[resource]
+script = ExtResource("entry")
+staff = SubResource("Staff")
+cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"broadside", &"plus_three", &"plus_three", &"slow", &"faster", &"reach", &"reach", &"bolt"])

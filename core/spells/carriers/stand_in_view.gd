@@ -84,6 +84,8 @@ var ring_tint: PackedColorArray = PackedColorArray()
 var ring_infusions: Array[PackedColorArray] = []
 ## 1 for a loose ring that was an echo (drawn see-through, as its echo was), 0 for one its staff threw.
 var ring_echo: PackedByteArray = PackedByteArray()
+## 1 for an enemy's ring: drawn whole and with a pale cutting edge, whoever drew it before (`add_ring`).
+var ring_foe: PackedByteArray = PackedByteArray()
 ## The animation numbers a loose ring's glow is read from (one ring's, reused).
 var _ring_look: PackedFloat32Array = PackedFloat32Array()
 
@@ -170,8 +172,8 @@ func drop() -> void:
 ## Adds a loose ring of `spell` (see the class doc), the row born `born`, of `of_actor`, its middle at
 ## `at` in the world, its glow its animation's `age` seconds in, of `wind` and `strike` seconds of
 ## wind-up and strike (`StaffPoses.read_stand_in`: as its staff drew it); with `was_echo`, one its
-## staff never threw (see `ring_echo`).
-func add_ring(born: int, poses: StaffPoses, spell: CompiledSpell, age: float, wind: float, strike: float, of_actor: int, at: Vector2, was_echo: bool) -> void:
+## staff never threw (see `ring_echo`); `of_foe` for an enemy's (`ring_foe`).
+func add_ring(born: int, poses: StaffPoses, spell: CompiledSpell, age: float, wind: float, strike: float, of_actor: int, at: Vector2, was_echo: bool, of_foe: bool = false) -> void:
 	var place: int = rings
 	if ring_id.size() <= place:
 		var room: int = maxi(place + 1, ring_id.size() * 2)
@@ -183,6 +185,7 @@ func add_ring(born: int, poses: StaffPoses, spell: CompiledSpell, age: float, wi
 		ring_tint.resize(room)
 		ring_infusions.resize(room)
 		ring_echo.resize(room)
+		ring_foe.resize(room)
 	if _ring_look.size() < SIZE:
 		_ring_look.resize(SIZE)
 	var lit: bool = poses.read_stand_in(spell, age, wind, strike, Vector2.RIGHT, 1, _ring_look, 0)
@@ -193,5 +196,6 @@ func add_ring(born: int, poses: StaffPoses, spell: CompiledSpell, age: float, wi
 	ring_glow[place] = _ring_look[StaffPoses.Look.GLOW] if lit else 0.0
 	ring_tint[place] = spell.tint
 	ring_infusions[place] = spell.infusion_looks
-	ring_echo[place] = 1 if was_echo else 0
+	ring_echo[place] = 1 if was_echo and not of_foe else 0
+	ring_foe[place] = 1 if of_foe else 0
 	rings += 1

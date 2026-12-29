@@ -143,8 +143,14 @@ func test_a_still_props_rows_are_passed_over_until_it_changes() -> void:
 		changes[what].call()
 		check_equal(_taken(table), 1, "%s: taken again" % what)
 		check(_stale(pillar, table).is_empty(), "and shown at once (%s)" % ", ".join(_stale(pillar, table)))
-		_hand_over(table)
+		check_equal(_taken(table), 1, "%s: the other row takes it too" % what)
 		check(_stale(pillar, table).is_empty(), "%s: the other row shows it too (%s)" % [what, ", ".join(_stale(pillar, table))])
+	pillar.view_due = false
+	pillar.health.grow(5.0)
+	check(pillar.view_due, "more health marks the row, whatever its health")
+	pillar.view_due = false
+	pillar.health.rescale(pillar.health.max_health * 2.0)
+	check(pillar.view_due, "and so does its health rescaled")
 	# What runs by itself is never passed over.
 	_rest(table)
 	pillar.fade = FadeAway.new()

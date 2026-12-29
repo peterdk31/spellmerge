@@ -1837,6 +1837,8 @@ func _on_mana_refund(caster: int, at: int, amount: float) -> void:
 				pool.pool_refund(pool_hand, amount)
 			return
 		_mana[at] = minf(_mana[at] + amount, max_mana_of(at))
+		# Outside its step: a still prop's rows are passed over but for a mark (`Actor._rows_settled`).
+		actor.view_due = true
 
 
 ## A cast that wound up left (`Spells`, docs/milestones/cast-timing.md): its mana is paid from the
@@ -1846,3 +1848,4 @@ func _on_mana_spend(caster: int, at: int, amount: float) -> void:
 		return
 	if at >= 0 and at < staff_count:
 		_pay(at, amount)
+		actor.view_due = true

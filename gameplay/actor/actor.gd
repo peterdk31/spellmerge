@@ -1254,8 +1254,8 @@ func _is_quiet(row: BodyView) -> bool:
 ## - asleep with its place: nothing steps or moves it, Combat counts none of its statuses down, a shot
 ##   there wakes it (the still bodies pass, 2026-12-14); or
 ## - still, in a room that is awake (a prop: no controller, no Mover, never stepped, so what a step writes of
-##   it stands: its aim, its walk, its staff and mana). What else changes it is its Health, which is
-##   compared or marks (`Health.grow`, `hold`). 24 of the 30 bodies at the Splinter King were copied
+##   it stands: its aim, its walk). What else changes it is compared (its health) or marks it (`Health.grow`,
+##   `hold`, the mana of a prop's cast). 24 of the 30 bodies at the Splinter King were copied
 ##   number by number every tick until 2026-12-29.
 ## Taken again as soon as any of that is not so (a sleeping body set somewhere, a hit, a controller that takes
 ## a prop). Neither has seconds for its looks to hand over (`_hand_look_time`): only a step leaves any.
@@ -1273,9 +1273,11 @@ static func _take_into(body: Actor, row: BodyView, other: BodyView, place: Vecto
 	if body.view_due or not body._is_quiet(row):
 		body._quiet_takes = 0
 	else:
-		body._quiet_takes += 1
+		var health: float = body.health.health if body.health != null else 0.0
+		# Counted from the first take of what it is now: the other row still holds what it was.
+		body._quiet_takes = body._quiet_takes + 1 if place == body._taken_place and health == body._taken_health else 1
 		body._taken_place = place
-		body._taken_health = body.health.health if body.health != null else 0.0
+		body._taken_health = health
 	row.pending_due = false
 	if body.view_due:
 		other.pending_due = true

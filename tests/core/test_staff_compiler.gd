@@ -773,6 +773,14 @@ func test_a_staff_that_snips_narrows_its_swings_and_warns_of_them() -> void:
 	check(not _compile("bolt").casts[0].group.spells[0].snips, "a bolt is a bolt")
 
 
+## A staff whose hits are its own wherever its holder stands (`StaffBase.own_harm`): each says so.
+func test_a_staff_of_its_own_harm_says_so_on_its_hits() -> void:
+	check(not _compile("bolt").casts[0].group.spells[0].hit.own_harm, "a staff's hits go by their caster's place")
+	_staff.own_harm = true
+	var hit: HitProfile = _compile("bolt").casts[0].group.spells[0].hit
+	check(hit.own_harm and hit.copy().own_harm, "one that does not says so, a copy of it too")
+
+
 ## A blade that cuts (the garden shears): its hits say so, and only its own.
 func test_a_staff_that_cuts_marks_its_hits() -> void:
 	check(not _compile("bolt").casts[0].group.spells[0].hit.cuts, "a staff's hits cut nothing")

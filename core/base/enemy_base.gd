@@ -23,6 +23,9 @@ extends Resource
 @export var relics: Array[StringName] = []
 ## Damage a player takes from touching the enemy.
 @export var contact_damage: int = 0
+## True for one whose hits are as its own numbers say wherever it is met: no place of a run makes them harder
+## (`PlaceHarm`), nor its adds'.
+@export var own_harm: bool = false
 @export var scene: PackedScene
 ## Its scene as an elite, where that has a look of its own (null: `scene`, as most): the same body but for its look.
 @export var elite_scene: PackedScene = null

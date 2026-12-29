@@ -71,13 +71,15 @@ func _world_of(definition: RunDefinition, seed_value: int, players: int = 1) -> 
 
 
 ## `world` played whole as the run area plays it: combined, with the world's scaling steps of
-## `definition` (open-world OW12) and its last place.
+## `definition` (open-world OW12), its last place and how hard its places' foes hit.
 func _played(world: WorldMap, definition: RunDefinition) -> BiomeMap:
 	var map: BiomeMap = world.combined()
 	if definition.world != null:
 		map.world_steps = PackedFloat32Array([definition.world.depth_step, definition.world.boss_step])
 		map.last_place = definition.last_place()
 		map.last_ending = definition.world.last_ending if map.last_place >= 0 else &""
+	if definition.scaling != null:
+		map.place_harm = definition.scaling.harm_table()
 	return map
 
 

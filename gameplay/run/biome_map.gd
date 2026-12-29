@@ -103,6 +103,9 @@ var biome_ids: Array[StringName] = []
 ## A world's scaling steps (open-world OW12, decision 16; `WorldRules.depth_step` and `boss_step`, set
 ## by the run area as it plays the world; empty: none, every biome at 1).
 var world_steps: PackedFloat32Array = PackedFloat32Array()
+## How much harder the foes hit by the places entered before theirs (`RunScaling.harm_table`: three factors a
+## place), set by the run area as it plays the run; empty: as their data says.
+var place_harm: PackedFloat32Array = PackedFloat32Array()
 ## A world's last place (`WorldRules.last_level`; its biome number, -1: none) and how the run ends there
 ## (`WorldRules.ENDINGS`), set by the run area as `world_steps`.
 var last_place: int = -1
@@ -130,6 +133,16 @@ func depth_step() -> float:
 ## The world's scaling step a boss down as a biome is first entered (`world_steps`; 0: none).
 func boss_step() -> float:
 	return world_steps[1] if world_steps.size() > 1 else 0.0
+
+
+## How much harder the bosses, the elites and the others hit in a place entered after `before` others
+## (`place_harm`: the last place's past its end; 1 each with none).
+func harm_at(before: int) -> Vector3:
+	if place_harm.is_empty():
+		return Vector3.ONE
+	@warning_ignore("integer_division")
+	var at: int = clampi(before, 0, place_harm.size() / 3 - 1) * 3
+	return Vector3(place_harm[at], place_harm[at + 1], place_harm[at + 2])
 
 
 ## How many pocket worlds it holds (open-world OW13).
@@ -440,6 +453,7 @@ func copied_into(out: BiomeMap) -> BiomeMap:
 	out.bridge_joins = bridge_joins.duplicate()
 	out.biome_ids = biome_ids.duplicate()
 	out.world_steps = world_steps.duplicate()
+	out.place_harm = place_harm.duplicate()
 	out.last_place = last_place
 	out.last_ending = last_ending
 	out.bosses_fall = bosses_fall

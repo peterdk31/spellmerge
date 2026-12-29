@@ -202,3 +202,54 @@ func test_each_room_s_enemies_stand_at_its_scale() -> void:
 	check(is_equal_approx(flow.life.fights[0].level, 1.0), "its fight's depth level")
 	for enemy: Actor in flow.get(&"_enemies"):
 		check(is_equal_approx(enemy.room_level, 1.0), "%s aims by its depth, not the two players: %s" % [enemy.data.id, enemy.room_level])
+
+
+## How hard a place's foes hit (`run_place_harmed`): each kind its own factor, a boss with hits of its own none.
+func test_a_body_takes_the_harm_of_its_place_by_its_kind() -> void:
+	tick.begin_run()
+	check_equal(_stand(IMP).harm, 1.0, "out of a run's place: as the data says")
+	var before: int = SimHash.of(difficulty)
+	events.run_place_harmed.emit(1.5, 1.25, 0.75)
+	check(SimHash.of(difficulty) != before, "it is the area's state")
+	events.run_place_harmed.emit(0.0, 1.0, 1.0)
+	events.run_place_harmed.emit(1.0, NAN, 1.0)
+	check_equal(_stand(IMP).harm, 0.75, "an enemy, and no factor changes nothing")
+	var small := IMP.duplicate() as EnemyBase
+	small.stagger = EnemyBase.MINI_BOSS
+	check_equal(_stand(small).harm, 1.5, "a mini boss")
+	var boss := IMP.duplicate() as EnemyBase
+	boss.boss = true
+	check_equal(_stand(boss).harm, 1.5, "a boss")
+	boss.own_harm = true
+	check_equal(_stand(boss).harm, 1.0, "one with hits of its own")
+	var elite := RoomContents.make_body(IMP, true) as Actor
+	elite.elite_card = &"faster"
+	events.enemy_standing.emit(elite)
+	check_equal(elite.harm, 1.25, "an elite")
+	for holder: Node in holders:
+		holder.free()
+	holders.clear()
+	elite.free()
+	tick.begin_run()
+	check_equal(_stand(IMP).harm, 1.0, "a run's start: 1 again")
+
+
+## In play: the run's table on its map, the first place's row on its foes, and through a snapshot.
+func test_the_foes_of_a_run_hit_as_its_place_says() -> void:
+	var id: StringName = PinnedRun.pin(registry, ARENA)
+	scaled = registry.call("get_resource", &"runs", id) as RunDefinition
+	scaled.scaling = RunScaling.new()
+	scaled.scaling.per_place = [PlaceHarm.make(3.0, 2.0, 1.5), PlaceHarm.make(9.0, 9.0, 9.0)] as Array[PlaceHarm]
+	flow.run_id_to_play = id
+	input.add_virtual_device(0)
+	events.emit_signal("play_requested", 0)
+	Spawning.land(flow)
+	var harms: Callable = func() -> Array: return (flow.get(&"_enemies") as Array).map(func(enemy: Actor) -> float: return enemy.harm)
+	var stood: Array = harms.call()
+	check(not stood.is_empty() and stood.all(func(harm: float) -> bool: return harm == 1.5), "the first place's others: %s" % [stood])
+	var snapshot: Snapshot = Snapshot.take(tick.state_areas(), root)
+	flow.stop_run()
+	scaled.scaling = null
+	events.emit_signal("play_requested", 0)
+	check_equal(snapshot.restore(tick.state_areas(), root), PackedStringArray(), "restored without problems")
+	check_equal(harms.call(), stood, "as hard on a machine that joins")

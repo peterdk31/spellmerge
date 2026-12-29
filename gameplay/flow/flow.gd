@@ -2509,6 +2509,7 @@ func _stand_partners(lead: Actor, home: int) -> void:
 			spot = _world_local(projectiles.grid().nearest_ground(_world_global(spot), radius))
 		var partner: Actor = _stand_enemy(world, data, spot, false, &"", false, home)
 		if partner != null:
+			partner.harm = lead.harm
 			together.append(partner)
 			bursts.track(partner, lead.id, lead.data.id)
 	for body in together:
@@ -2693,6 +2694,7 @@ func _stand_add(caller: Actor, entry: EnemyAdds, key: int, n: int, of: int, turn
 	if add == null:
 		return null
 	add.called_from = Actor.place_of(caller)
+	add.harm = caller.harm
 	if entry.halves > 0.0:
 		add.become_half(caller)
 		caller.show_cue(entry.tied_cue)
@@ -4425,7 +4427,7 @@ func _has_free_ids(count: int) -> bool:
 
 
 ## Difficulty told room `room`'s scale and depth level (its `RoomFight.scale` and `level`; 0: as it
-## is) before an enemy of its fight stands: two fights at once each stand at their own.
+## is) and how hard the foes of its place hit (`BiomeMap.harm_at`) before an enemy of its fight stands: two fights at once each stand at their own.
 func _scale_for(room: int) -> void:
 	if events == null or room < 0 or room >= life.rooms():
 		return
@@ -4435,6 +4437,9 @@ func _scale_for(room: int) -> void:
 		events.run_room_scaled.emit(life.fights[room].scale * world_scale)
 	if life.fights[room].level > 0.0:
 		events.run_room_leveled.emit(life.fights[room].level * world_scale)
+	if biome.map != null:
+		var harm: Vector3 = biome.map.harm_at(world_scaling.place_of(biome.map.biome_of(room)))
+		events.run_place_harmed.emit(harm.x, harm.y, harm.z)
 
 
 ## Room `room`'s fight is over when its queue is empty and nothing it must beat stands in it (an

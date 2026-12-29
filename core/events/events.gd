@@ -855,6 +855,10 @@ signal run_room_leveled(level: float)
 ## run's `place`th place, from 1 in the order the party enters them (a chamber run's level, a world's biome; a
 ## pocket world is no further place: of the last one entered). Heard by rewards: the staffs found there grow with it (`StaffGrowth`).
 signal run_place_told(room: int, place: int)
+## Sender: flow. How much harder the foes of the place the room lies in hit (`RunScaling.per_place`): its bosses, its
+## elites and the others, sent with `run_room_scaled`. Heard by difficulty, which puts it on each that stands
+## (`Actor.harm`).
+signal run_place_harmed(bosses: float, elites: float, others: float)
 ## Sender: run (connected biomes CB10, "Run stats"). The run's own changes of the run stats
 ## (`RunStats`: its definition's rule changes of the `RUN_STAT` target whose flags the run's
 ## unlocks hold, in order; empty for none), as a run begins (`run_begun`), before its rooms' fights

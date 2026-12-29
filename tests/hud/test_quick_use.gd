@@ -336,6 +336,94 @@ func test_a_relic_used_in_play_shows_its_recharge_as_the_simulation_counts_it() 
 	content.call("remove", &"relics", relic.id)
 
 
+## The owner, 2026-12-29: a relic that recharges is told apart from one that does nothing.
+func test_a_recharging_slot_says_its_seconds_in_place_of_its_count() -> void:
+	var cross := QuickCrossScript.new()
+	own(cross)
+	cross.set_slot(1, PlaceholderTexture2D.new(), 1, true)
+	cross.set_recharge(1, 11.4, 12.0)
+	check_equal(cross.seconds_of(1), 0, "not at once: with the next stage's nod")
+	cross.advance()
+	check_equal(cross.seconds_of(1), 12, "whole seconds, rounded up")
+	while cross.is_moving():
+		cross.advance()
+	cross.set_recharge(1, 11.0, 12.0)
+	check(cross.is_moving(), "a second passed: drawn again")
+	cross.advance()
+	check_equal([cross.seconds_of(1), cross.seconds_of(0)], [11, 0], "counted down, the other arms untouched")
+	cross.set_recharge(1, 0.0, 12.0)
+	cross.advance()
+	check_equal([cross.seconds_of(1), cross.count_of(1)], [0, 1], "ready: its count again")
+
+
+## The owner, 2026-12-29: a press refused in play said nothing anywhere.
+func test_a_press_refused_in_play_says_why_by_the_panel() -> void:
+	check(_wizard.inventory.add(ItemStack.of(ItemKinds.POTION, &"healing", 1)), "a potion, auto-bound up")
+	_frame()
+	var notes: Node = _hud.get_refusal_notes()
+	check_equal(notes.call("said", 0), "", "nothing said")
+	_tap(&"quick_up")
+	_frame()
+	_frame()
+	_hud.step_hints(0.05)
+	check_equal(notes.call("said", 0), "You are already at full health.", "why it was not drunk")
+	var note := notes.call("note_of", 0) as Control
+	check(note.modulate.a > 0.0 and note.modulate.a < 1.0, "fading in")
+	_hud.step_hints(0.2)
+	check_equal(note.modulate.a, 1.0, "in")
+	check(not note.get_rect().intersects(_hud.get_panel(0).get_rect()), "clear of the panel")
+	check(Rect2(Vector2.ZERO, _hud.get_panel(0).get_parent_area_size()).encloses(note.get_rect()), "inside the picture")
+	_bus.inventory_refused.emit(0, "Other words.")
+	_hud.step_hints(0.05)
+	check_equal(notes.call("said", 0), "You are already at full health.", "other words wait until these are gone")
+	for _step in 4:
+		_hud.step_hints(0.1)
+	check_equal(notes.call("said", 0), "Other words.", "then they come in")
+	for _step in 40:
+		_hud.step_hints(0.1)
+	check(notes.call("said", 0) == "" and not note.visible, "and go")
+	_tap(&"inventory")
+	_frame()
+	_bus.inventory_refused.emit(0, "Other words.")
+	_hud.step_hints(0.1)
+	check_equal(notes.call("said", 0), "", "not over the Equipment panel, which says its own")
+	_press(&"inventory")
+	_hud.step_hints(0.1)
+	check_equal(notes.call("said", 0), "", "nor after it")
+	# The poll after a menu closed still counts it open: a press in it opens nothing.
+	_frame()
+	_press(&"back")
+	check(_hud.get_radial(0).is_open(), "the builder open")
+	_hud.step_hints(0.1)
+	_bus.inventory_refused.emit(0, "Other words.")
+	_hud.step_hints(3.0)
+	check_equal(notes.call("said", 0), "", "another menu open: the words wait")
+	_press(&"back")
+	_hud.step_hints(0.1)
+	check_equal(notes.call("said", 0), "Other words.", "and come as it closes")
+	_frame()
+	_press(&"inventory")
+	for _step in 4:
+		_hud.step_hints(0.1)
+	check(notes.call("said", 0) == "" and not note.visible, "a menu opened over them: gone")
+	_press(&"inventory")
+	_hud.step_hints(0.1)
+	check_equal(notes.call("said", 0), "", "and not said again as it closes")
+
+
+## A relic is on an arm only while worn (the owner's bug of 2026-12-29), and worn relics are not in the
+## panel's bag: an arm's candidates are the relic slots' own.
+func test_equipment_puts_a_worn_relic_on_an_arm_and_offers_no_unworn_one() -> void:
+	for id: StringName in [&"glimmer_cape", &"ember_ward", &"thistledown"]:
+		check(_wizard.inventory.add(ItemStack.of(ItemKinds.RELIC, id, 1)), "%s taken" % id)
+	_frame()
+	var screen: EquipmentScript = _open_arm(2)
+	check_equal(screen.targets(), ["relic0"] as Array[String], "the worn active relic alone: not the ward, nor the one in the bag")
+	_press(&"accept")
+	_frame()
+	check_equal([_wizard.inventory.quick_id(0), _wizard.inventory.quick_id(2)], [&"", &"glimmer_cape"], "moved to the arm chosen")
+
+
 func test_the_panel_hears_a_recharge_for_the_slot_bound_to_it() -> void:
 	check(_wizard.inventory.add(ItemStack.of(ItemKinds.POTION, &"healing", 1)), "a potion, auto-bound up")
 	_frame()

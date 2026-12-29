@@ -108,7 +108,7 @@ extends Resource
 @export var drives_in: bool = false
 ## Its resting place, as shares of its room from the north-west corner, the walls counted (below 0:
 ## none): where it goes to make its attacks that are made there (`AttackPlan.at_rest`), in time for each,
-## and stays till each is over.
+## and stays till each is over. The half of a body in two (`Actor.half_of`) has it across the room, from the east.
 @export var rest_at: Vector2 = Vector2(-1.0, -1.0)
 ## It stays at its resting place whatever it casts.
 @export var rests: bool = false

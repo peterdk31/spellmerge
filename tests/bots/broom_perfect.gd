@@ -7,7 +7,9 @@ extends "res://tests/bots/wizard_perfect.gd"
 ##
 ## `--phase=N`: 0 its first, 1 and 2 the later ones.
 
-const LAIR: StringName = &"perfect_broom_lair"
+## The boss and its hall (another boss's: castaway_perfect.gd).
+var boss_id: StringName = &"old_broom"
+var hall: StringName = &"boss_broom"
 
 
 ## In its hall, awake, at the phase asked for, everybody near enough to have woken it.
@@ -19,13 +21,14 @@ func stand() -> bool:
 			return false
 		_bots.append(bot)
 	SessionRules.machine().boss_intros = 0
+	var lair := StringName("perfect_%s_lair" % boss_id)
 	var registry: Node = root.get_node("Registry")
-	var data := registry.call("get_resource", &"bosses", &"old_broom") as EnemyBase
-	data.biomes = [LAIR] as Array[StringName]
-	var room := registry.call("get_resource", &"rooms", &"boss_broom") as RoomBase
-	_flow.set(&"run_id_to_play", PinnedRun.pin(registry, room, LAIR, RoomKind.FILL_BOSS))
+	var data := registry.call("get_resource", &"bosses", boss_id) as EnemyBase
+	data.biomes = [lair] as Array[StringName]
+	var room := registry.call("get_resource", &"rooms", hall) as RoomBase
+	_flow.set(&"run_id_to_play", PinnedRun.pin(registry, room, lair, RoomKind.FILL_BOSS))
 	if not _flow.call("start_run", 0) or not await wait_for(func() -> bool: return _flow.call("get_wizard", _players - 1) != null and _first() != null):
-		fail("the broom's hall did not come")
+		fail("its hall did not come")
 		return false
 	_boss = _first()
 	for seat in _players:

@@ -75,7 +75,7 @@ extends ActorController
 ##   SLOTS_FULL, NO_SLOT, NO_ITEM); `relics_worn_changed(seat, worn)` tells the HUD what each slot
 ##   wears, after `inventory_announced` and on every change. Only a worn relic does anything: an active
 ##   relic used (from its d-pad arm, or `bag_use_requested`) while not worn is refused (NOT_WORN, a hint to
-##   wear it), bound or not.
+##   wear it), and so is binding one (it is on no d-pad arm while not worn: `Inventory`, "Quick-use slots").
 ## - **Down** (items I7b): while the shown body is down every request of the builder's and the
 ##   inventory's is refused (NO_DOWN, as `build_refused` or `inventory_refused`) and changes nothing.
 ## - **The body named** (items I8): each of those requests carries the key of the body the menu
@@ -139,6 +139,8 @@ const NO_CHARGE: String = ItemUses.NO_CHARGE
 ## relic used while it is not worn (only a worn relic does anything).
 const SLOTS_FULL: String = "Your relic slots are full."
 const NOT_WORN: String = ItemUses.NOT_WORN
+## What a seat is told as its body takes a relic with every slot full (it lies in the bag, unworn).
+const RELIC_CARRIED: String = "Relic slots full. Swap in Equipment."
 ## Why every request of the builder's and the inventory's is refused while the home body is down
 ## (items I7b): the HUD closes both menus then, but a command can still arrive (a late frame online).
 const NO_DOWN: String = "You can't do that while downed."
@@ -378,6 +380,7 @@ func _watch(body: Actor) -> void:
 		inventory.quick_changed.connect(_on_quick_changed)
 		inventory.recharge_changed.connect(_on_recharge_changed)
 		inventory.worn_changed.connect(_on_worn_changed)
+		inventory.relic_carried.connect(_on_relic_carried)
 	if inventory != null and registry != null:
 		# The same content its use reads (`_use_item`), so what binds is what is used.
 		inventory.registry = registry
@@ -396,6 +399,7 @@ func _unwatch(body: Actor) -> void:
 		inventory.hands_changed.disconnect(_on_hands_changed)
 		inventory.quick_changed.disconnect(_on_quick_changed)
 		inventory.worn_changed.disconnect(_on_worn_changed)
+		inventory.relic_carried.disconnect(_on_relic_carried)
 		inventory.recharge_changed.disconnect(_on_recharge_changed)
 
 
@@ -780,8 +784,13 @@ func _on_worn_changed() -> void:
 		body.events.relics_worn_changed.emit(seat, body.inventory.worn_relics())
 
 
+## The shown body took a relic it has no slot for: the seat is told at once, or it would look for it.
+func _on_relic_carried(_id: StringName) -> void:
+	_refuse_inventory(RELIC_CARRIED)
+
+
 ## `item_recharging` for this seat: how long `id` of `bag` of the shown body still recharges, of its
-## whole cooldown (0 left: ready again), at its start and each sixteenth of it (`Inventory.step`).
+## whole cooldown (0 left: ready again), at its start, each sixteenth of it and each second (`Inventory.step`).
 func _on_recharge_changed(bag: StringName, id: StringName) -> void:
 	var body: Actor = shown()
 	if body == null or body.events == null or body.inventory == null:

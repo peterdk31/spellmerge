@@ -74,8 +74,9 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _directi
 	if not origin.is_finite() or not heading.is_finite() or heading.is_zero_approx():
 		return 0
 	var end: Vector2 = kit.projectiles.grid().clip_to_walls(origin, origin + heading * spell.ray_length)
+	var own_hit: HitProfile = spell.echo_hit if kit.is_echo(spell) else null
 	# A front a body holds up at it (`ShotFronts`) ends its jet as a wall does, and hides that body.
-	var stopped: Vector2 = kit.front_stop(actor, origin, end, 0.0)
+	var stopped: Vector2 = kit.front_stop(actor, origin, end, 0.0, tag, own_hit)
 	if stopped.is_finite():
 		end = stopped
 	var got: float = origin.distance_to(end)
@@ -96,8 +97,9 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _directi
 	var found: int = kit.projectiles.sweep(actor, from, heading, 1, -half, half, from.distance_to(origin) + got, SpellRuntime.LOW_HITS, spare)
 	_struck.clear()
 	if found > 0:
-		kit.spare_fronts(actor, origin, found, _struck)
-		kit.strike(spell, tag, actor, found, _struck, from, chain, prev, spell.echo_hit if kit.is_echo(spell) else null)
+		# (Its middle told what it would have done, if a front stopped that.)
+		kit.spare_fronts(actor, origin, found, _struck, 0 if stopped.is_finite() else tag, own_hit)
+		kit.strike(spell, tag, actor, found, _struck, from, chain, prev, own_hit)
 	_struck.clear()
 	# It pours on the floor: along its middle, and over its cone's end (wider with Spill; one with a
 	# blast touches as its blast does, not twice: docs/milestones/oil-spill.md).

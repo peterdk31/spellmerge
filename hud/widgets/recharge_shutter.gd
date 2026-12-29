@@ -5,7 +5,7 @@ extends RefCounted
 ## recharges until the icon is whole again. **Smooth** (docs/STYLE.md): it steps by whole rows (an
 ## 8-pixel icon in 8 steps, a 16-pixel one in 16), never a fade or a partial pixel; a widget steps
 ## its drawn rows toward `rows` of what it was told (`item_recharging`, the simulation's own count at
-## each sixteenth) a row a frame, so the shutter drops in over its rows too. Static only.
+## each sixteenth and second) a row a frame, so the shutter drops in over its rows too. Static only.
 ##
 ##     RechargeShutter.draw(self, icon_rect, drawn_rows)
 

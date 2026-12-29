@@ -529,7 +529,7 @@ func _rolled(at: int, spell: CompiledSpell, from: Vector2, stage: int) -> void:
 		if _sd_on[at] == 0 or _sd_spell[at] != spell:
 			return
 	if stage <= HAND_GRIND:
-		var stopped: Vector2 = kit.front_stop(_sd_actor[at], from, _sd_at[at], spell.radius)
+		var stopped: Vector2 = kit.front_stop(_sd_actor[at], from, _sd_at[at], spell.radius, _sd_tag[at], _sd_hit[at])
 		if stopped.is_finite():
 			# A front held up at it (`ShotFronts`) breaks it, as a shield does a shot.
 			_sd_at[at] = stopped

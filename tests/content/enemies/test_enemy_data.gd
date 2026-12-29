@@ -37,6 +37,16 @@ func test_every_enemy_is_sound() -> void:
 				check_equal(SpellValidator.check_staff(entry.staff).size(), 0, "%s: its phase's staff is valid" % data.id)
 
 
+## A block told twice under one id is read once, the first (Godot's text loader): what is written in the second is lost.
+func test_no_block_of_a_foes_file_is_told_twice() -> void:
+	for data in _enemies():
+		var seen: Dictionary[String, bool] = {}
+		for line: String in FileAccess.get_file_as_string(data.resource_path).split("\n"):
+			if line.begins_with("[sub_resource"):
+				check(not seen.has(line), "%s: %s" % [data.id, line])
+				seen[line] = true
+
+
 ## A biome's own mini boss is the one whose home it is (`EnemyBase.home_biome`): one a biome.
 func test_no_two_mini_bosses_share_a_home() -> void:
 	var homes: Dictionary[StringName, StringName] = {}

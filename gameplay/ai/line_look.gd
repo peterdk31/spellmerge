@@ -12,6 +12,7 @@ extends ActorLook
 ##   each jerk. Loose, the tip whips back and rings.
 ## - **Run wild** (`second_from`'s phase): the reel spins free, loops of line spill out of it and hang there, and it never
 ##   quite rests again.
+## - **Running away** (`runs_by`): its reel spins free and sparks as it winds up that attack, and for a while after.
 ## - **Whirling** (a flail's cast): the hook goes round on its line where the strike is.
 ## - **Coming back**: it is wound in, in a low arc, dripping if it fell in the water.
 ## - **Coming in** (`comes`, a stage of its body's `BossEntrance`): it lies in the sand up to its eyes, dozing; the
@@ -47,6 +48,10 @@ extends ActorLook
 @export var line_shade: Color = Color("4a3520")
 ## The form its staff takes as it whirls its hook round (`StaffPoses.staff_form_id`; empty: it never does).
 @export var whirls_as: StringName = &""
+## Its reel runs away with it in the attacks this cue warns of (`winds_by`; empty: in none), and for so many seconds
+## after the warning.
+@export var runs_by: StringName = &""
+@export var runs_for: float = 2.0
 @export var spark: Color = Color("fff3a6")
 
 ## Over the bodies and the beams, as what it pulls is.
@@ -155,6 +160,8 @@ var _marks: LineMarks = null
 ## What is drawn over everybody (the reel's sparks).
 var _over: Node2D = null
 var _heaved: float = 0.0
+## Seconds its reel still runs away.
+var _runs_left: float = 0.0
 var _rings: float = 0.0
 ## What holds a hook and hops with it (null: nothing), and which hooks were dipped in water.
 var _held: PropLook = null
@@ -255,6 +262,7 @@ func sync() -> void:
 	_lashed = 0.0
 	_lash_from = NAN
 	_rings = 0.0
+	_runs_left = 0.0
 	_reel.settle(_runs_wild())
 	_looks = _gaze()
 	_hop(null, 0.0)
@@ -346,6 +354,12 @@ func step(delta: float) -> void:
 				startled = 1.0
 			Hooks.State.BACK:
 				turning = COMES_BACK
+	_runs_left = runs_for if runs_by != &"" and winds >= 0.0 and seen.winds_by() == runs_by else maxf(_runs_left - delta, 0.0)
+	if _runs_left > 0.0:
+		var runs: float = smoothstep(0.0, 0.5, _runs_left) * (smoothstep(0.0, 1.0, winds) if winds >= 0.0 and seen.winds_by() == runs_by else 1.0)
+		turning = -RUNS_OUT * runs
+		winds_in = maxf(winds_in, runs)
+		heaved = maxf(heaved, 0.35 * runs)
 	if whirled != Vector2.INF:
 		wanted = 0.45
 		turning = -CLICKS

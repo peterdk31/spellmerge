@@ -680,7 +680,7 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 		pm.ray_well = w_well
 		return got
 	if front >= 0 and not quiet:
-		fronts.strike(front, end)
+		fronts.strike(front, end, pm.damage_of(tag))
 	pm._ray_depth += 1
 	var outer_slot: int = pm._event_slot
 	pm._event_slot = -1

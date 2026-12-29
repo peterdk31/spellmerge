@@ -100,6 +100,9 @@ var _copied_of: int = -1
 var _strikes_at: Vector2 = Vector2.INF
 var _fence_rod: StringName = &""
 var _fence_stands: Array[StringName] = []
+var _guard_aside: bool = false
+var _guard_whole: float = 1.0
+var _guard_risen: float = 1.0
 var _guard_stops: int = 0
 var _guard_stop_at: Vector2 = Vector2.ZERO
 var _moving: bool = false
@@ -502,6 +505,20 @@ func guard_up() -> float:
 ## How far shut that is (`FrontGuard.shut`: 0 open, gone, or for a body that carries nothing).
 func guard_shut() -> float:
 	return _guard_shut if _of != null and _of.detached else (_body.front_guard.shut() if _body.front_guard != null else 0.0)
+
+
+## Whether that is put aside for a cast (`FrontGuard.aside`), the share of its own health left, and how far a new one has
+## come up since it broke (0 broken, 1 there; `FrontGuard.risen`).
+func guard_aside() -> bool:
+	return _guard_aside if _of != null and _of.detached else (_body.front_guard.aside if _body.front_guard != null else false)
+
+
+func guard_whole() -> float:
+	return _guard_whole if _of != null and _of.detached else (_body.front_guard.whole if _body.front_guard != null else 1.0)
+
+
+func guard_risen() -> float:
+	return _guard_risen if _of != null and _of.detached else (_body.front_guard.risen() if _body.front_guard != null else 1.0)
 
 
 ## How many charges the storm gave it (`SkyCall.charges`; -1 for a body that has no call).
@@ -926,6 +943,9 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 	if body.front_guard != null:
 		_guard_up = body.front_guard.up
 		_guard_shut = body.front_guard.shut()
+		_guard_aside = body.front_guard.aside
+		_guard_whole = body.front_guard.whole
+		_guard_risen = body.front_guard.risen()
 		_guard_stops = body.front_guard.stops
 		_guard_stop_at = body.front_guard.stop_at
 	if body.sky_call != null:

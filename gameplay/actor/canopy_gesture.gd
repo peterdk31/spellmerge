@@ -18,5 +18,8 @@ extends BodyGesture
 ## How far it is tipped toward the viewer meanwhile (radians; below 0: away), and to the side it aims.
 @export var nods: float = 0.0
 @export var tips: float = 0.0
+## It is held along the pole's own way to whom it aims at, and seen so: from its top where it points at the viewer, from
+## inside where it points away (a pole that `points`).
+@export var levelled: bool = false
 ## Something lies in it, to be thrown as the cast leaves (coconuts).
 @export var loaded: bool = false

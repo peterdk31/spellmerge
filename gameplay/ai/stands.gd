@@ -25,17 +25,18 @@ static func plant(brain: AIBrain, plan: AttackPlan) -> void:
 		_tell(brain, hand)
 
 
-## Whether `plan`, whose staffs stand on, may be planted now by a body the storm charges (`SkyCall`): what it plants is
-## lightning, so not while a prop that would take it lies there, nor while its last one still stands. Any other body's: yes.
+## Whether `plan` may be planted now. One that `stands_once` (`AttackPlan`) not while a staff of it still stands; nor that
+## of a body the storm charges (`SkyCall`), and that not while a prop that would take it lies there either: what it plants
+## is lightning. Any other body's: yes.
 static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 	var call: SkyCall = brain.actor.sky_call
-	if call == null or plan.plants == null or not (plan.stays > 0.0):
+	if plan.plants == null or not (plan.stays > 0.0) or (call == null and not plan.stands_once):
 		return true
 	for at: int in plan.staffs:
 		var hand: int = AIAttackPlans.hand_of(brain, at)
 		if hand >= 0 and brain.stand_left[hand] > 0.0:
 			return false
-	return not call.runs_off(plan.plants.place_of(0, brain.actor.place(), brain.actor.size, _room(brain)))
+	return call == null or not call.runs_off(plan.plants.place_of(0, brain.actor.place(), brain.actor.size, _room(brain)))
 
 
 static func _room(brain: AIBrain) -> Rect2:

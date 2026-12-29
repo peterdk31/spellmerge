@@ -406,7 +406,7 @@ func _strike_path(at: int, from: Vector2) -> void:
 	var tag: int = _ck_tag[at]
 	var to: Vector2 = _ck_at[at]
 	if _ck_back[at] == 0 and kit.fronts_up():
-		var stopped: Vector2 = kit.front_stop(_ck_actor[at], from, to, spell.radius)
+		var stopped: Vector2 = kit.front_stop(_ck_actor[at], from, to, spell.radius, tag, _ck_hit[at])
 		if stopped.is_finite():
 			# A front held up at it (`ShotFronts`) turns it back from there.
 			_ck_at[at] = stopped

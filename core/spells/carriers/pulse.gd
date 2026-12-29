@@ -286,7 +286,7 @@ func _pulse_strike(at: int) -> void:
 		var to: Vector2 = kit.projectiles.target_centre(node) - centre
 		if not _segments_take(at, to, _hit_near[n], kit.projectiles.target_half(node), kit.projectiles.target_round(node)):
 			continue
-		if going_out and kit.behind_front(_pu_actor[at], centre, node):
+		if going_out and kit.behind_front(_pu_actor[at], centre, node, tag, _pu_hit[at]):
 			# Its segments break on the front that body holds up at them (`ShotFronts`).
 			_pu_struck[at].append(node)
 			continue

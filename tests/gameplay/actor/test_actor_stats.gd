@@ -336,3 +336,28 @@ func test_spell_scale_grows_a_pulse_s_ring_and_a_blast() -> void:
 	var plain_blast: float = _world.spells.profile(_tag(plain_bolt)).behaviour(blast)
 	check(plain_blast > 0.0, "a blast has a radius")
 	check(is_equal_approx(_world.spells.profile(_tag(big_bolt)).behaviour(blast), plain_blast * 2.0), "twice as wide on a body of spell scale 2")
+
+
+## Its place's harm (`Actor.harm`) is on top of its power, and apart from it: a phase's stats leave it.
+func test_a_place_s_harm_is_on_top_of_power_whatever_the_phase_sets() -> void:
+	var caster: Actor = _caster([&"bolt"])
+	var target: Actor = _target()
+	var plain: float = _hit_by(caster.id, _tag(caster), target)
+	caster.harm = 1.5
+	check(is_equal_approx(_hit_by(caster.id, _tag(caster), target), plain * 1.5), "harm 1.5: half as much again")
+	caster.stats.apply(_stats(2.0))
+	check(is_equal_approx(_hit_by(caster.id, _tag(caster), target), plain * 3.0), "a phase of power 2: three times")
+	check(caster.stats.power == 2.0, "its power is the phase's")
+	var staff := StaffBase.new()
+	staff.id = &"test_own_harm"
+	staff.slots = 1
+	staff.own_harm = true
+	var own := Actor.new()
+	var hand := Caster.new()
+	hand.hold_staffs([StaffCards.make(staff, [&"bolt"] as Array[StringName])] as Array[StaffCards])
+	own.add_child(hand)
+	own.add_child(Fixture.Scripted.new())
+	_world.add(own, Vector2(0.0, 80.0))
+	own.harm = 1.5
+	own.stats.power = 2.0
+	check(is_equal_approx(_hit_by(own.id, _tag(own), target), plain * 2.0), "a staff with harm of its own: its power alone")

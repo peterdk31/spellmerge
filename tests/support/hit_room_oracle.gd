@@ -44,7 +44,7 @@ static func answer(combat: CombatScript, target: Node, tag: int, shot: int, room
 	var profile: HitProfile = combat.spells.hit_profile(tag, shot)
 	if profile == null or profile.heal > 0:
 		return
-	var damage: float = profile.damage * combat._power_of(tag)
+	var damage: float = profile.damage * combat._power_of(tag, profile.own_harm)
 	var at: int = row * CombatScript.STATUS_COUNT
 	if combat._status_left[at + CombatScript.ST_HEX] > 0.0:
 		damage += damage * combat._status_power[at + CombatScript.ST_HEX] / 100.0

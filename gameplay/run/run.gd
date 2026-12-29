@@ -249,6 +249,8 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 		# Its last place and how the run ends there (the wizard's castle CS8b): Flow's joins keep its door.
 		made.last_place = played.last_place()
 		made.last_ending = played.world.last_ending if made.last_place >= 0 else &""
+	if played.scaling != null:
+		made.place_harm = played.scaling.harm_table()
 	if played.ending == WorldRules.ENDING_OWN:
 		made.last_ending = played.ending
 	made.bosses_fall = played.bosses_fall
@@ -375,12 +377,16 @@ func _cage_folk(made: BiomeMap, played: RunDefinition, sim: Sim) -> void:
 func _fill_rooms(world: WorldMap, played: RunDefinition, content: RunContent, sim: Sim) -> void:
 	var rolls := EliteRolls.new(elite_rules(registry), elite_builder(registry, content.cards), content.enemies, sim, sim.pool_of(registry))
 	var firsts: PackedInt32Array = world.first_rooms()
+	var places: PackedInt32Array = world.places_ahead(played.last_place())
+	for host: int in world.pocket_hosts:
+		places.append(places[host])
 	for biome in world.biomes() + world.pockets():
-		TreeLater.add_slice(_fill_biome.bind(biome, firsts[biome], world, played, content, rolls))
+		TreeLater.add_slice(_fill_biome.bind(biome, firsts[biome], world, played, content, rolls, places[biome]))
 
 
-## The rooms of biome (or, past them, pocket) `biome` of `world`, its first the run's room `first`.
-func _fill_biome(biome: int, first: int, world: WorldMap, played: RunDefinition, content: RunContent, rolls: EliteRolls) -> void:
+## The rooms of biome (or, past them, pocket) `biome` of `world`, its first the run's room `first`, counted as the
+## run's `place`th place.
+func _fill_biome(biome: int, first: int, world: WorldMap, played: RunDefinition, content: RunContent, rolls: EliteRolls, place: int) -> void:
 	var pocket: int = biome - world.biomes()
 	var own: BiomeMap = world.biome_maps[biome] if pocket < 0 else world.pocket_maps[pocket]
 	var rules: MapRules = played.biomes[biome] if pocket < 0 else played.biomes[world.pocket_hosts[pocket]].pocket_rules
@@ -389,7 +395,7 @@ func _fill_biome(biome: int, first: int, world: WorldMap, played: RunDefinition,
 		# A pocket's loot is richer (open-world OW13: its fights' cards and its chest a tier up).
 		loot_scales.fill(played.biomes[world.pocket_hosts[pocket]].pocket_loot)
 	for local in own.rooms():
-		_tell_room(first + local, own, local, own.depths[local] if local < own.depths.size() else 0, rules, loot_scales[local], rolls)
+		_tell_room(first + local, own, local, own.depths[local] if local < own.depths.size() else 0, rules, loot_scales[local], rolls, place)
 
 
 ## Each room of a chamber run's map `made` told to Flow (`run_room_filled`), as its level's rules
@@ -399,18 +405,18 @@ func _fill_chambers(made: ChamberMap, played: RunDefinition, content: RunContent
 	var rolls := EliteRolls.new(elite_rules(registry), elite_builder(registry, content.cards), content.enemies, sim, sim.pool_of(registry))
 	var levels: Array[MapRules] = played.level_rules()
 	for room in made.rooms():
-		_tell_room(room, made, room, made.row_of(room), levels[made.biome_of(room)], CHAMBER_LOOT, rolls)
+		_tell_room(room, made, room, made.row_of(room), levels[made.biome_of(room)], CHAMBER_LOOT, rolls, made.biome_of(room) + 1)
 
 
 ## Room `room` of the run told to Flow (`run_room_filled`): room `local` of `own`, the map it was filled
 ## in, by its `rules`, its foes' drops `loot_scale` as rich, its elites' staffs rolled by `rolls` as
-## `depth` deep.
-func _tell_room(room: int, own: BiomeMap, local: int, depth: int, rules: MapRules, loot_scale: float, rolls: EliteRolls) -> void:
+## `depth` deep in the run's `place`th place.
+func _tell_room(room: int, own: BiomeMap, local: int, depth: int, rules: MapRules, loot_scale: float, rolls: EliteRolls, place: int) -> void:
 	var enemies: Array[StringName] = own.enemies_of(local)
 	var scale: float = own.room_scales[local]
 	var pace: Array = RoomFill.pace(rules.spawning, RunScaling.scaled_budget(rules.room_budget, scale)) if not enemies.is_empty() else [0, 0, 0.0]
 	var elites: Array[StringName] = own.elites_of(local)
-	events.run_room_filled.emit(room, enemies, scale, pace[0], pace[1], pace[2], elites, rolls.staffs_of(enemies, elites, room, depth), loot_scale)
+	events.run_room_filled.emit(room, enemies, scale, pace[0], pace[1], pace[2], elites, rolls.staffs_of(enemies, elites, room, depth, place), loot_scale)
 
 
 # --- The world's unlock (OW12, decision 18) --------------------------------------------------

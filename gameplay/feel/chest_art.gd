@@ -21,6 +21,7 @@ const KIND_OF: Dictionary[StringName, int] = {
 	&"treasure": Kind.WOOD,
 	&"chamber_cards": Kind.CARDS,
 	&"chamber_staff": Kind.STAFF,
+	&"boss_staffs": Kind.STAFF,
 	&"chamber_coins": Kind.COINS,
 	&"chamber_relic": Kind.RELIC,
 	&"chamber_fire": Kind.FIRE,

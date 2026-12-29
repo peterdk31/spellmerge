@@ -112,7 +112,7 @@ It came along on the same holiday as the Castaway. The wizard fished for a week,
 
 > "I guess for a ranged character they are too easy" and "Also I think bosses should hit harder" (the owner, 2026-12-29); chosen: "Clearly harder"
 
-A player who kept away and shot had nothing to do for 82 % of the fight and won in 8 s, without a scratch. Since then the Shoal, the Flies, the Runaway Reel and the Big One are there, the hook reaches half as far again, the pause between two attacks is about 0.3 s (0.9), and it has 560 health (145). Measured with `tests/bots/far_fights.gd` (four fights each, a strong ranged staff of the third place):
+A player who kept away and shot had nothing to do for 82 % of the fight and won in 8 s, without a scratch. Since then the Shoal, the Flies, the Runaway Reel and the Big One are there, the hook reaches half as far again, the pause between two attacks is about 0.3 s (0.9), and it has 560 health (145). Measured with a player who keeps away (`far_fights.gd`, a change of its own; four fights each, a strong ranged staff of the third place):
 
 | Players | | Quiet | Longest quiet | Between attacks | Lost, in bars of 100 | Fight |
 | --- | --- | --- | --- | --- | --- | --- |

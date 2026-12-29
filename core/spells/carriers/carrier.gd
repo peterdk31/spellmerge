@@ -379,7 +379,7 @@ var _slots: PackedInt32Array = PackedInt32Array()
 func launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direction: Vector2, source: Node, lifetime: float, chain: int, prev: int) -> int:
 	if id() == &"":
 		return 0
-	var count: int = spell.shots
+	var count: int = kit.launch_count(spell, actor, origin, direction)
 	if count >= 2 and rows_only() and kit.projectiles != null and kit.projectiles.has_room_for(count):
 		if _slots.size() < count:
 			_slots.resize(count)

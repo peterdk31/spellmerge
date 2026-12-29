@@ -104,7 +104,7 @@ func test_one_whose_partner_cannot_does_not_wait_for_good() -> void:
 	_pair(first, second)
 	var begun: int = 0
 	var was: bool = false
-	for tick in roundi((AIAttackPlans.TURN_PATIENCE + 4.0) / STEP):
+	for tick in roundi((Fixture.exact().turn_patience + 4.0) / STEP):
 		_tick([first] as Array[Actor])
 		begun += 1 if _attacks(first) and not was else 0
 		was = _attacks(first)

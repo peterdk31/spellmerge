@@ -49,7 +49,7 @@ mana_regen = 25.0
 [sub_resource type="Resource" id="Resource_rime"]
 script = ExtResource("4_entry")
 staff = SubResource("Resource_rime_staff")
-cards = Array[StringName]([&"on_expire", &"frost", &"sticky", &"reach", &"bolt", &"skyfall", &"frost", &"pool"])
+cards = Array[StringName]([&"on_expire", &"frost", &"sticky", &"bolt", &"skyfall", &"frost", &"pool"])
 
 [sub_resource type="Resource" id="Resource_cairn_staff"]
 script = ExtResource("3_staff")
@@ -152,7 +152,7 @@ display_name = "The Bound Three"
 lore = "Three staffs tied together. If one falls, now they all do."
 death_sound = &"bound_fall"
 max_health = 140.0
-health_per_player = 0.6
+health_per_player = 1.35
 move_speed = 30.0
 contact_damage = 0
 scene = ExtResource("2_scene")

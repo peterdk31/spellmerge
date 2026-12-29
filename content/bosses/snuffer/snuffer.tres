@@ -49,7 +49,6 @@ wind_up = 0.6
 wind_cue = &"snuffer_smoulders"
 cast_cue = &"snuffer_smokes"
 throws_clods = true
-pours = true
 spares_own = true
 ring_turn = 0.5
 cooldown = 0.35
@@ -67,12 +66,11 @@ cards = Array[StringName]([&"faster_casting", &"nova", &"plus_two", &"void", &"s
 script = ExtResource("staff")
 id = &"snuffer"
 display_name = "Cough"
-slots = 9
+slots = 10
 draw = 1
 wind_up = 0.5
 wind_cue = &"snuffer_gathers"
 throws_clods = true
-pours = true
 spares_own = true
 cooldown = 0.45
 damage_mult = 1.55
@@ -83,7 +81,7 @@ mana_regen = 4000.0
 [sub_resource type="Resource" id="Cough"]
 script = ExtResource("entry")
 staff = SubResource("Cough_staff")
-cards = Array[StringName]([&"faster_casting", &"plus_two", &"plus_two", &"void", &"slow", &"faster", &"faster", &"reach", &"bolt"])
+cards = Array[StringName]([&"broadside", &"faster_casting", &"plus_two", &"plus_two", &"void", &"slow", &"faster", &"faster", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Cap_staff"]
 script = ExtResource("staff")
@@ -180,12 +178,11 @@ cards = Array[StringName]([&"nova", &"plus_two", &"fire", &"slow", &"faster", &"
 script = ExtResource("staff")
 id = &"snuffer"
 display_name = "Cough"
-slots = 9
+slots = 10
 draw = 1
 wind_up = 0.5
 wind_cue = &"snuffer_gathers"
 throws_clods = true
-pours = true
 spares_own = true
 cooldown = 0.35
 damage_mult = 1.55
@@ -196,7 +193,7 @@ mana_regen = 4000.0
 [sub_resource type="Resource" id="Cough_2"]
 script = ExtResource("entry")
 staff = SubResource("Cough_2_staff")
-cards = Array[StringName]([&"faster_casting", &"plus_three", &"plus_three", &"void", &"slow", &"faster", &"faster", &"reach", &"bolt"])
+cards = Array[StringName]([&"broadside", &"faster_casting", &"plus_three", &"plus_three", &"void", &"slow", &"faster", &"faster", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Leak_2_staff"]
 script = ExtResource("staff")

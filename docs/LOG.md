@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-29: A cleared rift no longer tells the map anew every tick, and Flow asks once who drives what
+
+From the first room cleared in a pocket world to the run's end, the rooms each seat may teleport to were listed and told again at every tick: what was told leaves the pocket's rooms out, the check of whether it still holds did not. Both leave them out now. And Flow's step asked eight times a tick which body each seat drives, and the map's teleport twice whether a wizard may go; now it is asked once before the locks and once for the rest.
+
 ## 2026-12-29: The benchmark's wizards are hit as in play
 
 They were kept alive by the protection a wizard has for a moment after it is brought back, so in every row four wizards wore its ring all through, which play never shows, and nothing hit them, so what a hit shows and moves was not measured. Now hits land and only take no health. The first thing it told was the panel drawn anew at each drain of the stagger line (the entry below). The web rows' draw limits came down where a row takes less, none went up, and the Old Broom's row has limits. The Spade is still 6 draw calls over its limit.

@@ -306,9 +306,9 @@ Its health is 200, and 30% more for each extra player. The healer of a pair hard
 | One player, before | 84% | 7.4 s | 2.8 s | 14 s | nothing |
 | One player | 28% | 3.4 s | 0.35 s | 35 s | 0.2 to 0.5 bar |
 | Four players, before | 92% | 6.6 s | 3.5 s | 9 s | nothing |
-| Four players | 44% | 4.7 s | 0.3 s | 25 s | 0.1 bar each |
+| Four players | 43% | 4.7 s | 0.3 s | 26 s | 0.1 bar each |
 
-`tests/bots/spade_perfect.gd` finds a walk of 20 s in each half in which nobody is hit, with no dash. The stress row draws as much as before (122 calls), and its simulation takes no longer.
+`tests/bots/spade_perfect.gd` finds a walk of 20 s in each half in which nobody is hit, with no dash. The stress row draws 119 calls (122 before), its simulation takes 6.7 ms a tick (6.5 before).
 
 The bots' table above and what follows are from before this.
 

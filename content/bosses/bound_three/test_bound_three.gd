@@ -163,7 +163,7 @@ func test_each_head_and_free_staff_has_its_role() -> void:
 	check(not RIME.staffs[3].cards.has(&"skyfall"), "the carried wall rises across the bolt's way (a falling one would lie flat across the screen)")
 	check(is_equal_approx(RIME.staffs[2].staff.cooldown, 12.0) and is_equal_approx(RIME.staffs[3].staff.cooldown, 14.0), "a rune every 6 s and a wall every 7 s, as before")
 	check(RIME.staffs[0].cards.find(&"skyfall") > RIME.staffs[0].cards.find(&"bolt"), "its hail is its bolt's payload, falling where the bolt hits, never over its own head")
-	check(CAIRN.staffs.size() == 3 and CAIRN.staffs[0].cards.has(&"leap") and CAIRN.staffs[1].cards.has(&"hammer"), "the Cairn Staff alone: a bruiser's leap and swat")
+	check(CAIRN.staffs.size() == 2 and CAIRN.staffs[0].cards.has(&"leap") and CAIRN.staffs[1].cards.has(&"hammer"), "the Cairn Staff alone: a bruiser's leap and swat")
 	check(FLARE.move_speed > RIME.move_speed and RIME.move_speed > CAIRN.move_speed, "the chaser fastest, the bruiser slowest")
 	check(RIME.profile.caution > FLARE.profile.caution and RIME.profile.aggression < FLARE.profile.aggression, "the lobber keeps away, the chaser presses in")
 	check(CAIRN.max_health > RIME.max_health and RIME.max_health > FLARE.max_health, "the bruiser toughest, the chaser frailest")
@@ -189,6 +189,16 @@ func test_the_rope_unwinds_in_its_three_elements() -> void:
 	for data: EnemyBase in _free():
 		var own_ones: Array[StaffCards] = data.staffs.filter(func(entry: StaffCards) -> bool: return entry.cards.has(&"nova") and entry.cards.has(&"slow"))
 		check_equal(own_ones.size(), 1, "%s keeps a strand" % data.id)
+	# The chaser's and the bruiser's open where their rush and their leap end: a ring from the hand is a far one's spell, and
+	# they would keep off as far as it flies.
+	var fx := AIFixture.new(root, 1)
+	for data: EnemyBase in [FLARE, CAIRN]:
+		var body: Actor = fx.enemy(data.scene, data, Vector2(900.0, 0.0))
+		fx.run_all(40)
+		var brain: AIBrain = (body.controller as AIController).brain
+		check(brain.target != null, "%s has seen its foe" % data.id)
+		check(brain.band_max < 60.0, "%s still closes in (stays within %.0f px)" % [data.id, brain.band_max])
+	fx.free_all()
 
 
 ## Each strand, and the rope, leaves a wizard who only walks a way through, from wherever they start.
@@ -197,10 +207,12 @@ func test_the_strands_leave_a_way_through() -> void:
 		for entry: StaffCards in data.staffs:
 			if not entry.cards.has(&"slow"):
 				continue
+			# The ring alone: what a rush or a leap throws where it ends.
+			var cards: Array[StringName] = entry.cards.slice(maxi(entry.cards.rfind(&"dash"), entry.cards.rfind(&"leap")) + 1)
 			# (With nobody in it: a cast that winds up leaves from the body of its actor, if there is one.)
 			var fx := AIFixture.new(root, 0)
 			var way := WayThrough.new(fx.spells, fx.projectiles)
-			way.play([fx.spells.compile_staff(entry.cards, entry.staff, data.stats.spell_scale)] as Array[CompiledStaff], PackedFloat32Array([entry.staff.wind_up]), 14.0, 0.0)
+			way.play([fx.spells.compile_staff(cards, entry.staff, data.stats.spell_scale)] as Array[CompiledStaff], PackedFloat32Array([entry.staff.wind_up]), 14.0, 0.0)
 			check(way.struck and way.most >= 24, "%s: its ring was thrown (%d shots at once)" % [entry.staff.display_name, way.most])
 			check(way.lost().is_empty(), "%s: no way out from %s" % [entry.staff.display_name, way.lost()])
 			fx.free_all()

@@ -10,8 +10,6 @@ The owner found the late bosses too easy for a ranged player, and slow. The last
 
 A far player had nothing to dodge for 69 % of it, and a strong staff ended it in 30 s. A squall blows across the roof now under everything else, rows of hail with room to stand between; Rolling Thunder, which the owner asked for, sends parallel bolts over the slates with a thunderbolt coming down where each one is, every 0.65 s, a ring on the spot before it (and a shot a player turns back now calls its timer's spells for that player, as its hits already were); the Fork throws four bolts and not three, a stream of sparks fills what were pauses, and it has 1950 health. It lasts 63 s, two fifths of it quiet, and costs a health bar and a bit. The 32-point hits on that roof came from no attack at all: a chimney the storm had charged threw the player's own next shot at whoever stood near. Brick holds no charge any more.
 
-## 2026-12-29: The Spade's graves give something back
-
 ## 2026-12-29: A still room costs a little less
 
 What every frame paid for nothing: the four seats' hints were laid out anew though hidden, and the beams' drawing was worked out with no beam anywhere. Both now rest. About 2 % of a still chamber's script time on the web; the picture is the same.

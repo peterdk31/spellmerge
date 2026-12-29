@@ -10,7 +10,7 @@ extends "res://tests/support/screenshot.gd"
 ## (`panel_cache_<shot>_screen`), which a checkout from before the cache takes too, to compare.
 ##
 ## States: one player just after casting (the cooldown's sweep part way, the mana lines eased, a key,
-## the purse), with a quick-use slot bound and recharging (the D-pad cross), the next-cast style (and
+## the purse, the stagger meters part full), with a quick-use slot bound and recharging (the D-pad cross), the next-cast style (and
 ## its shades set by hand: a delay, and a long staff's recharge under its arrows), and four players'
 ## corners.
 
@@ -56,7 +56,12 @@ func take() -> void:
 	panel.call("set_quick_recharge", 0, 0.5, 1.0, true)
 	panel.call("set_keys", 2, true)
 	panel.call("set_purse", 14, 1)
-	await settle(2)
+	# A hit taken: the health and the stagger lines part way, as the live layer draws them.
+	panel.call("set_stats", 63.0, 100.0)
+	var events: EventBus = EventBus.of(root)
+	for index in 4:
+		events.stagger_changed.emit((_flow.call("get_wizard", index) as Actor).id, 0.15 + 0.2 * index, 1.0, false)
+	await settle(20)
 	await _pair("cooldown_quick", [0])
 	await _pair("four_corners", [0, 1, 2, 3])
 	_hud.call("_on_reload_style_changed", false)
@@ -82,9 +87,9 @@ func take() -> void:
 ## A backdrop over the world and under the HUD, every shade of a 64-step ramp in stripes, the same
 ## every frame.
 func _backdrop() -> void:
-	var image := Image.create(640, 360, false, Image.FORMAT_RGB8)
-	for y in 360:
-		for x in 640:
+	var image := Image.create(1280, 720, false, Image.FORMAT_RGB8)
+	for y in 720:
+		for x in 1280:
 			image.set_pixel(x, y, Color8((x * 7 + y * 3) % 256, (x * 3 + y * 11) % 256, (x * 13 + y * 5) % 256))
 	var layer := CanvasLayer.new()
 	layer.layer = 9

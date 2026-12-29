@@ -139,14 +139,33 @@ func test_players_keep_apart() -> void:
 	var beside: float = reader._off_range(Vector2.ZERO, here, Vector2.ZERO)
 	reader.mates = PackedVector2Array([here])
 	check(beside > alone and reader._off_range(Vector2.ZERO, here, Vector2.ZERO) > beside, "the nearer another stands, the worse the place")
-	# (It walks off from one who stands on it, with nothing in the air.)
-	var party: Array[Actor] = [Actor.new(), Actor.new()]
+
+
+## The whole way from the party to the stick: beside a teammate, with nothing in the air, it walks off to the other side.
+func test_a_bot_walks_away_from_its_teammate() -> void:
+	var flow := root.get_node("Flow") as FlowScript
 	var bot := FarBot.new()
-	bot.party = party
-	bot.wizard = party[0]
-	check_equal(bot._mates().size(), 1, "it is no mate of its own")
-	for body in party:
-		body.free()
+	check(bot.join(0, FarBot.Mode.FIGHTER, root.get_node("PlayerInput"), flow), "it joins")
+	check(flow.start_run(0), "a run starts")
+	var wizard := flow.get_wizard(0) as Actor
+	var mate := Actor.new()
+	var foe := Actor.new()
+	foe.position = wizard.place() + Vector2(ThreatReader.KEEPS, 0.0)
+	bot.reader = ThreatReader.new()
+	bot.wizard = wizard
+	bot.foe = foe
+	bot.party = [wizard, mate] as Array[Actor]
+	bot.dashes = false
+	bot.floor_box = Rect2(wizard.place() - Vector2(500.0, 500.0), Vector2(1000.0, 1000.0))
+	for side: float in [1.0, -1.0]:
+		mate.position = wizard.place() + Vector2(0.0, 30.0 * side)
+		bot.ticks = 0
+		var frame := InputFrame.new()
+		bot.fill_frame(frame, 1.0 / 60.0)
+		check(frame.move.y * side < 0.0, "from one at %.0f px: %s" % [30.0 * side, frame.move])
+	bot.leave()
+	mate.free()
+	foe.free()
 
 
 ## It dashes from what is about to strike, to where nothing threatens, and else not at all.

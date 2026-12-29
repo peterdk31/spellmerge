@@ -279,7 +279,7 @@ func test_a_staff_s_tier_is_its_value_a_sigil_one_up() -> void:
 			var scale: Vector2 = StaffRoll.SCALE[field]
 			even.set(field, roundi(lerpf(scale.x, scale.y, quality)) if field == &"slots" else lerpf(scale.x, scale.y, quality))
 		check(absf(StaffRoll.value(even) - quality) < 0.0001, "every number at %s is worth %s (%s)" % [quality, quality, StaffRoll.value(even)])
-	var expected: Dictionary = {0.3: LootTier.COMMON, 0.5: LootTier.UNCOMMON, 0.6: LootTier.RARE, 0.68: LootTier.VERY_RARE, 1.0: LootTier.FABLED}
+	var expected: Dictionary = {0.3: LootTier.COMMON, 0.6: LootTier.UNCOMMON, 0.75: LootTier.RARE, 0.87: LootTier.VERY_RARE, 1.0: LootTier.FABLED}
 	for quality: float in expected:
 		var even := StaffNumbers.new()
 		for field: StringName in StaffNumbers.FIELDS:
@@ -601,6 +601,25 @@ func test_a_staff_row_carries_its_damage_and_an_old_one_reads_one() -> void:
 
 
 ## The builder's lines show a staff's damage when it is not the cards' own.
+## What a staff is strongest at is what its name says, else its best number; its lines leave that one out.
+func test_a_staff_says_its_strong_point() -> void:
+	var rules: Array[StaffRollRules] = [_rules(&"rare")]
+	var words: Dictionary[StringName, String] = {}
+	for roll in 200:
+		var numbers: StaffNumbers = StaffRoll.roll(rules[0], StaffRoll.dice_of(Sim.seeded(3), &"strong", 0, roll)).rolled
+		var field: StringName = StaffRoll.strongest(numbers, rules)
+		check(numbers.name.begins_with(str(rules[0].words[String(field)]) + " "), "%s: %s" % [numbers.name, field])
+		words[field] = numbers.words_of(field)
+	check_equal(words.size(), 6, "every word comes (%s)" % [words])
+	var plain := StaffNumbers.new()
+	plain.damage_mult = 2.6
+	plain.wind_up = 0.3
+	check_equal(StaffRoll.strongest(plain, rules), &"damage_mult", "no such name: its best number")
+	check_equal(plain.words_of(&"damage_mult"), "Damage 260%", "said by itself")
+	check_equal(Array(plain.lines(&"damage_mult")), ["4 slots, 100 mana", "+10/s, cooldown 0.5s", "Wind-up 0.3s"], "the others")
+	check_equal(plain.lines(&"mana_regen")[1], "Cooldown 0.5s", "a line begins with a capital")
+
+
 func test_the_builder_s_lines_show_the_damage() -> void:
 	var numbers := StaffNumbers.new()
 	check(not " ".join(numbers.lines()).contains("Damage"), "at 1, no line")

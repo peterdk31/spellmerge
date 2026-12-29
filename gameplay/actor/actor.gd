@@ -249,6 +249,10 @@ var stat_scale: float = 1.0
 ## difficulty with `stat_scale`; 1 out of a run of rooms): how sharp an enemy's AI aims
 ## (`AimTuning`, enemy aim 2026-11-19).
 var room_level: float = 1.0
+## How much harder its spells hit for the place of the run it stood in (`PlaceHarm`; set by difficulty with
+## `stat_scale`, an add's, a piece's or a partner's its boss's by Flow; 1 out of a run): × its `Stats.power`,
+## and apart from it, which each phase of a boss sets anew (Combat's `_power_in`).
+var harm: float = 1.0
 ## An elite's card (connected biomes CB11, decision 24; empty: no elite): set by Flow before the
 ## actor is added. Its first staff holds it in a slot more, in front of its own cards
 ## (`Caster.hold_staffs`), it is drawn with an outline (`EliteLook`), and Difficulty gives it more
@@ -260,8 +264,8 @@ var elite_card: StringName = &""
 ## from a snapshot is made with them again, its Inventory restored as saved). Each is held as it was
 ## rolled, nothing moved onto it, on the hands after its own staffs while they last (`rolled_hand`),
 ## the rest in its bag (all of them for a body with no Caster); stacks of its inventory like any staff
-## it holds, so its AI plays them as any, and each is dropped as it was as the elite dies (the Rewards
-## area, `Inventory.rolled_staffs`).
+## it holds, so its AI plays them as any, and one is now and then dropped as it was as the elite dies (the
+## Rewards area, `EliteDrops`).
 var elite_staffs: Array[ItemStack] = []
 ## The wizards in play its health is counted for (boss plan OB13, `EnemyBase.health_per_player`): set
 ## by Flow before the actor is added, and changed while it stands by `count_players`.
@@ -2773,6 +2777,13 @@ func _apply_data() -> void:
 		return
 	# The elite card goes on its own first staff only, never on a rolled one.
 	caster.hold_staffs(held, elite_card if data.has_staffs() else &"")
+
+
+## × the damage of its spell hits: its `Stats.power` and its place's `harm` (not that one for a spell of
+## `own_harm`, `StaffBase.own_harm`).
+func hits_with(own_harm: bool = false) -> float:
+	var power: float = stats.power if stats != null else 1.0
+	return power if own_harm else power * harm
 
 
 ## Its data's most health for the players in play, or that of the adds entry that called it; a ghost's share of it.

@@ -111,12 +111,22 @@ func test_the_last_gate_opens_with_the_last_boss() -> void:
 	flow.run_id_to_play = FlowScript.DEFAULT_RUN_ID
 	registry.call(&"remove", &"runs", run.id)
 	check_equal(flow.biome.map.last_place, -1, "it has no last place")
+	var told: Dictionary[int, int] = {}
+	var picks := PackedInt32Array()
+	var on_place: Callable = func(room: int, place: int) -> void: told[room] = place
+	var on_pick: Callable = func(room: int, _spots: PackedVector2Array) -> void: picks.append(room)
+	EventBus.of(root).run_place_told.connect(on_place)
+	EventBus.of(root).room_staffs_due.connect(on_pick)
 	for place in PLACES.size():
 		check(flow.gates.portal_room == GatherDoors.NONE, "%d bosses down: no last gate" % place)
 		var hall: int = _room(place, &"boss")
 		flow.life.fights[hall] = RoomFight.new()
 		flow.call(&"_enter_biome_room", hall)
 		check(flow.life.has(hall, RoomLife.CLEARED), "the boss of place %d is down" % place)
+		check_equal(told.get(hall, 0), place + 1, "its room told as of the run's place %d" % (place + 1))
+	EventBus.of(root).run_place_told.disconnect(on_place)
+	EventBus.of(root).room_staffs_due.disconnect(on_pick)
+	check_equal(picks, PackedInt32Array([_room(0, &"boss"), _room(1, &"boss"), _room(2, &"boss")]), "each boss leaves a pick of staffs, but the last: the run ends there")
 	check(flow.gates.portal_room == _room(PLACES.size() - 1, &"boss"), "the last boss down opens it, where it fell")
 
 

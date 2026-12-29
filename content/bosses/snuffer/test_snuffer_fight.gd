@@ -13,6 +13,8 @@ const SpellsScript := preload("res://core/spells/spells.gd")
 const LitShadesScript := preload("res://gameplay/feel/lit_shades.gd")
 const TRIAL: StringName = &"snuffer_trial"
 const STEP: float = 1.0 / 60.0
+## The fights' seed: a run rolls its own, and which attack comes next is by it.
+const RUN_SEED: int = 28122026
 const HOURS: int = 12
 const CAP: int = 2
 const BELL: int = 3
@@ -47,6 +49,7 @@ func after_each() -> void:
 func _begin() -> void:
 	input.call("add_virtual_device", 0)
 	EventBus.of(root).play_requested.emit(0)
+	tick.sim.run_seed = RUN_SEED
 	boss = flow.entrances.bodies[0] as Actor
 	wizard = flow.get_wizard(0) as Actor
 	wizard.health.invincible = true

@@ -122,3 +122,69 @@ func test_every_run_has_the_castle_gardens_fourth() -> void:
 			check(stands.any(func(room: RoomBase) -> bool: return room.id == pair[1]), "%s: %s" % [id, pair[1]])
 	for boss: StringName in [&"rake", &"shears"]:
 		check((_registry.get_resource(&"bosses", boss) as EnemyBase).biomes == ([&"gardens"] as Array[StringName]), "%s is the gardens' alone" % boss)
+
+
+## How hard the bosses hit, place by place (the owner, 2026-12-29: "bosses should hit harder"): never less from a place
+## to the next, the first as their data says, and the same in every run of all five. The elites and the others too, less
+## than the bosses ("a bit more for each place, up to about 1.4 times in the last").
+func test_the_foes_hit_harder_from_place_to_place() -> void:
+	var tables: Array[PackedFloat32Array] = []
+	for id: StringName in [&"chambers", &"chambers_long", &"crypt"]:
+		var run := _registry.get_resource(&"runs", id) as RunDefinition
+		check_equal(run.scaling.per_place.size(), run.chambers.size() if run.is_chambers() else run.biomes.size(), "%s: a row a place" % id)
+		tables.append(run.scaling.harm_table())
+		var before: float = 1.0
+		var least: float = 1.0
+		var at: int = 0
+		for place: PlaceHarm in run.scaling.per_place:
+			check(place.bosses >= before and place.bosses <= 2.0, "%s: x%s after x%s" % [id, place.bosses, before])
+			check(place.elites <= place.bosses and place.others <= place.bosses, "%s: nobody more than the bosses" % id)
+			at += 1
+			check(place.others >= least and place.others <= 1.4, "%s: the others x%s" % [id, place.others])
+			# An elite's rolled staffs grow by themselves: with that, as much harder as the others.
+			var whole: float = place.elites * _staffs_grown(at)
+			check(absf(whole - place.others) <= 0.05, "%s, place %d: the elites x%.2f in all, the others x%s" % [id, at, whole, place.others])
+			least = place.others
+			before = place.bosses
+		check_equal(run.scaling.per_place[0].bosses, 1.0, "%s: the first place's as their data says" % id)
+	check(tables[0] == tables[1] and tables[0] == tables[2], "one table for them all")
+	for trial: Array in [[&"shore_chambers", 2], [&"gardens_chambers", 3], [&"wizards_castle_trial", 4]]:
+		var alone := (_registry.get_resource(&"runs", trial[0]) as RunDefinition).scaling.harm_table()
+		var row: PackedFloat32Array = tables[0].slice(trial[1] * 3, trial[1] * 3 + 3)
+		# A run of one place rolls its elites' staffs as the first place's, so its factor alone makes them harder.
+		row[1] = row[2]
+		check_equal(alone, row, "%s: its place's row" % trial[0])
+
+
+## How much harder the staffs elites are given hit in the `place`th place than the same rolls in the first.
+func _staffs_grown(place: int) -> float:
+	var whole: float = 0.0
+	var count: int = 0
+	for tier: StringName in EliteStaffs.TIER_RULES:
+		var rules := _registry.get_resource(StaffRoll.FOLDER, tier) as StaffRollRules
+		for roll in 60:
+			var dice: PackedFloat64Array = StaffRoll.dice_of(Sim.seeded(17), &"grown", 0, roll)
+			whole += StaffRoll.roll(rules, dice, null, place).rolled.damage_mult / StaffRoll.roll(rules, dice).rolled.damage_mult
+			count += 1
+	return whole / count
+
+
+## Those measured as hard enough already keep their own numbers: the Wizard and the Favourite whole, and the Lightning
+## Rod's Call, and the Blowpipe (its power is for its one dart, and an elite's rolled staffs would pass 35 with more).
+func test_who_hits_as_hard_wherever_they_stand() -> void:
+	var own_bodies: Array[StringName] = []
+	var own_staffs: Array[String] = []
+	for item: Resource in _registry.get_all(&"bosses") + _registry.get_all(&"enemies"):
+		var boss := item as EnemyBase
+		if boss.own_harm:
+			own_bodies.append(boss.id)
+		var lists: Array = [boss.staffs]
+		for phase: EnemyPhase in boss.phases:
+			lists.append(phase.staffs)
+		for list: Array in lists:
+			for entry: StaffCards in list:
+				if entry.staff.own_harm and not own_staffs.has(entry.staff.display_name):
+					own_staffs.append(entry.staff.display_name)
+	own_bodies.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	check_equal(own_bodies, [&"blowpipe", &"favourite", &"wizard"] as Array[StringName], "the bodies")
+	check_equal(own_staffs, ["The Call"] as Array[String], "the staffs")

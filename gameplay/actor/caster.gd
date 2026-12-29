@@ -761,7 +761,7 @@ func _may_hold(at: int, spell: CompiledCast) -> bool:
 
 ## `spell` as staff `at` casts it by `CopyRules` (null: it does not), read once a spell in a game.
 func _fair_copy(at: int, spell: CompiledCast) -> CompiledStaff:
-	var power: float = actor.stats.power if actor.stats != null else 1.0
+	var power: float = actor.hits_with()
 	var key: String = "%s|fair%s|%s" % [_key(spell.cards, staff_of(at), spell.cards.size(), spell.card_levels, _effects.key), staff_of(at).copies_at_most, power]
 	if not _cache.has(key):
 		if _cache.size() >= CACHE_SIZE:

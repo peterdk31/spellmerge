@@ -58,6 +58,10 @@ var _scale: PackedFloat32Array = PackedFloat32Array()
 var _due: PackedInt32Array = PackedInt32Array()
 var _left: PackedInt32Array = PackedInt32Array()
 var _depth: PackedInt32Array = PackedInt32Array()
+## By room: how many of its elites gave their spoils (`elite_pays`), and the place of the run it is of
+## (`set_place`; `StaffGrowth.FIRST` until told).
+var _paid: PackedInt32Array = PackedInt32Array()
+var _places: PackedInt32Array = PackedInt32Array()
 ## The fights begun this run.
 var _fights: int = 0
 ## The rolls made under each purpose this run (its counter).
@@ -111,6 +115,32 @@ func filled(room: int, foes: int, scale: float = 1.0) -> void:
 	_scale[room] = maxf(scale, 1.0) if scale > 0.0 else 0.0
 	_due[room] = NOT_BEGUN
 	_left[room] = 0
+	_paid[room] = 0
+	_places[room] = StaffGrowth.FIRST
+
+
+## Whether an elite of home room `room`, dying now, gives its spoils (`EliteSpoils`): the first `most` of a room do.
+## One of no room always does.
+func elite_pays(room: int, most: int) -> bool:
+	if room < 0:
+		return true
+	_grow(room)
+	if _paid[room] >= most:
+		return false
+	_paid[room] += 1
+	return true
+
+
+## Room `room` is of the run's `place`th place (`run_place_told`, Flow's).
+func set_place(room: int, place: int) -> void:
+	if room >= 0:
+		_grow(room)
+		_places[room] = place
+
+
+## The place of the run room `room` is of, which the staffs found in it grow with (`StaffGrowth`); the first for no room.
+func place_of(room: int) -> int:
+	return _places[room] if room >= 0 and room < _places.size() else StaffGrowth.FIRST
 
 
 ## Room `room` has `foes` foes that drop, not what it was filled with (`room_foes_changed`), before its fight begins.
@@ -225,6 +255,8 @@ func _grow(room: int) -> void:
 		_due.append(NOT_BEGUN)
 		_left.append(0)
 		_depth.append(0)
+		_paid.append(0)
+		_places.append(StaffGrowth.FIRST)
 
 
 ## Whether a foe's blueprints come, at `chance` (1: always, no roll), keyed by `key` (MP9).

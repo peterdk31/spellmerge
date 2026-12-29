@@ -14,6 +14,8 @@ const LAIR: StringName = &"test_broom_lair"
 const RUG: int = 0
 const SPRING: int = 1
 const STEP: float = 1.0 / 60.0
+## The fights' seed: a run rolls its own, and which attack comes next is by it.
+const RUN_SEED: int = 28122026
 
 var flow: FlowScript
 var tick: TickScript
@@ -52,6 +54,7 @@ func _begin(count: int, off: Vector2) -> void:
 	for seat in count:
 		input.call("add_virtual_device", seat)
 	EventBus.of(root).play_requested.emit(0)
+	tick.sim.run_seed = RUN_SEED
 	boss = flow.entrances.bodies[0] as Actor
 	for seat in count:
 		var wizard := flow.get_wizard(seat) as Actor
@@ -98,6 +101,7 @@ func _heaps(state: StringName) -> Array[Actor]:
 func test_it_sleeps_until_somebody_comes_near() -> void:
 	input.call("add_virtual_device", 0)
 	EventBus.of(root).play_requested.emit(0)
+	tick.sim.run_seed = RUN_SEED
 	boss = flow.entrances.bodies[0] as Actor
 	var wizard := flow.get_wizard(0) as Actor
 	for i in 120:

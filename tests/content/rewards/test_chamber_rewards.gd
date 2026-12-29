@@ -79,8 +79,9 @@ func test_every_chamber_kind_is_a_fight_with_a_chest() -> void:
 		check(_table(kind.rewards) != null, "%s's table %s is there" % [kind.id, kind.rewards])
 
 
-## Better than a fight's chest and less than a boss's: every choice a relic or a staff, no staff as
-## common as a staff fight's least and none as rare as the boss's best.
+## Better than a fight's chest and less than what a boss leaves: every choice a relic or a staff, no staff as
+## common as a staff fight's least and no fabled one. A boss's lie beside its chest
+## (`BossStaffs`; the owner, 2026-12-29), so the chest itself holds none.
 func test_the_mini_boss_chest_stands_between_a_fights_and_a_boss_s() -> void:
 	var tiers := {}
 	for table: StringName in [&"chamber_staff", MINI_BOSS, &"boss"]:
@@ -91,7 +92,8 @@ func test_the_mini_boss_chest_stands_between_a_fights_and_a_boss_s() -> void:
 			if table == MINI_BOSS:
 				check(entry.kind == ItemKinds.STAFF or entry.kind == ItemKinds.RELIC, "a %s line is a relic or a staff" % entry.kind)
 	check(tiers[&"chamber_staff"].has(&"uncommon") and not tiers[MINI_BOSS].has(&"uncommon"), "no uncommon staff, as a staff fight has")
-	check(tiers[&"boss"].has(&"fabled") and not tiers[MINI_BOSS].has(&"fabled"), "a fabled staff is the boss's alone")
+	check(tiers[&"boss"].is_empty(), "no staff in the boss's chest")
+	check(not tiers[MINI_BOSS].has(&"fabled"), "no fabled one in a mini boss's")
 
 
 func test_every_player_gets_three_different_choices_from_every_kind() -> void:

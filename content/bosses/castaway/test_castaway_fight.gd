@@ -149,6 +149,8 @@ func test_who_walks_from_the_warning_is_out_of_his_rings() -> void:
 		for off: Vector2 in [Vector2(0.0, -10.0), Vector2(0.0, -20.0), Vector2(-10.0, 0.0)]:
 			var cost: float = away.costs(castaway, staffs[at], plan, harm, off, Vector2.UP)
 			check(cost >= 0.0 and cost <= 60.0, "%s: from %s it takes %.0f" % [told[2], off, cost])
+		var stands: float = away.costs(castaway, staffs[at], plan, harm, Vector2(0.0, -40.0), Vector2.ZERO)
+		check(stands >= 100.0, "%s: who stands where it is born pays (%.0f)" % [told[2], stands])
 
 
 ## In Low Tide it guards its towel: it never walks off after anybody.

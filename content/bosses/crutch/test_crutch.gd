@@ -212,18 +212,27 @@ func test_a_shot_turned_back_has_its_limit() -> void:
 
 
 ## Nothing limits what one cast takes (the owner, 2026-12-29: "Attacks should hurt"), so there is a way out of the ring
-## born where the charge ends: a step aside as it is warned of. (Who runs on along its line is caught up with.)
-func test_who_steps_aside_is_out_of_slip_and_slide() -> void:
+## born where the charge ends: a step aside as it is warned of (who runs on along its line is caught up with). And who
+## walks away from Fetch is struck by less than half of its three hooks' blows out and back.
+func test_who_walks_from_the_warning_pays_little() -> void:
 	var phase: EnemyPhase = CRUTCH.phases[0]
 	var harm: float = (load("res://content/runs/chambers.tres") as RunDefinition).scaling.per_place[4].bosses
 	var away := StepAway.new(root)
+	var met: int = 0
 	for plan: AttackPlan in phase.profile.attack_plans:
 		var entry: StaffCards = phase.staffs[plan.staffs[0]]
+		if entry.staff.display_name == "Fetch":
+			met += 1
+			var stands: float = away.costs(CRUTCH, entry, plan, harm, Vector2(30.0, 0.0), Vector2.ZERO)
+			var walks: float = away.costs(CRUTCH, entry, plan, harm, Vector2(30.0, 0.0), Vector2.RIGHT)
+			check(stands >= 100.0 and walks >= 0.0 and walks <= 45.0, "Fetch: who stands loses %.0f, who walks %.0f" % [stands, walks])
 		if entry.staff.display_name != "Slip and Slide":
 			continue
+		met += 1
 		for far: float in [20.0, 50.0, 80.0]:
 			var cost: float = away.costs(CRUTCH, entry, plan, harm, Vector2(far, 0.0), Vector2.DOWN)
 			check(cost >= 0.0 and cost <= 45.0, "from %s px it takes %.0f" % [far, cost])
+	check_equal(met, 2, "both were met")
 
 
 func test_the_last_form_has_both_their_ways() -> void:

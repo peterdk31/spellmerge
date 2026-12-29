@@ -483,6 +483,7 @@ pause = 0.4
 on_wave = 0.9
 weight = 30.0
 urgent = true
+every = 4.0
 
 [sub_resource type="Resource" id="Attack_spray"]
 script = ExtResource("attack")
@@ -536,7 +537,7 @@ dodge = 0.0
 aim_lock = 0.3
 turns = 0.5
 teamwork = 0.0
-attack_plans = Array[ExtResource("attack")]([SubResource("Attack_high"), SubResource("Attack_sailing"), SubResource("Attack_spray"), SubResource("Attack_curls")])
+attack_plans = Array[ExtResource("attack")]([SubResource("Attack_sailing"), SubResource("Attack_high"), SubResource("Attack_spray"), SubResource("Attack_curls")])
 attack_pause_least = 0.6
 
 [sub_resource type="Resource" id="Stats"]

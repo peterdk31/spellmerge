@@ -80,6 +80,11 @@ func test_each_boss_stands_at_the_strength_of_its_row() -> void:
 	_near(Fights.scale_of(&"castaway", 1).x, Fights.CHAMBERS.biome_room_scale(Fights.CHAMBERS.chambers[2].rules, 35, 1), 0.001, "the Castaway's is the 36th room")
 
 
+func test_a_fall_costs_what_it_does_in_play() -> void:
+	check_equal(Fights.taken(Fights.STURDY * 20.0, &"fall"), 20.0, "a fifth of a full bar, though the bot has many")
+	check_equal(Fights.taken(20.0, &"bolt"), 20.0, "a hit as it is")
+
+
 func test_a_shot_threatens_whom_it_will_pass() -> void:
 	var reader := ThreatReader.new()
 	reader.attack = 3

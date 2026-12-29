@@ -22,6 +22,7 @@ const Strong := preload("res://tests/bots/strong_builds.gd")
 const Tally := preload("res://tests/bots/far_tally.gd")
 const ThreatReader := preload("res://tests/support/threat_reader.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
+const CombatScript := preload("res://gameplay/combat/combat.gd")
 const CHAMBERS: RunDefinition = preload("res://content/runs/chambers.tres")
 const KEPT: String = "user://far_fights"
 const ALONE: String = "far_fight_"
@@ -441,6 +442,11 @@ func _on_blocked(by: int, _at: Vector2, _tag: int, shot: int) -> void:
 		_tally.shot(_phase, &"front" if shot < 0 else &"others")
 
 
+## What a hit takes of a wizard as it is in play: a fall takes a share of its most health, which is `STURDY` times over here.
+static func taken(amount: float, kind: StringName) -> float:
+	return amount / STURDY if kind == CombatScript.KIND_FALL else amount
+
+
 func _on_hit(caster: int, target: Node, amount: float, _at: Vector2, kind: StringName, _shot: int, card: StringName) -> void:
 	if _tally == null or amount <= 0.0 or kind == &"heal":
 		return
@@ -449,6 +455,6 @@ func _on_hit(caster: int, target: Node, amount: float, _at: Vector2, kind: Strin
 	var seat: int = _wizards.find(target)
 	if seat >= 0 and not _is_ours(caster) and kind != &"status":
 		var seen: bool = _tick - _threatened_at[seat] <= SEEN_BEFORE
-		_tally.struck(seen, amount)
+		_tally.struck(seen, taken(amount, kind))
 		if not seen:
 			print("  not read: %s %s in %s" % [kind, card, _in_attack.values()])

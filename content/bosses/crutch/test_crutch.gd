@@ -325,3 +325,24 @@ func _check_planted(entries: Array[StaffCards], profile: AIProfile) -> void:
 		# Regression: two plants of one id, and the lone Cane's third row stood on the first in place of coming from the north.
 		if plan.staffs.size() > 1:
 			check_equal(plan.plants.marks.size(), plan.staffs.size(), "a mark of its own for each staff of \"%s\"" % entries[plan.staffs[0]].staff.display_name)
+
+
+## The Cane has one attack for a party, both beside the Crutch and alone: a throw of its own for each, and never for one player.
+func test_the_cane_has_something_for_each_of_a_party() -> void:
+	for held: Array in [[CANE.profile, CANE.staffs], [CANE.phases[-1].profile, CANE.phases[-1].staffs]]:
+		var profile: AIProfile = held[0]
+		var staffs: Array[StaffCards] = held[1]
+		var shared: Array = profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.players_least > 1)
+		check_equal(shared.size(), 1, "one for a party")
+		check(shared[0].each_another and shared[0].players_least == 2, "a throw for each of two or more")
+		# (Its last throw is out before the attack ends.)
+		check(shared[0].gap * (shared[0].staffs.size() - 1) + staffs[shared[0].staffs[-1]].staff.wind_up < shared[0].seconds, "all of them thrown")
+	for phase: Array in [[CRUTCH.profile], [CRUTCH.phases[-1].profile]]:
+		check((phase[0] as AIProfile).attack_plans.all(func(plan: AttackPlan) -> bool: return plan.players_least == 1), "the Crutch has none")
+
+
+## Regression: a blade at a shot's or a run's end struck all round it with nothing on the floor before (`StrikeRings`).
+func test_both_mark_where_what_they_set_off_will_strike() -> void:
+	for data: EnemyBase in [CRUTCH, CANE]:
+		var body: Node = own(data.scene.instantiate())
+		check(body.get_node_or_null(^"StrikeRings") is StrikeRings, "%s has its rings" % data.id)

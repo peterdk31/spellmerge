@@ -114,7 +114,7 @@ func test_the_crossing_rows_leave_a_way_through() -> void:
 	var cross: AttackPlan = CRUTCH.profile.attack_plans[gap.calls]
 	_check_grid("Mind the Gap", [CANE.staffs[gap.staffs[0]], CANE.staffs[gap.staffs[1]], CRUTCH.staffs[cross.staffs[0]]])
 	var last: EnemyPhase = CANE.phases[-1]
-	var three: Array = last.profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.staffs.size() == 3)
+	var three: Array = last.profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.staffs.size() == 3 and plan.plants != null)
 	check_equal(three.size(), 1, "one attack of three rows")
 	_check_grid("Mind the Step, alone", Array(three[0].staffs).map(func(at: int) -> StaffCards: return last.staffs[at]))
 

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EnemyBase" load_steps=12 format=3]
+[gd_resource type="Resource" script_class="EnemyBase" load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
 [ext_resource type="PackedScene" path="res://content/bosses/bound_three/flare_staff/flare_staff.tscn" id="2_scene"]
@@ -25,6 +25,29 @@ mana_regen = 30.0
 script = ExtResource("4_entry")
 staff = SubResource("Resource_spell_staff")
 cards = Array[StringName]([&"on_expire", &"fire", &"dash", &"plus_two", &"fire", &"bolt"])
+
+[sub_resource type="Resource" id="Resource_strand_staff"]
+script = ExtResource("3_staff")
+id = &"flare_staff"
+display_name = "Ember strand"
+slots = 6
+draw = 1
+wind_up = 1.0
+wind_cue = &"bound_flare_wind"
+cooldown = 9.0
+first_wait = 4.0
+spread = 0.0
+max_mana = 5000.0
+mana_regen = 5000.0
+damage_mult = 2.2
+ring_turn = 0.3333
+spares_own = true
+throws_orbs = true
+
+[sub_resource type="Resource" id="Resource_strand"]
+script = ExtResource("4_entry")
+staff = SubResource("Resource_strand_staff")
+cards = Array[StringName]([&"fire", &"plus_two", &"nova", &"slow", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Resource_profile"]
 script = ExtResource("5_profile")
@@ -68,6 +91,6 @@ coins = 0
 stats = SubResource("Resource_stats")
 stagger = &"elite"
 hit_color = Color(1, 0.635, 0.235, 1)
-staffs = Array[ExtResource("4_entry")]([SubResource("Resource_spell")])
+staffs = Array[ExtResource("4_entry")]([SubResource("Resource_spell"), SubResource("Resource_strand")])
 profile = SubResource("Resource_profile")
 cost = 2

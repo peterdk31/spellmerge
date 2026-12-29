@@ -31,19 +31,20 @@ cards = Array[StringName]([&"on_hit", &"frost", &"reach", &"bolt", &"skyfall", &
 script = ExtResource("3_staff")
 id = &"rime_staff"
 display_name = "Frost needle"
-slots = 4
+slots = 14
 draw = 1
 wind_up = 0.8
 wind_cue = &"bound_rime_wind"
-cooldown = 2.4
+cooldown = 6.0
 spread = 0.0
+ring_turn = 0.3333
 max_mana = 100.0
 mana_regen = 25.0
 
 [sub_resource type="Resource" id="Resource_spell"]
 script = ExtResource("4_entry")
 staff = SubResource("Resource_spell_staff")
-cards = Array[StringName]([&"frost", &"faster", &"reach", &"bolt"])
+cards = Array[StringName]([&"frost", &"faster", &"reach", &"bolt", &"frost", &"faster", &"reach", &"bolt", &"frost", &"plus_two", &"nova", &"slow", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Resource_rune_staff"]
 script = ExtResource("3_staff")

@@ -16,6 +16,7 @@ const FlowScript := preload("res://gameplay/flow/flow.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
 const Spawning := preload("res://tests/support/spawning.gd")
 const CardWorld := preload("res://tests/support/card_rules_world.gd")
+const WayThrough := preload("res://tests/support/way_through.gd")
 const AIFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const BOUND: EnemyBase = preload("res://content/bosses/bound_three/bound_three.tres")
 const FLARE: EnemyBase = preload("res://content/bosses/bound_three/flare_staff/flare_staff.tres")
@@ -136,7 +137,7 @@ func test_no_spell_hurts_its_caster() -> void:
 ## Rime Staff keeps away, needling a foe and lobbing a bolt that calls hail down on whom it hits, the
 ## Cairn Staff is the slow heavy one that leaps in and swats.
 func test_each_head_and_free_staff_has_its_role() -> void:
-	check_equal(BOUND.staffs.size(), 3, "three heads, three staffs: they take turns")
+	check_equal(BOUND.staffs.size(), 4, "three heads, three staffs that take turns, and the rope they share")
 	var flare: StaffCards = BOUND.staffs[0]
 	var rime: StaffCards = BOUND.staffs[1]
 	var cairn: StaffCards = BOUND.staffs[2]
@@ -162,7 +163,7 @@ func test_each_head_and_free_staff_has_its_role() -> void:
 	check(not RIME.staffs[3].cards.has(&"skyfall"), "the carried wall rises across the bolt's way (a falling one would lie flat across the screen)")
 	check(is_equal_approx(RIME.staffs[2].staff.cooldown, 12.0) and is_equal_approx(RIME.staffs[3].staff.cooldown, 14.0), "a rune every 6 s and a wall every 7 s, as before")
 	check(RIME.staffs[0].cards.find(&"skyfall") > RIME.staffs[0].cards.find(&"bolt"), "its hail is its bolt's payload, falling where the bolt hits, never over its own head")
-	check(CAIRN.staffs.size() == 2 and CAIRN.staffs[0].cards.has(&"leap") and CAIRN.staffs[1].cards.has(&"hammer"), "the Cairn Staff alone: a bruiser's leap and swat")
+	check(CAIRN.staffs.size() == 3 and CAIRN.staffs[0].cards.has(&"leap") and CAIRN.staffs[1].cards.has(&"hammer"), "the Cairn Staff alone: a bruiser's leap and swat")
 	check(FLARE.move_speed > RIME.move_speed and RIME.move_speed > CAIRN.move_speed, "the chaser fastest, the bruiser slowest")
 	check(RIME.profile.caution > FLARE.profile.caution and RIME.profile.aggression < FLARE.profile.aggression, "the lobber keeps away, the chaser presses in")
 	check(CAIRN.max_health > RIME.max_health and RIME.max_health > FLARE.max_health, "the bruiser toughest, the chaser frailest")
@@ -174,6 +175,35 @@ func test_each_head_and_free_staff_has_its_role() -> void:
 	for at in BOUND.staffs.size():
 		for data: EnemyBase in _free():
 			check(data.staffs[0].cards != BOUND.staffs[at].cards, "%s is no copy of a head" % data.id)
+
+
+## The owner, 2026-12-29: "One slow pattern". The rope unwinds: three thin, slow rings from the knot, one of each head's
+## element, never before each head has shown its own spell; cut loose, each staff keeps its own strand.
+func test_the_rope_unwinds_in_its_three_elements() -> void:
+	var rope: StaffCards = BOUND.staffs[3]
+	for element: StringName in [&"fire", &"frost", &"heavy"]:
+		check_equal(rope.cards.count(element), 1, "a strand of %s" % element)
+	check_equal(rope.cards.count(&"slow"), 3, "each of them slow")
+	for head: int in 3:
+		check(rope.staff.first_wait > BOUND.staffs[head].staff.first_wait + 2.0, "it comes well after %s" % BOUND.staffs[head].staff.display_name)
+	for data: EnemyBase in _free():
+		var own_ones: Array[StaffCards] = data.staffs.filter(func(entry: StaffCards) -> bool: return entry.cards.has(&"nova") and entry.cards.has(&"slow"))
+		check_equal(own_ones.size(), 1, "%s keeps a strand" % data.id)
+
+
+## Each strand, and the rope, leaves a wizard who only walks a way through, from wherever they start.
+func test_the_strands_leave_a_way_through() -> void:
+	for data: EnemyBase in [BOUND, FLARE, RIME, CAIRN]:
+		for entry: StaffCards in data.staffs:
+			if not entry.cards.has(&"slow"):
+				continue
+			# (With nobody in it: a cast that winds up leaves from the body of its actor, if there is one.)
+			var fx := AIFixture.new(root, 0)
+			var way := WayThrough.new(fx.spells, fx.projectiles)
+			way.play([fx.spells.compile_staff(entry.cards, entry.staff, data.stats.spell_scale)] as Array[CompiledStaff], PackedFloat32Array([entry.staff.wind_up]), 14.0, 0.0)
+			check(way.struck and way.most >= 24, "%s: its ring was thrown (%d shots at once)" % [entry.staff.display_name, way.most])
+			check(way.lost().is_empty(), "%s: no way out from %s" % [entry.staff.display_name, way.lost()])
+			fx.free_all()
 
 
 ## The owner, 2026-12-12: the free Rime Staff casts a homing rune and an ice wall again, now that

@@ -10,7 +10,8 @@ extends "res://tests/support/screenshot.gd"
 ## an empty cell (the cross always shows, the owner's of 2026-11-20) (quick_panels), and P1's and
 ## P2's panels cropped 4x (quick_panel_p1, quick_panel_empty). Then P3 uses a shot-only active
 ## relic bound down (it borrows the vigor potion's icon: no relic has art yet) and its panel is
-## cropped 4x while it recharges, the shutter part way down its icon (quick_relic_recharging); P3
+## cropped 4x while it recharges, the shutter part way down its icon and its seconds left
+## (quick_relic_recharging), and pressed again, why it does nothing by its panel (quick_refused); P3
 ## drops it and P4 takes it from the ground, still recharging (the recharge travels with the relic):
 ## P4's panel cropped 4x, its down arm the relic, its shutter sunk a little further
 ## (quick_relic_taken_recharging).
@@ -134,6 +135,12 @@ func _relic_recharging(flow: Node, registry: Node) -> void:
 	var panel := _hud.call("get_panel", 2) as Control
 	var image: Image = await grab()
 	save_crop(image, panel.get_global_rect().get_center(), "quick_relic_recharging", Vector2i(64, 36))
+	tap(2, &"quick_down")
+	await settle(15)
+	if String((_hud.call("get_refusal_notes") as Node).call("said", 2)) == "":
+		fail("P3 is not told why its relic did nothing")
+		return
+	await shot("quick_refused")
 	await _relic_handed_on(wizard, flow.call("get_wizard", 3) as Actor, relic.id)
 	registry.call("remove", &"relics", relic.id)
 

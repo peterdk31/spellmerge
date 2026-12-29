@@ -406,7 +406,7 @@ func _strike_path(at: int, from: Vector2) -> void:
 	var tag: int = _ck_tag[at]
 	var to: Vector2 = _ck_at[at]
 	if _ck_back[at] == 0 and kit.fronts_up():
-		var stopped: Vector2 = kit.front_stop(_ck_actor[at], from, to, spell.radius)
+		var stopped: Vector2 = kit.front_stop(_ck_actor[at], from, to, spell.radius, tag, _ck_hit[at])
 		if stopped.is_finite():
 			# A front held up at it (`ShotFronts`) turns it back from there.
 			_ck_at[at] = stopped
@@ -656,7 +656,8 @@ func step(delta: float) -> void:
 
 
 ## A stand-in for each live throw no staff holds: its hand where the throw is held, its staff's head
-## turning into the ring through the throw's own wind-up, then striking where the ring is.
+## turning into the ring through the throw's own wind-up, then striking where the ring is. An enemy's ring in flight is
+## drawn on its own whatever threw it, whole and with a pale edge: each hits as hard as the first, so none is an echo.
 func add_stand_ins(view: StandInView) -> void:
 	for at in _ck_on.size():
 		if _ck_on[at] == 0:
@@ -666,7 +667,9 @@ func add_stand_ins(view: StandInView) -> void:
 		# Its animation's age: its flight's clock (which waits while a chain flies it on).
 		var age: float = _ck_age[at] - _ck_paused[at] if out else _ck_age[at]
 		var ring: Vector2 = _ck_at[at] - hand if out else Vector2.INF
-		if Carrier.stood_in(_ck_caster[at], _ck_actor[at]):
+		if out and kit.team(_ck_actor[at]) == SpellRuntime.ActorsScript.TEAM_ENEMIES:
+			view.add_ring(_ck_born[at], poses, _ck_spell[at], age, _ck_wind[at], _ck_life[at], _ck_actor[at], _ck_at[at], false, true)
+		elif Carrier.stood_in(_ck_caster[at], _ck_actor[at]):
 			view.fill(view.add(_ck_born[at]), poses, _ck_spell[at], age, _ck_wind[at], _ck_dir[at], _ck_side[at], _ck_actor[at], hand, ring, SpellRuntime.body_of(_ck_caster[at], _ck_actor[at]))
 		else:
 			var rank: int = Carrier.echo_rank(poses, at, _ck_caster[at], _ck_on, _ck_born, _ck_tag, _ck_actor, _ck_age, _ck_dir)

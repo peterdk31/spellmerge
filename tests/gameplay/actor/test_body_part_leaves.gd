@@ -111,3 +111,21 @@ func test_goes_along_leaves_nothing_of_its_own() -> void:
 	part.goes_along = true
 	var going := own(part.depart()) as PartLeaving
 	check(not going.step(STEP), "gone at once")
+
+
+func test_all_a_bodys_parts_in_the_ground_wear_one_cut() -> void:
+	var pose := BodyPose.new()
+	pose.dug = 1.0
+	pose.floor_y = FEET
+	var parts: Array[BodyPart] = [_part(), _part()]
+	for part: BodyPart in parts:
+		part.buried = 40.0
+		part._under_ground(pose)
+	check(parts[0].ground_cut() != null and parts[0].ground_cut() == parts[1].ground_cut(), "one material, so one draw call")
+	check_equal((parts[0].ground_cut() as ShaderMaterial).get_shader_parameter(&"floor_y"), FEET + BodyPart.FLOOR_UNDER, "at the floor's line")
+	pose.dug = 0.0
+	for part: BodyPart in parts:
+		part._under_ground(pose)
+		check(part.material == null and part.ground_cut() == null, "out of it, as it was")
+	var other := BodyPose.new()
+	check(other.floor_cut() != pose.floor_cut(), "another body has its own")

@@ -19,9 +19,11 @@ extends Control
 ## between); its icon goes out the same way before another comes in. A count that changes nods its
 ## cell up a pixel (more) or dips it (fewer) through NOD's poses. Whole pixels, never a fade or a
 ## blur. A slot whose item recharges (an active relic's cooldown: `set_recharge`, told by the
-## simulation at each sixteenth) has a shutter over its icon; the rows drawn step toward the rows told
+## simulation at each sixteenth and second) has a shutter over its icon; the rows drawn step toward the rows told
 ## a row a frame, so it drops in over its rows after a use and sinks a row at a time as it recharges
-## (`RechargeShutter`). The block keeps no clock for it.
+## (`RechargeShutter`), and its count gives way, with a nod, to the seconds left in the shutter's blue
+## (the owner, 2026-12-29: a relic that recharges is told apart from one that does nothing). The block
+## keeps no clock for it.
 ##
 ## Display only: no input, no simulation state; it processes only while something steps and
 ## allocates nothing a frame.
@@ -76,6 +78,9 @@ var _clock: float = 0.0
 ## By slot: the shutter rows told (its item's recharge) and the rows drawn, stepping toward them.
 var _charge_told: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var _charge_rows: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+## By slot: the whole seconds its item still recharges, told and drawn (0: its count is drawn).
+var _seconds_told: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+var _seconds: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 
 
 func _init() -> void:
@@ -93,6 +98,7 @@ func set_slot(slot: int, icon: Texture2D, count: int, at_once: bool = false) -> 
 	if icon != _icon[slot]:
 		# Another item: its own recharge, if any, is told next.
 		_charge_told[slot] = 0
+		_seconds_told[slot] = 0
 	_icon[slot] = icon
 	_count[slot] = maxi(count, 0)
 	if at_once:
@@ -101,6 +107,7 @@ func set_slot(slot: int, icon: Texture2D, count: int, at_once: bool = false) -> 
 		_drawn_count[slot] = _count[slot]
 		_nod[slot] = 0
 		_charge_rows[slot] = _charge_target(slot)
+		_seconds[slot] = _seconds_target(slot)
 	set_process(is_moving())
 	queue_redraw()
 
@@ -111,19 +118,26 @@ func set_recharge(slot: int, left: float, whole: float, at_once: bool = false) -
 	if slot < 0 or slot >= SLOTS:
 		return
 	_charge_told[slot] = RechargeShutter.rows(left, whole, ICON)
-	var drawn: int = _charge_rows[slot]
+	_seconds_told[slot] = ceili(maxf(left, 0.0))
+	var drawn: Vector2i = Vector2i(_charge_rows[slot], _seconds[slot])
 	if at_once:
 		_charge_rows[slot] = _charge_target(slot)
+		_seconds[slot] = _seconds_target(slot)
 	set_process(is_moving())
-	# What is drawn is the rows stepped to (`advance`): a recharge told again draws nothing new, so a
+	# What is drawn is the rows and seconds stepped to (`advance`): a recharge told again draws nothing new, so a
 	# cached panel is not drawn again for it.
-	if _charge_rows[slot] != drawn:
+	if Vector2i(_charge_rows[slot], _seconds[slot]) != drawn:
 		queue_redraw()
 
 
 ## The shutter rows drawn over slot `slot`'s icon (0: none; for tests).
 func recharge_rows(slot: int) -> int:
 	return _charge_rows[slot]
+
+
+## The seconds left drawn in slot `slot` in place of its count (0: its count is drawn; for tests).
+func seconds_of(slot: int) -> int:
+	return _seconds[slot]
 
 
 ## Slot `slot`'s stage (FRAMED ... FULL; for tests), its count drawn and whether it is bound.
@@ -142,7 +156,7 @@ func is_bound(slot: int) -> bool:
 ## True while a stage still steps.
 func is_moving() -> bool:
 	for slot in SLOTS:
-		if _charge_rows[slot] != _charge_target(slot):
+		if _charge_rows[slot] != _charge_target(slot) or _seconds[slot] != _seconds_target(slot):
 			return true
 		if _stage[slot] != _wanted(slot) or _drawn_icon[slot] != _icon[slot] or _drawn_count[slot] != _count[slot] or _nod[slot] != 0:
 			return true
@@ -156,6 +170,8 @@ func advance() -> void:
 	for slot in SLOTS:
 		if _nod[slot] != 0:
 			_nod[slot] = (_nod[slot] + 1) % (NOD_UP.size() + 1)
+			continue
+		if _step_seconds(slot):
 			continue
 		if _drawn_icon[slot] != _icon[slot]:
 			# Another item: the one drawn goes out to its frame before the next comes in.
@@ -176,6 +192,18 @@ func advance() -> void:
 	queue_redraw()
 
 
+## Slot `slot`'s seconds drawn as told; its count gives way to them, and comes back, with a nod
+## (true: it begins now).
+func _step_seconds(slot: int) -> bool:
+	var told: int = _seconds_target(slot)
+	var gives_way: bool = (told > 0) != (_seconds[slot] > 0)
+	if gives_way:
+		_nod_way[slot] = -1 if told > 0 else 1
+		_nod[slot] = 1
+	_seconds[slot] = told
+	return gives_way
+
+
 func _process(delta: float) -> void:
 	_clock += delta
 	while _clock >= 1.0 / FPS:
@@ -189,6 +217,11 @@ func _process(delta: float) -> void:
 ## The rows slot `slot`'s shutter is going to: what was told, none while its icon goes out.
 func _charge_target(slot: int) -> int:
 	return _charge_told[slot] if _drawn_icon[slot] == _icon[slot] else 0
+
+
+## The seconds slot `slot` is to show: as told, none while its icon goes out.
+func _seconds_target(slot: int) -> int:
+	return _seconds_told[slot] if _drawn_icon[slot] == _icon[slot] else 0
 
 
 func _wanted(slot: int) -> int:
@@ -208,7 +241,10 @@ func _draw() -> void:
 		_draw_icon(slot)
 	for slot in SLOTS:
 		if _stage[slot] >= SHADOW and _drawn_icon[slot] != null:
-			_draw_count(_cell_of(slot), _drawn_count[slot], TEXT if _drawn_count[slot] > 0 else DIM)
+			if _seconds[slot] > 0:
+				_draw_count(_cell_of(slot), _seconds[slot], RechargeShutter.EDGE)
+			else:
+				_draw_count(_cell_of(slot), _drawn_count[slot], TEXT if _drawn_count[slot] > 0 else DIM)
 
 
 ## Slot `slot`'s cell as drawn now (nodded up or down a pixel while its count changes).

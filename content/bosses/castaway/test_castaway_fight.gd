@@ -178,7 +178,8 @@ func _play_all(profile: AIProfile, phase: int) -> void:
 			if range(profile.attack_plans.size()).all(func(at: int) -> bool: return made.has(at)):
 				break
 		attacking = now
-	check(not made.is_empty() and profile.attack_plans[made[0]].opens, "phase %d opens as planned: %s" % [phase, made])
+	# (A wave that comes as the phase begins is ridden first.)
+	check(not made.is_empty() and (profile.attack_plans[made[0]].opens or profile.attack_plans[made[0]].on_wave > 0.0), "phase %d opens as planned: %s" % [phase, made])
 	for at in profile.attack_plans.size():
 		check(made.has(at), "phase %d, attack %d came round: %s" % [phase, at, made])
 	for n in range(1, made.size()):
@@ -193,6 +194,35 @@ func test_the_jungle_comes_up_and_the_tide_flattens_it() -> void:
 	_to_phase(HIGH_TIDE)
 	check(not boss.front_guard.is_guarding(), "its sail stops nothing")
 	check(_until(func() -> bool: return _thickets(&"flat").size() == 16, 14.0) >= 0.0, "the first wave takes them all: %d" % _thickets(&"flat").size())
+
+
+## From the far end of the hall too there is always something to dodge: in every phase its layer of patterns stands there
+## most of the time, whatever else it does, a daze in between too.
+func test_a_layer_of_shots_goes_on_under_its_other_attacks() -> void:
+	_begin(1, Vector2(90.0, 40.0))
+	(flow.get_wizard(0) as Actor).set_place(boss.place() + Vector2(330.0, 40.0))
+	for phase in range(-1, castaway.phases.size()):
+		if phase >= 0:
+			_to_phase(phase)
+			_wait(castaway.phases[phase].transition)
+		var health: float = boss.health.health
+		var stood: int = 0
+		var others: int = 0
+		var most: int = roundi(20.0 / STEP)
+		var first: int = most
+		for i in most:
+			tick.run(STEP)
+			boss.health.health = health
+			var standing: bool = _brain().stand_left.count(0.0) < _brain().stand_left.size()
+			stood += int(standing)
+			if standing and first == most:
+				first = i
+			others += int(standing and _brain().state == AIBrain.State.ATTACK and _brain().profile.attack_plans[_brain().attack_next].plants == null)
+			if i == most / 2:
+				root.get_node("Combat").call("daze", boss, 1.0)
+		check(first < roundi(6.0 / STEP), "phase %d: it is planted first of all, at tick %d" % [phase, first])
+		check(stood > most * 0.6, "phase %d: it stands %d of %d ticks" % [phase, stood, most])
+		check(others > most * 0.25, "phase %d: it attacks through it, %d ticks" % [phase, others])
 
 
 ## In High Tide the waves come from both sides in turn, ten seconds apart, and it rides them the way they run.

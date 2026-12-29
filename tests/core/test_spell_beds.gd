@@ -353,6 +353,25 @@ func test_a_foes_shot_takes_it_too() -> void:
 	check(had, "a foe's bolt across the daisies is cold")
 
 
+## A leaf is an orb's shape alone, no element: one that is lent some is an orb of it, not a look with both.
+func test_a_leaf_that_takes_one_is_an_orb_of_it() -> void:
+	const Shots := preload("res://core/projectiles/projectile_manager.gd")
+	_beds([[AHEAD, &"frost"]])
+	var staff: StaffBase = _arena.plain_staff(1)
+	staff.throws_orbs = true
+	staff.throws_leaves = true
+	var ids: Array[StringName] = [&"bolt"]
+	_arena.spells.install_staff(0, 0, _arena.spells.compile_staff(ids, staff))
+	check(_arena.run_until_ready(0, 0) and _arena.cast(0, 0), "cast")
+	var looks: Array[int] = []
+	for i in 60:
+		_arena.run(DT)
+		if _arena.projectiles.is_alive(0) and not looks.has(_arena.projectiles.get_look_of(0)):
+			looks.append(_arena.projectiles.get_look_of(0))
+	check_equal(looks.size(), 2, "a leaf, then another look")
+	check(looks[0] == Shots.LOOK_LEAF and looks[-1] & Shots.LOOK_LEAF_FLAG == 0 and looks[-1] & ~Shots.LOOK_ORB != 0, "an orb of frost: %s" % [looks])
+
+
 func test_a_closed_bed_lends_nothing_and_a_world_without_asks_nothing() -> void:
 	var lends: FloorLends = _beds([[AHEAD, &"frost"]])
 	for cell in lends.cells.size():

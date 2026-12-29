@@ -96,6 +96,11 @@ var faded: float = 0.0
 var guard: float = 1.0
 ## How far shut that is (0 to 1; `FrontGuard.shut`).
 var shut: float = 0.0
+## Whether it is put aside for a cast, how much of its own health is left, and how far a new one has come up since it
+## broke (0 broken, 1 there; `FrontGuard.aside`, `whole`, `risen`).
+var guard_aside: bool = false
+var guard_whole: float = 1.0
+var guard_risen: float = 1.0
 ## How many charges it holds (a weathercock's raised feathers, `VaneBody`; 0: none, or it holds none).
 var charges: int = 0
 ## The cards of the spell it copied last (`BodyView.copied`), for `PinnedCards`.
@@ -112,6 +117,8 @@ var into: float = 0.0
 var under: float = 0.0
 ## The floor's line under it (the world's y), for what comes up out of the ground.
 var floor_y: float = 0.0
+## What its parts wear while the floor's line cuts them (`floor_cut`; null: none was cut yet).
+var _floor_cut: ShaderMaterial = null
 ## What its gesture has it do now (`BodyGesture`, `gesture`): tipped (degrees), lifted and quivering (px).
 var tipped: float = 0.0
 ## The point of the body it is tipped round (px from its feet; `BodyGesture.points_round`).
@@ -291,6 +298,9 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 	faded = 1.0 - seen.fade_shown() if under == 0.0 else 0.0
 	guard = seen.guard_up()
 	shut = seen.guard_shut()
+	guard_aside = seen.guard_aside()
+	guard_whole = seen.guard_whole()
+	guard_risen = seen.guard_risen()
 	charges = maxi(seen.charges(), 0)
 	copied = seen.copied()
 	copied_from = seen.copied_from() if not copied.is_empty() else Vector2.INF
@@ -380,7 +390,7 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 			straightens = share >= 1.0 - one.lands * 0.6
 		if one.points:
 			_pointed = _way_to_aim()
-			tip = lerpf(tip, _pointed, smoothstep(POINTS_IN.x, POINTS_IN.y, share))
+			tip = lerpf(tip, _pointed, 1.0 if one.begins_wound else smoothstep(POINTS_IN.x, POINTS_IN.y, share))
 		if one.swings and swing.has_staff():
 			if begins:
 				swing.let_go()
@@ -550,6 +560,11 @@ func _let_go() -> void:
 	tipped -= 360.0 * roundf(tipped / 360.0)
 
 
+## Whether it still follows a cast through.
+func is_following_through() -> bool:
+	return _through_left > 0.0
+
+
 ## It came apart (`apart`), or is whole again.
 func part(apart: bool) -> void:
 	parted = 0.0 if apart else INF
@@ -603,6 +618,14 @@ func _spring(target: Vector2, delta: float) -> void:
 ## How much of what comes or goes in the stage `stage` is there (0 to 1; 1 for a body that stands).
 func came(stage: StringName) -> float:
 	return minf(passage.came(stage, into), 1.0 - under) if passage != null else 1.0 - under
+
+
+## The one material all its parts wear that the floor's line cuts (`BodyPart._cut_at_floor`): one draw call for those
+## one after another on its page, where a material each was a call each.
+func floor_cut() -> ShaderMaterial:
+	if _floor_cut == null:
+		_floor_cut = ShaderMaterial.new()
+	return _floor_cut
 
 
 ## How freely what comes or goes in the stage `stage` floats by now (`GroundPassage.loosened`; 1 for a

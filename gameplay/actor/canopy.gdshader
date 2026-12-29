@@ -17,7 +17,7 @@ render_mode unshaded;
 uniform vec4 shape = vec4(1.5, 0.55, 0.42, 0.0); // xy its ribs, z how far it is seen from above, w its furl
 uniform vec4 sway = vec4(0.0, 0.0, 0.35, 0.0);   // xy the creepers' tips from their rest (world px), z its turn, w how far it is tipped off its pole
 uniform vec4 look = vec4(0.35, 0.3, 0.0, 0.0);   // x how far it is grown over, y torn, z soaked, w what lies in its bowl
-uniform vec4 state = vec4(0.0);                  // x hurt
+uniform vec4 state = vec4(0.0);                  // x hurt, y how far shots have worn it (0 to 1), z the pale of one just stopped, w how far it is levelled at whom it stops
 uniform vec4 dents[3];                           // a ripple each: xy where (world px from the pole's top), z how far out, w how strong
 uniform float floor_y = 1000000000.0;            // nothing under it is drawn (the world's y)
 uniform float rib_long = 70.0;                   // world px
@@ -118,11 +118,30 @@ float reaches(float a) {
 bool hole(float s, float a) {
 	float panel = floor(a);
 	float own = hash(vec2(panel, 91.0));
+	// Shot at: every panel tears up from its hem, one after another, and into holes, till ribs and shreds are left.
+	float shot = clamp(state.y * 1.12 - 0.42 * hash(vec2(panel, 53.0)), 0.0, 1.0);
+	if (shot > 0.0) {
+		float ragged = 0.14 * (noise(vec2(a * 9.0, s * 5.0 + 3.0)) - 0.5);
+		float gap = abs(fract(a) - 0.5 + ragged) * 2.0;
+		float from = 1.0 - 0.72 * shot;
+		if (s > from && gap < (0.35 + 0.45 * shot) * smoothstep(from - 0.02, from + 0.28, s) + 0.1 * shot) {
+			return true;
+		}
+		vec2 spot = vec2((fract(a) - 0.3 - 0.4 * own) * 0.8, s - 0.45);
+		if (shot > 0.25 && length(spot) < 0.13 * shot + 0.05 * ragged) {
+			return true;
+		}
+	}
 	float deep = own > 0.42 ? look.y * (0.75 * own + 0.12) : max(0.0, look.y - 0.6) * 0.8;
 	float start = 1.0 - deep;
 	float middle = 0.35 + 0.3 * hash(vec2(panel, 17.0));
 	float wide = (0.1 + 0.32 * look.y) * (s - start) / max(deep, 0.03);
 	return s >= start && deep >= 0.03 && abs(fract(a) - middle + 0.1 * (noise(vec2(s * 22.0, panel * 7.0)) - 0.5)) < wide;
+}
+
+// Where the shots have torn the cloth off it, a rib is seen by itself.
+bool bare_rib(float s, float a) {
+	return state.y > 0.0 && s < 1.0 && min(fract(a), 1.0 - fract(a)) * TAU / PANELS * max(rib(s).x, 0.5) < 0.9;
 }
 
 // How soon a leaf is at its broadest: the lower, the longer its point.
@@ -242,7 +261,7 @@ vec4 cloth(vec2 p) {
 			float angle = atan(p.x, front);
 			float height = front * eye.y - at.y * eye.x;
 			float a = mod((angle - sway.z - shape.w * s) / TAU * PANELS, PANELS);
-			if (height > near && ((s < reaches(a) && !hole(s, a)) || leaf(s, a).x >= 0.0)) {
+			if (height > near && ((s < reaches(a) && !hole(s, a)) || leaf(s, a).x >= 0.0 || bare_rib(s, a))) {
 				near = height;
 				float turn = shape.x + wide * s;
 				best = vec4(s, a, angle, cos(turn) * cos(angle) * eye.y + sin(turn) * eye.x > 0.0 ? 1.0 : 0.0);
@@ -320,6 +339,9 @@ vec3 colour(vec4 at, vec2 p) {
 	float edge = min(across, 1.0 - across) * wide;
 	float turn = shape.x + span() * s;
 	float hem = reaches(a);
+	if (bare_rib(s, a) && hole(s, a + (across < 0.5 ? 0.14 : -0.14))) {
+		return s < 0.96 ? rib_high : rib_mid;
+	}
 	if (at.w <= 0.0) {
 		// Under it, in its own shade: only its ribs and its hem catch any light.
 		if (edge < 0.55) {
@@ -348,7 +370,8 @@ vec3 colour(vec4 at, vec2 p) {
 		return shown > 0.72 ? leaf_high : (shown > 0.2 ? leaf_mid : leaf_low);
 	}
 	// Soaked, it is dark and has no shine.
-	level += rippled(p) - 0.3 * look.z;
+	// Levelled, it is held out of its own shade.
+	level += rippled(p) - 0.3 * look.z + 0.4 * state.w;
 	int shade = level > 0.88 - (striped ? 0.0 : 0.14) ? 2 : (level > 0.12 ? 1 : 0);
 	if (edge < 0.45 || abs(s - hem + 0.1) * rib_long < 0.4) {
 		shade = max(0, shade - 1);
@@ -460,6 +483,12 @@ void fragment() {
 	// it goes pale.
 	c.rgb = min(c.rgb * min(tint.rgb, vec3(GLOW_MOST)), vec3(1.0));
 	c.rgb = mix(c.rgb, vec3(1.0), state.x * PALE);
+	// A shot stopped: pale round the very spot, dying away outward.
+	if (state.z > 0.0) {
+		for (int i = 0; i < 3; i++) {
+			c.rgb = mix(c.rgb, vec3(1.0, 0.98, 0.86), state.z * smoothstep(0.35, 1.0, dents[i].w) * (1.0 - smoothstep(4.0, 17.0, distance(p, dents[i].xy))));
+		}
+	}
 	c.a *= step(at_y, floor_y);
 	COLOR = vec4(drained(c.rgb * body_shaded_at(shade_world, shade_stands)), c.a * tint.a);
 }

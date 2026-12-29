@@ -135,7 +135,7 @@ class Cost:
 ## higher as the night took more than he, and 10% over their draws.
 ## Since 2026-12-28 a boss's row plays him at his full pace, past his change into the phase (bench/boss_stand.gd): chilled
 ## and frozen by the four, most had stood through half of it or more. No limit was changed for it. Over its limit since
-## then: the Spade, 123 draws of 117 (116 as it was before).
+## then: the Spade, 120 draws of 117 (116 as it was before; 125 before the ghosts, the clods and his shaft were joined).
 BUDGETS: dict[str, Cost] = {
     "1p hub web": Cost(10.7, 13.5, 3.1, 84),
     "1p start web": Cost(13.5, 20.0, 3.7, 57),

@@ -131,6 +131,21 @@ func test_it_ends_after_its_last_cast() -> void:
 	check_equal(casts.filter(made).size(), 7, "nor any later")
 
 
+## One that `stands_once` is not planted anew while its staff stands, and is once that stands no more.
+func test_one_that_stands_once_waits_until_its_staff_stands_no_more() -> void:
+	var data: EnemyBase = _data(1.5)
+	var plan: AttackPlan = data.profile.attack_plans[0]
+	var body: Actor = _made(data)
+	var brain: AIBrain = Fixture.ai(body).brain
+	_until_stands(body)
+	check(AIStands.serves(brain, plan), "one that does not may be planted while it stands")
+	plan.stands_once = true
+	check(not AIStands.serves(brain, plan), "one that does may not")
+	while AIStands.goes_on(brain, 0) and ticks < 900:
+		_run(body, 1)
+	check(AIStands.serves(brain, plan), "it stands no more, and may be planted again")
+
+
 func test_without_stays_it_ends_with_its_attack() -> void:
 	var body: Actor = _enemy(0.0)
 	var stood: int = 0

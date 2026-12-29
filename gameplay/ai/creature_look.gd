@@ -163,6 +163,9 @@ const FACE_FROM: float = 0.55
 @export var stiff: bool = false
 ## What a layered body does as it winds up each kind of cast (`BodyGesture`, by the staff's wind-up cue).
 @export var gestures: Array[BodyGesture] = []
+## How it holds what it carries before it (`FrontGuard`) while that is up and it does nothing else: levelled at whom it
+## aims at, so it is seen where it stops shots (null: as it stands). `begins_wound`, and with no `follows`.
+@export var guards_by: BodyGesture = null
 ## How the whole of a body with a manner stands in its moments, a loose one's too (`StaffStance`): as it winds up, runs or
 ## is open after an attack.
 @export var stances: Array[StaffStance] = []
@@ -445,7 +448,7 @@ func _share_layers(place: StringName) -> void:
 ## another are one draw call: the same pixels. As many of its pictures as stand side by side on a page no wider than any
 ## browser takes; the rest keep their files, and so does what a part puts on in a later phase. A shader handed a part's picture asks for its own (`TexturePage.source_of`).
 func _put_parts_on_page() -> void:
-	var layers: Array[Sprite2D] = _pageable_layers()
+	var layers: Array[Sprite2D] = _pageable_layers(true)
 	var art: Array[Texture2D] = []
 	var wide: int = 0
 	for layer in layers:
@@ -466,15 +469,16 @@ func _put_parts_on_page() -> void:
 
 ## The sprites its body's holds that may be drawn from a page. One the scene gives a material, its own or the one it
 ## takes from its parent, may not (a shader may read its UVs); what a body wears in play (a hit's flash, its glow)
-## reads a region right, on the body and on its parts alike.
-func _pageable_layers() -> Array[Sprite2D]:
+## reads a region right, on the body and on its parts alike. Those that show a cut of their picture (a shaft's lengths)
+## only with `cuts`: a cut is of its texture, on a page as in a file.
+func _pageable_layers(cuts: bool = false) -> Array[Sprite2D]:
 	var found: Array[Sprite2D] = []
 	for node: Node in sprite.find_children("*", "Sprite2D", true, false):
 		var layer := node as Sprite2D
 		var from: CanvasItem = layer
 		while from.use_parent_material and from.get_parent() is CanvasItem:
 			from = from.get_parent() as CanvasItem
-		if from.material == null and not layer.region_enabled:
+		if from.material == null and (cuts or not layer.region_enabled):
 			found.append(layer)
 	return found
 
@@ -580,6 +584,9 @@ func step(delta: float) -> void:
 		elif not gestures.is_empty():
 			_follow_staff(dir, telegraphing)
 			var gesture: BodyGesture = _gesture_now() if telegraphing else null
+			if gesture == null and _levels():
+				_body.progress = 1.0
+				gesture = guards_by
 			_body.gesture(gesture, delta, _body.progress, _way_of_stand() if gesture != null and gesture.goes_its_way else Vector2.ZERO)
 		if _body.acting != null and _body.acting.stops_at_walls > 0.0:
 			_body.land(shown_poses().staff_land_point(actor.id))
@@ -701,6 +708,11 @@ func _follow_staff(dir: Vector2, telegraphing: bool) -> void:
 ## The gesture of what its driver winds up (null: it has none).
 func _gesture_now() -> BodyGesture:
 	return _gesture_of(seen.winds_by())
+
+
+## Whether it holds what it carries before it at whom it aims at now (`guards_by`).
+func _levels() -> bool:
+	return guards_by != null and _body.guard > 0.5 and _body.daze <= 0.0 and _body.passage == null and _body.wall_left <= 0.0 and not _body.is_following_through() and not seen.is_transitioning()
 
 
 ## The way the staff its telegraph is for casts, if it is planted (zero: it is not; `BodyGesture.goes_its_way`).

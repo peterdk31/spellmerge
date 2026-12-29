@@ -15,7 +15,7 @@ const HAND: float = 12.0
 ## The shaders of what does not fly, by why; every other one must go behind a tall prop.
 const BESIDE: Dictionary[String, Array] = {
 	"a body, or a staff in a hand (it stands among the props, by its feet)": [
-		"shot_sprite", "staff_spear", "staff_claws", "staff_flail", "staff_morph", "staff_bazooka", "staff_chakram", "staff_hammer", "staff_scythe",
+		"shot_sprite", "dash_ghost", "staff_spear", "staff_claws", "staff_flail", "staff_morph", "staff_bazooka", "staff_chakram", "staff_hammer", "staff_scythe",
 		"staff_katana", "staff_ghost", "canopy", "ground_cut", "sheep_cut", "body_dissolve", "lit_body", "lit_body_numbered", "hit_flash", "body_drained", "bristles", "shed_feather", "shroud", "flat", "ghost", "ghost_eyes", "night", "staff_light",
 	],
 	"on the floor, under the props": [
@@ -23,7 +23,7 @@ const BESIDE: Dictionary[String, Array] = {
 		"fountain_pool", "floor_bake", "lit_floor", "on_floor", "rune", "pool", "storm_roof", "storm_light", "storm_halo",
 		"chill_floor", "freeze_floor", "gust_floor", "hex_floor", "soak_floor",
 		"window_watcher", "watch_face",
-		"passer", "strike_floor", "light_mark", "curl_mark", "vane_charge", "strike_scar", "floor_break", "swept_rows",
+		"passer", "strike_floor", "light_mark", "parasol_mark", "curl_mark", "vane_charge", "strike_scar", "floor_break", "swept_rows",
 	],
 	"all that comes out of a boss as it dies, over the whole room and all that stands in it": ["soul_storm_eyes", "soul_storm_tails", "soul_storm_light"],
 	"the wizard's hand and the dark round the ending, over a room that stands still: nothing flies in it": ["hand_shadow", "iris"],

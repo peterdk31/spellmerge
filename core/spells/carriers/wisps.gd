@@ -694,7 +694,7 @@ func step(delta: float) -> void:
 			_wp_hit[at] = kit.beds().hit_as(_wp_spell[at], given, _wp_hit[at])
 			_wp_spell[at] = given
 		if fronts:
-			var stopped: Vector2 = kit.front_stop(_wp_actor[at], _wp_at[at] - _wp_vel[at] * delta, _wp_at[at], _wp_radius[at])
+			var stopped: Vector2 = kit.front_stop(_wp_actor[at], _wp_at[at] - _wp_vel[at] * delta, _wp_at[at], _wp_radius[at], _wp_tag[at], _wp_hit[at])
 			if stopped.is_finite():
 				# A front held up at it (`ShotFronts`) puts it out, as a shield does a shot.
 				_wp_at[at] = stopped

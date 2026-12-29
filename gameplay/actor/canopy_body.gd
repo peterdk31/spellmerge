@@ -12,7 +12,7 @@ extends BodyPart
 ## | `shape` | xy its ribs (`CanopyLook.ribs`), z how far it is seen from above (radians), w how far it is furled round its pole |
 ## | `sway` | xy how far its creepers' tips hang from their rest (world px), z how far it is turned round its pole, w how far it is tipped off it |
 ## | `look` | x how far it is grown over, y torn, z soaked (`CanopyLook`), w what lies in it |
-## | `state` | x hurt |
+## | `state` | x hurt, y how far the shots have worn it, z the pale of a shot just stopped, w how far it is levelled |
 ## | `floor_y` | the floor's line (the world's y) it is drawn over while the ground holds it |
 ## | `top`, `pole_art`, `pole_top` | its own top in its picture, and its pole's picture and top in that |
 ##
@@ -22,6 +22,8 @@ extends BodyPart
 ##   covers is seen by how it leans.
 ## - **Shut by its body's front guard** (`BodyPose.shut`) it is shut for as long as that is, so what stops shots is
 ##   what is seen open.
+## - **It wears and breaks as its body's front guard does** (`FrontWear`): torn more and more by the shots it stops, its
+##   ribs laid bare, then gone, the pole alone; a new one is pushed up the pole out of the sand, shut, and opens on top.
 ## - **A cast's** is its gesture's (`CanopyGesture`).
 ## - **Its entrance:** shut until the stage `opens`.
 ## - **Its end:** with `floats_off` the whole body floats away in it (`FloatingOff`); without, it flies off as
@@ -76,7 +78,17 @@ const NO_FLOOR: float = 1e9
 const DENTS: int = 3
 const DENT_RUNS: float = 95.0
 const DENT_SECONDS: float = 0.55
-const DRUMS: Vector2 = Vector2(-1.6, 1.3)
+const DRUMS: Vector2 = Vector2(-4.2, 2.2)
+## How pale a shot stopped turns it, and how fast that goes (a second).
+const FLASHED: float = 0.7
+const FLASH_OUT: float = 7.0
+## How fast its wear is seen to go on (shares a second), and how fast a new one comes up at most.
+const WEARS: float = 2.4
+const RISES: float = 1.4
+## The share of a new one's way up by which it is at the pole's top; it opens from there on.
+const UP_BY: float = 0.72
+## How far it is seen from its top levelled to a side, and how much more or less at the viewer or away (radians).
+const LEVELLED: Vector2 = Vector2(0.2, 0.4)
 ## Seconds between two knocks at least.
 const DRUM_EVERY: float = 0.09
 ## How open it is (its ribs' two angles together) past which it snapped open, and under which shut.
@@ -100,6 +112,8 @@ const SWAY_GRAIN: Vector4 = Vector4(0.5, 0.5, 0.004, 0.004)
 @export var spin_cue: StringName = &""
 ## The cue of its droop as its body is dazed.
 @export var daze_cue: StringName = &""
+## How far under its place on the pole a new one starts (px of the pole's art): at the pole's foot.
+@export var raised_from: float = 0.0
 @export_group("Its end")
 ## Its body floats away in it as it dies, its parts that say so with it (`goes_along`), and the face it then
 ## wears: its art, the row of it, and where on the pole it is (px from the pole's top).
@@ -127,6 +141,12 @@ var _torn: float = 0.0
 var _soaked: float = 0.0
 var _load: float = 0.0
 var _dazed: bool = false
+var _worn: float = 0.0
+var _flash: float = 0.0
+## How far a new one has come up the pole since the last one broke (1: it is there), and how far it is levelled.
+var _risen: float = 1.0
+var _level: float = 0.0
+var _seen: float = 0.0
 var _hurt: float = 0.0
 var _was_hurt: bool = false
 var _floor: float = NO_FLOOR
@@ -193,6 +213,10 @@ func show_pose(body: BodyPose) -> void:
 		_ripple(body, delta)
 		_throw_up(body, delta)
 	super.show_pose(body)
+	if _risen < 1.0:
+		_climb(body)
+	if visible != (_risen > 0.0):
+		visible = _risen > 0.0
 	_tell()
 
 
@@ -225,6 +249,8 @@ func _set_up(body: BodyPose) -> void:
 		_wear(look)
 	_dents.resize(DENTS)
 	_drummed = body.drummed
+	_risen = body.guard_risen
+	_worn = 1.0 - body.guard_whole
 	_ask(body)
 	_ribs = _to_ribs
 	_tip = _to_tip
@@ -237,7 +263,7 @@ func _wear(one: CanopyLook) -> void:
 	_soaked = one.soaked
 
 
-func _cut_at_floor(on: bool, floor_line: float) -> void:
+func _cut_at_floor(on: bool, floor_line: float, _body: BodyPose = null) -> void:
 	_floor = floor_line + FLOOR_UNDER if on else NO_FLOOR
 
 
@@ -248,6 +274,7 @@ func _ask(body: BodyPose) -> void:
 	_to_tip = Vector4(HIGH + HIGH_AIMED * body.aim.y * up, 0.0, AWAY_AIMED * body.aim.x * up - BLOWN * body.drive.x, TURNED + ROLLS * body.aim.x)
 	_to_spin = 0.0
 	_to_load = 0.0
+	_level = 0.0
 	if look.sails and body.pose == BodyPose.Pose.MOVE:
 		# A sail before the wind: it bellies out the way its body goes.
 		var before: float = clampf(body.drive.x * 2.0, -1.0, 1.0)
@@ -266,6 +293,8 @@ func _ask(body: BodyPose) -> void:
 		_to_ribs = look.ribs + Vector2(0.2, 1.2) * body.wall_share()
 	# A dazed one droops, whatever its guard does (above).
 	var shut: float = body.shut * (1.0 - body.daze)
+	if _risen < 1.0:
+		shut = maxf(shut, 1.0 - smoothstep(UP_BY, 1.0, _risen))
 	if opens != &"":
 		shut = maxf(shut, 1.0 - smoothstep(0.0, 0.35, body.came(opens)))
 	if shut > 0.0:
@@ -274,6 +303,7 @@ func _ask(body: BodyPose) -> void:
 
 
 func _act(body: BodyPose, own: CanopyGesture) -> void:
+	_level = 1.0 if own.levelled else 0.0
 	if body.struck > 0.0:
 		if own.strike_ribs != Vector2.ZERO:
 			_to_ribs = own.strike_ribs
@@ -287,7 +317,8 @@ func _act(body: BodyPose, own: CanopyGesture) -> void:
 	_to_tip.x += own.nods * far
 	_to_tip.y = own.furl * far
 	_to_tip.z += own.tips * body.aim.x * far
-	_to_spin = own.spin * far
+	if not own.levelled or own.spin != 0.0:
+		_to_spin = own.spin * far
 	_to_load = 1.0 if own.loaded and body.acted > 0.4 else 0.0
 
 
@@ -305,6 +336,14 @@ func _swing(body: BodyPose, delta: float) -> void:
 	else:
 		_hurt = move_toward(_hurt, 0.0, HURT_OUT * delta)
 	_was_hurt = hurting
+	if own_level(body):
+		# The pole points for it: it sits straight on it.
+		_to_tip.x = LEVELLED.x + LEVELLED.y * body.aim.y
+		_to_tip.z = 0.0
+	# Broken, it is gone at once: what flies off is the break's own. A new one comes up no faster than it can be seen.
+	_risen = 0.0 if body.guard_risen <= 0.0 else move_toward(_risen, 1.0 if body.guard_risen >= 1.0 else body.guard_risen * UP_BY, RISES * delta)
+	_worn = 0.0 if _risen <= 0.0 else move_toward(_worn, 1.0 - body.guard_whole if body.guard_risen >= 1.0 else 0.0, WEARS * delta)
+	_flash = maxf(_flash - FLASH_OUT * delta, 0.0)
 	var left: float = delta
 	while left > 0.0:
 		var dt: float = minf(left, SPRING_STEP)
@@ -324,6 +363,18 @@ func _swing(body: BodyPose, delta: float) -> void:
 	_soaked = move_toward(_soaked, look.soaked, eased)
 
 
+func own_level(body: BodyPose) -> bool:
+	return _level > 0.0 and body.daze <= 0.0
+
+
+## A new one on its way up the pole: from its foot, in two heaves, out of the sand.
+func _climb(body: BodyPose) -> void:
+	var up: float = clampf(_risen / UP_BY, 0.0, 1.0)
+	up = clampf(up - 0.06 * sin(up * TAU * 2.0), 0.0, 1.0)
+	position.y += raised_from * (1.0 - up)
+	_floor = body.floor_y + FLOOR_UNDER if up < 1.0 else NO_FLOOR
+
+
 ## A shot stopped since the last step knocks it and leaves a ripple; the ripples run on.
 func _ripple(body: BodyPose, delta: float) -> void:
 	_drum_rests -= delta
@@ -331,12 +382,18 @@ func _ripple(body: BodyPose, delta: float) -> void:
 		# A beam held on it stops every step: it knocks it no faster than DRUM_EVERY.
 		_drum_rests = DRUM_EVERY
 		_drummed = body.drummed
+		_flash = FLASHED
 		var way: Vector2 = (body.drum_at - (global_position + Vector2(0.0, rib_long))).normalized()
 		_ribs_speed.y += DRUMS.x
 		_tip_speed.z -= DRUMS.y * way.x
 		# On the cloth of that side: toward the viewer it is low on it, away from the viewer high.
 		var hem := Vector2(rib_long * 0.62, rib_long * 0.42)
-		_dents[_next_dent] = Vector4(way.x * hem.x, hem.y * (0.75 + 0.45 * way.y), 0.0, 1.0)
+		if _level > 0.0:
+			# Levelled, it is struck where the shot was: that spot in its own frame.
+			var spot: Vector2 = (to_local(body.drum_at) / float(ArtDetail.of(texture))).limit_length(rib_long * 0.8)
+			_dents[_next_dent] = Vector4(spot.x, maxf(spot.y, 2.0), 0.0, 1.0)
+		else:
+			_dents[_next_dent] = Vector4(way.x * hem.x, hem.y * (0.75 + 0.45 * way.y), 0.0, 1.0)
 		_next_dent = (_next_dent + 1) % DENTS
 		_denting = true
 	if not _denting:
@@ -395,7 +452,8 @@ func get_parent_actor() -> Actor:
 
 func _tell() -> void:
 	# The eye stays where it is however the pole is laid: upside down, it looks into the canopy.
-	var shape := Vector4(_ribs.x, _ribs.y, _tip.x * cos(global_rotation), _tip.y).snapped(GRAIN)
+	_seen = move_toward(_seen, _level, 0.08)
+	var shape := Vector4(_ribs.x, _ribs.y, _tip.x * lerpf(cos(global_rotation), 1.0, _seen), _tip.y).snapped(GRAIN)
 	if shape != _told_shape:
 		_told_shape = shape
 		_shade.set_shader_parameter(&"shape", shape)
@@ -407,8 +465,9 @@ func _tell() -> void:
 	if worn != _told_look:
 		_told_look = worn
 		_shade.set_shader_parameter(&"look", worn)
-	if _hurt != _told_state.x:
-		_told_state = Vector4(_hurt, 0.0, 0.0, 0.0)
+	var how := Vector4(_hurt, _worn, _flash, _seen).snapped(GRAIN)
+	if how != _told_state:
+		_told_state = how
 		_shade.set_shader_parameter(&"state", _told_state)
 	if _floor != _told_floor:
 		_told_floor = _floor
@@ -427,6 +486,15 @@ func tipped() -> float:
 
 func turned() -> float:
 	return _spun * TAU + _tip.w
+
+
+## How far the shots have worn it, and how far up the pole it is (0: there is none; 1: at its place), for tests.
+func shot_worn() -> float:
+	return _worn
+
+
+func risen() -> float:
+	return _risen
 
 
 func worn_now() -> Vector4:

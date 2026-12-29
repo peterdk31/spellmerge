@@ -284,13 +284,13 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 
   | | Alone, before | Alone, now | Four, before | Four, now |
   | --- | --- | --- | --- | --- |
-  | Bars lost, mean (range) | 1.5 (0.1-4.5) | 1.3 (0.0-2.6) | 0.3 (0.0-0.8) | 0.8 (0.2-1.7) |
-  | Lance, Seeker | 2.6, 0.4 | 1.8, 0.7 | 0.5, 0.15 | 1.2, 0.3 |
-  | Quiet | 40% | 39% | 45% | 42% |
-  | in phases 1, 2, 3 | 49, 45, 25% | 45, 45, 27% | 53, 48, 36% | 39, 46, 39% |
-  | The longest quiet | 6.1 s | 4.5 s | 6.5 s | 5.6 s |
+  | Bars lost, mean (range) | 1.5 (0.1-4.5) | 1.1 (0.0-2.3) | 0.3 (0.0-0.8) | 0.7 (0.1-1.5) |
+  | Lance, Seeker | 2.6, 0.4 | 1.6, 0.6 | 0.5, 0.15 | 1.0, 0.35 |
+  | Quiet | 40% | 41% | 45% | 42% |
+  | in phases 1, 2, 3 | 49, 45, 25% | 45, 47, 29% | 53, 48, 36% | 39, 47, 38% |
+  | The longest quiet | 6.1 s | 4.1 s | 6.5 s | 5.6 s |
   | From one attack to the next | 0.22 s | 0.18 s | 0.60 s | 0.17 s |
-  | A fight | 74 s | 71 s | 55 s | 54 s |
+  | A fight | 74 s | 68 s | 55 s | 55 s |
 
 **Its end.** The pin drops and rolls away. Both blades fall point down in the lawn and stand there, dead straight. Behind them is the castle before a huge moon. It is a good view.
 

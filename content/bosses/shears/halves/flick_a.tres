@@ -7,7 +7,7 @@
 script = ExtResource("staff")
 id = &"halves"
 display_name = "Flick"
-slots = 4
+slots = 5
 draw = 1
 wind_up = 0.4
 wind_cue = &"shears_throw_wind"
@@ -23,4 +23,4 @@ mana_regen = 2000.0
 [resource]
 script = ExtResource("entry")
 staff = SubResource("Staff")
-cards = Array[StringName]([&"broadside", &"plus_two", &"reach", &"bolt"])
+cards = Array[StringName]([&"broadside", &"plus_two", &"plus_two", &"reach", &"bolt"])

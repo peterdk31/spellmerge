@@ -46,7 +46,8 @@ static func side_of(from: Vector2, origin: Vector2, direction: Vector2) -> float
 ## Where shot `n` of `count` of a launch of `spell` from `origin` along `direction` leaves from. One is
 ## always on the aim; an even row has one more on its right. With a
 ## wall beside the caster the row moves over by whole gaps, away from it, so its gaps stay as wide and
-## one still flies on the aim; only where both sides are full do the outermost share a way.
+## one still flies on the aim; only where both sides are full do the outermost share a way (an enemy's stay out:
+## `CarrierKit.launch_count`).
 static func origin_of(kit: CarrierKit, n: int, count: int, spell: CompiledSpell, origin: Vector2, direction: Vector2) -> Vector2:
 	@warning_ignore("integer_division")
 	var first: int = -((count - 1) / 2)
@@ -56,6 +57,13 @@ static func origin_of(kit: CarrierKit, n: int, count: int, spell: CompiledSpell,
 	var right: int = _room(kit, spell, origin, direction, 1.0, count - 1)
 	first = maxi(mini(first, right - (count - 1)), -left)
 	return _beside(origin, direction, float(mini(first + n, right)) * spell.abreast)
+
+
+## How many of the `count` shots of a launch of `spell` from `origin` along `direction` have a way of their own.
+static func fits(kit: CarrierKit, count: int, spell: CompiledSpell, origin: Vector2, direction: Vector2) -> int:
+	if _passes_walls(kit, spell):
+		return count
+	return mini(count, _room(kit, spell, origin, direction, -1.0, count - 1) + 1 + _room(kit, spell, origin, direction, 1.0, count - 1))
 
 
 ## The ways the shots of a launch of `spell` from `origin` along `direction` fly, `reach` pixels long or up to a wall: where

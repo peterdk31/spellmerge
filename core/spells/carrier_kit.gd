@@ -250,6 +250,15 @@ func shot_origin(n: int, count: int, spell: CompiledSpell, origin: Vector2, dire
 	return Broadside.origin_of(self, n, count, spell, origin, direction)
 
 
+## How many shots a launch of `spell` by `actor` makes: all of them, but for an enemy's row with more than its room has
+## ways for (`Broadside.fits`): there the rest stay out, since two shots on one way hit as one for twice the harm, with
+## nothing to show it. A player's are theirs, however narrow the room.
+func launch_count(spell: CompiledSpell, actor: int, origin: Vector2, direction: Vector2) -> int:
+	if spell.abreast <= 0.0 or spell.shots < 2 or team(actor) != SpellRuntime.ActorsScript.TEAM_ENEMIES:
+		return spell.shots
+	return Broadside.fits(self, spell.shots, spell, origin, direction)
+
+
 ## Radians a shot of `spell` (cast as `tag`) leaves off its line from its staff's spread.
 func staff_spread(tag: int, spell: CompiledSpell) -> float:
 	return _rt._staff_spread(tag, spell)

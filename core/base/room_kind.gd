@@ -112,6 +112,9 @@ const LAYOUT_META: StringName = &"room_kind"
 ## RL3b): a treasure room's `treasure`, the boss's `boss`, ... Empty: its clear rewards nobody (the
 ## start room, a shop, an ordinary fight, whose foes' drops are its reward).
 @export var rewards: StringName = &""
+## True where each player picks a staff beside that chest (the owner, 2026-12-29, of a boss: "Everyone picks 1 of
+## 3, empty"; `BossStaffs`), but where the run ends in the room.
+@export var staff_pick: bool = false
 ## The Runedust a cleared room of the kind offers each seat at its rune shrine, beside two power
 ## rewards from its `rewards` table (meta progression MP5c, docs/milestones/meta-progression.md, "Where
 ## it comes from", 1: the Rune Hollow's 20), in the first biome of the world: grown by
@@ -270,6 +273,8 @@ func problems() -> PackedStringArray:
 		found.append("%s: dust %d is below 0." % [id, dust])
 	elif dust > 0 and rewards == &"":
 		found.append("%s: a shrine of dust names no rewards table for its power picks (rewards)." % id)
+	if staff_pick and rewards == &"":
+		found.append("%s: a staff pick lies beside a chest, but it names no rewards table (rewards)." % id)
 	if has_special(FILL_SHOP) and shelf == &"":
 		found.append("%s: a shop names no shelf table (shelf)." % id)
 	if (fill == FILL_PUZZLE) != (ends == END_SOLVED):

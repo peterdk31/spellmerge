@@ -37,8 +37,9 @@ static func rules_of(kind: StringName, id: StringName, registry: RegistryScript)
 
 ## Each choice of `offer` from `from` on that names a roll tier and holds no staff yet gets its staff,
 ## rolled with `sim` under `purpose` and `key`, the `counter`th roll on. Returns the counter after the
-## last roll (`counter` when none was made). Its card and sigil are the run's pool's (`Sim.pool_of`).
-static func roll_into(offer: RewardOffer, from: int, registry: RegistryScript, sim: Sim, purpose: StringName, key: int, counter: int) -> int:
+## last roll (`counter` when none was made). Its card and sigil are the run's pool's (`Sim.pool_of`), its numbers
+## as good as the run's `place`th place rolls them (`StaffGrowth`).
+static func roll_into(offer: RewardOffer, from: int, registry: RegistryScript, sim: Sim, purpose: StringName, key: int, counter: int, place: int = StaffGrowth.FIRST) -> int:
 	if sim == null:
 		return counter
 	for choice in range(maxi(from, 0), offer.size()):
@@ -47,7 +48,7 @@ static func roll_into(offer: RewardOffer, from: int, registry: RegistryScript, s
 		var rules: StaffRollRules = rules_of(offer.kinds[choice], offer.ids[choice], registry)
 		if rules == null:
 			continue
-		var stack: ItemStack = StaffRoll.roll(rules, StaffRoll.dice_of(sim, purpose, key, counter), sim.pool_of(registry))
+		var stack: ItemStack = StaffRoll.roll(rules, StaffRoll.dice_of(sim, purpose, key, counter), sim.pool_of(registry), place)
 		counter += 1
 		offer.set_stack(choice, stack)
 	return counter

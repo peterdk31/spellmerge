@@ -60,7 +60,7 @@ static func _place_of(offer: RewardOffer) -> int:
 func test_without_the_deed_it_never_lies() -> void:
 	_start(7, false, false)
 	for room in 60:
-		check(_place_of(_chest(room + 1, &"boss")) < 0, "room %d's chest has none" % (room + 1))
+		check(_place_of(_chest(room + 1, &"secret")) < 0, "room %d's chest has none" % (room + 1))
 	check(_laid.is_empty(), "and none is told")
 
 
@@ -85,36 +85,36 @@ func test_the_first_chest_after_the_deed_holds_it_whatever_the_chest() -> void:
 func test_later_it_lies_where_a_fabled_staff_would() -> void:
 	var fabled: int = 0
 	var found: int = 0
-	for seed in 12:
+	for seed in 24:
 		_start(seed, false, true)
-		var tiers: Array[PackedInt32Array] = []
+		var tiers: Array[Array] = []
 		for room in 30:
-			tiers.append(_tiers(_chest(room + 1, &"boss")))
+			tiers.append(_tiers(_chest(room + 1, &"secret")))
 		_start(seed, true, true)
 		for room in 30:
-			var offer: RewardOffer = _chest(room + 1, &"boss")
+			var offer: RewardOffer = _chest(room + 1, &"secret")
 			var at: int = _place_of(offer)
 			check_equal(_tiers(offer), tiers[room], "seed %d room %d: the same staffs rolled, of the same tiers" % [seed, room])
-			fabled += tiers[room].count(LootTier.FABLED)
+			fabled += tiers[room].count(StaffFinds.FABLED)
 			if at >= 0:
 				found += 1
-				check_equal(tiers[room][at], LootTier.FABLED, "in a fabled one's place")
+				check_equal(tiers[room][at], StaffFinds.FABLED, "in a fabled one's place")
 		check(_laid.size() <= 1, "at most one a run")
 	check(fabled > 0 and found > 0 and found < fabled, "%d of %d fabled staffs were it" % [found, fabled])
 
 
-## Each choice's loot tier if it is a staff (-1: none).
-func _tiers(offer: RewardOffer) -> PackedInt32Array:
-	var out := PackedInt32Array()
+## Each choice's roll tier if it is a staff (empty: none; the find where it lies is as the fabled one it took the place of).
+static func _tiers(offer: RewardOffer) -> Array[StringName]:
+	var out: Array[StringName] = []
 	for choice in offer.size():
 		var staff: bool = offer.kinds[choice] == ItemKinds.STAFF and offer.stack_of(choice) != null
-		out.append(LootTier.of(offer.stack_of(choice), _world.registry, _world.spells) if staff else -1)
+		out.append((StaffFinds.FABLED if offer.ids[choice] == FIND else offer.ids[choice]) if staff else &"")
 	return out
 
 
 func test_taken_it_is_the_staff_of_its_file() -> void:
 	_start(3, true, false)
-	var offer: RewardOffer = _chest(1, &"boss")
+	var offer: RewardOffer = _chest(1, &"secret")
 	var body: Actor = _world.table.node_of(0) as Actor
 	_world.bus.reward_pick_requested.emit(0, offer.number, _place_of(offer))
 	_world.frames.tick(Fixture.STEP)
@@ -128,7 +128,7 @@ func test_taken_it_is_the_staff_of_its_file() -> void:
 
 func test_a_run_s_start_forgets_what_lay() -> void:
 	_start(3, true, false)
-	_chest(1, &"boss")
+	_chest(1, &"secret")
 	check_equal(_rewards.finds.lain, [FIND] as Array[StringName], "it lay")
 	_rewards.begin_run()
 	check(_rewards.finds.lain.is_empty(), "a new run's may lie again")

@@ -12,7 +12,8 @@ extends RefCounted
 ##   picks a head, draws a spend (a share of the whole) and splits it over the numbers by a die each,
 ##   so the numbers' qualities, each by its weight, add up to the spend: one number high leaves less
 ##   for the rest. Each number is then a whole step (`STEPS`) between its range's ends. It may put a
-##   card and a sigil on it, and names it by its best number ("Quick Curl staff").
+##   card and a sigil on it, and names it by its best number ("Quick Curl staff"). Its ranges grow with the
+##   place of the run it is found in (`GROWTH`, `StaffGrowth`): the first place's are the rules' own.
 ## - **The value** (`value(numbers)`, 0 to 1) is the numbers' qualities on one scale for every staff
 ##   (`SCALE`, weighed by `WEIGHTS`), rolled or premade, so a premade staff has a tier as a rolled one
 ##   does. The tiers are cut where the common rules' rolls are: the bottom half common, then uncommon
@@ -59,6 +60,8 @@ const SCALE: Dictionary = {
 	# biome's rules may roll wider by data alone and be worth more for it.
 	&"damage_mult": Vector2(0.25, 4.0),
 }
+## How a roll's ranges grow with the place it is found in.
+const GROWTH: StaffGrowth = preload("res://core/items/staff_growth.tres")
 ## How much each number counts in a staff's value (the rules weigh their spend the same way, so a
 ## roll's value follows its spend). Damage counts over its whole wide scale: biome 1's range (0.5 to
 ## 2) is two fifths of it, so its 5 there is the 2 the rules spend on that range, the most of any
@@ -94,8 +97,9 @@ static func dice_of(sim: SimScript, purpose: StringName, key: int, counter: int)
 ## A staff rolled by `rules` with `dice` (DICE rolls in [0, 1)): its head, its numbers (`rolled`),
 ## its name, maybe a card and a sigil, its pool full. Null for rules with no head or too few dice.
 ## The card and the sigil are picked among those of the rules that `pool`, the run's content, allows
-## (`ContentPool.kept`, meta progression MP4; null: all of them).
-static func roll(rules: StaffRollRules, dice: PackedFloat64Array, pool: ContentPool = null) -> ItemStack:
+## (`ContentPool.kept`, meta progression MP4; null: all of them). `place`: the place of the run it is found in (1:
+## the first), whose ranges it rolls in (`GROWTH`).
+static func roll(rules: StaffRollRules, dice: PackedFloat64Array, pool: ContentPool = null, place: int = StaffGrowth.FIRST) -> ItemStack:
 	if rules == null or rules.heads.is_empty() or dice.size() < DICE:
 		return null
 	var head: StaffBase = rules.heads[_pick(dice[DIE_HEAD], rules.heads.size())]
@@ -107,7 +111,7 @@ static func roll(rules: StaffRollRules, dice: PackedFloat64Array, pool: ContentP
 	for field: StringName in StaffNumbers.FIELDS:
 		if not quality.has(field):
 			continue
-		var span: Vector2 = rules.range_of(field)
+		var span: Vector2 = GROWTH.range_at(field, place, rules.range_of(field))
 		numbers.set(field, _stepped(field, lerpf(span.x, span.y, float(quality[field])), span))
 		if rules.words.has(String(field)) and (best == &"" or _better(field, best, quality, dice)):
 			best = field

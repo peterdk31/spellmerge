@@ -851,6 +851,10 @@ signal run_room_scaled(scale: float)
 ## scale with one player, by its depth only; the owner, 2026-11-19), sent with `run_room_scaled`.
 ## Heard by difficulty, which keeps it on each enemy (`Actor.room_level`) for its aim (`AimTuning`).
 signal run_room_leveled(level: float)
+## Sender: flow. The world's room `room`, just entered for the first time (after its `room_entered`), is of the
+## run's `place`th place, from 1 in the order the party enters them (a chamber run's level, a world's biome; a
+## pocket is of the one it opened from). Heard by rewards: the staffs found there grow with it (`StaffGrowth`).
+signal run_place_told(room: int, place: int)
 ## Sender: run (connected biomes CB10, "Run stats"). The run's own changes of the run stats
 ## (`RunStats`: its definition's rule changes of the `RUN_STAT` target whose flags the run's
 ## unlocks hold, in order; empty for none), as a run begins (`run_begun`), before its rooms' fights
@@ -1060,6 +1064,10 @@ signal room_cleared(room_id: StringName, room: int)
 ## pixels, on clear ground apart from the room's things; the owner's ask of 2026-11-19: a reward is
 ## an item in the room, opened with A at it). Heard by rewards.
 signal room_rewards_due(room: int, table: StringName, spots: PackedVector2Array)
+## Sender: flow, right after a boss room's `room_rewards_due` (`RoomKind.staff_pick`; the owner, 2026-12-29: "Everyone
+## picks 1 of 3, empty"), but where the run ends in it: each player's own pick of staffs is due in room `room`, lying
+## at each seat's spot of `spots` (by seat, world pixels). Heard by rewards (`BossStaffs`).
+signal room_staffs_due(room: int, spots: PackedVector2Array)
 ## Sender: flow (meta progression MP5c, the Rune Hollow). The biome's room `room`, just cleared, is of
 ## a kind whose rune shrine offers each seat a pile of Runedust beside its power rewards: `dust` its
 ## kind's pile (`RoomKind.dust`), `deeper` how many biomes deeper in the world its biome is than the

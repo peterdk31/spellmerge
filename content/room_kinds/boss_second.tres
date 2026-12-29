@@ -19,6 +19,7 @@ display_name = "Boss"
 fill = &"boss"
 ends = &"enemies_down"
 rewards = &"boss"
+staff_pick = true
 door = &"gate"
 hosted_as = &"boss"
 light = &"fire"

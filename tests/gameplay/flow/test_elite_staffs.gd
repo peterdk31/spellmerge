@@ -364,6 +364,26 @@ func test_an_elite_gives_one_card_it_fought_with_and_a_pile_of_coins() -> void:
 	check_equal(_coins_lying(), carried + RewardsScript.SPOILS.coins, "its coins and a pile on top")
 
 
+## A room of many elites pays for the first few to fall: the rest leave only the coins they carried.
+func test_only_the_first_few_elites_of_a_room_give_spoils() -> void:
+	var most: int = RewardsScript.SPOILS.most_a_room
+	var foes: Array[StringName] = []
+	var elites: Array[StringName] = []
+	var staffs: Array = []
+	for at in most + 2:
+		foes.append(SPITTER)
+		elites.append(&"faster")
+		staffs.append(_rows(DEEP, at * 2))
+	var stood: Array[Actor] = _stand(_start(foes, elites, staffs))
+	check_equal(stood.size(), most + 2, "they stand")
+	var carried: int = 0
+	for body: Actor in stood:
+		carried += body.inventory.carried_kept()
+	_kill(stood, 0.0)
+	check_equal(_cards_lying().size(), most, "a card each for the first %d" % most)
+	check_equal(_coins_lying(), carried + most * RewardsScript.SPOILS.coins, "and a pile")
+
+
 func test_an_add_gives_no_spoils() -> void:
 	var stood: Array[Actor] = _stand(_start([SPITTER], [&"faster"], [_rows(DEEP, 0)]))
 	stood[0].is_add = true

@@ -78,6 +78,13 @@ func place_of(biome: int) -> int:
 	return places[biome] if biome >= 0 and biome < places.size() else NOT_ENTERED
 
 
+## The place of the run biome `biome` is, from 1 for the first entered: its own, or, not entered yet (the last place's
+## doorstep), the one it would be entered as now.
+func place_now(biome: int) -> int:
+	var before: int = place_of(biome)
+	return (before if before != NOT_ENTERED else entered) + 1
+
+
 ## Biome `biome`'s depth in the world: its main joins from the start biome (0: the start biome, a
 ## biome of no world, or a pocket world past the biomes counted).
 func depth_of(biome: int) -> int:

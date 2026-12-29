@@ -15,6 +15,8 @@ extends RefCounted
 ##   it is good at some things, never best at everything), its sigil as those rules give one (from rare
 ##   up maybe Staff Souls: the elite never casts that staff, and its souls fight the wizards for it,
 ##   gameplay/ai/README.md, "Souls").
+##   Its numbers' ranges grow with the place of the run it stands in (`StaffGrowth`): a world's by how far from
+##   the start it lies (`WorldMap.places_ahead`), since elites are rolled before anybody chose a way.
 ## - **Its build:** cards that are well put together (the owner, 2026-12-23): most staffs are filled from
 ##   a recipe (`content/staff_recipes`, `StaffRecipe`) that fits its tier, its slots and the elite, and one
 ##   in `1 / WILD` is a wild one, drawn card by card; `StaffBuilder` gives only builds in which every card
@@ -80,11 +82,11 @@ static func style_of(enemy: EnemyBase) -> StringName:
 ## on); `rules` the roll tiers' rules by id (`content/staff_rolls`), `builder` the run's cards and the
 ## recipes, and `pool` what may enter the run (its rolled sigil, `StaffRoll.roll`; null: any). Empty when
 ## no tier's rules are there.
-static func rows_of(rules: Dictionary, builder: StaffBuilder, sim: Sim, room: int, depth: int, counter: int, style: StringName = StaffRecipe.FAR, pool: ContentPool = null) -> Array:
+static func rows_of(rules: Dictionary, builder: StaffBuilder, sim: Sim, room: int, depth: int, counter: int, style: StringName = StaffRecipe.FAR, pool: ContentPool = null, place: int = StaffGrowth.FIRST) -> Array:
 	var out: Array = []
 	var plan: Array = PLANS[style][count_at(depth) - 1]
 	for at in count_at(depth):
-		var stack: ItemStack = roll(rules, builder, sim, room, depth, counter + at, style, plan[at], pool)
+		var stack: ItemStack = roll(rules, builder, sim, room, depth, counter + at, style, plan[at], pool, place)
 		if stack != null:
 			out.append(StaffRow.of(stack))
 	return out
@@ -92,12 +94,12 @@ static func rows_of(rules: Dictionary, builder: StaffBuilder, sim: Sim, room: in
 
 ## One elite staff, the `counter`th of the run, for one of `roles`, as `rows_of` says; null when its tier
 ## has no rules.
-static func roll(rules: Dictionary, builder: StaffBuilder, sim: Sim, room: int, depth: int, counter: int, style: StringName, roles: Array, pool: ContentPool = null) -> ItemStack:
+static func roll(rules: Dictionary, builder: StaffBuilder, sim: Sim, room: int, depth: int, counter: int, style: StringName, roles: Array, pool: ContentPool = null, place: int = StaffGrowth.FIRST) -> ItemStack:
 	var tier: int = LootRules.tier_of(tier_weights(depth), sim.chance(TIER_PURPOSE, room, counter))
 	var tier_rules := rules.get(TIER_RULES[tier]) as StaffRollRules
 	if tier_rules == null:
 		return null
-	var stack: ItemStack = StaffRoll.roll(tier_rules, StaffRoll.dice_of(sim, PURPOSE, room, counter), pool)
+	var stack: ItemStack = StaffRoll.roll(tier_rules, StaffRoll.dice_of(sim, PURPOSE, room, counter), pool, place)
 	if stack == null:
 		return null
 	stack.cards = stack.fit(build(builder, stack, tier, style, roles, StaffBuilder.Dice.new(sim, BUILD_PURPOSE, room, counter * BUILD_ROLLS)))

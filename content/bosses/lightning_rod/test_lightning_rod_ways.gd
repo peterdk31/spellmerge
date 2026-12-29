@@ -9,6 +9,7 @@ extends "res://tests/support/suite.gd"
 
 const AIFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const WayThrough := preload("res://tests/support/way_through.gd")
+const StepAway := preload("res://tests/support/step_away.gd")
 const ROD: EnemyBase = preload("res://content/bosses/lightning_rod/lightning_rod.tres")
 ## Half of its roof's floor, but for its corners (content/rooms/castle).
 const FLOOR := Vector2(240.0, 208.0)
@@ -26,6 +27,40 @@ func test_every_pattern_of_the_second_phase_leaves_a_way_through() -> void:
 
 func test_every_pattern_of_the_last_phase_leaves_a_way_through() -> void:
 	_ways(ROD.phases[1].profile, ROD.phases[1].staffs)
+
+
+## Regression: its aim was on whoever walked at every spark, and the sparks bent after them, so circling it cost as much
+## as standing still (105 of 100 health). Played as it is made, aimed anew all through: from the first tick of its
+## warning a walk round it gets out, but for the moment it crosses the stream near the hand, and so does one away from it.
+func test_who_keeps_walking_is_out_of_the_crackle() -> void:
+	var harm: float = (load("res://content/runs/chambers.tres") as RunDefinition).scaling.per_place[4].bosses
+	var away := StepAway.new(root)
+	var met: int = 0
+	for at in range(-1, ROD.phases.size()):
+		var data := ROD.duplicate() as EnemyBase
+		data.profile = ROD.profile if at < 0 else ROD.phases[at].profile
+		var staffs: Array[StaffCards] = ROD.staffs if at < 0 else ROD.phases[at].staffs
+		for plan: AttackPlan in data.profile.attack_plans:
+			var entry: StaffCards = staffs[plan.staffs[0]]
+			if entry.staff.display_name != "Crackle":
+				continue
+			met += 1
+			for side in 4:
+				# (Each phase from other sides.)
+				var off: Vector2 = Vector2.from_angle(TAU * (side / 4.0 + (at + 1) / 12.0))
+				for told: Array in [[70.0, 30.0], [120.0, 20.0]]:
+					for turn: float in [1.0, -1.0]:
+						check(away.costs_on(data, entry, plan, harm, off * told[0], StepAway.round_it(turn)) >= 0.0, "it is cast")
+						check(away.whole <= told[1], "phase %d: round it at %.0f px (%.0f), from %s it takes %.0f" % [at + 2, told[0], turn, off, away.whole])
+			for far: float in [29.0, 70.0]:
+				away.costs_on(data, entry, plan, harm, Vector2(far, 0.0), func(_from_body: Vector2) -> Vector2: return Vector2.ZERO)
+				check(away.whole >= 85.0, "phase %d: who stands still at %.0f px pays (%.0f)" % [at + 2, far, away.whole])
+			# (Straight below it a walk away is a walk down the stream's own line: who does that pays.)
+			for degrees: float in [0.0, 45.0, 135.0, 180.0, 225.0, 270.0, 315.0]:
+				var way: Vector2 = Vector2.from_angle(deg_to_rad(degrees))
+				away.costs_on(data, entry, plan, harm, way * 29.0, func(_from_body: Vector2) -> Vector2: return way)
+				check(away.whole <= 20.0, "phase %d: straight away along %s it takes %.0f" % [at + 2, way, away.whole])
+	check_equal(met, 3, "the phases it is met in")
 
 
 ## `entry` as he casts it, ready at once.

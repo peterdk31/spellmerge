@@ -139,6 +139,9 @@ extends Resource
 ## nothing breaks it or dazes the body before it is seen). A hit hurts as ever. Not for a body with a `FrontGuard`, which
 ## has a rate of its own.
 @export_range(0.0, 10.0) var takes_stagger: float = 1.0
+## It is done with what its body carries before it (`FrontGuard`): drawn only while that is whole, and over at once as it
+## breaks.
+@export var needs_front: bool = false
 ## Drawn only while no adds circle the body: what it does itself until they come again.
 @export var alone: bool = false
 
@@ -244,7 +247,7 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 ## Whether it may be made only when something else than its body and its target allows it, so it cannot have a place in
 ## a fixed order (`AIProfile.attack_order`).
 func is_drawn_by_state() -> bool:
-	return by_circle or alone or takes_turn or covers or shuts > 0.0 or on_wave > 0.0 or burrows != null or lies != null or snuffs != null or digs != null or instead_of >= 0 or urgent or every > 0.0 or charge_least > 0 or charge_most >= 0 or lights_least > 0 or lights_most >= 0
+	return by_circle or alone or takes_turn or covers or shuts > 0.0 or on_wave > 0.0 or burrows != null or lies != null or snuffs != null or digs != null or needs_front or instead_of >= 0 or urgent or every > 0.0 or charge_least > 0 or charge_most >= 0 or lights_least > 0 or lights_most >= 0
 
 
 ## Whether each of its staffs casts one time at most.

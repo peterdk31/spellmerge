@@ -1,0 +1,91 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.6,
+ "variants": 2,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 951
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1500,
+    "to": 8000
+   },
+   "last": 0.004,
+   "gain": -8
+  },
+  {
+   "name": "rip0",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     1200
+    ],
+    [
+     0.28,
+     4200
+    ]
+   ],
+   "wide": 0.9,
+   "start": 0,
+   "env": {
+    "attack": 0.01,
+    "decay": 0.28
+   },
+   "gain": 0
+  },
+  {
+   "name": "cloth",
+   "source": "flaps",
+   "pitch": 420,
+   "rate": {
+    "from": 22,
+    "to": 10
+   },
+   "over": 0.4,
+   "gain": -6
+  },
+  {
+   "name": "rib",
+   "source": "knocks",
+   "pitch": 260,
+   "snaps": [
+    [
+     0.02,
+     1
+    ],
+    [
+     0.22,
+     0.6
+    ]
+   ],
+   "ring": 0.08,
+   "edge": -3,
+   "gain": -5
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.5,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "drive": 4,
+  "limit": 12
+ },
+ "gain": -5,
+ "notes": "The parasol tears a stage more: cloth ripped up its panel, a rib knocked bare."
+}

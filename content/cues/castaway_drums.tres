@@ -7,4 +7,4 @@ script = ExtResource("1_base")
 id = &"castaway_drums"
 sound = &"castaway_drum"
 every = 0.05
-parts = Array[Dictionary]([{"flash": &"ring_out", "zoom": 1, "seconds": 0.16, "bare": true, "way": &"right"}, {"part": &"motes", "kind": &"sand_grain", "color": Color(0.553, 0.4, 0.235, 1), "count": 3, "radius": 26.0, "spread": 150.0, "up": 1.0}, {"part": &"motes", "kind": &"sand_grain", "color": Color(1, 0.957, 0.839, 1), "count": 1, "radius": 26.0, "spread": 150.0, "up": 1.0}, {"part": &"motes", "kind": &"spark", "count": 3, "radius": 18.0, "spread": 150.0, "bare": true}])
+parts = Array[Dictionary]([{"flash": &"burst", "zoom": 3, "seconds": 0.16, "color": Color(1, 0.98, 0.86, 1)}, {"flash": &"ring_out", "zoom": 2, "seconds": 0.24, "way": &"right"}, {"part": &"motes", "kind": &"streak", "count": 4, "radius": 110.0, "spread": 44.0, "life": 2.6}, {"part": &"motes", "kind": &"spark", "count": 9, "radius": 70.0, "spread": 100.0, "life": 1.6}, {"part": &"light", "radius": 44.0, "strength": 0.7, "seconds": 0.18}])

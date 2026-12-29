@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="MoteKind" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/mote_kind.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"rib_stick"
+gravity = 300.0
+drag = 2.5
+bounce = 0.3
+glow = 0.0
+shade_from = 1
+shape = "
+#####
+
+##...
+..#..
+...##
+
+#
+#
+#
+#
+#
+
+...##
+..#..
+##...
+"
+shape_2x = "
+oo#########
+###########
+
+ooo........
+.#####.....
+....######.
+........###
+
+oo
+o#
+##
+##
+##
+##
+##
+##
+##
+##
+##
+
+........ooo
+.....####o.
+..#####....
+###........
+"
+shape_play = "loop"
+shape_rate = 11.0
+shape_turns = false
+count = 6
+speed = Vector2(60.0, 170.0)
+up = Vector2(50.0, 130.0)
+life = Vector2(1.2, 2.0)
+spread = 150.0
+height = 30.0

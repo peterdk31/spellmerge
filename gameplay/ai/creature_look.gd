@@ -163,6 +163,9 @@ const FACE_FROM: float = 0.55
 @export var stiff: bool = false
 ## What a layered body does as it winds up each kind of cast (`BodyGesture`, by the staff's wind-up cue).
 @export var gestures: Array[BodyGesture] = []
+## How it holds what it carries before it (`FrontGuard`) while that is up and it does nothing else: levelled at whom it
+## aims at, so it is seen where it stops shots (null: as it stands). `begins_wound`, and with no `follows`.
+@export var guards_by: BodyGesture = null
 ## How the whole of a body with a manner stands in its moments, a loose one's too (`StaffStance`): as it winds up, runs or
 ## is open after an attack.
 @export var stances: Array[StaffStance] = []
@@ -580,6 +583,9 @@ func step(delta: float) -> void:
 		elif not gestures.is_empty():
 			_follow_staff(dir, telegraphing)
 			var gesture: BodyGesture = _gesture_now() if telegraphing else null
+			if gesture == null and _levels():
+				_body.progress = 1.0
+				gesture = guards_by
 			_body.gesture(gesture, delta, _body.progress, _way_of_stand() if gesture != null and gesture.goes_its_way else Vector2.ZERO)
 		if _body.acting != null and _body.acting.stops_at_walls > 0.0:
 			_body.land(shown_poses().staff_land_point(actor.id))
@@ -701,6 +707,11 @@ func _follow_staff(dir: Vector2, telegraphing: bool) -> void:
 ## The gesture of what its driver winds up (null: it has none).
 func _gesture_now() -> BodyGesture:
 	return _gesture_of(seen.winds_by())
+
+
+## Whether it holds what it carries before it at whom it aims at now (`guards_by`).
+func _levels() -> bool:
+	return guards_by != null and _body.guard > 0.5 and _body.daze <= 0.0 and _body.passage == null and _body.wall_left <= 0.0 and not _body.is_following_through() and not seen.is_transitioning()
 
 
 ## The way the staff its telegraph is for casts, if it is planted (zero: it is not; `BodyGesture.goes_its_way`).

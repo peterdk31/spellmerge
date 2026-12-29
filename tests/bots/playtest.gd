@@ -49,6 +49,8 @@ extends "res://tests/support/screenshot.gd"
 ## `PLAYTEST ... toll of room` (room_toll.gd), at the end: the health each room cost each wizard and which foes took it
 ## (wounds.gd: burns too).
 ##
+## `--place=N` plays only the N-th place of a chamber run (`--run`), as hard as it is in the whole run and the bots' builds
+## (`--grown`) grown for it.
 ## `--grown` gives the bots stronger staffs as the run goes on, as a person's grow (grown_builds.gd: the
 ## build drawn for each seat, one step at the run's start and one more as each boss falls), in place of the
 ## Armory's they would wear to the end: for whether a whole run can be finished. Such a run cannot be
@@ -173,6 +175,8 @@ var _pocket_used: bool = false
 var _pocket_opened_at: int = -1
 ## `--run=<id>`: the run definition played (empty: the game's own).
 var _run_id: StringName = &""
+## `--place=N`: only that place (from 1) of the chamber run is played (0: all of it).
+var _place: int = 0
 ## By level of a chamber run: ticks in a fight under way, and ticks in all.
 var _fight_ticks: PackedInt32Array = PackedInt32Array()
 var _level_ticks: PackedInt32Array = PackedInt32Array()
@@ -309,6 +313,8 @@ func take() -> void:
 			_split = SplitScreenSetting.EQUAL
 		elif arg.begins_with("--run="):
 			_run_id = StringName(arg.trim_prefix("--run="))
+		elif arg.begins_with("--place="):
+			_place = arg.trim_prefix("--place=").to_int()
 		elif arg.begins_with("--runs="):
 			_bench = true
 			_runs = maxi(arg.trim_prefix("--runs=").to_int(), 1)
@@ -321,10 +327,19 @@ func take() -> void:
 		elif arg == "--measure":
 			_measures = MeasuresScript.new()
 	_flow = root.get_node("Flow")
+	if _place > 0 and _run_id == &"":
+		fail("--place needs the --run it is a place of")
+		return
 	if _run_id != &"":
 		if root.get_node("Registry").call("get_resource", &"runs", _run_id) == null:
 			fail("no run '%s' in content/runs" % _run_id)
 			return
+		if _place > 0:
+			var places: int = (root.get_node("Registry").call("get_resource", &"runs", _run_id) as RunDefinition).chambers.size()
+			if _place > places:
+				fail("--place=%d: run '%s' has %d places of chambers" % [_place, _run_id, places])
+				return
+			_run_id = _one_place(root.get_node("Registry"), _run_id, _place)
 		_flow.set(&"run_id_to_play", _run_id)
 	_events = EventBus.of(root)
 	var input: Node = root.get_node("PlayerInput")
@@ -808,11 +823,32 @@ func _say_builds(when: String) -> void:
 		_say("builds %s: P%d picked %d rewards, took %d, bought %d, rerolled %d, merged %d, sold %d, gathered %d, healed at %d pools; levels %d, relics %d, coins %d" % [when, bot.player + 1, _picked[bot.player], bot.shop.takes, bot.shop.buys, bot.shop.altar_rerolls, bot.shop.merges, bot.shop.sales, bot.shop.gathers, bot.shop.heals, int(grown["levels"]), int(grown["relics"]), coins])
 
 
+## The run `run_id` with its place `place` alone, as hard as in the whole run (its foes' health, how hard they hit, its
+## elites), put in the registry: its id. (What goes by the depth in the run is shallower:
+## an elite's staffs, and the foes with a `min_depth`, which its first two rows have none of.)
+static func _one_place(registry: Node, run_id: StringName, place: int) -> StringName:
+	var made: RunDefinition = (registry.call("get_resource", &"runs", run_id) as RunDefinition).copied()
+	made.id = StringName("%s_place_%d" % [run_id, place])
+	var before: int = 0
+	for at in place - 1:
+		before += made.chambers[at].rows
+	var level: ChamberRules = made.chambers[place - 1]
+	made.chambers = [level] as Array[ChamberRules]
+	var curve: ScaleCurve = made.scaling.per_depth
+	var first: float = curve.at(float(before) / level.rules.scale_depth)
+	made.scaling.per_depth = ScaleCurve.make(first, first + curve.end - curve.start)
+	level.rules.elite_depth = maxi(level.rules.elite_depth - before, 0) if level.rules.elite_depth >= 0 else -1
+	made.scaling.per_place = made.scaling.per_place.slice(place - 1, place)
+	registry.call("add", &"runs", made)
+	return made.id
+
+
 ## `--grown`: every bot's build as it is by the next boss, once a boss (between two ticks, never in one).
 func _grow() -> void:
-	if not _run_started or _grown_for > _boss_times.size() or _grown_for == GrownScript.STEPS:
+	var wanted: int = mini(_boss_times.size() + maxi(_place, 1), GrownScript.STEPS)
+	if not _run_started or _grown_for >= wanted:
 		return
-	_grown_for = _boss_times.size() + 1
+	_grown_for = wanted
 	for bot in _bots:
 		if bot.build.is_empty():
 			bot.draw(_bots.size())

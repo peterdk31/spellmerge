@@ -203,6 +203,41 @@ func test_walking_in_and_out_and_no_shard_inside_a_pocket() -> void:
 	check(walk.map.pocket_of(_wizard().room) < 0, "and it stays out")
 
 
+## A pocket's cleared rooms are no targets of the map (`MapTeleport.rooms_for`), so they are not told, and
+## a tick with nothing new still tells nothing: compared with them in it, every seat's hint was made and
+## told anew each tick from the first pocket room cleared to the run's end (2026-12-29).
+func test_a_cleared_pocket_tells_the_map_nothing_and_not_every_tick() -> void:
+	var walk: WorldWalk = _begin()
+	check(walk != null, "the world starts")
+	if walk == null:
+		return
+	var pocket: int = _shard_pocket(walk)
+	_use_shard()
+	check(_walk_in(walk, pocket), "in the pocket")
+	var first: int = PocketWorlds.rooms_of(walk.map, pocket).x
+	check(_until(func() -> bool: return flow.life.has(first, RoomLife.CLEARED)), "its first room is cleared as it is entered")
+	# Out again: the room it stands in is never told, so only from outside does the pocket's count.
+	var way_out: Vector2 = flow.pockets.exits[first - flow.pockets.first_room]
+	_put(way_out + Vector2(40.0, 0.0))
+	_ticks(2)
+	_put(way_out)
+	check(_until(func() -> bool: return walk.map.pocket_of(_wizard().room) < 0), "and it is out of the pocket")
+	_ticks(60)
+	var told: Array[PackedInt32Array] = []
+	var hear := func(_seat: int, rooms: PackedInt32Array, _at: PackedVector2Array) -> void: told.append(rooms)
+	events.teleport_rooms_shown.connect(hear)
+	_ticks(20)
+	check_equal(told.size(), 0, "nothing new, nothing told")
+	flow.teleports.forget()
+	told.clear()
+	_ticks(1)
+	events.teleport_rooms_shown.disconnect(hear)
+	check(not told.is_empty(), "told anew once forgotten")
+	for rooms: PackedInt32Array in told:
+		for room: int in rooms:
+			check(walk.map.pocket_of(room) < 0, "never to a pocket's: %d" % room)
+
+
 ## The way out of every room a pocket may take stands on its floor, however the room is mirrored (a
 ## room mirrored top to bottom had it in its wall, and nobody could leave by it).
 func test_a_way_out_stands_on_the_floor_of_every_room_in_every_mirroring() -> void:

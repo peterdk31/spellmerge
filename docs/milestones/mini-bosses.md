@@ -334,7 +334,7 @@ The owner, on the late bosses: "simply not very difficult. And their attacks are
 - **The Heap** (new): it tosses three leaf heaps where one stands, and each bursts in a ring of leaves.
 - **The Swirl** (new, from half its health): rings of leaves that curl round it, one after another, with furrows through them.
 - **Its Smack and its Scratch** are as they were, and hit harder.
-- **Its health** is 650 (400 before), 55% more for each extra player. Its small shots take 11 to 13 of 100 health at the fourth place, the Smack 31 (19 before).
+- **Its health** is 650 (400 before), 55% more for each extra player. Its small shots take 9 to 13 of 100 health at the fourth place, the Smack 31 (19 before).
 - **There is a way through all of it at once:** `tests/bots/rake_perfect.gd` finds a walk of 20 s in each half in which a wizard is never hit, with no dash, shield or healing.
 
 **Measured** (the far player's measure, `far_fights.gd`, a change of its own): a player who keeps 235 px away with a strong staff, eight fights, hits as at the fourth place.

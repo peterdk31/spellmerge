@@ -41,10 +41,11 @@ extends PanelContainer
 ## its glass is drawn into a picture of its own (`%Cache`) only on a frame something on it changed,
 ## and shown as one picture meanwhile: the glass and the picture are the panel's two draw calls while
 ## nothing changes. The glass stays drawn live, so its see-through pixels over the world are blended as
-## before. So do the parts that move most frames of a fight: each tile's shade and rims, its mana line
-## and its sigils' glow are drawn over the picture by one live layer (`_live`, plain rects), from the
-## tiles' places, again whenever one of them changes (`StaffRow.live_changed`) or the picture is
-## (`CachedView.marked`), so a cooldown's sweep never draws the picture again.
+## before. So do the parts that move most frames of a fight: the health and the stagger line, each tile's
+## shade and rims, its mana line and its sigils' glow are drawn over the picture by one live layer
+## (`_live`, plain rects), from their places, again whenever one of them changes (`StaffRow.live_changed`,
+## `MeterLine.looks_changed`) or the picture is (`CachedView.marked`), so neither a cooldown's sweep nor
+## a stagger meter that drains draws the picture again.
 
 const StaffRowScript := preload("res://hud/panels/player_panel/staff_row.gd")
 const CastStripScript := preload("res://hud/panels/player_panel/cast_strip.gd")
@@ -152,6 +153,8 @@ func _ready() -> void:
 	_stagger_line.fill_shade = STAGGER_SHADE
 	_stagger_line.custom_minimum_size = Vector2(0.0, STAGGER_HEIGHT)
 	_lines.add_child(_stagger_line)
+	for line: MeterScript in [_health_line, _stagger_line]:
+		line.live = true
 	_purse = Label.new()
 	_purse.name = "Purse"
 	_purse.visible = false
@@ -217,6 +220,8 @@ func _ready() -> void:
 	for row in _rows:
 		row.live_changed.connect(_live.queue_redraw)
 	_strip.looks_changed.connect(_live.queue_redraw)
+	for line: MeterScript in [_health_line, _stagger_line]:
+		line.looks_changed.connect(_live.queue_redraw)
 	_lower.minimum_size_changed.connect(_fit_header)
 	_fit_word()
 	_refresh_status()
@@ -279,13 +284,15 @@ func _fit_word() -> void:
 	_fit_header()
 
 
-## The live layer over the picture: each shown tile's shade, rims, mana line and sigils, at the tile's
-## place in the content (the same place in the picture and drawn live).
+## The live layer over the picture: the health and the stagger line, and each shown tile's shade, rims,
+## mana line and sigils, at their places in the content (the same place in the picture and drawn live).
 func _draw_live() -> void:
 	var origin: Vector2 = _cache.content().get_global_transform().origin
 	# A pass at a time across every tile and the strip (`StaffRow.Pass`), so the layer stays a few draw
 	# calls.
 	var strip_at: Vector2 = _strip.get_global_transform().origin - origin
+	_draw_line_live(_health_line, origin)
+	_draw_line_live(_stagger_line, origin)
 	for layer in StaffRowScript.Pass.size():
 		for row in _rows:
 			if row.live and row.is_visible_in_tree():
@@ -294,12 +301,19 @@ func _draw_live() -> void:
 			_strip.draw_onto(_live, strip_at, layer)
 
 
-## Draw the panel as it was drawn before it was cached (`on`): its content out of the picture
-## and each row drawing its own shade and mana line; off, back to the picture and the live layer.
+func _draw_line_live(line: MeterScript, origin: Vector2) -> void:
+	if line.live and line.is_visible_in_tree():
+		line.draw_onto(_live, line.get_global_transform().origin - origin)
+
+
+## Draw the panel as it was drawn before it was cached (`on`): its content out of the picture,
+## the lines drawing themselves and each row its own shade and mana line; off, back to the picture and the live layer.
 ## A diagnostic: the screenshots compare the two (`tests/screenshots/shot_panel_cache.gd`).
 func set_drawn_live(on: bool) -> void:
 	for row in _rows:
 		row.live = not on
+	_health_line.live = not on
+	_stagger_line.live = not on
 	_cache.set_live(on)
 	_live.queue_redraw()
 

@@ -12,7 +12,7 @@ extends "res://tests/support/screenshot.gd"
 ## of a boss that is hardly hurt is seen; the table says how often), `--rounds` (they go round a front that stops their
 ## shots, as somebody does who knows it; without it they strafe as if there were none), `--place=N` (the builds of place
 ## N in place of the boss's own), `--part=1/4` (the first of four parts of the fights, to play them at the same time),
-## `--table` (plays nothing).
+## `--table` (plays nothing). Under `xvfb-run`, without `--headless` and with Godot's `--write-movie`, it is filmed.
 ##
 ## Each fight is kept as `user://far_fights/<boss>_<players>_<build>_<seed>.json` (`_rounds`, `_place<N>` after the seed), and the tables are made of all of the
 ## bosses asked for that lie there: play the parts, then ask for `--table`. Clear the folder after a boss is changed.
@@ -79,6 +79,10 @@ func _init() -> void:
 
 
 func take() -> void:
+	# (`--write-movie` films the fight, sound and all: every frame is drawn.)
+	if OS.has_feature("movie"):
+		draw_between = true
+		_set_drawing(true)
 	if not need(["Registry", "Flow", "PlayerInput", "Events", "Projectiles", "Actors", "Combat"]):
 		return
 	_flow = root.get_node("Flow")

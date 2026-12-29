@@ -13,6 +13,8 @@ const SpellsScript := preload("res://core/spells/spells.gd")
 const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
 const LAIR: StringName = &"test_spade_lair"
 const STEP: float = 1.0 / 60.0
+## The fights' seed: a run rolls its own, and which attack comes next is by it.
+const RUN_SEED: int = 28122026
 ## The machine's chance as a fight begins, which deals its run's seed (`SimSeed.fresh`): every run of this file plays the
 ## same fights.
 const CHANCE: int = 0x5bade
@@ -65,6 +67,7 @@ func _begin(count: int, off: Vector2 = Vector2(0.0, 150.0)) -> void:
 		input.call("add_virtual_device", seat)
 	seed(CHANCE)
 	EventBus.of(root).play_requested.emit(0)
+	tick.sim.run_seed = RUN_SEED
 	boss = flow.entrances.bodies[0] as Actor
 	for seat in count:
 		var wizard := flow.get_wizard(seat) as Actor

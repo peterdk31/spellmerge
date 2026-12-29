@@ -19,11 +19,11 @@ const REROLL_PURPOSE: StringName = &"staff_roll_reroll"
 const SHOP_PURPOSE: StringName = &"staff_roll_shop"
 ## A rolled staff's price at an altar, before a buyer's `price_scale`: from PRICE_LOW for a staff
 ## worth nothing (`StaffRoll.value` 0) to PRICE_HIGH for one best at everything (1), so a common staff
-## (worth about two fifths, damage counting over its wide scale) costs about a rare card and a fabled
+## (worth about half) costs about a rare card and a fabled
 ## one near twice that; each card on it adds its card's price (`Altars.card_price` by its complexity)
 ## and each sigil SIGIL_PRICE (a sigil's at an altar, `content/rewards/shelf.tres`).
 const PRICE_LOW: int = 6
-const PRICE_HIGH: int = 46
+const PRICE_HIGH: int = 37
 const SIGIL_PRICE: int = 15
 
 
@@ -37,8 +37,9 @@ static func rules_of(kind: StringName, id: StringName, registry: RegistryScript)
 
 ## Each choice of `offer` from `from` on that names a roll tier and holds no staff yet gets its staff,
 ## rolled with `sim` under `purpose` and `key`, the `counter`th roll on. Returns the counter after the
-## last roll (`counter` when none was made). Its card and sigil are the run's pool's (`Sim.pool_of`).
-static func roll_into(offer: RewardOffer, from: int, registry: RegistryScript, sim: Sim, purpose: StringName, key: int, counter: int) -> int:
+## last roll (`counter` when none was made). Its card and sigil are the run's pool's (`Sim.pool_of`), its numbers
+## as good as the run's `place`th place rolls them (`StaffGrowth`).
+static func roll_into(offer: RewardOffer, from: int, registry: RegistryScript, sim: Sim, purpose: StringName, key: int, counter: int, place: int = StaffGrowth.FIRST) -> int:
 	if sim == null:
 		return counter
 	for choice in range(maxi(from, 0), offer.size()):
@@ -47,10 +48,18 @@ static func roll_into(offer: RewardOffer, from: int, registry: RegistryScript, s
 		var rules: StaffRollRules = rules_of(offer.kinds[choice], offer.ids[choice], registry)
 		if rules == null:
 			continue
-		var stack: ItemStack = StaffRoll.roll(rules, StaffRoll.dice_of(sim, purpose, key, counter), sim.pool_of(registry))
+		var stack: ItemStack = StaffRoll.roll(rules, StaffRoll.dice_of(sim, purpose, key, counter), sim.pool_of(registry), place)
 		counter += 1
 		offer.set_stack(choice, stack)
 	return counter
+
+
+## What the staff `numbers` is strongest at (`StaffRoll.strongest`, by every roll tier's words).
+static func strongest(numbers: StaffNumbers, registry: RegistryScript) -> StringName:
+	var rules: Array[StaffRollRules] = []
+	if registry != null:
+		rules.assign(registry.get_all(StaffRoll.FOLDER))
+	return StaffRoll.strongest(numbers, rules)
 
 
 ## What a rolled staff `stack` costs at an altar before a buyer's `price_scale`: by its numbers' worth

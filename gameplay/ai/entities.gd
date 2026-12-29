@@ -529,6 +529,7 @@ func _place_soul(row: int) -> bool:
 	mind.brain.ward_spot = SOUL_SPOTS[_spot[row]]
 	soul.belongs_to = owner
 	soul.ramp = _ramp[row]
+	soul.harm = holder.harm
 	soul.set_local_place(holder.place())
 	soul.velocity = Vector2.ZERO
 	soul.aim = holder.aim

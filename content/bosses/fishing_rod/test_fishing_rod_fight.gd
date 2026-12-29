@@ -11,6 +11,8 @@ const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const TRIAL: StringName = &"rod_trial"
 const STEP: float = 1.0 / 60.0
+## The fights' seed: a run rolls its own, and which attack comes next is by it.
+const RUN_SEED: int = 28122026
 ## How far behind its driftwood a wizard stands (px), and how long its name is read before it winds up (s).
 const BEHIND: float = 45.0
 const READ: float = 3.0
@@ -46,6 +48,7 @@ func _begin(offs: Array[Vector2]) -> void:
 	for seat in offs.size():
 		input.call("add_virtual_device", seat)
 	EventBus.of(root).play_requested.emit(0)
+	tick.sim.run_seed = RUN_SEED
 	boss = flow.entrances.bodies[0] as Actor
 	look = boss.find_children("*", "LineLook", true, false)[0] as LineLook
 	for seat in offs.size():
@@ -291,6 +294,7 @@ func test_its_look_pops_out_of_the_sand_ploughs_it_and_is_taken_out_to_sea() -> 
 	for seat in 1:
 		input.call("add_virtual_device", seat)
 	EventBus.of(root).play_requested.emit(0)
+	tick.sim.run_seed = RUN_SEED
 	boss = flow.entrances.bodies[0] as Actor
 	look = boss.find_children("*", "LineLook", true, false)[0] as LineLook
 	var shaft: LoadedPart = boss.get_node("Sprite/Rod1") as LoadedPart

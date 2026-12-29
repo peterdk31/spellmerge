@@ -113,21 +113,46 @@ func problems() -> PackedStringArray:
 ## The numbers as the builder shows them, short lines that fit its info panel: "12 slots, 300 mana",
 ## "+40/s, cooldown 1.2s", then its damage when not as the cards say ("Damage 80%"), then the
 ## wind-up, the cast delay and the spread, each only when not 0 ("Wind-up 0.45s", "Delay 0.5s,
-## spread 3.5°").
-func lines() -> PackedStringArray:
-	var out := PackedStringArray(["%d slots, %s mana" % [slots, _short(max_mana)], "+%s/s, cooldown %ss" % [_short(mana_regen), _short(cooldown)]])
-	if damage_mult != 1.0:
-		out.append("Damage %s%%" % _short(damage_mult * 100.0))
-	if wind_up > 0.0:
-		out.append("Wind-up %ss" % _short(wind_up))
-	var last := PackedStringArray()
-	if first_wait > 0.0:
-		last.append("Delay %ss" % _short(first_wait))
-	if spread > 0.0:
-		last.append("spread %s°" % _short(spread) if not last.is_empty() else "Spread %s°" % _short(spread))
-	if not last.is_empty():
-		out.append(", ".join(last))
+## spread 3.5°"). `without`: a number (one of FIELDS) left out, told elsewhere (`words_of`).
+func lines(without: StringName = &"") -> PackedStringArray:
+	var rows: Array[Array] = [
+		[[&"slots", "%d slots" % slots], [&"max_mana", "%s mana" % _short(max_mana)]],
+		[[&"mana_regen", "+%s/s" % _short(mana_regen)], [&"cooldown", "cooldown %ss" % _short(cooldown)]],
+		[[&"damage_mult", "damage %s%%" % _short(damage_mult * 100.0) if damage_mult != 1.0 else ""]],
+		[[&"wind_up", "wind-up %ss" % _short(wind_up) if wind_up > 0.0 else ""]],
+		[[&"first_wait", "delay %ss" % _short(first_wait) if first_wait > 0.0 else ""], [&"spread", "spread %s°" % _short(spread) if spread > 0.0 else ""]],
+	]
+	var out := PackedStringArray()
+	for row: Array in rows:
+		var said := PackedStringArray()
+		for part: Array in row:
+			if part[0] != without and part[1] != "":
+				said.append(part[1])
+		if not said.is_empty():
+			out.append(_capital(", ".join(said)))
 	return out
+
+
+## Its number `field` (one of FIELDS) said by itself: "16 slots", "+60 mana/s", "Damage 260%", "No wind-up".
+func words_of(field: StringName) -> String:
+	match field:
+		&"slots":
+			return "%d slots" % slots
+		&"max_mana":
+			return "%s mana" % _short(max_mana)
+		&"mana_regen":
+			return "+%s mana/s" % _short(mana_regen)
+		&"damage_mult":
+			return "Damage %s%%" % _short(damage_mult * 100.0)
+		&"cooldown":
+			return "Cooldown %ss" % _short(cooldown)
+		&"wind_up":
+			return "Wind-up %ss" % _short(wind_up) if wind_up > 0.0 else "No wind-up"
+		&"first_wait":
+			return "Delay %ss" % _short(first_wait) if first_wait > 0.0 else "No delay"
+		&"spread":
+			return "Spread %s°" % _short(spread) if spread > 0.0 else "No spread"
+	return ""
 
 
 ## True for a staff's name: 1 to MOST_NAME letters and spaces.
@@ -139,6 +164,11 @@ static func is_name(text: String) -> bool:
 		if not ((code >= 65 and code <= 90) or (code >= 97 and code <= 122) or code == 32):
 			return false
 	return true
+
+
+## `text` with its first letter a capital.
+static func _capital(text: String) -> String:
+	return text.left(1).to_upper() + text.substr(1)
 
 
 ## A number as shown: whole when it is, else to two places at most ("0.4", "12", "0.15").

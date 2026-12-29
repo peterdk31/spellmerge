@@ -245,6 +245,70 @@ func test_detached_a_slams_landing_along_the_live_aim_is_the_hand_overs() -> voi
 	check_equal(spells.view.poses.staff_land_point(1), down, "and follows it at the next")
 
 
+## The copy asks only the actors an animation was begun for (`StaffPoses._begun`; all 1024 slots each
+## tick took 0.75 ms on the web, 2026-12-29), and answers for every slot as asking each would: through
+## casts, a caster closed and its id used again, a snapshot's restore and a clear.
+func test_detached_the_landings_of_every_slot_are_the_runtimes_from_the_staffs_begun() -> void:
+	var spells: SpellRuntime = _arena.spells
+	var poses: StaffPoses = spells.poses()
+	spells.detach_view()
+	_check_every_landing(poses, [], "nobody cast")
+	for actor: int in [1, 3]:
+		_arena.place_caster(actor, Vector2(0.0, 40.0 * actor))
+		_arena.install_cards(actor, 0, ["hammer"])
+		_aim(actor)
+	check(_arena.cast(3, 0), "one slam is pressed")
+	_arena.run(STEP)
+	_check_every_landing(poses, [3], "one staff winds up")
+	check(_arena.cast(1, 0), "and another")
+	_arena.run(STEP)
+	check(poses.staff_land_point(1).is_finite() and poses.staff_land_point(3).is_finite(), "both land somewhere")
+	_check_every_landing(poses, [3, 1], "two staffs wind up")
+	poses._begun.clear()
+	poses.rebuild_derived()
+	_check_every_landing(poses, [1, 3], "after a restore")
+	poses.reset_actor(1)
+	_check_every_landing(poses, [3], "one closed")
+	poses.reset_actor(1)
+	_check_every_landing(poses, [3], "closed twice")
+	poses.clear()
+	_check_every_landing(poses, [], "all cleared")
+
+
+## A staff whose caster's time stands still is held: its animation began as much later as time stood, for
+## every one begun (`StaffPoses.stand` walks those alone).
+func test_a_standing_casters_staff_animation_is_put_off() -> void:
+	var spells: SpellRuntime = _arena.spells
+	for actor: int in [1, 3]:
+		_arena.place_caster(actor, Vector2(0.0, 40.0 * actor))
+		_arena.install_cards(actor, 0, ["hammer"])
+		_aim(actor)
+		check(_arena.cast(actor, 0), "a slam is pressed")
+	_arena.run(STEP)
+	var began: Array[float] = [spells.poses().started_at(1), spells.poses().started_at(3)]
+	var rows := StandingRows.new()
+	rows.actors = spells._actor_table()
+	rows.stopped = StoppedTime.new()
+	rows.stopped.stop_all_but(9, 1.0)
+	rows.stopped.step(0.0)
+	rows.delta = 0.25
+	check(rows.holds(1) and rows.holds(3), "both stand")
+	spells.poses().stand(rows)
+	check_equal([spells.poses().started_at(1), spells.poses().started_at(3)], [began[0] + 0.25, began[1] + 0.25], "both staffs are put off by the step")
+	check(is_inf(spells.poses().started_at(2)), "who began none still has none")
+
+
+## The view's answer for every slot after a hand-over is the runtime's, and `begun` are the actors it walks.
+func _check_every_landing(poses: StaffPoses, begun: Array[int], when: String) -> void:
+	_arena.spells.hand_views()
+	check_equal(Array(poses._begun), begun, "the staffs begun: %s" % when)
+	var off: int = 0
+	for actor in SpellRuntime.ACTORS:
+		if _arena.spells.view.poses.staff_land_point(actor) != poses.staff_land_point(actor):
+			off += 1
+	check_equal(off, 0, "slots the copy answers otherwise: %s" % when)
+
+
 ## What a telegraph's lane asks of its caster's body (perf plan T4-10g): a leap's landing through
 ## its wind-up and its flight, and a dash's pass while it winds up, are the runtime's
 ## answers as each hand-over found them, and stay so whatever the runtime does until the next.

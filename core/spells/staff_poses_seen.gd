@@ -70,8 +70,10 @@ func take_aims(aim_dirs: PackedVector2Array) -> void:
 ## `from` wherever the state is written); what was worked out here is forgotten.
 func copy_from(from: StaffPoses, now: float, aim_dirs: PackedVector2Array) -> void:
 	# First, so the memo of the animations that are over it may fill is taken below.
-	for actor in SpellRuntime.ACTORS:
-		_lands[actor] = from.staff_land_point(actor) if _turns_to_land(from, actor) else Vector2.INF
+	_lands.fill(Vector2.INF)
+	for actor: int in from._begun:
+		if _turns_to_land(from, actor):
+			_lands[actor] = from.staff_land_point(actor)
 	for name in PACKED:
 		var mine: Variant = get(name)
 		mine.clear()

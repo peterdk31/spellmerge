@@ -36,6 +36,9 @@ var level: float = 1.0
 ## The depth level of that room (`run_room_leveled`: its scale with one player, its depth only; 1:
 ## as the data says): how sharp its enemies aim.
 var depth_level: float = 1.0
+## How much harder the bosses, the elites and the others of that room's place hit (`run_place_harmed`; 1: as
+## the data says).
+var place_harm: Vector3 = Vector3.ONE
 
 
 func _ready() -> void:
@@ -48,6 +51,7 @@ func _ready() -> void:
 		return
 	events.run_room_scaled.connect(_on_run_room_scaled)
 	events.run_room_leveled.connect(_on_run_room_leveled)
+	events.run_place_harmed.connect(_on_run_place_harmed)
 	events.enemy_standing.connect(_on_enemy_standing)
 
 
@@ -72,10 +76,30 @@ func _on_run_room_leveled(room_level: float) -> void:
 	depth_level = room_level
 
 
+## The place of the room makes its foes hit harder (`run_place_harmed`).
+func _on_run_place_harmed(bosses: float, elites: float, others: float) -> void:
+	var told := Vector3(bosses, elites, others)
+	if not told.is_finite() or told[told.min_axis_index()] <= 0.0:
+		push_warning("Difficulty: a place's harm of %s, so it stays %s." % [told, place_harm])
+		return
+	place_harm = told
+
+
+## How much harder `actor` hits here: its kind's share of `place_harm`, 1 for one with hits of its own. (An add, a
+## piece and a partner take their boss's, from Flow.)
+func _harm_of(actor: Actor) -> float:
+	if actor.data == null or actor.data.own_harm:
+		return 1.0
+	if actor.data.boss or actor.data.is_mini_boss():
+		return place_harm.x
+	return place_harm.y if actor.is_elite() else place_harm.z
+
+
 ## An enemy or a boss is about to stand in the room: it takes the room's depth level (its `room_level`,
-## which its AI's aim sharpens by) and its health by it (`stat_scale`, an elite's times ELITE_HEALTH).
+## which its AI's aim sharpens by), its place's harm (`harm`) and its health by it (`stat_scale`, an elite's times ELITE_HEALTH).
 func _on_enemy_standing(enemy: Node) -> void:
 	var actor := enemy as Actor
 	if actor != null:
 		actor.room_level = depth_level
+		actor.harm = _harm_of(actor)
 		actor.stat_scale = level * (ELITE_HEALTH if actor.is_elite() else 1.0)

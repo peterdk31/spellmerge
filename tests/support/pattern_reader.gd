@@ -23,6 +23,9 @@ var beams: Dictionary[int, PackedFloat32Array] = {}
 var marks: Array[Vector4] = []
 ## What stands in the way of a shot at the boss (where, and how far round it), for one who walks round it (`look_cover`).
 var cover: Array[Vector3] = []
+## Whose each mark is, and by row whose each live beam (actor ids).
+var marks_of := PackedInt32Array()
+var beams_of: Dictionary[int, int] = {}
 const BLOCKED: float = 14.0
 ## The row a charge's lane is kept in among the beams, the ticks it is minded after its wind-up, and it now.
 const LANE_ROW: int = -1
@@ -48,6 +51,8 @@ func look(projectiles: Node, spells: Node, mover: Actor = null) -> void:
 	shots = {}
 	beams = {}
 	marks.clear()
+	marks_of.clear()
+	beams_of.clear()
 	var team: PackedInt32Array = PackedInt32Array(projectiles.get("_team"))
 	var radius: PackedFloat32Array = projectiles.get("_radius")
 	var grid: RoomGrid = projectiles.call("grid")
@@ -60,6 +65,7 @@ func look(projectiles: Node, spells: Node, mover: Actor = null) -> void:
 			var strike: Vector4 = StrikeRings.strike_of(projectiles.get("shot_view"), seen, grid.view, slot)
 			if strike.z > 0.0 and strike.w <= StrikeRings.SHOWS:
 				marks.append(Vector4(strike.x, strike.y, strike.z, strike.w * 60.0))
+				marks_of.append(projectiles.get("_actor")[slot])
 	for carrier: Object in spells.get("_carriers").values():
 		if &"_bm_on" in carrier:
 			for row in carrier._bm_on.size():
@@ -67,11 +73,13 @@ func look(projectiles: Node, spells: Node, mover: Actor = null) -> void:
 					var from: Vector2 = carrier._bm_points[row * carrier._bm_stride]
 					var to: Vector2 = carrier._bm_end[row]
 					beams[row] = PackedFloat32Array([from.x, from.y, to.x, to.y, carrier._beam_width(row)])
+					beams_of[row] = carrier._bm_actor[row]
 		if &"_lb_on" in carrier:
 			for at in carrier._lb_on.size():
 				if carrier._lb_on[at] != 0 and projectiles.get_node(^"/root/Actors").team_of(carrier._lb_actor[at]) != ActorsScript.TEAM_WIZARDS:
 					var to: Vector2 = carrier.lob_landing(at)
 					marks.append(Vector4(to.x, to.y, carrier._lb_spell[at].radius, maxf(carrier._lb_time[at] - carrier._lb_age[at], 0.0) * 60.0))
+					marks_of.append(carrier._lb_actor[at])
 	_faces = Vector2.ZERO
 	if mover != null:
 		_look_lane(mover, spells)

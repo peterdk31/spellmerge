@@ -9,19 +9,23 @@ extends RefCounted
 ##   anything of it threatens one.
 ## - **Lost:** the health the players lost a minute, each.
 ## - **Shots:** where the players' shots ended: on the boss, on it while it cannot be hurt, stopped by the front it
-##   carries, on others (adds, props), on a wall, nowhere.
+##   carries, on others (adds, props), on a wall, nowhere. One that pierces is told at every body it strikes and again
+##   at its end.
 
 const FATES: Array[StringName] = [&"hit", &"shut", &"front", &"others", &"wall", &"missed"]
 
 var record: Dictionary = {}
 ## By seat, the seconds nothing threatens them now.
 var _quiet_for := PackedFloat32Array()
+## The phase of the tick before: a quiet stretch is told within one.
+var _quiet_in: int = 0
 var _attacks: Array[Dictionary] = []
 
 
 func begin(boss: StringName, players: int, build: StringName, dice: int, health: float) -> void:
-	record = {"boss": String(boss), "players": players, "build": String(build), "seed": dice, "health": health, "damage": 0.0, "seconds": 0.0, "fell": false, "pushed": 0, "hits": 0, "unseen": 0, "phases": [], "attacks": {}}
+	record = {"boss": String(boss), "players": players, "build": String(build), "seed": dice, "health": health, "damage": 0.0, "seconds": 0.0, "fell": false, "pushed": 0, "hits": 0, "unseen": 0, "took": [], "phases": [], "attacks": {}}
 	_attacks.clear()
+	_quiet_in = 0
 	_quiet_for.resize(players)
 	_quiet_for.fill(0.0)
 
@@ -38,6 +42,9 @@ func phase(at: int) -> Dictionary:
 
 ## A tick of the fight.
 func tick(at: int, delta: float, open: bool) -> void:
+	if at != _quiet_in:
+		_quiet_for.fill(0.0)
+		_quiet_in = at
 	record["seconds"] += delta
 	phase(at)["seconds"] += delta
 	phase(at)["open"] += delta if open else 0.0
@@ -63,12 +70,16 @@ func seat_tick(at: int, delta: float, seat: int, by: PackedInt32Array, lost: flo
 ## An attack begins: its number.
 func attack(at: int, name: String) -> int:
 	phase(at)["attacks"] += 1
+	_row_of(name)["made"] += 1
+	_attacks.append({"name": name, "reached": false})
+	return _attacks.size() - 1
+
+
+func _row_of(name: String) -> Dictionary:
 	var all: Dictionary = record["attacks"]
 	if not all.has(name):
 		all[name] = {"made": 0, "reached": 0, "winds": []}
-	all[name]["made"] += 1
-	_attacks.append({"name": name, "reached": false})
-	return _attacks.size() - 1
+	return all[name]
 
 
 func gap(at: int, seconds: float) -> void:
@@ -77,16 +88,18 @@ func gap(at: int, seconds: float) -> void:
 
 func wound(at: int, name: String, seconds: float) -> void:
 	phase(at)["winds"].append(snappedf(seconds, 0.01))
-	if (record["attacks"] as Dictionary).has(name):
-		record["attacks"][name]["winds"].append(snappedf(seconds, 0.01))
+	# (Told before the attack itself is counted, the first time.)
+	if name != "":
+		_row_of(name)["winds"].append(snappedf(seconds, 0.01))
 
 
 func shot(at: int, fate: StringName, count: int = 1) -> void:
 	phase(at)["shots"][String(fate)] += count
 
 
-## A hit on a player, and whether anything had threatened them just before.
-func struck(seen: bool) -> void:
+## A hit on a player: whether anything had threatened them just before, and what it took.
+func struck(seen: bool, amount: float) -> void:
+	record["took"].append(snappedf(amount, 0.1))
 	record["hits"] += 1
 	record["unseen"] += 0 if seen else 1
 
@@ -165,7 +178,10 @@ static func tables(records: Array[Dictionary], by_phase: bool = true) -> PackedS
 		for one: Dictionary in fights:
 			for what: String in sum:
 				sum[what] += one[what]
-		out.append("%s: health %.0f, %.0f damage a second of all players, %d hits taken, %.0f%% of them by something not read as a threat" % [row["key"].replace(" |", ","), sum["health"] / fights.size(), sum["damage"] / maxf(sum["seconds"], 1.0), sum["hits"], 100.0 * sum["unseen"] / maxf(sum["hits"], 1.0)])
+		var took: Array = []
+		for one: Dictionary in fights:
+			took.append_array(one["took"])
+		out.append("%s: health %.0f, %.0f damage a second of all players, %d hits taken of %.0f each (the hardest %.0f), %.0f%% of them by something not read as a threat" % [row["key"].replace(" |", ","), sum["health"] / fights.size(), sum["damage"] / maxf(sum["seconds"], 1.0), sum["hits"], median(took), took.max() if not took.is_empty() else 0.0, 100.0 * sum["unseen"] / maxf(sum["hits"], 1.0)])
 	return out
 
 

@@ -6,8 +6,10 @@ const Fights := preload("res://tests/bots/far_fights.gd")
 const Strong := preload("res://tests/bots/strong_builds.gd")
 const Tally := preload("res://tests/bots/far_tally.gd")
 const ThreatReader := preload("res://tests/support/threat_reader.gd")
+const HitSizes := preload("res://tests/bots/hit_sizes.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const HURT: float = 6.0
+const BOSS: int = 40
 
 
 func after_each() -> void:
@@ -85,21 +87,32 @@ func test_a_shot_threatens_whom_it_will_pass() -> void:
 	check(reader.threats(Vector2(100.0, 60.0), HURT).is_empty(), "not one it misses by far")
 	check(reader.threats(Vector2(-60.0, 0.0), HURT).is_empty(), "nor one it has passed")
 	check(reader.threats(Vector2(260.0, 0.0), HURT).is_empty(), "nor one it is more than a second from")
+	reader._lives = {0: 10.0}
+	check(reader.threats(Vector2(100.0, 20.0), HURT).is_empty(), "nor one whose life ends on the way")
 
 
 func test_what_is_shown_on_the_floor_threatens() -> void:
 	var reader := ThreatReader.new()
 	reader.attack = 1
+	reader._own_ids = PackedInt32Array([BOSS])
 	reader.marks = [Vector4(0.0, 0.0, 20.0, 90.0)] as Array[Vector4]
+	reader.marks_of = PackedInt32Array([BOSS])
 	check_equal(reader.threats(Vector2(40.0, 0.0), HURT), PackedInt32Array([1]), "a ring next to them")
 	check(reader.threats(Vector2(80.0, 0.0), HURT).is_empty(), "not one across the room")
+	reader.marks_of[0] = BOSS + 1
+	check_equal(reader.threats(Vector2(40.0, 0.0), HURT), PackedInt32Array([ThreatReader.ADDS]), "an add's is not the boss's")
 	reader.marks.clear()
 	reader.blows = [Vector4(0.0, 0.0, 60.0, 90.0)] as Array[Vector4]
+	reader._blows_of = PackedInt32Array([BOSS])
 	check(not reader.threats(Vector2(75.0, 0.0), HURT).is_empty(), "a blow that comes down where they are")
 	check(reader.threats(Vector2(10.0, 0.0), HURT).is_empty(), "not one that comes down farther out")
 	reader.blows.clear()
 	reader.waves = [Vector4(0.0, 0.0, 10.0, 2.0)] as Array[Vector4]
+	reader._waves_of = PackedInt32Array([BOSS])
+	reader._waves_end = PackedFloat32Array([90.0])
 	check(not reader.threats(Vector2(120.0, 0.0), HURT).is_empty(), "a wave that comes")
+	reader._waves_end[0] = 10.0
+	check(reader.threats(Vector2(120.0, 0.0), HURT).is_empty(), "not one that ends before it is there")
 	reader.waves.clear()
 	reader.beams = {0: PackedFloat32Array([0.0, 0.0, 200.0, 0.0, 4.0])}
 	check(not reader.threats(Vector2(100.0, 20.0), HURT).is_empty(), "a beam beside them")
@@ -126,6 +139,9 @@ func test_the_counts_add_up() -> void:
 		tally.seat_tick(0, 0.1, 0, PackedInt32Array([first]) if at < 15 else PackedInt32Array(), 1.0 if at == 0 else 0.0)
 	check_equal(second, first + 1, "attacks are numbered")
 	tally.gap(0, 2.0)
+	tally.wound(0, "C", 0.5)
+	check_equal(tally.record["attacks"]["C"], {"made": 0, "reached": 0, "winds": [0.5]}, "a wind-up told before its attack is kept")
+	tally.record["attacks"].erase("C")
 	tally.shot(0, &"hit", 3)
 	tally.shot(0, &"front")
 	var phase: Dictionary = tally.phase(0)
@@ -144,3 +160,18 @@ func test_the_counts_add_up() -> void:
 	check(lines[2].contains("| 6 | 75 | 4.5 | 10 | 2.00 |"), "seconds a fight, its quiet share, the longest: %s" % lines[2])
 	check(lines[2].ends_with("| 75 | 0 | 25 | 0 | 0 | 0 |"), "and where the shots ended: %s" % lines[2])
 	check(lines.has("| one | 1 | A | 4 | 50 | 0.00 |"), "an attack's row sums the fights")
+
+
+func test_a_hit_is_told_by_what_strikes() -> void:
+	var profile := HitProfile.new()
+	check_equal(HitSizes.kind_of(profile, 5.0), "small shot", "a narrow shot")
+	check_equal(HitSizes.kind_of(profile, HitSizes.BIG), "big shot", "one as wide as a wizard")
+	for kind: Array in [[&"ray", "beam"], [&"swing", "melee"], [&"burst", "burst"]]:
+		profile.kind = kind[0]
+		check_equal(HitSizes.kind_of(profile, 20.0), kind[1], "a %s" % kind[0])
+
+
+func test_hits_are_shares_of_a_wizards_health() -> void:
+	var wizard := (load("res://content/wizard/base/wizard.tscn") as PackedScene).instantiate() as Actor
+	check_equal((wizard.get_node("Health") as Health).max_health, HitSizes.HEALTH, "a wizard's health")
+	wizard.free()

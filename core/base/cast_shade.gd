@@ -3,8 +3,9 @@ extends Marker2D
 ## A long shade that a standing thing casts away from a low light, and that changes with it: data on a
 ## plain node, as a `LightSpot` is. A prop's look puts one in the tree at its feet (`PropStateLook.casts`) and
 ## lowers it as its top comes off; a room's scene has a plain sprite cast one by the group GROUP and the
-## metadata CASTS (Feel puts the node in for it). Feel has it thrown away from its room's light
-## (`RoomBase.shade_light`; gameplay/feel/lit_shades.gd); in a room that names none it throws none.
+## metadata CASTS (Feel puts the node in for it); a body that never moves (a training dummy) has one in its own
+## scene. Feel has it thrown away from its room's light (`RoomBase.shade_light`; gameplay/feel/lit_shades.gd); in a
+## room that names none it throws none.
 ##
 ## View only: nothing in the game reads it.
 
@@ -24,8 +25,8 @@ const NO_LIGHT: Vector2 = Vector2.INF
 static var _changed: Dictionary[int, bool] = {}
 
 ## The ground it stands on, from this node, and how high it stands over it (px).
-var ground: Rect2 = Rect2()
-var height: float = 0.0:
+@export var ground: Rect2 = Rect2()
+@export var height: float = 0.0:
 	set(value):
 		if value != height:
 			height = value
@@ -39,8 +40,8 @@ var light: Vector2 = NO_LIGHT:
 			_change()
 ## The picture whose shape it throws from this node's place, its foot (null: its ground's box), and the part
 ## of it (none: all of it). Set before it is in the tree: another shape is another shade.
-var art: Texture2D = null
-var region: Rect2i = Rect2i()
+@export var art: Texture2D = null
+@export var region: Rect2i = Rect2i()
 ## How much of that picture lies under the foot, toward the light, as a share of `height`: the shade of a wide foot
 ## begins before its middle (`PropStateLook.casts_below`).
 var below: float = 0.0

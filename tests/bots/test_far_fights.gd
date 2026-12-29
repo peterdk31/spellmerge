@@ -75,6 +75,8 @@ func test_each_boss_stands_at_the_strength_of_its_row() -> void:
 			var made: RunScaling = Fights.scaling_of(scale, players)
 			_near(made.room_scale(0, 58, players), scale.x, 0.001, "%s with %d" % [boss, players])
 			_near(made.room_scale(0, 58, 1), scale.y, 0.001, "%s's level with %d" % [boss, players])
+	var harm: PlaceHarm = Fights.CHAMBERS.scaling.per_place[2]
+	check_equal(Fights.scaling_of(Vector2.ONE, 1, harm).harm_table(), PackedFloat32Array([harm.bosses, harm.elites, harm.others]), "its one place's foes hit as the third place's do")
 	_near(Fights.scale_of(&"castaway", 1).x, Fights.CHAMBERS.biome_room_scale(Fights.CHAMBERS.chambers[2].rules, 35, 1), 0.001, "the Castaway's is the 36th room")
 
 

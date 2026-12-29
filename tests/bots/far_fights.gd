@@ -155,12 +155,14 @@ static func scale_of(boss: StringName, players: int) -> Vector2:
 	return Vector2(CHAMBERS.biome_room_scale(rules.rules, depth, players) * rules.row_scale(row, players), CHAMBERS.biome_room_scale(rules.rules, depth, 1))
 
 
-## The same scale at every depth of a run of `players`.
-static func scaling_of(scale: Vector2, players: int) -> RunScaling:
+## The same scale at every depth of a run of `players`, whose one place's foes hit as `harm` says (null: as their data does).
+static func scaling_of(scale: Vector2, players: int, harm: PlaceHarm = null) -> RunScaling:
 	var made := RunScaling.new()
 	made.per_depth = ScaleCurve.make(scale.y, scale.y)
 	var most: int = RunScaling.MOST_PLAYERS - 1
 	made.per_player = ScaleCurve.make(1.0, 1.0 + (scale.x / scale.y - 1.0) * most / maxi(players - 1, 1))
+	if harm != null:
+		made.per_place = [harm] as Array[PlaceHarm]
 	return made
 
 
@@ -179,7 +181,7 @@ func _play(boss: StringName, players: int, build: StringName, dice: int) -> bool
 		data.biomes = [alone] as Array[StringName]
 		data.min_depth = 0
 		run = PinnedRun.pin(_registry, _registry.call("get_resource", &"rooms", BOSSES[boss][3]) as RoomBase, alone, RoomKind.FILL_MINI_BOSS if data.is_mini_boss() else RoomKind.FILL_BOSS)
-	(_registry.call("get_resource", &"runs", run) as RunDefinition).scaling = scaling_of(scale_of(boss, players), players)
+	(_registry.call("get_resource", &"runs", run) as RunDefinition).scaling = scaling_of(scale_of(boss, players), players, CHAMBERS.scaling.per_place[BOSSES[boss][0]])
 	_flow.set(&"run_id_to_play", run)
 	seed(dice)
 	if not _flow.call("start_run", 0) or not await wait_for(func() -> bool: return _flow.call("get_wizard", players - 1) != null and _find(boss), 900):

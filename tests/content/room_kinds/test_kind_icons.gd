@@ -40,6 +40,17 @@ func test_every_kind_has_an_icon() -> void:
 	check(not KindIconScript.region_of(RoomKind.new()).has_area(), "no icon: nothing told")
 
 
+## A sign says with the mark that a fight comes first, but where its icon shows it or there is none.
+func test_the_mark_of_a_fight_is_worn_where_the_icon_does_not_show_it() -> void:
+	var worn: Dictionary[StringName, bool] = {
+		&"rune_hollow": true, &"chamber_fire": true, &"fight": false, &"challenge": false, &"boss": false, &"lair": false,
+		&"treasure": false, &"secret": false, &"rest": false,
+	}
+	for id: StringName in worn:
+		check_equal(KindIconScript.wears_mark(_registry.get_resource(&"room_kinds", id) as RoomKind), worn[id], "%s's sign" % id)
+	check(not KindIconScript.wears_mark(null), "no kind: no mark")
+
+
 ## A map at any scale shows an icon at a size no pixel of it is lost at, and never past its room.
 func test_an_icon_is_drawn_whole() -> void:
 	for room in range(12, 80):

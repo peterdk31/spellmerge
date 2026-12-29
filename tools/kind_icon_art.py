@@ -353,31 +353,57 @@ def _coin(x: float, y: float, r: float = 3.4) -> Part:
 
 
 def treasure() -> list[Part]:
-    """An iron-bound chest thrown open, gold heaped to its brim."""
-    parts: list[Part] = [
-        box(2.6, 2.0, 29.4, 13.0, bevel=1.4, corner=4.6, material="Wood", surface="board"),
-        box(5.4, 5.4, 26.6, 17.0, bevel=0.0, corner=2.6, colour=OUTLINE),
-        *[box(x, 1.6, x + 3.0, 13.4, bevel=0.6, corner=1.0, material="Slate") for x in (2.2, 26.8)],
-        *[_coin(x, y) for x, y in ((8.6, 14.6), (23.4, 14.6), (13.0, 11.6), (19.4, 11.8), (16.0, 14.6))],
-        box(2.6, 16.6, 29.4, 30.4, bevel=0.9, corner=0.8, material="Wood", surface="board"),
-        *[box(x, 16.4, x + 3.6, 30.8, bevel=0.6, material="Slate") for x in (1.8, 26.6)],
-        box(1.8, 15.8, 30.2, 19.0, bevel=0.7, material="Spark"),
-        box(12.0, 17.0, 20.0, 26.0, bevel=0.9, corner=1.4, material="Spark", glint=True),
-        ball((16.0, 20.8), 1.3, 1.3, colour=OUTLINE, seam=False), box(15.4, 21.0, 16.6, 24.0, bevel=0.0, colour=OUTLINE, seam=False),
+    """An iron-bound chest thrown open, gold heaped over its brim and spilling to the floor."""
+    lid = [(6.4, 15.0), (3.0, 8.4), (5.4, 3.4), (10.4, 1.2), (21.6, 1.2), (26.6, 3.4), (29.0, 8.4), (25.6, 15.0)]
+    inner = [(16.0 + (x - 16.0) * 0.76, 9.4 + (y - 8.4) * 0.74) for x, y in lid]
+    return [
+        poly(lid, bevel=1.4, material="Wood", surface="board"),
+        poly(inner, bevel=0.0, colour=OUTLINE),
+        *[_coin(x, y) for x, y in ((9.6, 14.6), (22.4, 14.6), (13.0, 10.8), (19.4, 11.0), (16.0, 14.2))],
+        box(6.0, 16.6, 26.0, 28.6, bevel=0.9, corner=0.8, material="Wood", surface="board"),
+        *[box(x, 16.4, x + 3.2, 29.0, bevel=0.6, material="Slate") for x in (5.2, 23.6)],
+        box(4.8, 15.8, 27.2, 18.8, bevel=0.7, material="Spark"),
+        box(12.6, 16.8, 19.4, 24.8, bevel=0.9, corner=1.4, material="Spark", glint=True),
+        ball((16.0, 20.0), 1.2, 1.2, colour=OUTLINE, seam=False), box(15.4, 20.2, 16.6, 23.0, bevel=0.0, colour=OUTLINE, seam=False),
+        *[_coin(x, y, r) for x, y, r in ((3.6, 27.6, 3.0), (28.4, 27.6, 3.0), (7.6, 28.8, 2.4), (24.0, 28.8, 2.4))],
     ]
-    return parts
 
 
 def pocket_chest() -> list[Part]:
-    """A shut chest standing in a portal's ring: the vault in a pocket of the void."""
+    """A shut chest in a rift torn open, its edge all points: the vault in a pocket of the void."""
     return [
-        ball((16.0, 14.6), 14.8, 14.0, lean=0.5, material="Void", glint=True),
-        ball((16.0, 14.6), 11.4, 10.6, colour=OUTLINE),
-        box(4.4, 11.6, 27.6, 21.0, bevel=1.6, corner=4.4, material="Wood", surface="board"),
-        box(4.4, 19.0, 27.6, 31.0, bevel=0.9, corner=0.8, material="Wood", surface="board"),
-        *[box(x, 11.4, x + 3.0, 31.2, bevel=0.6, corner=1.0, material="Slate") for x in (3.8, 25.2)],
-        box(3.8, 18.6, 28.2, 21.6, bevel=0.7, material="Spark"),
-        poly([(16.0, 14.8), (20.6, 20.4), (16.0, 26.0), (11.4, 20.4)], bevel=1.2, material="Void", glint=True),
+        moved(poly(_star(9, 16.0, 11.4), bevel=1.6, material="Void", glint=True), 16.0, 16.0),
+        ball((16.0, 16.0), 9.8, 9.8, colour=OUTLINE),
+        box(7.6, 9.8, 24.4, 17.4, bevel=1.4, corner=3.6, material="Wood", surface="board"),
+        box(7.6, 15.6, 24.4, 24.4, bevel=0.8, corner=0.7, material="Wood", surface="board"),
+        *[box(x, 9.6, x + 2.4, 24.6, bevel=0.5, corner=0.8, material="Slate") for x in (7.0, 22.6)],
+        box(7.0, 15.2, 25.0, 17.8, bevel=0.6, material="Spark"),
+        poly([(16.0, 11.8), (19.8, 16.6), (16.0, 21.4), (12.2, 16.6)], bevel=1.0, material="Void", glint=True),
+    ]
+
+
+def small_treasure() -> list[Part]:
+    """The open chest with one heap of gold in it, and nothing finer than the smallest size shows."""
+    heap = [(7.0, 17.0), (8.6, 12.4), (12.0, 9.4), (16.0, 8.4), (20.0, 9.4), (23.4, 12.4), (25.0, 17.0)]
+    return [
+        poly([(4.4, 14.0), (2.0, 8.0), (5.0, 3.0), (9.0, 1.0), (23.0, 1.0), (27.0, 3.0), (30.0, 8.0), (27.6, 14.0)], bevel=1.4, material="Wood"),
+        poly([(6.8, 16.0), (5.4, 8.2), (8.4, 5.2), (23.6, 5.2), (26.6, 8.2), (25.2, 16.0)], bevel=0.0, colour=OUTLINE),
+        poly(heap, bevel=2.2, material="Spark", glint=True),
+        box(6.2, 17.0, 25.8, 29.6, bevel=1.2, corner=0.8, material="Wood"),
+        box(4.6, 15.8, 27.4, 19.4, bevel=0.9, material="Spark"),
+        box(12.8, 17.0, 19.2, 25.4, bevel=0.9, corner=0.8, material="Spark", glint=True),
+        box(15.0, 20.0, 17.0, 23.0, bevel=0.0, colour=OUTLINE, seam=False),
+    ]
+
+
+def small_pocket_chest() -> list[Part]:
+    """The chest in its rift, larger in it and without its irons."""
+    return [
+        moved(poly(_star(9, 16.0, 12.4), bevel=1.6, material="Void"), 16.0, 16.0),
+        box(6.8, 8.6, 25.2, 17.0, bevel=1.4, corner=3.6, material="Wood"),
+        box(6.8, 16.0, 25.2, 25.4, bevel=1.0, corner=0.7, material="Wood"),
+        box(6.8, 14.8, 25.2, 18.0, bevel=0.7, material="Spark"),
+        poly([(16.0, 11.4), (20.8, 16.4), (16.0, 21.4), (11.2, 16.4)], bevel=1.2, material="Void", glint=True),
     ]
 
 
@@ -399,16 +425,16 @@ def puzzle() -> list[Part]:
 
 
 def secret() -> list[Part]:
-    """A cracked rock, the void's light out of its cracks, and on it the one thing it says: what is this?"""
+    """A rock broken in two, and out of it in the void's light the one thing it says: what is this?"""
     void = PALETTE["Void"]
-    rock = [(1.4, 30.6), (1.0, 20.0), (4.0, 11.0), (9.0, 4.4), (17.0, 1.2), (24.6, 4.0), (29.6, 11.6), (31.0, 21.0), (30.4, 30.6)]
-    cracks = [((9.0, 4.4), (8.2, 10.6)), ((8.2, 10.6), (4.8, 15.0)), ((31.0, 21.0), (25.6, 19.4)), ((25.6, 19.4), (24.6, 25.0)), ((6.6, 30.0), (8.6, 24.0)), ((8.6, 24.0), (4.0, 20.6))]
-    hook = [(11.4, 11.6), (12.6, 8.4), (16.0, 7.2), (19.4, 8.6), (20.4, 11.8), (18.8, 14.8), (16.2, 16.8), (16.0, 20.0)]
+    hook = [(9.4, 8.0), (11.4, 4.2), (16.0, 2.8), (20.6, 4.4), (22.2, 8.4), (20.2, 12.4), (16.6, 14.8), (16.0, 18.4)]
     return [
-        poly(rock, bevel=2.6, material="Stone", raised=True),
-        *[rod(a, b, 0.9, colour=void[2], seam=False) for a, b in cracks],
-        *[rod(a, b, 2.5, colour=OUTLINE) for a, b in zip(hook, hook[1:])], ball((16.0, 25.6), 3.1, 3.1, colour=OUTLINE),
-        *[rod(a, b, 1.6, colour=void[2], seam=False) for a, b in zip(hook, hook[1:])], ball((16.0, 25.6), 2.1, 2.1, colour=void[2], seam=False),
+        poly([(1.0, 31.0), (1.6, 24.0), (5.4, 18.6), (10.0, 19.8), (13.0, 25.0), (12.0, 31.0)], bevel=1.8, material="Stone", raised=True),
+        poly([(31.0, 31.0), (30.6, 22.6), (26.0, 17.4), (21.4, 20.4), (19.4, 25.6), (20.6, 31.0)], bevel=1.8, material="Stone", raised=True),
+        *[rod(a, b, 0.8, colour=void[2], seam=False) for a, b in (((6.0, 19.6), (7.4, 23.6)), ((7.4, 23.6), (4.6, 27.6)), ((26.0, 18.6), (24.4, 23.0)), ((24.4, 23.0), (27.4, 27.0)))],
+        *[rod(a, b, 2.5, colour=void[1], seam=at == 0) for at, (a, b) in enumerate(zip(hook, hook[1:]))],
+        *[rod(a, b, 1.2, colour=void[2], seam=False) for a, b in zip(hook, hook[1:])],
+        ball((16.0, 26.0), 3.3, 3.3, colour=void[1]), ball((16.0, 26.0), 1.9, 1.9, colour=void[2], seam=False),
     ]
 
 
@@ -461,7 +487,7 @@ def check() -> list[Part]:
 
 
 # The pictures drawn otherwise at the smallest size, where all they show would be a blur.
-SMALL: dict[str, Callable[[], list[Part]]] = {"chamber_elements": few_elements}
+SMALL: dict[str, Callable[[], list[Part]]] = {"chamber_elements": few_elements, "treasure": small_treasure, "pocket_chest": small_pocket_chest}
 
 
 def parts_of(name: str, side: int) -> list[Part]:

@@ -34,7 +34,7 @@ const SHUT: Color = Color(0.4, 0.4, 0.48)
 const DOOR_OUT: float = 8.0
 ## The most an icon takes, in map pixels: it is drawn at the largest of its sizes that fits whole
 ## (`KindIcon.side_for`), so a map at any scale shows every pixel of one.
-const SIDE: int = 11
+const SIDE: int = 12
 
 ## The room shown (NONE: no chamber run is on).
 var room: int = NONE

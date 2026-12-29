@@ -1,5 +1,5 @@
 extends "res://tests/support/suite.gd"
-## The map as this machine draws it (connected biomes CB9): each bridge mouth's kind symbol, big and
+## The map as this machine draws it (connected biomes CB9): each bridge mouth's kind, an icon, big and
 ## lit, rising in by rows as a wizard comes near (the owner, 2026-11-19); the held Y map, opening over frames inside its own player's view's
 ## cell only; and the party's map and the dark over the unvisited rooms right on a machine that joins
 ## mid-run (it hears only the restore). On the real autoloads with the split test map
@@ -159,7 +159,7 @@ func test_a_mouth_tells_the_kind_behind_it_big_and_lit_rising_as_a_wizard_comes_
 	var symbols: MouthSymbolsScript = feel.call(&"mouth_symbols") as MouthSymbolsScript
 	mouths.step(0.0, _grid())
 	symbols.step(0.0, actors, 1, _grid())
-	check_equal(symbols.count(), mouths.mouths(), "a symbol a mouth")
+	check_equal(symbols.count(), mouths.mouths(), "a icon a mouth")
 	check(MouthSymbolsScript.SIDE >= 21, "big: %d px" % MouthSymbolsScript.SIDE)
 	var side: float = MouthSymbolsScript.SIDE
 	var into_west: int = -1
@@ -168,7 +168,7 @@ func test_a_mouth_tells_the_kind_behind_it_big_and_lit_rising_as_a_wizard_comes_
 		var area := Rect2(mouths.area_of(mouth))
 		var box := Rect2(symbols.corner_of(mouth), Vector2.ONE * side)
 		var on: int = _grid().place_at(box.get_center())
-		check(not box.intersects(area) and _hearing().is_walkway(on), "mouth %d's symbol is on its bridge, outside the mouth" % mouth)
+		check(not box.intersects(area) and _hearing().is_walkway(on), "mouth %d's icon is on its bridge, outside the mouth" % mouth)
 		check(not box.intersects(_grid().place_rect(mouths.room_of(mouth))), "clear of its room, which its dark covers until entered")
 		check(box.get_center().distance_to(_grid().place_rect(mouths.room_of(mouth)).get_center()) > area.get_center().distance_to(_grid().place_rect(mouths.room_of(mouth)).get_center()), "on the side away from its room")
 		check_equal(box.position, box.position.floor(), "in whole pixels")
@@ -192,7 +192,7 @@ func test_a_mouth_tells_the_kind_behind_it_big_and_lit_rising_as_a_wizard_comes_
 		rows.append(symbols.rows_of(into_west))
 		var light: Marker2D = symbols.light_of(into_west)
 		strengths.append(LightSpot.strength_of(light) if light != null else 0.0)
-	check_equal(rows, [1, 2, 3, 4, 5, 6, 7] as Array[int], "near it, the symbol rises in a row a frame")
+	check_equal(rows, [1, 2, 3, 4, 5, 6, 7] as Array[int], "near it, the icon rises in a row a frame")
 	for i in strengths.size():
 		check(is_equal_approx(strengths[i], MouthSymbolsScript.LIGHT_STRENGTH * rows[i] / KindIconScript.ROWS), "its light brightens with its rows (%s)" % [strengths])
 	var shown: Marker2D = symbols.light_of(into_west)
@@ -241,8 +241,8 @@ func test_the_done_look_dims_the_icon_and_draws_a_tick_in_stages() -> void:
 
 
 ## A fight room cleared: every doorway sign into it steps to the done look a stage a frame, its
-## light dimming with it, and the map's symbol shows it; the rooms not cleared keep their look.
-func test_a_cleared_rooms_doorway_signs_and_map_symbol_show_it_cleared() -> void:
+## light dimming with it, and the map's icon shows it; the rooms not cleared keep their look.
+func test_a_cleared_rooms_doorway_signs_and_map_icon_show_it_cleared() -> void:
 	var map: BiomeMap = _start(1)
 	var mouths: MouthLooksScript = feel.call(&"mouth_looks") as MouthLooksScript
 	var symbols: MouthSymbolsScript = feel.call(&"mouth_symbols") as MouthSymbolsScript
@@ -295,7 +295,7 @@ func test_a_cleared_rooms_doorway_signs_and_map_symbol_show_it_cleared() -> void
 	while view.is_moving():
 		view.advance()
 		court.append(view.done_of(EAST))
-	check_equal(court, [1, 2, 3, 4, 5, 6, 7] as Array[int], "open, the court's symbol steps to it a stage a frame")
+	check_equal(court, [1, 2, 3, 4, 5, 6, 7] as Array[int], "open, the court's icon steps to it a stage a frame")
 
 
 ## After a restore the done look is drawn as it stands, either way, nothing played in.
@@ -428,7 +428,7 @@ func test_a_fountains_signs_show_it_done_once_drawn_dry() -> void:
 
 
 ## A secret room (the owner's answers on #888): unmarked until discovered (its rock broken), then its
-## sign rises a row a frame like any other and its map symbol shows; done once its reward is taken.
+## sign rises a row a frame like any other and its map icon shows; done once its reward is taken.
 func test_a_secret_rooms_sign_shows_once_found_and_done_once_taken() -> void:
 	var map: BiomeMap = _start_kinds(1, &"secret", &"fight")
 	var symbols: MouthSymbolsScript = _laid_symbols()
@@ -453,11 +453,11 @@ func test_a_secret_rooms_sign_shows_once_found_and_done_once_taken() -> void:
 	tick.run(DT)
 	check(not _hearing().is_done(WEST), "entered, its reward lying there: not done")
 	view.step(0.0, actors, 1, _grid(), _two_views())
-	check(view.draws_icon(WEST), "found and entered: its symbol on the map")
+	check(view.draws_icon(WEST), "found and entered: its icon on the map")
 	_take_reward(0)
 	check_equal(_done_stages(symbols, WEST), [1, 2, 3, 4, 5, 6, 7] as Array[int], "taken: its sign steps to the done look")
 	view.step(0.0, actors, 1, _grid(), _two_views())
-	check_equal(view.done_of(WEST), KindIconScript.DONE_STAGES, "and the map's symbol")
+	check_equal(view.done_of(WEST), KindIconScript.DONE_STAGES, "and the map's icon")
 
 
 ## After a restore each new kind's done look (and a secret room's sign) is drawn as it stands,
@@ -495,7 +495,7 @@ func test_a_restore_draws_each_new_kinds_done_look_as_it_stands() -> void:
 			if kind == &"secret" and not into_done:
 				check_equal(symbols.rows_of(_mouth_into(WEST)), 0, "a secret room restored to before it was found: no sign, at once")
 		if kind == &"secret":
-			# With the map held open: the secret room's symbol found or lost at once by a restore.
+			# With the map held open: the secret room's icon found or lost at once by a restore.
 			check(after.restore(tick.state_areas(), root).is_empty(), "secret: restored, found")
 			view.input = input as InputManagerScript
 			input.call(&"send_virtual", 0, PartyMapViewScript.ACTION, 1.0)
@@ -503,10 +503,10 @@ func test_a_restore_draws_each_new_kinds_done_look_as_it_stands() -> void:
 			while view.is_moving():
 				view.advance()
 				view.step(0.0, actors, 1, _grid(), _two_views())
-			check_equal(view.icon_rows_of(WEST), KindIconScript.ROWS, "open, its symbol shown")
+			check_equal(view.icon_rows_of(WEST), KindIconScript.ROWS, "open, its icon shown")
 			check(before.restore(tick.state_areas(), root).is_empty(), "secret: restored to before it was found")
 			view.step(0.0, actors, 1, _grid(), _two_views())
-			check_equal(view.icon_rows_of(WEST), 0, "open, its symbol gone at once, nothing played out")
+			check_equal(view.icon_rows_of(WEST), 0, "open, its icon gone at once, nothing played out")
 			input.call(&"send_virtual", 0, PartyMapViewScript.ACTION, 0.0)
 			view.input = null
 
@@ -777,11 +777,11 @@ func test_a_secret_room_reached_by_a_rune_is_on_the_map_only_once_found() -> voi
 	seen[1] = 1
 	events.rooms_seen.emit(seen, false)
 	view.step(0.0, actors, 1, _grid(), _two_views())
-	check(not view.draws(1) and not view.draws_icon(1), "shown on the party's map but not found: still not drawn, nor its symbol")
+	check(not view.draws(1) and not view.draws_icon(1), "shown on the party's map but not found: still not drawn, nor its icon")
 	flow.locks.open(1, _grid())
 	view.step(0.0, actors, 1, _grid(), _two_views())
 	check(view.draws(1), "found: on the map, with no bridge to draw it for")
-	check(view.draws_icon(1), "and its symbol")
+	check(view.draws_icon(1), "and its icon")
 	check_equal(view.shade_of(1), 1, "in the stone's shadow, as a room only shown")
 
 
@@ -929,17 +929,17 @@ func test_on_an_open_map_a_room_comes_in_through_the_shades_and_a_new_size_reope
 		view.step(0.0, actors, 1, _grid(), views)
 	check_equal(view.stage_of(0), PartyMapViewScript.OPEN_STAGES, "open")
 	check_equal(view.shade_of(WEST), 1, "the antechamber in the stone's shadow, as its bridge leads there (no dead end)")
-	check_equal(view.icon_rows_of(WEST), KindIconScript.ROWS, "and its symbol")
+	check_equal(view.icon_rows_of(WEST), KindIconScript.ROWS, "and its icon")
 	_into(map, WEST, RoomSocket.Facing.EAST)
 	view.step(0.0, actors, 1, _grid(), views)
 	var shades: Array[int] = []
 	while view.is_moving():
 		view.advance()
 		shades.append(view.shade_of(WEST))
-	# Its empty fight is cleared as it is entered: its symbol's done look steps with the shades and
+	# Its empty fight is cleared as it is entered: its icon's done look steps with the shades and
 	# goes on after them.
 	check_equal(shades.slice(0, 2), [2, 3] as Array[int], "entered while the map is open: it climbs from its shadow a shade a frame")
-	check_equal(view.done_of(WEST), KindIconScript.DONE_STAGES, "and, cleared, its symbol stepped to the done look")
+	check_equal(view.done_of(WEST), KindIconScript.DONE_STAGES, "and, cleared, its icon stepped to the done look")
 	# The screen merges under it: one view of the whole screen, a bigger frame. It closes, then opens again.
 	var frame: Rect2i = view.frame_of(0)
 	var one := ScreenViewsScript.new()

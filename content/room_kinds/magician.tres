@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RoomKind" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="RoomKind" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://core/base/room_kind.gd" id="1_kind"]
 [ext_resource type="Script" path="res://core/base/mote_source.gd" id="2_air"]

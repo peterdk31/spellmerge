@@ -28,5 +28,4 @@ rewards = &"chamber_cards"
 light = &"spark"
 light_tint = 0.08
 air_motes = SubResource("Resource_air")
-symbol = "..#####\n..#+++#\n#####+#\n#+++#+#\n#+++###\n#+++#..\n#####.."
 icon = SubResource("AtlasTexture_icon")

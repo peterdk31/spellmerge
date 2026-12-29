@@ -130,7 +130,7 @@ func draw(canvas: CanvasItem, origin: Vector2, corner: Vector2, wide: int, scale
 		var at: Vector2 = origin + Vector2(way_point(n, wide)) * scale
 		if _cells[n].x > 0:
 			# The step from the one before it.
-			canvas.draw_rect(Rect2(at + Vector2(-(STEP + SIDE) * 0.5 + 0.5, -0.5) * scale, Vector2(STEP - SIDE - 1, 1) * scale), _stone[1])
+			canvas.draw_rect(Rect2(at + step_line().position * scale, step_line().size * scale), _stone[1])
 		if n == _cells.size() - 1:
 			var frame: Rect2 = Rect2((at - half).round(), half * 2.0).grow(float(scale))
 			canvas.draw_rect(frame, _stone[2])
@@ -151,7 +151,13 @@ func draw(canvas: CanvasItem, origin: Vector2, corner: Vector2, wide: int, scale
 		KindIconScript.draw(canvas, door.icon, at, side, light)
 		# A fight first, as on its sign, where the icon is as large as there (the large map).
 		if door.fight_first and side >= KindIconScript.SIDE:
-			KindIconScript.draw_mark(canvas, at + MARK_AT, KindIconScript.MARK, light)
+			KindIconScript.draw_mark(canvas, at + MARK_AT * side / KindIconScript.SIDE, KindIconScript.MARK, light, side / KindIconScript.SIDE)
+
+
+## The step's line from the chamber before one, from that one's icon's middle, in map pixels: in the gap
+## between the two icons, clear of both.
+static func step_line() -> Rect2:
+	return Rect2(SIDE * 0.5 - STEP + 0.5, -0.5, STEP - SIDE - 1, 1.0)
 
 
 ## The middle of the way's `n`th chamber's icon, in map pixels from the map's corner, on a map `wide` across.

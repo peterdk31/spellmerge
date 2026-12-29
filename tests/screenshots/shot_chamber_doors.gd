@@ -86,6 +86,7 @@ func take() -> void:
 	_stand(flow, [room.position + Vector2(30.0, 30.0), Vector2(room.end.x, room.position.y + 60.0) + far, Vector2(room.position.x + 30.0, room.end.y - 40.0), room.end + far - Vector2(0.0, 40.0)])
 	await settle(150)
 	await shot("chamber_doors_split")
+	root.get_node("Feel").call("set_split_mode", SplitScreenSetting.DYNAMIC)
 	# The fourth goes down by the two at the door: its revive holds the count.
 	_stand(flow, [at[0], at[0] + Vector2(18.0, 0.0), at[1], at[0] + Vector2(34.0, 30.0)])
 	await settle(120)

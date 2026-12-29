@@ -16,10 +16,10 @@ const MARK_ART: float = 30.0
 const MARK: float = 15.0
 
 
-## Where `kind`'s largest picture lies on the sheet (no area: it has none).
+## Where `kind`'s largest picture lies on the sheet (no area: it has none there).
 static func region_of(kind: RoomKind) -> Rect2:
 	var icon: AtlasTexture = kind.icon as AtlasTexture if kind != null else null
-	return icon.region if icon != null else Rect2()
+	return icon.region if icon != null and icon.atlas == SHEET else Rect2()
 
 
 ## True when a sign says with the mark that a fight comes first: there is one, and the icon does not
@@ -54,7 +54,7 @@ static func draw_rising(canvas: CanvasItem, region: Rect2, foot: Vector2, tall: 
 		canvas.draw_texture_rect_region(SHEET, Rect2(foot - Vector2(0.0, tall), Vector2(SIDE, tall)), Rect2(region.position, Vector2(SIDES[0], tall * ArtDetail.DETAIL)), modulate)
 
 
-## Draw the fight mark's top `tall` layout pixels (of MARK), its corner at `at`.
-static func draw_mark(canvas: CanvasItem, at: Vector2, tall: float, modulate: Color) -> void:
+## Draw the fight mark's top `tall` layout pixels (of MARK), its corner at `at`, `times` as large.
+static func draw_mark(canvas: CanvasItem, at: Vector2, tall: float, modulate: Color, times: float = 1.0) -> void:
 	if tall > 0.0:
-		canvas.draw_texture_rect_region(SHEET, Rect2(at, Vector2(MARK, tall)), Rect2(SHEET.get_width() - MARK_ART, 0.0, MARK_ART, tall * ArtDetail.DETAIL), modulate)
+		canvas.draw_texture_rect_region(SHEET, Rect2(at, Vector2(MARK, tall) * times), Rect2(SHEET.get_width() - MARK_ART, 0.0, MARK_ART, tall * ArtDetail.DETAIL), modulate)

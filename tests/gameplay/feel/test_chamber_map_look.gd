@@ -145,3 +145,11 @@ func test_feel_steps_the_signs_and_plays_the_sounds() -> void:
 	check_equal(int((_feel.call(&"chamber_signs") as Node).call(&"signs")), 2, "a sign a door")
 	check(looks.wizard_of(0).is_finite(), "where the wizard stands is told, for the signs to keep off")
 	check_equal(looks.sound, Callable(_feel, &"_play"), "Feel plays their sounds")
+
+
+## Regression (review): the line from a chamber to the next lay hidden under the icon before it.
+func test_the_ways_line_lies_between_two_icons() -> void:
+	var look: Object = _map.chambers()
+	var line: Rect2 = look.step_line()
+	var half: float = look.SIDE * 0.5
+	check(line.position.x >= half - look.STEP and line.end.x <= -half and line.size.x >= 1.0, "%s, icons %s a side, %s apart" % [line, look.SIDE, look.STEP])

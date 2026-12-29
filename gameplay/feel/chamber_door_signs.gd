@@ -394,20 +394,31 @@ func _draw_signs() -> void:
 	_draw_from(0, _standing)
 
 
-## The signs from `from` to `to` of `_shown`, the last first: every board, then every icon, all of them one
-## draw call (they stand clear of each other).
+## The signs from `from` to `to` of `_shown`, the last first: every board, then every icon, so the icons are
+## one draw call; but each sign whole while two lie over each other (one sliding to its place past another).
 func _draw_from(from: int, to: int) -> void:
-	for pass_ in 2:
+	var over: bool = _any_over(from, to)
+	for pass_ in 1 if over else 2:
 		for n in range(to - 1, from - 1, -1):
 			var key: int = _shown[n]
 			var door: DoorLooksScript.Door = looks.find_door(key >> 4)
 			if door == null or _up[key] <= 0.0:
 				continue
 			var at: Vector2 = _at[key].round()
-			if pass_ == 1:
-				_draw_icon(door, at, tall_of(_up[key]))
-			else:
+			if pass_ == 0:
 				_draw_board(door, at, _doorway[key], _up[key])
+			if over or pass_ == 1:
+				_draw_icon(door, at, tall_of(_up[key]))
+
+
+## Whether any two of the signs from `from` to `to` stand nearer than places clear of each other are (HALF each).
+func _any_over(from: int, to: int) -> bool:
+	for n in range(from, to):
+		for other in range(from, n):
+			var apart: Vector2 = (_at[_shown[n]] - _at[_shown[other]]).abs()
+			if apart.x < HALF.x * 2.0 - 1.0 and apart.y < HALF.y * 2.0 - 1.0:
+				return true
+	return false
 
 
 ## How tall a board `up` (0 to 1) stands, in whole pixels.
@@ -434,7 +445,8 @@ func _draw_board(door: DoorLooksScript.Door, at: Vector2, doorway: Vector2, up: 
 	_canvas.draw_rect(board.grow(rim), door.shades[0])
 	_draw_count(board, rim, door)
 	_canvas.draw_rect(board, Palette.OUTLINE)
-	_canvas.draw_rect(board.grow(-1.0) if tall > 2.0 else board, _board[0])
+	if tall > 2.0:
+		_canvas.draw_rect(board.grow(-1.0), _board[0])
 	for seat in door.lamps.size():
 		var side: float = LAMP * door.lamps[seat] * up
 		if side <= 0.0:

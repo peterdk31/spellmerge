@@ -14,7 +14,7 @@ extends "res://tests/support/screenshot.gd"
 ## N in place of the boss's own), `--part=1/4` (the first of four parts of the fights, to play them at the same time),
 ## `--table` (plays nothing).
 ##
-## Each fight is kept as `user://far_fights/<boss>_<players>_<build>_<seed>.json`, and the tables are made of all of the
+## Each fight is kept as `user://far_fights/<boss>_<players>_<build>_<seed>.json` (`_rounds`, `_place<N>` after the seed), and the tables are made of all of the
 ## bosses asked for that lie there: play the parts, then ask for `--table`. Clear the folder after a boss is changed.
 
 const FarBot := preload("res://tests/bots/far_bot.gd")
@@ -24,7 +24,7 @@ const ThreatReader := preload("res://tests/support/threat_reader.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const CHAMBERS: RunDefinition = preload("res://content/runs/chambers.tres")
 const KEPT: String = "user://far_fights"
-const ALONE: StringName = &"far_fight"
+const ALONE: String = "far_fight_"
 
 ## Where a boss is met: its place in the run (from 0), the kind of the row it has there (`&""`: the mini boss's, and
 ## `&"boss"` the last row), and the run it stands alone in, or the room.
@@ -61,6 +61,7 @@ var _foes: Array[Actor] = []
 var _tally: Tally = null
 var _reader: ThreatReader = null
 var _phase: int = 0
+var _last_phase: int = 0
 var _limit: float = 180.0
 var _most_phase: float = 45.0
 var _place: int = 0
@@ -119,15 +120,15 @@ func take() -> void:
 							if not await _play(StringName(boss), clampi(count.to_int(), 1, 4), StringName(build), dice):
 								return
 	if part.y == 1:
-		print("\n".join(Tally.tables(_kept(bosses, players))))
+		print("\n".join(Tally.tables(_kept(bosses, players, builds, seeds))))
 
 
-## The fights of `bosses` with `players` that lie in the folder.
-func _kept(bosses: PackedStringArray, players: PackedStringArray) -> Array[Dictionary]:
+## The fights asked for that lie in the folder, played this way (`_way`).
+func _kept(bosses: PackedStringArray, players: PackedStringArray, builds: PackedStringArray, seeds: Vector2i) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for name: String in DirAccess.get_files_at(KEPT):
 		var one: Variant = JSON.parse_string(FileAccess.get_file_as_string(KEPT.path_join(name)))
-		if one is Dictionary and bosses.has(one["boss"]) and players.has(str(int(one["players"]))):
+		if one is Dictionary and bosses.has(one["boss"]) and players.has(str(int(one["players"]))) and builds.has(one["build"]) and int(one["seed"]) >= seeds.x and int(one["seed"]) <= seeds.y and name.ends_with("_%d%s.json" % [int(one["seed"]), _way()]):
 			out.append(one)
 	return out
 
@@ -166,9 +167,11 @@ func _play(boss: StringName, players: int, build: StringName, dice: int) -> bool
 	var data := _registry.call("get_resource", &"bosses", boss) as EnemyBase
 	var run: StringName = BOSSES[boss][2]
 	if run == &"":
-		data.biomes = [ALONE] as Array[StringName]
+		# (A biome of its own: a room draws its boss from its biome's.)
+		var alone := StringName(ALONE + boss)
+		data.biomes = [alone] as Array[StringName]
 		data.min_depth = 0
-		run = PinnedRun.pin(_registry, _registry.call("get_resource", &"rooms", BOSSES[boss][3]) as RoomBase, ALONE, RoomKind.FILL_MINI_BOSS if data.is_mini_boss() else RoomKind.FILL_BOSS)
+		run = PinnedRun.pin(_registry, _registry.call("get_resource", &"rooms", BOSSES[boss][3]) as RoomBase, alone, RoomKind.FILL_MINI_BOSS if data.is_mini_boss() else RoomKind.FILL_BOSS)
 	(_registry.call("get_resource", &"runs", run) as RunDefinition).scaling = scaling_of(scale_of(boss, players), players)
 	_flow.set(&"run_id_to_play", run)
 	seed(dice)
@@ -221,6 +224,7 @@ func _fight(boss: StringName, players: int, build: StringName, dice: int) -> voi
 	_in_attack.clear()
 	_rested = -1
 	_phase = 0
+	_last_phase = _boss.data.phases.size()
 	_tick = 0
 	var grid: RoomGrid = _boss.projectiles.grid()
 	for seat in players:
@@ -232,6 +236,10 @@ func _fight(boss: StringName, players: int, build: StringName, dice: int) -> voi
 		bot.wizard = wizard
 		bot.floor_box = grid.place_rect(grid.place_at(_boss.place())).grow(-40.0)
 	while _tick < _limit * 60.0 and _look_round():
+		_tick += 1
+		if _own.is_empty():
+			await physics_frame
+			continue
 		_watch_attacks()
 		_reader.look_all(_boss, _foes, _own)
 		_phase = _phase_now()
@@ -248,10 +256,10 @@ func _fight(boss: StringName, players: int, build: StringName, dice: int) -> voi
 				wizard.health.heal(lost)
 		_push_on()
 		await physics_frame
-		_tick += 1
-	_tally.record["fell"] = _own.is_empty()
+	var fell: bool = not _look_round()
+	_tally.record["fell"] = fell
 	_keep(_tally.record)
-	print("FAR %s, %d with %s, seed %d: %s after %.0f s, %.0f damage to its %.0f health" % [boss, players, build, dice, "it fell" if _own.is_empty() else "it stands", _tick / 60.0, _tally.record["damage"], _tally.record["health"]])
+	print("FAR %s, %d with %s, seed %d: %s after %.0f s, %.0f damage to its %.0f health" % [boss, players, build, dice, "it fell" if fell else "it stands", _tick / 60.0, _tally.record["damage"], _tally.record["health"]])
 	_tally = null
 	_own.clear()
 
@@ -267,12 +275,18 @@ func _push_on() -> void:
 		_tally.record["pushed"] += 1
 
 
+## What tells fights played with `--rounds` or `--place` apart in the folder.
+func _way() -> String:
+	return ("_rounds" if _rounds else "") + ("_place%d" % _place if _place > 0 else "")
+
+
 func _keep(record: Dictionary) -> void:
 	DirAccess.make_dir_recursive_absolute(KEPT)
-	FileAccess.open("%s/%s_%d_%s_%d.json" % [KEPT, record["boss"], record["players"], record["build"], record["seed"]], FileAccess.WRITE).store_string(JSON.stringify(record))
+	FileAccess.open("%s/%s_%d_%s_%d%s.json" % [KEPT, record["boss"], record["players"], record["build"], record["seed"], _way()], FileAccess.WRITE).store_string(JSON.stringify(record))
 
 
-## Everybody who stands against the players now, and of them the boss's own bodies; false once none of those does.
+## Everybody who stands against the players now, and of them the boss's own bodies; false once none of those is left (a
+## piece of one that burst may still be rising: then none stands yet).
 func _look_round() -> bool:
 	_foes.clear()
 	var actors := root.get_node("Actors") as ActorsScript
@@ -286,15 +300,17 @@ func _look_round() -> bool:
 	if is_instance_valid(_boss):
 		whole.append(_boss)
 		whole.append_array(_boss.partners)
-	whole = whole.filter(func(body: Variant) -> bool: return is_instance_valid(body))
+	whole = whole.filter(func(body: Variant) -> bool: return is_instance_valid(body) and not (body as Actor).is_dying())
 	_own.assign(_foes.filter(func(body: Actor) -> bool: return whole.has(body) or is_instance_valid(body.half_of) and whole.has(body.half_of)))
 	if not _own.is_empty() and (not is_instance_valid(_boss) or not _own.has(_boss)):
 		_boss = _own[0]
-	return not _own.is_empty()
+	return not whole.is_empty()
 
 
 func _phase_now() -> int:
-	var most: int = _phase
+	# (The pieces of one that burst are its last phase.)
+	var burst: bool = not (_flow.get(&"bursts") as BurstLines).pieces.is_empty()
+	var most: int = maxi(_phase, _last_phase) if burst else _phase
 	for body in _own:
 		if body.phases != null:
 			most = maxi(most, body.phases.current + 1)
@@ -411,6 +427,6 @@ func _on_hit(caster: int, target: Node, amount: float, _at: Vector2, kind: Strin
 	var seat: int = _wizards.find(target)
 	if seat >= 0 and not _is_ours(caster) and kind != &"status":
 		var seen: bool = _tick - _threatened_at[seat] <= SEEN_BEFORE
-		_tally.struck(seen)
+		_tally.struck(seen, amount)
 		if not seen:
 			print("  not read: %s %s in %s" % [kind, card, _in_attack.values()])

@@ -42,6 +42,12 @@ var blows: Array[Vector4] = []
 var waves: Array[Vector4] = []
 ## By shot, the attack it came into the air in.
 var _attack_of: Dictionary[int, int] = {}
+## By shot, the ticks of its life left; whose each blow and each wave is, and how far a wave goes at most.
+var _lives: Dictionary[int, float] = {}
+var _blows_of := PackedInt32Array()
+var _waves_of := PackedInt32Array()
+var _waves_end := PackedFloat32Array()
+var _own_ids := PackedInt32Array()
 ## The thrown ring blades (`CarrierChakram`) are read as shots, numbered down from here by their row.
 const RINGS_FROM: int = -1
 ## By foe and hand: a blow or a lane shown, and the ticks it is still minded.
@@ -54,7 +60,12 @@ func look_all(boss: Actor, foes: Array[Actor], own: Array[Actor]) -> void:
 	look(boss.projectiles, boss.spells, boss)
 	if not rounds:
 		_faces = Vector2.ZERO
+	_own_ids.clear()
+	for body in own:
+		_own_ids.append(body.id)
 	var kept: Dictionary[int, int] = {}
+	_lives.clear()
+	var life: PackedFloat32Array = boss.projectiles.get("_life")
 	var casters: PackedInt32Array = boss.projectiles.get("_actor")
 	var rings: CarrierChakram = CarrierChakram.of(boss.spells)
 	for at in rings._ck_on.size():
@@ -63,18 +74,23 @@ func look_all(boss: Actor, foes: Array[Actor], own: Array[Actor]) -> void:
 	for slot: int in shots:
 		var last: Vector3 = _shots_last.get(slot, Vector3(INF, INF, 0.0))
 		var same: bool = Vector2(shots[slot].x, shots[slot].y).distance_to(Vector2(last.x, last.y)) < ANOTHER
-		var now: int = attack if own.any(func(body: Actor) -> bool: return body.id == (casters[slot] if slot >= 0 else rings._ck_actor[RINGS_FROM - slot])) else ADDS
+		var now: int = _by(casters[slot] if slot >= 0 else rings._ck_actor[RINGS_FROM - slot])
+		_lives[slot] = minf(life[slot] * 60.0, SOON) if slot >= 0 else SOON
 		kept[slot] = _attack_of.get(slot, now) if same else now
 		if not same:
 			# (Its way is not known until it has flown a tick.)
 			_shots_last.erase(slot)
 	_attack_of = kept
 	waves.clear()
+	_waves_of.clear()
+	_waves_end.clear()
 	for carrier: Object in boss.spells.get("_carriers").values():
 		if &"_pu_on" in carrier:
 			for at in carrier._pu_on.size():
 				if carrier._pu_on[at] != 0 and _is_foe(boss, carrier._pu_actor[at]):
 					waves.append(Vector4(carrier._pu_centre[at].x, carrier._pu_centre[at].y, carrier._pu_radius[at], carrier._pu_radius[at] - carrier._pu_was[at]))
+					_waves_of.append(carrier._pu_actor[at])
+					_waves_end.append(maxf((carrier._pu_spell[at].lifetime - carrier._pu_age[at]) * 60.0, 0.0))
 	_look_blows(foes)
 	_look_fences(boss)
 
@@ -107,12 +123,18 @@ func _look_blows(foes: Array[Actor]) -> void:
 			elif sense.close_reach > 0.0 and sense.close_reach <= BLOWS_REACH:
 				_shown[key] = [AFTER_BLOW, Vector4(from.x, from.y, sense.strikes_from, sense.close_reach)]
 	blows.clear()
+	_blows_of.clear()
 	var row: int = LANES_FROM
-	for shown: Array in _shown.values():
+	for key: int in _shown:
+		var shown: Array = _shown[key]
+		@warning_ignore("integer_division")
+		var whose: int = key / SpellLimits.STAFFS
 		if shown[1] is Vector4:
 			blows.append(shown[1])
+			_blows_of.append(whose)
 		else:
 			beams[row] = shown[1]
+			beams_of[row] = whose
 			row -= 1
 
 
@@ -132,34 +154,48 @@ func threats(at: Vector2, hurt: float) -> PackedInt32Array:
 	var clear: float = hurt * (1.0 + 2.0 * PASSES)
 	for slot: int in shots:
 		var now: Vector3 = shots[slot]
-		if passes_by(at, now, _shots_last.get(slot, now)) < clear and not out.has(_attack_of.get(slot, attack)):
+		if not out.has(_attack_of.get(slot, attack)) and passes_by(at, now, _shots_last.get(slot, now), _lives.get(slot, SOON)) < clear:
 			out.append(_attack_of.get(slot, attack))
-	if not out.has(attack) and _shown_near(at, clear):
-		out.append(attack)
+	for by in [attack, ADDS]:
+		if not out.has(by) and _shown_near(at, clear, by):
+			out.append(by)
 	return out
 
 
-## How near the edge of a shot (x, y, radius), at `last` a tick ago, comes to `at` within the next second.
-static func passes_by(at: Vector2, now: Vector3, last: Vector3) -> float:
+## What a thing of the body `id` comes of: the attack under way, or ADDS for one that is not the boss.
+func _by(id: int) -> int:
+	return attack if _own_ids.has(id) else ADDS
+
+
+## How near the edge of a shot (x, y, radius), at `last` a tick ago, comes to `at` in the next `ticks`.
+static func passes_by(at: Vector2, now: Vector3, last: Vector3, ticks: float = SOON) -> float:
 	var from := Vector2(now.x, now.y)
 	var way := from - Vector2(last.x, last.y)
-	var t: float = clampf((at - from).dot(way) / way.length_squared(), 0.0, SOON) if way != Vector2.ZERO else 0.0
+	var t: float = clampf((at - from).dot(way) / way.length_squared(), 0.0, ticks) if way != Vector2.ZERO else 0.0
 	return (from + way * t).distance_to(at) - now.z
 
 
-func _shown_near(at: Vector2, clear: float) -> bool:
-	for mark: Vector4 in marks:
-		if Vector2(mark.x, mark.y).distance_to(at) - mark.z < clear:
+## Whether anything shown that comes of `by` (`_by`) is within `clear` of `at`.
+func _shown_near(at: Vector2, clear: float, by: int) -> bool:
+	for n in marks.size():
+		var mark: Vector4 = marks[n]
+		if _by(marks_of[n]) == by and Vector2(mark.x, mark.y).distance_to(at) - mark.z < clear:
 			return true
-	for blow: Vector4 in blows:
-		if _off_ring(at, blow) < clear:
+	for n in blows.size():
+		if _by(_blows_of[n]) == by and _off_ring(at, blows[n]) < clear:
 			return true
-	for wave: Vector4 in waves:
+	for n in waves.size():
+		if _by(_waves_of[n]) != by:
+			continue
+		var wave: Vector4 = waves[n]
 		var far: float = Vector2(wave.x, wave.y).distance_to(at)
-		var then: float = maxf(wave.z + wave.w * SOON, 0.0)
+		var then: float = maxf(wave.z + wave.w * minf(_waves_end[n], SOON), 0.0)
 		if far > minf(wave.z, then) - clear and far < maxf(wave.z, then) + clear:
 			return true
 	for row: int in beams:
+		# (The rows with nobody named are the boss's own lanes and fences.)
+		if (_by(beams_of[row]) if beams_of.has(row) else attack) != by:
+			continue
 		for ticks: float in [0.0, 20.0, 40.0, SOON]:
 			if _beam_gap(row, at, ticks) < clear:
 				return true

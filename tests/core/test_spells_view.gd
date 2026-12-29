@@ -275,6 +275,29 @@ func test_detached_the_landings_of_every_slot_are_the_runtimes_from_the_staffs_b
 	_check_every_landing(poses, [], "all cleared")
 
 
+## A staff whose caster's time stands still is held: its animation began as much later as time stood, for
+## every one begun (`StaffPoses.stand` walks those alone).
+func test_a_standing_casters_staff_animation_is_put_off() -> void:
+	var spells: SpellRuntime = _arena.spells
+	for actor: int in [1, 3]:
+		_arena.place_caster(actor, Vector2(0.0, 40.0 * actor))
+		_arena.install_cards(actor, 0, ["hammer"])
+		_aim(actor)
+		check(_arena.cast(actor, 0), "a slam is pressed")
+	_arena.run(STEP)
+	var began: Array[float] = [spells.poses().started_at(1), spells.poses().started_at(3)]
+	var rows := StandingRows.new()
+	rows.actors = spells._actor_table()
+	rows.stopped = StoppedTime.new()
+	rows.stopped.stop_all_but(9, 1.0)
+	rows.stopped.step(0.0)
+	rows.delta = 0.25
+	check(rows.holds(1) and rows.holds(3), "both stand")
+	spells.poses().stand(rows)
+	check_equal([spells.poses().started_at(1), spells.poses().started_at(3)], [began[0] + 0.25, began[1] + 0.25], "both staffs are put off by the step")
+	check(is_inf(spells.poses().started_at(2)), "who began none still has none")
+
+
 ## The view's answer for every slot after a hand-over is the runtime's, and `begun` are the actors it walks.
 func _check_every_landing(poses: StaffPoses, begun: Array[int], when: String) -> void:
 	_arena.spells.hand_views()

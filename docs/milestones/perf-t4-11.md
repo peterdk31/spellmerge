@@ -650,7 +650,7 @@ Each is a loop moved to a native kernel or an existing kernel widened. The first
 - Whether the native pool can be made early from GDScript without a native change (**it can: T4-11g, `core/projectiles/native_pool.gd`**); what of the tree is gone when an autoload's `_exit_tree` runs; how a piece laid during play reaches `BiomeWorld._lay_now`.
 - The reviewer of this plan did not check the table of Godot's answers; it is this session's probe alone.
 
-## Later: a late frame that keeps itself late (measured 2026-12-24, not built)
+## A late frame that keeps itself late (measured 2026-12-24; built 2026-12-29 as ticks in a row, core/sim/README.md)
 
 **What happens.** Only a frame's last tick runs beside the drawing. A late frame carries two or three ticks, and the main thread waits for all but the last (`Tick.step_physics`), so a late frame is dearer than one in time and is late again. The common fight (`1p near web`) in the web build on a 4-core cloud machine, on the real clock, one run a row, its frames handed out on a 60 or a 120 Hz grid by a script (no such screen there; the slowdown is Chrome's own throttle, not checked to slow the tick's thread too):
 

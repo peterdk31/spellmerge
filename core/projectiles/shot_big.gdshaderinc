@@ -195,8 +195,8 @@ vec4 big_gem(vec2 q, float d, float hits, float el, BigRamp c) {
 	vec4 dark = vec4(heart ? VOID_BASE : c.dark, 1.0);
 	vec2 a = abs(q);
 	if (d <= r) {
-		bool middle = heart ? d <= r - 2.0 : q == vec2(0.0) || (d <= r - HEAD_FACET(r) && lit <= 0.0);
-		return middle ? white : d > r - HEAD_FACET(r) && lit > 0.0 ? base : light;
+		bool middle = heart ? d <= r - 2.0 : q == vec2(0.0) || (d <= r - 1.0 && lit <= 0.0);
+		return middle ? white : d > r - 1.0 && lit > 0.0 ? base : light;
 	}
 	if (HEAD_RAY(a, r, 2.0 * z + 0.5)) {
 		return HEAD_RAY((a + step(vec2(0.5), a)), r, 2.0 * z + 0.5) ? light : base;

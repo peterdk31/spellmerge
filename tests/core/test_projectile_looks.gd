@@ -192,7 +192,7 @@ func test_shots_are_drawn_about_their_hit_size_in_whole_pixels() -> void:
 	check_equal(ManagerScript.look_length(5.0), 72.0, "and 72 px long, for its tail")
 	check_equal(ManagerScript.look_length(8.0), 144.0, "which grows with the zoom too")
 	var cell: float = ManagerScript.look_size(5.0) / ManagerScript.LOOK_GRID
-	check(3.0 * cell < 2.0 * 5.0, "a player's bolt's 3-cell core is narrower than its hit circle: it hits wider than it looks")
+	check(3.0 * cell < 2.0 * 5.0, "the 3-cell core of a bolt is narrower than its hit circle: it hits wider than it looks")
 	var slot: int = mgr.spawn(0, Vector2(100.0, 100.0), Vector2(100.0, 0.0), 1.0, 5.0)
 	mgr.update_draw(1.0)
 	var buffer: PackedFloat32Array = mgr._draw_node.multimesh.buffer
@@ -733,16 +733,14 @@ func test_a_shot_core_is_drawn_at_the_arts_detail() -> void:
 
 
 ## The owner, 2026-12-29: "Thin dark edge everywhere". Every core has it, a speck's and the swap's sparks too, whatever
-## it flies over; an enemy's core and its edge fill the circle it hits in; and a player's gem keeps both as it opens
-## into a sun.
+## it flies over; and a player's gem keeps it as it opens into a sun.
 func test_every_core_has_a_thin_dark_edge() -> void:
 	var include: String = FileAccess.get_file_as_string("res://core/projectiles/shot_head.gdshaderinc")
 	var fragments: String = include.get_slice("// ---- Fragments ----", 1)
 	check(fragments.contains("} else if (speck ? q.x >= -1.0 && q.y >= -1.0 && q.x <= 2.0 && q.y <= 2.0 : d <= v0.z + EDGE_WIDE || HEAD_RAY_EDGE(a, v0.w)) {"), "round a speck, a body and its rays")
-	check(include.contains("r = !speck && L.player == ENEMY_PLAYER ? max(r, hits * ART_DETAIL - EDGE_WIDE) : r;"), "an enemy's is drawn as wide as it hits")
 	check(FileAccess.get_file_as_string("res://content/spells/carriers/swap/swap.gdshader").contains("vec4(c3.rgb * EDGE_DEEP, 1.0)"), "the swap's sparks have it")
 	var gem: String = FileAccess.get_file_as_string("res://core/projectiles/shot_big.gdshaderinc").get_slice("vec4 big_gem(", 1)
-	check(gem.contains("d <= r + EDGE_WIDE || HEAD_RAY_EDGE(") and gem.contains("dark.rgb * EDGE_DEEP") and gem.contains("HEAD_FACET(r)"), "a sun opens from the same gem")
+	check(gem.contains("d <= r + EDGE_WIDE || HEAD_RAY_EDGE(") and gem.contains("dark.rgb * EDGE_DEEP"), "a sun opens from the same gem")
 
 
 ## ART2: the other shot shaders work their shapes out at the middle of each art pixel (`art_centre`,

@@ -23,10 +23,8 @@
 // light is not seen on bright sand, the edge is. How far past the body it reaches by the body's own measure, in art
 // pixels (its shade: `EDGE_DEEP`).
 const float EDGE_WIDE = 2.0;
-// How much of its reach a shot's light is drawn to (the pixels saved pay for the edge's).
-const float LIGHT_SEEN = 0.87;
-// How wide the facets at the rim of a body of radius `r` are: a pixel, more on a big one.
-#define HEAD_FACET(r) max(1.0, 0.3 * (r))
+// How much of its reach a shot's light is drawn to (past it nobody sees it, and a crowd's lights are most of its pixels).
+const float LIGHT_SEEN = 0.92;
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
@@ -112,7 +110,7 @@ void vertex() {
 			m = M_GLOW;
 			// A speck's light is a smaller one.
 			float reach = speck ? 6.0 : big ? mix(8.0 + 2.0 * z, 1.7 * hits, smoothstep(BIG_FROM, BIG_WHOLE, hits)) : 8.0 + 2.0 * z;
-			// Its quad ends where its light is down to about a level of the picture's 255; over a giant its comet needs it whole.
+			// Its quad ends where its light is under a level of the picture's 255; over a giant its comet needs it whole.
 			float giant = giant_glare(head);
 			float seen = giant > 0.0 ? reach : reach * LIGHT_SEEN;
 			q_lo = mid_world - seen;
@@ -134,8 +132,6 @@ void vertex() {
 			// as wide as the hit): 2z + 1 world pixels across, its rays' tips 2z + 0.5 art pixels
 			// from its middle.
 			float r = speck ? 0.0 : 0.6 + 0.9 * z;
-			// An enemy's is as wide as it hits, its edge in it: what must be dodged is never bigger than it looks.
-			r = !speck && L.player == ENEMY_PLAYER ? max(r, hits * ART_DETAIL - EDGE_WIDE) : r;
 			float reach = speck ? 0.0 : 2.0 * z + 0.5;
 			float half_size = (max(reach, r + EDGE_WIDE) + 1.0) / ART_DETAIL;
 			q_lo = mid_world - half_size;
@@ -291,9 +287,9 @@ void fragment() {
 			colour = lit < 0.5 ? c0 : c1;
 		} else if (!speck && d <= v0.z) {
 			// The body: the highlight up and left of the middle, the rim's lower right in the base.
-			bool white = all(equal(q, vec2(0.0))) || (d <= max(v0.z - HEAD_FACET(v0.z), 1.0) && lit <= 0.0);
+			bool white = all(equal(q, vec2(0.0))) || (d <= max(v0.z - 1.0, 1.0) && lit <= 0.0);
 			white = c3.a < 0.75 ? d <= max(v0.z - 2.0, 0.0) : white;
-			colour = white ? c0 : (d > v0.z - HEAD_FACET(v0.z) && lit > 0.0 ? c2 : c1);
+			colour = white ? c0 : (d > v0.z - 1.0 && lit > 0.0 ? c2 : c1);
 		} else if (!speck && HEAD_RAY(a, v0.z, v0.w)) {
 			// A ray: light, its tip in the base.
 			colour = HEAD_RAY((a + step(vec2(0.5), a)), v0.z, v0.w) ? c1 : c2;

@@ -705,7 +705,9 @@ func _start_tree_profile() -> void:
 		_tree_profile.call(&"time_signals", _events, names)
 
 
-## Nobody dies and nobody runs dry: this is a stress scene, not a balance test.
+## Nobody dies and nobody runs dry: this is a stress scene, not a balance test. Hits land on a wizard as in play and only
+## take nothing (`Health.invincible`): protected (`Downed.protect`), each wore its ring all the time, which play shows
+## for a second or two and which was two draw calls a wizard (until 2026-12-29).
 func _keep_wizards_up() -> void:
 	for index in _wizards.size():
 		var wizard: Actor = _wizards[index]
@@ -714,7 +716,7 @@ func _keep_wizards_up() -> void:
 		for at in wizard.caster.staff_count:
 			wizard.caster.set_mana(at, wizard.caster.max_mana_of(at))
 		_downs[index].revive(index)
-		_downs[index].protect(1.0)
+		wizard.health.invincible = true
 
 
 ## The data of the next foe of the crowd (a runner with a crowd of many kinds says its own).

@@ -20,7 +20,7 @@ extends RefCounted
 ##  - `ground`: the laid pieces' floors near the views (their art, bake, holes and wall art);
 ##  - `bakes`: the floors' bakes alone (`FloorBake`'s shown sprite);
 ##  - `particles`: the hit and cast particles (`Feel.particles_enabled`);
-##  - `marks`: the world's marks (the gates' and mouths' symbols and looks).
+##  - `marks`: the world's marks (the gates' marks, the mouths' signs and looks).
 
 const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
 const FloorBakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")

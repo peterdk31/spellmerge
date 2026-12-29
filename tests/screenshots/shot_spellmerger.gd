@@ -5,7 +5,7 @@ extends "res://tests/support/screenshot.gd"
 ## (spellmerger_stone_crop); P1 at the stone with two pairs to merge, its hint "Merge cards"
 ## (spellmerger_hint), its merge menu open (spellmerger_menu); a frame of the merge look, the two
 ## copies drawn in over the stone (spellmerger_merge_crop) and the merged card held with its pips
-## (spellmerger_merged_crop); the Y map held open, the court's Spellmerger symbol on it
+## (spellmerger_merged_crop); the Y map held open, the court's Spellmerger icon on it
 ## (spellmerger_map), and the sign on the nave's mouth into it (spellmerger_sign_crop). Then twelve
 ## pairs held, the menu scrolled down to the tenth (spellmerger_menu_scrolled, and a 2x crop of it:
 ## the list's window, its scroll cue and its action row with LT and RT paging).
@@ -50,7 +50,7 @@ func take() -> void:
 	var symbols := feel.call(&"mouth_symbols") as MouthSymbolsScript
 	var mouth: int = _mouth_into(EAST)
 	if mouth >= 0:
-		var at: Vector2 = symbols.corner_of(mouth) + Vector2.ONE * (RoomKind.SYMBOL_SIDE * MouthSymbolsScript.SCALE * 0.5)
+		var at: Vector2 = symbols.corner_of(mouth) + Vector2.ONE * (MouthSymbolsScript.SIDE * 0.5)
 		save_crop(await grab(), on_screen(at), "spellmerger_sign_crop", Vector2i(24, 24))
 	# Into the court: its stone stands at its middle.
 	Actor.set_place_of(wizard, BiomeMaps.socket_point(registry, map, EAST, RoomSocket.Facing.WEST) - RoomSocket.way(RoomSocket.Facing.WEST) * 24.0)
@@ -101,7 +101,7 @@ func take() -> void:
 	if not await _long_list(menu):
 		return
 	# The Y map held open (M, on the keyboard: only a seat played on a device of this machine holds
-	# it): the court's symbol.
+	# it): the court's icon.
 	flow.call("stop_run")
 	await settle(4)
 	input.call("leave", 0)

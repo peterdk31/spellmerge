@@ -7,6 +7,7 @@ extends RefCounted
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 const PLAIN: Shader = preload("res://gameplay/feel/flown_points.gdshader")
 const ADDED: Shader = preload("res://gameplay/feel/flown_points_added.gdshader")
+const SHAPES: Shader = preload("res://gameplay/feel/flown_shapes.gdshader")
 
 const VIEW_ONLY: bool = true
 
@@ -17,9 +18,10 @@ const MOST: int = 32
 ## `Actor.hand_offset`): what is hidden by a prop is what passes behind it on the ground.
 const LINE_UP: float = 12.0
 
-## Over what is below (`plain`), or as light added to it (`added`).
+## Over what is below (`plain`; `shapes` for a batch of them, `FlownShapes`), or as light added to it (`added`).
 var plain: ShaderMaterial = ShaderMaterial.new()
 var added: ShaderMaterial = ShaderMaterial.new()
+var shapes: ShaderMaterial = ShaderMaterial.new()
 var _points: PackedVector3Array = PackedVector3Array()
 var _count: int = 0
 
@@ -29,10 +31,13 @@ func _init(near_by: Vector2 = Vector2.ONE) -> void:
 	_points.resize(MOST)
 	plain.shader = PLAIN
 	added.shader = ADDED
+	shapes.shader = SHAPES
 	plain.set_shader_parameter(&"near_by", near_by)
 	added.set_shader_parameter(&"near_by", near_by)
+	shapes.set_shader_parameter(&"near_by", near_by)
 	ShaderWarmupScript.want(PLAIN, ShaderWarmupScript.RECT)
 	ShaderWarmupScript.want(ADDED, ShaderWarmupScript.RECT)
+	ShaderWarmupScript.want(SHAPES, ShaderWarmupScript.BATCH)
 
 
 ## The material of lines drawn from one thing in the air to another (the Reel card's): each point of one is
@@ -59,6 +64,6 @@ func add(at: Vector2, ground: float) -> void:
 
 ## Handed to the shaders, once all are added.
 func hand() -> void:
-	for material: ShaderMaterial in [plain, added]:
+	for material: ShaderMaterial in [plain, added, shapes]:
 		material.set_shader_parameter(&"points", _points)
 		material.set_shader_parameter(&"point_count", _count)

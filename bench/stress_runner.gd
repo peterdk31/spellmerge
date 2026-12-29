@@ -909,8 +909,8 @@ func _report_bot_times(label: String) -> void:
 	print("BENCH: stress %s bots thinking (us by drawn frame): %s" % [label, " ".join(Array(frames).map(func(usec: int) -> String: return str(usec)))])
 
 
-## One `BENCH:` line for the Tick's steps (and the views' copies after them) and one for the manager's parts: milliseconds a tick,
-## averaged over the measured window, the largest first; the profiles are then switched off.
+## One `BENCH:` line for the Tick's steps (and the views' copies after them) and one for the manager's
+## parts: milliseconds a tick, averaged over the measured window, the largest first; the profiles are then switched off.
 func _report_tick_parts(label: String) -> void:
 	var tick: TickScript = get_tree().root.get_node_or_null("Tick") as TickScript
 	if tick == null or tick.step_profile.is_empty():

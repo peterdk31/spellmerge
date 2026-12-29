@@ -14,6 +14,10 @@ extends Resource
 ## squashes it) nor on a layer of several frames: a mask is a layer of its own, as
 ## `tools/pixel_grid.py` writes one.
 
+## The pictures only read for the shape they throw (ShadePictures), never drawn: the places' shared pages keep their
+## pixels beside them and give them no room (TexturePage.SharedBuild).
+const PAGE_BESIDE: Array[StringName] = [&"casts_art", &"casts_others"]
+
 ## The state it is the look of (`PropState.state_id`); empty: every state with no look of its own.
 @export var state_id: StringName = &""
 ## Its layers, drawn in order (the first is the body, see above).

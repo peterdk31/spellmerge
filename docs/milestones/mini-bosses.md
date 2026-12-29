@@ -279,8 +279,8 @@ In thirty fights at the health before this (180, and 40% more) a way was worked 
 - **It lies at most 3 s** (not 5), then gets up, cross.
 - **It falls toward the player who has trodden on it least,** so the joke goes round.
 - **The smack is the `hammer` card,** along the whole shaft (`StaffBase.strikes_along`), and it throws you back over its foot (`flings_over`). When it lands, the Rake laughs for a second. When it does not, it trembles for two, with a ring round it.
-- **The Comb is Broadside** (`broadside broadside broadside plus_three plus_two bolt`), a card made after the plan: six rows straight ahead, about 50 px apart, room to stand in. The tines scratch six furrows into the ground as it winds up, and the shots fly along them. The furrows stay a while, and are the only warning: no lane is drawn. A flower bed's border breaks them off. As the shots leave, the lawn itself rises along each furrow with its shot, clods and turf in one line, like a comb.
-- **The second half:** it is torn, two tines gone and the bar broken. It combs twice, each time at another player (alone: once). Trodden on, it is up in 0.55 s, not 0.7. Lying, it drags itself after whom it wants, tines first, leaving furrows. Whoever stands close is raked (`bigger bigger claws`).
+- **The Comb is Broadside** (`broadside broadside broadside plus_three plus_two faster reach bolt`), a card made after the plan: six rows straight ahead, about 50 px apart, room to stand in. The tines scratch six furrows into the ground as it winds up, and the shots fly along them. The furrows stay a while, and are the only warning: no lane is drawn. A flower bed's border breaks them off. As the shots leave, the lawn itself rises along each furrow with its shot, clods and turf in one line, like a comb.
+- **The second half:** it is torn, two tines gone and the bar broken. Trodden on, it is up in 0.55 s, not 0.7. Lying, it drags itself after whom it wants, tines first, leaving furrows. Whoever stands close is raked (`bigger bigger claws`).
 - **It lies shut-eyed,** long grass over its shaft, its tines a little in the turf. One eye opens when somebody comes near its head; both fly open when it is trodden on. A shot that passes over it makes the grass rustle, so that one sees it did not hit.
 - **The blow** dents the lawn where its head was, its head leaves a swish behind it, and its tines ring with small glints. Whoever it hit sees stars for a moment: a look only, nothing is taken from the player.
 - **Its last joke is on itself.** It staggers, one fan of its tines drops off beside its foot, it treads on that, and at 1.25 s it is hit in the face. It stands a moment and falls to the side with no flower bed, flat at 2.6 s. There the rest of its tines spring off one by one, and its two leaves drift down.
@@ -299,6 +299,34 @@ In thirty fights at the health before this (180, and 40% more) a way was worked 
 The bots of that table held no ready-made staff, and its healers no attack. Since 2026-12-25 `mini_boss_fights.gd` hands it to them, a stronger start than a chamber run gives: ten fights each, one takes 25 s (20, 61) and a fighter with a healer 24 s (16, 36), where the same dice took 40 s (31, 66) and 53 s (41, and one not over at 120) without.
 
 That was at 200 health, and 25% more for each extra player. **Since the gardens are the chamber runs' fourth level its health is 400, and 55% more for each extra player** (2026-12-25): a wizard who comes there after three bosses has a better staff than those bots had, and felled it in 10 to 20 s. With staffs as grown as that (`tests/screenshots/shot_boss_fight.gd --grown=4`, four fights each): one 25 to 45 s, two 29 to 39 s, four 33 to 40 s. Bots that never step aside take nearly every smack: a lone one is often down after 35 to 60 s, a team is not.
+
+### Harder, also from far away (2026-12-29)
+
+The owner, on the late bosses: "simply not very difficult. And their attacks are very slow and has too much of a delay between attacks. ... I guess for a ranged character they are too easy", and "bosses should hit harder". The Rake was the clearest case: its joke needs a foot, and a player with a strong staff never comes near. So the joke stays as it was for whoever treads on it, and everybody else is **raked**:
+
+- **Rows of leaves from both sides of the lawn, all fight long:** nine a row, lanes 52 px apart, green leaves from the left and violet blossom stars from the right, half a lane off each other. They cross on a slight slant (2°, from half its health 7°), so the free place moves and one has to move with it. They warn once, with a wind-up of a second, and are laid again before they run out.
+- **It rakes from where it lies:** as it waits, five furrows at a time run out from its head to each player in turn, every 0.65 s. It waits 2.6 s. A foot on it breaks them off, and they never spring it.
+- **The Comb has a second half:** the quick rows down the furrows, then slow rows down the gaps between them, each time at another player. So the place that was safe is where one may not stay.
+- **The Heap** (new): it tosses three leaf heaps where one stands, and each bursts in a ring of leaves.
+- **The Swirl** (new, from half its health): rings of leaves that curl round it, one after another, with furrows through them.
+- **Its Smack and its Scratch** are as they were, and hit harder.
+- **Its health** is 650 (400 before), 55% more for each extra player. Its small shots take 11 to 13 of 100 health at the fourth place, the Smack 31 (19 before).
+- **Every shot of its rows has a lane of its own.** A row with more shots than the lawn has room for flies its last ones as one, for as many times the harm (58 in one hit, as it was first built), so they are nine and stand in from the hedge.
+- **There is a way through all of it at once:** `tests/bots/rake_perfect.gd` finds a walk of 30 s in each half in which a wizard is never hit, with no dash, shield or healing.
+
+**Measured** (the far player's measure, `far_fights.gd`, a change of its own): a player who keeps 235 px away with a strong staff, eight fights, hits as at the fourth place.
+
+| | Alone, before | Alone, now | Four, before | Four, now |
+| --- | --- | --- | --- | --- |
+| A fight | 21 s | 32 s | 19 s | 26 s |
+| Nothing to dodge (quiet) | 86% | 34% | 94% | 40% |
+| in its two halves | 87, 83% | 28, 40% | 94, 92% | 44, 35% |
+| The longest quiet | 7.4 s | 3.4 s | 8.5 s | 4.5 s |
+| From one attack to the next | 2.9 s | 0.52 s | 3.2 s | 0.23 s |
+| Wind-ups | 1.15 s | 0.65 s | 1.15 s | 0.65 s |
+| Health each lost a fight, of 100 | 0 | 40 | 0 | 17 |
+
+That bot sees every shot and dashes only where the place is free; one that never dashes lost 48 alone and 18 each with four. The longest quiet is the change to its second half.
 
 **On the web** (`tools/web_budget.py`, row `4p rake web`: four players together, its second half, three runs): 18.1 ms a frame, the worst second 21.2, 116 draw calls. (Before the lawn rose with its Comb: 17.4, 21.3 and 110; the Spade in that hour: 18.3, 21.1 and 106.)
 

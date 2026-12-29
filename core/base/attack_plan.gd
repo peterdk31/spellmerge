@@ -51,8 +51,10 @@ extends Resource
 ## stays where it is); its staffs and `seconds` begin as it is up. It walks to the nearest door for it, and is drawn
 ## only while there is one.
 @export var burrows: BurrowMove = null
-## It lies flat first and waits to be trodden on (`LieInWait`; null: it does not): its one staff winds up as a foe's foot
-## is on it, along the way it lies, and its `seconds` run from there. With nobody's it ends uncast.
+## It lies flat first and waits to be trodden on (`LieInWait`; null: it does not): its first staff winds up as a foe's
+## foot is on it, along the way it lies, and its `seconds` run from there. With nobody's it ends uncast. Any staffs after
+## the first are cast as it lies, again and again from where its head lies, at one player after another: what it does to
+## whoever stays away (`AIStands.lie`).
 @export var lies: LieInWait = null
 ## It puts out a light of its room (`LightSnuff`; null: none). It walks to the nearest for it, is drawn only while one
 ## shines, and is over as its cap is back on. It casts nothing meanwhile, so it has no staffs.
@@ -186,8 +188,8 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 	if lies != null:
 		for line: String in lies.problems():
 			found.append("lies: %s" % line)
-		if staffs.size() != 1 or not once:
-			found.append("it lies in wait, so it has one staff, cast once.")
+		if staffs.is_empty() or not once:
+			found.append("it lies in wait, so its first staff is its blow, cast once.")
 		if by_circle or at_rest or follows or each_another or burrows != null or on_wave > 0.0:
 			found.append("it lies in wait where it stands and strikes the way it lies: no circle, resting place, burrow, wave or other aim.")
 	if snuffs != null:

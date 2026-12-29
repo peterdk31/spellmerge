@@ -60,6 +60,37 @@ static func lift(brain: AIBrain) -> void:
 			_end(brain, hand)
 
 
+## The staffs after the blow of the attack `plan`, whose body lies in wait (`AttackPlan.lies`): while it lies flat each
+## stands where its head lies and is held down, aimed as each wind-up begins at the next player in turn. What still winds up
+## as it lies no more is broken off (`Ambush`).
+static func lie(brain: AIBrain, plan: AttackPlan, intent: ActorIntent) -> void:
+	var ambush: Ambush = brain.actor.ambush
+	var number: int = brain.actor.caster_number()
+	for n in range(1, plan.staffs.size()):
+		var hand: int = AIAttackPlans.hand_of(brain, plan.staffs[n])
+		if hand < 0 or brain.actor.spells == null:
+			continue
+		if ambush.stage != Ambush.Stage.LIES or brain.target == null:
+			if brain.stand_left[hand] > 0.0:
+				_end(brain, hand)
+			intent.hold(hand, false)
+			continue
+		if brain.stand_left[hand] != INF:
+			brain.stand_left[hand] = INF
+			brain.stand_turns[hand] = 0.0
+			brain.stand_casts[hand] = 0
+			brain.actor.spells.count_anew(number, hand)
+		if not brain.actor.caster.is_winding(hand):
+			brain.stand_at[hand] = brain.actor.place() + ambush.way * ambush.lie.head_from
+			var at: Actor = AIAttackPlans.by_turn(brain, brain.actor.spells.casts_made(number, hand))
+			brain.stand_angle[hand] = DMath.angle((at.place() if at != null else Actor.place_of(brain.target)) - brain.stand_at[hand])
+			_tell(brain, hand)
+		if not intent.is_held(hand):
+			intent.press(hand)
+		intent.hold(hand, true)
+		brain.attack_used[hand] = brain.clock
+
+
 ## None stands any more (its phase is over, another drives it).
 static func end_all(brain: AIBrain) -> void:
 	for hand in brain.stand_left.size():

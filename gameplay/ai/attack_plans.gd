@@ -350,7 +350,7 @@ static func begin(brain: AIBrain) -> bool:
 	if plan.burrows != null:
 		brain.actor.fade.start(plan.burrows)
 	if plan.lies != null:
-		brain.actor.ambush.lie_down(plan.lies, Actor.place_of(brain.target) - brain.actor.place())
+		brain.actor.ambush.lie_down(plan.lies, Actor.place_of(brain.target) - brain.actor.place(), hand_of(brain, plan.staffs[0]))
 	if plan.snuffs != null:
 		brain.actor.snuffing.begin(plan.snuffs, light_of(brain, plan))
 	if plan.digs != null and brain.actor.events != null:
@@ -406,6 +406,32 @@ static func next_by_seat(brain: AIBrain) -> Actor:
 		if body != null and body != actor and body.room == actor.room and AIBrain.can_target(body):
 			return body
 	return null
+
+
+## The standing player whose turn it is after `turns` others, round by seat from the lowest (null: none stands).
+static func by_turn(brain: AIBrain, turns: int) -> Actor:
+	var actor: Actor = brain.actor
+	if actor.actors == null:
+		return null
+	var standing: int = 0
+	for seat in actor.actors.SEATS:
+		standing += int(_seated(brain, seat) != null)
+	var left: int = turns % standing if standing > 0 else 0
+	for seat in actor.actors.SEATS:
+		var body: Actor = _seated(brain, seat)
+		if body != null:
+			if left == 0:
+				return body
+			left -= 1
+	return null
+
+
+## Whoever plays seat `seat`, if the body can go for them now, in its own room.
+static func _seated(brain: AIBrain, seat: int) -> Actor:
+	var actors: AIBrain.ActorsScript = brain.actor.actors
+	var id: int = actors.actor_of_seat(seat)
+	var body := actors.node_of(id) as Actor if id >= 0 else null
+	return body if body != null and body != brain.actor and body.room == brain.actor.room and AIBrain.can_target(body) else null
 
 
 ## Whether its next attack is due and waits for a clear way to its target alone (`AttackPlan.sees`).
@@ -475,7 +501,8 @@ static func hold(brain: AIBrain, left: float, intent: ActorIntent) -> void:
 	if plan.by_circle:
 		# Its adds hear it from its brain (`AICircle`).
 		return
-	for n in plan.staffs.size():
+	# (One that lies in wait strikes with its first alone: the others were cast as it lay, `AIStands.lie`.)
+	for n in plan.staffs.size() if plan.lies == null else 1:
 		if plan.seconds - left < plan.gap * n:
 			continue
 		if plan.each_another and n >= brain.attack_aimed.size():

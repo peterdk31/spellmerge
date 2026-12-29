@@ -398,6 +398,13 @@ var stand_turns: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
 var stand_veers: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
 var stand_age: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
 var stand_casts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+## And of those that go round the lights (`LightRound`): which of the profile's attacks each is of (-1: it stands still),
+## its place in that attack's staffs, and the cast (from 0) it is at the light for (-1: at none yet),
+## and that light (an actor id).
+var stand_plan: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
+var stand_number: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+var stand_cast: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
+var stand_light: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 
 var _chosen_sense: CastSense = null
 ## The intent `think` wrote last (the actor's own, or a bot's spare one), for letting go of holds.
@@ -2038,6 +2045,7 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 		_locked_aim = actor.place().direction_to(actor.snuffing.at)
 		intent.aim = _locked_aim
 		if actor.snuffing.is_busy():
+			AIAttackPlans.hold(self, _state_left, intent)
 			return
 		_state_left = 0.0
 	_state_left -= delta * _pace()

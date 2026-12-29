@@ -237,3 +237,42 @@ func test_only_a_planted_attack_that_casts_on_can_stay() -> void:
 	plan.stays_casts = PackedInt32Array()
 	plan.once = true
 	check(not plan.problems(2, false).is_empty(), "nor cast once")
+
+
+## A staff that goes round the lights (`StaffPlant.rounds`) stands at its foot in a room that has none.
+func test_without_lights_what_goes_round_them_stands() -> void:
+	var data: EnemyBase = _data(2.0)
+	data.profile.attack_plans[0].plants.rounds = LightRound.new()
+	check_equal(data.profile.attack_plans[0].problems(2, false), PackedStringArray(), "a sound plan")
+	var body: Actor = _made(data)
+	_until_stands(body)
+	var mark: Vector2 = body.spells.cast_origin_of(body.caster_number(), 0)
+	_run(body, 20)
+	check_equal(body.spells.cast_origin_of(body.caster_number(), 0), mark, "it stays at its foot")
+	check(casts.size() > 2, "and casts from there")
+
+
+## What comes `after_stands` is not made while a planted staff still casts, and is once it is over.
+func test_after_stands_waits_for_what_was_planted() -> void:
+	var data: EnemyBase = _data(2.0)
+	data.profile.attack_order = PackedInt32Array()
+	data.profile.attack_plans[1].after_stands = true
+	var body: Actor = _made(data)
+	var brain: AIBrain = Fixture.ai(body).brain
+	var blow: AttackPlan = data.profile.attack_plans[1]
+	_until_stands(body)
+	check(not AIStands.serves(brain, blow), "not while it stands")
+	AIStands.end_all(brain)
+	check(AIStands.serves(brain, blow), "then it may")
+
+
+func test_the_lights_of_a_round_by_cast() -> void:
+	var goes := LightRound.new()
+	goes.begins = PackedInt32Array([0, 6])
+	goes.goes_on = PackedInt32Array([1, -1])
+	check_equal([goes.light_of(0, 0), goes.light_of(0, 3), goes.light_of(1, 0), goes.light_of(1, 8)], [0, 3, 6, -2], "one on, the other back")
+	goes.casts = PackedInt32Array([3, 1])
+	check_equal([goes.light_of(0, 2), goes.light_of(0, 3), goes.light_of(1, 1)], [0, 1, 5], "three casts from each, and one")
+	check(goes.is_first(0, 3) and not goes.is_first(0, 4), "a light's first cast")
+	goes.goes_on = PackedInt32Array([0])
+	check(not goes.problems().is_empty(), "one that goes nowhere is told")

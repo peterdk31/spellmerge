@@ -196,6 +196,15 @@ static func light_of(brain: AIBrain, plan: AttackPlan) -> Actor:
 	return Snuffing.next(brain.actor, plan.snuffs)
 
 
+## Where the round of `brain`'s body takes it next (`AttackPlan.walks`): to the light its profile's own plan would put
+## out (Vector2.INF: it has none, or none is left).
+static func next_on_round(brain: AIBrain) -> Vector2:
+	for plan: AttackPlan in brain.profile.attack_plans:
+		if plan.snuffs != null and brain.actor.snuffing != null:
+			return light_spot(brain, plan)
+	return Vector2.INF
+
+
 ## Where it stands to put that out (Vector2.INF: nowhere).
 static func light_spot(brain: AIBrain, plan: AttackPlan) -> Vector2:
 	var light: Actor = light_of(brain, plan)
@@ -366,6 +375,8 @@ static func begin(brain: AIBrain) -> bool:
 		brain.actor.ambush.lie_down(plan.lies, Actor.place_of(brain.target) - brain.actor.place())
 	if plan.snuffs != null:
 		brain.actor.snuffing.begin(plan.snuffs, light_of(brain, plan))
+		if brain.actor.snuffing.is_busy():
+			AIStands.plant_at_light(brain, plan)
 	if plan.digs != null and brain.actor.events != null:
 		var way: Vector2 = Actor.place_of(brain.target) - brain.actor.place()
 		brain.actor.events.prop_dig_requested.emit(brain.actor.id, plan.digs, brain.actor.place() + way.limit_length(plan.digs.ahead))
@@ -504,6 +515,9 @@ static func hold(brain: AIBrain, left: float, intent: ActorIntent) -> void:
 			continue
 		var hand: int = hand_of(brain, plan.staffs[n])
 		if hand < 0:
+			continue
+		if plan.snuffs != null and not brain.actor.snuffing.holds(n, brain.windup_for(hand)) and not brain.actor.caster.is_winding(hand):
+			intent.hold(hand, false)
 			continue
 		if plan.casts_once() and brain.attack_wound & (1 << n) != 0 and not brain.actor.caster.is_winding(hand):
 			# It has cast: a button still held would cast again.

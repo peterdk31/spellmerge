@@ -171,7 +171,7 @@ A foe's health grows with how deep its room is and with the players. Two players
 | **the Spade** | halfway through the second | 2.12 | **180** | 610, 41 s |
 | **the Fishing Rod** | the third place or later | 2.83 | **145**, measured (first 150, then 165); 560 since 2026-12-29, for strong staffs | 595, 45 to 52 s |
 | **the Rake** | the third place or later | 2.48 | **130** (it can be hit only when it is up) | 515, 34 s of hitting |
-| the Snuffer | the castle | 2.48 | 150 (built: 280, 65% more a player) | 595, 40 s |
+| the Snuffer | the castle | 2.48 | 150 (built: 280, 65% more a player; 760 since 2026-12-29, when every late boss was made harder) | 595, 40 s |
 
 - **Each extra player adds 60%,** as for the bosses. It is in the last column.
 - **How it grows** is the chamber run's own rule (`content/runs/chambers.tres`): from 1 at the start to 2.9 at row 35 (2.25 at row 23, as before the third place), on by the same line to 3.55 at row 47, the gardens' end, and 1.1 for a second player. So halfway through the third place it is 2.83 for two, not the 2.48 of the table: the Fishing Rod has 595 there. Two bots with the cards of one level take 45 to 52 s for that (four fights in `shore_chambers`, its health raised to match; 50 to 59 s with the 165 it had). In the full run itself it is not measured: bots do not get past the second boss.

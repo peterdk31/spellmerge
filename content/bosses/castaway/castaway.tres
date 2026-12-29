@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://core/base/music_track.gd" id="music"]
 [ext_resource type="Script" path="res://core/base/boss_intro.gd" id="intro"]
 [ext_resource type="Script" path="res://core/base/attack_plan.gd" id="attack"]
+[ext_resource type="Script" path="res://core/base/staff_plant.gd" id="plant"]
 [ext_resource type="PackedScene" path="res://content/bosses/castaway/castaway.tscn" id="scene"]
 [ext_resource type="Texture2D" path="res://content/bosses/castaway/portrait@2x.png" id="portrait"]
 [ext_resource type="Resource" path="res://content/bosses/castaway/look_jungle.tres" id="look_jungle"]
@@ -23,10 +24,10 @@ id = &"castaway"
 display_name = "Lunge"
 slots = 3
 draw = 1
-wind_up = 0.75
+wind_up = 0.55
 wind_cue = &"castaway_lunge"
 cooldown = 0.4
-damage_mult = 0.8
+damage_mult = 0.95
 spread = 0.0
 max_mana = 400.0
 mana_regen = 200.0
@@ -42,7 +43,7 @@ id = &"castaway"
 display_name = "Sunshade"
 slots = 1
 draw = 1
-wind_up = 1.5
+wind_up = 1.1
 wind_cue = &"castaway_plant"
 cooldown = 5.0
 damage_mult = 0.7
@@ -59,77 +60,77 @@ cards = Array[StringName]([&"field"])
 script = ExtResource("staff")
 id = &"castaway"
 display_name = "Ribs"
-slots = 4
+slots = 6
+draw = 1
+wind_up = 0.45
+wind_cue = &"castaway_twirl"
+cooldown = 0.4
+damage_mult = 0.8
+spread = 24.0
+max_mana = 1000.0
+mana_regen = 1000.0
+
+[sub_resource type="Resource" id="Cards_ribs"]
+script = ExtResource("entry")
+staff = SubResource("Staff_ribs")
+cards = Array[StringName]([&"nova", &"plus_two", &"slow", &"faster", &"reach", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_twirl"]
+script = ExtResource("staff")
+id = &"castaway"
+display_name = "Twirl"
+slots = 7
 draw = 1
 wind_up = 0.6
 wind_cue = &"castaway_twirl"
 cooldown = 0.4
 damage_mult = 0.8
 spread = 24.0
-max_mana = 400.0
-mana_regen = 200.0
-
-[sub_resource type="Resource" id="Cards_ribs"]
-script = ExtResource("entry")
-staff = SubResource("Staff_ribs")
-cards = Array[StringName]([&"nova", &"plus_two", &"slow", &"bolt"])
-
-[sub_resource type="Resource" id="Staff_twirl"]
-script = ExtResource("staff")
-id = &"castaway"
-display_name = "Twirl"
-slots = 5
-draw = 1
-wind_up = 0.9
-wind_cue = &"castaway_twirl"
-cooldown = 0.4
-damage_mult = 0.8
-spread = 24.0
-max_mana = 400.0
-mana_regen = 200.0
+max_mana = 1000.0
+mana_regen = 1000.0
 
 [sub_resource type="Resource" id="Cards_twirl"]
 script = ExtResource("entry")
 staff = SubResource("Staff_twirl")
-cards = Array[StringName]([&"nova", &"plus_two", &"slow", &"return", &"bolt"])
+cards = Array[StringName]([&"nova", &"plus_two", &"slow", &"faster", &"reach", &"return", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_rain"]
 script = ExtResource("staff")
 id = &"castaway"
 display_name = "Rain"
-slots = 5
+slots = 6
 draw = 1
-wind_up = 1.1
+wind_up = 0.7
 wind_cue = &"castaway_rain"
 cooldown = 0.3
-damage_mult = 0.7
+damage_mult = 0.5
 spread = 40.0
-max_mana = 400.0
-mana_regen = 200.0
+max_mana = 1000.0
+mana_regen = 1000.0
 
 [sub_resource type="Resource" id="Cards_rain"]
 script = ExtResource("entry")
 staff = SubResource("Staff_rain")
-cards = Array[StringName]([&"skyfall", &"plus_three", &"slow", &"water", &"bolt"])
+cards = Array[StringName]([&"skyfall", &"plus_three", &"plus_two", &"slow", &"water", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_coconuts"]
 script = ExtResource("staff")
 id = &"castaway"
 display_name = "Coconuts"
-slots = 6
+slots = 9
 draw = 1
-wind_up = 0.9
+wind_up = 0.65
 wind_cue = &"castaway_coconuts"
 cooldown = 0.3
-damage_mult = 0.7
-spread = 0.0
-max_mana = 400.0
-mana_regen = 200.0
+damage_mult = 0.9
+spread = 45.0
+max_mana = 1000.0
+mana_regen = 1000.0
 
 [sub_resource type="Resource" id="Cards_coconuts"]
 script = ExtResource("entry")
 staff = SubResource("Staff_coconuts")
-cards = Array[StringName]([&"on_expire", &"slow", &"lob", &"nova", &"slow", &"bolt"])
+cards = Array[StringName]([&"on_expire", &"plus_two", &"slow", &"faster", &"lob", &"nova", &"slow", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_sailing"]
 script = ExtResource("staff")
@@ -137,7 +138,7 @@ id = &"castaway"
 display_name = "Sailing"
 slots = 6
 draw = 1
-wind_up = 0.8
+wind_up = 0.7
 wind_cue = &"castaway_sail"
 cooldown = 4.0
 damage_mult = 0.7
@@ -154,127 +155,346 @@ cards = Array[StringName]([&"bigger", &"water", &"reach", &"lumber", &"plow", &"
 script = ExtResource("staff")
 id = &"castaway"
 display_name = "Spray"
-slots = 5
+slots = 7
 draw = 1
-wind_up = 0.8
+wind_up = 0.55
 wind_cue = &"castaway_spray"
 cooldown = 0.3
-damage_mult = 0.8
+damage_mult = 0.95
 spread = 0.0
-max_mana = 400.0
-mana_regen = 200.0
+max_mana = 1000.0
+mana_regen = 1000.0
 
 [sub_resource type="Resource" id="Cards_spray"]
 script = ExtResource("entry")
 staff = SubResource("Staff_spray")
-cards = Array[StringName]([&"nova", &"curl", &"slow", &"water", &"bolt"])
+cards = Array[StringName]([&"nova", &"curl", &"slow", &"faster", &"reach", &"water", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_curls"]
 script = ExtResource("staff")
 id = &"castaway"
 display_name = "Curls"
-slots = 5
+slots = 6
 draw = 1
-wind_up = 0.8
+wind_up = 0.5
 wind_cue = &"castaway_spray"
 cooldown = 0.5
-damage_mult = 0.8
+damage_mult = 0.85
 spread = 24.0
-max_mana = 400.0
-mana_regen = 200.0
+max_mana = 1000.0
+mana_regen = 1000.0
 
 [sub_resource type="Resource" id="Cards_curls"]
 script = ExtResource("entry")
 staff = SubResource("Staff_curls")
-cards = Array[StringName]([&"plus_two", &"nova", &"curl", &"slow", &"bolt"])
+cards = Array[StringName]([&"plus_two", &"nova", &"curl", &"slow", &"reach", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_spin"]
+script = ExtResource("staff")
+id = &"castaway"
+display_name = "Little Parasols"
+slots = 5
+draw = 1
+wind_up = 1.0
+wind_cue = &"castaway_plant"
+cooldown = 0.35
+damage_mult = 1.0
+spread = 0.0
+max_mana = 5000.0
+mana_regen = 5000.0
+ring_turn = 0.17
+pours = true
+spares_own = true
+throws_orbs = true
+
+[sub_resource type="Resource" id="Cards_spin"]
+script = ExtResource("entry")
+staff = SubResource("Staff_spin")
+cards = Array[StringName]([&"nova", &"slow", &"faster", &"reach", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_spin_b"]
+script = ExtResource("staff")
+id = &"castaway"
+display_name = "Little Parasols"
+slots = 6
+draw = 1
+wind_up = 1.0
+wind_cue = &"castaway_plant"
+cooldown = 0.35
+damage_mult = 1.0
+spread = 0.0
+max_mana = 5000.0
+mana_regen = 5000.0
+ring_turn = -0.17
+pours = true
+spares_own = true
+throws_orbs = true
+
+[sub_resource type="Resource" id="Cards_spin_b"]
+script = ExtResource("entry")
+staff = SubResource("Staff_spin_b")
+cards = Array[StringName]([&"nova", &"slow", &"faster", &"reach", &"void", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_rows"]
+script = ExtResource("staff")
+id = &"castaway"
+display_name = "The Tide Comes In"
+slots = 11
+draw = 1
+wind_up = 1.0
+wind_cue = &"castaway_plant"
+cooldown = 1.3
+damage_mult = 0.6
+spread = 0.0
+max_mana = 5000.0
+mana_regen = 5000.0
+pours = true
+spares_own = true
+throws_orbs = true
+
+[sub_resource type="Resource" id="Cards_rows"]
+script = ExtResource("entry")
+staff = SubResource("Staff_rows")
+cards = Array[StringName]([&"broadside", &"broadside", &"plus_three", &"plus_three", &"plus_three", &"plus_three", &"slow", &"faster", &"reach", &"reach", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_rows_back"]
+script = ExtResource("staff")
+id = &"castaway"
+display_name = "The Tide Comes In"
+slots = 12
+draw = 1
+wind_up = 1.0
+wind_cue = &"castaway_plant"
+cooldown = 1.3
+damage_mult = 0.6
+spread = 0.0
+max_mana = 5000.0
+mana_regen = 5000.0
+pours = true
+spares_own = true
+throws_orbs = true
+
+[sub_resource type="Resource" id="Cards_rows_back"]
+script = ExtResource("entry")
+staff = SubResource("Staff_rows_back")
+cards = Array[StringName]([&"broadside", &"broadside", &"plus_three", &"plus_three", &"plus_three", &"plus_three", &"slow", &"faster", &"reach", &"reach", &"void", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_high_rows"]
+script = ExtResource("staff")
+id = &"castaway"
+display_name = "The Tide Comes In"
+slots = 11
+draw = 1
+wind_up = 1.0
+wind_cue = &"castaway_spray"
+cooldown = 2.3
+damage_mult = 0.65
+spread = 0.0
+max_mana = 5000.0
+mana_regen = 5000.0
+pours = true
+spares_own = true
+throws_orbs = true
+
+[sub_resource type="Resource" id="Cards_high_rows"]
+script = ExtResource("entry")
+staff = SubResource("Staff_high_rows")
+cards = Array[StringName]([&"broadside", &"broadside", &"plus_three", &"plus_three", &"plus_three", &"plus_three", &"slow", &"faster", &"reach", &"reach", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_high_rows_back"]
+script = ExtResource("staff")
+id = &"castaway"
+display_name = "The Tide Comes In"
+slots = 12
+draw = 1
+wind_up = 1.0
+wind_cue = &"castaway_spray"
+cooldown = 2.3
+damage_mult = 0.65
+spread = 0.0
+max_mana = 5000.0
+mana_regen = 5000.0
+pours = true
+spares_own = true
+throws_orbs = true
+
+[sub_resource type="Resource" id="Cards_high_rows_back"]
+script = ExtResource("entry")
+staff = SubResource("Staff_high_rows_back")
+cards = Array[StringName]([&"broadside", &"broadside", &"plus_three", &"plus_three", &"plus_three", &"plus_three", &"slow", &"faster", &"reach", &"reach", &"void", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_wheel"]
+script = ExtResource("staff")
+id = &"castaway"
+display_name = "Broken Ribs"
+slots = 7
+draw = 1
+wind_up = 1.0
+wind_cue = &"castaway_spray"
+cooldown = 0.25
+damage_mult = 1.0
+spread = 0.0
+max_mana = 5000.0
+mana_regen = 5000.0
+ring_turn = 0.15
+pours = true
+spares_own = true
+throws_orbs = true
+
+[sub_resource type="Resource" id="Cards_wheel"]
+script = ExtResource("entry")
+staff = SubResource("Staff_wheel")
+cards = Array[StringName]([&"faster_casting", &"nova", &"plus_two", &"slow", &"faster", &"reach", &"bolt"])
+
+[sub_resource type="Resource" id="Plant_parasols"]
+script = ExtResource("plant")
+marks = PackedVector3Array(0.27, 0.36, 0, 0.73, 0.72, 0)
+
+[sub_resource type="Resource" id="Plant_tide"]
+script = ExtResource("plant")
+marks = PackedVector3Array(0.09, 0.5, 0, 0.91, 0.56, 180)
+
+[sub_resource type="Resource" id="Plant_high"]
+script = ExtResource("plant")
+marks = PackedVector3Array(0.09, 0.5, 0, 0.91, 0.56, 180, 0.5, 0.47, 0)
+
+[sub_resource type="Resource" id="Attack_parasols"]
+script = ExtResource("attack")
+staffs = PackedInt32Array(4, 5)
+gap = 0.6
+seconds = 1.9
+pause = 0.2
+opens = true
+plants = SubResource("Plant_parasols")
+stays = 9.0
+stands_once = true
+urgent = true
+
+[sub_resource type="Resource" id="Attack_tide"]
+script = ExtResource("attack")
+staffs = PackedInt32Array(3, 4)
+gap = 1.1
+seconds = 2.4
+pause = 0.2
+opens = true
+plants = SubResource("Plant_tide")
+stays = 10.0
+stands_once = true
+urgent = true
+
+[sub_resource type="Resource" id="Attack_high"]
+script = ExtResource("attack")
+staffs = PackedInt32Array(3, 4, 5)
+gap = 1.2
+seconds = 3.6
+pause = 0.2
+opens = true
+plants = SubResource("Plant_high")
+stays = 26.0
+stands_once = true
+urgent = true
 
 [sub_resource type="Resource" id="Attack_lunge"]
 script = ExtResource("attack")
 staffs = PackedInt32Array(0)
-seconds = 2.7
-pause = 0.7
-opens = true
+seconds = 2.0
+pause = 0.35
 follows = true
 within = 190.0
+needs_front = true
 
 [sub_resource type="Resource" id="Attack_sunshade"]
 script = ExtResource("attack")
 staffs = PackedInt32Array(1, 2)
-seconds = 4.8
-pause = 0.8
+seconds = 3.8
+pause = 0.4
 gap = 1.6
 follows = true
 far_lean = 0.5
 weight = 0.8
+needs_front = true
 
 [sub_resource type="Resource" id="Attack_twirl"]
 script = ExtResource("attack")
 staffs = PackedInt32Array(3)
-seconds = 3.0
-pause = 0.9
+seconds = 2.4
+pause = 0.4
 far_lean = -0.5
+needs_front = true
+weight = 0.7
 
 [sub_resource type="Resource" id="Attack_twirl_ribs"]
 script = ExtResource("attack")
 staffs = PackedInt32Array(3, 2)
-seconds = 3.8
-pause = 0.9
+seconds = 3.0
+pause = 0.4
 gap = 1.0
 far_lean = 0.3
 
 [sub_resource type="Resource" id="Attack_rain_coconuts"]
 script = ExtResource("attack")
 staffs = PackedInt32Array(1, 2)
-seconds = 4.6
-pause = 0.9
+seconds = 3.4
+pause = 0.4
 gap = 1.0
 follows = true
+needs_front = true
 
 [sub_resource type="Resource" id="Attack_rain"]
 script = ExtResource("attack")
 staffs = PackedInt32Array(1)
-seconds = 4.0
-pause = 0.7
-opens = true
+seconds = 2.8
+pause = 0.35
 follows = true
 far_lean = 0.4
+needs_front = true
 
 [sub_resource type="Resource" id="Attack_coconuts"]
 script = ExtResource("attack")
 staffs = PackedInt32Array(2)
-seconds = 3.8
-pause = 0.7
+seconds = 2.8
+pause = 0.35
 follows = true
 far_lean = 0.4
 
 [sub_resource type="Resource" id="Attack_lunge_2"]
 script = ExtResource("attack")
 staffs = PackedInt32Array(0)
-seconds = 2.7
-pause = 0.7
+seconds = 2.0
+pause = 0.35
 follows = true
 within = 190.0
+needs_front = true
+weight = 1.4
+
+[sub_resource type="Resource" id="Attack_ribs"]
+script = ExtResource("attack")
+staffs = PackedInt32Array(5)
+seconds = 2.4
+pause = 0.35
+far_lean = 0.4
+weight = 1.3
 
 [sub_resource type="Resource" id="Attack_sailing"]
 script = ExtResource("attack")
 staffs = PackedInt32Array(0)
-seconds = 2.8
-pause = 0.8
+seconds = 2.4
+pause = 0.4
 on_wave = 0.9
 weight = 30.0
+urgent = true
 
 [sub_resource type="Resource" id="Attack_spray"]
 script = ExtResource("attack")
 staffs = PackedInt32Array(1)
-seconds = 2.4
-pause = 0.6
-opens = true
+seconds = 2.0
+pause = 0.3
 
 [sub_resource type="Resource" id="Attack_curls"]
 script = ExtResource("attack")
 staffs = PackedInt32Array(1, 2)
-seconds = 2.6
-pause = 0.6
+seconds = 2.2
+pause = 0.3
 gap = 0.6
 
 [sub_resource type="Resource" id="Profile_low"]
@@ -287,9 +507,9 @@ dodge = 0.0
 aim_lock = 0.3
 turns = 0.0
 teamwork = 0.0
-attack_plans = Array[ExtResource("attack")]([SubResource("Attack_lunge"), SubResource("Attack_sunshade"), SubResource("Attack_twirl"), SubResource("Attack_twirl_ribs")])
+attack_plans = Array[ExtResource("attack")]([SubResource("Attack_lunge"), SubResource("Attack_sunshade"), SubResource("Attack_twirl"), SubResource("Attack_twirl_ribs"), SubResource("Attack_parasols")])
 attack_pause_least = 0.6
-attack_first = 3.2
+attack_first = 1.6
 rest_at = Vector2(0.5, 0.47)
 rests = true
 
@@ -303,7 +523,7 @@ dodge = 0.0
 aim_lock = 0.3
 turns = 0.5
 teamwork = 0.0
-attack_plans = Array[ExtResource("attack")]([SubResource("Attack_rain"), SubResource("Attack_coconuts"), SubResource("Attack_lunge_2"), SubResource("Attack_rain_coconuts")])
+attack_plans = Array[ExtResource("attack")]([SubResource("Attack_rain"), SubResource("Attack_coconuts"), SubResource("Attack_lunge_2"), SubResource("Attack_rain_coconuts"), SubResource("Attack_tide"), SubResource("Attack_ribs")])
 attack_pause_least = 0.6
 
 [sub_resource type="Resource" id="Profile_high"]
@@ -316,7 +536,7 @@ dodge = 0.0
 aim_lock = 0.3
 turns = 0.5
 teamwork = 0.0
-attack_plans = Array[ExtResource("attack")]([SubResource("Attack_sailing"), SubResource("Attack_spray"), SubResource("Attack_curls")])
+attack_plans = Array[ExtResource("attack")]([SubResource("Attack_high"), SubResource("Attack_sailing"), SubResource("Attack_spray"), SubResource("Attack_curls")])
 attack_pause_least = 0.6
 
 [sub_resource type="Resource" id="Stats"]
@@ -326,6 +546,8 @@ mass = 6.0
 spell_scale = 1.5
 resist_possess = 0.7
 resist_fire = 0.2
+resist_frost = 0.8
+cast_at_most = 30.0
 resist_lightning = -0.25
 
 [sub_resource type="Resource" id="Thickets"]
@@ -370,7 +592,7 @@ flattens = &"flat"
 [sub_resource type="Resource" id="Phase_jungle"]
 script = ExtResource("phase")
 health_below = 0.6
-staffs = Array[ExtResource("entry")]([SubResource("Cards_lunge"), SubResource("Cards_rain"), SubResource("Cards_coconuts")])
+staffs = Array[ExtResource("entry")]([SubResource("Cards_lunge"), SubResource("Cards_rain"), SubResource("Cards_coconuts"), SubResource("Cards_rows"), SubResource("Cards_rows_back"), SubResource("Cards_ribs")])
 profile = SubResource("Profile_jungle")
 look = ExtResource("look_jungle")
 props = Array[ExtResource("props")]([SubResource("Thickets")])
@@ -379,8 +601,8 @@ clears_air = true
 
 [sub_resource type="Resource" id="Phase_high"]
 script = ExtResource("phase")
-health_below = 0.25
-staffs = Array[ExtResource("entry")]([SubResource("Cards_sailing"), SubResource("Cards_spray"), SubResource("Cards_curls")])
+health_below = 0.3
+staffs = Array[ExtResource("entry")]([SubResource("Cards_sailing"), SubResource("Cards_spray"), SubResource("Cards_curls"), SubResource("Cards_high_rows"), SubResource("Cards_high_rows_back"), SubResource("Cards_wheel")])
 profile = SubResource("Profile_high")
 look = ExtResource("look_high_tide")
 tides = Array[ExtResource("tide")]([SubResource("Tide_left"), SubResource("Tide_right")])
@@ -411,7 +633,7 @@ music = SubResource("Music")
 boss_intro = SubResource("Intro")
 death_sound = &"broom_creak"
 death_cue = &"castaway_floats"
-max_health = 1200.0
+max_health = 1500.0
 health_per_player = 0.7
 move_speed = 36.0
 contact_damage = 0
@@ -421,7 +643,7 @@ coins = 25
 stats = SubResource("Stats")
 stagger = &"boss"
 hit_color = Color(0.949, 0.761, 0.188, 1)
-staffs = Array[ExtResource("entry")]([SubResource("Cards_lunge"), SubResource("Cards_sunshade"), SubResource("Cards_ribs"), SubResource("Cards_twirl")])
+staffs = Array[ExtResource("entry")]([SubResource("Cards_lunge"), SubResource("Cards_sunshade"), SubResource("Cards_ribs"), SubResource("Cards_twirl"), SubResource("Cards_spin"), SubResource("Cards_spin_b")])
 profile = SubResource("Profile_low")
 phases = Array[ExtResource("phase")]([SubResource("Phase_jungle"), SubResource("Phase_high")])
 entrance = ExtResource("entrance")

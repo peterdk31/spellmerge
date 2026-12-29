@@ -603,3 +603,23 @@ func test_one_may_not_be_broken() -> void:
 	check(not brain.braced, "over, it is as it was")
 	fx.combat.hit(0, body, health * 0.3)
 	check(fx.combat.stagger_of(body).x > 0.0, "and its meter fills")
+
+
+## An attack done with what the body carries before it (`AttackPlan.needs_front`) is passed over while that is broken.
+func test_one_done_with_its_front_waits_until_it_has_one() -> void:
+	var plans: Array[AttackPlan] = [_plan([0], 0.3, 0.1), _plan([1], 0.3, 0.1)]
+	plans[1].needs_front = true
+	var body: Actor = _enemy(2, plans)
+	var brain: AIBrain = Fixture.ai(body).brain
+	AIAttackPlans.finish(brain)
+	check_equal(brain.attack_next, 0, "with no front at all it is never made")
+	var guard := FrontGuard.new()
+	guard.wears = FrontWear.new()
+	body.add_child(guard)
+	body.front_guard = guard
+	AIAttackPlans.finish(brain)
+	check_equal(brain.attack_next, 1, "with one it is")
+	guard.broken = true
+	AIAttackPlans.finish(brain)
+	AIAttackPlans.finish(brain)
+	check_equal(brain.attack_next, 0, "broken, it waits")

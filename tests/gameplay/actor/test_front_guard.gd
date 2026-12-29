@@ -291,3 +291,86 @@ func test_its_own_sent_back_at_it_is_stopped_from_its_front_by_data() -> void:
 			check_equal(hits[0], 0 if catches and front else 1, "catches %s, from its front %s" % [catches, front])
 			fx.free_all()
 			fx = Fixture.new(root)
+
+
+## A guard with a health of its own, `share` of its body's 1000, dazed `daze` seconds as it breaks, a new one up in 0.5.
+func _worn_body(share: float = 0.02, daze: float = 1.0) -> Actor:
+	return _body(func(guard: FrontGuard) -> void:
+		guard.drops_dazed = true
+		guard.shut_by = [SHUTS] as Array[StringName]
+		guard.wears = FrontWear.new()
+		guard.wears.health_share = share
+		guard.wears.daze_seconds = daze
+		guard.wears.raise_seconds = 0.5
+		guard.wears.wear_cue = &"test_wears"
+		guard.wears.break_cue = &"test_breaks"
+		guard.wears.raise_cue = &"test_raises"
+		guard.wears.gone_cue = &"test_gone")
+
+
+## The cues of the body's from now on, in order.
+func _cues() -> Array[StringName]:
+	var said: Array[StringName] = []
+	fx.bus.cue_shown.connect(func(_by: int, cue: StringName, _at: Vector2, _way: Vector2, _size: float, _tint: Color, _follow: int) -> void:
+		if String(cue).begins_with("test_"):
+			said.append(cue))
+	return said
+
+
+func test_it_wears_in_stages_breaks_and_a_new_one_comes() -> void:
+	var body: Actor = _worn_body()
+	var guard: FrontGuard = body.front_guard
+	var said: Array[StringName] = _cues()
+	guard._wear(5.0)
+	check(is_equal_approx(guard.whole, 0.75) and said.is_empty(), "a quarter of its 20 is gone (%.2f), and no stage passed" % guard.whole)
+	guard._wear(3.0)
+	guard._wear(1.0)
+	check_equal(said, [&"test_wears"] as Array[StringName], "one stage is told once")
+	guard._wear(100.0)
+	check(guard.broken and not guard.is_guarding() and not guard.is_whole() and guard.risen() == 0.0, "it breaks at once")
+	check_equal(said, [&"test_wears", &"test_breaks"] as Array[StringName], "and says so")
+	check(body.combat.own_dazed(body, body.id), "its body stands dazed")
+	fx.run(body, 1)
+	body.aim = Vector2.RIGHT
+	check(_ray_hits(body, 0.0), "what comes from its front hits")
+	fx.run(body, roundi(0.8 / Fixture.STEP))
+	check(guard.broken and guard.raise_left == 0.5, "none comes while it is dazed")
+	fx.run(body, roundi(0.4 / Fixture.STEP))
+	check(guard.broken and guard.risen() > 0.0 and said.back() == &"test_raises", "then a new one comes, seen on its way")
+	fx.run(body, 60)
+	check(not guard.broken and guard.whole == 1.0 and guard.is_guarding() and guard.at_rest(), "and stands whole")
+	body.aim = Vector2.RIGHT
+	fx.run(body, 1)
+	check(not _ray_hits(body, 0.0), "and stops what comes")
+
+
+func test_a_phase_that_takes_it_for_good_says_so_and_no_new_one_comes() -> void:
+	var body: Actor = _worn_body()
+	var said: Array[StringName] = _cues()
+	body.front_guard.take_phase(EnemyPhase.Front.GONE)
+	check_equal(said, [&"test_gone"] as Array[StringName], "it is seen to go")
+	body.front_guard.take_phase(EnemyPhase.Front.GONE)
+	check_equal(said.size(), 1, "once")
+	fx.run(body, 120)
+	check(not body.front_guard.is_whole() and not body.front_guard.is_guarding(), "and stays away")
+
+
+func test_put_aside_it_stops_nothing_and_its_body_is_no_easier_to_daze() -> void:
+	var body: Actor = _body(func(guard: FrontGuard) -> void: guard.shut_stagger = 3.0)
+	var guard: FrontGuard = body.front_guard
+	guard.aside = true
+	guard.up = 0.0
+	guard.open_left = 5.0
+	fx.run(body, 1)
+	check(not guard.is_guarding() and guard.shut() == 0.0, "down, and not shut")
+	check_equal(body.combat.stagger._rate[body.combat._row_of(body)], 1.0, "as hard to daze as ever")
+	guard.aside = false
+	fx.run(body, 1)
+	check(guard.shut() > 0.9, "shut")
+	check_equal(body.combat.stagger._rate[body.combat._row_of(body)], 3.0, "three times as easy")
+
+
+func test_one_that_does_not_wear_never_breaks() -> void:
+	var body: Actor = _body()
+	body.front_guard._wear(1.0e6)
+	check(body.front_guard.whole == 1.0 and not body.front_guard.broken, "as the Pallbearer's slab")

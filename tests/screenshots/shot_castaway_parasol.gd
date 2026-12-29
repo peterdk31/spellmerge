@@ -136,7 +136,7 @@ func _block() -> void:
 	if _boss.front_guard.stops == 0:
 		fail("the bolt was not stopped")
 		return
-	for frames: int in [1, 2, 2, 3, 4, 6]:
+	for frames: int in [1, 2, 5, 7, 8, 10]:
 		await settle(frames)
 		images.append(await _cut())
 	save(_sheet(images, 6), "castaway_parasol_block")

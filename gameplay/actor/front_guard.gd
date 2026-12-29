@@ -60,7 +60,7 @@ const STEPS_AHEAD: float = 10.0
 @export var aside_by: Array[StringName] = []
 ## It is down while its body is dazed.
 @export var drops_dazed: bool = false
-## How many times over a stagger fills while it is down.
+## How many times over a stagger fills while it is shut (`shut_by`), not while it is put aside or broken.
 @export_range(1.0, 10.0) var shut_stagger: float = 1.0
 ## The cue shown where it stops a shot.
 @export var block_cue: StringName = &"shield_block"
@@ -145,7 +145,7 @@ func step(delta: float) -> void:
 	# A daze holds the body's own pace at 0; what it lets fall falls all the same.
 	up = move_toward(up, 1.0 if stays_up else 0.0, (delta if dazed else paced) / maxf(move_time, 0.001))
 	if shut_stagger != 1.0 and actor.combat != null:
-		actor.combat.set_stagger_rate(actor, shut_stagger if mode != EnemyPhase.Front.GONE and up <= STOPS_FROM else 1.0)
+		actor.combat.set_stagger_rate(actor, shut_stagger if mode != EnemyPhase.Front.GONE and up <= STOPS_FROM and not aside and not broken else 1.0)
 	var guards: bool = is_guarding()
 	if guards:
 		_stop_shots(delta)

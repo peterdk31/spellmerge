@@ -1,5 +1,8 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://gameplay/actor/stand_marks.gd" id="marks"]
+[ext_resource type="Script" path="res://gameplay/actor/thrown_back.gd" id="thrown_back"]
+[ext_resource type="Shader" path="res://content/bosses/castaway/parasol_mark.gdshader" id="parasol_mark"]
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
 [ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="hurtbox"]
@@ -251,7 +254,7 @@ radius = 16.0
 script = ExtResource("front_guard")
 half_arc = 38.0
 reach = 62.0
-turn_speed = 30.0
+turn_speed = 24.0
 open_time = 0.6
 stops_beams = true
 lands_past = true
@@ -274,6 +277,10 @@ hops = false
 steady = true
 guards_by = SubResource("Gesture_guards")
 gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_lunge"), SubResource("Gesture_plant"), SubResource("Gesture_twirl"), SubResource("Gesture_rain"), SubResource("Gesture_coconuts"), SubResource("Gesture_sail"), SubResource("Gesture_spray"), SubResource("Gesture_grows"), SubResource("Gesture_tide")])
+
+[node name="Marks" type="Node2D" parent="."]
+script = ExtResource("marks")
+shader = ExtResource("parasol_mark")
 
 [node name="Bow" type="Node2D" parent="."]
 script = ExtResource("body_sweep")
@@ -372,3 +379,7 @@ anchor = Vector2(-20, -61)
 middle = Vector2(20, 9)
 glow = Color(1, 1, 1, 1)
 art = SubResource("Resource_face")
+
+[node name="ThrownBack" type="Node2D" parent="."]
+z_index = 2
+script = ExtResource("thrown_back")

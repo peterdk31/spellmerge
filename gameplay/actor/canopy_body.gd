@@ -78,9 +78,9 @@ const NO_FLOOR: float = 1e9
 const DENTS: int = 3
 const DENT_RUNS: float = 95.0
 const DENT_SECONDS: float = 0.55
-const DRUMS: Vector2 = Vector2(-1.6, 1.3)
+const DRUMS: Vector2 = Vector2(-4.2, 2.2)
 ## How pale a shot stopped turns it, and how fast that goes (a second).
-const FLASHED: float = 0.9
+const FLASHED: float = 0.7
 const FLASH_OUT: float = 7.0
 ## How fast its wear is seen to go on (shares a second), and how fast a new one comes up at most.
 const WEARS: float = 2.4

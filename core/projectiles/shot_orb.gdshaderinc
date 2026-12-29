@@ -125,7 +125,9 @@ vec4 leaf_colour(vec2 q, float body, vec2 turn) {
 	if (past > -1.5) {
 		return vec4(LEAF_EDGE, 1.0);
 	}
-	return vec4((turn.x + turn.y) * t.y > 0.0 ? LEAF_SHADE : LEAF_LIT, 1.0);
+	// (The light is up and to the left; as the leaf turns each half goes from the one to the other.)
+	float lit = (turn.y - turn.x) * sign(t.y);
+	return vec4(mix(LEAF_SHADE, LEAF_LIT, clamp(0.5 + lit, 0.0, 1.0)), 1.0);
 }
 
 vec4 orb_colour(vec2 q, float body, float form, vec2 turn, float beat, vec4 light, vec4 white, vec4 base, vec4 dark) {

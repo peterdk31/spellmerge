@@ -88,7 +88,7 @@ extends Resource
 ## it, so a room full of them is read at a glance; with void in them a star of four points. A look only: what its
 ## modifiers give off is left out, an element still colours them.
 @export var throws_orbs: bool = false
-## Its orbs are clipped leaves (the Shears'): a leaf that turns as it flies, as long as an orb's rim is wide, a pale edge
+## Its orbs are clipped leaves (the Shears'): a leaf that turns as it flies, across its narrow way as wide as an orb, a pale edge
 ## and a dark rim round it so that it never passes for a hedge's own. With `throws_orbs`; an infused shot stays an orb.
 @export var throws_leaves: bool = false
 ## Its hits hurt what its holder dug itself too (`Health.spared_by`), which the holder's others spare.

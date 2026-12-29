@@ -241,9 +241,9 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 | **2. In Two** | 70 to 25% | The pin pops out. Left and Right fight apart, one eye each | **Throw:** each blade, in turn, `slow bigger chakram`. **Shut:** they stand on two sides of you, a thin line shows between them, and they snap together along it. Then they are stuck for 2 s: hit them |
 | **3. Nothing Left Standing** | 25 to 0% | Together again, loosely. It spins once round the hall, and every hedge left is cut low | **Mow:** `reach bigger heavy scythe`. **Both blades:** `mirror slow bigger chakram`. **Clippings:** `nova slow chakram` |
 
-**Alone:** in phase 2 the halves take turns to throw, and the other only walks. Shut needs both. **With four:** both throw at once, and Shut picks a new target each time. A line that crosses two players is a reason to spread out.
+**Alone** (until 2026-12-29, as the table): in phase 2 the halves take turns to throw, and the other only walks. Shut needs both. **With four:** both throw at once, and Shut picks a new target each time. A line that crosses two players is a reason to spread out.
 
-**Harder** (the owner, 2026-12-29: "simply not very difficult. And their attacks are very slow and has too much of a delay between attacks. [...] I guess for a ranged character they are too easy"; and "bosses should hit harder"; picked: "Clearly harder"). The table is the design; this is what it plays now, `content/bosses/shears/`:
+**Harder** (the owner, 2026-12-29: "simply not very difficult. And their attacks are very slow and has too much of a delay between attacks. [...] I guess for a ranged character they are too easy"; and "bosses should hit harder"; picked: "Clearly harder"). The table above is the first design, its cards and its turns replaced by these; this is what it plays now, `content/bosses/shears/`:
 
 - **Its shots are the hedges' own leaves** (`StaffBase.throws_leaves`): clipped, turning, silver at the edge and dark round it, so they are read on lawn, gravel and in a hedge's shade. Three figures, each always the same: an **edge** (leaves side by side, flying off a cut), a **ring** (opens round it, turned half a gap each time) and a **row** (eight abreast across the hall, slow, with room to stand between two leaves).
 - **No attack asks nothing of a wizard far away,** but the Nip, which is for one who comes near a half. A test holds that.
@@ -259,7 +259,8 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 - **Its body** puts more behind a cut: drawn back farther, held still longer before it strikes, thrown farther and jarred harder; its blades open wider.
 - **With more players** each half goes for another one (`AIProfile.parts_targets`), and in the last phase each attack turns to whom it aimed at longest ago (`turns`).
 - **It stays in the picture:** at most 20 px over the lowest wizard's feet (`most_below`).
-- **Measured** (`tests/bots/far_fights.gd`): a player who keeps 235 px away with a strong staff, eight fights, hits as at the fourth place.
+- **Its thrown blades** are drawn whole, with a white edge and a dark rim, as every enemy's chakram in flight (`StandInView.ring_foe`): what hurts most is seen best.
+- **Measured** (the far player's measure, `far_fights.gd`, a change of its own): a player who keeps 235 px away with a strong staff, eight fights, hits as at the fourth place.
 
   | | Alone, before | Alone, now | Four, before | Four, now |
   | --- | --- | --- | --- | --- |
@@ -284,7 +285,7 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 - **Openings:** 1.2 s stuck after a Hedge run, 1 s after a Shut (1.5 and 2 s until 2026-12-29).
 - **Phase 2:** the halves share one bar. The game's rule that a shot hits whatever it meets holds for them too: a wizard between them can make them cut each other.
 - **Phase 3:** the whirl cuts every hedge, the clippings fall in heaps, and one of them catches fire every 2.2 s: smoke first, then flames. A hedge never burns.
-- **The hedges** go down only by its blades, so a wizard can lure it into cutting a way.
+- **The hedges** go down only by its blades and the edge of leaves a Snip throws on, so a wizard can lure it into cutting a way.
 - **The split:** it strains against its pin, its eyes on each other; the pin springs out and lies in the gravel till the end; a line of light runs down from the points and it tears along it; both halves hop for their balance and blink.
 - **How long it lasts** in a whole run: "In the chamber runs", above. Before, at 800 health: bots that read the lanes, six seeds each (21-26, 2026-12-25), each with its ready-made staff in hand: one: won 3 of 6, in 43 to 82 s (60 on average, 69 with the lost ones); two: won 6 of 6, in 62 to 173 s (108 on average); four: won 6 of 6, in 57 to 116 s (85 on average). Nowhere behind a hedge is safe: a wizard held still at eight such places was hit first within 2.5 to 10.4 s.
 - **The view:** as the last hedges fall, the castle comes up behind them before a huge moon (`content/props/castle_view/`; the owner, 2026-12-25: "A huge moon over the castle", in place of the sunset), and is still there at its end.

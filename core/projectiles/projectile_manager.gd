@@ -550,8 +550,9 @@ const CLOD_TINT: Color = Color("b88a3e")
 ## float. A clod never weaves (`clod_look`), so the two are told apart by it.
 const LOOK_ORB: int = LOOK_CLOD | (1 << (LOOK_WEAVE - 1))
 ## An orb that is a leaf (`StaffBase.throws_leaves`): a flag just past the clod's (LEAF of the shader). A birth's float
-## holds it whole while no element's layer is beside it, and an infused shot is never one (`StaffCompiler`).
-const LOOK_LEAF: int = LOOK_ORB | (1 << LOOK_COUNT)
+## holds it whole while no element's layer is beside it, and an infused shot is never one (`StaffCompiler`, `SpellBeds.lend_shot`).
+const LOOK_LEAF: int = LOOK_ORB | LOOK_LEAF_FLAG
+const LOOK_LEAF_FLAG: int = 1 << LOOK_COUNT
 ## One past the greatest look a shot is given (`set_look`): the kinds, the clod's flag and the leaf's.
 const LOOK_END: int = 1 << (LOOK_COUNT + 1)
 ## The colour of its glow and its trace.

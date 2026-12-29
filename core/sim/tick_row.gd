@@ -68,14 +68,16 @@ func goes_on(may: bool) -> bool:
 	return goes
 
 
-## No further tick begins: those asked for and not begun are left to the next frame.
-func take_back() -> void:
+## No further tick begins: those asked for and not begun are left to the next frame. Returns how many.
+func take_back() -> int:
 	_lock.lock()
 	_open = false
-	_left += _asked
-	left_total += _asked
+	var back: int = _asked
 	_asked = 0
 	_lock.unlock()
+	_left += back
+	left_total += back
+	return back
 
 
 ## The ticks left by the row before, at most `most` (the rest are dropped: the game runs slower, as when the

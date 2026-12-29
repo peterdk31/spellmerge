@@ -280,8 +280,8 @@ var _row_openings: int = 0
 var _row_asks: int = 0
 ## A test's: every threaded tick opened asks for this many more at once, with no late frame needed.
 var row_ahead: int = 0
-## Who hears `ticked` and says whether it follows the game tick by tick now (`follow`).
-var _followers: Array[Callable] = []
+## Who hears `ticked`, and what says whether it follows the game tick by tick now (`follow`).
+var _followers: Dictionary[Callable, Callable] = {}
 ## Drawn frames whose scripts began while a tick's steps ran beside them (`_process`): the threaded
 ## mode's overlap, counted since the game began. Tests and benchmarks read it; the game never does.
 var frames_beside: int = 0
@@ -532,22 +532,22 @@ func _open_beside(delta: float) -> void:
 ## a row is closed once, after its last tick.
 func follow(listener: Callable, now: Callable) -> void:
 	ticked.connect(listener)
-	_followers.append(now)
+	_followers[listener] = now
 
 
 func _is_followed() -> bool:
-	if ticked.get_connections().size() > _followers.size():
-		return true
-	for now: Callable in _followers:
-		if now.is_valid() and bool(now.call()):
+	for connection: Dictionary in ticked.get_connections():
+		var now: Callable = _followers.get(connection[&"callable"], Callable())
+		if not now.is_valid() or bool(now.call()):
 			return true
 	return false
 
 
 ## Whether the tick just opened may be the first of a row: what only the main thread can say, and what
-## stands still for the length of a row.
+## stands still for the length of a row. (A node a command of the open freed goes at the close: it must not
+## step on in the row's further ticks.)
 func _may_row() -> bool:
-	return TickRow.on and not _stopped and (_in_physics or row_ahead > 0) and frames != null and frames.may_repeat() and not get_tree().paused and not _is_followed()
+	return TickRow.on and not _stopped and (_in_physics or row_ahead > 0) and frames != null and frames.may_repeat() and not get_tree().paused and not TreeLater.owes() and not _is_followed()
 
 
 func _begin_row() -> void:
@@ -576,10 +576,11 @@ func _ask_row() -> bool:
 	return true
 
 
-## The ticks the last frame's row left, run before this frame's own (`due`), as many as a frame may run.
+## The ticks the last frame's row left, run before this frame's own (`due`), as many as a frame may run (none
+## into a replay, whose ticks are its own).
 func _row_left(due: int) -> int:
 	var most: int = Engine.max_physics_steps_per_frame - due
-	return row.take_left(most if frames != null and frames.may_repeat() else 0)
+	return row.take_left(most if frames != null and not frames.is_playing() else 0)
 
 
 ## The tick's thread: the steps of the tick handed to it, then of each further tick of its row, with what
@@ -600,7 +601,7 @@ func _step_row(delta: float) -> void:
 ## main thread for work (a world swapped), the game stops or holds, the run's rate changed, or a staff button
 ## is held through a stop (`Frames.may_go_on`).
 func _row_goes_on() -> bool:
-	return TreeLater.waiting() == 0 and not TreeLater.layings_waiting() and TreeLater.on_main_calls == _row_asks and (actors == null or actors.openings == _row_openings) and sim.hold_left <= 0 and not sim.is_stopped() and sim.rules.sim_rate == rate and frames.may_go_on()
+	return TreeLater.waiting() == 0 and not TreeLater.layings_waiting() and TreeLater.on_main_calls == _row_asks and (actors == null or actors.openings == _row_openings) and sim.hold_left <= 0 and not sim.is_stopped() and sim.rules.sim_rate == rate and frames != null and frames.may_go_on()
 
 
 ## The bodies' places as the tick just stepped left them, kept for the drawing between it and the next. A
@@ -701,7 +702,10 @@ func _wait_steps(may_leave: bool = false) -> bool:
 	if _steps_waited:
 		return true
 	# A tick of the row not begun is the next frame's: the wait is for the one that runs.
-	row.take_back()
+	var back: int = row.take_back()
+	if _count_frame == Engine.get_process_frames():
+		# Counted again as they open.
+		_frame_ticks = maxi(_frame_ticks - back, 0)
 	if not may_leave:
 		_end_slices()
 	var since: int = _profile_now()

@@ -234,7 +234,7 @@ func after_tick() -> void:
 
 ## Whether a session is on, or being set up: the game is then followed tick by tick (`Tick.follow`).
 func _follows() -> bool:
-	return phase != OFF and phase != FAILED
+	return phase != OFF and phase != FAILED and phase != ENDED
 
 
 func is_hosting() -> bool:

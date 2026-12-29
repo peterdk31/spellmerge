@@ -251,7 +251,11 @@ func test_what_needs_the_main_thread_stops_a_row_and_loses_no_tick() -> void:
 		teller.ask_at = from + 1
 		teller.ask = asks[what]
 		tick.step_physics()
-		_let_row_end(tick) if what != "work of the main thread's" else tick.settle()
+		if what == "work of the main thread's":
+			# Served as the main thread's one wait does, with nothing taken back.
+			tick.thread.wait()
+		else:
+			_let_row_end(tick)
 		tick.settle()
 		check_equal(teller.steps - from, 1, "%s: the row stops after that tick" % what)
 		check_equal(tick.sim.tick - clock, 1, "%s: the clock with it" % what)
@@ -277,12 +281,14 @@ func test_no_row_while_the_game_is_followed_tick_by_tick_or_switched_off() -> vo
 	var from: int = teller.steps
 	tick.ticked.connect(listener)
 	tick.step_physics()
+	_let_row_end(tick)
 	tick.settle()
 	check_equal([teller.steps - from, closes[0]], [1, 1], "a listener of `ticked` hears each tick")
 	tick.ticked.disconnect(listener)
 	var follows: Array[bool] = [true]
 	tick.follow(listener, func() -> bool: return follows[0])
 	tick.step_physics()
+	_let_row_end(tick)
 	tick.settle()
 	check_equal([teller.steps - from, closes[0]], [2, 2], "a follower too, while it follows")
 	follows[0] = false
@@ -292,10 +298,73 @@ func test_no_row_while_the_game_is_followed_tick_by_tick_or_switched_off() -> vo
 	check_equal([teller.steps - from, closes[0]], [5, 3], "and rows run when it does not")
 	TickRow.on = false
 	tick.step_physics()
+	_let_row_end(tick)
 	tick.settle()
 	check_equal(teller.steps - from, 6, "switched off: one tick")
+	TickRow.on = true
 	tick.ticked.disconnect(listener)
-	tick._followers.clear.call_deferred()
+	tick.ticked.connect(func() -> void: pass, CONNECT_ONE_SHOT)
+	from = teller.steps
+	tick.step_physics()
+	_let_row_end(tick)
+	tick.settle()
+	check_equal(teller.steps - from, 1, "a follower gone does not stand for another listener")
+	tick.row_ahead = 0
+
+
+## A late frame's three physics steps as the engine makes them, the first tick stopping its row before the third:
+## its ask, taken back, is not counted twice against the frame's most.
+func test_a_late_frames_three_steps_are_three_ticks_when_the_first_stops_its_row() -> void:
+	if not has_threads():
+		return
+	var teller: Teller = await _told_game(0)
+	var tick := game_tick()
+	var body := Node.new()
+	root.add_child(body)
+	teller.ask_at = teller.steps + 1
+	teller.ask = func() -> void:
+		OS.delay_msec(60)
+		TreeLater.free_node(body)
+	var from: int = teller.steps
+	tick._in_physics = true
+	tick.step_physics()
+	tick.step_physics()
+	check_equal(tick.row._asked, 1, "the second step asks the row under way")
+	_let_row_end(tick)
+	tick.step_physics()
+	_let_row_end(tick)
+	tick._in_physics = false
+	tick.settle()
+	check_equal(teller.steps - from, 3, "three steps, three ticks")
+	# Past what a frame may run, a step's tick is dropped.
+	tick._count_frame = -1
+	from = teller.steps
+	tick._in_physics = true
+	for i in Engine.max_physics_steps_per_frame + 2:
+		tick.step_physics()
+	tick._in_physics = false
+	_let_row_end(tick)
+	tick.settle()
+	check_equal(teller.steps - from, Engine.max_physics_steps_per_frame, "no more ticks than a frame may run")
+
+
+func test_a_node_a_command_frees_steps_in_no_further_tick() -> void:
+	if not has_threads():
+		return
+	var teller: Teller = await _told_game(2)
+	var tick := game_tick()
+	var events: EventBus = EventBus.of(root)
+	var body := Node.new()
+	root.add_child(body)
+	var free_it: Callable = func(_seat: int) -> void: TreeLater.free_node(body)
+	events.listen(&"waking_told_requested", free_it)
+	events.waking_told_requested.emit(0)
+	var from: int = teller.steps
+	tick.step_physics()
+	_let_row_end(tick)
+	tick.settle()
+	check(not is_instance_valid(body), "the node is gone at the close")
+	check_equal(teller.steps - from, 1, "after the one tick")
 	tick.row_ahead = 0
 
 

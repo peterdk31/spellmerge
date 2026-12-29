@@ -394,6 +394,24 @@ func test_the_tools_tab_switches_the_performance_overlay() -> void:
 	check(_gives.is_empty() and _spawns.is_empty(), "no command to the simulation")
 
 
+func test_the_tools_tab_switches_the_ticks_in_a_row() -> void:
+	var was: bool = TickRow.on
+	TickRow.on = true
+	var menu: Control = _open_menu()
+	menu.call(&"show_tab", Rows.TOOLS)
+	menu.call(&"move", Vector2i(0, 1))
+	menu.call(&"accept")
+	for _i in (menu.call(&"rows") as Array).size():
+		if menu.call(&"picked")["id"] == Rows.ROW_TOOL:
+			break
+		menu.call(&"move", Vector2i(0, 1))
+	check_equal([menu.call(&"picked")["id"], menu.call(&"picked")["tag"]], [Rows.ROW_TOOL, Rows.ON_TAG], "on to begin with")
+	menu.call(&"accept")
+	check(not TickRow.on, "A switches them off")
+	check_equal(menu.call(&"picked")["tag"], Rows.OFF_TAG, "its row says so")
+	TickRow.on = was
+
+
 func test_the_tools_tab_lists_the_trial_runs_and_starts_one() -> void:
 	var asked: Array = []
 	_bus.dev_run_requested.connect(func(player: int, id: StringName) -> void: asked.append([player, id]))

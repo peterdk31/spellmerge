@@ -95,6 +95,7 @@ const STATICS: Dictionary[String, Array] = {
 	"res://core/sim/sim_doors.gd:told": [BEFORE, "a test's sink for the check's problems; invalid in the game", []],
 	"res://core/sim/sim_doors.gd:writing_back": [TICK, "set and lifted by `Tick._write_back_rows` around a back buffer's writer alone, on the tick's thread at the steps' end; read by `SimDoors.handed` on that same thread (no frame reads a back buffer, so R3 stands down for that call)"],
 	"res://core/sim/sim_doors.gd:found": [TICK, "counted by `SimDoors.called` as it finds a call wrong (any thread's: a count for a person, never read by the game)"],
+	"res://core/sim/tick_row.gd:on": [FRAME, "the developer menu's switch, set and read on the main thread only: the Tick asks it as a drawn frame's further physics step comes (`Tick`, before a tick is asked of the row)"],
 	"res://core/sim/tick_thread.gd:_open_id": [TICK, "the hand-over's: written by the main thread at its two ends, the tick's thread parked; read by any thread"],
 	"res://core/sim/tick_thread.gd:_open": [TICK, "as `_open_id`"],
 	"res://core/sim/tick_thread.gd:_kept": [TICK, "the main thread's as a thread starts and ends, the tick's thread parked"],

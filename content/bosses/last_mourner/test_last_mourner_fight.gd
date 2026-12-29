@@ -288,6 +288,8 @@ func test_the_second_ghost_form_and_its_last_rites() -> void:
 	_to_phase(2)
 	check_equal([boss.health.held, boss.phases.adds_left()], [true, 3], "held by three again")
 	check(_until(func() -> bool: return _adds().size() == 3, 4.0) >= 0.0, "all up")
+	for add in _adds():
+		check(boss.fights_beside(add) and add.fights_beside(boss), "it and its lights never go for each other")
 	_fell_adds()
 	check(_until(func() -> bool: return boss.phases.current == 3, 8.0) >= 0.0, "its last form after its daze")
 	check(_until(func() -> bool: return boss.circled_by == 8 and boss.circled_coming == 0, 6.0) >= 0.0, "eight round it")

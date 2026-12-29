@@ -105,7 +105,7 @@ void vertex() {
 			q_hi = px + 0.5 + reach;
 			a0 = vec4(px + 0.5, pull ? 0.45 : 0.0, 6.0);
 			a1 = vec4((speck ? 0.6 : 0.8) * flicker, speck ? 2.0 : 3.0 + z, 0.35 * flicker, reach);
-			k0 = vec4(L.glow, shot_glare(head));
+			k0 = vec4(L.glow, giant_glare(head));
 		} else {
 			// The ball round the head and its tufts behind along the way it flies: the box holds them all.
 			vec2 back = at - fly * TUFT_STEP * z * float(TUFTS + 1);
@@ -150,7 +150,7 @@ void fragment() {
 		// A round light (v0 its middle, the dark it casts and how far; v1 two falloffs).
 		float r = length(c - v0.xy);
 		float lit = v1.x * falloff(r, v1.y) + v1.z * falloff(r, v1.w);
-		colour = shed_light(c0.rgb * lit * glow_strength, v0.z * falloff(r, v0.w), c0.a);
+		colour = glare_stain(c0.rgb * lit * glow_strength, v0.z * falloff(r, v0.w), c0.a);
 	} else {
 		// The tufts first (the ball is over them): each drifts to its side and shrinks as it falls behind.
 		// v0: the ball's middle, its roll, its zoom; v1: a tuft's step back, how far the tufts are through

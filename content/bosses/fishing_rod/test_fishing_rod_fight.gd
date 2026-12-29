@@ -193,7 +193,8 @@ func test_every_pattern_leaves_a_way_through() -> void:
 		var profile: AIProfile = data.profile if phase == 0 else data.phases[0].profile
 		var staffs: Array[StaffCards] = data.staffs if phase == 0 else data.phases[0].staffs
 		for plan: AttackPlan in profile.attack_plans:
-			var fx := AIFixture.new(root, 1)
+			# (With nobody in it: a cast that winds up leaves from the body of its actor, if there is one.)
+			var fx := AIFixture.new(root, 0)
 			var way := WayThrough.new(fx.spells, fx.projectiles)
 			var compiled: Array[CompiledStaff] = []
 			var waits := PackedFloat32Array()
@@ -204,8 +205,54 @@ func test_every_pattern_leaves_a_way_through() -> void:
 				waits.append(entry.staff.cooldown + (0.0 if entry.staff.pours else entry.staff.wind_up))
 				words.append(entry.staff.display_name)
 			way.play(compiled, waits, plan.seconds + 3.0, plan.gap)
+			check(way.struck or plan.hooks != null, "%s: something of it was thrown at all" % " and ".join(words))
 			check(way.lost().is_empty(), "%s: no way out from %s" % [" and ".join(words), way.lost()])
 			fx.free_all()
+
+
+## Its shoals' rows are as wide as its beach and no wider: with no room for all their shots the last two would share a
+## way (`Broadside.origin_of`), and hit as one for twice the harm, with nothing to show it. (Regression: 13 for 12.)
+func test_no_two_of_its_shots_fly_as_one() -> void:
+	for mirror: int in [0, PieceShape.MIRROR_X, PieceShape.MIRROR_Y, PieceShape.MIRROR_X | PieceShape.MIRROR_Y]:
+		_begin_mirrored(mirror)
+		for left: float in [0.9, 0.4]:
+			var seen: int = 0
+			var stacked: Dictionary[Vector2i, bool] = {}
+			for i in 60 * 14:
+				boss.health.health = boss.health.max_health * left
+				tick.run(STEP)
+				if i % 12 != 0:
+					continue
+				var here: Dictionary[Vector2i, Vector2] = {}
+				for slot in boss.projectiles.shot_view.slot_high():
+					if not boss.projectiles.is_alive(slot):
+						continue
+					seen += 1
+					var at := Vector2i((boss.projectiles.get_position_of(slot) * 4.0).round())
+					var way: Vector2 = boss.projectiles.get_velocity_of(slot)
+					if here.has(at) and here[at].distance_to(way) < 1.0:
+						stacked[at / 4] = true
+					here[at] = way
+			check(seen > 500, "mirrored %d, at %.1f: its shoals fill the beach (%d)" % [mirror, left, seen])
+			check(stacked.is_empty(), "mirrored %d, at %.1f: shots on top of each other at %s" % [mirror, left, stacked.keys().slice(0, 6)])
+		await after_each()
+		before_each()
+
+
+## The fight with one wizard nothing hurts, its room alone laid by `mirror` (its trial run never mirrors it).
+func _begin_mirrored(mirror: int) -> void:
+	input.call("add_virtual_device", 0)
+	var map := BiomeMap.new()
+	map.biome = &"shore"
+	map.add_room(&"shore_snags", Vector2.ZERO, mirror, &"lair")
+	map.work_out_depths()
+	map.clear_gates()
+	check(flow.start_biome(0, map, [RoomFight.of([&"fishing_rod"] as Array[StringName])] as Array[RoomFight]), "its beach, mirrored %d" % mirror)
+	tick.sim.run_seed = RUN_SEED
+	boss = flow.entrances.bodies[0] as Actor
+	_wizard(0).health.invincible = true
+	_wizard(0).set_place(boss.place() + Vector2(-150.0, 0.0))
+	check(_until(func() -> bool: return not boss.is_spawning(), 10.0) >= 0.0, "it comes in")
 
 
 ## From the far end of the beach too there is always something to dodge: the shoal swims on under its other attacks.

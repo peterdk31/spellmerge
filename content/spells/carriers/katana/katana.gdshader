@@ -140,7 +140,7 @@ void fragment() {
 			float k = 1.0 - age / LIGHT_LIFE;
 			float off = d < 0.0 ? -d : max(d - thick, 0.0);
 			float lit = 0.55 * k * k * falloff(off, 4.0 + thick * 0.4) * (0.4 + 0.6 * body);
-			colour = shed_light(glow * lit * swing_glow * glow_strength, 0.0, glare_at(world));
+			colour = vec4(glow * lit * swing_glow * glow_strength, 0.0);
 		}
 	} else if (on_arc && age >= 0.0 && u < 1.0) {
 		// Thinning from its inner edge toward its rim as it ages, and fading out (an effect's fade:

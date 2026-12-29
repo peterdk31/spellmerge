@@ -135,13 +135,18 @@ func test_every_attack_of_every_phase_is_played() -> void:
 		_play_all(shears.profile if phase < 0 else shears.phases[phase].profile, phase)
 
 
+## Whether `plan` is for as many as play.
+func _comes(plan: AttackPlan) -> bool:
+	return plan.players_least <= boss.players and boss.players <= plan.players_most
+
+
 func _play_all(profile: AIProfile, phase: int) -> void:
 	var made: Dictionary[int, bool] = {}
 	var wound: Dictionary[StaffBase, bool] = {}
 	var attacking: bool = false
 	var health: float = boss.health.health
-	var comes: int = profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.players_least <= boss.players).size()
-	var from_afar: int = profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.players_least <= boss.players and plan.within <= 0.0).size()
+	var comes: int = profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return _comes(plan)).size()
+	var from_afar: int = profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return _comes(plan) and plan.within <= 0.0).size()
 	for i in roundi(90.0 / STEP):
 		tick.run(STEP)
 		boss.health.health = health
@@ -160,7 +165,7 @@ func _play_all(profile: AIProfile, phase: int) -> void:
 			break
 		attacking = now
 	for at in profile.attack_plans.size():
-		if profile.attack_plans[at].players_least > boss.players:
+		if not _comes(profile.attack_plans[at]):
 			check(not made.has(at), "phase %d, attack %d is for a party" % [phase, at])
 			continue
 		check(made.has(at), "phase %d, attack %d came round: %s" % [phase, at, made.keys()])

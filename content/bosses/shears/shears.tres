@@ -504,6 +504,16 @@ seconds = 3.2
 pause = 0.2
 gap = 0.7
 far_lean = 0.3
+players_least = 2
+
+[sub_resource type="Resource" id="Attack_both_alone"]
+script = ExtResource("attack")
+staffs = PackedInt32Array(1, 0)
+seconds = 3.2
+pause = 0.2
+gap = 0.9
+far_lean = 0.3
+players_most = 1
 
 [sub_resource type="Resource" id="Attack_clippings"]
 script = ExtResource("attack")
@@ -520,6 +530,17 @@ seconds = 3.2
 pause = 0.2
 follows = true
 far_lean = 0.3
+players_least = 2
+
+[sub_resource type="Resource" id="Attack_snips_alone"]
+script = ExtResource("attack")
+staffs = PackedInt32Array(5, 0)
+seconds = 3.2
+pause = 0.2
+gap = 0.6
+follows = true
+far_lean = 0.3
+players_most = 1
 
 [sub_resource type="Resource" id="Attack_flicks_last"]
 script = ExtResource("attack")
@@ -542,7 +563,7 @@ aim_lock = 0.5
 turns = 1.0
 teamwork = 0.0
 most_below = 20.0
-attack_plans = Array[ExtResource("attack")]([SubResource("Attack_whirl"), SubResource("Attack_mow"), SubResource("Attack_both"), SubResource("Attack_clippings"), SubResource("Attack_snips"), SubResource("Attack_flicks_last")])
+attack_plans = Array[ExtResource("attack")]([SubResource("Attack_whirl"), SubResource("Attack_mow"), SubResource("Attack_both"), SubResource("Attack_clippings"), SubResource("Attack_snips"), SubResource("Attack_flicks_last"), SubResource("Attack_both_alone"), SubResource("Attack_snips_alone")])
 attack_pause_least = 0.6
 
 [sub_resource type="Resource" id="Half"]

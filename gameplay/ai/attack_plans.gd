@@ -134,7 +134,7 @@ static func _weight(brain: AIBrain, at: int, far: float) -> float:
 static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 	if plan.within > 0.0 and (brain.target == null or Actor.place_of(brain.target).distance_to(brain.actor.place()) > plan.within):
 		return false
-	if brain.actor.players < plan.players_least:
+	if brain.actor.players < plan.players_least or brain.actor.players > plan.players_most:
 		return false
 	if plan.takes_turn and not has_turn(brain) and not (plan.no_turns_from > 0 and brain.actor.players >= plan.no_turns_from):
 		return false

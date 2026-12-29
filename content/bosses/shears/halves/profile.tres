@@ -12,6 +12,8 @@ gap = 0.7
 opens = true
 follows = true
 far_lean = 0.3
+takes_turn = true
+no_turns_from = 2
 
 [sub_resource type="Resource" id="Attack_leaves"]
 script = ExtResource("attack")
@@ -19,6 +21,8 @@ staffs = PackedInt32Array(1, 0)
 seconds = 3.4
 pause = 0.1
 gap = 0.9
+takes_turn = true
+no_turns_from = 2
 
 [sub_resource type="Resource" id="Attack_throw"]
 script = ExtResource("attack")
@@ -28,6 +32,19 @@ pause = 0.1
 gap = 0.5
 follows = true
 far_lean = 0.3
+players_least = 2
+
+[sub_resource type="Resource" id="Attack_throw_alone"]
+script = ExtResource("attack")
+staffs = PackedInt32Array(2, 1)
+seconds = 2.0
+pause = 0.1
+gap = 0.5
+follows = true
+far_lean = 0.3
+takes_turn = true
+once = true
+players_most = 1
 
 [sub_resource type="Resource" id="Attack_shut"]
 script = ExtResource("attack")
@@ -40,6 +57,7 @@ gap = 0.3
 shuts = 230.0
 stuck = 1.0
 stuck_takes = 1.5
+every = 9.0
 
 [sub_resource type="Resource" id="Attack_nip"]
 script = ExtResource("attack")
@@ -75,5 +93,5 @@ parts_targets = true
 attack_first = 0.2
 rest_at = Vector2(0.24, 0.68)
 rests = true
-attack_plans = Array[ExtResource("attack")]([SubResource("Attack_teeth"), SubResource("Attack_leaves"), SubResource("Attack_throw"), SubResource("Attack_shut"), SubResource("Attack_nip"), SubResource("Attack_flicks")])
+attack_plans = Array[ExtResource("attack")]([SubResource("Attack_teeth"), SubResource("Attack_leaves"), SubResource("Attack_throw"), SubResource("Attack_shut"), SubResource("Attack_nip"), SubResource("Attack_flicks"), SubResource("Attack_throw_alone")])
 attack_pause_least = 0.6

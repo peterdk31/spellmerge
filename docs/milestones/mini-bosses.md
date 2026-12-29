@@ -293,8 +293,8 @@ Its health is 200, and 30% more for each extra player. The healer of a pair hard
 
 **Clearly harder, also from far away** (the owner, 2026-12-29: the bosses "are simply not very difficult", with "too much of a delay between attacks", and "should hit harder"). It is the second place's, so milder than the later ones:
 
-- **Every grave it dug gives something back up** (`LightRound.dug`, its own pattern; no rows from the room's sides, which other bosses have): one after another, in the order they were dug, the earth over an open grave shakes for 0.6 s and eight sheaves of clods come slowly out of it, the next time turned a little. A second round goes from grave to grave a place ahead of the first: pale lights, one sheaf of them straight at a player, the next one each time. So the field fills as the fight goes on, and where it digs matters. Two graves throw at once at the most.
-- **What to do about it:** the ways between the sheaves widen as they go out. A heap shot down shuts its grave for good (110 health, 24 before: four players' stray shots shut every grave as it opened), and with none open nothing comes. **A grave somebody stands in lies still** (`LightRound.clear`), for the whole ring under one's feet would hit with every clod at once. All of it holds its breath while the Spade is under the ground.
+- **Every grave it dug gives something back up** (`LightRound.dug`, its own pattern; no rows from the room's sides, which other bosses have): one after another, in the order they were dug, the earth over an open grave shakes for a second and eight sheaves of three clods come slowly out of it, the next time turned a little. A second round goes from grave to grave a place ahead of the first: pale lights, one sheaf of them straight at a player, the next one each time. So the field fills as the fight goes on, and where it digs matters. Two graves throw at once at the most.
+- **What to do about it:** the ways between the sheaves widen as they go out. A heap shot down shuts its grave for good (110 health, 24 before: four players' stray shots shut every grave as it opened), and with none open nothing comes. **Who stands in a grave as it shakes and does not walk off pays:** the whole ring comes up under them. The second of shaking is as long as it takes to walk out from its very middle (test_spade_ways.gd). All of it holds its breath while the Spade is under the ground.
 - **It flings as it digs** (Spoil: sheaves of clods all round, one at its target). A dig was a second of free time.
 - **It comes up by whoever stays away** (`BurrowMove.seeks`), out of the grave nearest a player drawn by lot, with a ring of clods round its pulse. It is under for about 1 s, not 1.5; the earth still shakes for 0.9 s first.
 - **It digs to the side** of the line to its target (`PropDig.aside`). On the line itself every shot fired at the Spade shut its graves, and it hardly ever went under.
@@ -306,9 +306,9 @@ Its health is 200, and 30% more for each extra player. The healer of a pair hard
 | | Quiet | Longest quiet | Between attacks | It lives | It costs, of 100 health |
 | --- | --- | --- | --- | --- | --- |
 | One player, before | 84% | 7.4 s | 2.8 s | 14 s | nothing |
-| One player | 28% | 3.4 s | 0.35 s | 35 s | 0.2 to 0.5 bar |
+| One player | 36% | 4.1 s | 0.35 s | 35 s | 0.1 bar |
 | Four players, before | 92% | 6.6 s | 3.5 s | 9 s | nothing |
-| Four players | 43% | 4.7 s | 0.3 s | 26 s | 0.1 bar each |
+| Four players | 55% | 4.3 s | 0.25 s | 26 s | 0.5 bar each (one stood in a grave) |
 
 `tests/bots/spade_perfect.gd` finds a walk of 20 s in each half in which nobody is hit, with no dash. The stress row draws 119 calls (122 before), its simulation takes 6.7 ms a tick (6.5 before).
 

@@ -169,6 +169,8 @@ func test_after_the_loading_screen_nothing_near_the_picture_waits() -> void:
 	var veil: Node = root.get_node("Hud").find_child("Loading", true, false)
 	var input: Node = root.get_node("PlayerInput")
 	input.call("join", int(input.get("KEYBOARD")))
+	# A second player on this machine: the views their split may need are made under the first screen.
+	input.call("join", 0)
 	var was_loading: bool = flow.get(&"loading_enabled")
 	flow.set(&"loading_enabled", true)
 	# The world waits for its screen as a player's does (the rule is off for automation).
@@ -182,6 +184,7 @@ func test_after_the_loading_screen_nothing_near_the_picture_waits() -> void:
 	events.view_settling_changed.connect(on_settled)
 	events.hub_requested.emit(0)
 	await _after_the_screen(flow, feel, veil, looks, "the hub")
+	check_equal((feel.get(&"split_screen") as Object).get(&"_rehearsed"), 2, "the split of two was rehearsed under the screen")
 	flow.call(&"_settle_tick")
 	(flow.get(&"departure") as Departure).begin(0, Departure.To.RUN)
 	flow.call(&"_tell_departure")

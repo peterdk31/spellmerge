@@ -1,0 +1,96 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 0.85,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5229
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1100,
+    "to": 6000
+   },
+   "last": 0.004,
+   "gain": -4
+  },
+  {
+   "name": "wind",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     500
+    ],
+    [
+     0.35,
+     1400
+    ],
+    [
+     0.7,
+     2600
+    ]
+   ],
+   "wide": 0.9,
+   "env": {
+    "attack": 0.4,
+    "decay": 0.3
+   },
+   "gain": -2
+  },
+  {
+   "name": "leaves",
+   "source": "debris",
+   "material": "wood",
+   "pitch": {
+    "from": 1300,
+    "to": 3800
+   },
+   "count": 60,
+   "over": 0.7,
+   "bunch": 0.7,
+   "hardness": 0.12,
+   "ring": 0.05,
+   "start": 0.02,
+   "gain": 0
+  },
+  {
+   "name": "tines",
+   "source": "debris",
+   "material": "thin_steel",
+   "pitch": {
+    "from": 560,
+    "to": 1300
+   },
+   "count": 5,
+   "over": 0.5,
+   "bunch": 0.8,
+   "hardness": 0.3,
+   "ring": 0.3,
+   "start": 0.05,
+   "gain": -12
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.5,
+  "mix": -19
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 120
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -3,
+ "notes": "The Swirl: dry leaves lift off the lawn all round it and are drawn up into a ring, the air rising with them (0.7 s)."
+}

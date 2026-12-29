@@ -8,6 +8,7 @@ extends Node2D
 
 const ActorsScript := preload("res://core/actors/actors.gd")
 const RemnantsScript := preload("res://gameplay/feel/remnants.gd")
+const PickedBodies := preload("res://gameplay/feel/picked_bodies.gd")
 const DeskScript := preload("res://gameplay/feel/ending/desk_wizard.gd")
 
 const VIEW_ONLY: bool = true
@@ -18,7 +19,7 @@ const LEAVES_DESK: float = 0.35
 ## Where the staff lies (Feel's).
 var remnants: RemnantsScript = null
 
-var _ids: PackedInt32Array = PackedInt32Array()
+var _bosses: PickedBodies = PickedBodies.new(_is_boss)
 ## The body he is now (its instance; 0: none came yet), its bearer, and the staff that fell, until his hand is on it.
 var _body: int = 0
 var _bearer: StaffBearer = null
@@ -28,7 +29,6 @@ var _desk: Sprite2D = null
 
 func _init() -> void:
 	top_level = true
-	_ids.resize(ActorsScript.ACTORS)
 
 
 ## A drawn frame, the bodies in `table`.
@@ -66,11 +66,15 @@ func clear() -> void:
 
 
 func _found(table: ActorsScript) -> Actor:
-	for n in table.view.open_ids(_ids):
-		var body := table.view.node_of(_ids[n]) as Actor
-		if body != null and body.data != null and body.data.boss and (body.get_instance_id() == _body or _bearer_of(body) != null):
+	for id: int in _bosses.gather(table.view):
+		var body := table.view.node_of(id) as Actor
+		if body != null and (body.get_instance_id() == _body or _bearer_of(body) != null):
 			return body
 	return null
+
+
+static func _is_boss(body: Actor) -> bool:
+	return body.data != null and body.data.boss
 
 
 static func _bearer_of(body: Actor) -> StaffBearer:

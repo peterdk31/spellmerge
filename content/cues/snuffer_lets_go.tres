@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CueBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"snuffer_lets_go"
+sound = &"snuffer_ding"
+shake = 0.16
+parts = Array[Dictionary]([{"part": &"light", "strength": 1.2, "radius": 200.0, "seconds": 0.6, "color": Color(1, 0.76, 0.46, 1)}, {"flash": &"ring_out", "zoom": 3, "seconds": 0.35, "color": Color(1, 0.76, 0.46, 1)}, {"part": &"motes", "kind": &"ember", "count": 22, "radius": 60.0, "spread": 360.0, "up": 1.2, "color": Color(1, 0.76, 0.46, 1)}, {"part": &"motes", "kind": &"spark", "count": 12, "radius": 70.0, "spread": 360.0, "up": 1.0, "color": Color(0.95, 0.69, 0.25, 1)}])

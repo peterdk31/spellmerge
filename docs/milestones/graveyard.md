@@ -182,7 +182,7 @@ Picture 08. At 65% and at 30% it fades, stops casting and can't be hurt. Three s
 | Three small patterns | each its own (see "Enemies"): one is fire, one frost, one storm | 0.5 s | its gem flares | about 2.5 s, the three out of step | Side-step the bolt or the fan; walk through the ring |
 | **The call** (since 2026-12-29) | `plus_two reach slow (its element) bolt`: three slow bolts, across the hall, at whom it sees | 0.7 s | its gem flares | about 2 s, the three out of step | Stand between two of the three |
 
-- **Why the call:** who kept away had nothing to dodge in either ghost form, 30 s each (90 % of the time; "I guess for a ranged character they are too easy", the owner, 2026-12-29). Now 52 to 60 % (`tests/bots/far_fights.gd`). The Mourner itself is as it was, and so is the Waking but for one number: a raised staff's big bolt, doubled by another's element, took 33 of 100 health. It now takes 15 at the most (`damage_mult` 0.55, in both).
+- **Why the call:** who kept away had nothing to dodge in either ghost form, 30 s each (90 % of the time; "I guess for a ranged character they are too easy", the owner, 2026-12-29). Now 52 to 60 % (measured with a player who keeps away, `far_fights.gd`, a change of its own). The Mourner itself is as it was, and so is the Waking but for one number: a raised staff's big bolt, doubled by another's element, took 33 of 100 health. The same hit now takes 18 (`damage_mult` 0.55, in both); the hardest seen since took 15.
 - When the third breaks, the boss falls to the ground **stunned for 4 s and takes half as much damage again**.
 - **No soft lock:** after 30 s the lines snap by themselves and it comes back with no stun. The staffs are never placed behind a stone or in a corner.
 

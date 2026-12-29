@@ -16,7 +16,7 @@ const SHROUD: Shader = preload("res://content/bosses/last_mourner/shroud.gdshade
 ## The elements its raised staffs lend, in the order the owner settled (2026-12-22).
 const LENT: Array[StringName] = [&"fire", &"frost", &"lightning"]
 ## The share of its enemy's damage a raised staff's own bolt does: charged by the others' elements it took 33 of 100
-## health whole, and takes 15 so (measured, tests/bots/far_fights.gd).
+## health whole, and takes 18 so (docs/milestones/graveyard.md, "Why the call").
 const RAISED: float = 0.55
 const SpellsScript := preload("res://core/spells/spells.gd")
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")

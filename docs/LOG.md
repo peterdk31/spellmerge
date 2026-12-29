@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-29: The Rake rakes the leaves in from behind you
+
+It did nothing to a player who stays away. Now it pulls its tines through the lawn where it lies, and leaves come in along the tracks from behind its target, tine by tine; its heap throws them out again. It lasts half a minute, and there is something to dodge two thirds of it. Its joke stays: step on it, and it hits you. (`StaffBeyond`, `AttackPlan.lies`; docs/milestones/mini-bosses.md.)
+
 ## 2026-12-29: A late frame no longer makes itself later
 
 The owner saw about 50 fps in a chamber and 20 with many bullets. On a slowed web build the same fight ran at 16 to 18 fps and under full game speed, half of it because a late frame carries up to three ticks and the main thread waited for all but the last. Those ticks now run one after the other on the simulation's thread while the frame is drawn: 31 to 35 fps at full speed in the same fight. The same ticks in the same order, with recordings that play back to the bit.

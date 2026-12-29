@@ -59,7 +59,7 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
   | 2 | 42 / 39 / 13 | 44 / 68 / 95 | 130 s (124) |
   | 4 | 33 / 30 / 20 | 33 / 60 / 85 | 107 s (96) |
 
-  Burns are not in it, and single seeds vary by half. The later phases' hits are light (about 2 each), and one cast takes no more than 14 from a wizard (`cast_at_most`): the rise is in how many there are.
+  Burns are not in it, and single seeds vary by half. The later phases' hits are light (about 2 each): the rise is in how many there are.
 
   A search that plays the real game (`tests/bots/wizard_perfect.gd --king`) finds a walk through 24 s of the second and of the third phase in which nobody is ever hit, with no dash, alone, and through 12 s of each with four. With `--casts` the walker shoots at it, so it copies: 24 s of the second phase are walked unhit too. While it is open for an attack only what it left standing in the hole goes on (`test_favourite.gd`).
 - **It never leaves its carpet** (`AIProfile.stays_in`): nobody leads it into a corner, and its room and the desk stay in the picture.

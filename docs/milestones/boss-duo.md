@@ -63,7 +63,7 @@ The owner, 2026-12-29: the late bosses, these two among them, "are simply not ve
 
 ## The attacks
 
-Every attack winds up with a lane or a ring on the floor, as wide as it strikes, and so does what it sets off apart from itself (Hobble's spin at the end of its run, the blades of Lend a Leg and Stand Back, the blows of Knock, Knock: `StrikeRings`, gameplay/actor/README.md), 0.45 s at the least and 0.55 to 0.9 s for what hurts much. One that follows you stops 0.35 s before it goes (the Cane 0.3 s); a leap comes down where you stood as it left the floor. In a card list, `·` stands before what a trigger casts, or between the casts of a multicast. How much each takes is above ("How hard one hit is"). A shot of your own that the Crutch strikes back takes 15 at most.
+Every attack winds up with a lane or a ring on the floor, as wide as it strikes, and so does what it sets off apart from itself (Hobble's spin at the end of its run, the blades of Lend a Leg and Stand Back, the blows of Knock, Knock: `StrikeRings`, gameplay/actor/README.md), 0.45 s at the least and 0.55 to 0.9 s for what hurts much. One that follows you stops 0.35 s before it goes (the Cane 0.3 s); a leap comes down where you stood as it left the floor. In a card list, `·` stands before what a trigger casts, or between the casts of a multicast. How much each takes is above ("How hard one hit is"). Neither strikes a shot of yours back.
 
 ### The Crutch
 

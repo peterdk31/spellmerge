@@ -725,7 +725,6 @@ script = ExtResource("stats")
 power = 0.61
 mass = 9.0
 resist_possess = 1.0
-cast_at_most = 14.0
 spares_itself = true
 resist_fire = 0.2
 resist_frost = 0.4

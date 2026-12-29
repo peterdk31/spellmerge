@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" path="res://content/props/run_switch/gong@2x.png" id="6_stone"]
 [ext_resource type="Texture2D" path="res://content/props/run_switch/world@2x.png" id="7_world"]
 [ext_resource type="Texture2D" path="res://content/props/run_switch/other@2x.png" id="8_other"]
+[ext_resource type="Texture2D" path="res://content/props/run_switch/thrown@2x.png" id="thrown"]
 
 [sub_resource type="Resource" id="stone"]
 script = ExtResource("5_layer")
@@ -36,6 +37,10 @@ light_strength = 0.5
 light_flicker = 0.1
 light_tint = Color(0.30980393, 0.8392157, 0.8627451, 1)
 cue = &"stone_lit"
+casts = 66.0
+casts_shape = true
+casts_art = ExtResource("thrown")
+casts_below = 28.5
 
 [sub_resource type="Resource" id="other_look"]
 script = ExtResource("4_look")
@@ -48,12 +53,20 @@ light_strength = 0.5
 light_flicker = 0.1
 light_tint = Color(0.9490, 0.7608, 0.1882, 1)
 cue = &"stone_lit"
+casts = 66.0
+casts_shape = true
+casts_art = ExtResource("thrown")
+casts_below = 28.5
 
 [sub_resource type="Resource" id="struck_look"]
 script = ExtResource("4_look")
 state_id = &"struck"
 fade = 0.35
 layers = Array[ExtResource("5_layer")]([SubResource("stone")])
+casts = 66.0
+casts_shape = true
+casts_art = ExtResource("thrown")
+casts_below = 28.5
 
 [resource]
 script = ExtResource("1_base")

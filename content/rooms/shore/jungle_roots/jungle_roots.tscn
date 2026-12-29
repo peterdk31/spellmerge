@@ -48,6 +48,7 @@ texture = ExtResource("art_root_wall_b")
 position = Vector2(66, 84)
 metadata/light_tint = Color(0.36, 0.95, 0.78, 1)
 metadata/light_reach = 104.0
+metadata/light_foot = Vector2(0, 0)
 metadata/light_strength = 0.85
 metadata/light_flicker = 0.0
 
@@ -55,6 +56,7 @@ metadata/light_flicker = 0.0
 position = Vector2(250, 88)
 metadata/light_tint = Color(0.36, 0.95, 0.78, 1)
 metadata/light_reach = 104.0
+metadata/light_foot = Vector2(0, 0)
 metadata/light_strength = 0.85
 metadata/light_flicker = 0.0
 
@@ -62,6 +64,7 @@ metadata/light_flicker = 0.0
 position = Vector2(72, 250)
 metadata/light_tint = Color(0.36, 0.95, 0.78, 1)
 metadata/light_reach = 104.0
+metadata/light_foot = Vector2(0, 0)
 metadata/light_strength = 0.85
 metadata/light_flicker = 0.0
 
@@ -69,6 +72,7 @@ metadata/light_flicker = 0.0
 position = Vector2(246, 244)
 metadata/light_tint = Color(0.36, 0.95, 0.78, 1)
 metadata/light_reach = 104.0
+metadata/light_foot = Vector2(0, 0)
 metadata/light_strength = 0.85
 metadata/light_flicker = 0.0
 

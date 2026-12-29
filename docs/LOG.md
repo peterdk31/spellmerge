@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2026-12-29: A crowd of sounds costs the browser less
 
-In a browser every sound that plays told the page where it was, 344 times a second, and the game never asked. It no longer does. In a big fight with about 40 sounds at once that is 1 to 3 ms less a frame; in an ordinary one it is too little to measure. Nothing sounds different.
+In a browser every effect that plays told the page where it was, some 350 times a second, and the game never asked. It no longer does. In a big fight with about 40 sounds at once that is 1 to 3 ms less a frame; in an ordinary one it is too little to measure. Nothing sounds different.
 
 ## 2026-12-29: The mists wait for no threads with nothing to do
 

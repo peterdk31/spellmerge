@@ -2189,6 +2189,12 @@ func _aim_attack() -> void:
 		_locked_aim = _aim_for(actor.caster.next_cast_sense(maxi(AIAttackPlans.hand_of(self, AIAttackPlans.current(self).staffs[0]), 0)), now, _attack_lead)
 
 
+## Lets go of the staff on hand `hand`.
+func let_go_of(hand: int) -> void:
+	if _last_intent != null:
+		_last_intent.hold(hand, false)
+
+
 ## Lets go of every staff it holds down.
 func _let_go() -> void:
 	if _last_intent == null:

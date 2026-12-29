@@ -1,11 +1,10 @@
 extends "res://tests/support/screenshot.gd"
 ## How well shots read on bright ground (docs/milestones/third-place.md, "Bright sand"): every element's
-## bolts, beam and slam, on the crypt's floor, dry sand (a dune's pale ripples), damp sand, the sea and moss, the gardens' raked gravel and lawn, on the sand
-## with the ground's glare handed to the shots' looks and without it.
+## bolts, beam and slam, on the crypt's floor, dry sand (a dune's pale ripples), damp sand, the sea and moss, the gardens' raked gravel and lawn.
 ##
 ## Prints `CONTRAST: <ground> <element> <shot>` with how far the shot's pixels are from the bare ground's
 ## (OKLab distance): the mean over the tenth farthest, and how much of it there is (the sum over the
-## picture). Saves `contrast_<shot>`: a row an element, the crypt, dry sand without and with, damp sand, the sea, moss, gravel, lawn.
+## picture). Saves `contrast_<shot>`: a row an element, the crypt, dry sand, damp sand, the sea, moss, gravel, lawn.
 
 const TRIAL: RoomBase = preload("res://content/rooms/shore/shore_trial/shore_trial.tres")
 const GARDENS: RoomBase = preload("res://content/rooms/gardens/gardens_crossing/gardens_crossing.tres")
@@ -49,10 +48,6 @@ func take() -> void:
 	if not await _enter(TRIAL):
 		return
 	(root.get_node("Tide").call("run_of", 0) as TideRun).wait = 1.0e9
-	var glare: Vector4 = _glare().map_at()
-	RenderingServer.global_shader_parameter_set(&"ground_glare_at", Vector4.ZERO)
-	var plain: Dictionary = await _shots("sand_without", DRY)
-	RenderingServer.global_shader_parameter_set(&"ground_glare_at", glare)
 	var sand: Dictionary = await _shots("sand", DRY)
 	var wet: Dictionary = await _shots("wet_sand", WET)
 	var sea: Dictionary = await _shots("sea", SEA)
@@ -66,13 +61,9 @@ func take() -> void:
 	for shot_id in SHOTS:
 		var images: Array[Image] = []
 		for element in ELEMENTS:
-			for from: Dictionary in [crypt, plain, sand, wet, sea, moss, gravel, lawn]:
+			for from: Dictionary in [crypt, sand, wet, sea, moss, gravel, lawn]:
 				images.append(from["%s %s" % [element, shot_id]])
-		save(_sheet(images, 8), "contrast_%s" % shot_id)
-
-
-func _glare() -> GroundGlare:
-	return root.get_node("Feel").find_child("Ground", true, false).get("glare") as GroundGlare
+		save(_sheet(images, 7), "contrast_%s" % shot_id)
 
 
 func _enter(room: RoomBase) -> bool:

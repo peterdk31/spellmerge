@@ -47,7 +47,6 @@ const float INFUSION_MARK = 128.0 / 255.0;
 uniform float sim_time = 0.0;
 // How bright the glow is (1.0 the look; 0.0 none).
 uniform float glow_strength = 1.0;
-#include "res://core/projectiles/ground_glare.gdshaderinc"
 #include "res://core/display/time_drain.gdshaderinc"
 
 varying flat vec3 core;
@@ -62,10 +61,6 @@ varying flat vec3 hi;
 varying flat vec3 mid;
 varying flat vec3 lo;
 varying flat vec3 glow;
-// How much the ground under it glares (ground_glare.gdshaderinc), at its middle.
-// It is the same at each of a thing's vertices, so it rides in the tops' varying and takes no slot.
-#include "res://core/projectiles/prop_tops.gdshaderinc"
-#define ground_glares tops_at.w
 // The kinds that give off particles, in order, four to a number (4 bits each), and how many.
 varying flat vec4 emits;
 
@@ -84,7 +79,7 @@ struct Look {
 	vec4 emits;
 };
 
-#define SET_LOOK(L) core = L.core; seed = L.seed; player = L.player; zoom = L.zoom; plain = L.plain; bits = L.bits; hot = L.hot; hi = L.hi; mid = L.mid; lo = L.lo; glow = L.glow; emits = L.emits; ground_glares = glare_at(MODEL_MATRIX[3].xy)
+#define SET_LOOK(L) core = L.core; seed = L.seed; player = L.player; zoom = L.zoom; plain = L.plain; bits = L.bits; hot = L.hot; hi = L.hi; mid = L.mid; lo = L.lo; glow = L.glow; emits = L.emits
 
 // The palette material (0 to MATERIALS - 1) nearest the colour `c`.
 int material_of(vec3 c) {

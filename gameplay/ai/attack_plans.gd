@@ -244,15 +244,15 @@ static func has_turn(brain: AIBrain) -> bool:
 	return true
 
 
-## Whether `brain`'s body is dazed: it thinks on, but does nothing.
-static func is_dazed(brain: AIBrain) -> bool:
-	return brain.actor.combat != null and brain.actor.combat.dazed_left(brain.actor) > 0.0
-
-
 ## Whether somebody is on its hook now (`AttackPlan.hooks`), who can dodge nothing: it draws them in first,
 ## with no new attack, and what it left standing holds its fire (`AIStands`).
 static func draws_in(brain: AIBrain) -> bool:
 	return brain.actor.hooks != null and brain.actor.hooks.states.has(Hooks.State.TOWS)
+
+
+## Whether `brain`'s body is dazed: it thinks on, but does nothing.
+static func is_dazed(brain: AIBrain) -> bool:
+	return brain.actor.combat != null and brain.actor.combat.dazed_left(brain.actor) > 0.0
 
 
 ## Whether a partner of `brain`'s body is in the opening after a big attack of its own, `seconds` of it left.

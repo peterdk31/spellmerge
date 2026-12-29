@@ -72,7 +72,7 @@ throws_fish = 1
 [sub_resource type="Resource" id="Shoal"]
 script = ExtResource("4_entry")
 staff = SubResource("Shoal_staff")
-cards = Array[StringName]([&"broadside", &"broadside", &"plus_three", &"plus_three", &"plus_three", &"plus_three", &"slow", &"faster", &"reach", &"reach", &"bolt"])
+cards = Array[StringName]([&"broadside", &"broadside", &"plus_three", &"plus_three", &"plus_three", &"plus_two", &"slow", &"faster", &"reach", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Shoal_after_staff"]
 script = ExtResource("3_staff")
@@ -96,7 +96,7 @@ throws_fish = 1
 [sub_resource type="Resource" id="Shoal_after"]
 script = ExtResource("4_entry")
 staff = SubResource("Shoal_after_staff")
-cards = Array[StringName]([&"broadside", &"broadside", &"plus_three", &"plus_three", &"plus_three", &"plus_three", &"slow", &"faster", &"reach", &"reach", &"bolt"])
+cards = Array[StringName]([&"broadside", &"broadside", &"plus_three", &"plus_three", &"plus_three", &"plus_two", &"slow", &"faster", &"reach", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Shoal_back_staff"]
 script = ExtResource("3_staff")
@@ -120,7 +120,7 @@ throws_fish = 2
 [sub_resource type="Resource" id="Shoal_back"]
 script = ExtResource("4_entry")
 staff = SubResource("Shoal_back_staff")
-cards = Array[StringName]([&"broadside", &"broadside", &"plus_three", &"plus_three", &"plus_three", &"plus_three", &"slow", &"faster", &"reach", &"reach", &"bolt"])
+cards = Array[StringName]([&"broadside", &"broadside", &"plus_three", &"plus_three", &"plus_three", &"plus_two", &"slow", &"faster", &"reach", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Flies_staff"]
 script = ExtResource("3_staff")

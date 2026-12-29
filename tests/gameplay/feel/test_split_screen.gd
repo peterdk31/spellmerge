@@ -431,11 +431,11 @@ func test_a_views_box_fits_its_cell_once_that_stands_still() -> void:
 func test_a_rehearsal_makes_the_views_before_the_split_does() -> void:
 	_wizard(0, Vector2(0.0, 0.0))
 	_frames(1)
-	_split.rehearse()
+	check(not _split.rehearse(), "one wizard: no rehearsal")
 	check(_split.views().is_empty(), "one wizard never splits: nothing made")
 	var other: Node2D = _wizard(1, Vector2(60.0, 0.0))
 	_frames(1)
-	_split.rehearse()
+	check(_split.rehearse(), "two: rehearsed")
 	var made: Array[Viewport] = _split.views()
 	check_equal(made.size(), 2, "two wizards: two views")
 	var screen: Vector2 = root.get_visible_rect().size
@@ -447,8 +447,7 @@ func test_a_rehearsal_makes_the_views_before_the_split_does() -> void:
 	_frames(1)
 	for view: SubViewport in made:
 		check_equal(view.render_target_update_mode, SubViewport.UPDATE_DISABLED, "%s: for one frame" % view.name)
-	_split.rehearse()
-	check(_split.views().is_empty(), "and once")
+	check(not _split.rehearse() and _split.views().is_empty(), "and once")
 	other.global_position = Vector2(3000.0, 0.0)
 	_frames(60)
 	check(_split.is_drawing(), "split")

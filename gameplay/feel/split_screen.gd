@@ -324,11 +324,11 @@ func _keep_box(slot: int, needed: Rect2i, screen: Vector2, delta: float) -> void
 ## makes (its views, the light's and the mist's targets, the readers' copies) is made now: about 20 ms of a frame in a
 ## browser on 2026-12-29. Their sizes are a guess, side by side for two, a quarter each for more: the split may still
 ## change them. For a frame whose picture is covered, after `step`; the next `step` ends it. Nothing happens
-## for a wizard alone, in a split, or when as many were rehearsed already.
-func rehearse() -> void:
+## for a wizard alone, in a split, or when as many were rehearsed already. Returns whether they are drawn.
+func rehearse() -> bool:
 	var count: int = mini(camera.wizards(), ScreenViewsScript.VIEWS_MOST)
 	if _root == null or _drawing or count < 2 or count <= _rehearsed:
-		return
+		return false
 	_rehearsed = count
 	_rehearsing = true
 	var screen: Vector2 = _root.get_visible_rect().size
@@ -344,6 +344,7 @@ func rehearse() -> void:
 		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		made.append(view)
 	_shown = made
+	return true
 
 
 func _end_rehearsal() -> void:

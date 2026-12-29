@@ -79,6 +79,8 @@ var _covers: int = 0
 ## a load that ends as the world is begun hides it still, one that ended frames before is on its way up.
 var _hid_first: bool = false
 var _hidden_frame: int = -1
+## True when this frame draws a rehearsal (`rehearsed`): it does not settle in it.
+var _holds: bool = false
 
 
 func hear() -> void:
@@ -139,6 +141,7 @@ func begin() -> void:
 	_last_left = -1
 	_still_ms = 0.0
 	_told_done = -1
+	_holds = false
 	_began = Time.get_ticks_msec()
 	covered = _is_covered()
 	_hid_first = _covers & ~COVER_WAITING != 0 or _hidden_frame == Engine.get_process_frames()
@@ -147,10 +150,15 @@ func begin() -> void:
 
 
 ## Whether this frame may draw what the play will need later (the split screen's views): the picture is hidden whole,
-## the world has drawn a frame, so what draws in it is there, and one more frame is sure to come under the cover (the
-## one that puts the picture's own light and mist back).
+## and the world has drawn a frame, so what draws in it is there. `rehearsed` tells that it did.
 func may_rehearse() -> bool:
-	return hides and frames == MIN_FRAMES - 2
+	return hides and frames > 0
+
+
+## This frame draws a rehearsal in place of the picture's own light and mist: one frame more under the cover, which
+## puts them back.
+func rehearsed() -> void:
+	_holds = true
 
 
 ## Once a drawn frame of `delta` seconds (Feel's, at most a quarter second), after `looks` stepped for
@@ -174,6 +182,9 @@ func step(looks: LaidLooksScript, picture: Rect2, delta: float = 1.0 / 60.0) -> 
 		_still_ms += minf(delta, 0.25) * 1000.0
 	most = maxi(most, left)
 	_tell_progress(most - left)
+	if _holds:
+		_holds = false
+		return
 	var stalled: bool = _still_ms >= float(STALL_MSEC)
 	if not stalled and (frames < MIN_FRAMES or left > 0):
 		return

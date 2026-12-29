@@ -151,7 +151,8 @@ func _step_shot(shots: ShotView, at: int) -> bool:
 		# (With no beat to come it goes.)
 		return _left[at] > -LATE
 	if _of[at] == Of.FALL:
-		return flies and _left[at] > 0.0
+		# (Once called, what winds up on its own strikes without its shot.)
+		return _left[at] > 0.0 and (flies or _left[at] <= _after[at])
 	# (One that struck somebody on its way sets nothing off.)
 	return flies or (_left[at] > -LATE and _left[at] <= _after[at] + LATE)
 

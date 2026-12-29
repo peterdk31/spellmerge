@@ -7,7 +7,7 @@ extends RefCounted
 ## This near its side of the target it is there.
 const THERE: float = 28.0
 ## Seconds past the time it was due after which they shut from where they stand: between them is between them.
-const PATIENCE: float = 3.0
+const PATIENCE: float = 1.5
 ## This near each other they have met (px).
 const MET: float = 30.0
 
@@ -36,7 +36,8 @@ static func hear(brain: AIBrain) -> void:
 	if _at_it(brain):
 		return
 	for at in brain.profile.attack_plans.size():
-		if brain.profile.attack_plans[at].shuts > 0.0:
+		var plan: AttackPlan = brain.profile.attack_plans[at]
+		if plan.shuts > 0.0 and plan.is_for(brain.actor.players):
 			AIAttackPlans.take(brain, at)
 			return
 

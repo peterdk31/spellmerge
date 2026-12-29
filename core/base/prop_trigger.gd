@@ -53,10 +53,13 @@ enum When {
 	LEANED,
 	## A blade that cuts struck it (`StaffBase.cuts`, `Events.prop_cut`): a hedge, by the gardens' boss.
 	CUT,
+	## The element `element` went over the floor at most `within` pixels from its middle, or touched it there (a shot in
+	## flight, a dash's way, a blast; `Events.floor_passed`, `floor_touched`): what a prop too low to be hit hears of a spell.
+	PASSED,
 }
 
 ## The names of `When`, as the problems and the moments name them.
-const WHEN_NAMES: PackedStringArray = ["element_hit", "status", "reaction", "health_below", "death", "entered", "cast", "refused", "touched", "timer", "neighbour", "hit", "leaned", "cut"]
+const WHEN_NAMES: PackedStringArray = ["element_hit", "status", "reaction", "health_below", "death", "entered", "cast", "refused", "touched", "timer", "neighbour", "hit", "leaned", "cut", "passed"]
 ## TIMER: a clock this close under a whole number of its seconds has reached it (a clock summed
 ## from steps of 1/60 s is a hair under 2.4 after 144 of them, and would fire a step late).
 const TIMER_SLACK: float = 1e-6
@@ -64,7 +67,7 @@ const TIMER_SLACK: float = 1e-6
 const DRY: StringName = &"dry"
 
 @export var when: When = When.ELEMENT_HIT
-## ELEMENT_HIT: the hit's element (a card id: &"fire"; empty: a plain hit).
+## ELEMENT_HIT: the hit's element (a card id: &"fire"; empty: a plain hit). PASSED: the element that went over it.
 @export var element: StringName = &""
 ## ELEMENT_HIT, HIT: at least this much damage (0: any).
 @export var at_least: float = 0.0
@@ -85,7 +88,7 @@ const DRY: StringName = &"dry"
 @export var clear: bool = false
 ## TOUCHED, LEANED: only by a body a player drives (a dark hall's candle is lit by walking up to it, and by no enemy).
 @export var by_player: bool = false
-## NEIGHBOUR: the state the other came into, and how far off it may stand (pixels).
+## NEIGHBOUR: the state the other came into, and how far off it may stand (pixels; PASSED: how far off the element).
 @export var neighbour: StringName = &""
 @export var within: float = 0.0
 
@@ -111,7 +114,7 @@ static func make(when_kind: When, cast_staff: int = 0, then_state: StringName = 
 ## HEALTH_BELOW is handed the share it fell from too (`before`): it fires on the hit that crosses its
 ## share; TIMER the seconds it had been in its state before this step: it fires on each step that
 ## passes a whole number of its `seconds`. NEIGHBOUR is handed the state's name and how far off the
-## other stands. HIT the hit's damage, LEANED the seconds it has been pressed on, and before this step.
+## other stands, PASSED the element's and how far off it went. HIT the hit's damage, LEANED the seconds it has been pressed on, and before this step.
 ## `clear` is the component's to ask, of the bodies.
 func heard(kind: When, name: StringName, amount: float, before: float = 1.0) -> bool:
 	if kind != when:
@@ -135,6 +138,8 @@ func heard(kind: When, name: StringName, amount: float, before: float = 1.0) -> 
 			return not by_player or amount > 0.0
 		When.NEIGHBOUR:
 			return name == neighbour and amount <= within
+		When.PASSED:
+			return name == element and amount <= within
 		When.HIT:
 			return amount >= at_least
 		When.LEANED:
@@ -190,6 +195,13 @@ func problems(staffs: int, state_ids: PackedStringArray, known: Dictionary = {})
 				found.append("neighbour: the state '%s' is none of its kind's." % neighbour)
 			if not (within > 0.0):
 				found.append("neighbour: within is %s; above 0." % within)
+		When.PASSED:
+			if element == &"":
+				found.append("passed names no element.")
+			else:
+				_check_known(found, known, &"element", element)
+			if not (within > 0.0):
+				found.append("passed: within is %s; above 0." % within)
 		When.CAST, When.REFUSED:
 			if staff < 1 or staff > staffs:
 				found.append("%s hears staff %d; the prop holds %d." % [when_name(), staff, staffs])

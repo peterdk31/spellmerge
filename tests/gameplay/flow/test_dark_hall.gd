@@ -8,6 +8,7 @@ extends "res://tests/support/suite.gd"
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const DarkHallsScript := preload("res://gameplay/feel/dark_halls.gd")
+const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 const LanesScript := preload("res://gameplay/feel/lanes.gd")
 const LightBlockersScript := preload("res://gameplay/feel/light_blockers.gd")
 const ThreadErrors := preload("res://tests/support/thread_errors.gd")
@@ -227,6 +228,19 @@ func test_every_foes_eyes_show_over_the_dark() -> void:
 	var pillar := Vector4(-1000.0, 290.0, 5000.0, 310.0)
 	check(DarkHallsScript._is_behind(Vector2(100.0, 280.0), 285.0, _blocker(pillar)), "eyes behind something that stands in front of the body are hidden")
 	check(not DarkHallsScript._is_behind(Vector2(100.0, 280.0), 330.0, _blocker(pillar)), "a body before it hides nothing")
+	# Another body under the id of one whose eyes are lifted, with no face to lift: the first's lie on it again.
+	var halls: DarkHallsScript = _halls()
+	var table: ActorsView = feel.call(&"_actor_view")
+	var bare := NearBodiesScript.new()
+	halls._from[first.id] = 1
+	halls._lift_eyes(DT, table, null, bare)
+	check(not first.face().eyes_lifted() and halls._face[first.id] == 0, "an id another body has by now lets the first's eyes go")
+	# One far from every view is left as it is.
+	first.face().lift_eyes(DarkHallsScript.EYES_Z, Color.WHITE)
+	halls._lift_eyes(DT, table, null, bare)
+	check(first.face().eyes_lifted(), "a body near no view is not looked at")
+	await process_frame
+	await process_frame
 	feel.call(&"set_spell_light", false)
 	await process_frame
 	await process_frame

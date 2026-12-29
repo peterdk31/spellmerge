@@ -1,11 +1,13 @@
 extends "res://tests/support/suite.gd"
 ## The wizard (content/bosses/wizard, docs/milestones/wizard-boss.md) keeps his promises in the real game: the same
-## order each time, every attack warned of for half a second or more, no blow within a second of a hammer or a scythe, a
-## hit of no more than his page says, his patterns made from the same place along the same line, and going on there under
+## order each time, every attack warned of for half a second or more, no blow within a second of a hammer or a scythe, an
+## answer of no more than his page says, his patterns made from the same place along the same line, and going on there under
 ## his blows.
 
+const SpellsScript := preload("res://core/spells/spells.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
+const StepAway := preload("res://tests/support/step_away.gd")
 const DATA: EnemyBase = preload("res://content/bosses/wizard/wizard.tres")
 const DT: float = 1.0 / 60.0
 const LEAST_WARNING: float = 0.5
@@ -239,6 +241,8 @@ func test_the_hand_has_its_order_and_its_beat() -> void:
 	_check_every_voice()
 	check_equal(hits.is_empty(), false, "it strikes")
 	for what in hits:
+		if what.contains("shot"):
+			continue
 		check(hits[what] <= (17.0 if what.contains("katana") else 30.0), "phase 1 is the teacher, a hex on them or not: %s for %.1f" % [what, hits[what]])
 
 
@@ -391,9 +395,11 @@ class BoltWatch extends RefCounted:
 			bare.append("%s %.2f" % [at.round(), most])
 
 
+## No one blow, burst or bolt costs more than his page says. (Shots that strike in one tick come as one hit, and nothing
+## limits how many do, the owner, 2026-12-29; what one shot costs: `test_no_one_shot_costs_more_than_his_page_says`.)
 func _check_costs() -> void:
 	for what in hits:
-		check(hits[what] <= 45.0, "%s for %.1f" % [what, hits[what]])
+		check(what.contains("shot") or hits[what] <= 45.0, "%s for %.1f" % [what, hits[what]])
 
 
 func test_a_big_pattern_is_the_same_each_time() -> void:
@@ -500,6 +506,48 @@ func test_nothing_stops_him() -> void:
 
 
 func test_nothing_he_does_costs_more_than_his_page_says() -> void:
-	check_equal([DATA.stats.cast_at_most, DATA.phases[1].stats.cast_at_most], [30.0, 45.0], "a cast, in the phase that teaches and after it")
 	check_equal(DATA.stats.returned_at_most, 20.0, "an answer")
 	check_equal(DATA.phases.map(func(phase: EnemyPhase) -> float: return phase.health_waits), [13.0, 0.0, 14.0, 0.0, 14.0, 0.0, 20.0], "his health waits at the big patterns")
+
+
+func test_no_one_shot_costs_more_than_his_page_says() -> void:
+	var spells: SpellsScript = root.get_node("Spells") as SpellsScript
+	var sets: Array[Array] = [[DATA.staffs, DATA.stats]]
+	for phase in DATA.phases:
+		sets.append([phase.staffs, phase.stats if phase.stats != null else sets[-1][1]])
+	var seen: int = 0
+	for told in sets:
+		var stats: ActorStats = told[1]
+		for entry: StaffCards in told[0]:
+			for spell: CompiledSpell in spells.compile_staff(entry.cards, entry.staff, stats.spell_scale).nodes:
+				if spell.hit == null or spell.hit.kind != &"shot" or not spell.has_trait(CarrierTraits.HIT):
+					continue
+				seen += 1
+				check(spell.hit.damage * stats.power <= (38.0 if entry.staff.display_name == "The Crescent" else 30.5), "%s: one shot costs %.1f" % [entry.staff.display_name, spell.hit.damage * stats.power])
+	check(seen > 20, "his shots were seen (%d)" % seen)
+
+
+## Regression: whoever walked away from his feet as the hammer was warned of came to where its ring of shots is born just
+## as it fell, and took 75 to 171 health at once. Nothing limits what one cast takes (the owner, 2026-12-29: "Attacks
+## should hurt"), so its warning must be long enough to walk out of its middle.
+func test_who_walks_from_the_warning_is_out_of_the_hammer() -> void:
+	var away := StepAway.new(root)
+	var met: int = 0
+	for at in range(-1, DATA.phases.size()):
+		var profile: AIProfile = DATA.profile if at < 0 else DATA.phases[at].profile
+		var staffs: Array[StaffCards] = DATA.staffs if at < 0 else DATA.phases[at].staffs
+		for plan: AttackPlan in profile.attack_plans:
+			var entry: StaffCards = staffs[plan.staffs[0]]
+			if entry.staff.display_name != "The Late One":
+				continue
+			met += 1
+			if at >= 0:
+				var stands: float = away.costs(DATA, entry, plan, 1.0, Vector2(80.0, 0.0), Vector2.ZERO)
+				check(stands >= 60.0, "phase %d: who stands where it lands pays (%.0f)" % [at + 1, stands])
+			for far: float in [15.0, 35.0]:
+				for way: Vector2 in [Vector2.RIGHT, Vector2.DOWN]:
+					var cost: float = away.costs(DATA, entry, plan, 1.0, Vector2(far, 0.0), way)
+					check(cost >= 0.0 and cost <= 45.0, "phase %d: from %s px along %s it takes %.0f" % [at + 1, far, way, cost])
+			if at < 0:
+				break
+	check_equal(met, 5, "the phases it is met in")

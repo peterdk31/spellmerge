@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## The most one cast of a body and the shots it turned back take from another (`HarmCaps`, `ActorStats.cast_at_most`,
-## `returned_at_most`; docs/milestones/wizard-boss.md: "One cast never costs one player more than 35").
+## `returned_at_most`).
 
 const BOSS: int = 7
 const PLAYER: int = 0

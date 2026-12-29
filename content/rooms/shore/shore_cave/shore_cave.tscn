@@ -71,6 +71,9 @@ metadata/light_reach = 120.0
 metadata/light_strength = 0.5
 metadata/light_flicker = 0.0
 
+[node name="ShadeLight1" type="Marker2D" parent="Decor" groups=["shade_light"]]
+position = Vector2(192, 176)
+
 [node name="Lying" type="Node2D" parent="."]
 z_index = -2
 

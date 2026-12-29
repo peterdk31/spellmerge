@@ -42,8 +42,7 @@ func _compiled(fx: AIFixture, entry: StaffCards) -> CompiledStaff:
 func _ways(profile: AIProfile, staffs: Array[StaffCards]) -> void:
 	for plan: AttackPlan in profile.attack_plans:
 		var fx := AIFixture.new(root, 0)
-		var way := WayThrough.new(fx.spells, fx.projectiles)
-		way.half = FLOOR
+		var way := WayThrough.new(fx.spells, fx.projectiles, FLOOR)
 		way.room = Rect2(-FLOOR, FLOOR * 2.0).grow(WayThrough.BODY)
 		var compiled: Array[CompiledStaff] = []
 		var waits := PackedFloat32Array()

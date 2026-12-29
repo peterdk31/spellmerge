@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://content/rooms/shore/shore_sea.tres" id="sea"]
 [ext_resource type="Resource" path="res://content/rooms/shore/rim/beach_rim.tres" id="rim"]
 [ext_resource type="Resource" path="res://content/rooms/shore/beach_slow_light.tres" id="slow_light"]
+[ext_resource type="Resource" path="res://content/rooms/shore/noon_shades.tres" id="shade_light"]
 
 [sub_resource type="Resource" id="tide"]
 script = ExtResource("tide_script")
@@ -27,6 +28,7 @@ scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
 depth_to = 0.45
 tide = SubResource("tide")
+shade_light = ExtResource("shade_light")
 ambient = 1.0
 slow_light = ExtResource("slow_light")
 soft_light = 1.0

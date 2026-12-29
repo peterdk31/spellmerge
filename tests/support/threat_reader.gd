@@ -32,11 +32,16 @@ const KEEPS: float = 235.0
 const SEEN := Vector2(285.0, 150.0)
 ## What going round it its way is worth, more than standing or turning back.
 const STRAFES: float = 3.0
+## How far players keep from each other, and what each pixel short of it is worth.
+const APART: float = 120.0
+const PARTS: float = 0.25
 
 var attack: int = -1
 ## Which way round it goes now (1 or -1), and whether it goes round a front that stops its shots.
 var side: float = 1.0
 var rounds: bool = false
+## Where the others stand, for the one who walks now (none: it keeps from nobody).
+var mates := PackedVector2Array()
 ## Blows wound up: x, y, from how near, to how far; waves: x, y, their edge now and a tick on.
 var blows: Array[Vector4] = []
 var waves: Array[Vector4] = []
@@ -247,9 +252,12 @@ func _gap_at(at: Vector2, ticks: float) -> float:
 	return gap
 
 
-## Far, seen, and always on its way round.
+## Far, seen, always on its way round, and out of the others' way.
 func _off_range(going: Vector2, end: Vector2, heart: Vector2) -> float:
 	var out: Vector2 = end - heart
 	var unseen: float = maxf(absf(out.x) - SEEN.x, 0.0) + maxf(absf(out.y) - SEEN.y, 0.0)
 	var round_it: float = going.normalized().dot(out.normalized().orthogonal()) * side
-	return maxf(KEEPS - out.length(), 0.0) * 0.2 + unseen * 0.3 - round_it * STRAFES
+	var crowded: float = 0.0
+	for mate in mates:
+		crowded += maxf(APART - end.distance_to(mate), 0.0)
+	return maxf(KEEPS - out.length(), 0.0) * 0.2 + unseen * 0.3 - round_it * STRAFES + crowded * PARTS

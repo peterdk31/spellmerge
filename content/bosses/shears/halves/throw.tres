@@ -14,6 +14,7 @@ wind_cue = &"shears_throw_wind"
 cast_cue = &"shears_throws"
 cooldown = 0.6
 damage_mult = 1.0
+cuts = true
 spread = 0.0
 max_mana = 4000.0
 mana_regen = 2000.0

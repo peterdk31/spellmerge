@@ -25,8 +25,10 @@ func stand() -> bool:
 	var registry: Node = root.get_node("Registry")
 	var data := registry.call("get_resource", &"bosses", boss_id) as EnemyBase
 	data.biomes = [lair] as Array[StringName]
+	# (A run of one room is at the first depth.)
+	data.min_depth = 0
 	var room := registry.call("get_resource", &"rooms", hall) as RoomBase
-	_flow.set(&"run_id_to_play", PinnedRun.pin(registry, room, lair, RoomKind.FILL_BOSS))
+	_flow.set(&"run_id_to_play", PinnedRun.pin(registry, room, lair, RoomKind.FILL_MINI_BOSS if data.is_mini_boss() else RoomKind.FILL_BOSS))
 	if not _flow.call("start_run", 0) or not await wait_for(func() -> bool: return _flow.call("get_wizard", _players - 1) != null and _first() != null):
 		fail("its hall did not come")
 		return false

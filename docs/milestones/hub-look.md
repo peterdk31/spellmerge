@@ -15,6 +15,8 @@ It replaces the bare black island of [hub-awakening.md](hub-awakening.md) (HA4) 
 - **Each thing rests slowly and answers:** the builds' emblems play when one comes near; the dummies jolt, lose their hats and peek; the gong turns; the lamps on the rug light with their seats.
 - **Big wreckage stands on the coast's lip,** where nobody can walk behind it: scenery is never solid (content/rooms/README.md, "The hub").
 
+- **One light, high up the shaft** (2026-12-29): every standing thing and body throws a short live shade the same way (`hub_shades.tres`). The Runekeeper throws none, and nor does the arch, whose shade would fall on it.
+
 ## Small life (`gameplay/feel/hub_life.gd`)
 
 A mouse in a thimble hat that raids round the heap; now and then something new falling down the shaft, with a small "oops" from far above; washing that blows as one runs past; a wardrobe that opens as one comes near; moths round the lanterns.

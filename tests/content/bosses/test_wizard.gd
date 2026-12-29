@@ -555,3 +555,32 @@ func test_who_walks_from_the_warning_is_out_of_the_hammer() -> void:
 			if at < 0:
 				break
 	check_equal(met, 5, "the phases it is met in")
+
+
+## In his last phase, from his feet to 100 px off, there is a straight walk out of the Crescent and out of the hammer, aimed
+## anew until his aim stands: one cut or one shot of its ring at most. (Under the phase's pattern too: measured with
+## snapshots of the real fight, docs/milestones/wizard-boss.md, "Walked out of".)
+func test_a_walk_gets_out_of_his_last_blows() -> void:
+	var away := StepAway.new(root)
+	var met: Array[String] = []
+	for plan: AttackPlan in DATA.phases[EVERYONE].profile.attack_plans:
+		var entry: StaffCards = DATA.phases[EVERYONE].staffs[plan.staffs[0]]
+		if not entry.staff.display_name in ["The Crescent", "The Late One"]:
+			continue
+		met.append(entry.staff.display_name)
+		var data := DATA.duplicate() as EnemyBase
+		data.profile = DATA.phases[EVERYONE].profile
+		for far: float in [0.0, 30.0, 60.0, 100.0]:
+			# (The hammer lands 82 px off: alone it does not reach who stands at his feet.)
+			if entry.staff.display_name == "The Crescent" or far >= 60.0:
+				away.costs_on(data, entry, plan, 1.0, Vector2(far, 0.0), func(_from_body: Vector2) -> Vector2: return Vector2.ZERO)
+				check(away.whole >= 60.0, "%s from %.0f px: who stands still pays (%.0f)" % [entry.staff.display_name, far, away.whole])
+			var least: float = INF
+			for way in 8:
+				var walks: Vector2 = Vector2.from_angle(TAU * (way + 2) / 8.0)
+				if away.costs_on(data, entry, plan, 1.0, Vector2(far, 0.0), func(_from_body: Vector2) -> Vector2: return walks) >= 0.0:
+					least = minf(least, away.whole)
+				if least <= 25.0:
+					break
+			check(least <= 25.0, "%s from %.0f px: the best walk takes %.0f" % [entry.staff.display_name, far, least])
+	check_equal(met, ["The Crescent", "The Late One"], "his last phase has both")

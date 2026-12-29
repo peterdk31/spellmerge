@@ -62,3 +62,26 @@ func test_only_an_enemys_ball_is_drawn_as_one() -> void:
 	check_equal(looks.shown(), 0, "its slot is another shot's: it is gone")
 	looks.step(null, STEP, 1.0)
 	check_equal(looks.shown(), 0, "none with no shots")
+
+
+## Every slot in use is looked at, LOOKED a step and on from there, one past the view's arrays as an empty one;
+## a slot whose shot has ended still holds its look, and is no ball.
+func test_a_ball_is_found_in_any_slot() -> void:
+	var ball: int = _bits(OrbLooks.WANTED)
+	var rows: Array[Array] = []
+	for i in OrbLooks.LOOKED + 40:
+		rows.append([0, ENEMY_RAMP, 5.0, 3.0])
+	var last: int = rows.size() - 1
+	for slot: int in [0, 7, last] as Array[int]:
+		rows[slot] = [ball, ENEMY_RAMP, 20.0, 3.0]
+	var view: ShotView = _view(rows)
+	view._alive[7] = 0
+	view._high += 10
+	var looks: OrbLooks = own(OrbLooks.new()) as OrbLooks
+	looks.step(view, STEP, 1.0)
+	check_equal(Array(looks._slots), [], "past the first slot, up to LOOKED: none is a ball")
+	looks.step(view, STEP, 1.0)
+	check_equal(Array(looks._slots), [last, 0], "on from there, round to the first: both that fly")
+	for i in 4:
+		looks.step(view, STEP, 1.0)
+	check_equal(Array(looks._slots), [last, 0], "each once")

@@ -413,6 +413,31 @@ func test_a_body_parts_the_mist_over_frames_and_it_closes_behind() -> void:
 	check(parting.parted_at(Vector2(200, 82)) < 1.0, "only the first `count` feet part it")
 
 
+## Five rooms' mists near with a body in one: worked out here, no thread waited for. A body in each: on the threads. The
+## cells are the same either way.
+func test_mists_go_to_the_threads_only_with_work_for_them() -> void:
+	var spectacle: SpectacleScript = own(SpectacleScript.new()) as SpectacleScript
+	spectacle.jobs.threaded = true
+	var feet := PackedVector2Array()
+	for k in 5:
+		var mist: MistScript = _mist()
+		mist.lay(Vector2(400, 240), [], [], Vector2(400.0 * k, 0.0))
+		spectacle.room_mists.append(mist)
+		feet.append(Vector2(400.0 * k + 200.0, 120.0))
+	for frame in 4:
+		spectacle.hand_bodies(feet, 1)
+		spectacle._step_mists(1.0 + FRAME * frame, null)
+	check_equal(spectacle.jobs.groups, 0, "one with work: no threads")
+	check(spectacle.room_mists[0].parting.parted_at(feet[0]) > 0.2 and spectacle.room_mists[1].parting.live_cells() == 0, "and it is parted, the others not")
+	for frame in 4:
+		spectacle.hand_bodies(feet, 5)
+		spectacle._step_mists(2.0 + FRAME * frame, null)
+	check_equal(spectacle.jobs.groups, 3, "a body in each: on the threads from the frame after they came")
+	for k in 5:
+		check(spectacle.room_mists[k].parting.parted_at(feet[k]) > 0.2, "mist %d parted" % k)
+	spectacle.room_mists.clear()
+
+
 func test_the_parting_is_cleared_and_laid_anew() -> void:
 	var parting := MistPartingScript.new()
 	parting.lay(SIZE)

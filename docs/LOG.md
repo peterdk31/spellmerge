@@ -5,6 +5,9 @@ What each run did, newest first. Claude appends a short entry after each develop
 ## 2026-12-29: A split screen no longer makes its views' pictures anew in most frames
 
 Each view of a split draws only the part of the screen its cell needs, and that part was given a new size as soon as the line between two views had moved 16 pixels. A new size is a new render target for the view and one for its light, and the browser holds the frame until the GPU has said each is whole. It happened in 43% of the frames while two wizards circle each other and in up to 80% of a fight where they split and meet; not in an equal split, whose panes stand still. A view's part now keeps its size and slides, with some room, and is fitted again only when it is too small or has had much to spare for half a second, and exactly once the line stands still: 19 frames in 60 make one at the worst, where 56 did. And what the first split of a run makes is made behind the loading screen now, when two or more play on the machine.
+## 2026-12-29: The words and numbers a hit shows take three draw calls, however many there are
+
+Since the benchmark's wizards are hit, the Spade's web row was 6 draw calls over its limit (123 of 117). Five were the reactions' names: each was a Label, and a Label with an outline takes two calls. They are drawn from one place now, all the outlines and then all the letters. One was the damage numbers' sizes: a plain, a weak and a resisted hit each had a sheet, and they share a page now. The row is at 117. Every word and number is the same picture to the pixel; only where two words cross, an outline no longer covers the other's letters.
 
 ## 2026-12-29: Props that stand there are not copied for the views each tick
 

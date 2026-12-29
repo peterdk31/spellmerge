@@ -259,7 +259,9 @@ A fountain's pool (`fountain_changed`; connected biomes CB11, the owner's redesi
 
 ### Damage numbers
 
-One child, `damage_number_drawer.gd`: a pool of `SLOTS` numbers drawn in one `_draw` from a glyph sheet a size (`number_glyphs.gd`), a size at a time, so a draw call a size; no object or node per hit. A hit on a weak spot (`NUMBER_WEAK`) is half as big again with its element's sign (`ElementSigns`, a shape each) before it, moved up over the big ones it would cover (`_make_room`); a resisted one (`NUMBER_RESISTED`) is small and dull (docs/milestones/resistances.md).
+One child, `damage_number_drawer.gd`: a pool of `SLOTS` numbers drawn in one `_draw` from a glyph sheet a size (`number_glyphs.gd`), a size at a time, the usual sizes on one page (`number_page.gd`), so one draw call; no object or node per hit. A hit on a weak spot (`NUMBER_WEAK`) is half as big again with its element's sign (`ElementSigns`, a shape each) before it, moved up over the big ones it would cover (`_make_room`); a resisted one (`NUMBER_RESISTED`) is small and dull (docs/milestones/resistances.md).
+
+**The words** (reactions' names, a downed wizard's note) rise from one child as well, `rising_words.gd`: every outline, then every word's letters, two draw calls however many show.
 
 ### The split screen
 

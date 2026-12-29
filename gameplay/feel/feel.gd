@@ -161,6 +161,7 @@ const LootLooksScript := preload("res://gameplay/feel/loot_looks.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const FramesScript := preload("res://core/sim/frames.gd")
 const DamageNumberDrawerScript := preload("res://gameplay/feel/damage_number_drawer.gd")
+const RisingWordsScript := preload("res://gameplay/feel/rising_words.gd")
 const TeammateMarkersScript := preload("res://gameplay/feel/teammate_markers.gd")
 const SplitScreenScript := preload("res://gameplay/feel/split_screen.gd")
 const EffectsAutoScript := preload("res://gameplay/feel/effects_auto.gd")
@@ -313,20 +314,14 @@ const BEAM_FADE_FLOOR: float = -24.0
 ## 2026-10-31: no limit on interactions), and the room doubles when a crowd needs more, up to the
 ## largest crowd seen, and is kept.
 const REACT_START: int = 64
-## Reaction names (labels) rising at once.
-const REACTION_SLOTS: int = 4
 ## Characters that show a status at once (a flash that follows each), and how often the
 ## statuses are read in seconds.
 const STATUS_SLOTS: int = 16
 const STATUS_POLL: float = 0.1
-## How far a reaction's name rises while it shows, in pixels.
-const REACTION_RISE: float = 10.0
-## A reaction's name is not shown again while the first still rises within `REACTION_LABEL_NEAR`
-## pixels; its sound and shake come at most every `CueBase.REACTION_REPEAT` seconds (the game's
-## hit-stop counts the same).
-## How long a reaction's name rises, in seconds.
+## How long a reaction's name rises, in seconds. It is not shown again while the first still rises near
+## (`RisingWords.NEAR`); its sound and shake come at most every `CueBase.REACTION_REPEAT` seconds (the
+## game's hit-stop counts the same).
 const REACTION_NAME_SECONDS: float = 0.75
-const REACTION_LABEL_NEAR: float = 40.0
 ## The damage a hit spray is sized for (the fire bolt's); more is a bigger spray, less a smaller one.
 const SPRAY_REF_DAMAGE: int = 5
 const SPRAY_MIN_SIZE: float = 0.7
@@ -991,13 +986,8 @@ var _shown_beam_look: PackedInt32Array = PackedInt32Array()
 var _shown_beam_tint: PackedColorArray = PackedColorArray()
 var _shown_beam_tag: PackedInt64Array = PackedInt64Array()
 var _next_shown_beam: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
-## Reaction names: one label per reaction flash slot, with where it starts and seconds left.
-var _labels: Array[Label] = []
-var _label_left: PackedFloat32Array = PackedFloat32Array()
-## The seconds a label was given (0: a reaction name's own REACTION_NAME_SECONDS).
-var _label_total: PackedFloat32Array = PackedFloat32Array()
-var _label_start: PackedVector2Array = PackedVector2Array()
-var _next_reaction: int = 0
+## The reactions' names and the notes over the downed, rising (rising_words.gd).
+var _words: RisingWordsScript = null
 ## Statuses shown, per character (parallel arrays): its instance id, the effect slot that
 ## shows it (-1 for none), real seconds shown, the status it shows and when to read the
 ## statuses next.
@@ -1143,8 +1133,6 @@ var _table_floor: PackedByteArray = PackedByteArray()
 ## `set_effect_slots`). Read only.
 var effect_slots: int = EffectSlots.DEFAULT
 var _reaction_heard: Dictionary = {}
-## The reaction id each name label shows.
-var _label_id: Array[StringName] = []
 ## Where, along which way and in whom the latest shot on a character struck, from
 ## `projectile_impact` (sent just before the damage), so the damage can aim its spray.
 var _impact_target: int = 0
@@ -1822,21 +1810,9 @@ func _ready() -> void:
 	_shown_beam_look.resize(SHOWN_BEAM_SLOTS)
 	_shown_beam_tint.resize(SHOWN_BEAM_SLOTS)
 	_shown_beam_tag.resize(SHOWN_BEAM_SLOTS)
-	for i in REACTION_SLOTS:
-		var label := Label.new()
-		label.top_level = true
-		label.visible = false
-		label.z_index = 22
-		label.add_theme_font_size_override("font_size", 8)
-		label.add_theme_color_override("font_outline_color", Color.BLACK)
-		label.add_theme_constant_override("outline_size", 3)
-		label.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		add_child(label)
-		_labels.append(label)
-		_label_id.append(&"")
-	_label_left.resize(REACTION_SLOTS)
-	_label_total.resize(REACTION_SLOTS)
-	_label_start.resize(REACTION_SLOTS)
+	_words = RisingWordsScript.new()
+	_words.name = "RisingWords"
+	add_child(_words)
 	if events == null:
 		push_warning("Feel: the Events autoload is missing, so there is no juice.")
 		return
@@ -2232,7 +2208,7 @@ func step(real_delta: float) -> void:
 	if _ambience != null:
 		_ambience.step(real_delta, focus)
 	_profile_mark(5)
-	_job_statuses._step_labels(real_delta)
+	_words.step(real_delta)
 	if _ending != null:
 		# Before the remnants' own step: what it takes of them is not stepped there again.
 		_ending.step(real_delta, _actor_table(), party_camera.visible_rect())
@@ -2319,7 +2295,7 @@ func live_statuses() -> int:
 
 ## Reaction names showing right now (for tests).
 func live_labels() -> int:
-	return _job_statuses.live_labels()
+	return _words.live()
 
 
 ## Play the cue `id` (a `CueBase`, `content/cues/<id>.tres`; `cue_shown` calls this) at `at`, set

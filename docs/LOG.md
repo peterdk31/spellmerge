@@ -6,6 +6,18 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 The castle's mini boss was dead in nine seconds, and a wizard who kept far off had nothing to dodge for 95 % of them. It attacks as it walks its round now, and the candle it covers leaks rings of flames and bursts as its hood lifts. When it puts all twelve out the dead candles throw by themselves, one after another round the dial: a wick glows, its flames go across to the candle opposite and light it, and smoke comes the other way round. Under them it hunts, and strikes the hours. More health, harder hits; a far player has something to dodge three quarters of the time. A plan that snuffs may have staffs now, cast from the light, any plan may let its body walk on (`walks`), and planted staffs may go round a room's lights (`LightRound`); a clod with fire in it is drawn as a candle's flame.
 
+## 2026-12-29: A split screen no longer makes its views' pictures anew in most frames
+
+Each view of a split draws only the part of the screen its cell needs, and that part was given a new size as soon as the line between two views had moved 16 pixels. A new size is a new render target for the view and one for its light, and the browser holds the frame until the GPU has said each is whole. It happened in 43% of the frames while two wizards circle each other and in up to 80% of a fight where they split and meet; not in an equal split, whose panes stand still. A view's part now keeps its size and slides, with some room, and is fitted again only when it is too small or has had much to spare for half a second, and exactly once the line stands still: 19 frames in 60 make one at the worst, where 56 did. And what the first split of a run makes is made behind the loading screen now, when two or more play on the machine.
+
+## 2026-12-29: The words and numbers a hit shows take three draw calls, however many there are
+
+Since the benchmark's wizards are hit, the Spade's web row was 6 draw calls over its limit (123 of 117). Five were the reactions' names: each was a Label, and a Label with an outline takes two calls. They are drawn from one place now, all the outlines and then all the letters. One was the damage numbers' sizes: a plain, a weak and a resisted hit each had a sheet, and they share a page now. The row is at 117. Every word and number is the same picture to the pixel; only where two words cross, an outline no longer covers the other's letters.
+
+## 2026-12-29: The web budget's tick has the views' copies in it
+
+On the web a tick ends with the copies it writes for the views, on the simulation's own thread. No step was timed with them, so the budget's "a tick" was too low by them: 1.6 to 1.9 ms, a quarter of the tick, until that was found. The tick parts name them now ("view copies") and count them in the total the budget reads. The limits are as they were.
+
 ## 2026-12-29: Props that stand there are not copied for the views each tick
 
 The second part of what the web's tick pays for the views' copies: every body's row was written anew each tick, and at the Splinter King 24 of the 30 bodies are props nothing touches. A still prop is passed over now until it is hit, moved or marked, as a sleeping one already was.

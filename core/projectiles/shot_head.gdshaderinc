@@ -144,14 +144,17 @@ void vertex() {
 				// units of hit radius, `LOOK_CELL_PER_RADIUS`), its dark rim just past that.
 				float body = max(8.5, 2.0 * ART_DETAIL * 2.0 * z + 1.5);
 				bool leaf = bit_set(b, LEAF);
-				float form = leaf ? ORB_LEAF : orb_form(z, pull);
+				// (A leaf is never infused, so a drip on one says it is a fish, a ripple beside that a coral one.)
+				bool fish = leaf && bit_set(b, L_DROPS);
+				float form = fish ? (bit_set(b, L_RIPPLE) ? ORB_FISH_CORAL : ORB_FISH) : leaf ? ORB_LEAF : orb_form(z, pull);
 				a0 = vec4(px, body, form);
 				// (A leaf turns from the way it flies, so a ring of them turns as one figure.)
 				float spin = leaf ? sim_time * 3.5 + atan(fly.y, fly.x) : sim_time * (z >= ORB_HUGE ? 0.2 : 0.9) + L.seed;
 				// (An eye blinks, and shuts for a moment as it does.)
 				float beat = form == ORB_EYE ? clamp(abs(fract(sim_time / 2.6 + L.seed) - 0.5) * 16.0 - 0.6, 0.0, 1.0) : 0.5 + 0.5 * sin(sim_time * 3.0 + L.seed);
-				a1 = vec4(form == ORB_EYE ? fly : vec2(cos(spin), sin(spin)), beat, 0.0);
-				float wide = (form == ORB_STAR || form == ORB_STAR_ARCS || leaf ? body * 1.36 : body) + 5.5;
+				beat = fish ? fract(sim_time * 2.4 + L.seed) : beat;
+				a1 = vec4(form == ORB_EYE || fish ? fly : vec2(cos(spin), sin(spin)), beat, 0.0);
+				float wide = (fish ? body * FISH_REACH : form == ORB_STAR || form == ORB_STAR_ARCS || leaf ? body * 1.36 : body) + 5.5;
 				q_lo = min(q_lo, mid_world - wide / ART_DETAIL);
 				q_hi = max(q_hi, mid_world + wide / ART_DETAIL);
 				k0 = vec4(pull ? VOID_LIGHT : L.hi, 1.0);

@@ -104,7 +104,7 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 			"res://gameplay/actor/strike_scar.gd": {"_floor_round": 1},
 			# A place's floor on the map, read once a place after a laying (`floor_mask`: its places,
 			# walls and holes in one ask, 2026-12-11).
-			"res://gameplay/feel/party_map_view.gd": {"floor_of": 1},
+			"res://gameplay/feel/party_map_view.gd": {"floor_image_of": 1},
 			# The floor marks' walls, once a room (`wall_image`).
 			"res://gameplay/feel/spectacle.gd": {"_read_mark_walls": 1},
 		},

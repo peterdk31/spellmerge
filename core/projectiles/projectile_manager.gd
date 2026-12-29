@@ -553,10 +553,16 @@ const LOOK_ORB: int = LOOK_CLOD | (1 << (LOOK_WEAVE - 1))
 ## holds it whole while no element's layer is beside it, and an infused shot is never one (`StaffCompiler`, `SpellBeds.lend_shot`).
 const LOOK_LEAF: int = LOOK_ORB | LOOK_LEAF_FLAG
 const LOOK_LEAF_FLAG: int = 1 << LOOK_COUNT
+## A leaf that drips (LOOK_DROPS) is a fish out of the sea (`StaffBase.throws_fish`), and with a ripple beside that a coral
+## one: a leaf is never infused, so nothing else is told by the two, and they give off drops and rings as water does.
+const LOOK_FISH: int = LOOK_LEAF | (1 << (LOOK_DROPS - 1))
+const LOOK_FISH_CORAL: int = LOOK_FISH | (1 << (LOOK_RIPPLE - 1))
 ## One past the greatest look a shot is given (`set_look`): the kinds, the clod's flag and the leaf's.
 const LOOK_END: int = 1 << (LOOK_COUNT + 1)
 ## The colour of its glow and its trace.
 const LEAF_TINT: Color = Color("c6d46e")
+const FISH_TINT: Color = Color("52d5cf")
+const FISH_CORAL_TINT: Color = Color("ff6b4c")
 ## A shot is drawn in a quad of LOOK_GRID x zoom screen pixels across: a rune's is
 ## square round its centre, a bolt's LOOK_LENGTH x zoom long with the shot
 ## LOOK_GRID / 2 x zoom from its front, for its tail (48 px at zoom 1), the particles it gives off

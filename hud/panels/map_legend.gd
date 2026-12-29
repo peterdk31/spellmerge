@@ -306,7 +306,7 @@ func _place_tag(seat: int, to_hud: Transform2D) -> void:
 		var box := Rect2((to_hud * Vector2(_box[seat].position)).round(), Vector2.ZERO)
 		box.end = (to_hud * Vector2(_box[seat].end)).round()
 		var wide: float = float(_row_width(tag) + TAG_PAD * 2)
-		# Inside the foot of a pick tall enough (FOOT_ROWS tags), under its symbol: the rooms stand almost
+		# Inside the foot of a pick tall enough (FOOT_ROWS tags), under its icon: the rooms stand almost
 		# wall to wall (the owner, 2026-12-08), so under it the tag would cover the next room. Else under
 		# the pick past its arrow, else over it, else (a pick as tall as the frame) inside its foot.
 		var at := Vector2(roundf(box.get_center().x - wide * 0.5), box.end.y + TAG_GAP)

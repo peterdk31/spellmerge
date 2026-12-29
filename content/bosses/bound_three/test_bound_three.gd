@@ -237,10 +237,15 @@ func test_who_walks_off_at_the_warning_is_out_of_the_dense_part() -> void:
 				var what: String = "%s, %s" % [data.id, cards[cards.find(&"nova") - 2]]
 				for around: int in 8:
 					var shots: int = _shots_walking(data, entry.staff, cards, TAU * around / 8.0, 90.0, moved >= 0 and cards.has(entry.cards[moved]))
+					check(_most_in_air >= 20, "%s: its ring opened (%d shots)" % [what, _most_in_air])
 					check(shots <= 2, "%s: %d shots strike who walks off from %d eighths round it" % [what, shots, around])
 				if moved <= last:
 					# (At its heads, where it leaves.)
 					check(_shots_walking(data, entry.staff, cards, -PI / 2.0, 0.0, false) > 2, "%s: and who stays pays" % what)
+
+
+## The most shots in the air at once in the last `_shots_walking`.
+var _most_in_air: int = 0
 
 
 ## The shots of the ring in one cast of `cards` by `data`'s body, playing by itself, that strike a wizard who stands against it, at `angle`
@@ -271,6 +276,7 @@ func _shots_walking(data: EnemyBase, staff: StaffBase, cards: Array[StringName],
 	fx.bus.hit_landed.connect(func(caster: int, target: Node, amount: float, _p: Vector2, _k: StringName, _s: int, card: StringName) -> void:
 		if caster == body.id and target == wizard and card == &"bolt":
 			shots[0] += roundi(amount / worth))
+	_most_in_air = 0
 	var dt: float = 1.0 / 60.0
 	for tick in 60 * 12:
 		if casts[0] == 0:
@@ -285,6 +291,7 @@ func _shots_walking(data: EnemyBase, staff: StaffBase, cards: Array[StringName],
 		fx.projectiles.step(dt)
 		fx.spells.step(dt)
 		fx.board.step(dt)
+		_most_in_air = maxi(_most_in_air, fx.projectiles.get_count())
 	fx.free_all()
 	check(casts[0] >= 1, "%s: cast" % data.id)
 	return shots[0]

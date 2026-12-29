@@ -871,12 +871,41 @@ func take_changed(place: Vector2, velocity: Vector2, cold_due: bool) -> void:
 	_take_hot(body, velocity)
 	var caster: Caster = body.caster
 	var shown: StaffBase = caster.staff_of(caster.current) if caster != null else null
-	if shown != _staff or body.staff_reach != _own_reach_at or (caster != null and (caster.current != _staff_current or caster.staff_count != _hands_at or caster.empty_hands != _empty_at)):
+	if _is_other_staff(body, caster, shown):
 		_take_staff(body, shown)
 	if cold_due or _spawning or _falling or _possessed or _shape_size != _size:
 		_take_cold(body)
 	_aim_pivot = place + _hand_offset
 	_muzzle = _aim_pivot + _aim * _reach
+
+
+## Whether the staff on show (`shown`), its hand or the reach is not what the staff part was last taken at.
+func _is_other_staff(body: Actor, caster: Caster, shown: StaffBase) -> bool:
+	return shown != _staff or body.staff_reach != _own_reach_at or (caster != null and (caster.current != _staff_current or caster.staff_count != _hands_at or caster.empty_hands != _empty_at))
+
+
+## Whether the row counts something down or up that nobody marks as it ends (`take_changed`: spawning,
+## falling, possessed).
+func runs_a_clock() -> bool:
+	return _spawning or _falling or _possessed
+
+
+## Whether of a body that only stands there (a prop: no controller, no Mover, none of the parts that run by
+## themselves, `Actor._still_as_taken`) the hot part would take what this row holds.
+func holds_still(body: Actor, velocity: Vector2) -> bool:
+	if body.aim != _aim or velocity != _velocity or body.intent.move != _intent_move:
+		return false
+	var caster: Caster = body.caster
+	if caster != null:
+		# A prop has one for what it bursts into: never stepped, so its mana stands with it.
+		var pools: PackedFloat32Array = caster._mana
+		var at: int = caster.current
+		if (pools[at] if at >= 0 and at < pools.size() else 0.0) != _mana or caster.rests() != _rests or caster.shown_copy != _copied or caster.shown_copy_of != _copied_of:
+			return false
+		if _is_other_staff(body, caster, caster.staff_of(at)):
+			return false
+	var life: Health = body.health_hit()
+	return life == null or (life.health == _health and life.max_health == _max_health and life._protect_left == _protect_left and life.held == _held)
 
 
 ## The hot part (`take_changed`).

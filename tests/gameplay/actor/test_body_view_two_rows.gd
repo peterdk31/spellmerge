@@ -115,3 +115,59 @@ func test_an_asleep_bodys_rows_are_passed_over_until_it_changes() -> void:
 	for tick in 3:
 		check_equal(Actor.write_back_views(table, _ids, table.open_ids(_ids), written), 1, "awake, taken (tick %d)" % tick)
 		Actor.swap_views(written, 1)
+
+
+## A still body's rows (a prop in a room that is awake): passed over once both took it as it is, and taken
+## again at each thing of it that can change with no mark: its place, its health, its most health, its hold,
+## its aim, a part that runs by itself, and a controller that takes it.
+func test_a_still_props_rows_are_passed_over_until_it_changes() -> void:
+	var pillar: Actor = _world.add(PropBody.make(CRACKED_PILLAR), Vector2(200.0, 200.0))
+	var table: ActorsScript = _world.table
+	table.detach_view()
+	_settled(pillar, table)
+	check(table.still[pillar.id] != 0 and table.asleep[pillar.id] == 0, "a prop stands still, awake")
+	check(pillar.health != null, "and can be hit")
+	var changes: Dictionary[String, Callable] = {
+		"its place": func() -> void: pillar.set_place(Vector2(240.0, 220.0)),
+		"a hit": func() -> void: pillar.health.health -= 1.0,
+		"its most health": func() -> void: pillar.health.max_health += 5.0,
+		"its hold": func() -> void: pillar.health.held = true,
+		"its aim": func() -> void: pillar.aim = Vector2.LEFT,
+		"its walk": func() -> void: pillar.intent.move = Vector2.UP,
+		"its mana": func() -> void: pillar.caster.set_mana(0, pillar.caster.mana_of(0) - 1.0),
+		"its reach": func() -> void: pillar.staff_reach += 2.0,
+		"its size": func() -> void: pillar.set_size(1.5),
+		"a mark": func() -> void: pillar.view_due = true,
+	}
+	for what: String in changes:
+		_rest(table)
+		check_equal(_taken(table), 0, "before %s: still and unchanged, no row taken" % what)
+		check(_stale(pillar, table).is_empty(), "and the row in front is the prop as it is (%s)" % ", ".join(_stale(pillar, table)))
+		changes[what].call()
+		check_equal(_taken(table), 1, "%s: taken again" % what)
+		check(_stale(pillar, table).is_empty(), "and shown at once (%s)" % ", ".join(_stale(pillar, table)))
+		_hand_over(table)
+		check(_stale(pillar, table).is_empty(), "%s: the other row shows it too (%s)" % [what, ", ".join(_stale(pillar, table))])
+	# What runs by itself is never passed over.
+	_rest(table)
+	pillar.fade = FadeAway.new()
+	check_equal([_taken(table), _taken(table), _taken(table)], [1, 1, 1], "a part that runs by itself: taken every time")
+	pillar.fade = null
+	_rest(table)
+	table.set_still(pillar.id, false)
+	check_equal([_taken(table), _taken(table), _taken(table)], [1, 1, 1], "no longer still: taken every time")
+
+
+## Enough hand-overs with nothing changed that both rows hold the bodies as they are.
+func _rest(table: ActorsScript) -> void:
+	for tick in 3:
+		_hand_over(table)
+
+
+## One tick's hand-over; how many bodies it took.
+func _taken(table: ActorsScript) -> int:
+	var written: Array = []
+	var n: int = Actor.write_back_views(table, _ids, table.open_ids(_ids), written)
+	Actor.swap_views(written, n)
+	table.hand_view()
+	return n

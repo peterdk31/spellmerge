@@ -122,6 +122,10 @@ func test_every_pattern_leaves_a_way_through() -> void:
 			var words: String = " and ".join(Array(plan.staffs).map(func(at: int) -> String: return staffs[at].staff.display_name))
 			ways.play(one[0] as AIProfile, plan, staffs)
 			check(ways.idle.is_empty(), "%s: %s strikes nothing" % [words, ways.idle])
+			check(ways.unwalked.is_empty(), "%s: warned too late to walk out of %s" % [words, ways.unwalked])
+			for at: int in plan.staffs:
+				# (What a run or a shot sets off where it ends shows in no warning.)
+				check(not staffs[at].cards.has(&"on_expire"), "%s: an end nothing warns of" % words)
 			check(ways.lost.is_empty(), "%s: no way out from %s" % [words, ways.lost])
 			check(ways.lane_missed(one[0] as AIProfile, plan, staffs, radius) <= 0.0, "%s: no way out of its lane" % words)
 
@@ -138,10 +142,11 @@ func test_every_attack_of_every_phase_is_played() -> void:
 func _play_all(profile: AIProfile, phase: int) -> void:
 	var made: Dictionary[int, bool] = {}
 	var wound: Dictionary[StaffBase, bool] = {}
+	var warns := PackedInt32Array()
 	var attacking: bool = false
 	var health: float = boss.health.health
-	var comes: int = profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.players_least <= boss.players).size()
-	var from_afar: int = profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.players_least <= boss.players and plan.within <= 0.0).size()
+	var comes: int = profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.is_for(boss.players)).size()
+	var from_afar: int = profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.is_for(boss.players) and plan.within <= 0.0).size()
 	for i in roundi(90.0 / STEP):
 		tick.run(STEP)
 		boss.health.health = health
@@ -151,17 +156,21 @@ func _play_all(profile: AIProfile, phase: int) -> void:
 		var now: bool = _brain().state == AIBrain.State.ATTACK
 		if now and not attacking:
 			made[_brain().attack_next] = true
+			warns = profile.attack_plans[_brain().attack_next].staffs
 			wound.clear()
 		if now:
 			for hand in boss.caster.staff_count:
 				if boss.caster.is_winding(hand):
 					wound[boss.caster.staff_of(hand)] = true
-		if attacking and not now and made.size() == comes:
-			break
+		if attacking and not now:
+			for at: int in warns:
+				check(wound.has(boss.staff_entries()[at].staff), "phase %d: staff %d is warned of" % [phase, at])
+			if made.size() == comes:
+				break
 		attacking = now
 	for at in profile.attack_plans.size():
-		if profile.attack_plans[at].players_least > boss.players:
-			check(not made.has(at), "phase %d, attack %d is for a party" % [phase, at])
+		if not profile.attack_plans[at].is_for(boss.players):
+			check(not made.has(at), "phase %d, attack %d is not for %d" % [phase, at, boss.players])
 			continue
 		check(made.has(at), "phase %d, attack %d came round: %s" % [phase, at, made.keys()])
 
@@ -191,6 +200,37 @@ func test_each_of_a_party_is_flicked_at() -> void:
 			if most == least:
 				break
 		check(least >= 3 and most == least, "phase %d: %d of %d aimed at others" % [phase, most, least])
+
+
+## The halves take turns at a player who is alone: never both in a big attack at once.
+func test_the_halves_take_turns_at_one_player() -> void:
+	check_equal(_both_at_once(1), 0, "steps with both at once")
+
+
+func test_two_players_meet_both_halves_at_once() -> void:
+	check(_both_at_once(2) > 0, "both at once")
+
+
+## How many steps of 40 s of phase 2 both halves are in a big attack, with `count` wizards.
+func _both_at_once(count: int) -> int:
+	_begin(count, Vector2(90.0, 40.0))
+	_to_phase(TWO)
+	check(_until(func() -> bool: return _half() != null, 6.0) >= 0.0, "its other half stands")
+	var health: float = boss.health.health
+	var both: int = 0
+	var big: Array[int] = [0, 0]
+	for i in roundi(40.0 / STEP):
+		tick.run(STEP)
+		boss.health.health = health
+		var at_it: int = 0
+		for side in 2:
+			var brain: AIBrain = AIAttackPlans.brain_of(boss if side == 0 else _half())
+			if brain.state == AIBrain.State.ATTACK and AIAttackPlans.current(brain).takes_turn:
+				big[side] += 1
+				at_it += 1
+		both += 1 if at_it == 2 else 0
+	check(big[0] > 120 and big[1] > 120, "each makes its own: %s steps" % [big])
+	return both
 
 
 ## No two of its shots fly as one, their damage added: a row against a wall, or two attacks laid over each other.

@@ -16,7 +16,6 @@
 [sub_resource type="Resource" id="Stats"]
 script = ExtResource("stats")
 power = 2.7
-cast_at_most = 30.0
 spares_itself = true
 mass = 6.0
 spell_scale = 1.3

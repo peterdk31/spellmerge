@@ -275,11 +275,13 @@ func advance(seconds: float) -> void:
 	for puzzle in _types.size():
 		if not _has(puzzle):
 			continue
-		# Drawn again while something moves and as it comes to rest, and always under a beam's shimmer.
+		# Drawn again while something moves and as it comes to rest; under a beam's shimmer its light alone.
 		if _still[puzzle] == 0 and not _moves(puzzle):
 			_still[puzzle] = 1
-		if _still[puzzle] == 0 or _shimmers(puzzle):
+		if _still[puzzle] == 0:
 			_redraw(puzzle)
+		elif _shimmers(puzzle):
+			_lamps[puzzle].queue_redraw()
 		if _still[puzzle] != 0:
 			continue
 		_routed[puzzle] = move_toward(_routed[puzzle], 1.0, seconds / BEAM_SECONDS)

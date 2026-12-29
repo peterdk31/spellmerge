@@ -51,12 +51,19 @@ extends Resource
 ## stays where it is); its staffs and `seconds` begin as it is up. It walks to the nearest door for it, and is drawn
 ## only while there is one.
 @export var burrows: BurrowMove = null
-## It lies flat first and waits to be trodden on (`LieInWait`; null: it does not): its one staff winds up as a foe's foot
-## is on it, along the way it lies, and its `seconds` run from there. With nobody's it ends uncast.
+## It lies flat first and waits to be trodden on (`LieInWait`; null: it does not): its first staff winds up as a foe's
+## foot is on it, along the way it lies, and its `seconds` run from there. With nobody's it ends uncast. Any staffs after
+## the first are cast as it lies, again and again from where its head lies, at one player after another: what it does to
+## whoever stays away (`AIStands.lie`).
 @export var lies: LieInWait = null
 ## It puts out a light of its room (`LightSnuff`; null: none). It walks to the nearest for it, is drawn only while one
-## shines, and is over as its cap is back on. It casts nothing meanwhile, so it has no staffs.
+## shines, and is over as its cap is back on. What was light comes back as something thrown: it may have two staffs at
+## most, each casting from the light's foot. The first pours while the cap is down, wound up so that it begins as the
+## light goes out; the second is cast once, as the cap is lifted off. With none it casts nothing meanwhile.
 @export var snuffs: LightSnuff = null
+## Its body goes on with its round meanwhile: it walks to the light its profile would put out next (`snuffs`), and with
+## none to go to it comes after its target (as near as `AIProfile.stands_off`).
+@export var walks: bool = false
 
 ## Once it is over the body turns to the next player, by seat, and stays on that one until an attack that says so again
 ## (a profile with a fixed order, `AIProfile.attack_order`): each has a set of its blows, always in the same turn.
@@ -75,6 +82,9 @@ extends Resource
 ## Drawn only while none of its staffs stands yet. With `stays` and `urgent` it is planted anew as soon as the last one is
 ## over: a pattern that is always there under the body's other attacks.
 @export var stands_once: bool = false
+## Drawn only while nothing its body planted still casts: a blow that what flies of a pattern would spoil (a bell, which
+## rings at every shot that strikes it).
+@export var after_stands: bool = false
 
 @export_group("Cast by its circle")
 ## The adds that circle the body (`EnemyAdds.circle_radius`) cast it, not the body: `staffs` are places in
@@ -101,6 +111,8 @@ extends Resource
 ## Drawn only with so many players or more in play: with `each_another`, one with something of its own for each of a party,
 ## who would else share one aim.
 @export_range(1, 4) var players_least: int = 1
+## Drawn only with so many players or fewer in play: at 1, a lone player's own, in place of one that asks more than one can dodge.
+@export_range(1, 4) var players_most: int = 4
 ## Begun only with nothing in the way to its target; till then the body walks to where that is so. For a body that shares
 ## its room with pillars, whose shots or runs would end in them.
 @export var sees: bool = false
@@ -196,15 +208,17 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 	if lies != null:
 		for line: String in lies.problems():
 			found.append("lies: %s" % line)
-		if staffs.size() != 1 or not once:
-			found.append("it lies in wait, so it has one staff, cast once.")
+		if staffs.is_empty() or not once:
+			found.append("it lies in wait, so its first staff is its blow, cast once.")
 		if by_circle or at_rest or follows or each_another or burrows != null or on_wave > 0.0:
 			found.append("it lies in wait where it stands and strikes the way it lies: no circle, resting place, burrow, wave or other aim.")
 	if snuffs != null:
 		for line: String in snuffs.problems():
 			found.append("snuffs: %s" % line)
-		if not staffs.is_empty() or by_circle or at_rest or takes_turn or covers or shuts > 0.0 or on_wave > 0.0 or digs != null or burrows != null or lies != null or opening != null:
-			found.append("it puts a light out (snuffs), and nothing else.")
+		if staffs.size() > LightSnuff.STAFFS or gap > 0.0 or by_circle or at_rest or takes_turn or covers or shuts > 0.0 or on_wave > 0.0 or digs != null or burrows != null or lies != null or opening != null:
+			found.append("it puts a light out (snuffs), with %d staffs at most, no gap between them (its cap says when each casts) and nothing else." % LightSnuff.STAFFS)
+	if walks and (at_rest or rooted or by_circle or snuffs != null or burrows != null or lies != null or shuts > 0.0 or on_wave > 0.0):
+		found.append("its body walks on meanwhile (walks), so nothing else says where it stands.")
 	if plants != null:
 		for line: String in plants.problems():
 			found.append("plants: %s" % line)
@@ -254,8 +268,8 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 		found.append("on_wave %s; 0 or more." % on_wave)
 	elif on_wave > 0.0 and (follows or by_circle):
 		found.append("it rides a wave (on_wave), so it neither follows its target nor is its circle's.")
-	if players_least < 1 or players_least > 4:
-		found.append("players_least %d; 1 to 4." % players_least)
+	if players_least < 1 or players_most > 4 or players_least > players_most:
+		found.append("players_least %d, players_most %d; 1 to 4, the least no more than the most." % [players_least, players_most])
 	if raises < 0:
 		found.append("raises %d; 0 or more." % raises)
 	if at_rest and not has_rest:
@@ -265,10 +279,15 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 	return found
 
 
+## Whether it is one for `players` in play (`players_least`, `players_most`).
+func is_for(players: int) -> bool:
+	return players_least <= players and players <= players_most
+
+
 ## Whether it may be made only when something else than its body and its target allows it, so it cannot have a place in
 ## a fixed order (`AIProfile.attack_order`).
 func is_drawn_by_state() -> bool:
-	return by_circle or alone or called or calls >= 0 or takes_turn or covers or shuts > 0.0 or on_wave > 0.0 or burrows != null or lies != null or snuffs != null or digs != null or needs_front or stands_once or instead_of >= 0 or urgent or every > 0.0 or charge_least > 0 or charge_most >= 0 or lights_least > 0 or lights_most >= 0 or players_least > 1
+	return by_circle or alone or called or calls >= 0 or takes_turn or covers or shuts > 0.0 or on_wave > 0.0 or burrows != null or lies != null or snuffs != null or digs != null or needs_front or stands_once or after_stands or instead_of >= 0 or urgent or every > 0.0 or charge_least > 0 or charge_most >= 0 or lights_least > 0 or lights_most >= 0 or players_least > 1 or players_most < 4
 
 
 ## Whether each of its staffs casts one time at most.

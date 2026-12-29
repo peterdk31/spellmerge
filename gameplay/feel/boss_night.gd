@@ -6,7 +6,7 @@ extends RefCounted
 ##
 ## Drawn only, and read off the bodies as they are, so a machine that joins in the middle has it too.
 
-const ActorsScript := preload("res://core/actors/actors.gd")
+const PickedBodies := preload("res://gameplay/feel/picked_bodies.gd")
 const VIEW_ONLY: bool = true
 
 ## Shares a second it falls and lifts by, how far from the boss the lamps go out as it is whole (px), and how
@@ -20,20 +20,16 @@ const LAMPS: float = 0.85
 var night: float = 0.0
 var at: Vector2 = Vector2.ZERO
 
-var _ids: PackedInt32Array = PackedInt32Array()
-
-
-func _init() -> void:
-	_ids.resize(ActorsScript.ACTORS)
+var _phased: PickedBodies = PickedBodies.new(_has_phases)
 
 
 ## `delta` seconds on, for the bodies in `table` and those of `burials` on their way out.
 func step(table: ActorsView, burials: Burials, delta: float) -> void:
 	var asked: float = 0.0
 	if table != null:
-		for n in table.open_ids(_ids):
-			var body := table.node_of(_ids[n]) as Actor
-			if body == null or not body.seen.has_phases or body.seen.is_dying():
+		for id: int in _phased.gather(table):
+			var body := table.node_of(id) as Actor
+			if body == null or body.seen.is_dying():
 				continue
 			var its: float = of(body)
 			if its > asked:
@@ -42,6 +38,10 @@ func step(table: ActorsView, burials: Burials, delta: float) -> void:
 	if asked <= 0.0 and burials != null and not burials.going.is_empty():
 		asked = night
 	night = move_toward(night, asked, (FALLS if asked > night else LIFTS) * delta)
+
+
+static func _has_phases(body: Actor) -> bool:
+	return body.seen.has_phases
 
 
 ## How far the lamps are out round `at` (px).

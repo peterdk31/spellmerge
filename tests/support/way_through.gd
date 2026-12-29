@@ -34,10 +34,10 @@ var actor: int = 0
 var ranges: PackedFloat32Array = RANGES
 ## How far round its middle a wizard is kept clear.
 var body: float = BODY
-## By hand: where its staff casts from and which way (its x axis), for one planted off the body (none: the middle, along +x).
-var places: Array[Transform2D] = []
 ## The floor looked over round the caster, half its size (`_init`; a boss's hall is larger than a small fight room).
 var half: Vector2 = HALF
+## By hand: where its staff casts from and which way (its x axis), for one planted off the body (none: the middle, along +x).
+var places: Array[Transform2D] = []
 ## The room round the caster, walls and all: what is thrown past it falls short, as in the game.
 var room: Rect2 = Rect2(-HALF, HALF * 2.0).grow(BODY)
 ## A swing shuts the arc it sweeps, not all round it: for one that says beforehand which way it goes.
@@ -45,6 +45,9 @@ var arcs: bool = false
 ## A wizard may dash so far once (the Dash card's 80; 0: they only walk). They can be hurt as they fly: the
 ## place they are in is clear at every step of it. They set off at every third step, so a way found is a way there is.
 var dash: float = 0.0
+## For staffs that go on after each cast (`StaffPlant.rounds`), when set: given a staff's number and its cast (from 0),
+## where it casts from and which way (its x axis).
+var goes: Callable = Callable()
 ## By step: the fastest shot met past `FAR_OFF` of the caster (pixels a second), and the most shots at once.
 var fastest: float = 0.0
 var most: int = 0
@@ -104,13 +107,18 @@ func play(staffs: Array[CompiledStaff], waits: PackedFloat32Array, seconds: floa
 	var since := PackedFloat32Array()
 	since.resize(staffs.size())
 	since.fill(INF)
+	var casts := PackedInt32Array()
+	casts.resize(staffs.size())
 	var quiet: float = INF
 	for tick in int(seconds / DT):
 		for hand in staffs.size():
 			if since[hand] >= waits[hand] and quiet >= gap:
 				var place: Transform2D = places[hand] if hand < places.size() else Transform2D.IDENTITY
+				if goes.is_valid():
+					place = goes.call(hand, casts[hand])
 				if spells.cast_staff(actor, hand, place.origin, place.x, MANA) != SpellsScript.REFUSED:
 					since[hand] = 0.0
+					casts[hand] += 1
 					quiet = 0.0
 		projectiles.set_anchor(actor, Vector2.ZERO)
 		projectiles.step(DT)
@@ -255,11 +263,11 @@ func _shut_round(at: Vector2, far: float, way: Vector2 = Vector2.RIGHT, side: fl
 
 ## Shuts the cells a wizard cannot stand on, by the wall or past it.
 func _wall_in() -> void:
-	var stands: Rect2 = room.grow(-BODY)
-	if stands.encloses(Rect2(-half, half * 2.0)):
+	var floor_in: Rect2 = room.grow(-BODY)
+	if floor_in.encloses(Rect2(-half, half * 2.0)):
 		return
 	for cell in _shut.size():
-		if not stands.has_point(_spot(cell)):
+		if not floor_in.has_point(_spot(cell)):
 			_shut[cell] = 1
 
 

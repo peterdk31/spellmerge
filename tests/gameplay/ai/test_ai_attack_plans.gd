@@ -475,6 +475,34 @@ func test_one_for_a_party_comes_only_to_one() -> void:
 		check_equal(_starts(body, 8.0).any(func(start: Vector2) -> bool: return int(start.x) == 2), count >= 2, "with %d players" % count)
 
 
+## One for a lone player (`AttackPlan.players_most`) never comes to a party.
+func test_one_for_a_lone_player_comes_to_no_party() -> void:
+	for count in [1, 2, 4]:
+		after_each()
+		before_each()
+		var own_one: AttackPlan = _plan([2], 0.5, 0.25)
+		own_one.players_most = 1
+		var body: Actor = _enemy(3, [_plan([0], 0.5, 0.25), _plan([1], 0.5, 0.25), own_one] as Array[AttackPlan])
+		body.players = count
+		check_equal(_starts(body, 8.0).any(func(start: Vector2) -> bool: return int(start.x) == 2), count == 1, "with %d players" % count)
+
+
+## What never comes to as many as play does not put off what has waited too long.
+func test_one_for_others_does_not_count_for_what_is_overdue() -> void:
+	var plans: Array[AttackPlan] = [_plan([0], 0.5, 0.25), _plan([1], 0.5, 0.25)]
+	for more in 4:
+		var other: AttackPlan = _plan([2], 0.5, 0.25)
+		other.players_least = 2
+		plans.append(other)
+	plans[0].weight = 100.0
+	plans[1].weight = 0.01
+	var brain: AIBrain = (_enemy(3, plans).controller as AIController).brain
+	AIAttackPlans.restart(brain)
+	brain.attack_waits[1] = 3
+	AIAttackPlans.draw(brain)
+	check_equal(brain.attack_next, 1, "two there are: three draws are enough")
+
+
 ## Data that would leave a lone player unattacked, or wait for a party in a fixed order, says so.
 func test_one_for_a_party_cannot_be_all_there_is() -> void:
 	var staffs: Array[StaffCards] = [Fixture.staff_entry([&"bolt"]), Fixture.staff_entry([&"bolt"])]
@@ -487,6 +515,11 @@ func test_one_for_a_party_cannot_be_all_there_is() -> void:
 	check(shared.is_drawn_by_state(), "it has no place in a fixed order")
 	plain.players_least = 2
 	check_equal(profile.attack_plan_problems(staffs, 4).size(), 1, "but not both")
+	plain.players_least = 1
+	plain.players_most = 1
+	check_equal(profile.attack_plan_problems(staffs, 4), PackedStringArray(), "one for one, one for a party")
+	shared.players_least = 3
+	check_equal(profile.attack_plan_problems(staffs, 4).size(), 1, "nothing for two")
 	shared.players_least = 5
 	check(not shared.problems(2, false).is_empty(), "nor for more than there can be")
 

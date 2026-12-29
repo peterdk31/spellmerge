@@ -17,6 +17,8 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 ## Farther from its place beside the light than this (px) it has been carried off (more than `AIStation.BESIDE`, from
 ## which it may start).
 const STRAYS: float = 72.0
+## How far before a light's foot the light it lost comes out (px).
+const BEFORE_IT: float = 14.0
 
 ## Scratch: an element as a list, and the ids of a room.
 const DERIVED: Array[StringName] = [&"_elements", &"_ids"]
@@ -107,6 +109,22 @@ func step(delta: float) -> void:
 		Stage.RAISES:
 			if age >= snuff.raise_seconds:
 				_enter(Stage.NONE)
+
+
+## Whether staff number `number` of its attack (`AttackPlan.snuffs`), which winds up for `wind_up` seconds, is held now:
+## the first so that it begins as the cap is down and until it is lifted, the second so that it leaves as it is.
+func holds(number: int, wind_up: float) -> bool:
+	match stage:
+		Stage.LOWERS:
+			return number == 0 and snuff.lower_seconds - age <= wind_up
+		Stage.COVERS:
+			return number == 0 or stays - age <= wind_up
+	return false
+
+
+## Where its attack's staffs cast from: just before the light's foot, so the light itself is not in their way.
+func casts_from() -> Vector2:
+	return at + Vector2(0.0, BEFORE_IT)
 
 
 ## How far through its stage it is, 0 to 1. For looks.

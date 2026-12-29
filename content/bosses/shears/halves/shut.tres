@@ -12,8 +12,6 @@ draw = 1
 wind_up = 0.7
 wind_cue = &"shears_shut_wind"
 cast_cue = &"shears_runs"
-snips = true
-cuts = true
 cooldown = 0.5
 damage_mult = 2.5
 spread = 0.0
@@ -23,4 +21,4 @@ mana_regen = 2000.0
 [resource]
 script = ExtResource("entry")
 staff = SubResource("Staff")
-cards = Array[StringName]([&"on_expire", &"reach", &"reach", &"reach", &"plow", &"dash", &"bigger", &"katana"])
+cards = Array[StringName]([&"reach", &"reach", &"reach", &"plow", &"dash"])

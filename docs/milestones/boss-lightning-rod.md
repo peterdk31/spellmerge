@@ -80,7 +80,7 @@ The Rod plants **small copper rods** round the roof. Every 14 s or so it stops, 
 | When it calls, inside the big ring | What happens |
 | --- | --- |
 | **Every small rod stands** | the strike hits the Rod. One more tail feather rises, and its attacks get wilder |
-| **One lies fallen** | the strike takes the fallen one, and the power goes into the floor. **All feathers drop, and the Rod is dazed for 3 s: hit it now** |
+| **One lies fallen** | the strike takes the fallen one, and the power goes into the floor. **All feathers drop, and the Rod is dazed for 2.2 s (3 until 2026-12-29): hit it now** |
 
 **The call, step by step** (2.2 s in all):
 
@@ -135,7 +135,7 @@ Each spell is made of cards that exist, and the staff compiler took every list w
 
 | Attack | Cards | Warning | How to dodge | Phase |
 | --- | --- | --- | --- | --- |
-| **Fork** | `on_expire plus_two slow lightning bolt · plus_two bolt` | the bird turns to you, 0.6 s | stay close or far, not where the bolts split | 1 |
+| **Fork** | `on_expire fence plus_three slow faster lightning bolt · plus_two bolt` (until 2026-12-29 with no fence and three bolts) | the bird turns to you, 0.6 s | stay close or far, not where the bolts split | 1 |
 | **Thunderclap,** when you stay close | `bigger heavy lightning pulse` | a ring, 0.7 s | step out. It shoves small rods over too | 1 |
 | **The call** | `bigger bigger lightning thunderbolt` | above, 2.2 s | leave the small ring | 1 |
 | **Ball lightning** | `timer slow bigger bigger lightning bolt · lightning pulse` | the bird turns to you, 0.8 s, then a ring where the ball stops | walk away from it, or lead it to a small rod | 2 |
@@ -178,7 +178,7 @@ As built, 2026-12-28. The owner wanted one more boss to have the wizard's trick,
 - While it stands the small rods wake no new fence: the storm goes down through the feather. With four players a fence stands or is warned of for 12% of phase 2 (23% before) and 19% of the last (32%); with two 12% (31%) and 24% (33%).
 - The Rod plants instead of a second ball or Fork; "Let it all go" still comes (33 of 52 fights; 20 of 52 before).
 - In phases 2 and 3 ball lightning comes every 14 s (it was 10), the Fork and the Thunderclap less often, and the call's strike hurts a fifth less.
-- After planting, the Rod waits a breath before its next attack (1.2 s, in phase 3 2 s).
+- After planting, the Rod waited a breath before its next attack (1.2 s, in phase 3 2 s; half a second since 2026-12-29).
 
 **Thought of and left out:** the small rods casting the pattern (too like the fences), and a bare spark left on the slates (the wizard's light in yellow).
 
@@ -207,7 +207,7 @@ The owner, 2026-12-29: late bosses are "simply not very difficult. And their att
 - **The Fork** now throws a fence: five slow bolts joined by lightning, each bursting into three more. Pass round its end or let it by.
 - **Crackle** (new, all phases): a stream of sparks at you for 1.7 s that bend a little your way. Keep walking one way.
 - **St Elmo's Fire** (new): while it calls the storm, which was 2 s of waiting, rings of quick small sparks leave it.
-- **It hardly pauses:** 0.4 s between two attacks (1.4 to 1.9 before), half a second after its burst and its planting.
+- **It hardly pauses:** 0.4 s between two attacks (1.9 before), half a second after its burst and its planting.
 - **It leads its aim,** a third of the way in phase 1 and most of it in phase 3 (`AIProfile.lead`).
 - **Health 1950** (800 before), and a daze lasts 2.2 s (3), since every daze is a rest for you too: still long enough for a full round of any staff, at double damage.
 - **What hit for 32 was not the Fork** but a chimney: brick struck by lightning held a charge, and the next shot at it, the player's own, threw it at whoever stood near. Brick holds no charge now (`roof_chimney.tres`, `resist_lightning`).

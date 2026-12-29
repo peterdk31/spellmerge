@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
-## The way through each of the Lightning Rod's patterns (docs/milestones/boss-lightning-rod.md): each attack, played again
-## and again from one spot, leaves a wizard who only walks a way through, from wherever they start; and a row of its
+## The way through each of the Lightning Rod's patterns (docs/milestones/boss-lightning-rod.md): each attack by itself, cast
+## again and again from one spot, leaves a wizard who only walks a way through, all round it at 90 and 130 px; and a row of its
 ## squall is lines side by side, each gust on its own. (Its feather, the squall and the fences together, on the roof
 ## itself: test_lightning_rod.gd.)
 ##

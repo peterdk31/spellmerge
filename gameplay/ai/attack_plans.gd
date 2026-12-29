@@ -11,9 +11,6 @@ const NEAR: float = 70.0
 const FAR: float = 190.0
 ## The most a lean adds to a plan's weight or takes off it, as a share.
 const LEAN: float = 0.6
-## Seconds a body waits for a partner to take its turn before it takes another itself: one that is dazed,
-## frozen or finds nobody within reach never stops the fight.
-const TURN_PATIENCE: float = 7.0
 ## Seconds past its time an attack in a fixed order (`AIProfile.attack_order`) waits for what it asks (a target near, a
 ## clear way): then it is made as things are, so nobody holds the order up by staying away.
 const ORDER_PATIENCE: float = 4.0
@@ -141,6 +138,8 @@ static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 		return false
 	if plan.shuts > 0.0 and not AIShut.serves(brain):
 		return false
+	if (plan.called or plan.calls >= 0) and not AIJoint.serves(brain, plan):
+		return false
 	if plan.digs != null and (brain.actor.digs == null or not brain.actor.digs.may_add(plan.digs)):
 		return false
 	if plan.burrows != null and not (brain.actor.digs != null and brain.actor.digs.may_go(plan.burrows)):
@@ -229,23 +228,35 @@ static func _passed_over(brain: AIBrain, plan: AttackPlan) -> bool:
 
 
 ## Whether a big attack of `brain`'s body may start: none of its partners is in one or in the opening after
-## one, and it did not make the last one itself, but where its partners let TURN_PATIENCE go by.
+## one, and it did not make the last one itself, but where its partners let `AIProfile.turn_patience` go by (one that is
+## dazed, or finds nobody within reach, never stops the fight).
 static func has_turn(brain: AIBrain) -> bool:
-	for partner: Actor in brain.actor.partners:
-		var other: AIBrain = brain_of(partner)
+	for partner: Node2D in brain.actor.partners:
+		var other: AIBrain = brain_of(partner as Actor) if is_instance_valid(partner) else null
 		if other == null:
 			continue
 		if _in_big(other) or other.clock < other.opening_until:
 			return false
-		if brain.went_last and brain.clock - brain.turn_since < TURN_PATIENCE:
+		if brain.went_last and brain.clock - brain.turn_since < brain.profile.turn_patience:
 			return false
 	return true
 
 
+## Whether somebody is on its hook now (`AttackPlan.hooks`), who can dodge nothing: it draws them in first,
+## with no new attack, and what it left standing holds its fire (`AIStands`).
+static func draws_in(brain: AIBrain) -> bool:
+	return brain.actor.hooks != null and brain.actor.hooks.states.has(Hooks.State.TOWS)
+
+
+## Whether `brain`'s body is dazed: it thinks on, but does nothing.
+static func is_dazed(brain: AIBrain) -> bool:
+	return brain.actor.combat != null and brain.actor.combat.dazed_left(brain.actor) > 0.0
+
+
 ## Whether a partner of `brain`'s body is in the opening after a big attack of its own, `seconds` of it left.
 static func _partner_open(brain: AIBrain, seconds: float) -> bool:
-	for partner: Actor in brain.actor.partners:
-		var other: AIBrain = brain_of(partner)
+	for partner: Node2D in brain.actor.partners:
+		var other: AIBrain = brain_of(partner as Actor) if is_instance_valid(partner) else null
 		if other != null and other.clock + seconds < other.opening_until and not _in_big(other):
 			return true
 	return false
@@ -294,15 +305,16 @@ static func begin(brain: AIBrain) -> bool:
 		# Its profile was handed to it since it began.
 		restart(brain)
 	AIShut.hear(brain)
+	AIJoint.hear(brain)
 	var ordered: bool = in_order(brain)
 	if not ordered and not brain.profile.attack_plans.is_empty() and (brain.attack_next < 0 or not serves(brain, current(brain))):
 		draw(brain)
 	var plan: AttackPlan = current(brain)
-	if plan == null or brain.target == null or brain.actor.caster == null or not brain.casts_now() or brain.clock < brain.attack_due:
+	if plan == null or brain.target == null or brain.actor.caster == null or not brain.casts_now() or brain.clock < brain.attack_due or draws_in(brain):
 		return false
 	if ordered and _order_waits(brain, plan):
 		return false
-	if not ordered and _took_urgent(brain):
+	if not ordered and not plan.called and _took_urgent(brain):
 		plan = current(brain)
 	if plan.at_rest and not AIStation.is_there(brain):
 		return false
@@ -312,16 +324,17 @@ static func begin(brain: AIBrain) -> bool:
 		return false
 	if plan.shuts > 0.0 and not AIShut.ready(brain):
 		return false
+	if (plan.called or plan.calls >= 0) and not AIJoint.ready(brain, plan):
+		return false
 	if plan.by_circle and brain.actor.circled_coming > 0:
 		# Its circle is still closing.
 		return false
 	if plan.on_wave > 0.0 and brain.look_tide().until > plan.on_wave:
 		# The wave is on its way.
 		return false
-	for hand in brain.actor.caster.staff_count:
-		if has(brain, hand) and brain.actor.caster.is_winding(hand) and not AIStands.goes_on(brain, hand):
-			# The last one's still leaves (a chill holds a wind-up back): no attack starts into another.
-			return false
+	if winds_plan(brain):
+		# The last one's still leaves (a chill holds a wind-up back): no attack starts into another.
+		return false
 	if not ordered and plan.sees and not _is_clear(brain, plan):
 		# (`flank.gd` walks it to where it is.)
 		return false
@@ -332,8 +345,8 @@ static func begin(brain: AIBrain) -> bool:
 		brain.went_last = true
 		# Should a daze end it before `finish`, its partners' patience counts from here.
 		brain.turn_since = brain.clock + plan.seconds
-		for partner: Actor in brain.actor.partners:
-			var other: AIBrain = brain_of(partner)
+		for partner: Node2D in brain.actor.partners:
+			var other: AIBrain = brain_of(partner as Actor) if is_instance_valid(partner) else null
 			if other != null:
 				other.went_last = false
 	var clock_of: int = plan.instead_of if plan.instead_of >= 0 else brain.attack_next
@@ -359,6 +372,14 @@ static func begin(brain: AIBrain) -> bool:
 	if plan.raises > 0 and brain.actor.events != null:
 		brain.actor.events.props_raise_requested.emit(brain.actor.id, plan.raises)
 	return true
+
+
+## Whether a staff of its attacks winds up now, in its hand and not where one stands on.
+static func winds_plan(brain: AIBrain) -> bool:
+	for hand in brain.actor.caster.staff_count:
+		if has(brain, hand) and brain.actor.caster.is_winding(hand) and not AIStands.goes_on(brain, hand):
+			return true
+	return false
 
 
 ## The body plants its staff for `plan`, and the count its rings turn by starts anew.

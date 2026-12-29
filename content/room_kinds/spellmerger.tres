@@ -27,5 +27,4 @@ shown_by = &"special_reveal"
 light = &"mana"
 light_tint = 0.2
 air_motes = SubResource("Resource_air")
-symbol = ".......\n#######\n.##+++#\n...#+#.\n...#+#.\n..#####\n......."
 icon = SubResource("AtlasTexture_icon")

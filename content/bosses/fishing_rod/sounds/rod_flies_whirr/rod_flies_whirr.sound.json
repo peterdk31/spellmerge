@@ -1,0 +1,94 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.7,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 6103
+ },
+ "layers": [
+  {
+   "name": "line",
+   "source": "knocks",
+   "pitch": 1500,
+   "rate": 38,
+   "ring": 0.02,
+   "edge": 3,
+   "gain": -8,
+   "env": {
+    "attack": 0.02,
+    "decay": 0.45
+   }
+  },
+  {
+   "name": "back",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     600
+    ],
+    [
+     0.3,
+     1700
+    ],
+    [
+     0.42,
+     900
+    ]
+   ],
+   "wide": 0.7,
+   "env": {
+    "attack": 0.2,
+    "decay": 0.2
+   },
+   "gain": -3,
+   "start": 0.0
+  },
+  {
+   "name": "cast",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     1200
+    ],
+    [
+     0.08,
+     4200
+    ],
+    [
+     0.2,
+     1800
+    ]
+   ],
+   "wide": 0.7,
+   "env": {
+    "attack": 0.03,
+    "decay": 0.16
+   },
+   "gain": 2,
+   "start": 0.48
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.5,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "drive": 3,
+  "limit": 11
+ },
+ "gain": -6,
+ "notes": "A fly cast: the line whirrs back over it, then whips forward at 0.5 s."
+}

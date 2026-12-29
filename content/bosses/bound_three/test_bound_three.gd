@@ -150,13 +150,14 @@ func test_each_head_and_free_staff_has_its_role() -> void:
 	check(RIME.staffs[2].cards.has(&"rune") and RIME.staffs[2].cards.has(&"homing"), "and a homing rune creeping at its foe")
 	check(RIME.staffs[3].cards.has(&"wall"), "and a wall of ice between them")
 	# The owner, 2026-12-12: both ways. An enemy holds at most four staffs, so the rune's and the
-	# wall's staffs each cast the direct one, then one carried to range as a bolt's payload where it
+	# wall's staffs each cast the direct one, and one carried to range as a bolt's payload where it
 	# ends, in turn (gameplay/ai/README.md, "Placing"). A staff's cooldown comes after its cycle, so
 	# with two casts in it, twice the cooldown keeps them as often as before (6 s and 7 s for one).
 	for at: int in [2, 3]:
 		var cards: Array[StringName] = RIME.staffs[at].cards
 		var second: int = cards.find(&"on_expire")
-		check(second > 0 and cards.find(&"bolt") > second and cards.rfind(&"frost") > cards.find(&"bolt"), "%s: then a bolt that carries its frost payload to where it ends" % RIME.staffs[at].staff.display_name)
+		# (The wall's carried one flies first: the direct one stood in its way.)
+		check((second > 0) == (at == 2) and cards.find(&"bolt") > second and cards.rfind(&"frost") > cards.find(&"bolt"), "%s: a bolt that carries its frost payload to where it ends" % RIME.staffs[at].staff.display_name)
 	check(RIME.staffs[2].cards.rfind(&"rune") > RIME.staffs[2].cards.find(&"skyfall") and RIME.staffs[2].cards.find(&"skyfall") > RIME.staffs[2].cards.find(&"bolt"), "the carried rune falls where the bolt ends (its hole a telegraph)")
 	check(not RIME.staffs[3].cards.has(&"skyfall"), "the carried wall rises across the bolt's way (a falling one would lie flat across the screen)")
 	check(is_equal_approx(RIME.staffs[2].staff.cooldown, 12.0) and is_equal_approx(RIME.staffs[3].staff.cooldown, 14.0), "a rune every 6 s and a wall every 7 s, as before")
@@ -406,6 +407,11 @@ func test_it_snaps_into_three_and_the_room_ends_when_all_fall() -> void:
 		Spawning.land(flow)
 		flow.step(0.01)
 		check_equal(flow.enemies_left(), 3, "they fight on as the room's own")
+		for body in free:
+			for other in free:
+				if other != body:
+					combat.call("hit", other.id, body, 1.0)
+			check((body.controller as AIController).brain.grudge == null, "%s goes for none of the other two" % body.data.id)
 		for at in free.size():
 			check_equal(cleared[0], 0, "not cleared with %d down" % at)
 			check(paid.is_empty(), "no payoff with %d down" % at)

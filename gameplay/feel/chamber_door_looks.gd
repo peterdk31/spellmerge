@@ -25,7 +25,6 @@ const EventsScript := preload("res://core/events/events.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
-const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
 const KindIconScript := preload("res://gameplay/feel/kind_icon.gd")
 const FrameScript := preload("res://gameplay/feel/chamber_door_frame.gd")
 
@@ -260,7 +259,7 @@ func _on_door_shown(number: int, area: Rect2, way: Vector2, kind: StringName, li
 		door.area = area
 		door.way = way
 		var shown: RoomKind = registry.get_resource(ROOM_KIND_FOLDER, kind) as RoomKind if registry != null else null
-		door.shades = KindSymbolScript.shades_of(shown)
+		door.shades = KindIconScript.shades_of(shown)
 		door.icon = KindIconScript.region_of(shown)
 		door.fight_first = KindIconScript.wears_mark(shown)
 		_doors.append(door)

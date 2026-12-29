@@ -30,6 +30,7 @@ render_mode blend_premul_alpha, world_vertex_coords;
 // Every infusion shows as a strand of its own (below), so its look keeps the first's ramp unwoven.
 #define LOOK_OWN_INFUSIONS
 #include "res://core/projectiles/shot_look.gdshaderinc"
+#include "res://core/projectiles/prop_tops.gdshaderinc"
 #include "res://core/projectiles/shot_beam_data.gdshaderinc"
 
 // How many pixels each side of its core the beam's bands reach at rest (its swell 1).
@@ -296,11 +297,8 @@ void fragment() {
 		// Its pixels where it has them, its light (added) elsewhere: light under them is never seen.
 		float pulse_e = pulse_infusion(me.along, me.len);
 		colour = beam_pixel(u, me, P, pulse_e);
-		float glare = glare_at(P);
-		if (colour.a >= 0.5) {
-			colour.rgb *= u.e > -u.size ? glare_rim(glare) : 1.0;
-		} else {
-			colour = shed_light(beam_light(u, me, P, pulse_e) * light_scale(me) * glow_strength, 0.0, glare);
+		if (colour.a < 0.5) {
+			colour = vec4(beam_light(u, me, P, pulse_e) * light_scale(me) * glow_strength, 0.0);
 		}
 	}
 	// It passes a prop on the line of its own middle, straight across from here.

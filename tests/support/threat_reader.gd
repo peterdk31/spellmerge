@@ -1,0 +1,198 @@
+extends "res://tests/support/pattern_reader.gd"
+## What threatens one who stands in a boss's room, for measuring how much of a fight has nothing to dodge
+## (tests/bots/far_fights.gd); and the walk of one who keeps as far from the boss as the picture lets both be seen.
+##
+## A threat, to somebody who stood still where they are: a foe's shot that passes within PASSES body widths of them in the
+## next second (as it flies now), the ring of a strike or a lob on the floor over or next to them, a beam, a wave, a
+## lane a wind-up shows, a blow wound up that reaches them, a fence. A shot that turns is misread as by a person; what is
+## missed altogether shows in the measure itself (`FarTally.unseen`: hits by something never read).
+##
+##     reader.attack = 7                      # the attack under way, for what comes into the air from now on
+##     reader.look_all(boss, foes, own)       # once a tick; `own`: the boss's own bodies
+##     var of: PackedInt32Array = reader.threats(at, hurt)   # the attacks that threaten who stands there; empty: quiet
+
+## A second ahead, in ticks.
+const SOON: float = 60.0
+const PASSES: float = 2.0
+## A shot that is this far from where it was a tick ago is another one in its slot (pixels).
+const ANOTHER: float = 60.0
+## A cast that strikes round its caster no farther than this is a blow; what goes farther are shots, read as they fly.
+const BLOWS_REACH: float = 130.0
+## An aimed cast that is there at once and reaches farther than a blow shows its lane, this wide at most.
+const LANE_WIDE: float = 40.0
+## Ticks a blow or a lane is minded after its wind-up.
+const AFTER_BLOW: int = 12
+## The rows other bodies' lanes are kept in among the beams, down from here.
+const LANES_FROM: int = -10
+## What the shots of its adds and of the room come from, in place of an attack.
+const ADDS: int = -2
+
+## How far it keeps, and how far off either way the boss is still seen (half the picture, less its edge).
+const KEEPS: float = 235.0
+const SEEN := Vector2(285.0, 150.0)
+## What going round it its way is worth, more than standing or turning back.
+const STRAFES: float = 3.0
+
+var attack: int = -1
+## Which way round it goes now (1 or -1), and whether it goes round a front that stops its shots.
+var side: float = 1.0
+var rounds: bool = false
+## Blows wound up: x, y, from how near, to how far; waves: x, y, their edge now and a tick on.
+var blows: Array[Vector4] = []
+var waves: Array[Vector4] = []
+## By shot, the attack it came into the air in.
+var _attack_of: Dictionary[int, int] = {}
+## The thrown ring blades (`CarrierChakram`) are read as shots, numbered down from here by their row.
+const RINGS_FROM: int = -1
+## By foe and hand: a blow or a lane shown, and the ticks it is still minded.
+var _shown: Dictionary[int, Array] = {}
+
+
+## `boss`: whose charges the walkers mind; `foes`: every body that stands against the wizards; `own`: those of them that
+## are the boss (its partners, halves, pieces).
+func look_all(boss: Actor, foes: Array[Actor], own: Array[Actor]) -> void:
+	look(boss.projectiles, boss.spells, boss)
+	if not rounds:
+		_faces = Vector2.ZERO
+	var kept: Dictionary[int, int] = {}
+	var casters: PackedInt32Array = boss.projectiles.get("_actor")
+	var rings: CarrierChakram = CarrierChakram.of(boss.spells)
+	for at in rings._ck_on.size():
+		if rings._ck_on[at] != 0 and _is_foe(boss, rings._ck_actor[at]):
+			shots[RINGS_FROM - at] = Vector3(rings._ck_at[at].x, rings._ck_at[at].y, rings._ck_spell[at].radius)
+	for slot: int in shots:
+		var last: Vector3 = _shots_last.get(slot, Vector3(INF, INF, 0.0))
+		var same: bool = Vector2(shots[slot].x, shots[slot].y).distance_to(Vector2(last.x, last.y)) < ANOTHER
+		var now: int = attack if own.any(func(body: Actor) -> bool: return body.id == (casters[slot] if slot >= 0 else rings._ck_actor[RINGS_FROM - slot])) else ADDS
+		kept[slot] = _attack_of.get(slot, now) if same else now
+		if not same:
+			# (Its way is not known until it has flown a tick.)
+			_shots_last.erase(slot)
+	_attack_of = kept
+	waves.clear()
+	for carrier: Object in boss.spells.get("_carriers").values():
+		if &"_pu_on" in carrier:
+			for at in carrier._pu_on.size():
+				if carrier._pu_on[at] != 0 and _is_foe(boss, carrier._pu_actor[at]):
+					waves.append(Vector4(carrier._pu_centre[at].x, carrier._pu_centre[at].y, carrier._pu_radius[at], carrier._pu_radius[at] - carrier._pu_was[at]))
+	_look_blows(foes)
+	_look_fences(boss)
+
+
+static func _is_foe(boss: Actor, id: int) -> bool:
+	return boss.actors.team_of(id) != ActorsScript.TEAM_WIZARDS
+
+
+## What each foe winds up that needs no shot to strike.
+func _look_blows(foes: Array[Actor]) -> void:
+	for key: int in _shown.keys():
+		_shown[key][0] -= 1
+		if _shown[key][0] <= 0:
+			_shown.erase(key)
+	for foe in foes:
+		if foe.caster == null:
+			continue
+		for hand in foe.caster.staff_count:
+			var sense: CastSense = foe.caster.next_cast_sense(hand) if foe.caster.is_winding(hand) else null
+			if sense == null or not sense.harms() or sense.speed > 0.0 or sense.spawns:
+				continue
+			var from: Vector2 = foe.place() + foe.body_offset
+			var key: int = foe.id * SpellLimits.STAFFS + hand
+			if sense.moves_along or (not sense.area and sense.reach > BLOWS_REACH):
+				var to: Vector2 = from + foe.aim.normalized() * maxf(sense.move_reach, sense.reach)
+				_shown[key] = [LANE_LASTS if sense.moves_along else AFTER_BLOW, PackedFloat32Array([from.x, from.y, to.x, to.y, minf(sense.radius, LANE_WIDE)])]
+			elif sense.lands:
+				var there: Vector2 = from + foe.aim.normalized() * sense.land_reach
+				_shown[key] = [LANE_LASTS, Vector4(there.x, there.y, 0.0, sense.land_radius)]
+			elif sense.close_reach > 0.0 and sense.close_reach <= BLOWS_REACH:
+				_shown[key] = [AFTER_BLOW, Vector4(from.x, from.y, sense.strikes_from, sense.close_reach)]
+	blows.clear()
+	var row: int = LANES_FROM
+	for shown: Array in _shown.values():
+		if shown[1] is Vector4:
+			blows.append(shown[1])
+		else:
+			beams[row] = shown[1]
+			row -= 1
+
+
+func _look_fences(boss: Actor) -> void:
+	if boss.rod_fences == null:
+		return
+	for n in boss.rod_fences.from.size():
+		var a := boss.actors.node_of(boss.rod_fences.from[n]) as Actor
+		var b := boss.actors.node_of(boss.rod_fences.to[n]) as Actor
+		if a != null and b != null:
+			beams[-1000 - n] = PackedFloat32Array([a.place().x, a.place().y, b.place().x, b.place().y, 8.0])
+
+
+## The attacks that threaten one whose middle is at `at`, its hurt circle's radius `hurt`; empty: nothing does.
+func threats(at: Vector2, hurt: float) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var clear: float = hurt * (1.0 + 2.0 * PASSES)
+	for slot: int in shots:
+		var now: Vector3 = shots[slot]
+		if passes_by(at, now, _shots_last.get(slot, now)) < clear and not out.has(_attack_of.get(slot, attack)):
+			out.append(_attack_of.get(slot, attack))
+	if not out.has(attack) and _shown_near(at, clear):
+		out.append(attack)
+	return out
+
+
+## How near the edge of a shot (x, y, radius), at `last` a tick ago, comes to `at` within the next second.
+static func passes_by(at: Vector2, now: Vector3, last: Vector3) -> float:
+	var from := Vector2(now.x, now.y)
+	var way := from - Vector2(last.x, last.y)
+	var t: float = clampf((at - from).dot(way) / way.length_squared(), 0.0, SOON) if way != Vector2.ZERO else 0.0
+	return (from + way * t).distance_to(at) - now.z
+
+
+func _shown_near(at: Vector2, clear: float) -> bool:
+	for mark: Vector4 in marks:
+		if Vector2(mark.x, mark.y).distance_to(at) - mark.z < clear:
+			return true
+	for blow: Vector4 in blows:
+		if _off_ring(at, blow) < clear:
+			return true
+	for wave: Vector4 in waves:
+		var far: float = Vector2(wave.x, wave.y).distance_to(at)
+		var then: float = maxf(wave.z + wave.w * SOON, 0.0)
+		if far > minf(wave.z, then) - clear and far < maxf(wave.z, then) + clear:
+			return true
+	for row: int in beams:
+		for ticks: float in [0.0, 20.0, 40.0, SOON]:
+			if _beam_gap(row, at, ticks) < clear:
+				return true
+	return false
+
+
+static func _off_ring(at: Vector2, ring: Vector4) -> float:
+	var far: float = Vector2(ring.x, ring.y).distance_to(at)
+	return maxf(far - ring.w, ring.z - far)
+
+
+func _beam_gap(row: int, at: Vector2, ticks: float) -> float:
+	var beam: PackedFloat32Array = beams[row]
+	var last: PackedFloat32Array = _beams_last.get(row, beam)
+	var from := Vector2(beam[0], beam[1])
+	var along := Vector2(beam[2], beam[3]) - from
+	var turned: float = (Vector2(last[2], last[3]) - Vector2(last[0], last[1])).angle_to(along) if row >= 0 else 0.0
+	return Geometry2D.get_closest_point_to_segment(at, from, from + along.rotated(turned * ticks)).distance_to(at) - beam[4]
+
+
+## The walkers step out of blows and waves too.
+func _gap_at(at: Vector2, ticks: float) -> float:
+	var gap: float = super._gap_at(at, ticks)
+	for blow: Vector4 in blows:
+		gap = minf(gap, _off_ring(at, blow))
+	for wave: Vector4 in waves:
+		gap = minf(gap, absf(Vector2(wave.x, wave.y).distance_to(at) - wave.z - wave.w * ticks) - 4.0)
+	return gap
+
+
+## Far, seen, and always on its way round.
+func _off_range(going: Vector2, end: Vector2, heart: Vector2) -> float:
+	var out: Vector2 = end - heart
+	var unseen: float = maxf(absf(out.x) - SEEN.x, 0.0) + maxf(absf(out.y) - SEEN.y, 0.0)
+	var round_it: float = going.normalized().dot(out.normalized().orthogonal()) * side
+	return maxf(KEEPS - out.length(), 0.0) * 0.2 + unseen * 0.3 - round_it * STRAFES

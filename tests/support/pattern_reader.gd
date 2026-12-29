@@ -140,8 +140,7 @@ func way_out(wizard: Actor, heart: Vector2, floor_box: Rect2) -> Vector2:
 			if gap < 0.0:
 				spoilt += 1.0 / ticks
 		var end: Vector2 = feet + going * 36.0
-		var far: float = end.distance_to(heart)
-		var worth: float = _off_front(end) + clear - spoilt * 400.0 - maxf(RANGE.x - far, 0.0) * 0.2 - maxf(far - RANGE.y, 0.0) * 0.1
+		var worth: float = _off_front(end) + clear - spoilt * 400.0 - _off_range(going, end, heart)
 		if not floor_box.has_point(end):
 			worth -= 30.0
 		if not cover.is_empty() and _is_blocked(end, heart):
@@ -152,6 +151,12 @@ func way_out(wizard: Actor, heart: Vector2, floor_box: Rect2) -> Vector2:
 			best_worth = worth
 			best = feet + going * 12.0
 	return best
+
+
+## What walking `going` (a tick) to stand at `end` costs for being out of its range of `heart`.
+func _off_range(_going: Vector2, end: Vector2, heart: Vector2) -> float:
+	var far: float = end.distance_to(heart)
+	return maxf(RANGE.x - far, 0.0) * 0.2 + maxf(far - RANGE.y, 0.0) * 0.1
 
 
 ## What standing at `end` is worth for being round the front a body carries before it (`FrontGuard`), where shots

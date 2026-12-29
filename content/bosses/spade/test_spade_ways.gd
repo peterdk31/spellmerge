@@ -71,12 +71,14 @@ func test_what_its_graves_give_back_leaves_a_way_through() -> void:
 				before_each()
 
 
-## Whoever stands in the very middle of a grave as it shakes has the time to walk out of what comes up; who stays there is
-## hit. (Nothing spares them: the owner, 2026-12-29, no custom limits.)
+## Whoever stands in the very middle of a grave as it shakes has the time to walk out of what comes up.
+## (Nothing spares them: the owner, 2026-12-29, no custom limits.)
 func test_who_stands_in_a_grave_can_walk_out_of_it() -> void:
+	var tried: int = 0
 	for entry: StaffCards in SPADE.staffs:
 		if not ["Given back", "Grave lights"].has(entry.staff.display_name):
 			continue
+		tried += 1
 		_mgr.set_cap(4096)
 		var way := WayThrough.new(_spells, _mgr)
 		way.ranges = [90.0] as PackedFloat32Array
@@ -87,6 +89,7 @@ func test_who_stands_in_a_grave_can_walk_out_of_it() -> void:
 		check(way.lost().is_empty(), "%s: no way out from %s" % [entry.staff.display_name, way.lost()])
 		after_each()
 		before_each()
+	check_equal(tried, 2, "both rounds of its graves")
 
 
 ## All but its smack, for whoever comes close, does something to a wizard far away.

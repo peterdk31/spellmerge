@@ -44,15 +44,6 @@ var _shots_last: Dictionary[int, Vector3] = {}
 var _beams_last: Dictionary[int, PackedFloat32Array] = {}
 
 
-## Notes `strike` of `by` (`StrikeRings.strike_of`) if its ring is there by now: whether it is.
-func _mark(strike: Vector4, by: int) -> bool:
-	if strike.z <= 0.0 or strike.w > StrikeRings.SHOWS:
-		return false
-	marks.append(Vector4(strike.x, strike.y, strike.z, strike.w * 60.0))
-	marks_of.append(by)
-	return true
-
-
 ## `mover`: a body whose own charges are read too, by the lane its wind-up shows and until it has run it.
 func look(projectiles: Node, spells: Node, mover: Actor = null) -> void:
 	_shots_last = shots
@@ -70,12 +61,16 @@ func look(projectiles: Node, spells: Node, mover: Actor = null) -> void:
 		if projectiles.call("is_alive", slot) and team[slot] != ActorsScript.TEAM_WIZARDS:
 			var at: Vector2 = projectiles.call("get_position_of", slot)
 			shots[slot] = Vector3(at.x, at.y, radius[slot])
-			# (Its ring on the floor, `StrikeRings`.)
-			var view: ShotView = projectiles.get("shot_view")
-			_mark(StrikeRings.strike_of(view, seen, grid.view, slot), projectiles.get("_actor")[slot])
-			var tick: int = StrikeRings.next_tick(view, seen, slot)
-			while tick >= 0 and _mark(StrikeRings.timed_strike_of(view, seen, grid.view, slot, tick), projectiles.get("_actor")[slot]):
-				tick += 1
+			# (Its ring on the floor, `StrikeRings`, of a body that shows them.)
+			var from: Node = projectiles.get_node(^"/root/Actors").node_of(projectiles.get("_actor")[slot])
+			var strike: EndStrike = StrikeRings.strike_of(projectiles.get("shot_view"), seen, grid.view, slot) if from != null and from.has_node(^"StrikeRings") else null
+			var later: int = 0
+			while strike != null and strike.wide > 0.0 and strike.left <= StrikeRings.SHOWS:
+				marks.append(Vector4(strike.at.x, strike.at.y, strike.wide, strike.left * 60.0))
+				marks_of.append(projectiles.get("_actor")[slot])
+				# (A timer's strikes from the sky have a ring each.)
+				later += 1
+				strike = StrikeRings.strike_of(projectiles.get("shot_view"), seen, grid.view, slot, later) if strike.falls else null
 	for carrier: Object in spells.get("_carriers").values():
 		if &"_bm_on" in carrier:
 			for row in carrier._bm_on.size():

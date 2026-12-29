@@ -121,7 +121,7 @@ func _shown(entry: StaffCards) -> void:
 		for frame in 4:
 			rings._process(AIFixture.STEP / 4.0)
 		for row in StrikeRings.MOST:
-			if rings._seq[row] >= 0 and rings._shown[row] >= 1.0:
+			if rings._of[row] != StrikeRings.Of.NONE and rings._shown[row] >= 1.0:
 				lay[rings._goal[row]] = lay.get(rings._goal[row], 0.0) + AIFixture.STEP
 	check(struck.size() >= 20, "%d strikes" % struck.size())
 	for at in struck:

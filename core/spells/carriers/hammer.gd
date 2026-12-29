@@ -414,6 +414,10 @@ func hit_radius(spell: CompiledSpell) -> float:
 	return face_reach(spell)
 
 
+func strike_round(spell: CompiledSpell) -> Vector3:
+	return Vector3(face_reach(spell), spell.ray_length, PI)
+
+
 func reach_of(spell: CompiledSpell) -> float:
 	return spell.ray_length + face_reach(spell)
 

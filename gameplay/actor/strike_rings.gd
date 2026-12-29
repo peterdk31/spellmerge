@@ -15,7 +15,7 @@ const RING_SHADER: Shader = preload("res://gameplay/feel/telegraph_ring.gdshader
 const TEXTURE: Texture2D = preload("res://art/vfx/beam.svg")
 ## How long before the strike a ring is there (s), and the most at once.
 const SHOWS: float = 1.2
-const MOST: int = 24
+const MOST: int = 40
 ## A shot is looked at once in so many frames.
 const LOOKS_EVERY: int = 6
 ## How fast a ring follows a shot that something turned on its way (px/s).

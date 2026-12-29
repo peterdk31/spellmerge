@@ -259,7 +259,7 @@ func _lc_near(i: int, trigger: CompiledSpell.Trigger) -> void:
 		_lc_clock[i] = SpellLimits.NEAR_LOOK_AGAIN
 		return
 	var projectiles: Runtime.ProjectilesScript = rt.projectiles
-	var caster: int = SpellTag.caster_of(_lc_tag[i])
+	var caster: int = _lc_actor(i)
 	var at: Vector2 = _lc_at[i]
 	if _lc_armed[i] == 0:
 		var body: Vector2 = projectiles.get_anchor(caster)
@@ -280,6 +280,15 @@ func _lc_near(i: int, trigger: CompiledSpell.Trigger) -> void:
 	_lc_fire(i, trigger.payload, at, false, null, toward if not toward.is_zero_approx() else Vector2.ZERO)
 
 
+## Whose live carrier `i` is: its shot's owner now (one that was turned back is its turner's, and so is what it sets
+## off, as with `on hit`), else who cast it.
+func _lc_actor(i: int) -> int:
+	var ref: int = _lc_ref[i]
+	if _lc_kind[i] == Runtime.LC_SLOT and rt.projectiles.is_alive(ref) and rt.projectiles.get_seq_of(ref) == _lc_seq[i]:
+		return rt.projectiles.get_actor_of(ref)
+	return SpellTag.caster_of(_lc_tag[i])
+
+
 ## Fires the payload of live carrier `i` from `from`, along its row's own way when its carrier
 ## gives one (`Carrier.tip_way`), else `aim` when given (`on near`: toward the foe), else its way where it is: a shot's own (`_heading`); on an actor's body (a dash, a totem) the way that actor aims now; else outward from
 ## its caster's body through it; else its `_lc_way`. Its shot casts the payload while it flies, an
@@ -290,7 +299,7 @@ func _lc_fire(i: int, payload: CompiledGroup, from: Vector2, wound: bool = false
 	if spell == null:
 		return
 	var tag: int = _lc_tag[i]
-	var actor: int = SpellTag.caster_of(tag)
+	var actor: int = _lc_actor(i)
 	var at: Vector2 = _lc_at[i]
 	var slot: int = _lc_ref[i]
 	if _lc_kind[i] != Runtime.LC_SLOT or not projectiles.is_alive(slot) or projectiles.get_seq_of(slot) != _lc_seq[i]:

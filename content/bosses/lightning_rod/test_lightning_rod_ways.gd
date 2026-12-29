@@ -78,28 +78,58 @@ func test_the_squalls_hail_each_keep_their_own_line() -> void:
 		fx.free_all()
 
 
-## (A thunderbolt has no warning of its own.)
-func test_each_strike_its_bolts_call_has_a_ring() -> void:
+## (A thunderbolt has no warning of its own.) Two rows, as it throws them.
+func test_each_strike_its_bolts_call_lies_shown_before() -> void:
 	var body: Node = ROD.scene.instantiate()
 	check(body.has_node(^"StrikeRings"), "it lays rings where its shots call a strike")
 	body.free()
-	var told: int = 0
-	for entry: StaffCards in ROD.staffs + ROD.phases[0].staffs + ROD.phases[1].staffs:
-		if not entry.cards.has(&"timer"):
-			continue
-		var fx := AIFixture.new(root, 0)
-		fx.projectiles.set_bounds(Rect2(-FLOOR, FLOOR * 2.0))
-		fx.projectiles.set_anchor(0, Vector2.ZERO)
-		fx.spells.install_staff(0, 0, _compiled(fx, entry))
-		fx.spells.cast_staff(0, 0, Vector2.ZERO, Vector2.RIGHT, 10000.0)
-		for i in roundi((entry.staff.wind_up + 0.2) / DT):
-			fx.projectiles.step(DT)
-			fx.spells.step(DT)
-		var view: ShotView = fx.projectiles.shot_view
-		for slot in view.slot_high():
-			if view.is_alive(slot):
-				var strike: Vector4 = StrikeRings.timed_strike_of(view, SpellsView.seen_of(fx.spells) as SpellsView, fx.projectiles.grid().view, slot, 0)
-				check(strike.z > 0.0 and strike.w <= StrikeRings.SHOWS, "%s: its first strike is shown: %s" % [entry.staff.display_name, strike])
-				told += 1
-		fx.free_all()
-	check(told >= 12, "%d bolts" % told)
+	for staffs: Array[StaffCards] in [ROD.staffs, ROD.phases[0].staffs, ROD.phases[1].staffs]:
+		var thrown: Array[StaffCards] = staffs.filter(func(one: StaffCards) -> bool: return one.cards.has(&"timer"))
+		check_equal(thrown.size(), 1, "it throws them")
+		_shown(thrown[0])
+
+
+func _shown(entry: StaffCards) -> void:
+	var fx := AIFixture.new(root, 1)
+	fx.projectiles.set_bounds(Rect2(Vector2.ZERO, FLOOR * 2.0))
+	fx.projectiles.set_walls([Rect2(-32.0, 0.0, 32.0, FLOOR.y * 2.0)] as Array[Rect2])
+	fx.players[0].set_local_place(Vector2(8.0, 8.0))
+	var data: EnemyBase = AIFixture.staffed([])
+	data.staffs.append(entry)
+	data.contact_damage = 0
+	var caster: Actor = fx.imp(Vector2(FLOOR.x * 1.6, FLOOR.y), data)
+	caster.mover.speed = 0.0
+	var rings := StrikeRings.new()
+	caster.add_child(rings)
+	# (Thrown at once and as told, not as its body aims.)
+	var staff := entry.staff.duplicate() as StaffBase
+	staff.first_wait = 0.0
+	staff.wind_up = 0.0
+	fx.spells.install_staff(caster.id, 0, fx.spells.compile_staff(entry.cards, staff, ROD.stats.spell_scale))
+	var struck: Array[Vector2] = []
+	fx.bus.carrier_ended.connect(func(_actor: int, card: StringName, at: Vector2, _way: Vector2, _wide: float, _tint: Color, _look: int) -> void:
+		if card == &"thunderbolt":
+			struck.append(at))
+	# By the place a ring lay whole: how long (s).
+	var lay: Dictionary[Vector2, float] = {}
+	for i in roundi(7.0 / AIFixture.STEP):
+		if i == 0 or i == roundi(1.8 / AIFixture.STEP):
+			check(fx.spells.cast_staff(caster.id, 0, caster.place(), Vector2.LEFT, 10000.0) >= 0.0, "a row is thrown")
+			# (Its wind-up, which it has none of here, sets them looking.)
+			rings._watch = StrikeRings.WATCHES
+		fx.projectiles.step(AIFixture.STEP)
+		fx.spells.step(AIFixture.STEP)
+		for frame in 4:
+			rings._process(AIFixture.STEP / 4.0)
+		for row in StrikeRings.MOST:
+			if rings._seq[row] >= 0 and rings._shown[row] >= 1.0:
+				lay[rings._goal[row]] = lay.get(rings._goal[row], 0.0) + AIFixture.STEP
+	check(struck.size() >= 20, "%d strikes" % struck.size())
+	for at in struck:
+		var told: float = 0.0
+		for place: Vector2 in lay:
+			# (Its timer ticks up to one of the fixture's long steps late.)
+			if place.distance_to(at) < 16.0:
+				told += lay[place]
+		check(told >= 0.25, "%s: a ring lay whole at %s for %.2f s" % [entry.staff.display_name, at, told])
+	fx.free_all()

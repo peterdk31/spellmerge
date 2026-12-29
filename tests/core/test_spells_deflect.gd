@@ -184,3 +184,21 @@ func test_a_teammates_shot_is_never_deflected() -> void:
 	arena.run(0.3)
 	check_equal(deflected.size(), 0, "a shot of the same team passes")
 	check_equal(arena.projectiles.get_actor_of(mate_shot), 1, "and stays its caster's")
+
+
+## (Its timer struck on for who cast it, beside whoever had turned the shot back.)
+func test_a_turned_shots_timer_fires_for_its_turner() -> void:
+	var by: Array[int] = []
+	arena.bus.carrier_ended.connect(func(actor: int, card: StringName, _at: Vector2, _way: Vector2, _wide: float, _tint: Color, _look: int) -> void:
+		if card == &"thunderbolt":
+			by.append(actor))
+	_cast(["timer", "slow", "bolt", "thunderbolt"])
+	arena.run(0.9)
+	check_equal(by, [0] as Array[int], "the caster's own at first")
+	for slot in 512:
+		if arena.projectiles.is_alive(slot):
+			arena.projectiles.deflect_shot(slot, enemy, Vector2.LEFT, 0)
+			break
+	arena.run(1.0)
+	check(by.size() >= 2, "it strikes on: %s" % [by])
+	check(by.slice(1).all(func(actor: int) -> bool: return actor == enemy), "for who turned it: %s" % [by])

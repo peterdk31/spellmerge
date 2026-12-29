@@ -90,6 +90,23 @@ wind_up = 0.8
 aim = Vector2(1, 0.2)
 phase = 1
 
+[sub_resource type="Resource" id="Moment_thrown"]
+script = ExtResource("body_moment")
+id = &"thrown"
+seconds = 2.0
+cue = &"cane_thrown"
+wind_up = 0.75
+aim = Vector2(1, 0.2)
+
+[sub_resource type="Resource" id="Moment_thrown_last"]
+script = ExtResource("body_moment")
+id = &"thrown_last"
+seconds = 1.8
+cue = &"cane_thrown"
+wind_up = 0.6
+aim = Vector2(1, 0.2)
+phase = 1
+
 [sub_resource type="Resource" id="Moment_staggered"]
 script = ExtResource("body_moment")
 id = &"staggered"
@@ -128,4 +145,4 @@ phase = 1
 script = ExtResource("body_moments")
 body = ExtResource("body")
 looks = Array[ExtResource("phase_look")]([SubResource("Look_last")])
-moments = Array[ExtResource("body_moment")]([SubResource("Moment_idle"), SubResource("Moment_turning"), SubResource("Moment_walking"), SubResource("Moment_tap"), SubResource("Moment_ice"), SubResource("Moment_point"), SubResource("Moment_crook"), SubResource("Moment_after"), SubResource("Moment_point_last"), SubResource("Moment_crook_last"), SubResource("Moment_staggered"), SubResource("Moment_hurt"), SubResource("Moment_last_idle"), SubResource("Moment_last_walking"), SubResource("Moment_end")])
+moments = Array[ExtResource("body_moment")]([SubResource("Moment_idle"), SubResource("Moment_turning"), SubResource("Moment_walking"), SubResource("Moment_tap"), SubResource("Moment_ice"), SubResource("Moment_point"), SubResource("Moment_crook"), SubResource("Moment_after"), SubResource("Moment_point_last"), SubResource("Moment_crook_last"), SubResource("Moment_thrown"), SubResource("Moment_thrown_last"), SubResource("Moment_staggered"), SubResource("Moment_hurt"), SubResource("Moment_last_idle"), SubResource("Moment_last_walking"), SubResource("Moment_end")])

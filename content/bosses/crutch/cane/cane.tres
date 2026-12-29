@@ -436,7 +436,7 @@ mana_regen = 1000.0
 [sub_resource type="Resource" id="Cards_m_back"]
 script = ExtResource("cards")
 staff = SubResource("Staff_m_back")
-cards = Array[StringName]([&"nova", &"slow", &"on_expire", &"bolt", &"bigger", &"overcharge", &"scythe"])
+cards = Array[StringName]([&"nova", &"heavy", &"on_expire", &"bolt", &"bigger", &"overcharge", &"scythe"])
 
 [sub_resource type="Resource" id="Plant_rows"]
 script = ExtResource("plant")
@@ -445,9 +445,9 @@ marks = PackedVector3Array(0.05, 0.55, 0, 0.95, 0.62, 180)
 [sub_resource type="Resource" id="Plan_m_rows"]
 script = ExtResource("plan")
 staffs = PackedInt32Array(2, 3)
-seconds = 1.7
-pause = 0.2
-gap = 0.7
+seconds = 1.1
+pause = 0.1
+gap = 0.4
 opens = true
 plants = SubResource("Plant_rows")
 stays = 6.0
@@ -543,7 +543,7 @@ staffs = Array[ExtResource("cards")]([SubResource("Cards_fan_2"), SubResource("C
 profile = SubResource("Profile_last")
 look = SubResource("Look_last")
 intensity = 2
-transition = 2.2
+transition = 2.0
 
 [resource]
 script = ExtResource("base")
@@ -552,7 +552,7 @@ display_name = "The Cane"
 lore = "It still taps twice before every step, in case somebody is leaning on it."
 death_cue = &"crutch_rests"
 death_sound = &"crutch_falls"
-max_health = 1000.0
+max_health = 1050.0
 health_per_player = 0.7
 move_speed = 95.0
 contact_damage = 0

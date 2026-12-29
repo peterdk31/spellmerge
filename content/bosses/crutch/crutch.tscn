@@ -84,25 +84,6 @@ strike_cue = &"crutch_stamp"
 blow = 0.14
 jolt = 2.5
 
-[sub_resource type="Resource" id="Gesture_crutch_kick"]
-script = ExtResource("body_gesture")
-cue = &"crutch_kick"
-back = -30.0
-strike = -64.0
-draw = 12.0
-thrust = 20.0
-lift = 5.0
-quiver = 0.6
-gathers = 0.14
-slams = -0.08
-follows = 0.45
-strike_cue = &"crutch_kicks"
-strikes_at = 40.0
-blow = 0.13
-jolt = 2.0
-foot_first = true
-points_round = Vector2(0, -38)
-
 [sub_resource type="Resource" id="Gesture_crutch_swing"]
 script = ExtResource("body_gesture")
 cue = &"crutch_swing"
@@ -282,7 +263,7 @@ script = ExtResource("look")
 sprite = NodePath("../Sprite")
 manner = ExtResource("manner")
 steady = true
-gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_crutch_shove"), SubResource("Gesture_crutch_sweep"), SubResource("Gesture_crutch_hobble"), SubResource("Gesture_crutch_kick"), SubResource("Gesture_crutch_swing"), SubResource("Gesture_crutch_binds"), SubResource("Gesture_crutch_vault"), SubResource("Gesture_crutch_stomp"), SubResource("Gesture_crutch_binds_ice")])
+gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_crutch_shove"), SubResource("Gesture_crutch_sweep"), SubResource("Gesture_crutch_hobble"), SubResource("Gesture_crutch_swing"), SubResource("Gesture_crutch_binds"), SubResource("Gesture_crutch_vault"), SubResource("Gesture_crutch_stomp"), SubResource("Gesture_crutch_binds_ice")])
 acts = SubResource("Acts")
 hurt_cue = &"crutch_stuffing"
 hurt_from = NodePath("../Sprite/Frame/Pad")

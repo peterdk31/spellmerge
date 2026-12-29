@@ -224,7 +224,8 @@ func _fight(boss: StringName, players: int, build: StringName, dice: int) -> voi
 	_in_attack.clear()
 	_rested = -1
 	_phase = 0
-	_last_phase = _boss.data.phases.size()
+	# (A partner stands among the pieces too: only a body that bursts has them for its last phase.)
+	_last_phase = _boss.data.phases.size() if not _boss.data.phases.is_empty() and _boss.data.phases[-1].bursts else 0
 	_tick = 0
 	var grid: RoomGrid = _boss.projectiles.grid()
 	for seat in players:
@@ -269,7 +270,16 @@ func _push_on() -> void:
 	var phases: Phases = _boss.phases
 	if phases == null or _tally.phase(_phase)["seconds"] < _most_phase or phases.current + 1 >= _boss.data.phases.size():
 		return
-	var mark: float = _boss.health.max_health * _boss.data.phases[phases.current + 1].health_below
+	var next: EnemyPhase = _boss.data.phases[phases.current + 1]
+	if next.partner_falls:
+		# It is one of the two who ends it: whichever is hurt the most falls.
+		var worst: Actor = _boss
+		for body in _boss.partners:
+			worst = body if body.health.health / body.health.max_health < worst.health.health / worst.health.max_health else worst
+		_tally.record["pushed"] += 1
+		root.get_node("Combat").call("hit", -1, worst, worst.health.max_health * 10.0)
+		return
+	var mark: float = _boss.health.max_health * next.health_below
 	if _boss.health.health > mark:
 		_boss.health.health = mark
 		_tally.record["pushed"] += 1

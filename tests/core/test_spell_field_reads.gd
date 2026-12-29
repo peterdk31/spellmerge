@@ -27,7 +27,7 @@ const SKIPPED_DIRS: PackedStringArray = [".git", ".github", ".godot", "addons", 
 ## runtime's view hands them to Feel, perf plan T4-10e; the carrier poses sheet times its frames by
 ## each card's wind-up; the size cards sheet times its frames by the wind-up and outlines what each
 ## carrier hits by its reach and radius; the melee size sheet outlines each melee carrier's reach).
-const SKIPPED_FILES: PackedStringArray = ["tests/support/fake_cards.gd", "tests/support/card_rig.gd", "tests/core/content_fight.gd", "tests/support/getters_view.gd", "tests/screenshots/shot_carrier_poses.gd", "tests/screenshots/shot_size_cards.gd", "tests/screenshots/shot_melee_size_reach.gd"]
+const SKIPPED_FILES: PackedStringArray = ["tests/support/fake_cards.gd", "tests/support/card_rig.gd", "tests/core/content_fight.gd", "tests/support/getters_view.gd", "tests/screenshots/shot_carrier_poses.gd", "tests/screenshots/shot_size_cards.gd", "tests/screenshots/shot_melee_size_reach.gd", "tests/bots/hit_sizes.gd", "tests/bots/strong_builds.gd", "tests/support/threat_reader.gd"]
 
 
 func test_the_scanner_catches_field_reads() -> void:

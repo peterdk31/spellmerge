@@ -36,12 +36,13 @@ func take() -> void:
 	var names := Node.new()
 	layer.add_child(names)
 	for at in kinds.size():
+		var kind: RoomKind = kinds[at]
 		var middle: Vector2 = Vector2(70.0, 60.0) + Vector2(at % COLUMNS, floori(float(at) / COLUMNS)) * CELL
 		var area := Rect2(Vector2.ZERO, Vector2(40.0, 64.0))
 		area.position = middle - FrameScript.doorway_of(area, Vector2.RIGHT)
-		bus.chamber_door_shown.emit(at, area, Vector2.RIGHT, kinds[at].id, true, 0)
+		bus.chamber_door_shown.emit(at, area, Vector2.RIGHT, kind.id, true, 0)
 		var label := Label.new()
-		label.text = "%d %s" % [at + 1, kinds[at].display_name]
+		label.text = "%d %s" % [at + 1, kind.display_name]
 		label.position = middle * 2.0 + Vector2(-60.0, 52.0)
 		names.add_child(label)
 	for _frame in 40:

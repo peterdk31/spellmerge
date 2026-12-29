@@ -48,6 +48,7 @@ const PERF_TOOL: StringName = &"perf_overlay"
 ## The rows that measure for the overlay's report and copy it as text (its F6 and F7, from a gamepad).
 const MEASURE_TOOL: StringName = &"perf_measure"
 const COPY_TOOL: StringName = &"perf_copy"
+const ROW_TOOL: StringName = &"ticks_in_a_row"
 const ON_TAG: String = "ON"
 const OFF_TAG: String = "OFF"
 ## The kind of a rolled staff's row (`DevGifts.ROLLED`: the Rewards area's word for it).
@@ -102,6 +103,7 @@ static func rows(tab: int, section: StringName, registry: RegistryScript, spells
 		out.append(_row(TOOL, PERF_TOOL, "Performance overlay", LootTier.COMMON, null, null, CardLevels.FIRST, ON_TAG if bool(flags.get(PERF_TOOL, false)) else OFF_TAG))
 		out.append(_row(TOOL, MEASURE_TOOL, "Measure performance", LootTier.COMMON))
 		out.append(_row(TOOL, COPY_TOOL, "Copy performance report", LootTier.COMMON))
+		out.append(_row(TOOL, ROW_TOOL, "Smooth late frames", LootTier.COMMON, null, null, CardLevels.FIRST, ON_TAG if TickRow.on else OFF_TAG))
 		return out
 	if registry == null:
 		return out

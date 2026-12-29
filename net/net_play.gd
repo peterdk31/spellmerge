@@ -177,7 +177,7 @@ func _ready() -> void:
 	if tick == null:
 		tick = get_node_or_null(^"/root/Tick") as TickScript
 	if tick != null:
-		tick.ticked.connect(after_tick)
+		tick.follow(after_tick, _follows)
 		if not areas.is_valid():
 			areas = tick.state_areas
 	if events == null or frames == null or input == null:
@@ -230,6 +230,11 @@ func step() -> void:
 func after_tick() -> void:
 	if phase == PLAYING and session != null:
 		session.after_tick()
+
+
+## Whether a session is on, or being set up: the game is then followed tick by tick (`Tick.follow`).
+func _follows() -> bool:
+	return phase != OFF and phase != FAILED
 
 
 func is_hosting() -> bool:

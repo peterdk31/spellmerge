@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://core/base/map_rules.gd" id="2_rules"]
 [ext_resource type="Script" path="res://core/base/kind_rule.gd" id="3_kind"]
 [ext_resource type="Script" path="res://core/base/run_scaling.gd" id="4_scaling"]
+[ext_resource type="Script" path="res://core/base/place_harm.gd" id="place_harm"]
 [ext_resource type="Script" path="res://core/base/scale_curve.gd" id="5_curve"]
 [ext_resource type="Script" path="res://core/base/spawn_rules.gd" id="6_spawning"]
 [ext_resource type="Script" path="res://core/base/map_style.gd" id="7_style"]
@@ -482,10 +483,39 @@ start = 1.0
 end = 1.3
 easing = 1.0
 
+[sub_resource type="Resource" id="harm_1"]
+script = ExtResource("place_harm")
+bosses = 1.0
+
+[sub_resource type="Resource" id="harm_2"]
+script = ExtResource("place_harm")
+bosses = 1.2
+elites = 1.1
+others = 1.1
+
+[sub_resource type="Resource" id="harm_3"]
+script = ExtResource("place_harm")
+bosses = 1.5
+elites = 1.2
+others = 1.2
+
+[sub_resource type="Resource" id="harm_4"]
+script = ExtResource("place_harm")
+bosses = 1.7
+elites = 1.3
+others = 1.3
+
+[sub_resource type="Resource" id="harm_5"]
+script = ExtResource("place_harm")
+bosses = 1.8
+elites = 1.4
+others = 1.4
+
 [sub_resource type="Resource" id="scaling"]
 script = ExtResource("4_scaling")
 per_depth = SubResource("per_depth")
 per_player = SubResource("per_player")
+per_place = Array[ExtResource("place_harm")]([SubResource("harm_1"), SubResource("harm_2"), SubResource("harm_3"), SubResource("harm_4"), SubResource("harm_5")])
 
 [resource]
 script = ExtResource("1_run")

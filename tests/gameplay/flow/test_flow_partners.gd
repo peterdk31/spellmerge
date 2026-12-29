@@ -113,6 +113,18 @@ func test_its_data_is_sound_and_wrong_ones_are_named() -> void:
 	check(not wrong.problems().is_empty(), "nobody is its own partner")
 
 
+## The partner is the boss's: it hits by the boss's row of the place, whatever its own data is.
+func test_the_partner_hits_as_hard_as_its_lead_s_place_says() -> void:
+	flow.stop_run()
+	var pinned := registry.call("get_resource", &"runs", flow.run_id_to_play) as RunDefinition
+	pinned.scaling = RunScaling.new()
+	pinned.scaling.per_place = [PlaceHarm.make(1.5, 1.1, 1.2)] as Array[PlaceHarm]
+	events.emit_signal("play_requested", 0)
+	Spawning.land(flow)
+	pinned.scaling = null
+	check_equal([_lead().harm, _partner().harm], [1.5, 1.5], "both by the bosses' row")
+
+
 func test_they_stand_beside_each_other_and_know_it() -> void:
 	var lead: Actor = _lead()
 	var partner: Actor = _partner()

@@ -84,6 +84,8 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `run_room_filled` | `run` | `flow`, `rewards` |
 | `run_biome_chosen` | `run` | `flow` |
 | `run_room_scaled` | `flow` | `difficulty` |
+| `run_room_leveled` | `flow` | `difficulty` |
+| `run_place_harmed` | `flow` | `difficulty` |
 | `enemy_standing` | `flow` | `difficulty` |
 | `adds_requested` | `actor` (`Phases`) | `flow` |
 | `tides_called` | `actor` (`Phases`: a phase that calls its room's waves) | `tide` |

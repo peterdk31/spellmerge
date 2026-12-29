@@ -249,6 +249,8 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 		# Its last place and how the run ends there (the wizard's castle CS8b): Flow's joins keep its door.
 		made.last_place = played.last_place()
 		made.last_ending = played.world.last_ending if made.last_place >= 0 else &""
+	if played.scaling != null:
+		made.place_harm = played.scaling.harm_table()
 	if played.ending == WorldRules.ENDING_OWN:
 		made.last_ending = played.ending
 	made.bosses_fall = played.bosses_fall

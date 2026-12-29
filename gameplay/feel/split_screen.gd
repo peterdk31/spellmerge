@@ -86,10 +86,14 @@ const BOX_SNAP: int = 8
 ## `PictureGrid.scale_of` in a bigger picture). Once room for the light passes' blocks past the edge;
 ## kept as it was since the one pass.
 const BOX_PAD: int = 8
-## How much larger a view's box may be than its cell's needs, each way, before it is made again
-## (`kept_box`): a box resized makes its view's render target anew, so it
-## keeps its size while the dividers slide a few pixels, and is made with this much room.
-const BOX_SLACK: int = 32
+## **A view keeps its box's size** (`kept_box`): a size changed makes its view's render target and its light's
+## anew, and the frame waits for the GPU to say each is whole (3 ms a frame in a browser on 2026-12-29, in 26% of
+## a split's frames, 80% in a close fight, while a box was made again as soon as its cell moved 16 px). So a box
+## slides with its cell, is made with BOX_ROOM more than the cell needs (screen pixels each way), and smaller again
+## only once more than BOX_SPARE has been spare for SPARE_SECONDS.
+const BOX_ROOM: int = 64
+const BOX_SPARE: int = 128
+const SPARE_SECONDS: float = 0.5
 
 ## By seat: how dark its views are drawn (0 clear to 1; Feel's `ViewFades.darkness`, copied in each frame).
 var seat_darkness: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
@@ -116,6 +120,8 @@ var _views: Array[SubViewport] = []
 var _cells: Array[TextureRect] = []
 ## The box each slot's view drew last (`kept_box`).
 var _boxes: Array[Rect2i] = []
+## By slot: how long its box has had too much to spare (`is_spare`; real seconds).
+var _spare_for: PackedFloat32Array = PackedFloat32Array()
 ## The views drawn now, in order (`views()`), kept while they are the same.
 var _shown: Array[Viewport] = []
 ## True while the views draw the world (the root does not); the root's cull mask before.
@@ -129,6 +135,7 @@ func _init() -> void:
 	_views.resize(ScreenViewsScript.VIEWS_MOST)
 	_cells.resize(ScreenViewsScript.VIEWS_MOST)
 	_boxes.resize(ScreenViewsScript.VIEWS_MOST)
+	_spare_for.resize(ScreenViewsScript.VIEWS_MOST)
 
 
 func _ready() -> void:
@@ -227,19 +234,29 @@ static func view_box(laid: ScreenViewsScript, view: int, screen: Vector2, whole:
 
 
 ## The box a view draws, given the box it drew last (`current`; empty for none) and the one its cell
-## needs now (`needed`, `view_box`): the last one while it holds the needed one with at most
-## BOX_SLACK more on each side, else the needed one grown by half BOX_SLACK each way (snapped, within
-## `screen`), so a view is resized only now and then while the dividers slide.
-static func kept_box(current: Rect2i, needed: Rect2i, screen: Vector2) -> Rect2i:
-	var full := Rect2i(Vector2i.ZERO, Vector2i(screen))
-	if current.has_area() and current.encloses(needed) and needed.position.x - current.position.x <= BOX_SLACK and needed.position.y - current.position.y <= BOX_SLACK and current.end.x - needed.end.x <= BOX_SLACK and current.end.y - needed.end.y <= BOX_SLACK:
-		return current
-	if needed == full:
-		return full
+## needs now (`needed`, `view_box`): of the last one's size while that holds the needed one, moved no further
+## than it must to hold it, unless `shrink`; else of a new size, BOX_ROOM larger than the needed one (within
+## `screen`).
+static func kept_box(current: Rect2i, needed: Rect2i, screen: Vector2, shrink: bool = false) -> Rect2i:
+	var full := Vector2i(screen)
+	if not shrink and current.has_area() and current.size.x >= needed.size.x and current.size.y >= needed.size.y and current.size.x <= full.x and current.size.y <= full.y:
+		return _placed(current.position, current.size, needed, full)
 	# Grown by whole snaps, so the box stays on the grid `view_box` snaps it to.
-	var snap: int = BOX_SNAP * PictureGridScript.scale_of(screen)
-	var grown: Rect2i = needed.grow(ceili(float(BOX_SLACK / 2) / snap) * snap).intersection(full)
-	return grown if grown.has_area() else full
+	var half: int = BOX_SNAP * PictureGridScript.scale_of(screen)
+	half = ceili(float(BOX_ROOM / 2) / half) * half
+	return _placed(needed.position - Vector2i(half, half), (needed.size + Vector2i(half, half) * 2).min(full), needed, full)
+
+
+## Whether `box` has more than BOX_SPARE to spare past `needed`, either way.
+static func is_spare(box: Rect2i, needed: Rect2i) -> bool:
+	return box.size.x - needed.size.x > BOX_SPARE or box.size.y - needed.size.y > BOX_SPARE
+
+
+## A box of `size` as near `at` as holds `needed` within a screen of `full`.
+static func _placed(at: Vector2i, size: Vector2i, needed: Rect2i, full: Vector2i) -> Rect2i:
+	var first: Vector2i = (needed.end - size).max(Vector2i.ZERO)
+	var last: Vector2i = needed.position.min(full - size)
+	return Rect2i(at.clamp(first, last), size)
 
 
 ## A drawn frame, `delta` real seconds on: the views for this machine's wizards (`seats`, a bit a
@@ -260,7 +277,9 @@ func step(delta: float, table: ActorsScript, seats: int, world_camera: Camera2D)
 	for view in laid.count:
 		var slot: int = camera.slot_of(view)
 		used |= 1 << slot
-		_boxes[slot] = kept_box(_boxes[slot], view_box(laid, view, screen, view == twin_of), screen)
+		var needed: Rect2i = view_box(laid, view, screen, view == twin_of)
+		_spare_for[slot] = _spare_for[slot] + delta if is_spare(_boxes[slot], needed) else 0.0
+		_boxes[slot] = kept_box(_boxes[slot], needed, screen, _spare_for[slot] > SPARE_SECONDS)
 		_show(slot, view, laid, screen, _boxes[slot], view == twin_of)
 	for slot in ScreenViewsScript.VIEWS_MOST:
 		if used & (1 << slot) == 0 and _views[slot] != null:

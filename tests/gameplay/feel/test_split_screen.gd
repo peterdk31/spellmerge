@@ -386,19 +386,21 @@ func test_a_view_draws_only_its_cells_box() -> void:
 				check_equal(kept_outside, 0, "%s: no pixel of its cell outside its box %s" % [what, box])
 
 
-## A view's box keeps its size while its cell's needs move a little inside it, and is made again
-## (with half BOX_SLACK of room each way) once they leave it or it has more than BOX_SLACK to spare.
-func test_a_views_box_keeps_its_size_while_its_cell_moves_a_little() -> void:
+## A view's box slides with its cell and keeps its size (a new size makes render targets anew), until the
+## cell needs more or the box has had too much to spare for a while.
+func test_a_views_box_slides_with_its_cell_and_keeps_its_size() -> void:
 	var screen := Vector2(640.0, 360.0)
-	var needed := Rect2i(304, 0, 336, 360)
-	var made: Rect2i = SplitScreenScript.kept_box(Rect2i(), needed, screen)
-	check(made.encloses(needed), "a new box holds what its cell needs")
-	check_equal(made, Rect2i(288, 0, 352, 360), "with half the slack of room, within the screen")
-	check_equal(SplitScreenScript.kept_box(made, Rect2i(296, 0, 344, 360), screen), made, "a divider moved 8 px: the same box")
-	check_equal(SplitScreenScript.kept_box(made, Rect2i(312, 0, 328, 360), screen), made, "and back the other way")
-	check(SplitScreenScript.kept_box(made, Rect2i(280, 0, 360, 360), screen) != made, "past its edge: made again")
-	check(SplitScreenScript.kept_box(made, Rect2i(400, 0, 240, 360), screen) != made, "with far more room than it needs: made again, smaller")
+	var made: Rect2i = SplitScreenScript.kept_box(Rect2i(), Rect2i(304, 0, 256, 200), screen)
+	check_equal(made, Rect2i(272, 0, 320, 264), "a new box: its cell's needs with the room, within the screen")
+	check_equal(SplitScreenScript.kept_box(made, Rect2i(296, 8, 264, 200), screen), made, "a divider moved 8 px: the same box")
+	check_equal(SplitScreenScript.kept_box(made, Rect2i(200, 100, 256, 200), screen), Rect2i(200, 36, 320, 264), "the cell moved out of it: the same size, moved no further than it must")
+	check_equal(SplitScreenScript.kept_box(made, Rect2i(400, 0, 240, 200), screen), Rect2i(320, 0, 320, 264), "and to the other edge of the screen")
+	check_equal(SplitScreenScript.kept_box(made, Rect2i(280, 0, 328, 200), screen), Rect2i(248, 0, 392, 264), "its cell needs more: made larger")
+	check_equal(SplitScreenScript.kept_box(made, Rect2i(300, 0, 104, 200), screen), made, "far more room than it needs: kept")
+	check_equal(SplitScreenScript.kept_box(made, Rect2i(304, 0, 104, 200), screen, true), Rect2i(272, 0, 168, 264), "until it is told to shrink")
+	check(SplitScreenScript.is_spare(made, Rect2i(304, 0, 184, 200)) and not SplitScreenScript.is_spare(made, Rect2i(304, 0, 192, 200)), "too much to spare is more than BOX_SPARE")
 	check_equal(SplitScreenScript.kept_box(made, Rect2i(0, 0, 640, 360), screen), Rect2i(0, 0, 640, 360), "the whole screen is the whole screen")
+	check_equal(SplitScreenScript.kept_box(Rect2i(0, 0, 1280, 720), Rect2i(0, 0, 100, 100), screen).size, Vector2i(164, 164), "a box of a larger screen is made anew")
 
 
 ## A fresh split screen and actor table, for a test that lays out several splits.

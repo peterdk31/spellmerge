@@ -59,8 +59,9 @@ var _laid_world: int = -1
 var _on: bool = false
 ## Which bodies have a face at all (most of a room's have none).
 var _faced: BodyFactsScript = BodyFactsScript.new(_has_face)
-## Each actor id's lifted face (its instance; 0: none), how much of its eyes shows and is to show.
+## Each actor id's lifted face (its instance; 0: none) and the body's node it was lifted from, how much of its eyes shows and is to show.
 var _face: PackedInt64Array = PackedInt64Array()
+var _from: PackedInt64Array = PackedInt64Array()
 var _shown: PackedFloat32Array = PackedFloat32Array()
 var _want: PackedFloat32Array = PackedFloat32Array()
 ## The ids with a lifted face, the first `lifted` of them.
@@ -77,6 +78,7 @@ func _init() -> void:
 	z_as_relative = false
 	z_index = WARNING_Z
 	_face.resize(ActorsScript.ACTORS)
+	_from.resize(ActorsScript.ACTORS)
 	_shown.resize(ActorsScript.ACTORS)
 	_want.resize(ActorsScript.ACTORS)
 	_up.resize(ActorsScript.ACTORS)
@@ -141,12 +143,12 @@ func _lay(grid: RoomGrid) -> void:
 
 
 func _lift_eyes(delta: float, table: ActorsView, blockers: LightBlockersScript, near: NearBodiesScript) -> void:
-	# A body gone took its face along, or its id was closed with the body kept (a remnant).
+	var nodes: PackedInt64Array = table.nodes()
+	# A body gone took its face along, or its id was closed with the body kept (a remnant), or is another's by now.
 	for i in range(lifted - 1, -1, -1):
-		if not table.is_open(_up[i]):
+		if not table.is_open(_up[i]) or nodes[_up[i]] != _from[_up[i]]:
 			_lower(i)
 	_turn = (_turn + 1) % LOOK_EVERY
-	var nodes: PackedInt64Array = table.nodes()
 	for i in near.count:
 		var id: int = near.ids[i]
 		if not _faced.of(id, nodes[id]):
@@ -167,6 +169,7 @@ func _lift_eyes(delta: float, table: ActorsView, blockers: LightBlockersScript, 
 			if _face[id] != 0:
 				_lower(_up.find(id))
 			_face[id] = held
+			_from[id] = nodes[id]
 			_shown[id] = _want[id]
 			_up[lifted] = id
 			lifted += 1

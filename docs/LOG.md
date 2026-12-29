@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-29: A run through a world costs the picture about 1 ms less a frame
+
+Some of the drawing walked every body of the whole world, or asked the same question about the same ground, every frame: the bosses' night, the last foe's look, the eyes over a dark hall, the ground near the views, a puzzle's resting board. They now go through the few bodies that matter and keep what they found. The picture is the same.
+
 ## 2026-12-29: A split screen no longer makes its views' pictures anew in most frames
 
 Each view of a split draws only the part of the screen its cell needs, and that part was given a new size as soon as the line between two views had moved 16 pixels. A new size is a new render target for the view and one for its light, and the browser holds the frame until the GPU has said each is whole. It happened in 43% of the frames while two wizards circle each other and in up to 80% of a fight where they split and meet; not in an equal split, whose panes stand still. A view's part now keeps its size and slides, with some room, and is fitted again only when it is too small or has had much to spare for half a second, and exactly once the line stands still: 19 frames in 60 make one at the worst, where 56 did. And what the first split of a run makes is made behind the loading screen now, when two or more play on the machine.

@@ -1104,7 +1104,7 @@ signal rooms_cleared(cleared: PackedByteArray, again: bool)
 ## `opened[room]` 1 for each room by its number whose key door or secret rock opened
 ## (`LockDoors.opened`, Flow's state, read here and never kept again), a copy. Sent as a room opens;
 ## empty as the biome goes; `again` after a restore (drawn as it stands). For the view only. Heard by
-## feel (a secret room's symbol, shown on its doorway signs and the held Y map only once it is
+## feel (a secret room's icon, shown on its doorway signs and the held Y map only once it is
 ## found, the owner's answer on #888; `room_hearing.gd`).
 signal rooms_opened(opened: PackedByteArray, again: bool)
 ## Sender: flow (open-world OW4, `Gates`). The biome's gates by rule: by room number, `gates[room]` the

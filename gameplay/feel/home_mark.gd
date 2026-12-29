@@ -2,7 +2,7 @@ extends RefCounted
 ## The open portal home as the Y map marks it (connected biomes CB7; a world's last gate, open-world
 ## OW12, which opens in whichever boss's room the last one fell): where it stands and its small picture, a
 ## ring in the spark's light round its base, the light of the hole itself (`torn_hole.gd`). It hears what the bus
-## says of it (`gather_door_shown`); `party_map_view.gd` draws it over the symbol of the room it stands in.
+## says of it (`gather_door_shown`); `party_map_view.gd` draws it over the icon of the room it stands in.
 ## Plain data the view reads; nothing in the game reads it.
 
 const GateMarksScript := preload("res://gameplay/feel/gate_marks.gd")

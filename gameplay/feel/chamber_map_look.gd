@@ -34,9 +34,7 @@ const SHUT: Color = Color(0.4, 0.4, 0.48)
 const DOOR_OUT: float = 8.0
 ## The most an icon takes, in map pixels: it is drawn at the largest of its sizes that fits whole
 ## (`KindIcon.side_for`), so a map at any scale shows every pixel of one.
-const SIDE: int = 11
-## Where the fight mark's corner lies from an icon's, as on a door's sign.
-const MARK_AT: Vector2 = Vector2(-3.0, -3.0)
+const SIDE: int = 12
 
 ## The room shown (NONE: no chamber run is on).
 var room: int = NONE
@@ -151,7 +149,7 @@ func draw(canvas: CanvasItem, origin: Vector2, corner: Vector2, wide: int, scale
 		KindIconScript.draw(canvas, door.icon, at, side, light)
 		# A fight first, as on its sign, where the icon is as large as there (the large map).
 		if door.fight_first and side >= KindIconScript.SIDE:
-			KindIconScript.draw_mark(canvas, at + MARK_AT * side / KindIconScript.SIDE, KindIconScript.MARK, light, side / KindIconScript.SIDE)
+			KindIconScript.draw_mark(canvas, at + KindIconScript.MARK_AT * side / KindIconScript.SIDE, KindIconScript.MARK, light, side / KindIconScript.SIDE)
 
 
 ## The step's line from the chamber before one, from that one's icon's middle, in map pixels: in the gap

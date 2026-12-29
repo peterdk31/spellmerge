@@ -1567,10 +1567,14 @@ func _drop_staffs(body: Actor, position: Vector2) -> void:
 		return
 	for number in EliteDrops.taken(body):
 		body.inventory.drop_staff(number)
+	var falling: int = Inventory.NO_STAFF
 	if not body.is_add and loot.elite_pays(body.home_room, SPOILS.most_a_room):
-		_drop_spoils(body, position)
+		falling = _drop_spoils(body, position)
+	var added: Array[ItemStack] = EliteDrops.added(body, falling)
+	if falling != Inventory.NO_STAFF:
+		body.inventory.drop_staff(falling)
 	if events != null:
-		for stack: ItemStack in EliteDrops.added(body):
+		for stack: ItemStack in added:
 			for _copy in stack.count:
 				var one: ItemStack = stack.copy()
 				one.count = 1
@@ -1579,22 +1583,22 @@ func _drop_staffs(body: Actor, position: Vector2) -> void:
 
 ## What the dying elite `body` gives beside what it carries (`EliteSpoils`; the owner, 2026-12-29): by its chance
 ## one of the staffs it fought with, whole, its cards and sigils on it; else one of their cards, a rarer one
-## more likely, and a pile of coins. Two rolls an elite that gives (SPOILS_PURPOSE), whatever comes of them.
-func _drop_spoils(body: Actor, position: Vector2) -> void:
+## more likely, and a pile of coins. Returns the staff that is to fall (`Inventory.NO_STAFF`: none does). Two rolls an elite that gives (SPOILS_PURPOSE), whatever comes of them.
+func _drop_spoils(body: Actor, position: Vector2) -> int:
 	var dice := PackedFloat64Array()
 	for _die in 2:
 		dice.append(_sim().chance(SPOILS_PURPOSE, _key_of(body), _spoils))
 		_spoils += 1
 	var staffs: Array[int] = EliteDrops.own(body).keys()
 	if not staffs.is_empty() and SPOILS.leaves_staff(dice[0]):
-		body.inventory.drop_staff(staffs[mini(floori(dice[1] * float(staffs.size())), staffs.size() - 1)])
-		return
+		return staffs[mini(floori(dice[1] * float(staffs.size())), staffs.size() - 1)]
 	var tier_of: Callable = func(card: StringName) -> int: return spells.component_tier(card) if spells != null else LootTier.COMMON
 	var card: StringName = EliteDrops.drawn(EliteDrops.fought_with(body), SPOILS, tier_of, dice[1])
 	if card != &"" and events != null:
 		events.loot_drop_requested.emit(ItemStack.card(card), position, body.home_room)
 	for i in SPOILS.pile(_party_stat(&"coin_drop_scale")):
 		lay_coin(_coin_spot(position, i))
+	return Inventory.NO_STAFF
 
 
 ## The dying foe `body` (no add) draws on its home room's card budget (`Loot.draw`) and each card it

@@ -3,7 +3,7 @@ extends RefCounted
 ## the cards and the coins, so a change of a drop or a table can be read as what a player finds over a whole
 ## run. It hears the game's events and changes nothing.
 ##
-## - **A place** is counted as the party enters them (the first is 1), a pocket world as the place it opened from.
+## - **A place** is counted as the party enters them (the first is 1), a pocket world as the last one entered.
 ## - **What lies there for the party** (first come): `staff_foes` and `cards_foe_staffs`, the rolled staffs dying
 ##   foes left and the cards on them; `card_foes`, a card on its own a dying foe left (a fight's drops, and an
 ##   elite's); `elites`, how many fell.

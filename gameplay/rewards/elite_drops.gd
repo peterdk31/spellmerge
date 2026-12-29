@@ -7,7 +7,7 @@ extends RefCounted
 ##
 ## - **Its staffs** are those it came with (`Actor.elite_staffs`, known by their numbers, and its data's own):
 ##   any other it holds it took (`taken`).
-## - **Its cards and sigils** are as many as the staffs it still holds came with: of what it holds, on them and
+## - **Its cards and sigils** are as many as the staffs it holds came with: of what it holds, on them and
 ##   in its bags, the copies past those are a player's (`added`).
 ##
 ## Static only; it reads a body and changes nothing.
@@ -42,8 +42,9 @@ static func taken(body: Actor) -> PackedInt32Array:
 
 
 ## The cards and sigils a player put on `body`, a stack for each (a card's by its level): what it holds past
-## what the staffs it still holds came with.
-static func added(body: Actor) -> Array[ItemStack]:
+## what the staffs it holds came with. `falling`: the number of the one of those about to be dropped (asked while
+## it still holds it): what is on that one past what it came with falls with it, so it is not told here.
+static func added(body: Actor, falling: int = Inventory.NO_STAFF) -> Array[ItemStack]:
 	# By [kind, id, level], in the order met: a Dictionary keeps it, so what falls is the same on every machine.
 	var held: Dictionary[Array, int] = {}
 	for number in body.inventory.numbers():
@@ -60,6 +61,12 @@ static func added(body: Actor) -> Array[ItemStack]:
 		for sigil: SigilBase in entry.sigils:
 			sigils.append(sigil.id if sigil != null else &"")
 		_count(held, entry.cards, entry.levels, sigils, -1)
+	var with_it: Dictionary[Array, int] = {}
+	if mine.has(falling):
+		_count(with_it, body.inventory.cards_of(falling), body.inventory.levels_of(falling), body.inventory.sigils_of(falling), 1)
+		_count(with_it, mine[falling].cards, mine[falling].levels, mine[falling].sigils, -1)
+	for key: Array in with_it:
+		held[key] = int(held.get(key, 0)) - maxi(with_it[key], 0)
 	var out: Array[ItemStack] = []
 	for key: Array in held:
 		if held[key] <= 0:

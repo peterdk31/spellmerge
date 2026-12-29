@@ -273,7 +273,7 @@ func setup(owner_actor: Actor) -> void:
 		for at in actor.elite_staffs.size():
 			if actor.rolled_hand(at) < 0:
 				# An elite's rolled staff past its hands (or with no Caster) is carried in its bag (run
-				# loop RL5b): it drops all the same.
+				# loop RL5b): it may drop all the same.
 				add(actor.elite_staffs[at])
 				_edited = true
 	if caster == null or _staffs_given:

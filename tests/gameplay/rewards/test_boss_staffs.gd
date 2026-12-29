@@ -52,7 +52,7 @@ func _picks() -> Array[RewardOffer]:
 
 
 static func _rows(offer: RewardOffer) -> Array:
-	return offer.stacks.map(func(stack: ItemStack) -> Array: return StaffRow.of(stack))
+	return offer.stacks.map(func(stack: ItemStack) -> Array: return StaffRow.of(stack) if stack != null and stack.staff != null else [])
 
 
 func test_each_player_gets_a_pick_of_three_empty_staffs_beside_the_chest() -> void:
@@ -169,7 +169,7 @@ func test_no_other_roll_shifts_by_them() -> void:
 			_rewards.step(Fixture.STEP)
 		for offer: RewardOffer in _rewards._offers:
 			if offer.table != BossStaffs.TABLE:
-				(with_them if pick else without).append([offer.kinds, offer.ids, offer.counts])
+				(with_them if pick else without).append([offer.kinds, offer.ids, offer.counts, _rows(offer)])
 	check_equal(with_them, without, "the same chests")
 
 

@@ -260,8 +260,8 @@ var elite_card: StringName = &""
 ## from a snapshot is made with them again, its Inventory restored as saved). Each is held as it was
 ## rolled, nothing moved onto it, on the hands after its own staffs while they last (`rolled_hand`),
 ## the rest in its bag (all of them for a body with no Caster); stacks of its inventory like any staff
-## it holds, so its AI plays them as any, and each is dropped as it was as the elite dies (the Rewards
-## area, `Inventory.rolled_staffs`).
+## it holds, so its AI plays them as any, and one is now and then dropped as it was as the elite dies (the
+## Rewards area, `EliteDrops`).
 var elite_staffs: Array[ItemStack] = []
 ## The wizards in play its health is counted for (boss plan OB13, `EnemyBase.health_per_player`): set
 ## by Flow before the actor is added, and changed while it stands by `count_players`.

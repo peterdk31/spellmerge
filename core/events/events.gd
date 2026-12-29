@@ -817,7 +817,7 @@ signal run_foreseen(run_id: StringName, players: int)
 ## `elite_staffs` (docs/milestones/run-loop.md, RL5b), by the same index: each elite's rolled staffs, an
 ## Array of plain values (`StaffRow`s: head, numbers, name, cards and sigils; `EliteStaffs`, by the room's
 ## depth, under `staff_roll_elite`, keyed by the room, counted by the elite staffs filled), an empty
-## Array for one that is no elite; it fights with exactly those staffs and drops them as they were.
+## Array for one that is no elite; it fights with exactly those staffs and now and then drops one of them as it was.
 ## `loot_scale` (open-world OW2, decision 10): how much richer its drops are, a plain number, 1 for
 ## most rooms, the biome's `MapRules.off_way_loot` for a fight off the way to the boss (its card
 ## budget times it, its cards' tiers a step richer above 1), 0 for a room whose foes drop no cards (a
@@ -853,7 +853,7 @@ signal run_room_scaled(scale: float)
 signal run_room_leveled(level: float)
 ## Sender: flow. The world's room `room`, just entered for the first time (after its `room_entered`), is of the
 ## run's `place`th place, from 1 in the order the party enters them (a chamber run's level, a world's biome; a
-## pocket is of the one it opened from). Heard by rewards: the staffs found there grow with it (`StaffGrowth`).
+## pocket world is no further place: of the last one entered). Heard by rewards: the staffs found there grow with it (`StaffGrowth`).
 signal run_place_told(room: int, place: int)
 ## Sender: run (connected biomes CB10, "Run stats"). The run's own changes of the run stats
 ## (`RunStats`: its definition's rule changes of the `RUN_STAT` target whose flags the run's

@@ -2470,7 +2470,7 @@ func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool =
 	# Difficulty's (it hears `enemy_standing`).
 	enemy.elite_card = elite_card
 	if elite_card != &"":
-		# Its rolled staffs (RL5b): it fights with them as rolled and drops them.
+		# Its rolled staffs (RL5b): it fights with them as rolled, and may drop one.
 		for row: Variant in elite_staffs:
 			var stack: ItemStack = StaffRow.stack_of(row as Array, registry) if row is Array else null
 			if stack != null:

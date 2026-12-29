@@ -400,8 +400,7 @@ func test_what_a_player_put_on_an_elite_always_falls() -> void:
 		var body: Actor = stood[0]
 		var bag: Inventory = body.inventory
 		var mine: PackedInt32Array = bag.rolled_staffs()
-		# A card on its rolled staff (at a level of its own), one on its data's staff's place, one left in the
-		# bag, a sigil, and a whole staff of the player's.
+		# A card on its rolled staff (at a level of its own), one left in the bag, a sigil, and a whole staff of the player's.
 		bag.add(ItemStack.card(&"rocket", 1, 2))
 		bag.add(ItemStack.card(&"rocket", 1, 3))
 		bag.add(ItemStack.of(ItemKinds.SIGIL, &"cast_when_hurt"))
@@ -432,6 +431,8 @@ func test_what_a_player_put_on_an_elite_always_falls() -> void:
 		check(sigils >= 1, "and the sigil")
 		check(staffs.any(func(row: GroundItem) -> bool: return row.stack.rolled.same_as(given.rolled) and row.stack.cards == given.cards), "and the player's staff, whole")
 		check_equal(staffs.size(), 1 + roundi(chance), "beside at most one of its own")
+		if chance == 1.0:
+			check(not _cards_lying().has(out), "its own %s, moved to the bag, is no player's (%s)" % [out, _cards_lying()])
 		if chance == 0.0:
 			check(_cards_lying().size() <= 3, "its own %s, moved to the bag, is not given with them (%s)" % [out, _cards_lying()])
 		flow.stop_run()

@@ -8,8 +8,8 @@ extends RefCounted
 ##   fell in (`StaffGrowth`).
 ## - **Each unlike the others:** each is best at a number of its own (a different one, drawn among those the tier has a
 ##   word for, so its name says it: "Mighty Moon staff"), poor at what the two others are best at, with a head of its
-##   own. What it spends is any staff's of the tier, between what the rare and the very rare ones do: more, and all
-##   three would be the best at everything.
+##   own. HEAVY_LEADS of them are best at one of the numbers a staff spends the most on (damage, slots, cooldown): so
+##   each lacks at least one of those that another has, where three light ones would all be the best at all three.
 ##
 ## The run's chance: its dice under the caller's purpose (PURPOSE, or REROLL_PURPOSE for a reward reroll), what each is
 ## best at under that purpose and LEADS, keyed by the seat, counted by the caller. Static only; it keeps nothing.
@@ -23,6 +23,9 @@ const REROLL_PURPOSE: StringName = &"staff_roll_boss_reroll"
 const LEADS: StringName = &"_leads"
 ## How many staffs an offer holds.
 const COUNT: int = 3
+## How many of them are best at a number that costs more than LIGHT of the tier's spend.
+const HEAVY_LEADS: int = 2
+const LIGHT: float = 1.0
 ## The roll tier of all of them.
 const TIER: StringName = &"boss"
 
@@ -47,10 +50,16 @@ static func roll_into(offer: RewardOffer, sim: Sim, seat: int, counter: int, pla
 			offer.set_stack(offer.size() - 1, stack)
 
 
-## COUNT different numbers `rules` have a word for, drawn evenly.
+## COUNT different numbers `rules` have a word for: HEAVY_LEADS of the heavy ones, then any of what is left, each drawn
+## evenly.
 static func _leads(rules: StaffRollRules, sim: Sim, purpose: StringName, seat: int, counter: int) -> Array[StringName]:
 	var left: Array[StringName] = StaffNumbers.FIELDS.filter(func(field: StringName) -> bool: return rules.rolls(field) and rules.words.has(String(field)))
+	var heavy: Array[StringName] = left.filter(func(field: StringName) -> bool: return rules.weight_of(field) > LIGHT)
 	var out: Array[StringName] = []
 	while out.size() < COUNT and not left.is_empty():
-		out.append(left.pop_at(sim.chance_int(purpose, seat, counter * COUNT + out.size(), left.size())))
+		var among: Array[StringName] = heavy if out.size() < HEAVY_LEADS and not heavy.is_empty() else left
+		var lead: StringName = among[sim.chance_int(purpose, seat, counter * COUNT + out.size(), among.size())]
+		left.erase(lead)
+		heavy.erase(lead)
+		out.append(lead)
 	return out

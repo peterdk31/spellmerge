@@ -108,6 +108,8 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `floor_strike_requested` | `cover` | `combat`, `core/spells` |
 | `room_cleared` | `flow` | `run`, `progression` |
 | `room_rewards_due` | `flow` | `rewards` |
+| `room_staffs_due` | `flow` | `rewards` (a boss's staffs to pick from) |
+| `run_place_told` | `flow` | `rewards` (the staffs found there grow with it) |
 | `chamber_left` | `flow` | `rewards` |
 | `room_dust_due` | `flow` | `rewards` (a rune shrine's pile, MP5c) |
 | `room_foes_changed` | `flow` | `rewards` |

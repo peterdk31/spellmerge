@@ -82,13 +82,17 @@ func test_the_three_are_unlike_and_say_what_each_is_best_at() -> void:
 			BossStaffs.roll_into(offer, _rewards._sim(), 0, ROOM + place, place, _world.registry)
 			var heads: Dictionary[StringName, bool] = {}
 			var firsts: Dictionary[StringName, bool] = {}
+			var builds: Dictionary[Array, bool] = {}
 			for stack: ItemStack in offer.stacks:
 				heads[stack.staff.id] = true
+				builds[[stack.rolled.slots, stack.rolled.damage_mult, stack.rolled.cooldown]] = true
 				var word := StringName(stack.shown_name().get_slice(" ", 0))
 				firsts[word] = true
 				words[word] = true
 			check_equal(heads.size(), 3, "seed %d, place %d: three heads" % [seed, place])
 			check_equal(firsts.size(), 3, "seed %d, place %d: three words (%s)" % [seed, place, firsts.keys()])
+			# Not three that are all the best at everything a player feels most (as they once were).
+			check_equal(builds.size(), 3, "seed %d, place %d: slots, damage and cooldown differ (%s)" % [seed, place, builds.keys()])
 			# What the first is named for is better on it than on the two others.
 			var rules := _world.registry.get_resource(StaffRoll.FOLDER, offer.ids[0]) as StaffRollRules
 			for stack: ItemStack in offer.stacks:

@@ -122,6 +122,10 @@ func test_every_pattern_leaves_a_way_through() -> void:
 			var words: String = " and ".join(Array(plan.staffs).map(func(at: int) -> String: return staffs[at].staff.display_name))
 			ways.play(one[0] as AIProfile, plan, staffs)
 			check(ways.idle.is_empty(), "%s: %s strikes nothing" % [words, ways.idle])
+			check(ways.unwalked.is_empty(), "%s: warned too late to walk out of %s" % [words, ways.unwalked])
+			for at: int in plan.staffs:
+				# (What a run or a shot sets off where it ends shows in no warning.)
+				check(not staffs[at].cards.has(&"on_expire"), "%s: an end nothing warns of" % words)
 			check(ways.lost.is_empty(), "%s: no way out from %s" % [words, ways.lost])
 			check(ways.lane_missed(one[0] as AIProfile, plan, staffs, radius) <= 0.0, "%s: no way out of its lane" % words)
 

@@ -5,6 +5,7 @@ extends RefCounted
 ##     var ways := AttackWays.new(root, boss.stats.spell_scale)
 ##     ways.play(profile, plan, staffs)
 ##     ways.idle    # the staffs that struck nowhere, so the test would prove nothing of them
+##     ways.unwalked    # the staffs whose cast alone cannot be walked out of, once warned
 ##     ways.lost    # the starts there is no way out from
 ##
 ## A move of the body itself (a plow on a dash) is not played, for no body is here: what it leaves behind is, and its lane is
@@ -20,11 +21,15 @@ const HALL := Vector2(320.0, 188.0)
 ## The Dash card (content/spells/carriers/dash), and a walking wizard, slower than the game's 90 a second.
 const DASH: float = 80.0
 const WALK: float = 80.0
+const WALKS: PackedFloat32Array = [65.0, 90.0, 130.0, 170.0]
 ## What makes a cast a run of the body: a staff's cards up to and with its dash are not played, what is left of them is.
 const RUN: StringName = &"dash"
 
 var idle: PackedStringArray = PackedStringArray()
 var lost: Array[Vector2] = []
+## The staffs a player who only walks, from the first tick the aim stands, cannot get out of alone, with the starts; from
+## `WALKS` off: who stands right on top of a boss may well be hit (the owner, 2026-12-29).
+var unwalked: Dictionary[String, Array] = {}
 ## Whether it took the dash.
 var dashed: bool = false
 var _root: Node
@@ -39,6 +44,7 @@ func _init(root: Node, spell_scale: float) -> void:
 func play(profile: AIProfile, plan: AttackPlan, staffs: Array[StaffCards]) -> void:
 	idle.clear()
 	lost.clear()
+	unwalked.clear()
 	dashed = false
 	var played: Array[StaffCards] = []
 	for at: int in plan.staffs:
@@ -46,8 +52,11 @@ func play(profile: AIProfile, plan: AttackPlan, staffs: Array[StaffCards]) -> vo
 		if entry == null:
 			continue
 		played.append(entry)
-		if not _way(profile, plan, [entry] as Array[StaffCards], 0.0).struck:
+		var one: WayThrough = _way(profile, plan, [entry] as Array[StaffCards], 0.0, WALKS)
+		if not one.struck:
 			idle.append(entry.staff.display_name)
+		if not one.lost().is_empty():
+			unwalked[entry.staff.display_name] = one.lost()
 	if played.is_empty():
 		return
 	lost = _way(profile, plan, played, 0.0).lost()
@@ -65,11 +74,12 @@ func lane_missed(profile: AIProfile, plan: AttackPlan, staffs: Array[StaffCards]
 	return worst
 
 
-func _way(profile: AIProfile, plan: AttackPlan, played: Array[StaffCards], dash: float) -> WayThrough:
+func _way(profile: AIProfile, plan: AttackPlan, played: Array[StaffCards], dash: float, ranges: PackedFloat32Array = WayThrough.RANGES) -> WayThrough:
 	var fx := AIFixture.new(_root, 0)
 	var way := WayThrough.new(fx.spells, fx.projectiles, HALL)
 	way.arcs = true
 	way.dash = dash
+	way.ranges = ranges
 	var compiled: Array[CompiledStaff] = []
 	var waits := PackedFloat32Array()
 	for entry in played:

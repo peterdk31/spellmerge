@@ -12,6 +12,10 @@ extends Marker2D
 const GROUP: StringName = &"cast_shade"
 ## A scene's sprite's metadata: how high it stands (px).
 const CASTS: StringName = &"casts"
+## And, if it throws another shape than its own picture's: that shape, and how much of it (px) lies under its foot
+## (`PropStateLook.casts_art`, `casts_below`).
+const CASTS_ART: StringName = &"casts_art"
+const CASTS_BELOW: StringName = &"casts_below"
 
 const NO_LIGHT: Vector2 = Vector2.INF
 

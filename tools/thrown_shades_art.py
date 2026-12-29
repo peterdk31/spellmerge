@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The shapes that the shore's standing things throw on the ground under its noon sun (docs/milestones/third-place.md,
-"White noon, green cave"): `thrown@2x.png` beside each thing's own picture (content/props/<thing>/), one for each of its
-drawings.
+"""The shapes that standing things throw on the ground under a sun or a light high over them: the Lost Shore's noon
+(docs/milestones/third-place.md, "White noon, green cave") and the light down the hub's shaft
+(docs/milestones/hub-look.md). A prop's is `thrown@2x.png` beside its own picture (content/props/<thing>/), one for each of
+its drawings; a scenery sprite's is `<name>_thrown@2x.png`.
 
-    python3 tools/shore_shades_art.py [names]    # writes every file, or those named
-    python3 tools/shore_shades_art.py --check    # fails when a file differs from what the rules draw
+    python3 tools/thrown_shades_art.py [names]    # writes every file, or those named
+    python3 tools/thrown_shades_art.py --check    # fails when a file differs from what the rules draw
 
-A shade is thrown live (content/rooms/shore/noon_shades.tres and jungle_shades.tres, one sun: `WAY`, `LONG`), and what is
-laid along the ground is a picture whose foot stands square to the way it falls. A thing's own picture stands on a level
-line instead, so a wide one's shade would lie askew under it. This is that picture as the sun lays it: each pixel of the
+A shade is thrown live (`LIGHTS`: the `ShadeLight` files, each with this tool's `WAY` and `LONG`), and what is laid along
+the ground is a picture whose foot stands square to the way it falls. A thing's own picture stands on a level line
+instead, so a wide one's shade would lie askew under it. This is that picture as the sun lays it: each pixel of the
 thing, as high as it stands, over the whole of its ground's depth. It is never drawn itself. Python 3.10 and the
 standard library only.
 """
@@ -29,7 +30,10 @@ from ground_shape import read_png  # noqa: E402
 from shore_paint import RGB, ROOT, Looks, Sheet, run  # noqa: E402
 
 PROPS = ROOT / "content/props"
-# The sun: the way its shades fall, and how long they are for each px of height (both `ShadeLight` files have them).
+HUB = ROOT / "art/tilesets/hub"
+# The lights that throw them.
+LIGHTS = ("content/rooms/shore/noon_shades.tres", "content/rooms/shore/jungle_shades.tres", "content/rooms/hub/hub_shades.tres")
+# The way the shades fall, and how long they are for each px of height.
 WAY = (0.72, 1.0)
 LONG = 0.5
 COLOUR: RGB = (40, 36, 72)
@@ -40,13 +44,22 @@ ROWS = 2
 @dataclass(frozen=True)
 class Thing:
     """What throws one: its pictures (one frame each, of so many in a row, the one it rests in), how far its picture's
-    lower edge lies under its feet, and how deep the ground is that it stands on (px)."""
+    lower edge lies under its feet, and how deep the ground is that it stands on (px). `scenery`: a plain sprite of the
+    hub's scene, whose feet are its picture's lower edge (`CastShade.CASTS_ART`); its picture `_flipped` is it turned over."""
 
     pictures: tuple[str, ...]
     under: float
     deep: float
     frames: int = 1
     rests: int = 0
+    scenery: bool = False
+
+    def path(self, thing: str, picture: str) -> Path:
+        return HUB / f"{thing}@2x.png" if self.scenery else PROPS / thing / f"{picture}@2x.png"
+
+    def thrown_path(self, thing: str, picture: str) -> Path:
+        _, mark, variant = picture.partition("_")
+        return HUB / f"{thing}_thrown{mark}{variant}@2x.png" if self.scenery else PROPS / thing / f"thrown{mark}{variant}@2x.png"
 
 
 THINGS = {
@@ -58,6 +71,12 @@ THINGS = {
     "beach_rock": Thing(("still", "still_b"), 4, 13),
     "sandcastle": Thing(("still",), 5, 11),
     "thicket": Thing(("thick", "thick_b", "thick_c"), 0, 24, 5, 4),
+    "armory_stand": Thing(("idle",), 0, 12),
+    "run_switch": Thing(("gong",), 0, 2),
+    "fire_pit": Thing(("unlit",), 0, 8),
+    "lantern": Thing(("", "_flipped"), 0, 2, scenery=True),
+    "washing_line": Thing(("",), 0, 1, scenery=True),
+    "heap": Thing(("",), 0, 14, scenery=True),
 }
 
 
@@ -76,10 +95,11 @@ class Outline:
 @lru_cache
 def outline(thing: str, picture: str) -> Outline:
     of = THINGS[thing]
-    w, h, pixels = read_png((PROPS / thing / f"{picture}@2x.png").read_bytes())
+    w, h, pixels = read_png(THINGS[thing].path(thing, picture).read_bytes())
     wide = w // of.frames
     left = wide * of.rests
-    shows = frozenset((x, y) for y in range(h) for x in range(wide) if pixels[(y * w + left + x) * 4 + 3] >= 128)
+    turned = picture == "_flipped"
+    shows = frozenset((wide - 1 - x if turned else x, y) for y in range(h) for x in range(wide) if pixels[(y * w + left + x) * 4 + 3] >= 128)
     return Outline(wide, max(y for _, y in shows) + 1, shows)
 
 
@@ -87,7 +107,7 @@ def outline(thing: str, picture: str) -> Outline:
 def sunk(thing: str, picture: str) -> float:
     """How far its lowest pixel lies under its feet (px)."""
     of = THINGS[thing]
-    _, h, _ = read_png((PROPS / thing / f"{picture}@2x.png").read_bytes())
+    _, h, _ = read_png(THINGS[thing].path(thing, picture).read_bytes())
     return of.under - (h - outline(thing, picture).tall) / 2
 
 
@@ -160,20 +180,19 @@ def looks() -> Looks:
     found: Looks = {}
     for thing, of in THINGS.items():
         for picture in of.pictures:
-            _, mark, variant = picture.partition("_")
-            found[PROPS / thing / f"thrown{mark}{variant}@2x.png"] = lambda thing=thing, picture=picture: thrown(thing, picture)  # type: ignore[misc]
+            found[of.thrown_path(thing, picture)] = lambda thing=thing, picture=picture: thrown(thing, picture)  # type: ignore[misc]
     return found
 
 
 def light_of(name: str) -> tuple[tuple[float, float], float]:
-    """The way and the length of the light in content/rooms/shore/`name`."""
-    text = (ROOT / "content/rooms/shore" / name).read_text()
+    """The way and the length of the light in the file `name`."""
+    text = (ROOT / name).read_text()
     x, y = re.search(r"^way = Vector2\(([\d.-]+), ([\d.-]+)\)", text, re.M).groups()  # type: ignore[union-attr]
     return (float(x), float(y)), float(re.search(r"^long = ([\d.]+)", text, re.M).group(1))  # type: ignore[union-attr]
 
 
 def main(argv: list[str] | None = None) -> int:
-    return run("shore_shades_art", looks(), __doc__ or "", argv)
+    return run("thrown_shades_art", looks(), __doc__ or "", argv)
 
 
 if __name__ == "__main__":

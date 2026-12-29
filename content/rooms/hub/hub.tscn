@@ -24,6 +24,10 @@
 [ext_resource type="Texture2D" path="res://art/tilesets/hub/washing_line@2x.png" id="31_line"]
 [ext_resource type="Texture2D" path="res://art/tilesets/hub/washing@2x.png" id="32_washing"]
 [ext_resource type="Texture2D" path="res://art/tilesets/hub/heap@2x.png" id="33_heap"]
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/lantern_thrown@2x.png" id="lantern_thrown"]
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/lantern_thrown_flipped@2x.png" id="lantern_thrown_flipped"]
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/washing_line_thrown@2x.png" id="washing_line_thrown"]
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/heap_thrown@2x.png" id="heap_thrown"]
 [ext_resource type="Texture2D" path="res://art/tilesets/hub/turret@2x.png" id="34_turret"]
 
 [sub_resource type="Resource" id="MoteSource_void"]
@@ -581,12 +585,15 @@ facing = 2
 [node name="Scenery" type="Node2D" parent="."]
 y_sort_enabled = true
 
-[node name="Lantern1" type="Sprite2D" parent="Scenery" groups=["hub_lantern"]]
+[node name="Lantern1" type="Sprite2D" parent="Scenery" groups=["hub_lantern", "cast_shade"]]
 texture_filter = 1
 position = Vector2(724, 456)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("30_lantern")
 offset = Vector2(6, -50)
+metadata/casts = 52.5
+metadata/casts_art = ExtResource("lantern_thrown")
+metadata/casts_below = 12.0
 
 [node name="Flame" type="Marker2D" parent="Scenery/Lantern1" groups=["light_spot"]]
 position = Vector2(30, -62)
@@ -596,13 +603,16 @@ metadata/light_flicker = 0.08
 metadata/light_sleeps = true
 metadata/light_tint = Color(1, 0.72, 0.38, 1)
 
-[node name="Lantern2" type="Sprite2D" parent="Scenery" groups=["hub_lantern"]]
+[node name="Lantern2" type="Sprite2D" parent="Scenery" groups=["hub_lantern", "cast_shade"]]
 texture_filter = 1
 position = Vector2(876, 456)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("30_lantern")
 offset = Vector2(-6, -50)
 flip_h = true
+metadata/casts = 52.5
+metadata/casts_art = ExtResource("lantern_thrown_flipped")
+metadata/casts_below = 12.0
 
 [node name="Flame" type="Marker2D" parent="Scenery/Lantern2" groups=["light_spot"]]
 position = Vector2(-30, -62)
@@ -612,12 +622,15 @@ metadata/light_flicker = 0.08
 metadata/light_sleeps = true
 metadata/light_tint = Color(1, 0.72, 0.38, 1)
 
-[node name="Lantern3" type="Sprite2D" parent="Scenery" groups=["hub_lantern"]]
+[node name="Lantern3" type="Sprite2D" parent="Scenery" groups=["hub_lantern", "cast_shade"]]
 texture_filter = 1
 position = Vector2(506, 680)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("30_lantern")
 offset = Vector2(6, -50)
+metadata/casts = 52.5
+metadata/casts_art = ExtResource("lantern_thrown")
+metadata/casts_below = 12.0
 
 [node name="Flame" type="Marker2D" parent="Scenery/Lantern3" groups=["light_spot"]]
 position = Vector2(30, -62)
@@ -627,13 +640,16 @@ metadata/light_flicker = 0.08
 metadata/light_sleeps = true
 metadata/light_tint = Color(1, 0.72, 0.38, 1)
 
-[node name="Lantern4" type="Sprite2D" parent="Scenery" groups=["hub_lantern"]]
+[node name="Lantern4" type="Sprite2D" parent="Scenery" groups=["hub_lantern", "cast_shade"]]
 texture_filter = 1
 position = Vector2(1098, 648)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("30_lantern")
 offset = Vector2(-6, -50)
 flip_h = true
+metadata/casts = 52.5
+metadata/casts_art = ExtResource("lantern_thrown_flipped")
+metadata/casts_below = 12.0
 
 [node name="Flame" type="Marker2D" parent="Scenery/Lantern4" groups=["light_spot"]]
 position = Vector2(-30, -62)
@@ -672,19 +688,25 @@ texture = ExtResource("4_wardrobe")
 offset = Vector2(0, -78)
 hframes = 5
 
-[node name="Heap" type="Sprite2D" parent="Scenery" groups=["hub_heap"]]
+[node name="Heap" type="Sprite2D" parent="Scenery" groups=["hub_heap", "cast_shade"]]
 texture_filter = 1
 position = Vector2(800, 714)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("33_heap")
 offset = Vector2(0, -42)
+metadata/casts = 58.0
+metadata/casts_art = ExtResource("heap_thrown")
+metadata/casts_below = 60.0
 
-[node name="WashingLine" type="Sprite2D" parent="Scenery"]
+[node name="WashingLine" type="Sprite2D" parent="Scenery" groups=["cast_shade"]]
 texture_filter = 1
 position = Vector2(980, 476)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("31_line")
 offset = Vector2(0, -44)
+metadata/casts = 110.0
+metadata/casts_art = ExtResource("washing_line_thrown")
+metadata/casts_below = 62.0
 
 [node name="Piece1" type="Sprite2D" parent="Scenery/WashingLine" groups=["hub_washing"]]
 texture_filter = 1

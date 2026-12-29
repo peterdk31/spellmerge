@@ -286,12 +286,13 @@ static func _stand_shades(layout: Node2D) -> void:
 		var shade := CastShade.new()
 		shade.name = "CastShade"
 		shade.laid = true
-		shade.art = sprite.texture
-		if sprite.hframes * sprite.vframes > 1:
+		shade.art = sprite.get_meta(CastShade.CASTS_ART, sprite.texture) as Texture2D
+		if shade.art == sprite.texture and sprite.hframes * sprite.vframes > 1:
 			shade.region = ArtPixels.frame_of(sprite)
 		var drawn: Rect2 = sprite.get_rect()
 		shade.position = Vector2(drawn.get_center().x, drawn.end.y)
 		shade.height = float(sprite.get_meta(CastShade.CASTS, 0.0))
+		shade.below = float(sprite.get_meta(CastShade.CASTS_BELOW, 0.0)) / maxf(shade.height, 0.01)
 		sprite.add_child(shade)
 
 

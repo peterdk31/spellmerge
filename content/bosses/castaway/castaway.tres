@@ -547,7 +547,7 @@ mass = 6.0
 spell_scale = 1.5
 resist_possess = 0.7
 resist_fire = 0.2
-resist_frost = 0.8
+resist_frost = 0.6
 cast_at_most = 30.0
 resist_lightning = -0.25
 

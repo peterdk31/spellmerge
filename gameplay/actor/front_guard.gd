@@ -103,7 +103,8 @@ func take_phase(front: EnemyPhase.Front) -> void:
 		mode = front
 	if front == EnemyPhase.Front.GONE:
 		broken = false
-		whole = 1.0
+		# (One that wears is left in rags: its body may keep them, as the Castaway its sail.)
+		whole = 0.0 if wears != null else 1.0
 		raise_left = 0.0
 
 
@@ -203,8 +204,8 @@ func _stop_beams(guards: bool) -> void:
 	if struck.is_finite():
 		_show_stop(struck, middle)
 		_wear(dealt)
-		guards = guards and not broken
-	if guards:
+	# (A shot this step or a beam since the last may have broken it.)
+	if guards and not broken:
 		fronts.lay(actor.id, actor.team(), middle, actor.aim, deg_to_rad(half_arc), reach)
 	else:
 		fronts.lift(actor.id)
@@ -241,6 +242,9 @@ func _break() -> void:
 
 ## A new one comes up, `delta` of it.
 func _raise(delta: float) -> void:
+	if delta <= 0.0:
+		# Frozen: it waits, and so does its cue.
+		return
 	if raise_left >= wears.raise_seconds:
 		_tell(wears.raise_cue)
 	raise_left -= delta
@@ -275,7 +279,7 @@ func _stop_shots(delta: float) -> void:
 		if not _comes_from_front(at - middle, actor.projectiles.get_velocity_of(slot), actor.projectiles.get_radius_of(slot)):
 			continue
 		# Asked while it still flies: its damage is its own (an echo's, an infusion's), and its colour.
-		var tint: Color = actor.projectiles.get_core_of(slot)
+		var tint: Color = actor.projectiles.get_core_of(slot) if wears != null else Color.WHITE
 		var damage: float = actor.projectiles.damage_of(actor.projectiles.get_tag_of(slot), slot) if wears != null else 0.0
 		if actor.projectiles.block_shot(slot, actor.id, 0):
 			_show_stop(at, middle, tint)

@@ -353,6 +353,25 @@ func test_a_phase_that_takes_it_for_good_says_so_and_no_new_one_comes() -> void:
 	check_equal(said.size(), 1, "once")
 	fx.run(body, 120)
 	check(not body.front_guard.is_whole() and not body.front_guard.is_guarding(), "and stays away")
+	check_equal(body.front_guard.whole, 0.0, "in rags")
+
+
+## Regressions (the review): broken by a shot, it stopped the beams of one more step; and frozen as a new one was due, it
+## told its cue at every step.
+func test_broken_it_stops_no_beam_and_frozen_it_says_nothing() -> void:
+	var body: Actor = _worn_body(0.02, 0.1)
+	var guard: FrontGuard = body.front_guard
+	check(fx.projectiles.fronts.live == 1, "up, the beams know it")
+	guard._wear(100.0)
+	guard._stop_beams(true)
+	check_equal(fx.projectiles.fronts.live, 0, "broken in this very step, they know it no more")
+	var said: Array[StringName] = _cues()
+	for i in 10:
+		guard._raise(0.0)
+	check(said.is_empty(), "frozen: nothing")
+	guard._raise(0.1)
+	guard._raise(0.1)
+	check_equal(said, [&"test_raises"] as Array[StringName], "then once")
 
 
 func test_put_aside_it_stops_nothing_and_its_body_is_no_easier_to_daze() -> void:

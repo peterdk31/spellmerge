@@ -2054,7 +2054,7 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 	if _state_left <= 0.0 or not casts_now() or (plan.by_circle and actor.circled_by == 0):
 		AIStands.leave(self, plan)
 		_let_go()
-		if casts_now() and _sees_out(intent):
+		if casts_now() and _sees_out(delta, intent):
 			return
 		AIStands.lift(self)
 		AIAttackPlans.unbrace(self)
@@ -2083,7 +2083,7 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 	if plan.each_another and attack_aimed.size() < plan.staffs.size() and attack_since() >= plan.gap * attack_aimed.size() and _leaves_none():
 		_aim_at_another()
 	if plan.follows and target != null and not _attack_locked() and not AIAttackPlans.has_set_off(self):
-		_aim_attack()
+		_aim_attack(delta)
 	intent.aim = _locked_aim
 	AIAttackPlans.hold(self, _state_left, intent)
 
@@ -2149,7 +2149,7 @@ func _aim_at_another() -> void:
 
 ## Its time over, an attack whose profile locks its aim sees a wind-up already begun out before it ends: walking
 ## off, its brain would turn the aim, and the lane, after its target to the last.
-func _sees_out(intent: ActorIntent) -> bool:
+func _sees_out(delta: float, intent: ActorIntent) -> bool:
 	if AIAttackPlans.current(self).plants != null and AIAttackPlans.winding(self) >= 0:
 		# What still winds up leaves from where its staff stands, with it.
 		intent.move = Vector2.ZERO
@@ -2158,7 +2158,7 @@ func _sees_out(intent: ActorIntent) -> bool:
 	if profile.aim_lock <= 0.0 or AIAttackPlans.winding(self) < 0:
 		return false
 	if AIAttackPlans.current(self).follows and target != null and not _attack_locked():
-		_aim_attack()
+		_aim_attack(delta)
 	intent.move = Vector2.ZERO
 	intent.aim = _locked_aim
 	return true
@@ -2180,8 +2180,9 @@ func attack_since() -> float:
 	return AIAttackPlans.current(self).seconds - _state_left if state == State.ATTACK else -1.0
 
 
-## Aims the attack under way at its target, by its first staff's cast.
-func _aim_attack() -> void:
+## Aims the attack under way at its target, by its first staff's cast: at once, or, one that drags its aim
+## (`AttackPlan.drags`), so far as it turns in `delta` seconds (0: it begins).
+func _aim_attack(delta: float = 0.0) -> void:
 	if AIAttackPlans.current(self).plants != null:
 		_locked_aim = AIAttackPlans.current(self).plants.way()
 		return
@@ -2195,7 +2196,12 @@ func _aim_attack() -> void:
 	elif AIAttackPlans.current(self).by_circle or AIAttackPlans.current(self).staffs.is_empty():
 		_locked_aim = now.normalized()
 	else:
-		_locked_aim = _aim_for(actor.caster.next_cast_sense(maxi(AIAttackPlans.hand_of(self, AIAttackPlans.current(self).staffs[0]), 0)), now, _attack_lead)
+		var drags: float = AIAttackPlans.current(self).drags
+		var way: Vector2 = _aim_for(actor.caster.next_cast_sense(maxi(AIAttackPlans.hand_of(self, AIAttackPlans.current(self).staffs[0]), 0)), now, _attack_lead if drags <= 0.0 else 0.0)
+		if drags > 0.0 and delta > 0.0:
+			var most: float = deg_to_rad(drags) * delta * _pace()
+			way = DMath.rotated(_locked_aim, clampf(DMath.angle_to(_locked_aim, way), -most, most))
+		_locked_aim = way
 
 
 ## Lets go of the staff on hand `hand`.

@@ -233,6 +233,8 @@ A pattern is in the air for 75 to 100% of every phase but the Lesson (59 to 85%:
 
 **The tools** (`tests/bots/`): `wizard_perfect.gd` looks for a walk with no hit in it, `wizard_bots.gd` plays the whole fight with bots, `wizard_fight.gd` prints each attack, cast and hit with its time.
 
+**Walked out of** (2026-12-29): both hammers and both Crescents of the last phase, played in the real fight with Everyone going on, from a snapshot as each was warned of: a player put 0, 30, 60 and 100 px from him, on four sides, walks (90 px a second, no dash) one way until the blow falls and one way for a second after. The best of those walks was never met by the hammer or its shock; it took one shot of 22.5 after the hammer fell at most, and one cut of the Crescent (18.75). What else it took had struck before the blow fell, from shots already in the air where the player was put: with them the best walk cost 0 to 59 from 42 of the 48 places with a floor, and 66 to 156 from the other six. A longer warning changes none of that, so nothing of his was changed. Standing still cost 81 to 1716. The blows alone: `test_a_walk_gets_out_of_his_last_blows`.
+
 ## Step 2 as built
 
 **He is drawn live** (`content/bosses/wizard/wizard.tscn`): the robe, the hat, the beard and the shaft in it are one shader (`night.gdshader`), the staff is the Favourite's own art, and each kind of blow is a `BearerGesture` that says how the staff is drawn back and where it strikes.

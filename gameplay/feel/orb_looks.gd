@@ -112,13 +112,24 @@ func _drop_gone(view: ShotView, delta: float) -> void:
 
 func _find_new(view: ShotView) -> void:
 	var high: int = view.slot_high()
+	# Each slot by its look alone, and only one with a ball's looks is asked the rest: this goes through
+	# up to LOOKED slots every frame, and hardly ever finds one.
+	var shot_looks: PackedInt32Array = view._look
+	var held: int = shot_looks.size()
+	var wanted: int = _wanted
+	var at: int = _next
 	for i in mini(LOOKED, high):
-		_next = _next + 1 if _next + 1 < high else 0
-		if _slots.size() < MOST and _is_ball(view, _next) and not _slots.has(_next):
-			_slots.append(_next)
-			_seqs.append(view.get_seq_of(_next))
+		at += 1
+		if at >= high:
+			at = 0
+		if at >= held or (shot_looks[at] & wanted) != wanted:
+			continue
+		if _slots.size() < MOST and _is_ball(view, at) and not _slots.has(at):
+			_slots.append(at)
+			_seqs.append(view.get_seq_of(at))
 			_ages.append(0.0)
 			_ends.append(0.0)
+	_next = at
 
 
 func _write(view: ShotView, n: int, fraction: float) -> void:

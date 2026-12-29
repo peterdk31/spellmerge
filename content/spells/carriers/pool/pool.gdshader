@@ -53,6 +53,9 @@ render_mode blend_premul_alpha;
 // The spark pool's share (set by the projectile manager, 1.0 is everything): the fraction of
 // every shot's particles drawn this frame.
 uniform float particle_share = 1.0;
+// How much of all that this material draws is seen (1: whole), as `prop_tops.gdshaderinc` has it for what flies: broken, it
+// fades whole (Feel's `shatter_looks.gd`).
+uniform float whole_share = 1.0;
 
 const float GRID = 24.0;
 // Its oval's half width and half depth in its hit size as drawn (STILL_HIT), its card's `look_shape`
@@ -438,5 +441,5 @@ vec4 body_look() {
 }
 
 void fragment() {
-	COLOR = body_look();
+	COLOR = body_look() * whole_share;
 }

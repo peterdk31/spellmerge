@@ -10,6 +10,8 @@ const vec3 P_BASE[5] = vec3[](vec3(0.231, 0.451, 0.788), vec3(0.851, 0.278, 0.47
 const vec3 P_LIGHT[5] = vec3[](vec3(0.498, 0.753, 0.941), vec3(0.961, 0.604, 0.722), vec3(0.561, 0.831, 0.416), vec3(0.788, 0.604, 0.941), vec3(0.890, 0.812, 0.420));
 const float ENEMY_PLAYER = 4.0;
 const vec3 OUTLINE = vec3(0.078, 0.071, 0.122);
+// How deep a shade of its ramp's shadow the thin dark edge round a shot's core is (shot_head.gdshaderinc, `EDGE_WIDE`).
+const float EDGE_DEEP = 0.5;
 const vec3 FIRE_BASE = vec3(0.878, 0.349, 0.184);
 const vec3 FIRE_LIGHT = vec3(1.0, 0.635, 0.235);
 const vec3 ICE_LIGHT = vec3(0.769, 0.965, 0.949);

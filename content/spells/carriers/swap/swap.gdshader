@@ -38,6 +38,8 @@ const vec2 CIRCLE = vec2(2.6, 2.2);
 const int TRAIL = 6;
 const float TRAIL_STEP = 2.2;
 const float TRAIL_LAG = 0.012;
+// How many of its places, from the head back, have the dark edge.
+const int EDGED = 2;
 
 // What the vertex stage hands a pixel (by mode; see `fragment`): the pixel's world position, the
 // mode, two numbers and four colours.
@@ -159,6 +161,7 @@ void fragment() {
 		int sparks = n > 1.5 ? int(n) : 2;
 		float m = -1.0;
 		int who = 0;
+		bool edge = false;
 		for (int j = TRAIL - 1; j >= 0; j--) {
 			float f = float(j);
 			float turn = v0.z - f * v1.z;
@@ -171,7 +174,11 @@ void fragment() {
 				float fk = float(k);
 				float a = turn + TAU * fk / float(sparks);
 				float shade = k == 0 ? head : max(head - 1.0, 0.0);
-				float d = twinkle_px(P, at + vec2(cos(a), sin(a)) * CIRCLE * v0.w, shade, fract(sim_time * (1.3 + 0.37 * f + 0.2 * fk) + 0.21 * f + 0.5 * fk));
+				vec2 spark = at + vec2(cos(a), sin(a)) * CIRCLE * v0.w;
+				// The thin dark edge every core has (`EDGE_DEEP`): the art pixels round the sparks at the head.
+				vec2 beside = abs(c - floor(spark) - 0.5);
+				edge = edge || (j < EDGED && max(beside.x, beside.y) < 1.0);
+				float d = twinkle_px(P, spark, shade, fract(sim_time * (1.3 + 0.37 * f + 0.2 * fk) + 0.21 * f + 0.5 * fk));
 				if (d >= 0.0) {
 					m = d;
 					who = k;
@@ -179,7 +186,7 @@ void fragment() {
 			}
 		}
 		vec3 own = m > 1.5 ? c1.rgb : (m > 0.5 ? c2.rgb : c3.rgb);
-		colour = m > 2.5 ? c0 : (m > -0.5 ? vec4(palette_turn(inf, who, int(m), own), 1.0) : vec4(0.0));
+		colour = m > 2.5 ? c0 : (m > -0.5 ? vec4(palette_turn(inf, who, int(m), own), 1.0) : (edge ? vec4(c3.rgb * EDGE_DEEP, 1.0) : vec4(0.0)));
 	}
 	// Only the box's pixels: the rest of the triangle is outside the quad.
 	bool inside = all(greaterThanEqual(c, box.xy)) && all(lessThan(c, box.zw));

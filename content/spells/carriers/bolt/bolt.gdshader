@@ -12,9 +12,10 @@ render_mode blend_premul_alpha, world_vertex_coords;
 // (`ProjectileManager.register_body(shader, MESH_HEAD)`), warmed before the first room.
 // To give the bolt a look of its own past its core, replace the include with a copy of it.
 
-// The bolt's core: a diamond body (`HEAD_BODY`) and diagonal rays (`HEAD_RAY`) past it.
+// The bolt's core: a diamond body (`HEAD_BODY`), diagonal rays (`HEAD_RAY`) past it and the pixels round them (`HEAD_RAY_EDGE`).
 #define HEAD_BODY(q) (abs(q.x) + abs(q.y))
 #define HEAD_RAY(a, r, reach) (a.x == a.y && a.x + a.y > r && a.x <= reach * 0.75)
+#define HEAD_RAY_EDGE(a, reach) (abs(a.x - a.y) <= 1.0 && min(a.x, a.y) <= reach * 0.75)
 
 // A player's biggest bolts are suns (shot_big.gdshaderinc).
 #define BIG_LOOK

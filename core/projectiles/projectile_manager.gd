@@ -562,8 +562,8 @@ const LEAF_TINT: Color = Color("c6d46e")
 ## LOOK_GRID / 2 x zoom from its front, for its tail (48 px at zoom 1), the particles it gives off
 ## and its glow. Its core is about 3 x zoom pixels across, and every line stays one pixel. The
 ## zoom is this many per pixel of hit radius, rounded and at least one (at most LOOK_ZOOM_MAX),
-## so a bolt (radius 5) has zoom 1, a bigger one 2 and a rune 4: a shot is drawn smaller than
-## its hit size and hits wider than it looks.
+## so a bolt (radius 5) has zoom 1, a bigger one 2 and a rune 4: a player's shot is drawn smaller
+## than its hit size and hits wider than it looks (an enemy's core is as wide as it hits: shot_head.gdshaderinc).
 const LOOK_GRID: int = 24
 const LOOK_LENGTH: int = 72
 const LOOK_CELL_PER_RADIUS: float = 0.25

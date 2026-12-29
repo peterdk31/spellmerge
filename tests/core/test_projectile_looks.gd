@@ -192,7 +192,7 @@ func test_shots_are_drawn_about_their_hit_size_in_whole_pixels() -> void:
 	check_equal(ManagerScript.look_length(5.0), 72.0, "and 72 px long, for its tail")
 	check_equal(ManagerScript.look_length(8.0), 144.0, "which grows with the zoom too")
 	var cell: float = ManagerScript.look_size(5.0) / ManagerScript.LOOK_GRID
-	check(3.0 * cell < 2.0 * 5.0, "the 3-cell core of a bolt is narrower than its hit circle: it hits wider than it looks")
+	check(3.0 * cell < 2.0 * 5.0, "a player's bolt's 3-cell core is narrower than its hit circle: it hits wider than it looks")
 	var slot: int = mgr.spawn(0, Vector2(100.0, 100.0), Vector2(100.0, 0.0), 1.0, 5.0)
 	mgr.update_draw(1.0)
 	var buffer: PackedFloat32Array = mgr._draw_node.multimesh.buffer
@@ -716,20 +716,33 @@ func test_a_births_flags_and_layers_come_back_whole() -> void:
 
 ## ART2: a shot's core is drawn at the art's detail (docs/STYLE.md, "The picture and the art's
 ## detail"): in art pixels, ART_DETAIL a world unit (ArtDetail's), moving by them, its box holding
-## its rays; pierce's line is drawn for a speck too and over the shadow edge; the bolt reshapes it
+## its rays; pierce's line is drawn for a speck too and over the dark edge; the bolt reshapes it
 ## with its own measure and rays.
 func test_a_shot_core_is_drawn_at_the_arts_detail() -> void:
 	var include: String = FileAccess.get_file_as_string("res://core/projectiles/shot_head.gdshaderinc")
 	check(not include.contains("const float HEAD_DETAIL"), "it reads the one ART_DETAIL (shot_palette), tied to ArtDetail.DETAIL there")
 	check(include.contains("vec2 px = floor(at * ART_DETAIL);") and include.contains("vec2 A = floor(P * ART_DETAIL);"), "its middle and its pixels are art pixels")
-	check(include.contains("float half_size = (reach + 2.0) / ART_DETAIL;"), "its box holds its rays and its edge, in world units")
+	check(include.contains("float half_size = (max(reach, r + EDGE_WIDE) + 1.0) / ART_DETAIL;"), "its box holds its rays and its edge, in world units")
 	var fragments: String = include.get_slice("// ---- Fragments ----", 1)
 	var line: int = fragments.find("on_line(A + 0.5")
-	var edge: int = fragments.find("shadow edge, on the lower right")
-	check(line > 0 and edge > line, "pierce's line is drawn before (over) the shadow edge")
+	var edge: int = fragments.find("c3.rgb * EDGE_DEEP")
+	check(line > 0 and edge > line, "pierce's line is drawn before (over) the dark edge")
 	check(fragments.find("} else if (v1.x < 1.0e6") > 0 and not fragments.contains("!speck && v1.x"), "and for a speck too")
 	var bolt: String = FileAccess.get_file_as_string("res://content/spells/carriers/bolt/bolt.gdshader")
-	check(bolt.contains("#define HEAD_BODY") and bolt.contains("#define HEAD_RAY") and bolt.find("#define HEAD_RAY") < bolt.find("#include"), "the bolt reshapes the core before it includes the head")
+	check(bolt.contains("#define HEAD_BODY") and bolt.contains("#define HEAD_RAY") and bolt.find("#define HEAD_RAY_EDGE") > 0 and bolt.find("#define HEAD_RAY_EDGE") < bolt.find("#include"), "the bolt reshapes the core before it includes the head")
+
+
+## The owner, 2026-12-29: "Thin dark edge everywhere". Every core has it, a speck's and the swap's sparks too, whatever
+## it flies over; an enemy's core and its edge fill the circle it hits in; and a player's gem keeps both as it opens
+## into a sun.
+func test_every_core_has_a_thin_dark_edge() -> void:
+	var include: String = FileAccess.get_file_as_string("res://core/projectiles/shot_head.gdshaderinc")
+	var fragments: String = include.get_slice("// ---- Fragments ----", 1)
+	check(fragments.contains("} else if (speck ? q.x >= -1.0 && q.y >= -1.0 && q.x <= 2.0 && q.y <= 2.0 : d <= v0.z + EDGE_WIDE || HEAD_RAY_EDGE(a, v0.w)) {"), "round a speck, a body and its rays")
+	check(include.contains("r = !speck && L.player == ENEMY_PLAYER ? max(r, hits * ART_DETAIL - EDGE_WIDE) : r;"), "an enemy's is drawn as wide as it hits")
+	check(FileAccess.get_file_as_string("res://content/spells/carriers/swap/swap.gdshader").contains("vec4(c3.rgb * EDGE_DEEP, 1.0)"), "the swap's sparks have it")
+	var gem: String = FileAccess.get_file_as_string("res://core/projectiles/shot_big.gdshaderinc").get_slice("vec4 big_gem(", 1)
+	check(gem.contains("d <= r + EDGE_WIDE || HEAD_RAY_EDGE(") and gem.contains("dark.rgb * EDGE_DEEP") and gem.contains("HEAD_FACET(r)"), "a sun opens from the same gem")
 
 
 ## ART2: the other shot shaders work their shapes out at the middle of each art pixel (`art_centre`,

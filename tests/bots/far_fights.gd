@@ -12,7 +12,7 @@ extends "res://tests/support/screenshot.gd"
 ## of a boss that is hardly hurt is seen; the table says how often), `--rounds` (they go round a front that stops their
 ## shots, as somebody does who knows it; without it they strafe as if there were none), `--place=N` (the builds of place
 ## N in place of the boss's own), `--part=1/4` (the first of four parts of the fights, to play them at the same time),
-## `--table` (plays nothing).
+## `--table` (plays nothing). Under `xvfb-run`, without `--headless` and with Godot's `--write-movie`, it is filmed.
 ##
 ## Each fight is kept as `user://far_fights/<boss>_<players>_<build>_<seed>.json` (`_nodash`, `_rounds`, `_place<N>` after the seed), and the tables are made of all of the
 ## bosses asked for that lie there: play the parts, then ask for `--table`. Clear the folder after a boss is changed.
@@ -81,6 +81,10 @@ func _init() -> void:
 
 
 func take() -> void:
+	# (`--write-movie` films the fight, sound and all: every frame is drawn.)
+	if OS.has_feature("movie"):
+		draw_between = true
+		_set_drawing(true)
 	if not need(["Registry", "Flow", "PlayerInput", "Events", "Projectiles", "Actors", "Combat"]):
 		return
 	_flow = root.get_node("Flow")
@@ -219,7 +223,7 @@ func _fight(boss: StringName, players: int, build: StringName, dice: int) -> voi
 	_reader.rounds = _rounds
 	_tally = Tally.new()
 	var health: float = _boss.health.max_health
-	for partner in _boss.partners:
+	for partner: Actor in _boss.partners:
 		health += partner.health.max_health
 	_tally.begin(boss, players, build, dice, health)
 	_threatened_at.resize(players)
@@ -227,7 +231,8 @@ func _fight(boss: StringName, players: int, build: StringName, dice: int) -> voi
 	_in_attack.clear()
 	_rested = -1
 	_phase = 0
-	_last_phase = _boss.data.phases.size()
+	# (A partner stands among the pieces too: only a body that bursts has them for its last phase.)
+	_last_phase = _boss.data.phases.size() if not _boss.data.phases.is_empty() and _boss.data.phases[-1].bursts else 0
 	_tick = 0
 	var grid: RoomGrid = _boss.projectiles.grid()
 	for seat in players:
@@ -273,7 +278,17 @@ func _push_on() -> void:
 	var phases: Phases = _boss.phases
 	if phases == null or _tally.phase(_phase)["seconds"] < _most_phase or phases.current + 1 >= _boss.data.phases.size():
 		return
-	var mark: float = _boss.health.max_health * _boss.data.phases[phases.current + 1].health_below
+	var next: EnemyPhase = _boss.data.phases[phases.current + 1]
+	if next.partner_falls:
+		# It is one of the two who ends it: whichever is hurt the most falls.
+		var worst: Actor = _boss
+		for partner: Actor in _boss.partners:
+			if partner.health.health / partner.health.max_health < worst.health.health / worst.health.max_health:
+				worst = partner
+		_tally.record["pushed"] += 1
+		root.get_node("Combat").call("hit", -1, worst, worst.health.max_health * 10.0)
+		return
+	var mark: float = _boss.health.max_health * next.health_below
 	if _boss.health.health > mark:
 		_boss.health.health = mark
 		_tally.record["pushed"] += 1
@@ -303,7 +318,8 @@ func _look_round() -> bool:
 	var whole: Array = Array(_own) + Array((_flow.get(&"bursts") as BurstLines).pieces)
 	if is_instance_valid(_boss):
 		whole.append(_boss)
-		whole.append_array(_boss.partners)
+		for partner in _boss.partners:
+			whole.append(partner)
 	whole = whole.filter(func(body: Variant) -> bool: return is_instance_valid(body) and not (body as Actor).is_dying())
 	_own.assign(_foes.filter(func(body: Actor) -> bool: return whole.has(body) or is_instance_valid(body.half_of) and whole.has(body.half_of)))
 	if not _own.is_empty() and (not is_instance_valid(_boss) or not _own.has(_boss)):

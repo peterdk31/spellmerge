@@ -125,6 +125,10 @@ func _look_blows(foes: Array[Actor]) -> void:
 				_shown[key] = [LANE_LASTS if sense.moves_along else AFTER_BLOW, PackedFloat32Array([from.x, from.y, to.x, to.y, minf(sense.radius, LANE_WIDE)])]
 			elif sense.lands:
 				var there: Vector2 = from + foe.aim.normalized() * sense.land_reach
+				if sense.home_reach > 0.0:
+					# It comes down on whom it goes for, not at the end of its jump.
+					var after: Actor = _after(foe)
+					there = after.place() + after.body_offset if after != null and after.place().distance_to(foe.place()) <= sense.home_reach else from
 				_shown[key] = [LANE_LASTS, Vector4(there.x, there.y, 0.0, sense.land_radius)]
 			elif sense.close_reach > 0.0 and sense.close_reach <= BLOWS_REACH:
 				_shown[key] = [AFTER_BLOW, Vector4(from.x, from.y, sense.strikes_from, sense.close_reach)]
@@ -142,6 +146,12 @@ func _look_blows(foes: Array[Actor]) -> void:
 			beams[row] = shown[1]
 			beams_of[row] = whose
 			row -= 1
+
+
+## Whom `foe` goes for now (null: nobody).
+static func _after(foe: Actor) -> Actor:
+	var mind := foe.controller as AIController
+	return mind.brain.target as Actor if mind != null and mind.brain != null else null
 
 
 func _look_fences(boss: Actor) -> void:

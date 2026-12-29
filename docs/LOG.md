@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-29: The benchmark's wizards are hit as in play
+
+They were kept alive by the protection a wizard has for a moment after it is brought back, so in every row four wizards wore its ring all through, which play never shows, and nothing hit them, so what a hit shows and moves was not measured. Now hits land and only take no health. The first thing it told was the panel drawn anew at each drain of the stagger line (the entry below). The web rows' draw limits came down where a row takes less, none went up, and the Old Broom's row has limits. The Spade is still 6 draw calls over its limit.
+
 ## 2026-12-29: A hit wizard's panel is no longer drawn anew every frame
 
 A corner panel is drawn into a picture of its own and shown as that until something on it changes. The stagger line under the health does change, a little every frame while the meter drains after a hit, and so the whole panel was drawn again each of those frames: about 12 draw calls a player on the web, near 50 with four in a fight. The benchmark never told, for its wizards could not be hurt. Both lines are drawn over the picture by the panel's live layer now, as the staffs' mana lines are.

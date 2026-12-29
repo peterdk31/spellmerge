@@ -122,3 +122,48 @@ func test_every_run_has_the_castle_gardens_fourth() -> void:
 			check(stands.any(func(room: RoomBase) -> bool: return room.id == pair[1]), "%s: %s" % [id, pair[1]])
 	for boss: StringName in [&"rake", &"shears"]:
 		check((_registry.get_resource(&"bosses", boss) as EnemyBase).biomes == ([&"gardens"] as Array[StringName]), "%s is the gardens' alone" % boss)
+
+
+## How hard the bosses hit, place by place (the owner, 2026-12-29: "bosses should hit harder"): never less from a place
+## to the next, the first as their data says, and the same in every run of all five. The elites and the others too, less
+## than the bosses ("a bit more for each place, up to about 1.4 times in the last").
+func test_the_foes_hit_harder_from_place_to_place() -> void:
+	var tables: Array[PackedFloat32Array] = []
+	for id: StringName in [&"chambers", &"chambers_long", &"crypt"]:
+		var run := _registry.get_resource(&"runs", id) as RunDefinition
+		check_equal(run.scaling.per_place.size(), run.chambers.size() if run.is_chambers() else run.biomes.size(), "%s: a row a place" % id)
+		tables.append(run.scaling.harm_table())
+		var before: float = 1.0
+		var least: float = 1.0
+		for place: PlaceHarm in run.scaling.per_place:
+			check(place.bosses >= before and place.bosses <= 2.0, "%s: x%s after x%s" % [id, place.bosses, before])
+			check(place.elites <= place.bosses and place.others <= place.bosses, "%s: nobody more than the bosses" % id)
+			check(place.elites >= least and place.others >= least and maxf(place.elites, place.others) <= 1.4, "%s: the elites x%s, the others x%s" % [id, place.elites, place.others])
+			least = minf(place.elites, place.others)
+			before = place.bosses
+		check_equal(run.scaling.per_place[0].bosses, 1.0, "%s: the first place's as their data says" % id)
+	check(tables[0] == tables[1] and tables[0] == tables[2], "one table for them all")
+	for trial: Array in [[&"shore_chambers", 2], [&"gardens_chambers", 3], [&"wizards_castle_trial", 4]]:
+		var alone := (_registry.get_resource(&"runs", trial[0]) as RunDefinition).scaling.harm_table()
+		check_equal(alone, tables[0].slice(trial[1] * 3, trial[1] * 3 + 3), "%s: its place's row" % trial[0])
+
+
+## Those measured as hard enough already keep their own numbers: the Wizard and the Favourite whole, and the Lightning
+## Rod's Call, and the Blowpipe (its power is for its one dart, and an elite's rolled staffs would pass 35 with more).
+func test_who_hits_as_hard_wherever_they_stand() -> void:
+	var own_bodies: Array[StringName] = []
+	var own_staffs: Array[String] = []
+	for item: Resource in _registry.get_all(&"bosses") + _registry.get_all(&"enemies"):
+		var boss := item as EnemyBase
+		if boss.own_harm:
+			own_bodies.append(boss.id)
+		var lists: Array = [boss.staffs]
+		for phase: EnemyPhase in boss.phases:
+			lists.append(phase.staffs)
+		for list: Array in lists:
+			for entry: StaffCards in list:
+				if entry.staff.own_harm and not own_staffs.has(entry.staff.display_name):
+					own_staffs.append(entry.staff.display_name)
+	own_bodies.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	check_equal(own_bodies, [&"blowpipe", &"favourite", &"wizard"] as Array[StringName], "the bodies")
+	check_equal(own_staffs, ["The Call"] as Array[String], "the staffs")

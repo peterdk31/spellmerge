@@ -851,6 +851,10 @@ signal run_room_scaled(scale: float)
 ## scale with one player, by its depth only; the owner, 2026-11-19), sent with `run_room_scaled`.
 ## Heard by difficulty, which keeps it on each enemy (`Actor.room_level`) for its aim (`AimTuning`).
 signal run_room_leveled(level: float)
+## Sender: flow. How much harder the foes of the place the room lies in hit (`RunScaling.per_place`): its bosses, its
+## elites and the others, sent with `run_room_scaled`. Heard by difficulty, which puts it on each that stands
+## (`Actor.harm`).
+signal run_place_harmed(bosses: float, elites: float, others: float)
 ## Sender: run (connected biomes CB10, "Run stats"). The run's own changes of the run stats
 ## (`RunStats`: its definition's rule changes of the `RUN_STAT` target whose flags the run's
 ## unlocks hold, in order; empty for none), as a run begins (`run_begun`), before its rooms' fights

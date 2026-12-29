@@ -274,7 +274,7 @@ const CHILDREN_A_TELLING: int = 50
 enum State { IDLE, RUNNING, INTRO, LOADING }
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_chosen_shown", &"_chosen_props", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv", &"_party_points", &"_ids_scratch", &"_move_spots", &"_pocket_rooms", &"_rested_in", &"_rested_for", &"_woken"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_chosen_shown", &"_chosen_props", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_driven_all", &"_world_xf", &"_world_inv", &"_party_points", &"_ids_scratch", &"_move_spots", &"_pocket_rooms", &"_rested_in", &"_rested_for", &"_woken"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_enemies", &"_wizards"]
 ## Not state: the functions that only make what is drawn (core/sim/README.md, "The line"): the
@@ -343,8 +343,10 @@ var _room: RoomBase = null
 var _wizard_scene: PackedScene = null
 var _enemies: Array[Node] = []
 var _wizards: Array[Node2D] = []
-## Scratch: by seat, the body it drives now (`_driven_bodies`, for the locks' step).
+## Scratch: by seat, the body it drives now (`_driven_bodies`), without those gone and with them: a list of
+## its own each, so both may be held at once.
 var _driven: Array[Node2D] = []
+var _driven_all: Array[Node2D] = []
 var _downed: Array[bool] = [false, false, false, false]
 var _restart_left: float = -1.0
 ## By seat: seconds until that seat's downed wizard stands up by itself (`RoomBase.stand_up_after`,
@@ -1902,12 +1904,13 @@ func _lay_islets() -> void:
 ## key and opens a key door with its own (`LockDoors.step`). Without the actors service (a test's
 ## world), each seat's wizard.
 func _driven_bodies(and_gone: bool = false) -> Array[Node2D]:
-	_driven.resize(PLAYER_SLOTS)
+	var out: Array[Node2D] = _driven_all if and_gone else _driven
+	out.resize(PLAYER_SLOTS)
 	for seat in PLAYER_SLOTS:
 		var id: int = actors.actor_of_seat(seat) if actors != null else ActorsScript.NONE
 		var body: Node2D = actors.node_of(id) as Node2D if id != ActorsScript.NONE else get_wizard(seat)
-		_driven[seat] = null if not and_gone and body is Actor and (body as Actor).is_gone() else body
-	return _driven
+		out[seat] = null if not and_gone and body is Actor and (body as Actor).is_gone() else body
+	return out
 
 
 ## Add the wizard of a player who joined mid-run: at the room's spawn for joiners when it has them
@@ -3555,8 +3558,8 @@ func _trick_rules(ids: Array[StringName]) -> Array[TrickBase]:
 
 
 ## The Magician's tricks played on: one that ends clears its room and pays each player by how they did.
-func _step_tricks(delta: float) -> void:
-	for room: int in tricks.step(delta, _driven_bodies(true), Sim.found(self)):
+func _step_tricks(delta: float, driven_all: Array[Node2D]) -> void:
+	for room: int in tricks.step(delta, driven_all, Sim.found(self)):
 		if life.has(room, RoomLife.CLEARED):
 			continue
 		_clear_biome_room(room)
@@ -4047,23 +4050,27 @@ func _step_biome(delta: float) -> bool:
 	if gated != GatherDoors.NONE and fades.dark(_gate_seats(gated)) and _ready_to_move_all(_gate_spots(gated)):
 		_open_gate(gated)
 	_step_boss_joins(delta)
-	locks.step(_driven_bodies(), life, projectiles.grid() if projectiles != null else null)
-	runes.step(delta, biome.map, locks, life, get_wizard, _driven_bodies(), _dark_and_ready)
+	# Who drives what, asked once for all that is left of the tick (eight times until 2026-12-29): nothing
+	# from here to the map's teleport changes it (a rune moves only a wizard that is there and driven).
+	var driven: Array[Node2D] = _driven_bodies()
+	var driven_all: Array[Node2D] = _driven_bodies(true)
+	locks.step(driven, life, projectiles.grid() if projectiles != null else null)
+	runes.step(delta, biome.map, locks, life, get_wizard, driven, _dark_and_ready)
 	passed_gates.follow(locks)
-	build_gates.step(passed_gates, biome, projectiles.grid() if projectiles != null else null, _driven_bodies(true), _enemies)
-	for room: int in puzzles.step(delta, _driven_bodies()):
+	build_gates.step(passed_gates, biome, projectiles.grid() if projectiles != null else null, driven_all, _enemies)
+	for room: int in puzzles.step(delta, driven):
 		# Solved: its room is cleared (once), its reward offered (open-world OW6).
 		if not life.has(room, RoomLife.CLEARED):
 			_clear_biome_room(room)
-	_step_tricks(delta)
-	lodger.step(delta, not lodger.is_awake() and _is_won(lodger.room), _driven_bodies(true))
-	_step_isles()
+	_step_tricks(delta, driven_all)
+	lodger.step(delta, not lodger.is_awake() and _is_won(lodger.room), driven_all)
+	_step_isles(driven)
 	if chamber_doors.is_on():
 		# No way back in a chamber run: its doors take the party on, and the map teleports nobody.
 		_step_chamber_doors(delta)
 		teleports.tell_none(MapTeleport.WHY_DOORS)
 	else:
-		teleports.tell(get_wizard, _driven_bodies(), biome, life)
+		teleports.tell(get_wizard, driven, biome, life)
 	last_fight_door.step(biome, world_joins, gates, chamber_doors, life, _wizards)
 	if _count_portal():
 		_take_portal_home()
@@ -4076,8 +4083,8 @@ func _step_biome(delta: float) -> bool:
 
 
 ## The islands' plates (`Isles.step`): a bridge raised is told, and laid at the tick's close.
-func _step_isles() -> void:
-	var risen: PackedInt32Array = isles.step(_driven_bodies())
+func _step_isles(driven: Array[Node2D]) -> void:
+	var risen: PackedInt32Array = isles.step(driven)
 	if risen.is_empty():
 		return
 	TreeLater.lay(_lay_pieces)

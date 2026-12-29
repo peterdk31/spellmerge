@@ -246,6 +246,7 @@ func _fight(boss: StringName, players: int, build: StringName, dice: int) -> voi
 		bot.reader = _reader
 		bot.dashes = _dashes
 		bot.wizard = wizard
+		bot.grid = grid
 		bot.floor_box = grid.place_rect(grid.place_at(_boss.place())).grow(-40.0)
 	while _tick < _limit * 60.0 and _look_round():
 		_tick += 1
@@ -283,6 +284,8 @@ func _push_on() -> void:
 		return
 	var next: EnemyPhase = _boss.data.phases[phases.current + 1]
 	if next.partner_falls:
+		if _boss.partners_fallen > 0:
+			return
 		# It is one of the two who ends it: whichever is hurt the most falls.
 		var worst: Actor = _boss
 		for partner: Actor in _boss.partners:
@@ -455,6 +458,10 @@ func _on_hit(caster: int, target: Node, amount: float, _at: Vector2, kind: Strin
 	var seat: int = _wizards.find(target)
 	if seat >= 0 and not _is_ours(caster) and kind != &"status":
 		var seen: bool = _tick - _threatened_at[seat] <= SEEN_BEFORE
-		_tally.struck(seen, taken(amount, kind))
+		var took: float = taken(amount, kind)
+		if took < amount:
+			# (What it lost is read from its health each tick.)
+			_wizards[seat].health.heal(amount - took)
+		_tally.struck(seen, took)
 		if not seen:
 			print("  not read: %s %s in %s" % [kind, card, _in_attack.values()])

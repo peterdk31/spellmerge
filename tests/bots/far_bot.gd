@@ -22,6 +22,8 @@ const LOOKS: int = 4
 
 ## Whether it dashes at all (`--no-dash`).
 var dashes: bool = true
+## The room (null: none, as in a test), whose holes no dash ends in.
+var grid: RoomGrid = null
 var _dash_left: int = 0
 var _dash_way: Vector2 = Vector2.ZERO
 var _foe_was: Vector2 = Vector2.INF
@@ -55,7 +57,7 @@ func _dash(frame: InputFrame) -> void:
 	_dash_left -= 1
 	if _dash_left <= 0:
 		_dash_left = 0
-		_dash_way = _way_clear(wizard.place(), wizard.body_offset, wizard.hurtbox.outer_radius(), wizard.caster.next_cast_sense(DASH))
+		_dash_way = _way_clear(wizard.place(), wizard.body_offset, wizard.hurtbox.outer_radius(), wizard.caster.next_cast_sense(DASH)) if wizard.caster.cast_ready(0.0, DASH) else Vector2.ZERO
 		if _dash_way == Vector2.ZERO:
 			return
 		_dash_left = DASHING
@@ -75,7 +77,7 @@ func _way_clear(feet: Vector2, offset: Vector2, hurt: float, sense: CastSense) -
 	for at in WAYS:
 		var way := Vector2.from_angle(TAU * at / WAYS)
 		var end: Vector2 = feet + way * sense.move_reach
-		if not floor_box.has_point(end) or _is_struck_along(feet + offset, way * sense.move_reach, hurt) or not (reader as ThreatReader).threats(end + offset, hurt).is_empty():
+		if not floor_box.has_point(end) or grid != null and grid.is_hole(end) or _is_struck_along(feet + offset, way * sense.move_reach, hurt) or not (reader as ThreatReader).threats(end + offset, hurt).is_empty():
 			continue
 		var far: float = minf(end.distance_to(foe.place()), ThreatReader.KEEPS) if is_instance_valid(foe) else 0.0
 		if far > farthest:

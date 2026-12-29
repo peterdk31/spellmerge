@@ -324,11 +324,18 @@ func take() -> void:
 		elif arg == "--measure":
 			_measures = MeasuresScript.new()
 	_flow = root.get_node("Flow")
+	if _place > 0 and _run_id == &"":
+		fail("--place needs the --run it is a place of")
+		return
 	if _run_id != &"":
 		if root.get_node("Registry").call("get_resource", &"runs", _run_id) == null:
 			fail("no run '%s' in content/runs" % _run_id)
 			return
 		if _place > 0:
+			var places: int = (root.get_node("Registry").call("get_resource", &"runs", _run_id) as RunDefinition).chambers.size()
+			if _place > places:
+				fail("--place=%d: run '%s' has %d places of chambers" % [_place, _run_id, places])
+				return
 			_run_id = _one_place(root.get_node("Registry"), _run_id, _place)
 		_flow.set(&"run_id_to_play", _run_id)
 	_events = EventBus.of(root)
@@ -802,7 +809,8 @@ func _say_builds(when: String) -> void:
 
 
 ## The run `run_id` with its place `place` alone, as hard as in the whole run (its foes' health, how hard they hit, its
-## elites), put in the registry: its id. (Only what is rolled by the depth in the run, as an elite's staffs, is shallower.)
+## elites), put in the registry: its id. (What goes by the depth in the run is shallower:
+## an elite's staffs, and the foes with a `min_depth`, which its first two rows have none of.)
 static func _one_place(registry: Node, run_id: StringName, place: int) -> StringName:
 	var made: RunDefinition = (registry.call("get_resource", &"runs", run_id) as RunDefinition).copied()
 	made.id = StringName("%s_place_%d" % [run_id, place])
@@ -815,9 +823,7 @@ static func _one_place(registry: Node, run_id: StringName, place: int) -> String
 	var first: float = curve.at(float(before) / level.rules.scale_depth)
 	made.scaling.per_depth = ScaleCurve.make(first, first + curve.end - curve.start)
 	level.rules.elite_depth = maxi(level.rules.elite_depth - before, 0) if level.rules.elite_depth >= 0 else -1
-	if &"per_place" in made.scaling:
-		var rows: Array = made.scaling.get(&"per_place")
-		made.scaling.set(&"per_place", rows.slice(place - 1, place))
+	made.scaling.per_place = made.scaling.per_place.slice(place - 1, place)
 	registry.call("add", &"runs", made)
 	return made.id
 

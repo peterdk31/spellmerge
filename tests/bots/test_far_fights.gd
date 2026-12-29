@@ -2,6 +2,8 @@ extends "res://tests/support/suite.gd"
 ## Tests for the measure of a boss against players who keep far away (tests/bots/far_fights.gd): its builds are ones a
 ## run gives, a boss stands at the strength of its row, what threatens a player is read, and the counts add up.
 
+const RegistryScript := preload("res://core/registry/registry.gd")
+const Playtest := preload("res://tests/bots/playtest.gd")
 const Fights := preload("res://tests/bots/far_fights.gd")
 const Strong := preload("res://tests/bots/strong_builds.gd")
 const FarBot := preload("res://tests/bots/far_bot.gd")
@@ -145,8 +147,30 @@ func test_it_dashes_only_into_a_free_place() -> void:
 	reader._lives = {0: 90.0} as Dictionary[int, float]
 	var way: Vector2 = bot._way_clear(none, none, HURT, sense)
 	check(absf(way.y) > 0.5, "out of a shot's way, not along it: %s" % way)
+	bot.grid = RoomGrid.new()
+	bot.grid.size_to(Rect2(-320.0, -320.0, 640.0, 640.0))
+	bot.grid.set_holes([Rect2(-320.0, 32.0, 640.0, 288.0), Rect2(-320.0, -320.0, 640.0, 288.0)] as Array[Rect2])
+	check_equal(bot._way_clear(none, none, HURT, sense), none, "with pits on both sides it stays")
+	bot.grid = null
 	bot.floor_box = Rect2(-300.0, -20.0, 600.0, 40.0)
 	check_equal(bot._way_clear(none, none, HURT, sense), none, "with walls on both sides it stays")
+
+
+## One place of a run alone (`playtest.gd --place`): as hard as it is in the whole run.
+func test_one_place_alone_is_as_hard_as_in_the_whole_run() -> void:
+	var registry := own(RegistryScript.new()) as RegistryScript
+	registry.scan()
+	var whole := registry.get_resource(&"runs", &"chambers") as RunDefinition
+	for place in range(2, whole.chambers.size() + 1):
+		var alone := registry.get_resource(&"runs", Playtest._one_place(registry, &"chambers", place)) as RunDefinition
+		var before: int = 0
+		for level in place - 1:
+			before += whole.chambers[level].rows
+		check_equal(alone.chambers.size(), 1, "place %d alone" % place)
+		for row: int in [0, alone.chambers[0].rows - 1]:
+			_near(alone.biome_room_scale(alone.chambers[0].rules, row, 4), whole.biome_room_scale(whole.chambers[place - 1].rules, before + row, 4), 0.001, "place %d, row %d: its foes' health" % [place, row])
+		check_equal(alone.scaling.harm_table(), whole.scaling.harm_table().slice(place * 3 - 3, place * 3), "place %d: how hard its foes hit" % place)
+	check_equal(whole.scaling.per_place.size(), whole.chambers.size(), "the whole run is as it was")
 
 
 func test_the_walker_keeps_far_and_the_boss_in_the_picture() -> void:

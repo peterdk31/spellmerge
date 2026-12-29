@@ -1,7 +1,7 @@
 extends "res://tests/support/card_rig.gd"
 ## Each attack of the Spade, over and over as fast as it goes, leaves a way through for a wizard who only walks
-## (`WayThrough`), and reaches one who keeps far away. Its rows, which stand at the lawn's two sides, and all its layers
-## over each other are played in its own room: test_spade_fight.gd and tests/bots/spade_perfect.gd.
+## (`WayThrough`), and reaches one who keeps far away. Not its rows, which stand at the lawn's two sides, nor
+## its layers over each other: tests/bots/spade_perfect.gd, run by hand, searches those for a way in its own room.
 ##
 ## This test is the Spade's own: deleting its folder deletes it.
 

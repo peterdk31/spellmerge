@@ -131,11 +131,11 @@ func _nearest_to(doors: PackedInt32Array, at: Vector2, move: BurrowMove) -> int:
 	return best
 
 
-## A player in play in its room, by a roll; null with none.
+## The body a player drives in its room, one of them by a roll; null with none.
 func _a_player(game: Sim) -> Actor:
 	var found: Array[Actor] = []
 	for seat in ActorsScript.SEATS:
-		var one := actor.actors.node_of(actor.actors.home_of_seat(seat)) as Actor
+		var one := actor.actors.node_of(actor.actors.actor_of_seat(seat)) as Actor
 		if one != null and one.is_present() and not one.is_down() and one.room == actor.room:
 			found.append(one)
 	if found.is_empty():

@@ -269,10 +269,10 @@ Its health is 200, and 30% more for each extra player. The healer of a pair hard
 **Clearly harder, also from far away** (the owner, 2026-12-29: the bosses "are simply not very difficult", with "too much of a delay between attacks", and "should hit harder"). It is the second place's, so milder than the later ones:
 
 - **It flings as it digs** (Spoil: a fan of five clods at the nearest player). A dig was a second of free time.
-- **Its rows** (Sods): level rows of clods come in from the west edge, 52 px between them, and go on under all else it does. In its second half a second row comes from the east, half a gap off, as round lights, so the two are told apart. They are in the enemies' own pale yellow: the cold light of its graves is too near a wizard's own shots. No two shots of a row share a lane.
+- **Its rows** (Sods): level rows of clods come in from the west edge, 52 px between them, and go on under its other attacks. They pause while it is under the ground, the one breath it leaves. In its second half a second row comes from the east, half a gap off, as round lights, so the two are told apart. They are in the enemies' own pale yellow: the cold light of its graves is too near a wizard's own shots. No two shots of a row share a lane.
 - **It comes up by whoever stays away** (`BurrowMove.seeks`), out of the grave nearest a player drawn by lot, with a ring of clods round its pulse. It is under for about 1 s, not 1.5; the earth still shakes for 0.9 s first.
 - **It digs to the side** of the line to its target (`PropDig.aside`). On the line itself every shot fired at the Spade shut its graves, and it hardly ever went under.
-- Pauses of 0.3 to 0.6 s (0.4 to 1.2 before), 430 health (200 before), a little faster on its foot. As felt there: a shot takes 6 of 100 health, its smack 15.
+- Pauses of 0.2 to 0.6 s (0.4 to 1.2 before), 430 health (200 before), a little faster on its foot. As felt there: a shot takes 6 to 8 of 100 health, its smack 15.
 - **The light on its blade shows now:** its motes named a kind there is not.
 
 **Measured** (`tests/bots/far_fights.gd`: a player who keeps 235 px away with a strong staff, eight fights, at its place):

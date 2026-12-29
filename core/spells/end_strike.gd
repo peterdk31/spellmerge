@@ -15,6 +15,10 @@ var wait: float = 0.0
 var from_sky: bool = false
 ## Set off at a timer's beat: the seconds between two beats (0: no timer).
 var every: float = 0.0
+## True for a timer's strike from the sky off a shot that flies straight: each has its own place, known before
+## (`beat`: which one of the timer's it is, from 0; -1 for any other blow).
+var falls: bool = false
+var beat: int = -1
 ## Set off by its caster's run: how far that goes (px) and how long it takes (s).
 var run: float = 0.0
 var run_takes: float = 0.0
@@ -31,6 +35,8 @@ func clear() -> void:
 	wait = 0.0
 	from_sky = false
 	every = 0.0
+	falls = false
+	beat = -1
 	run = 0.0
 	run_takes = 0.0
 	at = Vector2.ZERO

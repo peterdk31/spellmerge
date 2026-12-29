@@ -2,6 +2,22 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-29: The Favourite reaches who stands far off
+
+The owner found the late bosses too easy for a ranged player, and slow. The last boss before the wizard was the plainest case: nothing in his first phase came near a far player for 89 % of the time, and the whole fight cost a fifth of a health bar. Two files of guards, gold and violet, march across the hall all through the first phase now, and you keep to the avenue between them, which bends and drifts; he pauses 0.4 s and not 1.4; and a figure's coin takes 7 to 14 of 100 health and not 2. A far player alone has something to dodge two thirds of the time and loses a little over two bars. On the way: the tests of a pattern's way through (`WayThrough`) cast from a wizard's own place where the test had seated one, a thousand pixels off, and so tested nothing for a staff that winds up; his ask that the pattern strikes at all.
+
+## 2026-12-29: The Lightning Rod is a fight from afar too
+
+A far player had nothing to dodge for 69 % of it, and a strong staff ended it in 30 s. A squall blows across the roof now under everything else, rows of hail with room to stand between; Rolling Thunder, which the owner asked for, sends parallel bolts over the slates with a thunderbolt coming down where each one is, every 0.65 s, a ring on the spot before it (and a shot a player turns back now calls its timer's spells for that player, as its hits already were); the Fork throws four bolts and not three, a stream of sparks fills what were pauses, and it has 1950 health. It lasts 63 s, two fifths of it quiet, and costs a health bar and a bit. The 32-point hits on that roof came from no attack at all: a chimney the storm had charged threw the player's own next shot at whoever stood near. Brick holds no charge any more.
+
+## 2026-12-29: A still room costs a little less
+
+What every frame paid for nothing: the four seats' hints were laid out anew though hidden, and the beams' drawing was worked out with no beam anywhere. Both now rest. About 2 % of a still chamber's script time on the web; the picture is the same.
+
+## 2026-12-29: F3 says which side is slow
+
+The performance overlay (F3) and the report it copies (F7) say in one plain line whether the graphics or the game's own work holds the frame rate back, on the web too.
+
 ## 2026-12-29: The Spade's graves give back what it threw in them
 
 A player who kept away from the graveyard's mini boss had little to dodge. Each open grave now throws in its turn, in the order dug: sheaves of clods, and a second round of pale lights with one sheaf at a player, at most two graves at once. Shooting a heap down shuts its grave. The grave shakes for a second first, long enough to walk out of it from its middle; who stays in it is hit by all of it. A walk of 20 s without a hit or a dash exists in both halves.

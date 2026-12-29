@@ -31,7 +31,8 @@ func _all_staffs() -> Array[StaffCards]:
 	var entries: Array[StaffCards] = []
 	for data: EnemyBase in _both():
 		entries.append_array(data.staffs)
-		entries.append_array(data.phases[0].staffs)
+		for phase: EnemyPhase in data.phases:
+			entries.append_array(phase.staffs)
 	return entries
 
 
@@ -206,10 +207,10 @@ func test_what_they_do_together_is_made_by_both() -> void:
 		check(not data.phases[0].profile.attack_plans.any(func(plan: AttackPlan) -> bool: return plan.called or plan.calls >= 0), "%s: and alone it calls nobody" % data.id)
 
 
-## No shot turned back at a wizard downs them.
-func test_a_shot_turned_back_has_its_limit() -> void:
-	for data: EnemyBase in _both():
-		check(data.stats.returned_at_most > 0.0 and data.stats.returned_at_most <= 20.0, "%s: %s at most" % [data.id, data.stats.returned_at_most])
+## Nothing limits what a shot turned back takes (the owner, 2026-12-29), so neither turns any: it would down the other.
+func test_neither_turns_shots_back() -> void:
+	for entry in _all_staffs():
+		check(not entry.cards.has(&"deflect"), "%s turns none" % entry.staff.display_name)
 
 
 ## Nothing limits what one cast takes (the owner, 2026-12-29: "Attacks should hurt"), so there is a way out of the ring

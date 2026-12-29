@@ -55,14 +55,14 @@ static func plant(brain: AIBrain, plan: AttackPlan) -> void:
 
 ## Whether `plan` may be planted now. One that `stands_once` (`AttackPlan`) not while a staff of it still stands; nor that
 ## of a body the storm charges (`SkyCall`), and that not while a prop that would take it lies there either: what it plants
-## is lightning. One that comes `after_stands` not while anything it planted does. Any other: yes.
+## is lightning, but what rains (`StaffBase.rains`). One that comes `after_stands` not while anything it planted does. Any other: yes.
 static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 	if plan.after_stands and _any_goes_on(brain):
 		return false
 	if plan.plants != null and plan.plants.rounds != null and plan.plants.rounds.dug != &"":
 		if brain.actor.digs == null or brain.actor.digs.by_turn(0, plan.plants.rounds.dug) == AIBrain.ActorsScript.NONE:
 			return false
-	var call: SkyCall = brain.actor.sky_call
+	var call: SkyCall = brain.actor.sky_call if not _rains(brain, plan) else null
 	if plan.plants == null or not (plan.stays > 0.0) or (call == null and not plan.stands_once):
 		return true
 	for at: int in plan.staffs:
@@ -70,6 +70,15 @@ static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 		if hand >= 0 and brain.stand_left[hand] > 0.0:
 			return false
 	return call == null or not call.runs_off(plan.plants.place_of(0, brain.actor.place(), brain.actor.size, _room(brain)))
+
+
+## Whether what `plan` plants is weather, not its body's lightning.
+static func _rains(brain: AIBrain, plan: AttackPlan) -> bool:
+	var entries: Array[StaffCards] = brain.actor.staff_entries()
+	for at: int in plan.staffs:
+		if at >= entries.size() or not entries[at].staff.rains:
+			return false
+	return true
 
 
 static func _room(brain: AIBrain) -> Rect2:
@@ -203,7 +212,7 @@ static func _let_run_off(brain: AIBrain, intent: ActorIntent) -> void:
 		return
 	var from := Vector2.INF
 	for hand in brain.stand_left.size():
-		if not goes_on(brain, hand):
+		if not goes_on(brain, hand) or brain.actor.caster.staff_of(hand).rains:
 			continue
 		if brain.stand_at[hand] != from:
 			if not brain.actor.sky_call.runs_off(brain.stand_at[hand]):

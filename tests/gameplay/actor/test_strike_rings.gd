@@ -209,3 +209,41 @@ func test_a_broken_run_takes_its_ring_along() -> void:
 		for frame in 4:
 			rings._process(Fixture.STEP / 4.0)
 	check(not rings._rings[0].visible, "gone within %.2f s" % (6 * Fixture.STEP))
+
+
+## (A Timer's strikes: where the shot is at each tick, not at its end.)
+func test_a_timer_shows_each_place_it_will_strike() -> void:
+	var data: EnemyBase = Fixture.staffed([])
+	data.staffs.append(Fixture.staff_entry([&"timer", &"slow", &"faster", &"faster", &"bolt", &"thunderbolt"] as Array[StringName], 1000.0, 1000.0, 5.0))
+	data.contact_damage = 0
+	var body: Actor = fx.imp(Vector2(200.0, 160.0), data)
+	body.mover.speed = 0.0
+	fx.projectiles.set_walls([Rect2(720.0, 0.0, 32.0, 320.0)] as Array[Rect2])
+	var rings := StrikeRings.new()
+	body.add_child(rings)
+	# (What it flies in one of the fixture's long steps: its timer ticks up to one late.)
+	const STEP_FAR: float = 16.0
+	var struck: Array[Vector2] = []
+	fx.bus.carrier_ended.connect(func(_actor: int, card: StringName, at: Vector2, _way: Vector2, _wide: float, _tint: Color, _look: int) -> void:
+		if card == &"thunderbolt":
+			struck.append(at))
+	# By the place a ring lay whole: how long (s).
+	var lay: Dictionary[Vector2, float] = {}
+	fx.spells.call(&"cast_staff", body.id, 0, body.place(), Vector2.RIGHT, 1000.0)
+	for i in 360:
+		fx.run_all(1)
+		for frame in 4:
+			rings._process(Fixture.STEP / 4.0)
+		for row in StrikeRings.MOST:
+			if rings._of[row] != StrikeRings.Of.NONE and rings._shown[row] >= 1.0:
+				lay[rings._goal[row]] = lay.get(rings._goal[row], 0.0) + Fixture.STEP
+	check(struck.size() >= 3, "it strikes on its way: %s" % [struck])
+	for at in struck:
+		var told: float = 0.0
+		for place: Vector2 in lay:
+			if place.distance_to(at) < STEP_FAR:
+				told += lay[place]
+		check(told >= 0.4, "%s: a ring lay whole there for %.2f s" % [at, told])
+	for place: Vector2 in lay:
+		check(struck.any(func(at: Vector2) -> bool: return at.distance_to(place) < STEP_FAR), "%s: struck as shown, none of %s" % [place, struck])
+	check(rings._rings.all(func(ring: Sprite2D) -> bool: return not ring.visible), "and all gone after")

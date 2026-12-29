@@ -80,7 +80,7 @@ The Rod plants **small copper rods** round the roof. Every 14 s or so it stops, 
 | When it calls, inside the big ring | What happens |
 | --- | --- |
 | **Every small rod stands** | the strike hits the Rod. One more tail feather rises, and its attacks get wilder |
-| **One lies fallen** | the strike takes the fallen one, and the power goes into the floor. **All feathers drop, and the Rod is dazed for 3 s: hit it now** |
+| **One lies fallen** | the strike takes the fallen one, and the power goes into the floor. **All feathers drop, and the Rod is dazed for 2.2 s (3 until 2026-12-29): hit it now** |
 
 **The call, step by step** (2.2 s in all):
 
@@ -135,7 +135,7 @@ Each spell is made of cards that exist, and the staff compiler took every list w
 
 | Attack | Cards | Warning | How to dodge | Phase |
 | --- | --- | --- | --- | --- |
-| **Fork** | `on_expire plus_two slow lightning bolt · plus_two bolt` | the bird turns to you, 0.6 s | stay close or far, not where the bolts split | 1 |
+| **Fork** | `on_expire fence plus_three slow faster lightning bolt · plus_two bolt` (until 2026-12-29 `plus_two` and no `faster`: three bolts, half as slow again) | the bird turns to you, 0.6 s | stay close or far, not where the bolts split | 1 |
 | **Thunderclap,** when you stay close | `bigger heavy lightning pulse` | a ring, 0.7 s | step out. It shoves small rods over too | 1 |
 | **The call** | `bigger bigger lightning thunderbolt` | above, 2.2 s | leave the small ring | 1 |
 | **Ball lightning** | `timer slow bigger bigger lightning bolt · lightning pulse` | the bird turns to you, 0.8 s, then a ring where the ball stops | walk away from it, or lead it to a small rod | 2 |
@@ -178,7 +178,7 @@ As built, 2026-12-28. The owner wanted one more boss to have the wizard's trick,
 - While it stands the small rods wake no new fence: the storm goes down through the feather. With four players a fence stands or is warned of for 12% of phase 2 (23% before) and 19% of the last (32%); with two 12% (31%) and 24% (33%).
 - The Rod plants instead of a second ball or Fork; "Let it all go" still comes (33 of 52 fights; 20 of 52 before).
 - In phases 2 and 3 ball lightning comes every 14 s (it was 10), the Fork and the Thunderclap less often, and the call's strike hurts a fifth less.
-- After planting, the Rod waits a breath before its next attack (1.2 s, in phase 3 2 s).
+- After planting, the Rod waited a breath before its next attack (1.2 s, in phase 3 2 s; 0.2 s since 2026-12-29).
 
 **Thought of and left out:** the small rods casting the pattern (too like the fences), and a bare spark left on the slates (the wizard's light in yellow).
 
@@ -198,6 +198,33 @@ As built, 2026-12-28. The owner wanted one more boss to have the wizard's trick,
 One fight differs a lot from the next, so with four who walk into everything 24 were played: the last phase's 89 and 99 are each good to about 9 and 6. (Eight had hidden that the feather first made it 123: its sparks then hurt twice as much, and the Rod struck again at once after planting.) The feather comes once or twice in phase 2 and mostly once in the last. **Never shut in:** from every place of the roof there is a walk at a wizard's pace through all its sparks and the fences that still burn, without a hit (`test_every_place_has_a_way_through_its_arms`).
 
 **On the web** ("4p roof web", three runs in turn, the middle one): 18.4 ms a frame and 6.8 a tick before, 18.2 and 6.6 now, 112 draws and now 117; limits 29.0, 7.7 and 133. In that row four wizards knock the small rods over at once, so no feather comes; with the rods left out of it (a build only for this) it stands for ten of its thirteen seconds: 18.2 ms, 6.5 and 120. The row had measured the Rod's first phase, and the Favourite's row his, since the benchmark found neither boss; it finds every boss now, and ends as failed if it finds none.
+
+### Harder, and from afar too
+
+The owner, 2026-12-29: late bosses are "simply not very difficult. And their attacks are very slow and has too much of a delay between attacks", "for a ranged character they are too easy", "bosses should hit harder"; chosen: "Clearly harder". One who stood far off had nothing to dodge for 69 % of this fight, and it was over in 30 s. Now:
+
+- **The squall:** hail from one side of the roof, rows of large pale-gold stones in straight lines with room to stand between, shifting as it blows. It is there all through the fight, under everything else: from the west in phase 1, from the east and denser later. It is weather, not the Rod's lightning (`StaffBase.rains`): no feather stands for it, no fallen rod ends it, the fences go on under it, and it spares the Rod and its rods. No element: water would soak the slates, which carry the Rod's own lightning to everybody on them, and a bolt of storm is drawn as a thin streak, not as heavy as it hits (`throws_orbs`: a stone is drawn as large as it is).
+- **The Fork's** fence is four faster bolts and not three, still joined by lightning, each bursting into three more. Pass round its end or let it by.
+- **Crackle** (new, all phases): a stream of sparks at you for 1.7 s that bend a little your way. Keep walking one way.
+- **Rolling Thunder** (new, all phases, and the first thing it does; the owner, 2026-12-29: "The lightning rod should cast parallel lightning bolts with on timer, thunderbolt as an attack"): a row of bolts side by side comes at you, 86 px apart, and every 0.65 s a thunderbolt comes down where each bolt is, up to five times on its way over the roof. A ring lies on the slates at each place, for 1.2 s before (the first ones for the 0.65 s there are) (`StrikeRings`, which knew only strikes at a shot's end). Stand between two bolts, or cross where no ring lies. Four bolts in phase 1; six later, and a second row 1.8 s after the first, aimed at where you went. The strikes fell none of its own rods (`spares_own`). Cards: `timer, five broadside, plus_three, bigger, slow, two faster, lightning bolt · thunderbolt` (later `plus_two` too).
+- **St Elmo's Fire** (new, phase 1): while it calls the storm, which was 2 s of waiting, rings of quick small sparks leave it. (Not later: the feather needs that hand, and lost two of its four arms to it.)
+- **It hardly pauses:** 0.4 s between two attacks (1.9 before), half a second after its burst.
+- **It leads its aim,** a third of the way in phase 1 and most of it in phase 3 (`AIProfile.lead`).
+- **Health 1950** (800 before), and a daze lasts 2.2 s (3), since every daze is a rest for you too: still long enough for a full round of any staff, at double damage.
+- **What hit for 32 was not the Fork** but a chimney: brick struck by lightning held a charge, and the next shot at it, the player's own, threw it at whoever stood near. Brick holds no charge now (`roof_chimney.tres`, `resist_lightning`).
+- **As felt** (after damage by place): a spark 9 of 100, a hailstone 12, a Fork's bolt some 13 and two of them 26, the feather's sparks 9, a bolt of Rolling Thunder 12 and its strike 35. Nothing limits what one cast may cost (the owner, 2026-12-29: "Don't add custom limits. Attacks should hurt, and if a player is not positioner correctly they shall pay").
+
+**Measured** (`tests/bots/far_fights.gd`: computer players who keep their distance and dodge, two strong staffs, seeds 1 to 4, and 1 and 2 with no dash; "quiet" is the share of the time with nothing to dodge near, a bar is 100 health):
+
+| | Fight | Quiet, by phase | Longest quiet | Between attacks | Bars lost, by phase |
+| --- | --- | --- | --- | --- | --- |
+| 1 player, before | 30 s | 69 % (88 / 56 / 61) | | 1.9 s | 1.1, most of it by chimneys |
+| 1 player | 63 s | 41 % (45 / 40 / 38) | 6.5 s | 0.4 s | 1.2 (0.8 / 0.3 / 0.1) |
+| 1 player, no dash | 63 s | 38 % (39 / 39 / 34) | 5.5 s | 0.4 s | 2.5 |
+| 4 players, before | 27 s | 61 % | | | 0.4 each |
+| 4 players | 59 s | 42 % (49 / 38 / 41) | 5.7 s | 0.4 s | 0.7 each |
+
+About a third of the quiet left are the players' own dazes and the changes of phase.
 
 ### Water
 
@@ -330,7 +357,7 @@ Then you play it, alone and with others.
 - **Its feathers' charges are there from the phase's first moment** in the game's own count; only what you see waits for the strike. It stands protected and does nothing meanwhile.
 - **More light:** some moonlight at all times, and each far lightning grazes the slates. With "Flashes" off there is no far lightning.
 - **Two skylights** in the slates: a warm room below lights the slates round them, and now and then a hat goes by under the glass. They are flat: you walk over them.
-- **Fork** has the Fence card: `on_expire fence plus_two slow lightning bolt · plus_two bolt`. Lightning runs between its bolts once they are 40 px apart, some 80 to 150 px out, so close to the bird there is no net yet.
+- **Fork** has the Fence card: `on_expire fence plus_three slow faster lightning bolt · plus_two bolt`. Lightning runs between its bolts once they are 40 px apart, some 80 to 150 px out, so close to the bird there is no net yet.
 - **Ball lightning,** from the second phase on, about every 10 s: a slow ball that hunts the nearest player, zaps what comes near and bursts in a ring where it runs out (`on_expire homing slow zap bigger bigger bigger lightning bolt · bigger lightning pulse`). A small rod in its way puts it out. It is drawn as a ball as large as it hits (`OrbLooks`): a white core, a halo that breathes, a jagged rim where it hurts, a tail, its light on the slates; in its last 1.6 seconds it swells and flickers faster. It has no Growth card: with it the ball hit three times as wide at the end as at the start.
 - **In the last phase three balls come,** side by side and joined by lightning: a wall that flies straight at you and does not hunt (`on_expire fence plus_two broadside slow bigger bigger lightning bolt · bigger lightning pulse`), in place of the plan's two. With Homing the three drew together into one.
 - **Its intro:** the three lines above, in the Arc green. The portrait is the bird from close by, made of its own parts: a still black weathercock, two eyes that open, then the crow with the lightning in its throat.

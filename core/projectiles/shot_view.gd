@@ -481,6 +481,13 @@ func age_of(slot: int) -> float:
 	return span_of(slot) + _linger[slot] - time_left(slot) if slot >= 0 and slot < _alive.size() and _alive[slot] != 0 else 0.0
 
 
+## How far the shot in `slot` flies in the next `seconds` (px, reckoned as `way_left` is), all of its way when it lasts no longer.
+func way_in(slot: int, seconds: float) -> float:
+	if slot < 0 or slot >= _alive.size() or _alive[slot] == 0:
+		return 0.0
+	return _way_until(slot, maxf(_life[slot] - maxf(_hold[slot], 0.0) - seconds, 0.0))
+
+
 ## How far the shot in `slot` flies until `until` seconds of its life are left.
 func _way_until(slot: int, until: float) -> float:
 	var flies: float = _life[slot] - maxf(_hold[slot], 0.0)

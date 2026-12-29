@@ -184,7 +184,7 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 | A planted staff | a pattern begins at the staff's foot, along the same line every time, and may turn | `AttackPlan.plants`, `StaffPlant.turns` |
 | A pattern that goes on without him | it sounds on from a mark on the floor while he walks off and strikes | `AttackPlan.stays`, `AIStands`, `StandMarks` |
 | Planted feet | he stands through his blows | `AttackPlan.rooted` |
-| The most an answer may cost | 20 for all that one answer turns back, a player | `ActorStats.returned_at_most` |
+| What an answer may cost | what you shot, at full strength: no limit (the owner, 2026-12-29: "Full strength, no limit"; until then 20). One volley of a strong staff can kill | `deflect` |
 | His own spells spare him | he walked onto his own seals and lost 70 health a time; his shots fly on through him, so nobody hides behind him | `ActorStats.spares_itself` |
 | Nobody is helped up in a big pattern | while his health waits | `gameplay/coop` |
 | A boss after the last | everybody up, he stands, the run is won as he falls | `LastFoe`, `RunDefinition.last_foe` |

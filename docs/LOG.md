@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-29: The reactions' names take two draw calls, not two each
+
+Since the benchmark's wizards are hit, the Spade's web row was 6 draw calls over its limit. Five of them were the reactions' names: each was a Label, and a Label with an outline takes two calls. They are drawn from one place now, all the outlines and then all the letters (123 to 118 at the Spade). Each word is the same picture to the pixel; only where two cross, an outline no longer covers the other's letters.
+
 ## 2026-12-29: The benchmark's wizards are hit as in play
 
 They were kept alive by the protection a wizard has for a moment after it is brought back, so in every row four wizards wore its ring all through, which play never shows, and nothing hit them, so what a hit shows and moves was not measured. Now hits land and only take no health. The first thing it told was the panel drawn anew at each drain of the stagger line (the entry below). The web rows' draw limits came down where a row takes less, none went up, and the Old Broom's row has limits. The Spade is still 6 draw calls over its limit.

@@ -56,7 +56,7 @@ func test_who_keeps_walking_is_out_of_the_crackle() -> void:
 				away.costs_on(data, entry, plan, harm, Vector2(far, 0.0), func(_from_body: Vector2) -> Vector2: return Vector2.ZERO)
 				check(away.whole >= 85.0, "phase %d: who stands still at %.0f px pays (%.0f)" % [at + 2, far, away.whole])
 			# (Straight below it a walk away is a walk down the stream's own line: who does that pays.)
-			for degrees: float in [0.0, 45.0, 135.0, 180.0, 225.0, 315.0]:
+			for degrees: float in [0.0, 45.0, 135.0, 180.0, 225.0, 270.0, 315.0]:
 				var way: Vector2 = Vector2.from_angle(deg_to_rad(degrees))
 				away.costs_on(data, entry, plan, harm, way * 29.0, func(_from_body: Vector2) -> Vector2: return way)
 				check(away.whole <= 20.0, "phase %d: straight away along %s it takes %.0f" % [at + 2, way, away.whole])

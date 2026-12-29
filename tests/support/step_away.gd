@@ -42,8 +42,8 @@ static func round_it(turn: float) -> Callable:
 
 
 ## The same of the whole attack, made once by the boss's own profile (`costs` has the body cast the staff as any foe does):
-## its stream poured on and aimed anew as its plan says. The wizard's way may change as they go: `way_from` is told where they are from the body, and says which way
-## they walk now (a way as long as 1).
+## its stream poured on and aimed anew as its plan says. The wizard's way may change as they go:
+## `way_from` is told where they are from the body, and says which way they walk now (a way as long as 1).
 func costs_on(boss: EnemyBase, entry: StaffCards, plan: AttackPlan, harm: float, off: Vector2, way_from: Callable) -> float:
 	var data: EnemyBase = _alone(boss, entry, plan)
 	data.profile.attack_first = 0.0

@@ -571,6 +571,10 @@ func test_a_walk_gets_out_of_his_last_blows() -> void:
 		var data := DATA.duplicate() as EnemyBase
 		data.profile = DATA.phases[EVERYONE].profile
 		for far: float in [0.0, 30.0, 60.0, 100.0]:
+			# (The hammer lands 82 px off: alone it does not reach who stands at his feet.)
+			if entry.staff.display_name == "The Crescent" or far >= 60.0:
+				away.costs_on(data, entry, plan, 1.0, Vector2(far, 0.0), func(_from_body: Vector2) -> Vector2: return Vector2.ZERO)
+				check(away.whole >= 60.0, "%s from %.0f px: who stands still pays (%.0f)" % [entry.staff.display_name, far, away.whole])
 			var least: float = INF
 			for way in 8:
 				var walks: Vector2 = Vector2.from_angle(TAU * (way + 2) / 8.0)

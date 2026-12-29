@@ -3,7 +3,15 @@ extends Resource
 ## How the staffs of an attack go round the room's lights (`StaffPlant.rounds`), as a hand goes round a dial: after a cast
 ## or a few it goes on to the next light, burning or not. The lights count from the topmost, clockwise round their middle
 ## (`RoomLights.dial`). A light glows a few casts before its turn, so what comes is seen before it leaves.
+## With `dug` they go round what the body itself dug instead (`AttackPlan.digs`: a spade's graves).
 
+## The state a prop the body dug is in to have its turn: those in it are gone round instead of the lights, in the order
+## they were dug, and each cast leaves from its middle. With none, nothing is cast, and what stands ends; one that leaves
+## the state under a wind-up breaks it off. None: the lights.
+@export var dug: StringName = &""
+## One a player stands in, this near its middle (px), lies still and is left out: a whole ring let go under somebody's feet
+## would hit with every shot at once.
+@export_range(0.0, 100.0) var clear: float = 0.0
 ## By place in the attack's staffs (the last one's goes for any more): the light it begins at, and how many lights on
 ## it goes on after its `casts` (below 0: against the clock).
 @export var begins: PackedInt32Array = PackedInt32Array([0])
@@ -38,6 +46,8 @@ func problems() -> PackedStringArray:
 		found.append("begins %s, goes_on %s; a number a staff each, and goes_on never 0 (that one would stand still)." % [begins, goes_on])
 	if casts.is_empty() or Array(casts).any(func(each: int) -> bool: return each < 1):
 		found.append("casts %s; a number a staff, 1 or more." % casts)
+	if dug != &"" and not glows.is_empty():
+		found.append("it goes round what the body dug (dug), where nothing glows ahead: a wind-up's cue shows there.")
 	return found
 
 

@@ -302,7 +302,7 @@ func test_never_more_graves_than_may_be() -> void:
 	for i in 60 * 25:
 		tick.run(STEP)
 		most = maxi(most, _graves([&"digging", &"open"] as Array[StringName]).size())
-	check_equal(most, 2, "two in its first half")
+	check_equal(most, 3, "three in its first half with two players")
 	boss.health.health = boss.health.max_health * 0.45
 	most = 0
 	for i in 60 * 40:
@@ -448,7 +448,10 @@ func _smacked(off: float, aside: float = 0.0) -> float:
 	wizard.health.invincible = false
 	var from: Vector2 = boss.place()
 	wizard.set_place(from + Vector2(off, 0.0))
+	# (Nothing it would do of its own takes the hand away.)
+	boss.drive(null)
 	tick.run(STEP)
+	boss.aim = Vector2.RIGHT
 	check(boss.spells.cast_staff(boss.id, 3, from, Vector2.RIGHT, 1000.0) >= 0.0, "it winds up")
 	for i in 100:
 		boss.set_place(from)
@@ -542,3 +545,47 @@ func test_only_its_smack_breaks_its_own_heap() -> void:
 			check_equal(left, whole, "a throw takes nothing from it")
 		else:
 			check(left < whole, "a smack does (%.0f of %.0f left)" % [left, whole])
+
+
+# --- What its graves give back ------------------------------------------------------------------
+
+func _gives(called: String) -> Vector2:
+	var hand: int = _hand(called)
+	return boss.spells.cast_origin_of(boss.id, hand) if hand >= 0 and boss.caster.is_winding(hand) else Vector2.INF
+
+
+## Its open graves throw in turn, in the order they were dug, each from its own middle; and one that is filled in throws
+## no more.
+func test_its_graves_give_back_in_the_order_they_were_dug() -> void:
+	_begin(1, Vector2(-190.0, 60.0))
+	check(_until(func() -> bool: return _open().size() >= 2, 60.0) >= 0.0, "two are open")
+	var graves: Array[Actor] = _open()
+	var from := PackedVector2Array()
+	_until(func() -> bool:
+		if _open().size() != 2 or _open()[0] != graves[0] or _open()[1] != graves[1]:
+			return true
+		var at: Vector2 = _gives("Given back")
+		if at.is_finite() and (from.is_empty() or from[-1] != at):
+			from.append(at)
+		return from.size() >= 3, 12.0)
+	check(from.size() >= 2, "it throws from more than one: %s" % from)
+	for n in from.size():
+		check(from[n].distance_to(graves[0].place()) < 1.0 or from[n].distance_to(graves[1].place()) < 1.0, "from a grave's middle")
+	for grave: Actor in _open():
+		_shut(grave)
+	tick.run(STEP)
+	tick.run(STEP)
+	check(not _gives("Given back").is_finite(), "with every grave shut nothing comes")
+
+
+## Whoever stands in a grave keeps it still, and its wind-up ends as they step in.
+func test_a_grave_somebody_stands_in_lies_still() -> void:
+	_begin(1, Vector2(-190.0, 60.0))
+	check(_until(func() -> bool: return _gives("Given back").is_finite(), 60.0) >= 0.0, "it throws")
+	var at: Vector2 = _gives("Given back")
+	var wizard := flow.get_wizard(0) as Actor
+	for i in 60 * 4:
+		wizard.set_place(at)
+		tick.run(STEP)
+		if i > 1:
+			check(_gives("Given back") != at and _gives("Grave lights") != at, "not from under their feet")

@@ -16,8 +16,6 @@ const OPENS_WITH: Dictionary[StringName, StringName] = {&"chamber_staff": ItemKi
 const MINI_BOSS: StringName = &"chamber_mini_boss"
 ## The kinds of its own a chamber run's door may lead to, which a world run has too.
 const OWN_ROOMS: Array[StringName] = [&"shop", &"spellmerger", &"rest", &"challenge", &"rune_hollow", &"boss"]
-## How many of a symbol's 49 pixels two rooms' of a world run must differ in at least.
-const SYMBOLS_APART: int = 10
 
 var _world: Fixture
 var _rewards: RewardsScript
@@ -188,22 +186,6 @@ func _kinds_for(content: RunContent, pool: ContentPool) -> Array[StringName]:
 		out.append(line.kind)
 	check_equal(level.rules.kinds.size(), named, "the definition itself is not changed")
 	return out
-
-
-## The symbols a world run's bridges and map show (a chamber run's doors show icons: test_kind_icons.gd).
-func test_the_world_runs_symbols_read_apart() -> void:
-	var doors: Array[RoomKind] = []
-	for id: StringName in OWN_ROOMS:
-		doors.append(_world.registry.get_resource(&"room_kinds", id) as RoomKind)
-	for at in doors.size():
-		var mine: PackedByteArray = doors[at].symbol_pixels()
-		check_equal(mine.size(), RoomKind.SYMBOL_SIDE * RoomKind.SYMBOL_SIDE, "%s has a symbol" % doors[at].id)
-		for other in at:
-			var theirs: PackedByteArray = doors[other].symbol_pixels()
-			var apart: int = 0
-			for pixel in mine.size():
-				apart += 1 if (mine[pixel] == RoomKind.SYMBOL_NONE) != (theirs[pixel] == RoomKind.SYMBOL_NONE) else 0
-			check(apart >= SYMBOLS_APART, "%s and %s differ in %d pixels" % [doors[at].id, doors[other].id, apart])
 
 
 ## The chambers run as its save fills it: every map made, its breathers where their rows put them, a

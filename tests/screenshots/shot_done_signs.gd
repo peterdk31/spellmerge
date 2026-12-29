@@ -2,7 +2,7 @@ extends "res://tests/support/screenshot.gd"
 ## Screenshots of the done look on more room kinds (the owner, 2026-11-20, after #884): a treasure
 ## room, a reward room and a secret room once everything in them is taken, and a fountain once drawn dry
 ## (the owner's answers on #888), on every
-## doorway sign into it and its Y map symbol; a shop never. On the split test map (the nave the
+## doorway sign into it and its Y map icon; a shop never. On the split test map (the nave the
 ## start room, the antechamber west, the ossuary court east; tests/support/biome_maps.gd), played by
 ## the keyboard.
 ##
@@ -20,7 +20,7 @@ extends "res://tests/support/screenshot.gd"
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 const MouthSymbolsScript := preload("res://gameplay/feel/mouth_symbols.gd")
 const MouthLooksScript := preload("res://gameplay/feel/mouth_looks.gd")
-const KindSymbolLook := preload("res://gameplay/feel/kind_symbol.gd")
+const KindIconLook := preload("res://gameplay/feel/kind_icon.gd")
 const WEST: int = 1
 const EAST: int = 2
 
@@ -167,7 +167,7 @@ func _mouth_into(room: int) -> int:
 func _done(room: int) -> bool:
 	var symbols := feel.call(&"mouth_symbols") as MouthSymbolsScript
 	var mouth: int = _mouth_into(room)
-	if not await wait_for(func() -> bool: return symbols.done_of(mouth) == KindSymbolLook.DONE_STAGES, 90):
+	if not await wait_for(func() -> bool: return symbols.done_of(mouth) == KindIconLook.DONE_STAGES, 90):
 		fail("the sign into room %d is not done (%d)" % [room, symbols.done_of(mouth)])
 		return false
 	await settle(4)
@@ -176,7 +176,7 @@ func _done(room: int) -> bool:
 
 func _sign(room: int, shot_name: String) -> void:
 	var symbols := feel.call(&"mouth_symbols") as MouthSymbolsScript
-	var at: Vector2 = symbols.corner_of(_mouth_into(room)) + Vector2.ONE * (RoomKind.SYMBOL_SIDE * MouthSymbolsScript.SCALE * 0.5)
+	var at: Vector2 = symbols.corner_of(_mouth_into(room)) + Vector2.ONE * (MouthSymbolsScript.SIDE * 0.5)
 	var image: Image = await grab()
 	save_crop(image, on_screen(at), shot_name, Vector2i(24, 24))
 

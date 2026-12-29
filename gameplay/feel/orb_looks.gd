@@ -113,7 +113,7 @@ func _drop_gone(view: ShotView, delta: float) -> void:
 func _find_new(view: ShotView) -> void:
 	var high: int = view.slot_high()
 	# Each slot by its look alone, and only one with a ball's looks is asked the rest: this goes through
-	# every shot flying, every frame, and hardly ever finds one.
+	# up to LOOKED slots every frame, and hardly ever finds one.
 	var shot_looks: PackedInt32Array = view._look
 	var held: int = shot_looks.size()
 	var wanted: int = _wanted

@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2026-12-29: Many shots cost the picture a little less
 
-Every frame went through every flying shot to see whether it was ball lightning, slowly, in every fight. It takes a sixth of the time now with hundreds of shots in the air; the balls are found as before.
+Every frame looked through up to 256 of the shots in the air for ball lightning, slowly, in every fight. It takes a sixth of the time now with hundreds of shots in the air; the balls are found as before.
 
 ## 2026-12-29: The Favourite reaches who stands far off
 

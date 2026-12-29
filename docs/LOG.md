@@ -5,6 +5,9 @@ What each run did, newest first. Claude appends a short entry after each develop
 ## 2026-12-29: Props that stand there are not copied for the views each tick
 
 The second part of what the web's tick pays for the views' copies: every body's row was written anew each tick, and at the Splinter King 24 of the 30 bodies are props nothing touches. A still prop is passed over now until it is hit, moved or marked, as a sleeping one already was.
+## 2026-12-29: A cleared rift no longer tells the map anew every tick, and Flow asks once who drives what
+
+From the first room cleared in a pocket world to the run's end, the rooms each seat may teleport to were listed and told again at every tick: what was told leaves the pocket's rooms out, the check of whether it still holds did not. Both leave them out now. And Flow's step asked eight times a tick which body each seat drives, and the map's teleport twice whether a wizard may go; now each is asked once.
 
 ## 2026-12-29: The staffs' animations are copied without asking the whole actor table
 

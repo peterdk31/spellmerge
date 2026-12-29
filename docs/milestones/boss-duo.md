@@ -36,15 +36,15 @@ The owner, 2026-12-29: the late bosses, these two among them, "are simply not ve
 
 | Against a far player who never falls | Before | After |
 | --- | --- | --- |
-| One player: quiet (nothing coming at them), both standing | 96 % | 44 % |
-| Quiet, one left alone: mostly the Cane; the Crutch | 78 % | 36 %; 38 % |
-| Health lost a minute, both standing: with a careful dash; with none | 0 (none) | 142; 182 |
-| The same, one left alone: mostly the Cane; the Crutch | 32 (none) | 48, 64; 157 |
-| Length of the fight | 31 s | 84 s (60 to 106) |
-| Four players: quiet, both standing; one left alone | 94 %; 81 % | 51 %; 48 % |
-| Four players: health each loses a minute | 5 | 34 |
+| One player: quiet (nothing coming at them), both standing | 96 % | 42 % |
+| Quiet, one left alone: mostly the Cane; the Crutch | 78 % | 44 %; 40 % |
+| Health lost a minute, both standing: with a careful dash; with none | 0 (none) | 135; 154 |
+| The same, one left alone: mostly the Cane; the Crutch | 32 (none) | 92, 79; 127 |
+| Length of the fight | 31 s | 78 s (40 to 113) |
+| Four players: quiet, both standing; one left alone | 94 %; 81 % | 48 %; 43 % |
+| Four players: health each loses a minute | 5 | 31 |
 
-(After: eight fights each, `tests/bots/far_fights.gd`, without the factor of the place in the run; one fight differs from the next by 15 % and more.)
+(After: `tests/bots/far_fights.gd`, sixteen fights for one with the dash and for four, eight for the rest, without the factor of the place in the run; one fight differs from the next by 15 % and more. The bot's frost slows the one left alone: against one who froze nothing it is quiet 36 % of the time. A bot pinned in a corner with the boss on top of it is counted as quiet, while it loses the most.)
 
 **How hard one hit is** (`tests/bots/hit_sizes.gd`), of 100 health, before the factor of the fifth place (1.8) and with it: a small shot 4 to 7 (7 to 13), the big one 10 (18), melee 11 to 13 (20 to 23), a slam or a burst seen coming 17 to 19 (31 to 34). One cast takes 45 at most of one player (`cast_at_most`): a ring of 24 shots is born on one spot, and took 149 at once of who stood on it. **With several players** each of the two turns to whoever it aimed at longest ago (`AIProfile.turns`), so nobody rests far away.
 

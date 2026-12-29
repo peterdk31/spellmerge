@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-29: A split screen no longer makes its views' pictures anew in most frames
+
+Each view of a split draws only the part of the screen its cell needs, and that part was given a new size as soon as the line between two views had moved 16 pixels. A new size is a new render target for the view and one for its light, and the browser holds the frame until the GPU has said each is whole. It happened in 43% of the frames while two wizards circle each other and in up to 80% of a fight where they split and meet; not in an equal split, whose panes stand still. A view's part now keeps its size and slides, with some room, and is fitted again only when it is too small or has had much to spare for half a second, and exactly once the line stands still: 19 frames in 60 make one at the worst, where 56 did. And what the first split of a run makes is made behind the loading screen now, when two or more play on the machine.
+
 ## 2026-12-29: Props that stand there are not copied for the views each tick
 
 The second part of what the web's tick pays for the views' copies: every body's row was written anew each tick, and at the Splinter King 24 of the 30 bodies are props nothing touches. A still prop is passed over now until it is hit, moved or marked, as a sleeping one already was.

@@ -80,11 +80,11 @@ func test_only_the_marks_on_the_floor_ask_the_ground() -> void:
 
 ## Into `asking` every shader of `folder` that reads the ground's glare, its includes counted.
 func _asking_in(folder: String, asking: Array[String]) -> void:
-	for name in DirAccess.get_directories_at(folder):
-		_asking_in(folder.path_join(name), asking)
-	for name in DirAccess.get_files_at(folder):
-		if name.ends_with(".gdshader") and ShaderSource.of(load(folder.path_join(name)) as Shader).contains("ground_glare"):
-			asking.append(folder.path_join(name))
+	for entry: String in DirAccess.get_directories_at(folder):
+		_asking_in(folder.path_join(entry), asking)
+	for entry: String in DirAccess.get_files_at(folder):
+		if entry.ends_with(".gdshader") and ShaderSource.of(load(folder.path_join(entry)) as Shader).contains("ground_glare"):
+			asking.append(folder.path_join(entry))
 
 
 func test_the_map_covers_the_laid_rooms_and_goes_with_the_world() -> void:

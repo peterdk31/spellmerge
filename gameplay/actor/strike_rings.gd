@@ -6,6 +6,7 @@ extends Node2D
 ## - the end of a shot that calls a strike from the sky (a Thunderbolt: a cloud's shadow gathers in its ring) or a blow (a
 ##   Scythe, a Katana, a Hammer) as it ends, reckoned to the first wall, its curl with it;
 ## - a shot whose timer sets off a blow: its ring travels with it, and closes once a beat;
+## - each place where a shot's timer calls a strike from the sky, if it flies straight: its own ring there, which lies still;
 ## - the end of its body's own run (a Dash) that ends in one: from its wind-up on.
 ## What each strikes is `SpellsView.end_strike`'s to say; a shot that bends another way than a curl ends nobody knows where,
 ## and has none. Drawn only; nothing here allocates once its rings are made.
@@ -15,15 +16,17 @@ const VIEW_ONLY: bool = true
 const RING_SHADER: Shader = preload("res://gameplay/feel/telegraph_ring.gdshader")
 ## Its region gives the ring its square; nothing of it is seen.
 const TEXTURE: Texture2D = preload("res://art/vfx/beam.svg")
-## What a ring is of: none, a shot's end, a shot's timer, its body's run (still wound up, under way, over).
-enum Of { NONE, END, BEAT, RUN_WINDS, RUN, RUN_OVER }
+## What a ring is of: none, a shot's end, a shot's timer, one beat of it (`EndStrike.falls`), its body's run (still wound up, under way, over).
+enum Of { NONE, END, BEAT, FALL, RUN_WINDS, RUN, RUN_OVER }
 ## How long before the strike a ring is there (s), and the most at once.
 const SHOWS: float = 1.2
-const MOST: int = 16
+const MOST: int = 40
 ## A shot is looked at once in so many frames.
 const LOOKS_EVERY: int = 6
 ## How fast a ring follows a shot that something turned on its way (px/s).
 const FOLLOWS: float = 480.0
+## A shot whose timer is due so little past the wall may still call its strike there (px): better a ring too many.
+const AT_WALL: float = 12.0
 ## A shot that ends so close to its reckoned end came to it, and a run so soon after its wind-up has left (s).
 const LATE: float = 0.08
 ## How long after such a cast began, or the last of its shots or rings was seen, they are looked for (s).
@@ -43,6 +46,8 @@ var _looks: Array[ShaderMaterial] = []
 var _of: PackedByteArray = PackedByteArray()
 var _seq: PackedInt64Array = PackedInt64Array()
 var _slot: PackedInt32Array = PackedInt32Array()
+## Which beat of its shot's timer it is of (`EndStrike.beat`; -1: of no one beat).
+var _beat: PackedInt32Array = PackedInt32Array()
 var _shown: PackedFloat32Array = PackedFloat32Array()
 var _left: PackedFloat32Array = PackedFloat32Array()
 var _whole: PackedFloat32Array = PackedFloat32Array()
@@ -65,7 +70,7 @@ func _ready() -> void:
 	top_level = true
 	z_as_relative = false
 	z_index = RoomBase.FLOOR_Z + 1
-	for column: Variant in [_of, _seq, _slot, _shown, _left, _goal, _whole, _after, _closed, _run, _ahead]:
+	for column: Variant in [_of, _seq, _slot, _beat, _shown, _left, _goal, _whole, _after, _closed, _run, _ahead]:
 		column.resize(MOST)
 	for at in MOST:
 		var ring := Sprite2D.new()
@@ -145,6 +150,9 @@ func _step_shot(shots: ShotView, at: int) -> bool:
 			_rings[at].position = _goal[at]
 		# (With no beat to come it goes.)
 		return _left[at] > -LATE
+	if _of[at] == Of.FALL:
+		# (Once called, what winds up on its own strikes without its shot.)
+		return _left[at] > 0.0 and (flies or _left[at] <= _after[at])
 	# (One that struck somebody on its way sets nothing off.)
 	return flies or (_left[at] > -LATE and _left[at] <= _after[at] + LATE)
 
@@ -190,34 +198,46 @@ func _ahead_of(at: Vector2, ahead: float, way: float) -> Vector2:
 	return actor.projectiles.grid().view.clip_to_room(at, at + Vector2.from_angle(way) * ahead) if ahead > 0.0 else at
 
 
-## Begins a ring for the shot in `slot` if it sets a strike off within `SHOWS` seconds and has none yet.
+## Begins a ring for each strike the shot in `slot` sets off within `SHOWS` seconds that has none yet.
 func _look_at(shots: ShotView, slot: int) -> void:
 	if _seen().end_strike(shots.get_tag_of(slot), true).wide <= 0.0:
 		return
 	# (On, however long it flies: its way may be slowed and end at no wall yet.)
 	_watch = WATCHES
-	var strike: EndStrike = strike_of(shots, _seen(), actor.projectiles.grid().view, slot)
-	if strike.wide <= 0.0:
-		return
-	var row: int = _row_of(shots.get_seq_of(slot))
+	var walls: RoomGridView = actor.projectiles.grid().view
+	var strike: EndStrike = strike_of(shots, _seen(), walls, slot)
+	var later: int = 0
+	while strike.falls and strike.left <= SHOWS:
+		_tell(shots, slot, strike)
+		later += 1
+		strike = strike_of(shots, _seen(), walls, slot, later)
+	if strike.wide > 0.0 and not strike.falls:
+		_tell(shots, slot, strike)
+
+
+## The ring for `strike` of the shot in `slot`: begun once it is near, or put right.
+func _tell(shots: ShotView, slot: int, strike: EndStrike) -> void:
+	var row: int = _row_of(shots.get_seq_of(slot), strike.beat)
 	if row >= 0:
 		# (Something may have bent or stopped it since.)
 		_aim(row, strike)
 	elif strike.left <= SHOWS:
-		row = _begin(Of.BEAT if strike.every > 0.0 else Of.END, strike)
+		row = _begin(Of.FALL if strike.falls else Of.BEAT if strike.every > 0.0 else Of.END, strike)
 		if row >= 0:
 			_slot[row] = slot
 			_seq[row] = shots.get_seq_of(slot)
 
 
 ## The strike the shot in `slot` will set off between `walls`, with where, which way and when (`EndStrike.at`, `way`,
-## `left`); one `wide` 0 for none. `seen`'s one answer (`SpellsView.end_strike`): read at once.
-static func strike_of(shots: ShotView, seen: SpellsView, walls: RoomGridView, slot: int) -> EndStrike:
+## `left`); one `wide` 0 for none. Of one that `falls`, the `later`th after the next. `seen`'s one answer (`SpellsView.end_strike`): read at once.
+static func strike_of(shots: ShotView, seen: SpellsView, walls: RoomGridView, slot: int, later: int = 0) -> EndStrike:
 	var tag: int = shots.get_tag_of(slot)
 	# (Most shots set off none at all.)
 	var strike: EndStrike = seen.end_strike(tag, true)
 	if strike.wide <= 0.0:
 		return strike
+	if strike.falls:
+		return _fall_of(shots, walls, slot, strike, later)
 	if strike.every > 0.0:
 		var until: float = strike.next_beat(shots.age_of(slot), shots.span_of(slot), shots.time_left(slot))
 		if until < 0.0:
@@ -237,10 +257,27 @@ static func strike_of(shots: ShotView, seen: SpellsView, walls: RoomGridView, sl
 	return strike
 
 
-## The ring of the shot born `seq`, or -1.
-func _row_of(seq: int) -> int:
+## `strike` as the `later`th after the next beat of the timer of the shot in `slot` lets it fall: where the shot is then,
+## between `walls`; none once the shot ends sooner, in its time or at a wall.
+static func _fall_of(shots: ShotView, walls: RoomGridView, slot: int, strike: EndStrike, later: int) -> EndStrike:
+	var age: float = shots.age_of(slot)
+	var first: float = SpellRuntime.first_tick(strike.every, shots.span_of(slot))
+	strike.beat = maxi(floori((age - first) / strike.every) + 1, 0) + later
+	var until: float = maxf(first + strike.every * strike.beat - age, 0.0)
+	var from: Vector2 = shots.get_position_of(slot)
+	var on: Vector2 = from + shots.heading_of(slot) * shots.way_in(slot, until)
+	strike.at = walls.clip_to_room(from, on)
+	strike.way = shots.heading_of(slot).angle()
+	strike.left = until + strike.wait
+	if until >= shots.time_left(slot) or strike.at.distance_to(on) > AT_WALL:
+		strike.clear()
+	return strike
+
+
+## The ring of the shot born `seq` (of `beat` of its timer), or -1.
+func _row_of(seq: int, beat: int) -> int:
 	for row in MOST:
-		if (_of[row] == Of.END or _of[row] == Of.BEAT) and _seq[row] == seq:
+		if _of[row] >= Of.END and _of[row] <= Of.FALL and _seq[row] == seq and _beat[row] == beat:
 			return row
 	return -1
 
@@ -253,6 +290,7 @@ func _begin(of: Of, strike: EndStrike) -> int:
 	_of[row] = of
 	_whole[row] = maxf(strike.every if of == Of.BEAT else strike.left, 0.01)
 	_after[row] = strike.wait
+	_beat[row] = strike.beat
 	_ahead[row] = strike.ahead
 	_closed[row] = 0.0
 	var side: float = ceilf(strike.wide * 2.0 + 8.0)

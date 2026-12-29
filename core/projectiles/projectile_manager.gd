@@ -4794,6 +4794,11 @@ func get_actor_of(slot: int) -> int:
 	return _actor[slot] if slot >= 0 and slot < _cap else -1
 
 
+## The team the shot in `slot` is of now (a deflect changes it; it outlives its actor), `NONE` for none.
+func get_team_of(slot: int) -> int:
+	return _team[slot] if slot >= 0 and slot < _cap else ActorsScript.NONE
+
+
 ## The seconds the shot in `slot` has left to live, 0 for an empty slot.
 func get_life_of(slot: int) -> float:
 	return _life[slot] if is_alive(slot) else 0.0

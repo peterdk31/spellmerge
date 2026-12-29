@@ -6,6 +6,10 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 The owner found the late bosses too easy for a ranged player, and slow. The last boss before the wizard was the plainest case: nothing in his first phase came near a far player for 89 % of the time, and the whole fight cost a fifth of a health bar. Two files of guards, gold and violet, march across the hall all through the first phase now, and you keep to the avenue between them, which bends and drifts; he pauses 0.4 s and not 1.4; and a figure's coin takes 7 to 14 of 100 health and not 2. A far player alone has something to dodge two thirds of the time and loses a little over two bars. On the way: the tests of a pattern's way through (`WayThrough`) cast from a wizard's own place where the test had seated one, a thousand pixels off, and so tested nothing for a staff that winds up; his ask that the pattern strikes at all.
 
+## 2026-12-29: The Lightning Rod is a fight from afar too
+
+A far player had nothing to dodge for 69 % of it, and a strong staff ended it in 30 s. A squall blows across the roof now under everything else, rows of hail with room to stand between; Rolling Thunder, which the owner asked for, sends parallel bolts over the slates with a thunderbolt coming down where each one is, every 0.65 s, a ring on the spot before it (and a shot a player turns back now calls its timer's spells for that player, as its hits already were); the Fork throws four bolts and not three, a stream of sparks fills what were pauses, and it has 1950 health. It lasts 63 s, two fifths of it quiet, and costs a health bar and a bit. The 32-point hits on that roof came from no attack at all: a chimney the storm had charged threw the player's own next shot at whoever stood near. Brick holds no charge any more.
+
 ## 2026-12-29: The Spade's graves give something back
 
 ## 2026-12-29: The Spade's graves give back what it threw in them

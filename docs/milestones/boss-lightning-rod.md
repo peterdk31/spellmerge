@@ -206,14 +206,23 @@ The owner, 2026-12-29: late bosses are "simply not very difficult. And their att
 - **The squall:** wind from one side of the roof, rows of large gusts in straight lines with room to stand between, shifting as it blows. It is there all through the fight, under everything else: from the west in phase 1, from the east and denser later. It is weather, not the Rod's lightning (`StaffBase.rains`): no feather stands for it, no fallen rod ends it, the fences go on under it, and it spares the Rod and its rods. Storm and not water: soaked slates would carry the Rod's own lightning to everybody on them.
 - **The Fork** now throws a fence: five slow bolts joined by lightning, each bursting into three more. Pass round its end or let it by.
 - **Crackle** (new, all phases): a stream of sparks at you for 1.7 s that bend a little your way. Keep walking one way.
-- **St Elmo's Fire** (new): while it calls the storm, which was 2 s of waiting, rings of quick small sparks leave it.
+- **St Elmo's Fire** (new, phase 1): while it calls the storm, which was 2 s of waiting, rings of quick small sparks leave it. (Not later: the feather needs that hand, and lost two of its four arms to it.)
 - **It hardly pauses:** 0.4 s between two attacks (1.9 before), half a second after its burst and its planting.
 - **It leads its aim,** a third of the way in phase 1 and most of it in phase 3 (`AIProfile.lead`).
 - **Health 1950** (800 before), and a daze lasts 2.2 s (3), since every daze is a rest for you too: still long enough for a full round of any staff, at double damage.
 - **What hit for 32 was not the Fork** but a chimney: brick struck by lightning held a charge, and the next shot at it, the player's own, threw it at whoever stood near. Brick holds no charge now (`roof_chimney.tres`, `resist_lightning`).
 - **As felt** (after damage by place): a spark 9 of 100, a gust 12, a Fork's bolt some 13 and two of them 26, the feather's sparks 9, the strike of the call at most 30, which is the most one cast takes (`cast_at_most`).
 
-@@MEASURE@@
+**Measured** (`tests/bots/far_fights.gd`: computer players who keep their distance and dodge, two strong staffs, seeds 1 and 2; "quiet" is the share of the time with nothing to dodge near, a bar is 100 health):
+
+| | Fight | Quiet, by phase | Longest quiet | Between attacks | Bars lost, by phase |
+| --- | --- | --- | --- | --- | --- |
+| 1 player, before | 30 s | 69 % (88 / 56 / 61) | | 1.9 s | 1.1, most of it by chimneys |
+| 1 player | 64 s | 34 % (39 / 29 / 35) | 3.7 s | 0.4 s | 1.4 (0.7 / 0.4 / 0.4) |
+| 4 players, before | 27 s | 61 % | | | 0.4 each |
+| 4 players | 60 s | 44 % (47 / 40 / 44) | 5.4 s | 0.4 s | 1.0 each |
+
+About a third of the quiet left are the players' own dazes and the changes of phase.
 
 ### Water
 

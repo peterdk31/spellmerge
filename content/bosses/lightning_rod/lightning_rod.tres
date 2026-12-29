@@ -395,14 +395,13 @@ weight = 0.6
 
 [sub_resource type="Resource" id="Plan_call_2"]
 script = ExtResource("plan")
-staffs = PackedInt32Array(9, 2)
+staffs = PackedInt32Array(2)
 seconds = 3.0
 pause = 0.4
 at_rest = true
 every = 14.0
 urgent = true
 charge_most = 2
-gap = 0.4
 
 [sub_resource type="Resource" id="Plan_burst_2"]
 script = ExtResource("plan")
@@ -493,14 +492,13 @@ weight = 0.4
 
 [sub_resource type="Resource" id="Plan_call_3"]
 script = ExtResource("plan")
-staffs = PackedInt32Array(9, 2)
+staffs = PackedInt32Array(2)
 seconds = 3.0
 pause = 0.4
 at_rest = true
 every = 14.0
 urgent = true
 charge_most = 2
-gap = 0.4
 
 [sub_resource type="Resource" id="Plan_burst_3"]
 script = ExtResource("plan")
@@ -587,7 +585,7 @@ storm_torn = 0.5
 [sub_resource type="Resource" id="Phase_2"]
 script = ExtResource("phase")
 look = SubResource("Look_2")
-staffs = Array[ExtResource("cards")]([SubResource("Cards_fork"), SubResource("Cards_clap"), SubResource("Cards_call_late"), SubResource("Cards_burst"), SubResource("Cards_ball"), SubResource("Cards_vane_1"), SubResource("Cards_vane_2"), SubResource("Cards_crackle"), SubResource("Cards_squall_late"), SubResource("Cards_elmo")])
+staffs = Array[ExtResource("cards")]([SubResource("Cards_fork"), SubResource("Cards_clap"), SubResource("Cards_call_late"), SubResource("Cards_burst"), SubResource("Cards_ball"), SubResource("Cards_vane_1"), SubResource("Cards_vane_2"), SubResource("Cards_crackle"), SubResource("Cards_squall_late")])
 ends_daze = true
 health_below = 0.65
 profile = SubResource("Profile_2")
@@ -604,7 +602,7 @@ storm_torn = 1.0
 [sub_resource type="Resource" id="Phase_3"]
 script = ExtResource("phase")
 look = SubResource("Look_3")
-staffs = Array[ExtResource("cards")]([SubResource("Cards_fork"), SubResource("Cards_clap"), SubResource("Cards_call_late"), SubResource("Cards_burst"), SubResource("Cards_balls"), SubResource("Cards_vane_1"), SubResource("Cards_vane_2"), SubResource("Cards_crackle"), SubResource("Cards_squall_late"), SubResource("Cards_elmo")])
+staffs = Array[ExtResource("cards")]([SubResource("Cards_fork"), SubResource("Cards_clap"), SubResource("Cards_call_late"), SubResource("Cards_burst"), SubResource("Cards_balls"), SubResource("Cards_vane_1"), SubResource("Cards_vane_2"), SubResource("Cards_crackle"), SubResource("Cards_squall_late")])
 ends_daze = true
 health_below = 0.3
 profile = SubResource("Profile_3")

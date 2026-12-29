@@ -21,7 +21,7 @@ const CROW: float = 2.0
 const CALL: int = 2
 ## The staff of its ball lightning in its later phases, and that ball's least radius (px): the feather's sparks are smaller.
 const BALL: int = 4
-const BALL_WIDE: float = 8.0
+const BALL_WIDE: float = 9.0
 ## Its feather in the roof: the attack's place in its later profiles.
 const VANE: int = 5
 
@@ -125,9 +125,10 @@ func test_each_later_phase_has_its_ball() -> void:
 		boss.phases.begin(at)
 		var ball: StaffCards = ROD.phases[at].staffs[BALL]
 		# (Not by its cue: the squall and St Elmo's Fire wind up with the same one.)
+		var hand: Array[int] = [-1]
 		check(await _until(func() -> bool:
-			var hand: int = AIAttackPlans.hand_of(_mind(boss), BALL)
-			return hand >= 0 and boss.caster.is_winding(hand), 30.0), "phase %d: a ball" % at)
+			hand[0] = AIAttackPlans.hand_of(_mind(boss), BALL)
+			return hand[0] >= 0 and boss.caster.is_winding(hand[0]), 30.0), "phase %d: a ball" % at)
 		check_equal(ball.cards.has(&"fence"), at == 1, "phase %d: joined" % at)
 		# Drawn as large as it hits, from its first moment to its last: it never grows (`OrbLooks`).
 		check(not ball.cards.has(&"growth"), "phase %d: it keeps its size" % at)
@@ -135,21 +136,21 @@ func test_each_later_phase_has_its_ball() -> void:
 		var many: int = 3 if at == 1 else 1
 		check(await _until(func() -> bool:
 			looks.step(boss.projectiles.shot_view, 0.016, 1.0)
-			return _balls(looks, boss).size() == many, 3.0), "phase %d: %d drawn as balls" % [at, many])
+			return _balls(looks, boss, hand[0]).size() == many, 3.0), "phase %d: %d drawn as balls" % [at, many])
 		if many > 1:
 			await _until(func() -> bool: return false, 1.5)
 			looks.step(boss.projectiles.shot_view, 0.016, 1.0)
-			var balls: PackedVector2Array = _balls(looks, boss)
+			var balls: PackedVector2Array = _balls(looks, boss, hand[0])
 			check(balls.size() < 2 or balls[0].distance_to(balls[1]) > BALL_WIDE * 2.0, "with room between them")
 
 
-## Where its balls are drawn, by `looks`: large ones of the staff that casts them (the squall's gusts are as large).
-func _balls(looks: OrbLooks, boss: Actor) -> PackedVector2Array:
+## Where its balls are drawn, by `looks`: large ones out of `hand`, which cast them.
+func _balls(looks: OrbLooks, boss: Actor, hand: int) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var view: ShotView = boss.projectiles.shot_view
 	for n in looks._slots.size():
 		var tag: int = view.get_tag_of(looks._slots[n])
-		if looks._rows[n * OrbLooks.STRIDE + 12] >= BALL_WIDE and SpellTag.staff_of(tag) == AIAttackPlans.hand_of(_mind(boss), BALL):
+		if looks._rows[n * OrbLooks.STRIDE + 12] >= BALL_WIDE and SpellTag.staff_of(tag) == hand:
 			out.append(view.get_position_of(looks._slots[n]))
 	return out
 
@@ -205,7 +206,7 @@ func test_its_feather_casts_on_under_its_next_attacks() -> void:
 		most = maxf(most, absf(ways[0].angle_to(way)))
 	check(drawn[0].is_finite() and leap[0] < 24.0, "its feather is drawn and never jumps: %.1f px in a frame" % leap[0])
 	check_equal(leap[1], 0.0, "it stands on its cross")
-	check(await _until(func() -> bool: return shed._does == ShedFeather.Does.NOTHING, 1.5), "and is gone after")
+	check(await _until(func() -> bool: return shed._does == ShedFeather.Does.NOTHING, 1.5), "and is gone after, all four arms at once")
 	check(shed._feathers.all(func(part: VanePart) -> bool: return part.shed == 0.0), "its tail whole again")
 	check(most > 0.6 and most < 1.6, "its arms turn, a part of the way round: %.2f" % most)
 

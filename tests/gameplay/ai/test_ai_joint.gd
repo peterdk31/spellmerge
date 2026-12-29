@@ -1,0 +1,171 @@
+extends "res://tests/support/suite.gd"
+## Two partners who make one attack together (`AIJoint`; `AttackPlan.calls`, `called`, `meets`): both begin at once, each at
+## its part, the caller waiting for the other's own to end; the one called walks up to it first; two who call each other
+## never wait for good; a part is never drawn by itself; and a partner's stray hit starts no grudge.
+
+const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
+const STEP: float = Fixture.STEP
+const HERE := Vector2(140.0, 240.0)
+const THERE := Vector2(440.0, 240.0)
+
+var fx: Fixture
+
+
+func before_each() -> void:
+	fx = Fixture.new(root, 1)
+	fx.projectiles.set_bounds(Rect2(0.0, 0.0, 640.0, 480.0))
+	fx.players[0].set_local_place(Vector2(290.0, 120.0))
+
+
+func after_each() -> void:
+	fx.free_all()
+
+
+func _plan(staff: int, seconds: float, pause: float) -> AttackPlan:
+	var plan := AttackPlan.new()
+	plan.staffs = PackedInt32Array([staff])
+	plan.seconds = seconds
+	plan.pause = pause
+	return plan
+
+
+func _caller(staff: int, calls: int, meets: float = 0.0) -> AttackPlan:
+	var plan: AttackPlan = _plan(staff, 0.6, 0.6)
+	plan.calls = calls
+	plan.meets = meets
+	return plan
+
+
+func _part(staff: int) -> AttackPlan:
+	var plan: AttackPlan = _plan(staff, 0.6, 0.6)
+	plan.called = true
+	return plan
+
+
+func _enemy(at: Vector2, plans: Array[AttackPlan], speed: float = 0.0) -> Actor:
+	var profile: AIProfile = Fixture.exact().duplicate() as AIProfile
+	profile.reaction = 0.05
+	profile.rest_scale = 0.0
+	profile.attack_plans = plans
+	var data: EnemyBase = Fixture.staffed([])
+	for n in plans.size():
+		var entry: StaffCards = Fixture.staff_entry([&"bolt"], 1000.0, 1000.0, 0.1, 0.2)
+		entry.staff.pours = true
+		data.staffs.append(entry)
+	data.contact_damage = 0
+	data.move_speed = speed
+	data.profile = profile
+	check_equal(data.problems(), PackedStringArray(), "sound data")
+	var body: Actor = fx.imp(at, data)
+	_brain(body).profile = profile
+	AIAttackPlans.restart(_brain(body))
+	return body
+
+
+func _brain(body: Actor) -> AIBrain:
+	return Fixture.ai(body).brain
+
+
+func _pair(first: Actor, second: Actor) -> void:
+	first.partners.append(second)
+	second.partners.append(first)
+
+
+func _tick(bodies: Array[Actor]) -> void:
+	fx.players[0].health.heal(1000.0)
+	for body in bodies:
+		body.tick_step(STEP)
+	fx.combat.step(STEP)
+	fx.projectiles.step(STEP)
+	fx.spells.step(STEP)
+
+
+## The attacks `bodies` begin in `seconds`, each [tick, whose, which plan].
+func _begun(bodies: Array[Actor], seconds: float) -> Array[Vector3i]:
+	var out: Array[Vector3i] = []
+	var was: Array[bool] = [false, false]
+	for tick in roundi(seconds / STEP):
+		_tick(bodies)
+		for n in bodies.size():
+			var now: bool = _brain(bodies[n]).state == AIBrain.State.ATTACK
+			if now and not was[n]:
+				out.append(Vector3i(tick, n, _brain(bodies[n]).attack_next))
+			was[n] = now
+	return out
+
+
+func test_both_begin_at_once_each_at_its_part() -> void:
+	var first: Actor = _enemy(HERE, [_caller(0, 1)] as Array[AttackPlan])
+	var second: Actor = _enemy(THERE, [_plan(0, 1.5, 0.2), _part(1)] as Array[AttackPlan])
+	_pair(first, second)
+	var made: Array[Vector3i] = _begun([first, second] as Array[Actor], 14.0)
+	var calls: Array[Vector3i] = made.filter(func(one: Vector3i) -> bool: return one.y == 0)
+	var parts: Array[Vector3i] = made.filter(func(one: Vector3i) -> bool: return one.y == 1 and one.z == 1)
+	check(calls.size() >= 3, "%d joint attacks" % calls.size())
+	check_equal(parts.size(), calls.size(), "one part to each")
+	for n in mini(calls.size(), parts.size()):
+		check(absi(calls[n].x - parts[n].x) * STEP <= 0.1, "at once: %.2f s apart" % (absi(calls[n].x - parts[n].x) * STEP))
+
+
+func test_a_part_is_never_drawn_and_nobody_calls_one_who_is_gone() -> void:
+	var first: Actor = _enemy(HERE, [_caller(0, 1), _plan(1, 0.5, 0.3)] as Array[AttackPlan])
+	var second: Actor = _enemy(THERE, [_plan(0, 0.5, 0.3), _part(1)] as Array[AttackPlan])
+	for one: Vector3i in _begun([second] as Array[Actor], 8.0):
+		check_equal(one.z, 0, "alone it makes its own")
+	for one: Vector3i in _begun([first] as Array[Actor], 8.0):
+		check_equal(one.z, 1, "and the caller what it can by itself")
+
+
+func test_the_one_called_comes_up_first() -> void:
+	var first: Actor = _enemy(HERE, [_caller(0, 1, 60.0)] as Array[AttackPlan])
+	var second: Actor = _enemy(HERE + Vector2(150.0, 0.0), [_plan(0, 0.3, 30.0), _part(1)] as Array[AttackPlan], 120.0)
+	_pair(first, second)
+	for tick in roundi(8.0 / STEP):
+		_tick([first, second] as Array[Actor])
+		if _brain(first).state == AIBrain.State.ATTACK:
+			break
+	check(_brain(first).state == AIBrain.State.ATTACK, "they made it")
+	check(first.place().distance_to(second.place()) <= 60.0, "side by side: %.0f px" % first.place().distance_to(second.place()))
+
+
+func test_the_caller_waits_only_so_long_for_one_who_cannot_come() -> void:
+	var first: Actor = _enemy(HERE, [_caller(0, 1, 60.0)] as Array[AttackPlan])
+	var second: Actor = _enemy(THERE, [_plan(0, 0.3, 30.0), _part(1)] as Array[AttackPlan])
+	_pair(first, second)
+	check(not _begun([first, second] as Array[Actor], AIJoint.PATIENCE + 3.0).filter(func(one: Vector3i) -> bool: return one.y == 0).is_empty(), "from where they stand, in the end")
+
+
+## Regression: each waited for the other to take its part, for good.
+func test_two_who_call_each_other_go_one_after_the_other() -> void:
+	var plans: Callable = func() -> Array[AttackPlan]:
+		var call: AttackPlan = _caller(0, 1)
+		call.urgent = true
+		return [call, _part(1)] as Array[AttackPlan]
+	var first: Actor = _enemy(HERE, plans.call())
+	var second: Actor = _enemy(THERE, plans.call())
+	_pair(first, second)
+	var made: Array[Vector3i] = _begun([first, second] as Array[Actor], 10.0)
+	check(made.size() >= 8, "%d halves" % made.size())
+	check(made.any(func(one: Vector3i) -> bool: return one.y == 0 and one.z == 0) or made.any(func(one: Vector3i) -> bool: return one.y == 1 and one.z == 0), "one of them calls")
+
+
+## Regression: the Crutch and the Cane turned on each other whenever a shot of the one brushed the other.
+func test_a_partner_is_owed_no_grudge() -> void:
+	var first: Actor = _enemy(HERE, [_plan(0, 0.5, 0.5)] as Array[AttackPlan])
+	var second: Actor = _enemy(THERE, [_plan(0, 0.5, 0.5)] as Array[AttackPlan])
+	_brain(first).hurt_by(second.id)
+	check_equal(_brain(first).grudge, second, "any other teammate's hit is answered")
+	_brain(first).grudge = null
+	_pair(first, second)
+	_brain(first).hurt_by(second.id)
+	check_equal(_brain(first).grudge, null, "a partner's is not")
+
+
+func test_a_plan_names_what_is_wrong_with_it() -> void:
+	var both: AttackPlan = _caller(0, 1)
+	both.called = true
+	check(not both.problems(1, true).is_empty(), "it calls or is called, not both")
+	var lone: AttackPlan = _plan(0, 1.0, 1.0)
+	lone.meets = 50.0
+	check(not lone.problems(1, true).is_empty(), "it meets nobody it does not call")
+	check(_caller(0, 1, 50.0).problems(1, true).is_empty() and _part(0).problems(1, true).is_empty(), "each half is sound")

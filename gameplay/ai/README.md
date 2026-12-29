@@ -85,7 +85,7 @@ A profile may plan its body's attacks (`AIProfile.attack_plans`, a list of `Atta
 
 Bodies that fight beside each other (`Actor.partners`, set by Flow from `EnemyBase.partners`; content/bosses/README.md, "Partners") read each other's brain, each compared on its own clock:
 
-- **`takes_turn`** marks a big attack. It starts only while no partner is in a big one, nor in the pause after one (its opening, `AIBrain.opening_until`), and not twice running from the same body (`went_last`), but where its partners let `AIAttackPlans.TURN_PATIENCE` seconds go by (dazed, or out of reach). Alone, every turn is its own.
+- **`takes_turn`** marks a big attack. It starts only while no partner is in a big one, nor in the pause after one (its opening, `AIBrain.opening_until`), and not twice running from the same body (`went_last`), but where its partners let `AIProfile.turn_patience` seconds go by (dazed, or out of reach). Alone, every turn is its own.
 - **`shuts`** (`AttackPlan`, px; `AIShut`): the body first stands that far on the other side of its target from its partner, both draw their line, and they snap together along it. After it both are **`stuck`** for so many seconds (a daze, taking `stuck_takes` times the harm): the opening. `stuck` works for one body too (the Shears's Hedge run). Where a wall is in the way it stands as far as it can.
 - **`no_turns_from`**: from that many wizards on, partners no longer take turns at this attack.
 - **`once`**: each staff of the attack casts one time and lets its button go, though it is ready again before the attack ends.

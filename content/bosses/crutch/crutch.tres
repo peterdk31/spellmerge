@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EnemyBase" load_steps=44 format=3]
+[gd_resource type="Resource" script_class="EnemyBase" load_steps=64 format=3]
 
 [ext_resource type="Script" path="res://core/base/staff_base.gd" id="staff"]
 [ext_resource type="Script" path="res://core/base/staff_cards.gd" id="cards"]
@@ -16,8 +16,9 @@
 [ext_resource type="PackedScene" path="res://content/bosses/crutch/crutch.tscn" id="scene"]
 [ext_resource type="Script" path="res://core/base/enemy_base.gd" id="base"]
 [ext_resource type="Resource" path="res://content/bosses/crutch/music.tres" id="music"]
+[ext_resource type="Script" path="res://core/base/staff_plant.gd" id="plant"]
 
-[sub_resource type="Resource" id="Staff_swat"]
+[sub_resource type="Resource" id="Staff_shove"]
 script = ExtResource("staff")
 id = &"crutch"
 display_name = "Shove Off"
@@ -26,185 +27,209 @@ draw = 1
 wind_up = 0.5
 wind_cue = &"crutch_shove"
 cast_cue = &"crutch_slam"
-first_wait = 1.7
-cooldown = 2.6
-damage_mult = 0.7
+cooldown = 2.2
+damage_mult = 2.4
 spread = 0.0
-max_mana = 300.0
-mana_regen = 200.0
+first_wait = 1.7
+max_mana = 1000.0
+mana_regen = 1000.0
 
-[sub_resource type="Resource" id="Cards_swat"]
+[sub_resource type="Resource" id="Cards_shove"]
 script = ExtResource("cards")
-staff = SubResource("Staff_swat")
+staff = SubResource("Staff_shove")
 cards = Array[StringName]([&"heavy", &"bigger", &"claws"])
+uses = Array[StringName]([&"fight"])
+
+[sub_resource type="Resource" id="Staff_vault"]
+script = ExtResource("staff")
+id = &"crutch"
+display_name = "Upsy-Daisy"
+slots = 11
+draw = 1
+wind_up = 0.6
+wind_cue = &"crutch_vault"
+cast_cue = &"crutch_shoves"
+cooldown = 0.4
+damage_mult = 1.4
+spread = 0.0
+throws_orbs = true
+max_mana = 1000.0
+mana_regen = 1000.0
+
+[sub_resource type="Resource" id="Cards_vault"]
+script = ExtResource("cards")
+staff = SubResource("Staff_vault")
+cards = Array[StringName]([&"on_expire", &"homing", &"overcharge", &"overcharge", &"reach", &"reach", &"faster", &"leap", &"nova", &"slow", &"bolt"])
+levels = PackedInt32Array(1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1)
 
 [sub_resource type="Resource" id="Staff_bar"]
 script = ExtResource("staff")
 id = &"crutch"
 display_name = "Sweep the Leg"
-slots = 4
+slots = 3
 draw = 1
-wind_up = 1.1
+wind_up = 0.8
 wind_cue = &"crutch_sweep"
 cast_cue = &"crutch_slam"
 cooldown = 0.5
-damage_mult = 1.0
+damage_mult = 3.0
 spread = 0.0
-max_mana = 300.0
-mana_regen = 200.0
+max_mana = 1000.0
+mana_regen = 1000.0
 
 [sub_resource type="Resource" id="Cards_bar"]
 script = ExtResource("cards")
 staff = SubResource("Staff_bar")
-cards = Array[StringName]([&"reach", &"bigger", &"heavy", &"scythe"])
+cards = Array[StringName]([&"bigger", &"heavy", &"scythe"])
 
-[sub_resource type="Resource" id="Staff_slam"]
+[sub_resource type="Resource" id="Staff_hobble"]
 script = ExtResource("staff")
 id = &"crutch"
 display_name = "Hobble"
-slots = 6
+slots = 8
 draw = 1
-wind_up = 0.8
+wind_up = 0.65
 wind_cue = &"crutch_hobble"
 cast_cue = &"crutch_slam"
 cooldown = 0.7
-damage_mult = 0.9
+damage_mult = 2.3
 spread = 0.0
-max_mana = 300.0
-mana_regen = 200.0
+max_mana = 1000.0
+mana_regen = 1000.0
 
-[sub_resource type="Resource" id="Cards_slam"]
+[sub_resource type="Resource" id="Cards_hobble"]
 script = ExtResource("cards")
-staff = SubResource("Staff_slam")
-cards = Array[StringName]([&"on_expire", &"plow", &"jolt", &"dash", &"bigger", &"scythe"])
+staff = SubResource("Staff_hobble")
+cards = Array[StringName]([&"on_expire", &"plow", &"jolt", &"reach", &"reach", &"dash", &"bigger", &"scythe"])
 
-[sub_resource type="Resource" id="Staff_bolt"]
+[sub_resource type="Resource" id="Staff_stamp"]
 script = ExtResource("staff")
 id = &"crutch"
-display_name = "Kick"
-slots = 3
-draw = 1
-wind_up = 0.7
-wind_cue = &"crutch_kick"
-cast_cue = &"crutch_slam"
-cooldown = 0.5
-damage_mult = 0.8
-spread = 0.0
-max_mana = 300.0
-mana_regen = 200.0
-
-[sub_resource type="Resource" id="Cards_bolt"]
-script = ExtResource("cards")
-staff = SubResource("Staff_bolt")
-cards = Array[StringName]([&"reach", &"bigger", &"javelin"])
-
-[sub_resource type="Resource" id="Staff_swat_2"]
-script = ExtResource("staff")
-id = &"crutch"
-display_name = "Shove Off"
-slots = 3
-draw = 1
-wind_up = 0.5
-wind_cue = &"crutch_shove"
-cast_cue = &"crutch_slam"
-cooldown = 2.4
-damage_mult = 0.7
-spread = 0.0
-max_mana = 300.0
-mana_regen = 200.0
-
-[sub_resource type="Resource" id="Cards_swat_2"]
-script = ExtResource("cards")
-staff = SubResource("Staff_swat_2")
-cards = Array[StringName]([&"heavy", &"bigger", &"claws"])
-
-[sub_resource type="Resource" id="Staff_m_bar"]
-script = ExtResource("staff")
-id = &"crutch"
-display_name = "Sweep the Ice"
+display_name = "Mind Your Toes"
 slots = 9
 draw = 1
-wind_up = 1.1
-wind_cue = &"crutch_sweep"
+wind_up = 0.6
+wind_cue = &"crutch_stomp"
 cast_cue = &"crutch_slam"
-cooldown = 0.6
+cooldown = 0.35
 damage_mult = 1.0
 spread = 0.0
-max_mana = 300.0
-mana_regen = 200.0
+throws_orbs = true
+max_mana = 1000.0
+mana_regen = 1000.0
 
-[sub_resource type="Resource" id="Cards_m_bar"]
+[sub_resource type="Resource" id="Cards_stamp"]
 script = ExtResource("cards")
-staff = SubResource("Staff_m_bar")
-cards = Array[StringName]([&"on_cast", &"reach", &"bigger", &"heavy", &"scythe", &"nova", &"slow", &"frost", &"bolt"])
+staff = SubResource("Staff_stamp")
+cards = Array[StringName]([&"on_cast", &"bigger", &"overcharge", &"hammer", &"broadside", &"plus_two", &"heavy", &"reach", &"bolt"])
 
-[sub_resource type="Resource" id="Staff_m_slam"]
+[sub_resource type="Resource" id="Staff_heave"]
 script = ExtResource("staff")
 id = &"crutch"
-display_name = "Slip and Slide"
-slots = 9
+display_name = "Give Me a Hand"
+slots = 3
 draw = 1
-wind_up = 0.8
-wind_cue = &"crutch_hobble"
-cast_cue = &"crutch_slam"
-cooldown = 0.8
-damage_mult = 0.9
-spread = 0.0
-max_mana = 300.0
-mana_regen = 200.0
-
-[sub_resource type="Resource" id="Cards_m_slam"]
-script = ExtResource("cards")
-staff = SubResource("Staff_m_slam")
-cards = Array[StringName]([&"on_expire", &"plow", &"jolt", &"dash", &"nova", &"curl", &"slow", &"frost", &"bolt"])
-
-[sub_resource type="Resource" id="Staff_m_chain"]
-script = ExtResource("staff")
-id = &"crutch"
-display_name = "Swing the Cane"
-slots = 8
-draw = 1
-wind_up = 1.1
+wind_up = 0.75
 wind_cue = &"crutch_swing"
-cooldown = 0.6
-damage_mult = 0.8
+cast_cue = &"crutch_slam"
+cooldown = 0.5
+damage_mult = 2.6
 spread = 0.0
-max_mana = 300.0
-mana_regen = 200.0
+max_mana = 1000.0
+mana_regen = 1000.0
 
-[sub_resource type="Resource" id="Cards_m_chain"]
+[sub_resource type="Resource" id="Cards_heave"]
 script = ExtResource("cards")
-staff = SubResource("Staff_m_chain")
-cards = Array[StringName]([&"timer", &"reach", &"bigger", &"flail", &"plus_two", &"slow", &"frost", &"bolt"])
+staff = SubResource("Staff_heave")
+cards = Array[StringName]([&"bigger", &"heavy", &"scythe"])
+
+[sub_resource type="Resource" id="Staff_cross"]
+script = ExtResource("staff")
+id = &"crutch"
+display_name = "Mind the Gap"
+slots = 10
+draw = 1
+wind_up = 0.9
+wind_cue = &"crutch_stomp"
+cast_cue = &"crutch_slam"
+cooldown = 1.4
+damage_mult = 1.0
+spread = 0.0
+throws_orbs = true
+max_mana = 1000.0
+mana_regen = 1000.0
+
+[sub_resource type="Resource" id="Cards_cross"]
+script = ExtResource("cards")
+staff = SubResource("Staff_cross")
+cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_three", &"plus_three", &"plus_three", &"slow", &"reach", &"reach", &"bolt"])
+
+[sub_resource type="Resource" id="Plant_cross"]
+script = ExtResource("plant")
+marks = PackedVector3Array(0.5, 0.34, 90)
+
+[sub_resource type="Resource" id="Plan_vault"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(1)
+seconds = 1.5
+pause = 0.35
+opens = true
+follows = true
+once = true
+takes_turn = true
+within = 250.0
+far_lean = 0.6
+then = 1
 
 [sub_resource type="Resource" id="Plan_bar"]
 script = ExtResource("plan")
-staffs = PackedInt32Array(1)
-seconds = 3.2
-pause = 2.2
-opens = true
-far_lean = -0.6
-takes_turn = true
-within = 120.0
-
-[sub_resource type="Resource" id="Plan_slam"]
-script = ExtResource("plan")
 staffs = PackedInt32Array(2)
-seconds = 2.6
-pause = 2.4
-follows = true
-far_lean = 0.8
-takes_turn = true
-within = 280.0
+seconds = 1.3
+pause = 1.3
+once = true
+within = 95.0
+far_lean = -1.0
 
-[sub_resource type="Resource" id="Plan_bolt"]
+[sub_resource type="Resource" id="Plan_hobble"]
 script = ExtResource("plan")
 staffs = PackedInt32Array(3)
-seconds = 3.0
-pause = 2.2
+seconds = 1.8
+pause = 1.3
 follows = true
+once = true
 takes_turn = true
-within = 130.0
+within = 300.0
+
+[sub_resource type="Resource" id="Plan_stamp"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(4)
+seconds = 2.2
+pause = 1.0
+follows = true
+within = 330.0
+far_lean = 0.4
+
+[sub_resource type="Resource" id="Plan_heave"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(5, 1)
+seconds = 2.6
+pause = 1.2
+gap = 0.95
+once = true
+takes_turn = true
+within = 250.0
+every = 22.0
+urgent = true
+calls = 6
+meets = 70.0
+
+[sub_resource type="Resource" id="Plan_cross"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(6)
+seconds = 3.4
+pause = 0.6
+called = true
+plants = SubResource("Plant_cross")
 
 [sub_resource type="Resource" id="Profile_first"]
 script = ExtResource("profile")
@@ -218,34 +243,201 @@ randomness = 0.15
 teamwork = 0.0
 parts_targets = true
 most_below = 110.0
-attack_plans = Array[ExtResource("plan")]([SubResource("Plan_bar"), SubResource("Plan_slam"), SubResource("Plan_bolt")])
-attack_pause_least = 0.7
+attack_plans = Array[ExtResource("plan")]([SubResource("Plan_vault"), SubResource("Plan_bar"), SubResource("Plan_hobble"), SubResource("Plan_stamp"), SubResource("Plan_heave"), SubResource("Plan_cross")])
+attack_pause_least = 0.6
 attack_first = 1.7
+turn_patience = 1.2
+
+[sub_resource type="Resource" id="Staff_shove_2"]
+script = ExtResource("staff")
+id = &"crutch"
+display_name = "Shove Off"
+slots = 3
+draw = 1
+wind_up = 0.5
+wind_cue = &"crutch_shove"
+cast_cue = &"crutch_slam"
+cooldown = 2.2
+damage_mult = 2.4
+spread = 0.0
+max_mana = 1000.0
+mana_regen = 1000.0
+
+[sub_resource type="Resource" id="Cards_shove_2"]
+script = ExtResource("cards")
+staff = SubResource("Staff_shove_2")
+cards = Array[StringName]([&"heavy", &"bigger", &"claws"])
+uses = Array[StringName]([&"fight"])
+
+[sub_resource type="Resource" id="Staff_m_ring"]
+script = ExtResource("staff")
+id = &"crutch"
+display_name = "Black Ice"
+slots = 6
+draw = 1
+wind_up = 0.7
+wind_cue = &"crutch_binds_ice"
+cooldown = 0.95
+damage_mult = 1.4
+spread = 0.0
+pours = true
+ring_turn = 0.13
+throws_orbs = true
+max_mana = 1000.0
+mana_regen = 1000.0
+
+[sub_resource type="Resource" id="Cards_m_ring"]
+script = ExtResource("cards")
+staff = SubResource("Staff_m_ring")
+cards = Array[StringName]([&"nova", &"plus_three", &"slow", &"reach", &"frost", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_m_vault"]
+script = ExtResource("staff")
+id = &"crutch"
+display_name = "Upsy-Daisy"
+slots = 12
+draw = 1
+wind_up = 0.55
+wind_cue = &"crutch_vault"
+cast_cue = &"crutch_shoves"
+cooldown = 0.4
+damage_mult = 1.3
+spread = 0.0
+throws_orbs = true
+max_mana = 1000.0
+mana_regen = 1000.0
+
+[sub_resource type="Resource" id="Cards_m_vault"]
+script = ExtResource("cards")
+staff = SubResource("Staff_m_vault")
+cards = Array[StringName]([&"on_expire", &"homing", &"overcharge", &"overcharge", &"reach", &"reach", &"faster", &"leap", &"nova", &"slow", &"frost", &"bolt"])
+levels = PackedInt32Array(1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+
+[sub_resource type="Resource" id="Staff_m_bar"]
+script = ExtResource("staff")
+id = &"crutch"
+display_name = "Sweep the Ice"
+slots = 12
+draw = 1
+wind_up = 0.7
+wind_cue = &"crutch_sweep"
+cast_cue = &"crutch_slam"
+cooldown = 0.4
+damage_mult = 1.0
+spread = 0.0
+throws_orbs = true
+max_mana = 1000.0
+mana_regen = 1000.0
+
+[sub_resource type="Resource" id="Cards_m_bar"]
+script = ExtResource("cards")
+staff = SubResource("Staff_m_bar")
+cards = Array[StringName]([&"on_cast", &"bigger", &"heavy", &"overcharge", &"overcharge", &"scythe", &"plus_three", &"plus_two", &"heavy", &"reach", &"frost", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_m_slide"]
+script = ExtResource("staff")
+id = &"crutch"
+display_name = "Slip and Slide"
+slots = 13
+draw = 1
+wind_up = 0.55
+wind_cue = &"crutch_hobble"
+cast_cue = &"crutch_slam"
+cooldown = 0.5
+damage_mult = 1.4
+spread = 0.0
+throws_orbs = true
+max_mana = 1000.0
+mana_regen = 1000.0
+
+[sub_resource type="Resource" id="Cards_m_slide"]
+script = ExtResource("cards")
+staff = SubResource("Staff_m_slide")
+cards = Array[StringName]([&"on_expire", &"plow", &"jolt", &"overcharge", &"overcharge", &"reach", &"reach", &"dash", &"nova", &"curl", &"slow", &"frost", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_m_throw"]
+script = ExtResource("staff")
+id = &"crutch"
+display_name = "Fetch"
+slots = 6
+draw = 1
+wind_up = 0.6
+wind_cue = &"crutch_swing"
+cooldown = 0.6
+damage_mult = 2.0
+spread = 0.0
+max_mana = 1000.0
+mana_regen = 1000.0
+
+[sub_resource type="Resource" id="Cards_m_throw"]
+script = ExtResource("cards")
+staff = SubResource("Staff_m_throw")
+cards = Array[StringName]([&"plus_two", &"reach", &"reach", &"bigger", &"frost", &"chakram"])
+
+[sub_resource type="Resource" id="Plant_ring"]
+script = ExtResource("plant")
+foot = Vector2(0, -4)
+
+[sub_resource type="Resource" id="Plan_m_ring"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(1)
+seconds = 1.0
+pause = 0.15
+opens = true
+plants = SubResource("Plant_ring")
+stays = 6.5
+every = 7.0
+urgent = true
+
+[sub_resource type="Resource" id="Plan_m_vault"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(2)
+seconds = 1.3
+pause = 0.3
+follows = true
+once = true
+within = 250.0
+then = 2
+
+[sub_resource type="Resource" id="Plan_m_vault_2"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(2)
+seconds = 1.3
+pause = 0.45
+follows = true
+once = true
+within = 250.0
+far_lean = 0.6
+then = 3
 
 [sub_resource type="Resource" id="Plan_m_bar"]
 script = ExtResource("plan")
-staffs = PackedInt32Array(1)
-seconds = 3.2
-pause = 1.6
-opens = true
-far_lean = -0.4
-within = 160.0
-
-[sub_resource type="Resource" id="Plan_m_slam"]
-script = ExtResource("plan")
-staffs = PackedInt32Array(2)
-seconds = 3.4
-pause = 1.8
-follows = true
-far_lean = 0.8
-within = 300.0
-
-[sub_resource type="Resource" id="Plan_m_chain"]
-script = ExtResource("plan")
 staffs = PackedInt32Array(3)
-seconds = 3.4
-pause = 1.7
-within = 200.0
+seconds = 1.1
+pause = 0.5
+once = true
+within = 260.0
+far_lean = -0.4
+
+[sub_resource type="Resource" id="Plan_m_slide"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(4)
+seconds = 1.5
+pause = 0.4
+follows = true
+once = true
+within = 300.0
+then = 5
+
+[sub_resource type="Resource" id="Plan_m_throw"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(5)
+seconds = 1.4
+pause = 0.5
+follows = true
+once = true
+within = 300.0
+far_lean = 0.6
 
 [sub_resource type="Resource" id="Profile_last"]
 script = ExtResource("profile")
@@ -259,8 +451,8 @@ randomness = 0.15
 teamwork = 0.0
 parts_targets = true
 most_below = 110.0
-attack_plans = Array[ExtResource("plan")]([SubResource("Plan_m_bar"), SubResource("Plan_m_slam"), SubResource("Plan_m_chain")])
-attack_pause_least = 0.7
+attack_plans = Array[ExtResource("plan")]([SubResource("Plan_m_ring"), SubResource("Plan_m_vault"), SubResource("Plan_m_vault_2"), SubResource("Plan_m_bar"), SubResource("Plan_m_slide"), SubResource("Plan_m_throw")])
+attack_pause_least = 0.6
 
 [sub_resource type="Resource" id="Look_last"]
 script = ExtResource("look")
@@ -279,6 +471,8 @@ mass = 8.0
 spell_scale = 1.2
 resist_possess = 1.0
 resist_fire = 0.3
+resist_frost = 1.0
+returned_at_most = 15.0
 
 [sub_resource type="Resource" id="Phase_last"]
 script = ExtResource("phase")
@@ -286,11 +480,11 @@ partner_falls = true
 clears_air = true
 heals_to = 0.7
 done_cue = &"crutch_joined"
-staffs = Array[ExtResource("cards")]([SubResource("Cards_swat_2"), SubResource("Cards_m_bar"), SubResource("Cards_m_slam"), SubResource("Cards_m_chain")])
+staffs = Array[ExtResource("cards")]([SubResource("Cards_shove_2"), SubResource("Cards_m_ring"), SubResource("Cards_m_vault"), SubResource("Cards_m_bar"), SubResource("Cards_m_slide"), SubResource("Cards_m_throw")])
 profile = SubResource("Profile_last")
 look = SubResource("Look_last")
 intensity = 2
-transition = 3.4
+transition = 2.2
 
 [sub_resource type="Resource" id="Intro"]
 script = ExtResource("intro")
@@ -310,9 +504,9 @@ partners = Array[StringName]([&"cane"])
 boss_intro = SubResource("Intro")
 death_cue = &"crutch_rests"
 death_sound = &"crutch_falls"
-max_health = 540.0
+max_health = 1400.0
 health_per_player = 0.7
-move_speed = 72.0
+move_speed = 84.0
 contact_damage = 0
 scene = ExtResource("scene")
 size = 1.0
@@ -321,7 +515,7 @@ coins = 20
 stats = SubResource("Stats_first")
 stagger = &"boss"
 hit_color = Color(0.698, 0.478, 0.29, 1)
-staffs = Array[ExtResource("cards")]([SubResource("Cards_swat"), SubResource("Cards_bar"), SubResource("Cards_slam"), SubResource("Cards_bolt")])
+staffs = Array[ExtResource("cards")]([SubResource("Cards_shove"), SubResource("Cards_vault"), SubResource("Cards_bar"), SubResource("Cards_hobble"), SubResource("Cards_stamp"), SubResource("Cards_heave"), SubResource("Cards_cross")])
 profile = SubResource("Profile_first")
 music = ExtResource("music")
 phases = Array[ExtResource("phase")]([SubResource("Phase_last")])

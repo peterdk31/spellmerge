@@ -23,6 +23,8 @@ static func rest_spot(brain: AIBrain) -> Vector2:
 		return AIAttackPlans.light_spot(brain, plan) if brain.state != AIBrain.State.ATTACK else Vector2.INF
 	if plan != null and plan.shuts > 0.0:
 		return AIShut.spot(brain)
+	if plan != null and plan.called:
+		return AIJoint.spot(brain)
 	if not brain.profile.has_rest() or actor.projectiles == null:
 		return Vector2.INF
 	var room: Rect2 = _room_of(actor)
@@ -69,6 +71,9 @@ static func goes_next(brain: AIBrain) -> bool:
 	var plan: AttackPlan = AIAttackPlans.current(brain)
 	if plan != null and plan.shuts > 0.0:
 		# At its target's side until it starts; then it stands, and goes as its cards take it.
+		return brain.state != AIBrain.State.ATTACK
+	if plan != null and plan.called:
+		# Up to its partner until they start.
 		return brain.state != AIBrain.State.ATTACK
 	return brain.profile.rests or (plan != null and (plan.at_rest or plan.burrows != null or plan.snuffs != null))
 

@@ -1,8 +1,8 @@
 extends "res://tests/support/card_rig.gd"
 ## Every attack of the Crutch and the Cane leaves a way through for a wizard who walks (`WayThrough`), over and
 ## over as fast as it goes, from close by as from its range: with no dash, and against the aim as late as it is
-## locked. The Crutch's big ones are played with the Cane's Tap, Tap besides. A charge is told by its lane's
-## width alone, and what it ends in is played from where it stops.
+## locked. The Crutch's own are played with the Cane's fan besides. A charge is told by its lane's width alone and a
+## jump by the ring it comes down in, and what either ends in is played from where it stops.
 ##
 ## This test is the two's own: deleting its folder deletes it.
 
@@ -42,18 +42,25 @@ func _check_plans(data: EnemyBase, profile: AIProfile, entries: Array[StaffCards
 			var name: String = "%s: %s" % [data.id, entry.staff.display_name]
 			var lock: float = profile.aim_lock if plan.follows else INF
 			var cards: Array[StringName] = entry.cards
+			var spell: CompiledSpell = _compiled(data, entry, lock, cards).casts[0].group.spells[0]
 			var dash: int = cards.find(&"dash")
+			var leap: int = cards.find(&"leap")
 			if dash >= 0:
 				# Out of its lane once its aim is locked; then what it lets go where it stops.
-				var charge: CompiledSpell = _compiled(data, entry, lock, cards).casts[0].group.spells[0]
-				var wide: float = _hurt_radius(data) * charge.radius_scale + WayThrough.BODY
+				var wide: float = _hurt_radius(data) * spell.radius_scale + WayThrough.BODY
 				check(wide <= WALKS * profile.aim_lock, "%s: its lane, %s px to either side, is left in %s s" % [name, wide, profile.aim_lock])
-				cards = cards.slice(dash + 1)
+			elif leap >= 0:
+				# It comes down where its target stood as it left the floor: out of the ring while it is in the air.
+				var ring: float = spell.radius + WayThrough.BODY
+				var air: float = spell.ray_length / spell.speed
+				check(ring <= WALKS * air, "%s: its ring, %s px, is left in the %.2f s it is in the air" % [name, ring, air])
+			if dash >= 0 or leap >= 0:
+				cards = cards.slice(maxi(dash, leap) + 1)
 				lock = INF
 			var made: CompiledStaff = _compiled(data, entry, lock, cards)
 			var staffs: Array[CompiledStaff] = [made]
 			var waits := PackedFloat32Array([made.casts[0].wind_up + made.casts[0].delay])
-			if beside != null and not plan.covers:
+			if beside != null and not plan.called:
 				staffs.append(beside)
 				waits.append(CANE.staffs[0].staff.wind_up + CANE.staffs[0].staff.cooldown)
 			_check_way(name, staffs, waits)
@@ -75,7 +82,7 @@ func _check_small(data: EnemyBase, profile: AIProfile, entries: Array[StaffCards
 		if entry.cards.has(&"claws"):
 			from = FROM.slice(1)
 			var scratch: float = _compiled(data, entry, INF, entry.cards).casts[0].group.spells[0].damage
-			check(scratch <= 3.0, "%s: a scratch (%s)" % [staff.display_name, scratch])
+			check(scratch <= 4.0, "%s: a scratch (%s)" % [staff.display_name, scratch])
 		_check_way("%s: %s" % [data.id, staff.display_name], [_compiled(data, entry, profile.aim_lock, entry.cards)], PackedFloat32Array([staff.wind_up + staff.cooldown]), from)
 
 

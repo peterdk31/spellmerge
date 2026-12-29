@@ -83,6 +83,9 @@ extends Resource
 ## without this a big body stands on whom it fights. Keep it under its attacks' `within`.
 @export_range(0.0, 400.0) var stands_off: float = 0.0
 
+## Seconds it lets its partners go by after a big attack of its own (`AttackPlan.takes_turn`) before it takes the next turn
+## too: one that presses while the others hold the floor waits less.
+@export_range(0.0, 30.0) var turn_patience: float = 7.0
 ## It goes for another player than its body's partners do (`Actor.partners`), while there is one.
 @export var parts_targets: bool = false
 

@@ -10,7 +10,7 @@ extends RefCounted
 ## **Perceiving and deciding** run on the profile's `reaction` timer (staggered per brain), and at
 ## once when an attack is over or the target was lost, never every step. Targeting is as before:
 ## the nearest actor of another team that can be hit now (`Projectiles.nearest_target`; a totem
-## is one, chased when it is the nearest), a teammate that hurt it for GRUDGE_TIME (infighting).
+## is one, chased when it is the nearest), a teammate that hurt it for GRUDGE_TIME (infighting; never a partner's, `Actor.partners`).
 ##
 ## **The steps of the executor** (`state`): CHASE (walk as planned, aim at the target, wind up the
 ## planned staff once it is ready), WINDUP (it presses the staff at once and stands while the
@@ -915,6 +915,9 @@ func hurt_by(caster: int) -> void:
 	if attacker == null or attacker == actor or not _is_valid_target(attacker):
 		return
 	if caster == actor.belongs_to or (attacker is Actor and (attacker as Actor).belongs_to == actor.id):
+		return
+	if actor.partners.has(attacker):
+		# Two who fight side by side hit each other now and then, and go on at the players.
 		return
 	if actor.projectiles != null and actor.projectiles.passes_target(actor.id, attacker):
 		return

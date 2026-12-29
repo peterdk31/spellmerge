@@ -95,10 +95,10 @@ func step(delta: float) -> void:
 		_look()
 
 
-## Whether a staff the body planted stands apart from it now.
+## Whether a staff the body planted stands apart from it now, but one that only rains (`StaffBase.rains`).
 func _planted() -> bool:
 	for hand in SpellLimits.STAFFS:
-		if actor.spells.is_standing(actor.caster_number(), hand):
+		if actor.spells.is_standing(actor.caster_number(), hand) and not actor.caster.staff_of(hand).rains:
 			return true
 	return false
 

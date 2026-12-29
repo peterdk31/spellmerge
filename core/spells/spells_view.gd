@@ -742,12 +742,10 @@ func end_strike(tag: int, walled: bool) -> EndStrike:
 					_end_strike.widen(held, _rt._carrier_of(held), StaffPoses.stand_in_wind(held))
 				if _end_strike.wide > 0.0:
 					_end_strike.every = trigger.interval
+					_end_strike.falls = _end_strike.from_sky and _goes_straight(spell)
 					return _end_strike
-	if spell.homing_range > 0.0:
+	if _bends(spell):
 		return _end_strike
-	for bend in BENDS:
-		if spell.behaviour(bend) != 0.0:
-			return _end_strike
 	for trigger in spell.triggers:
 		if trigger.payload != null and (trigger.event == TriggerBase.Event.EXPIRE or (walled and trigger.event == TriggerBase.Event.WALL)):
 			for held in trigger.payload.spells:
@@ -756,6 +754,21 @@ func end_strike(tag: int, walled: bool) -> EndStrike:
 		_end_strike.run = _rt._carrier_of(spell).pass_length(spell)
 		_end_strike.run_takes = CasterMoves.move_seconds(spell.ray_length, spell.speed, spell.lifetime)
 	return _end_strike
+
+
+## Whether nothing tells where a shot of `spell` will end (`BENDS`, or it homes).
+static func _bends(spell: CompiledSpell) -> bool:
+	if spell.homing_range > 0.0:
+		return true
+	for bend in BENDS:
+		if spell.behaviour(bend) != 0.0:
+			return true
+	return false
+
+
+## Whether a shot of `spell` flies the way it points, with no stop: where it is at any time is known before.
+static func _goes_straight(spell: CompiledSpell) -> bool:
+	return not _bends(spell) and spell.behaviour(ModifierBase.Behaviour.CURL) == 0.0 and spell.behaviour(ModifierBase.Behaviour.LINGER) == 0.0
 
 
 ## How wide the cast `tag` strikes where it sets `actor`'s body down (`Carrier.landing_radius`), 0

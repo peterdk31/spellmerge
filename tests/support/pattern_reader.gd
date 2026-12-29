@@ -64,9 +64,13 @@ func look(projectiles: Node, spells: Node, mover: Actor = null) -> void:
 			# (Its ring on the floor, `StrikeRings`, of a body that shows them.)
 			var from: Node = projectiles.get_node(^"/root/Actors").node_of(projectiles.get("_actor")[slot])
 			var strike: EndStrike = StrikeRings.strike_of(projectiles.get("shot_view"), seen, grid.view, slot) if from != null and from.has_node(^"StrikeRings") else null
-			if strike != null and strike.wide > 0.0 and strike.left <= StrikeRings.SHOWS:
+			var later: int = 0
+			while strike != null and strike.wide > 0.0 and strike.left <= StrikeRings.SHOWS:
 				marks.append(Vector4(strike.at.x, strike.at.y, strike.wide, strike.left * 60.0))
 				marks_of.append(projectiles.get("_actor")[slot])
+				# (A timer's strikes from the sky have a ring each.)
+				later += 1
+				strike = StrikeRings.strike_of(projectiles.get("shot_view"), seen, grid.view, slot, later) if strike.falls else null
 	for carrier: Object in spells.get("_carriers").values():
 		if &"_bm_on" in carrier:
 			for row in carrier._bm_on.size():

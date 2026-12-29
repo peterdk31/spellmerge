@@ -825,9 +825,13 @@ func step_hints(delta: float) -> void:
 		menus[player] = not _in_room or _has_menu(player) or (_pause_menu != null and _pause_menu.is_open())
 	var viewport: Viewport = get_viewport()
 	var to_screen: Transform2D = viewport.get_canvas_transform() if viewport != null else Transform2D.IDENTITY
-	_map_covers.step(delta, transform.affine_inverse())
+	# The layer's own way back from the screen, the world's way onto it, and the views: once for all below.
+	var layer: Transform2D = transform.affine_inverse()
+	var from_world: Transform2D = layer * to_screen
+	var views: ScreenViews = ScreenViews.on(viewport)
+	_map_covers.step(delta, layer)
 	# The invitation first: whether it wants a seat's A hides that seat's item hint, which A would not take.
-	_boss_join_prompts.step(delta, menus, ScreenViews.on(viewport), transform.affine_inverse(), _under_panels(), is_inside_tree() and get_tree().paused, SeatSpots.on(viewport))
+	_boss_join_prompts.step(delta, menus, views, layer, _under_panels(), is_inside_tree() and get_tree().paused, SeatSpots.on(viewport))
 	var hidden: Array[bool] = _hints_hidden
 	var invited: int = 0
 	var equipped: int = 0
@@ -838,11 +842,11 @@ func step_hints(delta: float) -> void:
 		equipped |= int(_equipments[player].is_open()) << player
 	_refusal_notes.step(delta, menus, equipped, invited)
 	# While the screen is split (connected biomes CB6) each hint follows its player's own view.
-	_item_hints.step(delta, hidden, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
-	_stone_prompts.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
-	_last_door_line.step(delta, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
-	_pact_line.step(delta, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
-	_run_switch_sign.step(delta, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
+	_item_hints.step(delta, hidden, from_world, views, layer)
+	_stone_prompts.step(delta, menus, from_world, views, layer)
+	_last_door_line.step(delta, from_world, views, layer)
+	_pact_line.step(delta, from_world, views, layer)
+	_run_switch_sign.step(delta, from_world, views, layer)
 	for player in PLAYER_COUNT:
 		# A that does something lying nowhere in the world is said over the seat's wizard.
 		var does: Take = take_owner(player) if not menus[player] else Take.NONE
@@ -852,7 +856,7 @@ func step_hints(delta: float) -> void:
 			_boss_join_prompts.set_note(player, ALTAR_VERB, ALTAR_NAME)
 		else:
 			_boss_join_prompts.set_note(player, "", "")
-	_speech.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
+	_speech.step(delta, menus, from_world, views, layer)
 	var picking: int = 0
 	var full: int = 0
 	var tap_spent: int = 0
@@ -863,7 +867,7 @@ func step_hints(delta: float) -> void:
 			full |= 1 << player
 		if _map_tap_spent(player):
 			tap_spent |= 1 << player
-	_map_legend.step(delta, full, picking, transform.affine_inverse(), tap_spent)
+	_map_legend.step(delta, full, picking, layer, tap_spent)
 
 
 ## True when a tap of seat `player`'s map button does something else now, so the peek shows no hint

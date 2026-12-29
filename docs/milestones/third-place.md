@@ -97,6 +97,8 @@ A staff that was made to hold up a beach parasol. It is as tall as a door, its s
 
 **Its intro:** "Did the wizard send you? With the ice cream?" / "Then get your feet off my towel!"
 
+**Reworked on 2026-12-29** (the owner: "not very difficult", "very slow and has too much of a delay between attacks", "it was unclear/not visible what blocked my shots"; then "Smaller, and it breaks" and "Clearly harder"): see "The rework" below, which replaces what it contradicts here.
+
 **What makes the fight its own: the parasol.** Open, it stops shots and beams from its front; swings and anything that lands from above still hit. It turns slowly, so even alone you can get round it. It must shut to lunge, and while it is shut its stagger fills twice as fast. In phase 3 it is a sail, and stops nothing.
 
 | Phase | Health | What happens | Attacks |
@@ -117,6 +119,11 @@ Numbers to start from: 1,150 health and 0.7 of that more for each extra player, 
 - **The jungle:** four hedges of thickets in a pinwheel round the towel, cut flat until it calls them (a thicket's state `flat`).
 - **High Tide:** a wave about every 10 s from the left and the right in turn, over the whole hall; it lays the thickets flat. Sailing starts just before the wave reaches it.
 - **Its look:** every wind-up throws up sand, leaves or water of its own and ends in a strike with its own cue; the parasol snaps open and shut with a gust, dents where a shot drums on it, and droops with its leaves falling as it is dazed; the crab scuttles, hops and is thrown up as the parasol opens. It heaves itself out of the sand in three pushes. Sounds from code (`audio/sfx/castaway_*`).
+- **The rework (2026-12-29):**
+  - **The parasol** is smaller and is pointed: he levels the whole staff at whom he fights, and the open canopy at its end is just what it blocks, 38° to each side. A blocked shot is flung back dead. It has 15% of his health, wears in stages and breaks: he stands dazed for some seconds, then pulls a new one out of the sand. Lunge, Sunshade, Twirl and Rain need it and wait. At High Tide the wind takes it for good, seen and heard.
+  - **A layer of shots in every phase,** from marks in the room, going on under all he does: **Little Parasols** (Low Tide: two small ones spin and throw spirals against each other), **The Tide Comes In** (the jungle: rows with gaps cross from both sides), and at High Tide the rows with **Broken Ribs**, a wheel in the middle.
+  - **Pauses** 0.3 to 0.4 s (0.8 before) and wind-ups 0.45 to 1.1 s. 1,500 health; High Tide from 30%.
+  - **Measured** against a strong player who stays 235 px away (`far_fights`, one player, main and now): nothing to dodge 71% and 32% of the time (the longest 11 and 4.8 s); shots that land before the last phase none and 29 to 46%, 41% over the whole fight; health lost a minute 3 and 103; attacks a minute 12 and 16.
 - **Measured,** bots that read the shots and step out of a lunge's line, the Old Broom beside it with the same bots:
 
 | Players | Won | Time to beat | Downs a fight | Hits by it a minute, all players | The Old Broom |

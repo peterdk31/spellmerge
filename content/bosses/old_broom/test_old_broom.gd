@@ -121,7 +121,7 @@ func test_dust_settles_under_its_other_attacks() -> void:
 		var found: Array[AttackPlan] = profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.stays > 0.0)
 		check_equal(found.size(), 1, "phase %d: one goes on under the others" % (n + 1))
 		var haze: AttackPlan = found[0]
-		check(haze.stands_once and not haze.opens and haze.every >= 20.0, "once at a time, and well after its opening")
+		check(haze.stands_once and not haze.opens and (not haze.urgent or haze.every >= 26.0), "once at a time, and never in the way of its opening")
 		check_equal(haze.plants.marks, PackedVector3Array([Vector3(0.5, 0.5, 0.0)]), "from the hall's middle")
 		var entry: StaffCards = phases[n][haze.staffs[0]]
 		check(entry.staff.wind_up >= 1.0 and entry.staff.cooldown >= 4.0, "gentle: warned of for %s s, and %s s apart" % [entry.staff.wind_up, entry.staff.cooldown])

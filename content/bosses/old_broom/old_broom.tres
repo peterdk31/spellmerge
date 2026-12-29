@@ -461,22 +461,21 @@ marks = PackedVector3Array(0.5, 0.5, 0)
 script = ExtResource("15_attack")
 staffs = PackedInt32Array(8)
 seconds = 1.4
-pause = 0.6
+pause = 1.4
 plants = SubResource("Plant_middle")
 stays = 40.0
 stands_once = true
-every = 20.0
-urgent = true
+weight = 4.0
 
 [sub_resource type="Resource" id="Attack_haze_3"]
 script = ExtResource("15_attack")
 staffs = PackedInt32Array(7)
 seconds = 1.4
-pause = 0.6
+pause = 1.4
 plants = SubResource("Plant_middle")
 stays = 40.0
 stands_once = true
-every = 20.0
+every = 26.0
 urgent = true
 
 [sub_resource type="Resource" id="Attack_rows_2"]

@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## The Favourite's fight (docs/milestones/boss-favourite.md): its data is sound and found by the registry; every
-## staff casts, wastes no card, winds up long enough to read and has its cue; after each attack it leaves itself
-## open, and each phase fills the air more than the one before; on the real autoloads, in its room: it introduces
+## staff casts, wastes no card, winds up long enough to read and has its cue; it hardly pauses, leaves itself open after
+## its showpieces, and each phase fills the air more than the one before; on the real autoloads, in its room: it introduces
 ## itself, casts the spell of whoever stands nearest in its second phase with its cards pinned to its cloak, never one a foe may not copy, and in its last copies nothing,
 ## its curl undone.
 ##
@@ -55,10 +55,16 @@ func test_it_is_sound() -> void:
 		check_equal(view.get("wasted"), {}, "%s wastes no card" % name)
 
 
-func test_every_attack_leaves_it_open() -> void:
+## The owner, 2026-12-29: too much of a delay between attacks. It rests only after its showpieces.
+func test_it_hardly_pauses_and_rests_only_after_its_showpieces() -> void:
 	for profile: AIProfile in [KING.profile, KING.phases[0].profile, KING.phases[1].profile] as Array[AIProfile]:
+		var rests: int = 0
 		for plan: AttackPlan in profile.attack_plans:
-			check(plan.opening != null and plan.opening.seconds >= 1.0 and plan.opening.takes > 1.0, "%s: an attack ends in an opening" % profile.name)
+			check(plan.pause <= 0.5, "%s: %.1f s between two attacks" % [profile.name, plan.pause])
+			if plan.opening != null:
+				rests += 1
+				check(plan.opening.seconds >= 0.8 and plan.opening.takes > 1.0, "%s: an opening worth waiting for" % profile.name)
+		check(rests >= 2 and rests < profile.attack_plans.size(), "%s: %d of its attacks leave it open" % [profile.name, rests])
 
 
 func test_it_introduces_itself() -> void:

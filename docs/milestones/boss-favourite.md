@@ -8,18 +8,28 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 
 | Phase | Health | What it does | The opening |
 | --- | --- | --- | --- |
-| 1. Showing Off | 100 to 65% | Plays the four starter staffs, each perfectly, one at a time | After each it shuts its eyes to be admired: 1.7 s, and every hit counts 1.25 times |
-| 2. "I Have That One Too" | 65 to 25% | Holds your spell up, pinned to its cloak, then casts it with a fan of its own behind it. Its own figures rise out of the hole in the floor, two voices in one, and go on turning while it makes its next attack | The same, 1.2 s |
-| 3. Undone | 25 to 0% | The curl springs open, half the cloak tears off, plain wood shows. The loose curl whirls, the figures of phase 2 come undone and lie two over one another; no more copying | It stumbles over its own throw: 1 s, hits count 1.25 times |
+| 1. Showing Off | 100 to 65% | Plays the four starter staffs, each perfectly, one at a time, between two rows of guards that never stop | After the Bow and the Curl it shuts its eyes to be admired: 1.4 s, and every hit counts 1.25 times |
+| 2. "I Have That One Too" | 65 to 30% | Holds your spell up, pinned to its cloak, then casts it with a fan of its own behind it. Its own figures rise out of the hole in the floor, two voices in one, and go on turning while it makes its next attack | The same after the Copy and the Bow, 1.2 s |
+| 3. Undone | 30 to 0% | The curl springs open, half the cloak tears off, plain wood shows. The loose curl whirls, the figures of phase 2 come undone and lie two over one another; no more copying | It stumbles after All of It and the Loose End: 0.8 s, hits count 1.25 times |
 
-**Harder towards the end** (the owner, 2026-12-27, shown that it got gentler as it broke: "His first phase stays as it is. The second and third get denser patterns and faster attacks, so the last phase is the hardest. The fight stays at about two minutes."). What had made it gentle: in the second phase it had one ring, one fan and one blow between copies held to 14 points each, and in the third 6 to 14 shots an attack, slow, light and thrown wide, then 1.2 s of rest. In the air there were 2.7 shots on average in his second phase, 2.4 in his first. Now some 50 to 110 are in the room at any moment of the second and 50 to 190 of the third. The pictures get fuller step by step, and none is as thick as the wizard's after him ([wizard-boss.md](wizard-boss.md)).
+**Harder towards the end** (the owner, 2026-12-27, shown that it got gentler as it broke: "His first phase stays as it is. The second and third get denser patterns and faster attacks, so the last phase is the hardest. The fight stays at about two minutes."). (Since 2026-12-29 the first has changed too, below.) What had made it gentle: in the second phase it had one ring, one fan and one blow between copies held to 14 points each, and in the third 6 to 14 shots an attack, slow, light and thrown wide, then 1.2 s of rest. In the air there were 2.7 shots on average in his second phase, 2.4 in his first. Then some 50 to 110 were in the room at any moment of the second and 50 to 190 of the third. The pictures get fuller step by step, and none is as thick as the wizard's after him ([wizard-boss.md](wizard-boss.md)).
+
+**It hits harder, from afar too** (the owner, 2026-12-29: late bosses are "simply not very difficult. And their attacks are very slow and has too much of a delay between attacks", "for a ranged character they are too easy", "bosses should hit harder"; chosen: "Clearly harder"). A far player had nothing to dodge for 89 % of his first phase, lost a fifth of their health in the whole fight, and a typical hit was 2 of 100. Now:
+
+- **0.4 s between two attacks,** and he rests only after his showpieces. In the later phases he plants a figure and goes straight on to a fan while it turns.
+- **The Guard of Honour** (new, phase 1) reaches every corner, all phase long.
+- **What hits hard is large:** a typical hit is about 14 of 100 (a guard, a coin or a gem of a figure), All of It and the Crown's coins up to 20, a hammer, a rune or the loose curl 25 to 28. The Volley, the Curl, the Crown's coins and All of It are a size up from what they were (`bigger` once more), and the figures' coins and gems, large already, fly half as fast again: they cross the hall sooner, so fewer are in the air than before (44 on average in the second phase and 81 in the third, with four players and nobody shooting back; 53 and 115 before).
+- **One cast takes at most 32 from one wizard** in the first phase and 28 later (`cast_at_most`), so a figure walked into costs one mistake and not the fight.
+
+**His own numbers, not the place's** (`EnemyBase.own_harm`): damage by place would have made all his hits 1.8 times as hard alike, his copies of your spells and his great blows too. His figures needed five to seven times, his blows a little, the copies nothing. So he stays out of it, and the numbers above are his data's.
 
 **Attacks** (player cards only; no new card is needed):
 
-- **The Volley** (the Marksman's staff): `plus_three plus_two fire bolt`, a fan at the one it looks at. Step through a gap.
+- **The Guard of Honour** (phase 1, its first, and there all through it): two standing staffs at the hall's walls, one of gold and one of violet, each letting rows of slow large shots walk straight across, the two rows offset (`broadside`; the owner likes "rows of parallel shots from two sides"). Stand between two lines, and change lines as the next row comes the other way. He plays everything else between them.
+- **The Volley** (the Marksman's staff): `plus_three plus_two bigger fire bolt`, a fan at the one it looks at. Step through a gap.
 - **The Bow** (the Brawler's): `bigger heavy hammer`, struck along the floor where its head comes down. A king's bow, and it hits. Step aside; the head lies there for a moment.
-- **The Runes** (the Stormcaller's): a pirouette, and `plus_two zap rune` round you. Leave the ring.
-- **The Curl** (its own): it winds itself tight and lets go, `nova curl bolt`, a ring of bolts that bend. Walk with the bend.
+- **The Runes** (the Stormcaller's): a pirouette, and `bigger rune` round you, which bursts into three large bolts. Leave the ring, then the bolts' way.
+- **The Curl** (its own): it winds itself tight and lets go, `nova bigger curl bolt`, a ring of bolts that bend. Walk with the bend.
 - **The later phases' figures** are bodies, not specks (`StaffBase.throws_orbs`), in two voices: gold coins (`bolt`) and violet gems (`void bolt`), all slow. The staff that casts them stands in the middle of the hole and goes on for some seconds after the King has turned to his next attack (`AttackPlan.plants`, `stays`), so a figure is always turning round one spot everybody can see, and not where he happens to hover (but in No, Thank You, which leaves him himself). **His curl in light lies there** (`StandMarks`, `curl_mark.gdshader`; the owner, 2026-12-28): it winds out of the hole as the staff is planted, horns, gem and studs, turns while anything there still casts, and winds back in when the last figure is over.
 - **The Copy** (phase 2, every 7.5 s): the Copycat sigil. It casts the last spell of the closest wizard it can see, and **the Fan** at you after it. Dodge your own spell, then step out of the fan's way.
 - **The Ruff** (phase 2, its first): nested rings of 24 coins, each turned on a little, so that their gaps wander; between them **the Pearls**, rings of 8 large gems. Stand in a gap, and walk with it as it wanders.
@@ -50,8 +60,9 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 
 ## As built
 
-- **Health is 1920,** and 60% more for each extra player (50% until 2026-12-27: four were through it in 96 s). As first built, with 50% and before its later phases grew harder, against dodging bots holding their ready-made staffs (six seeds each): alone they win 5 of 6, in 100 s (standard deviation 6); two win 6 of 6 in 138 s (16), three in 90 s (10), four in 91 s (6). Two are the slowest because the bots' second player heals more than it hurts; one share per player cannot bring all four between 100 and 130 s.
-- **What it costs, by phase** (2026-12-27, "Harder towards the end"): health a player loses a minute to the King alone, computer players with the fourth boss's builds in his room at three times its health, seeds 1 to 3 (`tests/screenshots/shot_boss_fight.gd --boss=favourite --run=king_trial --grown=4 --sturdy --scale=3 --players=N --seed=N`):
+- **Health is 2100** (1920 until 2026-12-29), and 60% more for each extra player (50% until 2026-12-27: four were through it in 96 s). As first built, with 50% and before its later phases grew harder, against dodging bots holding their ready-made staffs (six seeds each): alone they win 5 of 6, in 100 s (standard deviation 6); two win 6 of 6 in 138 s (16), three in 90 s (10), four in 91 s (6). Two are the slowest because the bots' second player heals more than it hurts; one share per player cannot bring all four between 100 and 130 s.
+@@FAR@@
+- **What it cost, by phase, before 2026-12-29** (2026-12-27, "Harder towards the end"): health a player loses a minute to the King alone, computer players with the fourth boss's builds in his room at three times its health, seeds 1 to 3 (`tests/screenshots/shot_boss_fight.gd --boss=favourite --run=king_trial --grown=4 --sturdy --scale=3 --players=N --seed=N`):
 
   | Players | Before, phases 1 / 2 / 3 | Now | The fight |
   | --- | --- | --- | --- |
@@ -59,9 +70,9 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
   | 2 | 42 / 39 / 13 | 44 / 68 / 95 | 130 s (124) |
   | 4 | 33 / 30 / 20 | 33 / 60 / 85 | 107 s (96) |
 
-  Burns are not in it, and single seeds vary by half. The later phases' hits are light (about 2 each), and one cast takes no more than 14 from a wizard (`cast_at_most`): the rise is in how many there are.
+  Burns are not in it, and single seeds vary by half. The later phases' hits were light then (about 2 each): the rise was in how many there were.
 
-  A search that plays the real game (`tests/bots/wizard_perfect.gd --king`) finds a walk through 24 s of the second and of the third phase in which nobody is ever hit, with no dash, alone, and through 12 s of each with four. With `--casts` the walker shoots at it, so it copies: 24 s of the second phase are walked unhit too. While it is open for an attack only what it left standing in the hole goes on (`test_favourite.gd`).
+  A search that plays the real game (`tests/bots/wizard_perfect.gd --king`) finds a walk through 24 s of the first and of the third phase, and through 23.5 s of the second, in which nobody is ever hit, with no dash, alone (2026-12-29), and for one of four through 12 s of each later phase. With `--casts` the walker shoots at it, so it copies: 14 s of the second phase are walked unhit too. `test_favourite_ways.gd` shows the same of every attack by itself, from wherever a wizard starts. While it is open for an attack only what it left standing in the hole goes on (`test_favourite.gd`).
 - **It never leaves its carpet** (`AIProfile.stays_in`): nobody leads it into a corner, and its room and the desk stay in the picture.
 - **It hovers** (the Trailing Hem), over the hole too, and keeps 24 px below the lowest wizard: it is so tall that its face would be under the boss bar otherwise.
 - **It admires itself in the light:** as it shuts its eyes the light of the room gathers on it, gold falls, and nobody claps. Hit it then and its eyes snap open.

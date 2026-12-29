@@ -11,8 +11,8 @@ extends RefCounted
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 const DT: float = 1.0 / 60.0
-## The floor round the caster: a small fight room's. A cell, and the ticks a wizard takes to walk one
-## (80 pixels a second along the grid; a wizard's is 90 any way).
+## The floor round the caster: a small fight room's, unless `half` says another. A cell, and
+## the ticks a wizard takes to walk one (80 pixels a second along the grid; a wizard's is 90 any way).
 const HALF := Vector2(240.0, 150.0)
 const CELL: float = 4.0
 const STEP: int = 3
@@ -26,6 +26,8 @@ const MANA: float = 10000.0
 var spells: SpellsScript = null
 var projectiles: ProjectilesScript = null
 var actor: int = 0
+## Half the floor looked at; the walls are `room`'s, set beside it.
+var half: Vector2 = HALF
 ## How far off wizards stand as the first cast begins (at most eight).
 var ranges: PackedFloat32Array = RANGES
 ## How far round its middle a wizard is kept clear.
@@ -42,8 +44,8 @@ var keep: bool = false
 ## Called after each step with the time so far (a picture's), when set.
 var each_step: Callable = Callable()
 
-var _wide: int = int(HALF.x * 2.0 / CELL) + 1
-var _high: int = int(HALF.y * 2.0 / CELL) + 1
+var _wide: int = 0
+var _high: int = 0
 ## By cell: a bit for each start that can stand there now.
 var _here: PackedInt64Array = PackedInt64Array()
 var _shut: PackedByteArray = PackedByteArray()
@@ -64,6 +66,8 @@ func _init(of_spells: SpellsScript, of_projectiles: ProjectilesScript) -> void:
 ## Plays `staffs` (compiled, one a hand) for `seconds`, in turn as an elite does: each is cast along +x as
 ## soon as its `waits` seconds since its own last cast are over and `gap` seconds since any cast.
 func play(staffs: Array[CompiledStaff], waits: PackedFloat32Array, seconds: float, gap: float = 0.8) -> void:
+	_wide = int(half.x * 2.0 / CELL) + 1
+	_high = int(half.y * 2.0 / CELL) + 1
 	_here.resize(_wide * _high)
 	_here.fill(0)
 	_shut.resize(_wide * _high)
@@ -105,7 +109,7 @@ func play(staffs: Array[CompiledStaff], waits: PackedFloat32Array, seconds: floa
 ## Where start `start` stands.
 func start_at(start: int) -> Vector2:
 	var at: Vector2 = Vector2.from_angle(TAU * float(start % ANGLES) / float(ANGLES)) * ranges[floori(float(start) / float(ANGLES))]
-	return at.clamp(-HALF, HALF)
+	return at.clamp(-half, half)
 
 
 ## The starts from which every way was cut off by now.
@@ -157,7 +161,7 @@ func _mark() -> void:
 			continue
 		_live += 1
 		var at: Vector2 = projectiles.get_position_of(slot)
-		_flying += int(at.length() > FAR_OFF and at.length() < HALF.y)
+		_flying += int(at.length() > FAR_OFF and at.length() < half.y)
 		if _last.has(slot) and at.length() > FAR_OFF and at.distance_to(_last[slot]) < 40.0:
 			fastest = maxf(fastest, at.distance_to(_last[slot]) / DT)
 		_last[slot] = at
@@ -201,18 +205,18 @@ func _mark_blades() -> void:
 	var thrusts: CarrierJavelin = CarrierJavelin.of(spells)
 	for row in thrusts._jv_on.size():
 		if thrusts.thrust_on(row) and thrusts._jv_age[row] >= thrusts._jv_wind[row]:
-			var half: float = maxf(thrusts._jv_spell[row].radius, CarrierJavelin.LINE_HALF_MIN)
+			var wide: float = maxf(thrusts._jv_spell[row].radius, CarrierJavelin.LINE_HALF_MIN)
 			var from: Vector2 = thrusts._jv_origin[row]
 			for along in range(0, int(thrusts.reach_of(thrusts._jv_spell[row])) + 1, int(CELL)):
-				_shut_round(from + thrusts._jv_dir[row] * along, half + body)
+				_shut_round(from + thrusts._jv_dir[row] * along, wide + body)
 
 
 func _shut_round(at: Vector2, far: float) -> void:
-	var from_x: int = maxi(ceili((at.x - far + HALF.x) / CELL), 0)
-	var to_x: int = mini(floori((at.x + far + HALF.x) / CELL), _wide - 1)
-	for y in range(maxi(ceili((at.y - far + HALF.y) / CELL), 0), mini(floori((at.y + far + HALF.y) / CELL), _high - 1) + 1):
+	var from_x: int = maxi(ceili((at.x - far + half.x) / CELL), 0)
+	var to_x: int = mini(floori((at.x + far + half.x) / CELL), _wide - 1)
+	for y in range(maxi(ceili((at.y - far + half.y) / CELL), 0), mini(floori((at.y + far + half.y) / CELL), _high - 1) + 1):
 		for x in range(from_x, to_x + 1):
-			if Vector2(x * CELL, y * CELL).distance_squared_to(at + HALF) <= far * far:
+			if Vector2(x * CELL, y * CELL).distance_squared_to(at + half) <= far * far:
 				_shut[y * _wide + x] = 1
 				struck = true
 
@@ -220,7 +224,7 @@ func _shut_round(at: Vector2, far: float) -> void:
 ## Shuts the cells a wizard cannot stand on, by the wall or past it.
 func _wall_in() -> void:
 	var stands: Rect2 = room.grow(-BODY)
-	if stands.encloses(Rect2(-HALF, HALF * 2.0)):
+	if stands.encloses(Rect2(-half, half * 2.0)):
 		return
 	for cell in _shut.size():
 		if not stands.has_point(_spot(cell)):
@@ -251,8 +255,8 @@ func _walk() -> void:
 
 
 func _spot(cell: int) -> Vector2:
-	return Vector2(cell % _wide, floori(float(cell) / float(_wide))) * CELL - HALF
+	return Vector2(cell % _wide, floori(float(cell) / float(_wide))) * CELL - half
 
 
 func _cell(at: Vector2) -> int:
-	return roundi((at.y + HALF.y) / CELL) * _wide + roundi((at.x + HALF.x) / CELL)
+	return roundi((at.y + half.y) / CELL) * _wide + roundi((at.x + half.x) / CELL)

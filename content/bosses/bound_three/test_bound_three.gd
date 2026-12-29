@@ -218,6 +218,51 @@ func test_the_strands_leave_a_way_through() -> void:
 			fx.free_all()
 
 
+## Someone who stands close as a strand opens, and stays there, loses at most what two of its shots cost: a ring that
+## left from one point struck them with a dozen at once, which felled every new player (measured, 2026-12-29).
+func test_a_strand_never_strikes_one_who_stands_close_many_times() -> void:
+	for data: EnemyBase in [BOUND, FLARE, RIME, CAIRN]:
+		for entry: StaffCards in data.staffs:
+			if not entry.cards.has(&"slow"):
+				continue
+			# Its first ring alone: the cards after the last spell, rush or leap before it.
+			var ring: int = entry.cards.find(&"nova")
+			var cards: Array[StringName] = entry.cards.slice(maxi(entry.cards.rfind(&"bolt", ring), maxi(entry.cards.rfind(&"dash"), entry.cards.rfind(&"leap"))) + 1, entry.cards.find(&"bolt", ring) + 1)
+			# One shot, its burn and all: the same ring of only eight, too far apart to strike twice.
+			var sparse: Array[StringName] = cards.filter(func(card: StringName) -> bool: return card != &"plus_two")
+			var one: float = 0.0
+			for turn: float in 6:
+				one = maxf(one, _taken_held(data, entry.staff, sparse, 100.0, turn * 0.13))
+			var worst: float = 0.0
+			for off: float in range(15, 131, 5):
+				worst = maxf(worst, _taken_held(data, entry.staff, cards, off, off))
+			check(one > 0.0 and worst >= one - 0.1 and worst <= one * 2.0 + 0.1, "%s: %.1f at most, one shot of it %.1f" % [data.id, worst, one])
+
+
+## What a wizard held `off` pixels from `data`'s body, at `angle` round it, loses to one cast of `cards` by `staff`.
+func _taken_held(data: EnemyBase, staff: StaffBase, cards: Array[StringName], off: float, angle: float) -> float:
+	var fx := AIFixture.new(root, 1)
+	fx.projectiles.set_bounds(Rect2(-320.0, -200.0, 640.0, 400.0))
+	var body: Actor = fx.enemy(data.scene, data, Vector2.ZERO)
+	var wizard: Actor = fx.players[0]
+	wizard.set_local_place(Vector2.from_angle(angle) * off)
+	fx.spells.install_staff(body.id, 0, fx.spells.compile_staff(cards, staff, data.stats.spell_scale))
+	fx.projectiles.set_anchor(body.id, Vector2.ZERO)
+	var had: float = wizard.health.health
+	var cast: bool = false
+	for tick in 480:
+		# (The hand it is cast from waits first, as its own staff there does.)
+		cast = cast or fx.spells.cast_staff(body.id, 0, Vector2.ZERO, Vector2.RIGHT, 10000.0) != SpellsScript.REFUSED
+		wizard.set_local_place(Vector2.from_angle(angle) * off)
+		fx.combat.step(1.0 / 60.0)
+		fx.projectiles.step(1.0 / 60.0)
+		fx.spells.step(1.0 / 60.0)
+	var lost: float = had - wizard.health.health
+	fx.free_all()
+	check(cast, "%s: cast" % data.id)
+	return lost
+
+
 ## The owner, 2026-12-12: the free Rime Staff casts a homing rune and an ice wall again, now that
 ## every AI walks round and out of lasting hazards (gameplay/ai/README.md, "Hazards"). Played by its
 ## own data and brain against a wizard standing still in its range, it casts its rune and its wall

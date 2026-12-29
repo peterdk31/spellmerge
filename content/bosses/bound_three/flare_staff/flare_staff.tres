@@ -17,6 +17,7 @@ draw = 1
 wind_up = 0.75
 wind_cue = &"bound_flare_wind"
 cooldown = 5.0
+ring_opens = 70.0
 spread = 24.0
 max_mana = 100.0
 mana_regen = 30.0
@@ -42,6 +43,7 @@ teamwork = 0.3
 [sub_resource type="Resource" id="Resource_stats"]
 script = ExtResource("8_stats")
 power = 1.0
+cast_at_most = 10.0
 mass = 2.5
 spell_scale = 0.8
 resist_possess = 0.4

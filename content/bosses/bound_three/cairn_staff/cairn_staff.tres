@@ -18,6 +18,7 @@ wind_up = 0.9
 wind_cue = &"bound_heave"
 cast_cue = &"bound_slam"
 cooldown = 8.0
+ring_opens = 70.0
 first_wait = 1.0
 spread = 0.0
 max_mana = 100.0
@@ -63,6 +64,7 @@ teamwork = 0.3
 [sub_resource type="Resource" id="Resource_stats"]
 script = ExtResource("8_stats")
 power = 1.0
+cast_at_most = 10.0
 mass = 4.0
 spell_scale = 0.8
 resist_possess = 0.4

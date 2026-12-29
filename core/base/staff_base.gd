@@ -65,6 +65,9 @@ extends Resource
 ## of its ways. The default never lines two casts up; a small step makes rings in quick succession the
 ## arms of a turning wheel, and one below 0 turns it the other way.
 @export var ring_turn: float = SpellLimits.RING_STEP
+## Pixels out from where it is cast that the flying shots of its rings (Nova) start, each along its own way (behind a
+## wall there, it stays out): nobody close to the caster stands where they all leave from. 0: from the middle.
+@export_range(0.0, 200.0, 1.0) var ring_opens: float = 0.0
 ## Held on, it pours: only a new press winds the staff up (`wind_up`), and the casts that follow on from it
 ## leave as the staff is ready again, so an enemy's stream is warned of once, before it starts. Its cards'
 ## own wind-up stays.
@@ -179,6 +182,7 @@ func ranges() -> Dictionary:
 		"first_wait": Vector2(0.0, 60.0),
 		"spread": Vector2(0.0, 45.0),
 		"ring_turn": Vector2(-1.0, 1.0),
+		"ring_opens": Vector2(0.0, 200.0),
 		"tip": Vector2(0.0, 32.0),
 		"max_mana": Vector2(0.0, 1000000.0),
 		"mana_regen": Vector2(0.0, 1000000.0),
@@ -191,7 +195,7 @@ func ranges() -> Dictionary:
 ## staffs): 1 when more is better, -1 when less is, 0 when neither (a look, not a strength).
 ## `tests/core/test_staff_base.gd` checks it names every number `ranges()` does.
 const BETTER: Dictionary = {
-	"slots": 1, "draw": 1, "wind_up": -1, "cooldown": -1, "first_wait": -1, "spread": -1, "ring_turn": 0, "tip": 0, "max_mana": 1, "mana_regen": 1, "damage_mult": 1,
+	"slots": 1, "draw": 1, "wind_up": -1, "cooldown": -1, "first_wait": -1, "spread": -1, "ring_turn": 0, "ring_opens": 0, "tip": 0, "max_mana": 1, "mana_regen": 1, "damage_mult": 1,
 }
 
 

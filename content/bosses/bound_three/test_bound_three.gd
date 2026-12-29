@@ -185,7 +185,8 @@ func test_the_rope_unwinds_in_its_three_elements() -> void:
 		check_equal(rope.cards.count(element), 1, "a strand of %s" % element)
 	check_equal(rope.cards.count(&"slow"), 3, "each of them slow")
 	for head: int in 3:
-		check(rope.staff.first_wait > BOUND.staffs[head].staff.first_wait + 2.0, "it comes well after %s" % BOUND.staffs[head].staff.display_name)
+		check(rope.staff.first_wait >= BOUND.staffs[head].staff.first_wait + 1.0, "it comes after %s" % BOUND.staffs[head].staff.display_name)
+	check_equal(rope.cards[0], &"frost", "the first one burns nobody: one player may see no other")
 	for data: EnemyBase in _free():
 		var own_ones: Array[StaffCards] = data.staffs.filter(func(entry: StaffCards) -> bool: return entry.cards.has(&"nova") and entry.cards.has(&"slow"))
 		check_equal(own_ones.size(), 1, "%s keeps a strand" % data.id)

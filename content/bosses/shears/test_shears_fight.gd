@@ -204,7 +204,7 @@ func test_two_players_meet_both_halves_at_once() -> void:
 
 ## How many steps of 40 s of phase 2 both halves are in a big attack, with `count` wizards.
 func _both_at_once(count: int) -> int:
-	_begin(count, Vector2(-200.0, 0.0))
+	_begin(count, Vector2(90.0, 40.0))
 	_to_phase(TWO)
 	check(_until(func() -> bool: return _half() != null, 6.0) >= 0.0, "its other half stands")
 	var health: float = boss.health.health

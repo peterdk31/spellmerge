@@ -39,12 +39,16 @@ LONG = 0.5
 COLOUR: RGB = (40, 36, 72)
 # Rows of a thrown shape for each px of height.
 ROWS = 2
+# Half the width of a bush's leaf, of the bush's height.
+LEAF = 0.12
 
 
 @dataclass(frozen=True)
 class Thing:
     """What throws one: its pictures (one frame each, of so many in a row, the one it rests in), how far its picture's
-    lower edge lies under its feet, and how deep the ground is that it stands on (px). `scenery`: a plain sprite of the
+    lower edge lies under its feet, and how deep the ground is that it stands on (px). `leaves`: a round bush, whose
+    outline laid over all its ground would be a box: it throws a fan of so many leaves instead (`fan`), one at its front
+    edge and one at the middle of its ground. `scenery`: a plain sprite of the
     hub's scene, whose feet are its picture's lower edge (`CastShade.CASTS_ART`); its picture `_flipped` is it turned over."""
 
     pictures: tuple[str, ...]
@@ -52,7 +56,12 @@ class Thing:
     deep: float
     frames: int = 1
     rests: int = 0
+    leaves: int = 0
     scenery: bool = False
+
+    def fronts(self) -> tuple[float, ...]:
+        """How far behind its front edge its outlines stand (px): close together over all its ground, or a bush's two."""
+        return (0.0, self.deep / 2) if self.leaves else tuple(i / 2 for i in range(int(self.deep * 2) + 1))
 
     def path(self, thing: str, picture: str) -> Path:
         return HUB / f"{thing}@2x.png" if self.scenery else PROPS / thing / f"{picture}@2x.png"
@@ -65,12 +74,12 @@ class Thing:
 THINGS = {
     "palm": Thing(("still", "still_b"), 6, 2),
     "great_trunk": Thing(("still",), 8, 14),
-    "fern": Thing(("still",), 4, 2),
-    "broad_leaves": Thing(("still",), 3, 2),
+    "fern": Thing(("still",), 4, 0),
+    "broad_leaves": Thing(("still",), 3, 0),
     "driftwood": Thing(("still", "still_b"), 2, 9),
     "beach_rock": Thing(("still", "still_b"), 4, 13),
     "sandcastle": Thing(("still",), 5, 11),
-    "thicket": Thing(("thick", "thick_b", "thick_c"), 0, 24, 5, 4),
+    "thicket": Thing(("thick", "thick_b", "thick_c"), 0, 24, 5, 4, leaves=8),
     "armory_stand": Thing(("idle",), 0, 12),
     "run_switch": Thing(("gong",), 0, 2),
     "fire_pit": Thing(("unlit",), 0, 8),
@@ -100,7 +109,32 @@ def outline(thing: str, picture: str) -> Outline:
     left = wide * of.rests
     turned = picture == "_flipped"
     shows = frozenset((wide - 1 - x if turned else x, y) for y in range(h) for x in range(wide) if pixels[(y * w + left + x) * 4 + 3] >= 128)
-    return Outline(wide, max(y for _, y in shows) + 1, shows)
+    drawn = Outline(wide, max(y for _, y in shows) + 1, shows)
+    return fan(drawn, of.leaves, of.pictures.index(picture)) if of.leaves else drawn
+
+
+def fan(of: Outline, leaves: int, variant: int) -> Outline:
+    """A bush as high and as wide as `of` that is all pointed leaves with light between their tips: `leaves` of them
+    spread from its foot, the outer ones lower, each `variant` its own."""
+    left, right = min(x for x, _ in of.shows), max(x for x, _ in of.shows) + 1
+    high, half, middle = of.tall - min(y for _, y in of.shows), (right - left) / 2, (left + right) / 2
+    shows: set[tuple[int, int]] = set()
+    for i in range(leaves):
+        side = (i + 0.5) / leaves * 2 - 1
+        root = middle + side * half * 0.6
+        # Every other leaf is a short one, and none is quite as long as the next of its kind.
+        long = (0.98 if i % 2 == variant % 2 else 0.7) - 0.04 * ((i * 5 + variant * 3) % 4)
+        tip_x, tip_up = middle + side * half * (0.55 + 0.45 * long), high * long * math.sqrt(1 - 0.72 * side * side)
+        reach = math.hypot(tip_x - root, tip_up)
+        dx, up = (tip_x - root) / reach, tip_up / reach
+        for y in range(of.tall):
+            for x in range(left, right):
+                ax, ay = x + 0.5 - root, of.tall - y - 0.5
+                along = (ax * dx + ay * up) / reach
+                # Widest near half way up, and pointed.
+                if 0 <= along <= 1 and abs(ax * up - ay * dx) <= LEAF * high * math.sin(math.pi * along ** 0.8):
+                    shows.add((x, y))
+    return Outline(of.wide, of.tall, frozenset(shows))
 
 
 @lru_cache
@@ -116,15 +150,13 @@ def way() -> tuple[float, float]:
     return WAY[0] / far, WAY[1] / far
 
 
-def in_shade(shape: Outline, low: float, deep: float, x: float, y: float) -> bool:
+def in_shade(shape: Outline, low: float, fronts: tuple[float, ...], x: float, y: float) -> bool:
     """Whether the ground at (x, y) from its feet lies in its shade, its foot `low` under them."""
     wx, wy = way()
-    back = 0.0
-    while back <= deep:
+    for back in fronts:
         up = (y - low + back) / (LONG * wy)
         if up >= 0.0 and shape.at(x - up * LONG * wx, up):
             return True
-        back += 0.5
     return False
 
 
@@ -141,7 +173,7 @@ def box(thing: str) -> tuple[float, float, int]:
         for px, py in shape.shows:
             up = (shape.tall - py) / 2
             for x in ((px - shape.wide / 2) / 2, (px + 1 - shape.wide / 2) / 2):
-                for y in (low, low - THINGS[thing].deep):
+                for y in (low, low - THINGS[thing].fronts()[-1]):
                     gx, gy = x + up * LONG * wx, y + up * LONG * wy
                     along.append((gx * wx + gy * wy) / LONG)
                     across.append(abs(gx * wy - gy * wx))
@@ -151,7 +183,7 @@ def box(thing: str) -> tuple[float, float, int]:
 def thrown(thing: str, picture: str) -> Sheet:
     high, below, half = box(thing)
     wx, wy = way()
-    shape, low = outline(thing, picture), sunk(thing, picture)
+    shape, low, fronts = outline(thing, picture), sunk(thing, picture), THINGS[thing].fronts()
     tall = round((high + below) * ROWS)
     sheet = Sheet(half * 2, math.ceil(tall / 2))
     sheet.h = tall
@@ -160,7 +192,7 @@ def thrown(thing: str, picture: str) -> Sheet:
         down = (high - (row + 0.5) / ROWS) * LONG
         for column in range(sheet.w):
             over = (column + 0.5) / 2 - half
-            if in_shade(shape, low, THINGS[thing].deep, wx * down + wy * over, wy * down - wx * over):
+            if in_shade(shape, low, fronts, wx * down + wy * over, wy * down - wx * over):
                 sheet.put(column, row, COLOUR)
     return whole(sheet)
 

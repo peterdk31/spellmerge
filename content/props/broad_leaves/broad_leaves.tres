@@ -19,7 +19,7 @@ layers = Array[ExtResource("layer")]([SubResource("still_layer")])
 casts = 67.5
 casts_shape = true
 casts_art = ExtResource("thrown")
-casts_below = 20.5
+casts_below = 17.0
 
 [resource]
 script = ExtResource("base")

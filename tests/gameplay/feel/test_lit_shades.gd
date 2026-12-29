@@ -490,3 +490,29 @@ func test_every_thing_that_throws_a_shade_stands_on_its_own_ground() -> void:
 				var under: float = layer.offset.y - prop.ground_rect().end.y
 				check(under <= LitShadesScript.OWN.w - 1.0, "%s: its picture ends %s px under its ground" % [prop.id, under])
 	check(read > 20, "the things that throw one were read (%d)" % read)
+
+
+## A sprite may name a simpler picture for its shade, some of it before the foot.
+func test_a_scenes_sprite_casts_the_picture_it_names() -> void:
+	var layout: Node2D = own(Node2D.new())
+	var sprite := Sprite2D.new()
+	sprite.texture = PlaceholderTexture2D.new()
+	(sprite.texture as PlaceholderTexture2D).size = Vector2(20, 40)
+	sprite.add_to_group(CastShade.GROUP)
+	sprite.set_meta(CastShade.CASTS, 40.0)
+	sprite.set_meta(CastShade.CASTS_ART, STONE)
+	sprite.set_meta(CastShade.CASTS_BELOW, 10.0)
+	layout.add_child(sprite)
+	var room := RoomBase.new()
+	room.shade_light = _light()
+	_shades.rooms.lay(3, room, layout)
+	var shade := sprite.get_child(0) as CastShade
+	check_equal([shade.art, shade.region, shade.below], [STONE, Rect2i(), 0.25], "the named picture, whole, a quarter of its height before the foot")
+
+
+## A training dummy is no prop and never walks: its scene has its shade.
+func test_a_dummy_casts_its_own() -> void:
+	var dummy: Node = own((load("res://content/enemies/training_dummy/training_dummy.tscn") as PackedScene).instantiate())
+	var shades: Array[Node] = dummy.find_children("*", "CastShade", true, false)
+	check_equal(shades.size(), 1, "one")
+	check((shades[0] as CastShade).height > 0.0 and (shades[0] as CastShade).art != null, "as tall as it stands, its own shape")

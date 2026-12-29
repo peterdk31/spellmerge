@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("base")
-colour = Color(0.043, 0.110, 0.098, 0.5)
+colour = Color(0.043, 0.110, 0.098, 0.64)
 long = 0.5
 fade = 0.15
 soft = 0.02

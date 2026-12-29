@@ -14,6 +14,8 @@ const PinnedRun := preload("res://bench/pinned_run.gd")
 const HALL: RoomBase = preload("res://content/rooms/crypt/boss_broom/boss_broom.tres")
 const LAIR: StringName = &"test_broom_rows_lair"
 const STEP: float = 1.0 / 60.0
+## The fights' seed: a run rolls its own, and which attack comes next is by it.
+const RUN_SEED: int = 28122026
 const ROWS: StringName = &"Swept Rows"
 const CUE: StringName = &"broom_rows"
 ## The least room a wizard has to spare between two shots, past its own width (px).
@@ -63,6 +65,7 @@ func before_each() -> void:
 	input.call("add_virtual_device", 0)
 	var events: EventBus = EventBus.of(root)
 	events.play_requested.emit(0)
+	tick.sim.run_seed = RUN_SEED
 	boss = flow.entrances.bodies[0] as Actor
 	var wizard := flow.get_wizard(0) as Actor
 	wizard.health.invincible = true

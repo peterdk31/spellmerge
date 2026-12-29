@@ -264,3 +264,20 @@ func test_a_bad_scaling_curve_is_named() -> void:
 	var problems: PackedStringArray = _problems(run)
 	check(_names(problems, "scaling per depth: end 0"), "an end of 0 is named: %s" % problems)
 	check(_names(problems, "scaling per player: easing"), "an easing that is no number is named: %s" % problems)
+
+
+func test_a_run_says_how_hard_the_foes_of_each_place_hit() -> void:
+	var run: RunDefinition = MadeUpBiome.run()
+	run.scaling = RunScaling.new()
+	var map := BiomeMap.new()
+	map.place_harm = run.scaling.harm_table()
+	check_equal(map.harm_at(3), Vector3.ONE, "none said: as the data says")
+	run.scaling.per_place = [PlaceHarm.make(1.0), PlaceHarm.make(1.5, 1.25, 0.5)] as Array[PlaceHarm]
+	check_equal(_problems(run), PackedStringArray(), "a sound table")
+	map.place_harm = run.scaling.harm_table()
+	check_equal([map.harm_at(-1), map.harm_at(0)], [Vector3.ONE, Vector3.ONE], "the first place, one not entered too")
+	check_equal([map.harm_at(1), map.copy().harm_at(4)], [Vector3(1.5, 1.25, 0.5), Vector3(1.5, 1.25, 0.5)], "the last holds on, a copy's too")
+	run.scaling.per_place = [PlaceHarm.make(0.0), null] as Array[PlaceHarm]
+	var problems: PackedStringArray = _problems(run)
+	check(_names(problems, "harm of place 0: bosses 0"), "a factor of 0 is named: %s" % problems)
+	check(_names(problems, "harm of place 1 is empty"), "an empty entry too: %s" % problems)

@@ -54,6 +54,7 @@ static func make(fallen: Actor, raiser: Actor, seconds: float) -> Actor:
 	body.data = data
 	body.stat_scale = fallen.stat_scale
 	body.room_level = fallen.room_level
+	body.harm = fallen.harm
 	body.players = fallen.players
 	body.called_as = fallen.called_as
 	body.elite_card = fallen.elite_card

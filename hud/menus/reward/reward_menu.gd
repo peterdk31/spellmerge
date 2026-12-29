@@ -172,6 +172,9 @@ var _row_to: float = 0.0
 var _row_frame: int = SCROLL_FRAMES
 ## The focus ring's strength (0 to 1), easing in as it opens and out as it closes, a step a frame.
 var _ring: float = 0.0
+## Its room is too low for all its staffs' cards say: they are `tight` (`reward_card.gd`), and the popover under them
+## leaves their name out.
+var _tight: bool = false
 ## The title's line (as tall as its face, and its air), measured as it lays out.
 var _title_height: float = 0.0
 
@@ -484,6 +487,8 @@ func _detail_data(subject: Dictionary, hand: int) -> Dictionary:
 	data.erase("icon")
 	data.erase("description")
 	data.erase("strips")
+	# Over it a tight card says the staff's name and tier already.
+	data["headless"] = _tight and String(subject.get("kind", "")) == String(ItemKinds.STAFF)
 	return data
 
 
@@ -565,19 +570,27 @@ func _lay_out() -> void:
 	var space: Rect2 = room
 	if not space.has_area():
 		space = Rect2(Vector2.ZERO, PictureGrid.layout_of(get_viewport() if is_inside_tree() else null))
-	# Too tall for the room: fewer cards in view, each wider, so their words take fewer lines.
+	# Too tall for the room: first the staffs' cards tight (the popover under them lists every number), then fewer
+	# cards in view, each wider, so their words take fewer lines.
 	var most: int = _cards.size()
 	var card_height: float = 0.0
 	var detail_room: float = 0.0
 	_title_height = ceilf(UiText.font().get_height(UiText.size_of(TITLE_ROLE))) + TITLE_LEADING
+	_tight = false
 	while true:
 		_layout.fit(_cards.size(), space.size.x, most)
 		card_height = 0.0
 		for card: CardScript in _cards:
+			card.tight = _tight
 			card_height = maxf(card_height, card.fit_width(_layout.card_width))
 		_detail.fit_width(_layout.menu_width() - LayoutScript.EDGE * 2.0)
 		detail_room = _detail_room()
-		if LayoutScript.EDGE * 2.0 + _title_height + card_height + detail_room + _actions_room() <= space.size.y - 2.0 * LayoutScript.MARGIN or _layout.shown <= 1 or _layout.card_width >= LayoutScript.CARD_MAX:
+		if LayoutScript.EDGE * 2.0 + _title_height + card_height + detail_room + _actions_room() <= space.size.y - 2.0 * LayoutScript.MARGIN:
+			break
+		if not _tight and card_data != null and _cards.any(func(card: CardScript) -> bool: return card.strong() != ""):
+			_tight = true
+			continue
+		if _layout.shown <= 1 or _layout.card_width >= LayoutScript.CARD_MAX:
 			break
 		most = _layout.shown - 1
 	for at in _cards.size():

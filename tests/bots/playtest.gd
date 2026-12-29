@@ -103,6 +103,7 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const SpendScript := preload("res://bench/bots/bot_spend.gd")
 const MetaBenchScript := preload("res://tests/bots/meta_bench.gd")
 const MeasuresScript := preload("res://tests/bots/run_measures.gd")
+const FindsScript := preload("res://tests/bots/run_finds.gd")
 const TallyScript := preload("res://gameplay/run/run_tally.gd")
 ## Where a measured run's record is saved (`--measure`).
 const MEASURES_DIR: String = "user://run_measures"
@@ -251,6 +252,8 @@ var _tally: MetaBenchScript = null
 var _act_back: Dictionary = {}
 ## `--measure`: the run's measures (null without it).
 var _measures: MeasuresScript = null
+## What the run gave, by source and place (`--measure`).
+var _finds := FindsScript.new()
 ## When the run's bosses fell, as the run's line says them ("412 s").
 var _boss_times: Array[String] = []
 
@@ -368,6 +371,7 @@ func take() -> void:
 	if _measures != null:
 		_measures.hear(_events, _seat_playing)
 		_measures.look = _party_now
+		_finds.hear(_events, _seat_playing)
 	if not _plain and not _build and not _bench:
 		_bag_had = BuildsScript.stock(_flow)
 	if _bench and not _new_save():
@@ -587,6 +591,7 @@ func _play_run() -> void:
 			break
 		if _measures != null and not (root.get_node("Tick").get("sim") as Sim).is_stopped():
 			_measures.step(_rooms_of_wizards())
+			_finds.step(_rooms_of_wizards(), _coins_now())
 		if _time_told:
 			_say_profile()
 		_count_ids()
@@ -734,6 +739,15 @@ func _party_now() -> Dictionary:
 	return {"coins": coins / float(_bots.size()), "health": health / float(_bots.size())}
 
 
+## Each bot's coins.
+func _coins_now() -> PackedInt32Array:
+	var rewards: Node = root.get_node_or_null("Rewards")
+	var out := PackedInt32Array()
+	for bot in _bots:
+		out.append(int(rewards.call("coins_of", bot.player)) if rewards != null else 0)
+	return out
+
+
 ## The run's measures (`--measure`): said as JSON, checked against the run's tally, and saved.
 func _say_measures() -> void:
 	if not _run_started:
@@ -747,6 +761,7 @@ func _say_measures() -> void:
 	var record: Dictionary = _measures.record(tally, _players, bots)
 	# The seed asked for: with the bots it is what makes the run the same again (it deals the run's own).
 	record["replay_seed"] = _seed
+	record["finds"] = _finds.places.duplicate(true)
 	print("PLAYTEST measures: " + JSON.stringify(record))
 	var why: String = _measures.mismatch(tally)
 	if why != "":
@@ -926,6 +941,9 @@ func _on_room_cleared(_room_id: StringName, room: int) -> void:
 			_boss_cleared = true
 			_say("every boss down at %.0f game s: to the last gate" % (float(_ticks - _run_tick) / 60.0))
 	_say("cleared room %d after %.1f s" % [room, float(_ticks - int(_started_at.get(room, _ticks))) / 60.0])
+	if _measures != null and int(_finds.places.size()) > 0:
+		# Said as the run goes, so one cut short by its time still tells what it found.
+		print("PLAYTEST finds: " + JSON.stringify(_finds.places))
 
 
 func _on_rewards(_seat: int, offers: Array[Dictionary]) -> void:

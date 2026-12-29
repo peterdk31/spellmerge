@@ -17,6 +17,8 @@ const LAIR: StringName = &"test_shears_lair"
 const TWO: int = 0
 const LAST: int = 1
 const STEP: float = 1.0 / 60.0
+## The fights' seed: a run rolls its own, and which attack comes next is by it.
+const RUN_SEED: int = 28122026
 
 var flow: FlowScript
 var tick: TickScript
@@ -55,6 +57,7 @@ func _begin(count: int, off: Vector2) -> void:
 	for seat in count:
 		input.call("add_virtual_device", seat)
 	EventBus.of(root).play_requested.emit(0)
+	tick.sim.run_seed = RUN_SEED
 	boss = flow.entrances.bodies[0] as Actor
 	for seat in count:
 		var wizard := flow.get_wizard(seat) as Actor

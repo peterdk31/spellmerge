@@ -121,6 +121,7 @@ func _soul_leaves_with_its_totem(in_steps: bool) -> void:
 
 func test_souls_come_one_by_one_up_to_four() -> void:
 	_setup()
+	wizard.harm = 1.4
 	_run(2.375)
 	check_equal(_souls().size(), 0, "none before 2.5 s")
 	for n in range(1, 5):
@@ -133,6 +134,7 @@ func test_souls_come_one_by_one_up_to_four() -> void:
 	check(soul.caster.staff_of(0) == wizard.caster.staff_of(0) and soul.caster.cards_of(0)[0] == &"bolt", "a soul holds a copy of the staff and its bolt")
 	check_equal(soul.belongs_to, wizard.id, "it belongs to its holder")
 	check_equal(soul.team(), wizard.team(), "on its holder's team")
+	check_equal(soul.harm, 1.4, "hitting as hard for its place")
 	check(soul.get_node_or_null(^"Look") is SoulLook and soul.get_node_or_null(^"Face") is Face, "it is drawn as a soul, with a face")
 	check(not soul.ticking, "Entities steps it")
 

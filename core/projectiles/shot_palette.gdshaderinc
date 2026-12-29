@@ -76,11 +76,6 @@ const float EXACT = 30.0;
 const float CLOD = KIND_COUNT + 1.0;
 // With the weave (L_WEAVE) beside it the shot is an orb instead (LOOK_ORB), and with LEAF too a leaf (LOOK_LEAF).
 const float LEAF = CLOD + 1.0;
-// With fire in it the clod is a candle's flame: so many art pixels wider than a bead, so many times its width long, and
-// how wide the dark round it is, by which it is seen on a floor as bright as itself.
-const float FLAME_WIDER = 7.0;
-const float FLAME_LONG = 2.2;
-const float FLAME_RIM = 2.4;
 const vec3 CLOD_GRASS = vec3(0.627, 0.678, 0.333);
 // A look channel's bits (green, blue, alpha of the instance colour, n / LOOK_CHANNEL; LOOK_CHANNEL_BITS
 // in projectile_manager.gd).

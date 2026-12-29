@@ -23,6 +23,7 @@
 #include "res://core/projectiles/shot_look.gdshaderinc"
 #include "res://core/projectiles/shot_orb.gdshaderinc"
 #include "res://core/projectiles/shot_big.gdshaderinc"
+#include "res://core/projectiles/shot_flame.gdshaderinc"
 #include "res://core/projectiles/shot_giants.gdshaderinc"
 #include "res://core/projectiles/prop_tops.gdshaderinc"
 
@@ -230,23 +231,6 @@ bool on_line(vec2 P, vec2 a, vec2 b, out float along) {
 	return along >= -0.5 && along <= l + 0.5 && s >= -thin && s < thin;
 }
 
-// The flame of a candle that flies the way `fly`, `body` art pixels round, at the moment `t`: a drop whose tip streams
-// out behind and licks from side to side, white-hot in its middle, a dark edge outside.
-vec4 flame_colour(vec2 q, float body, vec2 fly, float t) {
-	float back = -dot(q, fly);
-	float run = clamp(back / (body * FLAME_LONG), 0.0, 1.0);
-	float side = dot(q, vec2(-fly.y, fly.x)) + sin(t * 17.0 - back * 0.32) * body * 0.42 * run;
-	// How far out of the drop's middle line it is, 1 on its edge.
-	float wide = body * (1.0 - run * run * (0.55 + 0.45 * run));
-	float out_by = back <= 0.0 ? length(q) / body : (back > body * FLAME_LONG ? 9.0 : abs(side) / max(wide, 0.01));
-	float edge = back <= 0.0 ? length(q) - body : (back > body * FLAME_LONG ? 9.0 : abs(side) - wide);
-	if (edge > 0.0) {
-		return edge <= FLAME_RIM ? vec4(c3.rgb, 1.0) : vec4(0.0);
-	}
-	float heart = out_by + run * 0.9;
-	return heart < 0.62 ? c0 : (heart < 0.92 ? c1 : c2);
-}
-
 void fragment() {
 	vec2 P = world;
 	// The art pixel (ART_DETAIL a world unit) and its middle, in world units.
@@ -276,7 +260,7 @@ void fragment() {
 		if (c3.a > 0.35 && c3.a < 0.45) {
 			colour = big_colour(q, d, v0.z, c0.a, v1.z, v0.w, v1.xy, c1.a, BigRamp(c0.rgb, c1.rgb, c2.rgb, c3.rgb, P_LIGHT[int(v1.w)], P_BASE[int(v1.w)]));
 		} else if (c3.a > 0.27 && c3.a < 0.33) {
-			colour = flame_colour(q, v0.z, v1.xy, v1.z);
+			colour = flame_colour(q, v0.z, v1.xy, v1.z, c0, c1, c2, vec4(c3.rgb, 1.0));
 		} else if (c3.a > 0.15 && c3.a < 0.25) {
 			// An orb (shot_orb.gdshaderinc): v0.w its form, v1 its inside's turn and beat.
 			colour = orb_colour(q, v0.z, v0.w, v1.xy, v1.z, c0, c1, c2, c3);
@@ -285,10 +269,8 @@ void fragment() {
 			float lumps = min(length(q), min(length(q - vec2(2.5, -1.5)), length(q + vec2(2.0, -2.5))) + 1.5);
 			if (length(q) < 2.6) {
 				colour = length(q) < 1.6 ? vec4(c3.rgb, 1.0) : c1;
-			} else if (lumps <= v0.z) {
-				colour = lumps > v0.z - 1.6 ? (lit < 0.0 ? c1 : c2) : c0;
 			} else if (lumps <= v0.z + 1.0) {
-				colour = c0;
+				colour = lumps <= v0.z && lumps > v0.z - 1.6 ? (lit < 0.0 ? c1 : c2) : c0;
 			}
 		} else if (c3.a < 0.25) {
 			// A clod: a lump, its lit edge up and left, a dark one round it, grass standing on its top.

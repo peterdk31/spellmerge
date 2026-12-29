@@ -60,6 +60,11 @@ func test_a_sample_of_rooms_and_cards_in_rows_are_their_recordings() -> void:
 	var refused: Dictionary[StringName, bool] = {}
 	var given: Dictionary[StringName, bool] = {}
 	var cast: Dictionary[StringName, bool] = {}
+	# What the cards of ALWAYS are there for, seen in some run: a body turned, a hole open beside what it may swallow.
+	var turned: Array[bool] = [false]
+	var engulfed: Array[bool] = [false]
+	var on_engulfed: Callable = func(_caster: int, _at: Vector2, _reach: float, _tag: int, _shot: int) -> void:
+		engulfed[0] = engulfed[0] or root.find_children("*", "PropStateTriggers", true, false).any(func(part: PropStateTriggers) -> bool: return part.swallowable)
 	var on_cast: Callable = func(player: int, number: int, _origin: Vector2, _way: Vector2) -> void:
 		if player == 0 and number == 1:
 			cast[held[0]] = true
@@ -70,6 +75,7 @@ func test_a_sample_of_rooms_and_cards_in_rows_are_their_recordings() -> void:
 		await _play_in_rows(1, STEPS, EVERY, func(step: int) -> bool:
 			if step == 0:
 				ViewLater.hear(EventBus.of(root).staff_cast, on_cast)
+				ViewLater.hear(EventBus.of(root).well_engulfed, on_engulfed)
 			if step % FOE_STEPS == 0:
 				EventBus.of(root).emit_signal("dev_spawn_requested", 0, &"ember_imp")
 			if step % CARD_STEPS == CARD_STEPS / 2 and _staff_cards() != staff:
@@ -85,13 +91,17 @@ func test_a_sample_of_rooms_and_cards_in_rows_are_their_recordings() -> void:
 				given[card.id] = true
 				staff.assign(ContentFight.staff_for(card))
 				_rebuild(staff)
+			turned[0] = turned[0] or (given.has(ALWAYS[0]) and not root.find_children("Polymorph", "", true, false).is_empty())
 			# (A fall starts the run over, and with it the recording: this one ends there.)
 			var wizard: Actor = root.get_node("Flow").call("get_wizard", 0) as Actor
 			return wizard == null or wizard.is_down(), 1 + run % 2)
 		ViewLater.unhear(EventBus.of(root).staff_cast, on_cast)
+		ViewLater.unhear(EventBus.of(root).well_engulfed, on_engulfed)
 		await _check_played_singly()
 	var uncast: Array = given.keys().filter(func(id: StringName) -> bool: return not cast.has(id))
 	check(refused.is_empty(), "each staff was made of its cards (not: %s)" % [refused.keys()])
+	check(turned[0], "a body was turned")
+	check(engulfed[0], "a hole was open beside a prop it may swallow")
 	print("IN ROWS: %d cards in %s; not cast: %s" % [given.size(), rooms.map(func(room: RoomBase) -> StringName: return room.id), uncast])
 	check(float(uncast.size()) <= (1.0 - CAST) * float(given.size()), "most cards were cast (%d of %d not)" % [uncast.size(), given.size()])
 

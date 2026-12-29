@@ -110,6 +110,7 @@ func _check_played_singly() -> void:
 	for problem in replays.problems:
 		check(problem.contains("the pause menu"), "the recording played out: %s" % problem)
 	var single := Desync.new()
+	check(not _closed_at.is_empty(), "the state was compared at some rows")
 	for ticks in _closed_at:
 		single.hashes.append(plain.hashes[ticks - 1])
 	var parted: int = Desync.first_parting(single, _rows)

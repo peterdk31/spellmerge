@@ -1,0 +1,76 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.2,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 6101
+ },
+ "layers": [
+  {
+   "name": "swell",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     400
+    ],
+    [
+     0.6,
+     1500
+    ],
+    [
+     0.95,
+     700
+    ]
+   ],
+   "wide": 0.7,
+   "env": {
+    "attack": 0.45,
+    "decay": 0.5
+   },
+   "gain": -4,
+   "start": 0.0
+  },
+  {
+   "name": "drops",
+   "source": "element_drops",
+   "pitch": {
+    "from": 500,
+    "to": 1400
+   },
+   "count": 9,
+   "over": 0.6,
+   "gain": -6,
+   "start": 0.1
+  },
+  {
+   "name": "breaks",
+   "source": "splash",
+   "size": 0.4,
+   "spray": 0.8,
+   "gain": 0,
+   "start": 0.8
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.5,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "drive": 3,
+  "limit": 11
+ },
+ "gain": -6,
+ "notes": "The sea stirs, bubbles come up, and at 0.8 s the first row of fish breaks out of it."
+}

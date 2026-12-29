@@ -11,7 +11,7 @@ extends Node2D
 ## bags and staffs change, never here and never every frame. Nothing in the game reads it.
 ##
 ## **Secrets stay secret** (the owner, 2026-12-10): a rock before a room that is hidden until found
-## (`KindSymbol.hidden_until_opened`: a secret room) shows no mark until it is found, and a player's
+## (`KindIcon.hidden_until_opened`: a secret room) shows no mark until it is found, and a player's
 ## secret sense never shows one; nothing is drawn where its door or rock is not (`unseen`: an
 ## unvisited room drawn dimmed still shows the key doors into it, as their padlocks; a rock, in the
 ## doorway of a room seen, as the rock).
@@ -25,7 +25,7 @@ extends Node2D
 ## next is drawn as it stands. A child of Feel, top level (world space).
 
 const GateMarksScript := preload("res://gameplay/feel/gate_marks.gd")
-const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
+const PixelMarkScript := preload("res://gameplay/feel/pixel_mark.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
 const UnseenDarkScript := preload("res://gameplay/feel/unseen_dark.gd")
 
@@ -285,20 +285,20 @@ func _draw_mark(at: int) -> void:
 		for x in range(-1, side + 1):
 			if _filled(pixels, x, r):
 				continue
-			for edge: Vector2i in KindSymbolScript.EDGES:
+			for edge: Vector2i in PixelMarkScript.EDGES:
 				if _filled(pixels, x + edge.x, r + edge.y):
 					draw_rect(Rect2(corner + Vector2(x, r), Vector2.ONE), outline)
 					break
 	for r in side:
 		for x in side:
 			var pixel: int = pixels[r * side + x]
-			if pixel == RoomKind.SYMBOL_NONE:
+			if pixel == PixelMarkScript.NONE:
 				continue
-			var colour: Color = KindSymbolScript.colour_of(pixel, dim, 0).lerp(KindSymbolScript.colour_of(pixel, lit, 0), light)
+			var colour: Color = PixelMarkScript.colour_of(pixel, dim).lerp(PixelMarkScript.colour_of(pixel, lit), light)
 			colour.a *= alpha
 			draw_rect(Rect2(corner + Vector2(x, r), Vector2.ONE), colour)
 
 
 static func _filled(pixels: PackedByteArray, x: int, r: int) -> bool:
 	var side: int = GateMarksScript.MARK_SIDE
-	return x >= 0 and x < side and r >= 0 and r < side and pixels[r * side + x] != RoomKind.SYMBOL_NONE
+	return x >= 0 and x < side and r >= 0 and r < side and pixels[r * side + x] != PixelMarkScript.NONE

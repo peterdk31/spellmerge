@@ -1,0 +1,62 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.55,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 6102
+ },
+ "layers": [
+  {
+   "name": "slap",
+   "source": "splash",
+   "size": 0.25,
+   "spray": 0.7,
+   "gain": 0
+  },
+  {
+   "name": "drops",
+   "source": "element_drops",
+   "pitch": {
+    "from": 800,
+    "to": 2400
+   },
+   "count": 6,
+   "over": 0.3,
+   "gain": -7,
+   "start": 0.06
+  },
+  {
+   "name": "tails",
+   "source": "flaps",
+   "pitch": 420,
+   "rate": {
+    "from": 26,
+    "to": 14
+   },
+   "over": 0.3,
+   "gain": -9,
+   "start": 0.04
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.5,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "drive": 3,
+  "limit": 11
+ },
+ "gain": -14,
+ "notes": "One row of fish out of the water: a slap, drops, tails. Heard every second, so it lies low."
+}

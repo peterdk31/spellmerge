@@ -26,5 +26,4 @@ ends = &"enemies_down"
 light = &"spark"
 light_tint = 0.2
 air_motes = SubResource("Resource_air")
-symbol = ".......\n....###\n....#+#\n..###+#\n..#+++#\n###+++#\n#######"
 icon = SubResource("AtlasTexture_icon")

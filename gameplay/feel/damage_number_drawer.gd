@@ -10,8 +10,8 @@ extends Node2D
 ## shows its last hit), and drawn glyph by glyph from a sheet of its font size's glyphs
 ## (`number_glyphs.gd`, made the first time a size is shown and kept): a whole string drawn is shaped
 ## and cached by the font as an object of its own, a glyph is not, so a storm makes no object per
-## frame; and every glyph, outline and line is a region of the one sheet, so the numbers of one size
-## are one draw call however they overlap (the performance pass, 2026-11-23: with the screen split
+## frame; and every glyph, outline and line is a region of the one page (`number_page.gd`), so the numbers of the
+## usual sizes are one draw call however they overlap (the performance pass, 2026-11-23: with the screen split
 ## every view draws every number, and the font's own two textures made a call a change). Each rises from where its actor said for as
 ## long as it said, fading out, in whole pixels. Numbers one after the other start in three lanes
 ## (LANES: to the side and a line up from the one before), so the hits of one moment (a multicast)
@@ -76,6 +76,7 @@ const GLYPHS: PackedStringArray = ["0", "1", "2", "3", "4", "5", "6", "7", "8", 
 
 const EventsScript := preload("res://core/events/events.gd")
 const NumberGlyphsScript := preload("res://gameplay/feel/number_glyphs.gd")
+const NumberPageScript := preload("res://gameplay/feel/number_page.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 
 ## The bus (Feel's) and the registry the element colours come from (null: every hit plain).
@@ -112,8 +113,10 @@ var _fresh: bool = false
 ## An element's colour by its id, read once from the registry.
 var _tints: Dictionary[StringName, Color] = {}
 var _font: Font = null
-## The glyphs' sheet of each font size shown so far (`number_glyphs.gd`), kept.
+## The glyphs' sheet of each font size shown so far (`number_glyphs.gd`) and the page it is on, kept: the plain,
+## the weak and the resisted sizes on one, any other on its own.
 var _sheets: Dictionary[int, NumberGlyphsScript] = {}
+var _pages: Dictionary[int, NumberPageScript] = {}
 ## Their sizes, smallest first: the numbers are drawn a size at a time.
 var _sizes: PackedInt32Array = PackedInt32Array()
 
@@ -144,9 +147,8 @@ func _ready() -> void:
 	_new.fill(0)
 	_text.resize(SLOTS)
 	_width.resize(SLOTS)
-	# The plain sizes' sheets before the first hit, so the first number of each has its glyphs.
-	for size: float in [1.0, WEAK_SIZE, RESISTED_SIZE]:
-		_sheet_of(_font_size_of(size))
+	# The plain sizes' page before the first hit, so the first number of each has its glyphs.
+	_make_page(PackedInt32Array([_font_size_of(RESISTED_SIZE), _font_size_of(1.0), _font_size_of(WEAK_SIZE)]))
 	if events != null:
 		ViewLater.hear(events.damage_number_shown, show_number)
 		ViewLater.hear(events.damage_numbers_changed, set_shown)
@@ -180,7 +182,8 @@ func show_number(_actor: int, position: Vector2, amount: float, element: StringN
 	var resisted: bool = kind == EventsScript.NUMBER_RESISTED
 	size *= WEAK_SIZE if weak else (RESISTED_SIZE if resisted else 1.0)
 	_font_size[slot] = _font_size_of(size)
-	_sheet_of(_font_size[slot])
+	if not _sheets.has(_font_size[slot]):
+		_make_page(PackedInt32Array([_font_size[slot]]))
 	_start[slot] = position + LANES[slot % LANES.size()] * size
 	_amount[slot] = amount
 	_colour[slot] = HEAL_COLOR if kind == EventsScript.NUMBER_HEAL else _tint_of(element)
@@ -326,13 +329,13 @@ func _tint_of(element: StringName) -> Color:
 ## The numbers a size at a time, the smallest first (a weak spot's big ones stand over the rest), in slot
 ## order, each its outlines, then its glyphs (and a spared hit's line), all regions of its size's sheet:
 ## the same pixels as the font drawing them one by one with each glyph on a whole pixel, in a draw call a
-## size (`sheets_drawn_now`). A number whose sheet is not drawn yet (the frame its size is first shown)
+## page (`pages_drawn_now`). A number whose sheet is not drawn yet (the frame its size is first shown)
 ## waits for it.
 func _draw() -> void:
 	for size: int in _sizes:
-		var sheet: NumberGlyphsScript = _sheets[size]
-		if sheet.ready_now():
-			_draw_size(size, sheet, sheet.get_texture())
+		var page: NumberPageScript = _pages[size]
+		if page.ready_now():
+			_draw_size(size, _sheets[size], page.get_texture())
 
 
 func _draw_size(size: int, sheet: NumberGlyphsScript, texture: Texture2D) -> void:
@@ -385,16 +388,13 @@ func _sign_scale(slot: int) -> int:
 	return maxi(roundi(float(_font_size[slot]) / float(FONT_SIZE)), 1)
 
 
-## How many sheets the numbers showing now are drawn from: the draw calls they take (for tests; one a
-## size).
-func sheets_drawn_now() -> int:
-	var drawn: int = 0
-	for size: int in _sizes:
-		for slot in SLOTS:
-			if _left[slot] > 0.0 and _new[slot] == 0 and _font_size[slot] == size:
-				drawn += 1
-				break
-	return drawn
+## How many pages the numbers showing now are drawn from: the draw calls they take (for tests).
+func pages_drawn_now() -> int:
+	var drawn: Dictionary[NumberPageScript, bool] = {}
+	for slot in SLOTS:
+		if _left[slot] > 0.0 and _new[slot] == 0:
+			drawn[_pages[_font_size[slot]]] = true
+	return drawn.size()
 
 
 ## The sheets made so far (for tests).
@@ -402,17 +402,16 @@ func sheets_made() -> int:
 	return _sheets.size()
 
 
-## The sheet of the glyphs at `size`, made the first time it is asked for.
-func _sheet_of(size: int) -> NumberGlyphsScript:
-	var sheet: NumberGlyphsScript = _sheets.get(size)
-	if sheet == null:
-		sheet = NumberGlyphsScript.new(_font, size, OUTLINE, GLYPHS)
-		sheet.name = "Glyphs%d" % size
-		_sheets[size] = sheet
-		_sizes.append(size)
-		_sizes.sort()
-		add_child(sheet)
-	return sheet
+## One page with a sheet of the glyphs at each of `sizes`.
+func _make_page(sizes: PackedInt32Array) -> void:
+	var page := NumberPageScript.new(_font, sizes, OUTLINE, GLYPHS)
+	page.name = "Glyphs%d" % sizes[0]
+	add_child(page)
+	for sheet: NumberGlyphsScript in page.sets:
+		_sheets[sheet.font_size] = sheet
+		_pages[sheet.font_size] = page
+		_sizes.append(sheet.font_size)
+	_sizes.sort()
 
 
 ## `colour` at `alpha`, premultiplied (the sheets are drawn with a premultiplied blend).

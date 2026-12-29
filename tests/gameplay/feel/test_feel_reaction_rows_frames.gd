@@ -114,10 +114,8 @@ func _shown(feel: FeelScript) -> Array:
 	for slot in feel.effect_slots:
 		if feel._flash_seconds[slot] > 0.0:
 			out.append(["flash", slot, feel._flash_kind[slot], feel._flash_at[slot], feel._flash_dir[slot], feel._flash_core[slot], feel._flash_ramp[slot], feel._flash_zoom[slot], feel._flash_look[slot], feel._flash_age[slot], feel._flash_seconds[slot], feel._flash_length[slot]])
-	for i in FeelScript.REACTION_SLOTS:
-		if feel._label_left[i] > 0.0:
-			var label: Label = feel._labels[i]
-			out.append(["name", i, label.text, label.global_position, label.modulate, label.visible, feel._label_left[i]])
+	for word: Array in feel._words.shown():
+		out.append(["name"] + word)
 	return out
 
 

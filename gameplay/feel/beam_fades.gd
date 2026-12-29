@@ -30,6 +30,9 @@ const ENDED: float = 0.002
 ## The rows drawn beside the live ones this frame.
 var extra: BeamView = BeamView.new()
 
+## Whether the last frame drew no beam and nothing of one was left (kept by `FeelBeams._draw_live_beams`).
+var drawn_at_rest: bool = false
+
 ## The rows as the last frame found them, and the live rows cut at their fronts (the rows' own columns
 ## but `reach`).
 var _was: BeamView = BeamView.new()
@@ -85,7 +88,6 @@ func busy() -> bool:
 	return _used > 0
 
 
-## The live rows that ended or changed since the last frame.
 ## Whether nothing of a beam is left here: none remembered, dying out or changing.
 func at_rest() -> bool:
 	if _used > 0 or _was.rows > 0 or not _change_born.is_empty():
@@ -96,6 +98,7 @@ func at_rest() -> bool:
 	return true
 
 
+## The live rows that ended or changed since the last frame.
 func _compare(beams: BeamView) -> void:
 	for at in _was.rows:
 		if _was.on[at] == 0:

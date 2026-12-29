@@ -193,7 +193,6 @@ func test_a_ground_staff_shows_its_card_and_x_steps_the_hand() -> void:
 	check(not hint.visible, "gone with the item")
 
 
-## At an altar X steps the hand compared, as everywhere (the owner, 2026-12-07); Y steps the actions.
 ## A frame with nothing new does not lay a hint with no card out again, hidden or a note (each of the four was,
 ## every frame: a card that never showed anything is 0 wide, never the width it may take).
 func test_a_hint_with_no_card_is_not_laid_out_every_frame() -> void:
@@ -215,6 +214,7 @@ func test_a_hint_with_no_card_is_not_laid_out_every_frame() -> void:
 		hint.set_compact(false)
 
 
+## At an altar X steps the hand compared, as everywhere (the owner, 2026-12-07); Y steps the actions.
 func test_x_at_an_altar_steps_the_hand_and_y_its_actions() -> void:
 	_hold([&"bolt"], true)
 	var view: Dictionary = {"kind": ItemKinds.STAFF, "id": &"crystal", "count": 1, "name": "Crystal staff", "icon": null, "price": 12, "cards": [&"bolt"], "altar": 2, "altar_title": "Staff altar", "more": [{"what": &"sell", "id": &"bolt", "name": "Bolt", "coins": 2}]}

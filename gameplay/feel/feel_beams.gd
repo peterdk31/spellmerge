@@ -42,8 +42,6 @@ var _shown_beam_look: PackedInt32Array
 var _shown_beam_tint: PackedColorArray
 var _shown_beam_tag: PackedInt64Array
 var _next_shown_beam: PackedInt32Array
-## Whether the last frame drew no beam and nothing of one is left (`_draw_live_beams`).
-var _no_beams: bool = false
 
 
 ## Takes Feel and its containers and jobs, by the names in LINKED (`Feel._link_jobs`).
@@ -235,9 +233,9 @@ func _draw_live_beams(real_delta: float) -> void:
 	var beams: BeamView = seen.beams() if seen != null else null
 	# No beam at all, and the last frame drew that: nothing to work out (most frames of a run).
 	var none: bool = (beams == null or not beams.on.has(1)) and _beam_fades.at_rest() and not _shows_a_beam()
-	if none and _no_beams:
+	if none and _beam_fades.drawn_at_rest:
 		return
-	_no_beams = none
+	_beam_fades.drawn_at_rest = none
 	for shader: Shader in _beam_unions:
 		(_beam_unions[shader] as BeamUnion).begin()
 	_add_shown_beams(preset)

@@ -328,7 +328,7 @@ The owner, on the late bosses: "simply not very difficult. And their attacks are
 
 That bot sees every shot and dashes only where the place is free; one that never dashes lost 48 alone and 18 each with four. The longest quiet is the change to its second half.
 
-**On the web** (`tools/web_budget.py`, row `4p rake web`: four players together, its second half, three runs): 18.1 ms a frame, the worst second 21.2, 116 draw calls. (Before the lawn rose with its Comb: 17.4, 21.3 and 110; the Spade in that hour: 18.3, 21.1 and 106.)
+**On the web** (`tools/web_budget.py`, row `4p rake web`: four players together, its second half, three runs): 18.1 ms a frame, the worst second 21.2, 116 draw calls. (Before the lawn rose with its Comb: 17.4, 21.3 and 110; the Spade in that hour: 18.3, 21.1 and 106.) Harder, with its rows of leaves (2026-12-29, the same row played by a desktop build, before and after): 119 draw calls both times, the simulation 5.37 and 5.61 ms a tick.
 
 ## Decided, and still open
 

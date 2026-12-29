@@ -18,7 +18,7 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 
 - **0.4 s between two attacks,** and he rests only after his showpieces. In the later phases he plants a figure and goes straight on to a fan while it turns.
 - **The Guard of Honour** (new, phase 1) reaches every corner, all phase long.
-- **What hits hard is large:** a guard, a coin or a gem of a figure takes 7 to 14 of 100, two shots of a fan at once some 20, a hammer, a rune or the loose curl 25 to 28. The Volley, the Curl, the Crown's coins and All of It are a size up from what they were (`bigger` once more), and the figures' coins and gems, large already, fly half as fast again: they cross the hall sooner, so fewer are in the air than before (44 on average in the second phase and 81 in the third, with four players and nobody shooting back; 53 and 115 before).
+- **What hits hard is large:** a guard, a coin or a gem of a figure takes 7 to 14 of 100, two shots of a fan at once some 20, a hammer, a rune or the loose curl 25 to 28. The Volley and the Curl gain a `bigger`, the Crown's coins and All of It a second one, and the figures' coins and gems, large already, fly half as fast again: they cross the hall sooner, so fewer are in the air than before (44 on average in the second phase and 81 in the third, with four players and nobody shooting back; 53 and 115 before).
 - **One cast takes at most 32 from one wizard** in the first phase and 28 later (`cast_at_most`), so a figure walked into costs one mistake and not the fight.
 
 **His own numbers, not the place's** (`EnemyBase.own_harm`): damage by place would have made all his hits 1.8 times as hard alike, his copies of your spells and his great blows too. His figures needed five to seven times, his blows a little, the copies nothing. So he stays out of it, and the numbers above are his data's.
@@ -32,15 +32,15 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 - **The Curl** (its own): it winds itself tight and lets go, `nova bigger curl bolt`, a ring of bolts that bend. Walk with the bend.
 - **The later phases' figures** are bodies, not specks (`StaffBase.throws_orbs`), in two voices: gold coins (`bolt`) and violet gems (`void bolt`), all slow. The staff that casts them stands in the middle of the hole and goes on for some seconds after the King has turned to his next attack (`AttackPlan.plants`, `stays`), so a figure is always turning round one spot everybody can see, and not where he happens to hover (but in No, Thank You, which leaves him himself). **His curl in light lies there** (`StandMarks`, `curl_mark.gdshader`; the owner, 2026-12-28): it winds out of the hole as the staff is planted, horns, gem and studs, turns while anything there still casts, and winds back in when the last figure is over.
 - **The Copy** (phase 2, every 7.5 s): the Copycat sigil. It casts the last spell of the closest wizard it can see, and **the Fan** at you after it. Dodge your own spell, then step out of the fan's way.
-- **The Ruff** (phase 2, its first): nested rings of 24 coins, each turned on a little, so that their gaps wander; between them **the Pearls**, rings of 8 large gems. Stand in a gap, and walk with it as it wanders.
+- **The Ruff** (phase 2): nested rings of 24 coins, each turned on a little, so that their gaps wander; between them **the Pearls**, rings of 8 large gems. Stand in a gap, and walk with it as it wanders.
 - **The String of Pearls** (phase 2): eight strings of gems that swing. Stay between two and swing with them.
 - **The Crown** (phase 2): a crown of coins that opens, with **its Points**, 8 large gems, between. Go out through the gap it opens to.
-- **The Fan** (phase 2): seven coins at you that fold back to him (`return`). Step aside twice, as they go and as they come.
+- **The Fan** (phase 2, its first, so that a far wizard has something to dodge at once; and after every figure): seven coins at you that fold back to him (`return`). Step aside twice, as they go and as they come.
 - **The Bow** (phase 2, near it): the blow of phase 1.
 - **No, Thank You** (phase 2): the spell it is offered is harmless. It rolls its eyes, and lets a crown of coins go and a fan after it.
-- **The Minuet** (phase 3, its first): two wheels in one, He a ring of 24 coins that turns one way, She a ring of 8 gems that turns the other. Walk round with one and let the other pass.
+- **The Minuet** (phase 3): two wheels in one, He a ring of 24 coins that turns one way, She a ring of 8 gems that turns the other. Walk round with one and let the other pass.
 - **The Ruff, Undone** and **the Crown, Undone** (phase 3): those of phase 2, quicker. The strings of pearls lie over both, in the Ruff in place of its large gems.
-- **All of It** (phase 3): one fan after another, folding and unfolding.
+- **All of It** (phase 3, its first, and after every figure): one fan after another, folding and unfolding.
 - **The Loose End** (phase 3, near it): the loose curl swung as a `flail`, the gem on its end.
 
 ## Copying, and odd spells
@@ -81,7 +81,7 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 
   Burns are not in it, and single seeds vary by half. The later phases' hits were light then (about 2 each): the rise was in how many there were.
 
-  A search that plays the real game (`tests/bots/wizard_perfect.gd --king`) finds a walk through 24 s of the first and of the third phase, and through 23.5 s of the second, in which nobody is ever hit, with no dash, alone (2026-12-29), and for one of four through 12 s of each later phase. With `--casts` the walker shoots at it, so it copies: 14 s of the second phase are walked unhit too. `test_favourite_ways.gd` shows the same of every attack by itself, from wherever a wizard starts. While it is open for an attack only what it left standing in the hole goes on (`test_favourite.gd`).
+  A search that plays the real game (`tests/bots/wizard_perfect.gd --king`) finds a walk through 24 s of the first and of the third phase, and through 23.5 s of the second, in which nobody is ever hit, with no dash, alone (2026-12-29), and for one of four through 12 s of each later phase. With `--casts` the walker shoots at it, so it copies: 14 s of the second phase are walked unhit too. `test_favourite_ways.gd` shows it of every attack by itself, cast again and again from one spot, for wizards who start all round it at 90 and 130 px; the layers together are the search's. While it is open for an attack only what it left standing goes on, in the hole or, the Guard, at the walls (`test_favourite.gd`).
 - **It never leaves its carpet** (`AIProfile.stays_in`): nobody leads it into a corner, and its room and the desk stay in the picture.
 - **It hovers** (the Trailing Hem), over the hole too, and keeps 24 px below the lowest wizard: it is so tall that its face would be under the boss bar otherwise.
 - **It admires itself in the light:** as it shuts its eyes the light of the room gathers on it, gold falls, and nobody claps. Hit it then and its eyes snap open.

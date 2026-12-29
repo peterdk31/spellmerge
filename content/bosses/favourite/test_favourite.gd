@@ -13,10 +13,12 @@ const TickScript := preload("res://core/sim/tick.gd")
 const KING: EnemyBase = preload("res://content/bosses/favourite/favourite.tres")
 const TRIAL: StringName = &"king_trial"
 const DT: float = 1.0 / 60.0
+## The fights' seed: a run rolls its own, and which attack comes next is by it.
+const RUN_SEED: int = 29122026
 ## The hand it copies with in its second phase.
 const COPIES: int = 0
-## Seconds each phase is watched for what it puts in the air: three attacks or so.
-const WATCHED: float = 12.0
+## Seconds each phase is watched for what it puts in the air: seven attacks or so.
+const WATCHED: float = 20.0
 ## Seconds of its second phase in which every attack of its own comes round (the wizard casts nothing: no copy).
 const COPYING: float = 40.0
 
@@ -164,6 +166,7 @@ func _in_the_room(intros: int) -> Actor:
 	flow.step(DT)
 	EventBus.of(root).apply_command(&"dev_run_requested", [0, TRIAL])
 	await _until(func() -> bool: return flow.mode == FlowScript.MODE_RUN and flow.state == FlowScript.State.RUNNING and _boss() != null, 15.0)
+	(root.get_node("Tick") as TickScript).sim.run_seed = RUN_SEED
 	var boss: Actor = _boss()
 	await _until(func() -> bool: return boss == null or not boss.is_spawning(), 4.0)
 	await physics_frame

@@ -1,7 +1,8 @@
 extends "res://tests/support/suite.gd"
-## The way through each of the Favourite's patterns (docs/milestones/boss-favourite.md): each attack, played again and
-## again from one spot, leaves a wizard who only walks a way through, from wherever they start; and its Guard of
-## Honour is lines side by side, each shot on its own.
+## The way through each of the Favourite's patterns (docs/milestones/boss-favourite.md): each attack by itself, cast
+## again and again from one spot, leaves a wizard who only walks a way through, all round it at 90 and 130 px; and its
+## Guard of Honour is lines side by side, each shot on its own. (Where the figures are planted, and one over another:
+## the search in the real game, tests/bots/wizard_perfect.gd --king.)
 ##
 ## This test is the boss's own: deleting its folder deletes it.
 # unit-test-heavy

@@ -149,25 +149,25 @@ cards = Array[StringName]([&"nova", &"plus_two", &"slow", &"faster", &"faster", 
 script = ExtResource("3_staff")
 id = &"spade"
 display_name = "Given back"
-slots = 8
+slots = 7
 draw = 1
-wind_up = 0.6
+wind_up = 1.0
 wind_cue = &"spade_shakes"
 cast_cue = &"spade_heaves"
 pours = false
 spares_own = true
 throws_clods = true
-cooldown = 0.1
+cooldown = 0.0
 spread = 0.0
 max_mana = 4000.0
 mana_regen = 2000.0
-damage_mult = 2.3
+damage_mult = 2.6
 ring_turn = 0.13
 
 [sub_resource type="Resource" id="Back"]
 script = ExtResource("4_entry")
 staff = SubResource("Back_staff")
-cards = Array[StringName]([&"nova", &"plus_two", &"plus_two", &"slow", &"faster", &"reach", &"reach", &"bolt"])
+cards = Array[StringName]([&"nova", &"plus_two", &"slow", &"faster", &"reach", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Lights_staff"]
 script = ExtResource("3_staff")
@@ -175,17 +175,17 @@ id = &"spade"
 display_name = "Grave lights"
 slots = 7
 draw = 1
-wind_up = 0.6
+wind_up = 1.0
 wind_cue = &"spade_shakes"
 cast_cue = &"spade_heaves"
 pours = false
 spares_own = true
 throws_orbs = true
-cooldown = 0.1
+cooldown = 0.0
 spread = 0.0
 max_mana = 4000.0
 mana_regen = 2000.0
-damage_mult = 2.3
+damage_mult = 2.6
 ring_turn = 0.0
 
 [sub_resource type="Resource" id="Lights"]
@@ -282,13 +282,13 @@ gap = 0.25
 [sub_resource type="Resource" id="Graves_1"]
 script = ExtResource("7_attack")
 staffs = PackedInt32Array(6, 7)
-seconds = 0.9
+seconds = 1.0
 pause = 0.1
 plants = SubResource("Plant_graves")
 stays = 16.0
 stands_once = true
 urgent = true
-gap = 0.4
+gap = 0.5
 
 [sub_resource type="Resource" id="Profile_1"]
 script = ExtResource("5_profile")
@@ -341,13 +341,13 @@ gap = 0.25
 [sub_resource type="Resource" id="Graves_2"]
 script = ExtResource("7_attack")
 staffs = PackedInt32Array(6, 7)
-seconds = 0.9
+seconds = 1.0
 pause = 0.1
 plants = SubResource("Plant_graves")
 stays = 16.0
 stands_once = true
 urgent = true
-gap = 0.4
+gap = 0.5
 
 [sub_resource type="Resource" id="Profile_2"]
 script = ExtResource("5_profile")

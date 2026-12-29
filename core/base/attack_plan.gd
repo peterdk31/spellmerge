@@ -55,8 +55,13 @@ extends Resource
 ## is on it, along the way it lies, and its `seconds` run from there. With nobody's it ends uncast.
 @export var lies: LieInWait = null
 ## It puts out a light of its room (`LightSnuff`; null: none). It walks to the nearest for it, is drawn only while one
-## shines, and is over as its cap is back on. It casts nothing meanwhile, so it has no staffs.
+## shines, and is over as its cap is back on. What was light comes back as something thrown: it may have two staffs at
+## most, each casting from the light's foot. The first pours while the cap is down, wound up so that it begins as the
+## light goes out; the second is cast once, as the cap is lifted off. With none it casts nothing meanwhile.
 @export var snuffs: LightSnuff = null
+## Its body goes on with its round meanwhile: it walks to the light its profile would put out next (`snuffs`), and with
+## none to go to it comes after its target (as near as `AIProfile.stands_off`).
+@export var walks: bool = false
 
 ## Once it is over the body turns to the next player, by seat, and stays on that one until an attack that says so again
 ## (a profile with a fixed order, `AIProfile.attack_order`): each has a set of its blows, always in the same turn.
@@ -193,8 +198,10 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 	if snuffs != null:
 		for line: String in snuffs.problems():
 			found.append("snuffs: %s" % line)
-		if not staffs.is_empty() or by_circle or at_rest or takes_turn or covers or shuts > 0.0 or on_wave > 0.0 or digs != null or burrows != null or lies != null or opening != null:
-			found.append("it puts a light out (snuffs), and nothing else.")
+		if staffs.size() > LightSnuff.STAFFS or by_circle or at_rest or takes_turn or covers or shuts > 0.0 or on_wave > 0.0 or digs != null or burrows != null or lies != null or opening != null:
+			found.append("it puts a light out (snuffs), with %d staffs at most and nothing else." % LightSnuff.STAFFS)
+	if walks and (at_rest or rooted or by_circle or snuffs != null or burrows != null or lies != null or shuts > 0.0 or on_wave > 0.0):
+		found.append("its body walks on meanwhile (walks), so nothing else says where it stands.")
 	if plants != null:
 		for line: String in plants.problems():
 			found.append("plants: %s" % line)

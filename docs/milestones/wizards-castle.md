@@ -219,10 +219,40 @@ As for every mini boss, only its name and its line show before the fight, and yo
 - **Its room is a clock without hands,** and the Snuffer is the hand. The numerals are very quiet, so that warnings read over them.
 - **Its smoke** is drawn as smoke: Puff's ring is a wheel of black balls with violet rims, and Smoke's shots are the same balls, so both read as things that hit, on the dark floor and in the dark.
 - **The first dark is certain** (the orchestrator, 2026-12-26: with bots all twelve never went out by its work alone, so most players would never have met the hunt). As it wakes at half health its hood cracks, it draws one long breath, the flames lean toward it, and they go out in a round, the hours backwards, in a second and a half. Nothing strikes meanwhile. The wicks smoke violet and take no light for 5.5 s each (the candles' state `stifled`), about four seconds from the last one out; then each wick glints, a red ember, so one sees where to go. Till then only its eyes, and the slam that lights the floor.
-- **It is not dark twice running by its doing.** After a dark it puts none out till three shine again (`LightSnuff.rekindled`), and in the dark, and with one or two lit, it only slams: smoke still in the air would put out the first candle you light. The hunt ends with the first one lit, as before.
+- **It is not dark twice running by its doing.** After a dark it puts none out till three shine again (`LightSnuff.rekindled`), and what it casts in the dark puts no candle out (`StaffBase.spares_own`). The hunt ends with the first one lit, as before.
 - **All dark,** its eyes open wide and are drawn over the dark. At any candle they are small again.
 - **Its death:** it goes out like a candle: its hood sinks over its head, its eyes shut, its post bows to the floor, and the hood lies there, dented. Struck down with its hood over a candle, that swings home first. The twelve light again one by one, as the hours strike.
 - **It has no music of its own.**
+
+### Harder (2026-12-29)
+
+The owner: late bosses are too easy, above all from afar, and should hit harder. The Snuffer was quiet for a far player 95 % of the time and dead in 9 s. Now what was light comes back as something thrown:
+
+| Attack | What it does |
+| --- | --- |
+| **Smoke, as it walks** | A turning ring of smoke, again and again, with coughs at you between them, while its round goes on (`AttackPlan.walks`) |
+| **Leaking light, and the light it took** | The candle it covers leaks rings of small flames from under the hood; as the hood lifts the rest bursts out, twice as quick. Watch which candle it goes to: they come from there (`AttackPlan.snuffs` with staffs) |
+| **Cap and sparks** | The slam, and rows of sparks at whoever kept away from it |
+| **Puff and cough** | Only for somebody near |
+| **The lights come back** (second half) | Laid as the twelve go out: rows of flames from the left and of smoke from the right, half a row apart, seen in the dark by their own light. The Snuffer goes on under them |
+| **The hours** (second half) | It strikes the hours at the middle of the dial: a ring of flames that turns one way and one of smoke the other. These flames light the candles they reach, so the dark ends |
+| **Bell** (second half) | As before |
+
+- **Its smoke spares the candles,** but for the Puff's and the Bell's: they would all be out by the shots alone, and the round is what puts them out.
+- **Its flames** are candle flames (gameplay/feel/README.md, "A candle's flame"), dark at the edge so they read on the gold floor.
+- **760 health,** the second half from 62 % of it, 72 px a second. A shot takes about 10 of 100, the Puff 18, the slam 27.
+
+**Measured with one strong wizard who stays far** (two builds, four fights; four such wizards in brackets):
+
+| | Before | Now |
+| --- | --- | --- |
+| Quiet: nothing to dodge | 95 % (97) | 27 % (30) |
+| Longest quiet | 8.7 s | 3.4 s, the breath as the twelve go out (4.4) |
+| Between two attacks | | 0.18 s |
+| The fight | 9 s (9) | 36 s (35) |
+| Health lost, bars of 100 | 0.0 | 0.7 (0.3); without a dash 0.4 (0.2) |
+
+### Its first numbers (2026-12-26)
 
 **Measured with bots** (`tests/bots/mini_boss_fights.gd --run=snuffer_trial --growth=2.48`), at 220 health and 65% more for each extra player. At 150 a fight took 17 to 29 s, before the first dark was added.
 

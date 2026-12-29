@@ -2036,6 +2036,7 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 		_locked_aim = actor.place().direction_to(actor.snuffing.at)
 		intent.aim = _locked_aim
 		if actor.snuffing.is_busy():
+			AIAttackPlans.hold(self, _state_left, intent)
 			return
 		_state_left = 0.0
 	_state_left -= delta * _pace()

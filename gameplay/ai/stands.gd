@@ -6,6 +6,26 @@ extends RefCounted
 ## `stand_angle`, `stand_turns`, `stand_veers`, `stand_age`, `stand_casts`); these are steps of a brain, with nothing kept here.
 
 
+## The staffs of an attack that puts a light out (`AttackPlan.snuffs`) cast from that light, toward whom it aims at.
+static func plant_at_light(brain: AIBrain, plan: AttackPlan) -> void:
+	if brain.actor.spells == null:
+		return
+	var from: Vector2 = brain.actor.snuffing.casts_from()
+	for at: int in plan.staffs:
+		var hand: int = AIAttackPlans.hand_of(brain, at)
+		if hand < 0:
+			continue
+		brain.stand_left[hand] = INF
+		brain.stand_at[hand] = from
+		brain.stand_angle[hand] = DMath.angle(Actor.place_of(brain.target) - from)
+		brain.stand_turns[hand] = 0.0
+		brain.stand_veers[hand] = 0.0
+		brain.stand_age[hand] = 0.0
+		brain.stand_casts[hand] = 0
+		_tell(brain, hand)
+		brain.actor.spells.count_anew(brain.actor.caster_number(), hand)
+
+
 ## Every staff of `plan` stands where the body plants its staff now, until the attack is over (`leave`).
 static func plant(brain: AIBrain, plan: AttackPlan) -> void:
 	if brain.actor.spells == null:

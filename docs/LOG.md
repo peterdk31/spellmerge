@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-29: The Snuffer throws back the light it takes
+
+The castle's mini boss was dead in nine seconds, and a wizard who kept far off had nothing to dodge for 95 % of them. It attacks as it walks its round now, and the candle it covers leaks rings of flames and bursts as its hood lifts. When it puts all twelve out the lights come back in rows from one side and smoke from the other, and then it strikes the hours, whose flames light the candles again. More health, harder hits; a far player has something to dodge three quarters of the time. A plan that snuffs may have staffs now, cast from the light, and any plan may let its body walk on (`walks`); a clod with fire in it is drawn as a candle's flame.
+
 ## 2026-12-29: The staffs' animations are copied without asking the whole actor table
 
 On the web the simulation runs on a thread of its own, and at each tick's end it writes the views a copy of all they read. A quarter of the tick was that, and half of it one loop: where each staff's blow lands was asked of all 1024 slots of the actor table, for the few staffs that move. The staff animations keep a list of who began one now, and the copy (and a stopped time) walks that. Nothing a player sees or the simulation answers is changed.

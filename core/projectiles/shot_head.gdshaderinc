@@ -69,8 +69,9 @@ void vertex() {
 	bool lightning = bit_set(b, L_SPARKS);
 	bool pull = bit_set(b, L_PULL);
 	bool orb = bit_set(b, CLOD) && bit_set(b, L_WEAVE);
+	bool flame = bit_set(b, CLOD) && !orb && !pull && bit_set(b, L_EMBERS);
 	// The light: lightning flickers, void's is dimmer, and a clod hardly gives any.
-	float flicker = (lightning ? 0.55 + 0.9 * hash_seeded(floor(sim_time * 20.0), 0.0, 21.0, L.seed) : 1.0) * (pull ? 0.6 : 1.0) * (bit_set(b, CLOD) && !pull && !orb ? 0.35 : 1.0);
+	float flicker = (lightning ? 0.55 + 0.9 * hash_seeded(floor(sim_time * 20.0), 0.0, 21.0, L.seed) : 1.0) * (pull ? 0.6 : 1.0) * (bit_set(b, CLOD) && !pull && !orb && !flame ? 0.35 : 1.0);
 	vec3 hue = L.glow;
 	// Its exact hit radius (`_write_head`): from BIG_FROM on a player's shot is a big one (shot_big.gdshaderinc).
 	float hits = MODEL_MATRIX[0].x;
@@ -181,6 +182,15 @@ void vertex() {
 					q_lo = min(q_lo, mid_world - (r + 10.5) / ART_DETAIL);
 					q_hi = max(q_hi, mid_world + (r + 10.5) / ART_DETAIL);
 					k3 = vec4(L.hot, 0.125);
+				} else if (flame) {
+					// With fire in it the flame of a candle (c3's alpha three tenths), its tip streaming out behind it.
+					float body = r + FLAME_WIDER;
+					a0.z = body;
+					a1 = vec4(fly, sim_time + L.seed, 0.0);
+					vec2 tip = mid_world - fly * body * FLAME_LONG / ART_DETAIL;
+					q_lo = min(mid_world, tip) - (body + 4.0) / ART_DETAIL;
+					q_hi = max(mid_world, tip) + (body + 4.0) / ART_DETAIL;
+					k3 = vec4(OUTLINE.rgb, 0.3);
 				}
 			}
 		}
@@ -220,6 +230,23 @@ bool on_line(vec2 P, vec2 a, vec2 b, out float along) {
 	return along >= -0.5 && along <= l + 0.5 && s >= -thin && s < thin;
 }
 
+// The flame of a candle that flies the way `fly`, `body` art pixels round, at the moment `t`: a drop whose tip streams
+// out behind and licks from side to side, white-hot in its middle, a dark edge outside.
+vec4 flame_colour(vec2 q, float body, vec2 fly, float t) {
+	float back = -dot(q, fly);
+	float run = clamp(back / (body * FLAME_LONG), 0.0, 1.0);
+	float side = dot(q, vec2(-fly.y, fly.x)) + sin(t * 17.0 - back * 0.32) * body * 0.42 * run;
+	// How far out of the drop's middle line it is, 1 on its edge.
+	float wide = body * (1.0 - run * run * (0.55 + 0.45 * run));
+	float out_by = back <= 0.0 ? length(q) / body : (back > body * FLAME_LONG ? 9.0 : abs(side) / max(wide, 0.01));
+	float edge = back <= 0.0 ? length(q) - body : (back > body * FLAME_LONG ? 9.0 : abs(side) - wide);
+	if (edge > 0.0) {
+		return edge <= FLAME_RIM ? vec4(c3.rgb, 1.0) : vec4(0.0);
+	}
+	float heart = out_by + run * 0.9;
+	return heart < 0.62 ? c0 : (heart < 0.92 ? c1 : c2);
+}
+
 void fragment() {
 	vec2 P = world;
 	// The art pixel (ART_DETAIL a world unit) and its middle, in world units.
@@ -248,6 +275,8 @@ void fragment() {
 		bool speck = v0.z < 0.0;
 		if (c3.a > 0.35 && c3.a < 0.45) {
 			colour = big_colour(q, d, v0.z, c0.a, v1.z, v0.w, v1.xy, c1.a, BigRamp(c0.rgb, c1.rgb, c2.rgb, c3.rgb, P_LIGHT[int(v1.w)], P_BASE[int(v1.w)]));
+		} else if (c3.a > 0.27 && c3.a < 0.33) {
+			colour = flame_colour(q, v0.z, v1.xy, v1.z);
 		} else if (c3.a > 0.15 && c3.a < 0.25) {
 			// An orb (shot_orb.gdshaderinc): v0.w its form, v1 its inside's turn and beat.
 			colour = orb_colour(q, v0.z, v0.w, v1.xy, v1.z, c0, c1, c2, c3);

@@ -4,15 +4,15 @@ extends "res://tests/support/screenshot.gd"
 ##   elites holding the staffs `EliteStaffs` rolls (the spitter two, as at depth 5; the storm fork one;
 ##   an enemy draws no staff it holds, the owner's call of 2026-12-03), P1
 ##   in the room with them;
-## - elite_staff_dropped: the elites gone, each one's staff lying where it fell, P1 at one (its name in
-##   the pickup hint, in its tier's colour);
+## - elite_staff_dropped: the elites gone, one staff of each lying where it fell (made sure here: in play
+##   it is rare, `EliteSpoils`), P1 at one (its name in the pickup hint, in its tier's colour);
 ## - elite_staff_0, elite_staff_1: each elite close up;
 ## - staff_altar_plinth: close up, the staff and sigil altar's sigil and staff on their plinths;
 ## - staff_altar: in the hub, a shop of the crypt's ten spots stocked by the Rewards area from
 ##   content/rewards/shelf.tres until its staff and sigil altar holds a staff, P1 at the staff (its
 ##   head on the plinth, its price under it, its name in the hint);
-## - staff_chest: a boss chest rolled by the Rewards area until it offers a staff, its menu open on
-##   P1's choices (the staff's head, its roll's name and its numbers in words).
+## - staff_chest: the pick of three staffs a boss leaves (`BossStaffs`), its menu open on P1's choices
+##   (the staff's head, its roll's name and its numbers in words).
 
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 const DevHub := preload("res://tests/support/dev_hub.gd")
@@ -91,12 +91,16 @@ func _elites() -> bool:
 	for at in elites.size():
 		await snap(elites[at].global_position, "elite_staff_%d" % at, Vector2i(32, 32), 4)
 	var fell: Vector2 = elites[0].local_place()
+	var spoils := load("res://gameplay/rewards/elite_spoils.tres") as EliteSpoils
+	var chance: float = spoils.staff_chance
+	spoils.staff_chance = 1.0
 	for body: Actor in elites:
 		events.enemy_died.emit(0, body, body.position, -1)
 	await settle(30)
+	spoils.staff_chance = chance
 	var lying: Array = (root.get_node("Items").call("lying") as Array).filter(func(row: GroundItem) -> bool: return row.stack.rolled != null)
-	if lying.size() != 3:
-		fail("the elites laid %d staffs, not 3" % lying.size())
+	if lying.size() != elites.size():
+		fail("the elites laid %d staffs, not one each" % lying.size())
 		return false
 	Actor.set_local_place_of(wizard, (lying[0] as GroundItem).at + Vector2(0, 6))
 	await settle(40)
@@ -143,34 +147,19 @@ func _altar() -> bool:
 
 func _chest() -> bool:
 	var hud: Node = root.get_node("Hud")
-	var offer: Dictionary = {}
-	for room in 40:
-		events.room_rewards_due.emit(ROOM + 100 + room, &"boss", PackedVector2Array())
-		await settle(2)
-		var waiting: Array = rewards.call(&"waiting_of", 0)
-		if waiting.is_empty():
-			continue
-		var last: Dictionary = waiting.back()
-		if (last["choices"] as Array).any(func(choice: Dictionary) -> bool: return StringName(choice["kind"]) == ItemKinds.STAFF):
-			offer = last
-			break
-		# One with no staff taken (its first choice), so the staff's is the only one waiting.
-		events.reward_pick_requested.emit(0, int(last["offer"]), 0)
-		await settle(2)
-	if offer.is_empty():
-		fail("no boss chest offered a staff in 40")
+	events.room_staffs_due.emit(ROOM + 100, PackedVector2Array())
+	await settle(2)
+	var waiting: Array = rewards.call(&"waiting_of", 0)
+	if waiting.is_empty():
+		fail("the boss left no pick of staffs")
 		return false
+	var offer: Dictionary = waiting.back()
 	# It waits on the corner panel (no room of the hub holds it): opened on it, as the panels open it
 	# on the seat's A with nothing else for A.
 	hud.call("get_reward", 0).call("open_menu", int(offer["offer"]))
 	if not await wait_for(func() -> bool: return hud.call("get_reward", 0).call("is_open"), 60):
 		fail("the reward menu did not open")
 		return false
-	var choices: Array = offer["choices"]
-	var staff: int = choices.find_custom(func(choice: Dictionary) -> bool: return StringName(choice["kind"]) == ItemKinds.STAFF)
-	for step in staff:
-		tap(0, &"move_right")
-		await settle(6)
 	await wait_for(func() -> bool: return not hud.call("get_reward", 0).call("is_moving"), 60)
 	await settle(4)
 	await shot("staff_chest")

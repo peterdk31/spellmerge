@@ -463,6 +463,34 @@ func test_one_for_its_charges() -> void:
 	check(starts.any(func(start: Vector2) -> bool: return int(start.x) == 2), "at once with them: %s" % [starts])
 
 
+## One for a party (`AttackPlan.players_least`) never comes to one who plays alone.
+func test_one_for_a_party_comes_only_to_one() -> void:
+	for count in [1, 2, 4]:
+		after_each()
+		before_each()
+		var shared: AttackPlan = _plan([2], 0.5, 0.25)
+		shared.players_least = 2
+		var body: Actor = _enemy(3, [_plan([0], 0.5, 0.25), _plan([1], 0.5, 0.25), shared] as Array[AttackPlan])
+		body.players = count
+		check_equal(_starts(body, 8.0).any(func(start: Vector2) -> bool: return int(start.x) == 2), count >= 2, "with %d players" % count)
+
+
+## Data that would leave a lone player unattacked, or wait for a party in a fixed order, says so.
+func test_one_for_a_party_cannot_be_all_there_is() -> void:
+	var staffs: Array[StaffCards] = [Fixture.staff_entry([&"bolt"]), Fixture.staff_entry([&"bolt"])]
+	var shared: AttackPlan = _plan([0], 0.5, 0.25)
+	var plain: AttackPlan = _plan([1], 0.5, 0.25)
+	var profile := AIProfile.new()
+	profile.attack_plans = [shared, plain] as Array[AttackPlan]
+	shared.players_least = 2
+	check_equal(profile.attack_plan_problems(staffs, 4), PackedStringArray(), "one of two is sound")
+	check(shared.is_drawn_by_state(), "it has no place in a fixed order")
+	plain.players_least = 2
+	check_equal(profile.attack_plan_problems(staffs, 4).size(), 1, "but not both")
+	shared.players_least = 5
+	check(not shared.problems(2, false).is_empty(), "nor for more than there can be")
+
+
 ## A wave already on the body when it comes to begin (BJ7): too late to ride, so it makes another.
 func test_it_lets_a_wave_go_by_that_it_would_miss() -> void:
 	fx.bus.tide_looked.connect(func(_actor: int, _at: Vector2, look: TideLook) -> void: look.note(0.1, Vector2.LEFT))

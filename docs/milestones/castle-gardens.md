@@ -143,7 +143,7 @@ Measured with a rough version of the rule for bolts, in plain GDScript with no n
 
 - **A hedge is a wall.** It stops feet and shots, and makes the long lanes.
 - **Only the Shears cuts one** (the owner, 2026-12-24). Nothing a player or a small foe does changes a hedge: no hit, no fire, no water, no status, no black hole.
-- **Cut, it is a low hedge,** with its clippings round it: it stops feet, but shots fly over. It stays low for the rest of the fight, and a hedge is never quite gone. The clippings on the floor may still catch fire on their own, which keeps a use for fire in the Shears's last phase; the hedge itself never burns (the session's decision of 2026-12-24, not yet the owner's word; built with the fight, CG8).
+- **Cut, it is a low hedge,** with its clippings round it: it stops feet, but shots fly over. It stays low for the rest of the fight, and a hedge is never quite gone. The clippings on the floor may still catch fire, on their own or from a player's fire flying over, which keeps a use for fire in the Shears's last phase; the hedge itself never burns (the session's decision of 2026-12-24, not yet the owner's word; built with the fight, CG8).
 - **Every room can be walked through with all its hedges tall.** A test holds this for every room.
 
 A hedge comes in long pieces, 128x32 across, 32x128 down and a 32x32 corner, each one body and one picture, and the Shears cuts a whole piece at once. It is data of its own (`content/props/hedge/`; every piece on the same states and stats): two states, `tall` and `cut`, and the boss asks for the second. The beach's thickets are another prop, and still burn.
@@ -245,19 +245,22 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 
 **Harder** (the owner, 2026-12-29: "simply not very difficult. And their attacks are very slow and has too much of a delay between attacks. [...] I guess for a ranged character they are too easy"; and "bosses should hit harder"; picked: "Clearly harder"). The table above is the first design, its cards and its turns replaced by these; this is what it plays now, `content/bosses/shears/`:
 
-- **Its shots are the hedges' own leaves** (`StaffBase.throws_leaves`): clipped, turning, silver at the edge and dark round it, so they are read on lawn, gravel and in a hedge's shade. Three figures, each always the same: an **edge** (leaves side by side, flying off a cut), a **ring** (opens round it, turned half a gap each time) and a **row** (eight abreast across the hall, slow, with room to stand between two leaves).
+- **Its shots are the hedges' own leaves** (`StaffBase.throws_leaves`): clipped, turning, silver at the edge and dark round it, so they are read on lawn, gravel and in a hedge's shade. Three figures, each always the same: an **edge** (leaves side by side, flying off a cut), a **ring** (opens round it, turned half a gap each time) and a **row** (five abreast across the hall, slow, with room to stand between two leaves; seven until 2026-12-29, but where they did not fit the outermost flew as one, their damage added).
 - **No attack asks nothing of a wizard far away,** but the Nip, which is for one who comes near a half. A test holds that.
 
 | Phase | Attacks |
 | --- | --- |
-| **1. A Light Trim** | **Leaves:** rings alone. **Snip:** a cut, its edge flying on, a ring behind it. **Hedge run:** out of rings, along its line, stuck 1.2 s |
-| **2. In Two** | The halves go to the two ends of the hall (`AIProfile.rest_at`, the half's across the room), each with the same attacks at its own time, so what they throw crosses: **Teeth and Leaves:** rows and rings by turns. **Throw:** two blades out of rings. **Shut:** from 230 px on either side, rings after it, stuck 1 s. **Nip** within 120 px |
-| **3. Nothing Left Standing** | Always two things at once: **Whirl:** rings and rows. **Mow**, **Clippings** and **Snip with its edge**, each out of rings. **Both blades** through rings and rows |
+| **1. A Light Trim** | **Leaves:** rings, with an edge between them. **Snip:** a cut, its edge flying on, a ring behind it. **Hedge run:** out of rings, along its line, stuck 1.2 s. **Flicks** (a party only) |
+| **2. In Two** | The halves go to the two ends of the hall (`AIProfile.rest_at`, the half's across the room), each with the same attacks at its own time, so what they throw crosses: **Teeth and Leaves:** rows and rings by turns. **Throw:** two blades out of rings. **Shut:** from 230 px on either side, rings after it, stuck 1 s. **Nip** within 120 px. **Flicks** (a party only), after a thrown blade |
+| **3. Nothing Left Standing** | Always two things at once: **Whirl:** rings and rows. **Mow**, **Clippings** and **Snip with its edge**, each out of rings. **Both blades** through rings and rows. **Flicks** (a party only), then both blades |
 
 - **How hard a hit is:** set for the fourth place of a run (a boss's damage goes up by place, 1.7 times there): a leaf about a tenth of a wizard's 100 health, a thrown blade 15 to 18, a Snip or a Nip 20, what is seen coming from far (the Hedge run, Shut, the Mow) 30. Nothing takes more in one hit.
 - **Its health** is 1,400 (1,200 before), so the fight stays about as long though it now stays where it can be shot.
 - **Its body** puts more behind a cut: drawn back farther, held still longer before it strikes, thrown farther and jarred harder; its blades open wider.
 - **With more players** each half goes for another one (`AIProfile.parts_targets`), and in the last phase each attack turns to whom it aimed at longest ago (`turns`).
+- **Flicks, for two players or more** (`AttackPlan.players_least`, 2026-12-29): one attack that aims at a different player with each staff, one as the last has left: four short edges of leaves in phase 1, three of them and both blades in phase 3, and from each half a thrown blade and two edges, then a ring for all. A leaf of it is as strong as a Snip's edge. One aim among four left each of them aimed at a fifth of the time, where one alone is most of it, and what is aimed is what hits a wizard far away.
+- **Nothing of the hall silences it** (2026-12-29): a heap of clippings lies too low to stop a shot (one by its resting place ate every ring, up to 10 s long), and a half's thrown blade cuts the hedges it is behind. A player's fire flies on over a heap too, and lights it as it passes (a hammer's blow or a beam's middle does not).
+- **There is a way out of every attack aimed once,** by walking or with one dash (a card, which not every player has), from wherever a player stands as it begins, the aim standing for the last half second (`tests/support/attack_ways.gd`).
 - **It stays in the picture:** at most 20 px over the lowest wizard's feet (`most_below`).
 - **Its thrown blades** are drawn whole, with a white edge and a dark rim, as every enemy's chakram in flight (`StandInView.ring_foe`): what hurts most is seen best.
 - **Measured** (the far player's measure, `far_fights.gd`, a change of its own): a player who keeps 235 px away with a strong staff, eight fights, hits as at the fourth place.
@@ -276,6 +279,18 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
   That bot also dashed without looking. One that dashes only where it sees a free place lost 69 a minute alone and 29 each with four, one that never dashes 104 and 33.
 
   The change of phase (2.7 and 3.3 s, always quiet) is in it. The wizard himself takes 412 a minute from the same player.
+
+  Filled again the same day (phase 1, a party), by the neutral measure, damage by place on: eight seeds, two staffs (Lance, Seeker), a dash only to a free place. Bars are what each lost in the whole fight.
+
+  | | Alone, before | Alone, now | Four, before | Four, now |
+  | --- | --- | --- | --- | --- |
+  | Bars lost, mean (range) | 1.5 (0.1-4.5) | 1.1 (0.0-2.3) | 0.3 (0.0-0.8) | 0.7 (0.1-1.5) |
+  | Lance, Seeker | 2.6, 0.4 | 1.6, 0.6 | 0.5, 0.15 | 1.0, 0.35 |
+  | Quiet | 40% | 41% | 45% | 42% |
+  | in phases 1, 2, 3 | 49, 45, 25% | 45, 47, 29% | 53, 48, 36% | 39, 47, 38% |
+  | The longest quiet | 6.1 s | 4.1 s | 6.5 s | 5.6 s |
+  | From one attack to the next | 0.22 s | 0.18 s | 0.60 s | 0.17 s |
+  | A fight | 74 s | 68 s | 55 s | 55 s |
 
 **Its end.** The pin drops and rolls away. Both blades fall point down in the lawn and stand there, dead straight. Behind them is the castle before a huge moon. It is a good view.
 

@@ -9,6 +9,8 @@
 [ext_resource type="Resource" path="res://content/bosses/shears/halves/throw.tres" id="half_throw"]
 [ext_resource type="Resource" path="res://content/bosses/shears/halves/shut.tres" id="half_shut"]
 [ext_resource type="Resource" path="res://content/bosses/shears/halves/nip.tres" id="half_nip"]
+[ext_resource type="Resource" path="res://content/bosses/shears/halves/flick_a.tres" id="flick_a"]
+[ext_resource type="Resource" path="res://content/bosses/shears/halves/flick_b.tres" id="flick_b"]
 [ext_resource type="Resource" path="res://content/bosses/shears/halves/profile.tres" id="half_profile"]
 
 [sub_resource type="Resource" id="Stats"]
@@ -37,7 +39,7 @@ coins = 0
 size = 1.0
 stagger = &"boss"
 hit_color = Color(0.957, 0.945, 0.918, 1)
-staffs = Array[ExtResource("entry")]([ExtResource("half_teeth"), ExtResource("half_leaves"), ExtResource("half_throw"), ExtResource("half_shut"), ExtResource("half_nip")])
+staffs = Array[ExtResource("entry")]([ExtResource("half_teeth"), ExtResource("half_leaves"), ExtResource("half_throw"), ExtResource("half_shut"), ExtResource("half_nip"), ExtResource("flick_a"), ExtResource("flick_b")])
 profile = ExtResource("half_profile")
 stats = SubResource("Stats")
 cost = 1

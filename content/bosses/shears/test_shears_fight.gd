@@ -12,7 +12,7 @@ const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
 const AIFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
-const WayThrough := preload("res://tests/support/way_through.gd")
+const AttackWays := preload("res://tests/support/attack_ways.gd")
 const LAIR: StringName = &"test_shears_lair"
 const TWO: int = 0
 const LAST: int = 1
@@ -105,27 +105,25 @@ func _half() -> Actor:
 	return boss.partners[0] as Actor if not boss.partners.is_empty() else null
 
 
-## Each attack, played again and again from one spot, leaves a wizard who only walks a way through, from wherever they
-## start.
+## Each attack, played again and again from one spot, leaves a player a way through from wherever they start: a walk, or
+## one dash. Each staff of it strikes somewhere, or the test would prove nothing of it.
 func test_every_pattern_leaves_a_way_through() -> void:
 	var sets: Array = [[shears.profile, shears.staffs]]
 	for phase in shears.phases:
 		sets.append([phase.profile, phase.staffs])
+	sets.append([(load("res://content/bosses/shears/right_half/shears_right.tres") as EnemyBase).profile, (load("res://content/bosses/shears/right_half/shears_right.tres") as EnemyBase).staffs])
+	var ways := AttackWays.new(root, shears.stats.spell_scale)
+	var fx := AIFixture.new(root, 0)
+	var radius: float = fx.enemy(shears.scene, shears).wall_radius()
+	fx.free_all()
 	for one: Array in sets:
+		var staffs: Array[StaffCards] = one[1]
 		for plan: AttackPlan in (one[0] as AIProfile).attack_plans:
-			var fx := AIFixture.new(root, 1)
-			var way := WayThrough.new(fx.spells, fx.projectiles)
-			var compiled: Array[CompiledStaff] = []
-			var waits := PackedFloat32Array()
-			var words := PackedStringArray()
-			for at: int in plan.staffs:
-				var entry: StaffCards = (one[1] as Array)[at]
-				compiled.append(fx.spells.compile_staff(entry.cards, entry.staff, shears.stats.spell_scale))
-				waits.append(entry.staff.wind_up + entry.staff.cooldown)
-				words.append(entry.staff.display_name)
-			way.play(compiled, waits, plan.seconds + 3.0, plan.gap)
-			check(way.lost().is_empty(), "%s: no way out from %s" % [" and ".join(words), way.lost()])
-			fx.free_all()
+			var words: String = " and ".join(Array(plan.staffs).map(func(at: int) -> String: return staffs[at].staff.display_name))
+			ways.play(one[0] as AIProfile, plan, staffs)
+			check(ways.idle.is_empty(), "%s: %s strikes nothing" % [words, ways.idle])
+			check(ways.lost.is_empty(), "%s: no way out from %s" % [words, ways.lost])
+			check(ways.lane_missed(one[0] as AIProfile, plan, staffs, radius) <= 0.0, "%s: no way out of its lane" % words)
 
 
 ## Every attack of every phase comes round, each staff of it warned of.
@@ -142,9 +140,14 @@ func _play_all(profile: AIProfile, phase: int) -> void:
 	var wound: Dictionary[StaffBase, bool] = {}
 	var attacking: bool = false
 	var health: float = boss.health.health
+	var comes: int = profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.players_least <= boss.players).size()
+	var from_afar: int = profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.players_least <= boss.players and plan.within <= 0.0).size()
 	for i in roundi(90.0 / STEP):
 		tick.run(STEP)
 		boss.health.health = health
+		if made.size() == from_afar:
+			# (What it does to one who comes near waits for one who does.)
+			(flow.get_wizard(0) as Actor).set_place(boss.place() + Vector2(60.0, 0.0))
 		var now: bool = _brain().state == AIBrain.State.ATTACK
 		if now and not attacking:
 			made[_brain().attack_next] = true
@@ -153,11 +156,69 @@ func _play_all(profile: AIProfile, phase: int) -> void:
 			for hand in boss.caster.staff_count:
 				if boss.caster.is_winding(hand):
 					wound[boss.caster.staff_of(hand)] = true
-		if attacking and not now and made.size() == profile.attack_plans.size():
+		if attacking and not now and made.size() == comes:
 			break
 		attacking = now
 	for at in profile.attack_plans.size():
+		if profile.attack_plans[at].players_least > boss.players:
+			check(not made.has(at), "phase %d, attack %d is for a party" % [phase, at])
+			continue
 		check(made.has(at), "phase %d, attack %d came round: %s" % [phase, at, made.keys()])
+
+
+## With four, one Flicks of its own goes for as many of them as it has staffs that aim (a ring has no aim), none twice.
+func test_each_of_a_party_is_flicked_at() -> void:
+	_begin(4, Vector2(90.0, 40.0))
+	for phase in range(-1, shears.phases.size()):
+		if phase >= 0:
+			_to_phase(phase)
+		var profile: AIProfile = shears.profile if phase < 0 else shears.phases[phase].profile
+		var health: float = boss.health.health
+		var most: int = 0
+		var least: int = 0
+		for i in roundi(90.0 / STEP):
+			tick.run(STEP)
+			boss.health.health = health
+			var brain: AIBrain = _brain()
+			if brain.state != AIBrain.State.ATTACK or not profile.attack_plans[brain.attack_next].each_another:
+				continue
+			least = profile.attack_plans[brain.attack_next].staffs.size()
+			var once: Dictionary[int, bool] = {}
+			for key in brain.attack_aimed:
+				once[key] = true
+			check_equal(once.size(), brain.attack_aimed.size(), "phase %d: nobody twice" % phase)
+			most = maxi(most, once.size())
+			if most == least:
+				break
+		check(least >= 3 and most == least, "phase %d: %d of %d aimed at others" % [phase, most, least])
+
+
+## No two of its shots fly as one, their damage added: a row against a wall, or two attacks laid over each other.
+func test_no_two_of_its_shots_fly_as_one() -> void:
+	_begin(4, Vector2(-200.0, 0.0))
+	for phase in range(-1, shears.phases.size()):
+		if phase >= 0:
+			_to_phase(phase)
+		var health: float = boss.health.health
+		var stacked: Dictionary[Vector2i, int] = {}
+		var seen: int = 0
+		for i in roundi(40.0 / STEP):
+			tick.run(STEP)
+			boss.health.health = health
+			if i % 12 != 0:
+				continue
+			var here: Dictionary[Vector2i, Vector2] = {}
+			for slot in boss.projectiles.shot_view.slot_high():
+				if not boss.projectiles.is_alive(slot):
+					continue
+				seen += 1
+				var at := Vector2i((boss.projectiles.get_position_of(slot) * 4.0).round())
+				var speed: Vector2 = boss.projectiles.get_velocity_of(slot)
+				if here.has(at) and here[at].distance_to(speed) < 1.0:
+					stacked[Vector2i(speed)] = stacked.get(Vector2i(speed), 0) + 1
+				here[at] = speed
+		check(seen > 500, "phase %d fills the hall: %d" % [phase, seen])
+		check(stacked.is_empty(), "phase %d: shots on top of each other, by their speed: %s" % [phase, stacked])
 
 
 ## A wizard who hides behind a hedge is cut out of it; nobody else ever cuts one.
@@ -186,6 +247,12 @@ func test_it_comes_apart_and_together_and_cuts_all_that_is_left() -> void:
 	check(_until(func() -> bool: return _half() == null, 1.0) >= 0.0, "one body again")
 	check(_until(func() -> bool: return _hedges(&"tall") == 0, 6.0) >= 0.0, "nothing left standing: %d" % _hedges(&"tall"))
 	check(_until(func() -> bool: return _props([&"clippings"], &"burns") > 0, 16.0) >= 0.0, "and what fell catches fire")
+
+
+## No half rests for long behind a hedge: the blade it throws cuts it.
+func test_a_thrown_blade_cuts_a_hedge() -> void:
+	var blade: StaffBase = (load("res://content/bosses/shears/halves/throw.tres") as StaffCards).staff
+	check(blade.cuts, "it cuts what it meets")
 
 
 ## Killed while it is two, it is one death.

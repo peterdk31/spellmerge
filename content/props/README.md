@@ -62,6 +62,7 @@ Things in the world that stand, block, take hits, react by casting spell cards a
 | `touched` | a walking body (a Mover, not down) overlaps its area, every tick | `by_player`: only a body a player drives |
 | `hit` | a hit of any kind and team lands on it, an invincible prop's too | `at_least` (0: any) |
 | `leaned` | a walking body presses against it for that long without a pause | `seconds`, `by_player` |
+| `passed` | an element goes over the floor near its middle, or touches it there: for a state too low to be hit | `element`, `within` |
 | `neighbour` | a prop of its kind near it (the same `PropBase.id`) came into the state `neighbour`: fire along a wall of thickets | `neighbour`, `within` (px, middle to middle) |
 
 - **The rule:** every matching trigger of the current state fires, in order; the first that names a `then` sets the next state, once, after all fired. "Only once" is a state change, never a flag. Leaving a state ends the wind-ups it cast.

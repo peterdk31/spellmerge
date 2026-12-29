@@ -129,10 +129,12 @@ static func _weight(brain: AIBrain, at: int, far: float) -> float:
 
 
 ## Whether `plan` can be made as things are: its circle's while adds circle the body, its own for a time
-## alone while none do; its target within its reach, its body's turn among partners, the charges it asks for and its clock,
+## alone while none do; as many players in play as it is for; its target within its reach, its body's turn among partners, the charges it asks for and its clock,
 ## and a wave to ride near.
 static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 	if plan.within > 0.0 and (brain.target == null or Actor.place_of(brain.target).distance_to(brain.actor.place()) > plan.within):
+		return false
+	if brain.actor.players < plan.players_least:
 		return false
 	if plan.takes_turn and not has_turn(brain) and not (plan.no_turns_from > 0 and brain.actor.players >= plan.no_turns_from):
 		return false

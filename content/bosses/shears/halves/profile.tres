@@ -38,11 +38,11 @@ no_turns_from = 2
 [sub_resource type="Resource" id="Attack_shut"]
 script = ExtResource("attack")
 staffs = PackedInt32Array(3, 1, 4)
-seconds = 2.1
+seconds = 2.4
 pause = 0.2
 follows = true
 once = true
-gap = 0.75
+gap = 0.92
 shuts = 230.0
 stuck = 1.0
 stuck_takes = 1.5
@@ -51,11 +51,11 @@ players_least = 2
 [sub_resource type="Resource" id="Attack_shut_alone"]
 script = ExtResource("attack")
 staffs = PackedInt32Array(3, 1, 4)
-seconds = 2.1
+seconds = 2.4
 pause = 0.2
 follows = true
 once = true
-gap = 0.75
+gap = 0.92
 shuts = 230.0
 stuck = 1.0
 stuck_takes = 1.5

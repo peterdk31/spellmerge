@@ -213,9 +213,9 @@ far_lean = 0.2
 [sub_resource type="Resource" id="Attack_run"]
 script = ExtResource("attack")
 staffs = PackedInt32Array(2, 3, 0)
-seconds = 2.3
+seconds = 2.4
 pause = 0.35
-gap = 0.7
+gap = 0.75
 once = true
 far_lean = 0.4
 stuck = 1.2

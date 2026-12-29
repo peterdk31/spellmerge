@@ -142,6 +142,7 @@ func test_every_attack_of_every_phase_is_played() -> void:
 func _play_all(profile: AIProfile, phase: int) -> void:
 	var made: Dictionary[int, bool] = {}
 	var wound: Dictionary[StaffBase, bool] = {}
+	var warns := PackedInt32Array()
 	var attacking: bool = false
 	var health: float = boss.health.health
 	var comes: int = profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.is_for(boss.players)).size()
@@ -155,13 +156,17 @@ func _play_all(profile: AIProfile, phase: int) -> void:
 		var now: bool = _brain().state == AIBrain.State.ATTACK
 		if now and not attacking:
 			made[_brain().attack_next] = true
+			warns = profile.attack_plans[_brain().attack_next].staffs
 			wound.clear()
 		if now:
 			for hand in boss.caster.staff_count:
 				if boss.caster.is_winding(hand):
 					wound[boss.caster.staff_of(hand)] = true
-		if attacking and not now and made.size() == comes:
-			break
+		if attacking and not now:
+			for at: int in warns:
+				check(wound.has(boss.staff_entries()[at].staff), "phase %d: staff %d is warned of" % [phase, at])
+			if made.size() == comes:
+				break
 		attacking = now
 	for at in profile.attack_plans.size():
 		if not profile.attack_plans[at].is_for(boss.players):

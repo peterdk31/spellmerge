@@ -267,13 +267,13 @@ func _on_damage_dealt(caster: int, target: Node, _amount: float, _position: Vect
 
 
 func _on_hit_landed(caster: int, target: Node, _amount: float, _position: Vector2, _kind: StringName, shot: int, card: StringName) -> void:
-	if (stage == Stage.WHIPS or stage == Stage.SPRUNG) and is_blow(caster, shot, card):
+	if (stage == Stage.WHIPS or stage == Stage.SPRUNG) and caster == actor.id and is_blow(shot, card):
 		struck = struck or (target != actor and target is Actor and (target as Actor).prop == null)
 
 
-## Whether a hit (`Events.hit_landed`) as it is sprung or whips up is its blow's: no shot of it in the air, no status.
-func is_blow(caster: int, shot: int, card: StringName) -> bool:
-	return caster == actor.id and shot < 0 and card != &""
+## Whether a hit of its own (`Events.hit_landed`) as it is sprung or whips up is its blow's: no shot in the air, no status.
+static func is_blow(shot: int, card: StringName) -> bool:
+	return shot < 0 and card != &""
 
 
 func _on_body_pressed(body: int) -> void:

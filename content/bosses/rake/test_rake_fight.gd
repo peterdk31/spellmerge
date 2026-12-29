@@ -367,6 +367,38 @@ func test_a_comb_that_is_broken_off_raises_no_lawn() -> void:
 		check_equal(look.furrows().surging(), 0, "no wave runs with no shots")
 
 
+## As it lies one cast of furrows follows on the last before that one's waves are at their end: each set runs out, and
+## none is left standing in the lawn. Broken off, they fade at once, since nothing comes along them.
+func test_the_waves_of_one_cast_run_on_under_the_next() -> void:
+	_begin([Vector2(-190.0, 0.0)] as Array[Vector2])
+	check(_until(func() -> bool: return boss.ambush.stage == Ambush.Stage.LIES, 40.0) >= 0.0, "it lies")
+	var most: int = 0
+	var since := {}
+	var longest: int = 0
+	for i in 60 * 4:
+		await physics_frame
+		most = maxi(most, look.furrows().surging())
+		for row in Furrows.MOST:
+			since[row] = int(since.get(row, 0)) + 1 if look.furrows().is_surging(row) else 0
+			longest = maxi(longest, since[row])
+		if boss.ambush.stage != Ambush.Stage.LIES:
+			break
+	check(most > 5, "the waves of two casts at once: %d" % most)
+	check(longest < 150, "and none stands still: %d frames" % longest)
+	check(_until(func() -> bool: return _winds(COMB), 40.0) >= 0.0, "it combs")
+	for i in 60 * 3:
+		if boss.seen.telegraph_progress() > 0.8 or not _winds(COMB):
+			break
+		await physics_frame
+	var rows: PackedInt32Array = look._rows.duplicate()
+	check(rows.size() == 6, "its furrows lie there")
+	boss.spells.interrupt_winds(boss.id)
+	for i in 3:
+		await physics_frame
+	for row in rows:
+		check(look.furrows()._age[row] >= Furrows.LIES - Furrows.SPENT, "broken off, they fade")
+
+
 func test_its_last_joke_is_on_itself() -> void:
 	_begin([Vector2(-150.0, 0.0)] as Array[Vector2])
 	await physics_frame

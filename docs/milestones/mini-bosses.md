@@ -276,7 +276,7 @@ In thirty fights at the health before this (180, and 40% more) a way was worked 
 
 - **Shots fly over it, but not everything does.** What strikes along the floor or comes down on it reaches it as it lies: a sword, a hammer, a pool, a rune, a lob. So a melee player is not shut out.
 - **Any weight on its tines springs it:** a foot, a summoned thing, one of its own side, a hammer's blow, a bell. The smack goes where the lane shows.
-- **It lies at most 3 s** (not 5), then gets up, cross.
+- **It lies at most 2.6 s** (not 5; 3 until 2026-12-29), then gets up, cross.
 - **It falls toward the player who has trodden on it least,** so the joke goes round.
 - **The smack is the `hammer` card,** along the whole shaft (`StaffBase.strikes_along`), and it throws you back over its foot (`flings_over`). When it lands, the Rake laughs for a second. When it does not, it trembles for two, with a ring round it.
 - **The Comb is Broadside** (`broadside broadside broadside plus_three plus_two faster reach bolt`), a card made after the plan: six rows straight ahead, about 50 px apart, room to stand in. The tines scratch six furrows into the ground as it winds up, and the shots fly along them. The furrows stay a while, and are the only warning: no lane is drawn. A flower bed's border breaks them off. As the shots leave, the lawn itself rises along each furrow with its shot, clods and turf in one line, like a comb.

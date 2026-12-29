@@ -107,7 +107,8 @@ func _wanted(data: EnemyBase, phase: int, at: int, cues: Array[StringName]) -> A
 	for n in phase + 1:
 		if not data.phases[n].staffs.is_empty():
 			entries = data.phases[n].staffs
-	for staff: int in plan.staffs:
+	# (What it casts as it lies in wait it casts lying down, with no gesture: only its blow, the first, has one.)
+	for staff: int in plan.staffs if plan.lies == null else plan.staffs.slice(0, 1):
 		var cue: StringName = entries[staff].staff.wind_cue
 		# (One that copies holds no spell yet, so it winds up nothing.)
 		if entries[staff].staff.copies_at_most > 0.0:

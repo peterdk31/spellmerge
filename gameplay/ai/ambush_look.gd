@@ -57,7 +57,7 @@ func dizzy() -> int:
 
 ## Whom it strikes (a prop sees no stars): null leaves the event.
 func _struck_moment(sent: Array) -> Variant:
-	if actor == null or actor.ambush == null or not actor.ambush.is_blow(sent[0], sent[5], sent[6]):
+	if actor == null or sent[0] != actor.id or not Ambush.is_blow(sent[5], sent[6]):
 		return null
 	var who := sent[1] as Actor
 	return [who.get_instance_id()] if who != null and who != actor and who.prop == null else null

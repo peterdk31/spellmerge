@@ -118,8 +118,13 @@ func run_on(row: int, far: float) -> void:
 	_crest[row] += far
 	if _crest[row] > length_of(row) + WAVE:
 		_crest[row] = -1.0
-		_age[row] = maxf(_age[row], LIES - SPENT)
+		spend(row)
 	_waves.queue_redraw()
+
+
+## Nothing comes along furrow `row` any more: it fades soon.
+func spend(row: int) -> void:
+	_age[row] = maxf(_age[row], LIES - SPENT)
 
 
 ## A blow lands at `at`, `wide` px across.

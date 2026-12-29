@@ -57,7 +57,7 @@ func take() -> void:
 	panel.call("set_keys", 2, true)
 	panel.call("set_purse", 14, 1)
 	# A hit taken: the health and the stagger lines part way, as the live layer draws them.
-	panel.call("set_stats", 63.0, 100.0)
+	(_flow.call("get_wizard", 0) as Actor).health.take(37.0)
 	var events: EventBus = EventBus.of(root)
 	for index in 4:
 		events.stagger_changed.emit((_flow.call("get_wizard", index) as Actor).id, 0.15 + 0.2 * index, 1.0, false)

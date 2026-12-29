@@ -48,6 +48,8 @@ func _share(n: int) -> float:
 func test_the_shot_shaders_fade_by_their_share() -> void:
 	var code: String = FileAccess.get_file_as_string("res://core/projectiles/prop_tops.gdshaderinc")
 	check(code.contains("uniform float whole_share = 1.0;") and code.contains("tops_shown_at(tops_at.xy, tops_at.z) * whole_share"), "tops_shown takes it, whole by default")
+	for id: String in ["pool", "rune"]:
+		check(FileAccess.get_file_as_string("res://content/spells/carriers/%s/%s.gdshader" % [id, id]).contains(" * whole_share;"), "a %s lies on the floor, behind no prop's top, and takes it itself" % id)
 	check(looks._shards.self_modulate == Color.WHITE and not FileAccess.get_file_as_string("res://gameplay/feel/shatter_looks.gd").contains("modulate ="), "and no node is dimmed")
 
 

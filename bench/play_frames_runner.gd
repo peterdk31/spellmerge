@@ -258,6 +258,7 @@ static func play_rows() -> Array[Dictionary]:
 	out.append(_boss_row("4p roof web", &"roof_trial", 1))
 	# The Favourite's last phase, in the wizard's room.
 	out.append(_boss_row("4p king web", &"king_trial", 1))
+	out.append(_boss_row("4p duo web", &"duo_trial", 0))
 	# The wizard himself, in the king's place at once: his night, and Everyone at the end of it.
 	out.append(_wizard_row("4p wizard night web", "the wizard: the night"))
 	out.append(_wizard_row("4p wizard everyone web", "the wizard: Everyone"))

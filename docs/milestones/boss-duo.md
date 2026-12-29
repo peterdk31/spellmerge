@@ -163,7 +163,7 @@ Asked for by the owner, 2026-12-24: "please build the bosses with a high level o
 
 Nothing until they stand: no node, texture or step of theirs is in a run without them, and each body is an item of its own. On the web, four players in four equal panels against the two of them take 41 ms a frame (median; 60 at the 95th percentile), 12.4 ms a tick and 131 draw calls, where `tools/web_budget.py` allows its four-player row 63, 95, 29 and 275. The pick-up played by both at once, again and again, every six seconds, takes no more: 34 and 50 ms, 10.3 ms a tick, 133 draw calls. (Rows made for the measuring and not kept; 2026-12-24.)
 
-The rework of 2026-12-29 costs the same: four players against both last forms at once, more than the game ever has, take 13.2 ms a frame of the game's own work where they took 12.5, and against the two as the fight opens 12.8 where they took 13.0 (no drawing, the mean of four runs of ten seconds each, which differ by 2 ms and more from one to the next).
+The rework of 2026-12-29 costs the same: four players against both last forms at once, more than the game ever has (`4p duo web`, bench/README.md), take 11.4 ms a frame of the game's own work where they took 11.5, and against the two as the fight opens 11.2 where they took 11.1 (no drawing, the mean of three runs of ten seconds each, which differ by 1 to 3 ms).
 
 ## Left out for now
 

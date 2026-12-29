@@ -483,7 +483,7 @@ pause = 0.4
 on_wave = 0.9
 weight = 30.0
 urgent = true
-every = 4.0
+every = 6.0
 
 [sub_resource type="Resource" id="Attack_spray"]
 script = ExtResource("attack")

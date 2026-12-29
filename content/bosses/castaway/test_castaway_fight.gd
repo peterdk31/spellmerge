@@ -209,14 +209,18 @@ func test_a_layer_of_shots_goes_on_under_its_other_attacks() -> void:
 		var stood: int = 0
 		var others: int = 0
 		var most: int = roundi(20.0 / STEP)
+		var first: int = most
 		for i in most:
 			tick.run(STEP)
 			boss.health.health = health
 			var standing: bool = _brain().stand_left.count(0.0) < _brain().stand_left.size()
 			stood += int(standing)
+			if standing and first == most:
+				first = i
 			others += int(standing and _brain().state == AIBrain.State.ATTACK and _brain().profile.attack_plans[_brain().attack_next].plants == null)
 			if i == most / 2:
 				root.get_node("Combat").call("daze", boss, 1.0)
+		check(first < roundi(6.0 / STEP), "phase %d: it is planted first of all, at tick %d" % [phase, first])
 		check(stood > most * 0.6, "phase %d: it stands %d of %d ticks" % [phase, stood, most])
 		check(others > most * 0.25, "phase %d: it attacks through it, %d ticks" % [phase, others])
 

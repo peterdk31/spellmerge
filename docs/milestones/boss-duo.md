@@ -36,17 +36,17 @@ The owner, 2026-12-29: the late bosses, these two among them, "are simply not ve
 
 | Against a far player who never falls | Before | After |
 | --- | --- | --- |
-| One player: quiet (nothing coming at them), both standing | 96 % | 42 % |
-| Quiet, one left alone: mostly the Cane; the Crutch | 78 % | 44 %; 40 % |
-| Health lost a minute, both standing: with a careful dash; with none | 0 (none) | 135; 154 |
-| The same, one left alone: mostly the Cane; the Crutch | 32 (none) | 92, 79; 127 |
-| Length of the fight | 31 s | 78 s (40 to 113) |
-| Four players: quiet, both standing; one left alone | 94 %; 81 % | 48 %; 43 % |
-| Four players: health each loses a minute | 5 | 31 |
+| One player: quiet (nothing coming at them), both standing | 96 % | 36 % |
+| Quiet, one left alone: mostly the Cane; the Crutch | 78 % | 39 %; 32 % |
+| Health lost a minute, both standing: with a careful dash; with none | 0 (none) | 128; 127 |
+| The same, one left alone: mostly the Cane; the Crutch | 32 (none) | 121, 134; 202 |
+| Length of the fight | 31 s | 81 s |
+| Four players: quiet, both standing; one left alone | 94 %; 81 % | 48 %; 49 % |
+| Four players: health each loses a minute | 5 | 84; 58 |
 
-(After: `tests/bots/far_fights.gd`, sixteen fights for one with the dash and for four, eight for the rest, without the factor of the place in the run; one fight differs from the next by 15 % and more. The bot's frost slows the one left alone: against one who froze nothing it is quiet 36 % of the time. A bot pinned in a corner with the boss on top of it is counted as quiet, while it loses the most.)
+(After: sixteen fights for one player, eight for four and for the lone Crutch, by the far-player measure of the branch `claude/far-player-measure`, with the factor of the fifth place, 1.8. Before: without that factor, which did not exist yet. One fight differs from the next by a third and more. A bot pinned in a corner with the boss on top of it is counted as quiet, while it loses the most.)
 
-**How hard one hit is** (`tests/bots/hit_sizes.gd`), of 100 health, before the factor of the fifth place (1.8) and with it: a small shot 4 to 7 (7 to 13), the big one 10 (18), melee 11 to 13 (20 to 23), a slam or a burst seen coming 17 to 19 (31 to 34). One cast takes 45 at most of one player (`cast_at_most`): a ring of 24 shots is born on one spot, and took 149 at once of who stood on it. **With several players** each of the two turns to whoever it aimed at longest ago (`AIProfile.turns`), so nobody rests far away.
+**How hard one hit is** , of 100 health, before the factor of the fifth place (1.8) and with it: a small shot 4 to 7 (7 to 13), the big one 10 (18), melee 11 to 13 (20 to 23), a slam or a burst seen coming 17 to 19 (31 to 34). One cast takes 45 at most of one player (`cast_at_most`): a ring of 24 shots is born on one spot, and took 149 at once of who stood on it. The small shots are not Heavy: that shoved the player into a wall, a second hit nobody saw coming, and was a sixth of all that was lost. **With several players** each of the two turns to whoever it aimed at longest ago (`AIProfile.turns`), so nobody rests far away.
 
 ## Two that work together
 
@@ -71,7 +71,7 @@ Every attack winds up with a lane or a ring on the floor, as wide as it strikes,
 | **Hobble** (big) | `on_expire plow jolt reach ×2 dash · bigger scythe` | 0.65 s, a lane | rocks, charges the length of the room, spins where it ends | sideways, and not to its end |
 | **A Leg Up** (big, with the Cane) | `bigger heavy scythe`, then Upsy-Daisy | 0.75 s | swings, throws the Cane, follows it | two rings, one after the other |
 | Sweep the Leg | `bigger heavy scythe` | 0.8 s, a ring | leans back and spins all round | step out of the ring |
-| Mind Your Toes | `on_cast bigger overcharge hammer · broadside plus_two heavy reach bolt` | 0.6 s | rises, holds, stamps: a crater, and a row of three rolls out of it | sideways past the row |
+| Mind Your Toes | `on_cast bigger overcharge hammer · broadside plus_two slow faster bolt` | 0.6 s | rises, holds, stamps: a crater, and a row of three rolls out of it | sideways past the row |
 | Shove Off (on its toes) | `heavy bigger claws` | 0.5 s | rakes three times and shoves | do not stay on its toes |
 
 ### The Cane
@@ -80,8 +80,8 @@ Every attack winds up with a lane or a ring on the floor, as wide as it strikes,
 | --- | --- | --- | --- | --- |
 | **Mind the Step** (first, every 12 s) | `broadside ×3 plus_three ×2 slow reach ×2 bolt`, planted at both walls | 0.9 s | rows of seven that come from both sides, the one's lanes between the other's | walk through a gap, then the next |
 | **Black Ice** (every 9 s) | `nova plus_two slow reach frost bolt`, planted | 0.8 s | rings that open as they go, each turned a little from the last | through a gap |
-| **By the Crook** (big) | `plus_two reach ×2 bigger chakram` | 0.7 s | three hooks out and back | between them, both times |
-| Tap, Tap, Tap | `plus_two ×2 heavy reach bolt` | 0.5 s | fans of five, over and over | one step sideways |
+| **By the Crook** (big) | `reach ×2 bigger ×2 chakram` | 0.7 s | one great hook out and back | aside, both times |
+| Tap, Tap, Tap | `plus_two ×2 slow faster bolt` | 0.5 s | fans of five, over and over | one step sideways |
 | After You (covers) | `plus_two frost bolt` | 0.45 s | a small bow, and a quick cold fan | one step sideways |
 | Spry | `teleport` | hits nobody | a blink away from who comes close, every 4.5 s at most | chase it into a corner |
 

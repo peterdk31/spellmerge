@@ -36,7 +36,7 @@ mana_regen = 1000.0
 [sub_resource type="Resource" id="Cards_fan"]
 script = ExtResource("cards")
 staff = SubResource("Staff_fan")
-cards = Array[StringName]([&"plus_two", &"plus_two", &"heavy", &"reach", &"bolt"])
+cards = Array[StringName]([&"plus_two", &"plus_two", &"slow", &"faster", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_blink"]
 script = ExtResource("staff")
@@ -131,7 +131,7 @@ draw = 1
 wind_up = 0.7
 wind_cue = &"cane_crook"
 cooldown = 0.8
-damage_mult = 1.6
+damage_mult = 1.35
 spread = 0.0
 max_mana = 1000.0
 mana_regen = 1000.0
@@ -139,7 +139,7 @@ mana_regen = 1000.0
 [sub_resource type="Resource" id="Cards_crook"]
 script = ExtResource("cards")
 staff = SubResource("Staff_crook")
-cards = Array[StringName]([&"plus_two", &"reach", &"reach", &"bigger", &"chakram"])
+cards = Array[StringName]([&"reach", &"reach", &"bigger", &"bigger", &"chakram"])
 
 [sub_resource type="Resource" id="Staff_after"]
 script = ExtResource("staff")
@@ -227,6 +227,7 @@ pause = 1.0
 follows = true
 takes_turn = true
 within = 260.0
+every = 9.0
 
 [sub_resource type="Resource" id="Plan_after"]
 script = ExtResource("plan")
@@ -297,7 +298,7 @@ mana_regen = 1000.0
 [sub_resource type="Resource" id="Cards_fan_2"]
 script = ExtResource("cards")
 staff = SubResource("Staff_fan_2")
-cards = Array[StringName]([&"plus_two", &"plus_two", &"heavy", &"reach", &"bolt"])
+cards = Array[StringName]([&"plus_two", &"plus_two", &"slow", &"faster", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_blink_2"]
 script = ExtResource("staff")

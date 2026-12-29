@@ -27,7 +27,7 @@ draw = 1
 wind_up = 0.5
 wind_cue = &"crutch_shove"
 cast_cue = &"crutch_slam"
-cooldown = 2.2
+cooldown = 3.4
 damage_mult = 2.0
 spread = 0.0
 first_wait = 1.7
@@ -121,7 +121,7 @@ mana_regen = 1000.0
 [sub_resource type="Resource" id="Cards_stamp"]
 script = ExtResource("cards")
 staff = SubResource("Staff_stamp")
-cards = Array[StringName]([&"on_cast", &"bigger", &"overcharge", &"hammer", &"broadside", &"plus_two", &"heavy", &"reach", &"bolt"])
+cards = Array[StringName]([&"on_cast", &"bigger", &"overcharge", &"hammer", &"broadside", &"plus_two", &"slow", &"faster", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_heave"]
 script = ExtResource("staff")

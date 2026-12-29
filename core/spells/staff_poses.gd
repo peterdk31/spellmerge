@@ -10,7 +10,7 @@ extends RefCounted
 ## Not state: memos of what the state says (the pose worked out last, `_pose_out*`, and which
 ## animations are over, `_pose_ended`), cleared wherever the state they follow is written and after a
 ## restore (`rebuild_derived`).
-const DERIVED: Array[StringName] = [&"_pose_out", &"_pose_out_mood", &"_pose_out_actor", &"_pose_out_clock", &"_pose_ended", &"look_rows", &"_look_state", &"_looks_open", &"_one_look", &"looks_native", &"_pose_edits", &"_leaving_actor", &"_leaving_gap"]
+const DERIVED: Array[StringName] = [&"_pose_out", &"_pose_out_mood", &"_pose_out_actor", &"_pose_out_clock", &"_pose_ended", &"look_rows", &"_look_state", &"_looks_open", &"_one_look", &"looks_native", &"_pose_edits", &"_leaving_actor", &"_leaving_gap", &"_begun"]
 
 ## actor -> its body's last staff animation (`staff_pose`): when it began (INF for none), the
 ## carrier's wind-up and strike in seconds (its strike ends early when its last shot does: the tag
@@ -59,6 +59,10 @@ var _pose_out_clock: float = -1.0
 ## pose by its looks every step, and each answer walked the keys. Cleared when a new one starts or
 ## its strike is cut, and after a snapshot (the clock may be earlier).
 var _pose_ended: PackedByteArray = PackedByteArray()
+## The actors an animation was begun for (each once, in no order that matters; an actor leaves as its
+## caster closes): where a walk over the animations looks, never at every slot of the actor table. Asking
+## all 1024 each tick for the few staffs that move was 0.75 ms of a tick on the web (2026-12-29).
+var _begun: PackedInt32Array = PackedInt32Array()
 ## The looks' table (perf plan F4: `begin_looks` fills it for a drawn frame's bodies in one call):
 ## `Look.SIZE` numbers an actor, as `read_look` writes them, at `actor * Look.SIZE`; which actors'
 ## rows the open pass read (0 not read, 1 playing none, 2 playing), and whether a pass is open (a look
@@ -138,12 +142,17 @@ func clear() -> void:
 	_pose_spell.fill(null)
 	_pose_edits += 1
 	_pose_turned.fill(0.0)
+	_begun.clear()
 	_forget_worked_out()
 
 
 ## After a snapshot gave the state back: nothing is known worked out (the clock may be earlier).
 func rebuild_derived() -> void:
 	_forget_worked_out()
+	_begun.clear()
+	for actor in SpellRuntime.ACTORS:
+		if is_finite(_pose_start[actor]):
+			_begun.append(actor)
 	# Its lists are the snapshot's now: a copy takes them again.
 	_pose_edits += 1
 
@@ -161,12 +170,15 @@ func reset_actor(actor: int) -> void:
 	_pose_start[actor] = INF
 	_pose_turned[actor] = 0.0
 	_pose_ended[actor] = 0
+	var at: int = _begun.find(actor)
+	if at >= 0:
+		_begun.remove_at(at)
 
 
 ## The staffs of those whose time stands still (`StoppedTime`) stay as they are: their animations began
 ## later by the step.
 func stand(rows: StandingRows) -> void:
-	for actor in SpellRuntime.ACTORS:
+	for actor: int in _begun:
 		if is_finite(_pose_start[actor]) and rows.holds(actor):
 			_pose_start[actor] += rows.delta
 			_pose_edits += 1
@@ -290,6 +302,8 @@ func start(actor: int, spell: CompiledSpell, tag: int, wind: float, strike: floa
 		_pose_start[actor] = INF
 		return
 	_pose_start[actor] = _now()
+	if not _begun.has(actor):
+		_begun.append(actor)
 	_pose_wind[actor] = wind
 	_pose_strike[actor] = strike
 	_pose_tag[actor] = tag

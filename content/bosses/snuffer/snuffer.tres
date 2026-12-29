@@ -113,7 +113,7 @@ cards = Array[StringName]([&"heavy", &"bigger", &"bigger", &"hammer"])
 script = ExtResource("staff")
 id = &"snuffer"
 display_name = "Sparks"
-slots = 10
+slots = 8
 draw = 1
 wind_up = 0.5
 wind_cue = &"snuffer_kindles"
@@ -129,7 +129,7 @@ mana_regen = 4000.0
 [sub_resource type="Resource" id="Sparks"]
 script = ExtResource("entry")
 staff = SubResource("Sparks_staff")
-cards = Array[StringName]([&"broadside", &"broadside", &"plus_two", &"plus_two", &"fire", &"slow", &"faster", &"faster", &"reach", &"bolt"])
+cards = Array[StringName]([&"plus_two", &"plus_two", &"fire", &"slow", &"faster", &"faster", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Leak_staff"]
 script = ExtResource("staff")

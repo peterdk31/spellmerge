@@ -16,8 +16,9 @@ round burning oil, and four at the wizard himself in his night and at the end of
   simulation runs on a thread of its own beside it, and is in it only as far as the frame waits for it);
 - the same time's mean over the row's worst second (SECOND_FRAMES in a row): a boss's blow, say, which the
   median never shows (only the Spade's and the Rake's rows have a budget for it);
-- the simulation's time a tick, on whichever thread: a late frame carries two or three ticks and waits for
-  all but the last, which this benchmark, one tick a frame, never does (bench/README.md);
+- the simulation's time a tick, on whichever thread, with the copies it writes the views at its end: a late
+  frame carries two or three ticks and waits for all but the last, which this benchmark, one tick a frame,
+  never does (bench/README.md);
 - the WebGL draw calls a frame.
 
 The exit code is 1 when a row is over, was not measured, or the game wrote an error while it played. A
@@ -84,8 +85,8 @@ SECOND_FRAMES: int = 60
 
 @dataclass(frozen=True)
 class Cost:
-    """A frame's cost: the main thread's median and 95th percentile (ms), a tick's (ms), its draw calls, and
-    the main thread's mean over the worst second (ms; a budget may leave it out)."""
+    """A frame's cost: the main thread's median and 95th percentile (ms), a tick's (ms; its steps and the views'
+    copies), its draw calls, and the main thread's mean over the worst second (ms; a budget may leave it out)."""
 
     median_ms: float
     p95_ms: float

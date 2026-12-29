@@ -8,6 +8,9 @@ Each view of a split draws only the part of the screen its cell needs, and that 
 ## 2026-12-29: The words and numbers a hit shows take three draw calls, however many there are
 
 Since the benchmark's wizards are hit, the Spade's web row was 6 draw calls over its limit (123 of 117). Five were the reactions' names: each was a Label, and a Label with an outline takes two calls. They are drawn from one place now, all the outlines and then all the letters. One was the damage numbers' sizes: a plain, a weak and a resisted hit each had a sheet, and they share a page now. The row is at 117. Every word and number is the same picture to the pixel; only where two words cross, an outline no longer covers the other's letters.
+## 2026-12-29: The web budget's tick has the views' copies in it
+
+On the web a tick ends with the copies it writes for the views, on the simulation's own thread. No step was timed with them, so the budget's "a tick" was too low by them: 1.6 to 1.9 ms, a quarter of the tick, until that was found. The tick parts name them now ("view copies") and count them in the total the budget reads. The limits are as they were.
 
 ## 2026-12-29: Props that stand there are not copied for the views each tick
 

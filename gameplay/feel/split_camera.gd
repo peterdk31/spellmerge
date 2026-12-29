@@ -555,7 +555,7 @@ func _match(root_centre: Vector2, root_zoom: float) -> void:
 		for slot in VIEWS_MOST:
 			if _state[slot] == FREE or taken & (1 << slot) != 0:
 				continue
-			var score: int = _bits(_members[slot] & held) * 2 + (1 if _state[slot] == LIVE else 0)
+			var score: int = count_bits(_members[slot] & held) * 2 + (1 if _state[slot] == LIVE else 0)
 			if _members[slot] & held != 0 and score > best_score:
 				best = slot
 				best_score = score
@@ -605,8 +605,8 @@ func _open_slot(held: int, root_centre: Vector2, root_zoom: float) -> int:
 	var from: int = -1
 	var most: int = 0
 	for slot in VIEWS_MOST:
-		if slot != free and _bits(_held_before[slot] & held) > most:
-			most = _bits(_held_before[slot] & held)
+		if slot != free and count_bits(_held_before[slot] & held) > most:
+			most = count_bits(_held_before[slot] & held)
 			from = slot
 	_centre[free] = _centre[from] if from >= 0 else root_centre
 	_zoom[free] = _zoom[from] if from >= 0 else root_zoom
@@ -942,7 +942,7 @@ static func _clamp(centre: Vector2, zoom: float, limits: Rect2, screen: Vector2)
 	return Vector2(x, y)
 
 
-static func _bits(mask: int) -> int:
+static func count_bits(mask: int) -> int:
 	var n: int = 0
 	while mask != 0:
 		mask &= mask - 1

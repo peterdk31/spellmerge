@@ -48,7 +48,8 @@ extends Node
 ##   dark as the darkest of its own seats (`seat_darkness`, Feel's `ViewFades`), so only the views of
 ##   the wizards who move go dark.
 ##
-## Every view and cell is made the first time it is needed and kept; nothing is allocated a frame.
+## Every view and cell is made the first time it is needed and kept; nothing is allocated a frame. With two wizards
+## or more on the machine that first time is behind the loading screen (`rehearse`), not in the fight that splits.
 
 const SplitCameraScript := preload("res://gameplay/feel/split_camera.gd")
 const ScreenViewsScript := preload("res://core/display/screen_views.gd")
@@ -126,6 +127,9 @@ var _spare_for: PackedFloat32Array = PackedFloat32Array()
 var _shown: Array[Viewport] = []
 ## True while the views draw the world (the root does not); the root's cull mask before.
 var _drawing: bool = false
+## The most views rehearsed (`rehearse`), and whether they draw the rehearsal now.
+var _rehearsed: int = 0
+var _rehearsing: bool = false
 var _mask_before: int = 0
 
 
@@ -268,6 +272,7 @@ func step(delta: float, table: ActorsScript, seats: int, world_camera: Camera2D)
 	camera.step(delta, table, seats, world_camera, screen)
 	var laid: ScreenViewsScript = camera.views
 	budget.step(delta, laid.count)
+	_end_rehearsal()
 	if laid.count == 0:
 		_stop()
 		return
@@ -296,6 +301,39 @@ func step(delta: float, table: ActorsScript, seats: int, world_camera: Camera2D)
 		ScreenViewsScript.publish(_root, laid)
 	else:
 		ScreenViewsScript.withdraw(_root)
+
+
+## Makes the views a split of the wizards in `seats` may need and draws them once, unshown, so what a first split
+## makes (its views, the light's and the mist's targets, the readers' copies) is made now: 45 ms of a frame in a
+## browser on 2026-12-29. For a frame whose picture is covered, after `step`; the next `step` ends it. Nothing happens
+## for a wizard alone, in a split, or when as many were rehearsed already.
+func rehearse(seats: int) -> void:
+	var count: int = mini(SplitCameraScript.count_bits(seats), ScreenViewsScript.VIEWS_MOST)
+	if _root == null or _drawing or count < 2 or count <= _rehearsed:
+		return
+	_rehearsed = count
+	_rehearsing = true
+	var screen: Vector2 = _root.get_visible_rect().size
+	var made: Array[Viewport] = []
+	for slot in count:
+		var view: SubViewport = _view(slot)
+		_boxes[slot] = kept_box(_boxes[slot], Rect2i(Vector2i.ZERO, Vector2i(screen * 0.5)), screen)
+		view.size = _boxes[slot].size
+		view.canvas_transform = _root.canvas_transform
+		view.canvas_cull_mask = ViewReadersScript.view_mask(slot) | BatchViewsScript.layer_of(slot)
+		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		made.append(view)
+	_shown = made
+
+
+func _end_rehearsal() -> void:
+	if not _rehearsing:
+		return
+	_rehearsing = false
+	_shown = []
+	for view: SubViewport in _views:
+		if view != null:
+			view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 
 ## Draw view `view` (in slot `slot`) of `laid` over `box` of the screen (`view_box`): its world
@@ -457,7 +495,7 @@ func _view(slot: int) -> SubViewport:
 	return view
 
 
-## A view (the screen's size until its first box) sharing the root's world and its pixel settings, drawing only the world.
+## A view (its size is the caller's to set) sharing the root's world and its pixel settings, drawing only the world.
 func _new_view(named: String) -> SubViewport:
 	var view := SubViewport.new()
 	view.name = named
@@ -469,7 +507,6 @@ func _new_view(named: String) -> SubViewport:
 	view.snap_2d_vertices_to_pixel = _root.snap_2d_vertices_to_pixel
 	view.canvas_item_default_texture_filter = _root.canvas_item_default_texture_filter
 	view.canvas_cull_mask = ViewReadersScript.view_mask(0) | BatchViewsScript.ALL
-	view.size = Vector2i(_root.get_visible_rect().size)
 	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(view)
 	return view

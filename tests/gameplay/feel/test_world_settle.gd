@@ -125,10 +125,17 @@ func test_the_picture_is_hidden_only_by_what_was_there_first() -> void:
 	settle.step(own(LaidLooksScript.new()) as LaidLooksScript, PICTURE)
 	check(settle.settling and settle.covered, "it settles on the settling budget")
 	check(not settle.hides, "but what the picture shows is drawn at once")
+	settle.step(own(LaidLooksScript.new()) as LaidLooksScript, PICTURE)
+	check(not settle.may_rehearse(), "and nothing is rehearsed where it is seen")
 	bus.world_waiting_changed.emit(false)
 	bus.run_departure_changed.emit(true)
 	settle.begin()
 	check(settle.hides, "under a departure's cover it is hidden")
+	check(not settle.may_rehearse(), "nothing is rehearsed before the world has drawn")
+	var looks := own(LaidLooksScript.new()) as LaidLooksScript
+	for i in SettleScript.MIN_FRAMES - 1:
+		settle.step(looks, PICTURE)
+	check(settle.settling and settle.may_rehearse(), "then what the play needs later is")
 	bus.world_waiting_changed.emit(true)
 	bus.run_departure_changed.emit(false)
 	check(settle.hides, "and stays so while the world waits for its screens")

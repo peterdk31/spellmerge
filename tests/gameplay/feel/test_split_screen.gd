@@ -403,6 +403,28 @@ func test_a_views_box_slides_with_its_cell_and_keeps_its_size() -> void:
 	check_equal(SplitScreenScript.kept_box(Rect2i(0, 0, 1280, 720), Rect2i(0, 0, 100, 100), screen).size, Vector2i(164, 164), "a box of a larger screen is made anew")
 
 
+## The views a split may need are made and drawn once before it, so the split itself makes none.
+func test_a_rehearsal_makes_the_views_before_the_split_does() -> void:
+	_wizard(0, Vector2(0.0, 0.0))
+	_wizard(1, Vector2(3000.0, 0.0))
+	_split.rehearse(1)
+	check(_split.views().is_empty(), "one wizard never splits: nothing made")
+	_split.rehearse(3)
+	var made: Array[Viewport] = _split.views()
+	check_equal(made.size(), 2, "two wizards: two views")
+	for view: SubViewport in made:
+		check_equal(view.render_target_update_mode, SubViewport.UPDATE_ALWAYS, "%s is drawn" % view.name)
+	check(not _split.is_drawing() and root.canvas_cull_mask == _mask, "while the root draws on")
+	_frames(1)
+	for view: SubViewport in made:
+		check(_split.views().has(view) or view.render_target_update_mode == SubViewport.UPDATE_DISABLED, "%s: for one frame" % view.name)
+	_split.rehearse(3)
+	_frames(60)
+	check(_split.is_drawing(), "split")
+	for view: Viewport in _split.views():
+		check(made.has(view), "%s was made before" % view.name)
+
+
 ## A fresh split screen and actor table, for a test that lays out several splits.
 func before_each_again() -> void:
 	if is_instance_valid(_split) and _split.is_inside_tree():

@@ -146,6 +146,12 @@ func begin() -> void:
 	_tell(true)
 
 
+## Whether this frame may draw what the play will need later (the split screen's views): the picture is hidden whole
+## and the world has drawn frames, so what draws in it is there.
+func may_rehearse() -> bool:
+	return hides and frames >= MIN_FRAMES - 1
+
+
 ## Once a drawn frame of `delta` seconds (Feel's, at most a quarter second), after `looks` stepped for
 ## `picture` (the world shown; empty: none). The laid looks' budget for the next frame is set here.
 func step(looks: LaidLooksScript, picture: Rect2, delta: float = 1.0 / 60.0) -> void:

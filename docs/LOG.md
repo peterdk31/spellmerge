@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-29: The web budget's tick has the views' copies in it
+
+On the web a tick ends with the copies it writes for the views, on the simulation's own thread. No step was timed with them, so the budget's "a tick" was too low by them: 1.6 to 1.9 ms, a quarter of the tick, until that was found. The tick parts name them now ("view copies") and count them in the total the budget reads. The limits are as they were.
+
 ## 2026-12-29: The benchmark's wizards are hit as in play
 
 They were kept alive by the protection a wizard has for a moment after it is brought back, so in every row four wizards wore its ring all through, which play never shows, and nothing hit them, so what a hit shows and moves was not measured. Now hits land and only take no health. The first thing it told was the panel drawn anew at each drain of the stagger line (the entry below). The web rows' draw limits came down where a row takes less, none went up, and the Old Broom's row has limits. The Spade is still 6 draw calls over its limit.

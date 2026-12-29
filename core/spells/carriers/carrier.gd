@@ -712,6 +712,13 @@ func place_reach(_spell: CompiledSpell) -> float:
 	return 0.0
 
 
+## What one blow of `spell` strikes on the floor once it is set off apart from its caster (at a shot's end, by a timer), for the mark
+## that warns of it (`EndStrike`): how wide (px; 0: nothing a mark shows), how far ahead of there the middle of it is, and
+## how much of the round to either side of its way (rad; `PI`: all of it).
+func strike_round(spell: CompiledSpell) -> Vector3:
+	return Vector3(spell.radius, 0.0, PI) if has(CarrierTraits.SKY) else Vector3.ZERO
+
+
 ## True when what stops feet stops it too, a pond and a low wall as a pillar (a saw disc on the floor, a
 ## wisp drifting over it: `ProjectileManager.circle_blocked`). Any other shot passes over what no hit lands
 ## on. An AI's line of fire asks (`CastSense.keeps_low`).

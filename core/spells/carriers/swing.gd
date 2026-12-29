@@ -599,6 +599,10 @@ func reach_of(spell: CompiledSpell) -> float:
 	return spell.ray_length
 
 
+func strike_round(spell: CompiledSpell) -> Vector3:
+	return Vector3(spell.ray_length, 0.0, minf(deg_to_rad(spell.arc) * 0.5, PI))
+
+
 ## A held swing is switched off: it ends quietly.
 func switch_off(tag: int) -> void:
 	end_of(tag)

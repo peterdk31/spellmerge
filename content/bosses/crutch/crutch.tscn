@@ -1,4 +1,4 @@
-[gd_scene load_steps=42 format=3]
+[gd_scene load_steps=43 format=3]
 
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="look"]
 [ext_resource type="Script" path="res://core/base/face_art.gd" id="face_art"]
 [ext_resource type="Resource" path="res://content/enemies/manners/heavy.tres" id="manner"]
+[ext_resource type="Script" path="res://gameplay/actor/strike_rings.gd" id="strike_rings"]
 [ext_resource type="Texture2D" path="res://content/bosses/crutch/frame@2x.png" id="art_frame"]
 [ext_resource type="Texture2D" path="res://content/bosses/crutch/tail@2x.png" id="art_tail"]
 [ext_resource type="Texture2D" path="res://content/bosses/crutch/tuft@2x.png" id="art_tuft"]
@@ -267,6 +268,11 @@ gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_crutch_shove
 acts = SubResource("Acts")
 hurt_cue = &"crutch_stuffing"
 hurt_from = NodePath("../Sprite/Frame/Pad")
+
+[node name="StrikeRings" type="Node2D" parent="."]
+script = ExtResource("strike_rings")
+ramp_base = Color(0.878, 0.349, 0.184, 1)
+ramp_light = Color(1, 0.635, 0.235, 1)
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1

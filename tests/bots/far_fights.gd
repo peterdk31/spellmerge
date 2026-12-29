@@ -14,7 +14,7 @@ extends "res://tests/support/screenshot.gd"
 ## N in place of the boss's own), `--part=1/4` (the first of four parts of the fights, to play them at the same time),
 ## `--table` (plays nothing).
 ##
-## Each fight is kept as `user://far_fights/<boss>_<players>_<build>_<seed>.json` (`_rounds`, `_place<N>` after the seed), and the tables are made of all of the
+## Each fight is kept as `user://far_fights/<boss>_<players>_<build>_<seed>.json` (`_nodash`, `_rounds`, `_place<N>` after the seed), and the tables are made of all of the
 ## bosses asked for that lie there: play the parts, then ask for `--table`. Clear the folder after a boss is changed.
 
 const FarBot := preload("res://tests/bots/far_bot.gd")
@@ -66,6 +66,8 @@ var _limit: float = 180.0
 var _most_phase: float = 45.0
 var _place: int = 0
 var _rounds: bool = false
+## `--no-dash`: they never dash.
+var _dashes: bool = true
 var _tick: int = 0
 var _threatened_at := PackedInt32Array()
 ## By body: the attack it is in (its name; none: ""), and the ticks since the last of them ended, until the next winds up.
@@ -101,6 +103,7 @@ func take() -> void:
 			"--phase": _most_phase = value.to_float()
 			"--place": _place = value.to_int()
 			"--rounds": _rounds = true
+			"--no-dash": _dashes = false
 			"--part": part = Vector2i(value.get_slice("/", 0).to_int(), value.get_slice("/", 1).to_int())
 			"--table": only_table = true
 	for boss in bosses:
@@ -233,6 +236,7 @@ func _fight(boss: StringName, players: int, build: StringName, dice: int) -> voi
 		wizard.health.health = wizard.health.max_health
 		var bot: FarBot = _bots[seat]
 		bot.reader = _reader
+		bot.dashes = _dashes
 		bot.wizard = wizard
 		bot.floor_box = grid.place_rect(grid.place_at(_boss.place())).grow(-40.0)
 	while _tick < _limit * 60.0 and _look_round():
@@ -275,9 +279,9 @@ func _push_on() -> void:
 		_tally.record["pushed"] += 1
 
 
-## What tells fights played with `--rounds` or `--place` apart in the folder.
+## What tells fights played with `--no-dash`, `--rounds` or `--place` apart in the folder.
 func _way() -> String:
-	return ("_rounds" if _rounds else "") + ("_place%d" % _place if _place > 0 else "")
+	return ("" if _dashes else "_nodash") + ("_rounds" if _rounds else "") + ("_place%d" % _place if _place > 0 else "")
 
 
 func _keep(record: Dictionary) -> void:

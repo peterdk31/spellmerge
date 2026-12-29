@@ -126,7 +126,7 @@ func _shown(parts: Array[BodyPart]) -> bool:
 ## A leaf is drawn as wide as it hits: its narrow way, the dark rim counted, reaches past its hit circle and little more
 ## (the shader's body and LEAF_SPAN, shot_head.gdshaderinc and shot_orb.gdshaderinc: art pixels, two to a world unit).
 func test_a_leaf_hits_no_wider_than_it_is_drawn() -> void:
-	var code: String = FileAccess.get_file_as_string("res://core/projectiles/shot_orb.gdshaderinc")
+	var code: String = (load("res://core/projectiles/shot_orb.gdshaderinc") as ShaderInclude).code
 	var at: int = code.find("const vec2 LEAF_SPAN = vec2(")
 	check(at >= 0, "the shader says how wide a leaf is")
 	var wide: float = code.substr(at + 28, code.find(")", at + 28) - at - 28).split_floats(",")[1]

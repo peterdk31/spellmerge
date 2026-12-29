@@ -1,5 +1,5 @@
 extends "res://tests/support/screenshot.gd"
-## Every kind of room a chamber run's door may lead to, as its door's sign shows it (docs/milestones/chamber-runs.md,
+## Every kind of room with an icon of its own, as a chamber run's door's sign shows it (docs/milestones/chamber-runs.md,
 ## CH2; gameplay/feel/chamber_door_signs.gd): with its name (door_symbols), and with none, for asking somebody what
 ## each leads to (door_symbols_blind).
 const LooksScript := preload("res://gameplay/feel/chamber_door_looks.gd")
@@ -8,7 +8,8 @@ const FrameScript := preload("res://gameplay/feel/chamber_door_frame.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const COLUMNS: int = 6
 const CELL := Vector2(100.0, 86.0)
-const HIDDEN: Array[StringName] = [&"boss_first", &"boss_second", &"start"]
+## The start, and the kinds that share another's icon.
+const HIDDEN: Array[StringName] = [&"boss_first", &"boss_second", &"start", &"fountain", &"lair"]
 
 
 func take() -> void:

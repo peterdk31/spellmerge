@@ -215,7 +215,7 @@ const PartyMapViewScript := preload("res://gameplay/feel/party_map_view.gd")
 const GateMarksScript := preload("res://gameplay/feel/gate_marks.gd")
 const HomeMarkScript := preload("res://gameplay/feel/home_mark.gd")
 const GateWorldMarksScript := preload("res://gameplay/feel/gate_world_marks.gd")
-const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
+const KindIconScript := preload("res://gameplay/feel/kind_icon.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const GroundItemsScript := preload("res://gameplay/feel/ground_items.gd")
 const CoinsScript := preload("res://gameplay/feel/coins.gd")
@@ -2702,13 +2702,13 @@ func gate_world_marks() -> GateWorldMarksScript:
 ## True when room `room`'s way is hidden behind its rock: its kind is entered by a secret (a secret
 ## room, a lair; `LockDoors.RULE_SECRET`), not a treasure room's rock in its own mouth.
 func _way_hidden(room: int) -> bool:
-	return KindSymbolScript.hidden_until_opened(_hearing.kind_of(room))
+	return KindIconScript.hidden_until_opened(_hearing.kind_of(room))
 
 
 ## True when room `room` is a secret not found yet (its kind hidden until opened, not opened): its
 ## rock shows no need mark (the owner, 2026-12-10: secrets stay secret).
 func _secret_unfound(room: int) -> bool:
-	return KindSymbolScript.hidden_until_opened(_hearing.kind_of(room)) and not _hearing.is_opened(room)
+	return KindIconScript.hidden_until_opened(_hearing.kind_of(room)) and not _hearing.is_opened(room)
 
 
 ## The room's code over the altar (for tests).

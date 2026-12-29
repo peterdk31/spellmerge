@@ -202,7 +202,7 @@ var looks_asked: Signal:
 ## The touch areas it overlapped after its last move (`_touch`), scratch.
 const DERIVED: Array[StringName] = [&"_signals", &"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"views_later_for", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_play_parent_xforms", &"play_parent_asks", &"_set_up_early", &"_closing_place", &"_closing_due", &"_rest_parent", &"_resting", &"_aside", &"_join_order", &"_joins"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
-const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"seen_back", &"write_back_views", &"swap_views", &"_take_into", &"retake_view_shape", &"take_drawn", &"_mark_node_moved", &"_asleep_takes", &"_taken_place", &"_taken_health", &"_under_body", &"view_due", &"write_view", &"_hand_look_time", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"_stop_ticked", &"_stop_due", &"_on_look_asked", &"_set_up_looks", &"_stops_ticked", &"_stop_ids", &"_hand_stops", &"_unmark_stop", &"_play_stops", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
+const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"seen_back", &"write_back_views", &"swap_views", &"_take_into", &"retake_view_shape", &"take_drawn", &"_mark_node_moved", &"_quiet_takes", &"_taken_place", &"_taken_health", &"_under_body", &"view_due", &"write_view", &"_hand_look_time", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"_stop_ticked", &"_stop_due", &"_on_look_asked", &"_set_up_looks", &"_stops_ticked", &"_stop_ids", &"_hand_stops", &"_unmark_stop", &"_play_stops", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
 ## State as who it points at: the controller driving it now, which may be another body's (a
 ## possessor's, `possession.gd`). Its own controller's state is walked through `home_controller`,
 ## and who drives what is the controller's `driving`.
@@ -249,6 +249,10 @@ var stat_scale: float = 1.0
 ## difficulty with `stat_scale`; 1 out of a run of rooms): how sharp an enemy's AI aims
 ## (`AimTuning`, enemy aim 2026-11-19).
 var room_level: float = 1.0
+## How much harder its spells hit for the place of the run it stood in (`PlaceHarm`; set by difficulty with
+## `stat_scale`, an add's, a piece's or a partner's its boss's by Flow; 1 out of a run): × its `Stats.power`,
+## and apart from it, which each phase of a boss sets anew (Combat's `_power_in`).
+var harm: float = 1.0
 ## An elite's card (connected biomes CB11, decision 24; empty: no elite): set by Flow before the
 ## actor is added. Its first staff holds it in a slot more, in front of its own cards
 ## (`Caster.hold_staffs`), it is drawn with an outline (`EliteLook`), and Difficulty gives it more
@@ -260,8 +264,8 @@ var elite_card: StringName = &""
 ## from a snapshot is made with them again, its Inventory restored as saved). Each is held as it was
 ## rolled, nothing moved onto it, on the hands after its own staffs while they last (`rolled_hand`),
 ## the rest in its bag (all of them for a body with no Caster); stacks of its inventory like any staff
-## it holds, so its AI plays them as any, and each is dropped as it was as the elite dies (the Rewards
-## area, `Inventory.rolled_staffs`).
+## it holds, so its AI plays them as any, and one is now and then dropped as it was as the elite dies (the
+## Rewards area, `EliteDrops`).
 var elite_staffs: Array[ItemStack] = []
 ## The wizards in play its health is counted for (boss plan OB13, `EnemyBase.health_per_player`): set
 ## by Flow before the actor is added, and changed while it stands by `count_players`.
@@ -525,10 +529,10 @@ var seen: BodyView = BodyView.new(self)
 ## steps' end (`write_back_views`) while the frame reads `seen`, and the close swaps the two, so the
 ## main thread copies nothing of the bodies. Unused otherwise.
 var seen_back: BodyView = BodyView.new(self)
-## How many takes in a row its view rows had while it slept unmarked (`_count_asleep_take`): from two
+## How many takes in a row its view rows had while it was quiet (`_is_quiet`) and unmarked (`_take_into`): from two
 ## on, both rows hold it as it is and the hand-overs pass it over (`_rows_settled`). The view's.
-var _asleep_takes: int = 0
-## The place and health its rows last took (`_count_asleep_take`): a sleeping body's rows are taken
+var _quiet_takes: int = 0
+## The place and health its rows last took (`_take_into`): a quiet body's rows are taken
 ## again when either is not that (`_rows_settled`). The view's.
 var _taken_place: Vector2 = Vector2.INF
 var _taken_health: float = NAN
@@ -1228,32 +1232,39 @@ static func write_views(table: ActorsScript, ids: PackedInt32Array, count: int) 
 	var places: PackedVector2Array = table.places
 	var velocities: PackedVector2Array = table.velocities
 	var asleep: PackedByteArray = table.asleep
+	var still: PackedByteArray = table.still
 	for i in count:
 		var at: int = ids[i]
 		var body: Actor = instance_from_id(nodes[at]) as Actor if nodes[at] != 0 else null
-		if body == null or _rows_settled(body, at, asleep, places[at]):
+		if body == null or _rows_settled(body, at, asleep, still, places[at]):
 			continue
 		_take_into(body, body.seen, body.seen_back, places[at], velocities[at])
 		body._hand_look_time()
 
 
-## Counts the takes in a row its body sleeps unmarked (`_asleep_takes`); any other take starts it again.
-static func _count_asleep_take(body: Actor, place: Vector2) -> void:
-	body._taken_place = place
-	body._taken_health = body.health.health if body.health != null else 0.0
-	if body.actors != null and body.id != ActorsScript.NONE and body.actors.asleep[body.id] != 0 and not body.view_due:
-		body._asleep_takes += 1
-	else:
-		body._asleep_takes = 0
+## Whether nothing of it changes from tick to tick but by a hit or a mark, as its row `row` just took it:
+## asleep, or still (`Actors.still`: a prop) with none of the parts that run by themselves and no clock of
+## the row's running.
+func _is_quiet(row: BodyView) -> bool:
+	if actors == null or id == ActorsScript.NONE:
+		return false
+	if actors.asleep[id] != 0:
+		return true
+	return actors.still[id] != 0 and not row.runs_a_clock() and fade == null and ghost == null and polymorph == null and hooks == null and ambush == null and snuffing == null and front_guard == null and sky_call == null
 
 
-## True when `body`'s rows need no take now: it sleeps with its place (nothing steps or moves it,
-## Combat counts none of its statuses down, a shot there wakes it), nothing marked it, and both rows
-## took it asleep already (`_asleep_takes`), so each holds it as it is (the still bodies pass,
-## 2026-12-14). Taken again as soon as it wakes or is marked, or its place (`place`, its row's) or its
-## health is not what its rows last took (a sleeping body set somewhere, a hit while it sleeps).
-static func _rows_settled(body: Actor, at: int, asleep: PackedByteArray, place: Vector2) -> bool:
-	if asleep[at] == 0 or body._asleep_takes < 2 or body.view_due or body.seen.pending_due or body.seen_back.pending_due:
+## True when `body`'s rows need no take now: both took it quiet already (`_quiet_takes`), nothing marked it
+## since, and its place (`place`, its row's) and its health are what they last took. Quiet is
+## - asleep with its place: nothing steps or moves it, Combat counts none of its statuses down, a shot
+##   there wakes it (the still bodies pass, 2026-12-14); or
+## - still, in a room that is awake (a prop: no controller, no Mover, never stepped, so what a step writes of
+##   it stands: its aim, its walk). What else changes it is compared (its health) or marks it (`Health.grow`,
+##   `hold`, the mana of a prop's cast). 24 of the 30 bodies at the Splinter King were copied
+##   number by number every tick until 2026-12-29.
+## Taken again as soon as any of that is not so (a sleeping body set somewhere, a hit, a controller that takes
+## a prop). Neither has seconds for its looks to hand over (`_hand_look_time`): only a step leaves any.
+static func _rows_settled(body: Actor, at: int, asleep: PackedByteArray, still: PackedByteArray, place: Vector2) -> bool:
+	if (asleep[at] == 0 and still[at] == 0) or body._quiet_takes < 2 or body.view_due or body.seen.pending_due or body.seen_back.pending_due:
 		return false
 	return place == body._taken_place and (body.health == null or body.health.health == body._taken_health)
 
@@ -1263,7 +1274,14 @@ static func _rows_settled(body: Actor, at: int, asleep: PackedByteArray, place: 
 ## (`BodyView.pending_due`): so with two rows (the threaded mode's) neither misses a mark.
 static func _take_into(body: Actor, row: BodyView, other: BodyView, place: Vector2, velocity: Vector2) -> void:
 	row.take_changed(place, velocity, body.view_due or row.pending_due)
-	_count_asleep_take(body, place)
+	if body.view_due or not body._is_quiet(row):
+		body._quiet_takes = 0
+	else:
+		var health: float = body.health.health if body.health != null else 0.0
+		# Counted from the first take of what it is now: the other row still holds what it was.
+		body._quiet_takes = body._quiet_takes + 1 if place == body._taken_place and health == body._taken_health else 1
+		body._taken_place = place
+		body._taken_health = health
 	row.pending_due = false
 	if body.view_due:
 		other.pending_due = true
@@ -1284,13 +1302,14 @@ static func write_back_views(table: ActorsScript, ids: PackedInt32Array, count: 
 	var places: PackedVector2Array = table.places
 	var velocities: PackedVector2Array = table.velocities
 	var asleep: PackedByteArray = table.asleep
+	var still: PackedByteArray = table.still
 	if written.size() < count:
 		written.resize(count)
 	var n: int = 0
 	for i in count:
 		var at: int = ids[i]
 		var body: Actor = instance_from_id(nodes[at]) as Actor if nodes[at] != 0 else null
-		if body == null or _rows_settled(body, at, asleep, places[at]):
+		if body == null or _rows_settled(body, at, asleep, still, places[at]):
 			continue
 		_take_into(body, body.seen_back, body.seen, places[at], velocities[at])
 		written[n] = body
@@ -2448,7 +2467,7 @@ func follow_rest() -> void:
 ## is never stepped, so this is how it catches up.
 func rebuild_derived() -> void:
 	# A restore: its view rows and its node are walked again whatever they held.
-	_asleep_takes = 0
+	_quiet_takes = 0
 	_mark_node_moved()
 	_keep_restored_components()
 	if id != ActorsScript.NONE and actors != null:
@@ -2758,6 +2777,13 @@ func _apply_data() -> void:
 		return
 	# The elite card goes on its own first staff only, never on a rolled one.
 	caster.hold_staffs(held, elite_card if data.has_staffs() else &"")
+
+
+## × the damage of its spell hits: its `Stats.power` and its place's `harm` (not that one for a spell of
+## `own_harm`, `StaffBase.own_harm`).
+func hits_with(own_harm: bool = false) -> float:
+	var power: float = stats.power if stats != null else 1.0
+	return power if own_harm else power * harm
 
 
 ## Its data's most health for the players in play, or that of the adds entry that called it; a ghost's share of it.

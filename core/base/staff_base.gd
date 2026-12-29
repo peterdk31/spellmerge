@@ -96,6 +96,9 @@ extends Resource
 ## Its hits hurt neither its holder nor the props of the room: they end there and take nothing. For a pattern that goes
 ## on for long (`AttackPlan.stays`), which would else wear both down by itself.
 @export var spares_own: bool = false
+## Its hits are as its own numbers say wherever its holder is met: no place of a run makes them harder (`PlaceHarm`),
+## as `EnemyBase.own_harm` does for a body's every hit. For the one attack made as strong as it may be.
+@export var own_harm: bool = false
 ## Its hits cut what can be cut (`PropTrigger.When.CUT`: a garden hedge), whatever they hurt. Only a staff that says so
 ## does, so no card and no other body cuts anything.
 @export var cuts: bool = false

@@ -216,6 +216,8 @@ const HUB_ROOM_ID: StringName = &"hub"
 ## room's middle), and how much clear ground round its middle it wants.
 const ZONE_PORTAL: StringName = &"portal"
 const PORTAL_GROUND: float = 16.0
+## Where a seat's pick of staffs lies from its chest (`room_staffs_due`): a step below it.
+const STAFF_PICK_STEP: Vector2 = Vector2(0.0, 28.0)
 ## How far from the last gate's middle each brought wizard is put (open-world OW12; inside its floor,
 ## `GatherDoors.PORTAL_SIZE`).
 const LAST_GATE_SPREAD: float = 10.0
@@ -272,7 +274,7 @@ const CHILDREN_A_TELLING: int = 50
 enum State { IDLE, RUNNING, INTRO, LOADING }
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_chosen_shown", &"_chosen_props", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv", &"_party_points", &"_ids_scratch", &"_move_spots", &"_pocket_rooms", &"_rested_in", &"_rested_for", &"_woken"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_chosen_shown", &"_chosen_props", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_driven_all", &"_world_xf", &"_world_inv", &"_party_points", &"_ids_scratch", &"_move_spots", &"_pocket_rooms", &"_rested_in", &"_rested_for", &"_woken"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_enemies", &"_wizards"]
 ## Not state: the functions that only make what is drawn (core/sim/README.md, "The line"): the
@@ -341,8 +343,10 @@ var _room: RoomBase = null
 var _wizard_scene: PackedScene = null
 var _enemies: Array[Node] = []
 var _wizards: Array[Node2D] = []
-## Scratch: by seat, the body it drives now (`_driven_bodies`, for the locks' step).
+## Scratch: by seat, the body it drives now (`_driven_bodies`), without those gone and with them: a list of
+## its own each, so both may be held at once.
 var _driven: Array[Node2D] = []
+var _driven_all: Array[Node2D] = []
 var _downed: Array[bool] = [false, false, false, false]
 var _restart_left: float = -1.0
 ## By seat: seconds until that seat's downed wizard stands up by itself (`RoomBase.stand_up_after`,
@@ -1900,12 +1904,13 @@ func _lay_islets() -> void:
 ## key and opens a key door with its own (`LockDoors.step`). Without the actors service (a test's
 ## world), each seat's wizard.
 func _driven_bodies(and_gone: bool = false) -> Array[Node2D]:
-	_driven.resize(PLAYER_SLOTS)
+	var out: Array[Node2D] = _driven_all if and_gone else _driven
+	out.resize(PLAYER_SLOTS)
 	for seat in PLAYER_SLOTS:
 		var id: int = actors.actor_of_seat(seat) if actors != null else ActorsScript.NONE
 		var body: Node2D = actors.node_of(id) as Node2D if id != ActorsScript.NONE else get_wizard(seat)
-		_driven[seat] = null if not and_gone and body is Actor and (body as Actor).is_gone() else body
-	return _driven
+		out[seat] = null if not and_gone and body is Actor and (body as Actor).is_gone() else body
+	return out
 
 
 ## Add the wizard of a player who joined mid-run: at the room's spawn for joiners when it has them
@@ -2468,7 +2473,7 @@ func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool =
 	# Difficulty's (it hears `enemy_standing`).
 	enemy.elite_card = elite_card
 	if elite_card != &"":
-		# Its rolled staffs (RL5b): it fights with them as rolled and drops them.
+		# Its rolled staffs (RL5b): it fights with them as rolled, and may drop one.
 		for row: Variant in elite_staffs:
 			var stack: ItemStack = StaffRow.stack_of(row as Array, registry) if row is Array else null
 			if stack != null:
@@ -2507,6 +2512,7 @@ func _stand_partners(lead: Actor, home: int) -> void:
 			spot = _world_local(projectiles.grid().nearest_ground(_world_global(spot), radius))
 		var partner: Actor = _stand_enemy(world, data, spot, false, &"", false, home)
 		if partner != null:
+			partner.harm = lead.harm
 			together.append(partner)
 			bursts.track(partner, lead.id, lead.data.id)
 	for body in together:
@@ -2691,6 +2697,7 @@ func _stand_add(caller: Actor, entry: EnemyAdds, key: int, n: int, of: int, turn
 	if add == null:
 		return null
 	add.called_from = Actor.place_of(caller)
+	add.harm = caller.harm
 	if entry.halves > 0.0:
 		add.become_half(caller)
 		caller.show_cue(entry.tied_cue)
@@ -3551,8 +3558,8 @@ func _trick_rules(ids: Array[StringName]) -> Array[TrickBase]:
 
 
 ## The Magician's tricks played on: one that ends clears its room and pays each player by how they did.
-func _step_tricks(delta: float) -> void:
-	for room: int in tricks.step(delta, _driven_bodies(true), Sim.found(self)):
+func _step_tricks(delta: float, driven_all: Array[Node2D]) -> void:
+	for room: int in tricks.step(delta, driven_all, Sim.found(self)):
 		if life.has(room, RoomLife.CLEARED):
 			continue
 		_clear_biome_room(room)
@@ -4043,23 +4050,27 @@ func _step_biome(delta: float) -> bool:
 	if gated != GatherDoors.NONE and fades.dark(_gate_seats(gated)) and _ready_to_move_all(_gate_spots(gated)):
 		_open_gate(gated)
 	_step_boss_joins(delta)
-	locks.step(_driven_bodies(), life, projectiles.grid() if projectiles != null else null)
-	runes.step(delta, biome.map, locks, life, get_wizard, _driven_bodies(), _dark_and_ready)
+	# Who drives what, asked once for all that is left of the tick (eight times until 2026-12-29): nothing
+	# from here to the map's teleport changes it (a rune moves only a wizard that is there and driven).
+	var driven: Array[Node2D] = _driven_bodies()
+	var driven_all: Array[Node2D] = _driven_bodies(true)
+	locks.step(driven, life, projectiles.grid() if projectiles != null else null)
+	runes.step(delta, biome.map, locks, life, get_wizard, driven, _dark_and_ready)
 	passed_gates.follow(locks)
-	build_gates.step(passed_gates, biome, projectiles.grid() if projectiles != null else null, _driven_bodies(true), _enemies)
-	for room: int in puzzles.step(delta, _driven_bodies()):
+	build_gates.step(passed_gates, biome, projectiles.grid() if projectiles != null else null, driven_all, _enemies)
+	for room: int in puzzles.step(delta, driven):
 		# Solved: its room is cleared (once), its reward offered (open-world OW6).
 		if not life.has(room, RoomLife.CLEARED):
 			_clear_biome_room(room)
-	_step_tricks(delta)
-	lodger.step(delta, not lodger.is_awake() and _is_won(lodger.room), _driven_bodies(true))
-	_step_isles()
+	_step_tricks(delta, driven_all)
+	lodger.step(delta, not lodger.is_awake() and _is_won(lodger.room), driven_all)
+	_step_isles(driven)
 	if chamber_doors.is_on():
 		# No way back in a chamber run: its doors take the party on, and the map teleports nobody.
 		_step_chamber_doors(delta)
 		teleports.tell_none(MapTeleport.WHY_DOORS)
 	else:
-		teleports.tell(get_wizard, _driven_bodies(), biome, life)
+		teleports.tell(get_wizard, driven, biome, life)
 	last_fight_door.step(biome, world_joins, gates, chamber_doors, life, _wizards)
 	if _count_portal():
 		_take_portal_home()
@@ -4072,8 +4083,8 @@ func _step_biome(delta: float) -> bool:
 
 
 ## The islands' plates (`Isles.step`): a bridge raised is told, and laid at the tick's close.
-func _step_isles() -> void:
-	var risen: PackedInt32Array = isles.step(_driven_bodies())
+func _step_isles(driven: Array[Node2D]) -> void:
+	var risen: PackedInt32Array = isles.step(driven)
 	if risen.is_empty():
 		return
 	TreeLater.lay(_lay_pieces)
@@ -4286,6 +4297,8 @@ func _enter_biome_room(room: int) -> void:
 			push_warning("Flow: the room's bodies: %s" % problem)
 	if events != null:
 		events.room_entered.emit(biome.map.room_templates[room], room)
+		if biome.map != null:
+			events.run_place_told.emit(room, world_scaling.place_now(biome.map.biome_of(room)))
 	RoomAnswers.came_in(room, contents.bodies, _wizards)
 	_follow_joins()
 	_open_secret_pocket(room)
@@ -4421,7 +4434,7 @@ func _has_free_ids(count: int) -> bool:
 
 
 ## Difficulty told room `room`'s scale and depth level (its `RoomFight.scale` and `level`; 0: as it
-## is) before an enemy of its fight stands: two fights at once each stand at their own.
+## is) and how hard the foes of its place hit (`BiomeMap.harm_at`) before an enemy of its fight stands: two fights at once each stand at their own.
 func _scale_for(room: int) -> void:
 	if events == null or room < 0 or room >= life.rooms():
 		return
@@ -4431,6 +4444,9 @@ func _scale_for(room: int) -> void:
 		events.run_room_scaled.emit(life.fights[room].scale * world_scale)
 	if life.fights[room].level > 0.0:
 		events.run_room_leveled.emit(life.fights[room].level * world_scale)
+	if biome.map != null:
+		var harm: Vector3 = biome.map.harm_at(world_scaling.place_of(biome.map.biome_of(room)))
+		events.run_place_harmed.emit(harm.x, harm.y, harm.z)
 
 
 ## Room `room`'s fight is over when its queue is empty and nothing it must beat stands in it (an
@@ -4476,6 +4492,9 @@ func _clear_biome_room(room: int) -> void:
 			# Each player's reward (connected biomes CB11): however its foes left it. None where another boss
 			# follows (`LastFoe`): its chest would lie in the middle of that fight.
 			events.room_rewards_due.emit(room, kind.rewards, _reward_spots(room))
+			if kind.staff_pick and not ends:
+				# Beside the chest, a pick of staffs to fight on with: none where the run ends.
+				events.room_staffs_due.emit(room, _reward_spots(room, STAFF_PICK_STEP))
 	if isles.open(room, projectiles.grid() if projectiles != null else null, biome.laid_set()):
 		_tell_isle_gifts(room, true)
 	_drop_keys(room)
@@ -4590,11 +4609,11 @@ func _open_special_room(room: int) -> void:
 
 
 ## Where each seat's reward item lies in room `room` as it is cleared (the owner's ask of
-## 2026-11-19): `SpecialPlaces.reward_spots`, each on the nearest clear ground.
-func _reward_spots(room: int) -> PackedVector2Array:
+## 2026-11-19): `SpecialPlaces.reward_spots`, each `step` further on, on the nearest clear ground.
+func _reward_spots(room: int, step: Vector2 = Vector2.ZERO) -> PackedVector2Array:
 	var spots: PackedVector2Array = SpecialPlaces.reward_spots(biome.room_places(room), biome.room_rect(room).get_center())
 	for at in spots.size():
-		spots[at] = _on_ground(spots[at], PORTAL_GROUND * 0.5)
+		spots[at] = _on_ground(spots[at] + step, PORTAL_GROUND * 0.5)
 	return spots
 
 

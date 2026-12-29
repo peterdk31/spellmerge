@@ -131,8 +131,12 @@ func _settle(menu: RewardMenuScript, most: int = 30) -> int:
 
 
 ## Seat 0's menu opened on an offer of `count` choices, laid out in `space`, rested.
-func _open_in(space: Rect2, count: int) -> RewardMenuScript:
-	_roll(0, 1, false, [], count)
+func _open_in(space: Rect2, count: int, choices: Array[Dictionary] = []) -> RewardMenuScript:
+	if choices.is_empty():
+		_roll(0, 1, false, [], count)
+	else:
+		var offers: Array[Dictionary] = [{"offer": 1, "here": false, "lying": false, "choices": choices}]
+		_bus.rewards_waiting_changed.emit(0, offers)
 	var menu: RewardMenuScript = _hud.get_reward(0)
 	menu.room = space
 	check(menu.open_menu(), "it opens (%d choices)" % count)
@@ -566,6 +570,30 @@ func test_the_prompts_run_along_the_bottom_and_a_quarter_still_fits() -> void:
 			check_equal(actions.position.x, LayoutScript.EDGE, "at its left edge, never on the title's line: " + said)
 			check(actions.size.x <= menu.size.x - 2.0 * LayoutScript.EDGE, "as wide as the menu holds: " + said)
 			check(space.encloses(Rect2(menu.position, Vector2(menu.size.x, menu.full_height()))), "inside its room: " + said)
+			menu.close_menu()
+			_settle(menu)
+	UiText.apply(TextSize.NORMAL)
+
+
+## A staff's card leads with what the staff is best at, the other numbers under it; in a quarter at Large, too low for
+## them all, it leaves those to the popover, which lists every number, and all of the menu stays in view (the upper two
+## of four players once could not see the buttons). The room is a quarter's less the corner panels' band, as in play.
+func test_a_staff_leads_with_its_strong_point_and_a_quarter_holds_three() -> void:
+	var choices: Array[Dictionary] = []
+	for strong: String in ["Damage 260%", "16 slots", "Cooldown 0.05s"]:
+		choices.append({"kind": ItemKinds.STAFF, "id": &"curl", "name": "Mighty Crystal staff", "tier": LootTier.RARE, "count": 1, "head": (root.get_node("Registry").call("get_resource", &"wizard", &"curl") as StaffBase).still_head(),
+			"description": "all of it", "strong": strong, "rest": "7 slots, 450 mana. +60/s, cooldown 1.2s. Wind-up 0.35s. Spread 4.5", "comes_with": ""})
+	for text_size: int in [TextSize.NORMAL, TextSize.LARGE]:
+		UiText.apply(text_size)
+		for space: Rect2 in [FULL, QUARTER.grow_side(SIDE_TOP, -HudScript.REWARD_CORNER_BAND)]:
+			var menu: RewardMenuScript = _open_in(space, choices.size(), choices)
+			var card: RewardCardScript = menu.cards()[0]
+			var said: String = "%s, text size %d" % [space, text_size]
+			check_equal(" ".join(card.strong_lines()), "Damage 260%", "its strong point: " + said)
+			check(space.encloses(Rect2(menu.position, Vector2(menu.size.x, menu.full_height()))), "inside its room: " + said)
+			if space == FULL:
+				check(not card.tight and not card.description_lines().is_empty(), "with the other numbers under it: " + said)
+			check_equal(menu.first_in_view(), 0, "all three in view: " + said)
 			menu.close_menu()
 			_settle(menu)
 	UiText.apply(TextSize.NORMAL)

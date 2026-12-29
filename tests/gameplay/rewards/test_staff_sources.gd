@@ -50,7 +50,7 @@ func _fresh(seed: int) -> Actor:
 	return _world.wizard(0, Vector2(-400, 0))
 
 
-func _chest(room: int, table: StringName = &"boss") -> void:
+func _chest(room: int, table: StringName = &"secret") -> void:
 	_world.bus.room_rewards_due.emit(room, table, PackedVector2Array())
 	_rewards.step(Fixture.STEP)
 
@@ -95,7 +95,7 @@ func test_a_chest_s_staff_line_gives_a_staff_rolled_by_its_tier() -> void:
 				choice = at
 		if offer != null:
 			break
-	check(offer != null, "a boss chest offers a staff in 40 tries")
+	check(offer != null, "a secret room's chest offers a staff in 40 tries")
 	if offer == null:
 		return
 	var stack: ItemStack = offer.stack_of(choice)

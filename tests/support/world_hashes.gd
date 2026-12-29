@@ -29,9 +29,10 @@ const PINNED_FOES: Array[StringName] = [
 const PINNED_PLACES: int = 3
 
 ## Members added since the pins that hold nothing in any map a pinned world is made of (`biome_ids`, a
-## combined map's alone; the last place's, the run area's to set), each with what it holds then: left out
-## while they hold it, so the pins hold what was made before them.
-const NOTHING_SINCE: Dictionary = {&"biome_ids": [], &"last_place": -1, &"last_ending": &"", &"bosses_fall": false, &"last_foe": &""}
+## combined map's alone; the last place's and the places' harm, the run area's to set), each with what it
+## holds then: left out while they hold it, so the pins hold what was made before them.
+# (No constant: a packed array is none.)
+static var nothing_since: Dictionary = {&"biome_ids": [], &"last_place": -1, &"last_ending": &"", &"bosses_fall": false, &"last_foe": &"", &"place_harm": PackedFloat32Array()}
 
 
 ## The hash of everything `world` holds.
@@ -46,7 +47,7 @@ static func _rows(object: Object) -> Array:
 		if (int(property.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE) == 0:
 			continue
 		var value: Variant = object.get(property.name)
-		if NOTHING_SINCE.has(property.name) and value == NOTHING_SINCE[property.name]:
+		if nothing_since.has(property.name) and value == nothing_since[property.name]:
 			continue
 		if value is Array:
 			var listed: Array = []

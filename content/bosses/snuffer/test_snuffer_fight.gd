@@ -288,7 +288,7 @@ func _hashes() -> PackedInt64Array:
 	return found
 
 
-## Three eighths of its health gone it breathes in and puts all twelve out itself, from twelve o'clock back to one; nothing strikes
+## A quarter of its health gone it breathes in and puts all twelve out itself, from twelve o'clock back to one; nothing strikes
 ## meanwhile, no candle takes light for a while after, by nobody, and it hunts. Then one lit calls it back.
 func test_as_it_wakes_it_puts_out_every_hour_and_hunts() -> void:
 	_begin()

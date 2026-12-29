@@ -566,7 +566,7 @@ gap = 0.125
 
 [sub_resource type="Resource" id="Half"]
 script = ExtResource("phase")
-health_below = 0.62
+health_below = 0.75
 staffs = Array[ExtResource("entry")]([SubResource("Puff"), SubResource("Smoke"), SubResource("Cough_2"), SubResource("Cap"), SubResource("Sparks"), SubResource("Leak_2"), SubResource("Burst_2"), SubResource("Bell"), SubResource("Dial_light"), SubResource("Dial_smoke"), SubResource("Clock_light"), SubResource("Clock_smoke")])
 profile = SubResource("Profile_2")
 intensity = 2

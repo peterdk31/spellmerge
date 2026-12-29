@@ -240,7 +240,7 @@ The owner: late bosses are too easy, above all from afar, and should hit harder.
 
 - **Its smoke spares the candles,** but for the Puff's and the Bell's: they would all be out by the shots alone, and the round is what puts them out.
 - **Its flames** are candle flames (gameplay/feel/README.md, "A candle's flame"), dark at the edge so they read on the gold floor.
-- **760 health,** the second half from 62 % of it, 72 px a second. A shot takes about 10 of 100, the Puff 18, the slam 27.
+- **760 health,** the second half from 75 % of it, 72 px a second. A shot takes about 10 of 100, the Puff 18, the slam 27.
 
 **Measured with one strong wizard who stays far** (two builds, four fights; four such wizards in brackets):
 

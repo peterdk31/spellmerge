@@ -272,6 +272,8 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
   | Health each lost a minute | 12 | 104 | 2 | 83 |
   | in phases 1, 2, 3 | 21, 15, 0 | 76, 69, 168 | 1, 0, 7 | 47, 79, 122 |
 
+  That bot also dashed without looking. One that dashes only where it sees a free place lost 69 a minute alone and 29 each with four, one that never dashes 104 and 33.
+
   The change of phase (2.7 and 3.3 s, always quiet) is in it. The wizard himself takes 412 a minute from the same player.
 
 **Its end.** The pin drops and rolls away. Both blades fall point down in the lawn and stand there, dead straight. Behind them is the castle before a huge moon. It is a good view.

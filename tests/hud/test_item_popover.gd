@@ -193,6 +193,27 @@ func test_a_ground_staff_shows_its_card_and_x_steps_the_hand() -> void:
 	check(not hint.visible, "gone with the item")
 
 
+## A frame with nothing new does not lay a hint with no card out again, hidden or a note (each of the four was,
+## every frame: a card that never showed anything is 0 wide, never the width it may take).
+func test_a_hint_with_no_card_is_not_laid_out_every_frame() -> void:
+	_hud.step_hints(0.016)
+	var hint: ItemHintScript = _hint()
+	for note: bool in [false, true] as Array[bool]:
+		if note:
+			hint.show_note(0, "Warden picked")
+		check(not hint.card().visible, "no card")
+		# Laid out once as it is (a hint never shown was not yet).
+		hint.set_compact(true)
+		hint.set_compact(false)
+		var as_laid: Vector2 = hint.size
+		hint.size = as_laid + Vector2(8.0, 8.0)
+		hint.set_compact(false)
+		check_equal(hint.size, as_laid + Vector2(8.0, 8.0), "asked for the width it has: left as it is (a note: %s)" % note)
+		hint.set_compact(true)
+		check_equal(hint.size, as_laid, "another width: laid out")
+		hint.set_compact(false)
+
+
 ## At an altar X steps the hand compared, as everywhere (the owner, 2026-12-07); Y steps the actions.
 func test_x_at_an_altar_steps_the_hand_and_y_its_actions() -> void:
 	_hold([&"bolt"], true)

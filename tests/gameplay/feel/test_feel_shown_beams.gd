@@ -301,6 +301,24 @@ func test_a_live_beam_is_drawn_along_its_curve_every_frame() -> void:
 	check(union.ends[0].is_equal_approx(Vector2(160, 0)), "dying out where it was")
 	feel.step(BeamFades.DIE_SECONDS)
 	check(union.beams == 0 and not union.node.visible, "then it is gone")
+	# With no beam at all a frame works nothing out, and a new one is drawn in the frame it is there.
+	feel.step(0.016)
+	feel.step(0.016)
+	check(feel._beam_fades.drawn_at_rest, "no beam: at rest")
+	union.beams = 7
+	feel.step(0.016)
+	check_equal(union.beams, 7, "the union is not begun again")
+	beams.on = true
+	feel.step(0.016)
+	check(union.beams == 1 and union.node.visible and not feel._beam_fades.drawn_at_rest, "a new beam is drawn at once")
+	beams.on = false
+	feel.step(BeamFades.DIE_SECONDS)
+	for frame in 3:
+		feel.step(BeamFades.DIE_SECONDS)
+	check(feel._beam_fades.drawn_at_rest, "at rest again")
+	bus.carrier_shown.emit(0, &"beam", Vector2.ZERO, Vector2.RIGHT, 100.0, FROST, 0)
+	feel.step(0.001)
+	check(not feel._beam_fades.drawn_at_rest and _shown() == 1, "a beam shown whole is drawn at once too")
 
 
 ## A live beam longer than the shader holds: a zig-zag of 200 points, one pixel apart, turning

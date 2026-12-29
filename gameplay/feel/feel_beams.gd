@@ -227,13 +227,18 @@ func _draw_live_beams(real_delta: float) -> void:
 	var preset: FeelPresetScript = feel.preset
 	var spells: Node = feel.spells
 	var clock: float = feel._clock
-	for shader: Shader in _beam_unions:
-		(_beam_unions[shader] as BeamUnion).begin()
-	_add_shown_beams(preset)
 	# The beams' rows, asked of the spell runtime's view (`SpellsView.beams`, a `BeamView`): its
 	# columns are read, no getter of the carrier's.
 	var seen: SpellsView = SpellsView.of(spells)
 	var beams: BeamView = seen.beams() if seen != null else null
+	# No beam at all, and the last frame drew that: nothing to work out (most frames of a run).
+	var none: bool = (beams == null or not beams.on.has(1)) and _beam_fades.at_rest() and not _shows_a_beam()
+	if none and _beam_fades.drawn_at_rest:
+		return
+	_beam_fades.drawn_at_rest = none
+	for shader: Shader in _beam_unions:
+		(_beam_unions[shader] as BeamUnion).begin()
+	_add_shown_beams(preset)
 	# A live beam's caster's ramp is the shader's, as a swing's (`_swing_ramp`).
 	var births: BirthsScript = feel._spectacle.births if feel._spectacle.motes_on() else null
 	_beam_looks.step(_beam_fades.step(beams, real_delta), preset, _live_union_of, _swing_ramp, births, real_delta)
@@ -271,6 +276,14 @@ func _sound_beams(beams: BeamView) -> void:
 		if beams.reach[i] <= 0.0 or all < 2 or not origin.is_finite():
 			continue
 		_sound_beam(beams, i, beams.caster[i], origin, beams.fade(i))
+
+
+## Whether one of the beams shown for a moment (`_step_shown_beams`) still is.
+func _shows_a_beam() -> bool:
+	for left: float in _shown_beam_left:
+		if left > 0.0:
+			return true
+	return false
 
 
 ## Adds each beam shown whole to its look's union, as it is now: its rim and glow swell for its first

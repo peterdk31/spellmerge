@@ -167,3 +167,17 @@ func test_a_snapshot_keeps_the_halves() -> void:
 	flow.step(0.01)
 	check_equal(snapshot.restore(tick.call("state_areas"), root), PackedStringArray(), "restored without problems")
 	check(_half().half_of == _whole(), "two halves again")
+
+
+## The owner, 2026-12-29: "Duo bosses should not aggro eachother": not through a snapshot either.
+func test_neither_half_goes_for_the_other() -> void:
+	_come_apart()
+	var tick: Node = root.get_node("Tick")
+	combat.call("hit", _half().id, _whole(), 1.0)
+	combat.call("hit", _whole().id, _half(), 1.0)
+	var snapshot: Snapshot = Snapshot.take(tick.call("state_areas"), root)
+	for when: String in ["hit by the other", "restored"]:
+		for body: Actor in [_whole(), _half()]:
+			check((body.controller as AIController).brain.grudge == null, "%s: no grudge" % when)
+		check_equal(snapshot.restore(tick.call("state_areas"), root), PackedStringArray(), "restored without problems")
+	check(_whole().fights_beside(_half()) and _half().fights_beside(_whole()), "side by side")

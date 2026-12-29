@@ -489,7 +489,9 @@ pause = 0.1
 gap = 0.1
 plants = SubResource("Plant_dial")
 opens = true
-stays = 12.0
+stays = 13.0
+stays_casts = PackedInt32Array(36, 32)
+lights_most = 2
 stands_once = true
 weight = 3.0
 
@@ -501,7 +503,7 @@ pause = 0.1
 gap = 0.6
 at_rest = true
 after_stands = true
-weight = 2.0
+weight = 5.0
 then = 0
 
 [sub_resource type="Resource" id="Bell_2"]

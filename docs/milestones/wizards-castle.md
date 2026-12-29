@@ -235,7 +235,7 @@ The owner: late bosses are too easy, above all from afar, and should hit harder.
 | **Cap and sparks** | The slam, and rows of sparks at whoever kept away from it |
 | **Puff and cough** | Only for somebody near; in the second half not while the candles throw |
 | **The wicks flare up** (second half) | Laid as the twelve go out: the dead candles throw, one hour after another round the dial, about a second each. Each wick glows first; then it throws three fans of flames across, which light what they reach, so the light comes back with the hours struck, in 12 to 15 s, while smoke comes at you from the hours the other way round (`StaffPlant.rounds`, `LightRound`). The Snuffer goes on under it |
-| **The hours** (second half) | It strikes the hours at the middle of the dial: a ring of flames that turns one way and one of smoke the other. Only when the candles have done throwing. These flames light candles too |
+| **The hours** (second half) | It strikes the hours at the middle of the dial: a ring of flames that turns one way and one of smoke the other. Only when the candles have done throwing, and soon after. These flames light candles too |
 | **Bell** (second half) | As before, and only when the candles have done throwing: each shot that hits a bell rings it (`AttackPlan.after_stands`) |
 
 - **Its smoke spares the candles,** but for the Puff's and the Bell's: they would all be out by the shots alone, and the round is what puts them out.
@@ -246,7 +246,7 @@ The owner: late bosses are too easy, above all from afar, and should hit harder.
 
 | | Before | Now |
 | --- | --- | --- |
-| Quiet: nothing to dodge | 95 % (97) | 27 % (33) |
+| Quiet: nothing to dodge | 95 % (97) | 27 % (34) |
 | Longest quiet | 8.7 s | 3.6 s, the breath as the twelve go out (3.8) |
 | Between two attacks | | 0.18 s |
 | The fight | 9 s (9) | 33 s (35) |

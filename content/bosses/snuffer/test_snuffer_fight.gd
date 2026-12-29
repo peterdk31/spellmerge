@@ -25,6 +25,7 @@ const FLOOR := Rect2(-384.0, -204.0, 768.0, 408.0)
 ## Places in its list of staffs (snuffer.tres).
 const CAP: int = 3
 const DIAL: int = 8
+const CLOCK: int = 10
 const BELL: int = 7
 const BELL_SECONDS: float = 3.0
 
@@ -354,7 +355,7 @@ func test_in_the_first_dark_the_candles_throw_in_turn() -> void:
 	var aimed: Array[int] = [0, 0]
 	var hours := PackedInt32Array()
 	var candles: Array[Actor] = _candles()
-	_until(func() -> bool:
+	var took: float = _until(func() -> bool:
 		wizard.set_place(Vector2(416.0, 480.0))
 		for staff in data.phases[0].staffs.size():
 			if _winds(staff):
@@ -377,6 +378,17 @@ func test_in_the_first_dark_the_candles_throw_in_turn() -> void:
 			var to: Vector2 = wizard.place() - boss.spells.cast_origin_of(boss.caster_number(), other)
 			aimed[1] += int(absf(to.angle_to(boss.spells.cast_way_of(boss.caster_number(), other))) < 0.2)
 		return hours.size() >= HOURS, 18.0)
+	var glows: int = glowing.size()
+	var lit: int = _lit()
+	check(took > 10.0 and took < 15.0, "about a second an hour (%.1f s)" % took)
+	check(glows >= HOURS and glows <= HOURS + 1, "one glow an hour (%d)" % glows)
+	# Then it is over, and the hours strike in the light it left, before any more of it.
+	var again: Array[int] = [0]
+	check(_until(func() -> bool:
+		wizard.set_place(Vector2(416.0, 480.0))
+		again[0] += int(_winds(DIAL) and glowing.size() > HOURS + 2)
+		return _winds(CLOCK), 12.0) >= 0.0, "soon the hours strike")
+	check_equal(again[0], 0, "and the candles do not begin again")
 	boss.events.cue_shown.disconnect(hear)
 	check(wound.has(DIAL) and wound.has(DIAL + 1), "flames and smoke: %s" % [wound.keys()])
 	check_equal(early[1], early[0], "each glows before its turn")
@@ -386,7 +398,7 @@ func test_in_the_first_dark_the_candles_throw_in_turn() -> void:
 	check_equal(hours, clockwise, "from every hour in its turn, twelve o'clock first")
 	for n in HOURS:
 		check(_glowed(glowing, candles[n]), "the wick of hour %d glows" % (n + 1))
-	check(half[0] <= HOURS / 2 and _lit() > half[0], "and the light comes back with the hours struck: %d by the sixth, %d by the last" % [half[0], _lit()])
+	check(half[0] <= HOURS / 2 and lit > half[0], "and the light comes back with the hours struck: %d by the sixth, %d by the last" % [half[0], lit])
 	for staff: int in wound:
 		var entry: StaffCards = data.phases[0].staffs[staff]
 		check(not _puts_out(entry), "%s puts no candle out in the dark" % entry.staff.display_name)

@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://content/rooms/shore/shore_music.tres" id="music"]
 [ext_resource type="Resource" path="res://content/rooms/shore/jungle_air.tres" id="air"]
 [ext_resource type="Resource" path="res://content/rooms/shore/rim/vines_rim.tres" id="rim"]
+[ext_resource type="Resource" path="res://content/rooms/shore/glow_shades.tres" id="shade_light"]
 
 [resource]
 script = ExtResource("base")
@@ -16,6 +17,7 @@ biome = &"shore"
 kinds = Array[StringName]([&"treasure", &"pocket_chest"])
 scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
+shade_light = ExtResource("shade_light")
 ambient = 0.58
 body_lift = 1.55
 shade = Color(0.86, 0.96, 1, 1)

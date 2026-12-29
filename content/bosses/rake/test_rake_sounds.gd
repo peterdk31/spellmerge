@@ -69,6 +69,9 @@ func test_each_moment_has_a_sound_of_its_own() -> void:
 	_own_sound(rake.death_sound)
 	var cues: Array[StringName] = _cues()
 	for cue_id in cues:
+		if cue_id == &"":
+			# (Its rows, which leave the lawn's sides again and again, sound as their cards do.)
+			continue
 		var sounds: Array[StringName] = _sounds_of(cue_id)
 		check_equal(sounds.size(), 1, "%s has one sound" % cue_id)
 		for sound in sounds:

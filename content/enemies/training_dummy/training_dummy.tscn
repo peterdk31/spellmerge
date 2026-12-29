@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://gameplay/ai/dummy_look.gd" id="4_look"]
 [ext_resource type="Texture2D" path="res://content/enemies/training_dummy/dummy@2x.png" id="5_idle"]
 [ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="6_ai"]
+[ext_resource type="Script" path="res://core/base/cast_shade.gd" id="7_shade"]
 
 [node name="TrainingDummy" type="Node2D"]
 script = ExtResource("1_actor")
@@ -28,6 +29,13 @@ texture_filter = 1
 position = Vector2(0, -31)
 texture = ExtResource("5_idle")
 hframes = 9
+
+[node name="CastShade" type="Marker2D" parent="."]
+position = Vector2(0, 2)
+script = ExtResource("7_shade")
+height = 61.0
+art = ExtResource("5_idle")
+region = Rect2i(0, 0, 104, 132)
 
 [node name="DummyLook" type="Node2D" parent="."]
 script = ExtResource("4_look")

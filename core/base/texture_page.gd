@@ -440,8 +440,14 @@ class SharedBuild:
 			_seen[what] = true
 			var was_in_foe: bool = _in_foe
 			_in_foe = what is EnemyBase or (_in_foe and not what is PropBase)
+			var script := (what as Resource).get_script() as Script
+			var read_only: Array = script.get_script_constant_map().get(&"PAGE_BESIDE", []) if script != null else []
 			for property: Dictionary in (what as Resource).get_property_list():
-				if int(property.usage) & PROPERTY_USAGE_STORAGE and property.name != "script":
+				if not int(property.usage) & PROPERTY_USAGE_STORAGE or property.name == "script":
+					continue
+				if read_only.has(StringName(property.name)):
+					_keep_read_only((what as Resource).get(property.name))
+				else:
 					gather((what as Resource).get(property.name))
 			_in_foe = was_in_foe
 
@@ -454,6 +460,15 @@ class SharedBuild:
 		gather(what)
 		_keeping = false
 		_seen = _seen_in.get(_place, {})
+
+	## Keeps the pictures of a property its script says is only read, never drawn (`PAGE_BESIDE`, the properties'
+	## names; the shape a prop throws): one or an array of them.
+	func _keep_read_only(what: Variant) -> void:
+		if what is Texture2D:
+			_keep(what as Texture2D)
+		elif what is Array:
+			for item: Variant in what:
+				_keep_read_only(item)
 
 	## Keeps `texture`: one `keep` found that is on no page, or one gathered for a page and too big for it.
 	func _keep(texture: Texture2D) -> void:

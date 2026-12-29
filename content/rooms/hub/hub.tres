@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://content/rooms/hub/hub_ambience.tres" id="10_ambience"]
 [ext_resource type="Resource" path="res://content/rooms/hub/hub_music.tres" id="12_music"]
 [ext_resource type="Resource" path="res://content/rooms/hub/hub_slow_light.tres" id="slow_light"]
+[ext_resource type="Resource" path="res://content/rooms/hub/hub_shades.tres" id="shade_light"]
 
 [resource]
 script = ExtResource("1_base")
@@ -14,6 +15,7 @@ scene = ExtResource("2_scene")
 biome = &"hub"
 stand_up_after = 2.0
 falls_free = true
+shade_light = ExtResource("shade_light")
 ambient = 1.0
 soft_light = 1.0
 slow_light = ExtResource("slow_light")

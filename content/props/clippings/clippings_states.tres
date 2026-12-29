@@ -4,9 +4,11 @@
 [ext_resource type="Script" path="res://core/base/prop_state.gd" id="state"]
 [ext_resource type="Script" path="res://core/base/prop_states.gd" id="states"]
 
-[sub_resource type="Resource" id="fire_hit"]
+[sub_resource type="Resource" id="fire_over"]
 script = ExtResource("trigger")
+when = 14
 element = &"fire"
+within = 22.0
 then = &"smokes"
 
 [sub_resource type="Resource" id="burn"]
@@ -32,8 +34,9 @@ hittable = false
 [sub_resource type="Resource" id="lying"]
 script = ExtResource("state")
 state_id = &"lying"
-triggers = Array[ExtResource("trigger")]([SubResource("fire_hit"), SubResource("burn"), SubResource("spreads")])
+triggers = Array[ExtResource("trigger")]([SubResource("fire_over"), SubResource("burn"), SubResource("spreads")])
 blocks = false
+hittable = false
 
 [sub_resource type="Resource" id="catches"]
 script = ExtResource("trigger")

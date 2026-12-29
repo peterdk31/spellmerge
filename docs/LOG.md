@@ -6,9 +6,25 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 A far player had nothing to dodge for 69 % of it, and a strong staff ended it in 30 s. A squall blows across the roof now under everything else, rows of hail with room to stand between; Rolling Thunder, which the owner asked for, sends parallel bolts over the slates with a thunderbolt coming down where each one is, every 0.65 s, a ring on the spot before it (and a shot a player turns back now calls its timer's spells for that player, as its hits already were); the Fork throws four bolts and not three, a stream of sparks fills what were pauses, and it has 1950 health. It lasts 63 s, two fifths of it quiet, and costs a health bar and a bit. The 32-point hits on that roof came from no attack at all: a chimney the storm had charged threw the player's own next shot at whoever stood near. Brick holds no charge any more.
 
+## 2026-12-29: The Spade's graves give something back
+
+It did nothing to a player who stays away. Now every grave it has dug throws sheaves of clods and pale lights, one grave after another in the order they were dug, so the field fills and where it digs matters. The earth shakes first; shoot a heap down and its grave is shut. It flings earth as it digs, comes up by whoever stays away, and lasts half a minute. (`LightRound.dug`, `BurrowMove.seeks`, `PropDig.aside`; docs/milestones/mini-bosses.md.)
+
+## 2026-12-29: The Rake rakes the leaves in from behind you
+
+It did nothing to a player who stays away. Now it pulls its tines through the lawn where it lies, and leaves come in along the tracks from behind its target, tine by tine; its heap throws them out again. It lasts half a minute, and there is something to dodge two thirds of it. Its joke stays: step on it, and it hits you. (`StaffBeyond`, `AttackPlan.lies`; docs/milestones/mini-bosses.md.)
+
+## 2026-12-29: A run through a world costs the picture about 1 ms less a frame
+
+Some of the drawing walked every body of the whole world, or asked the same question about the same ground, every frame: the bosses' night, the last foe's look, the eyes over a dark hall, the ground near the views, a puzzle's resting board. They now go through the few bodies that matter and keep what they found. The picture is the same.
+
 ## 2026-12-29: A late frame no longer makes itself later
 
 The owner saw about 50 fps in a chamber and 20 with many bullets. On a slowed web build the same fight ran at 16 to 18 fps and under full game speed, half of it because a late frame carries up to three ticks and the main thread waited for all but the last. Those ticks now run one after the other on the simulation's thread while the frame is drawn: 31 to 35 fps at full speed in the same fight. The same ticks in the same order, with recordings that play back to the bit.
+
+## 2026-12-29: The Snuffer throws back the light it takes
+
+The castle's mini boss was dead in nine seconds, and a wizard who kept far off had nothing to dodge for 95 % of them. It attacks as it walks its round now, and the candle it covers leaks rings of flames and bursts as its hood lifts. When it puts all twelve out the dead candles throw by themselves, one after another round the dial: a wick glows, its flames go across to the candle opposite and light it, and smoke comes the other way round. Under them it hunts, and strikes the hours. More health, harder hits; a far player has something to dodge more than two thirds of the time, and one at arm's length can walk out of each ring of smoke, which it breathes in for. A plan that snuffs may have staffs now, cast from the light, any plan may let its body walk on (`walks`), and planted staffs may go round a room's lights (`LightRound`); a clod with fire in it is drawn as a candle's flame.
 
 ## 2026-12-29: A split screen no longer makes its views' pictures anew in most frames
 

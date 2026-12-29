@@ -23,8 +23,8 @@ extends RefCounted
 
 ## A stack no inventory has numbered.
 const NO_NUMBER: int = -1
-## How finely a recharge is told (`step_recharge`): at each sixteenth of its cooldown, so the HUD
-## shows the simulation's own count (16 rows on the inventory's ring, 8 on the cross) and never keeps
+## How finely a recharge is told (`step_recharge`): at each sixteenth of its cooldown and each whole
+## second, so the HUD shows the simulation's own count (its shutter's rows, the seconds left) and never keeps
 ## a clock of its own.
 const RECHARGE_STEPS: int = 16
 
@@ -228,17 +228,18 @@ func is_recharging() -> bool:
 
 
 ## Count its recharge down by `delta` (the simulation's). True when the step told changed
-## (`recharge_step`): a sixteenth passed, or it is ready again.
+## (`recharge_step`): a sixteenth or a whole second passed, or it is ready again.
 func step_recharge(delta: float) -> bool:
 	if recharge_left <= 0.0:
 		return false
 	var before: int = recharge_step()
+	var second: int = ceili(recharge_left)
 	recharge_left -= delta
 	if recharge_left <= 0.0:
 		recharge_left = 0.0
 		recharge_whole = 0.0
 		return true
-	return recharge_step() != before
+	return recharge_step() != before or ceili(recharge_left) != second
 
 
 ## Which of RECHARGE_STEPS steps of its cooldown are left (0: ready).

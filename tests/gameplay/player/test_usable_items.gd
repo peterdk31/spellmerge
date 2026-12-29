@@ -153,7 +153,8 @@ func test_an_active_relic_is_kept_and_recharges_between_uses() -> void:
 	var told: int = before_use + 1
 	_world.run(int(COOLDOWN * 60.0) + 2)
 	check_equal(wizard.inventory.recharge_left(&"relics", relic.id), 0.0, "recharged after its cooldown")
-	check_equal(recharges.size() - told, ItemStack.RECHARGE_STEPS, "told at each sixteenth and once ready: %d" % (recharges.size() - told))
+	check(recharges.size() - told >= ItemStack.RECHARGE_STEPS, "told at each sixteenth and once ready: %d" % (recharges.size() - told))
+	check(recharges.size() - told <= ItemStack.RECHARGE_STEPS + ceili(COOLDOWN), "and at most each second besides")
 	check_equal((recharges.back() as Array).slice(0, 2), [relic.id, false], "the HUD told: ready")
 	_press(0)
 	check_equal(wizard.health.health, 70.0, "used again across its cooldown: healed again")
@@ -169,21 +170,26 @@ func test_an_active_relic_is_kept_and_recharges_between_uses() -> void:
 
 
 func test_an_active_relic_not_worn_is_refused_with_a_hint() -> void:
-	# Only a worn relic does anything (the owner's relic slots of 2026-12-07): bound, but not worn, its
-	# use is refused, and worn again it works.
+	# Only a worn relic does anything (the owner's relic slots of 2026-12-07): not worn, its use from the bag
+	# is refused, it is on no d-pad arm and cannot be bound to one (the owner's bug of 2026-12-29); worn
+	# again it takes a free arm and works.
 	var relic: RelicBase = _active_relic()
 	var wizard: Actor = _world.wizard(0, Vector2.ZERO)
 	_world.run(1)
 	_take_relic(wizard, relic.id)
 	check_equal(wizard.inventory.take_off_relic(wizard.inventory.relic_slot_of(relic.id)), Inventory.Refusal.NONE, "taken off")
-	check_equal(wizard.inventory.quick_id(0), relic.id, "still bound up")
+	check_equal(wizard.inventory.quick_id(0), &"", "it left its arm")
+	check_equal(wizard.inventory.bind_quick(0, &"relics", relic.id), Inventory.Refusal.NOT_WORN, "nor is it bound unworn")
 	_world.hurt(wizard, 80)
 	var hurt: float = wizard.health.health
-	_press(0)
+	_refused.clear()
+	_world.bus.bag_use_requested.emit(0, &"relics", relic.id, wizard.key())
+	_world.run(1)
 	check_equal(_refused, ["Wear that relic to use it."] as Array[String], "refused with a hint")
 	check_equal(wizard.health.health, hurt, "and nothing healed")
 	check_equal(wizard.inventory.recharge_left(&"relics", relic.id), 0.0, "nor does it recharge")
 	check_equal(wizard.inventory.wear_relic(Inventory.NO_RELIC_SLOT, relic.id), Inventory.Refusal.NONE, "worn again")
+	check_equal(wizard.inventory.quick_id(0), relic.id, "it takes a free arm")
 	_press(0)
 	check_equal(_refused, [] as Array[String], "now it is used")
 	check_equal(wizard.health.health, hurt + 25.0, "healed")

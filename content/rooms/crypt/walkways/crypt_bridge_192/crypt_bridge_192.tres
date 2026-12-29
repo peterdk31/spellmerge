@@ -10,6 +10,7 @@ id = &"crypt_bridge_192"
 display_name = "Crypt bridge (192 px)"
 biome = &"crypt"
 walkway = true
+no_shade_light_because = "a way between two rooms: a body's shade fades out as it steps on and in where it steps off"
 scene = ExtResource("2_scene")
 ground_shape = ExtResource("3_shape")
 ambient = 0.65

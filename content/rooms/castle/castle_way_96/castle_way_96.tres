@@ -12,6 +12,7 @@ biome = &"castle"
 scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
 walkway = true
+no_shade_light_because = "a way between two rooms: a body's shade fades out as it steps on and in where it steps off"
 ambient = 0.6
 soft_light = 1.0
 body_lift = 1.25

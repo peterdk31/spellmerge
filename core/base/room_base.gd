@@ -143,9 +143,12 @@ const SLABS: Array[StringName] = [&"flagstone", &"tomb_flagstone", &"tomb_flagst
 ## one biome share a file beside them. Null (the default): a bare lip. Drawn only.
 @export var rim: RoomRim = null
 ## The low light its standing things throw long shades away from, live (`ShadeLight`; content/rooms/README.md,
-## "Long shades"). Rooms of one biome share a file beside them. Null (the default): nothing here throws one.
-## Drawn only.
+## "Long shades"). Rooms of one biome share a file beside them. Null: nothing here throws one, and
+## `no_shade_light_because` says why. Drawn only.
 @export var shade_light: ShadeLight = null
+## Why it names no `shade_light`: every room names one or says this (tests/gameplay/feel/test_lit_shades.gd), so none is
+## left out unseen.
+@export var no_shade_light_because: String = ""
 ## The storm over it (docs/milestones/boss-lightning-rod.md; `RoomWeather`): rain, wet slates, and clouds past its
 ## walls, by Feel's gameplay/feel/storm_weather.gd. Null (the default): none. Drawn only.
 @export var weather: RoomWeather = null

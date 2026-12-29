@@ -49,6 +49,9 @@ extends Resource
 @export var casts_shape: bool = false
 ## A simpler picture whose shape it throws in place of its art, its bottom middle on the feet (null: its art).
 @export var casts_art: Texture2D = null
+## The shapes its first layer's other drawings (`PropLayer.others`) throw, in the same order and as high as `casts_art`'s
+## (empty: all of them throw that one).
+@export var casts_others: Array[Texture2D] = []
 ## How much of that picture (px of height) lies under the feet, toward the light: the shade of a wide foot begins
 ## before its middle. The picture is `casts` and this high.
 @export_range(0.0, 128.0, 0.5) var casts_below: float = 0.0
@@ -146,6 +149,8 @@ func problems(owner: String) -> PackedStringArray:
 		found.append("%s: casts is %s; 0 (no shade) or more." % [name, casts])
 	if casts_art != null and not casts_shape:
 		found.append("%s: casts_art is thrown only with casts_shape." % name)
+	if not casts_others.is_empty() and (casts_art == null or layers.is_empty() or layers[0] == null or casts_others.size() != layers[0].others.size() or casts_others.has(null)):
+		found.append("%s: casts_others has one picture for each of the first layer's others, beside a casts_art." % name)
 	if casts_below < 0.0 or (casts_below > 0.0 and (casts_art == null or casts <= 0.0)):
 		found.append("%s: casts_below is %s; 0 or more, of a casts_art that is thrown." % [name, casts_below])
 	if light_reach < 0.0:

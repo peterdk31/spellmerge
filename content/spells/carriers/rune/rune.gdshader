@@ -179,7 +179,7 @@ vec4 rune_look(vec2 uv) {
 	if (has_layer(L_PULL)) {
 		lit *= 0.6;
 	}
-	return shed_light(glow * lit * glow_strength, 0.0, ground_glares);
+	return vec4(glow * lit * glow_strength, 0.0);
 }
 
 void fragment() {

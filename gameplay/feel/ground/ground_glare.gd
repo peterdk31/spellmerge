@@ -1,16 +1,17 @@
 class_name GroundGlare
 extends RefCounted
-## How bright the ground is, by place, for the shots' looks (docs/milestones/third-place.md, "Bright
-## sand"): light added to pale sand is not seen, so where the ground glares the shot shaders and the
-## motes are drawn by shape and colour instead
-## (`glare_ball`, `glare_burst`, `shed_light`: core/projectiles/ground_glare.gdshaderinc).
+## How bright the ground is, by place, for what lies on the floor and must be read there
+## (docs/milestones/third-place.md, "Bright sand"): light added to pale sand is not seen, so where the
+## ground glares the warnings and the pocket watch's face are drawn in dark shades
+## (`glare_at`: core/projectiles/ground_glare.gdshaderinc) and the damage numbers are lightened
+## (`letters`). The shots do not ask: they look the same on every ground (the owner, 2026-12-29).
 ##
 ## - **Worked out, never written down:** from each laid piece's own shape (`RoomBase.ground_shape`) and
 ##   the colours of the materials it names (content/grounds), mirrored as it is laid. A new bright
 ##   material needs no number of its own, and a room of sand and moss is bright on its sand alone.
 ## - **Nothing to do in the dark:** a world with no material over GLARE_FROM (every one but the beach's and the
 ##   gardens')
-##   has no map, and its shots are drawn as they always were (the global `ground_glare_at` is 0).
+##   has no map, and its warnings are drawn in light (the global `ground_glare_at` is 0).
 ## - A piece's picture is made once a template and mirroring, by cells of CELL px, and the world's map
 ##   again only when a piece is laid.
 ##

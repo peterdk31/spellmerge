@@ -1,8 +1,9 @@
 extends "res://tests/support/suite.gd"
 ## Where the ground is so bright that light does not show on it (gameplay/feel/ground/ground_glare.gd):
-## worked out from the rooms' shapes and their materials' colours. How the shots look on it is
-## measured by tests/screenshots/shot_ground_contrast.gd.
+## worked out from the rooms' shapes and their materials' colours. How well the
+## shots, the same on every ground, are seen on it is measured by tests/screenshots/shot_ground_contrast.gd.
 
+const ShaderSource := preload("res://tests/support/shader_source.gd")
 const GlareScript := preload("res://gameplay/feel/ground/ground_glare.gd")
 const ShapeScript := preload("res://gameplay/feel/ground/ground_shape.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -29,7 +30,7 @@ func test_only_pale_ground_glares() -> void:
 		var bright: float = _glare.picture_of({"ground": item[0], "size": [32, 32]}, Vector2i.ZERO).get_pixel(0, 0).r
 		check(bright >= float(item[1]), "%s glares (%.2f)" % [item[0], bright])
 	for dark: String in ["turf", "earth", "flagstone", "landing_square", "grave_earth", "landing_path"]:
-		check(_glare.picture_of({"ground": dark, "size": [32, 32]}, Vector2i.ZERO) == null, "%s does not: its shots are as they were" % dark)
+		check(_glare.picture_of({"ground": dark, "size": [32, 32]}, Vector2i.ZERO) == null, "%s does not: the marks on it are light" % dark)
 
 
 func test_a_room_glares_on_its_sand_alone_mirrored_as_it_is_laid() -> void:
@@ -67,11 +68,23 @@ func test_a_room_laid_by_the_game_sets_the_shaders_map() -> void:
 	check(glare.map == null, "a new, dark world: none")
 
 
-## Every shot, mote and warning shader that adds light over the floor goes by how much the ground glares.
-func test_the_shaders_light_goes_by_the_ground() -> void:
-	for path: String in ["core/projectiles/shot_head.gdshaderinc", "core/projectiles/shot_beam.gdshaderinc", "core/projectiles/shot_arc.gdshader", "core/projectiles/shot_blast.gdshader", "core/projectiles/shot_flash.gdshader", "core/projectiles/shot_swing.gdshaderinc", "core/projectiles/shot_still.gdshader", "core/projectiles/shot_status.gdshader", "content/spells/carriers/beam/beam.gdshader", "content/spells/carriers/pool/pool.gdshader", "content/spells/carriers/rocket/rocket.gdshader", "gameplay/feel/mote.gdshader", "gameplay/feel/portal_motes.gdshader", "gameplay/feel/telegraph.gdshader", "gameplay/feel/telegraph_ring.gdshader"]:
-		var code: String = FileAccess.get_file_as_string("res://" + path)
-		check(["shed_light(", "glare_ball(", "glare_burst(", "ground_glares > 0.0", "glare_at(world)"].any(func(way: String) -> bool: return code.contains(way)), "%s goes by the ground's glare" % path)
+## The marks on the floor go by how much the ground glares; every shot, mote and other spell look is the
+## same on every ground (the owner, 2026-12-29: "Remove the custom shots on bright backgrounds").
+func test_only_the_marks_on_the_floor_ask_the_ground() -> void:
+	var asking: Array[String] = []
+	for folder: String in ["res://core", "res://gameplay", "res://content", "res://hud", "res://art"]:
+		_asking_in(folder, asking)
+	asking.sort()
+	check_equal(asking, ["res://gameplay/feel/telegraph.gdshader", "res://gameplay/feel/telegraph_ring.gdshader", "res://gameplay/feel/watch_face.gdshader"] as Array[String], "the warnings and the watch's face alone")
+
+
+## Into `asking` every shader of `folder` that reads the ground's glare, its includes counted.
+func _asking_in(folder: String, asking: Array[String]) -> void:
+	for name in DirAccess.get_directories_at(folder):
+		_asking_in(folder.path_join(name), asking)
+	for name in DirAccess.get_files_at(folder):
+		if name.ends_with(".gdshader") and ShaderSource.of(load(folder.path_join(name)) as Shader).contains("ground_glare"):
+			asking.append(folder.path_join(name))
 
 
 func test_the_map_covers_the_laid_rooms_and_goes_with_the_world() -> void:

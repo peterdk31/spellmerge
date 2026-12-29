@@ -7,6 +7,7 @@
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
+#include "res://core/projectiles/prop_tops.gdshaderinc"
 #include "res://core/projectiles/shot_beam_data.gdshaderinc"
 
 // ---- The union's hooks (shot_beam_union.gdshaderinc) ----
@@ -124,7 +125,7 @@ void fragment() {
 		// Its pixels where it has them, its light (added) elsewhere: light under them is never seen.
 		colour = beam_pixel(u, me, P);
 		if (colour.a < 0.5) {
-			colour = shed_light(union_glow(u, glow) * beam_light(u, me) * light_scale(me) * glow_strength, 0.0, glare_at(P));
+			colour = vec4(union_glow(u, glow) * beam_light(u, me) * light_scale(me) * glow_strength, 0.0);
 		}
 	}
 	// It passes a prop on the line of its own middle, straight across from here.

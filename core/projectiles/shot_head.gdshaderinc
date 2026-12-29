@@ -107,9 +107,9 @@ void vertex() {
 			q_hi = mid_world + reach;
 			a0 = vec4(mid_world, pull ? 0.45 : 0.0, 6.0);
 			a1 = vec4((speck ? 0.6 : 0.8) * flicker, speck ? 2.0 : 3.0 + z, 0.35 * flicker, reach);
-			// Its alpha: how much the ground under it glares.
-			k0 = vec4(hue, shot_glare(head));
-			// On ground that glares it is a comet in its ramp (`glare_ball`): the way it flies beside it.
+			// Its alpha: how bright a giant under it is.
+			k0 = vec4(hue, giant_glare(head));
+			// Over one it is a comet in its ramp (`glare_ball`): the way it flies beside it.
 			k1 = vec4(pull ? VOID_LIGHT : L.hi, fly.x);
 			k2 = vec4(pull ? VOID_BASE : L.mid, fly.y);
 			k3 = vec4(pull ? OUTLINE : L.lo, speck ? 1.6 : (2.6 + 0.9 * z) * (lightning ? min(0.7 + 0.3 * flicker, 1.0) : 1.0));

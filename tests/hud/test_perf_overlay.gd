@@ -138,26 +138,50 @@ func _judged(frame: int, own: int, drawing: int, frames: int = 60) -> FrameSplit
 
 
 func test_it_says_which_side_is_slow() -> void:
+	# The frame, the game's own work and the drawing on the main thread, the simulation's: ms.
 	var cases: Array[Array] = [
-		[16, 12, 2, "Nothing is slow"],
-		[8, 6, 1, "Nothing is slow"],
-		[25, 18, 2, "THE GAME'S OWN WORK IS SLOW: 18 of a frame's 25 ms"],
+		[16, 12, 2, 5.0, "Nothing is slow"],
+		[8, 6, 1, 7.0, "Nothing is slow"],
+		[25, 18, 2, 5.0, "THE GAME'S OWN WORK IS SLOW: 18 of a frame's 25 ms"],
 		# A 60 a second display: just late for its picture, the rest of the next one is waited out.
-		[33, 18, 2, "THE GAME'S OWN WORK IS SLOW"],
-		[20, 6, 1, "THE GRAPHICS ARE SLOW: 14 of a frame's 20 ms"],
+		[33, 18, 2, 5.0, "THE GAME'S OWN WORK IS SLOW"],
+		[33, 12, 6, 5.0, "BOTH ARE SLOW: the game's own work 12, drawing 6 of a frame's 33 ms"],
+		# The simulation on its own thread: the main thread waits little for it, yet it is what is late.
+		[25, 7, 5, 25.0, "THE GAME'S OWN WORK IS SLOW: the simulation, 25"],
+		[20, 6, 1, 8.0, "THE GRAPHICS ARE SLOW (or the display): 14 of a frame's 20 ms"],
 		# A browser drawing on the processor: the drawing itself holds the main thread.
-		[40, 6, 30, "THE GRAPHICS ARE SLOW"],
+		[40, 6, 30, 8.0, "THE GRAPHICS ARE SLOW"],
 	]
 	for case: Array in cases:
-		var words: String = PerfReport.verdict(_judged(case[0], case[1], case[2]), false)
-		check(words.begins_with(case[3]), "a frame of %d ms, %d the game's own, %d drawing: %s" % [case[0], case[1], case[2], words])
-	check(PerfReport.verdict(_judged(25, 18, 2), true).contains("RENDERER'S THREAD"), "a renderer's own thread: its wait is timed as scripts")
-	check(PerfReport.verdict(_judged(25, 18, 2, 5)).contains("measuring"), "too few frames to say")
-	check(PerfReport.split_lines(_judged(20, 6, 1))[0].begins_with("THE GRAPHICS"), "the report says it first")
+		var words: String = PerfReport.verdict(_judged(case[0], case[1], case[2]), case[3], false)
+		check(words.begins_with(case[4]), "a frame of %d ms, %d the game's own, %d drawing, the simulation %.0f: %s" % [case[0], case[1], case[2], case[3], words])
+	check(PerfReport.verdict(_judged(25, 18, 2), 5.0, true).contains("RENDERER"), "a renderer's own thread: its wait is timed as scripts")
+	check(PerfReport.verdict(_judged(25, 18, 2, 5), 5.0).contains("measuring"), "too few frames to say")
+	check(PerfReport.split_lines(_judged(20, 6, 1), 5.0)[0].begins_with("THE GRAPHICS"), "the report says it first")
+
+
+## A hidden tab is one frame of half a minute: no frame of the game's. And what was slow a while ago is over.
+func test_a_pause_and_old_frames_are_not_judged() -> void:
+	var split := FrameSplit.new()
+	var began: int = 0
+	for at in 400:
+		split.scripts_begin(began)
+		split.draw_begin(began + 6000)
+		split.draw_end(began + 7000)
+		began += 30_000_000 if at == 390 else (40_000 if at < 200 else 16_000)
+	check_equal(split.slow_side(), FrameSplit.Slow.NONE, "quick frames, whatever came before: %s" % split.judged())
+
+
+func test_the_overlay_says_it_under_its_graph() -> void:
 	var overlay := _overlay(_view())
 	overlay.set_shown(true)
+	var label: Label = overlay.get_node("Root/Report")
 	overlay.read_window()
-	check((overlay.get_node("Root").get_child(1) as Label).text.contains("Which side is slow"), "and the readout")
+	check(label.text.begins_with("Which side is slow: measuring"), "too few frames yet: %s" % label.text)
+	for at in 60:
+		_whole_frame(overlay, at)
+	overlay.read_window()
+	check(label.text.begins_with("THE GRAPHICS ARE SLOW"), "2 of 50 ms are the game's: %s" % label.text)
 
 
 func test_f6_measures_each_part_and_f7_copies_the_report() -> void:
@@ -180,7 +204,7 @@ func test_f6_measures_each_part_and_f7_copies_the_report() -> void:
 		check(view.parts_off().size() <= 1, "one part off at a time")
 		if i == 100:
 			check(overlay.is_measuring(), "measuring still")
-			check((overlay.get_node("Root/Report") as Label).text.begins_with("Measuring"), "and it says so")
+			check((overlay.get_node("Root/Report") as Label).text.contains("Measuring each part"), "and it says so")
 			check(not overlay.copy_report(), "nothing to copy yet")
 	check(not overlay.is_measuring(), "done")
 	check_equal(seen, view.parts(), "each part was off in turn")

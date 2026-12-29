@@ -19,10 +19,14 @@ const HITCH_LEAST: float = 25.0
 const SPREAD_MS: PackedFloat32Array = [9.0, 17.5, 26.0, 34.5, 51.0]
 ## Frames of at most this many ms are quick enough: 60 a second, and a little.
 const QUICK_MS: float = 17.5
-## The fewest frames `slow_side` judges by.
+## `slow_side` judges the newest this many frames, at least JUDGED_LEAST of them, none longer than PAUSE_MS.
+const JUDGED: int = 120
 const JUDGED_LEAST: int = 30
+const PAUSE_MS: float = 250.0
+## The share of a frame from which the simulation's thread is as good as always busy.
+const TICK_BUSY: float = 0.8
 ## What `slow_side` answers.
-enum Slow { UNKNOWN, NONE, GAME, GRAPHICS }
+enum Slow { UNKNOWN, NONE, TICK, GAME, BOTH, GRAPHICS }
 
 ## The frames held.
 var held: int = 0
@@ -142,22 +146,39 @@ func spread() -> PackedInt32Array:
 	return out
 
 
-## Which side holds the frames back. The game's own work (ticks and scripts) that misses the display's
-## next picture is at least half of the frame, whatever the display's rate: the frame ends at the first
-## picture after it. When it is less than half, the frame waited for the graphics: the drawing handed
-## over on the main thread, the GPU behind it, or the browser and the display.
-func slow_side() -> Slow:
-	if held < JUDGED_LEAST:
+## Which side holds the newest frames back; `tick_ms`: the simulation's own time a frame, which a tick on
+## its own thread mostly spends beside the main thread's work. A tick busy nearly all the frame is the
+## game's. Else work on the main thread that misses the display's next picture is at least half of the
+## frame, whatever the display's rate (the frame ends at the first picture after it): the game's own
+## (ticks and scripts), the drawing, or only the two together. Less than half: the frame waited, for the
+## GPU, the browser or the display.
+func slow_side(tick_ms: float = 0.0) -> Slow:
+	var of: Vector3 = judged()
+	if of.x <= 0.0:
 		return Slow.UNKNOWN
-	var frame: float = mean(sorted(&"frame"))
-	if frame <= QUICK_MS:
+	if of.x <= QUICK_MS:
 		return Slow.NONE
-	return Slow.GAME if own_ms() >= frame * 0.5 else Slow.GRAPHICS
+	if tick_ms >= of.x * TICK_BUSY:
+		return Slow.TICK
+	var half: float = of.x * 0.5
+	if of.y >= half:
+		return Slow.GAME
+	return Slow.BOTH if of.y + of.z >= half and of.z < half else Slow.GRAPHICS
 
 
-## The game's own work in a frame, on the main thread (mean ms): its ticks and scripts.
-func own_ms() -> float:
-	return mean(sorted(&"ticks")) + mean(sorted(&"scripts"))
+## The newest JUDGED frames' mean ms: the frame, the game's own work on the main thread (ticks and
+## scripts), the drawing there. A pause (a hidden tab, a load) is no frame; ZERO with too few to say.
+func judged() -> Vector3:
+	var sum: Vector3 = Vector3.ZERO
+	var count: int = 0
+	for back in mini(held, JUDGED):
+		var at: int = posmod(_next - 1 - back, FRAMES)
+		var frame: float = _by_part[&"frame"][at]
+		if frame > PAUSE_MS:
+			continue
+		sum += Vector3(frame, _by_part[&"ticks"][at] + _by_part[&"scripts"][at], _by_part[&"drawing"][at])
+		count += 1
+	return sum / float(count) if count >= JUDGED_LEAST else Vector3.ZERO
 
 
 ## The held frames that stand out as hitches.

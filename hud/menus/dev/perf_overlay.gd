@@ -6,8 +6,7 @@ extends CanvasLayer
 ## everything, so switching the HUD's panels off leaves it).
 ##
 ## - **The readout**, over the last second (written once a second, so no string is made a frame):
-##   the frame rate; which side is slow, the graphics or the game's own work, in one plain line
-##   (`PerfReport.verdict`, over the last frames of `frame_split.gd`); the frame's mean and worst ms; the process ms (every script's `_process`) and
+##   the frame rate; the frame's mean and worst ms; the process ms (every script's `_process`) and
 ##   the measures the areas name to the developer's view (`DevView`: the Tick's steps, "Sim"; Feel's
 ##   step, "Feel"); the renderer's CPU ms and the GPU's where Godot reports it (never on the web);
 ##   the draw calls, primitives and canvas items of the last frame; the nodes; the video memory; the
@@ -15,6 +14,8 @@ extends CanvasLayer
 ## - **The frame graph** (`frame_graph.gd`; the owner, 2026-12-14, on frame pacing), beside the
 ##   readout: the last 120 frames as bars, each as tall as its ms and coloured by the ticks it ran, so a stutter
 ##   is seen as it happens.
+## - **Which side is slow**, the graphics or the game's own work, in one plain line under the graph
+##   (`PerfReport.verdict`, over the newest frames of `frame_split.gd`); the report begins with it.
 ## - **F4**, while it is shown: bodies drawn between ticks on or off (`DrawnPlaces.between`,
 ##   core/actors/drawn_places.gd), to see the difference; written under the graph.
 ## - **The switches**, while it is shown: the number keys 1 to 9, 0, minus, equals and the right
@@ -235,7 +236,7 @@ func report_text() -> String:
 	lines.append_array(PerfReport.machine_lines(get_tree(), settings, effects_row))
 	var measured: bool = _sweep != null and _sweep.is_done()
 	lines.append_array(PerfReport.parts_off_lines(view))
-	lines.append_array(PerfReport.split_lines(_split))
+	lines.append_array(PerfReport.split_lines(_split, _tick_ms()))
 	lines.append(_numbers_text)
 	if measured:
 		lines.append("MEASURED %d s AGO, every part on" % ((Time.get_ticks_msec() - _measured_at) / 1000))
@@ -261,7 +262,7 @@ func _step_measure(delta: float) -> void:
 	if not is_measuring() or not _sweep.step(delta):
 		return
 	if _whole_lines.is_empty():
-		_whole_lines = PerfReport.split_lines(_split)
+		_whole_lines = PerfReport.split_lines(_split, _tick_ms())
 	view.all_on()
 	if _sweep.off() != &"":
 		view.set_on(_sweep.off(), false)
@@ -383,8 +384,8 @@ func read_window() -> void:
 		readout[id] = ms
 		measured.append("%s %.2f" % [view.measure_label(id).to_lower(), ms])
 	var gpu: String = "%.2f" % readout[&"gpu_ms"] if float(readout[&"gpu_ms"]) > 0.0 else "n/a"
-	_numbers_text = "PERFORMANCE (F3)  %d fps\n%s\nframe %.2f ms, worst %.2f\nprocess %.2f ms (%s)\nrender cpu %.2f ms, gpu %s\ndraws %d, prims %d, items %d\nnodes %d, video %.0f MB\nticks a frame 0: %d%%, 1: %d%%, 2: %d%%, 3+: %d%%" % [
-		roundi(float(readout[&"fps"])), PerfReport.verdict(_split), readout[&"frame_ms"], readout[&"worst_ms"], readout[&"process_ms"], ", ".join(measured),
+	_numbers_text = "PERFORMANCE (F3)  %d fps\nframe %.2f ms, worst %.2f\nprocess %.2f ms (%s)\nrender cpu %.2f ms, gpu %s\ndraws %d, prims %d, items %d\nnodes %d, video %.0f MB\nticks a frame 0: %d%%, 1: %d%%, 2: %d%%, 3+: %d%%" % [
+		roundi(float(readout[&"fps"])), readout[&"frame_ms"], readout[&"worst_ms"], readout[&"process_ms"], ", ".join(measured),
 		readout[&"render_cpu_ms"], gpu, readout[&"draw_calls"], readout[&"primitives"], readout[&"canvas_items"], readout[&"nodes"], readout[&"video_mb"],
 		roundi(readout[&"steps_0"] * 100.0), roundi(readout[&"steps_1"] * 100.0), roundi(readout[&"steps_2"] * 100.0), roundi(readout[&"steps_3"] * 100.0)]
 	_write()
@@ -416,7 +417,12 @@ func _write() -> void:
 	if _graph != null:
 		_graph.caption = "F4  %s  bodies drawn between ticks" % ("on " if DrawnPlaces.between else "OFF")
 	_label.text = "\n".join(lines)
-	_report_label.text = _report_words()
+	_report_label.text = "%s\n%s" % [PerfReport.verdict(_split, _tick_ms()), _report_words()]
+
+
+## The simulation's own time a frame, over the last readout (the Tick's measure; 0 with none).
+func _tick_ms() -> float:
+	return float(readout.get(&"sim", 0.0))
 
 
 ## The report's line, under the graph: how long a measure still takes, what was just done, or its keys.

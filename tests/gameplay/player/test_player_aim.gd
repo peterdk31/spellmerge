@@ -497,9 +497,18 @@ func test_the_older_dash_ghost_is_the_more_fallen_apart() -> void:
 	var ghosts: Array[Sprite2D] = _ghosts(_dashing_wizard(&"move_right"))
 	check(ghosts.size() > 1, "a trail of ghosts")
 	for i in range(1, ghosts.size()):
-		var newer: float = (ghosts[i - 1].material as ShaderMaterial).get_shader_parameter(&"dissolve") as float
-		var older: float = (ghosts[i].material as ShaderMaterial).get_shader_parameter(&"dissolve") as float
-		check(newer < older, "ghost %d is more fallen apart than ghost %d" % [i, i - 1])
+		check(StaffLook.GHOST_DISSOLVE[i - 1] < StaffLook.GHOST_DISSOLVE[i], "ghost %d is more fallen apart than ghost %d" % [i, i - 1])
+	check_equal((ghosts[0].material as ShaderMaterial).get_shader_parameter(&"dissolves"), PackedFloat32Array(StaffLook.GHOST_DISSOLVE), "as its shader is told")
+
+
+func test_the_dash_ghosts_differ_in_nothing_that_starts_a_draw_call() -> void:
+	var wizard: Actor = _dashing_wizard(&"move_right")
+	var ghosts: Array[Sprite2D] = _ghosts(wizard)
+	for i in ghosts.size():
+		var ghost: Sprite2D = ghosts[i]
+		check(ghost.material == ghosts[0].material and ghost.modulate == Color.WHITE and ghost.self_modulate == Color.WHITE, "one material, no colour")
+		check_equal(ghost.region_rect.position.x, i * StaffLook.GHOST_MARK, "its picture's region says which it is")
+		check_equal(ghost.get_rect(), _sprite(wizard).get_rect(), "and it is as big as the staff")
 
 
 func test_the_dash_ghosts_hide_when_the_dash_ends() -> void:

@@ -153,6 +153,10 @@ A job reads the manager's arrays through members of its own of the same names, a
 
 Every 2D MultiMesh is made by `Batches.multimesh()` (box `Batches.WORLD`), never `MultiMesh.new()`. A batch may set its own box only if it can never be stale (`Batches.box_of`), never one worked out from where its instances are now. `tests/core/test_batches.gd` fails otherwise and for a scene MultiMesh with no `custom_aabb`.
 
+## What joins into one draw call
+
+Items one after another join when they have one texture (a page) and one material, are rects, and, on the web, **one colour of their own**: the Compatibility renderer starts a new draw call wherever an item's `modulate` or `self_modulate` differs from the last one's (the Mobile renderer does not; seen 2026-12-28, Godot 4.7.2). A colour in the draw command (`draw_texture_rect_region(..., colour)`) breaks nothing on either, nor does a sprite's region begun a fraction of a texel further on, which the web's shader can read as a number and take back (`dash_ghost.gdshader`, and the shared pages' marks; the Mobile renderer rounds it). Rounds and lines never join: many of them in the air are a batch (gameplay/feel/flown_shapes.gd).
+
 ## The render thread
 
 Desktop builds draw on a separate render thread (`tests/core/test_render_thread.gd`). So: a picture the game keeps writing goes through `TextureUpload.hand(image)`, never `ImageTexture.update`/`set_image` (`tests/core/test_texture_upload.gd`); RenderingServer calls only from the main thread; no `get_image()` or viewport read back during play; every font size and outline the HUD or Feel draws is in `GlyphWarmup`'s list (`tests/core/test_glyph_warmup.gd`).

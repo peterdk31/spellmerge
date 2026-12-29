@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://content/rooms/castle/wizards_room/wizards_room.tscn" id="scene"]
 [ext_resource type="JSON" path="res://content/rooms/castle/wizards_room/wizards_room.shape.json" id="shape"]
 [ext_resource type="Resource" path="res://content/rooms/castle/wizards_room/study_ambience.tres" id="ambience"]
+[ext_resource type="Resource" path="res://content/rooms/castle/wizards_room/study_shades.tres" id="shade_light"]
 
 [resource]
 script = ExtResource("base")
@@ -15,6 +16,7 @@ upright = true
 scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
 ambience = ExtResource("ambience")
+shade_light = ExtResource("shade_light")
 ambient = 0.76
 soft_light = 1.0
 body_lift = 1.12

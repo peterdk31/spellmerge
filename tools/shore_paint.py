@@ -186,19 +186,27 @@ Looks = dict[Path, Callable[[], Sheet]]
 def _drawn(job: tuple[str, str]) -> bytes:
     module, name = job
     looks: Looks = __import__(module).looks()
-    return next(draw for path, draw in looks.items() if path.name == name)().png()
+    return next(draw for path, draw in looks.items() if str(path) == name)().png()
 
 
-def run(module: str, looks: Looks, about: str, argv: list[str] | None) -> int:
-    """Writes the files of `module` (its `looks()`), or with --check fails when one differs. A process a core."""
+def file_name(path: Path) -> str:
+    return path.name.split("@")[0]
+
+
+def run(module: str, looks: Looks, about: str, argv: list[str] | None, called: Callable[[Path], str] = file_name) -> int:
+    """Writes the files of `module` (its `looks()`), or with --check fails when one differs; `called`: the name one is
+    asked for by. A process a core."""
     parser = argparse.ArgumentParser(description=about.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="write nothing; fail when a file differs")
     parser.add_argument("names", nargs="*", help="only these files (their names)")
     args = parser.parse_args(argv)
-    asked = [path for path in looks if not args.names or path.name.split("@")[0] in args.names]
+    unknown = set(args.names) - {called(path) for path in looks}
+    if unknown:
+        parser.error(f"no such name: {', '.join(sorted(unknown))}")
+    asked = [path for path in looks if not args.names or called(path) in args.names]
     status = 0
     with ProcessPoolExecutor() as pool:
-        for path, data in zip(asked, pool.map(_drawn, [(module, path.name) for path in asked])):
+        for path, data in zip(asked, pool.map(_drawn, [(module, str(path)) for path in asked])):
             if not args.check:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(data)

@@ -129,6 +129,45 @@ func test_what_is_shown_on_the_floor_threatens() -> void:
 	check(reader.threats(Vector2(100.0, 90.0), HURT).is_empty(), "not one far off")
 
 
+func test_players_keep_apart() -> void:
+	var reader := ThreatReader.new()
+	var here := Vector2(ThreatReader.KEEPS, 0.0)
+	var alone: float = reader._off_range(Vector2.ZERO, here, Vector2.ZERO)
+	reader.mates = PackedVector2Array([here + Vector2(0.0, ThreatReader.APART)])
+	check_equal(reader._off_range(Vector2.ZERO, here, Vector2.ZERO), alone, "one far enough off costs nothing")
+	reader.mates = PackedVector2Array([here + Vector2(0.0, 60.0)])
+	var beside: float = reader._off_range(Vector2.ZERO, here, Vector2.ZERO)
+	reader.mates = PackedVector2Array([here])
+	check(beside > alone and reader._off_range(Vector2.ZERO, here, Vector2.ZERO) > beside, "the nearer another stands, the worse the place")
+
+
+## The whole way from the party to the stick: beside a teammate, with nothing in the air, it walks off to the other side.
+func test_a_bot_walks_away_from_its_teammate() -> void:
+	var flow := root.get_node("Flow") as FlowScript
+	var bot := FarBot.new()
+	check(bot.join(0, FarBot.Mode.FIGHTER, root.get_node("PlayerInput"), flow), "it joins")
+	check(flow.start_run(0), "a run starts")
+	var wizard := flow.get_wizard(0) as Actor
+	var mate := Actor.new()
+	var foe := Actor.new()
+	foe.position = wizard.place() + Vector2(ThreatReader.KEEPS, 0.0)
+	bot.reader = ThreatReader.new()
+	bot.wizard = wizard
+	bot.foe = foe
+	bot.party = [wizard, mate] as Array[Actor]
+	bot.dashes = false
+	bot.floor_box = Rect2(wizard.place() - Vector2(500.0, 500.0), Vector2(1000.0, 1000.0))
+	for side: float in [1.0, -1.0]:
+		mate.position = wizard.place() + Vector2(0.0, 30.0 * side)
+		bot.ticks = 0
+		var frame := InputFrame.new()
+		bot.fill_frame(frame, 1.0 / 60.0)
+		check(frame.move.y * side < 0.0, "from one at %.0f px: %s" % [30.0 * side, frame.move])
+	bot.leave()
+	mate.free()
+	foe.free()
+
+
 ## It dashes from what is about to strike, to where nothing threatens, and else not at all.
 func test_it_dashes_only_into_a_free_place() -> void:
 	var bot := FarBot.new()

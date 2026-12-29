@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://content/rooms/shore/jungle_air.tres" id="air"]
 [ext_resource type="Resource" path="res://content/rooms/shore/rim/jungle_rim.tres" id="rim"]
 [ext_resource type="Resource" path="res://content/rooms/shore/jungle_slow_light.tres" id="slow_light"]
+[ext_resource type="Resource" path="res://content/rooms/shore/jungle_shades.tres" id="shade_light"]
 
 [resource]
 script = ExtResource("base")
@@ -18,6 +19,7 @@ kinds = Array[StringName]([&"fight"])
 scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
 depth_from = 0.55
+shade_light = ExtResource("shade_light")
 ambient = 0.53
 slow_light = ExtResource("slow_light")
 body_lift = 1.8

@@ -232,7 +232,7 @@ The owner: late bosses are too easy, above all from afar, and should hit harder.
 | --- | --- |
 | **Smoke, as it walks** | A turning ring of smoke, again and again, with coughs at you between them, while its round goes on (`AttackPlan.walks`) |
 | **Leaking light, and the light it took** | The candle it covers leaks rings of small flames from under the hood; as the hood lifts the rest bursts out, twice as quick. Watch which candle it goes to: they come from there (`AttackPlan.snuffs` with staffs) |
-| **Cap and sparks** | The slam, and rows of sparks at whoever kept away from it |
+| **Cap and sparks** | The slam, and fans of sparks at whoever kept away from it |
 | **Puff and cough** | Only for somebody near; in the second half not while the candles throw |
 | **The wicks flare up** (second half) | Laid as the twelve go out: the dead candles throw, one hour after another round the dial, about a second each. Each wick glows first; then it throws three fans of flames across, which light what they reach, so the light comes back with the hours struck, in 12 to 15 s, while smoke comes at you from the hours the other way round (`StaffPlant.rounds`, `LightRound`). The Snuffer goes on under it |
 | **The hours** (second half) | It strikes the hours at the middle of the dial: a ring of flames that turns one way and one of smoke the other. Only when the candles have done throwing, and soon after. These flames light candles too |
@@ -240,7 +240,7 @@ The owner: late bosses are too easy, above all from afar, and should hit harder.
 
 - **Its smoke spares the candles,** but for the Puff's and the Bell's: they would all be out by the shots alone, and the round is what puts them out.
 - **Its flames** are candle flames (gameplay/feel/README.md, "A candle's flame"), dark at the edge so they read on the gold floor.
-- **760 health,** the second half from 62 % of it, 72 px a second. A shot takes about 10 of 100, the Puff 18, the slam 27.
+- **760 health,** the second half from 75 % of it, 72 px a second. A shot takes about 10 of 100, the Puff 18, the slam 27.
 
 **Measured with one strong wizard who stays far** (two builds, four fights; four such wizards in brackets):
 

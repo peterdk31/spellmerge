@@ -22,6 +22,8 @@ extends Node2D
 const ActorsScript := preload("res://core/actors/actors.gd")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const LightBlockersScript := preload("res://gameplay/feel/light_blockers.gd")
+const BodyFactsScript := preload("res://gameplay/feel/body_facts.gd")
+const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 const NearestRoomsScript := preload("res://gameplay/feel/nearest_rooms.gd")
 const DarkEdgesScript := preload("res://gameplay/feel/dark_edges.gd")
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
@@ -55,9 +57,11 @@ var _edges: DarkEdgesScript = null
 var _laid_places: int = -1
 var _laid_world: int = -1
 var _on: bool = false
-var _ids: PackedInt32Array = PackedInt32Array()
-## Each actor id's lifted face (its instance; 0: none), how much of its eyes shows and is to show.
+## Which bodies have a face at all (most of a room's have none).
+var _faced: BodyFactsScript = BodyFactsScript.new(_has_face)
+## Each actor id's lifted face (its instance; 0: none) and the body's node it was lifted from, how much of its eyes shows and is to show.
 var _face: PackedInt64Array = PackedInt64Array()
+var _from: PackedInt64Array = PackedInt64Array()
 var _shown: PackedFloat32Array = PackedFloat32Array()
 var _want: PackedFloat32Array = PackedFloat32Array()
 ## The ids with a lifted face, the first `lifted` of them.
@@ -73,8 +77,8 @@ func _init() -> void:
 	top_level = true
 	z_as_relative = false
 	z_index = WARNING_Z
-	_ids.resize(ActorsScript.ACTORS)
 	_face.resize(ActorsScript.ACTORS)
+	_from.resize(ActorsScript.ACTORS)
 	_shown.resize(ActorsScript.ACTORS)
 	_want.resize(ActorsScript.ACTORS)
 	_up.resize(ActorsScript.ACTORS)
@@ -101,15 +105,15 @@ static func raise(look: CanvasItem, over: bool) -> void:
 
 ## Once a frame, `delta` real seconds on: `grid` is the world's (null: none), `table` the actor table's
 ## view, `light` whether the spell light is drawn and `blockers` what stands in its way (null: the "Shadows"
-## setting off, and nothing hides eyes).
-func step(delta: float, grid: RoomGrid, table: ActorsView, light: bool, blockers: LightBlockersScript) -> void:
+## setting off, and nothing hides eyes), `near` the bodies near the views (NearBodies): eyes far out of sight stay as they were.
+func step(delta: float, grid: RoomGrid, table: ActorsView, light: bool, blockers: LightBlockersScript, near: NearBodiesScript) -> void:
 	_lay(grid)
 	var was: bool = _on
 	_on = any and light and table != null
 	if not _on and not was:
 		return
 	if _on:
-		_lift_eyes(delta, table, blockers)
+		_lift_eyes(delta, table, blockers, near)
 		_lay_rings(table)
 	else:
 		_lower_all()
@@ -138,15 +142,17 @@ func _lay(grid: RoomGrid) -> void:
 	_edges = DarkEdgesScript.new(NearestRoomsScript.new(rects, number_of)) if any else null
 
 
-func _lift_eyes(delta: float, table: ActorsView, blockers: LightBlockersScript) -> void:
-	# A body gone took its face along, or its id was closed with the body kept (a remnant).
+func _lift_eyes(delta: float, table: ActorsView, blockers: LightBlockersScript, near: NearBodiesScript) -> void:
+	var nodes: PackedInt64Array = table.nodes()
+	# A body gone took its face along, or its id was closed with the body kept (a remnant), or is another's by now.
 	for i in range(lifted - 1, -1, -1):
-		if not table.is_open(_up[i]):
+		if not table.is_open(_up[i]) or nodes[_up[i]] != _from[_up[i]]:
 			_lower(i)
 	_turn = (_turn + 1) % LOOK_EVERY
-	var count: int = table.open_ids(_ids)
-	for i in count:
-		var id: int = _ids[i]
+	for i in near.count:
+		var id: int = near.ids[i]
+		if not _faced.of(id, nodes[id]):
+			continue
 		var body := table.node_of(id) as Actor
 		var face: Face = body.face() if body != null and body.is_inside_tree() else null
 		var at: Vector2 = body.seen.place_seen() if face != null else Vector2.INF
@@ -163,6 +169,7 @@ func _lift_eyes(delta: float, table: ActorsView, blockers: LightBlockersScript) 
 			if _face[id] != 0:
 				_lower(_up.find(id))
 			_face[id] = held
+			_from[id] = nodes[id]
 			_shown[id] = _want[id]
 			_up[lifted] = id
 			lifted += 1
@@ -171,6 +178,10 @@ func _lift_eyes(delta: float, table: ActorsView, blockers: LightBlockersScript) 
 			face.lay_eyes_over(EYES_Z, dark * _shown[id])
 		else:
 			face.lift_eyes(EYES_Z, Color(face.glow, face.glow.a * _shown[id]))
+
+
+static func _has_face(body: Actor) -> bool:
+	return body.face() != null
 
 
 ## Whether something solid stands before the eyes at `eyes` of a body whose feet are at the height `feet`.

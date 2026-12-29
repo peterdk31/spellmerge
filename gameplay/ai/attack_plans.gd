@@ -355,7 +355,7 @@ static func begin(brain: AIBrain) -> bool:
 		brain.actor.snuffing.begin(plan.snuffs, light_of(brain, plan))
 	if plan.digs != null and brain.actor.events != null:
 		var way: Vector2 = Actor.place_of(brain.target) - brain.actor.place()
-		brain.actor.events.prop_dig_requested.emit(brain.actor.id, plan.digs, brain.actor.place() + way.limit_length(plan.digs.ahead))
+		brain.actor.events.prop_dig_requested.emit(brain.actor.id, plan.digs, brain.actor.place() + brain.actor.digs.toward(way, plan.digs))
 	if plan.raises > 0 and brain.actor.events != null:
 		brain.actor.events.props_raise_requested.emit(brain.actor.id, plan.raises)
 	return true

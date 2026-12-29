@@ -8,12 +8,15 @@ extends ActorComponent
 const ActorsScript := preload("res://core/actors/actors.gd")
 ## The purpose of its rolls (core/sim/README.md, "Chance").
 const DOOR: StringName = &"burrow_door"
+const SOUGHT: StringName = &"burrow_sought"
 
 ## State: the props and their births (`Actors.key_of`: an id is used again), the state each is filled in by, and how many doors were drawn.
 var ids: PackedInt32Array = PackedInt32Array()
 var keys: PackedInt64Array = PackedInt64Array()
 var fills: Array[StringName] = []
 var drawn: int = 0
+## Which side the next is dug on (`PropDig.aside`).
+var left: bool = false
 
 
 ## Flow stood the prop `id` for `dig`; those that are gone or filled in are forgotten.
@@ -50,6 +53,13 @@ func count(dig: PropDig) -> int:
 		var prop: Actor = _prop(id)
 		many += int(prop != null and prop.prop.id == dig.prop and dig.counts.has(prop.state_triggers.state_id()))
 	return many
+
+
+## How far from the body the next prop of `dig` is looked for, with `way` the way to its target; the one after it lies on
+## the other side.
+func toward(way: Vector2, dig: PropDig) -> Vector2:
+	left = not left
+	return DMath.rotated(way.limit_length(dig.ahead), deg_to_rad(-dig.aside if left else dig.aside))
 
 
 ## Whether `dig` may add another with those now in play.
@@ -94,7 +104,8 @@ func nearest(move: BurrowMove) -> int:
 	return best
 
 
-## A door of `move` by a roll, another than `but` unless it is the only one; NONE with none.
+## A door of `move` by a roll, or the nearest to a player who is drawn (`BurrowMove.seeks`), another than `but` unless it
+## is the only one; NONE with none.
 func draw(move: BurrowMove, but: int) -> int:
 	var doors := PackedInt32Array()
 	for id: int in ids:
@@ -104,7 +115,32 @@ func draw(move: BurrowMove, but: int) -> int:
 		return but if but != ActorsScript.NONE and is_door(but, move) else ActorsScript.NONE
 	drawn += 1
 	var game: Sim = actor.sim if actor.sim != null else Sim.found(actor)
+	if move.seeks:
+		var sought: Actor = _a_player(game)
+		if sought != null:
+			return _nearest_to(doors, sought.place(), move)
 	return doors[game.chance_int(DOOR, actor.actors.key_of(actor.id), drawn, doors.size()) if game != null else 0]
+
+
+## The door of `doors` nearest to `at`.
+func _nearest_to(doors: PackedInt32Array, at: Vector2, move: BurrowMove) -> int:
+	var best: int = doors[0]
+	for id in doors:
+		if spot(id, move).distance_squared_to(at) < spot(best, move).distance_squared_to(at):
+			best = id
+	return best
+
+
+## A player in play in its room, by a roll; null with none.
+func _a_player(game: Sim) -> Actor:
+	var found: Array[Actor] = []
+	for seat in ActorsScript.SEATS:
+		var one := actor.actors.node_of(actor.actors.home_of_seat(seat)) as Actor
+		if one != null and one.is_present() and not one.is_down() and one.room == actor.room:
+			found.append(one)
+	if found.is_empty():
+		return null
+	return found[game.chance_int(SOUGHT, actor.actors.key_of(actor.id), drawn, found.size()) if game != null else 0]
 
 
 ## The prop `id` it dug, or null once that is gone.

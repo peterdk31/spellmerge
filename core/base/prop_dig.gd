@@ -18,6 +18,9 @@ extends Resource
 @export_range(1, 16) var most_of_all: int = 2
 ## How far from the body, toward its target, its place is looked for (px).
 @export_range(0.0, 400.0) var ahead: float = 56.0
+## How far off that line it is looked for, to one side and the other in turn (degrees): what stands on the line itself
+## takes every shot its target fires at the body.
+@export_range(0.0, 90.0) var aside: float = 0.0
 ## How far from there the nearest free place is looked for (px); none: nothing is dug.
 @export_range(0.0, 400.0) var within: float = 240.0
 ## The gesture its body makes as it digs with no staff (`BodyGesture.cue`; none: the wind-up of any cast).

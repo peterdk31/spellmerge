@@ -22,6 +22,9 @@ extends Resource
 @export var at_rest: bool = false
 ## Its aim goes with its target all through; else it holds the line it began with.
 @export var follows: bool = false
+## With `follows`: the most its aim turns after its target, degrees a second, from the line it began with (0: it is on
+## them at once), and it never leads: a stream that is dragged after whoever walks round it, and that they outwalk.
+@export_range(0.0, 360.0) var drags: float = 0.0
 ## Its body stands with its feet planted all through, a blow with its whole weight in it: its place in its room
 ## (`AIProfile.most_below`, `stays_in`) walks it on only once it is over. What would hurt it still moves it.
 @export var rooted: bool = false
@@ -193,6 +196,8 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 	if opening != null:
 		for line: String in opening.problems():
 			found.append("opening: %s" % line)
+	if drags > 0.0 and not follows:
+		found.append("drags its aim after its target, so it needs follows.")
 	if by_circle and (hooks != null or each_another):
 		found.append("its circle casts it (by_circle), so it hooks nothing and takes no other aim.")
 	if each_another and (staffs.size() < 2 or not (gap > 0.0)):

@@ -186,7 +186,7 @@ Looks = dict[Path, Callable[[], Sheet]]
 def _drawn(job: tuple[str, str]) -> bytes:
     module, name = job
     looks: Looks = __import__(module).looks()
-    return next(draw for path, draw in looks.items() if path.name == name)().png()
+    return next(draw for path, draw in looks.items() if str(path) == name)().png()
 
 
 def run(module: str, looks: Looks, about: str, argv: list[str] | None) -> int:
@@ -198,7 +198,7 @@ def run(module: str, looks: Looks, about: str, argv: list[str] | None) -> int:
     asked = [path for path in looks if not args.names or path.name.split("@")[0] in args.names]
     status = 0
     with ProcessPoolExecutor() as pool:
-        for path, data in zip(asked, pool.map(_drawn, [(module, path.name) for path in asked])):
+        for path, data in zip(asked, pool.map(_drawn, [(module, str(path)) for path in asked])):
             if not args.check:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(data)

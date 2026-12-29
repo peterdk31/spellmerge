@@ -7,6 +7,8 @@
 [ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="5"]
 [ext_resource type="Script" path="res://core/base/prop_base.gd" id="6"]
 [ext_resource type="Texture2D" path="res://content/props/driftwood/still_b@2x.png" id="7"]
+[ext_resource type="Texture2D" path="res://content/props/driftwood/thrown@2x.png" id="thrown"]
+[ext_resource type="Texture2D" path="res://content/props/driftwood/thrown_b@2x.png" id="thrown_b"]
 
 [sub_resource type="Resource" id="still_layer"]
 script = ExtResource("4")
@@ -17,8 +19,11 @@ offset = Vector2(0, 2)
 [sub_resource type="Resource" id="still_look"]
 script = ExtResource("5")
 layers = Array[ExtResource("4")]([SubResource("still_layer")])
-casts = 28.0
+casts = 55.5
 casts_shape = true
+casts_art = ExtResource("thrown")
+casts_others = Array[Texture2D]([ExtResource("thrown_b")])
+casts_below = 52.0
 
 [resource]
 script = ExtResource("6")

@@ -66,7 +66,7 @@ func _put(holder: Node, look: PropStateLook, ground: Rect2, place: Vector2) -> v
 	var at := Vector2.ZERO
 	if look.casts_shape:
 		var body: PropLayer = look.layers[0] if not look.layers.is_empty() else null
-		art = look.casts_art
+		art = PropLayer.pick_at(look.casts_art, look.casts_others, place)
 		if art == null and body != null:
 			art = body.drawing_at(place)
 			region = Rect2i(Vector2i(body.rest_frame() * body.frame_px().x, 0), body.frame_px())

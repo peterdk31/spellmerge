@@ -4,7 +4,7 @@ extends "res://tests/support/screenshot.gd"
 ## under way, two at one door and one at another, the count half run (chamber_doors_vote), and held by a
 ## revive (chamber_doors_held); the party spread out over the room (chamber_doors_spread); and
 ## the held Y map in that room (chamber_map_open) and the large map, its line saying nobody teleports
-## here (chamber_map_full).
+## here (chamber_map_full); and the screen in four, every door's sign in each (chamber_doors_split).
 
 const ChamberMaps := preload("res://tests/support/hand_made_chambers.gd")
 const ROOM: int = 2
@@ -79,6 +79,13 @@ func take() -> void:
 		_key(input, KEY_E, down)
 	await settle(30)
 	_play_by(input, device)
+	# (Parted past the room's edge: one picture holds the party in it.)
+	root.get_node("Feel").call("set_split_mode", SplitScreenSetting.EQUAL)
+	var room := Rect2(at[0], Vector2.ZERO).expand(at[1]).expand(at[2])
+	var far := Vector2(330.0, 0.0)
+	_stand(flow, [room.position + Vector2(30.0, 30.0), Vector2(room.end.x, room.position.y + 60.0) + far, Vector2(room.position.x + 30.0, room.end.y - 40.0), room.end + far - Vector2(0.0, 40.0)])
+	await settle(150)
+	await shot("chamber_doors_split")
 	# The fourth goes down by the two at the door: its revive holds the count.
 	_stand(flow, [at[0], at[0] + Vector2(18.0, 0.0), at[1], at[0] + Vector2(34.0, 30.0)])
 	await settle(120)

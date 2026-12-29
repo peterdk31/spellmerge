@@ -10,8 +10,12 @@ card's picture (tools/icon_art.py), the Spellmerger's anvil, the hollow's shrine
 The fights for one sort of card are a family: one card, and over it one great mark that breaks its edge,
 so every two differ in outline as well as colour.
 
-One sheet, a column a kind (`ICONS`, in order): each 32 x 32 world units (64 x 64 art pixels), and under
-it the same parts drawn small, 16 x 16 units (32 x 32 art pixels), for a map.
+One sheet, a column a kind (`ICONS`, in order), drawn whole at three sizes, one under the other: 64, 32 and
+16 art pixels a side (`SIDES`), so a map shows it small without a pixel of it lost. After them the mark of a
+fight behind a door, two strays' staffs crossed (`fight_mark`), MARK art pixels a side.
+
+The kinds find their column by the region of their `icon` (content/room_kinds/), so a new kind goes last,
+and `gameplay/feel/kind_icon.gd` knows the sizes and the mark.
 
     tools/kind_icon_art.py           # writes the sheet
     tools/kind_icon_art.py --check   # fails when the file differs from what the rules draw
@@ -33,6 +37,8 @@ from staff_art import Canvas  # noqa: E402
 
 SHEET = sr.ROOT / "art/room_kinds/icons@2x.png"
 SIZE = 32
+SIDES = (64, 32, 16)
+MARK = 30
 
 
 def placed(parts: list[Part], x: float, y: float, scale: float = 1.0, turn: float = 0.0) -> list[Part]:
@@ -57,57 +63,47 @@ def card(wide: float = 8.0, tall: float = 11.0) -> list[Part]:
 def cards() -> list[Part]:
     """Three cards in a fan, a gold star on the foremost."""
     return [
-        *placed(card(5.6, 9.6), 8.6, 16.6, turn=-0.42),
-        *placed(card(5.6, 9.6), 23.4, 16.6, turn=0.42),
-        *placed(card(6.8, 11.4), 16.0, 15.8),
-        moved(poly(_star(4, 7.4, 2.5), bevel=0.8, material="Spark", glint=True), 16.0, 15.8),
+        *placed(card(5.6, 9.6), 8.6, 18.0, turn=-0.42),
+        *placed(card(5.6, 9.6), 23.4, 18.0, turn=0.42),
+        *placed(card(6.8, 11.4), 16.0, 17.2),
+        moved(poly(_star(4, 7.4, 2.5), bevel=0.8, material="Spark", glint=True), 16.0, 17.2),
     ]
 
 
-def _marked(mark: list[Part]) -> list[Part]:
-    return [*placed(card(9.0, 12.0), 16.0, 17.6), *mark]
+def _marked(mark: list[Part], wide: float = 8.0, tall: float = 11.0) -> list[Part]:
+    return [*placed(card(wide, tall), 16.0, 17.6), *mark]
 
 
 def fire() -> list[Part]:
     """A card burning: a flame as tall as the picture."""
-    return _marked(placed(icon_art.fire(), 1.6, 0.8, 1.86))
+    return _marked(placed(icon_art.fire(), 1.2, 0.2, 1.9), 9.0, 12.0)
 
 
 def melee() -> list[Part]:
-    """A card run through by a broad sword, its point and its hilt out over the corners."""
-    def laid(part: Part) -> Part:
-        return moved(part, 16.0, 16.0, 1.0, turn=0.72)
-    return _marked([
-        laid(poly([(-3.0, -14.0), (0.0, -19.0), (3.0, -14.0), (3.0, 7.0), (-3.0, 7.0)], bevel=1.4, material="Bone", glint=True)),
-        laid(box(-0.5, -13.0, 0.5, 6.0, bevel=0.0, colour=PALETTE["Bone"][0], seam=False)),
-        laid(box(-1.5, 8.0, 1.5, 15.0, bevel=0.7, material="Wood", surface="wrap")),
-        laid(ball((0.0, 16.0), 2.2, 2.2, material="Spark", glint=True)),
-        laid(box(-7.0, 6.0, 7.0, 9.0, bevel=0.8, corner=1.0, material="Spark")),
-    ])
+    """A card and the katana as its own card shows it, cutting past the card's edges."""
+    return _marked(placed(icon_art.katana(), 0.0, 1.0, 1.94), 7.4, 10.4)
 
 
 def triggers() -> list[Part]:
-    """Three triggers' cards, each with its own picture as it breaks its edge: a clock, a foe's skull and a shot's burst."""
+    """A card going off as its clock runs out: a shot's burst breaking out of it, a clock before it."""
     return [
-        *placed(card(6.0, 8.6), 7.8, 12.0, turn=-0.2), *placed(card(6.0, 8.6), 24.2, 12.0, turn=0.2),
-        ball((7.6, 9.6), 6.6, 6.6, lean=0.4, material="Spark", glint=True),
-        ball((7.6, 9.6), 4.7, 4.7, colour=PALETTE["Bone"][2]),
-        rod((7.6, 9.6), (7.6, 6.4), 0.7, colour=OUTLINE, seam=False), rod((7.6, 9.6), (10.0, 9.6), 0.7, colour=OUTLINE, seam=False),
-        *placed(icon_art.on_kill(), 17.4, 3.4, 0.88),
-        *placed(card(6.4, 9.2), 16.0, 21.4),
-        moved(poly(_star(8, 9.2, 4.4), bevel=1.0, material="Fire", glint=True), 16.0, 21.6),
-        moved(poly(_star(8, 5.4, 2.8), bevel=0.6, material="Spark", seam=False), 16.0, 21.6),
+        *placed(card(8.6, 12.0), 18.6, 15.0),
+        moved(poly(_star(8, 12.6, 6.2), bevel=1.2, material="Fire", glint=True), 18.8, 12.8),
+        moved(poly(_star(8, 7.6, 4.0), bevel=0.8, material="Spark", seam=False), 18.8, 12.8),
+        ball((9.4, 22.0), 8.6, 8.6, lean=0.4, material="Spark", glint=True),
+        ball((9.4, 22.0), 6.2, 6.2, colour=PALETTE["Bone"][2]),
+        rod((9.4, 22.0), (9.4, 17.6), 0.9, colour=OUTLINE, seam=False), rod((9.4, 22.0), (12.8, 22.0), 0.9, colour=OUTLINE, seam=False),
     ]
 
 
 def elements() -> list[Part]:
-    """The four elements a chest may give, each as its own card shows it: flame, ice, bolt and drop."""
+    """The four elements a chest may give, each as its own card shows it: flame, ice, bolt and drop, round a card."""
     return _marked([
-        *placed(icon_art.fire(), 0.6, 0.6, 0.94),
-        *placed(icon_art.frost(), 16.4, 0.6, 0.94),
-        *placed(icon_art.lightning(), 0.6, 16.4, 0.94),
-        *placed(icon_art.water(), 16.4, 16.4, 0.94),
-    ])
+        *placed(icon_art.lightning(), 0.0, 10.4, 0.9),
+        *placed(icon_art.frost(), 17.2, 10.2, 0.9),
+        *placed(icon_art.water(), 8.8, 17.0, 0.9),
+        *placed(icon_art.fire(), 8.4, 0.0, 0.98),
+    ], 6.4, 9.4)
 
 
 # --- Other rewards -------------------------------------------------------------------------------------
@@ -233,15 +229,18 @@ def challenge() -> list[Part]:
 
 
 def rune_hollow() -> list[Part]:
-    """The hollow's shrine, a rune alight on it and its crystal over it, runedust heaped at its foot."""
+    """A great heap of runedust, as it lies where it drops, the hollow's shrine with its crystal behind it."""
     ice = PALETTE["Ice"]
+    heap = [(0.8, 31.0), (1.4, 27.6), (4.0, 22.6), (7.6, 19.4), (11.6, 18.2), (15.6, 19.4), (19.2, 22.6), (22.0, 27.6), (22.8, 31.0)]
+    specks = ((7.0, 24.0), (11.0, 21.0), (12.6, 25.6), (16.4, 23.6), (18.6, 27.6), (4.4, 28.4), (14.6, 28.8), (8.8, 28.4))
     return [
-        box(6.0, 26.6, 26.0, 30.8, bevel=0.8, corner=0.6, material="Stone", raised=True),
-        poly([(9.4, 27.0), (10.8, 14.0), (21.2, 14.0), (22.6, 27.0)], bevel=1.2, material="Stone", raised=True),
-        box(8.4, 11.6, 23.6, 15.0, bevel=0.8, corner=0.6, material="Stone", raised=True),
-        *[rod(a, b, 0.8, colour=ice[1], seam=False) for a, b in (((16.0, 17.2), (16.0, 25.8)), ((13.2, 17.4), (16.0, 21.2)), ((18.8, 17.4), (16.0, 21.2)))],
-        poly([(16.0, 0.8), (20.8, 6.4), (16.0, 12.2), (11.2, 6.4)], bevel=1.5, material="Ice", glint=True),
-        *[poly([(x - 5.4, 31.0), (x - 3.2, 26.6), (x, 24.0), (x + 3.2, 26.6), (x + 5.4, 31.0)], bevel=1.4, material="Mana", surface="speckle", glint=True) for x in (6.4, 25.6)],
+        box(13.0, 26.8, 31.0, 31.0, bevel=0.8, corner=0.6, material="Stone", raised=True),
+        poly([(15.8, 27.0), (17.0, 13.0), (27.0, 13.0), (28.2, 27.0)], bevel=1.2, material="Stone", raised=True),
+        box(14.6, 10.8, 29.4, 14.2, bevel=0.8, corner=0.6, material="Stone", raised=True),
+        *[rod(a, b, 0.75, colour=ice[1], seam=False) for a, b in (((22.0, 16.0), (22.0, 24.6)), ((19.4, 16.2), (22.0, 19.6)), ((24.6, 16.2), (22.0, 19.6)))],
+        poly([(22.0, 0.8), (26.4, 5.8), (22.0, 11.2), (17.6, 5.8)], bevel=1.4, material="Ice", glint=True),
+        poly(heap, bevel=2.6, material="Mana"),
+        *[box(x, y, x + 1.0, y + 1.0, bevel=0.0, colour=PALETTE["Bone"][2] if n % 3 == 0 else ice[2], seam=False) for n, (x, y) in enumerate(specks)],
     ]
 
 
@@ -351,11 +350,36 @@ ICONS: dict[str, Callable[[], list[Part]]] = {
 }
 
 
+def fight_mark() -> list[Part]:
+    """Two strays' staffs crossed on a dark plate, so they read over whatever is under them: there is a fight first."""
+    return [
+        box(0.4, 0.4, 14.6, 14.6, bevel=0.0, corner=3.0, colour=OUTLINE),
+        *placed(_staffs(), 0.6, 0.8, 1.06),
+    ]
+
+
+def _staffs() -> list[Part]:
+    return [
+        part for side in (-1.0, 1.0) for part in (
+            rod((6.5 - side * 4.4, 11.2), (6.5 + side * 3.0, 3.8), 1.15, material="Bone"),
+            ball((6.5 + side * 3.5, 3.3), 2.3, 2.3, material="Fire", glint=True))
+    ]
+
+
+def drawn(parts: list[Part], side: int) -> Canvas:
+    """A picture of SIZE world units drawn at `side` art pixels a side."""
+    scale = side / (SIZE * sr.DETAIL)
+    return sr.draw(placed(parts, 0.0, 0.0, scale), side // sr.DETAIL, side // sr.DETAIL)
+
+
 def sheet() -> Canvas:
-    out = Canvas(SIZE * sr.DETAIL * len(ICONS), SIZE * sr.DETAIL + SIZE)
-    for at, draw in enumerate(ICONS.values()):
-        out.blit(sr.draw(draw(), SIZE, SIZE), at * SIZE * sr.DETAIL, 0)
-        out.blit(sr.draw_1x(draw(), SIZE, SIZE), at * SIZE * sr.DETAIL, SIZE * sr.DETAIL)
+    out = Canvas(SIDES[0] * len(ICONS) + MARK, sum(SIDES))
+    for at, icon in enumerate(ICONS.values()):
+        top = 0
+        for side in SIDES:
+            out.blit(drawn(icon(), side), at * SIDES[0], top)
+            top += side
+    out.blit(sr.draw(fight_mark(), MARK // sr.DETAIL, MARK // sr.DETAIL), SIDES[0] * len(ICONS), 0)
     return out
 
 

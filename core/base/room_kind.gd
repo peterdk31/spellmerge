@@ -170,6 +170,12 @@ const LAYOUT_META: StringName = &"room_kind"
 ## pixels as text, a row a line: `#` its light's lit shade, `+` its base shade, `.` none (drawn with a
 ## dark edge round its pixels). Empty: nothing is told (a room meant to be found, a secret one).
 @export_multiline var symbol: String = ""
+## Its icon: what a chamber run's door into a room of the kind shows, and its Y map: a picture on the
+## icons' sheet (tools/kind_icon_art.py). Every kind a chamber run can lay has one
+## (`tests/content/room_kinds/test_kind_icons.gd`); null: a kind only a world run lays.
+@export var icon: Texture2D = null
+## Its icon says itself that there is a fight (a boss's skull): its door's sign wears no mark of one.
+@export var icon_shows_fight: bool = false
 
 ## The most `light_tint` may be: a room keeps its own colours under its kind's light.
 const LIGHT_TINT_MOST: float = 0.5

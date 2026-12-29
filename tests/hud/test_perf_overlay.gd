@@ -4,6 +4,7 @@ extends "res://tests/support/suite.gd"
 ## its readout has every number it shows.
 
 const PerfOverlay := preload("res://hud/menus/dev/perf_overlay.gd")
+const PerfReport := preload("res://hud/menus/dev/perf_report.gd")
 const FrameSplit := preload("res://hud/menus/dev/frame_split.gd")
 
 
@@ -122,6 +123,41 @@ func test_a_frame_is_split_into_ticks_scripts_drawing_and_waiting() -> void:
 	check_equal(Array(split.sorted(&"waiting")), [10.0, 10.0, 10.0], "and the rest waits")
 	check_equal(Array(split.spread()), [0, 0, 3, 0, 0, 0], "each under 26 ms")
 	check_equal(split.hitches(), 0, "none a hitch")
+
+
+## `frames` frames of `frame` ms with `own` ms of the game's own work and `drawing` ms of drawing.
+func _judged(frame: int, own: int, drawing: int, frames: int = 60) -> FrameSplit:
+	var split := FrameSplit.new()
+	for at in frames + 1:
+		var began: int = at * frame * 1000
+		split.ticks_begin(began)
+		split.scripts_begin(began + 1000)
+		split.draw_begin(began + own * 1000)
+		split.draw_end(began + (own + drawing) * 1000)
+	return split
+
+
+func test_it_says_which_side_is_slow() -> void:
+	var cases: Array[Array] = [
+		[16, 12, 2, "Nothing is slow"],
+		[8, 6, 1, "Nothing is slow"],
+		[25, 18, 2, "THE GAME'S OWN WORK IS SLOW: 18 of a frame's 25 ms"],
+		# A 60 a second display: just late for its picture, the rest of the next one is waited out.
+		[33, 18, 2, "THE GAME'S OWN WORK IS SLOW"],
+		[20, 6, 1, "THE GRAPHICS ARE SLOW: 14 of a frame's 20 ms"],
+		# A browser drawing on the processor: the drawing itself holds the main thread.
+		[40, 6, 30, "THE GRAPHICS ARE SLOW"],
+	]
+	for case: Array in cases:
+		var words: String = PerfReport.verdict(_judged(case[0], case[1], case[2]), false)
+		check(words.begins_with(case[3]), "a frame of %d ms, %d the game's own, %d drawing: %s" % [case[0], case[1], case[2], words])
+	check(PerfReport.verdict(_judged(25, 18, 2), true).contains("RENDERER'S THREAD"), "a renderer's own thread: its wait is timed as scripts")
+	check(PerfReport.verdict(_judged(25, 18, 2, 5)).contains("measuring"), "too few frames to say")
+	check(PerfReport.split_lines(_judged(20, 6, 1))[0].begins_with("THE GRAPHICS"), "the report says it first")
+	var overlay := _overlay(_view())
+	overlay.set_shown(true)
+	overlay.read_window()
+	check((overlay.get_node("Root").get_child(1) as Label).text.contains("Which side is slow"), "and the readout")
 
 
 func test_f6_measures_each_part_and_f7_copies_the_report() -> void:

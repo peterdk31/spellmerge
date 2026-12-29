@@ -17,6 +17,12 @@ const HITCH_TIMES: float = 2.0
 const HITCH_LEAST: float = 25.0
 ## The longest a frame may be (ms) to end up under each heading of `spread`; longer goes in the last.
 const SPREAD_MS: PackedFloat32Array = [9.0, 17.5, 26.0, 34.5, 51.0]
+## Frames of at most this many ms are quick enough: 60 a second, and a little.
+const QUICK_MS: float = 17.5
+## The fewest frames `slow_side` judges by.
+const JUDGED_LEAST: int = 30
+## What `slow_side` answers.
+enum Slow { UNKNOWN, NONE, GAME, GRAPHICS }
 
 ## The frames held.
 var held: int = 0
@@ -134,6 +140,24 @@ func spread() -> PackedInt32Array:
 			at += 1
 		out[at] += 1
 	return out
+
+
+## Which side holds the frames back. The game's own work (ticks and scripts) that misses the display's
+## next picture is at least half of the frame, whatever the display's rate: the frame ends at the first
+## picture after it. When it is less than half, the frame waited for the graphics: the drawing handed
+## over on the main thread, the GPU behind it, or the browser and the display.
+func slow_side() -> Slow:
+	if held < JUDGED_LEAST:
+		return Slow.UNKNOWN
+	var frame: float = mean(sorted(&"frame"))
+	if frame <= QUICK_MS:
+		return Slow.NONE
+	return Slow.GAME if own_ms() >= frame * 0.5 else Slow.GRAPHICS
+
+
+## The game's own work in a frame, on the main thread (mean ms): its ticks and scripts.
+func own_ms() -> float:
+	return mean(sorted(&"ticks")) + mean(sorted(&"scripts"))
 
 
 ## The held frames that stand out as hitches.

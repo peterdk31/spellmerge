@@ -51,7 +51,7 @@ static func _display_rate() -> String:
 
 ## Where the frames `split` holds went: a line a part, how long the frames were, and the hitches.
 static func split_lines(split: FrameSplit) -> PackedStringArray:
-	var out := PackedStringArray(["Frames: the last %d; ms        mean  median     95%%   worst" % split.held])
+	var out := PackedStringArray([verdict(split), "Frames: the last %d; ms        mean  median     95%%   worst" % split.held])
 	for part in FrameSplit.PARTS:
 		var column: PackedFloat32Array = split.sorted(part)
 		out.append("  %-26s %7.2f %7.2f %7.2f %7.2f" % [_part_word(part), FrameSplit.mean(column), FrameSplit.at_share(column, 0.5), FrameSplit.at_share(column, 0.95), FrameSplit.at_share(column, 1.0)])
@@ -63,6 +63,24 @@ static func split_lines(split: FrameSplit) -> PackedStringArray:
 		out.append("(the renderer has a thread of its own here: its drawing is not timed, and waiting for it counts as scripts)")
 	out.append("Frames by length: %s; hitches %d" % [", ".join(words), split.hitches()])
 	return out
+
+
+## Which side is slow, in one plain line (`FrameSplit.slow_side`). With a renderer on a thread of its own
+## (`render_apart`) the wait for it is timed as scripts, and the line says so.
+static func verdict(split: FrameSplit, render_apart: bool = MachineInfoScript.render_thread_separate()) -> String:
+	var side: FrameSplit.Slow = split.slow_side()
+	if side == FrameSplit.Slow.UNKNOWN:
+		return "Which side is slow: measuring..."
+	var frame: float = FrameSplit.mean(split.sorted(&"frame"))
+	var own: float = split.own_ms()
+	match side:
+		FrameSplit.Slow.GAME:
+			if render_apart:
+				return "THE GAME'S OWN WORK, OR WAITING FOR THE RENDERER'S THREAD, IS SLOW: %.0f of a frame's %.0f ms" % [own, frame]
+			return "THE GAME'S OWN WORK IS SLOW: %.0f of a frame's %.0f ms" % [own, frame]
+		FrameSplit.Slow.GRAPHICS:
+			return "THE GRAPHICS ARE SLOW: %.0f of a frame's %.0f ms" % [frame - own, frame]
+	return "Nothing is slow: a frame takes %.0f ms, %.0f of them the game's own work" % [frame, own]
 
 
 ## What `sweep` found: the whole picture's frame, then each part's with that part off (`view`'s words).

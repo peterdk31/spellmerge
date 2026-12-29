@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-29: F3 says which side is slow
+
+The performance overlay (F3) and the report it copies (F7) say in one plain line whether the graphics or the game's own work holds the frame rate back, on the web too.
+
 ## 2026-12-29: The Spade's graves give back what it threw in them
 
 A player who kept away from the graveyard's mini boss had little to dodge. Each open grave now throws in its turn, in the order dug: sheaves of clods, and a second round of pale lights with one sheaf at a player, at most two graves at once. Shooting a heap down shuts its grave. The grave shakes for a second first, long enough to walk out of it from its middle; who stays in it is hit by all of it. A walk of 20 s without a hit or a dash exists in both halves.

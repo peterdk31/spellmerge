@@ -29,16 +29,16 @@ const SEATS: int = 4
 var rolls: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 
 
-## The stack `kind` `id` (a card at `level`) for seat `seat`, rolled with `sim` where it is `ROLLED`;
+## The stack `kind` `id` (a card at `level`) for seat `seat`, rolled with `sim` where it is `ROLLED`, in the run's `place`th place;
 ## null when there is no such content (and then nothing is counted).
-func stack_for(seat: int, kind: StringName, id: StringName, level: int, registry: RegistryScript, sim: Sim) -> ItemStack:
+func stack_for(seat: int, kind: StringName, id: StringName, level: int, registry: RegistryScript, sim: Sim, place: int = StaffGrowth.FIRST) -> ItemStack:
 	if registry == null or id == &"" or seat < 0 or seat >= SEATS:
 		return null
 	if kind == ROLLED:
 		var rules := registry.get_resource(StaffRoll.FOLDER, id) as StaffRollRules
 		if rules == null or sim == null:
 			return null
-		var rolled: ItemStack = StaffRoll.roll(rules, StaffRoll.dice_of(sim, PURPOSE, seat, rolls[seat]))
+		var rolled: ItemStack = StaffRoll.roll(rules, StaffRoll.dice_of(sim, PURPOSE, seat, rolls[seat]), null, place)
 		rolls[seat] += 1
 		return rolled
 	if kind == ItemKinds.STAFF:

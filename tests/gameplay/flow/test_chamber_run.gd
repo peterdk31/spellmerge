@@ -217,6 +217,11 @@ func test_the_castle_is_walked_to_the_run_s_own_ending() -> void:
 	check(flow.start_run(0), "the castle starts")
 	tick.run(DT)
 	var walked: Array[StringName] = []
+	var picks: Array[StringName] = []
+	var on_pick: Callable = func(room: int, spots: PackedVector2Array) -> void:
+		picks.append(_map().room_kinds[room])
+		check_equal(spots.size(), 4, "a spot a seat")
+	events.room_staffs_due.connect(on_pick)
 	while true:
 		var here: int = flow.chamber_doors.room
 		walked.append(_map().room_kinds[here])
@@ -230,11 +235,13 @@ func test_the_castle_is_walked_to_the_run_s_own_ending() -> void:
 		check(not flow.chamber_doors.doors_here().is_empty() and flow.gates.portal_room == GatherDoors.NONE, "%s leads on, and nobody home" % _map().room_templates[here])
 		_go(_map().leads_to(here)[0])
 	SessionRules.machine().boss_intros = intros
+	events.room_staffs_due.disconnect(on_pick)
 	registry.call(&"remove", &"runs", CASTLE)
 	check_equal(walked.size(), 11, "its eleven rows")
 	if walked.size() < 11:
 		return
 	check_equal([walked[1], walked[6], walked[8], walked[-1]], [&"boss_first", &"chamber_mini_boss", &"boss_second", &"boss"], "its bosses on the way")
+	check_equal(picks, [&"boss_first", &"boss_second"] as Array[StringName], "each leaves the players a pick of staffs, but the last: the run ends there")
 	check(flow.ending.opened, "the ending opens")
 	check_equal(flow.gates.portal_room, GatherDoors.NONE, "and no portal home")
 

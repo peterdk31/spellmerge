@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="EliteSpoils" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/elite_spoils.gd" id="1_spoils"]
+
+[resource]
+script = ExtResource("1_spoils")
+staff_chance = 0.12
+coins = 6
+most_a_room = 3
+card_weights = PackedFloat32Array(1, 3, 6, 10, 10)

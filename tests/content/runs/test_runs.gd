@@ -135,17 +135,38 @@ func test_the_foes_hit_harder_from_place_to_place() -> void:
 		tables.append(run.scaling.harm_table())
 		var before: float = 1.0
 		var least: float = 1.0
+		var at: int = 0
 		for place: PlaceHarm in run.scaling.per_place:
 			check(place.bosses >= before and place.bosses <= 2.0, "%s: x%s after x%s" % [id, place.bosses, before])
 			check(place.elites <= place.bosses and place.others <= place.bosses, "%s: nobody more than the bosses" % id)
-			check(place.elites >= least and place.others >= least and maxf(place.elites, place.others) <= 1.4, "%s: the elites x%s, the others x%s" % [id, place.elites, place.others])
-			least = minf(place.elites, place.others)
+			at += 1
+			check(place.others >= least and place.others <= 1.4, "%s: the others x%s" % [id, place.others])
+			# An elite's rolled staffs grow by themselves: with that, as much harder as the others.
+			var whole: float = place.elites * _staffs_grown(at)
+			check(absf(whole - place.others) <= 0.05, "%s, place %d: the elites x%.2f in all, the others x%s" % [id, at, whole, place.others])
+			least = place.others
 			before = place.bosses
 		check_equal(run.scaling.per_place[0].bosses, 1.0, "%s: the first place's as their data says" % id)
 	check(tables[0] == tables[1] and tables[0] == tables[2], "one table for them all")
 	for trial: Array in [[&"shore_chambers", 2], [&"gardens_chambers", 3], [&"wizards_castle_trial", 4]]:
 		var alone := (_registry.get_resource(&"runs", trial[0]) as RunDefinition).scaling.harm_table()
-		check_equal(alone, tables[0].slice(trial[1] * 3, trial[1] * 3 + 3), "%s: its place's row" % trial[0])
+		var row: PackedFloat32Array = tables[0].slice(trial[1] * 3, trial[1] * 3 + 3)
+		# A run of one place rolls its elites' staffs as the first place's, so its factor alone makes them harder.
+		row[1] = row[2]
+		check_equal(alone, row, "%s: its place's row" % trial[0])
+
+
+## How much harder the staffs elites are given hit in the `place`th place than the same rolls in the first.
+func _staffs_grown(place: int) -> float:
+	var whole: float = 0.0
+	var count: int = 0
+	for tier: StringName in EliteStaffs.TIER_RULES:
+		var rules := _registry.get_resource(StaffRoll.FOLDER, tier) as StaffRollRules
+		for roll in 60:
+			var dice: PackedFloat64Array = StaffRoll.dice_of(Sim.seeded(17), &"grown", 0, roll)
+			whole += StaffRoll.roll(rules, dice, null, place).rolled.damage_mult / StaffRoll.roll(rules, dice).rolled.damage_mult
+			count += 1
+	return whole / count
 
 
 ## Those measured as hard enough already keep their own numbers: the Wizard and the Favourite whole, and the Lightning

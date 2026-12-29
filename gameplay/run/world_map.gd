@@ -100,6 +100,16 @@ func is_made() -> bool:
 	return biomes() > 0 and not_made.is_empty()
 
 
+## By biome: the place of the run it is counted as before anybody walked there, from 1 for the start biome: one
+## more a main join from it, and the world's last place `last` (-1: none) the last, since every other comes first.
+## The order the party truly takes them in is Flow's (`WorldScaling.place_of`), known only as it goes.
+func places_ahead(last: int) -> PackedInt32Array:
+	var places: PackedInt32Array = GraphBuilder.depths(joined(), 0)
+	for biome in places.size():
+		places[biome] = biomes() if biome == last else maxi(places[biome], 0) + 1
+	return places
+
+
 ## The start biome's map (null for a world not made).
 func start_biome() -> BiomeMap:
 	return biome_maps[0] if biomes() > 0 else null

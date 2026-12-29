@@ -38,7 +38,6 @@ wind_cue = &"bound_rime_wind"
 cooldown = 4.0
 spread = 0.0
 ring_turn = 0.3333
-ring_opens = 70.0
 max_mana = 100.0
 mana_regen = 25.0
 
@@ -100,7 +99,6 @@ teamwork = 0.3
 [sub_resource type="Resource" id="Resource_stats"]
 script = ExtResource("8_stats")
 power = 1.0
-cast_at_most = 10.0
 mass = 2.5
 spell_scale = 0.8
 resist_possess = 0.4

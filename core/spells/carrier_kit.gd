@@ -243,12 +243,8 @@ func fan_angle(n: int, count: int, spell: CompiledSpell) -> float:
 
 
 ## Where shot `n` of `count` of a launch of `spell` from `origin` along `direction` leaves from:
-## `origin`, its place in the row when they fly side by side (`Broadside`), or as far out as its staff's rings open
-## (`StaffBase.ring_opens`; INF with a wall in between: that shot is not made).
+## `origin`, or its place in the row when they fly side by side (`Broadside`).
 func shot_origin(n: int, count: int, spell: CompiledSpell, origin: Vector2, direction: Vector2) -> Vector2:
-	if spell.opens_at > 0.0:
-		var out: Vector2 = origin + DMath.from_angle(DMath.angle(direction) + fan_angle(n, count, spell)) * spell.opens_at
-		return out if ghost(spell) or is_finite(floor_now()) or projectiles.grid().clip_to_walls(origin, out) == out else Vector2.INF
 	if spell.abreast <= 0.0:
 		return origin
 	return Broadside.origin_of(self, n, count, spell, origin, direction)

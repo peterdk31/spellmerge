@@ -314,29 +314,6 @@ func test_a_nova_casts_eight_ways_and_shows_its_ring_once() -> void:
 		check_equal(cues[0][2], Vector2(30, 40), "at its caster")
 
 
-## A staff whose rings open further out (`StaffBase.ring_opens`): each shot of the ring starts there on its own way, a
-## fan's too, and one with a wall in between stays out; a spell with no ring leaves from the hand as ever.
-func test_a_ring_may_open_further_out() -> void:
-	var staff := StaffBase.new()
-	staff.id = &"opens"
-	staff.ring_opens = 60.0
-	_mgr.set_walls([Rect2(40.0, -200.0, 20.0, 400.0)] as Array[Rect2])
-	_spells.install_staff(1, 0, _spells.compile_staff([&"split", &"nova", &"bolt"] as Array[StringName], staff))
-	_spells.cast_staff(1, 0, Vector2.ZERO, Vector2.RIGHT, 10000.0)
-	var slots: Array[int] = _slots(_spells.current_tag(1, 0))
-	check(slots.size() > 8 and slots.size() < 24, "those behind the wall stay out: %d of 24" % slots.size())
-	var ways: Dictionary[int, bool] = {}
-	for slot: int in slots:
-		var at: Vector2 = _mgr.get_position_of(slot)
-		check(is_equal_approx(at.length(), 60.0) and at.x < 40.0, "one starts 60 px out, this side of the wall: %s" % at)
-		check(at.normalized().dot(_mgr.get_velocity_of(slot).normalized()) > 0.999, "and flies on outward")
-		ways[roundi(rad_to_deg(at.angle()))] = true
-	check_equal(ways.size(), slots.size(), "each on a way of its own")
-	_spells.install_staff(2, 0, _spells.compile_staff([&"bolt"] as Array[StringName], staff))
-	_spells.cast_staff(2, 0, Vector2.ZERO, Vector2.LEFT, 10000.0)
-	check_equal(_mgr.get_position_of(_slots(_spells.current_tag(2, 0))[0]), Vector2.ZERO, "no ring: from the hand")
-
-
 ## One that holds its hand away from its middle (a tall boss) shows it where its bolts leave.
 func test_a_tall_bodys_nova_rings_where_its_bolts_leave() -> void:
 	var rings: Array[Vector2] = []

@@ -81,9 +81,6 @@ var ray_length: float = 0.0
 ## Pixels between the ways of two of its shots that fly side by side instead of in a fan
 ## (`Broadside.gap_of`); 0 for a spell whose shots fan.
 var abreast: float = 0.0
-## Pixels out along its own way that each shot of its ring starts (`StaffBase.ring_opens`); 0 for a spell with no ring
-## of flying shots.
-var opens_at: float = 0.0
 ## A pulling carrier's pull (`CarrierCard.pull_reach`, times the cards' radius scale like its radius)
 ## and its strength at the core (`CarrierCard.pull_strength`); 0 for one that does not pull.
 var pull_reach: float = 0.0

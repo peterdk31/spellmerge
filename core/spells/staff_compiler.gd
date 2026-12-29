@@ -77,8 +77,6 @@ var _useful: Dictionary = {}
 var _spell_scale: float = 1.0
 ## The staff's damage factor (`StaffBase.damage_mult`; 1 for no staff), × every spell's damage.
 var _damage_mult: float = 1.0
-## How far out its rings open (`StaffBase.ring_opens`; 0 for no staff).
-var _ring_opens: float = 0.0
 ## Its shots are drawn as clods (`StaffBase.throws_clods`).
 var _throws_clods: bool = false
 ## Its shots are drawn as orbs (`StaffBase.throws_orbs`).
@@ -124,7 +122,6 @@ func _init(lookup: Callable) -> void:
 func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = []) -> CompiledStaff:
 	_spell_scale = spell_scale if spell_scale > 0.0 else 1.0
 	_damage_mult = staff.damage_mult if staff != null else 1.0
-	_ring_opens = staff.ring_opens if staff != null else 0.0
 	_breaks_own = staff != null and staff.breaks_own
 	_spares_own = staff != null and staff.spares_own
 	_own_harm = staff != null and staff.own_harm
@@ -918,8 +915,6 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	if spell.abreast > 0.0 and swarm <= 0:
 		# No fan at all (a swarm keeps its own: its wisps leave the tip in it).
 		spell.spread = 0.0
-	elif spell.nova_ways() > 1 and carrier.has(CarrierTraits.FLIES) and swarm <= 0:
-		spell.opens_at = _ring_opens
 	spell.hit = HitProfile.new()
 	spell.hit.damage = spell.damage
 	spell.hit.knockback = carrier_card.knockback if carrier_card.knockback > 0.0 else SpellLimits.KNOCKBACK

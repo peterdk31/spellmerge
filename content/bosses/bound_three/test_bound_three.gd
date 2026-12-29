@@ -219,38 +219,87 @@ func test_the_strands_leave_a_way_through() -> void:
 			fx.free_all()
 
 
-## Someone who stands close as a strand opens, and stays there, loses at most what two of its shots cost: a ring that
-## left from one point struck them with a dozen at once, which felled every new player (measured, 2026-12-29).
-func test_a_strand_never_strikes_one_who_stands_close_many_times() -> void:
+## Who stands against a body as its ring opens pays for it (the owner, 2026-12-29: "Attacks should hurt, and if a player is
+## not positioner correctly they shall pay"); who walks off as its warning starts has two shots of it to fear at most:
+## straight away from it, or out of the way of one that comes after them (a rush, a leap).
+func test_who_walks_off_at_the_warning_is_out_of_the_dense_part() -> void:
 	for data: EnemyBase in [BOUND, FLARE, RIME, CAIRN]:
-		check(data.stats.cast_at_most > 0.0 and data.stats.cast_at_most <= 14.0, "%s: one cast takes %.0f at most" % [data.id, data.stats.cast_at_most])
-		# What the way it opens does by itself, without that cap.
-		var bare := data.duplicate() as EnemyBase
-		bare.stats = data.stats.duplicate() as ActorStats
-		bare.stats.cast_at_most = 0.0
 		for entry: StaffCards in data.staffs:
 			for ring: int in entry.cards.size():
 				if entry.cards[ring] != &"nova" or not entry.cards.has(&"slow"):
 					continue
-				# That ring alone: the cards after the last spell, rush or leap before it.
-				var from: int = maxi(entry.cards.rfind(&"bolt", ring), maxi(entry.cards.rfind(&"dash", ring), entry.cards.rfind(&"leap", ring))) + 1
-				var cards: Array[StringName] = entry.cards.slice(from, entry.cards.find(&"bolt", ring) + 1)
-				# One shot, its burn and all: the same ring of only eight, too far apart to strike twice.
-				var sparse: Array[StringName] = cards.filter(func(card: StringName) -> bool: return card != &"plus_two")
-				var one: float = 0.0
-				for turn: float in 6:
-					one = maxf(one, _taken_held(bare, entry.staff, sparse, 100.0, turn * 0.13))
-				var worst: float = 0.0
-				for off: float in range(15, 131, 8):
-					worst = maxf(worst, _taken_held(bare, entry.staff, cards, off, off))
-				check(one > 0.0 and worst >= one - 0.1 and worst <= one * 2.0 + 0.1, "%s, %s: %.1f at most, one shot of it %.1f" % [data.id, cards[0], worst, one])
+				var moved: int = maxi(entry.cards.rfind(&"dash", ring), entry.cards.rfind(&"leap", ring))
+				var last: int = entry.cards.rfind(&"bolt", ring)
+				# The one cast with that ring in it, its rush or leap and all.
+				if moved > last:
+					last = maxi(entry.cards.rfind(&"bolt", moved), entry.cards.rfind(&"leap", moved - 1))
+				var cards: Array[StringName] = entry.cards.slice(last + 1, entry.cards.find(&"bolt", ring) + 1)
+				var what: String = "%s, %s" % [data.id, cards[cards.find(&"nova") - 2]]
+				for around: int in 8:
+					var shots: int = _shots_walking(data, entry.staff, cards, TAU * around / 8.0, 90.0, moved >= 0 and cards.has(entry.cards[moved]))
+					check(shots <= 2, "%s: %d shots strike who walks off from %d eighths round it" % [what, shots, around])
+				if moved <= last:
+					# (At its heads, where it leaves.)
+					check(_shots_walking(data, entry.staff, cards, -PI / 2.0, 0.0, false) > 2, "%s: and who stays pays" % what)
+
+
+## The shots of the ring in one cast of `cards` by `data`'s body, playing by itself, that strike a wizard who stands against it, at `angle`
+## round it, until its warning starts, and walks from then on at `speed`: straight away, or `aside`, across its aim.
+func _shots_walking(data: EnemyBase, staff: StaffBase, cards: Array[StringName], angle: float, speed: float, aside: bool) -> int:
+	var fx := AIFixture.new(root, 1)
+	fx.projectiles.set_bounds(Rect2(-320.0, -200.0, 640.0, 400.0))
+	var alone := data.duplicate() as EnemyBase
+	alone.staffs = [StaffCards.make(staff, cards)] as Array[StaffCards]
+	alone.phases = [] as Array[EnemyPhase]
+	var body: Actor = fx.enemy(data.scene, alone, Vector2.ZERO, _with_its_mind)
+	var wizard: Actor = fx.players[0]
+	wizard.health.max_health = 10000.0
+	wizard.health.health = 10000.0
+	var way: Array[Vector2] = [Vector2.ZERO]
+	var casts: Array[int] = [0]
+	var shots: Array[int] = [0]
+	# What one of its shots takes: all that strike in one tick are told as one hit.
+	var ring_cards: Array[StringName] = cards.slice(maxi(cards.rfind(&"dash"), cards.rfind(&"leap")) + 1)
+	var worth: float = fx.spells.compile_staff(ring_cards, staff, data.stats.spell_scale).casts[0].group.spells[0].damage * data.stats.power
+	fx.bus.cast_winding.connect(func(caster: int, _s: int, _c: StringName, _o: Vector2, aim: Vector2, _t: float, _i: Color, _l: int, _g: int, _q: StringName, _k: Array[StringName], _w: PackedFloat32Array) -> void:
+		if caster != body.id:
+			return
+		casts[0] += 1
+		if casts[0] == 1:
+			var off: Vector2 = body.place().direction_to(wizard.place())
+			way[0] = aim.orthogonal() if aside else off)
+	fx.bus.hit_landed.connect(func(caster: int, target: Node, amount: float, _p: Vector2, _k: StringName, _s: int, card: StringName) -> void:
+		if caster == body.id and target == wizard and card == &"bolt":
+			shots[0] += roundi(amount / worth))
+	var dt: float = 1.0 / 60.0
+	for tick in 60 * 12:
+		if casts[0] == 0:
+			wizard.set_local_place(body.place() + Vector2.from_angle(angle) * 26.0)
+		elif casts[0] > 1:
+			break
+		else:
+			wizard.set_local_place((wizard.place() + way[0] * speed * dt).clamp(Vector2(-310.0, -190.0), Vector2(310.0, 190.0)))
+		body.step(dt)
+		body.set_local_place(body.position + body.velocity * dt)
+		fx.combat.step(dt)
+		fx.projectiles.step(dt)
+		fx.spells.step(dt)
+		fx.board.step(dt)
+	fx.free_all()
+	check(casts[0] >= 1, "%s: cast" % data.id)
+	return shots[0]
+
+
+## It plays by its own profile (a fixture's bodies aim exactly, and never stop following).
+func _with_its_mind(body: Actor) -> void:
+	AIFixture.ai(body).profile = body.data.profile
 
 
 ## One player alone breaks the knot after 7 seconds: the first strand is in the air before that.
 func test_one_player_alone_sees_the_first_strand() -> void:
 	var fx := AIFixture.new(root, 1)
 	fx.projectiles.set_bounds(Rect2(-320.0, -200.0, 640.0, 400.0))
-	fx.enemy(BOUND.scene, BOUND, Vector2.ZERO)
+	fx.enemy(BOUND.scene, BOUND, Vector2.ZERO, _with_its_mind)
 	fx.players[0].set_place(Vector2(200.0, 0.0))
 	fx.players[0].health.invincible = true
 	var most: int = 0
@@ -261,30 +310,6 @@ func test_one_player_alone_sees_the_first_strand() -> void:
 		most = maxi(most, fx.projectiles.get_count())
 	check(most >= 20, "a ring of it within 7 s (%.1f s, %d shots at once)" % [float(ticks) * AIFixture.STEP, most])
 	fx.free_all()
-
-
-## What a wizard held `off` pixels from `data`'s body, at `angle` round it, loses to one cast of `cards` by `staff`.
-func _taken_held(data: EnemyBase, staff: StaffBase, cards: Array[StringName], off: float, angle: float) -> float:
-	var fx := AIFixture.new(root, 1)
-	fx.projectiles.set_bounds(Rect2(-320.0, -200.0, 640.0, 400.0))
-	var body: Actor = fx.enemy(data.scene, data, Vector2.ZERO)
-	var wizard: Actor = fx.players[0]
-	wizard.set_local_place(Vector2.from_angle(angle) * off)
-	fx.spells.install_staff(body.id, 0, fx.spells.compile_staff(cards, staff, data.stats.spell_scale))
-	fx.projectiles.set_anchor(body.id, Vector2.ZERO)
-	var had: float = wizard.health.health
-	var cast: bool = false
-	for tick in 480:
-		# (The hand it is cast from waits first, as its own staff there does.)
-		cast = cast or fx.spells.cast_staff(body.id, 0, Vector2.ZERO, Vector2.RIGHT, 10000.0) != SpellsScript.REFUSED
-		wizard.set_local_place(Vector2.from_angle(angle) * off)
-		fx.combat.step(1.0 / 60.0)
-		fx.projectiles.step(1.0 / 60.0)
-		fx.spells.step(1.0 / 60.0)
-	var lost: float = had - wizard.health.health
-	fx.free_all()
-	check(cast, "%s: cast" % data.id)
-	return lost
 
 
 ## The owner, 2026-12-12: the free Rime Staff casts a homing rune and an ice wall again, now that

@@ -2098,13 +2098,14 @@ func _turn_by_seat() -> void:
 	_retarget_left = 0.0
 
 
-## An attack that lies in wait (`AttackPlan.lies`): its body falls, lies and creeps with nothing cast, and is up again
-## as its blow leaves (`Ambush`). Returns true while there is nothing to wind up; one nobody trod on is over at once.
+## An attack that lies in wait (`AttackPlan.lies`): its body falls, lies and creeps, casting only what its plan has for
+## those who stay away (`AIStands.lie`), and is up again as its blow leaves (`Ambush`). Returns true while there is nothing to wind up; one nobody trod on is over at once.
 func _lies_there(intent: ActorIntent) -> bool:
 	var ambush: Ambush = actor.ambush
 	_locked_aim = ambush.way
 	intent.aim = _locked_aim
 	intent.move = ambush.creep()
+	AIStands.lie(self, AIAttackPlans.current(self), intent)
 	if ambush.holds():
 		return true
 	if ambush.gave_up:

@@ -39,6 +39,8 @@ var way: Vector2 = Vector2.RIGHT
 var struck: bool = false
 var gave_up: bool = false
 var pressed: bool = false
+## The staff its blow is cast with (its hand): no other cast of it, one that stands and pours on among them, is its blow.
+var blow: int = 0
 ## Whom it lies in wait for (an actor id), and how often each actor (by id) sprung it with a foot.
 var after: int = ActorsScript.NONE
 var treads: PackedInt32Array = PackedInt32Array()
@@ -49,6 +51,7 @@ var _ids: PackedInt32Array = PackedInt32Array()
 func attach() -> void:
 	if actor.events != null and not actor.events.damage_dealt.is_connected(_on_damage_dealt):
 		actor.events.damage_dealt.connect(_on_damage_dealt)
+		actor.events.hit_landed.connect(_on_hit_landed)
 		actor.events.body_pressed.connect(_on_body_pressed)
 		actor.events.cast_left.connect(_on_cast_left)
 		actor.events.cast_interrupted.connect(_on_cast_interrupted)
@@ -57,6 +60,7 @@ func attach() -> void:
 func detach() -> void:
 	if actor.events != null and is_instance_valid(actor.events) and actor.events.damage_dealt.is_connected(_on_damage_dealt):
 		actor.events.damage_dealt.disconnect(_on_damage_dealt)
+		actor.events.hit_landed.disconnect(_on_hit_landed)
 		actor.events.body_pressed.disconnect(_on_body_pressed)
 		actor.events.cast_left.disconnect(_on_cast_left)
 		actor.events.cast_interrupted.disconnect(_on_cast_interrupted)
@@ -67,9 +71,10 @@ func at_rest() -> bool:
 
 
 ## It falls flat by `asked`, toward the player who has trodden on it least (`toward`: with none about, that way), or the
-## nearest way to that with room for it.
-func lie_down(asked: LieInWait, toward: Vector2) -> void:
+## nearest way to that with room for it. Its blow is cast with the staff on `hand`.
+func lie_down(asked: LieInWait, toward: Vector2, hand: int) -> void:
 	lie = asked
+	blow = hand
 	struck = false
 	gave_up = false
 	pressed = false
@@ -256,28 +261,40 @@ func _free_way(toward: Vector2) -> Vector2:
 
 
 func _on_damage_dealt(caster: int, target: Node, _amount: float, _position: Vector2) -> void:
-	if stage == Stage.LIES and target == actor:
+	# (What it threw itself never springs it.)
+	if stage == Stage.LIES and target == actor and caster != actor.id:
 		pressed = pressed or actor.combat.push_on(actor) >= lie.sprung_by
-	elif stage == Stage.WHIPS or stage == Stage.SPRUNG:
-		struck = struck or (caster == actor.id and target != actor and target is Actor and (target as Actor).prop == null)
+
+
+func _on_hit_landed(caster: int, target: Node, _amount: float, _position: Vector2, _kind: StringName, shot: int, card: StringName) -> void:
+	if (stage == Stage.WHIPS or stage == Stage.SPRUNG) and caster == actor.id and is_blow(shot, card):
+		struck = struck or (target != actor and target is Actor and (target as Actor).prop == null)
+
+
+## Whether a hit of its own (`Events.hit_landed`) as it is sprung or whips up is its blow's: no shot in the air, no status.
+static func is_blow(shot: int, card: StringName) -> bool:
+	return shot < 0 and card != &""
 
 
 func _on_body_pressed(body: int) -> void:
 	pressed = pressed or (stage == Stage.LIES and body == actor.id)
 
 
-func _on_cast_left(caster: int, _staff: int) -> void:
-	if stage == Stage.SPRUNG and caster == actor.id:
+func _on_cast_left(caster: int, staff: int) -> void:
+	if stage == Stage.SPRUNG and caster == actor.id and staff == blow:
 		_enter(Stage.WHIPS)
 
 
-func _on_cast_interrupted(caster: int, _staff: int, _tag: int) -> void:
-	if stage == Stage.SPRUNG and caster == actor.id:
+func _on_cast_interrupted(caster: int, staff: int, _tag: int) -> void:
+	if stage == Stage.SPRUNG and caster == actor.id and staff == blow:
 		cancel()
 
 
 func _enter(next: Stage) -> void:
 	var was_flat: bool = is_flat()
+	if stage == Stage.LIES and actor.spells != null:
+		# What it cast as it lay (`AIStands.lie`) is broken off, before its blow winds up or it gets up.
+		actor.spells.interrupt_winds(actor.id)
 	stage = next
 	age = 0.0
 	if actor.hurtbox == null:

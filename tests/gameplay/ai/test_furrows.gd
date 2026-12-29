@@ -32,6 +32,19 @@ func test_a_flower_bed_breaks_a_furrow_off() -> void:
 	check_equal(furrows.crest_of(past), Vector2(125.0, 40.0), "one beside the bed runs on")
 
 
+## Once its wave has run along a furrow it is spent and fades at once: what lies there bright is still to come.
+func test_a_furrow_fades_once_its_wave_has_run() -> void:
+	var spent: int = furrows.begin(Vector2.ZERO)
+	furrows.grow(spent, Vector2(0.0, 90.0))
+	furrows.grow(furrows.begin(Vector2(60.0, 0.0)), Vector2(60.0, 90.0))
+	furrows.surge(spent)
+	for i in 60:
+		furrows.run_on(spent, 5.0)
+	check_equal(furrows.lying(), 2, "both lie there")
+	furrows.step(Furrows.SPENT + Furrows.FADES + 0.05)
+	check_equal(furrows.lying(), 1, "one is gone")
+
+
 func test_it_tells_where_the_floor_is_free() -> void:
 	check(not furrows.is_free(Vector2.ZERO, Vector2(200.0, 0.0)), "through the bed")
 	check(furrows.is_free(Vector2.ZERO, Vector2(90.0, 0.0)), "short of it")

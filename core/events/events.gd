@@ -484,7 +484,7 @@ signal carrier_spell_ended(caster: int, tag: int)
 signal cue_shown(caster: int, cue: StringName, at: Vector2, direction: Vector2, size: float, tint: Color, look: int)
 ## Sender: player. A build change asked for by `player` was refused; `reason` says why in plain words.
 signal build_refused(player: int, reason: String)
-## Sender: player. A request of `player`'s inventory menu (`staff_hand_requested`, `bag_drop_requested`; items I7) or a d-pad arm's use (`quick_use_requested`) was refused; `reason` says why in plain words. Heard by hud (the Equipment panel's own line while it is open, else a note by the seat's corner panel, `refusal_notes.gd`).
+## Sender: player. A request of `player`'s inventory menu (`staff_hand_requested`, `bag_drop_requested`; items I7) or a d-pad arm's use (`quick_use_requested`) was refused, or a relic was taken with every relic slot full (carried, not worn); `reason` says why in plain words. Heard by hud (the Equipment panel's own line while it is open, else a note by the seat's corner panel, `refusal_notes.gd`).
 signal inventory_refused(player: int, reason: String)
 ## Sender: player. Everything the body `player`'s HUD shows holds is said anew right after (every bag, every staff it owns, its hands; items I7): what was said of an earlier body of that seat (a possession began or ended, items I8; a run ended, the hub begun again) is gone, so a staff only it owned is forgotten. `body` is that body's key (`Actor.key`), which the menus send back with their requests. Sent each time the body the seat's HUD shows changes. Heard by hud (the builder, the inventory, the panels).
 signal inventory_announced(player: int, body: int)

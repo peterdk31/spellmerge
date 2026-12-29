@@ -167,10 +167,11 @@ func is_moving() -> bool:
 func advance() -> void:
 	for slot in SLOTS:
 		_charge_rows[slot] += signi(_charge_target(slot) - _charge_rows[slot])
-		_step_seconds(slot)
 	for slot in SLOTS:
 		if _nod[slot] != 0:
 			_nod[slot] = (_nod[slot] + 1) % (NOD_UP.size() + 1)
+			continue
+		if _step_seconds(slot):
 			continue
 		if _drawn_icon[slot] != _icon[slot]:
 			# Another item: the one drawn goes out to its frame before the next comes in.
@@ -191,13 +192,16 @@ func advance() -> void:
 	queue_redraw()
 
 
-## Slot `slot`'s seconds drawn as told; its count gives way to them, and comes back, with a nod.
-func _step_seconds(slot: int) -> void:
+## Slot `slot`'s seconds drawn as told; its count gives way to them, and comes back, with a nod
+## (true: it begins now).
+func _step_seconds(slot: int) -> bool:
 	var told: int = _seconds_target(slot)
-	if (told > 0) != (_seconds[slot] > 0):
+	var gives_way: bool = (told > 0) != (_seconds[slot] > 0)
+	if gives_way:
 		_nod_way[slot] = -1 if told > 0 else 1
 		_nod[slot] = 1
 	_seconds[slot] = told
+	return gives_way
 
 
 func _process(delta: float) -> void:

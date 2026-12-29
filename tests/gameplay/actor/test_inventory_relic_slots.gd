@@ -104,8 +104,14 @@ func test_a_relic_is_on_a_d_pad_arm_only_while_worn() -> void:
 	check_equal(_arms(inventory), _worn("glimmer_cape - - -"), "of three active relics, the worn one alone has an arm")
 	inventory.wear_relic(1, &"thistledown")
 	check_equal(_arms(inventory), _worn("glimmer_cape thistledown - -"), "put on, it takes the first free arm")
+	check_equal(_refused, ["Relic slots full. Swap in Equipment.", "Relic slots full. Swap in Equipment."] as Array[String], "told of each taken with the slots full")
+	inventory.bind_quick(2, RELICS, &"glimmer_cape")
 	inventory.wear_relic(0, &"pocket_watch")
-	check_equal(_arms(inventory), _worn("pocket_watch thistledown - -"), "swapped out, the cape leaves its arm to the watch")
+	check_equal(_arms(inventory), _worn("- thistledown pocket_watch -"), "swapped, the watch is where the cape was, not on the first free arm")
+	inventory.wear_relic(0, FIRE)
+	check_equal(_arms(inventory), _worn("- thistledown - -"), "a passive one in its place takes no arm")
+	inventory.wear_relic(0, &"pocket_watch")
+	check_equal(_arms(inventory), _worn("pocket_watch thistledown - -"), "back in a passive one's place: the first free arm")
 	inventory.bind_quick(3, RELICS, &"pocket_watch")
 	_take(body, &"pocket_watch")
 	inventory.take(RELICS, &"pocket_watch")
@@ -135,6 +141,16 @@ func test_a_loadouts_unworn_relics_are_on_no_arm() -> void:
 		check(body.inventory.quick_slot_of(RELICS, &"pocket_watch") == Inventory.NO_QUICK, "the unworn one on no arm")
 		check_equal(body.inventory.quick_id(2), &"glimmer_cape", "the worn one where it was bound")
 		check_equal(body.inventory.quick_slot_of(RELICS, &"thistledown") != Inventory.NO_QUICK, not said, "worn now, it takes a free arm")
+	var full := PlayerLoadout.new()
+	for id: StringName in [&"glimmer_cape", &"thistledown", &"pocket_watch", &"singing_glass"]:
+		full.add_stack(RELICS, id, 1)
+	for arm in 4:
+		full.set_quick(arm, RELICS, [&"pocket_watch", &"singing_glass", &"glimmer_cape", &""][arm])
+	full.add_stack(&"potions", &"healing", 1)
+	full.set_quick(3, &"potions", &"healing")
+	var other: Actor = _wizard([&"bolt"])
+	other.inventory.wear_loadout(full, _world.registry)
+	check_equal(_arms(other.inventory), _worn("thistledown - glimmer_cape healing"), "every arm taken: the unworn leave theirs first, then the worn takes one")
 
 
 func _arms(inventory: Inventory) -> Array[StringName]:
@@ -234,7 +250,7 @@ func test_the_commands_wear_and_take_off_and_tell_the_hud() -> void:
 	check_equal(told.back(), [0, _worn("ember_ward spark_ward")], "told to the HUD")
 	_world.bus.relic_wear_requested.emit(0, -1, FROST, body.key())
 	_world.run(1)
-	check_equal(_refused, ["Your relic slots are full."] as Array[String], "every slot full: refused with words")
+	check_equal(_refused, ["Relic slots full. Swap in Equipment.", "Your relic slots are full."] as Array[String], "told of the one taken with no slot; every slot full: refused with words")
 	_world.bus.relic_off_requested.emit(0, 0, body.key())
 	_world.run(1)
 	check_equal(body.inventory.worn_relics(), _worn("- spark_ward"), "taken off by the command")

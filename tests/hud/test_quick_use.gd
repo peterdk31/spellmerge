@@ -387,6 +387,41 @@ func test_a_press_refused_in_play_says_why_by_the_panel() -> void:
 	_bus.inventory_refused.emit(0, "Other words.")
 	_hud.step_hints(0.1)
 	check_equal(notes.call("said", 0), "", "not over the Equipment panel, which says its own")
+	_press(&"inventory")
+	_hud.step_hints(0.1)
+	check_equal(notes.call("said", 0), "", "nor after it")
+	# The poll after a menu closed still counts it open: a press in it opens nothing.
+	_frame()
+	_press(&"back")
+	check(_hud.get_radial(0).is_open(), "the builder open")
+	_hud.step_hints(0.1)
+	_bus.inventory_refused.emit(0, "Other words.")
+	_hud.step_hints(3.0)
+	check_equal(notes.call("said", 0), "", "another menu open: the words wait")
+	_press(&"back")
+	_hud.step_hints(0.1)
+	check_equal(notes.call("said", 0), "Other words.", "and come as it closes")
+	_frame()
+	_press(&"inventory")
+	for _step in 4:
+		_hud.step_hints(0.1)
+	check(notes.call("said", 0) == "" and not note.visible, "a menu opened over them: gone")
+	_press(&"inventory")
+	_hud.step_hints(0.1)
+	check_equal(notes.call("said", 0), "", "and not said again as it closes")
+
+
+## A relic is on an arm only while worn (the owner's bug of 2026-12-29), and worn relics are not in the
+## panel's bag: an arm's candidates are the relic slots' own.
+func test_equipment_puts_a_worn_relic_on_an_arm_and_offers_no_unworn_one() -> void:
+	for id: StringName in [&"glimmer_cape", &"ember_ward", &"thistledown"]:
+		check(_wizard.inventory.add(ItemStack.of(ItemKinds.RELIC, id, 1)), "%s taken" % id)
+	_frame()
+	var screen: EquipmentScript = _open_arm(2)
+	check_equal(screen.targets(), ["relic0"] as Array[String], "the worn active relic alone: not the ward, nor the one in the bag")
+	_press(&"accept")
+	_frame()
+	check_equal([_wizard.inventory.quick_id(0), _wizard.inventory.quick_id(2)], [&"", &"glimmer_cape"], "moved to the arm chosen")
 
 
 func test_the_panel_hears_a_recharge_for_the_slot_bound_to_it() -> void:

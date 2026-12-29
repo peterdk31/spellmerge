@@ -139,6 +139,8 @@ const NO_CHARGE: String = ItemUses.NO_CHARGE
 ## relic used while it is not worn (only a worn relic does anything).
 const SLOTS_FULL: String = "Your relic slots are full."
 const NOT_WORN: String = ItemUses.NOT_WORN
+## What a seat is told as its body takes a relic with every slot full (it lies in the bag, unworn).
+const RELIC_CARRIED: String = "Relic slots full. Swap in Equipment."
 ## Why every request of the builder's and the inventory's is refused while the home body is down
 ## (items I7b): the HUD closes both menus then, but a command can still arrive (a late frame online).
 const NO_DOWN: String = "You can't do that while downed."
@@ -378,6 +380,7 @@ func _watch(body: Actor) -> void:
 		inventory.quick_changed.connect(_on_quick_changed)
 		inventory.recharge_changed.connect(_on_recharge_changed)
 		inventory.worn_changed.connect(_on_worn_changed)
+		inventory.relic_carried.connect(_on_relic_carried)
 	if inventory != null and registry != null:
 		# The same content its use reads (`_use_item`), so what binds is what is used.
 		inventory.registry = registry
@@ -396,6 +399,7 @@ func _unwatch(body: Actor) -> void:
 		inventory.hands_changed.disconnect(_on_hands_changed)
 		inventory.quick_changed.disconnect(_on_quick_changed)
 		inventory.worn_changed.disconnect(_on_worn_changed)
+		inventory.relic_carried.disconnect(_on_relic_carried)
 		inventory.recharge_changed.disconnect(_on_recharge_changed)
 
 
@@ -778,6 +782,11 @@ func _on_worn_changed() -> void:
 	var body: Actor = shown()
 	if body != null and body.events != null and body.inventory != null:
 		body.events.relics_worn_changed.emit(seat, body.inventory.worn_relics())
+
+
+## The shown body took a relic it has no slot for: the seat is told at once, or it would look for it.
+func _on_relic_carried(_id: StringName) -> void:
+	_refuse_inventory(RELIC_CARRIED)
 
 
 ## `item_recharging` for this seat: how long `id` of `bag` of the shown body still recharges, of its

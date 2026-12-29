@@ -2,15 +2,16 @@ extends Control
 ## Why a press in play did nothing, said by each seat's corner panel (the owner's bug of 2026-12-29: a relic
 ## on a d-pad arm that did nothing and said nothing; node Root/RefusalNotes, made by `panels.gd`): the words of
 ## `inventory_refused` ("That is still recharging.") in a small glass under the seat's panel, over it for a
-## panel at the picture's bottom. While the seat has a menu open nothing shows here: the Equipment panel says
-## its own refusals in its own line.
+## panel at the picture's bottom. So is a relic taken with every relic slot full ("Relic slots full. Swap in
+## Equipment."). Words told while the seat has a menu open wait for it to close (a relic picked in the reward
+## menu), but for the Equipment panel, which says them in its own line; ones told before a menu opened go.
 ##
 ## Smooth (docs/STYLE.md): a note fades in, stays HOLD_SECONDS (from the last press refused so) and fades out;
 ## other words wait until the ones shown have faded out. Real time (`step`, every frame): drawing only. It
 ## reads no input and sends nothing.
 ##
 ##     notes.bind(events, panels)
-##     notes.step(delta, menus, invited)    # every frame
+##     notes.step(delta, menus, equipped, invited)    # every frame
 
 const EventsScript := preload("res://core/events/events.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
@@ -34,8 +35,12 @@ class Note:
 	var wanted: String = ""
 	var left: float = 0.0
 	var shown: float = 0.0
-	## Where it comes in stays its place until it is gone: it never jumps as an invitation comes.
+	## Where it comes in, under its panel or over it and how much further, stays its side until it is gone: it
+	## never jumps as an invitation comes or its panel changes corner.
+	var under: bool = true
 	var past: float = 0.0
+	## A menu covered it at the last step.
+	var covered: bool = false
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -91,19 +96,23 @@ func _on_inventory_refused(player: int, reason: String) -> void:
 		_notes[player].left = HOLD_SECONDS
 
 
-## A frame: by seat, whether a menu covers it (`menus`) and whether its boss invitation shows (a bit of `invited`).
-func step(delta: float, menus: Array[bool], invited: int) -> void:
+## A frame: by seat, whether a menu covers it (`menus`), and a bit each whether that is its Equipment panel
+## (`equipped`) and whether its boss invitation shows (`invited`).
+func step(delta: float, menus: Array[bool], equipped: int, invited: int) -> void:
 	for seat in _notes.size():
 		var note: Note = _notes[seat]
-		if menus[seat]:
+		if equipped & (1 << seat) != 0 or (menus[seat] and not note.covered):
 			note.left = 0.0
-		if note.left <= 0.0 and note.shown <= 0.0:
+		note.covered = menus[seat]
+		if note.shown <= 0.0 and (note.left <= 0.0 or menus[seat]):
 			continue
 		if note.shown <= 0.0:
 			note.words = note.wanted
 			note.past = PAST_INVITATION if invited & (1 << seat) != 0 else 0.0
+			var panel := _panels[seat] as Control
+			note.under = panel.get_rect().get_center().y < panel.get_parent_area_size().y * 0.5
 			note.queue_redraw()
-		var stays: bool = note.left > 0.0 and note.words == note.wanted
+		var stays: bool = note.left > 0.0 and note.words == note.wanted and not menus[seat]
 		note.shown = move_toward(note.shown, 1.0 if stays else 0.0, delta / FADE_SECONDS)
 		if stays:
 			note.left -= delta
@@ -121,6 +130,5 @@ func _place(note: Note, panel: Control) -> void:
 	var rect: Rect2 = panel.get_rect()
 	var view: Vector2 = panel.get_parent_area_size()
 	var x: float = clampf(rect.get_center().x - note.size.x * 0.5, EDGE, maxf(view.x - note.size.x - EDGE, EDGE))
-	var under: bool = rect.get_center().y < view.y * 0.5
-	var y: float = rect.end.y + GAP + note.past if under else rect.position.y - GAP - note.past - note.size.y
+	var y: float = rect.end.y + GAP + note.past if note.under else rect.position.y - GAP - note.past - note.size.y
 	note.position = Vector2(x, y).round()

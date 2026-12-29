@@ -830,11 +830,13 @@ func step_hints(delta: float) -> void:
 	_boss_join_prompts.step(delta, menus, ScreenViews.on(viewport), transform.affine_inverse(), _under_panels(), is_inside_tree() and get_tree().paused, SeatSpots.on(viewport))
 	var hidden: Array[bool] = _hints_hidden
 	var invited: int = 0
+	var equipped: int = 0
 	for player in PLAYER_COUNT:
 		# A before the item hints' (`take_owner`): the lit stone's or the invitation's, never two prompts for one A.
 		hidden[player] = menus[player] or _stone_lit or _boss_join_prompts.wants(player)
 		invited |= int(_boss_join_prompts.wants(player)) << player
-	_refusal_notes.step(delta, menus, invited)
+		equipped |= int(_equipments[player].is_open()) << player
+	_refusal_notes.step(delta, menus, equipped, invited)
 	# While the screen is split (connected biomes CB6) each hint follows its player's own view.
 	_item_hints.step(delta, hidden, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	_stone_prompts.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())

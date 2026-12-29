@@ -10,7 +10,7 @@ extends RefCounted
 ##
 ## The last place's door (`GateRule.GATE_BOSSES`) has no mark here: its bosses' skulls tell it (`skulls`).
 ##
-## **A mark** (MARK_SIDE × MARK_SIDE pixels, as a kind's symbol is drawn: `KindSymbol`): a key door's a
+## **A mark** (MARK_SIDE × MARK_SIDE pixels: `pixel_mark.gd`): a key door's a
 ## small key in brass (the spark's shades, as the padlock's), a rock's a gem in its element's tint (the
 ## palette material nearest the card's tint, as the rock's cracks: `LockLooks.nearest_material`);
 ## OW5b's band gates: the vines' thorns in fire's shades
@@ -21,6 +21,7 @@ extends RefCounted
 ## and the hole's crossing by any card `GateRule.card_meets` says meets it (read from the registry
 ## once a card, `_meets`).
 
+const PixelMarkScript := preload("res://gameplay/feel/pixel_mark.gd")
 const LockLooksScript := preload("res://gameplay/feel/lock_looks.gd")
 const BossSkullsScript := preload("res://gameplay/feel/boss_skulls.gd")
 
@@ -126,7 +127,7 @@ func _held_now(room: int) -> bool:
 	return false
 
 
-## Room `room`'s mark's pixels (MARK_SIDE squared of `RoomKind.SYMBOL_*`; empty: no gate).
+## Room `room`'s mark's pixels (MARK_SIDE squared of `PixelMark`'s values; empty: no gate).
 func pixels_of(room: int) -> PackedByteArray:
 	return _pixels[room] if room >= 0 and room < _pixels.size() else PackedByteArray()
 
@@ -234,5 +235,5 @@ static func pixels_of_picture(picture: String) -> PackedByteArray:
 	for line in picture.split("\n"):
 		for at in MARK_SIDE:
 			var pixel: String = line[at] if at < line.length() else "."
-			out.append(RoomKind.SYMBOL_LIT if pixel == "#" else (RoomKind.SYMBOL_BASE if pixel == "+" else RoomKind.SYMBOL_NONE))
+			out.append(PixelMarkScript.LIT if pixel == "#" else (PixelMarkScript.BASE if pixel == "+" else PixelMarkScript.NONE))
 	return out

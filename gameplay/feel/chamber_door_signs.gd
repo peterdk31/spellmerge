@@ -461,7 +461,7 @@ func _draw_board(door: DoorLooksScript.Door, at: Vector2, doorway: Vector2, up: 
 func _draw_icon(door: DoorLooksScript.Door, at: Vector2, tall: float) -> void:
 	var corner: Vector2 = at + Vector2(-BOARD, BOARD) * 0.5
 	var light: Color = Color.WHITE.lerp(DIMMED, door.dim)
-	KindIconScript.draw_rising(_canvas, door.icon, corner + Vector2(PAD, -PAD), shown_of(tall, KindIconScript.SIDE, PAD), light)
+	KindIconScript.draw(_canvas, door.icon, corner + Vector2(PAD, -PAD - KindIconScript.SIDE), KindIconScript.SIDE, light, shown_of(tall, KindIconScript.SIDE, PAD))
 	if door.fight_first:
 		var under: float = BOARD - MARK_IN - KindIconScript.MARK
 		var mark: float = shown_of(tall, KindIconScript.MARK, under)

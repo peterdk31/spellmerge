@@ -56,7 +56,7 @@ func test_the_lair_kind_is_a_secret_room_with_a_mini_boss_and_a_rare_chest() -> 
 	check_equal(lair.ends, RoomKind.END_ENEMIES_DOWN, "ends when its foes are down, adds and pieces too")
 	check_equal(lair.rewards, &"lair", "its chest the lair's table")
 	check(lair.holds_fight() and not lair.fills_with_enemies(), "a fight, but none of the fights' budget")
-	check_equal(lair.symbol_pixels().size(), RoomKind.SYMBOL_SIDE * RoomKind.SYMBOL_SIDE, "a whole 7 x 7 symbol, its warning sign")
+	check(lair.icon != null and lair.icon_shows_fight, "an icon, its warning sign")
 	check(lair.light != &"" and not Palette.OWNED.has(lair.light), "its sign in a light of its own the world may use")
 	check(not _registry.run_content().templates_for(&"crypt", &"lair").is_empty(), "a crypt room hosts it")
 

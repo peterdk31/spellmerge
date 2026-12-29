@@ -19,12 +19,13 @@ class KindIcons(unittest.TestCase):
         self.assertLessEqual({pixel for row in art.sheet().pixels for pixel in row}, allowed)
 
     def test_every_two_differ_in_shape(self) -> None:
-        """Whatever the colours: laid over each other a little any way, two silhouettes share at most 85 pixels in 100."""
-        side = 32
-        shapes = {name: {(x, y) for y, row in enumerate(art.drawn(icon(), side).pixels) for x, p in enumerate(row) if p} for name, icon in art.ICONS.items()}
-        for (a, first), (b, second) in itertools.combinations(shapes.items(), 2):
-            share = max(len(first & moved) / len(first | moved) for dx in (-2, 0, 2) for dy in (-2, 0, 2) for moved in [{(x + dx, y + dy) for x, y in second}])
-            self.assertLessEqual(share, 0.85, f"{a} and {b}")
+        """Whatever the colours: laid over each other a little any way, two silhouettes share at most 85 pixels in 100 (90 at
+        the smallest size, whose pixels are coarser)."""
+        for side, most in ((32, 0.85), (art.SIDES[-1], 0.9)):
+            shapes = {name: {(x, y) for y, row in enumerate(art.drawn(art.parts_of(name, side), side).pixels) for x, p in enumerate(row) if p} for name in art.ICONS}
+            for (a, first), (b, second) in itertools.combinations(shapes.items(), 2):
+                share = max(len(first & moved) / len(first | moved) for dx in (-2, 0, 2) for dy in (-2, 0, 2) for moved in [{(x + dx, y + dy) for x, y in second}])
+                self.assertLessEqual(share, most, f"{a} and {b} at {side}")
 
     def test_the_mark_is_whole(self) -> None:
         mark = sr.draw(art.fight_mark(), art.MARK // sr.DETAIL, art.MARK // sr.DETAIL).pixels

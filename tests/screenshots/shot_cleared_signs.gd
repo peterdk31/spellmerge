@@ -1,5 +1,5 @@
 extends "res://tests/support/screenshot.gd"
-## Screenshots of a cleared room's doorway signs and map symbol (the owner, 2026-11-20, #883), on
+## Screenshots of a cleared room's doorway signs and map icon (the owner, 2026-11-20, #883), on
 ## the split test map (the nave the start room, the antechamber west, the ossuary court east;
 ## tests/support/biome_maps.gd), played by the keyboard.
 ##
@@ -13,7 +13,7 @@ extends "res://tests/support/screenshot.gd"
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 const MouthSymbolsScript := preload("res://gameplay/feel/mouth_symbols.gd")
 const MouthLooksScript := preload("res://gameplay/feel/mouth_looks.gd")
-const KindSymbolLook := preload("res://gameplay/feel/kind_symbol.gd")
+const KindIconLook := preload("res://gameplay/feel/kind_icon.gd")
 const WEST: int = 1
 
 
@@ -46,7 +46,7 @@ func take() -> void:
 	if into_west < 0:
 		fail("no mouth into the antechamber")
 		return
-	var sign_at: Vector2 = symbols.corner_of(into_west) + Vector2.ONE * (RoomKind.SYMBOL_SIDE * MouthSymbolsScript.SCALE * 0.5)
+	var sign_at: Vector2 = symbols.corner_of(into_west) + Vector2.ONE * (MouthSymbolsScript.SIDE * 0.5)
 	var image: Image = await grab()
 	save_crop(image, on_screen(sign_at), "sign_uncleared_crop", Vector2i(24, 24))
 	# Into the antechamber, which clears it (the test map's fights are empty), and back.
@@ -55,7 +55,7 @@ func take() -> void:
 	await settle(4)
 	Actor.set_place_of(wizard, west_mouth + Vector2(-40.0, 0.0))
 	await settle(40)
-	if symbols.done_of(into_west) != KindSymbolLook.DONE_STAGES:
+	if symbols.done_of(into_west) != KindIconLook.DONE_STAGES:
 		fail("the antechamber's sign is not cleared (%d)" % symbols.done_of(into_west))
 		return
 	image = await grab()
@@ -69,7 +69,7 @@ func take() -> void:
 		if mouths.room_of(mouth) == 2:
 			into_east = mouth
 	image = await grab()
-	save_crop(image, on_screen(symbols.corner_of(into_east) + Vector2.ONE * (RoomKind.SYMBOL_SIDE * MouthSymbolsScript.SCALE * 0.5)), "sign_court_uncleared_crop", Vector2i(24, 24))
+	save_crop(image, on_screen(symbols.corner_of(into_east) + Vector2.ONE * (MouthSymbolsScript.SIDE * 0.5)), "sign_court_uncleared_crop", Vector2i(24, 24))
 	var press := InputEventKey.new()
 	press.physical_keycode = KEY_M
 	press.pressed = true

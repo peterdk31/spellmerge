@@ -12,6 +12,7 @@ const FeelPresetScript := preload("res://gameplay/feel/presets/feel_preset.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const DrawerScript := preload("res://gameplay/feel/damage_number_drawer.gd")
 const NumberGlyphsScript := preload("res://gameplay/feel/number_glyphs.gd")
+const NumberPageScript := preload("res://gameplay/feel/number_page.gd")
 const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
 const ActorSeats := preload("res://tests/support/actor_seats.gd")
 const SECONDS: float = 0.8
@@ -50,7 +51,7 @@ func test_a_number_per_hit_that_fades_out() -> void:
 
 
 ## The performance pass (2026-11-23): every glyph, outline and line of a number is a region of its
-## font size's one sheet (`number_glyphs.gd`), so numbers of one size are one draw call however
+## font size's one sheet (`number_glyphs.gd`), so numbers of the usual sizes are one draw call however
 ## they overlap; a sheet is made the first time its size is shown and kept.
 func test_numbers_of_one_size_share_a_sheet_however_they_overlap() -> void:
 	var drawer: DrawerScript = _drawer()
@@ -60,23 +61,27 @@ func test_numbers_of_one_size_share_a_sheet_however_they_overlap() -> void:
 		_bus.damage_number_shown.emit(0, Vector2(40.0 + 60.0 * n, 50.0), 12.0, &"", EventsScript.NUMBER_HIT, 16.0, SECONDS, 1.0)
 	_bus.damage_number_shown.emit(0, Vector2(42.0, 52.0), 7.0, &"", EventsScript.NUMBER_SPARED, 16.0, SECONDS, 1.0)
 	drawer.step(0.0)
-	check_equal([drawer.sheets_drawn_now(), drawer.sheets_made()], [1, ready], "six numbers, one over another and one struck through: one sheet, one draw call")
+	check_equal([drawer.pages_drawn_now(), drawer.sheets_made()], [1, ready], "six numbers, one over another and one struck through: one page, one draw call")
+	_show(9.0, &"fire", EventsScript.NUMBER_WEAK)
+	_show(2.0, &"fire", EventsScript.NUMBER_RESISTED)
+	drawer.step(0.0)
+	check_equal([drawer.pages_drawn_now(), drawer.sheets_made()], [1, ready], "a weak spot's and a resisted one with them: the same page")
 	_bus.damage_number_shown.emit(0, Vector2(300.0, 52.0), 7.0, &"", EventsScript.NUMBER_HIT, 16.0, SECONDS, 2.0)
 	_bus.damage_number_shown.emit(0, Vector2(340.0, 52.0), 8.0, &"", EventsScript.NUMBER_HIT, 16.0, SECONDS, 2.0)
 	drawer.step(0.0)
-	check_equal([drawer.sheets_drawn_now(), drawer.sheets_made()], [2, ready + 1], "numbers twice the size: a second sheet, made once")
+	check_equal([drawer.pages_drawn_now(), drawer.sheets_made()], [2, ready + 1], "numbers twice the size: a second page, made once")
 	var nodes: int = drawer.get_child_count()
 	for n in 40:
 		_bus.damage_number_shown.emit(0, Vector2(40.0 + 3.0 * n, 80.0), 3.0, &"", EventsScript.NUMBER_HIT, 16.0, SECONDS, 1.0 + float(n % 2))
 	drawer.step(0.0)
 	check_equal([drawer.sheets_made(), drawer.get_child_count()], [ready + 1, nodes], "a storm of both sizes makes no sheet and no node")
-	check_equal(drawer.sheets_drawn_now(), 2, "and is drawn a size at a time, however they alternate")
+	check_equal(drawer.pages_drawn_now(), 2, "and is drawn a page at a time, however they alternate")
 
 
 ## A sheet holds each character's glyph and its outline in cells with the outline's room round
 ## them, and a cell is placed so the glyph's baseline starts where the font would draw it.
 func test_a_sheet_places_each_glyph_where_the_font_draws_it() -> void:
-	var sheet: NumberGlyphsScript = own(NumberGlyphsScript.new(ThemeDB.fallback_font, 8, DrawerScript.OUTLINE, DrawerScript.GLYPHS)) as NumberGlyphsScript
+	var sheet: NumberGlyphsScript = NumberGlyphsScript.new(ThemeDB.fallback_font, 8, DrawerScript.OUTLINE, DrawerScript.GLYPHS)
 	var right: float = 0.0
 	for glyph in DrawerScript.GLYPHS:
 		var code: int = glyph.unicode_at(0)
@@ -89,6 +94,18 @@ func test_a_sheet_places_each_glyph_where_the_font_draws_it() -> void:
 		check_equal([place.size * float(NumberGlyphsScript.DETAIL), place.position + Vector2(float(sheet.pad), float(sheet.baseline))], [region.size, Vector2(100.0, 50.0)], "%s: drawn DETAIL texels a pixel (the font's art pixels), its baseline at the asked place" % glyph)
 		check(sheet.pad > DrawerScript.OUTLINE and is_equal_approx(sheet.advance_of(code), ThemeDB.fallback_font.get_char_size(code, 8).x), "%s: room for its outline, the font's advance" % glyph)
 	check(sheet.white_region().position.x >= right and not sheet.has("x".unicode_at(0)), "the white square after the glyphs; no other character")
+
+
+## The sizes of one page stand clear of each other on it.
+func test_the_sheets_of_a_page_stand_one_under_the_other() -> void:
+	var page := own(NumberPageScript.new(ThemeDB.fallback_font, PackedInt32Array([6, 8, 12]), DrawerScript.OUTLINE, DrawerScript.GLYPHS)) as NumberPageScript
+	var below: float = 0.0
+	for sheet: NumberGlyphsScript in page.sets:
+		for glyph in DrawerScript.GLYPHS:
+			var region: Rect2 = sheet.region_of(glyph.unicode_at(0), false)
+			check(region.position.y >= below and Rect2(Vector2.ZERO, Vector2(page.size)).encloses(sheet.region_of(glyph.unicode_at(0), true)), "%d, %s: on the page, under the last size" % [sheet.font_size, glyph])
+		check(sheet.white_region().position.y >= below, "%d: its white square too" % sheet.font_size)
+		below = sheet.region_of("0".unicode_at(0), true).end.y
 
 
 func test_the_oldest_gives_way_when_every_slot_shows_one() -> void:
@@ -218,7 +235,7 @@ func test_a_weak_spots_number_is_big_with_a_sign_and_a_resisted_ones_small_and_d
 
 
 func test_a_sheet_has_a_sign_for_each_element() -> void:
-	var sheet: NumberGlyphsScript = own(NumberGlyphsScript.new(ThemeDB.fallback_font, 12, DrawerScript.OUTLINE, DrawerScript.GLYPHS)) as NumberGlyphsScript
+	var sheet: NumberGlyphsScript = NumberGlyphsScript.new(ThemeDB.fallback_font, 12, DrawerScript.OUTLINE, DrawerScript.GLYPHS)
 	for element: StringName in ActorStats.ELEMENTS:
 		var picture: PackedStringArray = ElementSigns.picture_of(element)
 		check_equal([picture.size(), picture[0].length()], [ElementSigns.SIZE, ElementSigns.SIZE], "%s: drawn" % element)

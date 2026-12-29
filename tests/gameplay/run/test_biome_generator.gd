@@ -1091,7 +1091,7 @@ func test_the_crypt_has_one_spellmerger_a_biome_at_a_middle_depth() -> void:
 	check(registry.get_resource(&"room_kinds", &"reward") == null, "the reward room kind is gone")
 	var kind := registry.get_resource(&"room_kinds", &"spellmerger") as RoomKind
 	check(kind != null and kind.fill == RoomKind.FILL_MERGER, "the Spellmerger's kind, filled by its stone")
-	check(kind != null and kind.symbol_pixels().size() == RoomKind.SYMBOL_SIDE * RoomKind.SYMBOL_SIDE, "its symbol, for the mouths and the Y map")
+	check(kind != null and kind.icon != null, "its icon, for the mouths and the Y map")
 	var depths: Dictionary = {}
 	var made: int = 0
 	for seed_value in 64:

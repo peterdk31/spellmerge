@@ -29,6 +29,9 @@ render_mode blend_premul_alpha;
 // The spark pool's share (set by the projectile manager, 1.0 is everything): the fraction of
 // every shot's particles drawn this frame.
 uniform float particle_share = 1.0;
+// How much of all that this material draws is seen (1: whole), as `prop_tops.gdshaderinc` has it for what flies: broken, it
+// fades whole (Feel's `shatter_looks.gd`).
+uniform float whole_share = 1.0;
 
 const float GRID = 24.0;
 // Seconds from its placing: the crystal drops in over DROP; it is armed at ARM
@@ -179,9 +182,9 @@ vec4 rune_look(vec2 uv) {
 	if (has_layer(L_PULL)) {
 		lit *= 0.6;
 	}
-	return shed_light(glow * lit * glow_strength, 0.0, ground_glares);
+	return vec4(glow * lit * glow_strength, 0.0);
 }
 
 void fragment() {
-	COLOR = rune_look(UV);
+	COLOR = rune_look(UV) * whole_share;
 }

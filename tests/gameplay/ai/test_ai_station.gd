@@ -70,6 +70,18 @@ func _enemy(rows: Array, profile: AIProfile, at: Vector2 = START, relics: Array[
 	return body
 
 
+## The half of a body in two rests across the room from its whole's place, so the two work from two sides.
+func test_a_half_rests_across_the_room() -> void:
+	var profile: AIProfile = _profile()
+	profile.rest_at = Vector2(0.25, 0.5)
+	var whole: Actor = _enemy([[[&"bolt"], 1.0]], profile)
+	var half: Actor = _enemy([[[&"bolt"], 1.0]], profile, START + Vector2(60.0, 0.0))
+	check_equal(AIStation.rest_spot(Fixture.ai(half).brain), Vector2(120.0, 160.0), "by itself, where its profile says")
+	half.become_half(whole)
+	check_equal(AIStation.rest_spot(Fixture.ai(whole).brain), Vector2(120.0, 160.0), "the whole stays there")
+	check_equal(AIStation.rest_spot(Fixture.ai(half).brain), Vector2(360.0, 160.0), "its half has the other side")
+
+
 func _tick(body: Actor) -> void:
 	body.tick_step(STEP)
 	fx.combat.step(STEP)

@@ -22,6 +22,8 @@ var _aim: PackedVector2Array = PackedVector2Array()
 var _half: PackedFloat64Array = PackedFloat64Array()
 var _reach: PackedFloat64Array = PackedFloat64Array()
 var _struck: PackedVector2Array = PackedVector2Array()
+## The damage that what it stopped since would have done (`take_dealt`).
+var _dealt: PackedFloat64Array = PackedFloat64Array()
 ## The row the last `cut` met (scratch, read right after the call).
 var found: int = -1
 
@@ -44,6 +46,7 @@ func lay(actor: int, team: int, at: Vector2, aim: Vector2, half_arc: float, reac
 		_half.append(half_arc)
 		_reach.append(reach)
 		_struck.append(Vector2.INF)
+		_dealt.append(0.0)
 		return
 	_team[row] = team
 	_at[row] = at
@@ -64,6 +67,7 @@ func lift(actor: int) -> void:
 	_half.remove_at(row)
 	_reach.remove_at(row)
 	_struck.remove_at(row)
+	_dealt.remove_at(row)
 
 
 func clear() -> void:
@@ -75,6 +79,7 @@ func clear() -> void:
 	_half.clear()
 	_reach.clear()
 	_struck.clear()
+	_dealt.clear()
 
 
 ## The actor of row `row`.
@@ -137,9 +142,20 @@ func edge(row: int, from: Vector2) -> Vector2:
 	return _at[row] + _at[row].direction_to(from) * _reach[row]
 
 
-## A ray's hit was stopped on row `row` at `at`.
-func strike(row: int, at: Vector2) -> void:
+## A ray's hit was stopped on row `row` at `at`, that would have done `damage`.
+func strike(row: int, at: Vector2, damage: float = 0.0) -> void:
 	_struck[row] = at
+	_dealt[row] += damage
+
+
+## The damage stopped on `actor`'s front since this was last asked.
+func take_dealt(actor: int) -> float:
+	var row: int = _actor.find(actor) if live > 0 else -1
+	if row < 0:
+		return 0.0
+	var damage: float = _dealt[row]
+	_dealt[row] = 0.0
+	return damage
 
 
 ## Where a ray's hit was stopped on `actor`'s front since this was last asked (INF: none).

@@ -16,7 +16,7 @@ script = ExtResource("body_moment")
 id = &"snip"
 seconds = 1.7000000000000002
 cue = &"shears_snip_wind"
-wind_up = 0.9
+wind_up = 0.85
 aim = Vector2(1, 0.2)
 
 [sub_resource type="Resource" id="run"]
@@ -24,7 +24,7 @@ script = ExtResource("body_moment")
 id = &"run"
 seconds = 1.8
 cue = &"shears_run_wind"
-wind_up = 1.0
+wind_up = 0.7
 aim = Vector2(1, 0.2)
 
 [sub_resource type="Resource" id="leaves"]
@@ -32,7 +32,7 @@ script = ExtResource("body_moment")
 id = &"leaves"
 seconds = 1.6
 cue = &"shears_leaves_wind"
-wind_up = 0.8
+wind_up = 0.6
 aim = Vector2(1, 0.2)
 
 [sub_resource type="Resource" id="mow"]
@@ -40,7 +40,7 @@ script = ExtResource("body_moment")
 id = &"mow"
 seconds = 1.7000000000000002
 cue = &"shears_mow_wind"
-wind_up = 0.9
+wind_up = 0.7
 carrier = ExtResource("scythe")
 aim = Vector2(1, 0.2)
 
@@ -49,7 +49,7 @@ script = ExtResource("body_moment")
 id = &"both"
 seconds = 1.7000000000000002
 cue = &"shears_both_wind"
-wind_up = 0.9
+wind_up = 0.6
 aim = Vector2(1, 0.2)
 
 [sub_resource type="Resource" id="clip"]
@@ -57,7 +57,7 @@ script = ExtResource("body_moment")
 id = &"clip"
 seconds = 1.7000000000000002
 cue = &"shears_clip_wind"
-wind_up = 0.9
+wind_up = 0.7
 aim = Vector2(1, 0.2)
 
 [sub_resource type="Resource" id="snip_left"]
@@ -65,7 +65,7 @@ script = ExtResource("body_moment")
 id = &"snip_left"
 seconds = 1.6
 cue = &"shears_snip_wind"
-wind_up = 0.9
+wind_up = 0.8
 aim = Vector2(-1, -0.3)
 
 [sub_resource type="Resource" id="staggered"]

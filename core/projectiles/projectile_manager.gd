@@ -549,6 +549,14 @@ const CLOD_TINT: Color = Color("b88a3e")
 ## An orb (`StaffBase.throws_orbs`): the clod's flag and the weave's together, for the look has no bit left in a birth's
 ## float. A clod never weaves (`clod_look`), so the two are told apart by it.
 const LOOK_ORB: int = LOOK_CLOD | (1 << (LOOK_WEAVE - 1))
+## An orb that is a leaf (`StaffBase.throws_leaves`): a flag just past the clod's (LEAF of the shader). A birth's float
+## holds it whole while no element's layer is beside it, and an infused shot is never one (`StaffCompiler`, `SpellBeds.lend_shot`).
+const LOOK_LEAF: int = LOOK_ORB | LOOK_LEAF_FLAG
+const LOOK_LEAF_FLAG: int = 1 << LOOK_COUNT
+## One past the greatest look a shot is given (`set_look`): the kinds, the clod's flag and the leaf's.
+const LOOK_END: int = 1 << (LOOK_COUNT + 1)
+## The colour of its glow and its trace.
+const LEAF_TINT: Color = Color("c6d46e")
 ## A shot is drawn in a quad of LOOK_GRID x zoom screen pixels across: a rune's is
 ## square round its centre, a bolt's LOOK_LENGTH x zoom long with the shot
 ## LOOK_GRID / 2 x zoom from its front, for its tail (48 px at zoom 1), the particles it gives off
@@ -795,7 +803,7 @@ signal still_shots_drawn(view: StillShotView)
 ## the shots' grid of a step (`_shot_head`, `_shot_next`, `_shot_reach`, `_scan_step`): filled again
 ## from the state before they are read (connected biomes CB3: they grow with a biome's area, about
 ## 190 KB for a full one), linked again by `rebuild_derived`.
-const DERIVED: Array[StringName] = [&"_signals", &"breaks", &"_body_asks", &"_view_cleared", &"_slots_used", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_pass_through", &"_void_casters", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"sweep_rows", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_refresh", &"_refresh_counts", &"_kernel_rays", &"_kernel_wisps", &"_kernel_saw", &"_kernel_portal", &"_kernel_hazards", &"_bind_stamp", &"_kernel_sweep", &"_kernel_search", &"_search_rows", &"_search_along", &"_search_points", &"_search_heads", &"_search_skip", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_well_out", &"_well_out_well", &"_hazard_marked", &"_hazard_grid", &"_hazard_near", &"_well_count", &"well_hit", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
+const DERIVED: Array[StringName] = [&"_signals", &"breaks", &"_body_asks", &"_view_cleared", &"_slots_used", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_pass_through", &"_void_casters", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"sweep_rows", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"_stopped", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_refresh", &"_refresh_counts", &"_kernel_rays", &"_kernel_wisps", &"_kernel_saw", &"_kernel_portal", &"_kernel_hazards", &"_bind_stamp", &"_kernel_sweep", &"_kernel_search", &"_search_rows", &"_search_along", &"_search_points", &"_search_heads", &"_search_skip", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_well_out", &"_well_out_well", &"_hazard_marked", &"_hazard_grid", &"_hazard_near", &"_well_count", &"well_hit", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
@@ -847,6 +855,8 @@ var _finding: bool = false
 ## (`HitBatch`, hit batch A1): emptied within the step (`_send_merged`). The native hit pass reads
 ## and writes its arrays (`BATCH_FIELDS`).
 var _hit_batch: HitBatch = HitBatch.new()
+## `damage_of`'s own.
+var _stopped: HitDamage = HitDamage.new()
 ## The hits sent since the step began, one row each in the order sent (`HitTable`, perf plan H1):
 ## every `projectile_hit` the manager sends is a row's, and the table's applier (Combat) applies
 ## the row once its listeners have heard it (`_send_hit_row`). The tick's table: the simulation's
@@ -2920,7 +2930,7 @@ func set_looks(slots: PackedInt32Array, count: int, launch: LaunchLook) -> void:
 	var carrier_card: StringName = launch.carrier_card
 	var core_ok: bool = is_finite(color.r) and is_finite(color.g) and is_finite(color.b)
 	var core: Color = Color(color.r, color.g, color.b, 1.0)
-	var look_ok: bool = look >= 0 and look < 1 << LOOK_COUNT
+	var look_ok: bool = look >= 0 and look < LOOK_END
 	var kind: int = clampi(launch.body, 0, _body_shaders.size())
 	for n in count:
 		var slot: int = slots[n]
@@ -2964,7 +2974,7 @@ func _set_body(slot: int, body: int) -> void:
 ## off and what its head shows (`shot_head.gdshader`). Returns false for an empty slot or a look with a
 ## bit for a kind that does not exist.
 func set_look(slot: int, look: int) -> bool:
-	if slot < 0 or slot >= _cap or _alive[slot] == 0 or look < 0 or look >= 1 << LOOK_COUNT:
+	if slot < 0 or slot >= _cap or _alive[slot] == 0 or look < 0 or look >= LOOK_END:
 		return false
 	_look[slot] = look
 	return true
@@ -3298,6 +3308,14 @@ func deflect_shot(slot: int, by: int, normal: Vector2, by_tag: int) -> bool:
 ## See `ProjectileGuards.block_shot`.
 func block_shot(slot: int, by: int, by_tag: int, carrier: StringName = &"") -> bool:
 	return _job_guards.block_shot(slot, by, by_tag, carrier)
+
+
+## What one hit of the spell `tag` does (`hit_damage_asked`; `slot`: of that shot of it), for what stops it before it hits.
+func damage_of(tag: int, slot: int = -1) -> float:
+	_stopped.clear()
+	if events != null:
+		events.hit_damage_asked.emit(tag, slot, _stopped)
+	return _stopped.damage
 
 
 ## See `ProjectileGuards.shots_in_wedge`.

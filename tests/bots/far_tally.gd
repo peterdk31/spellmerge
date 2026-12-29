@@ -132,7 +132,9 @@ static func median(of: Array) -> float:
 	return sorted[sorted.size() / 2]
 
 
-const HEAD: String = "| Boss | Players | Phase | Seconds | Quiet % | Longest quiet s | Open % | Gap s | Wind-up s | Attacks a min | Lost a min | Hit % | Shut % | Front % | Others % | Wall % | Missed % |"
+## A wizard's most health with nothing bought: a full bar.
+const BAR: float = 100.0
+const HEAD: String = "| Boss | Players | Phase | Seconds | Quiet % | Longest quiet s | Open % | Gap s | Wind-up s | Attacks a min | Lost a min | Lost a fight, bars | Hit % | Shut % | Front % | Others % | Wall % | Missed % |"
 
 
 ## The tables of `records`: a row for each boss and number of players, the quietest first, then its phases; and every
@@ -193,7 +195,7 @@ static func _line(key: String, what: String, of: Dictionary, fights: int) -> Str
 	var ends := PackedStringArray()
 	for fate in FATES:
 		ends.append("%.0f" % (100.0 * shots[String(fate)] / maxf(ended, 1.0)))
-	return "| %s | %s | %.0f | %.0f | %.1f | %.0f | %.2f | %.2f | %.0f | %.0f | %s |" % [key, what, of["seconds"] / fights, 100.0 * _share(of, "quiet", "seats"), of["longest"], 100.0 * _share(of, "open", "seconds"), median(of["gaps"]), median(of["winds"]), 60.0 * _share(of, "attacks", "seconds"), 60.0 * _share(of, "lost", "seats"), " | ".join(ends)]
+	return "| %s | %s | %.0f | %.0f | %.1f | %.0f | %.2f | %.2f | %.0f | %.0f | %.1f | %s |" % [key, what, of["seconds"] / fights, 100.0 * _share(of, "quiet", "seats"), of["longest"], 100.0 * _share(of, "open", "seconds"), median(of["gaps"]), median(of["winds"]), 60.0 * _share(of, "attacks", "seconds"), 60.0 * _share(of, "lost", "seats"), _share(of, "lost", "seats") * of["seconds"] / fights / BAR, " | ".join(ends)]
 
 
 static func _share(of: Dictionary, part: String, whole: String) -> float:

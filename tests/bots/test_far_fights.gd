@@ -4,6 +4,7 @@ extends "res://tests/support/suite.gd"
 
 const Fights := preload("res://tests/bots/far_fights.gd")
 const Strong := preload("res://tests/bots/strong_builds.gd")
+const FarBot := preload("res://tests/bots/far_bot.gd")
 const Tally := preload("res://tests/bots/far_tally.gd")
 const ThreatReader := preload("res://tests/support/threat_reader.gd")
 const HitSizes := preload("res://tests/bots/hit_sizes.gd")
@@ -117,6 +118,28 @@ func test_what_is_shown_on_the_floor_threatens() -> void:
 	reader.beams = {0: PackedFloat32Array([0.0, 0.0, 200.0, 0.0, 4.0])}
 	check(not reader.threats(Vector2(100.0, 20.0), HURT).is_empty(), "a beam beside them")
 	check(reader.threats(Vector2(100.0, 90.0), HURT).is_empty(), "not one far off")
+
+
+## It dashes from what is about to strike, to where nothing threatens, and else not at all.
+func test_it_dashes_only_into_a_free_place() -> void:
+	var bot := FarBot.new()
+	var reader := ThreatReader.new()
+	bot.reader = reader
+	bot.floor_box = Rect2(-300.0, -300.0, 600.0, 600.0)
+	reader.attack = 1
+	var sense := CastSense.new()
+	sense.moves_caster = true
+	sense.move_reach = 90.0
+	var none := Vector2.ZERO
+	check_equal(bot._way_clear(none, none, HURT, sense), none, "nothing near: no dash")
+	reader.shots = {0: Vector3(-30.0, 0.0, 5.0)} as Dictionary[int, Vector3]
+	reader._shots_last = {0: Vector3(-34.0, 0.0, 5.0)} as Dictionary[int, Vector3]
+	reader._attack_of = {0: 1} as Dictionary[int, int]
+	reader._lives = {0: 90.0} as Dictionary[int, float]
+	var way: Vector2 = bot._way_clear(none, none, HURT, sense)
+	check(absf(way.y) > 0.5, "out of a shot's way, not along it: %s" % way)
+	bot.floor_box = Rect2(-300.0, -20.0, 600.0, 40.0)
+	check_equal(bot._way_clear(none, none, HURT, sense), none, "with walls on both sides it stays")
 
 
 func test_the_walker_keeps_far_and_the_boss_in_the_picture() -> void:

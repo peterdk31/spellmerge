@@ -43,8 +43,8 @@ The owner, 2026-12-29: the late bosses, these two among them, "are simply not ve
 | Health lost a minute, both standing: the same two | 0 (none) | 170; 163 |
 | The same, one left alone (mostly the Cane) | 32 (none) | 138; 124 |
 | Length of the fight | 31 s | 75 s |
-| Four players: quiet, both standing; one left alone | 94 %; 81 % | 45 %; 44 % |
-| Four players: health each loses in the whole fight | | 65 (mean 74) |
+| Four players: quiet, both standing; one left alone | 94 %; 81 % | 54 %; 47 % |
+| Four players: health each loses in the whole fight | | 92 (mean 97); without One Each, Dears 59 (mean 62), with 49 % and 40 % quiet |
 
 (After: sixteen fights a number, by `tests/bots/far_fights.gd`, with the factor of the fifth place, 1.8. Before: with the older measure and without that factor, which did not exist yet. Fights differ a great deal: 0 to 578 lost. The lone Cane's third row, from the north, first came with these numbers: until then it stood on the first row by a mistake in the file. It brought four players' quiet from 48 % to 44 % and cost one player no more. A bot pinned in a corner with the boss on top of it is counted as quiet, while it loses the most.)
 
@@ -63,7 +63,7 @@ The owner, 2026-12-29: the late bosses, these two among them, "are simply not ve
 
 ## The attacks
 
-Every attack winds up with a lane or a ring on the floor, as wide as it strikes, 0.45 s at the least and 0.55 to 0.9 s for what hurts much. One that follows you stops 0.35 s before it goes (the Cane 0.3 s); a leap comes down where you stood as it left the floor. In a card list, `·` stands before what a trigger casts, or between the casts of a multicast. How much each takes is above ("How hard one hit is"). A shot of your own that the Crutch strikes back takes 15 at most.
+Every attack winds up with a lane or a ring on the floor, as wide as it strikes, and so does what it sets off apart from itself (Hobble's spin at the end of its run, the blades of Lend a Leg and Stand Back, the blows of Knock, Knock: `StrikeRings`, gameplay/actor/README.md), 0.45 s at the least and 0.55 to 0.9 s for what hurts much. One that follows you stops 0.35 s before it goes (the Cane 0.3 s); a leap comes down where you stood as it left the floor. In a card list, `·` stands before what a trigger casts, or between the casts of a multicast. How much each takes is above ("How hard one hit is"). A shot of your own that the Crutch strikes back takes 15 at most.
 
 ### The Crutch
 
@@ -83,6 +83,7 @@ Every attack winds up with a lane or a ring on the floor, as wide as it strikes,
 | **Mind the Step** (first, every 12 s) | `broadside ×3 plus_three ×2 slow reach ×2 bolt`, planted at both walls | 0.9 s | rows of seven that come from both sides, the one's lanes between the other's | walk through a gap, then the next |
 | **Black Ice** (every 9 s) | `nova plus_two slow reach frost bolt`, planted | 0.8 s | rings that open as they go, each turned a little from the last | through a gap |
 | **By the Crook** (big) | `reach ×2 bigger ×2 chakram` | 0.7 s | one great hook out and back | aside, both times |
+| **One Each, Dears** (two players or more, every 9 s) | `plus_three slow reach ×2 bigger chakram`, three times | about 1 s each, one after the other | four hooks for one of you, then for the next, then for a third, out and back | sideways out of your own, then mind your friends' |
 | Tap, Tap, Tap | `plus_two ×2 slow faster bolt` | 0.5 s | fans of five, over and over | one step sideways |
 | After You (covers) | `plus_two frost bolt` | 0.45 s | a small bow, and a quick cold fan | one step sideways |
 | Spry | `teleport` | hits nobody | a blink away from who comes close, every 4.5 s at most | chase it into a corner |
@@ -104,6 +105,7 @@ Every attack winds up with a lane or a ring on the floor, as wide as it strikes,
 | **Upsy-Daisy**, then **Knock, Knock** | the leap, `· bigger pulse`; `plus_two on_expire heavy curl bolt · bigger overcharge hammer` | it comes down on you, then three bending shots with a blow where each ends |
 | **Lend a Leg** | `timer heavy bigger reach bolt · bigger overcharge scythe` | a shot that spins a blade every half second |
 | **Stand Back** (close by) | `nova heavy on_expire bolt · bigger overcharge scythe` | eight shots that end in a ring of blades |
+| **One Each, Dears** (two players or more) | as before | |
 | Tap, Tap, Tap | as before | |
 
 **Every attack of either has a way through by walking alone,** from its toes or from its range, with the aim locked as late as it is; the Crutch's with the Cane's fan on top as well: worked out by the solver over the whole floor (`test_crutch_ways.gd`, `WayThrough`). The one exception is Shove Off, the small price of standing on the Crutch's toes. A charge is checked by its lane's width, a leap by its ring against the time it is in the air, and what either ends in from where it stops.
@@ -117,7 +119,7 @@ Every attack winds up with a lane or a ring on the floor, as wide as it strikes,
 ## One player, and four
 
 - **One player:** both are after you, one pressing and one holding the floor. What to learn is which to bring down first.
-- **Two to four:** they part, so the group chooses: split and keep them apart, or bring them together so their attacks hit each other. Health grows by 0.7 of itself for each player after the first. The attacks do not change.
+- **Two to four:** they part, so the group chooses: split and keep them apart, or bring them together so their attacks hit each other. Health grows by 0.7 of itself for each player after the first. The attacks do not change, but for one the Cane has only for two or more: One Each, Dears, a throw for each of three.
 - **Numbers:** 1450 health (the Crutch), 1050 (the Cane), set so that a good player alone fights for 60 to 90 s.
 - **One blast that would take both** takes the first it strikes; the other is protected, so the merge always comes.
 

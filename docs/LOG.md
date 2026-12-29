@@ -6,6 +6,10 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 The first time a body was turned into a sheep, the game added a part to it from the wrong thread; the engine refused, and a replay or an online session could part from the game it came from. A body taken under the ground for the first time went the same way. A black hole beside things it can swallow asked the wrong thread where they stand. All are put right. A new test found them: it plays 51 cards in three rooms, several ticks in a row, and compares each run with its recording.
 
+## 2026-12-29: A crowd of sounds costs the browser less
+
+In a browser every effect that plays told the page where it was, some 350 times a second, and the game never asked. It no longer does. In a big fight with about 40 sounds at once that is 1 to 3 ms less a frame; in an ordinary one it is too little to measure. Nothing sounds different.
+
 ## 2026-12-29: The mists wait for no threads with nothing to do
 
 With four or more rooms' mists near, they were handed to the worker threads each frame, and the frame waited for them, though only a mist with somebody walking in it has any work. Now only that many busy ones are worth it: 0.15 ms less a frame in the open world on the web, the picture the same.

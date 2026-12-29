@@ -1,20 +1,17 @@
-extends SubViewport
+extends RefCounted
 ## The damage numbers' glyphs at one font size, on one sheet (the performance pass, 2026-11-23): the
 ## drawer (`damage_number_drawer.gd`) drew each number's outlines and glyphs from the font's own two
 ## textures, so numbers over each other broke into a draw call a texture change, and with the screen
 ## split every view drew them all again (144 of a four-view frame's 465 draw calls). Here each
-## character a number may have is drawn once by the font into this viewport, its glyph in the sheet's
+## character a number may have is drawn once by the font onto a page of sheets, its glyph in the sheet's
 ## first line and its outline in the second, and a white square after them (a spared hit's line), so
 ## everything a number draws is a region of the one texture and numbers of one size share a draw
 ## call however they overlap. The elements' signs (`ElementSigns`, beside a weak spot's number) stand
 ## after the characters as two more each, standing on the baseline: the whole sign and its lighter pixels
 ## (`sign_code`).
 ##
-## Drawn once: its page asks for the one render as it draws (`UPDATE_ONCE`, so a sheet made after a
-## frame's drawing, or out of the tree, renders once its page has drawn), and `ready_now` says when
-## its texture holds the glyphs (a frame drawn after that), from when it renders no more
-## (`UPDATE_DISABLED`). The sheet's pixels are the font's own, in white, premultiplied
-## by their coverage (drawn over nothing), so the drawer draws them with a premultiplied blend
+## The page (`number_page.gd`) draws it, once, `top` sheet pixels down. The pixels are the font's own, in white,
+## premultiplied by their coverage (drawn over nothing), so the drawer draws them with a premultiplied blend
 ## and its colour times its alpha. View only; nothing is allocated after it is made.
 ##
 ## **At art-pixel detail** (ART4 part 4, 2026-11-27): the game's font draws two art pixels a pixel
@@ -49,11 +46,13 @@ var _left: Dictionary[int, int] = {}
 var _wide: Dictionary[int, int] = {}
 var _advance: Dictionary[int, float] = {}
 var _white_at: Vector2 = Vector2.ZERO
-## The drawn frame its page drew in (-1: not yet).
-var _page_frame: int = -1
+## Its size in sheet pixels, and how far down its page it begins.
+var size: Vector2i = Vector2i.ZERO
+var top: int = 0
 
 
-func _init(font: Font, size_of_font: int, outline: int, glyphs: PackedStringArray) -> void:
+func _init(font: Font, size_of_font: int, outline: int, glyphs: PackedStringArray, down: int = 0) -> void:
+	top = down
 	_font = font
 	font_size = size_of_font
 	_outline = outline
@@ -77,25 +76,6 @@ func _init(font: Font, size_of_font: int, outline: int, glyphs: PackedStringArra
 		x += _wide[code]
 	_white_at = Vector2(float(x), 0.0)
 	size = Vector2i(x + WHITE, cell_height * 2) * DETAIL
-	transparent_bg = true
-	disable_3d = true
-	gui_disable_input = true
-	canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
-	render_target_update_mode = SubViewport.UPDATE_DISABLED
-	var page := Node2D.new()
-	page.name = "Page"
-	page.scale = Vector2(DETAIL, DETAIL)
-	page.draw.connect(_draw_page.bind(page))
-	add_child(page)
-
-
-## Whether the sheet's texture holds the glyphs (a frame has been drawn since its page drew).
-func ready_now() -> bool:
-	if _page_frame < 0 or Engine.get_frames_drawn() <= _page_frame:
-		return false
-	if render_target_update_mode != SubViewport.UPDATE_DISABLED:
-		render_target_update_mode = SubViewport.UPDATE_DISABLED
-	return true
 
 
 ## The character code of the sign of `element` (`light`: its lighter pixels); 0 for an element with none.
@@ -122,8 +102,8 @@ func has(code: int) -> bool:
 ## The sheet's region of `code`'s glyph (`outline`: its outline's), in sheet pixels: DETAIL a pixel
 ## of `place_of`'s.
 func region_of(code: int, outline: bool) -> Rect2:
-	var top: float = float(cell_height) if outline else 0.0
-	return Rect2(float(_left[code] * DETAIL), top * DETAIL, float(_wide[code] * DETAIL), float(cell_height * DETAIL))
+	var line: int = cell_height if outline else 0
+	return Rect2(float(_left[code] * DETAIL), float(top + line * DETAIL), float(_wide[code] * DETAIL), float(cell_height * DETAIL))
 
 
 ## Where `code`'s cell is drawn for a glyph whose baseline starts at `at`, in the drawer's pixels (a
@@ -135,13 +115,12 @@ func place_of(code: int, at: Vector2) -> Rect2:
 
 ## The sheet's white square (a pixel in from its edges).
 func white_region() -> Rect2:
-	return Rect2((_white_at + Vector2.ONE) * float(DETAIL), Vector2.ONE * float((WHITE - 2) * DETAIL))
+	return Rect2((_white_at + Vector2.ONE) * float(DETAIL) + Vector2(0.0, float(top)), Vector2.ONE * float((WHITE - 2) * DETAIL))
 
 
-func _draw_page(page: Node2D) -> void:
-	# The one render, asked for as the page draws (again if it is ever drawn again).
-	_page_frame = Engine.get_frames_drawn()
-	render_target_update_mode = SubViewport.UPDATE_ONCE
+## Draw it on `page` (scaled by DETAIL), `top` down.
+func draw_on(page: Node2D) -> void:
+	page.draw_set_transform(Vector2(0.0, float(top) / float(DETAIL)))
 	for glyph in _glyphs:
 		var code: int = glyph.unicode_at(0)
 		var at := Vector2(float(_left[code] + pad), float(baseline))
@@ -156,9 +135,9 @@ func _draw_page(page: Node2D) -> void:
 ## the next one's.
 func _draw_sign(page: Node2D, picture: PackedStringArray, code: int) -> void:
 	var px: float = float(sign_scale())
-	var top: float = float(baseline) - px * float(picture.size())
-	var whole := Vector2(float(_left[code] + pad), top)
-	var light := Vector2(float(_left[code + 1] + pad), top)
+	var from: float = float(baseline) - px * float(picture.size())
+	var whole := Vector2(float(_left[code] + pad), from)
+	var light := Vector2(float(_left[code + 1] + pad), from)
 	for y in picture.size():
 		for x in picture[y].length():
 			var c: int = picture[y].unicode_at(x)

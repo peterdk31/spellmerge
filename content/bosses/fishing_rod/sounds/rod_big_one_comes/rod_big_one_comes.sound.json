@@ -1,0 +1,87 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.4,
+ "variants": 2,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 6105
+ },
+ "layers": [
+  {
+   "name": "strain",
+   "source": "creaks",
+   "pitch": 120,
+   "rate": {
+    "from": 10,
+    "to": 36
+   },
+   "ring": 0.1,
+   "edge": -3,
+   "stroke": 0.75,
+   "gain": -3
+  },
+  {
+   "name": "line",
+   "source": "knocks",
+   "pitch": 1100,
+   "rate": 26,
+   "ring": 0.03,
+   "edge": 3,
+   "gain": -8,
+   "env": {
+    "attack": 0.02,
+    "decay": 0.65
+   }
+  },
+  {
+   "name": "heave",
+   "source": "impact",
+   "weight": 1,
+   "sharp": 0.3,
+   "dry": 0.6,
+   "size": 1.0,
+   "gain": 1,
+   "start": 0.78
+  },
+  {
+   "name": "water",
+   "source": "splash",
+   "size": 0.8,
+   "spray": 0.9,
+   "gain": 1,
+   "start": 0.78
+  },
+  {
+   "name": "drops",
+   "source": "element_drops",
+   "pitch": {
+    "from": 400,
+    "to": 1200
+   },
+   "count": 8,
+   "over": 0.4,
+   "gain": -7,
+   "start": 0.95
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.9,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "drive": 3,
+  "limit": 11
+ },
+ "gain": -4,
+ "notes": "The rod strains at something far too big, and at 0.8 s it comes out of the water and over it."
+}

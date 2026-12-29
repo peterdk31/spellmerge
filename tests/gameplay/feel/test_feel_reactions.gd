@@ -84,7 +84,7 @@ func test_every_player_gets_the_same_reaction() -> void:
 func test_a_crowd_of_reactions_stays_inside_the_pools() -> void:
 	for i in 60:
 		_bus.reaction_triggered.emit(i % 4, &"kindle", Vector2(float(i), 0.0), -1)
-	check(_feel.live_labels() <= FeelScript.REACTION_SLOTS, "labels are capped")
+	check(_feel.live_labels() <= FeelScript.RisingWordsScript.SLOTS, "labels are capped")
 	check(_feel.live_flashes() <= _feel.effect_slots, "flashes stay inside the slots")
 
 

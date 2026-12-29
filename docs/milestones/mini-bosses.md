@@ -93,16 +93,37 @@ It came along on the same holiday as the Castaway. The wizard fished for a week,
 
 | Attack | Cards | Warning | What it is | How to dodge |
 | --- | --- | --- | --- | --- |
-| **Cast** (opens, main) | `reel reach bigger whip` | 0.9 s, a line on the sand that stops where the hook will | hooks the first one on the line and pulls them all the way in | step off the line, or stand behind driftwood |
-| **Whirl** | `reach bigger flail` | 0.6 s, a ring | the lead weight goes round it, once | do not be close. That is why it pulls you |
+| **The Shoal** (opens; always there) | rows of `bolt` with two Broadsides, `StaffBase.throws_fish` | 1 s, a pool opens where they come from | rows of fish leap out of the sea and swim over the whole beach, every second row half a gap aside | stand between two of them, then step over for the next row; driftwood stops them |
+| **Cast** (main) | `reel reach reach bigger whip` | 0.65 s, a line on the sand that stops where the hook will | hooks the first one on the line, some 390 px off, and pulls them all the way in. It casts nothing else meanwhile | step off the line, or stand behind driftwood |
+| **Flies** | `plus_two slow faster faster reach return void bolt` | 0.55 s, the line whirrs | three barbed lures fly out in a fan and are reeled in again | twice: going out and coming back |
+| **Runaway Reel** | `nova slow faster reach bolt` | 0.6 s, the reel spins, sparks and screams | brass sparks off the reel in a turning wheel, out to the walls | walk round with an arm of it |
+| **Whirl** | `bigger flail` | 0.55 s, a ring | the lead weight goes round it, once | do not be close. That is why it pulls you |
+| **The Big One** (second half) | `timer bigger bigger bigger slow faster faster reach bolt nova slow reach bolt` | 0.8 s, a lane; it strains | slings a great fish over the beach, which spills a ring of small fry every half second | well aside of the lane, and watch the small fry |
 
 - **The room:** wet sand, four pieces of driftwood, two palms. The sea is on one side, and the rod stands on the dry side.
 - **The tide helps it.** The wave comes every 20 s or so, as in every beach room, and pushes everyone a few steps up the beach, towards the rod. You may have to find your driftwood again.
-- **The change, at half health: two hooks,** `reel reach bigger whip` twice, one half a second after the other. Each takes its own aim, and each has its own line on the sand.
+- **The change, at 55 % health:** the reel runs wild. **Two hooks,** each with its own aim and its own line on the sand, the second 0.8 s after the first. **The shoal comes from both sides,** silver out of the sea and coral back to it, half a gap apart. The reel throws two wheels that turn against each other, and the Big One is slung.
 - **Your opening:** a stuck hook holds it for 2.5 s. In the second half, one stuck hook is enough.
 - **Alone:** both hooks are for you, so stay behind your driftwood until the second has landed. **With two or more:** they go for two different players, so two must find cover.
 - **It is never stuck for good:** hooks come loose by themselves. Driftwood does not break, so there is always an answer.
 - **Its end:** it gets a bite. The line goes tight, out to sea. Its eyes go very wide. Something large pulls it off the beach, and it looks delighted.
+
+### Harder, from afar too (2026-12-29)
+
+> "I guess for a ranged character they are too easy" and "Also I think bosses should hit harder" (the owner, 2026-12-29); chosen: "Clearly harder"
+
+A player who kept away and shot had nothing to do for 82 % of the fight and won in 8 s, without a scratch. Since then the Shoal, the Flies, the Runaway Reel and the Big One are there, the hook reaches half as far again, the pause between two attacks is about 0.3 s (0.9), and it has 560 health (145). Measured with a player who keeps away (`far_fights.gd`, a change of its own; four fights each, a strong ranged staff of the third place):
+
+| Players | | Quiet | Longest quiet | Between attacks | Lost, in bars of 100 | Fight |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | before | 82 % | 3.9 s | 1.1 s | 0 | 8 s |
+| 1 | now | 46 % | 5.2 s | 0.3 s | 0.4 | 30 s |
+| 4 | before | 88 % | 5.3 s | 1.2 s | 0 | 13 s |
+| 4 | now | 46 % | 4.5 s | 0.3 s | 0.5 | 39 s |
+
+The longest quiet is the first seconds, in which its name is read; after them a player alone has nothing to do for about a third of the fight. Who dodges by walking alone, with no dash, loses 0.3 (four players: 0.2). A search (`wizard_perfect.gd`'s) finds a walk unhit through 10 s of each half. As felt at the third place a fish, a lure or a spark takes about 9 of 100 health, the hook 18, the Whirl 16, the Big One 22.
+
+**A shot may be a fish** (`StaffBase.throws_fish`, silver or coral): it swims the way it flies, back up, and drips. **Whoever is on the hook is cast at by nothing else** until they are in, for they can dodge nothing: no new attack begins (`AIAttackPlans.draws_in`), and the shoal holds still (`AIStands`).
 
 **How it differs.** The Castaway keeps its place behind a parasol, and you go round it. The Rod wants you close, and you want something between you. No other foe pulls you to it (the Rime Crook's Pull drags itself to you). **The pull is the Reel card,** which a player can have too (docs/CARRIERS.md, "Reel"); being held by driftwood is the Rod's own.
 
@@ -148,7 +169,7 @@ A foe's health grows with how deep its room is and with the players. Two players
 | --- | --- | --- | --- | --- |
 | the Bound Three | halfway through the first place | 1.40 | 138 in all, measured (first guess: 295) | 300, 29 to 34 s |
 | **the Spade** | halfway through the second | 2.12 | **180** | 610, 41 s |
-| **the Fishing Rod** | the third place or later | 2.83 | **145**, measured (first 150, then 165) | 595, 45 to 52 s |
+| **the Fishing Rod** | the third place or later | 2.83 | **145**, measured (first 150, then 165); 560 since 2026-12-29, for strong staffs | 595, 45 to 52 s |
 | **the Rake** | the third place or later | 2.48 | **130** (it can be hit only when it is up) | 515, 34 s of hitting |
 | the Snuffer | the castle | 2.48 | 150 (built: 280, 65% more a player) | 595, 40 s |
 

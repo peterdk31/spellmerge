@@ -48,7 +48,8 @@ extends Node
 ##   dark as the darkest of its own seats (`seat_darkness`, Feel's `ViewFades`), so only the views of
 ##   the wizards who move go dark.
 ##
-## Every view and cell is made the first time it is needed and kept; nothing is allocated a frame.
+## Every view and cell is made the first time it is needed and kept; nothing is allocated a frame. With two wizards
+## or more on the machine that first time is behind the loading screen (`rehearse`), not in the fight that splits.
 
 const SplitCameraScript := preload("res://gameplay/feel/split_camera.gd")
 const ScreenViewsScript := preload("res://core/display/screen_views.gd")
@@ -86,10 +87,16 @@ const BOX_SNAP: int = 8
 ## `PictureGrid.scale_of` in a bigger picture). Once room for the light passes' blocks past the edge;
 ## kept as it was since the one pass.
 const BOX_PAD: int = 8
-## How much larger a view's box may be than its cell's needs, each way, before it is made again
-## (`kept_box`): a box resized makes its view's render target anew, so it
-## keeps its size while the dividers slide a few pixels, and is made with this much room.
-const BOX_SLACK: int = 32
+## **A view keeps its box's size** (`kept_box`): a size changed makes its view's render target and its light's
+## anew, and the frame waits for the GPU to say each is whole (3 ms a frame in a browser on 2026-12-29, in 26% of
+## a split's frames, 80% in a close fight, while a box was made again as soon as its cell moved 16 px). So a box
+## slides with its cell while it holds it, is made with BOX_ROOM more than the cell needs (screen pixels each way), and
+## is made to fit again once more than BOX_SPARE has been spare for SPARE_SECONDS, or exactly once the cell has needed
+## the same for STILL_SECONDS (an equal split's panes: the room would only be drawn for nothing).
+const BOX_ROOM: int = 64
+const BOX_SPARE: int = 128
+const SPARE_SECONDS: float = 0.5
+const STILL_SECONDS: float = 0.5
 
 ## By seat: how dark its views are drawn (0 clear to 1; Feel's `ViewFades.darkness`, copied in each frame).
 var seat_darkness: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
@@ -116,10 +123,18 @@ var _views: Array[SubViewport] = []
 var _cells: Array[TextureRect] = []
 ## The box each slot's view drew last (`kept_box`).
 var _boxes: Array[Rect2i] = []
+## By slot: how long its box has had too much to spare (`is_spare`; real seconds).
+var _spare_for: PackedFloat32Array = PackedFloat32Array()
+## By slot: what its cell needed last, and how long it has needed that (real seconds).
+var _needed: Array[Rect2i] = []
+var _still_for: PackedFloat32Array = PackedFloat32Array()
 ## The views drawn now, in order (`views()`), kept while they are the same.
 var _shown: Array[Viewport] = []
 ## True while the views draw the world (the root does not); the root's cull mask before.
 var _drawing: bool = false
+## The most views rehearsed (`rehearse`), and whether they draw the rehearsal now.
+var _rehearsed: int = 0
+var _rehearsing: bool = false
 var _mask_before: int = 0
 
 
@@ -129,6 +144,9 @@ func _init() -> void:
 	_views.resize(ScreenViewsScript.VIEWS_MOST)
 	_cells.resize(ScreenViewsScript.VIEWS_MOST)
 	_boxes.resize(ScreenViewsScript.VIEWS_MOST)
+	_spare_for.resize(ScreenViewsScript.VIEWS_MOST)
+	_needed.resize(ScreenViewsScript.VIEWS_MOST)
+	_still_for.resize(ScreenViewsScript.VIEWS_MOST)
 
 
 func _ready() -> void:
@@ -227,19 +245,29 @@ static func view_box(laid: ScreenViewsScript, view: int, screen: Vector2, whole:
 
 
 ## The box a view draws, given the box it drew last (`current`; empty for none) and the one its cell
-## needs now (`needed`, `view_box`): the last one while it holds the needed one with at most
-## BOX_SLACK more on each side, else the needed one grown by half BOX_SLACK each way (snapped, within
-## `screen`), so a view is resized only now and then while the dividers slide.
-static func kept_box(current: Rect2i, needed: Rect2i, screen: Vector2) -> Rect2i:
-	var full := Rect2i(Vector2i.ZERO, Vector2i(screen))
-	if current.has_area() and current.encloses(needed) and needed.position.x - current.position.x <= BOX_SLACK and needed.position.y - current.position.y <= BOX_SLACK and current.end.x - needed.end.x <= BOX_SLACK and current.end.y - needed.end.y <= BOX_SLACK:
-		return current
-	if needed == full:
-		return full
+## needs now (`needed`, `view_box`): of the last one's size while that holds the needed one, moved no further
+## than it must to hold it, unless `shrink`; else of a new size, BOX_ROOM larger than the needed one (within
+## `screen`) both ways: a target is made anew then in any case, so it is made to fit.
+static func kept_box(current: Rect2i, needed: Rect2i, screen: Vector2, shrink: bool = false) -> Rect2i:
+	var full := Vector2i(screen)
+	if not shrink and current.has_area() and current.size.x >= needed.size.x and current.size.y >= needed.size.y and current.size.x <= full.x and current.size.y <= full.y:
+		return _placed(current.position, current.size, needed, full)
 	# Grown by whole snaps, so the box stays on the grid `view_box` snaps it to.
-	var snap: int = BOX_SNAP * PictureGridScript.scale_of(screen)
-	var grown: Rect2i = needed.grow(ceili(float(BOX_SLACK / 2) / snap) * snap).intersection(full)
-	return grown if grown.has_area() else full
+	var half: int = BOX_SNAP * PictureGridScript.scale_of(screen)
+	half = ceili(float(BOX_ROOM / 2) / half) * half
+	return _placed(needed.position - Vector2i(half, half), (needed.size + Vector2i(half, half) * 2).min(full), needed, full)
+
+
+## Whether `box` has more than BOX_SPARE to spare past `needed`, either way.
+static func is_spare(box: Rect2i, needed: Rect2i) -> bool:
+	return box.size.x - needed.size.x > BOX_SPARE or box.size.y - needed.size.y > BOX_SPARE
+
+
+## A box of `size` as near `at` as holds `needed` within a screen of `full`.
+static func _placed(at: Vector2i, size: Vector2i, needed: Rect2i, full: Vector2i) -> Rect2i:
+	var first: Vector2i = (needed.end - size).max(Vector2i.ZERO)
+	var last: Vector2i = needed.position.min(full - size)
+	return Rect2i(at.clamp(first, last), size)
 
 
 ## A drawn frame, `delta` real seconds on: the views for this machine's wizards (`seats`, a bit a
@@ -251,6 +279,7 @@ func step(delta: float, table: ActorsScript, seats: int, world_camera: Camera2D)
 	camera.step(delta, table, seats, world_camera, screen)
 	var laid: ScreenViewsScript = camera.views
 	budget.step(delta, laid.count)
+	_end_rehearsal()
 	if laid.count == 0:
 		_stop()
 		return
@@ -260,7 +289,7 @@ func step(delta: float, table: ActorsScript, seats: int, world_camera: Camera2D)
 	for view in laid.count:
 		var slot: int = camera.slot_of(view)
 		used |= 1 << slot
-		_boxes[slot] = kept_box(_boxes[slot], view_box(laid, view, screen, view == twin_of), screen)
+		_keep_box(slot, view_box(laid, view, screen, view == twin_of), screen, delta)
 		_show(slot, view, laid, screen, _boxes[slot], view == twin_of)
 	for slot in ScreenViewsScript.VIEWS_MOST:
 		if used & (1 << slot) == 0 and _views[slot] != null:
@@ -277,6 +306,55 @@ func step(delta: float, table: ActorsScript, seats: int, world_camera: Camera2D)
 		ScreenViewsScript.publish(_root, laid)
 	else:
 		ScreenViewsScript.withdraw(_root)
+
+
+## Slot `slot`'s box for what its cell needs this frame, `delta` real seconds after the last: kept, slid or made
+## anew (`kept_box`), and made to fit once the cell stands still.
+func _keep_box(slot: int, needed: Rect2i, screen: Vector2, delta: float) -> void:
+	_still_for[slot] = _still_for[slot] + delta if needed == _needed[slot] else 0.0
+	_needed[slot] = needed
+	_spare_for[slot] = _spare_for[slot] + delta if is_spare(_boxes[slot], needed) else 0.0
+	if _still_for[slot] > STILL_SECONDS:
+		_boxes[slot] = needed
+	else:
+		_boxes[slot] = kept_box(_boxes[slot], needed, screen, _spare_for[slot] > SPARE_SECONDS)
+
+
+## Makes the views a split of this machine's wizards may need and draws them once, unshown, so what a first split
+## makes (its views, the light's and the mist's targets, the readers' copies) is made now: about 20 ms of a frame in a
+## browser on 2026-12-29. Their sizes are a guess, side by side for two, a quarter each for more: the split may still
+## change them. For a frame whose picture is covered, after `step`; the next `step` ends it. Nothing happens
+## for a wizard alone, in a split, or when as many were rehearsed already. Returns whether they are drawn.
+func rehearse() -> bool:
+	var count: int = mini(camera.wizards(), ScreenViewsScript.VIEWS_MOST)
+	if _root == null or _drawing or count < 2 or count <= _rehearsed:
+		return false
+	_rehearsed = count
+	_rehearsing = true
+	var screen: Vector2 = _root.get_visible_rect().size
+	# Half the room more: the line between two does not fall in the middle.
+	var guess := Rect2i(Vector2i.ZERO, Vector2i(screen * Vector2(0.5, 1.0 if count == 2 else 0.5) + Vector2.ONE * BOX_ROOM * 0.5).min(Vector2i(screen)))
+	var made: Array[Viewport] = []
+	for slot in count:
+		var view: SubViewport = _view(slot)
+		_boxes[slot] = kept_box(_boxes[slot], guess, screen)
+		view.size = _boxes[slot].size
+		view.canvas_transform = _root.canvas_transform
+		view.canvas_cull_mask = ViewReadersScript.view_mask(slot) | BatchViewsScript.layer_of(slot)
+		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		made.append(view)
+	_shown = made
+	return true
+
+
+func _end_rehearsal() -> void:
+	if not _rehearsing:
+		return
+	_rehearsing = false
+	_shown = []
+	for view: SubViewport in _views:
+		if view != null:
+			view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 
 ## Draw view `view` (in slot `slot`) of `laid` over `box` of the screen (`view_box`): its world
@@ -438,7 +516,7 @@ func _view(slot: int) -> SubViewport:
 	return view
 
 
-## A view (the screen's size until its first box) sharing the root's world and its pixel settings, drawing only the world.
+## A view (its size is the caller's to set) sharing the root's world and its pixel settings, drawing only the world.
 func _new_view(named: String) -> SubViewport:
 	var view := SubViewport.new()
 	view.name = named
@@ -450,7 +528,6 @@ func _new_view(named: String) -> SubViewport:
 	view.snap_2d_vertices_to_pixel = _root.snap_2d_vertices_to_pixel
 	view.canvas_item_default_texture_filter = _root.canvas_item_default_texture_filter
 	view.canvas_cull_mask = ViewReadersScript.view_mask(0) | BatchViewsScript.ALL
-	view.size = Vector2i(_root.get_visible_rect().size)
 	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(view)
 	return view

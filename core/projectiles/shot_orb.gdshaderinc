@@ -6,6 +6,7 @@
 //          gem whose facets catch the light one after another: a wall one walks between
 //   huge   from ORB_HUGE on: a silver moon, round in five steps of light, with few craters; with void in it an eye that
 //          looks where it flies, and blinks
+//   a leaf  of any size, in the tint LEAF_TINT (`StaffBase.throws_leaves`): clipped from a hedge, turning
 // With void in it a small or a large one has four points. `q` is an art pixel's place from its middle, `body` its radius
 // in art pixels, `turn` the way (cos, sin) its inside has turned to (an eye's: the way it looks), `beat` 0 to 1 (an eye's:
 // how far open it is).
@@ -18,10 +19,25 @@ const float ORB_ARCS = -3.0;
 const float ORB_STAR_ARCS = -4.0;
 const float ORB_MOON = -5.0;
 const float ORB_EYE = -6.0;
+const float ORB_LEAF = -7.0;
+// The tint that makes an orb a leaf (LEAF_TINT in projectile_manager.gd), and its colours: a silver edge and rib, and its
+// halves, of which the one toward the light is the brighter.
+const vec3 LEAF_TINT = vec3(0.7764706, 0.8313726, 0.4313726);
+const vec3 LEAF_EDGE = vec3(0.973, 0.988, 0.851);
+const vec3 LEAF_LIT = vec3(0.776, 0.831, 0.431);
+const vec3 LEAF_SHADE = vec3(0.471, 0.580, 0.255);
+const vec3 LEAF_RIM = vec3(0.055, 0.086, 0.094);
+// How long and how wide it is to its body's radius: on the whole as big as the round it hits with.
+const vec2 LEAF_SPAN = vec2(1.36, 0.9);
 
 // Its form by its zoom and whether void is in it.
 float orb_form(float steps, bool pull) {
 	return steps >= ORB_HUGE ? (pull ? ORB_EYE : ORB_MOON) : steps >= ORB_LARGE ? (pull ? ORB_STAR_ARCS : ORB_ARCS) : pull ? ORB_STAR : ORB_ROUND;
+}
+
+// Whether an orb with the core colour `its_tint` is a leaf.
+bool orb_is_leaf(vec3 its_tint) {
+	return distance(its_tint, LEAF_TINT) < 0.02;
 }
 
 // How far out a pixel is, as a part of its body's edge there: a star's is drawn in between its points.
@@ -96,7 +112,26 @@ vec4 eye_colour(vec2 q, float body, vec2 looks, float open, vec4 light, vec4 whi
 	return shaded ? ball : iris < 0.48 ? ball : skin;
 }
 
+// A leaf: the lens between two arcs, its tips along `turn`.
+vec4 leaf_colour(vec2 q, float body, vec2 turn) {
+	vec2 t = vec2(dot(q, turn), dot(q, vec2(-turn.y, turn.x)));
+	vec2 span = LEAF_SPAN * body;
+	float arc = (span.x * span.x + span.y * span.y) / (2.0 * span.y);
+	float past = length(vec2(t.x, abs(t.y) + arc - span.y)) - arc;
+	float rim = body > 24.0 ? 3.0 : 2.0;
+	if (past > 0.0) {
+		return past <= rim ? vec4(LEAF_RIM, 1.0) : vec4(0.0);
+	}
+	if (past > -1.7 || abs(t.y) < 0.8 && t.x < span.x * 0.55) {
+		return vec4(LEAF_EDGE, 1.0);
+	}
+	return vec4((turn.x + turn.y) * t.y > 0.0 ? LEAF_SHADE : LEAF_LIT, 1.0);
+}
+
 vec4 orb_colour(vec2 q, float body, float form, vec2 turn, float beat, vec4 light, vec4 white, vec4 base, vec4 dark) {
+	if (form == ORB_LEAF) {
+		return leaf_colour(q, body, turn);
+	}
 	float far = orb_far(q, form);
 	// Its rim: a dark line, thicker the bigger it is.
 	float rim = body > 60.0 ? 4.0 : body > 24.0 ? 3.0 : 2.0;

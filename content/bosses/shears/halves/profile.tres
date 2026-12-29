@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="AIProfile" format=3]
+
+[ext_resource type="Script" path="res://core/base/ai_profile.gd" id="profile"]
+[ext_resource type="Script" path="res://core/base/attack_plan.gd" id="attack"]
+
+[sub_resource type="Resource" id="Attack_teeth"]
+script = ExtResource("attack")
+staffs = PackedInt32Array(0, 1)
+seconds = 3.4
+pause = 0.1
+gap = 0.9
+opens = true
+follows = true
+far_lean = 0.3
+
+[sub_resource type="Resource" id="Attack_leaves"]
+script = ExtResource("attack")
+staffs = PackedInt32Array(1, 0)
+seconds = 3.4
+pause = 0.1
+gap = 0.9
+
+[sub_resource type="Resource" id="Attack_throw"]
+script = ExtResource("attack")
+staffs = PackedInt32Array(2, 1)
+seconds = 2.6
+pause = 0.1
+gap = 0.5
+follows = true
+far_lean = 0.3
+
+[sub_resource type="Resource" id="Attack_shut"]
+script = ExtResource("attack")
+staffs = PackedInt32Array(3, 1)
+seconds = 1.7
+pause = 0.2
+follows = true
+once = true
+gap = 0.3
+shuts = 230.0
+stuck = 1.0
+stuck_takes = 1.5
+
+[sub_resource type="Resource" id="Attack_nip"]
+script = ExtResource("attack")
+staffs = PackedInt32Array(4, 1)
+seconds = 1.6
+pause = 0.2
+gap = 0.4
+follows = true
+within = 120.0
+weight = 2.0
+
+[resource]
+script = ExtResource("profile")
+name = "shears: in two"
+aggression = 0.9
+caution = 0.0
+lead = 0.3
+dodge = 0.0
+aim_lock = 0.5
+turns = 0.4
+teamwork = 0.0
+attack_first = 0.2
+rest_at = Vector2(0.24, 0.68)
+rests = true
+attack_plans = Array[ExtResource("attack")]([SubResource("Attack_teeth"), SubResource("Attack_leaves"), SubResource("Attack_throw"), SubResource("Attack_shut"), SubResource("Attack_nip")])
+attack_pause_least = 0.6

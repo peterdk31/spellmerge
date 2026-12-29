@@ -749,6 +749,16 @@ func test_a_staff_that_throws_clods_marks_its_shots() -> void:
 	check_equal(clod.damage, plain.damage, "and hurts as much")
 
 
+## The Shears' leaves: orbs in a colour of their own, which tells the shader what they are; an infused one is an orb.
+func test_a_staff_that_throws_leaves_marks_its_orbs() -> void:
+	_staff.throws_leaves = true
+	check(_compile("bolt").casts[0].group.spells[0].tint != ProjectilesScript.LEAF_TINT, "no leaves without orbs")
+	_staff.throws_orbs = true
+	var leaf: CompiledSpell = _compile("bolt").casts[0].group.spells[0]
+	check(leaf.look & ProjectilesScript.LOOK_ORB == ProjectilesScript.LOOK_ORB and leaf.tint == ProjectilesScript.LEAF_TINT, "an orb, in the leaves' colour")
+	check(_compile("fire bolt").casts[0].group.spells[0].tint != ProjectilesScript.LEAF_TINT, "fire's is an orb of fire")
+
+
 ## What a pattern that goes on for long throws may spare its holder and the props (`Combat._apply_hit`).
 func test_a_staff_that_spares_its_own_marks_its_hits() -> void:
 	check(not _compile("bolt").casts[0].group.spells[0].hit.spares_own, "a staff's hits spare nobody")

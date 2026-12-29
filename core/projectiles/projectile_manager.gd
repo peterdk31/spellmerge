@@ -549,6 +549,9 @@ const CLOD_TINT: Color = Color("b88a3e")
 ## An orb (`StaffBase.throws_orbs`): the clod's flag and the weave's together, for the look has no bit left in a birth's
 ## float. A clod never weaves (`clod_look`), so the two are told apart by it.
 const LOOK_ORB: int = LOOK_CLOD | (1 << (LOOK_WEAVE - 1))
+## The colour of an orb that is a leaf (`StaffBase.throws_leaves`), and what tells the shader so: a birth's float has no
+## bit left for a flag, and no card's tint is this one (the shader's LEAF_TINT).
+const LEAF_TINT: Color = Color("c6d46e")
 ## A shot is drawn in a quad of LOOK_GRID x zoom screen pixels across: a rune's is
 ## square round its centre, a bolt's LOOK_LENGTH x zoom long with the shot
 ## LOOK_GRID / 2 x zoom from its front, for its tail (48 px at zoom 1), the particles it gives off

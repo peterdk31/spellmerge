@@ -243,13 +243,29 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 
 **Alone:** in phase 2 the halves take turns to throw, and the other only walks. Shut needs both. **With four:** both throw at once, and Shut picks a new target each time. A line that crosses two players is a reason to spread out.
 
+**Harder** (the owner, 2026-12-29: "simply not very difficult. And their attacks are very slow and has too much of a delay between attacks. [...] I guess for a ranged character they are too easy"; and "bosses should hit harder"; picked: "Clearly harder"). The table is the design; this is what it plays now, `content/bosses/shears/`:
+
+- **Its shots are the hedges' own leaves** (`StaffBase.throws_leaves`): clipped, turning, silver at the edge and dark round it, so they are read on lawn, gravel and in a hedge's shade. Three figures, each always the same: an **edge** (leaves side by side, flying off a cut), a **ring** (opens round it, turned half a gap each time) and a **row** (eight abreast across the hall, slow, with room to stand between two leaves).
+- **No attack asks nothing of a wizard far away,** but the Nip, which is for one who comes near a half. A test holds that.
+
+| Phase | Attacks |
+| --- | --- |
+| **1. A Light Trim** | **Leaves:** rings, an edge between them. **Snip:** a cut, its edge flying on, a ring behind it. **Hedge run:** out of rings, along its line, stuck 1.2 s |
+| **2. In Two** | The halves go to the two ends of the hall (`AIProfile.rest_at`, the half's across the room), each with the same attacks at its own time, so what they throw crosses: **Teeth and Leaves:** rows and rings by turns. **Throw:** two blades out of rings. **Shut:** from 230 px on either side, rings after it, stuck 1 s. **Nip** within 120 px |
+| **3. Nothing Left Standing** | Always two things at once: **Whirl:** rings and rows. **Mow**, **Clippings** and **Snip with its edge**, each out of rings. **Both blades** through rings and rows |
+
+- **How hard a hit is:** set for the fourth place of a run (a boss's damage goes up by place, 1.7 times there): a leaf about a tenth of a wizard's 100 health, a thrown blade 15 to 18, a cut 29 to 30.
+- **Its body** puts more behind a cut: drawn back farther, held still longer before it strikes, thrown farther and jarred harder; its blades open wider.
+- **It stays in the picture:** at most 20 px over the lowest wizard's feet (`most_below`).
+- **Measured** (`tests/bots/far_fights.gd`): @MEASURE@
+
 **Its end.** The pin drops and rolls away. Both blades fall point down in the lawn and stand there, dead straight. Behind them is the castle before a huge moon. It is a good view.
 
 **As built** (`content/bosses/shears/`, its hall `content/rooms/gardens/boss_shears/`, the run `shears_trial`): the look is the Closed Leaf (the owner's pick): shut, one staff and one big leaf of steel, which splits from top to bottom to snip.
 
 - **Health:** 1,200, plus 35% for each extra player (800 and 75% until the gardens joined the chamber runs, 2026-12-25). Bots' damage grows far less than their number: about 37, 54 and 77 a second for one, two and four. Phases at 70% and 25%.
-- **Openings:** 1.5 s stuck after a Hedge run, 2 s after a Shut.
-- **Phase 2:** the halves share one bar. **Nip**, a small bite of one half, fills the time between Throw and Shut. The game's rule that a shot hits whatever it meets holds for them too: a wizard between them can make them cut each other.
+- **Openings:** 1.2 s stuck after a Hedge run, 1 s after a Shut (1.5 and 2 s until 2026-12-29).
+- **Phase 2:** the halves share one bar. The game's rule that a shot hits whatever it meets holds for them too: a wizard between them can make them cut each other.
 - **Phase 3:** the whirl cuts every hedge, the clippings fall in heaps, and one of them catches fire every 2.2 s: smoke first, then flames. A hedge never burns.
 - **The hedges** go down only by its blades, so a wizard can lure it into cutting a way.
 - **The split:** it strains against its pin, its eyes on each other; the pin springs out and lies in the gravel till the end; a line of light runs down from the points and it tears along it; both halves hop for their balance and blink.

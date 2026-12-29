@@ -752,6 +752,16 @@ func test_the_carriers_look_shaders_sample_art_pixels() -> void:
 	check(beam.contains("float band = floor(-u.e / size);"), "the beam's bands keep their world widths on the art grid (counted in from the merged shape's edge, scaled across by a grown beam's size)")
 
 
+## The shader knows a leaf (`StaffBase.throws_leaves`) by its tint alone, so the two are one colour, and no card has it.
+func test_a_leafs_tint_is_the_shaders() -> void:
+	var code: String = FileAccess.get_file_as_string("res://core/projectiles/shot_orb.gdshaderinc")
+	var at: int = code.find("const vec3 LEAF_TINT = vec3(")
+	check(at >= 0, "the shader has one")
+	var numbers: PackedFloat64Array = code.substr(at + 28, code.find(")", at + 28) - at - 28).split_floats(",")
+	var shaders := Color(numbers[0], numbers[1], numbers[2])
+	check(shaders.is_equal_approx(ManagerScript.LEAF_TINT), "%s is %s" % [shaders, ManagerScript.LEAF_TINT])
+
+
 ## A clod (LOOK_CLOD) is a look a shot keeps, and a float holds it whole with every layer: the native tails write a
 ## shot's look as it is (review finding: at bit 27 its low layers were rounded away there).
 func test_a_clods_flag_rides_with_every_layer() -> void:

@@ -137,4 +137,4 @@ func test_two_leaps_on_one_spot_leave_a_way_through() -> void:
 		var entry: StaffCards = pair[1]
 		check(entry.cards.has(&"leap"), "%s leaps" % entry.staff.display_name)
 		staffs.append(_compiled(pair[0], entry, INF, entry.cards.slice(entry.cards.find(&"leap") + 1)))
-	_check_way("Give Me a Hand, both", staffs, PackedFloat32Array([INF, INF]))
+	_check_way("A Leg Up, both", staffs, PackedFloat32Array([INF, INF]))

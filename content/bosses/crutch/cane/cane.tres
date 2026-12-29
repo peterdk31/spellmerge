@@ -164,7 +164,7 @@ cards = Array[StringName]([&"plus_two", &"frost", &"bolt"])
 [sub_resource type="Resource" id="Staff_thrown"]
 script = ExtResource("staff")
 id = &"cane"
-display_name = "Give Me a Hand"
+display_name = "A Leg Up"
 slots = 12
 draw = 1
 wind_up = 0.75
@@ -555,7 +555,7 @@ power = 1.8
 mass = 3.0
 spell_scale = 1.0
 resist_possess = 1.0
-resist_frost = 1.0
+resist_frost = 0.6
 cast_at_most = 45.0
 returned_at_most = 15.0
 

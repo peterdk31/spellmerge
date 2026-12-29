@@ -53,11 +53,11 @@ The owner, 2026-12-29: the late bosses, these two among them, "are simply not ve
 1. **One presses, one holds the floor.** The Crutch comes for you wherever you are: a leap that lands where you stood, a charge, a sweep. The Cane fills the hall: rows from both walls, rings, fans. Keep far from the one and you are in the other's.
 2. **They take turns at the big ones.** A big attack starts only while the other is not in a big one, nor in the short opening after it. One that cannot take its turn loses it after 1.2 s (the Crutch) or 1.5 s (the Cane).
 3. **Twice they do one thing together** (`AttackPlan.calls`), each with its own time (22 and 24 s):
-   - **Give Me a Hand:** the Cane comes up to the Crutch, which swings and flings it at you, and leaps after it.
+   - **A Leg Up:** the Cane comes up to the Crutch, which swings and flings it at you, and leaps after it.
    - **Mind the Gap:** the Cane's rows come from both sides while the Crutch stamps rows down from the north: a grid with holes that walk.
 4. **The Cane covers the Crutch.** As the Crutch's opening begins it may send one short, cold fan (once in 10 s at most).
 5. **They go for different players.** Each takes the nearest player the other is not after, while there is one.
-6. **Their attacks hit each other,** as every enemy's do, but neither turns on the other for it, and neither's ice slows the other: both are proof against frost.
+6. **Their attacks hit each other,** as every enemy's do, but neither turns on the other for it; both resist frost (0.6, the most a boss may), so the other's ice slows them little.
 
 ## The attacks
 
@@ -69,7 +69,7 @@ Every attack winds up with a lane or a ring on the floor, as wide as it strikes,
 | --- | --- | --- | --- | --- |
 | **Upsy-Daisy** (big, first) | `on_expire homing overcharge ×2 reach ×2 faster leap · nova slow bolt` | 0.6 s, then the ring it lands in | it crouches, springs off its foot, comes down on you and throws eight slow shots; close by it goes on into Sweep the Leg | out of the ring while it is in the air, then between the shots |
 | **Hobble** (big) | `on_expire plow jolt reach ×2 dash · bigger scythe` | 0.65 s, a lane | rocks, charges the length of the room, spins where it ends | sideways, and not to its end |
-| **Give Me a Hand** (big, with the Cane) | `bigger heavy scythe`, then Upsy-Daisy | 0.75 s | swings, throws the Cane, follows it | two rings, one after the other |
+| **A Leg Up** (big, with the Cane) | `bigger heavy scythe`, then Upsy-Daisy | 0.75 s | swings, throws the Cane, follows it | two rings, one after the other |
 | Sweep the Leg | `bigger heavy scythe` | 0.8 s, a ring | leans back and spins all round | step out of the ring |
 | Mind Your Toes | `on_cast bigger overcharge hammer · broadside plus_two heavy reach bolt` | 0.6 s | rises, holds, stamps: a crater, and a row of three rolls out of it | sideways past the row |
 | Shove Off (on its toes) | `heavy bigger claws` | 0.5 s | rakes three times and shoves | do not stay on its toes |

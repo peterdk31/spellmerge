@@ -126,7 +126,7 @@ cards = Array[StringName]([&"on_cast", &"bigger", &"overcharge", &"hammer", &"br
 [sub_resource type="Resource" id="Staff_heave"]
 script = ExtResource("staff")
 id = &"crutch"
-display_name = "Give Me a Hand"
+display_name = "A Leg Up"
 slots = 3
 draw = 1
 wind_up = 0.75
@@ -473,7 +473,7 @@ mass = 8.0
 spell_scale = 1.2
 resist_possess = 1.0
 resist_fire = 0.3
-resist_frost = 1.0
+resist_frost = 0.6
 cast_at_most = 45.0
 returned_at_most = 15.0
 

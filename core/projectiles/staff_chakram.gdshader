@@ -53,7 +53,7 @@ void vertex() {
 
 void fragment() {
 	// Premultiplied: faded as a whole.
-	COLOR = staff_morph_weapon(staff_chakram_colour(local, chakram_size, chakram_dir, chakram_reach, chakram_ring, TIME, glow_color.rgb, chakram_glow, glow_strength, chakram_infusions[0], chakram_infusions[1], chakram_infusion_count), local, chakram) * fade;
+	COLOR = staff_morph_weapon(staff_chakram_colour(local, chakram_size, chakram_dir, chakram_reach, chakram_ring, TIME, glow_color.rgb, chakram_glow, glow_strength, chakram_infusions[0], chakram_infusions[1], chakram_infusion_count, 0.0), local, chakram) * fade;
 	// The room's long shades on it, as on the body that holds it.
 	COLOR.rgb *= body_shaded_but_light(shade_world, shade_stands, COLOR.rgb);
 }

@@ -78,7 +78,7 @@ func test_a_half_that_comes_off_is_held_as_its_whole() -> void:
 	stand.stand([boss] as Array[Node], "row", 0)
 	var half: Actor = fx.imp(Vector2(60.0, 0.0))
 	half.half_of = boss
-	boss.partners = [half] as Array[Actor]
+	boss.partners = [half] as Array[Node2D]
 	stand.hold_halves()
 	var lasts: float = half.health.max_health
 	stand.hold_halves()

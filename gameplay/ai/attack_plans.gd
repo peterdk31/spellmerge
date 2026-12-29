@@ -146,6 +146,8 @@ static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 		return false
 	if plan.lies != null and brain.actor.ambush == null:
 		return false
+	if not _has_front(brain, plan):
+		return false
 	if plan.snuffs != null and (brain.actor.snuffing == null or not light_spot(brain, plan).is_finite()):
 		return false
 	if not _lights_serve(brain, plan):
@@ -169,6 +171,16 @@ static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 		if until > plan.on_wave + WAVE_PATIENCE or until < plan.on_wave - WAVE_LATE:
 			return false
 	return brain.actor.circled_by > 0 if plan.by_circle else (brain.actor.circled_by == 0 or not plan.alone)
+
+
+## Whether what `plan` is done with is there (`AttackPlan.needs_front`).
+static func _has_front(brain: AIBrain, plan: AttackPlan) -> bool:
+	return not plan.needs_front or (brain.actor.front_guard != null and brain.actor.front_guard.is_whole())
+
+
+## Whether what the attack under way is done with broke in the middle of it.
+static func has_lost_front(brain: AIBrain) -> bool:
+	return not _has_front(brain, current(brain))
 
 
 ## Whether as many lights shine in its room as `plan` asks for.

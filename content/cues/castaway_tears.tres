@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"castaway_tears"
+sound = &"castaway_tears"
+shake = 0.15
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"cloth_scrap", "color": Color(0.878, 0.349, 0.184, 1), "count": 9, "radius": 60.0, "spread": 160.0, "up": 1.4}, {"part": &"motes", "kind": &"cloth_scrap", "color": Color(0.957, 0.945, 0.918, 1), "count": 9, "radius": 60.0, "spread": 160.0, "up": 1.4}, {"part": &"motes", "kind": &"torn_leaf", "color": Color(0.627, 0.722, 0.325, 1), "count": 6, "radius": 60.0, "spread": 200.0, "up": 1.4}, {"part": &"motes", "kind": &"chip", "color": Color(0.698, 0.478, 0.29, 1), "count": 4, "radius": 60.0, "spread": 160.0, "up": 1.4}])

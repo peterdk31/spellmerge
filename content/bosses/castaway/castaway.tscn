@@ -1,5 +1,8 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://gameplay/actor/stand_marks.gd" id="marks"]
+[ext_resource type="Script" path="res://gameplay/actor/thrown_back.gd" id="thrown_back"]
+[ext_resource type="Shader" path="res://content/bosses/castaway/parasol_mark.gdshader" id="parasol_mark"]
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
 [ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="hurtbox"]
@@ -15,6 +18,7 @@
 [ext_resource type="Script" path="res://gameplay/actor/body_sweep.gd" id="body_sweep"]
 [ext_resource type="Script" path="res://gameplay/actor/body_gesture.gd" id="body_gesture"]
 [ext_resource type="Script" path="res://gameplay/actor/canopy_gesture.gd" id="canopy_gesture"]
+[ext_resource type="Script" path="res://core/base/front_wear.gd" id="front_wear"]
 [ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="ai"]
 [ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="creature_look"]
 [ext_resource type="Script" path="res://core/base/face_art.gd" id="face_art"]
@@ -93,12 +97,14 @@ strike_cue = &"castaway_flings"
 works_cue = &"castaway_shuffles"
 works = 3
 cue = &"castaway_twirl"
-lift = 9.0
-rock = 9.0
-rocks = 3.0
+points = true
+begins_wound = true
+levelled = true
+draw = -5.0
+thrust = 9.0
 follows = 0.7
-ribs = Vector2(1.52, 1.25)
-strike_ribs = Vector2(1.52, 1.5)
+ribs = Vector2(1.5, 0.95)
+strike_ribs = Vector2(1.5, 1.05)
 spin = 1.6
 strike_spin = 2.6
 nods = 0.2
@@ -198,6 +204,26 @@ ribs = Vector2(1.75, 2.5)
 strike_ribs = Vector2(1.45, 0.3)
 spin = 1.2
 
+[sub_resource type="Resource" id="Gesture_guards"]
+script = ExtResource("canopy_gesture")
+cue = &"castaway_guards"
+points = true
+begins_wound = true
+levelled = true
+draw = -5.0
+follows = 0.0
+ribs = Vector2(1.5, 0.95)
+
+[sub_resource type="Resource" id="Wear"]
+script = ExtResource("front_wear")
+health_share = 0.15
+daze_seconds = 3.5
+raise_seconds = 1.4
+wear_cue = &"castaway_tears"
+break_cue = &"castaway_breaks"
+raise_cue = &"castaway_pulls_new"
+gone_cue = &"castaway_breaks"
+
 [node name="Castaway" type="Node2D"]
 script = ExtResource("actor")
 body_offset = Vector2(0, -52)
@@ -226,17 +252,19 @@ radius = 16.0
 
 [node name="FrontGuard" type="Node" parent="."]
 script = ExtResource("front_guard")
-half_arc = 65.0
-reach = 56.0
-turn_speed = 30.0
+half_arc = 38.0
+reach = 62.0
+turn_speed = 24.0
 open_time = 0.6
 stops_beams = true
 lands_past = true
 catches_own = true
 shut_by = Array[StringName]([&"castaway_lunge"])
+aside_by = Array[StringName]([&"castaway_plant", &"castaway_rain", &"castaway_coconuts"])
 drops_dazed = true
 shut_stagger = 2.0
 block_cue = &"castaway_drums"
+wears = SubResource("Wear")
 
 [node name="AIController" type="Node" parent="."]
 script = ExtResource("ai")
@@ -247,7 +275,12 @@ sprite = NodePath("../Sprite")
 full_speed = 220.0
 hops = false
 steady = true
+guards_by = SubResource("Gesture_guards")
 gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_lunge"), SubResource("Gesture_plant"), SubResource("Gesture_twirl"), SubResource("Gesture_rain"), SubResource("Gesture_coconuts"), SubResource("Gesture_sail"), SubResource("Gesture_spray"), SubResource("Gesture_grows"), SubResource("Gesture_tide")])
+
+[node name="Marks" type="Node2D" parent="."]
+script = ExtResource("marks")
+shader = ExtResource("parasol_mark")
 
 [node name="Bow" type="Node2D" parent="."]
 script = ExtResource("body_sweep")
@@ -305,6 +338,8 @@ texture = ExtResource("art_canopy")
 offset = Vector2(0, 28)
 script = ExtResource("canopy_body")
 look = SubResource("Look_low_tide")
+rib_long = 46.0
+raised_from = 190.0
 opens = &"opens"
 open_cue = &"castaway_opens"
 shut_cue = &"castaway_shuts"
@@ -344,3 +379,7 @@ anchor = Vector2(-20, -61)
 middle = Vector2(20, 9)
 glow = Color(1, 1, 1, 1)
 art = SubResource("Resource_face")
+
+[node name="ThrownBack" type="Node2D" parent="."]
+z_index = 2
+script = ExtResource("thrown_back")

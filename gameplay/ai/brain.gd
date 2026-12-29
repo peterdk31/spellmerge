@@ -2042,7 +2042,7 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 			return
 		_state_left = 0.0
 	_state_left -= delta * _pace()
-	if AIAttackPlans.has_stuck(self):
+	if AIAttackPlans.has_stuck(self) or AIAttackPlans.has_lost_front(self):
 		_state_left = 0.0
 	if _state_left <= 0.0 or not casts_now() or (plan.by_circle and actor.circled_by == 0):
 		AIStands.leave(self, plan)

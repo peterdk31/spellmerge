@@ -31,7 +31,11 @@ static func rest_spot(brain: AIBrain) -> Vector2:
 	if not room.has_area():
 		return Vector2.INF
 	var grid: RoomGrid = actor.projectiles.grid()
-	var spot: Vector2 = room.position + room.size * brain.profile.rest_at
+	var share: Vector2 = brain.profile.rest_at
+	if actor.half_of != null:
+		# The half of a body in two has its place across the room from its whole's.
+		share.x = 1.0 - share.x
+	var spot: Vector2 = room.position + room.size * share
 	if grid.circle_blocked(spot, actor.wall_radius(), true, false, actor.hovers_on()) or actor.would_fall_at(spot, 0.0):
 		return Vector2.INF
 	return spot

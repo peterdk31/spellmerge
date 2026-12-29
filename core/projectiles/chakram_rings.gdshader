@@ -11,7 +11,8 @@ render_mode blend_premul_alpha;
 //
 // An instance: TRANSFORM_2D its square (RINGS_HALF times its size each way); COLOR its light's
 // colour (rgb) and how opaque it is (a: a caught ring fades into the hand, one that was an echo is
-// see-through); INSTANCE_CUSTOM x how big (its cards' growth, shrinking as a caught ring goes), y its glow, z and w its first and second infusion, each an 8-bit RGB packed in a whole
+// see-through); INSTANCE_CUSTOM x how big (its cards' growth, shrinking as a caught ring goes), y its glow (below FOE_STEP), and
+// FOE_STEP times how far it is an enemy's in FOE_STEPS, z and w its first and second infusion, each an 8-bit RGB packed in a whole
 // number (-1 for none).
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"
@@ -23,6 +24,9 @@ uniform float glow_strength = 1.0;
 
 // The square's half-width at size 1 (world units): StandInRings.HALF.
 const float RINGS_HALF = 16.0;
+// StandInRings.FOE_STEP, FOE_STEPS.
+const float FOE_STEP = 16.0;
+const float FOE_STEPS = 8.0;
 
 // The pixel, from the ring's middle (world units), and the instance's numbers.
 varying vec2 local;
@@ -44,7 +48,8 @@ vec4 unpacked(float bits) {
 
 void fragment() {
 	int count = numbers.z < 0.0 ? 0 : (numbers.w < 0.0 ? 1 : 2);
-	vec4 ring = staff_chakram_colour(local, numbers.x, vec2(1.0, 0.0), -1.0, vec2(0.0), TIME, ring_light.rgb, numbers.y, glow_strength, unpacked(numbers.z), unpacked(numbers.w), count);
+	float foe = floor(numbers.y / FOE_STEP);
+	vec4 ring = staff_chakram_colour(local, numbers.x, vec2(1.0, 0.0), -1.0, vec2(0.0), TIME, ring_light.rgb, mod(numbers.y, FOE_STEP), glow_strength, unpacked(numbers.z), unpacked(numbers.w), count, foe / FOE_STEPS);
 	COLOR = ring * ring_light.a;
 	COLOR *= tops_shown();
 }

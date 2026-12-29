@@ -16,7 +16,8 @@ extends RefCounted
 ## (each with its tally against the hand's staff: how many base stats are better and worse,
 ## `StaffBaseStats`) and then the staffs on the other hands (`from_hand`: its hand; one chosen swaps the
 ## two hands), a socket's sigils not on that staff, a relic slot's relics with a copy not worn, a
-## quick slot's usable items (potions, active relics) not bound to it. A candidate is `{"what":
+## quick slot's usable items not bound to it (potions, and active relics it wears: one not worn does
+## nothing, so it is on no arm; the owner's bug of 2026-12-29). A candidate is `{"what":
 ## What, "number": a staff's, "bag", "id", "count", "better", "worse"}`, and a staff's `from_hand`
 ## (NONE: in the bag).
 
@@ -153,7 +154,7 @@ static func candidates(mirror: MirrorScript, at_slot: Dictionary, registry: Regi
 			var bound: StringName = mirror.quick_id(at)
 			for bag in QUICK_BAGS:
 				for id in mirror.ids_in(bag):
-					var count: int = mirror.count_of(bag, id)
+					var count: int = mirror.worn_count(id) if bag == RELICS else mirror.count_of(bag, id)
 					if count > 0 and id != bound and registry != null and ItemKinds.usable(bag, id, registry):
 						out.append(_item(bag, id, count))
 	return out

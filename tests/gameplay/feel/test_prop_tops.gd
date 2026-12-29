@@ -23,7 +23,7 @@ const BESIDE: Dictionary[String, Array] = {
 		"fountain_pool", "floor_bake", "lit_floor", "on_floor", "rune", "pool", "storm_roof", "storm_light", "storm_halo",
 		"chill_floor", "freeze_floor", "gust_floor", "hex_floor", "soak_floor",
 		"window_watcher", "watch_face",
-		"passer", "strike_floor", "light_mark", "curl_mark", "vane_charge", "strike_scar", "floor_break", "swept_rows",
+		"passer", "strike_floor", "light_mark", "parasol_mark", "curl_mark", "vane_charge", "strike_scar", "floor_break", "swept_rows",
 	],
 	"all that comes out of a boss as it dies, over the whole room and all that stands in it": ["soul_storm_eyes", "soul_storm_tails", "soul_storm_light"],
 	"the wizard's hand and the dark round the ending, over a room that stands still: nothing flies in it": ["hand_shadow", "iris"],

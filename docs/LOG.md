@@ -6,6 +6,18 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 The owner found the late bosses too easy for a ranged player, and slow. The last boss before the wizard was the plainest case: nothing in his first phase came near a far player for 89 % of the time, and the whole fight cost a fifth of a health bar. Rows of guards walk across the hall from both walls now, all through the first phase; he pauses 0.4 s and not 1.4; and a figure's coin takes 7 to 14 of 100 health and not 2. A far player alone has something to dodge two thirds of the time and loses about two bars. On the way: the tests of a pattern's way through (`WayThrough`) cast from a wizard's own place where the test had seated one, a thousand pixels off, and so tested nothing for a staff that winds up; his ask that the pattern strikes at all.
 
+## 2026-12-29: A split screen no longer makes its views' pictures anew in most frames
+
+Each view of a split draws only the part of the screen its cell needs, and that part was given a new size as soon as the line between two views had moved 16 pixels. A new size is a new render target for the view and one for its light, and the browser holds the frame until the GPU has said each is whole. It happened in 43% of the frames while two wizards circle each other and in up to 80% of a fight where they split and meet; not in an equal split, whose panes stand still. A view's part now keeps its size and slides, with some room, and is fitted again only when it is too small or has had much to spare for half a second, and exactly once the line stands still: 19 frames in 60 make one at the worst, where 56 did. And what the first split of a run makes is made behind the loading screen now, when two or more play on the machine.
+
+## 2026-12-29: The words and numbers a hit shows take three draw calls, however many there are
+
+Since the benchmark's wizards are hit, the Spade's web row was 6 draw calls over its limit (123 of 117). Five were the reactions' names: each was a Label, and a Label with an outline takes two calls. They are drawn from one place now, all the outlines and then all the letters. One was the damage numbers' sizes: a plain, a weak and a resisted hit each had a sheet, and they share a page now. The row is at 117. Every word and number is the same picture to the pixel; only where two words cross, an outline no longer covers the other's letters.
+
+## 2026-12-29: The web budget's tick has the views' copies in it
+
+On the web a tick ends with the copies it writes for the views, on the simulation's own thread. No step was timed with them, so the budget's "a tick" was too low by them: 1.6 to 1.9 ms, a quarter of the tick, until that was found. The tick parts name them now ("view copies") and count them in the total the budget reads. The limits are as they were.
+
 ## 2026-12-29: Props that stand there are not copied for the views each tick
 
 The second part of what the web's tick pays for the views' copies: every body's row was written anew each tick, and at the Splinter King 24 of the 30 bodies are props nothing touches. A still prop is passed over now until it is hit, moved or marked, as a sleeping one already was.

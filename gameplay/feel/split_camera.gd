@@ -351,6 +351,11 @@ func divider_between(a: int, b: int) -> int:
 	return DIVIDER_WIDTH * int(grid)
 
 
+## How many wizards of this machine had a body at the last `step`: the most views a split of them can have.
+func wizards() -> int:
+	return _bits(_present)
+
+
 ## A drawn frame, `delta` real seconds on: find this machine's wizards in `table` (`seats`, a bit a
 ## seat; none of them in the world: everyone, as the party camera does), and lay the views out on a
 ## screen of `screen` pixels from the world camera `camera` (its place, zoom, limits and shake).

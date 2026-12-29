@@ -7,7 +7,7 @@ extends "res://tests/support/screenshot.gd"
 ## Shots: each gate shut, seen from the nave, its need mark over it dimmed (gates_key_shut,
 ## gates_rock_shut, each with a 4x crop); the same with the wizard holding a key and the frost card,
 ## each mark lit (gates_key_lit, gates_rock_lit, crops);
-## the Y map open, each room's need mark over its symbol, dimmed while nobody holds a key or frost
+## the Y map open, each room's need mark over its icon, dimmed while nobody holds a key or frost
 ## (gates_map_dim, crop gates_map_dim_crop); the wizard holding a key and the frost card, both marks lit
 ## (gates_map_lit, crop); both gates passed, the key door opened and the rock broken (gates_key_passed,
 ## gates_rock_passed, crops); the Y map with the marks gone (gates_map_passed, crop).

@@ -18,6 +18,8 @@ const AWAY: Array[float] = [110.0, 60.0]
 const STEPS: int = 60
 
 var _registry: Node
+## What the front of the last body asked lost of its own health (`FrontWear`).
+var _spent: float = 0.0
 
 
 func before_each() -> void:
@@ -36,6 +38,8 @@ func _harm(row: Array, at: Vector2, shut: bool = false) -> float:
 	guard.reach = 30.0
 	guard.stops_beams = true
 	guard.lands_past = true
+	guard.wears = FrontWear.new()
+	guard.wears.health_share = 1.0
 	var body: Actor = data.scene.instantiate() as Actor
 	body.add_child(guard)
 	body.data = data
@@ -57,6 +61,7 @@ func _harm(row: Array, at: Vector2, shut: bool = false) -> float:
 			caster.caster.cast(0)
 		fx.run(body, 1)
 	var harm: float = body.health.max_health - body.health.health
+	_spent = (1.0 - guard.whole) * body.health.max_health
 	caster.free()
 	fx.free_all()
 	return harm
@@ -89,3 +94,13 @@ func test_from_behind_they_hit() -> void:
 func test_an_explosion_before_the_front_is_stopped_too() -> void:
 	check(_harm([&"blast", &"chakram"], Vector2(60.0, 0.0), true) > 0.0, "shut, the ring and its blast hit")
 	check_equal(_harm([&"blast", &"chakram"], Vector2(60.0, 0.0)), 0.0, "open, the ring turns back at it and goes off there for nothing")
+
+
+## A front that wears (`FrontGuard.wears`) is worn by what each shot it stops would have done, whatever carrier it is.
+func test_what_it_stops_wears_it_as_it_would_have_hurt() -> void:
+	for id: StringName in SHOT:
+		_harm([id], Vector2(60.0, 0.0))
+		var worn: float = _spent
+		var harm: float = _harm([id], Vector2(60.0, 0.0), true)
+		# (A Beam works on it longer than on a body it staggers; a ring and a rocket's blast strike once more past it.)
+		check(worn >= harm * 0.15 and worn <= harm * 3.5, "%s wears it: %.1f, and hurts for %.1f" % [id, worn, harm])

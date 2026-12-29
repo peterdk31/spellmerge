@@ -81,6 +81,8 @@ var _damage_mult: float = 1.0
 var _throws_clods: bool = false
 ## Its shots are drawn as orbs (`StaffBase.throws_orbs`).
 var _throws_orbs: bool = false
+## Its orbs are drawn as leaves (`StaffBase.throws_leaves`).
+var _throws_leaves: bool = false
 ## Its hits hurt what its holder dug (`StaffBase.breaks_own`).
 var _breaks_own: bool = false
 ## They hurt neither it nor the props (`StaffBase.spares_own`).
@@ -128,6 +130,7 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 	_snips = staff != null and staff.snips
 	_throws_clods = staff != null and staff.throws_clods
 	_throws_orbs = staff != null and staff.throws_orbs
+	_throws_leaves = _throws_orbs and staff.throws_leaves
 	_out = CompiledStaff.new()
 	_out.staff = staff
 	_out.cards = cards.duplicate()
@@ -767,6 +770,8 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 		spell.look_shader = SNIP_SHADER
 	if _throws_clods:
 		spell.tint = ProjectilesScript.CLOD_TINT
+	elif _throws_leaves:
+		spell.tint = ProjectilesScript.LEAF_TINT
 	for element in elements:
 		if spell.element_ids.is_empty():
 			spell.element_id = element.id
@@ -1039,7 +1044,7 @@ static func _shield_outrun(modifier: ModifierBase, on: Carrier) -> bool:
 ## The look of a shot of these cards from this staff: its cards', a clod's or an orb's.
 func _look_made(elements: Array, modifiers: Array) -> int:
 	if _throws_orbs:
-		return _look_of(elements, []) | ProjectilesScript.LOOK_ORB
+		return _look_of(elements, []) | (ProjectilesScript.LOOK_LEAF if _throws_leaves and elements.is_empty() else ProjectilesScript.LOOK_ORB)
 	var look: int = _look_of(elements, modifiers)
 	return look & ~ProjectilesScript.LOOK_ORB | ProjectilesScript.LOOK_CLOD if _throws_clods else look
 

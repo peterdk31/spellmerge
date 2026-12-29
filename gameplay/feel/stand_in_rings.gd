@@ -9,6 +9,8 @@ extends Node2D
 ## gone in one jump (docs/STYLE.md, "Smooth"). One that was an echo (`StandInView.ring_echo`: a
 ## Double's other) stays as see-through as its echo was (`echo_alpha`), to its catch.
 ##
+## An enemy's is never see-through, and has a pale cutting edge (`StandInView.ring_foe`).
+##
 ## Pooled: its rows and its batch grow when more rings are out than ever before, never shrink; a frame
 ## allocates nothing else.
 
@@ -21,6 +23,10 @@ const SHADER: Shader = preload("res://core/projectiles/chakram_rings.gdshader")
 const HALF: float = 16.0
 ## Seconds a caught ring takes to shrink and fade into the hand.
 const GO_SECONDS: float = 0.12
+## Seconds an enemy's ring takes to turn pale once thrown, and how its glow carries how far it has (the shader's).
+const FOE_SECONDS: float = 0.12
+const FOE_STEP: float = 16.0
+const FOE_STEPS: float = 8.0
 ## Floats an instance: its transform (two rows of four), its colour and its custom data.
 const STRIDE: int = 16
 ## Rings it has room for at first.
@@ -45,6 +51,8 @@ var _glow: PackedFloat32Array = PackedFloat32Array()
 var _first: PackedFloat32Array = PackedFloat32Array()
 var _second: PackedFloat32Array = PackedFloat32Array()
 var _alpha: PackedFloat32Array = PackedFloat32Array()
+## How far each is an enemy's (`StandInView.ring_foe`; 0 for a player's).
+var _foe: PackedFloat32Array = PackedFloat32Array()
 ## The batch, its instances' floats, and how many it showed last frame.
 var _node: MultiMeshInstance2D = null
 var _rows: PackedFloat32Array = PackedFloat32Array()
@@ -82,6 +90,7 @@ func step(view: StandInView, table: ActorsScript, delta: float) -> void:
 		_at[at] = view.ring_at[n]
 		_size[at] = view.ring_size[n]
 		_glow[at] = view.ring_glow[n]
+		_foe[at] = minf(_foe[at] + delta / FOE_SECONDS, 1.0) if view.ring_foe[n] != 0 else 0.0
 		_alpha[at] = echo_alpha if view.ring_echo[n] != 0 else 1.0
 		var tint: Color = view.ring_tint[n]
 		var ramp: int = seen.ramp_of(view.ring_actor[n]) if seen != null else ActorsScript.NONE
@@ -135,6 +144,12 @@ func here_of(id: int) -> float:
 	return 1.0 - clampf(_going[at] / GO_SECONDS, 0.0, 1.0) if _going[at] >= 0.0 else 1.0
 
 
+## How far ring `id` is drawn as an enemy's (1 with its pale edge; 0 for a player's or none): for tests.
+func foe_of(id: int) -> float:
+	var at: int = _ids.find(id)
+	return _foe[at] if at >= 0 else 0.0
+
+
 ## The batch (for tests).
 func batch() -> MultiMeshInstance2D:
 	return _node
@@ -160,7 +175,9 @@ func _take(id: int) -> int:
 		_first.append(-1.0)
 		_second.append(-1.0)
 		_alpha.append(1.0)
+		_foe.append(0.0)
 	_ids[at] = id
+	_foe[at] = 0.0
 	return at
 
 
@@ -191,7 +208,7 @@ func _write(n: int, at: int, here: float) -> void:
 	_rows[i + 10] = colour.b
 	_rows[i + 11] = _alpha[at] * here
 	_rows[i + 12] = size
-	_rows[i + 13] = _glow[at]
+	_rows[i + 13] = _glow[at] + FOE_STEP * roundf(_foe[at] * FOE_STEPS)
 	_rows[i + 14] = _first[at]
 	_rows[i + 15] = _second[at]
 

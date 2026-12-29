@@ -2,7 +2,7 @@ extends "res://tests/support/suite.gd"
 ## The rewards behind a chamber run's doors (docs/milestones/chamber-runs.md, CH2): each `chamber_*` kind
 ## is a fight with a chest of its own for every player, a themed chest gives only cards of its theme and
 ## three different ones, a chest that promises a thing always has it, a save that cannot fill a chest gets
-## no such door, and the doors' symbols read apart.
+## no such door.
 const Fixture := preload("res://tests/gameplay/player/wizard_fixture.gd")
 const RewardsScript := preload("res://gameplay/rewards/rewards.gd")
 
@@ -14,9 +14,9 @@ const THEME_OF: Dictionary[StringName, StringName] = {&"chamber_fire": &"fire", 
 ## What a chest's first choice always is, by item kind.
 const OPENS_WITH: Dictionary[StringName, StringName] = {&"chamber_staff": ItemKinds.STAFF, &"chamber_coins": ItemKinds.COIN, &"chamber_relic": ItemKinds.RELIC}
 const MINI_BOSS: StringName = &"chamber_mini_boss"
-## The kinds of its own a chamber run's door may lead to.
+## The kinds of its own a chamber run's door may lead to, which a world run has too.
 const OWN_ROOMS: Array[StringName] = [&"shop", &"spellmerger", &"rest", &"challenge", &"rune_hollow", &"boss"]
-## How many of a symbol's 49 pixels two doors' must differ in at least.
+## How many of a symbol's 49 pixels two rooms' of a world run must differ in at least.
 const SYMBOLS_APART: int = 10
 
 var _world: Fixture
@@ -190,8 +190,9 @@ func _kinds_for(content: RunContent, pool: ContentPool) -> Array[StringName]:
 	return out
 
 
-func test_the_doors_symbols_read_apart() -> void:
-	var doors: Array[RoomKind] = _chamber_kinds()
+## The symbols a world run's bridges and map show (a chamber run's doors show icons: test_kind_icons.gd).
+func test_the_world_runs_symbols_read_apart() -> void:
+	var doors: Array[RoomKind] = []
 	for id: StringName in OWN_ROOMS:
 		doors.append(_world.registry.get_resource(&"room_kinds", id) as RoomKind)
 	for at in doors.size():

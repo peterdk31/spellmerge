@@ -85,13 +85,17 @@ extends ActorComponent
 ##   begins ready); a rejoin gives it back (`recharges`, `set_recharges`: Flow's `LeftPlayers`).
 ##   It is in the player loadout, so a run's start and a rejoin keep it. **No slot is bound at first,
 ##   and an item with a use taken (`add`) that no slot is bound to fills the first slot bound to nothing**
-##   (up, right, down, left; the owner, 2026-11-20); a loadout taken keeps its own bindings.
+##   (up, right, down, left; the owner, 2026-11-20); a loadout taken keeps its own bindings. **A relic held
+##   and not worn is on no arm** (the owner's bug of 2026-12-29: three arms of relics that could do
+##   nothing): put on, it takes the arm of the relic it takes the place of, else a free one; taken off, it
+##   leaves its arm (`_free_arms`); bound unworn, it is
+##   refused (NOT_WORN).
 ## - **Relic slots** (the owner, 2026-12-07: "2 relic slots for now", up to 10 by meta progression;
 ##   "Only equipped"): it wears relics in its relic slots (`relic_slots`, the run's rule
 ##   `SessionRules.relic_slots`, taken at its start; `set_relic_slots`), and **only a worn relic does
 ##   anything**: what its relics do (`relics`, `relic_effects`: grafts, card changes, wards, passes, run
-##   stats) is worked out from the worn ones alone, each copy counted, and an active relic is used only
-##   while worn (`in_use`; bound to a d-pad arm all the same). The relics bag holds every relic it has,
+##   stats) is worked out from the worn ones alone, each copy counted, and an active relic is used, and
+##   is on a d-pad arm, only while worn (`in_use`). The relics bag holds every relic it has,
 ##   worn or not; a slot names the id it wears (`worn_relics`), one copy of it. A relic taken (`add`)
 ##   goes into a free slot if there is one, else stays in the bag unworn (so nothing changes for a
 ##   player who never opens a menu until the slots are full). `wear_relic(slot, id)` wears a copy not
@@ -107,7 +111,7 @@ extends ActorComponent
 ##
 ## Signals (local, for the actor's controller, which turns them into the seat's events):
 ## `bag_changed(bag)`, `staff_changed(number)` (its cards, or it came or went), `hands_changed`,
-## `quick_changed(slot)` and `worn_changed`.
+## `quick_changed(slot)`, `worn_changed` and `relic_carried(id)` (one taken with every relic slot full).
 
 ## Why a change was refused (NONE: it was made).
 enum Refusal { NONE, NO_STAFF, NO_SLOT, NO_CARD, NO_HAND, NO_ROOM, NO_ITEM, NO_DROP, NO_USE, SIGILS_FULL, SIGIL_TWICE, SLOTS_FULL, NOT_WORN }
@@ -154,6 +158,8 @@ class Signals extends RefCounted:
 	signal recharge_changed(bag: StringName, id: StringName)
 	## What its relic slots wear changed (`worn_relics`), or how many it has.
 	signal worn_changed()
+	## The relic `id` was taken with every relic slot full: it is carried in the bag, not worn.
+	signal relic_carried(id: StringName)
 
 
 ## Not state: the object of its signals (`Signals`), made with it and kept for as long as it lives; a
@@ -177,6 +183,9 @@ var recharge_changed: Signal:
 var worn_changed: Signal:
 	get:
 		return _signals.worn_changed
+var relic_carried: Signal:
+	get:
+		return _signals.relic_carried
 
 ## By bag (each of `ItemKinds.BAGS`): its stacks, in the order they came.
 var _bags: Dictionary = {}
@@ -727,23 +736,29 @@ func add(stack: ItemStack) -> bool:
 		# Not at rest any more, whenever it is taken (`is_recharging` asks that first).
 		_edited = true
 	var numbered: PackedInt32Array = _put(stack)
+	var unworn: bool = false
 	if ItemKinds.can(stack.kind, ItemKinds.WEAR):
 		# A relic taken is worn in a free slot while there is one (the owner, 2026-12-07).
 		for _copy in stack.count:
 			var free: int = _free_relic_slot(true)
 			if free != NO_RELIC_SLOT:
 				_worn[free] = stack.id
+			else:
+				unworn = true
 	_say_bag(bag)
 	for number in numbered:
 		_say_staff(number)
 	_bind_if_free(bag, stack.id)
 	_say_recharge_since(bag, stack.id, was)
+	if unworn:
+		_signals.relic_carried.emit(stack.id)
 	return true
 
 
-## A usable item just taken that no quick-use slot is bound to fills the first slot bound to nothing.
+## A usable item just taken or put on, that no quick-use slot is bound to, fills the first slot bound to
+## nothing (a relic only while worn).
 func _bind_if_free(bag: StringName, id: StringName) -> void:
-	if not ItemKinds.usable(bag, id, _registry()):
+	if not ItemKinds.usable(bag, id, _registry()) or not in_use(bag, id):
 		return
 	if quick_slot_of(bag, id) != NO_QUICK:
 		return
@@ -852,7 +867,7 @@ func quick_id(slot: int) -> StringName:
 
 ## Bind quick-use slot `slot` to `id` of `bag`, as the class doc says (`&""` lets the slot go).
 ## Refused, and nothing changes, for a slot it has not (NO_SLOT), an item with no use (NO_USE,
-## `ItemKinds.usable`) and one it holds none of (NO_ITEM), unless that one is bound on another slot
+## `ItemKinds.usable`), a relic it holds and does not wear (NOT_WORN) and one it holds none of (NO_ITEM), unless that one is bound on another slot
 ## already: a binding with none left moves as any does (the owner, 2026-11-20: the inventory lists it
 ## greyed, to let go or bind again).
 func bind_quick(slot: int, bag: StringName, id: StringName) -> Refusal:
@@ -865,6 +880,8 @@ func bind_quick(slot: int, bag: StringName, id: StringName) -> Refusal:
 		return Refusal.NO_USE
 	if count_of(bag, id) < 1 and quick_slot_of(bag, id) == NO_QUICK:
 		return Refusal.NO_ITEM
+	if _lies_unworn(bag, id):
+		return Refusal.NOT_WORN
 	for other in QUICK_SLOTS:
 		if other != slot and _quick_bags[other] == bag and _quick_ids[other] == id:
 			_set_quick(other, &"", &"")
@@ -886,6 +903,19 @@ func _registry() -> RegistryScript:
 	if registry == null and is_inside_tree():
 		registry = get_node_or_null(^"/root/Registry") as RegistryScript
 	return registry
+
+
+## True when it holds `id` of `bag` and a use of it could do nothing: a relic not worn.
+func _lies_unworn(bag: StringName, id: StringName) -> bool:
+	return not in_use(bag, id) and count_of(bag, id) > 0
+
+
+## Every quick-use slot bound to a relic held and not worn is let go. (One it holds none of stays bound, as
+## any item with none left does.)
+func _free_arms() -> void:
+	for slot in QUICK_SLOTS:
+		if _lies_unworn(_quick_bags[slot], _quick_ids[slot]):
+			_set_quick(slot, &"", &"")
 
 
 func _set_quick(slot: int, bag: StringName, id: StringName) -> void:
@@ -1182,8 +1212,14 @@ func wear_relic(slot: int, id: StringName) -> Refusal:
 		return Refusal.NONE
 	if id == &"" or count_of(bag, id) - worn_count(id) < 1:
 		return Refusal.NO_ITEM
+	var arm: int = quick_slot_of(bag, _worn[slot])
 	_worn[slot] = id
 	_say_relics()
+	if arm != NO_QUICK and _quick_ids[arm] == &"" and quick_slot_of(bag, id) == NO_QUICK and ItemKinds.usable(bag, id, _registry()):
+		# In the place of one that left its arm: it is used where that one was (the hand's memory).
+		_set_quick(arm, bag, id)
+	else:
+		_bind_if_free(bag, id)
 	return Refusal.NONE
 
 
@@ -1210,7 +1246,8 @@ func _free_relic_slot(grow: bool = false) -> int:
 
 
 ## Its relic slots made `count` (within 1 and the most), and what they wear held to the relics bag
-## (`_fit_worn`); a loadout's relics it said nothing of are worn now, in the bag's order. Tells nobody.
+## (`_fit_worn`); a loadout's relics it said nothing of are worn now, in the bag's order. The arms are put
+## right too (`_free_arms`, and one worn now takes a free arm). Tells only those (`quick_changed`).
 func _settle_worn(count: int) -> void:
 	var slots: int = clampi(count, 1, SessionRules.MOST_RELIC_SLOTS)
 	if actor != null and not actor.is_seat_body():
@@ -1220,6 +1257,7 @@ func _settle_worn(count: int) -> void:
 		# Not an edit: every body made under the run's rules has its slots.
 		_worn.resize(slots)
 	_fit_worn()
+	var worn_now: bool = _wear_unsaid
 	if _wear_unsaid:
 		_wear_unsaid = false
 		var bag: StringName = ItemKinds.bag_of(ItemKinds.RELIC)
@@ -1229,6 +1267,10 @@ func _settle_worn(count: int) -> void:
 				if free == NO_RELIC_SLOT:
 					break
 				_worn[free] = stack.id
+	_free_arms()
+	if worn_now:
+		for id: StringName in _worn:
+			_bind_if_free(ItemKinds.bag_of(ItemKinds.RELIC), id)
 
 
 ## Its slots wear no more copies of a relic than the relics bag holds (a worn one dropped or taken
@@ -1729,8 +1771,8 @@ func set_recharges(list: Array) -> void:
 				break
 
 
-## Count every recharge down by `delta` (its body's step, the tick's delta): told at each
-## `ItemStack.RECHARGE_STEPS` step it passes (`recharge_changed`), and once ready.
+## Count every recharge down by `delta` (its body's step, the tick's delta): told at each step
+## `ItemStack.step_recharge` tells (`recharge_changed`), and once ready.
 func step(delta: float) -> void:
 	_recharged.clear()
 	for bag: StringName in ItemKinds.BAGS:
@@ -1804,6 +1846,7 @@ func _say_bag(bag: StringName) -> void:
 ## state.)
 func _say_relics(tell_worn: bool = true) -> void:
 	_edited = _edited or _started
+	_free_arms()
 	var effects: RelicEffects = relic_effects()
 	if actor != null and actor.caster != null:
 		actor.caster.set_relic_effects(effects)

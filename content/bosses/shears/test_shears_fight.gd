@@ -99,7 +99,7 @@ func _props(ids: Array[StringName], state: StringName) -> int:
 
 
 func _half() -> Actor:
-	return boss.partners[0] if not boss.partners.is_empty() else null
+	return boss.partners[0] as Actor if not boss.partners.is_empty() else null
 
 
 ## Each attack, played again and again from one spot, leaves a wizard who only walks a way through, from wherever they

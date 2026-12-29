@@ -6,6 +6,7 @@ extends "res://tests/support/suite.gd"
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const StandInsScript := preload("res://gameplay/feel/stand_ins.gd")
 const RingsScript := preload("res://gameplay/feel/stand_in_rings.gd")
+const ActorSeats := preload("res://tests/support/actor_seats.gd")
 const STEP: float = 1.0 / 60.0
 ## Rows looked at (a chakram starts with 4, and doubles).
 const ROWS: int = 16
@@ -163,3 +164,32 @@ func test_an_infusion_colour_is_packed_whole() -> void:
 	var colour := Color8(200, 17, 255)
 	var packed: float = RingsScript.packed(colour)
 	check_equal(int(packed), 200 * 65536 + 17 * 256 + 255, "8 bits a channel, exact in a float")
+
+
+## What hurts most is seen best: an enemy's rings in flight are each drawn whole, its Double's other as its own,
+## and turn pale over a few frames; a player's stay as they are.
+func test_an_enemys_rings_are_drawn_whole_and_pale() -> void:
+	var enemy: int = ActorSeats.enemy(_arena.projectiles.actors)
+	var cards: Array[StringName] = [&"double", &"chakram", &"chakram"]
+	_arena.spells.install_staff(enemy, 0, _arena.spells.compile_staff(cards, _arena.plain_staff(3)))
+	_arena.projectiles.set_anchor(enemy, Vector2(100.0, 0.0))
+	_arena.spells.cast_staff(enemy, 0, Vector2(100.0, 0.0), Vector2.LEFT, 999.0)
+	var chakrams: CarrierChakram = CarrierChakram.of(_arena.spells)
+	var most: int = 0
+	var unlike: int = 0
+	var pales: Dictionary = {}
+	for _n in 240:
+		_frame()
+		var view: StandInView = _arena.spells.view.stand_ins()
+		most = maxi(most, view.rings)
+		for n in view.rings:
+			var id: int = view.ring_id[n]
+			unlike += 0 if view.ring_foe[n] == 1 and _ins.rings().alpha_of(id) == 1.0 and not _ins.is_drawn(id) else 1
+			(pales.get_or_add(id, []) as Array).append(_ins.rings().foe_of(id))
+		if most > 0 and chakrams.throw_count() == 0:
+			break
+	check_equal(most, 2, "both rings are drawn on their own")
+	for id: int in pales:
+		var pale: Array = pales[id]
+		check(pale[0] > 0.0 and pale[0] < 0.5 and pale[-1] == 1.0, "each turns pale over a few frames")
+	check_equal(unlike, 0, "whole, and once: no see-through echo beside it")

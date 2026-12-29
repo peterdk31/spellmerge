@@ -394,8 +394,9 @@ var circled_coming: int = 0
 ## (`burst_paid`). State.
 var bursting: bool = false
 ## The bodies it fights beside that still stand (`EnemyBase.partners`; Flow puts them together), how many
-## of them fell, and where the last one did. State.
-var partners: Array[Actor] = []
+## of them fell, and where the last one did. Typed by the engine's class: a body comes and goes here in a step, and
+## one typed by a script asks it its script, which the engine refuses on the tick's thread. State.
+var partners: Array[Node2D] = []
 var partners_fallen: int = 0
 var partner_fell_at: Vector2 = Vector2.ZERO
 ## The body it is a half of (`EnemyAdds.halves`; null: it is whole): what hurts it hurts that one. State.
@@ -2254,7 +2255,7 @@ func die(killer: int) -> void:
 	_dying = true
 	# Its other half goes with it: none is left to fight on. The half crumbles the tick after, when this
 	# body is freed, so it lets go of it now.
-	for body in partners:
+	for body: Actor in partners:
 		if body.half_of == self:
 			body.partners.erase(self)
 	partners = partners.filter(func(body: Actor) -> bool: return body.half_of != self)

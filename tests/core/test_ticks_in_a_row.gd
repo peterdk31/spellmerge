@@ -5,7 +5,7 @@ extends "res://tests/support/thread_guard_games.gd"
 ##
 ## - **The game computes the same:** two scripted players' run played and recorded in rows, with a pause, a hit
 ##   stop and a staff rebuilt on the way, then its recording played one tick at a time on one thread: the
-##   state hash equal wherever a row closed.
+##   state hash equal wherever a row closed. So is a run with a possession, a hold and a fall.
 ## - **What stops a row** (a node to free, a body's coming, a hold, a listener of `ticked`) leaves the rest of
 ##   it to the next frame: no tick is lost, run twice or run early.
 ## - **The views** hear what every tick of a row told, once each and in order.
@@ -14,10 +14,14 @@ extends "res://tests/support/thread_guard_games.gd"
 const ThreadErrors := preload("res://tests/support/thread_errors.gd")
 const FramesScript := preload("res://core/sim/frames.gd")
 const EventsScript := preload("res://core/events/events.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 
+const ARENA: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
 ## The physics steps the recorded run plays, each a row of three ticks where nothing stops it.
 const STEPS: int = 260
+## The most the run to a possession and a fall takes.
+const LONG_STEPS: int = 1500
 const PAUSE_AT: int = 90
 const RESUME_AT: int = 96
 const REBUILD_AT: int = 40
@@ -72,14 +76,21 @@ func _let_row_end(tick: TickScript) -> void:
 	check(false, "the row ends by itself")
 
 
-func test_a_run_played_in_rows_is_its_recording_tick_by_tick() -> void:
-	if not has_threads():
-		return
+## What the last run recorded in rows came to (`_play_in_rows`).
+var _rows: Desync = null
+var _closed_at: PackedInt32Array = PackedInt32Array()
+var _replay: Replay = null
+
+
+## A run of `seats` scripted players recorded in rows of three ticks, for at most `steps` physics steps, hashed
+## as every `every`th step's row closed (`_rows`, at `_closed_at` ticks). `at_step(step) -> bool` acts between
+## rows, as a HUD would, and says when the run has shown enough.
+func _play_in_rows(seats: int, steps: int, every: int, at_step: Callable) -> void:
 	replays.threaded = true
 	await replays.fresh()
 	var tick := game_tick()
 	var frames: Node = root.get_node("Frames")
-	for seat in 2:
+	for seat in seats:
 		root.get_node("PlayerInput").call("add_virtual_device", seat)
 		frames.call("set_source", seat, Held.new(ReplayRun.Scripted.new()))
 	await tree.physics_frame
@@ -93,45 +104,93 @@ func test_a_run_played_in_rows_is_its_recording_tick_by_tick() -> void:
 	var from: int = tick.opened
 	var ran_from: int = tick.row.ran_total
 	var left_from: int = tick.row.left_total
-	var events: EventBus = EventBus.of(root)
-	var rows := Desync.new()
-	var at := PackedInt32Array()
-	for step in STEPS:
+	_rows = Desync.new()
+	_closed_at = PackedInt32Array()
+	var done: bool = false
+	for step in steps:
 		await tree.physics_frame
 		_let_row_end(tick)
 		tick.settle()
-		if tick.opened > from and (at.is_empty() or at[at.size() - 1] != tick.opened - from):
-			at.append(tick.opened - from)
-			rows.capture(tick.state_areas())
-		if step == REBUILD_AT:
-			var wizard: Actor = root.get_node("Flow").call("get_wizard", 0) as Actor
-			events.emit_signal("staff_cards_requested", 0, 0, [&"projectile"] as Array[StringName], wizard.key() if wizard != null else 0, PackedInt32Array())
-		if step == PAUSE_AT:
-			events.emit_signal("pause_requested", 0, 1)
-		if step == RESUME_AT:
-			events.emit_signal("pause_requested", 0, 0)
+		var ticks: int = tick.opened - from
+		if step % every == every - 1 and (_closed_at.is_empty() or _closed_at[_closed_at.size() - 1] != ticks):
+			_closed_at.append(ticks)
+			_rows.capture(tick.state_areas())
+		if done:
+			break
+		done = bool(at_step.call(step))
 	tick.row_ahead = 0
+	tick.settle()
 	waits_done()
 	OS.remove_logger(errors)
-	var replay: Replay = frames.call("stop_recording")
+	_replay = frames.call("stop_recording")
 	var ran: int = tick.row.ran_total - ran_from
-	print("TICKS IN A ROW: %d ticks in %d steps, %d of them after a row's first, %d left to the next step" % [tick.opened - from, STEPS, ran, tick.row.left_total - left_from])
-	check(ran > STEPS, "most ticks ran in rows (%d)" % ran)
+	print("TICKS IN A ROW: %d ticks, %d of them after a row's first, %d left to the next step" % [tick.opened - from, ran, tick.row.left_total - left_from])
+	check(ran * 2 > tick.opened - from, "most ticks ran after a row's first (%d of %d)" % [ran, tick.opened - from])
 	check(tick.row.left_total > left_from, "and some rows were stopped")
-	check_equal(replay.tick_count(), tick.opened - from, "every tick is recorded once")
+	check_equal(_replay.tick_count(), tick.opened - from, "every tick is recorded once")
 	check_equal(errors.total(), 0, "nothing is logged: %s %s" % [errors.refused.keys(), errors.others.keys()])
 	check_equal(SimDoors.found - doors_before, 0, "no door was called beside open steps")
+
+
+## The recording of the last run in rows, played a tick at a time on one thread: the same state wherever a row
+## closed.
+func _check_played_singly() -> void:
 	replays.threaded = false
 	var plain := Desync.new()
-	await replays.play(replay, 0, plain)
+	await replays.play(_replay, 0, plain)
 	# (The helper looks for its own recording's pause, at its own ticks.)
 	for problem in replays.problems:
 		check(problem.contains("the pause menu"), "the recording played out: %s" % problem)
 	var single := Desync.new()
-	for ticks in at:
+	for ticks in _closed_at:
 		single.hashes.append(plain.hashes[ticks - 1])
-	var parted: int = Desync.first_parting(single, rows)
-	check_equal(parted, -1, "the run in rows is its recording played a tick at a time (parted at tick %d: %s)" % [at[parted] if parted >= 0 else -1, Desync.members_parting(single.hashes[parted], rows.hashes[parted]) if parted >= 0 else PackedStringArray()])
+	var parted: int = Desync.first_parting(single, _rows)
+	check_equal(parted, -1, "the run in rows is its recording played a tick at a time (parted at tick %d: %s)" % [_closed_at[parted] if parted >= 0 else -1, Desync.members_parting(single.hashes[parted], _rows.hashes[parted]) if parted >= 0 else PackedStringArray()])
+
+
+func _rebuild(cards: Array[StringName]) -> void:
+	var wizard: Actor = root.get_node("Flow").call("get_wizard", 0) as Actor
+	EventBus.of(root).emit_signal("staff_cards_requested", 0, 1, cards, wizard.key() if wizard != null else 0, PackedInt32Array())
+
+
+func test_a_run_played_in_rows_is_its_recording_tick_by_tick() -> void:
+	if not has_threads():
+		return
+	await _play_in_rows(2, STEPS, 1, func(step: int) -> bool:
+		if step == REBUILD_AT:
+			_rebuild([&"triple", &"fire", &"bolt"])
+		if step == PAUSE_AT:
+			EventBus.of(root).emit_signal("pause_requested", 0, 1)
+		if step == RESUME_AT:
+			EventBus.of(root).emit_signal("pause_requested", 0, 0)
+		return false)
+	await _check_played_singly()
+
+
+func test_a_possession_a_hold_and_a_fall_in_rows_are_the_recordings() -> void:
+	if not has_threads():
+		return
+	var seen: Dictionary[StringName, bool] = {}
+	var possessed: Callable = func(_caster: int, _actor: int) -> void: seen[&"possession"] = true
+	replays.room = ARENA
+	await _play_in_rows(1, LONG_STEPS, 6, func(step: int) -> bool:
+		if step == 2:
+			ViewLater.hear(EventBus.of(root).possess_started, possessed)
+			EventBus.of(root).emit_signal("dev_give_requested", 0, &"card", &"possess", 1)
+		if step == 4:
+			_rebuild([&"possess", &"bolt"])
+		if seen.has(&"possession") and step % 10 == 0:
+			# More foes than it lives through.
+			EventBus.of(root).emit_signal("dev_spawn_requested", 0, &"ember_imp")
+		var wizard: Actor = root.get_node("Flow").call("get_wizard", 0) as Actor
+		if wizard != null and wizard.is_down():
+			seen[&"fall"] = true
+		if game_tick().sim.hold_left > 0:
+			seen[&"hold"] = true
+		return seen.size() == 3)
+	for what: StringName in [&"possession", &"hold", &"fall"]:
+		check(seen.has(what), "the run had a %s" % what)
+	await _check_played_singly()
 
 
 ## A fresh threaded game with a teller stepped in it, `row_ahead` further ticks a step.
@@ -278,6 +337,22 @@ func test_a_press_while_rows_are_not_allowed() -> void:
 	check(frames.may_repeat(), "one that says so may")
 	frames.auto_tick = false
 	check(not frames.may_repeat(), "nor frames ticked by hand")
+
+
+func test_a_body_is_drawn_between_a_rows_last_two_ticks() -> void:
+	var table := own(ActorsScript.new()) as ActorsScript
+	var id: int = table.open(0, 0)
+	check(id != ActorsScript.NONE, "an actor id")
+	var ids := PackedInt32Array([id])
+	table.places[id] = Vector2(10.0, 0.0)
+	table.view.drawn.turn(table.view, ids, 1)
+	var before := table.places.duplicate()
+	before[id] = Vector2(12.0, 0.0)
+	table.places[id] = Vector2(14.0, 0.0)
+	table.view.drawn.turn_to(table.view, ids, 1, before)
+	table.view.drawn.turn(table.view, ids, 1)
+	table.view.drawn.follow(table.view, ids, 1, 0.5)
+	check_equal(table.view.drawn.at[id], Vector2(13.0, 0.0), "half way from the last tick but one to the last")
 
 
 func test_the_count_the_two_threads_share() -> void:

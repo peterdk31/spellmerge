@@ -15,7 +15,8 @@ extends RefCounted
 ## - **Tools** (`TOOLS`): the overlays (`OVERLAYS_SECTION`), a row a developer's readout it
 ##   switches (the performance overlay, `PERF_TOOL`; the owner, 2026-12-16: reachable from a gamepad)
 ##   or works (its report measured and copied, `MEASURE_TOOL`, `COPY_TOOL`; the owner, 2026-12-23),
-##   its tag ON or OFF as the `flags` say; and the trial runs (`TRIALS_SECTION`; BJ1), a row a run on
+##   its tag ON or OFF as the `flags` say, and whether late frames run their ticks in a row
+##   (`ROW_TOOL`, `TickRow.on`, for this session: to feel the difference by); and the trial runs (`TRIALS_SECTION`; BJ1), a row a run on
 ##   trial (`RunDefinition.trial`), its tag IN HUB: they start from the hub alone.
 ##
 ## - **Sounds** (`SOUNDS`; the owner, 2026-12-26: to listen in the game itself): what Feel lists as the tab is first opened

@@ -421,8 +421,9 @@ func _put_drawn() -> void:
 ##
 ## In the threaded mode (the class doc) the tick whose steps ran beside the last drawn frame is waited
 ## for and closed first (`settle`), and the last due tick's steps are handed to the tick's own
-## thread and left to run while the frame is drawn; a catch-up's earlier ticks are each opened,
-## waited for and closed in turn. So the close runs only here (or in `settle`), never inside a
+## thread and left to run while the frame is drawn. A late frame's further steps ask that thread for one more
+## tick each (`_ask_row`, the class doc, "Ticks in a row"); where no row may be, a catch-up's earlier ticks are
+## each opened, waited for and closed in turn. So the close runs only here (or in `settle`), never inside a
 ## frame's passes, and a frame with no new tick draws the same views again.
 func step_physics() -> int:
 	if not _thread_decided:

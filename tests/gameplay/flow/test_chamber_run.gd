@@ -129,6 +129,25 @@ func test_flow_lays_the_run_and_only_the_partys_room() -> void:
 	check_equal(_laid(), PackedInt32Array([to]), "moved on, only the room it came to")
 
 
+## Each level is a place of its own (`RunScaling.per_place`): as its rooms are entered, their foes hit by its row.
+func test_each_levels_foes_hit_by_its_place() -> void:
+	if not _start():
+		return
+	var map: ChamberMap = _map()
+	var scaling: RunScaling = (root.get_node("Registry").call("get_resource", &"runs", ChamberMaps.RUN) as RunDefinition).scaling
+	check_equal(map.biome_count(), scaling.per_place.size(), "a row a level")
+	var level: int = 0
+	for room in map.rooms():
+		if map.biome_of(room) != level:
+			continue
+		flow.world_scaling.fix(level, level, map)
+		flow._scale_for(room)
+		var told: Vector3 = root.get_node("Difficulty").get(&"place_harm")
+		check_equal(told, Vector3(scaling.per_place[level].bosses, 1.0, 1.0), "level %d" % level)
+		level += 1
+	check_equal(level, 5, "every level")
+
+
 func test_an_elites_staffs_go_by_its_row_in_the_level() -> void:
 	if not _start():
 		return

@@ -2031,7 +2031,7 @@ func step(real_delta: float) -> void:
 		split_screen.camera.followed = party_camera.followed
 		split_screen.step(real_delta, _actor_table(), seats_here, world_camera)
 		if _world_settle.may_rehearse():
-			split_screen.rehearse(seats_here)
+			split_screen.rehearse()
 		_spectacle.set_void_blank(split_screen.void_rect(), split_screen.void_view())
 		_job_view._tell_hud_corners()
 		_spectacle.set_split(split_screen.views(), split_screen.mote_share(), split_screen.light_downscale())

@@ -406,10 +406,12 @@ func test_a_views_box_slides_with_its_cell_and_keeps_its_size() -> void:
 ## The views a split may need are made and drawn once before it, so the split itself makes none.
 func test_a_rehearsal_makes_the_views_before_the_split_does() -> void:
 	_wizard(0, Vector2(0.0, 0.0))
-	_wizard(1, Vector2(3000.0, 0.0))
-	_split.rehearse(1)
+	_frames(1)
+	_split.rehearse()
 	check(_split.views().is_empty(), "one wizard never splits: nothing made")
-	_split.rehearse(3)
+	var other: Node2D = _wizard(1, Vector2(60.0, 0.0))
+	_frames(1)
+	_split.rehearse()
 	var made: Array[Viewport] = _split.views()
 	check_equal(made.size(), 2, "two wizards: two views")
 	for view: SubViewport in made:
@@ -417,8 +419,10 @@ func test_a_rehearsal_makes_the_views_before_the_split_does() -> void:
 	check(not _split.is_drawing() and root.canvas_cull_mask == _mask, "while the root draws on")
 	_frames(1)
 	for view: SubViewport in made:
-		check(_split.views().has(view) or view.render_target_update_mode == SubViewport.UPDATE_DISABLED, "%s: for one frame" % view.name)
-	_split.rehearse(3)
+		check_equal(view.render_target_update_mode, SubViewport.UPDATE_DISABLED, "%s: for one frame" % view.name)
+	_split.rehearse()
+	check(_split.views().is_empty(), "and once")
+	other.global_position = Vector2(3000.0, 0.0)
 	_frames(60)
 	check(_split.is_drawing(), "split")
 	for view: Viewport in _split.views():

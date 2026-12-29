@@ -303,12 +303,12 @@ func step(delta: float, table: ActorsScript, seats: int, world_camera: Camera2D)
 		ScreenViewsScript.withdraw(_root)
 
 
-## Makes the views a split of the wizards in `seats` may need and draws them once, unshown, so what a first split
+## Makes the views a split of this machine's wizards may need and draws them once, unshown, so what a first split
 ## makes (its views, the light's and the mist's targets, the readers' copies) is made now: 45 ms of a frame in a
 ## browser on 2026-12-29. For a frame whose picture is covered, after `step`; the next `step` ends it. Nothing happens
 ## for a wizard alone, in a split, or when as many were rehearsed already.
-func rehearse(seats: int) -> void:
-	var count: int = mini(SplitCameraScript.count_bits(seats), ScreenViewsScript.VIEWS_MOST)
+func rehearse() -> void:
+	var count: int = mini(camera.wizards(), ScreenViewsScript.VIEWS_MOST)
 	if _root == null or _drawing or count < 2 or count <= _rehearsed:
 		return
 	_rehearsed = count

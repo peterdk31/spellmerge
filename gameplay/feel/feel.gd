@@ -2214,7 +2214,7 @@ func step(real_delta: float) -> void:
 	_spectacle.step(_clock, _actor_table())
 	shade_field.step(real_delta, _lit_shades, _actor_view(), _near_bodies, _spectacle.view_boxes(), _spectacle.glow.bodies if _spectacle.glow != null else null, _spectacle.shadows, _spectacle.quality.shade_bodies, _spectacle.jobs)
 	_profile_mark(4)
-	_dark_halls.step(real_delta, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _actor_view(), _spectacle.light != null, _spectacle.blockers if _spectacle.shadows != null else null)
+	_dark_halls.step(real_delta, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _actor_view(), _spectacle.light != null, _spectacle.blockers if _spectacle.shadows != null else null, _near_bodies)
 	if _lanes != null:
 		_lanes.spells = spells
 		_lanes.step(real_delta)

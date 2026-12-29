@@ -628,6 +628,5 @@ void fragment() {
 			}
 		}
 	}
-	COLOR = shown;
-	COLOR *= tops_shown();
+	COLOR = shown * tops_shown();
 }

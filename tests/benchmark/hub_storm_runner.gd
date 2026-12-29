@@ -37,7 +37,7 @@ extends Node
 ## real one (no `--fixed-fps` there), uncapped when Chrome runs without vsync.
 ##
 ## The wizard is placed among the dummies once it holds the staff, and kept up (mana
-## full, revived and protected).
+## full, revived and hurt by nothing).
 ##
 ## Motes (docs/milestones/spell-spectacle.md, P1c): `--motes=N` sets Feel's "Particles" cap (0
 ## turns motes off; the platform's default otherwise) and `--mote-density=X` its "Particle amount".
@@ -384,7 +384,7 @@ func _keep_wizard_up() -> void:
 		_wizard.caster.set_mana(at, _wizard.caster.max_mana_of(at))
 	if _downed != null:
 		_downed.revive(PLAYER)
-		_downed.protect(1.0)
+		_wizard.health.invincible = true
 
 
 ## Heard at the tick's close (`ViewLater`): the target may be gone by then.

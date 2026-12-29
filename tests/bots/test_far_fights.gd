@@ -129,6 +129,26 @@ func test_what_is_shown_on_the_floor_threatens() -> void:
 	check(reader.threats(Vector2(100.0, 90.0), HURT).is_empty(), "not one far off")
 
 
+func test_players_keep_apart() -> void:
+	var reader := ThreatReader.new()
+	var here := Vector2(ThreatReader.KEEPS, 0.0)
+	var alone: float = reader._off_range(Vector2.ZERO, here, Vector2.ZERO)
+	reader.mates = PackedVector2Array([here + Vector2(0.0, ThreatReader.APART)])
+	check_equal(reader._off_range(Vector2.ZERO, here, Vector2.ZERO), alone, "one far enough off costs nothing")
+	reader.mates = PackedVector2Array([here + Vector2(0.0, 60.0)])
+	var beside: float = reader._off_range(Vector2.ZERO, here, Vector2.ZERO)
+	reader.mates = PackedVector2Array([here])
+	check(beside > alone and reader._off_range(Vector2.ZERO, here, Vector2.ZERO) > beside, "the nearer another stands, the worse the place")
+	# (It walks off from one who stands on it, with nothing in the air.)
+	var party: Array[Actor] = [Actor.new(), Actor.new()]
+	var bot := FarBot.new()
+	bot.party = party
+	bot.wizard = party[0]
+	check_equal(bot._mates().size(), 1, "it is no mate of its own")
+	for body in party:
+		body.free()
+
+
 ## It dashes from what is about to strike, to where nothing threatens, and else not at all.
 func test_it_dashes_only_into_a_free_place() -> void:
 	var bot := FarBot.new()

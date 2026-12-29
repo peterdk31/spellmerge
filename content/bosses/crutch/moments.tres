@@ -48,7 +48,7 @@ script = ExtResource("body_moment")
 id = &"sweep"
 seconds = 2.3
 cue = &"crutch_sweep"
-wind_up = 1.1
+wind_up = 0.8
 carrier = ExtResource("scythe")
 aim = Vector2(1, 0.2)
 
@@ -57,15 +57,7 @@ script = ExtResource("body_moment")
 id = &"hobble"
 seconds = 2.0
 cue = &"crutch_hobble"
-wind_up = 0.8
-aim = Vector2(1, 0.2)
-
-[sub_resource type="Resource" id="Moment_kick"]
-script = ExtResource("body_moment")
-id = &"kick"
-seconds = 1.9
-cue = &"crutch_kick"
-wind_up = 0.7
+wind_up = 0.65
 aim = Vector2(1, 0.2)
 
 [sub_resource type="Resource" id="Moment_sweep_last"]
@@ -73,7 +65,7 @@ script = ExtResource("body_moment")
 id = &"sweep_last"
 seconds = 2.3
 cue = &"crutch_sweep"
-wind_up = 1.1
+wind_up = 0.8
 carrier = ExtResource("scythe")
 aim = Vector2(1, 0.2)
 phase = 1
@@ -83,7 +75,49 @@ script = ExtResource("body_moment")
 id = &"swing_last"
 seconds = 2.3
 cue = &"crutch_swing"
-wind_up = 1.1
+wind_up = 0.7
+aim = Vector2(1, 0.2)
+phase = 1
+
+[sub_resource type="Resource" id="Moment_vault"]
+script = ExtResource("body_moment")
+id = &"vault"
+seconds = 1.8
+cue = &"crutch_vault"
+wind_up = 0.6
+aim = Vector2(1, 0.2)
+
+[sub_resource type="Resource" id="Moment_stomp"]
+script = ExtResource("body_moment")
+id = &"stomp"
+seconds = 1.8
+cue = &"crutch_stomp"
+wind_up = 0.6
+aim = Vector2(1, 0.2)
+
+[sub_resource type="Resource" id="Moment_heave"]
+script = ExtResource("body_moment")
+id = &"heave"
+seconds = 2.0
+cue = &"crutch_swing"
+wind_up = 0.75
+aim = Vector2(1, 0.2)
+
+[sub_resource type="Resource" id="Moment_ring_last"]
+script = ExtResource("body_moment")
+id = &"ring_last"
+seconds = 2.0
+cue = &"crutch_binds_ice"
+wind_up = 0.7
+aim = Vector2(1, 0.2)
+phase = 1
+
+[sub_resource type="Resource" id="Moment_vault_last"]
+script = ExtResource("body_moment")
+id = &"vault_last"
+seconds = 1.8
+cue = &"crutch_vault"
+wind_up = 0.55
 aim = Vector2(1, 0.2)
 phase = 1
 
@@ -125,4 +159,4 @@ phase = 1
 script = ExtResource("body_moments")
 body = ExtResource("body")
 looks = Array[ExtResource("phase_look")]([SubResource("Look_last")])
-moments = Array[ExtResource("body_moment")]([SubResource("Moment_idle"), SubResource("Moment_turning"), SubResource("Moment_walking"), SubResource("Moment_shove"), SubResource("Moment_sweep"), SubResource("Moment_hobble"), SubResource("Moment_kick"), SubResource("Moment_sweep_last"), SubResource("Moment_swing_last"), SubResource("Moment_staggered"), SubResource("Moment_hurt"), SubResource("Moment_last_idle"), SubResource("Moment_last_walking"), SubResource("Moment_end")])
+moments = Array[ExtResource("body_moment")]([SubResource("Moment_idle"), SubResource("Moment_turning"), SubResource("Moment_walking"), SubResource("Moment_shove"), SubResource("Moment_sweep"), SubResource("Moment_hobble"), SubResource("Moment_sweep_last"), SubResource("Moment_swing_last"), SubResource("Moment_vault"), SubResource("Moment_stomp"), SubResource("Moment_heave"), SubResource("Moment_ring_last"), SubResource("Moment_vault_last"), SubResource("Moment_staggered"), SubResource("Moment_hurt"), SubResource("Moment_last_idle"), SubResource("Moment_last_walking"), SubResource("Moment_end")])

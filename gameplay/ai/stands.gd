@@ -109,7 +109,8 @@ static func _any_goes_on(brain: AIBrain) -> bool:
 	return false
 
 
-## The one that would end first, ended, for an attack that needs a hand and finds none free (-1: none stands).
+## The one that would end first, ended and let go of, for an attack that needs a hand and finds none free (-1: none
+## stands): held down still, what that hand takes up would wind up at once, before its turn (`AttackPlan.gap`).
 static func soonest(brain: AIBrain) -> int:
 	var found: int = -1
 	for hand in brain.stand_left.size():
@@ -117,6 +118,7 @@ static func soonest(brain: AIBrain) -> int:
 			found = hand
 	if found >= 0:
 		_end(brain, found)
+		brain.let_go_of(found)
 	return found
 
 

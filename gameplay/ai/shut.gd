@@ -48,7 +48,7 @@ static func ready(brain: AIBrain) -> bool:
 		return false
 	if not _leads(brain):
 		return beside.state == AIBrain.State.ATTACK
-	if beside.state == AIBrain.State.ATTACK or _winds(beside) or _is_dazed(beside):
+	if beside.state == AIBrain.State.ATTACK or _winds(beside) or AIAttackPlans.is_dazed(beside):
 		return false
 	return brain.clock - brain.attack_due >= PATIENCE or (_is_there(brain) and _is_there(beside))
 
@@ -88,9 +88,9 @@ static func _leads(brain: AIBrain) -> bool:
 static func _other_body(brain: AIBrain) -> Actor:
 	if brain.actor.half_of != null:
 		return brain.actor.half_of
-	for body: Actor in brain.actor.partners:
-		if body.half_of == brain.actor:
-			return body
+	for partner: Node2D in brain.actor.partners:
+		if is_instance_valid(partner) and (partner as Actor).half_of == brain.actor:
+			return partner as Actor
 	return null
 
 
@@ -103,10 +103,6 @@ static func _at_it(brain: AIBrain) -> bool:
 static func _is_there(brain: AIBrain) -> bool:
 	var goal: Vector2 = spot(brain)
 	return not goal.is_finite() or brain.actor.place().distance_to(goal) <= THERE
-
-
-static func _is_dazed(brain: AIBrain) -> bool:
-	return brain.actor.combat != null and brain.actor.combat.dazed_left(brain.actor) > 0.0
 
 
 static func _winds(brain: AIBrain) -> bool:

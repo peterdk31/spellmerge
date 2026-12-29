@@ -90,8 +90,9 @@ func _wizard(seat: int) -> Actor:
 	return flow.get_wizard(seat) as Actor
 
 
-## Its room's fight won, group by group, and it is out.
-func _win() -> void:
+## Its room's fight won, group by group, and it is out. Seat 1 stands `other_from_home` from then on, if given: what the
+## foes threw while they lived may have shoved a wizard right across the room.
+func _win(other_from_home: Vector2 = Vector2.INF) -> void:
 	for i in 40:
 		for body: Variant in (flow.get(&"_enemies") as Array).duplicate():
 			if is_instance_valid(body):
@@ -99,6 +100,8 @@ func _win() -> void:
 		_ticks(30)
 		if flow.life.has(flow.lodger.room, RoomLife.CLEARED):
 			break
+	if other_from_home.is_finite():
+		_put(1, other_from_home)
 	_ticks(roundi(CupLodger.COMES_OUT / DT) + 30)
 
 
@@ -119,7 +122,7 @@ func test_it_hides_until_the_fight_is_won_and_gives_each_player_once() -> void:
 	check(not flow.lodger.is_awake(), "asleep while they fight")
 	check(shown.all(func(said: Array) -> bool: return said[0] == CupLodger.NONE), "nobody is told of it")
 	check_equal(due, [], "and it gives nothing")
-	_win()
+	_win(Vector2(300.0, 60.0))
 	check(flow.lodger.is_awake(), "awake once it is won")
 	check_equal(shown.back(), [flow.lodger.room, &"stirrer"], "and told of")
 	check_equal(LodgerMovesScript.NEAR, CupLodger.NEAR, "whoever it climbs out for is given to")

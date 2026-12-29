@@ -50,6 +50,8 @@ var _waves_end := PackedFloat32Array()
 var _own_ids := PackedInt32Array()
 ## The thrown ring blades (`CarrierChakram`) are read as shots, numbered down from here by their row.
 const RINGS_FROM: int = -1
+## And the saw discs (`CarrierSaw`), from here down.
+const SAWS_FROM: int = -100000
 ## By foe and hand: a blow or a lane shown, and the ticks it is still minded.
 var _shown: Dictionary[int, Array] = {}
 
@@ -71,10 +73,14 @@ func look_all(boss: Actor, foes: Array[Actor], own: Array[Actor]) -> void:
 	for at in rings._ck_on.size():
 		if rings._ck_on[at] != 0 and _is_foe(boss, rings._ck_actor[at]):
 			shots[RINGS_FROM - at] = Vector3(rings._ck_at[at].x, rings._ck_at[at].y, rings._ck_spell[at].radius)
+	var saws: CarrierSaw = CarrierSaw.of(boss.spells)
+	for at in saws._sd_on.size():
+		if saws._sd_on[at] != 0 and _is_foe(boss, saws._sd_actor[at]):
+			shots[SAWS_FROM - at] = Vector3(saws._sd_at[at].x, saws._sd_at[at].y, saws._sd_spell[at].radius)
 	for slot: int in shots:
 		var last: Vector3 = _shots_last.get(slot, Vector3(INF, INF, 0.0))
 		var same: bool = Vector2(shots[slot].x, shots[slot].y).distance_to(Vector2(last.x, last.y)) < ANOTHER
-		var now: int = _by(casters[slot] if slot >= 0 else rings._ck_actor[RINGS_FROM - slot])
+		var now: int = _by(casters[slot] if slot >= 0 else saws._sd_actor[SAWS_FROM - slot] if slot <= SAWS_FROM else rings._ck_actor[RINGS_FROM - slot])
 		_lives[slot] = minf(life[slot] * 60.0, SOON) if slot >= 0 else SOON
 		kept[slot] = _attack_of.get(slot, now) if same else now
 		if not same:

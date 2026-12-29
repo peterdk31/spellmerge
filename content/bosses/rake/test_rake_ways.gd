@@ -1,7 +1,7 @@
 extends "res://tests/support/card_rig.gd"
 ## Each attack of the Rake, over and over as fast as it goes, leaves a way through for a wizard who only walks
-## (`WayThrough`), and reaches one who keeps far away. Its rows, which stand at the lawn's two sides, and all its layers
-## over each other are played on the lawn itself: test_rake_fight.gd and tests/bots/rake_perfect.gd.
+## (`WayThrough`), and reaches one who keeps far away. All its layers over each other are played on the lawn
+## itself: tests/bots/rake_perfect.gd, run by hand.
 ##
 ## This test is the Rake's own: deleting its folder deletes it.
 
@@ -41,6 +41,33 @@ func _check_plans(profile: AIProfile, entries: Array[StaffCards]) -> void:
 		check(way.lost().is_empty(), "%s leaves no way out from %s" % [name, way.lost()])
 		after_each()
 		before_each()
+
+
+## The leaves it draws in from behind somebody and the ring its heap throws back at them, over each other: between the
+## tines' tracks there is always a way.
+func test_what_it_rakes_in_and_throws_back_leaves_a_way_through() -> void:
+	for profile: AIProfile in RAKE.profiles():
+		var entries: Array[StaffCards] = RAKE.staffs if profile == RAKE.profile else RAKE.phases[0].staffs
+		for plan: AttackPlan in profile.attack_plans:
+			if plan.plants == null or plan.plants.beyond == null:
+				continue
+			var staffs: Array[CompiledStaff] = []
+			var waits := PackedFloat32Array()
+			for at: int in plan.staffs:
+				staffs.append(_spells.compile_staff(entries[at].cards, entries[at].staff, 1.0))
+				waits.append(entries[at].staff.wind_up + entries[at].staff.cooldown)
+			_mgr.set_cap(2048)
+			var way := WayThrough.new(_spells, _mgr)
+			way.ranges = FROM
+			way.goes = func(hand: int, cast: int) -> Vector3:
+				if plan.plants.beyond.from_body.has(hand):
+					return Vector3(0.0, 0.0, 0.0)
+				return plan.plants.beyond.place(Vector2.ZERO, Vector2(120.0, 0.0), way.room, cast)
+			way.play(staffs, waits, 8.0, plan.gap)
+			check(way.struck, "%s: it comes near somebody" % profile.name)
+			check(way.lost().is_empty(), "%s: no way out from %s" % [profile.name, way.lost()])
+			after_each()
+			before_each()
 
 
 ## All but its Scratch, for whoever comes close, does something to a wizard far away.

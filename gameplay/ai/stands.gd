@@ -46,7 +46,7 @@ static func plant(brain: AIBrain, plan: AttackPlan) -> void:
 		brain.stand_veers[hand] = plan.plants.veers
 		brain.stand_age[hand] = 0.0
 		brain.stand_casts[hand] = plan.stays_casts[number] if number < plan.stays_casts.size() else 0
-		brain.stand_plan[hand] = brain.profile.attack_plans.find(plan) if plan.plants.rounds != null else -1
+		brain.stand_plan[hand] = brain.profile.attack_plans.find(plan) if plan.plants.moves_on() else -1
 		brain.stand_number[hand] = number
 		brain.stand_cast[hand] = -1
 		brain.stand_light[hand] = -1
@@ -168,7 +168,7 @@ static func step(brain: AIBrain, delta: float, intent: ActorIntent) -> void:
 			brain.stand_age[hand] += delta
 			_tell(brain, hand)
 		if brain.stand_plan[hand] >= 0:
-			_go_round(brain, hand)
+			_move_on(brain, hand)
 		if brain.stand_left[hand] == INF:
 			continue
 		brain.stand_left[hand] -= delta
@@ -206,6 +206,48 @@ static func _let_run_off(brain: AIBrain, intent: ActorIntent) -> void:
 ## Whether what stands on hand `hand` has made every cast it is to make there (`AttackPlan.stays_casts`).
 static func _has_cast_all(brain: AIBrain, hand: int) -> bool:
 	return brain.stand_casts[hand] > 0 and brain.actor.spells.casts_made(brain.actor.caster_number(), hand) >= brain.stand_casts[hand]
+
+
+## The staff on hand `hand` goes where its next cast leaves from (`StaffPlant.moves_on`).
+static func _move_on(brain: AIBrain, hand: int) -> void:
+	var plants: StaffPlant = brain.profile.attack_plans[brain.stand_plan[hand]].plants
+	if plants.beyond != null:
+		_go_beyond(brain, hand, plants.beyond)
+	else:
+		_go_round(brain, hand)
+
+
+## It stands behind the player whose turn it is (`StaffBeyond`), and stays there from the start of its wind-up on: where
+## its warning shows is where it casts from.
+static func _go_beyond(brain: AIBrain, hand: int, beyond: StaffBeyond) -> void:
+	if brain.target == null or brain.actor.caster.is_winding(hand):
+		return
+	var cast: int = brain.actor.spells.casts_made(brain.actor.caster_number(), hand)
+	var at: Actor = AIAttackPlans.by_turn(brain, cast + brain.stand_number[hand])
+	var sought: Vector2 = at.place() if at != null else Actor.place_of(brain.target)
+	if beyond.from_body.has(brain.stand_number[hand]):
+		brain.stand_at[hand] = brain.actor.place()
+		brain.stand_angle[hand] = DMath.angle(sought - brain.actor.place())
+		_tell(brain, hand)
+		return
+	var there: Vector3 = beyond.place(brain.actor.place(), sought, _room(brain), cast + brain.stand_number[hand])
+	var from := Vector2(there.x, there.y)
+	brain.stand_at[hand] = _this_side(brain, sought, from, beyond.cover_within)
+	brain.stand_angle[hand] = there.z
+	_tell(brain, hand)
+
+
+## The farthest point from `at` toward `to` with nothing solid between (`AISight`), or `to` itself where that would be
+## nearer than `least`: what stands so near is cover.
+static func _this_side(brain: AIBrain, at: Vector2, to: Vector2, least: float) -> Vector2:
+	var far: float = at.distance_to(to)
+	var step: Vector2 = at.direction_to(to) * CLEAR
+	var from: Vector2 = at
+	for n in floori(far / CLEAR):
+		if not AISight.fire_clear(brain.actor.projectiles, from, from + step):
+			return to if n * CLEAR < least + CLEAR else from - step
+		from += step
+	return to
 
 
 ## The staff on hand `hand` goes on to the next light as it has cast from one (`LightRound`), and one a few casts on

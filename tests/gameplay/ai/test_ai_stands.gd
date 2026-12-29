@@ -276,3 +276,56 @@ func test_the_lights_of_a_round_by_cast() -> void:
 	check(goes.is_first(0, 3) and not goes.is_first(0, 4), "a light's first cast")
 	goes.goes_on = PackedInt32Array([0])
 	check(not goes.problems().is_empty(), "one that goes nowhere is told")
+
+
+# --- Beyond the target -------------------------------------------------------------------------
+
+## A planted staff that stands behind whom its body aims at (`StaffBeyond`): at the room's far edge, its line back at the
+## body, and there anew as the target has moved; one of `from_body` stands at the body.
+func test_it_stands_behind_its_target_and_draws_in() -> void:
+	var data: EnemyBase = _data(3.0)
+	var beyond := StaffBeyond.new()
+	beyond.inset = 30.0
+	beyond.half_width = 40.0
+	data.profile.attack_plans[0].plants = StaffPlant.new()
+	data.profile.attack_plans[0].plants.beyond = beyond
+	check_equal(data.profile.attack_plans[0].problems(2, false), PackedStringArray(), "a sound plan")
+	var body: Actor = _made(data)
+	_until_stands(body)
+	for at: Vector2 in [Vector2(400.0, 240.0), Vector2(100.0, 60.0)]:
+		fx.players[0].set_local_place(at)
+		_run(body, 120)
+		fx.players[0].set_local_place(at)
+		var brain: AIBrain = Fixture.ai(body).brain
+		if not AIStands.goes_on(brain, 0):
+			break
+		var from: Vector2 = body.spells.cast_origin_of(body.caster_number(), 0)
+		var there: Vector2 = fx.players[0].place()
+		check(from.distance_to(body.place()) > there.distance_to(body.place()), "behind them: %s, they at %s, it at %s" % [from, there, body.place()])
+		check(from.direction_to(body.place()).dot(body.place().direction_to(there)) < -0.95, "on their line")
+	beyond.from_body = PackedInt32Array([0])
+	_run(body, 40)
+	if AIStands.goes_on(Fixture.ai(body).brain, 0):
+		check(body.spells.cast_origin_of(body.caster_number(), 0).distance_to(body.place()) < 12.0, "one that casts from the body stands there")
+
+
+func test_where_a_staff_beyond_stands() -> void:
+	var beyond := StaffBeyond.new()
+	beyond.inset = 20.0
+	beyond.half_width = 50.0
+	beyond.weaves = 40.0
+	var room := Rect2(0.0, 0.0, 800.0, 500.0)
+	var there: Vector3 = beyond.place(Vector2(200.0, 250.0), Vector2(400.0, 250.0), room, 0)
+	check(absf(there.x - 780.0) < 0.01, "at the far edge")
+	check(absf(absf(there.z) - PI) < 0.001, "its line back at the body")
+	var seen: Dictionary[int, bool] = {}
+	for cast in 6:
+		var y: float = beyond.place(Vector2(200.0, 250.0), Vector2(400.0, 250.0), room, cast).y
+		check(absf(y - 250.0) <= 20.0, "it wanders no farther than its gap")
+		seen[roundi(y)] = true
+	check(seen.size() >= 5, "and to another place each time")
+	# Into a corner, it stops where its whole row still has room.
+	there = beyond.place(Vector2(400.0, 250.0), Vector2(500.0, 330.0), room, 1)
+	var side: Vector2 = Vector2.from_angle(there.z).orthogonal() * 50.0
+	for hand: float in [-0.75, 0.75]:
+		check(room.has_point(Vector2(there.x, there.y) + side * hand), "room to its side in a corner")

@@ -18,6 +18,7 @@
 [ext_resource type="Texture2D" path="res://content/bosses/rake/torn_right@2x.png" id="torn_right"]
 [ext_resource type="Texture2D" path="res://content/bosses/rake/torn_middle@2x.png" id="torn_middle"]
 [ext_resource type="Texture2D" path="res://content/bosses/rake/torn_bar@2x.png" id="torn_bar"]
+[ext_resource type="Script" path="res://core/base/staff_beyond.gd" id="beyond"]
 
 [sub_resource type="Resource" id="Smack_staff"]
 script = ExtResource("3_staff")
@@ -135,95 +136,97 @@ cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_two"
 script = ExtResource("3_staff")
 id = &"rake"
 display_name = "Raked leaves"
-slots = 11
+slots = 10
 draw = 1
-wind_up = 1.0
-wind_cue = &"rake_draws"
+wind_up = 0.8
+wind_cue = &"rake_stirs"
 cast_cue = &""
-pours = true
+pours = false
 spares_own = true
 throws_orbs = true
 throws_leaves = true
-cooldown = 1.1
+cooldown = 0.25
 spread = 0.0
 max_mana = 4000.0
 mana_regen = 2000.0
-damage_mult = 1.9
+damage_mult = 1.4
 
 [sub_resource type="Resource" id="Leaves"]
 script = ExtResource("4_entry")
 staff = SubResource("Leaves_staff")
-cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_three", &"plus_three", &"plus_two", &"slow", &"faster", &"faster", &"reach", &"bolt"])
+cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_three", &"plus_two", &"slow", &"faster", &"faster", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="More_leaves_staff"]
 script = ExtResource("3_staff")
 id = &"rake"
 display_name = "Raked leaves"
-slots = 11
+slots = 10
 draw = 1
-wind_up = 1.0
-wind_cue = &"rake_draws"
+wind_up = 0.8
+wind_cue = &"rake_stirs"
 cast_cue = &""
-pours = true
+pours = false
 spares_own = true
 throws_orbs = true
 throws_leaves = true
-cooldown = 0.8
+cooldown = 0.15
 spread = 0.0
 max_mana = 4000.0
 mana_regen = 2000.0
-damage_mult = 1.9
+damage_mult = 1.4
 
 [sub_resource type="Resource" id="More_leaves"]
 script = ExtResource("4_entry")
 staff = SubResource("More_leaves_staff")
-cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_three", &"plus_three", &"plus_two", &"slow", &"faster", &"faster", &"reach", &"bolt"])
+cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_three", &"plus_two", &"slow", &"faster", &"faster", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Blossom_staff"]
 script = ExtResource("3_staff")
 id = &"rake"
 display_name = "Raked blossom"
-slots = 12
+slots = 8
 draw = 1
-wind_up = 1.0
-wind_cue = &"rake_draws"
+wind_up = 0.8
+wind_cue = &"rake_swirls"
 cast_cue = &""
-pours = true
+pours = false
 spares_own = true
 throws_orbs = true
-cooldown = 1.1
+cooldown = 0.3
 spread = 0.0
 max_mana = 4000.0
 mana_regen = 2000.0
-damage_mult = 1.9
+damage_mult = 1.4
+ring_turn = 0.13
 
 [sub_resource type="Resource" id="Blossom"]
 script = ExtResource("4_entry")
 staff = SubResource("Blossom_staff")
-cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_three", &"plus_three", &"plus_two", &"slow", &"faster", &"faster", &"reach", &"void", &"bolt"])
+cards = Array[StringName]([&"nova", &"plus_two", &"slow", &"faster", &"faster", &"reach", &"void", &"bolt"])
 
 [sub_resource type="Resource" id="More_blossom_staff"]
 script = ExtResource("3_staff")
 id = &"rake"
 display_name = "Raked blossom"
-slots = 12
+slots = 8
 draw = 1
-wind_up = 1.0
-wind_cue = &"rake_draws"
+wind_up = 0.8
+wind_cue = &"rake_swirls"
 cast_cue = &""
-pours = true
+pours = false
 spares_own = true
 throws_orbs = true
-cooldown = 0.8
+cooldown = 0.3
 spread = 0.0
 max_mana = 4000.0
 mana_regen = 2000.0
-damage_mult = 1.9
+damage_mult = 1.4
+ring_turn = 0.11
 
 [sub_resource type="Resource" id="More_blossom"]
 script = ExtResource("4_entry")
 staff = SubResource("More_blossom_staff")
-cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_three", &"plus_three", &"plus_two", &"slow", &"faster", &"faster", &"reach", &"void", &"bolt"])
+cards = Array[StringName]([&"nova", &"plus_three", &"slow", &"faster", &"faster", &"reach", &"void", &"bolt"])
 
 [sub_resource type="Resource" id="Heap_staff"]
 script = ExtResource("3_staff")
@@ -342,13 +345,16 @@ up_cue = &"rake_cross"
 creeps = 35.0
 turns = 40.0
 
-[sub_resource type="Resource" id="Plant_close"]
-script = ExtResource("9_plant")
-marks = PackedVector3Array(0.07, 0.48, 2, 0.93, 0.5234, 178)
+[sub_resource type="Resource" id="Behind"]
+script = ExtResource("beyond")
+inset = 62.0
+half_width = 130.0
+weaves = 52.0
+from_body = PackedInt32Array(1)
 
-[sub_resource type="Resource" id="Plant_cross"]
+[sub_resource type="Resource" id="Plant_behind"]
 script = ExtResource("9_plant")
-marks = PackedVector3Array(0.09, 0.48, 7, 0.91, 0.5234, 173)
+beyond = SubResource("Behind")
 
 [sub_resource type="Resource" id="Rows_1"]
 script = ExtResource("7_attack")
@@ -356,12 +362,12 @@ staffs = PackedInt32Array(5, 7)
 seconds = 2.6
 pause = 0.1
 opens = true
-plants = SubResource("Plant_close")
+plants = SubResource("Plant_behind")
 stays = 16.0
 stands_once = true
 urgent = true
 then = 1
-gap = 1.25
+gap = 0.52
 
 [sub_resource type="Resource" id="Smack_1"]
 script = ExtResource("7_attack")
@@ -420,11 +426,11 @@ parts_targets = true
 [sub_resource type="Resource" id="Rows_2"]
 script = ExtResource("7_attack")
 staffs = PackedInt32Array(5, 7)
-gap = 1.05
+gap = 0.47
 seconds = 2.2
 pause = 0.1
 opens = true
-plants = SubResource("Plant_cross")
+plants = SubResource("Plant_behind")
 stays = 16.0
 stands_once = true
 urgent = true

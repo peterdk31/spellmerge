@@ -327,31 +327,31 @@ That was at 200 health, and 25% more for each extra player. **Since the gardens 
 
 The owner, on the late bosses: "simply not very difficult. And their attacks are very slow and has too much of a delay between attacks. ... I guess for a ranged character they are too easy", and "bosses should hit harder". The Rake was the clearest case: its joke needs a foot, and a player with a strong staff never comes near. So the joke stays as it was for whoever treads on it, and everybody else is **raked**:
 
-- **Rows of leaves from both sides of the lawn, all fight long:** nine a row, lanes 52 px apart, green leaves from the left and violet blossom stars from the right, half a lane off each other. They cross on a slight slant (2°, from half its health 7°), so the free place moves and one has to move with it. They warn once, with a wind-up of a second, and are laid again before they run out.
+- **It rakes the leaves in, all fight long** (`StaffPlant.beyond`; no rows from the room's sides, which other bosses have): the lawn stirs behind somebody, at its far edge or this side of a hedge, the tines' tracks run from there to the Rake, and the leaves are drawn in along them, past whoever stands between. They are aimed anew each time, at one player after another, so the tracks turn with it and with them, and the gaps wander. A hedge close behind one is cover.
+- **What it raked together goes out again:** a ring of violet blossom stars bursts from the Rake between the rows, wherever it is. So the question is always both: what comes from behind, and what comes from it.
 - **It rakes from where it lies:** as it waits, five furrows at a time run out from its head to each player in turn, every 0.65 s. It waits 2.6 s. A foot on it breaks them off, and they never spring it.
 - **The Comb has a second half:** the quick rows down the furrows, then slow rows down the gaps between them, each time at another player. So the place that was safe is where one may not stay.
 - **The Heap** (new): it tosses three leaf heaps where one stands, and each bursts in a ring of leaves.
 - **The Swirl** (new, from half its health): rings of leaves that curl round it, one after another, with furrows through them.
 - **Its Smack and its Scratch** are as they were, and hit harder.
 - **Its health** is 650 (400 before), 55% more for each extra player. Its small shots take 11 to 13 of 100 health at the fourth place, the Smack 31 (19 before).
-- **Every shot of its rows has a lane of its own.** A row with more shots than the lawn has room for flies its last ones as one, for as many times the harm (58 in one hit, as it was first built), so they are nine and stand in from the hedge.
-- **There is a way through all of it at once:** `tests/bots/rake_perfect.gd` finds a walk of 30 s in each half in which a wizard is never hit, with no dash, shield or healing.
+- **There is a way through all of it at once:** `tests/bots/rake_perfect.gd` finds a walk of 20 s in each half in which a wizard is never hit, with no dash, shield or healing.
 
 **Measured** (the far player's measure, `far_fights.gd`, a change of its own): a player who keeps 235 px away with a strong staff, eight fights, hits as at the fourth place.
 
 | | Alone, before | Alone, now | Four, before | Four, now |
 | --- | --- | --- | --- | --- |
-| A fight | 21 s | 32 s | 19 s | 26 s |
-| Nothing to dodge (quiet) | 86% | 34% | 94% | 40% |
-| in its two halves | 87, 83% | 28, 40% | 94, 92% | 44, 35% |
-| The longest quiet | 7.4 s | 3.4 s | 8.5 s | 4.5 s |
-| From one attack to the next | 2.9 s | 0.52 s | 3.2 s | 0.23 s |
-| Wind-ups | 1.15 s | 0.65 s | 1.15 s | 0.65 s |
-| Health each lost a fight, of 100 | 0 | 40 | 0 | 17 |
+| A fight | 21 s | 31 s | 19 s | 26 s |
+| Nothing to dodge (quiet) | 86% | 35% | 94% | 38% |
+| in its two halves | 87, 83% | 35, 34% | 94, 92% | 38, 39% |
+| The longest quiet | 7.4 s | 2.7 s | 8.5 s | 3.9 s |
+| From one attack to the next | 2.9 s | 0.2 s | 3.2 s | 0.2 s |
+| Wind-ups | 1.15 s | 0.8 s | 1.15 s | 0.8 s |
+| Health each lost a fight, of 100 | 0 | 53 | 0 | 41 |
 
-That bot sees every shot and dashes only where the place is free; one that never dashes lost 48 alone and 18 each with four. The longest quiet is the change to its second half.
+That bot sees every shot and dashes only where the place is free. With four fights a cell the health lost swings by about half a bar. The longest quiet is the change to its second half.
 
-**On the web** (`tools/web_budget.py`, row `4p rake web`: four players together, its second half, three runs): 18.1 ms a frame, the worst second 21.2, 116 draw calls. (Before the lawn rose with its Comb: 17.4, 21.3 and 110; the Spade in that hour: 18.3, 21.1 and 106.) Harder, with its rows of leaves (2026-12-29, the same row played by a desktop build, before and after): 119 draw calls both times, the simulation 5.37 and 5.61 ms a tick.
+**On the web** (`tools/web_budget.py`, row `4p rake web`: four players together, its second half, three runs): 18.1 ms a frame, the worst second 21.2, 116 draw calls. (Before the lawn rose with its Comb: 17.4, 21.3 and 110; the Spade in that hour: 18.3, 21.1 and 106.) Harder, raking its leaves in (2026-12-29, the same row played by a desktop build, before and after): 119 and 113 draw calls, the simulation 5.37 and 5.85 ms a tick.
 
 ## Decided, and still open
 

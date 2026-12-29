@@ -113,34 +113,6 @@ func test_its_data_is_sound() -> void:
 					check(registry.call("get_resource", &"cues", cue) is CueBase, "the cue '%s'" % cue)
 
 
-## Its rows are as wide as the lawn and no wider: with no room for all their shots the last would share a lane, and hit
-## as one for as many times the harm, with nothing to show it.
-func test_no_two_of_its_shots_fly_as_one() -> void:
-	for mirror in [0, PieceShape.MIRROR_Y]:
-		_begin([Vector2(-200.0, 0.0)] as Array[Vector2], mirror)
-		var stacked: Dictionary[Vector2i, bool] = {}
-		var seen: int = 0
-		for half in 2:
-			for i in 60 * 12:
-				boss.health.health = boss.health.max_health * (0.9 if half == 0 else 0.4)
-				tick.run(STEP)
-				if i % 12 != 0:
-					continue
-				var here: Dictionary[Vector2i, Vector2] = {}
-				for slot in boss.projectiles.shot_view.slot_high():
-					if not boss.projectiles.is_alive(slot):
-						continue
-					seen += 1
-					var at := Vector2i((boss.projectiles.get_position_of(slot) * 4.0).round())
-					if here.has(at) and here[at].distance_to(boss.projectiles.get_velocity_of(slot)) < 1.0:
-						stacked[at / 4] = true
-					here[at] = boss.projectiles.get_velocity_of(slot)
-		check(seen > 500, "it fills the lawn: %d" % seen)
-		check(stacked.is_empty(), "mirrored %d: shots on top of each other at %s" % [mirror, stacked.keys().slice(0, 6)])
-		await after_each()
-		before_each()
-
-
 func test_its_comb_scratches_where_its_shots_fly_and_leaves_room_between() -> void:
 	_begin([Vector2(-150.0, 0.0), Vector2(-190.0, 0.0)] as Array[Vector2])
 	check(_until(func() -> bool: return _winds(COMB), 40.0) >= 0.0, "it combs")
@@ -172,7 +144,7 @@ func test_its_comb_scratches_where_its_shots_fly_and_leaves_room_between() -> vo
 	_wizard(0).set_place((ways[4] + ways[6]) * 0.5 + way * 120.0 + Vector2(0.0, 6.0))
 	# (Hit a little above their feet, and still clear.)
 	_wizard(1).set_place(ways[8] + way * 120.0)
-	# (The quick shots of its furrows alone: the slow rows from the lawn's sides are another attack's.)
+	# (The quick shots of its furrows alone: the leaves it rakes in are another attack's.)
 	var struck: Array[int] = [0, 0]
 	var hear := func(caster: int, target: Node, _amount: float, _at: Vector2, _kind: StringName, shot: int, _card: StringName) -> void:
 		if caster == boss.id and shot >= 0 and boss.projectiles.get_velocity_of(shot).length() > 400.0:

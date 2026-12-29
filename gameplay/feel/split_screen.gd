@@ -91,10 +91,12 @@ const BOX_PAD: int = 8
 ## anew, and the frame waits for the GPU to say each is whole (3 ms a frame in a browser on 2026-12-29, in 26% of
 ## a split's frames, 80% in a close fight, while a box was made again as soon as its cell moved 16 px). So a box
 ## slides with its cell while it holds it, is made with BOX_ROOM more than the cell needs (screen pixels each way), and
-## is made to fit again once more than BOX_SPARE has been spare for SPARE_SECONDS.
+## is made to fit again once more than BOX_SPARE has been spare for SPARE_SECONDS, or exactly once the cell has needed
+## the same for STILL_SECONDS (an equal split's panes: the room would only be drawn for nothing).
 const BOX_ROOM: int = 64
 const BOX_SPARE: int = 128
 const SPARE_SECONDS: float = 0.5
+const STILL_SECONDS: float = 0.5
 
 ## By seat: how dark its views are drawn (0 clear to 1; Feel's `ViewFades.darkness`, copied in each frame).
 var seat_darkness: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
@@ -123,6 +125,9 @@ var _cells: Array[TextureRect] = []
 var _boxes: Array[Rect2i] = []
 ## By slot: how long its box has had too much to spare (`is_spare`; real seconds).
 var _spare_for: PackedFloat32Array = PackedFloat32Array()
+## By slot: what its cell needed last, and how long it has needed that (real seconds).
+var _needed: Array[Rect2i] = []
+var _still_for: PackedFloat32Array = PackedFloat32Array()
 ## The views drawn now, in order (`views()`), kept while they are the same.
 var _shown: Array[Viewport] = []
 ## True while the views draw the world (the root does not); the root's cull mask before.
@@ -140,6 +145,8 @@ func _init() -> void:
 	_cells.resize(ScreenViewsScript.VIEWS_MOST)
 	_boxes.resize(ScreenViewsScript.VIEWS_MOST)
 	_spare_for.resize(ScreenViewsScript.VIEWS_MOST)
+	_needed.resize(ScreenViewsScript.VIEWS_MOST)
+	_still_for.resize(ScreenViewsScript.VIEWS_MOST)
 
 
 func _ready() -> void:
@@ -282,9 +289,7 @@ func step(delta: float, table: ActorsScript, seats: int, world_camera: Camera2D)
 	for view in laid.count:
 		var slot: int = camera.slot_of(view)
 		used |= 1 << slot
-		var needed: Rect2i = view_box(laid, view, screen, view == twin_of)
-		_spare_for[slot] = _spare_for[slot] + delta if is_spare(_boxes[slot], needed) else 0.0
-		_boxes[slot] = kept_box(_boxes[slot], needed, screen, _spare_for[slot] > SPARE_SECONDS)
+		_keep_box(slot, view_box(laid, view, screen, view == twin_of), screen, delta)
 		_show(slot, view, laid, screen, _boxes[slot], view == twin_of)
 	for slot in ScreenViewsScript.VIEWS_MOST:
 		if used & (1 << slot) == 0 and _views[slot] != null:
@@ -301,6 +306,18 @@ func step(delta: float, table: ActorsScript, seats: int, world_camera: Camera2D)
 		ScreenViewsScript.publish(_root, laid)
 	else:
 		ScreenViewsScript.withdraw(_root)
+
+
+## Slot `slot`'s box for what its cell needs this frame, `delta` real seconds after the last: kept, slid or made
+## anew (`kept_box`), and made to fit once the cell stands still.
+func _keep_box(slot: int, needed: Rect2i, screen: Vector2, delta: float) -> void:
+	_still_for[slot] = _still_for[slot] + delta if needed == _needed[slot] else 0.0
+	_needed[slot] = needed
+	_spare_for[slot] = _spare_for[slot] + delta if is_spare(_boxes[slot], needed) else 0.0
+	if _still_for[slot] > STILL_SECONDS:
+		_boxes[slot] = needed
+	else:
+		_boxes[slot] = kept_box(_boxes[slot], needed, screen, _spare_for[slot] > SPARE_SECONDS)
 
 
 ## Makes the views a split of this machine's wizards may need and draws them once, unshown, so what a first split

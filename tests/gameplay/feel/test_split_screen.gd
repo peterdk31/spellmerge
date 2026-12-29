@@ -403,6 +403,30 @@ func test_a_views_box_slides_with_its_cell_and_keeps_its_size() -> void:
 	check_equal(SplitScreenScript.kept_box(Rect2i(0, 0, 1280, 720), Rect2i(0, 0, 100, 100), screen).size, Vector2i(164, 164), "a box of a larger screen is made anew")
 
 
+## A box is made with room while its cell moves, and fits it exactly once the cell stands still.
+func test_a_views_box_fits_its_cell_once_that_stands_still() -> void:
+	var screen: Vector2 = root.get_visible_rect().size
+	_wizard(0, Vector2(0.0, 0.0))
+	var far: Node2D = _wizard(1, Vector2(3000.0, 0.0))
+	_frames(120)
+	var laid: ScreenViewsScript = _split.camera.views
+	for view in laid.count:
+		check_equal((_split.views()[view] as SubViewport).size, SplitScreenScript.view_box(laid, view, screen).size, "view %d, standing: no pixel more than its cell needs" % view)
+	var remade: int = 0
+	var frames: int = 0
+	var sizes: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO]
+	for i in 240:
+		far.global_position = Vector2(1500.0, 0.0) + Vector2.from_angle(float(i) * 0.02) * 1000.0
+		_frames(1)
+		var made: bool = false
+		for at in 2:
+			made = made or (_split.views()[at] as SubViewport).size != sizes[at]
+			sizes[at] = (_split.views()[at] as SubViewport).size
+		remade += 1 if made else 0
+		frames += 1
+	check(remade * 6 <= frames, "the line turning: a new size in %d of %d frames" % [remade, frames])
+
+
 ## The views a split may need are made and drawn once before it, so the split itself makes none.
 func test_a_rehearsal_makes_the_views_before_the_split_does() -> void:
 	_wizard(0, Vector2(0.0, 0.0))

@@ -85,7 +85,7 @@ extends Resource
 @export_range(1.0, 10.0) var copies_for: float = 1.0
 ## Its shots are clods of earth (a spade's): brown, with grass on them, breaking as they land. A look only, and a card
 ## that infuses them still colours them; with void in them they are balls of black smoke, a violet rim round each and an
-## ember in it (a snuffer's).
+## ember in it (a snuffer's), with fire in them the flames of candles, streaming out behind (what the snuffer took).
 @export var throws_clods: bool = false
 ## Its shots are orbs (the Wizard's): a clear body as big as what it hits with, a bright core in it and a dark rim round
 ## it, so a room full of them is read at a glance; with void in them a star of four points. A look only: what its

@@ -30,6 +30,7 @@ const float LIGHT_SEEN = 0.92;
 #include "res://core/projectiles/shot_look.gdshaderinc"
 #include "res://core/projectiles/shot_orb.gdshaderinc"
 #include "res://core/projectiles/shot_big.gdshaderinc"
+#include "res://core/projectiles/shot_flame.gdshaderinc"
 #include "res://core/projectiles/shot_giants.gdshaderinc"
 #include "res://core/projectiles/prop_tops.gdshaderinc"
 
@@ -76,8 +77,9 @@ void vertex() {
 	bool lightning = bit_set(b, L_SPARKS);
 	bool pull = bit_set(b, L_PULL);
 	bool orb = bit_set(b, CLOD) && bit_set(b, L_WEAVE);
+	bool flame = bit_set(b, CLOD) && !orb && !pull && bit_set(b, L_EMBERS);
 	// The light: lightning flickers, void's is dimmer, and a clod hardly gives any.
-	float flicker = (lightning ? 0.55 + 0.9 * hash_seeded(floor(sim_time * 20.0), 0.0, 21.0, L.seed) : 1.0) * (pull ? 0.6 : 1.0) * (bit_set(b, CLOD) && !pull && !orb ? 0.35 : 1.0);
+	float flicker = (lightning ? 0.55 + 0.9 * hash_seeded(floor(sim_time * 20.0), 0.0, 21.0, L.seed) : 1.0) * (pull ? 0.6 : 1.0) * (bit_set(b, CLOD) && !pull && !orb && !flame ? 0.35 : 1.0);
 	vec3 hue = L.glow;
 	// Its exact hit radius (`_write_head`): from BIG_FROM on a player's shot is a big one (shot_big.gdshaderinc).
 	float hits = MODEL_MATRIX[0].x;
@@ -194,6 +196,15 @@ void vertex() {
 					q_lo = min(q_lo, mid_world - (r + 10.5) / ART_DETAIL);
 					q_hi = max(q_hi, mid_world + (r + 10.5) / ART_DETAIL);
 					k3 = vec4(L.hot, 0.125);
+				} else if (flame) {
+					// With fire in it the flame of a candle (c3's alpha three tenths), its tip streaming out behind it.
+					float body = r + FLAME_WIDER;
+					a0.z = body;
+					a1 = vec4(fly, sim_time + L.seed, 0.0);
+					vec2 tip = mid_world - fly * body * FLAME_LONG / ART_DETAIL;
+					q_lo = min(mid_world, tip) - (body + 4.0) / ART_DETAIL;
+					q_hi = max(mid_world, tip) + (body + 4.0) / ART_DETAIL;
+					k3 = vec4(OUTLINE.rgb, 0.3);
 				}
 			}
 		}
@@ -261,6 +272,8 @@ void fragment() {
 		bool speck = v0.z < 0.0;
 		if (c3.a > 0.35 && c3.a < 0.45) {
 			colour = big_colour(q, d, v0.z, c0.a, v1.z, v0.w, v1.xy, c1.a, BigRamp(c0.rgb, c1.rgb, c2.rgb, c3.rgb, P_LIGHT[int(v1.w)], P_BASE[int(v1.w)]));
+		} else if (c3.a > 0.27 && c3.a < 0.33) {
+			colour = flame_colour(q, v0.z, v1.xy, v1.z, c0, c1, c2, vec4(c3.rgb, 1.0));
 		} else if (c3.a > 0.15 && c3.a < 0.25) {
 			// An orb (shot_orb.gdshaderinc): v0.w its form, v1 its inside's turn and beat.
 			colour = orb_colour(q, v0.z, v0.w, v1.xy, v1.z, c0, c1, c2, c3);
@@ -269,10 +282,8 @@ void fragment() {
 			float lumps = min(length(q), min(length(q - vec2(2.5, -1.5)), length(q + vec2(2.0, -2.5))) + 1.5);
 			if (length(q) < 2.6) {
 				colour = length(q) < 1.6 ? vec4(c3.rgb, 1.0) : c1;
-			} else if (lumps <= v0.z) {
-				colour = lumps > v0.z - 1.6 ? (lit < 0.0 ? c1 : c2) : c0;
 			} else if (lumps <= v0.z + 1.0) {
-				colour = c0;
+				colour = lumps <= v0.z && lumps > v0.z - 1.6 ? (lit < 0.0 ? c1 : c2) : c0;
 			}
 		} else if (c3.a < 0.25) {
 			// A clod: a lump, its lit edge up and left, a dark one round it, grass standing on its top.

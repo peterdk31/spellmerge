@@ -6,6 +6,9 @@ extends Resource
 ## each hit on it counts for more (`Combat.open_guard`). Which props those are is their data; nothing here names one. The
 ## body's `Snuffing` carries it out.
 
+## The most staffs its attack has (`AttackPlan.snuffs`): one while the cap is down, one as it is lifted.
+const STAFFS: int = 2
+
 ## What it puts the light out as: one of the elements that do by the prop's own rows.
 @export var element: StringName = &"void"
 ## Where it stands for it: so many px to the side of the light nearer to it, and so many below it.

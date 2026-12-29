@@ -34,6 +34,9 @@ var body: float = BODY
 var places: Array[Transform2D] = []
 ## The room round the caster, walls and all: what is thrown past it falls short, as in the game.
 var room: Rect2 = Rect2(-HALF, HALF * 2.0).grow(BODY)
+## For staffs that go on after each cast (`StaffPlant.rounds`), when set: given a staff's number and its cast (from 0),
+## where it casts from and which way (its x axis).
+var goes: Callable = Callable()
 ## By step: the fastest shot met past `FAR_OFF` of the caster (pixels a second), and the most shots at once.
 var fastest: float = 0.0
 var most: int = 0
@@ -79,13 +82,18 @@ func play(staffs: Array[CompiledStaff], waits: PackedFloat32Array, seconds: floa
 	var since := PackedFloat32Array()
 	since.resize(staffs.size())
 	since.fill(INF)
+	var casts := PackedInt32Array()
+	casts.resize(staffs.size())
 	var quiet: float = INF
 	for tick in int(seconds / DT):
 		for hand in staffs.size():
 			if since[hand] >= waits[hand] and quiet >= gap:
 				var place: Transform2D = places[hand] if hand < places.size() else Transform2D.IDENTITY
+				if goes.is_valid():
+					place = goes.call(hand, casts[hand])
 				if spells.cast_staff(actor, hand, place.origin, place.x, MANA) != SpellsScript.REFUSED:
 					since[hand] = 0.0
+					casts[hand] += 1
 					quiet = 0.0
 		projectiles.set_anchor(actor, Vector2.ZERO)
 		projectiles.step(DT)
@@ -222,11 +230,11 @@ func _shut_round(at: Vector2, far: float) -> void:
 
 ## Shuts the cells a wizard cannot stand on, by the wall or past it.
 func _wall_in() -> void:
-	var stands: Rect2 = room.grow(-BODY)
-	if stands.encloses(Rect2(-HALF, HALF * 2.0)):
+	var floor_in: Rect2 = room.grow(-BODY)
+	if floor_in.encloses(Rect2(-HALF, HALF * 2.0)):
 		return
 	for cell in _shut.size():
-		if not stands.has_point(_spot(cell)):
+		if not floor_in.has_point(_spot(cell)):
 			_shut[cell] = 1
 
 

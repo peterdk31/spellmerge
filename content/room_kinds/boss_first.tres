@@ -30,6 +30,5 @@ hosted_as = &"boss"
 light = &"fire"
 light_tint = 0.3
 air_motes = SubResource("Resource_air")
-symbol = ".#####.\n#######\n#..#..#\n#######\n.##.##.\n.#.#.#.\n......."
 icon = SubResource("AtlasTexture_icon")
 icon_shows_fight = true

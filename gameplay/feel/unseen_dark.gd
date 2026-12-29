@@ -18,7 +18,7 @@ extends Node2D
 ## What stands there is drawn from the frame the lift begins, under the dim still lifting.
 ##
 ## **The void** (what is below) is now only what stays secret: a secret room not yet found
-## (`KindSymbol.hidden_until_opened`, Flow's `rooms_opened`; however it is reached: by a bridge, a
+## (`KindIcon.hidden_until_opened`, Flow's `rooms_opened`; however it is reached: by a bridge, a
 ## seam or a rune, which has no way at all) and the hidden way to it. Found, the room
 ## opens from the void into its dim by shrinking blocks, then lifts on entry as any room.
 ##
@@ -48,7 +48,7 @@ extends Node2D
 ##
 ## **A secret room's bridge** (the owner, 2026-11-20: "the bridge to a secret room is hidden until the
 ## secret is found"): a bridge with a secret room at an end (its kind's door `secret`,
-## `KindSymbol.hidden_until_opened`) that is not opened yet (Feel's room hearing, `is_opened`: Flow's
+## `KindIcon.hidden_until_opened`) that is not opened yet (Feel's room hearing, `is_opened`: Flow's
 ## `rooms_opened`) is hidden whole, so it is pure void and the doorway it leaves from is the room's
 ## lip (its rock stands there, `LockDoors`): its rectangle is in the mask (nothing on it drawn) and
 ## its layout is not drawn at all (`unseen_rooms.gd`), so no black lies there either. Until found,
@@ -76,7 +76,7 @@ const EventsScript := preload("res://core/events/events.gd")
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const VoidBackdropScript := preload("res://gameplay/feel/void_backdrop.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
-const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
+const KindIconScript := preload("res://gameplay/feel/kind_icon.gd")
 const NearPlacesScript := preload("res://gameplay/feel/near_places.gd")
 
 ## Over the bodies and the world's looks, under the labels (22) and the screen's layers.
@@ -619,7 +619,7 @@ func _lay(grid: RoomGrid, places: int) -> void:
 	for place in places:
 		_rects.append(grid.place_rect(place))
 		_room[place] = 0 if pieces != null and pieces.is_walkway(place) else 1
-		if _room[place] != 0 and pieces != null and KindSymbolScript.hidden_until_opened(pieces.kind_of(place)):
+		if _room[place] != 0 and pieces != null and KindIconScript.hidden_until_opened(pieces.kind_of(place)):
 			_secret_room[place] = 1
 		_lift_bands.append(PackedInt32Array())
 	for place in places:

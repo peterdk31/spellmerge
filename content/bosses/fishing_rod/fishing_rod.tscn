@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
@@ -12,6 +12,8 @@
 [ext_resource type="Resource" path="res://content/enemies/manners/bending.tres" id="12_manner"]
 [ext_resource type="Script" path="res://gameplay/actor/loaded_part.gd" id="15_load"]
 [ext_resource type="Script" path="res://gameplay/ai/line_look.gd" id="16_line"]
+[ext_resource type="Script" path="res://gameplay/actor/stand_marks.gd" id="17_marks"]
+[ext_resource type="Shader" path="res://content/bosses/fishing_rod/shoal_mark.gdshader" id="18_mark"]
 [ext_resource type="Texture2D" path="res://content/bosses/fishing_rod/rod_1@2x.png" id="t_rod_1"]
 [ext_resource type="Texture2D" path="res://content/bosses/fishing_rod/rod_2@2x.png" id="t_rod_2"]
 [ext_resource type="Texture2D" path="res://content/bosses/fishing_rod/rod_3@2x.png" id="t_rod_3"]
@@ -57,10 +59,12 @@ script = ExtResource("7_ai")
 script = ExtResource("8_look")
 sprite = NodePath("../Sprite")
 manner = ExtResource("12_manner")
+stiff = true
 
 [node name="LineLook" type="Node2D" parent="." node_paths=PackedStringArray("tip", "reel", "crown")]
 script = ExtResource("16_line")
 whirls_as = &"flail"
+runs_by = &"rod_runaway"
 tip = NodePath("../Sprite/Rod1/Rod2/Rod3/Rod4/Rod5/Rod6")
 tip_end = Vector2(7, 34)
 hook = ExtResource("t_hook")
@@ -71,6 +75,10 @@ reel_radius = 23.0
 crown = NodePath("../Sprite/Rod1/Rod2/Rod3/Rod4")
 comes = &"rise"
 buried = 99.0
+
+[node name="StandMarks" type="Node2D" parent="."]
+script = ExtResource("17_marks")
+shader = ExtResource("18_mark")
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1

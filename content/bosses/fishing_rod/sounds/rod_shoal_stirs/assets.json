@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/fishing_rod/sounds/rod_shoal_stirs/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/fishing_rod/sounds/rod_shoal_stirs/rod_shoal_stirs.sound.json",
+			"recipe_hash": "sha256:66425d87d3938d68d0a23be2c0a9197ad902b61d07a11e1b9b9a488cd1f49d64",
+			"audio_hash": "sha256:86cb0785b41c8e090430a66ca6bf75c81a4f7d8911747f15d8b343d961ea4d5b",
+			"loudness": -21.0,
+			"peak": -4.9
+		},
+		{
+			"path": "content/bosses/fishing_rod/sounds/rod_shoal_stirs/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/fishing_rod/sounds/rod_shoal_stirs/rod_shoal_stirs.sound.json",
+			"recipe_hash": "sha256:66425d87d3938d68d0a23be2c0a9197ad902b61d07a11e1b9b9a488cd1f49d64",
+			"audio_hash": "sha256:08c1410ae847a2f0a147f46afcb6a7ecd62973648ee842ab098a141b1649f260",
+			"loudness": -21.0,
+			"peak": -6.5
+		},
+		{
+			"path": "content/bosses/fishing_rod/sounds/rod_shoal_stirs/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/fishing_rod/sounds/rod_shoal_stirs/rod_shoal_stirs.sound.json",
+			"recipe_hash": "sha256:66425d87d3938d68d0a23be2c0a9197ad902b61d07a11e1b9b9a488cd1f49d64",
+			"audio_hash": "sha256:a2de0ba12a8a2bfd4f1470461202ca276c6881d3037311a648a2af0e51ba6684",
+			"loudness": -21.0,
+			"peak": -6.9
+		}
+	]
+}

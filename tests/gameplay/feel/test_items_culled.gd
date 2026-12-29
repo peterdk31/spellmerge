@@ -26,7 +26,7 @@ const WHOLE_WORLD: Dictionary[StringName, String] = {
 	&"LockLooks": "plain rectangles",
 	&"GatherDoors": "plain rectangles",
 	&"MouthLooks": "plain rectangles, near places alone",
-	&"MouthSymbols": "plain rectangles",
+	&"MouthSymbols": "one sheet's pictures, one draw call",
 	&"GateWorldMarks": "plain rectangles",
 	&"LightApply": "one rectangle over the view",
 	&"LightApplyView2": "one rectangle over its view",

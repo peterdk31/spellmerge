@@ -379,7 +379,7 @@ static func begin(brain: AIBrain) -> bool:
 			AIStands.plant_at_light(brain, plan)
 	if plan.digs != null and brain.actor.events != null:
 		var way: Vector2 = Actor.place_of(brain.target) - brain.actor.place()
-		brain.actor.events.prop_dig_requested.emit(brain.actor.id, plan.digs, brain.actor.place() + way.limit_length(plan.digs.ahead))
+		brain.actor.events.prop_dig_requested.emit(brain.actor.id, plan.digs, brain.actor.place() + brain.actor.digs.toward(way, plan.digs))
 	if plan.raises > 0 and brain.actor.events != null:
 		brain.actor.events.props_raise_requested.emit(brain.actor.id, plan.raises)
 	return true
@@ -544,6 +544,9 @@ static func hold(brain: AIBrain, left: float, intent: ActorIntent) -> void:
 		if hand < 0:
 			continue
 		if plan.snuffs != null and not brain.actor.snuffing.holds(n, brain.windup_for(hand)) and not brain.actor.caster.is_winding(hand):
+			intent.hold(hand, false)
+			continue
+		if AIStands.has_no_place(brain, plan, hand):
 			intent.hold(hand, false)
 			continue
 		if plan.casts_once() and brain.attack_wound & (1 << n) != 0 and not brain.actor.caster.is_winding(hand):

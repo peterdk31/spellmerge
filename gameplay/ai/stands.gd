@@ -59,6 +59,9 @@ static func plant(brain: AIBrain, plan: AttackPlan) -> void:
 static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 	if plan.after_stands and _any_goes_on(brain):
 		return false
+	if plan.plants != null and plan.plants.rounds != null and plan.plants.rounds.dug != &"":
+		if brain.actor.digs == null or brain.actor.digs.by_turn(0, plan.plants.rounds.dug, plan.plants.rounds.clear) == AIBrain.ActorsScript.NONE:
+			return false
 	var call: SkyCall = brain.actor.sky_call
 	if plan.plants == null or not (plan.stays > 0.0) or (call == null and not plan.stands_once):
 		return true
@@ -133,6 +136,12 @@ static func goes_on(brain: AIBrain, hand: int) -> bool:
 	return brain.stand_left[hand] > 0.0 and brain.stand_left[hand] != INF
 
 
+## Whether hand `hand` of the attack under way, `plan`, goes round what its body dug (`LightRound.dug`) and there is none
+## left: it casts nothing then, rather than from the body.
+static func has_no_place(brain: AIBrain, plan: AttackPlan, hand: int) -> bool:
+	return plan.plants != null and plan.plants.rounds != null and plan.plants.rounds.dug != &"" and not (brain.stand_left[hand] > 0.0)
+
+
 static func _any_goes_on(brain: AIBrain) -> bool:
 	for hand in brain.stand_left.size():
 		if goes_on(brain, hand):
@@ -167,8 +176,10 @@ static func step(brain: AIBrain, delta: float, intent: ActorIntent) -> void:
 			brain.stand_angle[hand] = wrapf(brain.stand_angle[hand] + turning * delta, -PI, PI)
 			brain.stand_age[hand] += delta
 			_tell(brain, hand)
-		if brain.stand_plan[hand] >= 0:
-			_move_on(brain, hand)
+		if brain.stand_plan[hand] >= 0 and not _move_on(brain, hand):
+			_end(brain, hand)
+			intent.hold(hand, false)
+			continue
 		if brain.stand_left[hand] == INF:
 			continue
 		brain.stand_left[hand] -= delta
@@ -208,13 +219,17 @@ static func _has_cast_all(brain: AIBrain, hand: int) -> bool:
 	return brain.stand_casts[hand] > 0 and brain.actor.spells.casts_made(brain.actor.caster_number(), hand) >= brain.stand_casts[hand]
 
 
-## The staff on hand `hand` goes where its next cast leaves from (`StaffPlant.moves_on`).
-static func _move_on(brain: AIBrain, hand: int) -> void:
+## The staff on hand `hand` goes where its next cast leaves from (`StaffPlant.moves_on`). Whether there is
+## such a place.
+static func _move_on(brain: AIBrain, hand: int) -> bool:
 	var plants: StaffPlant = brain.profile.attack_plans[brain.stand_plan[hand]].plants
 	if plants.beyond != null:
 		_go_beyond(brain, hand, plants.beyond)
+	elif plants.rounds.dug != &"":
+		return _go_by_dug(brain, hand, plants.rounds)
 	else:
 		_go_round(brain, hand)
+	return true
 
 
 ## It stands behind the player whose turn it is (`StaffBeyond`), and stays there from the start of its wind-up on: where
@@ -289,6 +304,28 @@ static func _go_round(brain: AIBrain, hand: int) -> void:
 	brain.stand_angle[hand] = DMath.angle(way)
 	brain.stand_at[hand] = light.place() + _out_of(light.prop.hurt_rect(), way.normalized())
 	_tell(brain, hand)
+
+
+## The staff on hand `hand` goes on to the next prop its body dug as it has cast from one (`LightRound.dug`), and leaves one
+## that is shut under it, or that somebody steps into, its wind-up broken off. Whether there is one.
+static func _go_by_dug(brain: AIBrain, hand: int, goes: LightRound) -> bool:
+	var digs: Digs = brain.actor.digs
+	var number: int = brain.stand_number[hand]
+	var cast: int = brain.actor.spells.casts_made(brain.actor.caster_number(), hand)
+	var stays: bool = digs.may_take_turn(brain.stand_light[hand], goes.dug, goes.clear)
+	if cast != brain.stand_cast[hand] or not stays:
+		if cast == brain.stand_cast[hand] and brain.actor.caster.is_winding(hand):
+			brain.actor.caster.cancel_wind(hand)
+		brain.stand_light[hand] = digs.by_turn(goes.light_of(number, cast), goes.dug, goes.clear)
+		brain.stand_cast[hand] = cast
+	if brain.stand_light[hand] == AIBrain.ActorsScript.NONE:
+		return false
+	brain.stand_at[hand] = digs.middle(brain.stand_light[hand])
+	if goes.at_target.has(number) and brain.target != null:
+		var at: Actor = AIAttackPlans.by_turn(brain, cast + number)
+		brain.stand_angle[hand] = DMath.angle((at.place() if at != null else Actor.place_of(brain.target)) - brain.stand_at[hand])
+	_tell(brain, hand)
+	return true
 
 
 static func _light(brain: AIBrain, dial: PackedInt32Array, hour: int) -> Actor:

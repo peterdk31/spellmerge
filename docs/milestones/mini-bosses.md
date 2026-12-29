@@ -291,6 +291,29 @@ Its health is 200, and 30% more for each extra player. The healer of a pair hard
 
 **On the web** (`tools/web_budget.py`, row `4p spade web`: four players together, its second half, cloud machine, three runs each in turn): 25.2 ms a frame against 24.4 before the smack, the worst second 28.7 against 28.2, 106 draw calls against 111. The second from the smack's blow takes 21 to 26 ms a frame, no more than the rest of the fight.
 
+**Clearly harder, also from far away** (the owner, 2026-12-29: the bosses "are simply not very difficult", with "too much of a delay between attacks", and "should hit harder"). It is the second place's, so milder than the later ones:
+
+- **Every grave it dug gives something back up** (`LightRound.dug`, its own pattern; no rows from the room's sides, which other bosses have): one after another, in the order they were dug, the earth over an open grave shakes for 0.6 s and eight sheaves of clods come slowly out of it, the next time turned a little. A second round goes from grave to grave a place ahead of the first: pale lights, one sheaf of them straight at a player, the next one each time. So the field fills as the fight goes on, and where it digs matters. Two graves throw at once at the most.
+- **What to do about it:** the ways between the sheaves widen as they go out. A heap shot down shuts its grave for good (110 health, 24 before: four players' stray shots shut every grave as it opened), and with none open nothing comes. **A grave somebody stands in lies still** (`LightRound.clear`), for the whole ring under one's feet would hit with every clod at once. All of it holds its breath while the Spade is under the ground.
+- **It flings as it digs** (Spoil: sheaves of clods all round, one at its target). A dig was a second of free time.
+- **It comes up by whoever stays away** (`BurrowMove.seeks`), out of the grave nearest a player drawn by lot, with a ring of clods round its pulse. It is under for about 1 s, not 1.5; the earth still shakes for 0.9 s first.
+- **It digs to the side** of the line to its target (`PropDig.aside`). On the line itself every shot fired at the Spade shut its graves, and it hardly ever went under.
+- Pauses of 0.1 to 0.6 s (0.4 to 1.2 before), 430 health (200 before) and 45% more for each extra player (30% before), a little faster on its foot. As felt there: a shot takes 6 to 8 of 100 health, its smack 15.
+- **The light on its blade shows now:** its motes named a kind there is not.
+
+**Measured** (`tests/bots/far_fights.gd`: a player who keeps 235 px away with a strong staff, eight fights, at its place):
+
+| | Quiet | Longest quiet | Between attacks | It lives | It costs, of 100 health |
+| --- | --- | --- | --- | --- | --- |
+| One player, before | 84% | 7.4 s | 2.8 s | 14 s | nothing |
+| One player | 28% | 3.4 s | 0.35 s | 35 s | 0.2 to 0.5 bar |
+| Four players, before | 92% | 6.6 s | 3.5 s | 9 s | nothing |
+| Four players | 43% | 4.7 s | 0.3 s | 26 s | 0.1 bar each |
+
+`tests/bots/spade_perfect.gd` finds a walk of 20 s in each half in which nobody is hit, with no dash. The stress row draws 119 calls (122 before), its simulation takes 6.7 ms a tick (6.5 before).
+
+The bots' table above and what follows are from before this.
+
 In thirty fights at the health before this (180, and 40% more) a way was worked out that is never hit, at a walk and without a dash, from the first moment to the last. The smack came after that, and is in none of those thirty.
 
 ## The Rake, as built

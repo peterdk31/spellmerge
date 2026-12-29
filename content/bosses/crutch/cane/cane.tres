@@ -199,7 +199,7 @@ mana_regen = 1000.0
 [sub_resource type="Resource" id="Cards_each_1"]
 script = ExtResource("cards")
 staff = SubResource("Staff_each_1")
-cards = Array[StringName]([&"plus_two", &"slow", &"reach", &"reach", &"bigger", &"chakram"])
+cards = Array[StringName]([&"plus_three", &"slow", &"reach", &"reach", &"bigger", &"chakram"])
 
 [sub_resource type="Resource" id="Staff_each_2"]
 script = ExtResource("staff")
@@ -218,7 +218,7 @@ mana_regen = 1000.0
 [sub_resource type="Resource" id="Cards_each_2"]
 script = ExtResource("cards")
 staff = SubResource("Staff_each_2")
-cards = Array[StringName]([&"plus_two", &"slow", &"reach", &"reach", &"bigger", &"chakram"])
+cards = Array[StringName]([&"plus_three", &"slow", &"reach", &"reach", &"bigger", &"chakram"])
 
 [sub_resource type="Resource" id="Staff_each_3"]
 script = ExtResource("staff")
@@ -237,7 +237,7 @@ mana_regen = 1000.0
 [sub_resource type="Resource" id="Cards_each_3"]
 script = ExtResource("cards")
 staff = SubResource("Staff_each_3")
-cards = Array[StringName]([&"plus_two", &"slow", &"reach", &"reach", &"bigger", &"chakram"])
+cards = Array[StringName]([&"plus_three", &"slow", &"reach", &"reach", &"bigger", &"chakram"])
 
 [sub_resource type="Resource" id="Plant_rows"]
 script = ExtResource("plant")
@@ -548,7 +548,7 @@ mana_regen = 1000.0
 [sub_resource type="Resource" id="Cards_m_each_1"]
 script = ExtResource("cards")
 staff = SubResource("Staff_m_each_1")
-cards = Array[StringName]([&"plus_two", &"slow", &"reach", &"reach", &"bigger", &"chakram"])
+cards = Array[StringName]([&"plus_three", &"slow", &"reach", &"reach", &"bigger", &"chakram"])
 
 [sub_resource type="Resource" id="Staff_m_each_2"]
 script = ExtResource("staff")
@@ -567,7 +567,7 @@ mana_regen = 1000.0
 [sub_resource type="Resource" id="Cards_m_each_2"]
 script = ExtResource("cards")
 staff = SubResource("Staff_m_each_2")
-cards = Array[StringName]([&"plus_two", &"slow", &"reach", &"reach", &"bigger", &"chakram"])
+cards = Array[StringName]([&"plus_three", &"slow", &"reach", &"reach", &"bigger", &"chakram"])
 
 [sub_resource type="Resource" id="Staff_m_each_3"]
 script = ExtResource("staff")
@@ -586,7 +586,7 @@ mana_regen = 1000.0
 [sub_resource type="Resource" id="Cards_m_each_3"]
 script = ExtResource("cards")
 staff = SubResource("Staff_m_each_3")
-cards = Array[StringName]([&"plus_two", &"slow", &"reach", &"reach", &"bigger", &"chakram"])
+cards = Array[StringName]([&"plus_three", &"slow", &"reach", &"reach", &"bigger", &"chakram"])
 
 [sub_resource type="Resource" id="Plant_m_rows"]
 script = ExtResource("plant")

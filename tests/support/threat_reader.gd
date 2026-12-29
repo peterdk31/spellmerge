@@ -178,6 +178,11 @@ func threats(at: Vector2, hurt: float) -> PackedInt32Array:
 	return out
 
 
+## The attack shot `slot` came into the air in (`attack`); -1: none it has read.
+func attack_of(slot: int) -> int:
+	return _attack_of.get(slot, -1)
+
+
 ## What a thing of the body `id` comes of: the attack under way, or ADDS for one that is not the boss.
 func _by(id: int) -> int:
 	return attack if _own_ids.has(id) else ADDS

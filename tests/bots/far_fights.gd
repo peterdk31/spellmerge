@@ -73,6 +73,8 @@ var _tick: int = 0
 var _threatened_at := PackedInt32Array()
 ## By body: the attack it is in (its name; none: ""), and the ticks since the last of them ended, until the next winds up.
 var _in_attack: Dictionary[int, String] = {}
+## By body: the last attack it was in.
+var _last_attack: Dictionary[int, String] = {}
 var _rested: int = -1
 
 
@@ -232,6 +234,7 @@ func _fight(boss: StringName, players: int, build: StringName, dice: int) -> voi
 	_threatened_at.resize(players)
 	_threatened_at.fill(-SEEN_BEFORE)
 	_in_attack.clear()
+	_last_attack.clear()
 	_rested = -1
 	_phase = 0
 	# (A partner stands among the pieces too: only a body that bursts has them for its last phase.)
@@ -389,6 +392,8 @@ func _watch_attacks() -> void:
 		if now != "" and now != _in_attack.get(body.id, ""):
 			_reader.attack = _tally.attack(_phase, now)
 		_in_attack[body.id] = now
+		if now != "":
+			_last_attack[body.id] = now
 		acts = acts or now != ""
 	if _rested >= 0:
 		_rested += 1
@@ -450,7 +455,21 @@ static func taken(amount: float, kind: StringName) -> float:
 	return amount / STURDY if kind == CombatScript.KIND_FALL else amount
 
 
-func _on_hit(caster: int, target: Node, amount: float, _at: Vector2, kind: StringName, _shot: int, card: StringName) -> void:
+## What a hit is told as: the attack its shot came of (one of no shot: its caster's under way, or its last), or the foe
+## that is not the boss, or the room; then the hit's kind and its card.
+func _what_struck(caster: int, kind: StringName, shot: int, card: StringName) -> String:
+	var from: String = "the room"
+	var body := (root.get_node("Actors") as ActorsScript).node_of(caster) as Actor if caster >= 0 else null
+	if body != null and _own.has(body):
+		from = _tally.name_of(_reader.attack_of(shot)) if shot >= 0 else ""
+		if from == "":
+			from = _last_attack.get(caster, String(body.data.id))
+	elif body != null and body.data != null:
+		from = String(body.data.id)
+	return "%s (%s)" % [from, " ".join([kind, card]).strip_edges()]
+
+
+func _on_hit(caster: int, target: Node, amount: float, _at: Vector2, kind: StringName, shot: int, card: StringName) -> void:
 	if _tally == null or amount <= 0.0 or kind == &"heal":
 		return
 	if _is_ours(caster) and _own.has(target):
@@ -462,6 +481,6 @@ func _on_hit(caster: int, target: Node, amount: float, _at: Vector2, kind: Strin
 		if took < amount:
 			# (What it lost is read from its health each tick.)
 			_wizards[seat].health.heal(amount - took)
-		_tally.struck(seen, took)
+		_tally.struck(seen, took, _what_struck(caster, kind, shot, card))
 		if not seen:
 			print("  not read: %s %s in %s" % [kind, card, _in_attack.values()])

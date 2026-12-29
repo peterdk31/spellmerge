@@ -23,7 +23,7 @@ var _attacks: Array[Dictionary] = []
 
 
 func begin(boss: StringName, players: int, build: StringName, dice: int, health: float) -> void:
-	record = {"boss": String(boss), "players": players, "build": String(build), "seed": dice, "health": health, "damage": 0.0, "seconds": 0.0, "fell": false, "pushed": 0, "hits": 0, "unseen": 0, "took": [], "phases": [], "attacks": {}}
+	record = {"boss": String(boss), "players": players, "build": String(build), "seed": dice, "health": health, "damage": 0.0, "seconds": 0.0, "fell": false, "pushed": 0, "hits": 0, "unseen": 0, "took": [], "by": {}, "phases": [], "attacks": {}}
 	_attacks.clear()
 	_quiet_in = 0
 	_quiet_for.resize(players)
@@ -97,8 +97,17 @@ func shot(at: int, fate: StringName, count: int = 1) -> void:
 	phase(at)["shots"][String(fate)] += count
 
 
-## A hit on a player: whether anything had threatened them just before, and what it took.
-func struck(seen: bool, amount: float) -> void:
+## What attack `number` (`attack`) is called; "" for none of them.
+func name_of(number: int) -> String:
+	return _attacks[number]["name"] if number >= 0 and number < _attacks.size() else ""
+
+
+## A hit on a player: whether anything had threatened them just before, what it took, and what struck.
+func struck(seen: bool, amount: float, by: String) -> void:
+	var of: Dictionary = record["by"]
+	if not of.has(by):
+		of[by] = []
+	of[by].append(snappedf(amount, 0.1))
 	record["took"].append(snappedf(amount, 0.1))
 	record["hits"] += 1
 	record["unseen"] += 0 if seen else 1
@@ -138,7 +147,7 @@ const HEAD: String = "| Boss | Players | Phase | Seconds | Quiet % | Longest qui
 
 
 ## The tables of `records`: a row for each boss and number of players, the quietest first, then its phases; and every
-## attack with how often it reaches a far player.
+## attack with how often it reaches a far player, and every one that struck with what a hit took.
 static func tables(records: Array[Dictionary], by_phase: bool = true) -> PackedStringArray:
 	var groups: Dictionary[String, Array] = {}
 	for one in records:
@@ -173,6 +182,16 @@ static func tables(records: Array[Dictionary], by_phase: bool = true) -> PackedS
 				all[name] = summed([all.get(name, {}), one["attacks"][name]])
 		for name: String in all:
 			out.append("| %s | %s | %d | %.0f | %.2f |" % [row["key"], name, int(all[name]["made"]), 100.0 * _share(all[name], "reached", "made"), median(all[name]["winds"])])
+	out.append_array(["", "| Boss | Players | Struck by | Hits | Each | The hardest |", "|---|---|---|---|---|---|"])
+	for row in rows:
+		var of: Dictionary = {}
+		for one: Dictionary in groups[row["key"]]:
+			for by: String in one.get("by", {}):
+				of[by] = (of.get(by, []) as Array) + (one["by"][by] as Array)
+		var names: Array = of.keys()
+		names.sort_custom(func(a: String, b: String) -> bool: return (of[a] as Array).max() > (of[b] as Array).max())
+		for by: String in names:
+			out.append("| %s | %s | %d | %.0f | %.0f |" % [row["key"], by, (of[by] as Array).size(), median(of[by]), (of[by] as Array).max()])
 	out.append("")
 	for row in rows:
 		var fights: Array = groups[row["key"]]

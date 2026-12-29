@@ -207,6 +207,7 @@ const BossJoinPromptsScript := preload("res://hud/panels/boss_join_prompts.gd")
 const UNDER_PANEL: float = 48.0
 ## How far over a bottom panel its prompt's lower edge stands (its draining bar fits between).
 const OVER_PANEL: float = 8.0
+const RefusalNotesScript := preload("res://hud/panels/refusal_notes.gd")
 const SpeechBoxScript := preload("res://hud/panels/speech_box.gd")
 const MapPickerScript := preload("res://hud/panels/map_picker.gd")
 const MapLegendScript := preload("res://hud/panels/map_legend.gd")
@@ -381,6 +382,8 @@ var _last_door_line: LastDoorLineScript = null
 var _run_switch_sign: RunSwitchSignScript = null
 ## The boss's invitation prompts (open-world OW12, `boss_join_prompts.gd`, node Root/BossJoinPrompts).
 var _boss_join_prompts: BossJoinPromptsScript = null
+## Why a press in play did nothing, by each seat's corner panel (`refusal_notes.gd`, node Root/RefusalNotes).
+var _refusal_notes: RefusalNotesScript = null
 ## By seat, under its corner panel (`_under_panels`).
 var _under_panel: PackedVector2Array = PackedVector2Array()
 var _speech: SpeechBoxScript = null
@@ -669,6 +672,11 @@ func _ready() -> void:
 	root_control.move_child(_boss_join_prompts, _stone_prompts.get_index() + 1)
 	_boss_join_prompts.bind(events, input)
 	_boss_join_prompts.covers = _map_covers
+	_refusal_notes = RefusalNotesScript.new()
+	_refusal_notes.name = "RefusalNotes"
+	root_control.add_child(_refusal_notes)
+	root_control.move_child(_refusal_notes, _boss_join_prompts.get_index() + 1)
+	_refusal_notes.bind(events, _panels)
 	# The speech box: in the world's picture with the hints, over them.
 	_speech = SpeechBoxScript.new()
 	_speech.name = "SpeechBox"
@@ -821,9 +829,12 @@ func step_hints(delta: float) -> void:
 	# The invitation first: whether it wants a seat's A hides that seat's item hint, which A would not take.
 	_boss_join_prompts.step(delta, menus, ScreenViews.on(viewport), transform.affine_inverse(), _under_panels(), is_inside_tree() and get_tree().paused, SeatSpots.on(viewport))
 	var hidden: Array[bool] = _hints_hidden
+	var invited: int = 0
 	for player in PLAYER_COUNT:
 		# A before the item hints' (`take_owner`): the lit stone's or the invitation's, never two prompts for one A.
 		hidden[player] = menus[player] or _stone_lit or _boss_join_prompts.wants(player)
+		invited |= int(_boss_join_prompts.wants(player)) << player
+	_refusal_notes.step(delta, menus, invited)
 	# While the screen is split (connected biomes CB6) each hint follows its player's own view.
 	_item_hints.step(delta, hidden, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	_stone_prompts.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
@@ -913,6 +924,11 @@ func _under_panels() -> PackedVector2Array:
 
 func get_boss_join_prompts() -> BossJoinPromptsScript:
 	return _boss_join_prompts
+
+
+## Why a press in play did nothing, by each seat (for tests and screenshots).
+func get_refusal_notes() -> RefusalNotesScript:
+	return _refusal_notes
 
 
 ## The menus' focus sounds (for tests).
@@ -1704,6 +1720,7 @@ func _on_run_ended(_victory: bool) -> void:
 	_reset_all()
 	_item_hints.clear()
 	_quick_slots.clear()
+	_refusal_notes.clear()
 	for panel in _panels:
 		panel.clear_staffs()
 

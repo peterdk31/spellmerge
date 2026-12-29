@@ -336,6 +336,59 @@ func test_a_relic_used_in_play_shows_its_recharge_as_the_simulation_counts_it() 
 	content.call("remove", &"relics", relic.id)
 
 
+## The owner, 2026-12-29: a relic that recharges is told apart from one that does nothing.
+func test_a_recharging_slot_says_its_seconds_in_place_of_its_count() -> void:
+	var cross := QuickCrossScript.new()
+	own(cross)
+	cross.set_slot(1, PlaceholderTexture2D.new(), 1, true)
+	cross.set_recharge(1, 11.4, 12.0)
+	check_equal(cross.seconds_of(1), 0, "not at once: with the next stage's nod")
+	cross.advance()
+	check_equal(cross.seconds_of(1), 12, "whole seconds, rounded up")
+	while cross.is_moving():
+		cross.advance()
+	cross.set_recharge(1, 11.0, 12.0)
+	check(cross.is_moving(), "a second passed: drawn again")
+	cross.advance()
+	check_equal([cross.seconds_of(1), cross.seconds_of(0)], [11, 0], "counted down, the other arms untouched")
+	cross.set_recharge(1, 0.0, 12.0)
+	cross.advance()
+	check_equal([cross.seconds_of(1), cross.count_of(1)], [0, 1], "ready: its count again")
+
+
+## The owner, 2026-12-29: a press refused in play said nothing anywhere.
+func test_a_press_refused_in_play_says_why_by_the_panel() -> void:
+	check(_wizard.inventory.add(ItemStack.of(ItemKinds.POTION, &"healing", 1)), "a potion, auto-bound up")
+	_frame()
+	var notes: Node = _hud.get_refusal_notes()
+	check_equal(notes.call("said", 0), "", "nothing said")
+	_tap(&"quick_up")
+	_frame()
+	_frame()
+	_hud.step_hints(0.05)
+	check_equal(notes.call("said", 0), "You are already at full health.", "why it was not drunk")
+	var note := notes.call("note_of", 0) as Control
+	check(note.modulate.a > 0.0 and note.modulate.a < 1.0, "fading in")
+	_hud.step_hints(0.2)
+	check_equal(note.modulate.a, 1.0, "in")
+	check(not note.get_rect().intersects(_hud.get_panel(0).get_rect()), "clear of the panel")
+	check(Rect2(Vector2.ZERO, _hud.get_panel(0).get_parent_area_size()).encloses(note.get_rect()), "inside the picture")
+	_bus.inventory_refused.emit(0, "Other words.")
+	_hud.step_hints(0.05)
+	check_equal(notes.call("said", 0), "You are already at full health.", "other words wait until these are gone")
+	for _step in 4:
+		_hud.step_hints(0.1)
+	check_equal(notes.call("said", 0), "Other words.", "then they come in")
+	for _step in 40:
+		_hud.step_hints(0.1)
+	check(notes.call("said", 0) == "" and not note.visible, "and go")
+	_tap(&"inventory")
+	_frame()
+	_bus.inventory_refused.emit(0, "Other words.")
+	_hud.step_hints(0.1)
+	check_equal(notes.call("said", 0), "", "not over the Equipment panel, which says its own")
+
+
 func test_the_panel_hears_a_recharge_for_the_slot_bound_to_it() -> void:
 	check(_wizard.inventory.add(ItemStack.of(ItemKinds.POTION, &"healing", 1)), "a potion, auto-bound up")
 	_frame()

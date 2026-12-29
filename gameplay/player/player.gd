@@ -75,7 +75,7 @@ extends ActorController
 ##   SLOTS_FULL, NO_SLOT, NO_ITEM); `relics_worn_changed(seat, worn)` tells the HUD what each slot
 ##   wears, after `inventory_announced` and on every change. Only a worn relic does anything: an active
 ##   relic used (from its d-pad arm, or `bag_use_requested`) while not worn is refused (NOT_WORN, a hint to
-##   wear it), bound or not.
+##   wear it), and so is binding one (it is on no d-pad arm while not worn: `Inventory`, "Quick-use slots").
 ## - **Down** (items I7b): while the shown body is down every request of the builder's and the
 ##   inventory's is refused (NO_DOWN, as `build_refused` or `inventory_refused`) and changes nothing.
 ## - **The body named** (items I8): each of those requests carries the key of the body the menu
@@ -781,7 +781,7 @@ func _on_worn_changed() -> void:
 
 
 ## `item_recharging` for this seat: how long `id` of `bag` of the shown body still recharges, of its
-## whole cooldown (0 left: ready again), at its start and each sixteenth of it (`Inventory.step`).
+## whole cooldown (0 left: ready again), at its start, each sixteenth of it and each second (`Inventory.step`).
 func _on_recharge_changed(bag: StringName, id: StringName) -> void:
 	var body: Actor = shown()
 	if body == null or body.events == null or body.inventory == null:

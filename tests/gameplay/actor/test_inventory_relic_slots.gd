@@ -95,6 +95,55 @@ func test_a_worn_relic_dropped_or_taken_comes_off() -> void:
 	check_equal(_world.combat.wards_of(body), 0, "and none wards: the rime ward in the bag does nothing")
 
 
+## The owner's bug of 2026-12-29: relics past the slots were put on d-pad arms where they could do nothing.
+func test_a_relic_is_on_a_d_pad_arm_only_while_worn() -> void:
+	var body: Actor = _wizard([&"bolt"])
+	var inventory: Inventory = body.inventory
+	for id: StringName in [&"glimmer_cape", FIRE, &"thistledown", &"pocket_watch"]:
+		_take(body, id)
+	check_equal(_arms(inventory), _worn("glimmer_cape - - -"), "of three active relics, the worn one alone has an arm")
+	inventory.wear_relic(1, &"thistledown")
+	check_equal(_arms(inventory), _worn("glimmer_cape thistledown - -"), "put on, it takes the first free arm")
+	inventory.wear_relic(0, &"pocket_watch")
+	check_equal(_arms(inventory), _worn("pocket_watch thistledown - -"), "swapped out, the cape leaves its arm to the watch")
+	inventory.bind_quick(3, RELICS, &"pocket_watch")
+	_take(body, &"pocket_watch")
+	inventory.take(RELICS, &"pocket_watch")
+	check_equal(_arms(inventory), _worn("- thistledown - pocket_watch"), "one of two copies gone: the worn one keeps its arm")
+	inventory.take(RELICS, &"pocket_watch")
+	check_equal(_arms(inventory), _worn("- thistledown - pocket_watch"), "none left: it stays on its arm, as any item does")
+	_take(body, FROST)
+	_take(body, &"pocket_watch")
+	check_equal(_arms(inventory), _worn("- thistledown - -"), "taken again with the slots full: not worn, so on no arm")
+
+
+## A loadout made while unworn relics could be bound (before 2026-12-29) is put right as it is taken; one that
+## says nothing of what is worn has its relics worn and put on free arms.
+func test_a_loadouts_unworn_relics_are_on_no_arm() -> void:
+	for said: bool in [true, false]:
+		var loadout := PlayerLoadout.new()
+		loadout.add_stack(RELICS, &"glimmer_cape", 1)
+		loadout.add_stack(RELICS, &"thistledown", 1)
+		loadout.add_stack(RELICS, &"pocket_watch", 1)
+		loadout.set_quick(0, RELICS, &"pocket_watch")
+		loadout.set_quick(2, RELICS, &"glimmer_cape")
+		if said:
+			loadout.set_worn(_worn("glimmer_cape thistledown"))
+		var body: Actor = _wizard([&"bolt"])
+		body.inventory.wear_loadout(loadout, _world.registry)
+		check_equal(body.inventory.worn_relics(), _worn("glimmer_cape thistledown"), "two worn")
+		check(body.inventory.quick_slot_of(RELICS, &"pocket_watch") == Inventory.NO_QUICK, "the unworn one on no arm")
+		check_equal(body.inventory.quick_id(2), &"glimmer_cape", "the worn one where it was bound")
+		check_equal(body.inventory.quick_slot_of(RELICS, &"thistledown") != Inventory.NO_QUICK, not said, "worn now, it takes a free arm")
+
+
+func _arms(inventory: Inventory) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for slot in Inventory.QUICK_SLOTS:
+		out.append(inventory.quick_id(slot))
+	return out
+
+
 func test_only_worn_relics_shape_the_spells() -> void:
 	var body: Actor = _wizard([&"bolt"])
 	var inventory: Inventory = body.inventory

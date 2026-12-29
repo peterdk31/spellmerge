@@ -104,6 +104,7 @@ The owner, 2026-12-29: some late bosses were far too easy for a player who keeps
 - **By phase:** the quiet share and its longest stretch, the gap from the end of one attack to the next wind-up, the wind-ups' lengths, attacks a minute and the share of them that reached the player, health lost a minute and over a whole fight (in full bars of 100, a player), and where the player's shots ended: in the boss (`hit`), in a boss that takes nothing (`shut`), in a front (`front`: a parasol), in others, in a wall, or nowhere. They are events: a shot that pierces (`lance` from the fourth place on) is told at every body it strikes and again at its end.
 - **What struck:** a third table names each attack that hit a player, with the hit's kind and card, how often, and what a hit took. A shot is told by the attack it left in; a hit of no shot by its caster's attack under way, or its last, so one that lingers may be told under the next attack.
 - **Its limits:** the bot sees a threat at once and never tires, so health lost is less than a person's; compare bosses with each other (the wizard is the yardstick for very hard). A line `not read: ...` names a hit nobody saw coming: `threat_reader.gd` lacks that attack's kind; a hit from something unread while something else was near is not told, so a fight without such a line does not prove that everything is read. Reactions of the elements and falls into a pit are told so too. A phase longer than `--phase` seconds is ended, so a fight's length is only the player's own doing where the table says no phase was pushed on.
+- **It says nothing of a player who stands close:** a ring whose shots all start in the boss's body asks little from afar and may strike somebody beside it with many shots at once.
 - **Kept fights are lost to a test run beside them:** `tests/support/run.gd` clears `user://` after each file, so give the fights (or the tests) a data folder of their own, `XDG_DATA_HOME=<an absolute folder>`.
 - One boss (8 fights) takes a few minutes in four parts at a time; the table is made of what was kept:
 
@@ -111,6 +112,25 @@ The owner, 2026-12-29: some late bosses were far too easy for a player who keeps
 seq 4 | flock -w 1200 /tmp/spellmerge-bench.lock xargs -P 4 -I{} timeout -k 10 1700 godot --headless --fixed-fps 60 --path . --script res://tests/bots/far_fights.gd -- --boss=castaway --part={}/4
 godot --headless --path . --script res://tests/bots/far_fights.gd -- --boss=castaway --table
 ```
+
+### The figures to compare with
+
+Played 2026-12-29 with #1912 as it was at 1ed0037d and #1914 at aa97e443 joined, both builds; "bars" are full bars of 100 health each player lost in a whole fight, with the standard error of the mean. **Four players' figures from before that day do not compare with these** (they stood in a heap then, and one blow struck all four); one player's do.
+
+| Boss | Players | Fights | Quiet | Longest quiet | Pause | Fight | Bars lost each |
+|---|---|---|---|---|---|---|---|
+| bound_three | 1 | 16 | 81 % | 9.1 s | 1.2 s | 23 s | 0.0 |
+| bound_three | 4 | 16 | 92 % | 17.8 s | 1.2 s | 25 s | 0.0 |
+| old_broom | 1 | 8 | 56 % | 10.0 s | 1.1 s | 113 s | 0.6 ± 0.2 |
+| old_broom | 4 | 8 | 66 % | 17.1 s | 1.0 s | 125 s | 0.2 ± 0.03 |
+| castaway | 1 | 8 | 31 % | 6.6 s | 0.35 s | 108 s | 0.9 ± 0.2 |
+| castaway | 4 | 8 | 30 % | 5.1 s | 0.38 s | 96 s | 1.4 ± 0.2 |
+| shears | 1 | 16 | 34 % | 4.2 s | 0.18 s | 64 s | 2.1 ± 0.3 |
+| shears | 4 | 16 | 47 % | 7.3 s | 0.17 s | 55 s | 0.9 ± 0.1 |
+| crutch | 1 | 16 | 37 % | 4.6 s | 0.18 s | 76 s | 2.0 ± 0.4 |
+| crutch | 4 | 16 | 45 % | 20.3 s | 0.22 s | 77 s | 0.6 ± 0.1 |
+
+The Bound Three had 200 health for one player then, 140 since (the same for four), and the Shears' branch was not in main yet: play a boss again where its data has changed.
 
 ## How hard a hit is
 

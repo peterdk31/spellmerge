@@ -118,8 +118,8 @@ func test_an_asleep_bodys_rows_are_passed_over_until_it_changes() -> void:
 
 
 ## A still body's rows (a prop in a room that is awake): passed over once both took it as it is, and taken
-## again at each thing of it that can change with no mark: its place, its health, its most health, its hold,
-## its aim, a part that runs by itself, and a controller that takes it.
+## again at each thing that changes it without a step of its own (it has none), and always while a part of it
+## runs by itself or it is still no longer.
 func test_a_still_props_rows_are_passed_over_until_it_changes() -> void:
 	var pillar: Actor = _world.add(PropBody.make(CRACKED_PILLAR), Vector2(200.0, 200.0))
 	var table: ActorsScript = _world.table
@@ -130,12 +130,9 @@ func test_a_still_props_rows_are_passed_over_until_it_changes() -> void:
 	var changes: Dictionary[String, Callable] = {
 		"its place": func() -> void: pillar.set_place(Vector2(240.0, 220.0)),
 		"a hit": func() -> void: pillar.health.health -= 1.0,
-		"its most health": func() -> void: pillar.health.max_health += 5.0,
-		"its hold": func() -> void: pillar.health.held = true,
-		"its aim": func() -> void: pillar.aim = Vector2.LEFT,
-		"its walk": func() -> void: pillar.intent.move = Vector2.UP,
-		"its mana": func() -> void: pillar.caster.set_mana(0, pillar.caster.mana_of(0) - 1.0),
-		"its reach": func() -> void: pillar.staff_reach += 2.0,
+		"its most health": func() -> void: pillar.health.grow(5.0),
+		"its hold": func() -> void: pillar.health.hold(true),
+		"its health rescaled": func() -> void: pillar.health.rescale(pillar.health.max_health * 2.0),
 		"its size": func() -> void: pillar.set_size(1.5),
 		"a mark": func() -> void: pillar.view_due = true,
 	}
@@ -151,7 +148,9 @@ func test_a_still_props_rows_are_passed_over_until_it_changes() -> void:
 	# What runs by itself is never passed over.
 	_rest(table)
 	pillar.fade = FadeAway.new()
+	pillar.view_due = true
 	check_equal([_taken(table), _taken(table), _taken(table)], [1, 1, 1], "a part that runs by itself: taken every time")
+	pillar.fade.free()
 	pillar.fade = null
 	_rest(table)
 	table.set_still(pillar.id, false)

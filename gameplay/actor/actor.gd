@@ -525,10 +525,10 @@ var seen: BodyView = BodyView.new(self)
 ## steps' end (`write_back_views`) while the frame reads `seen`, and the close swaps the two, so the
 ## main thread copies nothing of the bodies. Unused otherwise.
 var seen_back: BodyView = BodyView.new(self)
-## How many takes in a row its view rows had while it slept unmarked (`_count_quiet_take`): from two
+## How many takes in a row its view rows had while it was quiet (`_is_quiet`) and unmarked (`_take_into`): from two
 ## on, both rows hold it as it is and the hand-overs pass it over (`_rows_settled`). The view's.
 var _quiet_takes: int = 0
-## The place and health its rows last took (`_count_quiet_take`): a sleeping body's rows are taken
+## The place and health its rows last took (`_take_into`): a quiet body's rows are taken
 ## again when either is not that (`_rows_settled`). The view's.
 var _taken_place: Vector2 = Vector2.INF
 var _taken_health: float = NAN
@@ -1232,50 +1232,37 @@ static func write_views(table: ActorsScript, ids: PackedInt32Array, count: int) 
 	for i in count:
 		var at: int = ids[i]
 		var body: Actor = instance_from_id(nodes[at]) as Actor if nodes[at] != 0 else null
-		if body == null or _rows_settled(body, at, asleep, still, places[at], velocities[at]):
+		if body == null or _rows_settled(body, at, asleep, still, places[at]):
 			continue
 		_take_into(body, body.seen, body.seen_back, places[at], velocities[at])
 		body._hand_look_time()
 
 
-## Counts the takes in a row its body is quiet (asleep, or still with no clock of its own running) and
-## unmarked (`_quiet_takes`); any other take starts it again.
-static func _count_quiet_take(body: Actor, row: BodyView, place: Vector2) -> void:
-	body._taken_place = place
-	body._taken_health = body.health.health if body.health != null else 0.0
-	body._quiet_takes = body._quiet_takes + 1 if not body.view_due and body._is_quiet(row) else 0
-
-
-## Asleep, or still (`Actors.still`: a prop) with nothing running that its row `row` counts.
+## Whether nothing of it changes from tick to tick but by a hit or a mark, as its row `row` just took it:
+## asleep, or still (`Actors.still`: a prop) with none of the parts that run by themselves and no clock of
+## the row's running.
 func _is_quiet(row: BodyView) -> bool:
 	if actors == null or id == ActorsScript.NONE:
 		return false
-	return actors.asleep[id] != 0 or (actors.still[id] != 0 and not row.runs_a_clock())
+	if actors.asleep[id] != 0:
+		return true
+	return actors.still[id] != 0 and not row.runs_a_clock() and fade == null and ghost == null and polymorph == null and hooks == null and ambush == null and snuffing == null and front_guard == null and sky_call == null
 
 
-## True when `body`'s rows need no take now, both having taken it quiet already (`_quiet_takes`), nothing
-## having marked it since, and its place (`place`, its row's) and its health being what they last took:
-## - it sleeps with its place (nothing steps or moves it, Combat counts none of its statuses down, a shot
-##   there wakes it; the still bodies pass, 2026-12-14), or
-## - it is still (a prop in a room that is awake: no controller, no Mover, never stepped) and the few
-##   things of it that change unmarked are as they were (`_still_as_taken`): 24 of the 30 bodies at the
-##   Splinter King, copied number by number every tick until 2026-12-29.
-## Taken again as soon as any of that is not so (a sleeping body set somewhere, a hit while it sleeps).
-## Neither has seconds for its looks to hand over (`_hand_look_time`): only a step leaves any.
-static func _rows_settled(body: Actor, at: int, asleep: PackedByteArray, still: PackedByteArray, place: Vector2, velocity: Vector2) -> bool:
-	if body._quiet_takes < 2 or (asleep[at] == 0 and still[at] == 0) or body.view_due or body.seen.pending_due or body.seen_back.pending_due:
+## True when `body`'s rows need no take now: both took it quiet already (`_quiet_takes`), nothing marked it
+## since, and its place (`place`, its row's) and its health are what they last took. Quiet is
+## - asleep with its place: nothing steps or moves it, Combat counts none of its statuses down, a shot
+##   there wakes it (the still bodies pass, 2026-12-14); or
+## - still, in a room that is awake (a prop: no controller, no Mover, never stepped, so what a step writes of
+##   it stands: its aim, its walk, its staff and mana). What else changes it is its Health, which is
+##   compared or marks (`Health.grow`, `hold`). 24 of the 30 bodies at the Splinter King were copied
+##   number by number every tick until 2026-12-29.
+## Taken again as soon as any of that is not so (a sleeping body set somewhere, a hit, a controller that takes
+## a prop). Neither has seconds for its looks to hand over (`_hand_look_time`): only a step leaves any.
+static func _rows_settled(body: Actor, at: int, asleep: PackedByteArray, still: PackedByteArray, place: Vector2) -> bool:
+	if (asleep[at] == 0 and still[at] == 0) or body._quiet_takes < 2 or body.view_due or body.seen.pending_due or body.seen_back.pending_due:
 		return false
-	if place != body._taken_place or (body.health != null and body.health.health != body._taken_health):
-		return false
-	return asleep[at] != 0 or body._still_as_taken(velocity)
-
-
-## Whether a still body is as its rows took it, of what `BodyView.take_changed` reads every time: it has
-## none of the parts that run by themselves, and its aim and its Health are the row's.
-func _still_as_taken(velocity: Vector2) -> bool:
-	if fade != null or ghost != null or polymorph != null or hooks != null or ambush != null or snuffing != null or front_guard != null or sky_call != null:
-		return false
-	return seen.holds_still(self, velocity)
+	return place == body._taken_place and (body.health == null or body.health.health == body._taken_health)
 
 
 ## Row `row` of `body` takes what changed (`BodyView.take_changed`), its cold part when the body
@@ -1283,7 +1270,12 @@ func _still_as_taken(velocity: Vector2) -> bool:
 ## (`BodyView.pending_due`): so with two rows (the threaded mode's) neither misses a mark.
 static func _take_into(body: Actor, row: BodyView, other: BodyView, place: Vector2, velocity: Vector2) -> void:
 	row.take_changed(place, velocity, body.view_due or row.pending_due)
-	_count_quiet_take(body, row, place)
+	if body.view_due or not body._is_quiet(row):
+		body._quiet_takes = 0
+	else:
+		body._quiet_takes += 1
+		body._taken_place = place
+		body._taken_health = body.health.health if body.health != null else 0.0
 	row.pending_due = false
 	if body.view_due:
 		other.pending_due = true
@@ -1311,7 +1303,7 @@ static func write_back_views(table: ActorsScript, ids: PackedInt32Array, count: 
 	for i in count:
 		var at: int = ids[i]
 		var body: Actor = instance_from_id(nodes[at]) as Actor if nodes[at] != 0 else null
-		if body == null or _rows_settled(body, at, asleep, still, places[at], velocities[at]):
+		if body == null or _rows_settled(body, at, asleep, still, places[at]):
 			continue
 		_take_into(body, body.seen_back, body.seen, places[at], velocities[at])
 		written[n] = body

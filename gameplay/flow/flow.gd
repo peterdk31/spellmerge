@@ -4046,12 +4046,12 @@ func _step_biome(delta: float) -> bool:
 	if gated != GatherDoors.NONE and fades.dark(_gate_seats(gated)) and _ready_to_move_all(_gate_spots(gated)):
 		_open_gate(gated)
 	_step_boss_joins(delta)
-	locks.step(_driven_bodies(), life, projectiles.grid() if projectiles != null else null)
-	runes.step(delta, biome.map, locks, life, get_wizard, _driven, _dark_and_ready)
-	# Who drives what, asked once for all that is left of the tick (eight times until 2026-12-29): a rune
-	# was the last here that puts a wizard elsewhere, and so brings back one that was gone.
+	# Who drives what, asked once for all that is left of the tick (eight times until 2026-12-29): nothing
+	# from here to the map's teleport changes it (a rune moves only a wizard that is there and driven).
 	var driven: Array[Node2D] = _driven_bodies()
 	var driven_all: Array[Node2D] = _driven_bodies(true)
+	locks.step(driven, life, projectiles.grid() if projectiles != null else null)
+	runes.step(delta, biome.map, locks, life, get_wizard, driven, _dark_and_ready)
 	passed_gates.follow(locks)
 	build_gates.step(passed_gates, biome, projectiles.grid() if projectiles != null else null, driven_all, _enemies)
 	for room: int in puzzles.step(delta, driven):

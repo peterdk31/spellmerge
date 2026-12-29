@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2026-12-29: A cleared rift no longer tells the map anew every tick, and Flow asks once who drives what
 
-From the first room cleared in a pocket world to the run's end, the rooms each seat may teleport to were listed and told again at every tick: what was told leaves the pocket's rooms out, the check of whether it still holds did not. Both leave them out now. And Flow's step asked eight times a tick which body each seat drives, and the map's teleport twice whether a wizard may go; now it is asked once before the locks and once for the rest.
+From the first room cleared in a pocket world to the run's end, the rooms each seat may teleport to were listed and told again at every tick: what was told leaves the pocket's rooms out, the check of whether it still holds did not. Both leave them out now. And Flow's step asked eight times a tick which body each seat drives, and the map's teleport twice whether a wizard may go; now each is asked once.
 
 ## 2026-12-29: The benchmark's wizards are hit as in play
 

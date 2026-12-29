@@ -144,6 +144,8 @@ var _carried: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## A run's start the game asked for (`restart`), sent at the next step's start: the start and
 ## the seat it is for (empty: none).
 var _restart: Array = []
+## The seats joined as the last tick recorded was built (a bit each), for the ticks that hold it on.
+var _seats_held: int = 0
 ## Says what a run that starts now takes along (`set_party_source`: returns a PartyLoadout), or invalid:
 ## nothing.
 var _party_source: Callable = Callable()
@@ -396,12 +398,47 @@ func tick(delta: float) -> void:
 		_build(delta)
 		if _tape != null:
 			_tape.record_tick(_frames, _recorded_seats())
+			_seats_held = _device_seats()
 		_apply()
 	for seat in SEATS:
 		if _carried[seat] != 0:
 			_frames[seat].pressed_bits |= _carried[seat]
 			_carried[seat] = 0
 	_mask_held_through()
+
+
+## Whether a late frame's further ticks may hold on the frames of its first (`repeat_tick`): not while a
+## replay plays (its frames say all), a run waits to begin, the frames are ticked by hand, or a seat's source
+## is asked at each tick (`FrameSource.repeats`). The main thread's, between ticks.
+func may_repeat() -> bool:
+	if not auto_tick or is_playing() or not _restart.is_empty():
+		return false
+	for source: FrameSource in _sources:
+		if source != null and not source.repeats():
+			return false
+	return true
+
+
+## Whether the frames as they stand are the ones to hold on: not while a staff button is held through a stop
+## (`_mask_held_through` took it out of them).
+func may_go_on() -> bool:
+	return Sim.found(self).held_through.count(0) == SEATS
+
+
+## A further tick of a late frame (the Tick's row, on the tick's thread): the devices were last read as the
+## frame began, so each seat's frame is the tick's before, held on: its walk, aim and held buttons, no press
+## (it was the first tick's) and no command. A press or a command since is the next `tick`'s. Recorded as any
+## tick, so a replay plays it as it was.
+func repeat_tick(delta: float) -> void:
+	ticks += 1
+	for seat in SEATS:
+		var frame: InputFrame = _frames[seat]
+		frame.pressed_bits = 0
+		if not frame.commands.is_empty():
+			frame.commands.clear()
+		_local[seat].held_on(delta)
+	if _tape != null:
+		_tape.record_tick(_frames, _seats_held)
 
 
 ## A physics step starts (the Tick, before any of its ticks; `delta` is a step's length): returns
@@ -573,6 +610,8 @@ func recorded() -> Replay:
 ## `user://replays/<name>.replay` (`Replay.save`: `name` of letters, digits and `_`). ERR_UNAVAILABLE
 ## with no run on the deck.
 func save_run(name: String) -> Error:
+	# The steps beside the frame may add a tick to it (`repeat_tick`).
+	_settle()
 	if _tape == null:
 		return ERR_UNAVAILABLE
 	return _tape.replay.save(name)

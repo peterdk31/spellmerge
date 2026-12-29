@@ -476,6 +476,12 @@ func send_picked() -> void:
 ## A tool's row: switch its readout on or off, or measure for its report or copy it (the performance
 ## overlay, found by its group).
 func _switch_tool(row: Dictionary) -> void:
+	if StringName(row["id"]) == Rows.ROW_TOOL:
+		TickRow.on = not TickRow.on
+		UiSounds.send(_events, UiSounds.CHOOSE)
+		_say(SWITCHED % [String(row["name"]), Rows.ON_TAG if TickRow.on else Rows.OFF_TAG], false)
+		_after_focus()
+		return
 	var overlay: Node = _perf_overlay()
 	if overlay == null:
 		_say(NOT_HERE, true)

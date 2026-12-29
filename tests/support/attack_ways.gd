@@ -8,7 +8,10 @@ extends RefCounted
 ##     ways.lost    # the starts there is no way out from
 ##
 ## A move of the body itself (a plow on a dash) is not played, for no body is here: what it leaves behind is, and its lane is
-## compared with how far a player gets out of it in time (`lane_missed`).
+## compared with how far a player walks out of it in time (`lane_missed`).
+##
+## The aim is one for the whole attack (along +x): this shows that a cast can be got out of, and that what an attack's staffs
+## fill the hall with leaves room, not that whoever is aimed at anew by each cast gets out of every one.
 
 const AIFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const WayThrough := preload("res://tests/support/way_through.gd")
@@ -53,12 +56,12 @@ func play(profile: AIProfile, plan: AttackPlan, staffs: Array[StaffCards]) -> vo
 		lost = _way(profile, plan, played, DASH).lost()
 
 
-## For each run of the body in it: how many pixels a player is short of getting out of its lane, `radius` to a side.
+## For each run of the body in it: how many pixels a player is short of walking out of its lane, `radius` to a side.
 func lane_missed(profile: AIProfile, plan: AttackPlan, staffs: Array[StaffCards], radius: float) -> float:
 	var worst: float = -INF
 	for at: int in plan.staffs:
 		if staffs[at].cards.has(RUN):
-			worst = maxf(worst, radius + WayThrough.BODY - DASH - WALK * _late(profile, plan, staffs[at].staff))
+			worst = maxf(worst, radius + WayThrough.BODY - WALK * _late(profile, plan, staffs[at].staff))
 	return worst
 
 

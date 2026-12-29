@@ -24,6 +24,7 @@ const RANGES: PackedFloat32Array = [90.0, 130.0]
 ## A dash's steps in the air (80 px at 300 a second, content/spells/carriers/dash, rounded up) and its ways.
 const DASH_STEPS: int = 6
 const DASH_WAYS: int = 8
+const DASH_EVERY: int = 3
 const MANA: float = 10000.0
 
 var spells: SpellsScript = null
@@ -39,8 +40,8 @@ var half: Vector2 = HALF
 var room: Rect2 = Rect2(-HALF, HALF * 2.0).grow(BODY)
 ## A swing shuts the arc it sweeps, not all round it: for one that says beforehand which way it goes.
 var arcs: bool = false
-## A wizard may dash so far once (the Dash card's 80; 0: they only walk). They are off the floor's grid for the time it
-## takes: the way there is clear as they set off, and the place as they land.
+## A wizard may dash so far once (the Dash card's 80; 0: they only walk). They can be hurt as they fly: the
+## place they are in is clear at every step of it. They set off at every third step, so a way found is a way there is.
 var dash: float = 0.0
 ## By step: the fastest shot met past `FAR_OFF` of the caster (pixels a second), and the most shots at once.
 var fastest: float = 0.0
@@ -57,9 +58,12 @@ var _high: int = 0
 ## By cell: a bit for each start that can stand there now.
 var _here: PackedInt64Array = PackedInt64Array()
 var _shut: PackedByteArray = PackedByteArray()
-## With `dash`: where each start can stand that has dashed, and those in the air, by the step they land in.
+## With `dash`: where each start can stand that has dashed, and those in the air: a row for each time and way set off, by
+## the cell they left, with the steps each has flown.
 var _dashed: PackedInt64Array = PackedInt64Array()
 var _in_air: Array[PackedInt64Array] = []
+var _air_steps: PackedInt32Array = PackedInt32Array()
+var _steps: int = 0
 var _live: int = 0
 var _flying: int = 0
 var _last: Dictionary[int, Vector2] = {}
@@ -85,6 +89,8 @@ func play(staffs: Array[CompiledStaff], waits: PackedFloat32Array, seconds: floa
 	_here.fill(0)
 	_dashed = _here.duplicate()
 	_in_air.clear()
+	_air_steps.clear()
+	_steps = 0
 	_shut.resize(_wide * _high)
 	for start in ANGLES * ranges.size():
 		var at: Vector2 = start_at(start)
@@ -258,12 +264,12 @@ func _wall_in() -> void:
 func _walk() -> void:
 	if dash > 0.0:
 		_dashed = _spread(_dashed)
-		_in_air.append(_set_off())
-		if _in_air.size() > DASH_STEPS:
-			var lands: PackedInt64Array = _in_air.pop_front()
-			for cell in lands.size():
-				if _shut[cell] == 0:
-					_dashed[cell] |= lands[cell]
+		_fly()
+		if _steps % DASH_EVERY == 0:
+			for way in DASH_WAYS:
+				_in_air.append(_here.duplicate())
+				_air_steps.append(0)
+		_steps += 1
 	_here = _spread(_here)
 
 
@@ -290,22 +296,27 @@ func _spread(places: PackedInt64Array) -> PackedInt64Array:
 	return next
 
 
-## Where those who dash off now come down, if their way there is clear.
-func _set_off() -> PackedInt64Array:
-	var lands := PackedInt64Array()
-	lands.resize(_here.size())
-	var floor_half := Rect2(-half, half * 2.0)
-	for cell in _here.size():
-		if _here[cell] == 0 or _shut[cell] != 0:
-			continue
-		var from: Vector2 = _spot(cell)
-		for n in DASH_WAYS:
-			var by: Vector2 = Vector2.from_angle(TAU * n / DASH_WAYS) * dash
-			if not floor_half.has_point(from + by):
+## Those in the air a step on: who is struck there is out, and who comes down stands there.
+func _fly() -> void:
+	var floor_all := Rect2(-half, half * 2.0)
+	for row in _in_air.size():
+		_air_steps[row] += 1
+		var by: Vector2 = Vector2.from_angle(TAU * (row % DASH_WAYS) / DASH_WAYS) * dash * _air_steps[row] / DASH_STEPS
+		var lands: bool = _air_steps[row] == DASH_STEPS
+		var left: PackedInt64Array = _in_air[row]
+		for cell in left.size():
+			if left[cell] == 0:
 				continue
-			if _shut[_cell(from + by * 0.25)] == 0 and _shut[_cell(from + by * 0.5)] == 0 and _shut[_cell(from + by * 0.75)] == 0:
-				lands[_cell(from + by)] |= _here[cell]
-	return lands
+			var at: Vector2 = _spot(cell) + by
+			var over: int = _cell(at) if floor_all.has_point(at) else -1
+			if over < 0 or _shut[over] != 0:
+				left[cell] = 0
+			elif lands:
+				_dashed[over] |= left[cell]
+		_in_air[row] = left
+	while not _air_steps.is_empty() and _air_steps[0] == DASH_STEPS:
+		_in_air = _in_air.slice(DASH_WAYS)
+		_air_steps = _air_steps.slice(DASH_WAYS)
 
 
 func _spot(cell: int) -> Vector2:

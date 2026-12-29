@@ -392,6 +392,9 @@ func _on_cut(_by: int, cut: int, _direction: Vector2) -> void:
 
 
 func _on_floor_passed(_casters: PackedInt32Array, _tags: PackedInt64Array, elements: Array[StringName], at: PackedVector2Array) -> void:
+	var now: PropState = current()
+	if now == null or not now.listens(PropTrigger.When.PASSED):
+		return
 	for n in elements.size():
 		_element_at(elements[n], at[n], 0.0)
 

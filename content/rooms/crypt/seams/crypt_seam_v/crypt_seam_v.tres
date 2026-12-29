@@ -10,6 +10,7 @@ id = &"crypt_seam_v"
 display_name = "Crypt seam (wall to wall, north-south)"
 biome = &"crypt"
 walkway = true
+no_shade_light_because = "a way between two rooms: a body's shade fades out as it steps on and in where it steps off"
 seam = true
 scene = ExtResource("2_scene")
 ground_shape = ExtResource("3_shape")

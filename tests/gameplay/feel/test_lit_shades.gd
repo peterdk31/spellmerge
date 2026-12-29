@@ -430,6 +430,19 @@ func test_a_scenes_sprite_casts_its_own() -> void:
 	check_equal(sprite.position + shade.position * sprite.scale, Vector2(100, 100 + ArtDetail.size_of(STONE).y * 0.5), "from its foot")
 
 
+## A room without long shades is one on purpose, never one forgotten: the hub, the ways and the bridges too.
+func test_every_room_names_its_light_or_says_why_it_has_none() -> void:
+	var read: int = 0
+	for id: StringName in root.get_node("Registry").call("get_ids", &"rooms"):
+		var room := root.get_node("Registry").call("get_resource", &"rooms", id) as RoomBase
+		if room == null or room.scene == null:
+			continue
+		read += 1
+		check(room.shade_light != null or room.no_shade_light_because != "", "%s names no light, so nothing in it throws a long shade. Name its place's in its .tres: `shade_light`, the ShadeLight file beside its place's rooms (content/rooms/README.md, \"Long shades\"); or, if it is to have none, say why in `no_shade_light_because`" % id)
+		check(room.shade_light == null or room.no_shade_light_because == "", "%s names a light and says why it has none: take one of the two out" % id)
+	check(read > 100, "every room was read (%d)" % read)
+
+
 ## Nothing throws a shade in a room that names no light: a thing made to would stand there without one.
 func test_every_room_with_a_live_shade_has_its_light() -> void:
 	for id: StringName in root.get_node("Registry").call("get_ids", &"rooms"):

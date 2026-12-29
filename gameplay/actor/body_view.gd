@@ -662,7 +662,7 @@ func tied_to() -> int:
 func partner() -> Actor:
 	if _of != null and _of.detached:
 		return _partner
-	return _body.partners[0] if not _body.partners.is_empty() else null
+	return _body.partners[0] as Actor if not _body.partners.is_empty() else null
 
 
 ## Whether it is one of two halves now, the whole or what came off it.
@@ -680,7 +680,7 @@ func is_halved() -> bool:
 
 
 static func _is_halved(body: Actor) -> bool:
-	return not body.partners.is_empty() and is_instance_valid(body.partners[0]) and body.partners[0].half_of == body
+	return not body.partners.is_empty() and is_instance_valid(body.partners[0]) and (body.partners[0] as Actor).half_of == body
 
 
 ## Where its last partner to fall fell (`Actor.partner_fell_at`).
@@ -1047,7 +1047,7 @@ func _take_cold(body: Actor) -> void:
 	_burst_sound = body.burst_sound() if body.bursting else &""
 	_tied_to = body.tied_to
 	_partner_fell_at = body.partner_fell_at
-	_partner = body.partners[0] if not body.partners.is_empty() else null
+	_partner = body.partners[0] as Actor if not body.partners.is_empty() else null
 	_halved = _is_halved(body)
 	_parted = _is_parted(body)
 	_circled = body.is_circled()

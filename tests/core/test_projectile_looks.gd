@@ -94,9 +94,10 @@ func test_set_look_takes_a_live_shot_and_a_valid_look_only() -> void:
 	check(mgr.set_look(slot, look), "a live shot takes a look, every kind at once")
 	check_equal(mgr.get_look_of(slot), look, "and keeps it")
 	check(mgr.set_look(slot, look | ManagerScript.LOOK_CLOD) and mgr.get_look_of(slot) == look | ManagerScript.LOOK_CLOD, "and a clod's flag over them")
+	check(mgr.set_look(slot, ManagerScript.LOOK_LEAF) and mgr.get_look_of(slot) == ManagerScript.LOOK_LEAF, "and a leaf's")
 	mgr.set_look(slot, look)
 	check(not mgr.set_look(slot, -1), "a negative look is refused")
-	check(not mgr.set_look(slot, 1 << ManagerScript.LOOK_COUNT), "a bit for a kind that does not exist is refused")
+	check(not mgr.set_look(slot, ManagerScript.LOOK_END), "a bit for a kind that does not exist is refused")
 	check(not mgr.set_look(-1, look) and not mgr.set_look(999999, look), "a slot out of range is refused")
 	check_equal(mgr.get_look_of(slot), look, "a refused look changes nothing")
 
@@ -752,14 +753,16 @@ func test_the_carriers_look_shaders_sample_art_pixels() -> void:
 	check(beam.contains("float band = floor(-u.e / size);"), "the beam's bands keep their world widths on the art grid (counted in from the merged shape's edge, scaled across by a grown beam's size)")
 
 
-## The shader knows a leaf (`StaffBase.throws_leaves`) by its tint alone, so the two are one colour, and no card has it.
-func test_a_leafs_tint_is_the_shaders() -> void:
-	var code: String = FileAccess.get_file_as_string("res://core/projectiles/shot_orb.gdshaderinc")
-	var at: int = code.find("const vec3 LEAF_TINT = vec3(")
-	check(at >= 0, "the shader has one")
-	var numbers: PackedFloat64Array = code.substr(at + 28, code.find(")", at + 28) - at - 28).split_floats(",")
-	var shaders := Color(numbers[0], numbers[1], numbers[2])
-	check(shaders.is_equal_approx(ManagerScript.LEAF_TINT), "%s is %s" % [shaders, ManagerScript.LEAF_TINT])
+## A leaf (LOOK_LEAF) is an orb with one flag more, which the shader knows by the same place; a birth's float holds it whole.
+func test_a_leafs_flag_is_the_shaders() -> void:
+	var code: String = FileAccess.get_file_as_string("res://core/projectiles/shot_palette.gdshaderinc")
+	check(code.contains("const float LEAF = CLOD + 1.0;"), "the kind past the clod's")
+	check_equal(ManagerScript.LOOK_LEAF, ManagerScript.LOOK_ORB | ManagerScript.LOOK_CLOD << 1, "here too")
+	var c: Color = ManagerScript.look_color(4, 1, ManagerScript.LOOK_LEAF)
+	check_equal(ManagerScript.look_of_channels(c.g, c.b, c.a) & ~ManagerScript.LOOK_ENEMY_RAMP, ManagerScript.LOOK_LEAF, "the instance colour carries it")
+	check_equal(int(PackedFloat32Array([float(ManagerScript.LOOK_LEAF)])[0]), ManagerScript.LOOK_LEAF, "a float holds it")
+	check(not ManagerScript.is_clod(ManagerScript.LOOK_LEAF), "no clod")
+	check_equal(ManagerScript.particles_of(ManagerScript.LOOK_LEAF), ManagerScript.particles_of(ManagerScript.LOOK_ORB), "it gives off what an orb does")
 
 
 ## A clod (LOOK_CLOD) is a look a shot keeps, and a float holds it whole with every layer: the native tails write a

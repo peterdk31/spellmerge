@@ -250,25 +250,27 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 
 | Phase | Attacks |
 | --- | --- |
-| **1. A Light Trim** | **Leaves:** rings, an edge between them. **Snip:** a cut, its edge flying on, a ring behind it. **Hedge run:** out of rings, along its line, stuck 1.2 s |
+| **1. A Light Trim** | **Leaves:** rings alone. **Snip:** a cut, its edge flying on, a ring behind it. **Hedge run:** out of rings, along its line, stuck 1.2 s |
 | **2. In Two** | The halves go to the two ends of the hall (`AIProfile.rest_at`, the half's across the room), each with the same attacks at its own time, so what they throw crosses: **Teeth and Leaves:** rows and rings by turns. **Throw:** two blades out of rings. **Shut:** from 230 px on either side, rings after it, stuck 1 s. **Nip** within 120 px |
 | **3. Nothing Left Standing** | Always two things at once: **Whirl:** rings and rows. **Mow**, **Clippings** and **Snip with its edge**, each out of rings. **Both blades** through rings and rows |
 
 - **How hard a hit is:** set for the fourth place of a run (a boss's damage goes up by place, 1.7 times there): a leaf about a tenth of a wizard's 100 health, a thrown blade 15 to 18, a Snip or a Nip 20, what is seen coming from far (the Hedge run, Shut, the Mow) 30. Nothing takes more in one hit.
 - **Its health** is 1,400 (1,200 before), so the fight stays about as long though it now stays where it can be shot.
 - **Its body** puts more behind a cut: drawn back farther, held still longer before it strikes, thrown farther and jarred harder; its blades open wider.
+- **With more players** each half goes for another one (`AIProfile.parts_targets`), and in the last phase each attack turns to whom it aimed at longest ago (`turns`).
 - **It stays in the picture:** at most 20 px over the lowest wizard's feet (`most_below`).
 - **Measured** (`tests/bots/far_fights.gd`): a player who keeps 235 px away with a strong staff, eight fights, hits as at the fourth place.
 
   | | Alone, before | Alone, now | Four, before | Four, now |
   | --- | --- | --- | --- | --- |
-  | A fight | 71 s | 70 s | 48 s | 53 s |
-  | Nothing to dodge (quiet) | 76% | 38% | 86% | 41% |
-  | in phases 1, 2, 3 | 54, 87, 80% | 44, 47, 23% | 86, 94, 77% | 41, 43, 40% |
-  | The longest quiet | 20.4 s | 3.9 s | 19.9 s | 5.6 s |
-  | From one attack to the next | 1.00 s | 0.30 s | 1.07 s | 0.30 s |
+  | A fight | 71 s | 74 s | 48 s | 56 s |
+  | Nothing to dodge (quiet) | 76% | 44% | 86% | 40% |
+  | in phases 1, 2, 3 | 54, 87, 80% | 47, 54, 30% | 86, 94, 77% | 46, 44, 30% |
+  | The longest quiet | 20.4 s | 4.0 s | 19.9 s | 4.7 s |
+  | From one attack to the next | 1.00 s | 0.22 s | 1.07 s | 0.40 s |
   | Wind-ups | 1.02 s | 0.60 s | 1.04 s | 0.60 s |
-  | Health each lost a minute | 12 | 127 | 2 | 76 |
+  | Health each lost a minute | 12 | 104 | 2 | 83 |
+  | in phases 1, 2, 3 | 21, 15, 0 | 76, 69, 168 | 1, 0, 7 | 47, 79, 122 |
 
   The change of phase (2.7 and 3.3 s, always quiet) is in it. The wizard himself takes 412 a minute from the same player.
 

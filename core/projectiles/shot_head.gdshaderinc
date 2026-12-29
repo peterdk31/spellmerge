@@ -141,7 +141,7 @@ void vertex() {
 				// An orb (c3's alpha a fifth; shot_orb.gdshaderinc): its body as big as it hits (a zoom step is four world
 				// units of hit radius, `LOOK_CELL_PER_RADIUS`), its dark rim just past that.
 				float body = max(8.5, 2.0 * ART_DETAIL * 2.0 * z + 1.5);
-				bool leaf = orb_is_leaf(L.core);
+				bool leaf = bit_set(b, LEAF);
 				float form = leaf ? ORB_LEAF : orb_form(z, pull);
 				a0 = vec4(px, body, form);
 				// (A leaf turns from the way it flies, so a ring of them turns as one figure.)

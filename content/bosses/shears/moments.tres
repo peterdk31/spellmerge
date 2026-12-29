@@ -16,7 +16,7 @@ script = ExtResource("body_moment")
 id = &"snip"
 seconds = 1.7000000000000002
 cue = &"shears_snip_wind"
-wind_up = 0.7
+wind_up = 0.85
 aim = Vector2(1, 0.2)
 
 [sub_resource type="Resource" id="run"]
@@ -65,7 +65,7 @@ script = ExtResource("body_moment")
 id = &"snip_left"
 seconds = 1.6
 cue = &"shears_snip_wind"
-wind_up = 0.7
+wind_up = 0.8
 aim = Vector2(-1, -0.3)
 
 [sub_resource type="Resource" id="staggered"]

@@ -6,7 +6,7 @@
 //          gem whose facets catch the light one after another: a wall one walks between
 //   huge   from ORB_HUGE on: a silver moon, round in five steps of light, with few craters; with void in it an eye that
 //          looks where it flies, and blinks
-//   a leaf  of any size, in the tint LEAF_TINT (`StaffBase.throws_leaves`): clipped from a hedge, turning
+//   a leaf  of any size, with the flag LEAF (`StaffBase.throws_leaves`): clipped from a hedge, turning
 // With void in it a small or a large one has four points. `q` is an art pixel's place from its middle, `body` its radius
 // in art pixels, `turn` the way (cos, sin) its inside has turned to (an eye's: the way it looks), `beat` 0 to 1 (an eye's:
 // how far open it is).
@@ -20,24 +20,20 @@ const float ORB_STAR_ARCS = -4.0;
 const float ORB_MOON = -5.0;
 const float ORB_EYE = -6.0;
 const float ORB_LEAF = -7.0;
-// The tint that makes an orb a leaf (LEAF_TINT in projectile_manager.gd), and its colours: a silver edge and rib, and its
-// halves, of which the one toward the light is the brighter.
-const vec3 LEAF_TINT = vec3(0.7764706, 0.8313726, 0.4313726);
-const vec3 LEAF_EDGE = vec3(0.973, 0.988, 0.851);
-const vec3 LEAF_LIT = vec3(0.776, 0.831, 0.431);
-const vec3 LEAF_SHADE = vec3(0.471, 0.580, 0.255);
+// A leaf's colours: a silver edge, a white vein that swells in its middle, and its halves, of which the one toward the
+// light is nearly as pale as an orb.
+const vec3 LEAF_VEIN = vec3(1.0, 1.0, 0.965);
+const vec3 LEAF_EDGE = vec3(0.957, 0.992, 0.780);
+const vec3 LEAF_LIT = vec3(0.890, 0.957, 0.545);
+const vec3 LEAF_SHADE = vec3(0.561, 0.702, 0.275);
 const vec3 LEAF_RIM = vec3(0.055, 0.086, 0.094);
-// How long and how wide it is to its body's radius: on the whole as big as the round it hits with.
+// How long and how wide it is to its body's radius: the round it hits with is as wide as the leaf is across its narrow
+// way, its rim counted, so nothing it hits is past what is drawn.
 const vec2 LEAF_SPAN = vec2(1.36, 0.9);
 
 // Its form by its zoom and whether void is in it.
 float orb_form(float steps, bool pull) {
 	return steps >= ORB_HUGE ? (pull ? ORB_EYE : ORB_MOON) : steps >= ORB_LARGE ? (pull ? ORB_STAR_ARCS : ORB_ARCS) : pull ? ORB_STAR : ORB_ROUND;
-}
-
-// Whether an orb with the core colour `its_tint` is a leaf.
-bool orb_is_leaf(vec3 its_tint) {
-	return distance(its_tint, LEAF_TINT) < 0.02;
 }
 
 // How far out a pixel is, as a part of its body's edge there: a star's is drawn in between its points.
@@ -122,7 +118,11 @@ vec4 leaf_colour(vec2 q, float body, vec2 turn) {
 	if (past > 0.0) {
 		return past <= rim ? vec4(LEAF_RIM, 1.0) : vec4(0.0);
 	}
-	if (past > -1.7 || abs(t.y) < 0.8 && t.x < span.x * 0.55) {
+	float vein = max(0.8, span.y * 0.34 * (1.0 - abs(t.x) / (span.x * 0.42)));
+	if (abs(t.y) < vein && t.x < span.x * 0.6) {
+		return vec4(LEAF_VEIN, 1.0);
+	}
+	if (past > -1.5) {
 		return vec4(LEAF_EDGE, 1.0);
 	}
 	return vec4((turn.x + turn.y) * t.y > 0.0 ? LEAF_SHADE : LEAF_LIT, 1.0);

@@ -1040,7 +1040,7 @@ static func _shield_outrun(modifier: ModifierBase, on: Carrier) -> bool:
 ## The look of a shot of these cards from this staff: its cards', a clod's or an orb's.
 func _look_made(elements: Array, modifiers: Array) -> int:
 	if _throws_orbs:
-		return _look_of(elements, []) | ProjectilesScript.LOOK_ORB
+		return _look_of(elements, []) | (ProjectilesScript.LOOK_LEAF if _throws_leaves and elements.is_empty() else ProjectilesScript.LOOK_ORB)
 	var look: int = _look_of(elements, modifiers)
 	return look & ~ProjectilesScript.LOOK_ORB | ProjectilesScript.LOOK_CLOD if _throws_clods else look
 

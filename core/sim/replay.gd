@@ -76,9 +76,11 @@ const MAGIC: PackedByteArray = [0x53, 0x4d, 0x52, 0x50]
 ## run's kind, chamber runs CH1c, docs/milestones/chamber-runs.md; 34: the frames' commands with
 ## `dev_run_requested`, `InputFrame.VERSION` 25, BJ1, docs/milestones/third-place.md; 35:
 ## the meta's set of staffs found, docs/milestones/wizard-boss.md; 36:
-## the seats that woke the last foe (`RunMeta.waking`) and `waking_told_requested`, `InputFrame.VERSION` 27).
+## the seats that woke the last foe (`RunMeta.waking`) and `waking_told_requested`, `InputFrame.VERSION` 27; 37:
+## no bytes changed, but a relic is on a d-pad arm only while worn, the owner's bug of 2026-12-29, so an older
+## recording's presses would use other things).
 ## A replay of another format is refused.
-const FORMAT: int = 36
+const FORMAT: int = 37
 const FOLDER: String = "user://replays/"
 const EXTENSION: String = ".replay"
 ## The requests a run starts by (core/events): a run of rooms, the hub (online-lobby L1; the main

@@ -229,7 +229,8 @@ func _fight(data: EnemyBase, limit: float) -> void:
 			await _clip_to("clip_wakes_%s_%04d" % [data.id, slept / _every])
 	_say("it stands, %.1f s after the players came" % (slept / 60.0))
 	_team = [_boss]
-	_team.append_array(_boss.partners)
+	for partner: Actor in _boss.partners:
+		_team.append(partner)
 	_attacking.resize(_team.size())
 	_attacking.fill(false)
 	var grid: RoomGrid = _boss.projectiles.grid()

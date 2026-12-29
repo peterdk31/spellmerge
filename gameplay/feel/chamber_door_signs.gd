@@ -1,6 +1,8 @@
 extends CanvasLayer
 ## The signs of a chamber run's doors (docs/milestones/chamber-runs.md, CH3): for each lit door, on
-## every view, a dark board with the symbol of the room behind it, a lamp under it for each wizard at
+## every view, a dark board with the icon of the room behind it (`kind_icon.gd`; the owner, 2026-12-29:
+## "No words. The icons have to do it alone."), in its corner two crossed staffs where a fight comes first and
+## the icon does not show it, a lamp under it for each wizard at
 ## the door in its hat colour, and the vote's count running round its edge. It hangs in its door's
 ## doorway where the view shows that whole and clear; where it does not (a door at the picture's edge,
 ## under a corner panel, or out of the view of a party spread out) it stands at the nearest place that
@@ -9,7 +11,7 @@ extends CanvasLayer
 ## wherever a player stands.
 ##
 ## **Which door leads** is told by shape as well as light: its board stands larger with a bright line round it,
-## the count fills its rim from the middle of its top, and the other doors' symbols go a shade down. A
+## the count fills its rim from the middle of its top, and the other doors' icons go darker. A
 ## count held by a revive turns to the fire's shades and breaks into dashes.
 ##
 ## **Smooth** (docs/STYLE.md): what a sign looks like is its door's look (`chamber_door_looks.gd` runs
@@ -26,18 +28,20 @@ extends CanvasLayer
 const DoorLooksScript := preload("res://gameplay/feel/chamber_door_looks.gd")
 const FrameScript := preload("res://gameplay/feel/chamber_door_frame.gd")
 const ScreenViewsScript := preload("res://core/display/screen_views.gd")
-const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
+const KindIconScript := preload("res://gameplay/feel/kind_icon.gd")
 
 ## Over the views' fades (6), under the held Y map (9).
 const LAYER: int = 8
-## Layout pixels a symbol pixel, the board's edge round the symbol, and its rim (the count's track).
-const SYMBOL_SCALE: int = 3
-const PAD: float = 3.0
+## The board's edge round the icon, in layout pixels, and its rim (the count's track).
+const PAD: float = 4.0
 const RIM: float = 2.0
 ## How much further the leading door's rim reaches out.
 const LEAD: float = 2.0
 ## The board's side.
-const BOARD: float = RoomKind.SYMBOL_SIDE * SYMBOL_SCALE + PAD * 2.0
+const BOARD: float = KindIconScript.SIDE + PAD * 2.0
+## How far the fight mark stands in from the board's upper left corner, inside its rim, so the count and the tip
+## go round it.
+const MARK_IN: float = 1.0
 ## A lamp's side, the step from a seat's lamp to the next, and how far under the board they hang.
 const LAMP: float = 5.0
 const LAMP_STEP: float = 8.0
@@ -62,8 +66,8 @@ const WIZARD: Rect2 = Rect2(-14.0, -38.0, 28.0, 48.0)
 ## under the board's (the lamps' half). With a tip, its length more all round.
 const HALF: Vector2 = Vector2(BOARD * 0.5 + RIM + LEAD + 2.0, BOARD * 0.5 + RIM + LEAD + 5.0)
 const UNDER: float = 3.0
-## How far another door leading takes a sign's shades toward the shade under each.
-const DIMMED: float = 0.35
+## What a sign's icon is dimmed by while another door leads.
+const DIMMED: Color = Color(0.6, 0.6, 0.66)
 ## What a way out that ends on something else costs more (over any way on the screen).
 const BLOCKED: float = 10000.0
 ## How fast a sign goes over to its place (the share of the way left a second).
@@ -100,9 +104,11 @@ var _taken_count: int = 0
 var _kept: int = 0
 ## The frames stepped (SEARCH_EVERY).
 var _frame: int = 0
-## Scratch: a tip's corners, and a symbol's shades as drawn.
+## How many of this frame's signs stand (`_shown`'s first; the rest fold down behind them).
+var _standing: int = 0
+## Scratch: a tip's corners.
 var _tip: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
-var _shades: PackedColorArray = PackedColorArray([Color.BLACK, Color.BLACK, Color.BLACK])
+var _board: PackedColorArray = Palette.shades_of(&"stone")
 var _canvas: Node2D = Node2D.new()
 
 
@@ -130,6 +136,7 @@ func step(delta: float, views: ScreenViewsScript, panels: SeatPanels, darkness: 
 	if looks != null and looks.doors() > 0:
 		for view in views.count:
 			_place_view(view, delta, views, panels, _light_of(views.seats[view], views.count == 1, darkness))
+	_standing = _count
 	for n in _last_count:
 		if not _is_shown(_last[n]):
 			_leave(_last[n], delta, views)
@@ -382,18 +389,52 @@ static func _is_clear(at: Vector2, half: Vector2, taken: Array[Rect2]) -> bool:
 
 
 func _draw_signs() -> void:
-	# The last first: a view's sign that went folds down behind those that stand.
-	for n in range(_count - 1, -1, -1):
-		var key: int = _shown[n]
-		var door: DoorLooksScript.Door = looks.find_door(key >> 4)
-		if door != null and _up[key] > 0.0:
-			_draw_sign(door, _at[key].round(), _doorway[key], _up[key])
+	# A view's sign that went folds down behind those that stand.
+	_draw_from(_standing, _count)
+	_draw_from(0, _standing)
 
 
-func _draw_sign(door: DoorLooksScript.Door, at: Vector2, doorway: Vector2, up: float) -> void:
+## The signs from `from` to `to` of `_shown`, the last first: every board, then every icon, so the icons are
+## one draw call; but each sign whole while two lie over each other (one sliding to its place past another).
+func _draw_from(from: int, to: int) -> void:
+	var over: bool = _any_over(from, to)
+	for pass_ in 1 if over else 2:
+		for n in range(to - 1, from - 1, -1):
+			var key: int = _shown[n]
+			var door: DoorLooksScript.Door = looks.find_door(key >> 4)
+			if door == null or _up[key] <= 0.0:
+				continue
+			var at: Vector2 = _at[key].round()
+			if pass_ == 0:
+				_draw_board(door, at, _doorway[key], _up[key])
+			if over or pass_ == 1:
+				_draw_icon(door, at, tall_of(_up[key]))
+
+
+## Whether any two of the signs from `from` to `to` stand nearer than places clear of each other are (HALF each).
+func _any_over(from: int, to: int) -> bool:
+	for n in range(from, to):
+		for other in range(from, n):
+			var apart: Vector2 = (_at[_shown[n]] - _at[_shown[other]]).abs()
+			if apart.x < HALF.x * 2.0 - 1.0 and apart.y < HALF.y * 2.0 - 1.0:
+				return true
+	return false
+
+
+## How tall a board `up` (0 to 1) stands, in whole pixels.
+static func tall_of(up: float) -> float:
+	return roundf(BOARD * smoothstep(0.0, 1.0, up))
+
+
+## How much of a picture `side` tall that ends `under` over the board's foot a board `tall` high shows.
+static func shown_of(tall: float, side: float, under: float) -> float:
+	return clampf(tall - under - MARK_IN, 0.0, side)
+
+
+func _draw_board(door: DoorLooksScript.Door, at: Vector2, doorway: Vector2, up: float) -> void:
 	var half: float = BOARD * 0.5
 	var foot: float = at.y + half
-	var tall: float = roundf(BOARD * smoothstep(0.0, 1.0, up))
+	var tall: float = tall_of(up)
 	if tall <= 0.0:
 		return
 	var board := Rect2(at.x - half, foot - tall, BOARD, tall)
@@ -404,11 +445,8 @@ func _draw_sign(door: DoorLooksScript.Door, at: Vector2, doorway: Vector2, up: f
 	_canvas.draw_rect(board.grow(rim), door.shades[0])
 	_draw_count(board, rim, door)
 	_canvas.draw_rect(board, Palette.OUTLINE)
-	# Another door leading, its light, base and shadow each go toward the shade under it.
-	_shades[0] = door.shades[0]
-	_shades[1] = door.shades[1].lerp(door.shades[0], door.dim * DIMMED)
-	_shades[2] = door.shades[2].lerp(door.shades[1], door.dim * DIMMED)
-	KindSymbolScript.draw(_canvas, door.symbol, _shades, Vector2(at.x - half + PAD, foot - PAD - RoomKind.SYMBOL_SIDE * SYMBOL_SCALE), rows_of(tall), SYMBOL_SCALE)
+	if tall > 2.0:
+		_canvas.draw_rect(board.grow(-1.0), _board[0])
 	for seat in door.lamps.size():
 		var side: float = LAMP * door.lamps[seat] * up
 		if side <= 0.0:
@@ -419,9 +457,15 @@ func _draw_sign(door: DoorLooksScript.Door, at: Vector2, doorway: Vector2, up: f
 		_canvas.draw_rect(Rect2(lamp.position, Vector2(side, side * 0.4)), looks.hat_of(seat)[2])
 
 
-## How many of a symbol's rows, from its foot, a board `tall` pixels high holds.
-static func rows_of(tall: float) -> int:
-	return clampi(floori((tall - PAD) / SYMBOL_SCALE), 0, RoomKind.SYMBOL_SIDE)
+## The icon on a board `tall` high, rising out of its foot with it, and the fight mark over its corner.
+func _draw_icon(door: DoorLooksScript.Door, at: Vector2, tall: float) -> void:
+	var corner: Vector2 = at + Vector2(-BOARD, BOARD) * 0.5
+	var light: Color = Color.WHITE.lerp(DIMMED, door.dim)
+	KindIconScript.draw_rising(_canvas, door.icon, corner + Vector2(PAD, -PAD), shown_of(tall, KindIconScript.SIDE, PAD), light)
+	if door.fight_first:
+		var under: float = BOARD - MARK_IN - KindIconScript.MARK
+		var mark: float = shown_of(tall, KindIconScript.MARK, under)
+		KindIconScript.draw_mark(_canvas, corner + Vector2(MARK_IN, -under - mark), mark, light)
 
 
 ## The count's share of the rim filled, clockwise from the middle of its top, in dashes while held.

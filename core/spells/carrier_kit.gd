@@ -427,20 +427,20 @@ func fronts_up() -> bool:
 
 ## Where such a front stops what `actor` shot, `width` px either side, between `from` and `to` (INF: it does
 ## not); its body shows it. See `SpellStrikes._front_stop`.
-func front_stop(actor: int, from: Vector2, to: Vector2, width: float) -> Vector2:
-	return _rt._job_strikes._front_stop(actor, from, to, width)
+func front_stop(actor: int, from: Vector2, to: Vector2, width: float, tag: int, hit: HitProfile = null) -> Vector2:
+	return _rt._job_strikes._front_stop(actor, from, to, width, tag, hit)
 
 
 ## Whether `body` holds such a front up at what `actor` strikes with from `from`; it shows it then. See
 ## `SpellStrikes._behind_front`.
-func behind_front(actor: int, from: Vector2, body: Node) -> bool:
-	return _rt._job_strikes._behind_front(actor, from, body, false)
+func behind_front(actor: int, from: Vector2, body: Node, tag: int, hit: HitProfile = null) -> bool:
+	return _rt._job_strikes._behind_front(actor, from, body, false, tag, hit)
 
 
 ## Adds to `struck` the bodies of the last sweep (its first `found`) that hold a front up toward `from`: a
 ## strike from there does not reach them. See `SpellStrikes._spare_fronts`.
-func spare_fronts(actor: int, from: Vector2, found: int, struck: Array) -> void:
-	_rt._job_strikes._spare_fronts(actor, from, found, struck, false)
+func spare_fronts(actor: int, from: Vector2, found: int, struck: Array, tag: int, hit: HitProfile = null) -> void:
+	_rt._job_strikes._spare_fronts(actor, from, found, struck, false, tag, hit)
 
 
 ## The body a chain flies on to from `at`, where it hit `struck` (null: none yet): the nearest other

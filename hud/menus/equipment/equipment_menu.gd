@@ -897,7 +897,7 @@ func _choose(slot: Dictionary) -> void:
 
 ## The keys the cursor steps among while `slot` is chosen: the bag's cells that fit, in the bag's order
 ## (each scrolled to as the cursor reaches it; the cursor goes into the bag first), then the other
-## slots' staffs (a swap).
+## slots' staffs (a swap), or, for a d-pad arm, the relic slots whose relic may be put on it.
 func _targets_of(slot: Dictionary, choices: Array[Dictionary]) -> Array[String]:
 	var out: Array[String] = []
 	for at in _cells.size():
@@ -907,13 +907,29 @@ func _targets_of(slot: Dictionary, choices: Array[Dictionary]) -> Array[String]:
 		var from: int = int(choice.get("from_hand", NONE))
 		if int(choice["what"]) == Slots.What.STAFF and from != NONE:
 			out.append("hand%d" % from)
+	if int(slot["kind"]) == Slots.Kind.QUICK:
+		var worn: Array[StringName] = _mirror.worn_relics()
+		for at in worn.size():
+			if not _relic_choice(at, choices).is_empty():
+				out.append("relic%d" % at)
 	return out
+
+
+## Which of `choices` (a d-pad arm's) is the relic worn in relic slot `at` ({} none).
+func _relic_choice(at: int, choices: Array[Dictionary]) -> Dictionary:
+	var worn: Array[StringName] = _mirror.worn_relics()
+	for choice: Dictionary in choices:
+		if at < worn.size() and int(choice["what"]) == Slots.What.ITEM and StringName(choice["bag"]) == Slots.RELICS and StringName(choice["id"]) == worn[at]:
+			return choice
+	return {}
 
 
 ## The choice the cursor is on while a slot is chosen ({} none).
 func _choice_under_cursor() -> Dictionary:
 	var slot: Dictionary = cursor_slot()
 	if not slot.is_empty():
+		if int(slot["kind"]) == Slots.Kind.RELIC and int(_chosen["kind"]) == Slots.Kind.QUICK:
+			return _relic_choice(int(slot["at"]), _choices)
 		if int(slot["kind"]) != Slots.Kind.HAND:
 			return {}
 		for choice: Dictionary in _choices:

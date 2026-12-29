@@ -204,7 +204,7 @@ void fragment() {
 				colour = staff_claws_colour(ghost_at, made.y, way.xy, way.z, glow.rgb, made.z, glow_strength, i0, i1, count);
 			} else if (kind == GHOST_CHAKRAM) {
 				// Its ring's middle where a flail's ball is.
-				colour = staff_chakram_colour(ghost_at, made.y, way.xy, way.z, more.zw, TIME, glow.rgb, made.z, glow_strength, i0, i1, count);
+				colour = staff_chakram_colour(ghost_at, made.y, way.xy, way.z, more.zw, TIME, glow.rgb, made.z, glow_strength, i0, i1, count, 0.0);
 			} else if (kind == GHOST_FLAIL) {
 				colour = staff_flail_colour(ghost_at, made.y, way.xy, way.z, more.zw, glow.rgb, made.z, glow_strength, i0, i1, count);
 			}

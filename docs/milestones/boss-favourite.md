@@ -8,7 +8,7 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 
 | Phase | Health | What it does | The opening |
 | --- | --- | --- | --- |
-| 1. Showing Off | 100 to 65% | Plays the four starter staffs, each perfectly, one at a time, between two rows of guards that never stop | After the Bow and the Curl it shuts its eyes to be admired: 1.4 s, and every hit counts 1.25 times |
+| 1. Showing Off | 100 to 65% | Plays the four starter staffs, each perfectly, one at a time, in an avenue between two files of guards who never stop | After the Bow and the Curl it shuts its eyes to be admired: 1.4 s, and every hit counts 1.25 times |
 | 2. "I Have That One Too" | 65 to 30% | Holds your spell up, pinned to its cloak, then casts it with a fan of its own behind it. Its own figures rise out of the hole in the floor, two voices in one, and go on turning while it makes its next attack | The same after the Copy and the Bow, 1.2 s |
 | 3. Undone | 30 to 0% | The curl springs open, half the cloak tears off, plain wood shows. The loose curl whirls, the figures of phase 2 come undone and lie two over one another; no more copying | It stumbles after All of It and the Loose End: 0.8 s, hits count 1.25 times |
 
@@ -25,7 +25,7 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 
 **Attacks** (player cards only; no new card is needed):
 
-- **The Guard of Honour** (phase 1, its first, and there all through it): two standing staffs at the hall's walls, one of gold and one of violet, each letting rows of slow large shots walk straight across, the two rows offset (`broadside`; the owner likes "rows of parallel shots from two sides"). Stand between two lines, and change lines as the next row comes the other way. He plays everything else between them.
+- **The Guard of Honour** (phase 1, its first, and there all through it): two files of guards, gold above and violet below, march across the hall the same way, rank after rank, for the King. Each file is closed (`broadside plus_three bigger bigger`: less than a wizard fits between two), and between them lies an avenue some 125 px wide. Stay in it: the ranks sway as they march (`spiral`) and the whole guard turns slowly to and fro (`StaffPlant.veers`), so the avenue bends and drifts, and you walk with it. He plays everything else into it. (Until the same day rows from both walls against each other, which five other bosses have.)
 - **The Volley** (the Marksman's staff): `plus_three plus_two bigger fire bolt`, a fan at the one it looks at. Step through a gap.
 - **The Bow** (the Brawler's): `bigger heavy hammer`, struck along the floor where its head comes down. A king's bow, and it hits. Step aside; the head lies there for a moment.
 - **The Runes** (the Stormcaller's): a pirouette, and `bigger rune` round you, which bursts into three large bolts. Leave the ring, then the bolts' way.
@@ -61,16 +61,17 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 ## As built
 
 - **Health is 2100** (1920 until 2026-12-29), and 60% more for each extra player (50% until 2026-12-27: four were through it in 96 s). As first built, with 50% and before its later phases grew harder, against dodging bots holding their ready-made staffs (six seeds each): alone they win 5 of 6, in 100 s (standard deviation 6); two win 6 of 6 in 138 s (16), three in 90 s (10), four in 91 s (6). Two are the slowest because the bots' second player heals more than it hurts; one share per player cannot bring all four between 100 and 130 s.
-- **What he costs one who stays far off** (2026-12-29; computer players who keep their distance and dodge, with two strong staffs, seeds 1 and 2; "quiet" is the share of the time with nothing to dodge near, a bar is 100 health):
+- **What he costs one who stays far off** (2026-12-29; computer players who keep their distance and dodge, with two strong staffs, seeds 1 to 4, and 1 and 2 with no dash; "quiet" is the share of the time with nothing to dodge near, a bar is 100 health):
 
   | | Fight | Quiet, by phase | Between attacks | Bars lost, by phase |
   | --- | --- | --- | --- | --- |
   | 1 player, before | 68 s | 44 % (89 / 12 / 39) | 1.4 s | 0.2 |
-  | 1 player | 66 s | 32 % (25 / 28 / 43) | 0.5 s | 1.9 (0 / 0.8 / 1.1) |
+  | 1 player | 64 s | 41 % (39 / 33 / 49) | 0.5 s | 2.5 (0.7 / 0.7 / 1.2) |
+  | 1 player, no dash | 67 s | 33 % (31 / 29 / 38) | 0.5 s | 3.2 (0.8 / 1.0 / 1.4) |
   | 4 players, before | 66 s | 41 % | 1.4 s | 0.1 each |
-  | 4 players | 63 s | 36 % (31 / 28 / 49) | 0.5 s | 0.8 each |
+  | 4 players | 63 s | 41 % (44 / 33 / 47) | 0.5 s | 1.0 each |
 
-  With no dash he costs one player 2.8 bars. The longest quiet is his coming undone, 6 s of a scene nobody should have to dodge in; without it the last phase is quiet for about a fifth.
+  The longest quiet is his coming undone, 6 s of a scene nobody should have to dodge in; without it the last phase is quiet for about a fifth.
 - **What it cost, by phase, before 2026-12-29** (2026-12-27, "Harder towards the end"): health a player loses a minute to the King alone, computer players with the fourth boss's builds in his room at three times its health, seeds 1 to 3 (`tests/screenshots/shot_boss_fight.gd --boss=favourite --run=king_trial --grown=4 --sturdy --scale=3 --players=N --seed=N`):
 
   | Players | Before, phases 1 / 2 / 3 | Now | The fight |
@@ -81,7 +82,7 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 
   Burns are not in it, and single seeds vary by half. The later phases' hits were light then (about 2 each): the rise was in how many there were.
 
-  A search that plays the real game (`tests/bots/wizard_perfect.gd --king`) finds a walk through 24 s of the first and of the third phase, and through 23.5 s of the second, in which nobody is ever hit, with no dash, alone (2026-12-29), and for one of four through 12 s of each later phase. With `--casts` the walker shoots at it, so it copies: 14 s of the second phase are walked unhit too. `test_favourite_ways.gd` shows it of every attack by itself, cast again and again from one spot, for wizards who start all round it at 90 and 130 px; the layers together are the search's. While it is open for an attack only what it left standing goes on, in the hole or, the Guard, at the walls (`test_favourite.gd`).
+  A search that plays the real game (`tests/bots/wizard_perfect.gd --king`) finds a walk through 40 s of the first phase, 24 s of the third and 23.5 s of the second, in which nobody is ever hit, with no dash, alone (2026-12-29); for all of four through 24 s of the first, and for one of four through 12 s of each later phase. With `--casts` the walker shoots at it, so it copies: 14 s of the second phase are walked unhit too. `test_favourite_ways.gd` shows it of every attack by itself, cast again and again from one spot, for wizards who start all round it at 90 and 130 px; the layers together are the search's. While it is open for an attack only what it left standing goes on, in the hole or, the Guard, at the wall (`test_favourite.gd`).
 - **It never leaves its carpet** (`AIProfile.stays_in`): nobody leads it into a corner, and its room and the desk stay in the picture.
 - **It hovers** (the Trailing Hem), over the hole too, and keeps 24 px below the lowest wizard: it is so tall that its face would be under the boss bar otherwise.
 - **It admires itself in the light:** as it shuts its eyes the light of the room gathers on it, gold falls, and nobody claps. Hit it then and its eyes snap open.

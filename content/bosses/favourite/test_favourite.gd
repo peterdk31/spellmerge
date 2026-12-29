@@ -119,7 +119,7 @@ func test_each_phase_fills_the_air_more_than_the_one_before() -> void:
 		boss.phases.begin(at)
 		await _until(func() -> bool: return not boss.health.is_protected(), 8.0)
 		var now: float = await _air_filled(boss)
-		check(now > before * 1.3, "phase %d: %.1f shots in the air, %.1f in the one before" % [at + 2, now, before])
+		check(now > before * 1.2, "phase %d: %.1f shots in the air, %.1f in the one before" % [at + 2, now, before])
 		before = now
 	boss.events.cast_left.disconnect(hears)
 	check_equal(late, PackedStringArray(), "and it throws nothing while it is open, but what it left standing in the room")

@@ -104,12 +104,12 @@ cards = Array[StringName]([&"nova", &"bigger", &"curl", &"bolt"])
 script = ExtResource("staff")
 id = &"favourite"
 display_name = "The Guard of Honour, Gold"
-slots = 11
+slots = 10
 draw = 1
 wind_up = 0.9
 wind_cue = &"king_curl"
-cooldown = 1.9
-damage_mult = 3.2
+cooldown = 1.0
+damage_mult = 1.5
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
@@ -119,18 +119,18 @@ throws_orbs = true
 [sub_resource type="Resource" id="Cards_guard"]
 script = ExtResource("cards")
 staff = SubResource("Staff_guard")
-cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_three", &"plus_three", &"bigger", &"faster", &"faster", &"slow", &"reach", &"bolt"])
+cards = Array[StringName]([&"broadside", &"plus_three", &"bigger", &"bigger", &"faster", &"faster", &"spiral", &"slow", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_guard_b"]
 script = ExtResource("staff")
 id = &"favourite"
 display_name = "The Guard of Honour, Violet"
-slots = 12
+slots = 11
 draw = 1
 wind_up = 0.9
 wind_cue = &"king_curl"
-cooldown = 1.9
-damage_mult = 3.2
+cooldown = 1.0
+damage_mult = 1.5
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
@@ -140,7 +140,7 @@ throws_orbs = true
 [sub_resource type="Resource" id="Cards_guard_b"]
 script = ExtResource("cards")
 staff = SubResource("Staff_guard_b")
-cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_three", &"plus_three", &"bigger", &"faster", &"faster", &"slow", &"reach", &"void", &"bolt"])
+cards = Array[StringName]([&"broadside", &"plus_three", &"bigger", &"bigger", &"faster", &"faster", &"spiral", &"slow", &"reach", &"void", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_copy"]
 script = ExtResource("staff")
@@ -164,11 +164,11 @@ staff = SubResource("Staff_copy")
 cards = Array[StringName]([&"bolt"])
 sigils = Array[ExtResource("sigil")]([ExtResource("copycat")])
 
-[sub_resource type="Resource" id="Walls"]
+[sub_resource type="Resource" id="Files"]
 script = ExtResource("plant")
-marks = PackedVector3Array(0.12, 0.48, 0.0, 0.88, 0.53, 180.0)
-turns = 5.0
-veers = 8.0
+marks = PackedVector3Array(0.17, 0.265, 0.0, 0.17, 0.76, 0.0)
+turns = 3.0
+veers = 9.0
 
 [sub_resource type="Resource" id="Hole"]
 script = ExtResource("plant")
@@ -584,8 +584,7 @@ script = ExtResource("plan")
 staffs = PackedInt32Array(4, 5)
 seconds = 1.9
 pause = 0.2
-gap = 0.85
-plants = SubResource("Walls")
+plants = SubResource("Files")
 stays = 14.0
 stands_once = true
 opens = true

@@ -70,7 +70,7 @@ That is his only line. Any player's A moves it on. Everybody is on their feet, w
 | --- | --- |
 | **He does two or three things at once.** Each is easy alone | **Every attack is shown first,** at least 0.5 seconds before, in the same way each time |
 | **Each phase adds more to watch** than it takes away, and keeps his beat | **Always the same order.** No dice. What killed you comes at the same moment next time |
-| **He strikes on a beat, and sometimes waits half a beat** | **Nothing kills from full health.** A shot costs 6 to 21 of 100, a blow 13 to 30; whoever stays in the light where the hammer lands takes its ring of shots too, up to the most. **What strikes one player within a second of one cast never costs more than 30 in phase 1 and 45 after it,** however many of its shots hit. The Favourite's copies have such a limit already |
+| **He strikes on a beat, and sometimes waits half a beat** | **Nothing kills who walks out of it.** A shot costs 6 to 21 of 100, a blow 13 to 30. Whoever stays where a ring of shots is born, at his feet or in the light where the hammer lands, takes all of them, and that can kill from full health: nothing limits it (the owner, 2026-12-29: "Don't add custom limits. Attacks should hurt, and if a player is not positioner correctly they shall pay"; until then one cast took 30 at most in phase 1 and 45 after it). Whoever walks away as the warning starts is out of the middle of it |
 | **Little time to breathe:** one rest of 3 seconds after each big pattern | **No chain of blows.** The game gives no protection after a hit, so the fight must: for 1 second after the hammer or the scythe, no other blow lands |
 | **His big patterns fill the room** | **A big pattern is not aimed at you, and there is always a way through it at walking speed.** No dodge card is needed |
 
@@ -156,7 +156,7 @@ With its dark rim each is drawn as big as it hits, to a pixel.
 | Blow | What is new | Costs |
 | --- | --- | --- |
 | **The blade** | always two, the second on another beat; from phase 2 on the first throws a crescent of shots | 13, later 20 |
-| **The hammer** | comes half a beat late; from phase 2 on a ring of shots leaves the place it lands, and whoever is near is pushed off | 30, later 45 |
+| **The hammer** | comes half a beat late; from phase 2 on a ring of shots leaves the place it lands, and whoever is near is pushed off; warned of for 0.75 s in phase 1 and 0.85 s after it, so that a walk gets out | 20, later 18, and 19 for each shot of its ring |
 | **The needle** | in runs of two in the night and the fall | 30 |
 | **The scythe** | goes all the way round; a curtain hangs in the air behind it and flies on 2 seconds later | 40 |
 | **Runs,** phase 4 | crescent, blade, scythe without a breath between; then needle, hammer | |
@@ -169,7 +169,7 @@ With its dark rim each is drawn as big as it hits, to a pixel.
 
 **Every player is found.** In his fight a ring in each player's own colour lies at their feet, brighter in the dark (`PartyRings`).
 
-**Fair as before:** every attack is shown for at least 0.5 seconds, a second passes after a hammer or a scythe before the next blow, one cast takes 30 at most in phase 1 and 45 after it, and the order never changes. A search that plays the real game (`tests/bots/wizard_perfect.gd`) has to find a walk through every phase that is never hit, with no dash, alone and with four.
+**Fair as before:** every attack is shown for at least 0.5 seconds, a second passes after a hammer or a scythe before the next blow, and the order never changes. A search that plays the real game (`tests/bots/wizard_perfect.gd`) has to find a walk through every phase that is never hit, with no dash, alone and with four.
 
 ## Step 1 as built
 
@@ -184,7 +184,7 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 | A planted staff | a pattern begins at the staff's foot, along the same line every time, and may turn | `AttackPlan.plants`, `StaffPlant.turns` |
 | A pattern that goes on without him | it sounds on from a mark on the floor while he walks off and strikes | `AttackPlan.stays`, `AIStands`, `StandMarks` |
 | Planted feet | he stands through his blows | `AttackPlan.rooted` |
-| The most a cast may cost | 30 (phase 1) or 45 for what strikes within a second of one cast, 20 for all that one answer turns back, a player | `ActorStats.cast_at_most`, `returned_at_most` |
+| The most an answer may cost | 20 for all that one answer turns back, a player | `ActorStats.returned_at_most` |
 | His own spells spare him | he walked onto his own seals and lost 70 health a time; his shots fly on through him, so nobody hides behind him | `ActorStats.spares_itself` |
 | Nobody is helped up in a big pattern | while his health waits | `gameplay/coop` |
 | A boss after the last | everybody up, he stands, the run is won as he falls | `LastFoe`, `RunDefinition.last_foe` |
@@ -228,7 +228,6 @@ A pattern is in the air for 75 to 100% of every phase but the Lesson (59 to 85%:
 - **He stands still while he strikes** (`AttackPlan.rooted`). He used to walk on down past a player as he wound up, and then a blade could not be walked out of.
 - **A longer breath after the seals (1.1 s) and after the hanging ring of phase 3 (0.9 s),** so the next blow comes when you have had time to walk out.
 - **He walks at 95 units a second,** a little faster than a player (90), over nearly the whole room and not only the carpet, so there is no safe place along the walls. He comes no nearer than 64 units: struck at from closer, you could not get out in time.
-- **A cast costs at most 30 in phase 1,** 45 after it.
 - **What the Favourite had in the air goes as it falls.** Its last shots struck in his fight.
 - **Nothing stops him** (the owner, 2026-12-27: "No, nothing stops him"): cards that daze, freeze, break a cast or take over a body still do their damage, but give no pause, so his order never breaks. `test_nothing_stops_him` holds it.
 

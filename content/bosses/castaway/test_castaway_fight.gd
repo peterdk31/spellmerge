@@ -12,6 +12,7 @@ const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
 const AIFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
+const StepAway := preload("res://tests/support/step_away.gd")
 const WayThrough := preload("res://tests/support/way_through.gd")
 const LAIR: StringName = &"test_castaway_lair"
 const JUNGLE: int = 0
@@ -102,7 +103,6 @@ func _thickets(state: StringName) -> Array[Actor]:
 
 
 func test_its_data_is_sound_and_its_body_s() -> void:
-	check_equal(castaway.stats.cast_at_most, 25.0, "one cast costs a wizard at most a quarter of its bar: what strikes hardest at the third place")
 	check_equal(castaway.problems(), PackedStringArray(), "the data")
 	var moments := load("res://content/bosses/castaway/moments.tres") as BodyMoments
 	check(castaway.entrance == moments.entrance and castaway.scene == moments.body, "the entrance and the body made for it")
@@ -133,6 +133,22 @@ func test_every_pattern_leaves_a_way_through() -> void:
 			way.play(compiled, waits, plan.seconds + 3.0, plan.gap)
 			check(way.lost().is_empty(), "%s: no way out from %s" % [" and ".join(words), way.lost()])
 			fx.free_all()
+
+
+## Regression: a ring of his is born at the tip of his staff, 40 px over his feet, and whoever walked up past him from
+## the first moment of the warning came to just there as it opened: 198 health at once of Ribs, 248 of Curls. Nothing
+## limits what one cast takes (the owner, 2026-12-29: "Attacks should hurt"), so the warning is long enough to be past.
+func test_who_walks_from_the_warning_is_out_of_his_rings() -> void:
+	var harm: float = (load("res://content/runs/chambers.tres") as RunDefinition).scaling.per_place[2].bosses
+	var away := StepAway.new(root)
+	for told: Array in [[castaway.staffs, castaway.profile, "Ribs"], [castaway.staffs, castaway.profile, "Twirl"], [castaway.phases[HIGH_TIDE].staffs, castaway.phases[HIGH_TIDE].profile, "Curls"]]:
+		var staffs: Array[StaffCards] = told[0]
+		var at: int = staffs.find_custom(func(entry: StaffCards) -> bool: return entry.staff.display_name == told[2])
+		var profile: AIProfile = told[1]
+		var plan: AttackPlan = profile.attack_plans[profile.attack_plans.find_custom(func(one: AttackPlan) -> bool: return one.staffs.has(at))]
+		for off: Vector2 in [Vector2(0.0, -10.0), Vector2(0.0, -20.0), Vector2(-10.0, 0.0)]:
+			var cost: float = away.costs(castaway, staffs[at], plan, harm, off, Vector2.UP)
+			check(cost >= 0.0 and cost <= 60.0, "%s: from %s it takes %.0f" % [told[2], off, cost])
 
 
 ## In Low Tide it guards its towel: it never walks off after anybody.

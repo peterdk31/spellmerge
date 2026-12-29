@@ -1,11 +1,12 @@
 extends "res://tests/support/suite.gd"
 ## The wizard (content/bosses/wizard, docs/milestones/wizard-boss.md) keeps his promises in the real game: the same
-## order each time, every attack warned of for half a second or more, no blow within a second of a hammer or a scythe, a
-## hit of no more than his page says, his patterns made from the same place along the same line, and going on there under
+## order each time, every attack warned of for half a second or more, no blow within a second of a hammer or a scythe, an
+## answer of no more than his page says, his patterns made from the same place along the same line, and going on there under
 ## his blows.
 
 const TickScript := preload("res://core/sim/tick.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
+const StepAway := preload("res://tests/support/step_away.gd")
 const DATA: EnemyBase = preload("res://content/bosses/wizard/wizard.tres")
 const DT: float = 1.0 / 60.0
 const LEAST_WARNING: float = 0.5
@@ -391,9 +392,11 @@ class BoltWatch extends RefCounted:
 			bare.append("%s %.2f" % [at.round(), most])
 
 
+## No one blow, burst or bolt costs more than his page says. (Shots that strike in one tick come as one hit, and he who
+## stands beside him takes many: nothing limits those, the owner, 2026-12-29.)
 func _check_costs() -> void:
 	for what in hits:
-		check(hits[what] <= 45.0, "%s for %.1f" % [what, hits[what]])
+		check(what.contains("shot") or hits[what] <= 45.0, "%s for %.1f" % [what, hits[what]])
 
 
 func test_a_big_pattern_is_the_same_each_time() -> void:
@@ -500,6 +503,28 @@ func test_nothing_stops_him() -> void:
 
 
 func test_nothing_he_does_costs_more_than_his_page_says() -> void:
-	check_equal([DATA.stats.cast_at_most, DATA.phases[1].stats.cast_at_most], [30.0, 45.0], "a cast, in the phase that teaches and after it")
 	check_equal(DATA.stats.returned_at_most, 20.0, "an answer")
 	check_equal(DATA.phases.map(func(phase: EnemyPhase) -> float: return phase.health_waits), [13.0, 0.0, 14.0, 0.0, 14.0, 0.0, 20.0], "his health waits at the big patterns")
+
+
+## Regression: whoever walked away from his feet as the hammer was warned of came to where its ring of shots is born just
+## as it fell, and took 75 to 171 health at once. Nothing limits what one cast takes (the owner, 2026-12-29: "Attacks
+## should hurt"), so its warning must be long enough to walk out of its middle.
+func test_who_walks_from_the_warning_is_out_of_the_hammer() -> void:
+	var away := StepAway.new(root)
+	var met: int = 0
+	for at in range(-1, DATA.phases.size()):
+		var profile: AIProfile = DATA.profile if at < 0 else DATA.phases[at].profile
+		var staffs: Array[StaffCards] = DATA.staffs if at < 0 else DATA.phases[at].staffs
+		for plan: AttackPlan in profile.attack_plans:
+			var entry: StaffCards = staffs[plan.staffs[0]]
+			if entry.staff.display_name != "The Late One":
+				continue
+			met += 1
+			for far: float in [15.0, 35.0]:
+				for way: Vector2 in [Vector2.RIGHT, Vector2.DOWN]:
+					var cost: float = away.costs(DATA, entry, plan, 1.0, Vector2(far, 0.0), way)
+					check(cost >= 0.0 and cost <= 45.0, "phase %d: from %s px along %s it takes %.0f" % [at + 1, far, way, cost])
+			if at < 0:
+				break
+	check(met >= 4, "it was met in %d phases" % met)

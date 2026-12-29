@@ -12,6 +12,7 @@ const SpellsScript := preload("res://core/spells/spells.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
 const Spawning := preload("res://tests/support/spawning.gd")
+const StepAway := preload("res://tests/support/step_away.gd")
 const CardWorld := preload("res://tests/support/card_rules_world.gd")
 const CRUTCH: EnemyBase = preload("res://content/bosses/crutch/crutch.tres")
 const CANE: EnemyBase = preload("res://content/bosses/crutch/cane/cane.tres")
@@ -210,11 +211,19 @@ func test_a_shot_turned_back_has_its_limit() -> void:
 		check(data.stats.returned_at_most > 0.0 and data.stats.returned_at_most <= 20.0, "%s: %s at most" % [data.id, data.stats.returned_at_most])
 
 
-## Regression: a ring of 24 shots is born on one spot, and took 149 health at once of a wizard who stood on it.
-func test_no_cast_downs_a_wizard_who_stands_where_it_is_born() -> void:
-	for data: EnemyBase in _both():
-		check(data.stats.cast_at_most > 0.0 and data.stats.cast_at_most <= 45.0, "%s: %s at most" % [data.id, data.stats.cast_at_most])
-		check(data.phases.all(func(phase: EnemyPhase) -> bool: return phase.stats == null), "%s: in every form" % data.id)
+## Nothing limits what one cast takes (the owner, 2026-12-29: "Attacks should hurt"), so there is a way out of the ring
+## born where the charge ends: a step aside as it is warned of. (Who runs on along its line is caught up with.)
+func test_who_steps_aside_is_out_of_slip_and_slide() -> void:
+	var phase: EnemyPhase = CRUTCH.phases[0]
+	var harm: float = (load("res://content/runs/chambers.tres") as RunDefinition).scaling.per_place[4].bosses
+	var away := StepAway.new(root)
+	for plan: AttackPlan in phase.profile.attack_plans:
+		var entry: StaffCards = phase.staffs[plan.staffs[0]]
+		if entry.staff.display_name != "Slip and Slide":
+			continue
+		for far: float in [20.0, 50.0, 80.0]:
+			var cost: float = away.costs(CRUTCH, entry, plan, harm, Vector2(far, 0.0), Vector2.DOWN)
+			check(cost >= 0.0 and cost <= 45.0, "from %s px it takes %.0f" % [far, cost])
 
 
 func test_the_last_form_has_both_their_ways() -> void:

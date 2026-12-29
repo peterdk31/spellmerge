@@ -362,7 +362,7 @@ id = &"crutch"
 display_name = "Fetch"
 slots = 5
 draw = 1
-wind_up = 0.7
+wind_up = 0.85
 wind_cue = &"crutch_swing"
 cooldown = 0.6
 damage_mult = 1.45
@@ -474,7 +474,6 @@ spell_scale = 1.2
 resist_possess = 1.0
 resist_fire = 0.3
 resist_frost = 0.6
-cast_at_most = 45.0
 returned_at_most = 15.0
 
 [sub_resource type="Resource" id="Phase_last"]

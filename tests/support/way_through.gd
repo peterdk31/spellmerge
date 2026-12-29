@@ -36,6 +36,9 @@ var room: Rect2 = Rect2(-HALF, HALF * 2.0).grow(BODY)
 ## room (`StaffPlant.marks`). Empty: all from the caster along +x.
 var stands: PackedVector2Array = PackedVector2Array()
 var angles: PackedFloat32Array = PackedFloat32Array()
+## For staffs that go on after each cast (`StaffPlant.rounds`), when set: given a staff's number and its cast (from 0),
+## where it casts from (x, y) and the angle of its line (z).
+var goes: Callable = Callable()
 ## By step: the fastest shot met past `FAR_OFF` of the caster (pixels a second), and the most shots at once.
 var fastest: float = 0.0
 var most: int = 0
@@ -81,14 +84,21 @@ func play(staffs: Array[CompiledStaff], waits: PackedFloat32Array, seconds: floa
 	var since := PackedFloat32Array()
 	since.resize(staffs.size())
 	since.fill(INF)
+	var casts := PackedInt32Array()
+	casts.resize(staffs.size())
 	var quiet: float = INF
 	for tick in int(seconds / DT):
 		for hand in staffs.size():
 			if since[hand] >= waits[hand] and quiet >= gap:
 				var from: Vector2 = stands[hand] if hand < stands.size() else Vector2.ZERO
 				var way: Vector2 = Vector2.from_angle(angles[hand]) if hand < angles.size() else Vector2.RIGHT
+				if goes.is_valid():
+					var there: Vector3 = goes.call(hand, casts[hand])
+					from = Vector2(there.x, there.y)
+					way = Vector2.from_angle(there.z)
 				if spells.cast_staff(actor, hand, from, way, MANA) != SpellsScript.REFUSED:
 					since[hand] = 0.0
+					casts[hand] += 1
 					quiet = 0.0
 		projectiles.set_anchor(actor, Vector2.ZERO)
 		projectiles.step(DT)

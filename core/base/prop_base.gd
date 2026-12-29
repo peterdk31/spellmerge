@@ -145,6 +145,26 @@ func put_out_state(now: PropState, elements: Array[StringName]) -> StringName:
 	return &""
 
 
+## Whether it is a light that can be put out, burning now or not.
+func is_light() -> bool:
+	return _burning() != null
+
+
+## Where its flame is while it burns, from its foot (no light: the foot).
+func flame_at() -> Vector2:
+	var look: PropStateLook = _burning()
+	return look.light_at if look != null else Vector2.ZERO
+
+
+## Its look while it burns, for one that can be put out (else null).
+func _burning() -> PropStateLook:
+	if states != null:
+		for state in states.list:
+			if put_out_by(state, []):
+				return look_of(state.state_id)
+	return null
+
+
 func _shines(state_id: StringName) -> bool:
 	var look: PropStateLook = look_of(state_id)
 	return look != null and look.light_reach > 0.0

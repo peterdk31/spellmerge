@@ -24,9 +24,8 @@ const RELIT: int = 3
 const FLOOR := Rect2(-384.0, -204.0, 768.0, 408.0)
 ## Places in its list of staffs (snuffer.tres).
 const CAP: int = 3
-const ROWS: int = 8
+const DIAL: int = 8
 const BELL: int = 7
-const CLOCK: int = 10
 const BELL_SECONDS: float = 3.0
 
 var flow: FlowScript
@@ -331,23 +330,42 @@ func test_as_it_wakes_it_puts_out_every_hour_and_hunts() -> void:
 		return boss.snuffing.stage == Snuffing.Stage.LOWERS, 14.0) >= 0.0, "three, and it is back at its candles")
 
 
-## In that first dark what was light comes back, in rows from both sides, and nothing it casts there would put out the
-## first candle lit. Then the hours strike, and those light the candles again.
-func test_in_the_first_dark_the_lights_come_back() -> void:
+## In that first dark the dead candles themselves throw: each of the twelve flares up in its turn, clockwise, glowing
+## before it does, its flames go across the dial and light what they reach, and smoke comes the other way round. Nothing
+## cast there would put out the first candle lit.
+func test_in_the_first_dark_the_candles_throw_in_turn() -> void:
 	_begin()
 	var data: EnemyBase = boss.data
 	boss.health.health = boss.health.max_health * 0.45
 	_until(func() -> bool: return boss.phases.current == 0, 2.0)
 	check(_until(func() -> bool: return _lit() == 0, 5.0) >= 0.0, "all dark")
 	var wound: Dictionary[int, bool] = {}
+	var glowing: Array[Vector2] = []
+	var hear: Callable = func(_by: int, cue: StringName, at: Vector2, _way: Vector2, _size: float, _tint: Color, _cards: int) -> void:
+		if cue == &"snuffer_wick_glows":
+			glowing.append(at)
+	boss.events.cue_shown.connect(hear)
+	var hours := PackedInt32Array()
+	var candles: Array[Actor] = _candles()
 	_until(func() -> bool:
 		wizard.set_place(Vector2(416.0, 480.0))
 		for staff in data.phases[0].staffs.size():
 			if _winds(staff):
 				wound[staff] = true
-		return _lit() > 0, 14.0)
-	check(wound.has(ROWS) and wound.has(ROWS + 1), "in rows of flames and of smoke: %s" % [wound.keys()])
-	check(wound.has(CLOCK), "then the hours strike")
+		var hand: int = AIAttackPlans.hand_of(_brain(), DIAL)
+		if hand >= 0 and boss.spells.is_standing(boss.caster_number(), hand):
+			var from: Vector2 = boss.spells.cast_origin_of(boss.caster_number(), hand)
+			for n in HOURS:
+				if candles[n].place().distance_to(from) < 80.0 and candles[n].place().distance_to(from) <= _nearest(candles, from) and (hours.is_empty() or hours[-1] != n):
+					hours.append(n)
+		return hours.size() >= HOURS, 14.0)
+	boss.events.cue_shown.disconnect(hear)
+	check(wound.has(DIAL) and wound.has(DIAL + 1), "flames and smoke: %s" % [wound.keys()])
+	var clockwise := PackedInt32Array([HOURS - 1])
+	clockwise.append_array(PackedInt32Array(range(HOURS - 1)))
+	check_equal(hours, clockwise, "from every hour in its turn, twelve o'clock first")
+	for n in HOURS:
+		check(glowing.any(func(at: Vector2) -> bool: return absf(at.x - candles[n].place().x) < 1.0 and at.y < candles[n].place().y - 20.0), "the wick of hour %d glows" % (n + 1))
 	check(_lit() > 0, "and light the candles again")
 	for staff: int in wound:
 		var entry: StaffCards = data.phases[0].staffs[staff]
@@ -394,13 +412,26 @@ func test_every_pattern_leaves_a_way_through() -> void:
 				words.append(entry.staff.display_name)
 			way.room = FLOOR
 			if plan.plants != null:
-				for number in plan.staffs.size():
-					way.stands.append(plan.plants.place_of(number, Vector2.ZERO, 1.0, FLOOR))
-					way.angles.append(plan.plants.angle_of(number))
+				way.goes = _round_the_dial.bind(plan.plants.rounds)
 			way.play(compiled, waits, maxf(plan.seconds, plan.stays) + 3.0, plan.gap)
 			check(way.struck, "%s strikes somewhere" % " and ".join(words))
 			check(way.lost().is_empty(), "%s: no way out from %s" % [" and ".join(words), way.lost()])
 			fx.free_all()
+
+
+## Where staff number `number` of a round of the lights casts for the time `cast`: from an hour of the dial (its size as
+## the room has it) across it.
+func _round_the_dial(number: int, cast: int, rounds: LightRound) -> Vector3:
+	var way: Vector2 = Vector2.UP.rotated(TAU * float(rounds.light_of(number, cast)) / HOURS)
+	var from: Vector2 = way * Vector2(230.0, 150.0)
+	return Vector3(from.x, from.y, (-from).angle())
+
+
+static func _nearest(candles: Array[Actor], from: Vector2) -> float:
+	var best: float = INF
+	for candle in candles:
+		best = minf(best, candle.place().distance_to(from))
+	return best
 
 
 func test_struck_down_in_that_dark_the_hours_light_all_the_same() -> void:

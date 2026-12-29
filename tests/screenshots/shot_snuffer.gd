@@ -6,7 +6,7 @@ extends "res://tests/screenshots/shot_rake.gd"
 ## - `snuffer_puffs`, `snuffer_smokes`, `snuffer_cap_left`, `_right`, `_down`, `_up`: its attacks;
 ## - `snuffer_wakes`: its second half begins; `snuffer_bell`: a bell over the wizard, rung;
 ## - `snuffer_round_out`: as that begins it puts all twelve out; `snuffer_first_hunt`: and hunts in the dark;
-## - `snuffer_rows`, `snuffer_strikes`: the lights come back from both sides, and the hours strike;
+## - `snuffer_dial`, `snuffer_strikes`: the dead candles flare up in turn, and the hours strike;
 ## - `snuffer_dark`: every candle out; `snuffer_hunts`: it hunts; `snuffer_relit`: one candle, and it goes back to work;
 ## - `snuffer_dies`, `snuffer_hours`: it goes out, and the hours light again.
 ##
@@ -19,7 +19,6 @@ const PUFF: int = 0
 const SMOKE: int = 1
 const CAP: int = 3
 const BELL: int = 7
-const ROWS: int = 8
 const CLOCK: int = 10
 const DIAL: Vector2 = Vector2(416.0, 410.0)
 ## A strip's picture and its middle from the body's feet.
@@ -236,6 +235,7 @@ func _first_dark() -> void:
 	# (It is no enemy of Flow's here, so its room is told of what it asks by hand.)
 	(_flow.get(&"prop_calls") as PropCalls).add(_boss, SNUFFER.phases[0].props[0], 0, int(_flow.call(&"_room_at", _boss.place())))
 	save(_grid(await _wides(16, 12)), "snuffer_round_out")
+	save(_grid(await _wides(12, 9)), "snuffer_dial")
 	await _wait_cast(CAP, Vector2(-100.0, 10.0))
 	save(_grid(await _wides(12, 9)), "snuffer_first_hunt")
 	await wait_for(func() -> bool: return _candles().all(func(one: Actor) -> bool: return one.state_triggers.state_id() != &"stifled"), 500)
@@ -287,11 +287,9 @@ func _dies() -> void:
 	save(_grid(found), "snuffer_dies")
 
 
-## What its second half adds: rows of flames and smoke from both sides, and the hours struck from the dial's middle.
+## What its second half ends its dark with: the hours struck from the dial's middle.
 func _late() -> void:
 	_boss.health.health = minf(_boss.health.health, _boss.health.max_health * 0.45)
 	await wait_for(func() -> bool: return _boss.phases.current == 0 and not _boss.seen.is_transitioning(), 900)
-	await _wait_cast(ROWS, Vector2(0.0, 90.0))
-	save(_grid(await _wides(8, 24)), "snuffer_rows")
 	await _wait_cast(CLOCK, Vector2(0.0, 90.0))
 	save(_grid(await _wides(8, 24)), "snuffer_strikes")

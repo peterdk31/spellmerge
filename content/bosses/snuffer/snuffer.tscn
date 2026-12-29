@@ -16,8 +16,6 @@
 [ext_resource type="Script" path="res://gameplay/actor/bowed_body.gd" id="bowed_body"]
 [ext_resource type="Script" path="res://gameplay/actor/bowed_part.gd" id="bowed"]
 [ext_resource type="Script" path="res://gameplay/actor/cap_part.gd" id="cap"]
-[ext_resource type="Script" path="res://gameplay/actor/stand_marks.gd" id="marks"]
-[ext_resource type="Shader" path="res://content/bosses/snuffer/hours_mark.gdshader" id="hours_mark"]
 [ext_resource type="Resource" path="res://content/bosses/snuffer/manner.tres" id="manner"]
 [ext_resource type="Texture2D" path="res://content/bosses/snuffer/post_1@2x.png" id="t_post_1"]
 [ext_resource type="Texture2D" path="res://content/bosses/snuffer/post_2@2x.png" id="t_post_2"]
@@ -149,10 +147,6 @@ sprite = NodePath("../Sprite")
 manner = ExtResource("manner")
 steady = true
 gestures = Array[ExtResource("gesture")]([SubResource("Gesture_Inhales"), SubResource("Gesture_Smoulders"), SubResource("Gesture_Rears"), SubResource("Gesture_Rings"), SubResource("Gesture_Wakes")])
-
-[node name="Marks" type="Node2D" parent="."]
-script = ExtResource("marks")
-shader = ExtResource("hours_mark")
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1

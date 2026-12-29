@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://core/base/phase_look.gd" id="look"]
 [ext_resource type="Script" path="res://core/base/phase_props.gd" id="props"]
 [ext_resource type="Script" path="res://core/base/staff_plant.gd" id="plant"]
+[ext_resource type="Script" path="res://core/base/light_round.gd" id="round"]
 [ext_resource type="PackedScene" path="res://content/bosses/snuffer/snuffer.tscn" id="scene"]
 [ext_resource type="Texture2D" path="res://content/bosses/snuffer/hood_cracked@2x.png" id="cracked"]
 [ext_resource type="Resource" path="res://content/bosses/snuffer/music.tres" id="music"]
@@ -261,50 +262,48 @@ script = ExtResource("entry")
 staff = SubResource("Bell_staff")
 cards = Array[StringName]([&"homing", &"bell"])
 
-[sub_resource type="Resource" id="Row_light_staff"]
+[sub_resource type="Resource" id="Dial_light_staff"]
 script = ExtResource("staff")
 id = &"snuffer"
-display_name = "The lights come back"
-slots = 14
+display_name = "The wicks flare up"
+slots = 10
 draw = 1
 wind_up = 0.6
 wind_cue = &"snuffer_smoulders"
-cast_cue = &"snuffer_smokes"
 throws_clods = true
 pours = true
-spares_own = true
-cooldown = 0.6
-damage_mult = 1.5
+cooldown = 0.2
+damage_mult = 1.2
 spread = 0.0
 max_mana = 4000.0
 mana_regen = 4000.0
 
-[sub_resource type="Resource" id="Row_light"]
+[sub_resource type="Resource" id="Dial_light"]
 script = ExtResource("entry")
-staff = SubResource("Row_light_staff")
-cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"broadside", &"plus_three", &"plus_two", &"pierce", &"pierce", &"fire", &"slow", &"faster", &"reach", &"reach", &"bolt"])
+staff = SubResource("Dial_light_staff")
+cards = Array[StringName]([&"faster_casting", &"plus_two", &"plus_two", &"pierce", &"fire", &"slow", &"faster", &"reach", &"reach", &"bolt"])
 
-[sub_resource type="Resource" id="Row_smoke_staff"]
+[sub_resource type="Resource" id="Dial_smoke_staff"]
 script = ExtResource("staff")
 id = &"snuffer"
-display_name = "The smoke with them"
-slots = 14
+display_name = "Their smoke"
+slots = 9
 draw = 1
 wind_up = 0.6
 wind_cue = &"snuffer_gathers"
 throws_clods = true
 pours = true
 spares_own = true
-cooldown = 0.6
-damage_mult = 1.5
+cooldown = 0.28
+damage_mult = 1.2
 spread = 0.0
 max_mana = 4000.0
 mana_regen = 4000.0
 
-[sub_resource type="Resource" id="Row_smoke"]
+[sub_resource type="Resource" id="Dial_smoke"]
 script = ExtResource("entry")
-staff = SubResource("Row_smoke_staff")
-cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"broadside", &"plus_three", &"plus_two", &"pierce", &"pierce", &"void", &"slow", &"faster", &"reach", &"reach", &"bolt"])
+staff = SubResource("Dial_smoke_staff")
+cards = Array[StringName]([&"faster_casting", &"plus_two", &"plus_two", &"void", &"slow", &"faster", &"reach", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Clock_light_staff"]
 script = ExtResource("staff")
@@ -469,19 +468,26 @@ once = true
 far_lean = -0.5
 weight = 2.0
 
-[sub_resource type="Resource" id="Plant_rows"]
-script = ExtResource("plant")
-marks = PackedVector3Array(0.06, 0.6, 0, 0.94, 0.64, 180)
+[sub_resource type="Resource" id="Round_dial"]
+script = ExtResource("round")
+begins = PackedInt32Array(0, 6)
+goes_on = PackedInt32Array(1, -1)
+at_target = PackedInt32Array(1)
+glows = Array[StringName]([&"snuffer_wick_glows", &"snuffer_wick_smokes"])
 
-[sub_resource type="Resource" id="Rows"]
+[sub_resource type="Resource" id="Plant_dial"]
+script = ExtResource("plant")
+rounds = SubResource("Round_dial")
+
+[sub_resource type="Resource" id="Dial"]
 script = ExtResource("attack")
 staffs = PackedInt32Array(8, 9)
-seconds = 2.0
+seconds = 1.0
 pause = 0.1
-gap = 0.5
-plants = SubResource("Plant_rows")
+gap = 0.1
+plants = SubResource("Plant_dial")
 opens = true
-stays = 4.5
+stays = 6.0
 stands_once = true
 weight = 3.0
 
@@ -499,11 +505,12 @@ then = 0
 script = ExtResource("attack")
 staffs = PackedInt32Array(7)
 seconds = 1.4
-pause = 0.3
+pause = 2.6
 once = true
 every = 14.0
 weight = 1.0
 lights_least = 3
+after_stands = true
 
 [sub_resource type="Resource" id="Profile_1"]
 script = ExtResource("profile")
@@ -531,7 +538,7 @@ dodge = 0.0
 rest_scale = 1.0
 randomness = 0.15
 teamwork = 0.0
-attack_plans = Array[ExtResource("attack")]([SubResource("Walk_2"), SubResource("Snuff_2"), SubResource("Rows"), SubResource("Clock"), SubResource("Cap_2"), SubResource("Puff_2"), SubResource("Bell_2")])
+attack_plans = Array[ExtResource("attack")]([SubResource("Walk_2"), SubResource("Snuff_2"), SubResource("Dial"), SubResource("Clock"), SubResource("Cap_2"), SubResource("Puff_2"), SubResource("Bell_2")])
 attack_pause_least = 0.6
 stands_off = 70.0
 parts_targets = true
@@ -555,7 +562,7 @@ gap = 0.125
 [sub_resource type="Resource" id="Half"]
 script = ExtResource("phase")
 health_below = 0.62
-staffs = Array[ExtResource("entry")]([SubResource("Puff"), SubResource("Smoke"), SubResource("Cough_2"), SubResource("Cap"), SubResource("Sparks"), SubResource("Leak_2"), SubResource("Burst_2"), SubResource("Bell"), SubResource("Row_light"), SubResource("Row_smoke"), SubResource("Clock_light"), SubResource("Clock_smoke")])
+staffs = Array[ExtResource("entry")]([SubResource("Puff"), SubResource("Smoke"), SubResource("Cough_2"), SubResource("Cap"), SubResource("Sparks"), SubResource("Leak_2"), SubResource("Burst_2"), SubResource("Bell"), SubResource("Dial_light"), SubResource("Dial_smoke"), SubResource("Clock_light"), SubResource("Clock_smoke")])
 profile = SubResource("Profile_2")
 intensity = 2
 transition = 2.6

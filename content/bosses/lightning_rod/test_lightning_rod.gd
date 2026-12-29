@@ -228,9 +228,14 @@ func test_its_squall_is_weather() -> void:
 		seen[1] += fences.from.size()
 		return false, 12.0)
 	check_equal(seen[0], 0, "no feather for it")
-	_rods()[0].state_triggers.enter(&"fallen")
+	check(seen[1] > 0, "and fences meanwhile")
+	var rod: Actor = _rods()[0]
+	var from: Vector2 = _mind(boss).stand_at[_squall_hand(boss)]
+	rod.set_place(from + Vector2(40.0, 0.0))
+	rod.state_triggers.enter(&"fallen")
 	await _until(func() -> bool: return false, 0.3)
-	check(blows.call(), "a fallen rod does not end it")
+	check(boss.sky_call.runs_off(_mind(boss).stand_at[_squall_hand(boss)]), "a rod lies where a feather would be put out")
+	check(blows.call(), "and does not end it")
 	boss.phases.begin(0)
 	check(await _until(func() -> bool:
 		_stand_up()
@@ -510,7 +515,6 @@ func _mind(boss: Actor) -> AIBrain:
 	return (boss.controller as AIController).brain
 
 
-## The hand its feather is cast by, and the seconds that still stands (0: none does).
 ## The hand its squall blows from, or -1.
 func _squall_hand(boss: Actor) -> int:
 	for hand in boss.caster.staff_count:
@@ -519,6 +523,7 @@ func _squall_hand(boss: Actor) -> int:
 	return -1
 
 
+## The hand its feather is cast by, and the seconds that still stands (0: none does).
 func _vane_hand(boss: Actor) -> int:
 	return AIAttackPlans.hand_of(_mind(boss), VANE)
 

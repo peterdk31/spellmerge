@@ -86,6 +86,16 @@ func busy() -> bool:
 
 
 ## The live rows that ended or changed since the last frame.
+## Whether nothing of a beam is left here: none remembered, dying out or changing.
+func at_rest() -> bool:
+	if _used > 0 or _was.rows > 0 or not _change_born.is_empty():
+		return false
+	for at in _dying.rows:
+		if _dying_fade[at] > 0.0 or _dying.spell[at] != null:
+			return false
+	return true
+
+
 func _compare(beams: BeamView) -> void:
 	for at in _was.rows:
 		if _was.on[at] == 0:

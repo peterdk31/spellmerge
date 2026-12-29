@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-29: A still room costs a little less
+
+What every frame paid for nothing: the four seats' hints were laid out anew though hidden, and the beams' drawing was worked out with no beam anywhere. Both now rest. About 3 % of a still chamber's script time on the web; the picture is the same.
+
 ## 2026-12-29: The Spade's graves give something back
 
 It did nothing to a player who stays away. Now every grave it has dug throws sheaves of clods and pale lights, one grave after another in the order they were dug, so the field fills and where it digs matters. The earth shakes first; shoot a heap down and its grave is shut. It flings earth as it digs, comes up by whoever stays away, and lasts half a minute. (`LightRound.dug`, `BurrowMove.seeks`, `PropDig.aside`; docs/milestones/mini-bosses.md.)

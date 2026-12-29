@@ -53,6 +53,8 @@ var _after: PackedFloat32Array = PackedFloat32Array()
 var _goal: PackedVector2Array = PackedVector2Array()
 ## A run's: how far it goes (px) and how long it takes (s).
 var _run: PackedVector2Array = PackedVector2Array()
+## How far ahead of where it is set off the middle of its blow is (px).
+var _ahead: PackedFloat32Array = PackedFloat32Array()
 ## Seconds still to look for shots that set something off.
 var _watch: float = 0.0
 var _frame: int = 0
@@ -63,7 +65,7 @@ func _ready() -> void:
 	top_level = true
 	z_as_relative = false
 	z_index = RoomBase.FLOOR_Z + 1
-	for column: Variant in [_of, _seq, _slot, _shown, _left, _goal, _whole, _after, _closed, _run]:
+	for column: Variant in [_of, _seq, _slot, _shown, _left, _goal, _whole, _after, _closed, _run, _ahead]:
 		column.resize(MOST)
 	for at in MOST:
 		var ring := Sprite2D.new()
@@ -95,7 +97,10 @@ func _on_winding(caster: int, hand: int, _card: StringName, _origin: Vector2, di
 		return
 	_watch = WATCHES
 	if strike.run > 0.0:
-		var row: int = _begin(Of.RUN_WINDS, strike, _run_end(strike.run, direction), direction.angle(), seconds + strike.run_takes + strike.wait)
+		strike.at = _run_end(strike.run, strike.ahead, direction)
+		strike.way = direction.angle()
+		strike.left = seconds + strike.run_takes + strike.wait
+		var row: int = _begin(Of.RUN_WINDS, strike)
 		if row >= 0:
 			_slot[row] = hand
 			_run[row] = Vector2(strike.run, strike.run_takes)
@@ -134,10 +139,12 @@ func _step_shot(shots: ShotView, at: int) -> bool:
 	# (One that a player turned is no more its body's.)
 	var flies: bool = shots.is_alive(_slot[at]) and shots.get_actor_of(_slot[at]) == actor.id and shots.get_seq_of(_slot[at]) == _seq[at]
 	if _of[at] == Of.BEAT and flies:
-		_goal[at] = shots.get_position_of(_slot[at]).round()
-		_rings[at].position = _goal[at]
-		# (Whole while it strikes; with no beat to come it goes.)
-		return _left[at] > -LOOKS_EVERY * 2.0 / 60.0
+		var strike: EndStrike = strike_of(shots, _seen(), actor.projectiles.grid().view, _slot[at])
+		if strike.wide > 0.0:
+			_aim(at, strike)
+			_rings[at].position = _goal[at]
+		# (With no beat to come it goes.)
+		return _left[at] > -LATE
 	# (One that struck somebody on its way sets nothing off.)
 	return flies or (_left[at] > -LATE and _left[at] <= _after[at] + LATE)
 
@@ -151,73 +158,83 @@ func _step_run(at: int) -> bool:
 			if _seen().is_winding(actor.id, _slot[at]):
 				var way: Vector2 = _seen().aim_of(actor.id)
 				if way.is_finite():
-					_goal[at] = _run_end(_run[at].x, way).round()
+					_goal[at] = _run_end(_run[at].x, _ahead[at], way).round()
 					_looks[at].set_shader_parameter(&"ring_way", way.angle())
 				_left[at] = maxf(_left[at], _run[at].y + _after[at])
 			elif dashes:
 				_of[at] = Of.RUN
 				_left[at] = _run[at].y + _after[at]
 			else:
-				# Broken off, or its body has not set off yet.
+				# Broken off, or its body has not set off yet: what was left of its wind-up counts no more.
+				_left[at] = minf(_left[at], _run[at].y + _after[at])
 				return _left[at] > _run[at].y + _after[at] - LATE
 		Of.RUN:
 			if not dashes:
 				_of[at] = Of.RUN_OVER
 				_left[at] = _after[at]
 		Of.RUN_OVER:
-			_goal[at] = actor.projectiles.shot_view.get_anchor(actor.id).round()
+			_goal[at] = _ahead_of(actor.projectiles.shot_view.get_anchor(actor.id), _ahead[at], float(_looks[at].get_shader_parameter(&"ring_way"))).round()
 			return _left[at] > -LATE
 	return true
 
 
-## Where a run of its body `far` px along `way` ends.
-func _run_end(far: float, way: Vector2) -> Vector2:
+## Where the middle of a blow is, `ahead` px on, that a run of its body `far` px along `way` ends in: its feet stop short of a wall.
+func _run_end(far: float, ahead: float, way: Vector2) -> Vector2:
 	var from: Vector2 = actor.projectiles.shot_view.get_anchor(actor.id)
-	return actor.projectiles.grid().view.clip_to_room(from, from + way * far)
+	var feet: float = actor.seen.foot_radius()
+	var end: Vector2 = actor.projectiles.grid().view.clip_to_room(from, from + way * (far + feet))
+	return _ahead_of(from + way * maxf(from.distance_to(end) - feet, 0.0), ahead, way.angle())
+
+
+func _ahead_of(at: Vector2, ahead: float, way: float) -> Vector2:
+	return actor.projectiles.grid().view.clip_to_room(at, at + Vector2.from_angle(way) * ahead) if ahead > 0.0 else at
 
 
 ## Begins a ring for the shot in `slot` if it sets a strike off within `SHOWS` seconds and has none yet.
 func _look_at(shots: ShotView, slot: int) -> void:
-	var tag: int = shots.get_tag_of(slot)
-	if _seen().end_strike(tag, true).wide <= 0.0:
+	if _seen().end_strike(shots.get_tag_of(slot), true).wide <= 0.0:
 		return
 	# (On, however long it flies: its way may be slowed and end at no wall yet.)
 	_watch = WATCHES
-	var strike: Vector4 = strike_of(shots, _seen(), actor.projectiles.grid().view, slot)
-	if strike.z <= 0.0:
+	var strike: EndStrike = strike_of(shots, _seen(), actor.projectiles.grid().view, slot)
+	if strike.wide <= 0.0:
 		return
 	var row: int = _row_of(shots.get_seq_of(slot))
 	if row >= 0:
 		# (Something may have bent or stopped it since.)
-		_goal[row] = Vector2(strike.x, strike.y).round()
-		_left[row] = strike.w
-	elif strike.w <= SHOWS:
-		var what: EndStrike = _seen().end_strike(tag, true)
-		row = _begin(Of.BEAT if what.every > 0.0 else Of.END, what, Vector2(strike.x, strike.y), shots.heading_of(slot).angle(), strike.w)
+		_aim(row, strike)
+	elif strike.left <= SHOWS:
+		row = _begin(Of.BEAT if strike.every > 0.0 else Of.END, strike)
 		if row >= 0:
 			_slot[row] = slot
 			_seq[row] = shots.get_seq_of(slot)
-			if what.every > 0.0:
-				_whole[row] = what.every
 
 
-## The strike the shot in `slot` will set off between `walls`: the middle of it (x, y), how wide (0: none), and the seconds until then.
-static func strike_of(shots: ShotView, seen: SpellsView, walls: RoomGridView, slot: int) -> Vector4:
+## The strike the shot in `slot` will set off between `walls`, with where, which way and when (`EndStrike.at`, `way`,
+## `left`); one `wide` 0 for none. `seen`'s one answer (`SpellsView.end_strike`): read at once.
+static func strike_of(shots: ShotView, seen: SpellsView, walls: RoomGridView, slot: int) -> EndStrike:
 	var tag: int = shots.get_tag_of(slot)
 	# (Most shots set off none at all.)
 	var strike: EndStrike = seen.end_strike(tag, true)
 	if strike.wide <= 0.0:
-		return Vector4.ZERO
+		return strike
 	if strike.every > 0.0:
 		var until: float = strike.next_beat(shots.age_of(slot), shots.span_of(slot), shots.time_left(slot))
-		var now: Vector2 = shots.get_position_of(slot)
-		return Vector4(now.x, now.y, strike.wide, until) if until >= 0.0 else Vector4.ZERO
-	var end: Vector4 = shots.end_of(slot, walls)
-	strike = seen.end_strike(tag, end.w < shots.time_left(slot) - 0.001)
-	var at := Vector2(end.x, end.y)
+		if until < 0.0:
+			strike.clear()
+			return strike
+		strike.at = shots.get_position_of(slot)
+		strike.way = shots.heading_of(slot).angle()
+		strike.left = until
+	else:
+		var end: Vector4 = shots.end_of(slot, walls)
+		strike = seen.end_strike(tag, end.w < shots.time_left(slot) - 0.001)
+		strike.at = Vector2(end.x, end.y)
+		strike.way = end.z
+		strike.left = end.w + strike.wait
 	if strike.ahead > 0.0:
-		at = walls.clip_to_room(at, at + Vector2.from_angle(end.z) * strike.ahead)
-	return Vector4(at.x, at.y, strike.wide, end.w + strike.wait)
+		strike.at = walls.clip_to_room(strike.at, strike.at + Vector2.from_angle(strike.way) * strike.ahead)
+	return strike
 
 
 ## The ring of the shot born `seq`, or -1.
@@ -228,27 +245,33 @@ func _row_of(seq: int) -> int:
 	return -1
 
 
-## Begins a ring of `strike` round `at`, its way `turn` (rad), `left` seconds before it strikes: which, or -1 with all in use.
-func _begin(of: Of, strike: EndStrike, at: Vector2, turn: float, left: float) -> int:
+## Begins a ring of `strike`: which, or -1 with all in use.
+func _begin(of: Of, strike: EndStrike) -> int:
 	var row: int = _of.find(Of.NONE)
 	if row < 0:
 		return -1
 	_of[row] = of
-	_left[row] = left
-	_whole[row] = maxf(left, 0.01)
+	_whole[row] = maxf(strike.every if of == Of.BEAT else strike.left, 0.01)
 	_after[row] = strike.wait
+	_ahead[row] = strike.ahead
 	_closed[row] = 0.0
 	var side: float = ceilf(strike.wide * 2.0 + 8.0)
-	_goal[row] = at.round()
-	_rings[row].position = _goal[row]
 	_rings[row].region_rect = Rect2(0.0, 0.0, side, side)
 	_looks[row].set_shader_parameter(&"ring_radius", strike.wide)
 	_looks[row].set_shader_parameter(&"ring_side", side)
 	_looks[row].set_shader_parameter(&"ring_cloud", 1.0 if strike.from_sky else 0.0)
 	_looks[row].set_shader_parameter(&"ring_half", strike.half)
-	_looks[row].set_shader_parameter(&"ring_way", turn)
+	_aim(row, strike)
+	_rings[row].position = _goal[row]
 	_show(row, 0.0)
 	return row
+
+
+## Ring `row` is where, which way and when `strike` says.
+func _aim(row: int, strike: EndStrike) -> void:
+	_goal[row] = strike.at.round()
+	_left[row] = strike.left
+	_looks[row].set_shader_parameter(&"ring_way", strike.way)
 
 
 func _show(row: int, share: float) -> void:

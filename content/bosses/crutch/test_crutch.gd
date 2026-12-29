@@ -9,6 +9,7 @@ extends "res://tests/support/suite.gd"
 ##
 ## This test is the two's own: deleting its folder deletes it.
 const SpellsScript := preload("res://core/spells/spells.gd")
+const TickScript := preload("res://core/sim/tick.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
 const Spawning := preload("res://tests/support/spawning.gd")
@@ -335,10 +336,70 @@ func test_the_cane_has_something_for_each_of_a_party() -> void:
 		var shared: Array = profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.players_least > 1)
 		check_equal(shared.size(), 1, "one for a party")
 		check(shared[0].each_another and shared[0].players_least == 2, "a throw for each of two or more")
-		# (Its last throw is out before the attack ends.)
-		check(shared[0].gap * (shared[0].staffs.size() - 1) + staffs[shared[0].staffs[-1]].staff.wind_up < shared[0].seconds, "all of them thrown")
+		for at: int in shared[0].staffs:
+			check(staffs[at].cards.has(&"chakram"), "hooks")
 	for phase: Array in [[CRUTCH.profile], [CRUTCH.phases[-1].profile]]:
 		check((phase[0] as AIProfile).attack_plans.all(func(plan: AttackPlan) -> bool: return plan.players_least == 1), "the Crutch has none")
+
+
+## Regression: played, only two of its three throws left before the attack was over (the next winds up only once the last
+## has left), and each has to go at somebody else. With both standing, and the Cane alone.
+func test_it_really_throws_at_each_of_a_party() -> void:
+	var flow := root.get_node("Flow") as FlowScript
+	var tick := root.get_node("Tick") as TickScript
+	var input: Node = root.get_node("PlayerInput")
+	var events: EventBus = EventBus.of(root)
+	var registry: Node = root.get_node("Registry")
+	if registry.call("get_resource", &"bosses", COPY_ID) == null:
+		var copy: EnemyBase = CRUTCH.duplicate() as EnemyBase
+		copy.id = COPY_ID
+		copy.biomes = [LAIR] as Array[StringName]
+		registry.call("add", &"bosses", copy)
+	var was_run: StringName = flow.run_id_to_play
+	for alone: bool in [false, true]:
+		flow.world_parent = own(Node.new()) as Node
+		root.add_child(flow.world_parent)
+		flow.run_id_to_play = PinnedRun.pin(registry, ARENA, LAIR, RoomKind.FILL_BOSS)
+		for seat in 4:
+			input.call("add_virtual_device", seat)
+		events.play_requested.emit(0)
+		Spawning.land(flow)
+		var both: Array = flow._enemies.duplicate()
+		var cane: Actor = both.filter(func(body: Actor) -> bool: return body.data.id == CANE.id)[0]
+		var crutch: Actor = both.filter(func(body: Actor) -> bool: return body.data.id == COPY_ID)[0]
+		for seat in 4:
+			var wizard := flow.get_wizard(seat) as Actor
+			wizard.health.invincible = true
+			wizard.set_place(cane.place() + Vector2(80.0 - 50.0 * seat, 90.0))
+		if alone:
+			root.get_node("Combat").call("hit", -1, crutch, 100000.0)
+		var brain: AIBrain = (cane.controller as AIController).brain
+		# At whom each throw goes as it leaves its hand.
+		var thrown: Array[int] = []
+		var hear := func(caster: int, hand: int) -> void:
+			if caster == cane.id and cane.caster.staff_of(hand).display_name == "One Each, Dears":
+				thrown.append(brain._target_id)
+		events.cast_left.connect(hear)
+		var over: bool = false
+		for i in 60 * 40:
+			tick.run(1.0 / 60.0)
+			cane.health.health = cane.health.max_health * (0.4 if alone else 1.0)
+			if not thrown.is_empty() and (brain.state != AIBrain.State.ATTACK or not AIAttackPlans.current(brain).each_another):
+				over = true
+				break
+		events.cast_left.disconnect(hear)
+		check(over, "alone %s: it throws, and is done" % alone)
+		check_equal(thrown.size(), 3, "alone %s: all three left: %s" % [alone, thrown])
+		var each: Dictionary[int, bool] = {}
+		for key in thrown:
+			each[key] = true
+		check_equal(each.size(), thrown.size(), "alone %s: nobody twice: %s" % [alone, thrown])
+		flow.stop_run()
+		flow.world_parent = null
+		flow.run_id_to_play = was_run
+		for seat in 4:
+			input.call("leave", seat)
+		await commands_applied()
 
 
 ## Regression: a blade at a shot's or a run's end struck all round it with nothing on the floor before (`StrikeRings`).

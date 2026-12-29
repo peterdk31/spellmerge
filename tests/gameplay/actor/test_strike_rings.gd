@@ -30,7 +30,9 @@ func _ring_of(cards: Array[StringName], bent: float = 0.0) -> Array:
 	# (It walks to nobody: a shot that waits on its way would meet it.)
 	body.mover.speed = 0.0
 	var rings := StrikeRings.new()
+	# (Its frames are this test's own.)
 	body.add_child(rings)
+	rings.set_process(false)
 	fx.bus.projectile_expired.connect(func(_actor: int, at: Vector2, _tag: int, _shot: int) -> void: _ended = at if not _ended.is_finite() else _ended)
 	fx.spells.call(&"cast_staff", body.id, 0, body.place(), Vector2.RIGHT, 1000.0)
 	var whole: float = 0.0
@@ -102,7 +104,7 @@ func test_none_for_a_shot_that_calls_none_or_that_bends() -> void:
 
 ## Casts `cards` once, and says of each blow a swing or a hammer strikes for it: how long a ring had lain whole (s), how far
 ## its middle was from the blow's (px), how much wider it was than the blow, and how far it had closed.
-func _blows_of(cards: Array[StringName], cancel: bool = false) -> Array[Vector4]:
+func _blows_of(cards: Array[StringName]) -> Array[Vector4]:
 	var data: EnemyBase = Fixture.staffed([])
 	data.staffs.append(Fixture.staff_entry(cards, 1000.0, 1000.0, 9.0))
 	data.staffs[0].staff.wind_up = 0.6
@@ -110,7 +112,9 @@ func _blows_of(cards: Array[StringName], cancel: bool = false) -> Array[Vector4]
 	var body: Actor = fx.imp(Vector2(200.0, 160.0), data)
 	body.mover.speed = 0.0
 	var rings := StrikeRings.new()
+	# (Its frames are this test's own.)
 	body.add_child(rings)
+	rings.set_process(false)
 	var swings: CarrierSwing = CarrierSwing.of(fx.spells)
 	var hammers: CarrierHammer = CarrierHammer.of(fx.spells)
 	var found: Array[Vector4] = []
@@ -119,16 +123,12 @@ func _blows_of(cards: Array[StringName], cancel: bool = false) -> Array[Vector4]
 	whole.resize(StrikeRings.MOST)
 	fx.spells.call(&"cast_staff", body.id, 0, body.place(), Vector2.RIGHT, 1000.0)
 	for i in 420:
-		if cancel and i == 4:
-			fx.spells.cancel_winds(body.id)
-			# (Its mind would only cast again.)
-			fx.enemies.clear()
 		# (What struck in this step is compared with the rings as they were seen before it.)
 		fx.run_all(1)
 		for row in swings._sw_on.size():
 			if swings._sw_on[row] != 0 and swings._sw_age[row] >= swings._sw_wind[row] and not struck.has(swings._sw_born[row]):
 				struck[swings._sw_born[row]] = true
-				found.append(_told(rings, whole, swings._sw_origin[row], swings.swing_reach(row)))
+				found.append(_told(rings, whole, swings._sw_origin[row], swings.swing_reach(row), swings._sw_dir[row].angle() if swings.swing_arc(row) < TAU - 0.01 else INF))
 		for row in hammers._sl_on.size():
 			if hammers._sl_on[row] != 0 and hammers._sl_impact[row].is_finite() and not struck.has(-1 - hammers._sl_born[row]):
 				struck[-1 - hammers._sl_born[row]] = true
@@ -141,11 +141,15 @@ func _blows_of(cards: Array[StringName], cancel: bool = false) -> Array[Vector4]
 	return found
 
 
-func _told(rings: StrikeRings, whole: PackedFloat32Array, at: Vector2, wide: float) -> Vector4:
+## (`way`: the middle of the arc it sweeps; `INF`: all round.)
+func _told(rings: StrikeRings, whole: PackedFloat32Array, at: Vector2, wide: float, way: float = INF) -> Vector4:
 	var near: int = -1
 	for row in StrikeRings.MOST:
 		if whole[row] > 0.0 and (near < 0 or rings._rings[row].position.distance_to(at) < rings._rings[near].position.distance_to(at)):
 			near = row
+	if near >= 0 and is_finite(way):
+		var turned: float = absf(angle_difference(float(rings._looks[near].get_shader_parameter(&"ring_way")), way))
+		check(turned < 0.2, "its wedge lies the way it sweeps, %.2f rad off" % turned)
 	return Vector4(whole[near], rings._rings[near].position.distance_to(at), float(rings._looks[near].get_shader_parameter(&"ring_radius")) - wide, rings._closed[near]) if near >= 0 else Vector4.ZERO
 
 
@@ -161,7 +165,12 @@ func test_a_blow_set_off_apart_from_its_body_is_told() -> void:
 			[&"timer", &"bolt", &"scythe"],
 			[&"timer", &"heavy", &"reach", &"bolt", &"bigger", &"scythe"],
 			[&"timer", &"curl", &"bolt", &"scythe"],
+			[&"on_expire", &"curl", &"bolt", &"katana"],
+			[&"timer", &"curl", &"slow", &"bolt", &"katana"],
+			[&"timer", &"bolt", &"hammer"],
+			[&"on_expire", &"on_wall", &"bolt", &"scythe", &"bigger", &"bigger", &"scythe"],
 			[&"on_expire", &"dash", &"scythe"],
+			[&"on_expire", &"dash", &"hammer"],
 			[&"on_expire", &"plow", &"reach", &"dash", &"bigger", &"katana"],
 			]:
 		var cards: Array[StringName] = []
@@ -178,6 +187,25 @@ func test_a_blow_set_off_apart_from_its_body_is_told() -> void:
 			check(blow.w >= 0.8, "%s: closed %.2f" % [cards, blow.w])
 
 
-## A run broken off as it winds up leaves no ring behind.
+## A run broken off as it winds up takes its ring along at once.
 func test_a_broken_run_takes_its_ring_along() -> void:
-	check(_blows_of([&"on_expire", &"dash", &"scythe"] as Array[StringName], true).is_empty(), "nothing struck")
+	var data: EnemyBase = Fixture.staffed([])
+	data.staffs.append(Fixture.staff_entry([&"on_expire", &"dash", &"scythe"], 1000.0, 1000.0, 9.0))
+	data.staffs[0].staff.wind_up = 1.2
+	var body: Actor = fx.imp(Vector2(200.0, 160.0), data)
+	body.mover.speed = 0.0
+	var rings := StrikeRings.new()
+	# (Its frames are this test's own.)
+	body.add_child(rings)
+	rings.set_process(false)
+	fx.spells.call(&"cast_staff", body.id, 0, body.place(), Vector2.RIGHT, 1000.0)
+	for i in 12:
+		if i == 6:
+			check(rings._rings[0].visible, "it was there")
+			fx.spells.cancel_winds(body.id)
+			# (Its mind would only cast again.)
+			fx.enemies.clear()
+		fx.run_all(1)
+		for frame in 4:
+			rings._process(Fixture.STEP / 4.0)
+	check(not rings._rings[0].visible, "gone within %.2f s" % (6 * Fixture.STEP))

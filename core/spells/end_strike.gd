@@ -18,6 +18,10 @@ var every: float = 0.0
 ## Set off by its caster's run: how far that goes (px) and how long it takes (s).
 var run: float = 0.0
 var run_takes: float = 0.0
+## Where the middle of the next blow is, its way there (rad), and the seconds until then: `StrikeRings.strike_of`'s to fill in.
+var at: Vector2 = Vector2.ZERO
+var way: float = 0.0
+var left: float = 0.0
 
 
 func clear() -> void:
@@ -29,6 +33,9 @@ func clear() -> void:
 	every = 0.0
 	run = 0.0
 	run_takes = 0.0
+	at = Vector2.ZERO
+	way = 0.0
+	left = 0.0
 
 
 ## Takes what `spell` strikes as its carrier `carrier` says (`Carrier.strike_round`), `after` seconds after it is set
@@ -45,8 +52,8 @@ func widen(spell: CompiledSpell, carrier: Carrier, after: float) -> void:
 
 
 ## The seconds until the next blow of a timer's shot that left `age` seconds ago to fly `span` of them, `left` of its life
-## left; -1 with none to come.
+## left; -1 with none to come. (One due as its life ends may still be: counted.)
 func next_beat(age: float, span: float, left: float) -> float:
 	var first: float = SpellRuntime.first_tick(every, span) + wait
 	var until: float = first - age if age < first else every - fposmod(age - first, every)
-	return until if until - wait < left else -1.0
+	return until if until - wait < left + 0.01 else -1.0

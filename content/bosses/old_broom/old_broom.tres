@@ -323,7 +323,7 @@ cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_thre
 script = ExtResource("3_staff")
 id = &"old_broom"
 display_name = "Settling Dust"
-slots = 6
+slots = 5
 draw = 1
 wind_up = 1.2
 cooldown = 4.0
@@ -338,7 +338,7 @@ spares_own = true
 [sub_resource type="Resource" id="Cards_haze"]
 script = ExtResource("4_entry")
 staff = SubResource("Staff_haze")
-cards = Array[StringName]([&"plus_two", &"nova", &"slow", &"reach", &"reach", &"bolt"])
+cards = Array[StringName]([&"plus_two", &"nova", &"slow", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Attack_sweep"]
 script = ExtResource("15_attack")

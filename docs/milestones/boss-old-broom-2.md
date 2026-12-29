@@ -31,7 +31,7 @@ Every Sweep has a lane on the floor, exactly as wide and as long as it strikes, 
 | Dust flick (less often: weight 0.6) | `triple · bolt bolt bolt` | a lane at you | 3.6 s, 1.0 s | quick flicks of three | keep walking sideways |
 | Brushstroke | `plus_two ×2 · curl · slow · bolt`, two heaps rise | a lane at you | 4 s, 1.2 s | broad strokes of five that bend as they go | walk against the bend |
 | Round the edges | `mirror · reach · saw` | a lane | 1.6 s, 1.4 s | two discs that run along the walls, one each way | keep off the walls |
-| **Settling Dust** (after his opening, then goes on; since 2026-12-29) | `plus_two · nova · slow · reach ×2 · bolt` | 1.2 s | under the others | every 5 s a thin, slow ring of dust from the hall's middle, its shots where the last one's gaps were | stand between two of its shots, and step over for the next |
+| **Settling Dust** (after his opening, then goes on; since 2026-12-29) | `plus_two · nova · slow · reach · bolt` | 1.2 s | under the others | every 5 s a thin, slow ring of dust from the hall's middle, its shots where the last one's gaps were | stand between two of its shots, and step over for the next |
 | Swat (between attacks, close by) | `bigger heavy katana` | 0.35 s | | throws you off | don't stand on its bristles |
 | Big Sweep (about every 20 s) | `on_wall reach ×2 lumber plow dash · pulse` | the longest | | the Sweep, twice as long | behind a pillar, or out of the lane |
 

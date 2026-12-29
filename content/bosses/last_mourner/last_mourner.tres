@@ -672,6 +672,114 @@ rest_at = Vector2(0.5, 0.727273)
 rests = true
 holds_fire = true
 
+[sub_resource type="Resource" id="Staff_near_fire"]
+script = ExtResource("9_staff")
+id = &"fallen_fire"
+display_name = "Fallen Flame's staff"
+slots = 5
+draw = 1
+wind_up = 0.5
+cooldown = 0.0
+spread = 0.0
+max_mana = 7.5
+mana_regen = 3.75
+damage_mult = 0.55
+
+[sub_resource type="Resource" id="Cards_near_fire"]
+script = ExtResource("10_entry")
+staff = SubResource("Staff_near_fire")
+cards = Array[StringName]([&"mirror", &"bigger", &"slow", &"fire", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_near_frost"]
+script = ExtResource("9_staff")
+id = &"fallen_frost"
+display_name = "Fallen Frost's staff"
+slots = 5
+draw = 1
+wind_up = 0.5
+cooldown = 0.0
+spread = 0.0
+max_mana = 15.0
+mana_regen = 7.5
+damage_mult = 0.55
+
+[sub_resource type="Resource" id="Cards_near_frost"]
+script = ExtResource("10_entry")
+staff = SubResource("Staff_near_frost")
+cards = Array[StringName]([&"plus_two", &"bigger", &"slow", &"frost", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_near_storm"]
+script = ExtResource("9_staff")
+id = &"fallen_storm"
+display_name = "Fallen Storm's staff"
+slots = 5
+draw = 1
+wind_up = 0.5
+cooldown = 0.0
+spread = 0.0
+max_mana = 15.0
+mana_regen = 7.5
+damage_mult = 0.55
+
+[sub_resource type="Resource" id="Cards_near_storm"]
+script = ExtResource("10_entry")
+staff = SubResource("Staff_near_storm")
+cards = Array[StringName]([&"nova", &"bigger", &"slow", &"lightning", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_far_fire"]
+script = ExtResource("9_staff")
+id = &"fallen_fire"
+display_name = "Fallen Flame's call"
+slots = 5
+draw = 1
+wind_up = 0.7
+cooldown = 1.3
+spread = 0.0
+max_mana = 200.0
+mana_regen = 200.0
+damage_mult = 0.7
+
+[sub_resource type="Resource" id="Cards_far_fire"]
+script = ExtResource("10_entry")
+staff = SubResource("Staff_far_fire")
+cards = Array[StringName]([&"plus_two", &"reach", &"slow", &"fire", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_far_frost"]
+script = ExtResource("9_staff")
+id = &"fallen_frost"
+display_name = "Fallen Frost's call"
+slots = 5
+draw = 1
+wind_up = 0.7
+cooldown = 1.3
+spread = 0.0
+max_mana = 200.0
+mana_regen = 200.0
+damage_mult = 0.7
+
+[sub_resource type="Resource" id="Cards_far_frost"]
+script = ExtResource("10_entry")
+staff = SubResource("Staff_far_frost")
+cards = Array[StringName]([&"plus_two", &"reach", &"slow", &"frost", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_far_storm"]
+script = ExtResource("9_staff")
+id = &"fallen_storm"
+display_name = "Fallen Storm's call"
+slots = 5
+draw = 1
+wind_up = 0.7
+cooldown = 1.3
+spread = 0.0
+max_mana = 200.0
+mana_regen = 200.0
+damage_mult = 0.7
+
+[sub_resource type="Resource" id="Cards_far_storm"]
+script = ExtResource("10_entry")
+staff = SubResource("Staff_far_storm")
+cards = Array[StringName]([&"plus_two", &"reach", &"slow", &"lightning", &"bolt"])
+
 [sub_resource type="Resource" id="Adds_hold_fire"]
 script = ExtResource("13_adds")
 enemy = &"fallen_fire"
@@ -681,6 +789,7 @@ prop_roles = Array[StringName]([&"wakes_holding_crook"])
 leaves_prop = true
 health = 40.0
 health_per_player = 0.666667
+staffs = Array[ExtResource("10_entry")]([SubResource("Cards_near_fire"), SubResource("Cards_far_fire")])
 holds = true
 dazes = true
 called_cue = &"mourner_raise"
@@ -696,6 +805,7 @@ wait = 0.8
 leaves_prop = true
 health = 40.0
 health_per_player = 0.666667
+staffs = Array[ExtResource("10_entry")]([SubResource("Cards_near_frost"), SubResource("Cards_far_frost")])
 holds = true
 dazes = true
 tied_cue = &"mourner_tie"
@@ -710,6 +820,7 @@ wait = 1.6
 leaves_prop = true
 health = 40.0
 health_per_player = 0.666667
+staffs = Array[ExtResource("10_entry")]([SubResource("Cards_near_storm"), SubResource("Cards_far_storm")])
 holds = true
 dazes = true
 tied_cue = &"mourner_tie"
@@ -726,6 +837,7 @@ after_all = true
 leaves_prop = true
 health = 40.0
 health_per_player = 0.35
+staffs = Array[ExtResource("10_entry")]([SubResource("Cards_near_fire")])
 lends = &"fire"
 called_cue = &"mourner_raise"
 tied_cue = &"mourner_tie"
@@ -743,6 +855,7 @@ wait = 1.0
 leaves_prop = true
 health = 40.0
 health_per_player = 0.35
+staffs = Array[ExtResource("10_entry")]([SubResource("Cards_near_frost")])
 lends = &"frost"
 tied_cue = &"mourner_tie"
 
@@ -759,6 +872,7 @@ wait = 2.0
 leaves_prop = true
 health = 40.0
 health_per_player = 0.35
+staffs = Array[ExtResource("10_entry")]([SubResource("Cards_near_storm")])
 lends = &"lightning"
 tied_cue = &"mourner_tie"
 
@@ -776,6 +890,7 @@ wait = 0.5
 leaves_prop = true
 health = 40.0
 health_per_player = 0.35
+staffs = Array[ExtResource("10_entry")]([SubResource("Cards_near_fire")])
 lends = &"fire"
 tied_cue = &"mourner_tie"
 
@@ -793,6 +908,7 @@ wait = 1.5
 leaves_prop = true
 health = 40.0
 health_per_player = 0.35
+staffs = Array[ExtResource("10_entry")]([SubResource("Cards_near_frost")])
 lends = &"frost"
 tied_cue = &"mourner_tie"
 
@@ -810,6 +926,7 @@ wait = 2.5
 leaves_prop = true
 health = 40.0
 health_per_player = 0.35
+staffs = Array[ExtResource("10_entry")]([SubResource("Cards_near_storm")])
 lends = &"lightning"
 tied_cue = &"mourner_tie"
 

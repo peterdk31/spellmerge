@@ -432,6 +432,29 @@ func become_half(whole: Actor) -> void:
 	whole.view_due = true
 
 
+## Whether it is of a boss's fight: a boss or a mini boss, a partner of one (the last that stands too), a half, or
+## what one of them called or burst into (`is_add`).
+func is_of_boss_fight() -> bool:
+	return data != null and (data.boss or data.is_mini_boss() or is_add or half_of != null or partners_fallen > 0 or not partners.is_empty())
+
+
+## Whether the two fight side by side and never go for each other, whatever hits them (the owner, 2026-12-29: "Duo
+## bosses should not aggro eachother"): partners, and any two of a boss's fight. What belongs to a body counts as that
+## body. Only while they are of one team: a body somebody of the other team possesses is that one's.
+func fights_beside(other: Actor) -> bool:
+	if other == self or team() != other.team():
+		return false
+	var mine: Actor = _owner_or_self()
+	var theirs: Actor = other._owner_or_self()
+	return mine.partners.has(theirs) or (mine.is_of_boss_fight() and theirs.is_of_boss_fight())
+
+
+## The body it belongs to while that one stands, else itself.
+func _owner_or_self() -> Actor:
+	var owned_by: Actor = actors.node_of(belongs_to) as Actor if actors != null and belongs_to != ActorsScript.NONE else null
+	return owned_by if owned_by != null else self
+
+
 ## The health a hit on it takes: its own, or that of the body it is a half of.
 func health_hit() -> Health:
 	return half_of.health if half_of != null and is_instance_valid(half_of) else health

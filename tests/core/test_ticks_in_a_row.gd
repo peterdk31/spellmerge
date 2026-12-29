@@ -52,6 +52,7 @@ func test_a_run_played_in_rows_is_its_recording_tick_by_tick() -> void:
 		if step == REBUILD_AT:
 			_rebuild([&"triple", &"fire", &"bolt"])
 		if step == PAUSE_AT:
+			check_equal(_staff_cards(), [&"triple", &"fire", &"bolt"] as Array[StringName], "the staff was rebuilt")
 			EventBus.of(root).emit_signal("pause_requested", 0, 1)
 		if step == RESUME_AT:
 			EventBus.of(root).emit_signal("pause_requested", 0, 0)
@@ -69,7 +70,6 @@ func test_a_possession_a_hold_and_a_fall_in_rows_are_the_recordings() -> void:
 	await _play_in_rows(1, LONG_STEPS, 6, func(step: int) -> bool:
 		if step == 2:
 			ViewLater.hear(EventBus.of(root).possess_started, possessed)
-			EventBus.of(root).emit_signal("dev_give_requested", 0, &"card", &"possess", 1)
 		if step == 4:
 			_rebuild([&"possess", &"bolt"])
 		if seen.has(&"possession") and step % 10 == 0:

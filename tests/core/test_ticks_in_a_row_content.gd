@@ -2,7 +2,8 @@ extends "res://tests/support/row_games.gd"
 ## The game's content played in rows of ticks (`TickRow`): a sample of the rooms and the cards, for what a row
 ## shows that a tick alone does not, a step that counts on the close coming after it. A run in a room of each
 ## of some biomes, its player handed another card every few steps, in rows of two ticks and of three; each is
-## then its recording played a tick at a time (tests/support/row_games.gd). The game's own paths (a pause, a
+## then its recording played a tick at a time, and nothing the engine refuses on the tick's thread was asked
+## there (tests/support/row_games.gd). The game's own paths (a pause, a
 ## fall, a possession) are test_ticks_in_a_row.gd's.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -14,8 +15,11 @@ const STEPS: int = 400
 ## A card is held for so many steps, a foe comes every so many, and the state is compared as every so manyeth row
 ## closes.
 const CARD_STEPS: int = 20
-const FOE_STEPS: int = 60
+const FOE_STEPS: int = 100
 const EVERY: int = 5
+## Cards every run is handed last, foes being there by then: each once did in a step what only the main thread may
+## (a component added to a body in play, a node asked where it stands).
+const ALWAYS: Array[StringName] = [&"polymorph", &"black_hole", &"polymorph"]
 ## The least share of the cards that must have been cast.
 const CAST: float = 0.6
 
@@ -50,11 +54,14 @@ func test_a_sample_of_rooms_and_cards_in_rows_are_their_recordings() -> void:
 	for card: Resource in registry.get_all(&"spells"):
 		if card is SpellComponent:
 			cards.append(card as SpellComponent)
+	# The card under way, and the staff of it the player should hold.
 	var held: Array[StringName] = [&""]
+	var staff: Array[StringName] = []
+	var refused: Dictionary[StringName, bool] = {}
 	var given: Dictionary[StringName, bool] = {}
 	var cast: Dictionary[StringName, bool] = {}
-	var on_cast: Callable = func(player: int, staff: int, _origin: Vector2, _way: Vector2) -> void:
-		if player == 0 and staff == 1:
+	var on_cast: Callable = func(player: int, number: int, _origin: Vector2, _way: Vector2) -> void:
+		if player == 0 and number == 1:
 			cast[held[0]] = true
 	var turns: int = RUNS * STEPS / CARD_STEPS
 	for run in rooms.size():
@@ -65,16 +72,26 @@ func test_a_sample_of_rooms_and_cards_in_rows_are_their_recordings() -> void:
 				ViewLater.hear(EventBus.of(root).staff_cast, on_cast)
 			if step % FOE_STEPS == 0:
 				EventBus.of(root).emit_signal("dev_spawn_requested", 0, &"ember_imp")
+			if step % CARD_STEPS == CARD_STEPS / 2 and _staff_cards() != staff:
+				refused[held[0]] = true
 			if step % CARD_STEPS == 0:
 				# The deck spread over the runs: each takes every so manyeth card, from its own on.
-				var card: SpellComponent = cards[(step / CARD_STEPS * RUNS + run) * cards.size() / turns]
+				var turn: int = step / CARD_STEPS
+				var card: SpellComponent = cards[(turn * RUNS + run) * cards.size() / turns]
+				var left: int = turns / RUNS - turn
+				if left <= ALWAYS.size():
+					card = registry.get_resource(&"spells", ALWAYS[ALWAYS.size() - left]) as SpellComponent
 				held[0] = card.id
 				given[card.id] = true
-				_rebuild(ContentFight.staff_for(card))
-			return false, 1 + run % 2)
+				staff.assign(ContentFight.staff_for(card))
+				_rebuild(staff)
+			# (A fall starts the run over, and with it the recording: this one ends there.)
+			var wizard: Actor = root.get_node("Flow").call("get_wizard", 0) as Actor
+			return wizard == null or wizard.is_down(), 1 + run % 2)
 		ViewLater.unhear(EventBus.of(root).staff_cast, on_cast)
 		await _check_played_singly()
 	var uncast: Array = given.keys().filter(func(id: StringName) -> bool: return not cast.has(id))
+	check(refused.is_empty(), "each staff was made of its cards (not: %s)" % [refused.keys()])
 	print("IN ROWS: %d cards in %s; not cast: %s" % [given.size(), rooms.map(func(room: RoomBase) -> StringName: return room.id), uncast])
 	check(float(uncast.size()) <= (1.0 - CAST) * float(given.size()), "most cards were cast (%d of %d not)" % [uncast.size(), given.size()])
 

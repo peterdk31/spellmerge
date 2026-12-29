@@ -26,10 +26,11 @@ func after_each() -> void:
 	await super.after_each()
 
 
-## The row under way has run all it was asked for, or stopped by itself.
+## The row under way has run all it was asked for, or stopped by itself (or its steps ask the main thread for work,
+## a world swapped: `settle` does it).
 func _let_row_end(tick: TickScript) -> void:
 	for i in 20000:
-		if not tick._close_owed or not tick.row._open:
+		if not tick._close_owed or not tick.row._open or tick.thread._asking:
 			return
 		OS.delay_usec(100)
 	check(false, "the row ends by itself")
@@ -115,6 +116,17 @@ func _check_played_singly() -> void:
 	check_equal(parted, -1, "the run in rows is its recording played a tick at a time (parted at tick %d: %s)" % [_closed_at[parted] if parted >= 0 else -1, Desync.members_parting(single.hashes[parted], _rows.hashes[parted]) if parted >= 0 else PackedStringArray()])
 
 
+## Seat 0's second staff rebuilt of `cards` by the next tick, each given to its wizard first (`Inventory.set_cards`
+## refuses a card it does not own).
 func _rebuild(cards: Array[StringName]) -> void:
 	var wizard: Actor = root.get_node("Flow").call("get_wizard", 0) as Actor
+	for id: StringName in cards:
+		EventBus.of(root).emit_signal("dev_give_requested", 0, &"card", id, 1)
 	EventBus.of(root).emit_signal("staff_cards_requested", 0, 1, cards, wizard.key() if wizard != null else 0, PackedInt32Array())
+
+
+## The cards seat 0's second staff holds, its empty slots left out.
+func _staff_cards() -> Array[StringName]:
+	var wizard: Actor = root.get_node("Flow").call("get_wizard", 0) as Actor
+	var held: Array[StringName] = wizard.caster.cards_of(1) if wizard != null else [] as Array[StringName]
+	return held.filter(func(id: StringName) -> bool: return id != &"")

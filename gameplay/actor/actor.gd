@@ -2931,9 +2931,14 @@ func set_size(factor: float) -> void:
 
 
 ## Add `part`, a component its data asks for, as the child `called`.
+## A part made in a tick's steps (a body turned, or taken under the ground, for the first time) is its body's at once
+## and enters the tree with the tick's other changes: the tick's thread adds no node to it.
 func _add_component(part: ActorComponent, called: String) -> void:
 	part.name = called
-	add_child(part)
+	if is_inside_tree():
+		TreeLater.add(self, part)
+	else:
+		add_child(part)
 	_components.append(part)
 
 

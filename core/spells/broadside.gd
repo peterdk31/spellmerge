@@ -46,7 +46,8 @@ static func side_of(from: Vector2, origin: Vector2, direction: Vector2) -> float
 ## Where shot `n` of `count` of a launch of `spell` from `origin` along `direction` leaves from. One is
 ## always on the aim; an even row has one more on its right. With a
 ## wall beside the caster the row moves over by whole gaps, away from it, so its gaps stay as wide and
-## one still flies on the aim; only where both sides are full do the outermost share a way.
+## one still flies on the aim; only where both sides are full do the outermost share a way (an enemy's stay out:
+## `CarrierKit.launch_count`).
 static func origin_of(kit: CarrierKit, n: int, count: int, spell: CompiledSpell, origin: Vector2, direction: Vector2) -> Vector2:
 	@warning_ignore("integer_division")
 	var first: int = -((count - 1) / 2)
@@ -58,11 +59,18 @@ static func origin_of(kit: CarrierKit, n: int, count: int, spell: CompiledSpell,
 	return _beside(origin, direction, float(mini(first + n, right)) * spell.abreast)
 
 
+## How many of the `count` shots of a launch of `spell` from `origin` along `direction` have a way of their own.
+static func fits(kit: CarrierKit, count: int, spell: CompiledSpell, origin: Vector2, direction: Vector2) -> int:
+	if _passes_walls(kit, spell):
+		return count
+	return mini(count, _room(kit, spell, origin, direction, -1.0, count - 1) + 1 + _room(kit, spell, origin, direction, 1.0, count - 1))
+
+
 ## The ways the shots of a launch of `spell` from `origin` along `direction` fly, `reach` pixels long or up to a wall: where
-## each starts and ends, one after the other (one way for a spell that flies in no row).
+## each starts and ends, one after the other (one way for a spell that flies in no row; one that several share is told once).
 static func ways_of(kit: CarrierKit, spell: CompiledSpell, origin: Vector2, direction: Vector2, reach: float) -> PackedVector2Array:
 	var found: PackedVector2Array = PackedVector2Array()
-	var count: int = count_of(spell) if spell.abreast > 0.0 else 1
+	var count: int = fits(kit, count_of(spell), spell, origin, direction) if spell.abreast > 0.0 else 1
 	for n in count:
 		var from: Vector2 = kit.shot_origin(n, count, spell, origin, direction)
 		var to: Vector2 = from + direction.normalized() * reach

@@ -4,5 +4,5 @@
 
 [resource]
 script = ExtResource("1_base")
-id = &"crutch_kick"
-parts = Array[Dictionary]([{"part": &"lane"}, {"flash": &"ring_in", "zoom": 2, "lasts_size": true}, {"part": &"held", "sound": &"crutch_heave", "seconds": 1.6}])
+id = &"crutch_binds_ice"
+parts = Array[Dictionary]([{"part": &"lane"}, {"flash": &"ring_in", "zoom": 2, "lasts_size": true}, {"part": &"held", "sound": &"cane_creak", "seconds": 1.6}])

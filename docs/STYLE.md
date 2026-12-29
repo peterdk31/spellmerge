@@ -112,7 +112,7 @@ The player colours belong to the players: enemies, props and tiles don't use the
 
 - **1 px**, colour `#14121f`, around the whole outside of every sprite and around the main inner parts that need to read (a hat against a face).
 - Outlines are closed: no gaps, and no missing corner pixels. Diagonal runs step one pixel at a time.
-- Visual effects (bolts, sparks) may use the shadow shade of their own material as the outline instead, so they glow rather than sit in a black box. Tiles have no outline on their outer edge, so they join; their inner details (a crack, a brick joint) use the shadow shade.
+- Visual effects (bolts, sparks) may use the shadow shade of their own material as the outline instead, so they glow rather than sit in a black box; a flying shot's core always has it, thin and deep (the owner, 2026-12-29: "Thin dark edge everywhere"). Tiles have no outline on their outer edge, so they join; their inner details (a crack, a brick joint) use the shadow shade.
 
 ## Readability
 

@@ -54,6 +54,14 @@ static func roll_into(offer: RewardOffer, from: int, registry: RegistryScript, s
 	return counter
 
 
+## What the staff `numbers` is strongest at (`StaffRoll.strongest`, by every roll tier's words).
+static func strongest(numbers: StaffNumbers, registry: RegistryScript) -> StringName:
+	var rules: Array[StaffRollRules] = []
+	if registry != null:
+		rules.assign(registry.get_all(StaffRoll.FOLDER))
+	return StaffRoll.strongest(numbers, rules)
+
+
 ## What a rolled staff `stack` costs at an altar before a buyer's `price_scale`: by its numbers' worth
 ## (`StaffRoll.value`), its cards' prices among `cards` and SIGIL_PRICE a sigil; 1 at least.
 static func price_of(stack: ItemStack, cards: RewardCards) -> int:

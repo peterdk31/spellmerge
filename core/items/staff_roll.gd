@@ -140,6 +140,23 @@ static func value(numbers: StaffNumbers) -> float:
 	return total / whole
 
 
+## The number (one of `StaffNumbers.FIELDS`) a staff of `numbers` is strongest at: the one its name says ("Mighty Moon
+## staff", by the words of the roll tiers `rules`), else, for a name with none of their words, its best on SCALE,
+## the one that counts most of those alike.
+static func strongest(numbers: StaffNumbers, rules: Array[StaffRollRules]) -> StringName:
+	var word: String = numbers.name.get_slice(" ", 0)
+	for tier: StaffRollRules in rules:
+		for field: String in tier.words:
+			if word != "" and str(tier.words[field]) == word:
+				return StringName(field)
+	var best: StringName = &""
+	for field: StringName in StaffNumbers.FIELDS:
+		var more: float = quality_on(numbers.value_of(field), SCALE[field]) - (quality_on(numbers.value_of(best), SCALE[best]) if best != &"" else -1.0)
+		if more > 0.0 or (more == 0.0 and WEIGHTS[field] > WEIGHTS[best]):
+			best = field
+	return best
+
+
 ## The rarity tier (`LootTier`) of a staff of `numbers`: by its value against TIER_AT, one tier up
 ## when `with_sigil`, at most fabled.
 static func tier_of(numbers: StaffNumbers, with_sigil: bool = false) -> int:

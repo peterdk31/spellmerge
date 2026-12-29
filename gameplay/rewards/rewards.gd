@@ -2444,21 +2444,28 @@ func _item_view(at: int) -> Dictionary:
 ## The plain view of the rolled staff `stack` (RL5b), as a choice's: its kind and head's id, its name
 ## (its roll's: "Quick Curl staff"), its head (the look Feel and the HUD draw it by, as Items' view of a
 ## lying staff), its numbers, cards and sigils, its numbers in words for the description
-## (`StaffNumbers.lines`, then what is on it) and its tier (`LootTier.of`: its worth, a sigil one up).
+## (`StaffNumbers.lines`, then what is on it), the same told in parts for a card that leads with what it is best
+## at (`strong`, then the `rest`, of which `comes_with` is what is on it), and its tier (`LootTier.of`: its worth, a
+## sigil one up).
 func _staff_view(stack: ItemStack) -> Dictionary:
 	var numbers: StaffNumbers = stack.numbers()
+	var strongest: StringName = StaffLines.strongest(numbers, registry)
 	var words := PackedStringArray(numbers.lines())
+	var rest := PackedStringArray(numbers.lines(strongest))
 	var on := PackedStringArray()
 	for id: StringName in stack.cards:
 		if id != &"":
 			on.append(String(ItemLooks.of(ItemKinds.CARD, id, registry, spells)["name"]))
 	for id: StringName in stack.sigils:
 		on.append(String(ItemLooks.of(ItemKinds.SIGIL, id, registry, spells)["name"]))
-	if not on.is_empty():
-		words.append("Comes with %s" % ", ".join(on))
+	var comes_with: String = "Comes with %s" % ", ".join(on) if not on.is_empty() else ""
+	if comes_with != "":
+		words.append(comes_with)
+		rest.append(comes_with)
 	return {
 		"kind": ItemKinds.STAFF, "id": stack.id, "count": 1, "name": stack.shown_name(), "icon": null,
 		"head": stack.staff.still_head(), "description": ". ".join(words), "tier": LootTier.of(stack, registry, spells),
+		"strong": numbers.words_of(strongest), "rest": ". ".join(rest), "comes_with": comes_with,
 		"slots": numbers.slots, "cooldown": numbers.cooldown, "max_mana": numbers.max_mana, "mana_regen": numbers.mana_regen,
 		"damage_mult": numbers.damage_mult, "spread": numbers.spread, "cards": stack.cards.duplicate(), "sigils": stack.sigils.duplicate(),
 	}

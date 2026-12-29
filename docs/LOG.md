@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-29: Props that stand there are not copied for the views each tick
+
+The second part of what the web's tick pays for the views' copies: every body's row was written anew each tick, and at the Splinter King 24 of the 30 bodies are props nothing touches. A still prop is passed over now until it is hit, moved or marked, as a sleeping one already was.
+
 ## 2026-12-29: The staffs' animations are copied without asking the whole actor table
 
 On the web the simulation runs on a thread of its own, and at each tick's end it writes the views a copy of all they read. A quarter of the tick was that, and half of it one loop: where each staff's blow lands was asked of all 1024 slots of the actor table, for the few staffs that move. The staff animations keep a list of who began one now, and the copy (and a stopped time) walks that. Nothing a player sees or the simulation answers is changed.

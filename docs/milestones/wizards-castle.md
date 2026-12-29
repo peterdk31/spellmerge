@@ -230,7 +230,7 @@ The owner: late bosses are too easy, above all from afar, and should hit harder.
 
 | Attack | What it does |
 | --- | --- |
-| **Smoke, as it walks** | A turning ring of smoke, again and again, with coughs at you between them, while its round goes on (`AttackPlan.walks`) |
+| **Smoke, as it walks** | Rings of smoke, each a little turned on from the last, while its round goes on (`AttackPlan.walks`). It breathes in before every one, seen and heard, and between two of them it coughs at you: a row of smoke, its shots as far apart up close as from afar. So whoever fights it at arm's length walks out of a ring and comes back in |
 | **Leaking light, and the light it took** | The candle it covers leaks rings of small flames from under the hood; as the hood lifts the rest bursts out, twice as quick. Watch which candle it goes to: they come from there (`AttackPlan.snuffs` with staffs) |
 | **Cap and sparks** | The slam, and fans of sparks at whoever kept away from it |
 | **Puff and cough** | Only for somebody near; in the second half not while the candles throw |
@@ -246,11 +246,13 @@ The owner: late bosses are too easy, above all from afar, and should hit harder.
 
 | | Before | Now |
 | --- | --- | --- |
-| Quiet: nothing to dodge | 95 % (97) | 27 % (34) |
-| Longest quiet | 8.7 s | 3.6 s, the breath as the twelve go out (3.8) |
-| Between two attacks | | 0.18 s |
-| The fight | 9 s (9) | 33 s (35) |
-| Health lost, bars of 100 | 0.0 | 1.3 (0.4); it swings by about one bar with so few fights |
+| Quiet: nothing to dodge | 95 % (97) | 31 % (40) |
+| Longest quiet | 8.7 s | 3.7 s, the breath as the twelve go out (6.6) |
+| Between two attacks | | 0.28 s (0.18) |
+| The fight | 9 s (9) | 29 s (33) |
+| Health lost, bars of 100 | 0.0 | 1.0 (0.7); it swings by about one bar with so few fights |
+
+One who dodges at arm's length (60 to 85 px off) loses about 400 health a minute, a quarter of what it was while the smoke poured; standing on the lamp itself as it leaks its light costs far more, as it should.
 
 ### Its first numbers (2026-12-26)
 

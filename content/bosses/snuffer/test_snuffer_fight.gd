@@ -23,12 +23,16 @@ const RELIT: int = 3
 ## Its room's floor round the middle.
 const FLOOR := Rect2(-384.0, -204.0, 768.0, 408.0)
 ## Places in its list of staffs (snuffer.tres).
+const SMOKE: int = 1
 const CAP: int = 3
 const DIAL: int = 8
 const CLOCK: int = 10
 const BELL: int = 7
 const BELL_SECONDS: float = 3.0
 
+## Out of the way at its room's end, and how wide a shot of its smoke is.
+const FAR := Vector2(416.0, 510.0)
+const SHOT: float = 5.0
 ## Where the way through a round of the lights has them aim.
 const AIMED := Vector2(-40.0, 90.0)
 
@@ -410,17 +414,119 @@ func test_it_opens_at_once_and_from_afar_as_it_walks() -> void:
 	wizard.health.invincible = false
 	wizard.health.max_health = 1000.0
 	wizard.health.health = 1000.0
-	var far := Vector2(416.0, 510.0)
 	var from: Vector2 = boss.place()
 	var winds: float = _until(func() -> bool:
-		wizard.set_place(far)
-		return _winds(1), 2.0)
+		wizard.set_place(FAR)
+		return _winds(SMOKE), 2.0)
 	check(winds >= 0.0 and winds < 1.0, "its smoke winds up at once (%.2f s)" % winds)
 	var struck: float = _until(func() -> bool:
-		wizard.set_place(far)
+		wizard.set_place(FAR)
 		return wizard.health.health < 1000.0, 6.0)
 	check(struck >= 0.0, "and one who stands still at the room's other end is hit (%.2f s)" % struck)
 	check(boss.place().distance_to(from) > 60.0, "it has walked on meanwhile (%.0f px)" % boss.place().distance_to(from))
+
+
+## Regression: up close its smoke was no fight. It poured ring after ring on one warning, so a wizard who dodged at arm's
+## length lost several times what the Castaway takes there. Now it breathes in before each ring, and whoever stands near as it
+## begins to can walk out of it with one of its shots at most.
+func test_it_breathes_in_before_each_ring_and_one_near_walks_out_of_it() -> void:
+	for half in 2:
+		_begin()
+		wizard.set_place(FAR)
+		if half == 1:
+			boss.health.health = boss.health.max_health * 0.45
+			check(_until(func() -> bool: return boss.phases.current == 0, 3.0) >= 0.0, "its second half")
+		var rings: int = 0
+		for time in 900:
+			if rings == 3:
+				break
+			wizard.set_place(FAR)
+			tick.run(STEP)
+			if not _winds(SMOKE):
+				continue
+			var ring: Dictionary = _ring_begun()
+			if ring.is_empty():
+				continue
+			rings += 1
+			check(ring["warned"] >= 0.5, "half %d, ring %d: it breathes in first (%.2f s)" % [half, rings, ring["warned"]])
+			check(_struck_at_most(ring) <= 1, "half %d, ring %d: whoever is near walks out of it (%d shots)" % [half, rings, _struck_at_most(ring)])
+		check_equal(rings, 3, "half %d: it smokes" % half)
+		check_equal(_rings_unwarned(10.0), 0, "half %d: no ring comes without its breath" % half)
+		after_each()
+		before_each()
+
+
+## How many rings of its smoke leave it in `seconds` with less than half a second's breath before them.
+func _rings_unwarned(seconds: float) -> int:
+	var found: int = 0
+	var all: int = 0
+	var wound: int = 0
+	var made: int = -1
+	var was: int = -1
+	for time in roundi(seconds / STEP):
+		wizard.set_place(FAR)
+		tick.run(STEP)
+		var hand: int = AIAttackPlans.hand_of(_brain(), SMOKE)
+		var now: int = boss.spells.casts_made(boss.caster_number(), hand) if hand >= 0 else -1
+		if hand == was and now > made:
+			all += 1
+			found += 1 if wound < 30 else 0
+		wound = wound + 1 if hand >= 0 and boss.caster.is_winding(hand) else 0
+		made = now
+		was = hand
+	check(all > 0, "it smokes meanwhile")
+	return found
+
+
+## The ring its smoke winds up now: the seconds it was `warned`, where the body stood as it began (`from`), and by tick from
+## then where each of its shots is (`ticks`, slot to place). Empty when it was cut short.
+func _ring_begun() -> Dictionary:
+	var hand: int = AIAttackPlans.hand_of(_brain(), SMOKE)
+	var from: Vector2 = boss.place()
+	var made: int = boss.spells.casts_made(boss.caster_number(), hand)
+	var ticks: Array[Dictionary] = []
+	while _winds(SMOKE) and ticks.size() < 120:
+		ticks.append({})
+		wizard.set_place(FAR)
+		tick.run(STEP)
+	var warned: float = ticks.size() * STEP
+	if boss.spells.casts_made(boss.caster_number(), hand) == made:
+		return {}
+	var slots: Array = range(boss.projectiles.get_cap()).filter(func(slot: int) -> bool:
+		return boss.projectiles.is_alive(slot) and boss.projectiles.get_position_of(slot).distance_to(boss.place() + boss.body_offset) < 40.0)
+	check(slots.size() >= 20, "a ring leaves it (%d)" % slots.size())
+	for time in 90:
+		# (One that is gone is not looked at again: another shot may take its slot.)
+		slots = slots.filter(func(slot: int) -> bool: return boss.projectiles.is_alive(slot))
+		var now: Dictionary = {}
+		for slot: int in slots:
+			now[slot] = boss.projectiles.get_position_of(slot)
+		ticks.append(now)
+		wizard.set_place(FAR)
+		tick.run(STEP)
+	return {"warned": warned, "from": from, "ticks": ticks}
+
+
+## How many shots of `ring` strike the wizard worst placed of those 60 and 70 px from it as its warning begins, each
+## walking straight on the best of sixteen ways.
+func _struck_at_most(ring: Dictionary) -> int:
+	var speed: float = wizard.mover.speed * STEP
+	var reach: float = wizard.hurtbox.outer_radius() + SHOT
+	var worst: int = 0
+	for start in 32:
+		var at: Vector2 = ring["from"] + Vector2.from_angle(TAU * start / 16.0) * (60.0 if start < 16 else 70.0)
+		var best: int = 1000
+		for turn in 16:
+			var way: Vector2 = Vector2.from_angle(TAU * turn / 16.0) * speed
+			var struck: Dictionary[int, bool] = {}
+			for time in (ring["ticks"] as Array).size():
+				var now: Dictionary = ring["ticks"][time]
+				for slot: int in now:
+					if (now[slot] as Vector2).distance_to(at + way * time + wizard.body_offset) < reach:
+						struck[slot] = true
+			best = mini(best, struck.size())
+		worst = maxi(worst, best)
+	return worst
 
 
 ## Each pattern of shots, played again and again from one spot, leaves a wizard who only walks a way through, from

@@ -11,8 +11,8 @@ extends "res://tests/support/screenshot.gd"
 ## - staff_altar: in the hub, a shop of the crypt's ten spots stocked by the Rewards area from
 ##   content/rewards/shelf.tres until its staff and sigil altar holds a staff, P1 at the staff (its
 ##   head on the plinth, its price under it, its name in the hint);
-## - staff_chest: a boss chest rolled by the Rewards area until it offers a staff, its menu open on
-##   P1's choices (the staff's head, its roll's name and its numbers in words).
+## - staff_chest: the pick of three staffs a boss leaves (`BossStaffs`), its menu open on P1's choices
+##   (the staff's head, its roll's name and its numbers in words).
 
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 const DevHub := preload("res://tests/support/dev_hub.gd")
@@ -147,34 +147,19 @@ func _altar() -> bool:
 
 func _chest() -> bool:
 	var hud: Node = root.get_node("Hud")
-	var offer: Dictionary = {}
-	for room in 40:
-		events.room_rewards_due.emit(ROOM + 100 + room, &"boss", PackedVector2Array())
-		await settle(2)
-		var waiting: Array = rewards.call(&"waiting_of", 0)
-		if waiting.is_empty():
-			continue
-		var last: Dictionary = waiting.back()
-		if (last["choices"] as Array).any(func(choice: Dictionary) -> bool: return StringName(choice["kind"]) == ItemKinds.STAFF):
-			offer = last
-			break
-		# One with no staff taken (its first choice), so the staff's is the only one waiting.
-		events.reward_pick_requested.emit(0, int(last["offer"]), 0)
-		await settle(2)
-	if offer.is_empty():
-		fail("no boss chest offered a staff in 40")
+	events.room_staffs_due.emit(ROOM + 100, PackedVector2Array())
+	await settle(2)
+	var waiting: Array = rewards.call(&"waiting_of", 0)
+	if waiting.is_empty():
+		fail("the boss left no pick of staffs")
 		return false
+	var offer: Dictionary = waiting.back()
 	# It waits on the corner panel (no room of the hub holds it): opened on it, as the panels open it
 	# on the seat's A with nothing else for A.
 	hud.call("get_reward", 0).call("open_menu", int(offer["offer"]))
 	if not await wait_for(func() -> bool: return hud.call("get_reward", 0).call("is_open"), 60):
 		fail("the reward menu did not open")
 		return false
-	var choices: Array = offer["choices"]
-	var staff: int = choices.find_custom(func(choice: Dictionary) -> bool: return StringName(choice["kind"]) == ItemKinds.STAFF)
-	for step in staff:
-		tap(0, &"move_right")
-		await settle(6)
 	await wait_for(func() -> bool: return not hud.call("get_reward", 0).call("is_moving"), 60)
 	await settle(4)
 	await shot("staff_chest")

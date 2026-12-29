@@ -60,6 +60,13 @@ func fill(frame: InputFrame, input: InputManagerScript, seat: int, delta: float,
 	frame.set_aim(_aim(input, seat, move, delta, hand, mouse))
 
 
+## The seat's last frame was held on for another tick of `delta` seconds without a look at its device
+## (`Frames.repeat_tick`): the aim kept after the stick runs out as in any tick. Presses made meanwhile are
+## counted by the next `fill`.
+func held_on(delta: float) -> void:
+	_aim_hold_left = maxf(_aim_hold_left - delta, 0.0)
+
+
 ## The aim for this tick: the right stick, else the mouse (keyboard player), else the held stick
 ## aim, else the move direction; ZERO keeps the aim the actor has.
 func _aim(input: InputManagerScript, seat: int, move: Vector2, delta: float, hand: Vector2, mouse: Vector2) -> Vector2:

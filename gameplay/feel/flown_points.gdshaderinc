@@ -13,6 +13,12 @@ uniform vec2 near_by = vec2(1.0);
 uniform bool each_its_own = false;
 
 void vertex() {
+#ifdef FLOWN_SHAPES
+	// A corner of the shape this instance is not lies with the rest of it in one point: nothing.
+	if (abs(UV.x - INSTANCE_CUSTOM.x) > 0.5) {
+		VERTEX = vec2(0.0);
+	}
+#endif
 	vec2 at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 	float line = 1.0e6;
 	float nearest = 1.0e12;

@@ -524,9 +524,9 @@ static func _fallen(share: float) -> float:
 func _under_ground(body: BodyPose) -> Vector2:
 	var came: float = body.came(comes)
 	if came >= 1.0:
-		_cut_at_floor(body.dug > 0.0, body.floor_y)
+		_cut_at_floor(body.dug > 0.0, body.floor_y, body)
 		return Vector2.ZERO
-	_cut_at_floor(true, body.floor_y)
+	_cut_at_floor(true, body.floor_y, body)
 	var up: float = came - HEAVE * sin(came * TAU * HEAVES)
 	var tremble: float = sin(body.time * SHAKE_RATE.x) * TREMBLE if came > 0.0 else 0.0
 	return Vector2(tremble, (buried + (body.passage.below() if body.passage != null else 0.0)) * (1.0 - up))
@@ -545,7 +545,7 @@ func _upended_turn(body: BodyPose) -> float:
 ## How deep it still is in the ground, or how high in the air: cut at the floor's line while it is in it.
 func _upended_at(body: BodyPose) -> Vector2:
 	var came: float = body.came(comes)
-	_cut_at_floor(came < UPENDED_OUT or body.dug > 0.0, body.floor_y)
+	_cut_at_floor(came < UPENDED_OUT or body.dug > 0.0, body.floor_y, body)
 	if came >= 1.0:
 		return Vector2.ZERO
 	if came < UPENDED_OUT:
@@ -555,9 +555,9 @@ func _upended_at(body: BodyPose) -> Vector2:
 	return Vector2(0.0, -UPENDED_ARC * 4.0 * leap * (1.0 - leap))
 
 
-## Draw only what is over the floor's line `floor_line` (the world's y) while `on`: by a material of its
-## own, worn meanwhile. A part drawn by a shader of its own leaves the rest out itself.
-func _cut_at_floor(on: bool, floor_line: float) -> void:
+## Draw only what is over the floor's line `floor_line` (the world's y) while `on`: by a material
+## worn meanwhile, the one all of `body`'s parts share so that they stay one draw call (null: its own). A part drawn by a shader of its own leaves the rest out itself.
+func _cut_at_floor(on: bool, floor_line: float, body: BodyPose = null) -> void:
 	if not on:
 		if _cut != null:
 			material = _own_material
@@ -567,7 +567,7 @@ func _cut_at_floor(on: bool, floor_line: float) -> void:
 		return
 	if _cut == null:
 		_own_material = material
-		_cut = ShaderMaterial.new()
+		_cut = body.floor_cut() if body != null else ShaderMaterial.new()
 		_cut.shader = GROUND_CUT
 		material = _cut
 		# A part that shares its parent's material would not wear its own.

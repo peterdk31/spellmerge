@@ -35,6 +35,7 @@ const PlumesScript := preload("res://gameplay/feel/plumes.gd")
 
 const DarkHallsScript := preload("res://gameplay/feel/dark_halls.gd")
 const FlownPointsScript := preload("res://gameplay/feel/flown_points.gd")
+const FlownShapesScript := preload("res://gameplay/feel/flown_shapes.gd")
 
 const VIEW_ONLY: bool = true
 
@@ -82,6 +83,8 @@ var _view: LobView = _none
 var _balls: Node2D = null
 ## Where each ball is and over what ground, so a tall prop it passes behind hides it.
 var _flown: FlownPointsScript = FlownPointsScript.new()
+## What the balls are drawn with: all of them one draw call.
+var _shapes: FlownShapesScript = FlownShapesScript.new()
 ## The lobs drawn last frame: how many, their ids and where each ball was drawn; and this frame's.
 ## `_hint` is where the next lob's search of last frame's lists starts (`_last_of`): just past the
 ## last one found, as the lobs come in the same order frame after frame.
@@ -122,7 +125,7 @@ func _init() -> void:
 	_balls.z_index = AIR_Z
 	_balls.z_as_relative = false
 	_balls.draw.connect(_draw_balls)
-	_balls.material = _flown.plain
+	_balls.material = _flown.shapes
 	add_child(_balls)
 	_dark_floor = Node2D.new()
 	_dark_floor.name = "DarkFloor"
@@ -344,6 +347,7 @@ func lands_in_dark(r: int) -> bool:
 
 ## The air's part: each lob's ball.
 func _draw_balls() -> void:
+	_shapes.begin()
 	for r in _view.lobs:
 		var at: Vector2 = ball_at(_view, r)
 		var grown: float = _view.grown[r]
@@ -351,9 +355,10 @@ func _draw_balls() -> void:
 		if ProjectilesScript.is_clod(_view.look[r]):
 			_draw_clod(at, ball, _colour[r], (_view.share[r] - 0.5) * CLOD_TURN)
 			continue
-		_balls.draw_circle(at, ball + 0.5 * grown, Palette.OUTLINE, true, -1.0, false)
-		_balls.draw_circle(at, ball, _colour[r], true, -1.0, false)
-		_balls.draw_circle(at + Vector2(-0.5, -0.5) * grown, BALL_CORE * grown, Palette.WHITE_HOT, true, -1.0, false)
+		_shapes.round_at(at, ball + 0.5 * grown, Palette.OUTLINE)
+		_shapes.round_at(at, ball, _colour[r])
+		_shapes.round_at(at + Vector2(-0.5, -0.5) * grown, BALL_CORE * grown, Palette.WHITE_HOT)
+	_shapes.draw(_balls)
 
 
 ## A clod of earth in the air (`StaffBase.throws_clods`) at `at`, as wide as the ball it stands for, turned by `turn`:
@@ -363,17 +368,17 @@ func _draw_clod(at: Vector2, ball: float, tint: Color, turn: float) -> void:
 	var knob: Vector2 = Vector2(wide * 0.55, wide * 0.25).rotated(turn)
 	for blade in 4:
 		var way: Vector2 = Vector2.UP.rotated(turn + (blade - 1.5) * 0.35)
-		_balls.draw_line(at + way * wide * 0.6, at + way * wide * 1.6, _grass[1 + blade % 2], 1.0, false)
+		_shapes.line(at + way * wide * 0.6, at + way * wide * 1.6, _grass[1 + blade % 2], 1.0)
 	_draw_lump(at, knob, wide, 0.5, Palette.OUTLINE)
 	_draw_lump(at, knob, wide, 0.0, tint.lightened(0.25))
 	_draw_lump(at + Vector2(0.5, 0.5), knob, wide, -0.5, _earth)
-	_balls.draw_circle(at + knob * 0.6, 0.8, _pebble, true, -1.0, false)
+	_shapes.round_at(at + knob * 0.6, 0.8, _pebble)
 
 
 ## A clod's two rounds, `more` px wider than they are.
 func _draw_lump(at: Vector2, knob: Vector2, wide: float, more: float, colour: Color) -> void:
-	_balls.draw_circle(at, wide + more, colour, true, -1.0, false)
-	_balls.draw_circle(at + knob, wide * 0.6 + more, colour, true, -1.0, false)
+	_shapes.round_at(at, wide + more, colour)
+	_shapes.round_at(at + knob, wide * 0.6 + more, colour)
 
 
 ## The radius lob `r`'s ball is drawn at: BALL times its size (`LobView.grown`), as its burst is.

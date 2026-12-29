@@ -117,6 +117,8 @@ var into: float = 0.0
 var under: float = 0.0
 ## The floor's line under it (the world's y), for what comes up out of the ground.
 var floor_y: float = 0.0
+## What its parts wear while the floor's line cuts them (`floor_cut`; null: none was cut yet).
+var _floor_cut: ShaderMaterial = null
 ## What its gesture has it do now (`BodyGesture`, `gesture`): tipped (degrees), lifted and quivering (px).
 var tipped: float = 0.0
 ## The point of the body it is tipped round (px from its feet; `BodyGesture.points_round`).
@@ -616,6 +618,14 @@ func _spring(target: Vector2, delta: float) -> void:
 ## How much of what comes or goes in the stage `stage` is there (0 to 1; 1 for a body that stands).
 func came(stage: StringName) -> float:
 	return minf(passage.came(stage, into), 1.0 - under) if passage != null else 1.0 - under
+
+
+## The one material all its parts wear that the floor's line cuts (`BodyPart._cut_at_floor`): one draw call for those
+## one after another on its page, where a material each was a call each.
+func floor_cut() -> ShaderMaterial:
+	if _floor_cut == null:
+		_floor_cut = ShaderMaterial.new()
+	return _floor_cut
 
 
 ## How freely what comes or goes in the stage `stage` floats by now (`GroundPassage.loosened`; 1 for a

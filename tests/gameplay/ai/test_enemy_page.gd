@@ -77,7 +77,7 @@ func test_a_boss_s_parts_are_on_one_page_of_their_own_pixels() -> void:
 			var pages: Dictionary[Texture2D, bool] = {}
 			var own: Dictionary[Texture2D, bool] = {}
 			var wide: int = 0
-			for layer in look._pageable_layers():
+			for layer in look._pageable_layers(true):
 				if layer.texture == null:
 					continue
 				var region := layer.texture as AtlasTexture

@@ -208,7 +208,7 @@ Since 2026-12-25 the gardens are the fourth level of `chambers` and `chambers_lo
 - **One gets there** as to every level: the boss before it down, its door leads on.
 - **Its foes** are its own four alone; a fight's budget is 14, a little under the other levels' 16, since the run was at its hardest here until the castle came after it. The scaling is the line the first three levels had, going on: 2.9 at the Shore's end, 3.55 at the Shears.
 - **No prices of its own;** what the gardens have no room for (a Rune Hollow among them) is borrowed from the crypt.
-- **Its two bosses** have the health a wizard of the fourth level needs: the Rake 400 and 55% more for each extra player, the Shears 1,200 and 35% more.
+- **Its two bosses** have the health a wizard of the fourth level needs: the Rake 400 and 55% more for each extra player, the Shears 1,400 (1,200 when the bots below played it) and 35% more.
 - **Bots play it to the end** (`tests/bots/playtest.gd --run=chambers --measure --grown`, 2026-12-25; staffs grown as a person's might be, healed as they go). With 1,000 health each, nobody fell:
 
   | Players | Runs won | The gardens level | The Rake's room | The Shears | A whole run |
@@ -254,16 +254,29 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 | **2. In Two** | The halves go to the two ends of the hall (`AIProfile.rest_at`, the half's across the room), each with the same attacks at its own time, so what they throw crosses: **Teeth and Leaves:** rows and rings by turns. **Throw:** two blades out of rings. **Shut:** from 230 px on either side, rings after it, stuck 1 s. **Nip** within 120 px |
 | **3. Nothing Left Standing** | Always two things at once: **Whirl:** rings and rows. **Mow**, **Clippings** and **Snip with its edge**, each out of rings. **Both blades** through rings and rows |
 
-- **How hard a hit is:** set for the fourth place of a run (a boss's damage goes up by place, 1.7 times there): a leaf about a tenth of a wizard's 100 health, a thrown blade 15 to 18, a cut 29 to 30.
+- **How hard a hit is:** set for the fourth place of a run (a boss's damage goes up by place, 1.7 times there): a leaf about a tenth of a wizard's 100 health, a thrown blade 15 to 18, a Snip or a Nip 20, what is seen coming from far (the Hedge run, Shut, the Mow) 30. Nothing takes more in one hit.
+- **Its health** is 1,400 (1,200 before), so the fight stays about as long though it now stays where it can be shot.
 - **Its body** puts more behind a cut: drawn back farther, held still longer before it strikes, thrown farther and jarred harder; its blades open wider.
 - **It stays in the picture:** at most 20 px over the lowest wizard's feet (`most_below`).
-- **Measured** (`tests/bots/far_fights.gd`): @MEASURE@
+- **Measured** (`tests/bots/far_fights.gd`): a player who keeps 235 px away with a strong staff, eight fights, hits as at the fourth place.
+
+  | | Alone, before | Alone, now | Four, before | Four, now |
+  | --- | --- | --- | --- | --- |
+  | A fight | 71 s | 70 s | 48 s | 53 s |
+  | Nothing to dodge (quiet) | 76% | 38% | 86% | 41% |
+  | in phases 1, 2, 3 | 54, 87, 80% | 44, 47, 23% | 86, 94, 77% | 41, 43, 40% |
+  | The longest quiet | 20.4 s | 3.9 s | 19.9 s | 5.6 s |
+  | From one attack to the next | 1.00 s | 0.30 s | 1.07 s | 0.30 s |
+  | Wind-ups | 1.02 s | 0.60 s | 1.04 s | 0.60 s |
+  | Health each lost a minute | 12 | 127 | 2 | 76 |
+
+  The change of phase (2.7 and 3.3 s, always quiet) is in it. The wizard himself takes 412 a minute from the same player.
 
 **Its end.** The pin drops and rolls away. Both blades fall point down in the lawn and stand there, dead straight. Behind them is the castle before a huge moon. It is a good view.
 
 **As built** (`content/bosses/shears/`, its hall `content/rooms/gardens/boss_shears/`, the run `shears_trial`): the look is the Closed Leaf (the owner's pick): shut, one staff and one big leaf of steel, which splits from top to bottom to snip.
 
-- **Health:** 1,200, plus 35% for each extra player (800 and 75% until the gardens joined the chamber runs, 2026-12-25). Bots' damage grows far less than their number: about 37, 54 and 77 a second for one, two and four. Phases at 70% and 25%.
+- **Health:** 1,400, plus 35% for each extra player (1,200 until 2026-12-29; 800 and 75% until the gardens joined the chamber runs, 2026-12-25). Bots' damage grows far less than their number: about 37, 54 and 77 a second for one, two and four. Phases at 70% and 25%.
 - **Openings:** 1.2 s stuck after a Hedge run, 1 s after a Shut (1.5 and 2 s until 2026-12-29).
 - **Phase 2:** the halves share one bar. The game's rule that a shot hits whatever it meets holds for them too: a wizard between them can make them cut each other.
 - **Phase 3:** the whirl cuts every hedge, the clippings fall in heaps, and one of them catches fire every 2.2 s: smoke first, then flames. A hedge never burns.

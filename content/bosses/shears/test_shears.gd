@@ -39,14 +39,15 @@ func test_its_right_half_is_cut_from_it() -> void:
 	check(SHEARS.phases[LAST].look.brought == &"HalfRight", "and are brought back")
 
 
-func test_every_blade_of_it_cuts_and_nothing_it_throws_does() -> void:
+## A cut throws its edge on across the hall, and that cuts what the blade would; the rest it throws cuts nothing.
+func test_every_blade_of_it_and_its_edge_cuts_and_nothing_else_does() -> void:
 	for data: EnemyBase in [SHEARS, HALF]:
 		var sets: Array = [data.staffs]
 		for phase in data.phases:
 			sets.append(phase.staffs)
 		for staffs: Array in sets:
 			for entry: StaffCards in staffs:
-				var blade: bool = [&"katana", &"scythe"].has(entry.cards[-1])
+				var blade: bool = [&"katana", &"scythe"].has(entry.cards[-1]) or entry.staff.display_name == "Edge"
 				check_equal(entry.staff.cuts, blade, "%s: %s" % [data.id, entry.staff.display_name])
 
 
@@ -60,7 +61,33 @@ func test_every_cast_and_change_has_a_gesture() -> void:
 			staffs.append_array(phase.staffs)
 			check(cues.has(phase.look.change), "%s: its change %s" % [data.id, phase.look.change])
 		for entry in staffs:
-			check(cues.has(entry.staff.wind_cue), "%s: %s" % [data.id, entry.staff.wind_cue])
+			# (An edge comes off the blade that swings before it.)
+			check(cues.has(entry.staff.wind_cue) or entry.staff.display_name == "Edge", "%s: %s" % [data.id, entry.staff.wind_cue])
+
+
+## In two, both halves play the same attacks by one profile, each from its own end of the hall.
+func test_its_halves_fight_alike() -> void:
+	check_equal(HALF.staffs, SHEARS.phases[TWO].staffs, "the same staffs")
+	check(HALF.profile == SHEARS.phases[TWO].profile, "by the same profile")
+	check(HALF.profile.rests and HALF.profile.rest_at.x < 0.5, "from a place at one end")
+
+
+## No attack of it leaves a far wizard alone: each throws something, and that flies far.
+func test_every_attack_reaches_across_the_hall() -> void:
+	var fx := Fixture.new(root)
+	var sets: Array = [[SHEARS.profile, SHEARS.staffs]]
+	for phase in SHEARS.phases:
+		sets.append([phase.profile, phase.staffs])
+	for one: Array in sets:
+		for plan: AttackPlan in (one[0] as AIProfile).attack_plans:
+			var farthest: float = 0.0
+			for at: int in plan.staffs:
+				var entry: StaffCards = (one[1] as Array)[at]
+				if [&"bolt", &"chakram"].has(entry.cards[-1]):
+					var sense: CastSense = fx.spells.compile_staff(entry.cards, entry.staff, SHEARS.stats.spell_scale).casts[0].sense
+					farthest = maxf(farthest, maxf(sense.reach, sense.close_reach))
+			check(farthest > 300.0, "%s reaches %.0f px" % [plan.staffs, farthest])
+	fx.free_all()
 
 
 func test_the_half_is_not_drawn_while_it_stands_beside_it() -> void:

@@ -90,8 +90,8 @@ const BOX_PAD: int = 8
 ## **A view keeps its box's size** (`kept_box`): a size changed makes its view's render target and its light's
 ## anew, and the frame waits for the GPU to say each is whole (3 ms a frame in a browser on 2026-12-29, in 26% of
 ## a split's frames, 80% in a close fight, while a box was made again as soon as its cell moved 16 px). So a box
-## slides with its cell, is made with BOX_ROOM more than the cell needs (screen pixels each way), and smaller again
-## only once more than BOX_SPARE has been spare for SPARE_SECONDS.
+## slides with its cell while it holds it, is made with BOX_ROOM more than the cell needs (screen pixels each way), and
+## is made to fit again once more than BOX_SPARE has been spare for SPARE_SECONDS.
 const BOX_ROOM: int = 64
 const BOX_SPARE: int = 128
 const SPARE_SECONDS: float = 0.5
@@ -240,7 +240,7 @@ static func view_box(laid: ScreenViewsScript, view: int, screen: Vector2, whole:
 ## The box a view draws, given the box it drew last (`current`; empty for none) and the one its cell
 ## needs now (`needed`, `view_box`): of the last one's size while that holds the needed one, moved no further
 ## than it must to hold it, unless `shrink`; else of a new size, BOX_ROOM larger than the needed one (within
-## `screen`).
+## `screen`) both ways: a target is made anew then in any case, so it is made to fit.
 static func kept_box(current: Rect2i, needed: Rect2i, screen: Vector2, shrink: bool = false) -> Rect2i:
 	var full := Vector2i(screen)
 	if not shrink and current.has_area() and current.size.x >= needed.size.x and current.size.y >= needed.size.y and current.size.x <= full.x and current.size.y <= full.y:
@@ -304,8 +304,9 @@ func step(delta: float, table: ActorsScript, seats: int, world_camera: Camera2D)
 
 
 ## Makes the views a split of this machine's wizards may need and draws them once, unshown, so what a first split
-## makes (its views, the light's and the mist's targets, the readers' copies) is made now: 45 ms of a frame in a
-## browser on 2026-12-29. For a frame whose picture is covered, after `step`; the next `step` ends it. Nothing happens
+## makes (its views, the light's and the mist's targets, the readers' copies) is made now: about 20 ms of a frame in a
+## browser on 2026-12-29. Their sizes are a guess, side by side for two, a quarter each for more: the split may still
+## change them. For a frame whose picture is covered, after `step`; the next `step` ends it. Nothing happens
 ## for a wizard alone, in a split, or when as many were rehearsed already.
 func rehearse() -> void:
 	var count: int = mini(camera.wizards(), ScreenViewsScript.VIEWS_MOST)
@@ -314,10 +315,12 @@ func rehearse() -> void:
 	_rehearsed = count
 	_rehearsing = true
 	var screen: Vector2 = _root.get_visible_rect().size
+	# Half the room more: the line between two does not fall in the middle.
+	var guess := Rect2i(Vector2i.ZERO, Vector2i(screen * Vector2(0.5, 1.0 if count == 2 else 0.5) + Vector2.ONE * BOX_ROOM * 0.5).min(Vector2i(screen)))
 	var made: Array[Viewport] = []
 	for slot in count:
 		var view: SubViewport = _view(slot)
-		_boxes[slot] = kept_box(_boxes[slot], Rect2i(Vector2i.ZERO, Vector2i(screen * 0.5)), screen)
+		_boxes[slot] = kept_box(_boxes[slot], guess, screen)
 		view.size = _boxes[slot].size
 		view.canvas_transform = _root.canvas_transform
 		view.canvas_cull_mask = ViewReadersScript.view_mask(slot) | BatchViewsScript.layer_of(slot)

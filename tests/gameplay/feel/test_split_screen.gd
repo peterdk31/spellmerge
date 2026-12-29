@@ -395,7 +395,7 @@ func test_a_views_box_slides_with_its_cell_and_keeps_its_size() -> void:
 	check_equal(SplitScreenScript.kept_box(made, Rect2i(296, 8, 264, 200), screen), made, "a divider moved 8 px: the same box")
 	check_equal(SplitScreenScript.kept_box(made, Rect2i(200, 100, 256, 200), screen), Rect2i(200, 36, 320, 264), "the cell moved out of it: the same size, moved no further than it must")
 	check_equal(SplitScreenScript.kept_box(made, Rect2i(400, 0, 240, 200), screen), Rect2i(320, 0, 320, 264), "and to the other edge of the screen")
-	check_equal(SplitScreenScript.kept_box(made, Rect2i(280, 0, 328, 200), screen), Rect2i(248, 0, 392, 264), "its cell needs more: made larger")
+	check_equal(SplitScreenScript.kept_box(made, Rect2i(280, 0, 328, 80), screen), Rect2i(248, 0, 392, 144), "its cell needs more one way: made to fit it both ways")
 	check_equal(SplitScreenScript.kept_box(made, Rect2i(300, 0, 104, 200), screen), made, "far more room than it needs: kept")
 	check_equal(SplitScreenScript.kept_box(made, Rect2i(304, 0, 104, 200), screen, true), Rect2i(272, 0, 168, 264), "until it is told to shrink")
 	check(SplitScreenScript.is_spare(made, Rect2i(304, 0, 184, 200)) and not SplitScreenScript.is_spare(made, Rect2i(304, 0, 192, 200)), "too much to spare is more than BOX_SPARE")
@@ -414,6 +414,9 @@ func test_a_rehearsal_makes_the_views_before_the_split_does() -> void:
 	_split.rehearse()
 	var made: Array[Viewport] = _split.views()
 	check_equal(made.size(), 2, "two wizards: two views")
+	var screen: Vector2 = root.get_visible_rect().size
+	var side := Rect2i(Vector2i(int(screen.x * 0.5) - 16, 0), Vector2i(int(screen.x * 0.5) + 16, int(screen.y)))
+	check_equal(SplitScreenScript.kept_box(Rect2i(Vector2i.ZERO, (made[0] as SubViewport).size), side, screen).size, (made[0] as SubViewport).size, "at a size a side by side split keeps")
 	for view: SubViewport in made:
 		check_equal(view.render_target_update_mode, SubViewport.UPDATE_ALWAYS, "%s is drawn" % view.name)
 	check(not _split.is_drawing() and root.canvas_cull_mask == _mask, "while the root draws on")
@@ -427,6 +430,7 @@ func test_a_rehearsal_makes_the_views_before_the_split_does() -> void:
 	check(_split.is_drawing(), "split")
 	for view: Viewport in _split.views():
 		check(made.has(view), "%s was made before" % view.name)
+
 
 
 ## A fresh split screen and actor table, for a test that lays out several splits.

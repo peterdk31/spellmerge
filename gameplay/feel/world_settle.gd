@@ -146,10 +146,11 @@ func begin() -> void:
 	_tell(true)
 
 
-## Whether this frame may draw what the play will need later (the split screen's views): the picture is hidden whole
-## and the world has drawn frames, so what draws in it is there.
+## Whether this frame may draw what the play will need later (the split screen's views): the picture is hidden whole,
+## the world has drawn a frame, so what draws in it is there, and one more frame is sure to come under the cover (the
+## one that puts the picture's own light and mist back).
 func may_rehearse() -> bool:
-	return hides and frames >= MIN_FRAMES - 1
+	return hides and frames == MIN_FRAMES - 2
 
 
 ## Once a drawn frame of `delta` seconds (Feel's, at most a quarter second), after `looks` stepped for

@@ -241,6 +241,8 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 		found.append("on_wave %s; 0 or more." % on_wave)
 	elif on_wave > 0.0 and (follows or by_circle):
 		found.append("it rides a wave (on_wave), so it neither follows its target nor is its circle's.")
+	if players_least < 1 or players_least > 4:
+		found.append("players_least %d; 1 to 4." % players_least)
 	if raises < 0:
 		found.append("raises %d; 0 or more." % raises)
 	if at_rest and not has_rest:
@@ -253,7 +255,7 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 ## Whether it may be made only when something else than its body and its target allows it, so it cannot have a place in
 ## a fixed order (`AIProfile.attack_order`).
 func is_drawn_by_state() -> bool:
-	return by_circle or alone or takes_turn or covers or shuts > 0.0 or on_wave > 0.0 or burrows != null or lies != null or snuffs != null or digs != null or needs_front or stands_once or instead_of >= 0 or urgent or every > 0.0 or charge_least > 0 or charge_most >= 0 or lights_least > 0 or lights_most >= 0
+	return by_circle or alone or takes_turn or covers or shuts > 0.0 or on_wave > 0.0 or burrows != null or lies != null or snuffs != null or digs != null or needs_front or stands_once or instead_of >= 0 or urgent or every > 0.0 or charge_least > 0 or charge_most >= 0 or lights_least > 0 or lights_most >= 0 or players_least > 1
 
 
 ## Whether each of its staffs casts one time at most.

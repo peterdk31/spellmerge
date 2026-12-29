@@ -346,7 +346,7 @@ mana_regen = 2000.0
 [sub_resource type="Resource" id="Cards_row"]
 script = ExtResource("entry")
 staff = SubResource("Staff_row")
-cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"broadside", &"plus_three", &"plus_three", &"slow", &"faster", &"reach", &"reach", &"bolt"])
+cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"broadside", &"plus_two", &"plus_two", &"slow", &"faster", &"reach", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_clippings"]
 script = ExtResource("staff")
@@ -418,7 +418,7 @@ cards = Array[StringName]([&"broadside", &"plus_two", &"plus_two", &"reach", &"b
 script = ExtResource("staff")
 id = &"shears"
 display_name = "Flick"
-slots = 5
+slots = 4
 draw = 1
 wind_up = 0.4
 wind_cue = &"shears_throw_wind"
@@ -434,13 +434,13 @@ mana_regen = 2000.0
 [sub_resource type="Resource" id="Cards_flick_a_last"]
 script = ExtResource("entry")
 staff = SubResource("Staff_flick_a_last")
-cards = Array[StringName]([&"broadside", &"plus_two", &"plus_two", &"reach", &"bolt"])
+cards = Array[StringName]([&"broadside", &"plus_two", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_flick_b_last"]
 script = ExtResource("staff")
 id = &"shears"
 display_name = "Flick"
-slots = 5
+slots = 4
 draw = 1
 wind_up = 0.4
 wind_cue = &"shears_throw_wind"
@@ -456,13 +456,13 @@ mana_regen = 2000.0
 [sub_resource type="Resource" id="Cards_flick_b_last"]
 script = ExtResource("entry")
 staff = SubResource("Staff_flick_b_last")
-cards = Array[StringName]([&"broadside", &"plus_two", &"plus_two", &"reach", &"bolt"])
+cards = Array[StringName]([&"broadside", &"plus_two", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_flick_c_last"]
 script = ExtResource("staff")
 id = &"shears"
 display_name = "Flick"
-slots = 5
+slots = 4
 draw = 1
 wind_up = 0.4
 wind_cue = &"shears_throw_wind"
@@ -478,7 +478,7 @@ mana_regen = 2000.0
 [sub_resource type="Resource" id="Cards_flick_c_last"]
 script = ExtResource("entry")
 staff = SubResource("Staff_flick_c_last")
-cards = Array[StringName]([&"broadside", &"plus_two", &"plus_two", &"reach", &"bolt"])
+cards = Array[StringName]([&"broadside", &"plus_two", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Attack_whirl"]
 script = ExtResource("attack")

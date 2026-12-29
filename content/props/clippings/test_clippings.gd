@@ -49,7 +49,7 @@ func test_a_burn_asked_of_it_lights_it() -> void:
 	check_equal(heap.state_triggers.state_id(), &"lying", "it lies there")
 	_world.bus.status_requested.emit(-1, heap, &"burn", 1.0, 1.0)
 	heap.tick_step(1.0 / 60.0)
-	check_equal(heap.state_triggers.state_id(), &"smokes", "a pool of fire under it lights it")
+	check_equal(heap.state_triggers.state_id(), &"smokes", "a burn asked of it lights it")
 
 
 func test_only_a_burning_one_hurts_and_only_who_steps_in_it() -> void:

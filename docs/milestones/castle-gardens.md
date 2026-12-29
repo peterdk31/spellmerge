@@ -143,7 +143,7 @@ Measured with a rough version of the rule for bolts, in plain GDScript with no n
 
 - **A hedge is a wall.** It stops feet and shots, and makes the long lanes.
 - **Only the Shears cuts one** (the owner, 2026-12-24). Nothing a player or a small foe does changes a hedge: no hit, no fire, no water, no status, no black hole.
-- **Cut, it is a low hedge,** with its clippings round it: it stops feet, but shots fly over. It stays low for the rest of the fight, and a hedge is never quite gone. The clippings on the floor may still catch fire on their own, which keeps a use for fire in the Shears's last phase; the hedge itself never burns (the session's decision of 2026-12-24, not yet the owner's word; built with the fight, CG8).
+- **Cut, it is a low hedge,** with its clippings round it: it stops feet, but shots fly over. It stays low for the rest of the fight, and a hedge is never quite gone. The clippings on the floor catch fire on their own in the Shears's last phase; the hedge itself never burns (the session's decision of 2026-12-24, not yet the owner's word; built with the fight, CG8).
 - **Every room can be walked through with all its hedges tall.** A test holds this for every room.
 
 A hedge comes in long pieces, 128x32 across, 32x128 down and a 32x32 corner, each one body and one picture, and the Shears cuts a whole piece at once. It is data of its own (`content/props/hedge/`; every piece on the same states and stats): two states, `tall` and `cut`, and the boss asks for the second. The beach's thickets are another prop, and still burn.
@@ -245,7 +245,7 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 
 **Harder** (the owner, 2026-12-29: "simply not very difficult. And their attacks are very slow and has too much of a delay between attacks. [...] I guess for a ranged character they are too easy"; and "bosses should hit harder"; picked: "Clearly harder"). The table above is the first design, its cards and its turns replaced by these; this is what it plays now, `content/bosses/shears/`:
 
-- **Its shots are the hedges' own leaves** (`StaffBase.throws_leaves`): clipped, turning, silver at the edge and dark round it, so they are read on lawn, gravel and in a hedge's shade. Three figures, each always the same: an **edge** (leaves side by side, flying off a cut), a **ring** (opens round it, turned half a gap each time) and a **row** (eight abreast across the hall, slow, with room to stand between two leaves).
+- **Its shots are the hedges' own leaves** (`StaffBase.throws_leaves`): clipped, turning, silver at the edge and dark round it, so they are read on lawn, gravel and in a hedge's shade. Three figures, each always the same: an **edge** (leaves side by side, flying off a cut), a **ring** (opens round it, turned half a gap each time) and a **row** (five abreast across the hall, slow, with room to stand between two leaves; eight until 2026-12-29, but where they did not fit the outermost flew as one, their damage added).
 - **No attack asks nothing of a wizard far away,** but the Nip, which is for one who comes near a half. A test holds that.
 
 | Phase | Attacks |
@@ -258,8 +258,9 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 - **Its health** is 1,400 (1,200 before), so the fight stays about as long though it now stays where it can be shot.
 - **Its body** puts more behind a cut: drawn back farther, held still longer before it strikes, thrown farther and jarred harder; its blades open wider.
 - **With more players** each half goes for another one (`AIProfile.parts_targets`), and in the last phase each attack turns to whom it aimed at longest ago (`turns`).
-- **Flicks, for two players or more** (`AttackPlan.players_least`, 2026-12-29): a short edge of leaves for each of them in turn, 0.35 s apart, each as strong as a Snip's. One aim among four left each of them aimed at a fifth of the time, where one alone is most of it, and what is aimed is what hits a wizard far away.
-- **Nothing of the hall silences it** (2026-12-29): a heap of clippings lies too low to stop a shot (one by its resting place ate every ring, up to 10 s long), and a half's thrown blade cuts hedges as every other blade does. A fire shot flies over a heap too; a pool of fire still lights it.
+- **Flicks, for two players or more** (`AttackPlan.players_least`, 2026-12-29): one attack that aims at a different player with each staff, one as the last has left: four short edges of leaves in phase 1, three of them and both blades in phase 3, and from each half a thrown blade and two edges, then a ring for all. A leaf of it is as strong as a Snip's edge. One aim among four left each of them aimed at a fifth of the time, where one alone is most of it, and what is aimed is what hits a wizard far away.
+- **Nothing of the hall silences it** (2026-12-29): a heap of clippings lies too low to stop a shot (one by its resting place ate every ring, up to 10 s long), and a half's thrown blade cuts the hedges it is behind. So a player's fire flies over a heap too, and no longer lights one: they catch fire by themselves.
+- **There is a way through every attack,** by walking or with one dash, from wherever a player stands as it begins, the aim standing for the last half second (`tests/support/attack_ways.gd`).
 - **It stays in the picture:** at most 20 px over the lowest wizard's feet (`most_below`).
 - **Its thrown blades** are drawn whole, with a white edge and a dark rim, as every enemy's chakram in flight (`StandInView.ring_foe`): what hurts most is seen best.
 - **Measured** (the far player's measure, `far_fights.gd`, a change of its own): a player who keeps 235 px away with a strong staff, eight fights, hits as at the fourth place.

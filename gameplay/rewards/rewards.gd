@@ -145,6 +145,9 @@ const COIN_RADIUS: float = 2.0
 const KEY_DROP_PURPOSE: StringName = &"key_drop"
 ## The same for each relic it may lay (`EnemyBase.relic_drops`), counted by `_relic_drops`.
 const RELIC_DROP_PURPOSE: StringName = &"relic_drop"
+## What a dying elite gives (`EliteSpoils`), and its chance's purpose, keyed as the coins' and counted by `_spoils`.
+const SPOILS: EliteSpoils = preload("res://gameplay/rewards/elite_spoils.tres")
+const SPOILS_PURPOSE: StringName = &"elite_spoils"
 ## How far below a seat's chest each of its bonus chests lies (world pixels; MP14's Lucky Start).
 const BONUS_STEP: Vector2 = Vector2(0.0, 28.0)
 ## Where a world's start heals lie from the first wizard standing in it, the first, then each next a
@@ -267,6 +270,8 @@ var _funded: int = 0
 var _drops: int = 0
 ## How many key drop rolls were made (`KEY_DROP_PURPOSE`'s counter): state.
 var _key_drops: int = 0
+## How many rolls the elites' spoils took (`SPOILS_PURPOSE`'s counter): state.
+var _spoils: int = 0
 ## How many relic drop rolls were made (`RELIC_DROP_PURPOSE`'s counter): state.
 var _relic_drops: int = 0
 ## The reward tables whose run's first clear was rolled (meta progression MP14: a table's `first_bonus`
@@ -1146,7 +1151,7 @@ func _on_enemy_died(_killer: int, enemy: Node, position: Vector2, _shot: int) ->
 		# never lost; only what it came carrying follows the shared rule below.
 		body.inventory.drop_taken(ItemKinds.COIN)
 		_drop_keys(body)
-		_drop_rolled_staffs(body)
+		_drop_staffs(body, position)
 	if body.data == null or body.is_add:
 		# An add (a boss's waves, boss plan OB13) drops no coins: waves without end would fill coin stacks.
 		return
@@ -1503,14 +1508,47 @@ func _on_burst_paid(caller: int, data: EnemyBase, _killer: int, position: Vector
 		lay_coin(_coin_spot(position, i))
 
 
-## The dying foe `body`'s rolled staffs (an elite's, docs/milestones/run-loop.md, RL5b; or one it took
-## while possessed) drop where it fell as it held them, its cards and sigils on them (`Inventory.drop_staff`, `item_drop_requested`,
-## laid by Items): shared, first come. A boss's staffs never drop.
-func _drop_rolled_staffs(body: Actor) -> void:
+## The staffs of the dying foe `body` at `position`. A boss's never drop. A foe's that is no elite, and those an
+## elite took (while possessed), lie where it fell as it held them, their cards and sigils on them
+## (`Inventory.drop_staff`, `item_drop_requested`, laid by Items): shared, first come. An elite's own fall rarely
+## (`_drop_spoils`), but the cards and sigils a player put on them always do (`EliteDrops.added`).
+func _drop_staffs(body: Actor, position: Vector2) -> void:
 	if body.data != null and body.data.boss:
 		return
-	for number in body.inventory.rolled_staffs():
+	if not body.is_elite():
+		for number in body.inventory.rolled_staffs():
+			body.inventory.drop_staff(number)
+		return
+	for number in EliteDrops.taken(body):
 		body.inventory.drop_staff(number)
+	if not body.is_add:
+		_drop_spoils(body, position)
+	if events != null:
+		for stack: ItemStack in EliteDrops.added(body):
+			for _copy in stack.count:
+				var one: ItemStack = stack.copy()
+				one.count = 1
+				events.item_drop_requested.emit(body.id, one)
+
+
+## What the dying elite `body` gives beside what it carries (`EliteSpoils`; the owner, 2026-12-29): by its chance
+## one of the staffs it fought with, whole, its cards and sigils on it; else one of their cards, a rarer one
+## more likely, and a pile of coins. Two rolls an elite (SPOILS_PURPOSE), whatever comes of them.
+func _drop_spoils(body: Actor, position: Vector2) -> void:
+	var dice := PackedFloat64Array()
+	for _die in 2:
+		dice.append(_sim().chance(SPOILS_PURPOSE, _key_of(body), _spoils))
+		_spoils += 1
+	var staffs: Array[int] = EliteDrops.own(body).keys()
+	if not staffs.is_empty() and SPOILS.leaves_staff(dice[0]):
+		body.inventory.drop_staff(staffs[mini(floori(dice[1] * float(staffs.size())), staffs.size() - 1)])
+		return
+	var tier_of: Callable = func(card: StringName) -> int: return spells.component_tier(card) if spells != null else LootTier.COMMON
+	var card: StringName = EliteDrops.drawn(EliteDrops.fought_with(body), SPOILS, tier_of, dice[1])
+	if card != &"" and events != null:
+		events.loot_drop_requested.emit(ItemStack.card(card), position, body.home_room)
+	for i in SPOILS.pile(_party_stat(&"coin_drop_scale")):
+		lay_coin(_coin_spot(position, i))
 
 
 ## The dying foe `body` (no add) draws on its home room's card budget (`Loot.draw`) and each card it

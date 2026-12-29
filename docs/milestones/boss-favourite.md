@@ -71,7 +71,7 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
   | 4 players, before | 66 s | 41 % | 1.4 s | 0.1 each |
   | 4 players | 64 s | 37 % (41 / 26 / 45) | 0.5 s | 1.2 each |
 
-  The longest quiet is his coming undone, 6 s of a scene nobody should have to dodge in; without it the last phase is quiet for about a fifth.
+  The longest quiet is his coming undone, 6 s of a scene nobody should have to dodge in; without it the last phase is quiet for about a quarter.
 - **What it cost, by phase, before 2026-12-29** (2026-12-27, "Harder towards the end"): health a player loses a minute to the King alone, computer players with the fourth boss's builds in his room at three times its health, seeds 1 to 3 (`tests/screenshots/shot_boss_fight.gd --boss=favourite --run=king_trial --grown=4 --sturdy --scale=3 --players=N --seed=N`):
 
   | Players | Before, phases 1 / 2 / 3 | Now | The fight |

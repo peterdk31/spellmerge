@@ -283,7 +283,7 @@ func test_the_lights_of_a_round_by_cast() -> void:
 ## A planted staff that stands behind whom its body aims at (`StaffBeyond`): at the room's far edge, its line back at the
 ## body, and there anew as the target has moved; one of `from_body` stands at the body.
 func test_it_stands_behind_its_target_and_draws_in() -> void:
-	var data: EnemyBase = _data(3.0)
+	var data: EnemyBase = _data(20.0)
 	var beyond := StaffBeyond.new()
 	beyond.inset = 30.0
 	beyond.half_width = 40.0
@@ -291,22 +291,25 @@ func test_it_stands_behind_its_target_and_draws_in() -> void:
 	data.profile.attack_plans[0].plants.beyond = beyond
 	check_equal(data.profile.attack_plans[0].problems(2, false), PackedStringArray(), "a sound plan")
 	var body: Actor = _made(data)
+	fx.players[0].health.invincible = true
 	_until_stands(body)
 	for at: Vector2 in [Vector2(400.0, 240.0), Vector2(100.0, 60.0)]:
 		fx.players[0].set_local_place(at)
 		_run(body, 120)
 		fx.players[0].set_local_place(at)
 		var brain: AIBrain = Fixture.ai(body).brain
-		if not AIStands.goes_on(brain, 0):
-			break
+		check(AIStands.goes_on(brain, 0), "it stands on")
 		var from: Vector2 = body.spells.cast_origin_of(body.caster_number(), 0)
 		var there: Vector2 = fx.players[0].place()
 		check(from.distance_to(body.place()) > there.distance_to(body.place()), "behind them: %s, they at %s, it at %s" % [from, there, body.place()])
 		check(from.direction_to(body.place()).dot(body.place().direction_to(there)) < -0.95, "on their line")
 	beyond.from_body = PackedInt32Array([0])
 	_run(body, 40)
-	if AIStands.goes_on(Fixture.ai(body).brain, 0):
-		check(body.spells.cast_origin_of(body.caster_number(), 0).distance_to(body.place()) < 12.0, "one that casts from the body stands there")
+	check(AIStands.goes_on(Fixture.ai(body).brain, 0), "and on")
+	check(body.spells.cast_origin_of(body.caster_number(), 0).distance_to(body.place()) < 12.0, "one that casts from the body stands there: %s, it at %s" % [body.spells.cast_origin_of(body.caster_number(), 0), body.place()])
+	# Over, the hand is free of it: what lies in wait on it next casts from its own head (review finding).
+	AIStands.end_all(Fixture.ai(body).brain)
+	check_equal(Fixture.ai(body).brain.stand_plan[0], -1, "nothing moves that hand's staff on any more")
 
 
 func test_where_a_staff_beyond_stands() -> void:

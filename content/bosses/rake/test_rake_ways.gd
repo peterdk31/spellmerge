@@ -59,10 +59,12 @@ func test_what_it_rakes_in_and_throws_back_leaves_a_way_through() -> void:
 			_mgr.set_cap(2048)
 			var way := WayThrough.new(_spells, _mgr)
 			way.ranges = FROM
+			var room: Rect2 = way.room
+			var beyond: StaffBeyond = plan.plants.beyond
 			way.goes = func(hand: int, cast: int) -> Vector3:
-				if plan.plants.beyond.from_body.has(hand):
+				if beyond.from_body.has(hand):
 					return Vector3(0.0, 0.0, 0.0)
-				return plan.plants.beyond.place(Vector2.ZERO, Vector2(120.0, 0.0), way.room, cast)
+				return beyond.place(Vector2.ZERO, Vector2(120.0, 0.0), room, cast)
 			way.play(staffs, waits, 8.0, plan.gap)
 			check(way.struck, "%s: it comes near somebody" % profile.name)
 			check(way.lost().is_empty(), "%s: no way out from %s" % [profile.name, way.lost()])

@@ -341,13 +341,12 @@ The owner, on the late bosses: "simply not very difficult. And their attacks are
 
 | | Alone, before | Alone, now | Four, before | Four, now |
 | --- | --- | --- | --- | --- |
-| A fight | 21 s | 31 s | 19 s | 26 s |
-| Nothing to dodge (quiet) | 86% | 35% | 94% | 38% |
-| in its two halves | 87, 83% | 35, 34% | 94, 92% | 38, 39% |
-| The longest quiet | 7.4 s | 2.7 s | 8.5 s | 3.9 s |
+| A fight | 21 s | 30 s | 19 s | 26 s |
+| Nothing to dodge (quiet) | 86% | 37% | 94% | 37% |
+| The longest quiet | 7.4 s | 2.7 s | 8.5 s | 4.6 s |
 | From one attack to the next | 2.9 s | 0.2 s | 3.2 s | 0.2 s |
 | Wind-ups | 1.15 s | 0.8 s | 1.15 s | 0.8 s |
-| Health each lost a fight, of 100 | 0 | 53 | 0 | 41 |
+| Health each lost a fight, of 100 | 0 | 50 to 80 | 0 | 40 |
 
 That bot sees every shot and dashes only where the place is free. With four fights a cell the health lost swings by about half a bar. The longest quiet is the change to its second half.
 

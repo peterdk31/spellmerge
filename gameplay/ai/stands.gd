@@ -71,7 +71,7 @@ static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 
 static func _room(brain: AIBrain) -> Rect2:
 	var grid: RoomGrid = brain.actor.projectiles.grid()
-	return grid.place_rect(grid.place_at(brain.actor.place()))
+	return grid.place_rect(grid.place_at(brain.actor.place())) if grid.places() > 0 else grid.bounds()
 
 
 ## The attack `plan` is over: its staffs stand on for its `stays`, or until they have made their `stays_casts`.
@@ -218,15 +218,22 @@ static func _move_on(brain: AIBrain, hand: int) -> void:
 
 
 ## It stands behind the player whose turn it is (`StaffBeyond`), and stays there from the start of its wind-up on: where
-## its warning shows is where it casts from.
+## its warning shows is where it casts from. One that casts from the body goes with it.
 static func _go_beyond(brain: AIBrain, hand: int, beyond: StaffBeyond) -> void:
-	if brain.target == null or brain.actor.caster.is_winding(hand):
+	if brain.target == null:
+		return
+	var from_body: bool = beyond.from_body.has(brain.stand_number[hand])
+	if from_body:
+		# (It walks on as it winds up.)
+		brain.stand_at[hand] = brain.actor.place()
+	if brain.actor.caster.is_winding(hand):
+		if from_body:
+			_tell(brain, hand)
 		return
 	var cast: int = brain.actor.spells.casts_made(brain.actor.caster_number(), hand)
 	var at: Actor = AIAttackPlans.by_turn(brain, cast + brain.stand_number[hand])
 	var sought: Vector2 = at.place() if at != null else Actor.place_of(brain.target)
-	if beyond.from_body.has(brain.stand_number[hand]):
-		brain.stand_at[hand] = brain.actor.place()
+	if from_body:
 		brain.stand_angle[hand] = DMath.angle(sought - brain.actor.place())
 		_tell(brain, hand)
 		return
@@ -309,5 +316,7 @@ static func _tell(brain: AIBrain, hand: int) -> void:
 
 static func _end(brain: AIBrain, hand: int) -> void:
 	brain.stand_left[hand] = 0.0
+	# (What stands on this hand next may stay where it is put: `lie`.)
+	brain.stand_plan[hand] = -1
 	if brain.actor != null and brain.actor.spells != null:
 		brain.actor.spells.lift_stand(brain.actor.caster_number(), hand)

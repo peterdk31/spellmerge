@@ -28,7 +28,9 @@ func place(feet: Vector2, at: Vector2, room: Rect2, cast: int) -> Vector3:
 	var side: Vector2 = way.orthogonal()
 	var inner: Rect2 = room.grow(-inset)
 	var far: float = minf(_as_far(feet + side * half_width, way, inner), _as_far(feet - side * half_width, way, inner))
-	far = maxf(far, minf(at.distance_to(feet), _as_far(feet, way, inner)))
+	if far <= at.distance_to(feet):
+		# (They stand in a corner: right at its edge behind them, with as much of the row as has room.)
+		far = maxf(far, _as_far(feet, way, inner))
 	var from: Vector2 = feet + way * far + side * (weaves * (fposmod(cast * STEP, 1.0) - 0.5))
 	return Vector3(from.x, from.y, DMath.angle(-way))
 

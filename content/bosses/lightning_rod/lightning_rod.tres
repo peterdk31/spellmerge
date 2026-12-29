@@ -217,7 +217,7 @@ cards = Array[StringName]([&"faster_casting", &"homing", &"plus_two", &"lightnin
 script = ExtResource("staff")
 id = &"lightning_rod"
 display_name = "The Squall"
-slots = 12
+slots = 11
 draw = 1
 wind_up = 0.6
 wind_cue = &"rod_ball"
@@ -229,11 +229,12 @@ mana_regen = 5000.0
 pours = true
 spares_own = true
 rains = true
+throws_orbs = true
 
 [sub_resource type="Resource" id="Cards_squall"]
 script = ExtResource("cards")
 staff = SubResource("Staff_squall")
-cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_three", &"plus_three", &"bigger", &"faster", &"faster", &"slow", &"reach", &"storm", &"bolt"])
+cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_three", &"plus_three", &"bigger", &"faster", &"faster", &"slow", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Clouds"]
 script = ExtResource("plant")
@@ -246,7 +247,7 @@ veers = 7.0
 script = ExtResource("staff")
 id = &"lightning_rod"
 display_name = "The Squall"
-slots = 12
+slots = 11
 draw = 1
 wind_up = 0.6
 wind_cue = &"rod_ball"
@@ -258,11 +259,12 @@ mana_regen = 5000.0
 pours = true
 spares_own = true
 rains = true
+throws_orbs = true
 
 [sub_resource type="Resource" id="Cards_squall_late"]
 script = ExtResource("cards")
 staff = SubResource("Staff_squall_late")
-cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_three", &"plus_three", &"bigger", &"faster", &"faster", &"slow", &"reach", &"storm", &"bolt"])
+cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_three", &"plus_three", &"bigger", &"faster", &"faster", &"slow", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_elmo"]
 script = ExtResource("staff")

@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## The way through each of the Lightning Rod's patterns (docs/milestones/boss-lightning-rod.md): each attack by itself, cast
 ## again and again from one spot, leaves a wizard who only walks a way through, all round it at 90 and 130 px; and a row of its
-## squall is lines side by side, each gust on its own. (Its feather, the squall and the fences together, on the roof
+## squall is lines side by side, each stone on its own. (Its feather, the squall and the fences together, on the roof
 ## itself: test_lightning_rod.gd.)
 ##
 ## This test is the boss's own: deleting its folder deletes it.
@@ -57,7 +57,7 @@ func _ways(profile: AIProfile, staffs: Array[StaffCards]) -> void:
 
 
 ## (A row wider than the room has its last shots pushed onto the lane by the wall: many hits in one place.)
-func test_the_squalls_gusts_each_keep_their_own_line() -> void:
+func test_the_squalls_hail_each_keep_their_own_line() -> void:
 	for entry: StaffCards in (ROD.staffs + ROD.phases[0].staffs).filter(func(one: StaffCards) -> bool: return one.staff.rains):
 		var fx := AIFixture.new(root, 0)
 		fx.projectiles.set_bounds(Rect2(-FLOOR, FLOOR * 2.0))

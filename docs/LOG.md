@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2026-12-29: The Lightning Rod is a fight from afar too
 
-A far player had nothing to dodge for 69 % of it, and a strong staff ended it in 30 s. A squall blows across the roof now under everything else, rows of gusts with room to stand between; the Fork throws four bolts and not three, a stream of sparks fills what were pauses, and it has 1950 health. It lasts 64 s, a third of it quiet, and costs about one and a half health bars. The 32-point hits on that roof came from no attack at all: a chimney the storm had charged threw the player's own next shot at whoever stood near. Brick holds no charge any more.
+A far player had nothing to dodge for 69 % of it, and a strong staff ended it in 30 s. A squall blows across the roof now under everything else, rows of hail with room to stand between; the Fork throws four bolts and not three, a stream of sparks fills what were pauses, and it has 1950 health. It lasts 63 s, two fifths of it quiet, and costs a health bar and a bit. The 32-point hits on that roof came from no attack at all: a chimney the storm had charged threw the player's own next shot at whoever stood near. Brick holds no charge any more.
 
 ## 2026-12-29: Props that stand there are not copied for the views each tick
 

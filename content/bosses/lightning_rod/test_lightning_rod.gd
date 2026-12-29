@@ -400,7 +400,7 @@ func test_every_place_has_a_way_through_its_arms() -> void:
 			if ticks[0] % walk.every == 0:
 				var lines: Array[PackedVector2Array] = _burning(boss)
 				burnt[0] += int(not lines.is_empty())
-				walk.look(sparks + _gusts(boss), lines, wizard.hurtbox.size.length() * 0.5)
+				walk.look(sparks + _hail(boss), lines, wizard.hurtbox.size.length() * 0.5)
 			ticks[0] += 1
 			return sparks.is_empty() and not _vane_left(boss) > 0.0, 20.0)
 		check(walk.looks.size() * walk.every * DT > 5.0, "its sparks are followed for %.1f s" % (walk.looks.size() * walk.every * DT))
@@ -413,8 +413,8 @@ func _sparks(boss: Actor) -> Array[Vector3]:
 	return _shots(boss, [_vane_hand(boss), AIAttackPlans.hand_of(_mind(boss), VANE + 1)])
 
 
-## The squall's gusts in the air.
-func _gusts(boss: Actor) -> Array[Vector3]:
+## The squall's hail in the air.
+func _hail(boss: Actor) -> Array[Vector3]:
 	return _shots(boss, range(boss.caster.staff_count).filter(func(hand: int) -> bool: return boss.caster.staff_of(hand) != null and boss.caster.staff_of(hand).rains))
 
 

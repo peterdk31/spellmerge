@@ -1,8 +1,8 @@
 extends "res://tests/support/screenshot.gd"
-## Screenshots of a seat joining a chamber run midway (docs/milestones/chamber-runs.md, CH1e), on the
-## hand-made map (tests/support/hand_made_chambers.gd): it joins as the party stands past the start room,
-## its corner panel saying it comes in with the next room (chamber_join_waits); then beside the party in
-## that room, in play (chamber_join_arrived).
+## Screenshot of a new seat joining a chamber run midway, on the hand-made map
+## (tests/support/hand_made_chambers.gd): the party stands past the start room, no wizard waits to be picked,
+## and it comes in at once beside the party (the owner, 2026-12-30: chamber_join_arrived). With wizards to
+## pick from: shot_join_run.gd.
 
 const ChamberMaps := preload("res://tests/support/hand_made_chambers.gd")
 
@@ -35,15 +35,8 @@ func take() -> void:
 		return
 	await settle(60)
 	input.call("add_virtual_device", 1)
-	await settle(20)
-	if flow.call("get_wizard", 1) != null:
-		fail("the joiner got a wizard at once")
-		return
-	await shot("chamber_join_waits")
-	if not await _through(flow, ChamberMaps.SHOP_ON, ChamberMaps.BOSS):
-		return
 	await settle(60)
 	if flow.call("get_wizard", 1) == null:
-		fail("the joiner did not arrive")
+		fail("the joiner did not come in at once")
 		return
 	await shot("chamber_join_arrived")

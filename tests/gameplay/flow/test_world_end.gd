@@ -11,6 +11,8 @@ extends "res://tests/support/suite.gd"
 ##   first; after the seal a take is refused;
 ## - a biome's scale is fixed as it is first entered: its world depth's base plus a step a boss down,
 ##   never shifting after.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const WorldWalk := preload("res://tests/support/world_walk.gd")

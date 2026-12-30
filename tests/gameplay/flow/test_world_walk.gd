@@ -13,6 +13,8 @@ extends "res://tests/support/suite.gd"
 ## - a teleport across biomes lays its target first;
 ## - a biome left keeps its cleared rooms and its ground, its pieces freed and laid again;
 ## - the joins come back through a snapshot.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const WorldWalk := preload("res://tests/support/world_walk.gd")

@@ -46,6 +46,13 @@ var placed: int = 0
 var order: PackedInt32Array = PackedInt32Array()
 
 
+## True while it is as a fresh one is, with nothing begun or left over: the state walk then hashes it as one leaf, and a
+## snapshot keeps it as one (a world has one for each of its rooms).
+func idle() -> bool:
+	return waiting.is_empty() and costs.is_empty() and cards.is_empty() and card == &"" and staffs.is_empty() and staff.is_empty() \
+			and group == 0 and refill_at == 0 and stagger == 0.0 and stagger_left == 0.0 and group_left == 0 and placed == 0 and order.is_empty()
+
+
 ## The room's list `ids` (each costing `cost_of[i]`) comes in at the run's pace (`group`, `refill_at`,
 ## `stagger`): the first group starts now (its first body is the next `next` returns). `elite_cards`:
 ## each id's elite card by the same index (short or empty: none past its end); `elite_staffs`: each

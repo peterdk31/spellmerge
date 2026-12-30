@@ -10,6 +10,9 @@ extends Control
 ## seat's colour. Once every player has picked, any of them starts: the devices take their
 ## wizards' seats (`InputManager.take_seats`) and `started` tells who asked, by the new seat.
 ##
+## The keyboard's first spot was given by the menu, not asked for: until a key or a click is made here, the first
+## gamepad to press takes it over (somebody alone who clicked Play and then takes the pad has one wizard, not two).
+##
 ## Real time, drawing and menus only, outside the simulation.
 
 const EventsScript := preload("res://core/events/events.gd")
@@ -112,7 +115,7 @@ func open(saved: SavedRun, device: int = InputManagerScript.KEYBOARD) -> void:
 	if input.is_virtual(device):
 		input.add_virtual_device(0)
 	else:
-		input.join_as(device, 0)
+		input.join_as(device, 0, true)
 	_join(0)
 	var first: int = _first_free()
 	_spots[0].picker.offer(choice.to_be_had(), first)
@@ -163,9 +166,13 @@ func step(delta: float) -> void:
 		one.advance(delta)
 
 
-## `device` pressed to join (`InputManager.join_asker`): the first free spot, the keyboard's too, which takes this
+## `device` pressed to join (`InputManager.join_asker`): a spot the keyboard was only given, else the first free spot, the keyboard's too, which takes this
 ## machine's first seat alone when it joins by itself.
 func _seat_device(device: int) -> void:
+	var given: int = input.take_provisional(device)
+	if given != InputManagerScript.NO_PLAYER:
+		_hear_from_now(given)
+		return
 	for seat in SEATS:
 		if not input.is_joined(seat):
 			input.join_as(device, seat)
@@ -175,6 +182,11 @@ func _seat_device(device: int) -> void:
 func _join(seat: int) -> void:
 	choice.join(seat)
 	_spots[seat].picker.forget()
+	_hear_from_now(seat)
+
+
+## What seat `seat` pressed before is no press here.
+func _hear_from_now(seat: int) -> void:
 	_steppers[seat].prime(input, seat)
 	_picks[seat] = input.get_press_count(seat, PICK)
 	_backs[seat] = input.get_press_count(seat, BACK)

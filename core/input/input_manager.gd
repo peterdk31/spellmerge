@@ -345,12 +345,13 @@ func join(device: int, provisional: bool = false) -> int:
 
 ## Seat the real device `device` on `player`, whatever this machine's own seats are: the answer
 ## to `join_asker`. Returns `player`, or NO_PLAYER (and nothing changes) when the device has
-## joined already, is no real device, or the seat is taken.
-func join_as(device: int, player: int) -> int:
+## joined already, is no real device, or the seat is taken. With `provisional` the keyboard holds it only
+## until it is used, and a gamepad may take it over (`take_provisional`).
+func join_as(device: int, player: int, provisional: bool = false) -> int:
 	if device == NO_DEVICE or is_virtual(device) or player_of(device) != NO_PLAYER or not _valid(player) or _devices[player] != NO_DEVICE:
 		return NO_PLAYER
 	if device == KEYBOARD:
-		_keyboard_provisional = false
+		_keyboard_provisional = provisional
 	_assign(player, device)
 	return player
 
@@ -413,6 +414,15 @@ func take_seats(to: PackedInt32Array) -> bool:
 ## True while the keyboard holds its seat (P1, or this machine's first) provisionally.
 func is_keyboard_provisional() -> bool:
 	return _keyboard_provisional and player_of(KEYBOARD) != NO_PLAYER
+
+
+## Gamepad `device` takes the provisional keyboard's seat over (whoever seats devices as `join_asker` decides so).
+## The seat it plays then, or NO_PLAYER, and nothing changes, when the keyboard is in use or absent.
+func take_provisional(device: int) -> int:
+	if not _is_gamepad(device) or player_of(device) != NO_PLAYER or not is_keyboard_provisional():
+		return NO_PLAYER
+	_hand_over(device)
+	return player_of(device)
 
 
 ## A gamepad takes the provisional keyboard's seat over: the wizard stays, its input is the pad's.

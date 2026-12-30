@@ -1243,6 +1243,16 @@ class Solid:
 	## Where a body it cannot hold came up or down in it (`ProjectileWalls.stand_clear`; INF: none).
 	var heaved_at: Vector2 = Vector2.INF
 
+	## What is wrong with this state another machine sent (`StateReader`): a row nobody could lay.
+	static func state_problem(state: Dictionary[StringName, Variant], _now: Object) -> String:
+		for name: StringName in [&"gap", &"radius", &"rim"]:
+			if not (state[name] >= 0.0 and state[name] <= StateForm.FAR):
+				return "%s is %f" % [name, state[name]]
+		var across: Vector2 = state[&"across"]
+		if not across.is_finite() or across.length() > StateForm.FAR or state[&"stones"] < 0 or state[&"stones"] > StateForm.MANY:
+			return "%d stones along %s" % [state[&"stones"], across]
+		return ""
+
 ## What struck a round solid shot (`Solid.struck`): something from outside it, something from inside.
 const STRUCK_OUTSIDE: int = 1
 const STRUCK_INSIDE: int = 2
@@ -2112,6 +2122,16 @@ func set_tailless_pool(pool: int) -> void:
 	tail_births_cap = clampi(TAIL_BIRTHS * tailless_particle_cap / TAILLESS_PARTICLE_CAP, 0, SPARK_BIRTHS_MAX / 2)
 
 
+## The target grid's cells over `length`.
+static func grid_cells(length: float) -> int:
+	return maxi(ceili(length / GRID_CELL), 1)
+
+
+## What is wrong with this state another machine sent, before `now` takes it (`StateReader`).
+static func state_problem(state: Dictionary[StringName, Variant], now: Object) -> String:
+	return ProjectileStateCheck.problem(state, now)
+
+
 ## The area the projectiles live in. Also sizes the target grid.
 func set_bounds(rect: Rect2) -> void:
 	_bounds = rect
@@ -2121,8 +2141,8 @@ func set_bounds(rect: Rect2) -> void:
 	_job_batches._fit_draw_bounds()
 	_grid_x = rect.position.x
 	_grid_y = rect.position.y
-	_grid_w = maxi(ceili(rect.size.x / GRID_CELL), 1)
-	_grid_h = maxi(ceili(rect.size.y / GRID_CELL), 1)
+	_grid_w = grid_cells(rect.size.x)
+	_grid_h = grid_cells(rect.size.y)
 	_cell_head.resize(_grid_w * _grid_h)
 	_cell_head.fill(-1)
 	_cell_count.resize(_grid_w * _grid_h)

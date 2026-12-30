@@ -1995,3 +1995,19 @@ func walk_blocked(cell_x: int, cell_y: int, hovers: bool = false) -> bool:
 		return true
 	var cell: int = cell_y * _wall_w + cell_x
 	return _wall_cells[cell] != 0 or ((_has_outside and _outside_cells[cell] != 0) if hovers else _walk_cells[cell] != 0)
+
+
+## What is wrong with this state another machine sent, before it is taken (`StateReader`; core/sim/README.md, "The state
+## on the wire"): the footprints are one for each actor, as many as said, and together no more ground than bodies stand on.
+static func state_problem(state: Dictionary[StringName, Variant], _now: Object) -> String:
+	for name: StringName in [&"_footprint_at", &"_footprint_half", &"_footprint_round", &"_footprint_low"]:
+		if state[name].size() != ACTORS:
+			return "%s has %d rows" % [name, state[name].size()]
+	var laid: int = 0
+	var cells: float = 0.0
+	for half: Vector2 in state[&"_footprint_half"]:
+		laid += 1 if half.x > 0.0 else 0
+		cells += maxf(half.x, 0.0) * 2.0 / WALL_CELL * maxf(half.y, 0.0) * 2.0 / WALL_CELL
+	if laid != state[&"_footprints_laid"] or not cells <= StateForm.MANY:
+		return "%d footprints on %f cells, %d said" % [laid, cells, state[&"_footprints_laid"]]
+	return StateForm.far_problem(state, [&"_footprint_at", &"_footprint_half"])

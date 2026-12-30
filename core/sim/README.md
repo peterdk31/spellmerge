@@ -125,6 +125,17 @@ Go through things in an order of your own (bodies by actor id, shots by slot, ro
 - Let a big copy go off the tick: freeing it takes about half as long as making it.
 - Checked by `tests/core/test_snapshot.gd`, `tests/core/test_snapshot_game.gd`, `tests/core/test_content_determinism.gd`, and `tests/core/test_native_state_copy.gd` (the two copies compared).
 
+## The state on the wire
+
+A snapshot as bytes for another machine, and back (docs/milestones/online-runs.md, "The state on the wire"). Not used by the game yet.
+
+- `StateWriter.new(snapshot, StateWriter.services_of(areas))`, then `step(budget_usec)` until it says it is done: `bytes`, or `problem`. `StateReader.new(bytes, areas)`: `snapshot`, or `problem`. Reading changes nothing of the game. `StateForm` holds the marks, the limits and the tables.
+- Never a path: a script or a resource is its number in `GameFiles` (`core/registry/game_files.gd`), the same on every machine with this build. A node is found by plain names, only downwards from its body or the world.
+- **The bytes may be anybody's.** A count is checked against the bytes left before a slot is made; each member holds what its script declares; only simulation scripts are made. References are only in REFS members, spares only in SPARES members, what is written in place only in the others. `StateWriter` refuses what a reader would (`strict`).
+- **A number that is a place in a table** (native code reads tables by raw pointer), a chain of links, a loop's length: the script that owns it looks through them in `static func state_problem(state: Dictionary[StringName, Variant], now: Object) -> String` ("" for sound; `StateForm.many_problem`, `far_problem`, `rows_problem` help). The projectile manager's is `ProjectileStateCheck`: a new per-slot table is held to its size there with nothing to add. A carrier's rows are held together by `Carrier.state_problem`, by their names (`_xx_on`, `_xx_...`). **Handing a kernel a new table or index means checking it there.**
+- What it asks of new state: an object is of a script in `GameFiles.SCRIPT_FOLDERS`; a typed list's engine class is in `StateForm.NATIVES`; a FROZEN script whose few copies are told apart by which they are gives `static func shared_copies() -> Array`. The writer names what is missing.
+- Checked by `tests/core/test_state_wire.gd` (what is refused), and by the tests that play on from a snapshot (`test_snapshot.gd`, `test_snapshot_game.gd`, the content and room tests): `tests/support/snapshot_same.gd` sends each over the wire.
+
 ## Run saves
 
 - A run left and continued later is a **checkpoint**, not a snapshot: named plain values taken at a room's start, that later builds still read ([docs/milestones/run-saves.md](../../docs/milestones/run-saves.md)). Flow takes one as a run enters a new room, for whoever hears `run_checkpoint_told` (nobody in play yet), and goes on from one (gameplay/flow/README.md).

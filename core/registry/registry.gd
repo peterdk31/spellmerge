@@ -3,7 +3,8 @@ extends Node
 ## and sounds by id. It scans once at start, so adding content never means
 ## editing a list.
 ##
-## This is the only script allowed to load from a computed path. Everyone else
+## Only this folder loads from a computed path (this script, and `GameFiles`, which loads a
+## file by its number). Everyone else
 ## writes `load("res://...")` or `preload(...)` with a literal path.
 ##
 ##     var bolt := Registry.get_resource(&"spells", &"bolt") as CarrierCard

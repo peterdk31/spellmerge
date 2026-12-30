@@ -3022,3 +3022,8 @@ func _tell_driver() -> void:
 	if actors != null and id != ActorsScript.NONE:
 		actors.set_driver(id, team(), seat())
 		actors.set_still(id, is_still())
+
+
+## What is wrong with this state another machine sent, before it is taken (`StateReader`; core/sim/README.md, "The state on the wire").
+static func state_problem(state: Dictionary[StringName, Variant], _now: Object) -> String:
+	return StateForm.far_problem(state, [&"velocity", &"aim", &"body_offset", &"size"])

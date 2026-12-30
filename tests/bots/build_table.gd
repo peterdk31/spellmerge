@@ -66,7 +66,7 @@ const HAND: int = 1
 
 static func numbers_at(stage: int) -> StaffNumbers:
 	var row: Array = STAFFS[stage - 1]
-	var made := StaffNumbers.new()
+	var made: StaffNumbers = StaffNumbers.new()
 	made.slots = row[0]
 	made.max_mana = row[1]
 	made.mana_regen = row[2]

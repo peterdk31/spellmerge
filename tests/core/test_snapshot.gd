@@ -520,7 +520,9 @@ func test_a_run_after_another_hits_as_a_fresh_games() -> void:
 		# The run ends: its body leaves (`begin_run` drops the row).
 		used._target_layer[0] = 0
 		used.begin_run()
-		check_equal(_spent_of(used), _spent_of(fresh), "native %s: each shot is spent as it touches the body" % native)
+		var as_fresh: Array[bool] = _spent_of(fresh)
+		check(not as_fresh.has(false), "native %s: in a fresh game each shot is spent as it touches the body" % native)
+		check_equal(_spent_of(used), as_fresh, "native %s: and in a run after another" % native)
 
 
 ## A projectile manager of no game, with `native` loops or GDScript's.

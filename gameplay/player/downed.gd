@@ -114,6 +114,11 @@ func protect(seconds: float) -> void:
 
 
 func _on_depleted(_killer: int) -> void:
+	fall()
+
+
+## It goes down: its health ran out, or its player left while it lay and is back.
+func fall() -> void:
 	if is_down():
 		return
 	actor.set_down(true)

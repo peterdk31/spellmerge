@@ -131,6 +131,8 @@ var _local: Array[LocalInput] = []
 var _sources: Array[FrameSource] = [null, null, null, null]
 ## Per seat: the commands sent since the last tick's start, each `[name, args...]`.
 var _pending: Array[Array] = [[], [], [], []]
+## The seats whose devices move as the next tick starts (`seat_move_requested`): from x to y.
+var _moves: Array[Vector2i] = []
 ## The replay being recorded or played, or null.
 var _tape: ReplayTape = null
 ## While a replay plays: the seats whose virtual device it added (a bit each), to give back.
@@ -202,6 +204,7 @@ func _ready() -> void:
 	events.sim_rate_changed.connect(_on_machine_sim_rate)
 	events.main_menu_requested.connect(_on_main_menu_requested)
 	events.run_checkpoint_chosen.connect(_on_run_checkpoint_chosen)
+	events.seat_move_requested.connect(_on_seat_move_requested)
 
 
 func _exit_tree() -> void:
@@ -415,6 +418,7 @@ func tick(delta: float) -> void:
 	if is_playing():
 		_read_replay(delta)
 	else:
+		_move_seats()
 		_build(delta)
 		if _tape != null:
 			_tape.record_tick(_frames, _recorded_seats())
@@ -969,6 +973,23 @@ func _on_device_left(player: int, _device: int) -> void:
 	_pending[player].append([InputFrame.LEAVE])
 	if not is_playing() and events != null:
 		events.seat_left.emit(player)
+
+
+## A player picked the wizard of another seat (`seat_move_requested`, sent as a tick's commands apply): its device
+## moves as the next tick starts, before its frames, so the seats' LEAVE and JOIN are that tick's and a replay
+## seats them at the same one. Not where another machine or a recording plays the seat.
+func _on_seat_move_requested(from: int, to: int) -> void:
+	if not is_playing() and from >= 0 and from < SEATS and _sources[from] == null:
+		_moves.append(Vector2i(from, to))
+
+
+func _move_seats() -> void:
+	if _moves.is_empty():
+		return
+	for move: Vector2i in _moves:
+		if input != null:
+			input.move_seat(move.x, move.y)
+	_moves.clear()
 
 
 ## The seats `from` became `to` (a bit each): each seat left, then each joined, sent.

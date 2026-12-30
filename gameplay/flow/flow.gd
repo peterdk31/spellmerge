@@ -474,8 +474,8 @@ var world_scaling: WorldScaling = WorldScaling.new()
 ## A biome's secret runes: the secret rooms reached by a rune, no bridge (the owner, 2026-11-20;
 ## `SecretRunes`).
 var runes: SecretRunes = SecretRunes.new()
-## Who may join part way through a run, and who waits for its end (the owner, 2026-11-19; `JoinGate`).
-var joins: JoinGate = JoinGate.new()
+## Who joins a run that is going, and as which wizard (the owner, 2026-12-30; `WizardJoins`).
+var joins: WizardJoins = WizardJoins.new()
 ## The joins between a world's biomes (open-world OW11b): sealed until their biome's boss falls,
 ## hidden ones held unlaid until both their bosses are down (`WorldJoins`).
 var world_joins: WorldJoins = WorldJoins.new()
@@ -593,7 +593,6 @@ func _ready() -> void:
 	fades.events = events
 	boss_joins.events = events
 	runes.events = events
-	joins.events = events
 	world_joins.events = events
 	pockets.events = events
 	chamber_doors.events = events
@@ -616,6 +615,7 @@ func _ready() -> void:
 	events.listen(&"all_cards_requested", _on_all_cards_requested)
 	events.listen(&"map_teleport_requested", _on_map_teleport_requested)
 	events.listen(&"boss_join_requested", _on_boss_join_requested)
+	events.listen(&"wizard_pick_requested", _on_wizard_pick_requested)
 	events.listen(&"starter_pick_requested", _on_starter_pick_requested)
 	events.listen(&"dev_spawn_requested", _on_dev_spawn_requested)
 	events.listen(&"dev_run_requested", _on_dev_run_requested)
@@ -1100,8 +1100,8 @@ func rebuild_derived() -> void:
 	ending.rebuild_derived()
 	# The Armory's stands, reach and picks are told again at the next count.
 	armory.tell_all()
-	# Who waits to join is told as the snapshot has it, in a biome or not.
-	joins.tell_all()
+	# Who chooses a wizard is told as the snapshot has it, in a biome or not.
+	_tell_choices()
 	# How dark each seat's view is, as the snapshot has it.
 	fades.forget()
 	if mode == MODE_RUN:
@@ -2223,43 +2223,106 @@ func _driven_bodies(and_gone: bool = false) -> Array[Node2D]:
 	return out
 
 
-## Add the wizard of a player who joined mid-run: at the room's spawn for joiners when it has them
-## (the hub: beside the altar, where a joining machine's wizards arrive), else at the player spawn
-## farthest from danger, holding what its last wizard of this run left with (`left_players`), or as
-## a fresh one. Ignored while no run is up, and for a slot that already has a wizard.
+## A player joined while something is played. In the hub, and in a run of single rooms, its wizard stands at the
+## room's spawn for joiners when it has them (the hub: beside the altar), else at the player spawn farthest from
+## danger. In a run it comes in right away (the owner, 2026-12-30): as the wizard it chooses among those that
+## wait for a player, or a new one with none waiting. Ignored while nothing is up, and for a slot that has a
+## wizard; once the party goes home, every seat gets its wizard there.
 func _on_player_joined(player: int) -> void:
 	if state == State.IDLE or world == null or _room == null or player < 0 or player >= PLAYER_SLOTS:
 		return
 	if get_wizard(player) != null:
 		return
-	if mode == MODE_RUN and chamber_doors.moved_on():
-		# A chamber run (docs/milestones/chamber-runs.md, CH1e): it comes in with the party's next move, or
-		# now when nobody is left to move.
-		joins.hold(player, chamber_doors.leads_on())
-		if _wizards.is_empty():
-			_let_held_in(chamber_doors.arrivals_in(chamber_doors.room, biome))
-		return
-	if mode == MODE_RUN and biome.map != null and JoinGate.closed(life):
-		# A player has left the biome's start room: this seat waits for the run's end (the owner,
-		# 2026-11-19), its wizard made with everyone's as the next world is.
-		joins.hold(player)
+	if mode == MODE_RUN and biome.map != null:
+		if departure.is_under_way():
+			return
+		if joins.arrived(player) or not _waiting_wizards():
+			_seat_in_run(player)
+		else:
+			joins.choose(player)
+		_tell_choices()
 		return
 	var joiners: PackedVector2Array = _places.joiner_spawns
 	_seat_joiner(player, joiners[player] if player < joiners.size() else _joiner_spawn(_room, player))
 	_foresee_from_hub()
 
 
-## Every seat held from joining a chamber run (`JoinGate`) comes in now, each at its seat's place of
-## `spots`, materializing there as the party does.
-func _let_held_in(spots: PackedVector2Array) -> void:
+## True while a wizard of this run waits for a player, picked by nobody.
+func _waiting_wizards() -> bool:
+	for wizard in PLAYER_SLOTS:
+		if _is_waiting(wizard):
+			return true
+	return false
+
+
+func _is_waiting(wizard: int) -> bool:
+	return wizard >= 0 and wizard < PLAYER_SLOTS and left_players.has(wizard) and get_wizard(wizard) == null and not joins.is_coming(wizard)
+
+
+## Seat `player` picks wizard `wizard` (`wizard_pick_requested`, a command): its own at once; another's as its
+## device has moved to that seat, or at once where a player who still chooses sits there: the two change places.
+## One picked before it stays that player's.
+func _on_wizard_pick_requested(player: int, wizard: int) -> void:
+	if mode != MODE_RUN or state == State.IDLE or biome.map == null or departure.is_under_way() or not joins.is_choosing(player) or not _is_waiting(wizard):
+		return
+	if wizard == player:
+		joins.done(player)
+		_seat_in_run(wizard)
+	elif joins.is_choosing(wizard):
+		joins.done(wizard)
+		_seat_in_run(wizard)
+		events.seat_move_requested.emit(player, wizard)
+	else:
+		joins.expect(wizard, player)
+		events.seat_move_requested.emit(player, wizard)
+	_tell_choices()
+
+
+## Each seat that chooses is told the wizards it may have; with none left it gets a new one at once.
+func _tell_choices() -> void:
+	if events == null:
+		return
+	var waiting: Array[KeptWizard] = []
+	if joins.choosing != 0:
+		for wizard in PLAYER_SLOTS:
+			waiting.append(_wizard_to_keep(wizard) if _is_waiting(wizard) else null)
 	for seat in PLAYER_SLOTS:
-		if not joins.is_held(seat):
-			continue
-		joins.release(seat)
-		_seat_joiner(seat, _on_ground(spots[seat], ChamberDoors.ARRIVE_GROUND))
-		var joiner := get_wizard(seat) as Actor
-		if joiner != null:
-			joiner.find_room()
+		if joins.is_choosing(seat) and not _waiting_wizards():
+			joins.done(seat)
+			_seat_in_run(seat)
+		events.wizard_choice_told.emit(seat, waiting if joins.is_choosing(seat) else ([] as Array[KeptWizard]))
+
+
+## A tick of the joins: a player whose device could not move to the wizard it picked gets its own seat's.
+func _step_joins() -> void:
+	var seat: int = joins.step()
+	if seat != WizardJoins.NONE:
+		if _joined_players().has(seat) and get_wizard(seat) == null:
+			_seat_in_run(seat)
+		_tell_choices()
+
+
+## The wizard of seat `player` comes into the run beside one that stands (else one that is down, else where the
+## last of them left), materializing as a party that arrives does.
+func _seat_in_run(player: int) -> void:
+	var at: Vector2 = joins.left_at
+	for wizard: Node2D in _wizards:
+		var body := wizard as Actor
+		if body != null and is_instance_valid(body) and not body.is_downed():
+			at = Actor.local_place_of(body)
+			break
+		if at == joins.left_at and is_instance_valid(wizard):
+			at = Actor.local_place_of(wizard)
+	if not at.is_finite():
+		at = _joiner_spawn(_room, player)
+	elif projectiles != null and not _wizards.is_empty():
+		# With nobody in play the room may lie unlaid: where the last one stood was clear ground.
+		at = _world_local(WizardJoins.spot_by(_world_global(at), ChamberDoors.ARRIVE_GROUND, projectiles.grid()))
+	_seat_joiner(player, at)
+	var joiner := get_wizard(player) as Actor
+	if joiner != null:
+		joiner.find_room()
+		if not joiner.is_downed():
 			joiner.spawn(MapTeleport.ARRIVE_SECONDS, MapTeleport.ARRIVE_STYLE)
 
 
@@ -2271,6 +2334,9 @@ func _seat_joiner(player: int, at: Vector2) -> void:
 	# What still recharged of its relics recharges on from where it was (the recharge is the item's).
 	var mana: Dictionary = left_players.mana_of(player)
 	var recharges: Array = left_players.recharges_of(player)
+	var health: float = left_players.health[player]
+	var most_health: float = left_players.most_health[player]
+	var down: bool = left_players.down[player] != 0
 	var loadout: PlayerLoadout = left_players.take(player)
 	_parked &= ~(1 << player)
 	if loadout == null and mode == MODE_HUB:
@@ -2296,6 +2362,12 @@ func _seat_joiner(player: int, at: Vector2) -> void:
 		joiner.protect(DownedScript.JOIN_PROTECTION)
 	_downed[player] = false
 	_stand_up_left[player] = -1.0
+	if mode == MODE_RUN and back != null and back.health != null and most_health > 0.0:
+		# As it left: hurt, or down (the owner, 2026-12-30).
+		back.health.rescale(most_health)
+		back.health.reset(health if health > 0.0 else DownedScript.REVIVE_HEALTH)
+		if down and joiner != null:
+			joiner.fall()
 	if _can_be_lost() and _restart_left >= 0.0 and not _all_down():
 		_restart_left = -1.0
 	# Heard at the tick's start: the stone goes out under a joiner before any command is applied.
@@ -2307,11 +2379,14 @@ func _seat_joiner(player: int, at: Vector2) -> void:
 func _on_player_left(player: int) -> void:
 	if player < 0 or player >= PLAYER_SLOTS:
 		return
-	joins.release(player)
+	joins.done(player)
 	var wizard: Node2D = get_wizard(player)
 	if wizard == null:
+		_tell_choices()
 		return
 	_wizards.erase(wizard)
+	if _wizards.is_empty():
+		joins.left_at = _on_ground(Actor.local_place_of(wizard), ChamberDoors.ARRIVE_GROUND)
 	# What it holds is kept for its return in this run (the owner, 2026-11-19: the whole inventory); in
 	# the hub its Armory pick stays too (the owner, 2026-12-04).
 	if state != State.IDLE:
@@ -2343,9 +2418,8 @@ func _on_player_left(player: int) -> void:
 		_drop_stood_presses()
 	if _can_be_lost() and _restart_left < 0.0 and _all_down() and not _stands_up_by_itself():
 		_restart_left = restart_delay()
-	if _wizards.is_empty() and joins.held != 0 and chamber_doors.moved_on():
-		# Nobody is left to take the seats waiting along.
-		_let_held_in(chamber_doors.arrivals_in(chamber_doors.room, biome))
+	# One more wizard waits for a player.
+	_tell_choices()
 
 
 func _on_enemy_died(player: int, enemy: Node, position: Vector2, _shot: int) -> void:
@@ -3454,6 +3528,7 @@ func _clear_run() -> void:
 	world_scaling.clear()
 	chamber_doors.clear()
 	joins.clear()
+	_tell_choices()
 	# Cleared whole, told only when there were joins: a map with none (a chamber run's) has its bosses.
 	var joined: bool = world_joins.joins() > 0
 	world_joins.clear()
@@ -4362,6 +4437,7 @@ func _step_biome(delta: float) -> bool:
 	if gated != GatherDoors.NONE and fades.dark(_gate_seats(gated)) and _ready_to_move_all(_gate_spots(gated)):
 		_open_gate(gated)
 	_step_boss_joins(delta)
+	_step_joins()
 	# Who drives what, asked once for all that is left of the tick (eight times until 2026-12-29): nothing
 	# from here to the map's teleport changes it (a rune moves only a wizard that is there and driven).
 	var driven: Array[Node2D] = _driven_bodies()
@@ -4443,7 +4519,7 @@ func _tell_isle_gifts(room: int, open: bool) -> void:
 
 
 ## A chamber run's doors counted, and the party taken through the one it chose (`ChamberDoors`), its
-## views dark and the next room laid first, as every far move's. The seats waiting to join come along.
+## views dark and the next room laid first, as every far move's.
 func _step_chamber_doors(delta: float) -> void:
 	var ahead: int = chamber_doors.ahead
 	var door: int = chamber_doors.step(delta, _wizards, life, tricks.is_waiting(chamber_doors.room))
@@ -4453,7 +4529,7 @@ func _step_chamber_doors(delta: float) -> void:
 			TreeLater.lay(_lay_pieces)
 		return
 	var spots: PackedVector2Array = chamber_doors.arrivals(door, biome)
-	var seats: int = chamber_doors.seats_of(_wizards) | joins.held
+	var seats: int = chamber_doors.seats_of(_wizards)
 	if fades.gave_up(seats):
 		chamber_doors.vote_again()
 		if laying.hold(_held_pieces()):
@@ -4464,7 +4540,6 @@ func _step_chamber_doors(delta: float) -> void:
 		if not _ready_to_move_all(spots):
 			return
 		chamber_doors.go(door, _wizards, spots, biome, spells, actors, _on_ground)
-		_let_held_in(spots)
 		# The room left goes now, behind the dark (`ChamberDoors.held_pieces`).
 		if laying.hold(_held_pieces()):
 			TreeLater.lay(_lay_pieces)

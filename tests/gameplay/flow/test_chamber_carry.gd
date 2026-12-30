@@ -285,35 +285,23 @@ func test_a_wizards_soul_comes_along_awake() -> void:
 
 # --- Joining ----------------------------------------------------------------------------------------
 
-func test_a_seat_joining_past_the_start_room_arrives_with_the_next_move() -> void:
-	var told: Array = []
-	var hear := func(seat: int, held: bool, next_room: bool) -> void: told.append([seat, held, next_room])
-	_start(1)
-	events.join_held.connect(hear)
-	_at(0, TO_FIGHT)
-	_until_in(ChamberMaps.FIGHT)
-	# Before the party stands in it: the room is not entered yet, but the start room is behind.
-	check(not flow.life.has(ChamberMaps.FIGHT, RoomLife.ENTERED), "still materializing")
+func test_a_seat_joining_in_a_fight_stands_beside_the_party_at_once() -> void:
+	_in_the_fight(1)
+	var foes: int = flow.life.fights[ChamberMaps.FIGHT].enemies.size()
 	input.add_virtual_device(1)
-	_ticks(SECOND)
-	check(_wizard(1) == null and flow.joins.is_held(1), "a seat joining in a fight waits")
-	check_equal(told, [[1, true, true]], "told it comes in with the next room")
-	_beat()
-	_ticks(SECOND)
-	check(_wizard(1) == null, "and still as the room is cleared")
-	_at(0, ChamberMaps.FIGHT_ON)
-	_until_in(ChamberMaps.BOSS)
-	check(_beside_the_entrance(1, ChamberMaps.BOSS), "it arrives beside the party")
-	check(_wizard(1).is_spawning(), "materializing as they do")
-	check_equal(told.back(), [1, false, false], "and waits no more")
-	events.join_held.disconnect(hear)
+	_ticks(1)
+	check(_wizard(1) != null and _wizard(1).room == ChamberMaps.FIGHT, "in the party's room")
+	check(_wizard(1).place().distance_to(_wizard(0).place()) < 60.0, "beside the one who plays")
+	check(_wizard(1).is_spawning(), "materializing")
 	_ticks(SECOND)
 	check(_wizard(1).is_present(), "it plays")
+	check_equal(flow.life.fights[ChamberMaps.FIGHT].enemies.size(), foes, "the foes are as many as they were")
 	_wizard(0).health.hold(false)
 	_down(0)
 	_wizard(0).set_place(_wizard(1).place() + Vector2(12.0, 0.0))
 	_ticks(5)
 	check(Downed.of(_wizard(0)).revive_progress() > 0.0, "and revives, as any teammate")
+	_wizard(0).health.hold(true)
 
 
 func test_a_seat_joining_in_the_start_room_plays_at_once_even_in_the_dark() -> void:
@@ -334,7 +322,7 @@ func test_a_seat_joining_in_the_start_room_plays_at_once_even_in_the_dark() -> v
 		check(_beside_the_entrance(seat, ChamberMaps.FIGHT), "seat %d went along" % seat)
 
 
-func test_a_seat_joining_in_the_dark_arrives_with_that_move() -> void:
+func test_a_seat_joining_in_the_dark_goes_along() -> void:
 	_in_the_fight(1)
 	_beat()
 	_at(0, ChamberMaps.FIGHT_ON)
@@ -342,28 +330,23 @@ func test_a_seat_joining_in_the_dark_arrives_with_that_move() -> void:
 	_ticks(3)
 	input.add_virtual_device(1)
 	_ticks(1)
-	check(flow.joins.is_held(1), "held for a moment")
+	check(_wizard(1) != null, "it is there")
 	_until_in(ChamberMaps.BOSS, SECOND)
 	check(_beside_the_entrance(1, ChamberMaps.BOSS), "and arrives with the party")
 
 
-func test_a_seat_joining_in_the_last_boss_room_waits_for_the_runs_end() -> void:
+func test_a_seat_joins_in_the_last_boss_room() -> void:
 	_in_the_fight(1)
 	_beat()
 	_at(0, ChamberMaps.FIGHT_ON)
 	_until_in(ChamberMaps.BOSS)
 	_ticks(SECOND)
-	var told: Array = []
-	var hear := func(seat: int, held: bool, next_room: bool) -> void: told.append([seat, held, next_room])
-	events.join_held.connect(hear)
 	input.add_virtual_device(1)
-	_ticks(SECOND)
-	events.join_held.disconnect(hear)
-	check(_wizard(1) == null, "no move is to come")
-	check_equal(told, [[1, true, false]], "told it joins after the run")
+	_ticks(1)
+	check(_wizard(1) != null and _wizard(1).room == ChamberMaps.BOSS, "the boss's fight too")
 
 
-func test_a_returning_player_arrives_with_what_it_left_with() -> void:
+func test_a_returning_player_picks_its_wizard_and_has_what_it_left_with() -> void:
 	_in_the_fight(2)
 	check(_wizard(1).inventory.add(ItemStack.of(ItemKinds.POTION, &"healing", 2)), "it holds two potions more")
 	var left_with: PlayerLoadout = PlayerController.loadout_of(_wizard(1))
@@ -371,40 +354,24 @@ func test_a_returning_player_arrives_with_what_it_left_with() -> void:
 	_ticks(2)
 	input.add_virtual_device(1)
 	_ticks(2)
-	check(flow.joins.is_held(1), "it waits for the next move")
-	_beat()
-	_at(0, ChamberMaps.FIGHT_ON)
-	_until_in(ChamberMaps.BOSS)
-	check(_beside_the_entrance(1, ChamberMaps.BOSS), "back beside the party")
+	check(flow.joins.is_choosing(1) and _wizard(1) == null, "it chooses")
+	events.wizard_pick_requested.emit(1, 1)
+	_ticks(1)
+	check(_wizard(1) != null and _wizard(1).room == ChamberMaps.FIGHT, "back beside the party")
 	check(PlayerController.loadout_of(_wizard(1)).equals(left_with), "holding what it left with")
 
 
-func test_a_held_seat_that_leaves_does_not_arrive() -> void:
-	_in_the_fight(1)
-	input.add_virtual_device(1)
-	_ticks(2)
-	input.leave(1)
-	_ticks(2)
-	_beat()
-	_at(0, ChamberMaps.FIGHT_ON)
-	_until_in(ChamberMaps.BOSS)
-	check(_wizard(1) == null, "nobody came")
-
-
-func test_a_seat_comes_in_at_once_when_nobody_is_left_playing() -> void:
+func test_a_seat_comes_in_when_nobody_is_left_playing() -> void:
 	_in_the_fight(1)
 	_beat()
-	input.add_virtual_device(1)
-	_ticks(2)
-	check(flow.joins.is_held(1), "it waits for the party")
+	var at: Vector2 = _wizard(0).place()
 	input.leave(0)
-	_ticks(2)
-	check(_beside_the_entrance(1, ChamberMaps.FIGHT), "the party gone, it comes in where they were")
-	input.leave(1)
 	_ticks(PieceLaying.UNLAY_TICKS + SECOND)
 	input.add_virtual_device(0)
+	_ticks(1)
+	events.wizard_pick_requested.emit(0, 0)
 	_ticks(SECOND)
-	check(_beside_the_entrance(0, ChamberMaps.FIGHT), "and one joining an empty run does too")
+	check(_wizard(0) != null and _wizard(0).place().distance_to(at) < 40.0, "where it left")
 	check(flow.biome.is_laid(ChamberMaps.FIGHT), "the room laid round it")
 	check(_wizard(0).is_present(), "and plays")
 	_at(0, ChamberMaps.FIGHT_ON)
@@ -444,7 +411,7 @@ func _hash_after(ticks: int) -> int:
 
 
 ## A party with everything the move turns or carries: a foe possessed, a teammate down, an offer lying, a
-## seat waiting to join. At the count's start.
+## seat choosing its wizard. At the count's start.
 func _laden() -> void:
 	var foe: Actor = _in_the_fight(2)[0]
 	check(Possession.begin(_wizard(0), foe, 1000.0) != null, "possessed")
@@ -454,7 +421,11 @@ func _laden() -> void:
 	_down(1)
 	input.add_virtual_device(2)
 	_ticks(1)
-	check(flow.joins.is_held(2), "a seat waits")
+	input.leave(2)
+	_ticks(1)
+	input.add_virtual_device(2)
+	_ticks(1)
+	check(flow.joins.is_choosing(2), "a seat chooses")
 	_at(0, ChamberMaps.FIGHT_ON)
 	_ticks(SECOND / 2)
 

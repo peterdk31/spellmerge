@@ -58,7 +58,8 @@ extends RefCounted
 ## of them, the idle rows together are one leaf, their indices (`_idle_rows`).
 ## A body walked as an area that is at rest (`rest_leaf()` gives an array, not null: an actor that
 ## is still and as it was made, a standing prop; props W2) is that array's values, not its
-## members. A snapshot does not use it: it saves every body whole.
+## members. A snapshot saves every body whole, but may use
+## a record made ticks before while those values are the same (`SnapshotAhead`).
 ## Anything else is a **problem**, named by its path and what it holds: a node that is not the
 ## holder's own (a service: DERIVED; another area's body: REFS), a node of a script outside the
 ## simulation, a Callable, a Signal, an RID or another engine object (a mesh, a material).

@@ -52,8 +52,8 @@ extends RefCounted
 ##
 ## **Its cost:** one pause of the game that is copied, so the copy is made natively where the module is (`Taker`).
 ##
-## It runs in tests, tools, replays and later the netcode, never in a normal build's tick. The
-## bytes a join sends are the netcode's (a strict decoder; scripts and content checked by path).
+## It runs in tests, tools, replays and later the netcode, never in a normal build's tick. As bytes for
+## another machine it is `StateWriter`'s and `StateReader`'s.
 
 const ActorsScript := preload("res://core/actors/actors.gd")
 
@@ -161,11 +161,12 @@ var problems: PackedStringArray = PackedStringArray()
 
 
 ## The state of `areas` (name to object: `Tick.state_areas()`, or a test world's). `world` is the
-## node the bodies' parents are named under (the tree's root in the game).
-static func take(of_areas: Dictionary, world: Node = null) -> Snapshot:
+## node the bodies' parents are named under (the tree's root in the game); `ahead` holds what was made ready in the
+## ticks before (`SnapshotAhead`), which makes it quicker and nothing else.
+static func take(of_areas: Dictionary, world: Node = null, ahead: SnapshotAhead = null) -> Snapshot:
 	assert(not SimDoors.watched or SimDoors.called(&"Snapshot.take"))
 	var snapshot := Snapshot.new()
-	Taker.new(snapshot, of_areas, world).take_all()
+	Taker.new(snapshot, of_areas, world).take_all(ahead)
 	if not snapshot.problems.is_empty():
 		# Something cannot be saved: taken once more, with the path of each.
 		snapshot = Snapshot.new()
@@ -250,13 +251,18 @@ class Taker:
 				if node != null:
 					_ids[node.get_instance_id()] = open[i]
 
-	func take_all() -> void:
+	func take_all(ahead: SnapshotAhead = null) -> void:
 		for name: Variant in _areas:
 			var area: Object = _areas[name]
 			if area == null or not is_instance_valid(area):
 				continue
+			var made: SnapshotAhead.Ready = ahead.take(String(name), area as Node, _numbers) if ahead != null and area is Node else null
+			if made != null:
+				_snapshot.bodies.append(made.body)
+				_snapshot.areas[String(name)] = made.record
+				continue
 			if Snapshot.is_body(area, _table):
-				_body(String(name), area as Node)
+				_snapshot.bodies.append(body_of(String(name), area as Node))
 			_snapshot.areas[String(name)] = _object(String(name), area, null, true)
 		for link in _object_refs:
 			if _numbers.has(link.instance):
@@ -265,7 +271,7 @@ class Taker:
 				Snapshot._problem(_snapshot.problems, "a reference", "points at an object of a script the snapshot holds nowhere", "keep that object in a state member, or add the reference to DERIVED")
 
 	## How to make the body `node` (the area `area`) again.
-	func _body(area: String, node: Node) -> void:
+	func body_of(area: String, node: Node) -> Body:
 		var body := Body.new()
 		body.area = area
 		body.id = int(node.get(&"id"))
@@ -283,7 +289,25 @@ class Taker:
 			body.parent = _world.get_path_to(parent)
 		for added: Node in StateWalk.added_in_play(node):
 			body.added.append([node.get_path_to(added.get_parent()), added.name, added.get_script()])
-		_snapshot.bodies.append(body)
+		return body
+
+	## From here on, what it takes is numbered as if nothing was taken before (`SnapshotAhead`).
+	func alone() -> void:
+		_numbers.clear()
+		_object_refs.clear()
+		_snapshot.problems.clear()
+
+	## Whether what was taken since `alone` is whole and names no object outside it.
+	func is_alone() -> bool:
+		return _snapshot.problems.is_empty() and _object_refs.is_empty()
+
+	## The number of each object taken, in their order.
+	func numbers() -> Dictionary[int, int]:
+		return _numbers
+
+	## The record of one area.
+	func area(name: String, object: Object) -> Variant:
+		return _object(name, object, null, true)
 
 	## A value of a state member of `holder`.
 	func _value(path: String, value: Variant, holder: Object) -> Variant:
@@ -738,6 +762,9 @@ class Restorer:
 					return null
 			elif _reusable(now, record.of):
 				target = now
+			elif not StateForm.may_make(record.of):
+				Snapshot._problem(problems, record.of.resource_path, "takes arguments and is not there in the world", "make the world of the same kind before restoring")
+				return null
 			else:
 				target = record.of.new()
 			_write(record, target)
@@ -788,10 +815,22 @@ class Restorer:
 			Snapshot._problem(problems, "actor %d/%s" % [ref.id, ref.path], "is pointed at but is not in the restored world", "add nodes in play under the body (Snapshot's bodies)")
 		return at
 
-	static func _set_at(container: Variant, key: Variant, value: Variant) -> void:
+	func _set_at(container: Variant, key: Variant, value: Variant) -> void:
+		if not container is Object and not _may_hold(container, value):
+			Snapshot._problem(problems, str(value), "is pointed at by a list or a table of another type", "point at what the list is declared to hold")
+			return
 		if container is Object:
 			(container as Object).set(key, value)
 		elif typeof(container) == TYPE_ARRAY:
 			(container as Array)[key] = value
 		elif typeof(container) == TYPE_DICTIONARY:
 			(container as Dictionary)[key] = value
+
+	## Whether a typed list, or a table of typed values, takes the object `value`.
+	static func _may_hold(container: Variant, value: Variant) -> bool:
+		var is_list: bool = typeof(container) == TYPE_ARRAY
+		var native: StringName = container.get_typed_class_name() if is_list else container.get_typed_value_class_name()
+		var of: Variant = container.get_typed_script() if is_list else container.get_typed_value_script()
+		if value == null or native == &"":
+			return true
+		return is_instance_of(value, of) if of != null else (value as Object).is_class(native)

@@ -40,3 +40,8 @@ func whole_damage() -> float:
 
 func is_empty() -> bool:
 	return spells.is_empty()
+
+
+## What is wrong with this state another machine sent, before it is taken (`StateReader`; core/sim/README.md, "The state on the wire").
+static func state_problem(state: Dictionary[StringName, Variant], _now: Object) -> String:
+	return StateForm.many_problem(state, [&"repeats"])

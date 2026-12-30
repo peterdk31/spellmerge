@@ -137,6 +137,10 @@ var started: bool = false
 ## Physics steps pumped, and when `stay_heard` last sent a ping.
 var _pumps: int = 0
 var _pinged_at: float = 0.0
+## By seat, the presses made while the host stood, not sent yet.
+var _kept_presses: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+## By player's number, the device that had it last.
+var _last_device: PackedInt32Array = PackedInt32Array([_NO_DEVICE, _NO_DEVICE, _NO_DEVICE, _NO_DEVICE])
 ## When the host's newest tick came, and until when it last stood (STANDS_MS).
 var _ticked_at: float = -1.0
 var _stood_until: float = -1.0
@@ -219,20 +223,29 @@ func release_devices(rejoin: bool = false) -> void:
 ## The device `device` wants to play: it becomes one of this machine's players and the host is
 ## asked for a seat. Nothing happens for one that asks or plays already, or with four players.
 func ask(device: int) -> void:
-	var free: int = -1
-	for number in _players.size():
-		if _players[number] == null:
-			free = number if free < 0 else free
-		elif _players[number].device == device:
+	for player in _players:
+		if player != null and player.device == device:
 			return
+	var free: int = _number_for(device)
 	if free < 0:
 		return
+	_last_device[free] = device
 	var player := Player.new()
 	player.device = device
 	_asks = (_asks + 1) & 0xff
 	player.asked = _asks
 	_players[free] = player
 	_say_ask(free)
+
+
+## The number a player on `device` gets: the one it had last, as the host knows a player's last seat by it
+## (`NetGuest`), else one nobody has had, else the lowest free; -1 with four players.
+func _number_for(device: int) -> int:
+	for wanted: int in [device, _NO_DEVICE]:
+		for number in _players.size():
+			if _players[number] == null and _last_device[number] == wanted:
+				return number
+	return _players.find(null)
 
 
 ## The ask of this machine's player `number` goes out. With the host gone it reaches nobody; the player is still
@@ -321,10 +334,17 @@ func send_frame(tick: int, frame: InputFrame) -> void:
 	if problem != "" or not link.is_open():
 		return
 	var began: int = Time.get_ticks_usec()
-	_presses[seat].sent(frame, _pumps)
 	if first:
 		_last_for = maxi(tick + _delay.step(), _last_for)
 		_count_delay()
+	# While the host stands (it lays a run's rooms) it uses none of them, and they would pile up there. Only a
+	# command goes out; the presses wait for the next frame sent, as the game's own do through a tick that stands.
+	frame.pressed_bits |= _kept_presses[seat]
+	if _host_stood(0) and frame.commands.is_empty():
+		_kept_presses[seat] = frame.pressed_bits
+		return
+	_kept_presses[seat] = 0
+	_presses[seat].sent(frame, _pumps)
 	_send(NetMessage.of_frame(_last_for, frame.to_bytes()))
 	stats.net_usec += Time.get_ticks_usec() - began
 
@@ -414,6 +434,7 @@ func _take_header(message: NetMessage) -> String:
 	replay = run
 	started = true
 	_headers = 1
+	_host_ticks()
 	return ""
 
 
@@ -437,6 +458,7 @@ func _play_next() -> void:
 	_sent_at = -1
 	for seat in Replay.SEATS:
 		_presses[seat] = null
+		_kept_presses[seat] = 0
 	_send(NetMessage.of_run(_headers))
 
 
@@ -457,7 +479,7 @@ func _take_lobby(message: NetMessage) -> void:
 		if player == null:
 			continue
 		var given: int = message.holders.find(number)
-		if given >= 0 and player.sat and player.seat != given:
+		if given >= 0 and player.seat >= 0 and player.seat != given and not player.left:
 			movers.append(player)
 		elif given >= 0:
 			player.seat = given
@@ -469,7 +491,7 @@ func _take_lobby(message: NetMessage) -> void:
 
 
 ## The players `movers` picked wizards of other seats, and the host moved them there (`holders`): each one's device
-## leaves its seat, and the seat it goes to is made free for it. `_seat_players` then seats them. Each is asked for
+## leaves its seat (if it sat on it yet), and the seat it goes to is made free for it. `_seat_players` then seats them. Each is asked for
 ## again, which tells the host that its frames are its new seat's from here (`NetGuest.hold_moved`); one whose device
 ## has left meanwhile is not: the leave is said once more for the seat it left.
 func _move(movers: Array[Player], holders: PackedByteArray) -> void:
@@ -477,14 +499,17 @@ func _move(movers: Array[Player], holders: PackedByteArray) -> void:
 		return
 	var coming: int = 0
 	for player in movers:
-		# No longer this machine's before its device leaves: nobody left the game.
-		feed.local_seats &= ~(1 << player.seat)
-		player.left = input.device_of(player.seat) != player.device
-		player.waits = not player.left and input.is_waiting(player.seat)
-		if player.left:
-			_say_left(player.seat)
-		else:
-			input.leave(player.seat)
+		# One not seated here yet (somebody still sat there) has nothing to leave.
+		if player.sat:
+			# No longer this machine's before its device leaves: nobody left the game.
+			feed.local_seats &= ~(1 << player.seat)
+			_kept_presses[player.seat] = 0
+			player.left = input.device_of(player.seat) != player.device
+			player.waits = not player.left and input.is_waiting(player.seat)
+			if player.left:
+				_say_left(player.seat)
+			else:
+				input.leave(player.seat)
 		player.seat = holders.find(_players.find(player))
 		player.sat = false
 		coming |= 1 << player.seat
@@ -514,6 +539,7 @@ func _let_go(number: int) -> void:
 	if player == null or not player.sat:
 		return
 	feed.local_seats &= ~(1 << player.seat)
+	_kept_presses[player.seat] = 0
 	if input.device_of(player.seat) == player.device:
 		input.leave(player.seat)
 

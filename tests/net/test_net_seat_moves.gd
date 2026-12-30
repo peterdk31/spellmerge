@@ -13,6 +13,7 @@ const DT: float = 1.0 / 60.0
 const HOST_PAD: int = 3
 const PAD_A: int = 5
 const PAD_B: int = 6
+const PAD_C: int = 7
 const FREE: int = InputManagerScript.NO_DEVICE
 
 
@@ -296,6 +297,75 @@ func test_a_host_whose_run_is_over_does_not_hold_its_guests() -> void:
 		_host.stay_heard()
 		_step_guest(one)
 	check_equal(one.client.reason, OnlineWhy.SILENT, "let go after ten seconds")
+
+
+func test_a_long_stand_piles_up_no_frames_whatever_the_delay() -> void:
+	var one: Machine = _guest([PAD_A, PAD_B, PAD_C], 12)
+	_start()
+	_steps(60)
+	for i in 1500:
+		_now += DT * 1000.0
+		_host.stay_heard()
+		_step_guest(one)
+	var from: int = _host.replay.tick_count()
+	one.press(PAD_B, true, JOY_BUTTON_RIGHT_SHOULDER)
+	_step_guest(one)
+	one.press(PAD_B, false, JOY_BUTTON_RIGHT_SHOULDER)
+	_step_guest(one)
+	one.input.leave(3)
+	_steps(200)
+	_check_whole()
+	check_equal(_pressed_since(from), [2], "a press made while it stood comes once it goes on")
+	check_equal([_host.guests[0].seats, _pressed_by(one, PAD_A)], [0b0110, [1]], "a leave too, and they play on")
+
+
+## Its machine is behind: the seat it is given is still somebody's there, and before that is over the host moves it.
+func test_a_player_moved_before_its_machine_has_seated_it() -> void:
+	var one: Machine = _guest([PAD_A])
+	var two: Machine = _guest([PAD_B])
+	_start()
+	one.input.leave(1)
+	# Guest two hears nothing from here until it steps again; its second player asks and is given seat 1.
+	for i in 30:
+		if i == 20:
+			two.press(PAD_C)
+		_now += DT * 1000.0
+		for n in _here.frames.begin_step(DT):
+			_here.frames.tick(DT)
+			_host.after_tick()
+		_step_guest(one)
+	check_equal(_host.guests[1].seat_of(1), 1, "given the seat that is free on the host")
+	# It reads the host's word, and plays none of its ticks yet.
+	two.client.pump()
+	check(two.input.player_of(PAD_C) == InputManagerScript.NO_PLAYER, "not seated: the other still sits there")
+	_here.bus.seat_move_requested.emit(1, 0)
+	_steps(40)
+	check_equal([two.devices()[0], _here.devices()[1]], [PAD_C, HOST_PAD], "each on the other's seat")
+	check_equal(_pressed_by(two, PAD_C), [0], "and it plays")
+	_check_whole()
+
+
+func test_two_who_come_back_in_the_other_order_get_their_own_seats() -> void:
+	var one: Machine = _guest([PAD_A, PAD_B])
+	_start()
+	one.input.leave(1)
+	one.input.leave(2)
+	_steps(20)
+	one.press(PAD_B)
+	_steps(20)
+	one.press(PAD_A)
+	_steps(20)
+	check_equal(one.devices(), [-1, PAD_A, PAD_B, FREE], "each its own")
+	one.input.leave(1)
+	_steps(20)
+	one.press(PAD_C)
+	_steps(20)
+	one.input.leave(one.input.player_of(PAD_C))
+	_steps(20)
+	one.press(PAD_A)
+	_steps(20)
+	check_equal(one.devices()[1], PAD_A, "one who came in between takes nobody's number while there is another")
+	_check_whole()
 
 
 func test_a_moved_player_may_leave_and_gets_its_last_seat_back() -> void:

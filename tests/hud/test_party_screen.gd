@@ -1,0 +1,146 @@
+extends "res://tests/support/suite.gd"
+## The party screen of a saved run (hud/menus/party/party_screen.gd; the owner, 2026-12-30): players join with
+## real devices, scroll, pick, go back, and start on their wizards' seats.
+
+const EventsScript := preload("res://core/events/events.gd")
+const InputManagerScript := preload("res://core/input/input_manager.gd")
+const PartyScript := preload("res://hud/menus/party/party_screen.gd")
+const SpotScript := preload("res://hud/menus/party/party_spot.gd")
+const KEYBOARD: int = InputManagerScript.KEYBOARD
+const DT: float = 1.0 / 60.0
+
+var _input: InputManagerScript
+var _party: PartyScript
+var _started: Array[int] = []
+var _closed: Array[bool] = []
+
+
+func before_each() -> void:
+	_input = own(InputManagerScript.new()) as InputManagerScript
+	_party = own(PartyScript.new()) as PartyScript
+	_party.events = own(EventsScript.new()) as EventsScript
+	_party.input = _input
+	_party.registry = root.get_node("Registry")
+	root.add_child(_party)
+	_party.set_process(false)
+	_started.clear()
+	_closed.clear()
+	_party.started.connect(func(seat: int) -> void: _started.append(seat))
+	_party.closed.connect(func() -> void: _closed.append(true))
+
+
+func _open(seats: Array, device: int = KEYBOARD) -> void:
+	var saved := SavedRun.new()
+	saved.problem = ""
+	for seat: int in seats:
+		saved.wizards[seat] = KeptWizard.new()
+		saved.wizards[seat].health = 50.0
+		saved.wizards[seat].max_health = 100.0
+	_party.open(saved, device)
+	_party.set_process(false)
+
+
+func _frames(count: int) -> void:
+	for _i in count:
+		_party.step(DT)
+
+
+func _pad(device: int, button: JoyButton) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.device = device
+		event.button_index = button
+		event.pressed = down
+		_input.handle_event(event)
+		_frames(1)
+
+
+func _key(key: Key) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = key
+		event.pressed = down
+		_input.handle_event(event)
+		_frames(1)
+
+
+func test_alone_with_one_wizard_one_press_starts() -> void:
+	_open([2])
+	check_equal(_party.spot(0).shows, SpotScript.Shows.PICKED, "picked already")
+	_key(KEY_ENTER)
+	check_equal(_started, [2], "started")
+	check_equal(_input.device_of(2), KEYBOARD, "the keyboard plays that wizard's seat")
+	check(not _party.visible, "and the screen is gone")
+
+
+func test_who_chose_the_save_starts_on_the_first_wizard() -> void:
+	_input.join(5)
+	_input.join(7)
+	_open([1, 3], 7)
+	check_equal([_input.device_of(0), _input.device_of(1)], [7, InputManagerScript.NO_DEVICE], "that pad alone has joined")
+	check_equal(_party.spot(0).picker.choice(), 1, "on the first saved wizard")
+	check_equal(_party.spot(1).shows, SpotScript.Shows.EMPTY, "the rest press to join")
+
+
+## A pad, the keyboard and another pad: scrolled, taken, left, joined again, and started on each its seat.
+func test_three_join_pick_and_start() -> void:
+	_open([0, 1, 2], 4)
+	_key(KEY_ENTER)
+	check_equal(_party.spot(1).shows, SpotScript.Shows.CHOOSING, "the press that joined picks nothing")
+	_pad(4, JOY_BUTTON_DPAD_RIGHT)
+	check_equal(_party.spot(0).picker.choice(), 1, "scrolled")
+	check_equal(_party.spot(1).picker.choice(), 1, "two may look at one")
+	_pad(4, JOY_BUTTON_A)
+	check_equal(_party.spot(1).picker.choice(), 2, "taken: the other goes on to the next")
+	_pad(4, JOY_BUTTON_A)
+	check_equal(_started, [], "nobody starts while one chooses")
+	_key(KEY_A)
+	check_equal(_party.spot(1).picker.choice(), 0, "back to the first")
+	_key(KEY_ENTER)
+	_pad(9, JOY_BUTTON_A)
+	check_equal(_party.spot(2).picker.choice(), 2, "the third has the one that is left")
+	_pad(9, JOY_BUTTON_B)
+	check(not _input.is_joined(2), "and leaves")
+	_pad(9, JOY_BUTTON_A)
+	_pad(9, JOY_BUTTON_A)
+	_pad(9, JOY_BUTTON_A)
+	check_equal(_started, [2], "the last one started")
+	check_equal([_input.device_of(0), _input.device_of(1), _input.device_of(2)], [KEYBOARD, 4, 9], "each on its wizard's seat")
+
+
+func test_one_more_than_the_wizards_gets_a_new_one() -> void:
+	_open([0])
+	_pad(3, JOY_BUTTON_A)
+	check_equal(_party.spot(1).shows, SpotScript.Shows.NEW, "new, at once")
+	_pad(3, JOY_BUTTON_A)
+	check_equal([_started, _input.device_of(1)], [[1], 3], "ready to start")
+
+
+func test_back_again_and_again_closes() -> void:
+	_open([0])
+	_key(KEY_E)
+	check_equal([_party.spot(0).shows, _closed], [SpotScript.Shows.CHOOSING, []], "back to choosing")
+	_key(KEY_E)
+	check_equal([_closed, _party.visible, _input.joined_count()], [[true], false, 0], "nobody left: the picker")
+
+
+func test_a_pad_that_goes_frees_its_wizard() -> void:
+	_open([0, 1])
+	_pad(3, JOY_BUTTON_A)
+	_pad(3, JOY_BUTTON_A)
+	check_equal(_party.spot(1).shows, SpotScript.Shows.PICKED, "picked")
+	_input._on_joy_connection_changed(3, false)
+	_frames(1)
+	check_equal([_party.spot(1).shows, _party.choice.to_be_had()[1] != null], [SpotScript.Shows.EMPTY, true], "its wizard is to be had again")
+	_key(KEY_ENTER)
+	_key(KEY_ENTER)
+	check_equal(_started, [0], "and the other starts without it")
+
+
+func test_a_spot_fades_from_look_to_look() -> void:
+	_open([0, 1])
+	_pad(3, JOY_BUTTON_A)
+	var share: float = _party.spot(1).share_of(SpotScript.Shows.CHOOSING)
+	check(share > 0.0 and share < 1.0, "fading in")
+	_frames(20)
+	check_equal([_party.spot(1).share_of(SpotScript.Shows.CHOOSING), _party.spot(1).share_of(SpotScript.Shows.EMPTY)], [1.0, 0.0], "there")

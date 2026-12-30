@@ -301,6 +301,9 @@ signal tailless_motes_changed(pool: int)
 ## flow, which starts it, and core/input, which joins the keyboard first. A run's start, as
 ## `play_requested` is (`Replay.STARTS`), not a command.
 signal hub_requested(player: int)
+## Sender: hud (the save picker, the main menu). What does the saved run `checkpoint` show, and can it go on?
+## Flow fills in `told` before the sending is over, and touches nothing else. Not in a run.
+signal saved_run_asked(checkpoint: RunCheckpoint, told: SavedRun)
 ## Sender: whoever continues a saved run, just before `run_continue_requested`: the run as it was saved
 ## (`RunCheckpoint`, core/sim; run saves, docs/milestones/run-saves.md), read whole already. This machine's
 ## own, never a command. Heard by the frames service, which gives it to the start (a recording's header

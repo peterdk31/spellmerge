@@ -1478,3 +1478,18 @@ func test_a_seat_outside_the_four_has_nothing() -> void:
 		check(not manager.is_action_pressed(player, &"staff_2"), "player %d has no cast" % player)
 		check(not manager.is_action_just_pressed(player, &"staff_2"), "player %d has no just-pressed cast" % player)
 		check(not manager.leave(player), "player %d cannot leave" % player)
+
+
+## The devices of a menu's players change places all at once (`take_seats`): round in a ring, or onto free seats.
+func test_take_seats_moves_every_device_at_once() -> void:
+	manager.join_as(InputManagerScript.KEYBOARD, 0)
+	manager.join_as(3, 1)
+	manager.join_as(4, 2)
+	check(manager.take_seats(PackedInt32Array([1, 2, 0, -1])), "round")
+	check_equal([manager.device_of(0), manager.device_of(1), manager.device_of(2)], [4, InputManagerScript.KEYBOARD, 3], "each on the next")
+	check(not manager.take_seats(PackedInt32Array([1, -1, -1, -1])), "two on one seat: no")
+	check_equal(manager.device_of(0), 4, "and nothing changed")
+	check(manager.take_seats(PackedInt32Array([3, -1, -1, -1])), "a free one")
+	check_equal([manager.device_of(0), manager.device_of(3)], [InputManagerScript.NO_DEVICE, 4], "moved")
+	manager.add_virtual_device(0)
+	check(not manager.take_seats(PackedInt32Array([2, -1, 0, -1])), "a virtual device stays its seat's")

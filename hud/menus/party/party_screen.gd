@@ -1,0 +1,267 @@
+extends Control
+## The party screen (run saves RS6, docs/milestones/run-saves.md, "Several players and online"): between the save
+## picker and a saved run, four spots (`party_spot.gd`) where players join and pick the wizard they play. The main
+## menu opens it and goes on with `started` (the run) or `closed` (the picker again). The rules are `PartyChoice`'s.
+##
+## A device joins by its press to join (`InputManager`), each spot a seat; its seat then moves its spot alone. Left and
+## right scroll, A picks, B goes back a step. Who chose the save has joined already; with one saved wizard it is
+## picked too, so one press starts. Once every player has picked, any of them starts: the devices take their
+## wizards' seats (`InputManager.take_seats`) and `started` tells who asked, by the new seat.
+##
+## Real time, drawing and menus only, outside the simulation.
+
+const EventsScript := preload("res://core/events/events.gd")
+const InputManagerScript := preload("res://core/input/input_manager.gd")
+const RegistryScript := preload("res://core/registry/registry.gd")
+const PartyChoiceScript := preload("res://hud/menus/party/party_choice.gd")
+const SpotScript := preload("res://hud/menus/party/party_spot.gd")
+const ActionRowScript := preload("res://hud/widgets/action_row.gd")
+const MenuStepperScript := preload("res://core/ui_focus/menu_stepper.gd")
+const PICTURE_THEME: Theme = preload("res://hud/theme/picture_theme.tres")
+
+const SEATS: int = 4
+const LEFT: float = 24.0
+const GAP: float = 6.0
+const TITLE: String = "Who plays?"
+const PICK: StringName = &"accept"
+const BACK: StringName = &"back"
+
+## Every player has picked and one started: `starter` is its seat now.
+signal started(starter: int)
+## Nobody is left: the save picker again.
+signal closed()
+
+var events: EventsScript = null
+var input: InputManagerScript = null
+var registry: RegistryScript = null
+
+var choice: PartyChoiceScript = null
+var _spots: Array[SpotScript] = []
+var _steppers: Array[MenuStepperScript] = []
+## By seat, the presses already heard, so the one that joined picks nothing.
+var _picks: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+var _backs: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+
+
+func _init() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	theme = PICTURE_THEME
+	var side := MarginContainer.new()
+	side.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	side.add_theme_constant_override(&"margin_left", int(LEFT))
+	add_child(side)
+	var lines := VBoxContainer.new()
+	lines.name = "Lines"
+	lines.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	lines.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lines.add_theme_constant_override(&"separation", int(GAP))
+	side.add_child(lines)
+	var title := Label.new()
+	title.name = "Title"
+	title.text = TITLE
+	lines.add_child(title)
+	var grid := GridContainer.new()
+	grid.name = "Spots"
+	grid.columns = 2
+	grid.add_theme_constant_override(&"h_separation", int(GAP))
+	grid.add_theme_constant_override(&"v_separation", int(GAP))
+	lines.add_child(grid)
+	for seat in SEATS:
+		var spot := SpotScript.new()
+		spot.name = "Spot%d" % (seat + 1)
+		grid.add_child(spot)
+		_spots.append(spot)
+		_steppers.append(MenuStepperScript.new())
+	visible = false
+	set_process(false)
+
+
+## The party of the saved run `saved`, `device` (who chose the save) joined on the first spot; every other device
+## presses to join.
+func open(saved: SavedRun, device: int = InputManagerScript.KEYBOARD) -> void:
+	if input == null:
+		input = get_node_or_null(^"/root/PlayerInput") as InputManagerScript
+	choice = PartyChoiceScript.new(saved.wizards.duplicate())
+	for spot: SpotScript in _spots:
+		spot.bind(input, registry)
+		spot.show_as(SpotScript.Shows.EMPTY, true)
+	visible = true
+	modulate.a = 0.0
+	set_process(true)
+	if input == null:
+		return
+	for seat in SEATS:
+		input.leave(seat)
+	input.join_asker = _seat_device
+	if input.is_virtual(device):
+		input.add_virtual_device(0)
+	else:
+		input.join_as(device, 0)
+	_join(0)
+	var first: int = _first_free()
+	_spots[0].picker.offer(choice.to_be_had(), first)
+	if saved.players() == 1:
+		choice.pick(0, first)
+	_show_all(true)
+
+
+## Seat `seat`'s spot (tests and screenshots read it).
+func spot(seat: int) -> SpotScript:
+	return _spots[seat]
+
+
+func _process(delta: float) -> void:
+	step(delta)
+
+
+func _exit_tree() -> void:
+	if visible and input != null:
+		_shut()
+
+
+## A frame: who joined or left, what each player pressed, the looks.
+func step(delta: float) -> void:
+	if choice == null or input == null:
+		return
+	var changed: bool = false
+	modulate.a = move_toward(modulate.a, 1.0, delta / SpotScript.FADE_SECONDS)
+	for seat in SEATS:
+		if input.is_waiting(seat):
+			# Its gamepad is gone: nobody waits for it here, it presses to join again.
+			input.leave(seat)
+		if input.is_joined(seat) != choice.is_in(seat):
+			changed = true
+			if input.is_joined(seat):
+				_join(seat)
+			else:
+				choice.leave(seat)
+	for seat in SEATS:
+		if visible and choice.is_in(seat):
+			changed = _poll(seat, delta) or changed
+	if visible and not choice.is_anybody_in():
+		_close()
+		return
+	if changed:
+		_show_all()
+	for one: SpotScript in _spots:
+		one.advance(delta)
+
+
+## `device` pressed to join (`InputManager.join_asker`): the first free spot, the keyboard's too, which takes this
+## machine's first seat alone when it joins by itself.
+func _seat_device(device: int) -> void:
+	for seat in SEATS:
+		if not input.is_joined(seat):
+			input.join_as(device, seat)
+			return
+
+
+func _join(seat: int) -> void:
+	choice.join(seat)
+	_spots[seat].picker.forget()
+	_steppers[seat].prime(input, seat)
+	_picks[seat] = input.get_press_count(seat, PICK)
+	_backs[seat] = input.get_press_count(seat, BACK)
+
+
+## Seat `seat`'s presses since the last frame; true when they changed who plays what.
+func _poll(seat: int, delta: float) -> bool:
+	var way: int = _steppers[seat].poll(input, seat, delta, MenuStepperScript.HORIZONTAL).x
+	var picker: SpotScript.PickerScript = _spots[seat].picker
+	if way != 0 and not choice.has_picked(seat):
+		picker.step_by(way)
+	var pick: bool = input.get_press_count(seat, PICK) > _picks[seat]
+	var back: bool = input.get_press_count(seat, BACK) > _backs[seat]
+	_picks[seat] = input.get_press_count(seat, PICK)
+	_backs[seat] = input.get_press_count(seat, BACK)
+	if back:
+		_go_back(seat)
+		return true
+	if not pick:
+		return false
+	if not choice.has_picked(seat):
+		UiSounds.send(events, UiSounds.CHOOSE)
+		return choice.pick(seat, picker.choice())
+	if choice.can_start():
+		_start(seat)
+	else:
+		UiSounds.send(events, UiSounds.DENY)
+	return false
+
+
+func _go_back(seat: int) -> void:
+	UiSounds.send(events, UiSounds.BACK)
+	choice.back(seat)
+	if not choice.is_in(seat):
+		input.leave(seat)
+
+
+func _start(seat: int) -> void:
+	var to: PackedInt32Array = choice.seats()
+	if not input.take_seats(to):
+		UiSounds.send(events, UiSounds.DENY)
+		return
+	UiSounds.send(events, UiSounds.CHOOSE)
+	_shut()
+	started.emit(to[seat])
+
+
+func _close() -> void:
+	_shut()
+	closed.emit()
+
+
+func _shut() -> void:
+	input.join_asker = Callable()
+	visible = false
+	set_process(false)
+
+
+func _first_free() -> int:
+	for wizard in SEATS:
+		if choice.to_be_had()[wizard] != null:
+			return wizard
+	return SpotScript.PickerScript.NONE
+
+
+## Each spot as its seat is: what it shows, the wizards it may have, its buttons.
+func _show_all(at_once: bool = false) -> void:
+	var free: Array[KeptWizard] = choice.to_be_had()
+	for seat in SEATS:
+		var one: SpotScript = _spots[seat]
+		var picked: int = choice.picked[seat]
+		if picked == PartyChoiceScript.AWAY:
+			one.show_as(SpotScript.Shows.EMPTY, at_once)
+			continue
+		if picked == PartyChoiceScript.NEW:
+			one.show_as(SpotScript.Shows.NEW, at_once)
+		elif picked == PartyChoiceScript.CHOOSING:
+			one.show_as(SpotScript.Shows.CHOOSING, at_once)
+			one.picker.offer(free, seat)
+		else:
+			one.show_as(SpotScript.Shows.PICKED, at_once)
+			var mine: Array[KeptWizard] = [null, null, null, null]
+			mine[picked] = choice.wizards[picked]
+			one.picker.offer(mine, picked)
+		one.row.show_entries(seat, _entries(seat), not at_once)
+
+
+func _entries(seat: int) -> Array[Dictionary]:
+	if not choice.has_picked(seat):
+		return [ActionRowScript.entry(PICK, "Pick"), ActionRowScript.entry(BACK, "Leave")]
+	if choice.can_start():
+		return [ActionRowScript.entry(PICK, "Start"), ActionRowScript.entry(BACK, "Back")]
+	return [ActionRowScript.entry(BACK, "Back"), ActionRowScript.entry(&"", "Waiting for the others")]
+
+
+## Escape is the keyboard's Back, as in every menu.
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible or not event is InputEventKey or not event.is_action_pressed(&"ui_cancel"):
+		return
+	get_viewport().set_input_as_handled()
+	var seat: int = input.player_of(InputManagerScript.KEYBOARD) if input != null else InputManagerScript.NO_PLAYER
+	if seat != InputManagerScript.NO_PLAYER:
+		_go_back(seat)
+		_show_all()

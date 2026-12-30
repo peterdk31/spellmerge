@@ -1,0 +1,104 @@
+extends Control
+## One of the party screen's four spots (`party_screen.gd`): empty with how to join, a player who scrolls through the
+## saved wizards (`hud/widgets/wizard_picker.gd`, as in a run's corner), one who has picked, or a new wizard. Drawing
+## only. **Smooth** (docs/STYLE.md): what it shows fades over into what it shows next.
+
+const HudArt := preload("res://hud/widgets/hud_art.gd")
+const PickerScript := preload("res://hud/widgets/wizard_picker.gd")
+const ActionRowScript := preload("res://hud/widgets/action_row.gd")
+const InputManagerScript := preload("res://core/input/input_manager.gd")
+const RegistryScript := preload("res://core/registry/registry.gd")
+
+enum Shows { EMPTY, CHOOSING, PICKED, NEW }
+
+const FADE_SECONDS: float = 0.15
+const MARGIN: float = 8.0
+const TITLE_HEIGHT: float = 14.0
+const ROW_GAP: float = 4.0
+const EMPTY_TEXT: String = "Press A or Enter to join"
+const NEW_TEXT: String = "New wizard"
+const NEW_WORDS: String = "Starts with a basic staff"
+const TITLES: Dictionary[int, String] = {Shows.CHOOSING: "Choose your wizard", Shows.PICKED: "Ready", Shows.NEW: "Ready"}
+
+var shows: Shows = Shows.EMPTY
+var picker: PickerScript = PickerScript.new()
+var row: ActionRowScript = ActionRowScript.new()
+## How far each look is shown, by `Shows`.
+var _shown: PackedFloat32Array = PackedFloat32Array([1.0, 0.0, 0.0, 0.0])
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picker.position = Vector2(MARGIN, MARGIN + TITLE_HEIGHT)
+	picker.modulate.a = 0.0
+	add_child(picker)
+	row.position = Vector2(MARGIN, MARGIN + TITLE_HEIGHT + PickerScript.SIZE.y + ROW_GAP)
+	row.modulate.a = 0.0
+	add_child(row)
+	fit()
+
+
+func bind(input: InputManagerScript, registry: RegistryScript) -> void:
+	picker.registry = registry
+	row.bind(input)
+
+
+func fit() -> void:
+	custom_minimum_size = Vector2(PickerScript.SIZE.x + MARGIN * 2.0, row.position.y + ActionRowScript.height() + MARGIN)
+	size = custom_minimum_size
+
+
+## It shows `now` from here on, at once with `at_once`.
+func show_as(now: Shows, at_once: bool = false) -> void:
+	shows = now
+	if at_once:
+		for look in _shown.size():
+			_shown[look] = 1.0 if look == now else 0.0
+		_apply()
+
+
+func share_of(look: Shows) -> float:
+	return _shown[look]
+
+
+func advance(delta: float) -> void:
+	picker.advance(delta)
+	row.step()
+	var moved: bool = false
+	for look in _shown.size():
+		var next: float = move_toward(_shown[look], 1.0 if look == shows else 0.0, delta / FADE_SECONDS)
+		moved = moved or next != _shown[look]
+		_shown[look] = next
+	if moved:
+		_apply()
+
+
+func _apply() -> void:
+	picker.modulate.a = minf(1.0, _shown[Shows.CHOOSING] + _shown[Shows.PICKED])
+	row.modulate.a = 1.0 - _shown[Shows.EMPTY]
+	queue_redraw()
+
+
+func _draw() -> void:
+	# No player's colour or number: they are the wizard's the player picks.
+	HudArt.glass(self, Rect2(Vector2.ZERO, size), HudArt.GLASS_MENU)
+	var word: int = UiText.size_of(UiText.Role.BODY)
+	for look: int in TITLES:
+		if _shown[look] > 0.0:
+			_say(TITLES[look], MARGIN + 7.0, word, Color(HudArt.TEXT, _shown[look]), HORIZONTAL_ALIGNMENT_LEFT)
+	var middle: float = floorf(size.y * 0.5)
+	if _shown[Shows.EMPTY] > 0.0:
+		_say(EMPTY_TEXT, middle + 3.0, word, Color(HudArt.TEXT_MUTED, HudArt.TEXT_MUTED.a * _shown[Shows.EMPTY]), HORIZONTAL_ALIGNMENT_CENTER)
+	if _shown[Shows.NEW] > 0.0:
+		_say(NEW_TEXT, middle - 4.0, word, Color(HudArt.TEXT, _shown[Shows.NEW]), HORIZONTAL_ALIGNMENT_CENTER)
+		_say(NEW_WORDS, middle + 9.0, word, Color(HudArt.TEXT_MUTED, HudArt.TEXT_MUTED.a * _shown[Shows.NEW]), HORIZONTAL_ALIGNMENT_CENTER)
+
+
+func _say(text: String, y: float, font_size: int, color: Color, align: HorizontalAlignment) -> void:
+	draw_string(UiText.font(), Vector2(MARGIN, y), text, align, size.x - MARGIN * 2.0, font_size, color)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED:
+		fit()
+		queue_redraw()

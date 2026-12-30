@@ -1,6 +1,6 @@
 # Run saves: leave a run and come back to it
 
-Status: RS1 (the checkpoint, its reader and its file), RS2 (chamber runs are told as they enter a room, and go on from that) RS3 (world runs the same) and RS4 (updates, wizards nobody took, another number of players) joining a run that is going, and RS5 (the save keeper writes and takes away) built, 2026-12-30. RS6 (the party screen) is next. Joining works in every run; nothing in play saves or continues yet. The owner, the same day: "Just build it, when the plan is ready", so every step is built in turn, each on top of the last, and small questions are decided under "Decided for the owner".
+Status: RS1 (the checkpoint, its reader and its file), RS2 (chamber runs are told as they enter a room, and go on from that) RS3 (world runs the same) and RS4 (updates, wizards nobody took, another number of players) joining a run that is going, RS5 (the save keeper writes and takes away) and RS6 (the party screen, and Play going on with a saved run) built, 2026-12-30. RS7 (the card, the pause menu, giving up) is next, and RS5 to RS7 merge together. The owner, the same day: "Just build it, when the plan is ready", so every step is built in turn, each on top of the last, and small questions are decided under "Decided for the owner".
 
 ## What the owner asked (2026-12-30)
 
@@ -159,3 +159,6 @@ Small questions decided while building, by the owner's words above:
 - **A wizard that left while down** comes back down and is revived as usual.
 - **Joining while the party is on its way** to another room, or after the run's end, waits for that room or the hub.
 - **A run's end is counted as the party goes home**, as before. Closing the game before that (while the loss or the ending is still on) leaves the last room to play again.
+- **On the party screen** only the device that chose the save has joined; everyone else presses to join, those who had pressed something in the menu too. Any player who has picked may start once all have.
+- **The spots have no number or colour of their own**: a player gets the wizard's.
+- **A new wizard stays its player's** when a saved one becomes free again, until that player goes back to choose.

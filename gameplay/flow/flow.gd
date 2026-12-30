@@ -602,6 +602,7 @@ func _ready() -> void:
 		return
 	events.play_requested.connect(_on_play_requested)
 	events.hub_requested.connect(_on_hub_requested)
+	events.saved_run_asked.connect(_on_saved_run_asked)
 	events.run_checkpoint_chosen.connect(_on_run_checkpoint_chosen)
 	events.run_continue_requested.connect(_on_run_continue_requested)
 	events.save_slot_chosen.connect(_on_save_slot_chosen)
@@ -1445,6 +1446,20 @@ func _on_run_continue_requested(player: int) -> void:
 	run_id_to_play = RunStart.in_checkpoint(checkpoint).run_id
 	if not _load_then(_continue_run.bind(player, checkpoint)):
 		_continue_run(player, checkpoint)
+
+
+## What the saved run `checkpoint` shows (`saved_run_asked`).
+func _on_saved_run_asked(checkpoint: RunCheckpoint, told: SavedRun) -> void:
+	if state != State.IDLE:
+		return
+	_settle_tick()
+	told.problem = _why_not_continued(checkpoint)
+	var start: RunStart = RunStart.in_checkpoint(checkpoint)
+	var kept: KeptRun = _kept_run(checkpoint)
+	if start == null or kept == null:
+		return
+	told.run_id = start.run_id
+	told.wizards = kept.wizards
 
 
 ## Why the saved run `checkpoint` cannot go on, or "": every area tries its record, and nothing is touched.

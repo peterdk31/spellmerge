@@ -656,6 +656,8 @@ func test_a_machine_lost_on_its_way_into_a_run_changes_nothing_for_the_host() ->
 		(_client.play.session as NetClient).link.close()
 		_steps(6)
 		check_equal([_host.play.phase, _host.play.code], [NetPlayScript.CODE, RoomHandshake.ROOM], "%s: the host's room is open as before" % way)
+		if way == "while its state is made ready":
+			check_equal(_host.play.reason, OnlineWhy.LEFT, "and the host is told of the one that never came, not of others that left")
 		check(guests.call().is_empty(), "%s: and holds no place for it" % way)
 		check_equal(_host.seats, [] as Array[int], "%s: nor a seat" % way)
 		check_equal(_client.play.phase, NetPlayScript.FAILED, "%s: the lost machine is told" % way)
@@ -669,6 +671,38 @@ func test_a_machine_lost_on_its_way_into_a_run_changes_nothing_for_the_host() ->
 	check(_until(func() -> bool: return client.call().is_here()), "and is there")
 	_steps(60)
 	check_equal(_parting(_client), -1, "in the same run")
+
+
+## The run begins anew (the party back in its hub) while a machine is on its way into the one before.
+func test_a_run_begun_anew_meets_a_machine_on_its_way() -> void:
+	var client: Callable = func() -> NetClient: return _client.play.session as NetClient
+	var ways: Dictionary[String, Callable] = {
+		"while its state is made ready": func() -> bool: return _host.play.session != null and (_host.play.session as NetHost).guests[0].offer != null,
+		"while it comes over": func() -> bool: return client.call()._arrival != null and client.call()._arriving == null,
+		"while it is read": func() -> bool: return client.call()._arriving != null,
+	}
+	for way: String in ways:
+		_open_room()
+		for i in 60:
+			_host.fight.physics_step()
+		_client.fight.fight.bus.online_join_requested.emit(0, _host.play.code)
+		check(_until(func() -> bool: return client.call() != null), "%s: linked" % way)
+		client.call().max_read = 1
+		client.call().read_usec = 1
+		check(_until(ways[way]), "%s: it came so far" % way)
+		_host.fight.frames.restart(NetPlayScript.START, 0)
+		_steps(1)
+		client.call().max_read = NetClient.MAX_READ
+		client.call().read_usec = NetClient.READ_USEC
+		client.call().burst_usec = 1 << 40
+		check(_until(func() -> bool: return client.call() != null and client.call().is_here()), "%s: it is there after all" % way)
+		_steps(150)
+		check_equal([_host.play.phase, _client.play.phase], [NetPlayScript.PLAYING, NetPlayScript.PLAYING], "%s: both play" % way)
+		var host: NetHost = _host.play.session as NetHost
+		check_equal(client.call().replay.run_seed, host.replay.run_seed, "%s: the new run" % way)
+		check(host.totals().checks >= 1 and host.totals().mismatches == 0, "%s: the same (%d checks)" % [way, host.totals().checks])
+		after_each()
+		before_each()
 
 
 func test_two_machines_come_into_a_run_at_once() -> void:

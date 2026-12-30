@@ -404,16 +404,15 @@ func _unwatch(body: Actor) -> void:
 
 
 ## A snapshot restored: it hears the body it drives (the base's) and the shown body, which may be
-## another than before. The HUD is told the shown body's staffs and things again when it changed,
-## and its numbers at the next step in any case (what was sent is forgotten: the restored body's
-## numbers may equal what was last said of another).
+## another than before, or the same with other things. The HUD is told the shown body's staffs and things
+## again, and its numbers at the next step (what was sent is forgotten: the restored body's numbers may
+## equal what was last said of another).
 func rebuild_derived() -> void:
 	super()
 	_forget_sent()
 	var body: Actor = shown()
-	if body == _watched:
-		return
-	_watch(body)
+	if body != _watched:
+		_watch(body)
 	_announce_body()
 
 

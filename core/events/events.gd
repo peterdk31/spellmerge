@@ -929,6 +929,12 @@ signal room_left(room: int)
 ## it (its start room as the biome starts). Entering FIRST_ROOM is entering a new world (see
 ## FIRST_ROOM); never sent by a restore.
 signal room_entered(room_id: StringName, room: int)
+## Sender: flow. A snapshot was restored into a run: the game stands in the run `run_id` now, its first
+## room `room_id`, whatever this machine showed before (a friend's machine that comes into a run under way
+## was in a hub of its own), and `run_begun` and `room_entered` are never sent by a restore. For the view
+## only. Heard by hud (the menus and the keepers that ask whether a run goes on) and feel (the first room's
+## light and ambience).
+signal run_restored(run_id: StringName, room_id: StringName)
 ## Sender: flow (`_lay_out`, ground cover GC2; a biome's pieces as `BiomeWorld` lays them, connected
 ## biomes CB3: every room and bridge, `room` its number, FIRST_ROOM first). The room `room_id` was
 ## laid out: `layout_root` is the

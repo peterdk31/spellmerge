@@ -1109,7 +1109,11 @@ func rebuild_derived() -> void:
 	if mode == MODE_RUN:
 		# The hub's run switch, if this machine showed it, is gone (in the hub its step tells it).
 		run_switch.tell(false, contents, registry, run_id_to_play, events)
+		# So are its stone, its guide and its dark.
+		_count_stone()
 		_rebuild_biome()
+		if events != null and _room != null:
+			events.run_restored.emit(run_id_to_play, _room.id)
 		return
 	# None of a run this machine played before is left.
 	far_props.clear()

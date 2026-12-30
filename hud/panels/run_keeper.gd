@@ -65,6 +65,7 @@ func bind(bus: EventsScript, frames_service: FramesScript, catalogue: SaveSlots,
 		return
 	ViewLater.hear(events.run_checkpoint_chosen, _on_run_checkpoint_chosen)
 	ViewLater.hear(events.run_begun, _on_run_begun)
+	ViewLater.hear(events.run_restored, func(run_id: StringName, _room_id: StringName) -> void: _on_run_begun(run_id, 0))
 	ViewLater.hear(events.hub_changed, _on_hub_changed)
 
 

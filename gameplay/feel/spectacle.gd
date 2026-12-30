@@ -520,6 +520,7 @@ func _ready() -> void:
 	ViewLater.hear(events.environment_interaction_changed, set_environment_interaction)
 	ViewLater.hear(events.room_entered, _on_room_entered)
 	ViewLater.hear(events.room_entered, _fit_marks)
+	ViewLater.hear(events.run_restored, _on_run_restored)
 	ViewLater.hear(events.room_built, _on_room_built)
 	ViewLater.hear(events.floor_marks_changed, set_floor_marks)
 	ViewLater.hear_at(events.projectile_impact, _on_impact, _wall_moment)
@@ -2129,6 +2130,12 @@ func _on_room_entered(room_id: StringName, number: int) -> void:
 	use_room(registry.get_resource(ROOM_FOLDER, room_id) as RoomBase if registry != null else null)
 	# The room's world is in the tree by now: its mote sources are read again (each from now).
 	source_motes.take(get_tree() if is_inside_tree() else null)
+
+
+## A run restored over what this machine showed: its first room's light, and the marks fitted to its world.
+func _on_run_restored(_run_id: StringName, room_id: StringName) -> void:
+	_on_room_entered(room_id, EventsScript.FIRST_ROOM)
+	_fit_marks(room_id, EventsScript.FIRST_ROOM)
 
 
 ## The hub's dark on or off (`hub_dark.gd`): the light where nothing lights it DARK_AMBIENT in

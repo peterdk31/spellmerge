@@ -83,6 +83,8 @@ var checks: NetChecks = NetChecks.new()
 var replay: Replay = null
 ## The guest machines, in the order they came. Read only.
 var guests: Array[NetGuest] = []
+## How many guest machines were joined to the run so far, gone ones too.
+var joined: int = 0
 ## The first check of any guest that failed (the guests', in their order): its tick (-1: none) and
 ## the areas that differed.
 var parted_tick: int:
@@ -231,7 +233,8 @@ func stay_heard() -> void:
 		return
 	_spoke_at = now
 	for guest in guests:
-		if guest.admitted:
+		# One that was answered before counts this machine's silence too.
+		if guest.admitted or guest.pings_heard > 0:
 			guest.send_lobby()
 
 
@@ -266,6 +269,7 @@ func admit(guest: NetGuest) -> bool:
 	guest.checks = checks
 	guest.check_from = _check_from
 	guest.admitted = true
+	joined += 1
 	guest.sent_ticks = 0
 	guest.send_lobby()
 	guest.send_header()
@@ -295,6 +299,7 @@ func _step_offers() -> void:
 		guest.checks = checks
 		guest.check_from = maxi(_check_from, ceili(float(guest.offer.point.tick) / checks.every) * checks.every)
 		guest.admitted = true
+		joined += 1
 		guest.send_lobby()
 		guest.send_offer()
 		return

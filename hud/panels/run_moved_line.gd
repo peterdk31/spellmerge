@@ -26,6 +26,7 @@ func bind(events: EventsScript, registry: RegistryScript, is_covered: Callable) 
 	set_process(false)
 	if events != null:
 		ViewLater.hear(events.run_begun, func(run_id: StringName, _players: int) -> void: _run_id = run_id)
+		ViewLater.hear(events.run_restored, func(run_id: StringName, _room_id: StringName) -> void: _run_id = run_id)
 		ViewLater.hear(events.run_moved_on, _on_run_moved_on)
 		ViewLater.hear(events.main_menu_requested, func(_player: int) -> void: drop())
 

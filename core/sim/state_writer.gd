@@ -16,7 +16,7 @@ extends RefCounted
 const BODY_AREA: String = "actor "
 
 
-## The bytes being packed: apart from the writer, which may be let go meanwhile.
+## The bytes being packed: apart from the writer, which may be let go meanwhile (`_left`).
 class Packing:
 	extends RefCounted
 	var raw: PackedByteArray
@@ -45,6 +45,9 @@ var _at: int = -1
 var _done: bool = false
 ## The packing under way, on another thread, or null.
 var _packing: Packing = null
+## Packings whose writer was let go before they were done (the machine they were for is gone): kept until they are,
+## since a thread still works on them.
+static var _left: Array[Packing] = []
 ## Text to its number.
 var _texts: Dictionary[String, int] = {}
 ## How many objects were written: the next one's number.
@@ -71,6 +74,19 @@ func _init(snapshot: Snapshot, services: PackedStringArray) -> void:
 		_services[services[i]] = i
 	_names.assign(snapshot.areas.keys())
 	_out.big_endian = false
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _packing != null and _packing.task >= 0:
+		_left.append(_packing)
+
+
+## The packings left that are done are let go.
+static func _clear_left() -> void:
+	for at in range(_left.size() - 1, -1, -1):
+		if WorkerThreadPool.is_task_completed(_left[at].task):
+			WorkerThreadPool.wait_for_task_completion(_left[at].task)
+			_left.remove_at(at)
 
 
 ## The areas that are no bodies, in the order both machines number them.
@@ -126,6 +142,7 @@ func _start() -> void:
 ## Packs what was written; false in `_done` while that goes on beside the game.
 func _finish(budget_usec: int) -> void:
 	if _packing == null:
+		_clear_left()
 		_packing = Packing.new(_out.data_array)
 		length = _packing.raw.size()
 		if budget_usec > 0:

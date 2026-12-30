@@ -1,8 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## A machine comes into a run under way (docs/milestones/online-runs.md, step 4), on the real game
 ## (tests/support/into_run.gd): in a fight with players far apart, while a boss is introduced, while a run's world waits
-## for its screens, and in a run that then ends and begins another. Whatever stands on the host stands there too, and
-## every tick after is the host's.
+## for its screens, and in a hub the party then leaves for a run. Whatever stands on the host stands there too, every
+## tick after is the host's, and the HUD was told the same things.
 # unit-test-heavy
 
 const IntoRun := preload("res://tests/support/into_run.gd")
@@ -43,6 +43,46 @@ func test_into_a_world_with_players_far_apart() -> void:
 	_run.play(180)
 	_run.offer_run(300)
 	await _comes_in()
+
+
+## The run set off for is dealt by the host's game: its seed must come out the same there.
+func test_into_a_hub_the_party_then_leaves() -> void:
+	_run.seat(2)
+	EventBus.of(root).hub_requested.emit(0)
+	_run.play(60)
+	var flow: Node = _run.node("Flow")
+	var room: RoomBase = _run.node("Registry").call(&"get_resource", &"rooms", &"hub") as RoomBase
+	var stone: Vector2 = HubRules.area_of(room.places(), HubRules.ROLE_RUN_START).get_center()
+	for seat in 2:
+		Actor.set_place_of(flow.call(&"get_wizard", seat) as Node2D, stone + Vector2(seat * 24.0 - 12.0, 0.0))
+	_run.offer_run(20)
+	EventBus.of(root).run_requested.emit(0)
+	for i in 600:
+		_run.more(1)
+		if flow.get(&"mode") == &"run":
+			break
+	_run.more(120)
+	check_equal(flow.get(&"mode"), &"run", "the party left for a run")
+	await _comes_in(func() -> void: check_equal(_run.node("Flow").get(&"mode"), &"hub", "it came into the hub"))
+	check_equal(_run.node("Flow").get(&"mode"), &"run", "and left with the party")
+
+
+## A machine comes from a hub of its own: its HUD and its looks are told of the run, not of what stood there before.
+func test_the_views_are_told_of_the_run() -> void:
+	_run.seat(2)
+	_run.listen()
+	EventBus.of(root).play_requested.emit(0)
+	_run.play(200)
+	_run.offer_run(60)
+	var host: Dictionary = _run.said
+	await _comes_in()
+	check(host.size() > 20, "the host's HUD was told much (%d)" % host.size())
+	for of: Array in host:
+		if of[0] not in [&"hub_changed", &"hub_dark_shown"]:
+			check_equal(_run.said.get(of), host[of], "%s is as the host's" % [of])
+	check_equal(_run.said.get([&"run_restored"]), [String(_run.node("Flow").get(&"run_id_to_play")), "crypt_start"], "which run, and its first room")
+	# Its own hub was told first: said false again, or it would still be there.
+	check_equal([_run.said.get([&"hub_changed"]), _run.said.get([&"hub_dark_shown"])], [["false"], ["false"]], "no hub, and none of its dark")
 
 
 func test_while_a_boss_is_introduced() -> void:

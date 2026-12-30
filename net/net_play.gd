@@ -557,7 +557,9 @@ func _turn_away(guest: NetGuest, why: NetWhy) -> void:
 	_host.remove_guest(guest)
 	_tell(why)
 	if phase == PLAYING:
-		# The others play on, and nothing changed for them: it is only kept here.
+		# The others play on, and nothing changed for them: it is only kept here. With no others, the run's step
+		# ends it and says so (`_end`).
+		_last_why = why
 		reason = why.name
 		facts = why.facts
 		return
@@ -653,7 +655,7 @@ func _tell_parting() -> void:
 	var saved: bool = frames.save_run(saved_as) == OK
 	var row: Dictionary = {"parted_tick": session.parted_at(), "parted_areas": session.parted_in(), "replay": saved_as if saved else ""}
 	_log.row(row)
-	print("NetPlay: the machines parted at tick %d in %s%s" % [session.parted_at(), ", ".join(session.parted_in()), "; this side's run is saved as the replay %s" % saved_as if saved else ""])
+	print("NetPlay: the machines parted at tick %d in %s%s" % [session.parted_at(), ", ".join(session.parted_in()), "; this side's run is saved as the replay %s" % saved_as if saved else "; this side has no replay to save (a run come into under way has no beginning here)"])
 
 
 ## What the line says of the run beside its counters, as facts (`OnlineWhy`'s LINE_ keys).
@@ -688,6 +690,7 @@ func _end() -> void:
 	_last_why = null
 	_log.close()
 	if _hosting and _party:
+		var nobody_came: bool = _host.joined == 0
 		# Their seats left; the party plays on, unrecorded, and the next machine joins a hub begun anew.
 		_host.stop(true)
 		_host = null
@@ -695,7 +698,11 @@ func _end() -> void:
 			frames.stop_recording()
 		_replay = null
 		if _handshake != null:
-			_show(CODE, NetWhy.new(OnlineWhy.PARTY_LEFT_OPEN, "the other machines left; the room is still open"))
+			if nobody_came and after != null:
+				# The one that was coming in was lost on its way.
+				_show(CODE, after)
+			else:
+				_show(CODE, NetWhy.new(OnlineWhy.PARTY_LEFT_OPEN, "the other machines left; the room is still open"))
 			_say_room()
 		else:
 			code = ""

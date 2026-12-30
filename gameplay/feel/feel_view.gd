@@ -148,6 +148,11 @@ func _step_portals() -> void:
 	feel._portal_look.step(seen.portals() if seen != null else null, feel._actor_table(), feel._spectacle.pool if feel._spectacle.motes_on() else null, feel._clock, _rooms_seen())
 
 
+## A run restored over what this machine showed: a world laid anew.
+func _on_run_restored(_run_id: StringName, room_id: StringName) -> void:
+	_on_room_entered(room_id, EventsScript.FIRST_ROOM)
+
+
 ## A run starts (`room_entered`): no reaction was heard and no hit was juiced, so the first ones
 ## shake and sound (view only since N4: the holds are the game's, `HitStop`).
 func _on_room_entered(room_id: StringName, number: int) -> void:

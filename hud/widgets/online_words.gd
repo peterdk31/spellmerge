@@ -35,7 +35,7 @@ const WORDS: Dictionary[StringName, String] = {
 	OnlineWhy.FELL_BEHIND: "A player's game was too slow to keep up and was disconnected. They can join again.",
 	OnlineWhy.NOT_READY: "The other player's game was not ready after %d seconds.",
 	OnlineWhy.LEFT: "The other player left.",
-	OnlineWhy.TURNED_AWAY: "You can't join right now. The host has left.",
+	OnlineWhy.TURNED_AWAY: "Could not join. The host may have left. Try again.",
 	OnlineWhy.NOT_LET_IN: "Could not get into the run. Try again.",
 	OnlineWhy.NOT_BROUGHT_IN: "Someone tried to join, but could not get into the run. They can try again.",
 	OnlineWhy.SEAT_HELD: "Player %d is already playing on this computer.",

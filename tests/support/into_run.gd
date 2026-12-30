@@ -10,6 +10,12 @@ extends RefCounted
 const FreshGame := preload("res://tests/support/fresh_game.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const DT: float = 1.0 / 60.0
+## What a view keeps until it is told otherwise: the event, and how many of its arguments say of what.
+const KEPT: Dictionary[StringName, int] = {
+	&"staff_changed": 2, &"owned_staff_changed": 2, &"bag_changed": 2, &"hands_changed": 1, &"quick_bound": 2,
+	&"relics_worn_changed": 1, &"player_stats_changed": 1, &"boss_shown": 1,
+	&"hub_changed": 0, &"hub_dark_shown": 0, &"run_restored": 0,
+}
 ## A tick's state is hashed every so many ticks.
 const EVERY: int = 5
 const BUDGET_USEC: int = 2000
@@ -17,6 +23,9 @@ const BUDGET_USEC: int = 2000
 var root: Window
 var problems: PackedStringArray = PackedStringArray()
 var offer: StateOffer = null
+## The view events of KEPT as last said by the host's game at the end, then by the one that came in: [event, seat,
+## which] to the rest of what was said.
+var said: Dictionary[Array, Array] = {}
 ## The run's own ticks played by the host before and after the copy.
 var ticks: int = 0
 var _tree: SceneTree
@@ -63,6 +72,18 @@ func fresh() -> void:
 	node("Tick").set_physics_process(false)
 	node("Flow").set(&"loading_enabled", false)
 	node("Flow").set(&"intro_enabled", false)
+
+
+## Hears KEPT anew, from this game's bus.
+func listen() -> void:
+	said = {}
+	for event: StringName in KEPT:
+		if not EventBus.of(root).has_signal(event):
+			continue
+		EventBus.of(root).connect(event, func(...args: Array) -> void:
+			var of: Array = [event]
+			of.append_array(args.slice(0, KEPT[event]))
+			said[of] = args.slice(KEPT[event]).map(func(value: Variant) -> String: return "a node" if value is Node else str(value)))
 
 
 ## `count` scripted players sit down.
@@ -138,6 +159,7 @@ func come_in(at_there: Callable = Callable()) -> String:
 	if point.decode(offer.point.encode()) != "":
 		return "the join point does not come across"
 	await fresh()
+	listen()
 	var areas: Dictionary = (node("Tick") as TickScript).state_areas()
 	var reader := StateReader.new(offer.bytes, areas, false)
 	var steps: int = 0

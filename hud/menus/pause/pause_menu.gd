@@ -684,6 +684,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 		ViewLater.hear(_events.run_started, _on_run_started)
 		ViewLater.hear(_events.run_ended, _on_run_ended)
 		ViewLater.hear(_events.run_begun, _on_run_begun)
+		ViewLater.hear(_events.run_restored, func(run_id: StringName, _room_id: StringName) -> void: _on_run_begun(run_id, 0))
 		ViewLater.hear(_events.run_outcome_decided, _on_run_outcome_decided)
 		ViewLater.hear(_events.ending_opened, _on_ending_opened)
 		ViewLater.hear(_events.hub_changed, _on_hub_changed)

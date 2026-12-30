@@ -225,8 +225,9 @@ static func _targets(state: Dictionary[StringName, Variant]) -> String:
 		for size: float in state[name]:
 			if not (size >= 0.0 and size <= FAR):
 				return "%s is %f" % [name, size]
+	# Rows as they were when the targets were last sorted: one gone since is passed over by whoever reads them.
 	for name: StringName in [&"_over_rows", &"_world_rows"]:
-		if not _within(state[name], 0, state[name].size(), 0, state[&"_target_key"].size() - 1):
+		if not _within(state[name], 0, state[name].size(), 0, StateForm.MAX_SLOTS):
 			return "%s names no target" % name
 	return ""
 

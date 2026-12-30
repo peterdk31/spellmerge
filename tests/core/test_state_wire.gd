@@ -3,6 +3,7 @@ extends "res://tests/support/suite.gd"
 ## the same, and what anybody else could send is refused before a thing of the game is touched. Every card, enemy and
 ## room goes through it where it is played (tests/support/snapshot_same.gd). A refusal logs nothing: the unit runner
 ## fails a test that logs an error.
+# unit-test-heavy
 
 const SimScenes := preload("res://tests/core/sim_scenes.gd")
 const SnapshotSame := preload("res://tests/support/snapshot_same.gd")
@@ -372,6 +373,26 @@ func test_files_by_number() -> void:
 	check(StateForm.script_at(StateForm.script_number(solid)) == solid, "an inner class too")
 	check_equal(StateForm.script_number(load("res://net/net_message.gd") as Script), -1, "no script but the simulation's")
 	check_equal(StateForm.script_number(load("res://gameplay/feel/feel.gd") as Script) if ResourceLoader.exists("res://gameplay/feel/feel.gd") else -1, -1, "nor one that only draws")
+
+
+## A room's shape is a file of the game, held by a room that is no file itself (one pinned or made in play).
+func test_a_rooms_shape_is_a_file_of_the_game() -> void:
+	var shape: Resource = load("res://content/rooms/hub/hub.shape.json") as Resource
+	var number: int = GameFiles.number_of(GameFiles.CONTENT, shape.resource_path)
+	check(number >= 0 and GameFiles.load_at(GameFiles.CONTENT, number) == shape, "it has a number, and that number is it")
+	check_equal(GameFiles.number_of(GameFiles.CONTENT, "res://art/manifest.json"), -1, "a list the builds leave out has none")
+
+
+## The world's rows are sorted out once a step: a target that went since leaves a row that names none, and whoever
+## reads them passes it over.
+func test_a_target_gone_since_the_step_is_no_fault() -> void:
+	_played(&"fight")
+	var snapshot := Snapshot.take(_scene.areas(), root)
+	_areas = _scene.areas()
+	_set_manager(snapshot, &"_world_rows", PackedInt32Array([(_of_manager(snapshot, &"_target_key") as PackedInt64Array).size()]))
+	var reader := StateReader.new(_sent(snapshot), _scene.areas())
+	check_equal(reader.problem, "", "taken")
+	_scene.free_all()
 
 
 ## A machine that just started the game takes a state of one played for long: no table's size is asked of the other.

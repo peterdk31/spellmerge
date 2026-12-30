@@ -1,9 +1,7 @@
 extends "res://tests/support/suite.gd"
-## The main menu's Host and Join (netcode spike S4, docs/milestones/netcode-spike.md): the menu
-## sends only what its player asked (`online_host_requested`, `online_join_requested` and
-## `online_answer_requested` with the text of the code box as it is, `online_leave_requested`) and
-## shows only what `online_changed` says: this machine's code with Copy, the box for the other
-## player's code while one is wanted, and a line of words. It names nothing of a network.
+## The main menu's Join online (docs/milestones/online-runs.md, step 1c: no Host here): the menu sends only what its
+## player asked (`online_join_requested` with the text of the code box as it is, `online_leave_requested`) and shows
+## only what `online_changed` says, in a line of words. It names nothing of a network.
 
 const OnlineLineScript := preload("res://hud/widgets/online_line.gd")
 const MenuScene: PackedScene = preload("res://hud/menus/main_menu/main_menu.tscn")
@@ -21,9 +19,7 @@ var _sent: Array[Array] = []
 func before_each() -> void:
 	_sent.clear()
 	_bus = own(EventsScript.new()) as EventsScript
-	_bus.online_host_requested.connect(func(player: int) -> void: _sent.append([&"host", player]))
 	_bus.online_join_requested.connect(func(player: int, code: String) -> void: _sent.append([&"join", player, code]))
-	_bus.online_answer_requested.connect(func(player: int, code: String) -> void: _sent.append([&"answer", player, code]))
 	_bus.online_leave_requested.connect(func(player: int) -> void: _sent.append([&"leave", player]))
 	_menu = MenuScene.instantiate() as Control
 	_menu.set("events", _bus)
@@ -34,12 +30,6 @@ func before_each() -> void:
 func after_each() -> void:
 	for slot in SaveSlots.COUNT:
 		SaveSlots.new(SLOTS).delete(slot)
-
-
-## Host by code: the save picker first (the host plays on its own save), its first slot chosen.
-func _host() -> void:
-	_button("Host").pressed.emit()
-	(_menu.get("picker").call("cards")[0] as Button).pressed.emit()
 
 
 func _button(node: String) -> Button:
@@ -58,51 +48,25 @@ func _box() -> LineEdit:
 	return _menu.get_node("%Theirs") as LineEdit
 
 
-func test_host_and_join_are_there_and_the_box_is_closed() -> void:
-	check(_button("Host").is_visible_in_tree() and _button("Join").is_visible_in_tree(), "Host and Join show")
+func test_join_is_there_and_no_host() -> void:
+	check(_button("Join").is_visible_in_tree() and _menu.get_node_or_null("%Host") == null, "Join online shows, and no Host")
 	check(not _shown("Online"), "the online box is closed")
 	check_equal(_sent, [], "nothing is asked of anyone before a press")
 	_bus.online_changed.emit(&"code", "a code", &"", {})
 	check(not _shown("Online"), "and what net/ says to a closed box opens nothing")
 
 
-func test_host_asks_for_a_code_shows_it_and_passes_the_answer_on() -> void:
-	_host()
-	check_equal(_sent, [[&"host", 0]], "Host asks, as seat 0")
-	check(_shown("Online") and not _shown("Host") and not _shown("Join") and not _shown("Play"), "the box opens in the buttons' place")
-	_bus.online_changed.emit(&"making", "", &"", {})
-	check(not _shown("MineRow") and not _shown("TheirsRow"), "while the code is made there is nothing to copy or paste")
-	_bus.online_changed.emit(&"code", "SM1.host", &"", {})
-	check_equal((_menu.get_node("%Mine") as LineEdit).text, "SM1.host", "the code is shown")
-	check(not (_menu.get_node("%Mine") as LineEdit).editable, "to copy, not to change")
-	check(_shown("TheirsRow") and _status().contains("send it to the other player"), "with the box for the code that comes back, and what to do")
-	_button("Connect").pressed.emit()
-	check_equal(_sent.size(), 1, "Connect with an empty box asks nothing")
-	_box().text = "  SM1.answer\n"
-	_button("Connect").pressed.emit()
-	check_equal(_sent.back(), [&"answer", 0, "  SM1.answer\n"], "the pasted text is passed on as it is")
-	_bus.online_changed.emit(&"code", "SM1.host", OnlineWhy.HOSTS_CODE, {})
-	check(_status().begins_with("That is a host's code") and _shown("TheirsRow"), "a refused code: why, in the HUD's words, and the box stays")
-	_bus.online_changed.emit(&"linking", "SM1.host", &"", {})
-	check(not _shown("TheirsRow") and _status().contains("Looking"), "linking: no box")
-	_bus.online_changed.emit(&"failed", "", OnlineWhy.NO_LINK, {OnlineWhy.CAUSE: OnlineWhy.CAUSE_UNKNOWN})
-	check(_status().begins_with("Could not connect to the other player.") and _status().contains("Cancel"), "failed: why, and what to do (%s)" % _status())
-	check(not _shown("MineRow") and not _shown("TheirsRow"), "the code and the box are gone")
-	_button("Cancel").pressed.emit()
-	check(_shown("Host") and not _button("Host").disabled, "Cancel brings Host back")
-
-
-func test_join_asks_nothing_until_connect_and_then_shows_its_own_code() -> void:
+func test_join_asks_nothing_until_connect() -> void:
 	_button("Join").pressed.emit()
 	check_equal(_sent, [], "Join alone asks nothing: no machine is talked to before a code is given")
-	check(_shown("TheirsRow") and not _shown("MineRow") and _status().contains("host's code"), "the box for the host's code, and what to do")
-	_box().text = "SM1.host"
+	check(_shown("TheirsRow") and _status().contains("Online in their pause menu"), "the box for the code, and where it is found")
+	_button("Connect").pressed.emit()
+	check_equal(_sent, [], "Connect with an empty box asks nothing")
+	_box().text = " k7rmx\n"
 	_box().text_submitted.emit(_box().text)
-	check_equal(_sent, [[&"join", 0, "SM1.host"]], "Enter in the box is Connect: the host's code passed on")
+	check_equal(_sent, [[&"join", 0, " k7rmx\n"]], "Enter in the box is Connect: the code passed on as it is")
 	_bus.online_changed.emit(&"making", "", &"", {})
-	check(not _shown("TheirsRow"), "the box goes while this machine's code is made")
-	_bus.online_changed.emit(&"code", "SM1.mine", &"", {})
-	check(_shown("MineRow") and not _shown("TheirsRow") and _status().contains("back to the host"), "its own code to send back, no box")
+	check(not _shown("TheirsRow") and _status() == "Connecting...", "the box goes meanwhile")
 	_bus.online_changed.emit(&"failed", "", OnlineWhy.NO_ROOM, {OnlineWhy.ROOM: "ABCDE"})
 	check(_shown("TheirsRow") and _status().begins_with("There is no room with the code ABCDE."), "failed: why, and the box again for another try (%s)" % _status())
 	_bus.online_changed.emit(&"failed", "", &"a name the menu has never heard", {})
@@ -110,6 +74,13 @@ func test_join_asks_nothing_until_connect_and_then_shows_its_own_code() -> void:
 	_box().text = "SM1.other"
 	_button("Connect").pressed.emit()
 	check_equal(_sent.back(), [&"join", 0, "SM1.other"], "another code may be given")
+
+
+func test_cancel_closes_the_box_and_says_so() -> void:
+	_button("Join").pressed.emit()
+	_button("Cancel").pressed.emit()
+	check_equal(_sent.back(), [&"leave", 0], "Cancel says the player gave up")
+	check(not _shown("Online") and _shown("Join") and _shown("Play"), "the box closes; the buttons are back")
 
 
 func test_the_open_box_hushes_the_huds_online_line() -> void:
@@ -122,32 +93,11 @@ func test_the_open_box_hushes_the_huds_online_line() -> void:
 	_button("Cancel").pressed.emit()
 	_bus.online_changed.emit(&"failed", "", OnlineWhy.NO_SERVER, {})
 	check(line.visible, "the box closed: the line speaks again")
-	_host()
+	_button("Join").pressed.emit()
 	check(not line.visible, "open again: hushed")
 	root.remove_child(_menu)
 	check(line.visible, "the menu gone (a run starts): the line speaks")
 	root.add_child(_menu)
-
-
-func test_cancel_closes_the_box_and_says_so() -> void:
-	_host()
-	_bus.online_changed.emit(&"code", "SM1.host", &"", {})
-	_button("Cancel").pressed.emit()
-	check_equal(_sent.back(), [&"leave", 0], "Cancel says the player gave up")
-	check(not _shown("Online") and _shown("Host") and _shown("Join") and _shown("Play"), "the box closes; the buttons are back")
-	_button("Join").pressed.emit()
-	check_equal((_menu.get_node("%Mine") as LineEdit).text, "", "the next try starts without the old code")
-
-
-func test_copy_puts_the_code_on_the_clipboard() -> void:
-	_host()
-	_bus.online_changed.emit(&"code", "SM1.copied", &"", {})
-	_button("Copy").pressed.emit()
-	check_equal(_button("Copy").text, "Copied", "Copy says it did")
-	if DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
-		check_equal(DisplayServer.clipboard_get(), "SM1.copied", "the code is on the clipboard")
-	_bus.online_changed.emit(&"code", "SM1.another", &"", {})
-	check_equal(_button("Copy").text, "Copy", "a new code is not yet copied")
 
 
 func _paste_keys() -> InputEventKey:

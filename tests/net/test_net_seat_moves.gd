@@ -286,6 +286,25 @@ func test_an_unplugged_pad_waits_on_the_seat_it_is_moved_to() -> void:
 	_check_whole()
 
 
+## Its pad is unplugged and another takes over the waiting seat: the player is that pad's, wherever the host moves it.
+func test_a_pad_that_took_over_a_waiting_seat_is_that_player_s() -> void:
+	var one: Machine = _guest([PAD_A])
+	_start()
+	one.input._on_joy_connection_changed(PAD_A, false)
+	one.press(PAD_B)
+	_steps(5)
+	check_equal(one.devices(), [-1, PAD_B, FREE, FREE], "the other pad plays on")
+	_move(1, 3)
+	check_equal([one.devices(), _host.guests[0].seats], [[-1, FREE, FREE, PAD_B], 0b1000], "and moves with its player")
+	check_equal(_pressed_by(one, PAD_B), [3], "whose presses it makes")
+	one.input.leave(3)
+	_steps(20)
+	one.press(PAD_B)
+	_steps(20)
+	check_equal(one.devices(), [-1, FREE, FREE, PAD_B], "it left, and comes back to the seat it had")
+	_check_whole()
+
+
 ## A run begun anew that this host was never told of (joined by hand, the party home): it says nothing more, so the
 ## guest goes on alone.
 func test_a_host_whose_run_is_over_does_not_hold_its_guests() -> void:

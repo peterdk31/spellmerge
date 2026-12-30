@@ -675,7 +675,6 @@ func _panel_source() -> String:
 	var source := FileAccess.get_file_as_string("res://hud/panels/panels.gd")
 	source = source.replace("events.spell_swap_requested.emit(player)", "")
 	source = source.replace("events.run_requested.emit(player)", "")
-	source = source.replace("events.online_open_requested.emit(player)", "")
 	source = source.replace("events.item_take_requested.emit(player, _item_hints.item_of(player))", "")
 	# At a shop: A buys, or at an altar sells or rerolls it (run-loop RL4, `_do_shelf_action`).
 	source = source.replace("events.shelf_buy_requested.emit(player, int(action[\"item\"]))", "")
@@ -700,8 +699,7 @@ func _panel_source() -> String:
 ## The panels send no event but the player intents `spell_swap_requested` (a `swap` press) and
 ## `run_requested` (A on the hub's lit stone), `boss_join_requested` (A at a boss gate's invitation),
 ## `item_take_requested` (A by an item),
-## `shelf_buy_requested` (A at a shop's item) and
-## `online_open_requested` (A on the altar; all tested in test_pause_menu.gd); the corner panel
+## `shelf_buy_requested` (A at a shop's item; all tested in test_pause_menu.gd); the corner panel
 ## itself sends nothing. (Tested in test_quick.gd.)
 func test_the_panel_scripts_send_only_the_player_intents() -> void:
 	# A staff row's own `live_changed` (its live parts over the cached picture) is no bus event.

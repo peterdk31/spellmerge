@@ -35,6 +35,10 @@ const CONNECT_MS: int = 10000
 const JOIN_MS: int = 30000
 ## A guest that has not become a link this long after the server named it is let go (a host).
 const GUEST_MS: int = 60000
+## The room server closes a room this long after its last machine joined (server/signal/rooms.js, `roomMs`), and one
+## closed within the last of it, in seconds, has run out.
+const ROOM_MS: int = 15 * 60 * 1000
+const RAN_OUT_S: int = 10
 ## Messages taken in one poll.
 const MAX_READ: int = 16
 
@@ -55,6 +59,8 @@ var _said_at: int = -1
 ## The host: its room's code; a joining machine: the room it asked for.
 var _room: String = ""
 var _room_given: bool = false
+## The host: when its room was opened, or last joined.
+var _room_since: int = 0
 ## The relay the server handed over last (`NetSignal.relay`), for the inner handshakes made after it.
 var _relay: NetRelay = null
 ## The host's guests on their way to a link, by the server's id: the inner handshake, whether its
@@ -111,6 +117,12 @@ func take(code: String) -> NetWhy:
 ## The host's room code once the server gave it; "" on a joining machine.
 func code() -> String:
 	return _room if _hosting and _room_given else ""
+
+
+func left_s() -> int:
+	if not _hosting or not _room_given:
+		return -1
+	return maxi(ceili((_room_since + ROOM_MS - _now()) / 1000.0), 0)
 
 
 func poll() -> void:
@@ -181,7 +193,7 @@ func _poll_server() -> void:
 	var answered: bool = _room_given if _hosting else _joined_at >= 0
 	if state == NetSignalSocket.CLOSED:
 		if answered:
-			_fail(OnlineWhy.ROOM_CLOSED, "the room is closed")
+			_room_closed()
 		else:
 			_fail(OnlineWhy.SERVER_FAILED, "the room server closed the connection")
 	elif not answered and _now() - _said_at >= CONNECT_MS:
@@ -196,12 +208,14 @@ func _hear() -> bool:
 				return false
 			_room = _message.code
 			_room_given = true
+			_room_since = _now()
 		NetSignal.GUEST:
 			# The server gives an id again once its guest left; one still linking here (it left
 			# the server with its link) lets the newcomer wait its turn: the server names it
 			# anew when it asks again.
 			if not _room_given or (_guests.has(_message.id) and not _answered_by.has(_message.id)):
 				return false
+			_room_since = _now()
 			if _guests.has(_message.id):
 				return true
 			var inner: NetHandshake = _make_rtc()
@@ -244,13 +258,24 @@ func _hear() -> bool:
 		NetSignal.FULL:
 			_fail(OnlineWhy.ROOM_FULL, "the room %s is full" % _room, {OnlineWhy.ROOM: _room})
 		NetSignal.CLOSED:
-			_fail(OnlineWhy.ROOM_CLOSED, "the host closed the room" if not _hosting else "the room is closed")
+			if _hosting:
+				_room_closed()
+			else:
+				_fail(OnlineWhy.ROOM_CLOSED, "the host closed the room")
 		NetSignal.RELAY:
 			# The host's comes before each guest it names; a joining machine's before `joined`.
 			if (_hosting and not _room_given) or (not _hosting and _joined_at >= 0):
 				return false
 			_relay = _message.relay
 	return true
+
+
+## The server closed the room: its time was up, or something else was.
+func _room_closed() -> void:
+	if _hosting and left_s() <= RAN_OUT_S:
+		_fail(OnlineWhy.CODE_RAN_OUT, "nobody joined the room for %d minutes" % (ROOM_MS / 60000))
+	else:
+		_fail(OnlineWhy.ROOM_CLOSED, "the room is closed")
 
 
 ## The host: each guest's inner handshake moves on; its offer goes out once made, and its link

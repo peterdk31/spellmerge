@@ -13,7 +13,7 @@ extends Control
 ## **A slot with a run in it** (run saves RS6, docs/milestones/run-saves.md): the start screen has its
 ## wizards to pick, and its start goes on with that run, without the hub (`run_checkpoint_chosen`, then
 ## `run_continue_requested`); its Back opens the picker again. A run this build cannot go on with goes to the hub.
-## Host by code opens the same picker (the host plays on its own save); Join picks none: it sends
+## Join picks none: it sends
 ## `save_slot_chosen(SaveSlots.NONE)`, so a joiner plays in the host's game on no save of its own.
 ## **Unlocked save** (below Play; docs/milestones/meta-progression.md, answers 29 and 30: in every
 ## build): the same picker, whose chosen slot gets a fully unlocked save (`SaveSlots.create_unlocked`
@@ -22,13 +22,10 @@ extends Control
 ## Below them, "Fullscreen: Off" (or On) asks `Display` (core) to fill the screen: on the web a
 ## click or key press is what lets the browser do it (owner, 2026-10-27). F11 or Alt+Enter do the
 ## same anywhere.
-## **Host and Join** (netcode spike S4, docs/milestones/netcode-spike.md; in every build): two
-## players on two machines play together by swapping one code each way, by copy and
-## paste. The menu knows no network: it sends what its player asked (`online_host_requested`,
-## `online_join_requested` with the host's code, `online_answer_requested` with the code that came
-## back, `online_leave_requested`) and shows what `online_changed` says: this machine's code with a
-## Copy button, a box for the other player's code, and a line of plain words. A pasted code is
-## only passed on, as it is; net/ checks it.
+## **Join online**: the code of a friend's game, typed or pasted. A game is opened to others from the start screen
+## and the pause menu, never here (docs/milestones/online-runs.md, step 1c). The menu knows no network: it sends
+## what its player asked (`online_join_requested` with the code, `online_leave_requested`) and shows what
+## `online_changed` says in a line of plain words. A code is only passed on, as it is; net/ checks it.
 ## **Pasting** (the Paste button, or the paste keys in the box) is the menu's own: it replaces
 ## what the box holds with the clipboard's text, so a second paste never adds to the first. In a
 ## browser the clipboard reaches the game a moment after it is asked for (the engine's web build
@@ -38,7 +35,7 @@ extends Control
 ## **The pad** (the owner, 2026-12-16: "easier to navigate using a controller"): the focus is Godot's, moved by
 ## the one menu stepper every menu has (`MenuPad`, hud/menus/pad_menu/, since no seat has joined here for
 ## `UIFocus`): the stick, the d-pad and the arrow keys, a held push repeating, a fresh push wrapping round
-## past the last button and a held repeat stopping at the end. Host and Join are one row (left and right);
+## past the last button and a held repeat stopping at the end.
 ## B in the online box is Cancel; Join focuses Paste first (Connect once a code is filled), so the d-pad
 ## never moves a caret; a row of prompts along the bottom shows the glyphs of the pad in use.
 ## **Licences** (small, over the version at the right): the page of every licence the game is made with
@@ -69,10 +66,9 @@ const LINES_BACK_AFTER: float = 1.0
 ## The "Flashes" setting's name in the settings file (the pause menu's, hud/menus/pause/).
 const FLASH_SETTING: StringName = &"screen_flash"
 
-## What a slot chosen in the save picker goes on to: Play's hub, or Host's code.
+## What a slot chosen in the save picker goes on to.
 const PICK_PLAY: StringName = &"play"
 const PLAY_TITLE: String = "Choose a save"
-const PICK_HOST: StringName = &"host"
 const PICK_UNLOCKED: StringName = &"unlocked"
 
 ## The player index sent with the online requests: the menu is used by P1 (the mouse
@@ -144,20 +140,14 @@ const CODE_MAX_CHARS: int = 16384
 ## In a browser: how often the clipboard is read again after a paste, and the seconds between.
 const PASTE_CHECKS: int = 4
 const PASTE_WAIT: float = 0.3
-## What the online box says in each phase of `online_changed`, as the host and as the joining
-## player (a phase's reason, when it has one, is worded before it: `online_words.gd`).
-const ONLINE_TEXT: Dictionary[StringName, Array] = {
-	EventsScript.ONLINE_OFF: ["", "Type the room code below, or paste the host's code, then press Connect. The host gets a room code at the altar in their hub."],
-	EventsScript.ONLINE_MAKING: ["Making your code...", "Connecting..."],
-	EventsScript.ONLINE_CODE: [
-		"Copy your code and send it to the other player. Paste the code they send back, then press Connect.",
-		"Copy your code and send it back to the host. The game starts when the host has pasted it.",
-	],
-	EventsScript.ONLINE_LINKING: ["Looking for the other player...", "Looking for the other player..."],
-	EventsScript.ONLINE_LINKED: ["Found each other. Starting...", "Found each other. Joining the host..."],
-	EventsScript.ONLINE_PLAYING: ["", ""],
-	EventsScript.ONLINE_ENDED: ["", ""],
-	EventsScript.ONLINE_FAILED: ["Cancel, then press Host to try again.", "Type the room code or paste the host's code and press Connect to try again."],
+## What the online box says in each phase of `online_changed` (a phase's reason, when it has one, is worded before it: `online_words.gd`).
+const ONLINE_TEXT: Dictionary[StringName, String] = {
+	EventsScript.ONLINE_OFF: "Type your friend's code, then press Connect. They find it under Online in their pause menu.",
+	EventsScript.ONLINE_MAKING: "Connecting...",
+	EventsScript.ONLINE_CODE: "Connecting...",
+	EventsScript.ONLINE_LINKING: "Looking for the other player...",
+	EventsScript.ONLINE_LINKED: "Found each other. Joining...",
+	EventsScript.ONLINE_FAILED: "Type the code and press Connect to try again.",
 }
 
 ## The event bus. Only tests set this, before adding the node; otherwise the
@@ -168,7 +158,7 @@ var events: EventsScript = null
 var slots: SaveSlots = null
 ## The content a fully unlocked save is made from (the `Registry` autoload; tests may set their own).
 var registry: Object = null
-## The save picker, made in `_ready`, and what a slot chosen in it goes on to (PICK_PLAY, PICK_HOST).
+## The save picker, made in `_ready`, and what a slot chosen in it goes on to (PICK_PLAY, PICK_UNLOCKED).
 var picker: PickerScript = null
 ## The licences page (null until first asked for).
 var licences: LicencesScript = null
@@ -198,21 +188,15 @@ var display: Node = null
 @onready var _fullscreen: Button = %Fullscreen
 @onready var _benchmark: Button = %Benchmark
 @onready var _hint: Label = %Hint
-@onready var _host: Button = %Host
 @onready var _join: Button = %Join
 @onready var _online: Control = %Online
 @onready var _online_status: Label = %OnlineStatus
-@onready var _mine_row: Control = %MineRow
-@onready var _mine: LineEdit = %Mine
-@onready var _copy: Button = %Copy
 @onready var _theirs_row: Control = %TheirsRow
 @onready var _theirs: LineEdit = %Theirs
 @onready var _paste: Button = %Paste
 @onready var _connect: Button = %Connect
 @onready var _cancel: Button = %Cancel
 
-## Whether this menu's player asked to host (else to join), while the online box is open.
-var _hosting: bool = false
 ## Reads the clipboard's text (the window service's; tests give their own).
 var clipboard_reader: Callable = DisplayServer.clipboard_get
 ## Whether the clipboard arrives a moment after it is asked for (a browser; tests may set it).
@@ -238,7 +222,7 @@ func _ready() -> void:
 	if events == null:
 		events = EventBus.of(self)
 	# The sounds first, so a press is marked before its handler moves the focus.
-	for chosen: Button in [_play, _unlocked, _fullscreen, _benchmark, _host, _join, _licences, _copy, _paste, _connect]:
+	for chosen: Button in [_play, _unlocked, _fullscreen, _benchmark, _join, _licences, _paste, _connect]:
 		chosen.pressed.connect(_chose.bind(UiSounds.CHOOSE))
 	_cancel.pressed.connect(_chose.bind(UiSounds.BACK))
 	_play.pressed.connect(_on_play_pressed)
@@ -252,9 +236,7 @@ func _ready() -> void:
 		display.connect(&"fullscreen_changed", func(_on: bool) -> void: _show_fullscreen())
 		_show_fullscreen()
 	_licences.pressed.connect(_on_licences_pressed)
-	_host.pressed.connect(_on_host_pressed)
 	_join.pressed.connect(_on_join_pressed)
-	_copy.pressed.connect(_on_copy_pressed)
 	_paste.pressed.connect(_on_paste_pressed)
 	_connect.pressed.connect(_on_connect_pressed)
 	_theirs.text_submitted.connect(func(_text: String) -> void: _on_connect_pressed())
@@ -309,14 +291,14 @@ func _on_focus_changed(control: Control) -> void:
 	_backdrop.look_at_control(control)
 
 
-## The menu's buttons as the pad steps them: a row each, Host and Join side by side, Licences last.
+## The menu's buttons as the pad steps them: a row each, Licences last.
 func _menu_rows() -> Array[Array]:
-	return [[_play], [_unlocked], [_fullscreen], [_benchmark], [_host, _join], [_licences]]
+	return [[_play], [_unlocked], [_fullscreen], [_benchmark], [_join], [_licences]]
 
 
-## The online box's buttons: its code's Copy, the other's Paste and Connect, and Cancel.
+## The online box's buttons: Paste and Connect, and Cancel.
 func _online_rows() -> Array[Array]:
-	return [[_copy], [_paste, _connect], [_cancel]]
+	return [[_paste, _connect], [_cancel]]
 
 
 ## The prompts for what shows: Choose, and in the online box Cancel as B.
@@ -530,24 +512,17 @@ func _make_picker() -> void:
 
 ## The picker in the place of the menu's lines, for what a chosen slot goes on to (`what`).
 ## With `fresh`, the chosen slot's save is made by it (the picker's `open`).
-func _open_picker(what: StringName, title: String, fresh: Callable = Callable(), replaces_run: bool = false) -> void:
+func _open_picker(what: StringName, title: String, fresh: Callable = Callable()) -> void:
 	_picking_for = what
 	_hide_lines()
-	picker.open(title, fresh, replaces_run)
+	picker.open(title, fresh)
 
 
-## A slot chosen (the picker sent `save_slot_chosen`): Play's (and Unlocked save's) hub, or Host's
-## code.
+## A slot chosen (the picker sent `save_slot_chosen`): who plays, on it.
 func _on_slot_picked(slot: int) -> void:
 	var what: StringName = _picking_for
 	_picking_for = &""
-	if what == PICK_HOST:
-		_show_lines()
-		_hosting = true
-		_open_online()
-		events.online_host_requested.emit(MENU_PLAYER)
-	else:
-		party.open(_saved_run_of(slot) if what == PICK_PLAY else null, _device)
+	party.open(_saved_run_of(slot) if what == PICK_PLAY else null, _device)
 
 
 func _leave_for_the_game() -> void:
@@ -624,9 +599,7 @@ func _show_lines() -> void:
 func _on_picker_closed() -> void:
 	_show_lines()
 	var back_to: Button = _play
-	if _picking_for == PICK_HOST:
-		back_to = _host
-	elif _picking_for == PICK_UNLOCKED:
+	if _picking_for == PICK_UNLOCKED:
 		back_to = _unlocked
 	_picking_for = &""
 	back_to.grab_focus()
@@ -656,23 +629,15 @@ func _on_benchmark_pressed() -> bool:
 	return _launch(BENCHMARK_NODE)
 
 
-func _on_host_pressed() -> void:
-	if events == null:
-		push_warning("Main menu: the Events autoload is missing, so Host does nothing.")
-		return
-	_open_picker(PICK_HOST, "Choose a save to host", Callable(), true)
-
-
 ## Join opens the box for the host's code; nothing is asked of anyone until Connect.
 func _on_join_pressed() -> void:
 	if events == null:
 		push_warning("Main menu: the Events autoload is missing, so Join does nothing.")
 		return
-	_hosting = false
 	# A joiner plays in the host's game, on no save of its own.
 	events.save_slot_chosen.emit(SaveSlots.NONE)
 	_open_online()
-	_show_online(EventsScript.ONLINE_OFF, "", &"", {})
+	_show_online(EventsScript.ONLINE_OFF, &"", {})
 	# Paste, not the box: the d-pad would move its caret and a pad could only Paste anyway.
 	_paste.grab_focus()
 
@@ -680,10 +645,7 @@ func _on_join_pressed() -> void:
 ## The online box takes the place of the menu's buttons (the two do not fit the screen together).
 func _open_online() -> void:
 	_set_online_open(true)
-	_mine.text = ""
 	_theirs.text = ""
-	# Host: the focus was on the picker, now hidden; Cancel until the other's code is wanted.
-	_cancel.grab_focus()
 
 
 func _set_online_open(open: bool) -> void:
@@ -692,7 +654,7 @@ func _set_online_open(open: bool) -> void:
 	if not picker.visible:
 		_pad.open(_online_rows() if open else _menu_rows())
 	_show_prompts()
-	for button: Control in [_play, _unlocked, _fullscreen, _benchmark, _licences, _host.get_parent() as Control, _hint, %Tagline as Control]:
+	for button: Control in [_play, _unlocked, _fullscreen, _benchmark, _licences, _join, _hint, %Tagline as Control]:
 		button.visible = not open
 	if not open:
 		_fullscreen.visible = display != null
@@ -705,7 +667,7 @@ func _make_room_online() -> void:
 	logo.visible = not _online.visible or needed <= PictureGrid.SIZE.y - TOP - PROMPT_ROOM
 
 
-## The online box says why hosting or joining failed; the HUD's online line, drawn over this menu,
+## The online box says why joining failed; the HUD's online line, drawn over this menu,
 ## does not say it again while the box is open.
 func _hush_online_line(on: bool) -> void:
 	if is_inside_tree():
@@ -715,12 +677,6 @@ func _hush_online_line(on: bool) -> void:
 func _exit_tree() -> void:
 	# The menu goes (a run starts): the line speaks again.
 	get_tree().call_group(OnlineLineScript.GROUP, &"hush", false)
-
-
-func _on_copy_pressed() -> void:
-	if _mine.text != "":
-		DisplayServer.clipboard_set(_mine.text)
-		_copy.text = "Copied"
 
 
 ## The box's own paste keys are the menu's (see the top): the box never pastes by itself.
@@ -761,48 +717,39 @@ func _fill_box(text: String) -> void:
 			_connect.grab_focus()
 
 
-## The other player's code is passed on as it is: the host's to Join, the one sent back to Host.
+## The host's code is passed on as it is.
 func _on_connect_pressed() -> void:
 	if events == null or _theirs.text.strip_edges() == "":
 		return
-	if _hosting:
-		events.online_answer_requested.emit(MENU_PLAYER, _theirs.text)
-	else:
-		events.online_join_requested.emit(MENU_PLAYER, _theirs.text)
+	events.online_join_requested.emit(MENU_PLAYER, _theirs.text)
 
 
 func _on_cancel_pressed() -> void:
 	_set_online_open(false)
 	if events != null:
 		events.online_leave_requested.emit(MENU_PLAYER)
-	_host.grab_focus()
+	_join.grab_focus()
 
 
-func _on_online_changed(phase: StringName, code: String, reason: StringName, facts: Dictionary) -> void:
+func _on_online_changed(phase: StringName, _code: String, reason: StringName, facts: Dictionary) -> void:
 	if _online.visible:
-		_show_online(phase, code, reason, facts)
+		_show_online(phase, reason, facts)
 
 
-## The online box for `phase`: its line of words, this machine's code once made, and the box for
-## the other's code while one is wanted (the host: once its own is made; Join: before any).
-func _show_online(phase: StringName, code: String, reason: StringName, facts: Dictionary) -> void:
-	var words: Array = ONLINE_TEXT.get(phase, ["", ""])
-	var text: String = words[0 if _hosting else 1]
+## The online box for `phase`: its line of words, and the box for the host's code while one is wanted.
+func _show_online(phase: StringName, reason: StringName, facts: Dictionary) -> void:
+	var text: String = ONLINE_TEXT.get(phase, "")
 	var note: String = OnlineWords.said(reason, facts)
 	if note != "":
 		text = note if text == "" else "%s %s" % [note, text]
 	elif phase == EventsScript.ONLINE_FAILED:
 		text = "That didn't work. " + text
 	_online_status.text = text
-	if _mine.text != code:
-		_mine.text = code
-		_copy.text = "Copy"
-	_mine_row.visible = code != ""
-	var wants_code: bool = phase == EventsScript.ONLINE_CODE if _hosting else (phase == EventsScript.ONLINE_OFF or phase == EventsScript.ONLINE_FAILED)
+	var wants_code: bool = phase == EventsScript.ONLINE_OFF or phase == EventsScript.ONLINE_FAILED
 	var was_wanted: bool = _theirs_row.visible
 	var in_row: bool = _paste.has_focus() or _connect.has_focus() or _theirs.has_focus()
 	_theirs_row.visible = wants_code
-	# The box for the other's code has just come: the focus goes to its Paste (it was on Cancel);
+	# The box for the code has just come: the focus goes to its Paste (it was on Cancel);
 	# just gone: the focus it held goes to Cancel, never nowhere.
 	if wants_code and not was_wanted and _cancel.has_focus():
 		_paste.grab_focus()

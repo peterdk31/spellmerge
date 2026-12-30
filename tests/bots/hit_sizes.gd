@@ -117,7 +117,7 @@ func hits_of(entry: StaffCards, stats: ActorStats) -> Array[Dictionary]:
 		for profile: HitProfile in [spell.hit, spell.blast_hit, spell.zap_hit, spell.fence_hit]:
 			if profile == null or profile.heal > 0 or profile.damage <= 0.0 or (profile == spell.hit and not spell.has_trait(CarrierTraits.HIT)):
 				continue
-			var hit: Dictionary = _hit(entry.staff.display_name, kind_of(profile, spell.radius), profile.damage * power)
+			var hit: Dictionary = _hit(entry.staff.display_name, kind_of(profile, spell.radius), profile.damage * profile.foes_damage * power)
 			var also := PackedStringArray()
 			if profile.status_id == &"burn" or profile.later_status_ids.has(&"burn"):
 				also.append("+ burn")

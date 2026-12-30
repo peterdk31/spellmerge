@@ -73,6 +73,9 @@ var breaks_own: bool = false
 var spares_own: bool = false
 ## Its caster's place makes it no harder (`StaffBase.own_harm`).
 var own_harm: bool = false
+## The share of its damage, slam and pin it does when its caster is not on the wizards' side
+## (`CarrierCard.foes_damage`; Combat asks who that is at the hit).
+var foes_damage: float = 1.0
 ## It cuts a prop that can be cut (`StaffBase.cuts`).
 var cuts: bool = false
 
@@ -114,5 +117,6 @@ func scaled(share: float, knock_share: float) -> HitProfile:
 	made.breaks_own = breaks_own
 	made.spares_own = spares_own
 	made.own_harm = own_harm
+	made.foes_damage = foes_damage
 	made.cuts = cuts
 	return made

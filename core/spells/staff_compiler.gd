@@ -922,6 +922,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.hit.breaks_own = _breaks_own
 	spell.hit.spares_own = _spares_own
 	spell.hit.own_harm = _own_harm
+	spell.hit.foes_damage = carrier_card.foes_damage
 	spell.hit.cuts = _cuts
 	spell.hit.element_id = spell.element_id
 	spell.hit.element_ids = spell.element_ids

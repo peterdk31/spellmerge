@@ -16,6 +16,7 @@ The bots that play headless runs for the smoke tests, the seed sweep and the pla
 - `run_measures.gd` and `run_measures_report.gd`: one run's measures (`playtest.gd --measure`) and the table of many (below).
 - The wizard's fight (docs/milestones/wizard-boss.md), from his trial run: `wizard_perfect.gd` searches for a walk through a phase in which nobody is hit (it plays ahead, plans with `tests/support/way_planner.gd`, goes back to a snapshot) and plays it again; `wizard_bots.gd` plays all of it with fighters; `wizard_fight.gd` prints attacks, casts and hits with their time; `wizard_patterns.gd` tries one pattern alone. `--film=every,from,to --into=<folder>` saves pictures of the fight (with `--rendering-method gl_compatibility`, much the fastest here). With `--king`, `wizard_perfect.gd` and `wizard_fight.gd` play the Favourite in his own trial instead (`--phase=1` the copying, `2` undone; the walkers of `wizard_perfect.gd` cast nothing, so there it has a spell to copy only with `--casts`). `broom_perfect.gd` is the same search in the Old Broom's hall (`--phase=0` to `2`).
 - `far_fights.gd`: every boss against players who keep far away with a strong staff (below), with `far_bot.gd` (the player), `strong_builds.gd` (what it holds), `far_tally.gd` (the counts and the tables) and `tests/support/threat_reader.gd` (what threatens it, a `pattern_reader.gd` that keeps far); `test_far_fights.gd`.
+- `build_table.gd`, `build_fights.gd`: the starter builds and builds of a run in the same fights (below).
 - `hit_sizes.gd`: how hard one hit of every boss's attack is, next to the elites and the common foes of the same place (below).
 - `cleared_air_film.gd`: a room won, or a boss fallen, with the air full of what the foes shot (`ClearedAir`, gameplay/flow/README.md), for films; its head says the arguments.
 - Tests: `test_run_measures.gd` (the measures and their table on a made-up run), `test_bot.gd` (its seat, its brain, a teammate downed rooms away, a boss's invitation taken), `test_bot_chambers.gd` (a party votes and plays a chamber run to the portal home), `test_bot_chamber_run.gd` (heavy tier: the whole two-level run of content/runs/chambers.tres, with the cage, the unlock and the summary; the wizards' health held, the foes weakened), `test_bot_builds.gd`, `test_bot_spend.gd` (the long bench's spending, its count of everything Runedust buys, a farmer's pick), `test_bot_hub.gd`, `test_bot_shop.gd` (the shopping's decisions), `test_bot_shop_run.gd` (the shopping played in a game: a buy, a merge, a take, never racing a nearer wizard, a sale, the same run twice), `test_bot_travel.gd` (every kind of walkway, shut doors, a shut door left to help a teammate in a fight, a wall's corner passed on a slant), `test_bot_sleeper.gd`, `test_standstill.gd` (when a standstill is told), `test_wounds.gd`, `test_room_toll.gd` and `test_boss_tally.gd` (what the wizards lose, by who took it, a room and a boss's phase), `test_bot_reward.gd` (a bot beats a chest room's foe and takes its chest, as a player would: the walk and the pick end to end, since no fight room offers one now), `test_room_balance.gd`, `test_spell_fuzz.gd`.
@@ -142,6 +143,20 @@ The owner, 2026-12-29: bosses should hit harder. `hit_sizes.gd` reads from the c
 
 ```sh
 godot --headless --fixed-fps 60 --path . --script res://tests/bots/hit_sizes.gd -- --boss=castaway,shears
+```
+
+## Builds against each other
+
+The owner, 2026-12-30: "Melee is too weak. A 'on hit, bolt, nova, bolt' is just way stronger". `build_fights.gd` plays the starter builds and builds of a run (`build_table.gd`: as many cards and the same staff's numbers at each of three stages) against one strong foe, a crowd and the first boss, and `--table` prints time to clear, damage a second, health lost, share of the time near a foe and with no mana. Not run in the build; under the shared bench lock.
+
+- `--pilot=fighter` is the bot in the midst of the foes with every build; `--pilot=player` is slower to react and keeps a build that shoots far away. Read a melee build by both: no bot misjudges its reach, hesitates to go in or loses sight of itself in a crowd, so melee is harder for a person than the table says.
+- A wizard cannot fall there: read the health lost beside the time.
+- `katana_burst` (the owner's combo with a Katana in the first Bolt's place) loses most of its health to its own Nova: the ring of bolts starts at the body struck, in reach, and hits its caster too. Bolt's opens far away.
+- Fights are kept in `user://build_fights` and not played again: clear it after a card is changed.
+
+```sh
+flock -w 1200 /tmp/spellmerge-bench.lock timeout -k 10 900 godot --headless --fixed-fps 60 --path . --script res://tests/bots/build_fights.gd -- --pilot=player --builds=katana,bolt_burst --seeds=1-4
+godot --headless --fixed-fps 60 --path . --script res://tests/bots/build_fights.gd -- --table
 ```
 
 ## Starting builds

@@ -622,7 +622,7 @@ func _on_hit_damage_asked(tag: int, shot: int, answer: HitDamage) -> void:
 	var profile: HitProfile = spells.hit_profile(tag, shot)
 	if profile == null or profile.heal > 0:
 		return
-	answer.damage = profile.damage * _power_of(tag, profile.own_harm)
+	answer.damage = profile.damage * _power_of(tag, profile.own_harm) * _side_share(_table(), tag, profile)
 
 
 ## A swing's block (the projectile manager's `impact_carrier` while it is sent, no shot of its own)
@@ -1914,7 +1914,9 @@ func _strike(by: int, row: int, position: Vector2, profile: HitProfile, kind: St
 	if power <= 0.0:
 		_powerless_touch(by, node, profile)
 		return
-	var damage: float = profile.damage * power
+	# What its hit, slam and pin are multiplied by; a burn is an element's, the same whoever casts it.
+	var weight: float = power * _side_share(table, _tag, profile)
+	var damage: float = profile.damage * weight
 	var strength: float = profile.knockback
 	# Away from the hit, measured to the hurt circle's centre (shots, beams and swings strike it at
 	# hand height), not the feet: a swing up at a body pushes it up, not down onto the caster. A
@@ -1960,7 +1962,7 @@ func _strike(by: int, row: int, position: Vector2, profile: HitProfile, kind: St
 	var discharged: bool = _discharged
 	if _same(row, node):
 		if carried:
-			_pin[row] = maxi(roundi(profile.pin * power), 1)
+			_pin[row] = maxi(roundi(profile.pin * weight), 1)
 			_pin_by[row] = by
 			_pin_tag[row] = _tag
 			_pin_push[row] = push
@@ -1968,7 +1970,7 @@ func _strike(by: int, row: int, position: Vector2, profile: HitProfile, kind: St
 		elif strength > 0.0:
 			# A push replaces the knockback, so it replaces the slam too.
 			# One hit's slam, whatever its count (each of its hits would set it anew).
-			_slam[row] = _slam_of(profile, one_hit, gust, power)
+			_slam[row] = _slam_of(profile, one_hit, gust, weight)
 			_slam_by[row] = by
 			_slam_tag[row] = _hit_spell
 	if profile.turns_into != null and _same(row, node) and node is Actor and not _is_down(row):
@@ -2043,6 +2045,15 @@ func _caster_open(tag: int) -> bool:
 func _power_in(table: ActorsScript, tag: int, own_harm: bool) -> float:
 	var body: Actor = table.node_of(SpellTag.caster_of(tag)) as Actor if table != null else null
 	return body.hits_with(own_harm) if body != null else 1.0
+
+
+## The share of its damage a hit of the spell `tag` does by whose side its caster is on: all of it for the wizards'
+## (their souls' too), else `HitProfile.foes_damage`; a caster gone since counts as a foe. 1 for no spell.
+func _side_share(table: ActorsScript, tag: int, profile: HitProfile) -> float:
+	if profile.foes_damage == 1.0 or table == null or tag == 0:
+		return 1.0
+	var ours: bool = _caster_open(tag) and table.team_of(SpellTag.caster_of(tag)) == ActorsScript.TEAM_WIZARDS
+	return 1.0 if ours else profile.foes_damage
 
 
 ## The row's body's share resisted of the status `st` (its `Stats`, boss plan OB7), 0 for a plain

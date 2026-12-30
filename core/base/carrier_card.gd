@@ -34,6 +34,9 @@ const POSE_RANGES: Dictionary = {
 ## Damage of one hit before the element and modifiers. It may be below 1 (an atom's speck):
 ## health is decimal, so a 0.3 hit takes 0.3 of it.
 @export var base_damage: float = 1.0
+## The share of its damage it does when anybody but the wizards' side casts it: an enemy's, a boss's or an elite's
+## staff (`HitProfile.foes_damage`), so a card may grow stronger in a player's hands and hit a player as hard as before.
+@export var foes_damage: float = 1.0
 ## Mana taken per cast.
 @export var mana_cost: float = 0.0
 ## Seconds the staff is busy after this carrier leaves (its wind-down; docs/milestones/
@@ -305,6 +308,7 @@ func ranges() -> Dictionary:
 	var limits: Dictionary = super()
 	limits.merge({
 		"base_damage": Vector2(0.05, 200),
+		"foes_damage": Vector2(0.05, 1.0),
 		"mana_cost": Vector2(0.0, 100.0),
 		"wind_down": Vector2(0.0, 10.0),
 		"speed": Vector2(0.0, 2000.0),

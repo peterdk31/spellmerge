@@ -43,7 +43,8 @@ func test_it_has_the_playgrounds_numbers() -> void:
 	check(is_equal_approx(card.wind_up, 0.12), "a 0.12 s wind-up")
 	check(is_equal_approx(card.lifetime, 0.06), "a 0.06 s sweep")
 	check(is_equal_approx(card.wind_up + card.wind_down, 0.3), "0.3 s from the press until the staff is free (docs/milestones/cast-timing.md)")
-	check_equal(card.base_damage, 2, "2 damage")
+	check_equal(card.base_damage, 3, "3 damage (2 until 2026-12-30: plain melee was too weak)")
+	check(is_equal_approx(card.base_damage * card.foes_damage, 2.0), "a foe's still 2")
 	check_equal(card.knockback, 140.0, "140 px/s of knockback: a foe pushed about 8 px, still in reach (240 until 2026-12-08)")
 
 
@@ -100,10 +101,10 @@ func test_it_casts_with_no_mana_at_all() -> void:
 
 
 func test_it_hits_in_front_and_not_behind_or_out_of_reach() -> void:
-	check_equal(_lost(["katana"], Vector2(18.0, 0.0)), 2, "the imp in front takes the card's damage")
+	check_equal(_lost(["katana"], Vector2(18.0, 0.0)), 3, "the imp in front takes the card's damage")
 	check_equal(_lost(["katana"], Vector2(-18.0, 0.0)), 0, "the imp behind is not touched")
-	check_equal(_lost(["katana"], Vector2(40.0, 0.0)), 2, "it reaches an imp a tile and a quarter out")
-	check_equal(_lost(["katana"], Vector2(28.0, 28.0)), 2, "and one 45° off its aim, inside its 120° arc")
+	check_equal(_lost(["katana"], Vector2(40.0, 0.0)), 3, "it reaches an imp a tile and a quarter out")
+	check_equal(_lost(["katana"], Vector2(28.0, 28.0)), 3, "and one 45° off its aim, inside its 120° arc")
 	check_equal(_lost(["katana"], Vector2(72.0, 0.0)), 0, "nor one out of its reach")
 
 
@@ -189,7 +190,7 @@ func test_two_presses_swing_forehand_then_backhand() -> void:
 	arena.run(0.14)
 	var second: int = _live_side(arena)
 	arena.run(0.5)
-	check_equal(arena.lost(imp), 4, "both swings struck it")
+	check_equal(arena.lost(imp), 6, "both swings struck it")
 	check(first != 0 and second == -first, "the second turns the other way (%d, then %d)" % [first, second])
 	arena.free_all()
 

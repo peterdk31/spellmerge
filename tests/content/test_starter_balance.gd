@@ -25,6 +25,7 @@ extends "res://tests/support/suite.gd"
 ## more with every rank card and every tome entry at its top rank (the run's meta held, as a run from
 ## the hub's circle takes it: every wizard's most health, power, walk and staff regen raised), the
 ## dummy's damage held and the fights printed, to show what the tome's ceiling does.
+## **Every melee card alone** against a plain Bolt from the same staff (MELEE_FLOOR).
 ## Deterministic: the bots' brains are seeded by seat and the run's seed is the biome's own. Run it
 ## under the shared bench lock (it measures).
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
@@ -51,9 +52,10 @@ const TIME_LIMIT: float = 150.0
 ## How far off the set's median a build's number may be (a share of the median).
 const SPREAD: float = 0.15
 ## Builds allowed a wider spread than SPREAD, by build id. The Brawler: the owner, 2026-12-20, chose
-## "Accept a stronger Brawler" (melee takes more risk, so it may deal more); it deals 18-21% over the
-## median, so it is held to 25%. No other build is loosened.
-const BUILD_SPREAD: Dictionary = {&"brawler": 0.25}
+## "Accept a stronger Brawler" (melee takes more risk, so it may deal more), at 18-21% over the median and
+## held to 25%. Since the weapons were raised (the owner, 2026-12-30: "Melee is too weak") it deals 35-36%
+## over it, so it is held to 40%. No other build is loosened.
+const BUILD_SPREAD: Dictionary = {&"brawler": 0.4}
 ## Whether the fights' clear time and damage taken are held to SPREAD of the median (reported only
 ## while false: the owner's answer of 2026-12-03, until RL9b). RL9b measured it with bots that shop
 ## and merge: on this map they only take drops, the numbers did not move, and over 8 seeds one build's
@@ -63,6 +65,12 @@ const HOLD_FIGHTS: bool = false
 ## The training dummy: how long every attack is fired at it, and from how far.
 const DUMMY_SECONDS: float = 12.0
 const DUMMY_GAP: float = 26.0
+## The least a plain melee card does a second next to a foe, as a share of a plain Bolt's from the same staff. The
+## fighter who stands in reach must not be doing half of what the one far away does (the owner, 2026-12-30: "Melee is
+## too weak"; the Katana did 40% then, the Whip 44%, the Scythe and the Claws 52%).
+const MELEE_FLOOR: float = 0.55
+## The theme of the cards held to it (`CardBase.themes`), the carriers only.
+const MELEE: StringName = &"melee"
 
 var _flow: FlowScript
 var _tick: TickScript
@@ -124,6 +132,37 @@ func test_every_build_deals_within_its_spread_of_the_median() -> void:
 	for ranks in top + 1:
 		await _measure(builds, ranks, ranks == 0 or ranks == top)
 	await _measure(builds, top, true, _tome_top())
+
+
+## Every melee weapon alone, a plain Bolt alone, each on one staff of the same numbers: next to a foe the weapon is
+## worth its risk (MELEE_FLOOR). The builds' own spread cannot tell: it holds four mixed staffs to one another.
+func test_a_plain_melee_card_keeps_up_with_a_plain_bolt() -> void:
+	var bolt: float = await _dummy_dps(_of_one_card(&"bolt"))
+	check(bolt > 0.0, "a Bolt reaches the dummy")
+	var weapons: int = 0
+	for resource: Resource in _registry.call(&"get_all", &"spells"):
+		var card := resource as CarrierCard
+		if card == null or not card.themes.has(MELEE):
+			continue
+		weapons += 1
+		var dps: float = await _dummy_dps(_of_one_card(card.id))
+		print("STARTER BALANCE: a plain %s: %.1f damage a second on the dummy, %d%% of a plain Bolt's" % [card.id, dps, roundi(100.0 * dps / bolt)])
+		check(dps >= MELEE_FLOOR * bolt, "a plain %s does at least %d%% of a plain Bolt's damage a second (%.1f against %.1f)" % [card.id, roundi(MELEE_FLOOR * 100.0), dps, bolt])
+	check(weapons >= 8, "the melee cards are found by their theme")
+
+
+## A build of one staff, the default build's attack staff at the pace most staffs have, with `card` alone in it.
+func _of_one_card(card: StringName) -> StarterBuild:
+	var staff := (StarterBuild.all_of(_registry)[0].staffs[1].staff.duplicate()) as StaffBase
+	staff.cooldown = 0.35
+	staff.damage_mult = 1.0
+	var item := StaffItem.new()
+	item.staff = staff
+	item.cards = [card]
+	var made := StarterBuild.new()
+	made.id = card
+	made.staffs = [item]
+	return made
 
 
 ## A meta of everything unlocked with every entry the tome sells at its top rank (found by its place,

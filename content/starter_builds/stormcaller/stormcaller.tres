@@ -23,7 +23,6 @@ cooldown = 1.0
 spread = 3.0
 max_mana = 120.0
 mana_regen = 9.0
-damage_mult = 0.85
 head = ExtResource("5_head_crystal")
 tip = 14.0
 face_style = 3

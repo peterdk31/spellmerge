@@ -158,6 +158,8 @@ func _on_wizard_choice_told(seat: int, wizards: Array[KeptWizard]) -> void:
 	var selector: Selector = _selectors[seat]
 	var open: bool = not wizards.is_empty()
 	if open:
+		if not selector.open:
+			selector.picker.forget()
 		selector.picker.offer(wizards, seat)
 		selector.queue_redraw()
 	if open == selector.open:

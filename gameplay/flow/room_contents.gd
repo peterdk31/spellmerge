@@ -178,13 +178,14 @@ static func first_of_role(registry: RegistryScript, role: StringName) -> PropBas
 	return found
 
 
-## `count` wizards are in play now: every placed enemy standing counts them again, as do those still to come.
-func count_players(count: int) -> void:
+## `count` wizards are in play now: every placed enemy standing counts them again, as do those still to come; with
+## `as_laid` one standing never counts more than it was laid for.
+func count_players(count: int, as_laid: bool = false) -> void:
 	players = count
 	for body in bodies:
 		var actor := body as Actor if body != null and is_instance_valid(body) else null
 		if actor != null and actor.data != null:
-			actor.count_players(count)
+			actor.count_players(mini(count, actor.laid_for) if as_laid else count)
 
 
 ## The bodies standing whose data is of class `kind`, in order.
@@ -341,7 +342,7 @@ func _stand(world: Node2D, places: RoomPlaces, i: int, services: ActorServices =
 	var body: Node2D = make_placed(places, i)
 	if body == null:
 		return null
-	(body as Actor).players = players
+	(body as Actor).lay_for(players)
 	_come_in(body as Actor, places.placed[i] as EnemyBase)
 	_enter(world, body, services)
 	_check_ground(body, places)

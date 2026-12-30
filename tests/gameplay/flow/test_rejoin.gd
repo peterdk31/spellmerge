@@ -9,6 +9,7 @@ extends "res://tests/support/suite.gd"
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const FramesScript := preload("res://core/sim/frames.gd")
+const InputManagerScript := preload("res://core/input/input_manager.gd")
 const DT: float = 1.0 / 60.0
 const SEAT: int = 1
 
@@ -291,6 +292,67 @@ func test_a_device_that_cannot_move_gets_its_own_seat_s_wizard() -> void:
 	_ticks(WizardJoins.COMING_TICKS + 1)
 	check_equal(_seated(), [0, 1], "its own")
 	check(flow.left_players.has(3), "the one it picked waits on")
+
+
+## Another player presses to join on the seat picked, before the picker's device is there: real devices change
+## places, so the wizard is the picker's and the other chooses.
+func test_a_join_on_the_seat_picked_strands_nobody() -> void:
+	input.leave(0)
+	input.join(InputManagerScript.KEYBOARD)
+	_start_and_leave(4)
+	input.join_as(11, 1)
+	_ticks(1)
+	EventBus.of(root).wizard_pick_requested.emit(1, 3)
+	tick.run(DT)
+	input.join_as(12, 3)
+	_ticks(3)
+	check_equal(_seated(), [0, 3], "the wizard picked is there")
+	check_equal([input.device_of(3), input.device_of(1)], [11, 12], "played by who picked it")
+	check(flow.joins.is_choosing(1) and _told[1] == [1, 2], "the other chooses among the rest")
+
+
+## Two real devices that still choose, one picking the other's: they change places.
+func test_two_devices_change_places() -> void:
+	input.leave(0)
+	input.join(InputManagerScript.KEYBOARD)
+	_start_and_leave(3)
+	input.join_as(11, 1)
+	input.join_as(12, 2)
+	_ticks(1)
+	EventBus.of(root).wizard_pick_requested.emit(1, 2)
+	_ticks(3)
+	check_equal([_seated(), input.device_of(2), input.device_of(1)], [[0, 2], 11, 12], "who picked it plays it")
+	check(flow.joins.is_choosing(1), "the other chooses on")
+
+
+## Who joins a begun fight finds its enemies as they were laid; one who comes back gives them back what its
+## leaving took.
+func test_a_joiner_makes_no_enemy_stronger() -> void:
+	input.add_virtual_device(1)
+	check(flow.start_run(0), "the run starts")
+	_ticks(2)
+	var data := EnemyBase.new()
+	data.max_health = 100.0
+	data.health_per_player = 0.5
+	var foe := own(Actor.new()) as Actor
+	foe.data = data
+	foe.health = Health.new()
+	foe.add_child(foe.health)
+	foe.lay_for(2)
+	foe.health.rescale(data.health_for(2, 1.0))
+	var most: float = foe.health.max_health
+	flow._enemies.append(foe)
+	input.leave(1)
+	_ticks(2)
+	check(foe.health.max_health < most, "one left: weaker")
+	input.add_virtual_device(1)
+	input.add_virtual_device(2)
+	_ticks(1)
+	EventBus.of(root).wizard_pick_requested.emit(1, 1)
+	_ticks(2)
+	check_equal(flow._wizards.size(), 3, "three play now")
+	check(is_equal_approx(foe.health.max_health, most), "the foe is one for two, as it was laid: %s, not %s" % [foe.health.max_health, most])
+	flow._enemies.erase(foe)
 
 
 ## Hurt it comes back hurt, down it comes back down, and with everybody down the run is lost as ever.

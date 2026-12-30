@@ -25,7 +25,7 @@ const LINES: int = 3
 const WIDTH_IN_TEXT: int = 21
 const LEFT: float = 10.0
 const RIGHT: float = 8.0
-const ABOVE: float = 4.0
+const ABOVE: float = 7.0
 ## The tag of a fully unlocked save's card (`SaveSlotSummary.unlocked`), after its number.
 const UNLOCKED_TAG: String = "Unlocked"
 ## A run in progress this version cannot go on with.
@@ -69,9 +69,11 @@ func _make_words() -> Label:
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	label.offset_left = LEFT
+	label.offset_top = ABOVE
 	label.offset_right = -RIGHT
 	label.offset_bottom = -BAR_HEIGHT
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# (From the top, so the slot's number stands still as a card of three lines fades into one of two.)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	label.theme_type_variation = &"ThinSub"
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	add_child(label)

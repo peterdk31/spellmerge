@@ -429,7 +429,7 @@ func _places(trials: bool) -> PackedStringArray:
 		if run.trial != trials:
 			continue
 		out.append(run.shown_name())
-		for level: MapRules in run.biomes:
+		for level: MapRules in run.level_rules():
 			out.append(level.shown_name())
 	return out
 
@@ -445,7 +445,7 @@ func test_the_longest_words_fit_their_card() -> void:
 	for text_size: int in [TextSize.NORMAL, TextSize.LARGE]:
 		UiText.apply(text_size)
 		await process_frame
-		var room: Vector2 = card.custom_minimum_size - Vector2(CardScript.LEFT + CardScript.RIGHT, CardScript.BAR_HEIGHT)
+		var room: Vector2 = card.custom_minimum_size - Vector2(CardScript.LEFT + CardScript.RIGHT, CardScript.ABOVE + CardScript.BAR_HEIGHT)
 		for place: String in places + trials:
 			for problem: String in ["none", "", "no such run"]:
 				var held := SaveSlotSummary.new()
@@ -470,7 +470,7 @@ func test_the_longest_words_fit_their_card() -> void:
 				check(words.count("\n") < CardScript.LINES, "at most so many lines: %s" % words)
 				for line: String in words.split("\n"):
 					var wide: float = UiText.font().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.size_of(UiText.Role.SUB)).x
-					check(wide <= room.x or trials.has(place), "text size %d: %d wide of %d: %s" % [text_size, wide, room.x, line])
+					check(wide <= room.x or not places.has(place), "text size %d: %d wide of %d: %s" % [text_size, wide, room.x, line])
 				card.show_summary(held, run)
 				var label: Label = card._words
 				check(label.get_line_count() == words.count("\n") + 1 and label.get_minimum_size().y <= room.y, "text size %d: %s high of %s: %s" % [text_size, label.get_minimum_size().y, room.y, words])

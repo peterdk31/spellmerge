@@ -119,6 +119,10 @@ var _drawn: float = 0.0
 var _rocks_for: float = 0.0
 ## The idle motions' clock (s): never set back, so a sway runs on across a change of state.
 var _motion_clock: float = 0.0
+## Whether only its layers' loops change (`_is_looping_only`), and the time counted out of sight that its clocks are
+## not on by yet (s, `_pay_owed`).
+var _loops_only: bool = false
+var _owed: float = 0.0
 ## Still copies of what the look before showed, fading out over the look shown, each its clock and
 ## how long it takes (s).
 var _ghosts: Array[Sprite2D] = []
@@ -186,6 +190,7 @@ func show_state(state_id: StringName, entered: bool) -> void:
 
 ## Show `look` (a state's or a passage's; `entered`: just entered, so its cue plays).
 func _show(look: PropStateLook, entered: bool) -> void:
+	_pay_owed()
 	if look != shown or look == null:
 		if not is_processing():
 			_felt.miss()
@@ -488,6 +493,10 @@ func _process(delta: float) -> void:
 	if shown == null:
 		set_process(false)
 		return
+	if _loops_only and not _felt.is_due() and not SeenWorld.shows(get_viewport(), seen.place_seen(), SEEN_MARGIN):
+		_owed += delta
+		return
+	_pay_owed()
 	_clock += delta
 	_motion_clock += delta
 	if not PropLayer.waters_move:
@@ -513,12 +522,35 @@ func _process(delta: float) -> void:
 		show_state(_next, true)
 		return
 	var moves: bool = _animated()
+	_loops_only = moves and _is_looping_only()
 	# The last frame is always shown: nothing shows it later.
 	if not moves or SeenWorld.shows(get_viewport(), seen.place_seen(), SEEN_MARGIN):
 		_show_layers()
 	_show_light()
 	# Every strip held on its last frame and the light settled: nothing moves any more.
 	set_process(moves)
+
+
+## True while nothing but its layers' own loops changes: no passage, fade, flare, talk, light, shade, spawn or gust
+## under way. Such a look out of sight only counts the time that passes (`_owed`).
+func _is_looping_only() -> bool:
+	if _next != &"" or _flaring() or _talking() or not _ghosts.is_empty() or _rocks_for > 0.0 or _drawn != 0.0 or _shade.eases():
+		return false
+	if actor != null and actor.seen.is_spawning():
+		return false
+	return _rested or (_clock >= shown.fade and _clock >= shown.light_after and (shown.light_until <= 0.0 or _clock >= shown.light_until))
+
+
+## Its clocks on by the time it only counted: before anything is shown by them, or changes what is shown.
+func _pay_owed() -> void:
+	_loops_only = false
+	if _owed <= 0.0:
+		return
+	_clock += _owed
+	_motion_clock += _owed
+	if not PropLayer.waters_move:
+		_hold_waters(_owed)
+	_owed = 0.0
 
 
 ## The layers of quiet water stay on the frame they are on: their clocks fall back by what the look's ran on.
@@ -625,6 +657,7 @@ func _smooth_layer(i: int, layer: PropLayer, blend: Sprite2D) -> void:
 func _on_damaged(_by: int, _amount: float, _element: StringName) -> void:
 	if shown == null or actor == null:
 		return
+	_pay_owed()
 	if shown.hit_cue != &"" and actor.events != null and not shown.layers.is_empty() and shown.layers[0] != null:
 		var size: Vector2i = shown.layers[0].frame_size()
 		actor.events.cue_shown.emit(actor.id, shown.hit_cue, seen.place_seen() + Vector2(0.0, -float(size.y) * HIT_CUE_AT), Vector2.DOWN, float(size.x) * 0.5, Color.WHITE, 0)
@@ -663,6 +696,7 @@ func _step_flare(delta: float) -> void:
 func _on_speech_changed(speaker: int, line: String) -> void:
 	if actor == null or speaker != actor.id:
 		return
+	_pay_owed()
 	var was: bool = _talked
 	var says: bool = line != ""
 	_talked = says

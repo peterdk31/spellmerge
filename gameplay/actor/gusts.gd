@@ -61,6 +61,10 @@ class Felt extends RefCounted:
 		_breathed = Gusts._breaths
 		_since = INF
 
+	## Whether anything blew or was drawn that it has not felt to its end.
+	func is_due() -> bool:
+		return _heard != Gusts._count or _breathed != Gusts._breaths or _left >= 0.0 or _since < Gusts._drawn_for + LETS_GO
+
 	## `delta` on, standing at `place`: how far a breath drawn leans it, -1 (all to the left) to 1, eased in and out.
 	func drawn(delta: float, place: Vector2) -> float:
 		if _breathed != Gusts._breaths:

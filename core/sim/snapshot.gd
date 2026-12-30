@@ -791,10 +791,22 @@ class Restorer:
 			Snapshot._problem(problems, "actor %d/%s" % [ref.id, ref.path], "is pointed at but is not in the restored world", "add nodes in play under the body (Snapshot's bodies)")
 		return at
 
-	static func _set_at(container: Variant, key: Variant, value: Variant) -> void:
+	func _set_at(container: Variant, key: Variant, value: Variant) -> void:
+		if not container is Object and not _may_hold(container, value):
+			Snapshot._problem(problems, str(value), "is pointed at by a list or a table of another type", "point at what the list is declared to hold")
+			return
 		if container is Object:
 			(container as Object).set(key, value)
 		elif typeof(container) == TYPE_ARRAY:
 			(container as Array)[key] = value
 		elif typeof(container) == TYPE_DICTIONARY:
 			(container as Dictionary)[key] = value
+
+	## Whether a typed list, or a table of typed values, takes the object `value`.
+	static func _may_hold(container: Variant, value: Variant) -> bool:
+		var is_list: bool = typeof(container) == TYPE_ARRAY
+		var native: StringName = container.get_typed_class_name() if is_list else container.get_typed_value_class_name()
+		var of: Variant = container.get_typed_script() if is_list else container.get_typed_value_script()
+		if value == null or native == &"":
+			return true
+		return is_instance_of(value, of) if of != null else (value as Object).is_class(native)

@@ -31,13 +31,25 @@ var _texts: PackedStringArray = PackedStringArray()
 ## The script of each object read, by its number.
 var _of: Array[Script] = []
 var _frozen: Array[Object] = []
+## Whether each frozen object is whole: one still being read may not be met inside itself.
+var _whole: PackedByteArray = PackedByteArray()
+## Frozen objects being read, one inside the other.
+var _nested: int = 0
+## Spares and added nodes asked for so far.
+var _spares: int = 0
+var _added: int = 0
+## How the walker takes the member being read (`StateWalk.plan`): references are in REF members only, and what is
+## written in place in the others.
+var _how: int = StateWalk.PLAIN
+## The script the area being read is of.
+var _root_of: Script = null
 ## Slots of lists and tables asked for so far.
 var _slots: int = 0
 var _deepest: int = 0
 ## The area of this game whose state is being read, or null for a body it has not.
 var _now: Object = null
-## Every number an ObjectRef names (it may come before its object).
-var _links: PackedInt64Array = PackedInt64Array()
+## Every ObjectRef, with the class or script it is declared to be: [link, name, script]. Its object may come after it.
+var _links: Array[Array] = []
 ## The member being read, for a problem.
 var _member: String = "the head"
 
@@ -253,9 +265,12 @@ func _all() -> void:
 			return
 	if _at != _in.size():
 		_wrong("%d bytes too many" % (_in.size() - _at))
-	for number in _links:
+	for entry in _links:
+		var number: int = (entry[0] as Snapshot.ObjectRef).number
 		if number >= _of.size():
 			_wrong("points at object %d of %d" % [number, _of.size()])
+		elif not (_stands_on(_of[number], entry[2] as Script) if entry[2] != null else StateForm.is_a(_of[number], entry[1])):
+			_wrong("points at object %d, which is not of its type" % number)
 
 
 func _body() -> Snapshot.Body:
@@ -277,6 +292,9 @@ func _body() -> Snapshot.Body:
 		if StateForm.scene_script(scene) != body.of:
 			_wrong("scene %d is not its script's" % scene)
 	var added: int = _u16()
+	_added += added
+	if _added > StateForm.MAX_ADDED:
+		_wrong("more than %d nodes added" % StateForm.MAX_ADDED)
 	if _left(added):
 		for i in added:
 			var parent: NodePath = _way()
@@ -305,6 +323,8 @@ func _area(services: PackedStringArray, bodies: Dictionary[int, Snapshot.Body]) 
 		_wrong("area %d is none, or there twice" % number)
 		return
 	_now = _into[name] as Object if is_instance_valid(_into.get(name)) else null
+	_root_of = script
+	_how = StateWalk.PLAIN
 	var state: Variant = _value(0)
 	if problem != "":
 		return
@@ -317,6 +337,7 @@ func _area(services: PackedStringArray, bodies: Dictionary[int, Snapshot.Body]) 
 	if of != script:
 		_member = name
 		_wrong("is not of its script")
+		return
 	if of_body == 1 and state is Snapshot.Obj and (state as Snapshot.Obj).values[StateWalk.plan(of)[0].find(&"id")] != number:
 		_member = name
 		_wrong("has another's id")
@@ -333,6 +354,10 @@ func _value(depth: int) -> Variant:
 		return null
 	_deepest = maxi(_deepest, depth)
 	var mark: int = _u8()
+	if (mark == StateForm.LINK and _how != StateWalk.REF) or (_how == StateWalk.REF and mark in [StateForm.OBJECT, StateForm.IDLE, StateForm.SEEN]) \
+			or (mark == StateForm.SPARES and _how != StateWalk.SPARE):
+		_wrong("mark %d where the walker leaves none" % mark)
+		return null
 	match mark:
 		StateForm.LIST, StateForm.EMPTY, StateForm.SPARSE, StateForm.SPARES:
 			return _list(mark, depth)
@@ -363,7 +388,7 @@ func _value(depth: int) -> Variant:
 		StateForm.LINK:
 			var link := Snapshot.ObjectRef.new()
 			link.number = _u32()
-			_links.append(link.number)
+			_links.append([link, "", null])
 			return link
 		StateForm.CONTENT:
 			return _content()
@@ -390,6 +415,9 @@ func _object(depth: int) -> Snapshot.Obj:
 	record.is_node = flags & StateForm.IS_NODE != 0
 	if problem != "":
 		return record
+	if depth == 0 and record.of != _root_of:
+		_wrong("is not of its script")
+		return record
 	if flags > (StateForm.IS_NODE | StateForm.HAS_ADDED):
 		_wrong("flags %d" % flags)
 	if record.is_node:
@@ -405,9 +433,12 @@ func _object(depth: int) -> Snapshot.Obj:
 		return record
 	var names: Array = StateWalk.plan(record.of)[0]
 	var declared: Array = StateForm.declared(record.of)
+	var hows: Array = StateWalk.plan(record.of)[1]
 	var outer: String = _member
+	var outer_how: int = _how
 	for i in names.size():
 		_member = "%s.%s" % [_file_of(record.of), names[i]]
+		_how = hows[i]
 		var value: Variant = _value(depth + 1)
 		if problem != "":
 			return record
@@ -416,6 +447,7 @@ func _object(depth: int) -> Snapshot.Obj:
 			return record
 		record.values.append(value)
 	_member = outer
+	_how = outer_how
 	if flags & StateForm.HAS_ADDED:
 		var added: int = _u16()
 		if depth > 0 or not _left(added):
@@ -478,7 +510,8 @@ func _list(mark: int, depth: int) -> Snapshot.List:
 			var spares: int = _u32()
 			if problem == "" and (list.of == null or not StateForm.may_make(list.of as Script)):
 				_wrong("spares of a script nobody can make")
-			if _of.size() + spares > StateForm.MAX_OBJECTS:
+			_spares += spares
+			if _spares > StateForm.MAX_SPARES:
 				_wrong("%d spares" % spares)
 			elif _take_slots(spares):
 				list.spares = spares
@@ -704,14 +737,11 @@ func _fits_type(value: Variant, builtin: int, native: StringName, of: Script) ->
 		TYPE_NIL:
 			return true
 		TYPE_OBJECT:
+			if value is Snapshot.ObjectRef:
+				_links.append([value, String(native), of])
 			if value == null or value is Snapshot.Ref or value is Snapshot.ObjectRef:
 				return true
-			var script: Script = _script_of(value)
-			if of == null:
-				return _is_object(value, String(native))
-			while script != null and script != of:
-				script = script.get_base_script()
-			return script == of
+			return _is_object(value, String(native)) if of == null else _stands_on(_script_of(value), of)
 		TYPE_ARRAY:
 			return value is Snapshot.List or typeof(value) == TYPE_ARRAY
 		TYPE_DICTIONARY:
@@ -719,8 +749,17 @@ func _fits_type(value: Variant, builtin: int, native: StringName, of: Script) ->
 	return typeof(value) == builtin
 
 
+## Whether `script` is `of`, or extends it.
+static func _stands_on(script: Script, of: Script) -> bool:
+	while script != null and script != of:
+		script = script.get_base_script()
+	return script == of
+
+
 ## Whether `value` is nothing, a reference, or an object a declaration calls `name`.
 func _is_object(value: Variant, name: String) -> bool:
+	if value is Snapshot.ObjectRef:
+		_links.append([value, name, null])
 	if value == null or value is Snapshot.Ref or value is Snapshot.ObjectRef:
 		return true
 	if typeof(value) != TYPE_OBJECT or value is Snapshot.List or value is Snapshot.Table:
@@ -750,7 +789,7 @@ func _script_of(value: Variant) -> Script:
 func _live_object(mark: int, depth: int) -> Object:
 	if mark == StateForm.KEPT:
 		var number: int = _u32()
-		if problem == "" and number < _frozen.size():
+		if problem == "" and number < _frozen.size() and _whole[number] == 1:
 			return _frozen[number]
 		_wrong("frozen object %d is not there yet" % number)
 		return null
@@ -771,8 +810,14 @@ func _live_object(mark: int, depth: int) -> Object:
 	if _of.size() + _frozen.size() >= StateForm.MAX_OBJECTS:
 		_wrong("more than %d objects" % StateForm.MAX_OBJECTS)
 		return null
+	if _nested >= StateForm.MAX_FROZEN_DEPTH:
+		_wrong("%d frozen objects one inside the other" % _nested)
+		return null
+	_nested += 1
+	var at: int = _frozen.size()
 	var object: Object = script.new()
 	_frozen.append(object)
+	_whole.append(0)
 	var names: Array = StateWalk.plan(script)[0]
 	var declared: Array = StateForm.declared(script)
 	var state: Dictionary[StringName, Variant] = {}
@@ -793,12 +838,14 @@ func _live_object(mark: int, depth: int) -> Object:
 		if found != "":
 			_member = _file_of(script)
 			_wrong(found)
+	_nested -= 1
+	_whole[at] = 1
 	return object
 
 
 ## A value a frozen object holds.
 func _live(depth: int) -> Variant:
-	if depth > StateForm.MAX_DEPTH:
+	if depth > StateForm.MAX_FROZEN_VALUES:
 		_wrong("too deep")
 		return null
 	_deepest = maxi(_deepest, depth)

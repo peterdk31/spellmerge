@@ -709,5 +709,10 @@ func read_view(view: PortalView) -> void:
 
 
 ## What is wrong with this state another machine sent, before it is taken (`StateReader`; core/sim/README.md, "The state on the wire").
-static func state_problem(state: Dictionary[StringName, Variant], _now: Object) -> String:
-	return StateForm.rows_problem(state, &"_pt_gates", state[&"_pt_on"].size(), &"_pt_stride")
+static func state_problem(state: Dictionary[StringName, Variant], now: Object) -> String:
+	var found: String = super(state, now)
+	if found == "":
+		found = StateForm.rows_problem(state, &"_pt_gates", state[&"_pt_on"].size(), &"_pt_stride")
+	if found == "" and state[&"_rest_until"].size() != StateForm.size_of(state[&"_rest_body"]):
+		return "_rest_until is not as long as _rest_body"
+	return found if found != "" else StateForm.within_problem(state, &"_pt_gates_used", 0, state[&"_pt_stride"])

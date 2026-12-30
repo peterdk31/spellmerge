@@ -58,7 +58,16 @@ func _with(area: String, member: StringName, change: Callable, why: String) -> v
 	var at: int = StateWalk.plan(record.of)[0].find(member)
 	check(at >= 0, "%s has a %s" % [area, member])
 	record.values[at] = change.call(record.values[at])
-	_refused(StateWriter.written(snapshot, _areas), "%s changed" % member, why)
+	_refused(_sent(snapshot), "%s changed" % member, why)
+
+
+## `snapshot` as a machine would send it that holds to nothing.
+func _sent(snapshot: Snapshot) -> PackedByteArray:
+	var writer := StateWriter.new(snapshot, StateWriter.services_of(_areas))
+	writer.strict = false
+	writer.step()
+	check_equal(writer.problem, "", "it can be sent")
+	return writer.bytes
 
 
 static func _shots_area(areas: Dictionary) -> String:
@@ -75,6 +84,44 @@ func test_the_scenes_are_read_as_they_were_written() -> void:
 		var read: Snapshot = SnapshotSame.over_the_wire(snapshot, _areas)
 		check(read != snapshot, "%s went over the wire" % name)
 		_scene.free_all()
+
+
+## A chain of spells as long as a staff can hold, one compiled spell met twice, and a reference to an object by its number.
+func test_chains_and_references_go_over_whole() -> void:
+	_played(&"storm")
+	var last := CompiledGroup.new()
+	last.spells = [CompiledSpell.new()]
+	for _i in 63:
+		var trigger := CompiledSpell.Trigger.new()
+		trigger.payload = last
+		var spell := CompiledSpell.new()
+		spell.triggers = [trigger]
+		last = CompiledGroup.new()
+		last.spells = [spell, spell]
+	var snapshot := Snapshot.take(_areas, root)
+	var record: Snapshot.Obj = snapshot.areas[_shots_area(_areas)]
+	# The bodies the shots are stuck to: an untyped table, with a row for each slot.
+	var row: Snapshot.List = record.values[StateWalk.plan(record.of)[0].find(&"_stuck_to")]
+	var link := Snapshot.ObjectRef.new()
+	link.number = record.number
+	link.instance = 7
+	row.items[1] = link
+	for slot: int in [2, 3]:
+		var keep := Snapshot.Keep.new()
+		keep.object = last
+		row.items[slot] = keep
+	var read: Snapshot = SnapshotSame.over_the_wire(snapshot, _areas)
+	check(read != snapshot, "it went over the wire")
+	var rows: Array = ((read.areas[_shots_area(_areas)] as Snapshot.Obj).values[StateWalk.plan(record.of)[0].find(&"_stuck_to")] as Snapshot.List).items
+	check((rows[2] as Snapshot.Keep).object == (rows[3] as Snapshot.Keep).object, "one frozen object stays one")
+	# What a reader does not take is said by the writer.
+	link.number = 1 << 20
+	_refused(_sent(snapshot), "a reference to an object that is not there", "points at")
+	record.values[StateWalk.plan(record.of)[0].find(&"sim_time")] = NAN
+	var writer := StateWriter.new(snapshot, StateWriter.services_of(_areas))
+	writer.step()
+	check(writer.problem.contains("number") and writer.bytes.is_empty(), "the writer sends nothing a reader refuses: %s" % writer.problem)
+	_scene.free_all()
 
 
 func test_no_path_is_written() -> void:
@@ -200,7 +247,10 @@ func test_huge_counts_take_no_memory() -> void:
 		list.of = CompiledSpell
 		list.spares = 0x7FFFFFFF
 		return list
-	_with(shots, &"_stuck_to", spares, "spares")
+	_with(shots, &"_stuck_to", spares, "mark")
+	for area: String in _areas:
+		if (_areas[area] as Object).get(&"_pending_free") != null:
+			_with(area, &"_pending_free", spares, "spares")
 	# Too deep: lists in lists.
 	var deep := func(_value: Variant) -> Variant:
 		var inner := Snapshot.List.new()
@@ -294,7 +344,7 @@ func test_a_body_is_its_own() -> void:
 	var snapshot := Snapshot.take(_areas, root)
 	snapshot.bodies[0].scene = "res://content/props/base/prop.tscn" if snapshot.bodies[0].scene != "res://content/props/base/prop.tscn" else "res://content/wizard/base/wizard.tscn"
 	snapshot.bodies[0].of = CompiledGroup
-	_refused(StateWriter.written(snapshot, _areas), "a body of a script that is no body's", "body")
+	_refused(_sent(snapshot), "a body of a script that is no body's", "body")
 	_scene.free_all()
 
 
@@ -322,3 +372,154 @@ func test_files_by_number() -> void:
 	check(StateForm.script_at(StateForm.script_number(solid)) == solid, "an inner class too")
 	check_equal(StateForm.script_number(load("res://net/net_message.gd") as Script), -1, "no script but the simulation's")
 	check_equal(StateForm.script_number(load("res://gameplay/feel/feel.gd") as Script) if ResourceLoader.exists("res://gameplay/feel/feel.gd") else -1, -1, "nor one that only draws")
+
+
+## A machine that just started the game takes a state of one played for long: no table's size is asked of the other.
+func test_a_fresh_game_takes_it() -> void:
+	for name: StringName in [&"storm", &"fight", &"uses", &"possessed"]:
+		_played(name)
+		(_areas[_shots_area(_areas)] as Manager).set_pass_actor(3, 4)
+		(_areas[_shots_area(_areas)] as Manager).set_pass_owned(3, true)
+		_written()
+		var other := SimScenes.new(root, name)
+		var reader := StateReader.new(_bytes, other.areas())
+		check_equal(reader.problem, "", "%s, read by a game that did not play it" % name)
+		other.free_all()
+		_scene.free_all()
+
+
+# --- What a review by a hostile sender found (2026-12-30) --------------------------------------
+
+
+func _of_manager(snapshot: Snapshot, member: StringName) -> Variant:
+	var record: Snapshot.Obj = snapshot.areas[_shots_area(_areas)]
+	return record.values[StateWalk.plan(record.of)[0].find(member)]
+
+
+func _set_manager(snapshot: Snapshot, member: StringName, value: Variant) -> void:
+	var record: Snapshot.Obj = snapshot.areas[_shots_area(_areas)]
+	record.values[StateWalk.plan(record.of)[0].find(member)] = value
+
+
+## A list names any slot below the most there are, so a free slot's row is looked through too (it crashed the native orbit pass).
+func test_a_free_slot_is_no_way_past_the_checks() -> void:
+	_played(&"storm")
+	var snapshot := Snapshot.take(_areas, root)
+	var last: int = int(_of_manager(snapshot, &"_cap")) - 1
+	var actors: PackedInt32Array = _of_manager(snapshot, &"_actor")
+	actors[last] = 0x7FFFFFF0
+	_set_manager(snapshot, &"_actor", actors)
+	_refused(_sent(snapshot), "a free slot's actor", "_actor")
+	actors[last] = 1
+	_set_manager(snapshot, &"_actor", actors)
+	var members: PackedInt32Array = _of_manager(snapshot, &"_members")
+	var counts: PackedInt32Array = _of_manager(snapshot, &"_member_count")
+	members[Manager.B_ORBIT * (last + 1)] = last
+	counts[Manager.B_ORBIT] = 1
+	_set_manager(snapshot, &"_members", members)
+	_set_manager(snapshot, &"_member_count", counts)
+	_refused(_sent(snapshot), "a free slot that orbits", "behaviour")
+	_scene.free_all()
+
+
+func test_the_slots_the_groups_and_the_footprints_add_up() -> void:
+	_played(&"storm")
+	var pm: String = _shots_area(_areas)
+	var live: int = (_areas[pm].get(&"_alive") as PackedByteArray).find(1)
+	var filled := func(row: PackedInt32Array) -> PackedInt32Array:
+		row.fill(live)
+		return row
+	_with(pm, &"_free_slots", filled, "free")
+	_with(pm, &"_own_prev", filled, "budget")
+	_with(pm, &"_own_tail", filled, "budget")
+	_with(pm, &"_member_at", filled, "")
+	_with(pm, &"_group_live", func(_v: Variant) -> Variant: return 1 << 35, "groups")
+	_with(pm, &"_room_grid", func(_v: Variant) -> Variant: return null, "_room_grid")
+	var snapshot := Snapshot.take(_areas, root)
+	var grid: Snapshot.Obj = _of_manager(snapshot, &"_room_grid")
+	grid.values[StateWalk.plan(grid.of)[0].find(&"_footprints_laid")] = 1000
+	_refused(_sent(snapshot), "footprints nobody laid", "footprints")
+	_scene.free_all()
+
+
+## Spares cost a sender nothing: only a member the walker says is one, and few.
+func test_spares_and_links_are_where_the_walker_has_them() -> void:
+	_played(&"storm")
+	var snapshot := Snapshot.take(_areas, root)
+	var stuck: Snapshot.List = _of_manager(snapshot, &"_stuck_to")
+	var spares := Snapshot.List.new()
+	spares.builtin = TYPE_OBJECT
+	spares.class_named = &"RefCounted"
+	spares.of = CompiledSpell
+	spares.spares = 5
+	stuck.items[1] = spares
+	_refused(_sent(snapshot), "spares in a member that keeps none", "mark")
+	# An object written in place where only references are.
+	stuck.items[1] = _of_manager(snapshot, &"_room_grid")
+	_refused(_sent(snapshot), "an object among references", "")
+	stuck.items[1] = null
+	var link := Snapshot.ObjectRef.new()
+	_set_manager(snapshot, &"_room_grid", link)
+	_refused(_sent(snapshot), "a reference where an object is", "")
+	_scene.free_all()
+
+
+## A frozen object inside itself would never be walked to its end, and a chain too long fills the stack.
+func test_frozen_objects_end() -> void:
+	_played(&"storm")
+	var first := CompiledSpell.new()
+	var second := CompiledSpell.new()
+	first.unlent = second
+	second.unlent = first
+	var chain := CompiledSpell.new()
+	for _i in StateForm.MAX_FROZEN_DEPTH + 1:
+		var next := CompiledSpell.new()
+		next.unlent = chain
+		chain = next
+	for wrong: CompiledSpell in [first, chain]:
+		var snapshot := Snapshot.take(_areas, root)
+		var keep := Snapshot.Keep.new()
+		keep.object = wrong
+		(_of_manager(snapshot, &"_stuck_to") as Snapshot.List).items[1] = keep
+		var writer := StateWriter.new(snapshot, StateWriter.services_of(_areas))
+		writer.step()
+		check(writer.problem.contains("inside the other"), "not written: %s" % writer.problem)
+		_refused(_sent(snapshot), "a frozen object inside itself, or a chain without end", "frozen object")
+	first.unlent = null
+	# The longest there may be is walked to its end (the state hash).
+	var longest: CompiledSpell = chain
+	for _i in 2:
+		longest = longest.unlent
+	var met: Array[int] = [0]
+	StateWalk.new().walk("spell", longest, func(_path: String, _value: Variant) -> void: met[0] += 1)
+	check(met[0] > 0, "summed up, with no error for a full stack")
+	_scene.free_all()
+
+
+## Every carrier's rows go together, and an area is read only as its own script.
+func test_carriers_rows_and_an_areas_script() -> void:
+	for path: String in ["res://core/spells/carriers/saw.gd", "res://core/spells/carriers/wisps.gd", "res://core/spells/carriers/portal.gd"]:
+		var script: Script = load(path)
+		var state: Dictionary[StringName, Variant] = {}
+		var fresh: Object = script.new()
+		var on: StringName = &""
+		for name: StringName in StateWalk.plan(script)[0]:
+			state[name] = fresh.get(name)
+			on = name if String(name).ends_with("_on") else on
+		state[&"kit"] = Snapshot.Obj.new()
+		check_equal(script.call(StateForm.STATE_PROBLEM, state, null), "", "%s as made" % path)
+		var rows: PackedByteArray = state[on]
+		rows.append(1)
+		state[on] = rows
+		check(script.call(StateForm.STATE_PROBLEM, state, null) != "", "%s with a row in one table" % path)
+	_played(&"fight")
+	var snapshot := Snapshot.take(_areas, root)
+	var body: String = snapshot.bodies[0].area
+	var record := Snapshot.Obj.new()
+	record.of = Manager.Solid
+	for name: StringName in StateWalk.plan(record.of)[0]:
+		record.values.append(Manager.Solid.new().get(name))
+	record.number = (snapshot.areas[body] as Snapshot.Obj).number
+	snapshot.areas[body] = record
+	_refused(_sent(snapshot), "a body's area of another script", "script")
+	_scene.free_all()

@@ -822,5 +822,8 @@ func disc_grinds(at: int) -> bool:
 
 
 ## What is wrong with this state another machine sent, before it is taken (`StateReader`; core/sim/README.md, "The state on the wire").
-static func state_problem(state: Dictionary[StringName, Variant], _now: Object) -> String:
-	return StateForm.rows_problem(state, &"_sd_ages", state[&"_sd_on"].size(), &"_sd_age_room")
+static func state_problem(state: Dictionary[StringName, Variant], now: Object) -> String:
+	var found: String = super(state, now)
+	if found == "":
+		found = StateForm.rows_problem(state, &"_sd_ages", state[&"_sd_on"].size(), &"_sd_age_room")
+	return found if found != "" else StateForm.within_problem(state, &"_sd_age_n", 0, state[&"_sd_age_room"])

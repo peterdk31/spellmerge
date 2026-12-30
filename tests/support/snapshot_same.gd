@@ -7,6 +7,10 @@ extends RefCounted
 ##     var snapshot := SnapshotSame.take(areas, root)
 
 
+## Each frozen object met in the comparison under way to the one it stands for, both ways.
+static var _paired: Dictionary[Object, Object] = {}
+
+
 ## The state of `areas`, as `Snapshot.take` gives it; an error where the GDScript copy says otherwise
 ## (the unit runner, ci/build/unit_tests.sh, fails a test that logs one; tests/support/run.gd alone does not).
 static func take(areas: Dictionary, world: Node = null) -> Snapshot:
@@ -48,6 +52,7 @@ static func by_script(areas: Dictionary, world: Node = null) -> Snapshot:
 
 ## Where `a` and `b` first part, or "".
 static func apart(a: Snapshot, b: Snapshot) -> String:
+	_paired.clear()
 	if a.problems != b.problems:
 		return "the problems: %s, %s" % [a.problems, b.problems]
 	if a.areas.keys() != b.areas.keys():
@@ -103,6 +108,11 @@ static func _frozen(path: String, a: Object, b: Object) -> String:
 		return ""
 	if a == null or b == null or a.get_script() != b.get_script() or a.get_script() == null:
 		return "%s: %s, %s" % [path, a, b]
+	# One object stays one, and two stay two.
+	if _paired.has(a) or _paired.has(b):
+		return "" if _paired.get(a) == b and _paired.get(b) == a else "%s: another object than where it was met before" % path
+	_paired[a] = b
+	_paired[b] = a
 	for name: StringName in StateWalk.plan(a.get_script() as Script)[0]:
 		var parted: String = _live("%s.%s" % [path, name], a.get(name), b.get(name))
 		if parted != "":
@@ -148,7 +158,8 @@ static func _is_record(object: Object) -> bool:
 
 static func _members(path: String, a: Object, b: Object) -> String:
 	for info: Dictionary in (a.get_script() as Script).get_script_property_list():
-		if int(info["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:
+		# A reference's instance is the taker's note of whom it means, until it has the number.
+		if int(info["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE and not (a is Snapshot.ObjectRef and info["name"] == "instance"):
 			var parted: String = _value("%s.%s" % [path, info["name"]], a.get(info["name"]), b.get(info["name"]))
 			if parted != "":
 				return parted

@@ -3,7 +3,8 @@ extends RefCounted
 ## The game's own files by number: the same number names the same file on every machine that has this build, so what a
 ## machine sends another names no path (core/sim/README.md, "The state on the wire"). A number is a place in the sorted
 ## list of one kind's files; one outside the list is no file. `stamp()` sums the lists up: two machines whose stamps
-## are the same mean the same files.
+## are the same mean the same files by the same numbers. What is in the files is not in it: that both machines have
+## the same build is checked before, by the run's header (`Replay.build`).
 ##
 ##     var number: int = GameFiles.number_of(GameFiles.CONTENT, "res://content/rooms/hub/hub.tres")
 ##     var room: Resource = GameFiles.load_at(GameFiles.CONTENT, number)

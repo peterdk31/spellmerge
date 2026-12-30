@@ -32,12 +32,18 @@ var _done: bool = false
 var _texts: Dictionary[String, int] = {}
 ## How many objects were written: the next one's number.
 var _objects: int = 0
+## Instance ids of the frozen objects being written, one inside the other.
+var _open: Dictionary[int, bool] = {}
+## Slots of lists and tables written so far.
+var _slots: int = 0
 ## Instance id of a frozen object to its number.
 var _frozen: Dictionary[int, int] = {}
 ## Script to its number, asked once.
 var _numbers: Dictionary[Script, int] = {}
 ## The member being written, for a problem.
 var _member: String = ""
+## False only in the tests, which send a reader what no game would: more than it takes, out of order, not a number.
+var strict: bool = true
 
 
 func _init(snapshot: Snapshot, services: PackedStringArray) -> void:
@@ -136,7 +142,14 @@ func _area(name: String) -> void:
 		_wrong("an area that is no service and no body")
 	_out.put_8(1 if service < 0 else 0)
 	_out.put_u16(service if service >= 0 else name.trim_prefix(BODY_AREA).to_int())
-	_value(_snapshot.areas[name])
+	_value(_snapshot.areas[name], 0)
+
+
+## Something a reader would refuse. True when the writing ends for it.
+func _over(why: String) -> bool:
+	if strict:
+		_wrong(why)
+	return strict
 
 
 func _wrong(why: String) -> void:
@@ -180,16 +193,19 @@ func _way(path: String) -> void:
 	_text(path)
 
 
-## A value as a snapshot keeps it.
-func _value(value: Variant) -> void:
+## A value as a snapshot keeps it, `depth` values deep.
+func _value(value: Variant, depth: int) -> void:
+	if depth > StateForm.MAX_DEPTH:
+		if _over("%d values deep, more than a reader takes" % depth):
+			return
 	if typeof(value) != TYPE_OBJECT:
 		_plain(value)
 	elif value == null:
 		_out.put_8(StateForm.NOTHING)
 	elif value is Snapshot.Obj:
-		_object(value as Snapshot.Obj)
+		_object(value as Snapshot.Obj, depth)
 	elif value is Snapshot.List:
-		_list(value as Snapshot.List)
+		_list(value as Snapshot.List, depth)
 	elif value is Snapshot.Idle:
 		_count_object((value as Snapshot.Idle).number)
 		_out.put_8(StateForm.IDLE)
@@ -202,10 +218,10 @@ func _value(value: Variant) -> void:
 		_out.put_8(StateForm.TABLE)
 		_type(table.key_builtin, table.key_class, table.key_of)
 		_type(table.value_builtin, table.value_class, table.value_of)
-		_out.put_u32(table.keys.size())
+		_count(table.keys.size())
 		for i in table.keys.size():
 			_plain(table.keys[i])
-			_value(table.values[i])
+			_value(table.values[i], depth + 1)
 	elif value is Snapshot.Ref:
 		_out.put_8(StateForm.NODE)
 		_out.put_u16((value as Snapshot.Ref).id)
@@ -214,19 +230,33 @@ func _value(value: Variant) -> void:
 		_out.put_8(StateForm.LINK)
 		_out.put_u32((value as Snapshot.ObjectRef).number)
 	elif value is Snapshot.Keep:
-		_live_object((value as Snapshot.Keep).object)
+		_live_object((value as Snapshot.Keep).object, depth)
 	else:
-		_live_object(value as Object)
+		_live_object(value as Object, depth)
+
+
+## The length of a list or a table, held to what a reader takes.
+func _count(slots: int) -> void:
+	_slots += slots
+	if _slots > StateForm.MAX_SLOTS:
+		_over("more than %d slots" % StateForm.MAX_SLOTS)
+	_out.put_u32(slots)
 
 
 ## An object's number is how many came before it, which the reader counts too.
 func _count_object(number: int) -> void:
 	if number != _objects:
-		_wrong("object %d comes as number %d" % [number, _objects])
+		_over("object %d comes as number %d" % [number, _objects])
 	_objects += 1
+	_hold_objects()
 
 
-func _object(record: Snapshot.Obj) -> void:
+func _hold_objects() -> void:
+	if _objects + _frozen.size() > StateForm.MAX_OBJECTS:
+		_over("more than %d objects" % StateForm.MAX_OBJECTS)
+
+
+func _object(record: Snapshot.Obj, depth: int) -> void:
 	_count_object(record.number)
 	_out.put_8(StateForm.OBJECT)
 	_script(record.of)
@@ -238,11 +268,11 @@ func _object(record: Snapshot.Obj) -> void:
 	var names: Array = StateWalk.plan(record.of)[0]
 	for i in record.values.size():
 		_member = "%s.%s" % [record.of.resource_path, names[i]]
-		_value(record.values[i])
+		_value(record.values[i], depth + 1)
 	if not record.added.is_empty():
 		_out.put_u16(record.added.size())
 		for added: Variant in record.added:
-			_value(added)
+			_value(added, depth + 1)
 
 
 ## An array's or a table's type.
@@ -259,12 +289,12 @@ func _type(builtin: int, native: StringName, of: Variant) -> void:
 		_script(of as Script)
 
 
-func _list(list: Snapshot.List) -> void:
+func _list(list: Snapshot.List, depth: int) -> void:
 	var items: Array = list.items
 	if list.spares >= 0:
 		_out.put_8(StateForm.SPARES)
 		_type(list.builtin, list.class_named, list.of)
-		_out.put_u32(list.spares)
+		_count(list.spares)
 		return
 	var untyped: bool = list.builtin == TYPE_NIL or list.builtin == TYPE_OBJECT
 	var empty: int = items.count(null) if untyped else 0
@@ -275,16 +305,16 @@ func _list(list: Snapshot.List) -> void:
 		mark = StateForm.SPARSE
 	_out.put_8(mark)
 	_type(list.builtin, list.class_named, list.of)
-	_out.put_u32(items.size())
+	_count(items.size())
 	if mark == StateForm.LIST:
 		for item: Variant in items:
-			_value(item)
+			_value(item, depth + 1)
 	elif mark == StateForm.SPARSE:
 		_out.put_u32(items.size() - empty)
 		for i in items.size():
 			if items[i] != null:
 				_out.put_u32(i)
-				_value(items[i])
+				_value(items[i], depth + 1)
 
 
 ## A value that is no object.
@@ -299,6 +329,8 @@ func _plain(value: Variant) -> void:
 			_out.put_8(StateForm.WHOLE)
 			_out.put_64(value)
 		TYPE_FLOAT:
+			if is_nan(value):
+				_over("not a number")
 			_out.put_8(StateForm.REAL)
 			_out.put_double(value)
 		TYPE_STRING:
@@ -337,6 +369,9 @@ func _parts(value: Variant, type: int) -> void:
 			_out.put_data(PackedInt32Array([value.x, value.y]).to_byte_array())
 		TYPE_RECT2I:
 			_out.put_data(PackedInt32Array([value.position.x, value.position.y, value.size.x, value.size.y]).to_byte_array())
+	for part in parts:
+		if is_nan(part):
+			_over("not a number")
 	_out.put_data(parts.to_byte_array())
 
 
@@ -358,13 +393,13 @@ func _plains(items: Array) -> void:
 		return
 	_out.put_8(StateForm.PLAINS)
 	_out.put_8(items.get_typed_builtin())
-	_out.put_u32(items.size())
+	_count(items.size())
 	for item: Variant in items:
 		_plain(item)
 
 
 ## An object the snapshot keeps as itself: content by its file's number, a frozen one member by member.
-func _live_object(object: Object) -> void:
+func _live_object(object: Object, depth: int) -> void:
 	var script: Script = object.get_script() as Script
 	if object is Resource and (script == null or (object as Resource).resource_path != ""):
 		var number: PackedInt32Array = StateForm.content_number(object as Resource)
@@ -376,6 +411,9 @@ func _live_object(object: Object) -> void:
 		_out.put_u16(number[1])
 		return
 	var id: int = object.get_instance_id()
+	if _open.has(id) or _open.size() >= StateForm.MAX_FROZEN_DEPTH:
+		if _over("a frozen object inside itself, or %d one inside the other" % _open.size()):
+			return
 	if _frozen.has(id):
 		_out.put_8(StateForm.KEPT)
 		_out.put_u32(_frozen[id])
@@ -392,20 +430,26 @@ func _live_object(object: Object) -> void:
 		_out.put_u16(maxi(copies.find(object), 0))
 		return
 	_frozen[id] = _frozen.size()
+	_hold_objects()
 	_out.put_8(StateForm.FROZEN)
 	_script(script)
+	_open[id] = true
 	for name: StringName in StateWalk.plan(script)[0]:
-		_live(object.get(name))
+		_live(object.get(name), depth + 1)
+	_open.erase(id)
 
 
 ## A value a frozen object holds.
-func _live(value: Variant) -> void:
+func _live(value: Variant, depth: int) -> void:
+	if depth > StateForm.MAX_FROZEN_VALUES:
+		if _over("%d values deep in a frozen object, more than a reader takes" % depth):
+			return
 	match typeof(value):
 		TYPE_OBJECT:
 			if value == null:
 				_out.put_8(StateForm.NOTHING)
 			else:
-				_live_object(value as Object)
+				_live_object(value as Object, depth)
 		TYPE_ARRAY:
 			var items: Array = value
 			if items.is_typed() and items.get_typed_builtin() < TYPE_RID:
@@ -413,17 +457,17 @@ func _live(value: Variant) -> void:
 				return
 			_out.put_8(StateForm.LIST)
 			_type(items.get_typed_builtin(), items.get_typed_class_name(), items.get_typed_script())
-			_out.put_u32(items.size())
+			_count(items.size())
 			for item: Variant in items:
-				_live(item)
+				_live(item, depth + 1)
 		TYPE_DICTIONARY:
 			var table: Dictionary = value
 			_out.put_8(StateForm.TABLE)
 			_type(table.get_typed_key_builtin(), table.get_typed_key_class_name(), table.get_typed_key_script())
 			_type(table.get_typed_value_builtin(), table.get_typed_value_class_name(), table.get_typed_value_script())
-			_out.put_u32(table.size())
+			_count(table.size())
 			for key: Variant in table:
 				_plain(key)
-				_live(table[key])
+				_live(table[key], depth + 1)
 		_:
 			_plain(value)

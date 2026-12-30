@@ -55,13 +55,21 @@ const HAS_ADDED: int = 2
 ## What a reader takes at most. Each is some times what the largest world with four players needs
 ## (tests/benchmark/snapshot_cost.gd prints it).
 const MAX_PACKED_BYTES: int = 8 * 1024 * 1024
-const MAX_BYTES: int = 64 * 1024 * 1024
-const MAX_OBJECTS: int = 200_000
+const MAX_BYTES: int = 32 * 1024 * 1024
+const MAX_OBJECTS: int = 40_000
 ## Slots of every list, table and spare list together (an EMPTY list's are not backed by bytes).
-const MAX_SLOTS: int = 4_000_000
+const MAX_SLOTS: int = 1_000_000
+## Objects of every spare list together, and nodes added in play of every body: made at the restore, for no bytes or a few.
+const MAX_SPARES: int = 10_000
+const MAX_ADDED: int = 10_000
 const MAX_TEXTS: int = 20_000
 const MAX_TEXT_BYTES: int = 4096
 const MAX_DEPTH: int = 64
+## The same for frozen objects, one inside the other: a spell's trigger holds its payload, which holds the next spell, and
+## a staff has up to 64 slots. What walks them (the state hash) goes no deeper than some 300 without filling the stack.
+const MAX_FROZEN_DEPTH: int = 200
+## And every value inside them: a list between two objects is one more.
+const MAX_FROZEN_VALUES: int = 500
 const MAX_BODIES: int = preload("res://core/actors/actors.gd").ACTORS
 ## The largest place, length or speed there is, in units: far past any world, and near enough that a grid's cell there is
 ## a whole number. And the most of a thing one other thing makes (a spell's shots), for a `state_problem`.
@@ -412,6 +420,21 @@ static func far_problem(state: Dictionary[StringName, Variant], names: Array[Str
 		if not sound:
 			return "%s is %s" % [name, str(value).left(64)]
 	return ""
+
+
+## The first number of the table `name` that is not from `least` to `most`, or "".
+static func within_problem(state: Dictionary[StringName, Variant], name: StringName, least: int, most: int) -> String:
+	for number: int in state[name]:
+		if number < least or number > most:
+			return "%s is %d of %d" % [name, number, most]
+	return ""
+
+
+## The length of a table as a snapshot keeps it, or -1 for a value that is none.
+static func size_of(value: Variant) -> int:
+	if value is Snapshot.List:
+		return (value as Snapshot.List).items.size()
+	return value.size() if typeof(value) >= TYPE_ARRAY else -1
 
 
 ## Whether the table `name` has `room` (a member) places for each of `rows` rows, or what is wrong.

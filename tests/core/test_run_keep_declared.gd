@@ -56,21 +56,31 @@ static func problems_of(name: String, script: Script) -> PackedStringArray:
 	for info: Dictionary in script.get_script_property_list():
 		types[String(info["name"])] = info
 	for member: String in saved:
-		if members.has(member) and not _is_kept(types[member]):
+		if members.has(member) and not _is_kept(types[member], _makes_blanks(script)):
 			out.append("%s: %s holds a %s, which RunKeep does not keep; move it to ANEW, or keep plain values in its place" % [name, member, type_string(int(types[member]["type"]))])
 	return out
 
 
-static func _is_kept(info: Dictionary) -> bool:
+static func _is_kept(info: Dictionary, blanks: bool) -> bool:
 	var type: int = info["type"]
+	var named: String = String(info["class_name"])
 	if type == TYPE_ARRAY:
-		return ["StringName", "int", "float", "bool"].has(String(info["hint_string"]))
-	if type != TYPE_OBJECT:
+		named = String(info["hint_string"])
+		if ["StringName", "int", "float", "bool", "Rect2"].has(named):
+			return true
+		if not blanks:
+			return false
+	elif type != TYPE_OBJECT:
 		return RunKeep.KEPT_TYPES.has(type)
 	for entry: Dictionary in ProjectSettings.get_global_class_list():
-		if String(entry["class"]) == String(info["class_name"]):
+		if String(entry["class"]) == named:
 			return not RunKeep.kept_by(load(String(entry["path"])) as Script).is_empty()
 	return false
+
+
+## Whether a script (or one it extends) makes objects to read into.
+static func _makes_blanks(script: Script) -> bool:
+	return script.get_script_method_list().any(func(info: Dictionary) -> bool: return StringName(info["name"]) == RunKeep.BLANKS)
 
 
 class Right:

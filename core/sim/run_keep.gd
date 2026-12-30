@@ -11,9 +11,11 @@ extends RefCounted
 ## state member of such a script in neither list, and for one in SAVED of a type not kept here.
 ##
 ## **What a member may hold:** a bool, int, float, id (`StringName`), text, `Vector2` or `Rect2`, a
-## packed array of numbers, vectors or texts, a typed array of ids, ints, floats or bools, or an object
-## whose script has a SAVED list too (written inside it, and read back in place). No node, no body, no
-## actor id: they are others' in a continued run.
+## packed array of numbers, vectors or texts, a typed array of ids, ints, floats, bools or `Rect2`, an
+## object whose script has a SAVED list too (written inside it, and read back in place), or a typed array
+## of such objects. An object may be null, alone or in an array. What the reader needs a new object for (a
+## member that is null, an array's items) the holder makes: `func saved_blank(member: StringName) -> Object`.
+## No node, no body, no actor id: they are others' in a continued run.
 ##
 ## **The values are JSON's**, by the members' names, so a member added later reads as its fresh value from
 ## an older save and one removed is passed over. JSON's numbers lose bits here (Godot 4.7 gives a quarter
@@ -28,6 +30,8 @@ const SAVED: String = "SAVED"
 const ANEW: String = "ANEW"
 ## The method an object may check itself by, once read.
 const CHECKS: StringName = &"saved_problem"
+## The method an object makes a blank object for one of its members by.
+const BLANKS: StringName = &"saved_blank"
 ## The largest whole number JSON gives back as it was (2^53 - 1).
 const WHOLE_MOST: int = 9007199254740991
 ## The most items a list holds, the longest id and text, and how deep objects lie in one another.
@@ -46,7 +50,7 @@ const KEPT_TYPES: PackedInt32Array = [
 	TYPE_PACKED_FLOAT64_ARRAY, TYPE_PACKED_VECTOR2_ARRAY, TYPE_PACKED_STRING_ARRAY,
 ]
 ## What a typed array may hold.
-const ITEM_TYPES: PackedInt32Array = [TYPE_STRING_NAME, TYPE_INT, TYPE_FLOAT, TYPE_BOOL]
+const ITEM_TYPES: PackedInt32Array = [TYPE_STRING_NAME, TYPE_INT, TYPE_FLOAT, TYPE_BOOL, TYPE_RECT2]
 
 
 ## An object read and not yet set: its new values by member, and those it had.
@@ -111,6 +115,16 @@ static func is_text(text: String) -> bool:
 	return true
 
 
+## The first of `groups` of `object`'s members (each a list) that are not as long as one another, as a
+## problem, or "": for a `saved_problem`.
+static func uneven(object: Object, groups: Array[Array]) -> String:
+	for group: Array in groups:
+		for member: StringName in group:
+			if len(object.get(member)) != len(object.get(group[0])):
+				return "%s is not as long as %s" % [member, group[0]]
+	return ""
+
+
 static func _put_back(pending: Array[Pending]) -> void:
 	for one: Pending in pending:
 		for member: StringName in one.before:
@@ -127,11 +141,34 @@ static func _written(object: Object, depth: int, problems: Array[String]) -> Dic
 	var script := object.get_script() as Script
 	for member: String in kept_by(script):
 		var value: Variant = object.get(member)
+		if _holds_objects(value):
+			if not object.has_method(BLANKS):
+				problems.append("%s holds none, or a list, and its holder makes no object to read into" % member)
+				continue
+			out[member] = _objects_out(value, depth, problems)
+			continue
 		var made: Variant = _value_out(value, depth, problems)
 		if made == null or (typeof(value) != TYPE_OBJECT and _value_in(made, value) == null):
 			problems.append("%s holds a %s a saved run cannot keep" % [member, type_string(typeof(value))])
 			continue
 		out[member] = made
+	return out
+
+
+## Whether a member holds an object or none, or a typed array of objects: written and read as records.
+static func _holds_objects(value: Variant) -> bool:
+	return value == null or (typeof(value) == TYPE_ARRAY and (value as Array).get_typed_builtin() == TYPE_OBJECT)
+
+
+## None (null), or each of a list's objects as its record, null for none.
+static func _objects_out(value: Variant, depth: int, problems: Array[String]) -> Variant:
+	if value == null:
+		return null
+	var out: Array = []
+	for item: Object in value as Array:
+		out.append(null if item == null else _value_out(item, depth, problems))
+		if item != null and out[-1] == null:
+			problems.append("a list holds an object a saved run cannot keep")
 	return out
 
 
@@ -207,16 +244,51 @@ static func _check(record: Variant, object: Object, path: String, depth: int, pe
 			continue
 		var at: String = "%s.%s" % [path, member]
 		var now: Variant = object.get(member)
-		if typeof(now) == TYPE_OBJECT:
+		if typeof(now) == TYPE_OBJECT and table[member] != null:
 			var inside: String = _check(table[member], now as Object, at, depth + 1, pending)
 			if inside != "":
 				return inside
+			continue
+		if typeof(now) == TYPE_OBJECT or _holds_objects(now):
+			var why: String = _check_objects(table[member], now, at, member, one, depth, pending)
+			if why != "":
+				return why
 			continue
 		var read_value: Variant = _value_in(table[member], now)
 		if read_value == null:
 			return "%s is no %s" % [at, type_string(typeof(now))]
 		one.values[StringName(member)] = read_value
 	pending.append(one)
+	return ""
+
+
+## `value` checked as the member `member` of `one` that holds an object or none, or a list of them: what
+## it is set to is added to `one`, its new objects (the holder's own making, `saved_blank`) to `pending`.
+static func _check_objects(value: Variant, now: Variant, path: String, member: String, one: Pending, depth: int, pending: Array[Pending]) -> String:
+	if not one.object.has_method(BLANKS):
+		return "%s: its holder makes no object to read into" % path
+	if typeof(now) != TYPE_ARRAY:
+		var made: Object = null
+		if value != null:
+			made = one.object.call(BLANKS, StringName(member)) as Object
+			var inside: String = _check(value, made, path, depth + 1, pending)
+			if inside != "":
+				return inside
+		one.values[StringName(member)] = made
+		return ""
+	if typeof(value) != TYPE_ARRAY or (value as Array).size() > MAX_ITEMS:
+		return "%s is no list" % path
+	var typed: Array = now
+	var items := Array([], TYPE_OBJECT, typed.get_typed_class_name(), typed.get_typed_script())
+	for item: Variant in value as Array:
+		var made: Object = null
+		if item != null:
+			made = one.object.call(BLANKS, StringName(member)) as Object
+			var inside: String = _check(item, made, "%s[%d]" % [path, items.size()], depth + 1, pending)
+			if inside != "":
+				return inside
+		items.append(made)
+	one.values[StringName(member)] = items
 	return ""
 
 
@@ -290,6 +362,8 @@ static func _plain_in(value: Variant, type: int) -> Variant:
 			return StringName(value as String) if typeof(value) == TYPE_STRING and (value == "" or is_id(value as String)) else null
 		TYPE_STRING:
 			return value if typeof(value) == TYPE_STRING and is_text(value as String) else null
+		TYPE_RECT2:
+			return _value_in(value, Rect2())
 	return null
 
 

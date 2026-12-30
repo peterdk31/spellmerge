@@ -43,6 +43,25 @@ class Every:
 		return "a text that says so" if text == "refuse me" else ""
 
 
+class Holder:
+	extends RefCounted
+	const SAVED: Array[StringName] = [&"one", &"none", &"items", &"areas", &"after"]
+	var one: Inside = null
+	var none: Inside = Inside.new()
+	var items: Array[Inside] = []
+	var areas: Array[Rect2] = []
+	var after: int = 0
+
+	func saved_blank(_member: StringName) -> Object:
+		return Inside.new()
+
+
+class NoBlanks:
+	extends RefCounted
+	const SAVED: Array[StringName] = [&"one"]
+	var one: Inside = null
+
+
 func _filled() -> Every:
 	var made := Every.new()
 	made.yes = true
@@ -91,6 +110,35 @@ func test_every_kind_of_member_comes_back_to_the_bit() -> void:
 	check_equal(read.other, 0, "what ANEW lists is not kept")
 	var blank := Every.new()
 	check_equal(RunKeep.read(_through_json(RunKeep.write(Every.new())), blank, "blank"), "", "a blank one too")
+
+
+func _inside(depth: int) -> Inside:
+	var made := Inside.new()
+	made.depth = depth
+	return made
+
+
+## Objects that may be none, and lists of them: each read into a new one its holder makes.
+func test_objects_that_may_be_none_come_back() -> void:
+	var made := Holder.new()
+	made.one = _inside(4)
+	made.none = null
+	made.items = [_inside(1), null, _inside(3)]
+	made.areas = [Rect2(0.1, 2.0, 3.0, 4.0)]
+	made.after = 6
+	var read := Holder.new()
+	check_equal(RunKeep.read(_through_json(RunKeep.write(made)), read, "holder"), "", "read back")
+	check(read.one != null and read.one.depth == 4 and read.none == null, "one where there was none, and none where there was one")
+	check(read.items.size() == 3 and read.items[0].depth == 1 and read.items[1] == null and read.items[2].depth == 3, "the list, its gap too")
+	check_equal([read.areas, read.after], [made.areas, 6], "and the rest")
+	for wrong: Variant in [{"items": 3.0}, {"items": [3.0]}, {"items": [{"depth": "deep"}]}, {"one": []}, {"areas": [[1.0]]}]:
+		var record: Dictionary = {"after": 9}
+		record.merge(wrong as Dictionary)
+		check(RunKeep.read(record, read, "holder") != "", "%s is refused" % [wrong])
+		check(read.after == 6 and read.items.size() == 3 and read.one.depth == 4, "%s changes nothing" % [wrong])
+	var problems: Array[String] = []
+	RunKeep.write(NoBlanks.new(), problems)
+	check_equal(problems.size(), 1, "none is not kept where nobody makes an object to read into")
 
 
 ## Fractions as a run has them, many of them: JSON alone gives a quarter of these back a little off.

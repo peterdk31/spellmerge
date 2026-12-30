@@ -99,7 +99,7 @@ const RUN_KEEPS: Array[StringName] = [&"dev_landing", &"picks"]
 ## 2026-12-16: the hub's cheats and the Y map's teleport too).
 const DEV_COMMANDS: Array[StringName] = [&"dev_give_requested", &"dev_spawn_requested", &"dev_run_requested", &"all_cards_requested", &"map_teleport_requested"]
 ## The events that start a run (a new recording: the hub's landing; `Replay.STARTS`).
-const STARTS: Array[StringName] = [&"hub_requested", &"play_requested"]
+const STARTS: Array[StringName] = [&"hub_requested", &"play_requested", &"run_continue_requested"]
 ## The hub's currency a pile of Runedust adds to (`currency_changed`).
 const RUNEDUST: StringName = &"runedust"
 
@@ -111,6 +111,12 @@ var actors: ActorsScript = null
 ## Every deed the content has, in id order (from the registry's `meta` folder as it joins; a test
 ## sets its own).
 var deeds: Array[DeedRule] = []
+
+## A saved run keeps (`RunKeep`, the record `RECORD`) its facts and the builds picked. The hub's own is no
+## run's.
+const RECORD: StringName = &"progression"
+const SAVED: Array[StringName] = [&"facts", &"picks"]
+const ANEW: Array[StringName] = [&"ledger", &"dev_landing"]
 
 ## The hub's ledger.
 var ledger: MetaLedger = MetaLedger.new()
@@ -158,6 +164,9 @@ func _ready() -> void:
 	events.blueprint_taken.connect(_on_blueprint_taken)
 	events.find_laid.connect(_on_find_laid)
 	events.starter_picked.connect(_on_starter_picked)
+	events.run_checkpoint_asked.connect(_on_run_checkpoint_asked)
+	events.run_checkpoint_given.connect(_on_run_checkpoint_given)
+	events.run_checkpoint_tried.connect(_on_run_checkpoint_tried)
 	for start: StringName in STARTS:
 		events.connect(start, _on_run_start)
 	for command: StringName in DEV_COMMANDS:
@@ -327,6 +336,28 @@ func _on_run_begun(_run_id: StringName, players: int) -> void:
 	facts.begin(players, Sim.found(self).meta.ids(RunMeta.PACTS_ON).size())
 	if dev_landing:
 		_mark_dev()
+
+
+## A new room is entered: the run's facts, for a save.
+func _on_run_checkpoint_asked(checkpoint: RunCheckpoint) -> void:
+	checkpoint.take(RECORD, self)
+
+
+## Whether a saved run's record can be read, before it is started.
+func _on_run_checkpoint_tried(checkpoint: RunCheckpoint) -> void:
+	checkpoint.try_on(RECORD, self)
+
+
+## A saved run goes on with the facts it had (a dev run stays one).
+func _on_run_checkpoint_given(checkpoint: RunCheckpoint) -> void:
+	checkpoint.give_back(RECORD, self)
+	if facts.dev:
+		events.dev_run_marked.emit()
+
+
+## What is wrong with what a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	return "" if picks.size() == 4 else "not a pick for each player"
 
 
 ## The run is over (`run_ended`, once a run): its facts end, the deeds it did are told, then its line.

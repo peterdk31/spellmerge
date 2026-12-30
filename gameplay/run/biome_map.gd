@@ -50,6 +50,9 @@ const JOIN_NONE: int = 0
 const JOIN_MAIN: int = 1
 const JOIN_HIDDEN: int = 2
 
+## A saved run keeps (`RunKeep`): all of it.
+const SAVED: Array[StringName] = [&"biome", &"style", &"not_made", &"room_templates", &"room_places", &"room_mirrors", &"room_kinds", &"bridge_templates", &"bridge_places", &"bridge_mirrors", &"bridge_ends", &"rune_ends", &"depths", &"room_scales", &"room_levels", &"room_enemy_ends", &"room_enemies", &"room_elites", &"room_gates", &"room_needs", &"room_biomes", &"bridge_joins", &"biome_ids", &"world_steps", &"place_harm", &"last_place", &"last_ending", &"bosses_fall", &"last_foe", &"pocket_first", &"pocket_sources", &"pocket_hosts", &"pocket_lifts"]
+
 ## The biome it is a map of (`MapRules.biome`).
 var biome: StringName = &""
 ## The map style it was made in (`MapStyle.id`; empty for a hand-made map).
@@ -496,6 +499,12 @@ func problems(shapes: Dictionary, templates: bool = true) -> PackedStringArray:
 	if (room_scales.size() != 0 or room_enemy_ends.size() != 0) and (room_scales.size() != rooms() or room_enemy_ends.size() != rooms() or room_enemy_ends[rooms() - 1] != room_enemies.size()):
 		found.append("the map's fill is not one a room: fill every room with fill_room, in order.")
 		return found
+	var filled_to: int = 0
+	for ends: int in room_enemy_ends:
+		if ends < filled_to:
+			found.append("the map's fill goes back: fill every room with fill_room, in order.")
+			return found
+		filled_to = ends
 	for room in rooms():
 		if room_mirrors[room] > (PieceShape.MIRROR_X | PieceShape.MIRROR_Y):
 			found.append("room %d's mirroring %d is none of the four (0 to 3)." % [room, room_mirrors[room]])

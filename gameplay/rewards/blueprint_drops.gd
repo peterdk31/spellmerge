@@ -26,6 +26,9 @@ const REACH: float = PickupReach.WALK_OVER
 ## of Runedust, which lies where it fell.
 const SPREAD: PackedVector2Array = [Vector2(-14.0, -8.0), Vector2(14.0, -8.0), Vector2(0.0, 14.0), Vector2(-14.0, 10.0), Vector2(14.0, 10.0)]
 
+## A saved run keeps (`RunKeep`): all of it.
+const SAVED: Array[StringName] = [&"numbers", &"at", &"ids", &"tiers", &"next", &"given", &"barred"]
+
 ## The sheets lying: each one's number, where it lies, its item's id and tier, by the same index, in
 ## the order laid.
 var numbers: PackedInt32Array = PackedInt32Array()
@@ -38,6 +41,11 @@ var next: int = 0
 var given: Array[StringName] = []
 ## Whether nothing more is laid (a dev run, or the run's outcome reached).
 var barred: bool = false
+
+
+## What is wrong with the lists a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	return RunKeep.uneven(self, [[&"numbers", &"at", &"ids", &"tiers"]])
 
 
 ## The ids of `unfound` (the run's pool's blueprints not found, in id order) not laid this run, in order.

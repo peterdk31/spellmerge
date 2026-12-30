@@ -298,6 +298,28 @@ signal tailless_motes_changed(pool: int)
 ## flow, which starts it, and core/input, which joins the keyboard first. A run's start, as
 ## `play_requested` is (`Replay.STARTS`), not a command.
 signal hub_requested(player: int)
+## Sender: whoever continues a saved run, just before `run_continue_requested`: the run as it was saved
+## (`RunCheckpoint`, core/sim; run saves, docs/milestones/run-saves.md), read whole already. This machine's
+## own, never a command. Heard by the frames service, which gives it to the start (a recording's header
+## carries it), and by flow (the run's kind).
+signal run_checkpoint_chosen(checkpoint: RunCheckpoint)
+## Sender: as `run_checkpoint_chosen`'s. The saved run goes on at the start of the room it was saved in,
+## without the hub. A run's start, as `hub_requested` is (`Replay.STARTS`), not a command. Heard by flow,
+## which starts it, and core/input, which joins the keyboard first.
+signal run_continue_requested(player: int)
+## Sender: flow, as the party is about to enter a new room of a run of rooms, only while somebody listens
+## to `run_checkpoint_told`. Every area with something of the run keeps its record in `checkpoint`
+## (`RunCheckpoint.keep`) and changes nothing. In the tick's steps.
+signal run_checkpoint_asked(checkpoint: RunCheckpoint)
+## Sender: flow, right after `run_checkpoint_asked`: the run as it can be saved now (`problem` not empty:
+## it cannot). For the view only, which writes it after the steps, never in them.
+signal run_checkpoint_told(checkpoint: RunCheckpoint)
+## Sender: flow, before a saved run's start touches anything: every area tries its record
+## (`RunCheckpoint.try_on`) and changes nothing. With a `problem` after, the run does not go on.
+signal run_checkpoint_tried(checkpoint: RunCheckpoint)
+## Sender: flow. A saved run goes on: its rooms are laid and its wizards stand in the room it was saved in.
+## Every area takes its record back (`RunCheckpoint.give_back`) and tells its views.
+signal run_checkpoint_given(checkpoint: RunCheckpoint)
 ## Sender: hud (the save picker, after Play or Host; the main menu's Join with `SaveSlots.NONE`). This
 ## machine plays on save slot `slot` (`SaveSlots`, core/save; NONE: no save, a player joining
 ## another's game) from now on, until another is chosen. Heard by flow (the intro seen) and run (the

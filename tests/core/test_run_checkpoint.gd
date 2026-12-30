@@ -43,6 +43,25 @@ class Every:
 		return "a text that says so" if text == "refuse me" else ""
 
 
+class Holder:
+	extends RefCounted
+	const SAVED: Array[StringName] = [&"one", &"none", &"items", &"areas", &"after"]
+	var one: Inside = null
+	var none: Inside = Inside.new()
+	var items: Array[Inside] = []
+	var areas: Array[Rect2] = []
+	var after: int = 0
+
+	func saved_blank(_member: StringName) -> Object:
+		return Inside.new()
+
+
+class NoBlanks:
+	extends RefCounted
+	const SAVED: Array[StringName] = [&"one"]
+	var one: Inside = null
+
+
 func _filled() -> Every:
 	var made := Every.new()
 	made.yes = true
@@ -91,6 +110,35 @@ func test_every_kind_of_member_comes_back_to_the_bit() -> void:
 	check_equal(read.other, 0, "what ANEW lists is not kept")
 	var blank := Every.new()
 	check_equal(RunKeep.read(_through_json(RunKeep.write(Every.new())), blank, "blank"), "", "a blank one too")
+
+
+func _inside(depth: int) -> Inside:
+	var made := Inside.new()
+	made.depth = depth
+	return made
+
+
+## Objects that may be none, and lists of them: each read into a new one its holder makes.
+func test_objects_that_may_be_none_come_back() -> void:
+	var made := Holder.new()
+	made.one = _inside(4)
+	made.none = null
+	made.items = [_inside(1), null, _inside(3)]
+	made.areas = [Rect2(0.1, 2.0, 3.0, 4.0)]
+	made.after = 6
+	var read := Holder.new()
+	check_equal(RunKeep.read(_through_json(RunKeep.write(made)), read, "holder"), "", "read back")
+	check(read.one != null and read.one.depth == 4 and read.none == null, "one where there was none, and none where there was one")
+	check(read.items.size() == 3 and read.items[0].depth == 1 and read.items[1] == null and read.items[2].depth == 3, "the list, its gap too")
+	check_equal([read.areas, read.after], [made.areas, 6], "and the rest")
+	for wrong: Variant in [{"items": 3.0}, {"items": [3.0]}, {"items": [{"depth": "deep"}]}, {"one": []}, {"areas": [[1.0]]}]:
+		var record: Dictionary = {"after": 9}
+		record.merge(wrong as Dictionary)
+		check(RunKeep.read(record, read, "holder") != "", "%s is refused" % [wrong])
+		check(read.after == 6 and read.items.size() == 3 and read.one.depth == 4, "%s changes nothing" % [wrong])
+	var problems: Array[String] = []
+	RunKeep.write(NoBlanks.new(), problems)
+	check_equal(problems.size(), 1, "none is not kept where nobody makes an object to read into")
 
 
 ## Fractions as a run has them, many of them: JSON alone gives a quarter of these back a little off.
@@ -250,3 +298,23 @@ func test_hostile_bytes_are_refused_and_change_nothing() -> void:
 		var read: RunCheckpoint = _as_saved()
 		check(read.decode(bytes) != "", "refused: %s" % bytes.slice(0, 40).get_string_from_ascii())
 		check_equal(read.encode(), whole, "nothing changed")
+
+
+## A record taken is a copy: what the object becomes after is not in it, and it is written later, one at a
+## time, the same as one kept at once.
+func test_a_record_taken_is_as_it_was_then() -> void:
+	var made: Every = _filled()
+	var at_once: Dictionary = RunKeep.write(made)
+	var saved := RunCheckpoint.new()
+	saved.run = "run"
+	saved.take(&"every", made)
+	saved.take(&"other", made)
+	check(saved.has(&"every") and saved.has(&"other"), "both are there")
+	made.ints.append(99)
+	made.text = "later"
+	check(saved.write_next() and not saved.write_next(), "written one at a time")
+	var read := RunCheckpoint.new()
+	check_equal(read.decode(saved.encode()), "", "read")
+	var back := Every.new()
+	check_equal(read.give_back(&"every", back), "", "given back")
+	check_equal(RunKeep.write(back), at_once, "as it was when it was taken")

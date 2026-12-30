@@ -244,6 +244,7 @@ func _ready() -> void:
 		# Heard before Flow (the autoloads' order), so the run starts with the keyboard in.
 		events.play_requested.connect(_on_run_requested)
 		events.hub_requested.connect(_on_run_requested)
+		events.run_continue_requested.connect(_on_run_requested)
 		events.seat_leave_requested.connect(_on_seat_leave_requested)
 		# Heard as a view hears (after the tick's steps, on the main thread: `ViewLater`): it is no
 		# part of the simulation, and what it asks is a command, the next tick's (perf plan T4-11e).

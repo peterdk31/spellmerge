@@ -6,10 +6,34 @@ extends "res://tests/support/suite.gd"
 const SimSource := preload("res://tests/support/sim_source.gd")
 ## The scripts that must keep something: one that loses its list fails here, not in a player's save.
 const KEEPERS: PackedStringArray = [
+	"res://core/items/item_stack.gd",
+	"res://core/items/staff_numbers.gd",
+	"res://gameplay/combat/kept_shields.gd",
+	"res://gameplay/flow/kept_run.gd",
+	"res://gameplay/progression/progression.gd",
 	"res://gameplay/progression/run_facts.gd",
+	"res://gameplay/rewards/altars.gd",
+	"res://gameplay/rewards/blueprint_drops.gd",
+	"res://gameplay/rewards/dev_gifts.gd",
+	"res://gameplay/rewards/dust_piles.gd",
+	"res://gameplay/rewards/isle_gifts.gd",
 	"res://gameplay/rewards/loot.gd",
+	"res://gameplay/rewards/merger.gd",
+	"res://gameplay/rewards/reward_offer.gd",
+	"res://gameplay/rewards/rewards.gd",
+	"res://gameplay/rewards/rune_shrines.gd",
 	"res://gameplay/rewards/staff_finds.gd",
+	"res://gameplay/run/biome_map.gd",
+	"res://gameplay/run/chamber_map.gd",
+	"res://gameplay/run/run.gd",
+	"res://gameplay/run/run_tally.gd",
 ]
+
+## The records made only for a save, outside the simulation's folders: they keep every member they have.
+const RECORDS: Dictionary[String, Script] = {
+	"kept_wizard.gd": preload("res://core/sim/kept_wizard.gd"),
+	"run_start.gd": preload("res://core/sim/run_start.gd"),
+}
 
 
 func test_every_state_member_is_saved_or_anew() -> void:
@@ -22,6 +46,9 @@ func test_every_state_member_is_saved_or_anew() -> void:
 			continue
 		found.append(String(entry["name"]))
 		for line: String in problems_of(String(entry["name"]), script):
+			check(false, line)
+	for name: String in RECORDS:
+		for line: String in problems_of(name, RECORDS[name]):
 			check(false, line)
 	for keeper: String in KEEPERS:
 		check(found.has(keeper), "%s has lost its SAVED list; put it back, or take the script out of KEEPERS here" % keeper)
@@ -56,21 +83,31 @@ static func problems_of(name: String, script: Script) -> PackedStringArray:
 	for info: Dictionary in script.get_script_property_list():
 		types[String(info["name"])] = info
 	for member: String in saved:
-		if members.has(member) and not _is_kept(types[member]):
+		if members.has(member) and not _is_kept(types[member], _makes_blanks(script)):
 			out.append("%s: %s holds a %s, which RunKeep does not keep; move it to ANEW, or keep plain values in its place" % [name, member, type_string(int(types[member]["type"]))])
 	return out
 
 
-static func _is_kept(info: Dictionary) -> bool:
+static func _is_kept(info: Dictionary, blanks: bool) -> bool:
 	var type: int = info["type"]
+	var named: String = String(info["class_name"])
 	if type == TYPE_ARRAY:
-		return ["StringName", "int", "float", "bool"].has(String(info["hint_string"]))
-	if type != TYPE_OBJECT:
+		named = String(info["hint_string"])
+		if ["StringName", "int", "float", "bool", "Rect2"].has(named):
+			return true
+		if not blanks:
+			return false
+	elif type != TYPE_OBJECT:
 		return RunKeep.KEPT_TYPES.has(type)
 	for entry: Dictionary in ProjectSettings.get_global_class_list():
-		if String(entry["class"]) == String(info["class_name"]):
+		if String(entry["class"]) == named:
 			return not RunKeep.kept_by(load(String(entry["path"])) as Script).is_empty()
 	return false
+
+
+## Whether a script (or one it extends) makes objects to read into.
+static func _makes_blanks(script: Script) -> bool:
+	return script.get_script_method_list().any(func(info: Dictionary) -> bool: return StringName(info["name"]) == RunKeep.BLANKS)
 
 
 class Right:

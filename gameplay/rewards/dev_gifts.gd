@@ -25,8 +25,18 @@ const PURPOSE: StringName = &"staff_roll_dev"
 const COIN_GIFT: int = 50
 const SEATS: int = 4
 
+## A saved run keeps (`RunKeep`): all of it.
+const SAVED: Array[StringName] = [&"rolls"]
+
 ## By seat: how many staffs its gifts rolled.
 var rolls: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+
+
+## What is wrong with the lists a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	if rolls.size() != SEATS:
+		return "not one for each player"
+	return ""
 
 
 ## The stack `kind` `id` (a card at `level`) for seat `seat`, rolled with `sim` where it is `ROLLED`, in the run's `place`th place;

@@ -123,9 +123,9 @@ func test_the_decoder_rejects_bad_replays() -> void:
 	var before_meta: PackedByteArray = good.duplicate()
 	before_meta[4] = 28
 	cases["format 28 (before the meta)"] = before_meta
-	# The meta ends the header, before its tick count; the unlocks come before it: their count, the
+	# The meta ends the header, before the saved run's length and its tick count; the unlocks come before it: their count, the
 	# flag's length, its text.
-	var meta_at: int = _made().header_bytes().size() - 4 - _made().meta_bytes().size()
+	var meta_at: int = _made().header_bytes().size() - 8 - _made().meta_bytes().size()
 	var unlocks_at: int = meta_at - 8
 	var meta_flags: PackedByteArray = good.duplicate()
 	meta_flags[meta_at] = 0x02
@@ -133,6 +133,24 @@ func test_the_decoder_rejects_bad_replays() -> void:
 	var meta_seats: PackedByteArray = good.duplicate()
 	meta_seats[meta_at + 1] = 0x10
 	cases["a meta of a fifth seat"] = meta_seats
+	# The saved run's length, after the meta (run saves RS2): none for a start that continues none.
+	var run_at: int = meta_at + _made().meta_bytes().size()
+	var run_none: PackedByteArray = good.duplicate()
+	run_none[run_at] = 1
+	cases["a saved run with a start that continues none"] = run_none
+	var run_long: PackedByteArray = good.duplicate()
+	run_long.encode_u32(run_at, 0xffffffff)
+	cases["a saved run longer than the file"] = run_long
+	var no_run: Replay = _made()
+	no_run.start = Replay.CONTINUES
+	cases["a continuing start with no saved run"] = no_run.to_bytes()
+	var bad_run: Replay = _made()
+	bad_run.start = Replay.CONTINUES
+	bad_run.checkpoint_bytes = "{\"version\":1}".to_ascii_buffer()
+	cases["a saved run that is none"] = bad_run.to_bytes()
+	var format_37: PackedByteArray = good.duplicate()
+	format_37[4] = 37
+	cases["format 37 (before the saved run)"] = format_37
 	var unlock_count: PackedByteArray = good.duplicate()
 	unlock_count[unlocks_at] = RunUnlocks.MAX_FLAGS + 1
 	cases["more unlocks than there may be"] = unlock_count
@@ -208,7 +226,7 @@ func test_the_decoder_rejects_bad_replays() -> void:
 	for name: String in cases:
 		var replay := Replay.new()
 		check(replay.decode(cases[name]) != "", "%s is rejected" % name)
-		check(replay.tick_count() == 0 and replay.build == "" and replay.rules.equals(SessionRules.defaults()) and replay.party.is_empty() and replay.unlocks.is_empty() and replay.meta_of(PackedStringArray()).equals(RunMeta.everything()), "%s leaves it empty" % name)
+		check(replay.tick_count() == 0 and replay.build == "" and replay.rules.equals(SessionRules.defaults()) and replay.party.is_empty() and replay.unlocks.is_empty() and replay.checkpoint_bytes.is_empty() and replay.meta_of(PackedStringArray()).equals(RunMeta.everything()), "%s leaves it empty" % name)
 	check(Replay.from_bytes(good) != null, "the good one is not")
 
 

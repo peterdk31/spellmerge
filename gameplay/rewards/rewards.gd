@@ -190,6 +190,13 @@ const PILE_TEXT: String = "Spend it in the hub. You keep it even if you lose the
 ## Not state: services, set up again, and what this machine's looks were told (core/sim/README.md).
 const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"sim", &"_said_coins", &"_said_items", &"_said_rewards", &"_said_more", &"_said_pairs", &"_said_hat", &"_taker_at", &"_takers", &"_said_piles", &"_said_shrines", &"_said_sheets"]
 
+## A saved run keeps (`RunKeep`, the record `RECORD`) what lies, what is owed and every roll's count, so what comes next is
+## what would have. ANEW is what a run's start works out again, what is within reach, and what goes with a
+## fight or a trick under way.
+const RECORD: StringName = &"rewards"
+const SAVED: Array[StringName] = [&"loot", &"altars", &"merger", &"dev_gifts", &"dust", &"sheets", &"shrines", &"finds", &"isle_gifts", &"_sigil_given", &"_offers", &"_next_offer", &"_due_rooms", &"_due_tables", &"_due_seats", &"_due_spots", &"_pool_rooms", &"_pool_areas", &"_pool_left", &"_pool_most", &"_rolls", &"_rerolls", &"_staff_rolls", &"_staff_rerolls", &"_funded", &"_drops", &"_key_drops", &"_spoils", &"_relic_drops", &"_bonus_tables", &"_heals_due", &"_coin_numbers", &"_coin_at", &"_next_coin"]
+const ANEW: Array[StringName] = [&"card_hat", &"handed_to", &"_run_changes", &"_shelf_near", &"_reward_near", &"_merger_near", &"_stats_ruled", &"_burst_lines", &"_burst_coins"]
+
 ## The services. Only tests set these, before adding the node; otherwise the autoloads.
 var events: EventsScript = null
 var actors: ActorsScript = null
@@ -321,6 +328,25 @@ var _taker_at: PackedVector2Array = PackedVector2Array()
 var _takers: int = 0
 
 
+## An offer for a saved run to read into (`RunKeep`).
+func saved_blank(_member: StringName) -> Object:
+	return RewardOffer.new()
+
+
+## What is wrong with the lists a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	for by_seat: PackedInt32Array in [_rolls, _rerolls, _staff_rolls, _staff_rerolls]:
+		if by_seat.size() != SEATS:
+			return "not one for each player"
+	if _offers.has(null) or _due_spots.size() != _due_rooms.size() * SEATS:
+		return "an offer that is none, or a clear's spots not one for each player"
+	return RunKeep.uneven(self, [
+		[&"_due_rooms", &"_due_tables", &"_due_seats"],
+		[&"_pool_rooms", &"_pool_areas", &"_pool_left", &"_pool_most"],
+		[&"_coin_numbers", &"_coin_at"],
+	])
+
+
 func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
 	SimArea.join(self, &"Rewards").steps(&"Rewards", step).renewed_by(begin_run)
@@ -353,6 +379,9 @@ func _ready() -> void:
 	events.enemy_died.connect(_on_enemy_died)
 	events.burst_paid.connect(_on_burst_paid)
 	events.run_stats_ruled.connect(_on_run_stats_ruled)
+	events.run_checkpoint_asked.connect(_on_run_checkpoint_asked)
+	events.run_checkpoint_given.connect(_on_run_checkpoint_given)
+	events.run_checkpoint_tried.connect(_on_run_checkpoint_tried)
 	events.run_room_filled.connect(_on_run_room_filled)
 	events.room_fight_begun.connect(_on_room_fight_begun)
 	events.room_foes_changed.connect(_on_room_foes_changed)
@@ -634,6 +663,32 @@ func rebuild_derived() -> void:
 
 
 # --- Heard ------------------------------------------------------------------------------
+
+## A new room is entered: what lies and what is owed, for a save.
+func _on_run_checkpoint_asked(checkpoint: RunCheckpoint) -> void:
+	checkpoint.take(RECORD, self)
+
+
+## Whether a saved run's record can be read, before it is started.
+func _on_run_checkpoint_tried(checkpoint: RunCheckpoint) -> void:
+	checkpoint.try_on(RECORD, self)
+
+
+## A saved run goes on: what lay and what was owed is back, and everything is said again.
+func _on_run_checkpoint_given(checkpoint: RunCheckpoint) -> void:
+	checkpoint.give_back(RECORD, self)
+	for offer: RewardOffer in _offers:
+		_find_stacks(offer.stacks)
+	_find_stacks(altars.item_stacks)
+	rebuild_derived()
+
+
+## Each of `stacks`' staffs found in the content by its id; one there is no more of is no stack.
+func _find_stacks(stacks: Array[ItemStack]) -> void:
+	for at in stacks.size():
+		if stacks[at] != null and not stacks[at].find_content(registry):
+			stacks[at] = null
+
 
 ## The room `room` was cleared and its kind rewards it from `table`, each seat's reward item to lie
 ## at its spot of `spots` (by seat): rolled for at the next step.

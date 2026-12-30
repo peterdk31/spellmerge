@@ -539,6 +539,11 @@ func births() -> int:
 	return _births
 
 
+## A saved run goes on: its births count on from `count`, never back.
+func births_go_on(count: int) -> void:
+	_births = maxi(_births, count)
+
+
 ## The open id `id`'s birth (its number among the ids opened since the run began, `births`), or 0
 ## for an id not open.
 func birth_of(id: int) -> int:

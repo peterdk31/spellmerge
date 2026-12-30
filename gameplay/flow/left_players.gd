@@ -28,6 +28,10 @@ var recharge_bags: Array[StringName] = []
 var recharge_ids: Array[StringName] = []
 var recharge_left: PackedFloat64Array = PackedFloat64Array()
 var recharge_whole: PackedFloat64Array = PackedFloat64Array()
+## By seat: the health its wizard left with, the most it had (0: not kept), and whether it was down.
+var health: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
+var most_health: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
+var down: PackedByteArray = PackedByteArray([0, 0, 0, 0])
 
 
 ## Seat `seat` left holding `loadout` (null: nothing kept for it), its staffs' mana `mana` (by staff
@@ -37,6 +41,7 @@ func keep(seat: int, loadout: PlayerLoadout, mana: Dictionary = {}, recharges: A
 	var party: PartyLoadout = _party()
 	party.put(seat, loadout)
 	_store(party)
+	keep_health(seat, 0.0, 0.0, false)
 	_forget_mana(seat)
 	_forget_recharges(seat)
 	if loadout == null:
@@ -74,6 +79,13 @@ func recharges_of(seat: int) -> Array:
 	return out
 
 
+## Seat `seat`'s wizard, kept already, left with `of_health` of `most`, and `was_down`.
+func keep_health(seat: int, of_health: float, most: float, was_down: bool) -> void:
+	health[seat] = of_health
+	most_health[seat] = most
+	down[seat] = 1 if was_down else 0
+
+
 ## What seat `seat`'s wizard left with (null: nothing kept), and it is kept no more.
 func take(seat: int) -> PlayerLoadout:
 	var party: PartyLoadout = _party()
@@ -81,6 +93,7 @@ func take(seat: int) -> PlayerLoadout:
 	if kept != null:
 		party.put(seat, null)
 		_store(party)
+	keep_health(seat, 0.0, 0.0, false)
 	_forget_mana(seat)
 	_forget_recharges(seat)
 	return kept
@@ -118,6 +131,8 @@ func clear() -> void:
 	recharge_ids = []
 	recharge_left = PackedFloat64Array()
 	recharge_whole = PackedFloat64Array()
+	for seat in health.size():
+		keep_health(seat, 0.0, 0.0, false)
 
 
 func _forget_recharges(seat: int) -> void:

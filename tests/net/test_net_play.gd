@@ -622,6 +622,69 @@ func test_a_machine_comes_into_a_run_under_way_where_it_stands() -> void:
 	check_equal(shares, rising, "how far it is never goes back")
 
 
+## Steps both until `there` says so. False when it never does.
+func _until(there: Callable) -> bool:
+	for i in 400:
+		if there.call():
+			return true
+		_steps(1)
+	return false
+
+
+func test_a_machine_lost_on_its_way_into_a_run_changes_nothing_for_the_host() -> void:
+	var guests: Callable = func() -> Array[NetGuest]:
+		return (_host.play.session as NetHost).guests if _host.play.session != null else [] as Array[NetGuest]
+	var client: Callable = func() -> NetClient: return _client.play.session as NetClient
+	var ways: Dictionary[String, Callable] = {
+		"while its state is made ready": func() -> bool: return not guests.call().is_empty() and guests.call()[0].offer != null,
+		"while it comes over": func() -> bool: return client.call() != null and client.call().is_coming_in() and client.call()._arrival != null and client.call()._arriving == null,
+		"while it is read": func() -> bool: return client.call() != null and client.call()._arriving != null,
+	}
+	_open_room()
+	for way: String in ways:
+		for i in 60:
+			_host.fight.physics_step()
+		_client.fight.fight.bus.online_join_requested.emit(0, _host.play.code)
+		check(_until(func() -> bool: return client.call() != null), "%s: linked" % way)
+		if client.call() == null:
+			return
+		# So small a state comes and is read within a step, else.
+		client.call().max_read = 1
+		client.call().read_usec = 1
+		check(_until(ways[way]), "%s: it came so far" % way)
+		_host.seats.clear()
+		(_client.play.session as NetClient).link.close()
+		_steps(6)
+		check_equal([_host.play.phase, _host.play.code], [NetPlayScript.CODE, RoomHandshake.ROOM], "%s: the host's room is open as before" % way)
+		check(guests.call().is_empty(), "%s: and holds no place for it" % way)
+		check_equal(_host.seats, [] as Array[int], "%s: nor a seat" % way)
+		check_equal(_client.play.phase, NetPlayScript.FAILED, "%s: the lost machine is told" % way)
+		check(_client.first == 0 and _client.ticks == 0, "%s: it never played" % way)
+		check_equal(_client.coming.back() if not _client.coming.is_empty() else [false, 0.0], [false, 0.0], "%s: its loading screen goes" % way)
+		check(not _client.fight.frames.is_live(), "%s: and it plays nothing" % way)
+	# Each recording begins anew once nobody is in: only the last one's ticks are held against it.
+	_host.run = Desync.new()
+	_join_room(_client)
+	check_equal([_host.play.phase, _client.play.phase], [NetPlayScript.PLAYING, NetPlayScript.PLAYING], "then it comes in after all")
+	check(_until(func() -> bool: return client.call().is_here()), "and is there")
+	_steps(60)
+	check_equal(_parting(_client), -1, "in the same run")
+
+
+func test_two_machines_come_into_a_run_at_once() -> void:
+	_open_room()
+	for i in 100:
+		_host.fight.physics_step()
+	_third = Machine.new(root, _card, _table)
+	_client.fight.fight.bus.online_join_requested.emit(0, _host.play.code)
+	_third.fight.fight.bus.online_join_requested.emit(0, _host.play.code)
+	_steps(400)
+	for machine: Machine in [_client, _third]:
+		check_equal(machine.play.phase, NetPlayScript.PLAYING, "it plays")
+		check(machine.first > 0 and machine.ticks > 100, "from where the run stood (tick %d, %d ticks)" % [machine.first, machine.ticks])
+		check_equal(_parting(machine), -1, "the same at every tick")
+
+
 func test_a_machine_in_the_room_that_is_never_ready_is_turned_away() -> void:
 	_open_room()
 	_host.play.ready_steps = 30

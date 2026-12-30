@@ -148,6 +148,8 @@ var started: bool = false
 var restorer: Callable = Callable()
 ## Whether this machine's game was begun for a run whose state then would not take its place.
 var left_over: bool = false
+## The time reading the state may take of a step.
+var read_usec: int = READ_USEC
 
 ## The state of the run joined, on its way in or being read (null: none, or done), and the run it is of.
 var _arrival: NetArrival = null
@@ -356,7 +358,7 @@ func come_in_share() -> float:
 
 ## The state that came in is read a slice; read whole, it takes its place and the run goes on from there.
 func _step_arrival() -> void:
-	if _arriving == null or problem != "" or not _arrival.read(areas.call(), READ_USEC):
+	if _arriving == null or problem != "" or not _arrival.read(areas.call(), read_usec):
 		return
 	var from: NetArrival = _arrival
 	var run: Replay = _arriving

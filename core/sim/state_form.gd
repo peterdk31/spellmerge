@@ -116,6 +116,8 @@ static var _numbers: Dictionary[Script, int] = {}
 static var _scripts: Dictionary[int, Script] = {}
 ## Which files' inner classes were looked through.
 static var _looked: Dictionary[int, bool] = {}
+## The file `make_ready` looks at next.
+static var _ready_to: int = 0
 ## Script to whether an object of it may be made with no arguments.
 static var _makes: Dictionary[Script, bool] = {}
 ## Script to the few copies it keeps for the whole game (`copies_of`).
@@ -128,6 +130,21 @@ static var _declared: Dictionary[Script, Array] = {}
 static var _names: Dictionary[Script, Dictionary] = {}
 ## A file with resources inside it to those, the file's own first.
 static var _inside: Dictionary[String, Array] = {}
+
+
+## Numbers the scripts in use ahead of the first state written, about `budget_usec` at a time, so that it need not
+## wait for it. True once it is done; call it again until then.
+static func make_ready(budget_usec: int) -> bool:
+	if not GameFiles.list_beside():
+		return false
+	var until: int = Time.get_ticks_usec() + budget_usec
+	while _ready_to < GameFiles.count(GameFiles.SCRIPTS):
+		if not _looked.has(_ready_to) and ResourceLoader.has_cached(GameFiles.path_of(GameFiles.SCRIPTS, _ready_to)):
+			_look_in(_ready_to)
+		_ready_to += 1
+		if Time.get_ticks_usec() >= until:
+			break
+	return _ready_to >= GameFiles.count(GameFiles.SCRIPTS)
 
 
 ## The number of `script`, or -1 for one that is no simulation script.

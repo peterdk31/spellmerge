@@ -41,6 +41,9 @@ func step(frames: Node, budget_usec: int) -> bool:
 	var areas: Dictionary = _areas.call()
 	_ticks += 1
 	if _rounds < ROUNDS and _ticks < MOST_TICKS and budget_usec > 0:
+		# The first state of a process: what it is written with is looked up now, not after the copy.
+		if not StateForm.make_ready(budget_usec):
+			return false
 		_rounds += 1 if _ahead.prepare(areas, _world, budget_usec) else 0
 		return false
 	point = frames.call(&"join_point") as JoinPoint

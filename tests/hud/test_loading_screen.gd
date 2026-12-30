@@ -23,6 +23,27 @@ func before_each() -> void:
 	_screen.set_process(false)
 
 
+func test_a_machine_on_its_way_into_a_run_sees_it_with_its_bar() -> void:
+	_bus.online_coming_in_changed.emit(true, 0.0)
+	check(_screen.is_up() and _screen.bar_wanted(), "down, with the bar")
+	_tops(ScreenScript.COVER_FRAMES)
+	_bus.online_coming_in_changed.emit(true, 0.5)
+	_tops(60)
+	var half: float = _screen._filled
+	check(half > 0.0 and half < 1.0, "the bar fills with the way (%s)" % half)
+	# The world made on the way, as any new one: its first looks do not take the bar back.
+	_bus.loading_started.emit()
+	_bus.loading_finished.emit()
+	check(_screen.is_up() and _screen.is_down(), "a load within it does not lift it")
+	_bus.online_coming_in_changed.emit(true, 0.9)
+	_tops(60)
+	check(_screen._filled >= half, "nor does the bar go back (%s)" % _screen._filled)
+	_bus.online_coming_in_changed.emit(false, 0.0)
+	check(not _screen.is_up(), "there, it goes")
+	_tops(ScreenScript.COVER_FRAMES)
+	check(not _screen.visible, "up as it came")
+
+
 ## Its top edge in each of `frames` frames, stepped by hand.
 func _tops(frames: int) -> Array[float]:
 	var out: Array[float] = []

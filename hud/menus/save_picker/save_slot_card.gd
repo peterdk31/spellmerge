@@ -4,6 +4,9 @@ extends Button
 ## "Unlocked" by its number for a fully unlocked save; with a run in progress where that goes on, `SavedRun`) or "New game" for an empty slot; and the bar of a
 ## hold to delete (`fill`), along its foot.
 ##
+## At most LINES lines, each its own (none ever wraps), and every card is as high as that many and as wide as
+## the longest need, whatever it holds, at either text size: a card emptied or filled moves nothing.
+##
 ## **Smooth** (docs/STYLE.md, "Smooth", the owner, 2026-12-04): nothing changes its look in one
 ## jump. The bar follows the hold as it fills, and eases back down when the hold is let go early
 ## (EMPTY_SPEED); a new summary (`show_summary` with `animate`) cross-fades from the old words to
@@ -16,8 +19,13 @@ const EMPTY_SPEED: float = 4.0
 ## The bar's height and colour (layout pixels).
 const BAR_HEIGHT: float = 3.0
 const BAR_COLOR: Color = Color(0.86, 0.33, 0.27)
-## The card's size in layout pixels.
-const SIZE: Vector2 = Vector2(216, 40)
+## The most lines a card has.
+const LINES: int = 3
+## The card's width, in sizes of its text, and what is left free about its words (layout pixels).
+const WIDTH_IN_TEXT: int = 21
+const LEFT: float = 10.0
+const RIGHT: float = 8.0
+const ABOVE: float = 4.0
 ## The tag of a fully unlocked save's card (`SaveSlotSummary.unlocked`), after its number.
 const UNLOCKED_TAG: String = "Unlocked"
 ## A run in progress this version cannot go on with.
@@ -42,12 +50,12 @@ var _fade: float = 1.0
 
 
 func _init() -> void:
-	custom_minimum_size = SIZE
 	focus_mode = Control.FOCUS_ALL
 	clip_contents = true
 	_words = _make_words()
 	_next_words = _make_words()
 	_next_words.modulate.a = 0.0
+	_fit()
 	_bar = ColorRect.new()
 	_bar.name = "Bar"
 	_bar.color = BAR_COLOR
@@ -60,15 +68,21 @@ func _make_words() -> Label:
 	var label: Label = Label.new()
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	label.offset_left = 10
-	label.offset_right = -8
+	label.offset_left = LEFT
+	label.offset_right = -RIGHT
 	label.offset_bottom = -BAR_HEIGHT
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.theme_type_variation = &"ThinSub"
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	add_child(label)
 	return label
+
+
+## As high as LINES lines and as wide as the longest need, at the text size now.
+func _fit() -> void:
+	var text: int = UiText.size_of(UiText.Role.SUB)
+	var line: float = UiText.font().get_height(text) + _words.get_theme_constant(&"line_spacing")
+	custom_minimum_size = Vector2(WIDTH_IN_TEXT * text, ceilf(ABOVE + line * LINES + BAR_HEIGHT))
 
 
 ## Show `shown`, with the run in progress `run` (null: none): at once, or (`animate`) cross-faded from what the card
@@ -96,7 +110,7 @@ func show_summary(shown: SaveSlotSummary, run: SavedRun = null, animate: bool = 
 
 
 ## The words of a slot's card: its number (and UNLOCKED_TAG for a fully unlocked save), then
-## "New game", or the save's runs, best and last day. With the run in progress `run`: where it goes on (or that it
+## "New game", or the save's runs and best, and under them how long and when it was played. With the run in progress `run`: where it goes on (or that it
 ## cannot) by the number, then its kind and players in place of the runs behind it.
 static func words_of(shown: SaveSlotSummary, run: SavedRun = null) -> String:
 	var title: String = "Slot %d" % (shown.slot + 1)
@@ -121,8 +135,11 @@ static func words_of(shown: SaveSlotSummary, run: SavedRun = null) -> String:
 			parts.append("%d win%s" % [shown.wins, "" if shown.wins == 1 else "s"])
 		if shown.best_place != "":
 			parts.append("best: %s, %d room%s" % [shown.best_place, shown.best_rooms, "" if shown.best_rooms == 1 else "s"])
-	# (A card has room for two lines, and that one's are long.)
-	return "%s\n%s" % [title, " · ".join(parts if run != null else parts + _times_of(shown))]
+	var lines: PackedStringArray = [title, " · ".join(parts)]
+	var times: PackedStringArray = _times_of(shown)
+	if not times.is_empty():
+		lines.append(" · ".join(times))
+	return "\n".join(lines)
 
 
 ## How long the save was played, and when last.
@@ -193,6 +210,8 @@ func _process(delta: float) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		_lay_bar()
+	elif what == NOTIFICATION_THEME_CHANGED and _words != null:
+		_fit()
 
 
 func _lay_bar() -> void:

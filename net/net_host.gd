@@ -229,7 +229,7 @@ func _guest_on(seat: int) -> NetGuest:
 ## the host calls it every physics step.
 func stay_heard() -> void:
 	var now: float = _now_ms()
-	if not is_running() or now - _spoke_at < NetSession.STAY_HEARD_MS:
+	if (replay != null and not is_running()) or now - _spoke_at < NetSession.STAY_HEARD_MS:
 		return
 	_spoke_at = now
 	for guest in guests:

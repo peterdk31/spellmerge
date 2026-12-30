@@ -58,6 +58,8 @@ class Machine:
 		play.input = fight.input
 		play.areas = fight.areas
 		play.world = fight.world
+		# No Flow here says so.
+		play.in_game = true
 		play.restorer = func(snapshot: Snapshot, at: int) -> PackedStringArray:
 			first = at
 			return fight.restore(snapshot, at - 1)
@@ -671,6 +673,25 @@ func test_a_machine_lost_on_its_way_into_a_run_changes_nothing_for_the_host() ->
 	check(_until(func() -> bool: return client.call().is_here()), "and is there")
 	_steps(60)
 	check_equal(_parting(_client), -1, "in the same run")
+
+
+func test_a_machine_that_comes_while_the_party_still_chooses_waits_for_it() -> void:
+	_open_room()
+	_host.play.in_game = false
+	_host.play.ready_steps = 60
+	_client.play.ready_steps = 90
+	_client.fight.fight.bus.online_join_requested.emit(0, _host.play.code)
+	check(_until(func() -> bool: return _host.play.session != null), "linked")
+	# As many milliseconds as its steps take, however fast the test steps them.
+	var now: Array[float] = [0.0]
+	(_host.play.session as NetHost).clock = func() -> float: return now[0]
+	for i in 400:
+		now[0] += 1000.0 / 60.0
+		_steps(1)
+	check_equal([_host.play.phase, _client.play.phase], [NetPlayScript.LINKED, NetPlayScript.LINKED], "linked, and nobody gives up however long the host's party chooses")
+	check(not _host.fight.frames.is_recording(), "nothing of the menu is sent")
+	_host.fight.fight.bus.hub_changed.emit(true)
+	check(_until(func() -> bool: return _client.play.phase == NetPlayScript.PLAYING and (_client.play.session as NetClient).is_here()), "the hub stands: it comes in")
 
 
 ## The run begins anew (the party back in its hub) while a machine is on its way into the one before.

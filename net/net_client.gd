@@ -148,6 +148,8 @@ var started: bool = false
 var restorer: Callable = Callable()
 ## Whether this machine's game was begun for a run whose state then would not take its place.
 var left_over: bool = false
+## Whether the host's word came since it was last asked for (`told_to_wait`).
+var _told: bool = false
 ## The time reading the state may take of a step.
 var read_usec: int = READ_USEC
 
@@ -344,6 +346,13 @@ func is_coming_in() -> bool:
 		if player != null and player.sat:
 			return false
 	return _players.any(func(player: Player) -> bool: return player != null)
+
+
+## Whether the host said since the last look that it is there, though no run has come: its party still chooses.
+func told_to_wait() -> bool:
+	var was: bool = _told
+	_told = false
+	return was
 
 
 ## How far it has come (0 to 1).
@@ -595,6 +604,7 @@ func _play_next() -> void:
 ## seat keeps its number; one whose ask was answered with none, or whose seat was taken back,
 ## is no player any more (its device may ask again).
 func _take_lobby(message: NetMessage) -> void:
+	_told = true
 	if input == null:
 		# The seats it was made with: the host's word on them is all there is to take.
 		feed.local_seats = 0

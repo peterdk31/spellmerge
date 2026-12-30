@@ -311,8 +311,8 @@ func _resumed_map(checkpoint: RunCheckpoint, chambers: bool, played: RunDefiniti
 ## A new room is entered: what the run is, for a save.
 func _on_run_checkpoint_asked(checkpoint: RunCheckpoint) -> void:
 	if map != null:
-		checkpoint.keep(MAP_RECORD, map)
-		checkpoint.keep(RECORD, self)
+		checkpoint.take(MAP_RECORD, map)
+		checkpoint.take(RECORD, self)
 
 
 ## A saved run goes on: what it had counted, its unlock and its cage.

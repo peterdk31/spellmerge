@@ -34,8 +34,8 @@ var due_piles: PackedInt32Array = PackedInt32Array()
 ## The shrines standing in the world: each one's room and where (world pixels), by the same index.
 var rooms: PackedInt32Array = PackedInt32Array()
 var at: PackedVector2Array = PackedVector2Array()
-## The run's chance's purpose for the slot a seat's pile takes among its shrine's choices.
 const SEATS: int = 4
+## The run's chance's purpose for the slot a seat's pile takes among its shrine's choices.
 const SLOT_PURPOSE: StringName = &"shrine_pile_slot"
 
 ## By seat: the Hollow piles it took this run (its streak).

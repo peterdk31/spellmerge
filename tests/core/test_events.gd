@@ -41,6 +41,11 @@ const EVENTS: Dictionary = {
 	&"pause_requested": [["player", TYPE_INT], ["on", TYPE_INT]],
 	&"hub_requested": [["player", TYPE_INT]],
 	&"save_slot_chosen": [["slot", TYPE_INT]],
+	&"run_continue_requested": [["player", TYPE_INT]],
+	&"run_checkpoint_chosen": [["checkpoint", TYPE_OBJECT]],
+	&"run_checkpoint_asked": [["checkpoint", TYPE_OBJECT]],
+	&"run_checkpoint_told": [["checkpoint", TYPE_OBJECT]],
+	&"run_checkpoint_given": [["checkpoint", TYPE_OBJECT]],
 	&"main_menu_requested": [["player", TYPE_INT]],
 	&"seat_leave_requested": [["player", TYPE_INT]],
 	&"run_requested": [["player", TYPE_INT]],
@@ -413,6 +418,7 @@ const EVENTS: Dictionary = {
 ## Events about the run, a room or the account, with no seat and no actor.
 const NOT_PER_PLAYER: Array[StringName] = [
 	&"floor_passed", &"floor_drained", &"floor_lends_told", &"element_lent", &"save_slot_chosen",
+	&"run_checkpoint_chosen", &"run_checkpoint_asked", &"run_checkpoint_told", &"run_checkpoint_given",
 	&"run_started", &"run_ended", &"run_begun", &"last_foe_called", &"run_foreseen", &"run_room_filled", &"run_prop_placed", &"run_biome_chosen", &"run_room_scaled", &"run_room_leveled", &"run_place_told", &"run_place_harmed", &"run_stats_ruled", &"coin_changed", &"shelf_changed", &"fountain_changed", &"key_shown", &"room_rewards_due", &"room_staffs_due", &"special_room_opened", &"room_left", &"gather_door_shown", &"chamber_door_shown", &"chamber_vote_shown", &"chamber_left", &"key_door_shown", &"secret_rock_shown", &"secret_rune_shown", &"room_entered", &"room_built", &"piece_laid", &"piece_unlaid", &"biome_areas_told", &"last_foe_told", &"last_fight_door_shown", &"world_joins_shown", &"last_door_shown", &"pocket_opened", &"pocket_closed", &"pocket_portals_shown", &"cover_changed", &"tide_told", &"tide_moved", &"body_washed", &"room_cleared", &"rooms_seen", &"rooms_cleared", &"rooms_opened", &"gates_shown", &"gate_passed", &"gate_band_shown", &"puzzle_shown", &"trick_shown", &"scarf_shown", &"trick_rewards_due", &"lodger_shown", &"lodger_gift_due", &"card_hat_told", &"rooms_rewards_left", &"start_stone_changed", &"altar_changed", &"altar_placed", &"start_stone_placed", &"run_switch_changed", &"hub_changed", &"run_departure_changed", &"party_rising", &"pad_wait_changed",
 	&"room_items_placed", &"ground_item_changed", &"enemy_standing", &"boss_intro_paged",
 	&"dev_run_marked", &"dust_pile_changed", &"blueprint_changed", &"find_laid", &"find_kept", &"meta_built", &"islet_raised", &"islet_shown", &"hub_meta_told", &"pacts_changed", &"perks_changed", &"pact_turned", &"perk_turned", &"room_dust_due", &"rune_shrine_changed",

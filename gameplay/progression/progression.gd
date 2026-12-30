@@ -339,7 +339,7 @@ func _on_run_begun(_run_id: StringName, players: int) -> void:
 
 ## A new room is entered: the run's facts, for a save.
 func _on_run_checkpoint_asked(checkpoint: RunCheckpoint) -> void:
-	checkpoint.keep(RECORD, self)
+	checkpoint.take(RECORD, self)
 
 
 ## A saved run goes on with the facts it had (a dev run stays one).

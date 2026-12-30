@@ -27,28 +27,64 @@ var build: String = ""
 var problem: String = ""
 ## The records by name.
 var _records: Dictionary[String, Dictionary] = {}
+## Those copied and not written yet (`take`).
+var _taken: Dictionary[String, Dictionary] = {}
+
+
+## Copy `object` as the record `name`, to be written later (`write_next`, or `encode`): what a step does
+## (a new room's entering), since the writing is ten times the work. What cannot be kept is `problem`'s.
+func take(name: StringName, object: Object) -> void:
+	if not RunKeep.is_id(String(name)) or (_records.size() + _taken.size() >= MAX_RECORDS and not has(name)):
+		_said("%s: no name for a record, or one too many" % name)
+		return
+	var problems: Array[String] = []
+	var taken: Dictionary = RunKeep.take(object, problems)
+	if not problems.is_empty():
+		_said("%s: %s" % [name, problems[0]])
+		return
+	_records.erase(String(name))
+	_taken[String(name)] = taken
 
 
 ## Keep `object` as the record `name`: "" when done, else what of it cannot be kept, and nothing is.
 func keep(name: StringName, object: Object) -> String:
-	if not RunKeep.is_id(String(name)) or (_records.size() >= MAX_RECORDS and not has(name)):
-		return _said("%s: no name for a record, or one too many" % name)
+	var before: String = problem
+	problem = ""
+	take(name, object)
+	_write(String(name))
+	var why: String = problem
+	problem = before if before != "" else why
+	return why
+
+
+## Write one record taken and not written yet: true while more are left, so a drawn frame can do one.
+func write_next() -> bool:
+	if not _taken.is_empty():
+		_write(_taken.keys()[0] as String)
+	return not _taken.is_empty()
+
+
+func _write(name: String) -> void:
+	if not _taken.has(name):
+		return
 	var problems: Array[String] = []
-	var record: Dictionary = RunKeep.write(object, problems)
-	if not problems.is_empty():
-		return _said("%s: %s" % [name, problems[0]])
-	_records[String(name)] = record
-	return ""
+	var record: Dictionary = RunKeep.as_json(_taken[name], problems)
+	_taken.erase(name)
+	if problems.is_empty():
+		_records[name] = record
+	else:
+		_said("%s: %s" % [name, problems[0]])
 
 
 func has(name: StringName) -> bool:
-	return _records.has(String(name))
+	return _records.has(String(name)) or _taken.has(String(name))
 
 
 ## Put `object` as the record `name` says: "" when done, or when there is no such record (the object
 ## stays as a fresh run has it); else what is wrong, and nothing is changed.
 func give_back(name: StringName, object: Object) -> String:
-	return _said(RunKeep.read(_records[String(name)], object, String(name))) if has(name) else ""
+	_write(String(name))
+	return _said(RunKeep.read(_records[String(name)], object, String(name))) if _records.has(String(name)) else ""
 
 
 func _said(what: String) -> String:
@@ -57,7 +93,10 @@ func _said(what: String) -> String:
 	return what
 
 
+## The bytes. What was taken and not written is written first, so `problem` is whole only after this.
 func encode() -> PackedByteArray:
+	while write_next():
+		pass
 	var text: String = JSON.stringify({"version": VERSION, "run": run, "build": build, "records": _records})
 	# Plain text only: any other letter by its number, as JSON writes one.
 	var out := PackedStringArray()
@@ -117,4 +156,5 @@ func decode(bytes: PackedByteArray) -> String:
 	run = named
 	build = written_by
 	_records = read
+	_taken.clear()
 	return ""

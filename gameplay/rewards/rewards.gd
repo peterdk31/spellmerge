@@ -665,7 +665,7 @@ func rebuild_derived() -> void:
 
 ## A new room is entered: what lies and what is owed, for a save.
 func _on_run_checkpoint_asked(checkpoint: RunCheckpoint) -> void:
-	checkpoint.keep(RECORD, self)
+	checkpoint.take(RECORD, self)
 
 
 ## A saved run goes on: what lay and what was owed is back, and everything is said again.

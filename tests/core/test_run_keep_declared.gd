@@ -6,10 +6,34 @@ extends "res://tests/support/suite.gd"
 const SimSource := preload("res://tests/support/sim_source.gd")
 ## The scripts that must keep something: one that loses its list fails here, not in a player's save.
 const KEEPERS: PackedStringArray = [
+	"res://core/items/item_stack.gd",
+	"res://core/items/staff_numbers.gd",
+	"res://gameplay/combat/kept_shields.gd",
+	"res://gameplay/flow/kept_run.gd",
+	"res://gameplay/progression/progression.gd",
 	"res://gameplay/progression/run_facts.gd",
+	"res://gameplay/rewards/altars.gd",
+	"res://gameplay/rewards/blueprint_drops.gd",
+	"res://gameplay/rewards/dev_gifts.gd",
+	"res://gameplay/rewards/dust_piles.gd",
+	"res://gameplay/rewards/isle_gifts.gd",
 	"res://gameplay/rewards/loot.gd",
+	"res://gameplay/rewards/merger.gd",
+	"res://gameplay/rewards/reward_offer.gd",
+	"res://gameplay/rewards/rewards.gd",
+	"res://gameplay/rewards/rune_shrines.gd",
 	"res://gameplay/rewards/staff_finds.gd",
+	"res://gameplay/run/biome_map.gd",
+	"res://gameplay/run/chamber_map.gd",
+	"res://gameplay/run/run.gd",
+	"res://gameplay/run/run_tally.gd",
 ]
+
+## The records made only for a save, outside the simulation's folders: they keep every member they have.
+const RECORDS: Dictionary[String, Script] = {
+	"kept_wizard.gd": preload("res://core/sim/kept_wizard.gd"),
+	"run_start.gd": preload("res://core/sim/run_start.gd"),
+}
 
 
 func test_every_state_member_is_saved_or_anew() -> void:
@@ -22,6 +46,9 @@ func test_every_state_member_is_saved_or_anew() -> void:
 			continue
 		found.append(String(entry["name"]))
 		for line: String in problems_of(String(entry["name"]), script):
+			check(false, line)
+	for name: String in RECORDS:
+		for line: String in problems_of(name, RECORDS[name]):
 			check(false, line)
 	for keeper: String in KEEPERS:
 		check(found.has(keeper), "%s has lost its SAVED list; put it back, or take the script out of KEEPERS here" % keeper)

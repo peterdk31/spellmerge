@@ -1417,10 +1417,14 @@ func _on_run_continue_requested(player: int) -> void:
 	var checkpoint: RunCheckpoint = frames.take_run_checkpoint() if frames != null else null
 	if state != State.IDLE:
 		return
-	_on_run_checkpoint_chosen(checkpoint)
-	if _kept_run(checkpoint) == null or RunStart.in_checkpoint(checkpoint) == null:
+	var start: RunStart = RunStart.in_checkpoint(checkpoint)
+	if start == null or _kept_run(checkpoint) == null:
 		push_warning("Flow: there is no saved run to go on with%s." % (": " + checkpoint.problem if checkpoint != null else ""))
 		return
+	if RunKinds.place_of(start.run_id, registry) == 0:
+		push_warning("Flow: the saved run is of a kind this build has not ('%s'), so it does not go on." % start.run_id)
+		return
+	run_id_to_play = start.run_id
 	if not _load_then(_continue_run.bind(player, checkpoint)):
 		_continue_run(player, checkpoint)
 
@@ -1496,7 +1500,7 @@ func _tell_checkpoint(room: int) -> void:
 	var start: RunStart = RunStart.of(Sim.found(self), run_id_to_play)
 	checkpoint.run = start.told_as()
 	checkpoint.build = Replay.build_of()
-	checkpoint.keep(RunStart.RECORD, start)
+	checkpoint.take(RunStart.RECORD, start)
 	var kept := KeptRun.new()
 	kept.take_rooms(room, life, party_map, world_scaling)
 	kept.picks = armory.picks.duplicate()
@@ -1504,7 +1508,7 @@ func _tell_checkpoint(room: int) -> void:
 	kept.births = actors.births()
 	for seat in PLAYER_SLOTS:
 		kept.wizards.append(_wizard_to_keep(seat))
-	checkpoint.keep(KeptRun.RECORD, kept)
+	checkpoint.take(KeptRun.RECORD, kept)
 	events.run_checkpoint_asked.emit(checkpoint)
 	events.run_checkpoint_told.emit(checkpoint)
 

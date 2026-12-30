@@ -298,3 +298,23 @@ func test_hostile_bytes_are_refused_and_change_nothing() -> void:
 		var read: RunCheckpoint = _as_saved()
 		check(read.decode(bytes) != "", "refused: %s" % bytes.slice(0, 40).get_string_from_ascii())
 		check_equal(read.encode(), whole, "nothing changed")
+
+
+## A record taken is a copy: what the object becomes after is not in it, and it is written later, one at a
+## time, the same as one kept at once.
+func test_a_record_taken_is_as_it_was_then() -> void:
+	var made: Every = _filled()
+	var at_once: Dictionary = RunKeep.write(made)
+	var saved := RunCheckpoint.new()
+	saved.run = "run"
+	saved.take(&"every", made)
+	saved.take(&"other", made)
+	check(saved.has(&"every") and saved.has(&"other"), "both are there")
+	made.ints.append(99)
+	made.text = "later"
+	check(saved.write_next() and not saved.write_next(), "written one at a time")
+	var read := RunCheckpoint.new()
+	check_equal(read.decode(saved.encode()), "", "read")
+	var back := Every.new()
+	check_equal(read.give_back(&"every", back), "", "given back")
+	check_equal(RunKeep.write(back), at_once, "as it was when it was taken")

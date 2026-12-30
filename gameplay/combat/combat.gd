@@ -1751,7 +1751,7 @@ func _on_run_checkpoint_asked(checkpoint: RunCheckpoint) -> void:
 		if row != ActorsScript.NONE and _shield_left[row] > 0.0:
 			kept.hits[seat] = _shield[row]
 			kept.left[seat] = _shield_left[row]
-	checkpoint.keep(KeptShields.RECORD, kept)
+	checkpoint.take(KeptShields.RECORD, kept)
 
 
 ## A saved run goes on: each wizard has the barrier it had, and its start barrier not again.

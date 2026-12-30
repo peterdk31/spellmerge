@@ -1,6 +1,6 @@
 # Run saves: leave a run and come back to it
 
-Status: RS1 built (2026-12-30): the checkpoint, its reader and its file. RS2 (chamber runs) is next. Nothing in play uses them yet. The owner, the same day: "Just build it, when the plan is ready", so every step is built in turn, each on top of the last, and small questions are decided under "Decided for the owner".
+Status: RS1 (the checkpoint, its reader and its file) and RS2 (chamber runs are told as they enter a room, and go on from that) built, 2026-12-30. RS3 (world runs) is next. Nothing in play saves or continues yet. The owner, the same day: "Just build it, when the plan is ready", so every step is built in turn, each on top of the last, and small questions are decided under "Decided for the owner".
 
 ## What the owner asked (2026-12-30)
 
@@ -132,10 +132,15 @@ Nothing is written to a player's disk until continuing works, since every merge 
 ## To measure
 
 - **The write on the web.** `user://` is kept in IndexedDB and synced after the write, so a tab closed in that moment should leave the old save. Checked in RS5 by closing the page during writes.
-- **The capture in the step**, on the web and with the largest world.
+- **The capture in the step**, on the web and with the largest world. A chamber run on the development machine (2026-12-30): 11 ms when the step wrote it as JSON, so the step only copies now (`RunCheckpoint.take`), 1.2 to 1.8 ms. Writing it after takes about 7 ms, 5 of them the map, a record at a time (`write_next`), and the text 1.5 to 2 ms more.
 
 ## Decided for the owner
 
 Small questions decided while building, by the owner's words above:
 
 - **Bodies lying in a room** and its broken furniture are not saved: a room you left and come back to is tidy.
+- **A continued run goes on with what it began with**: its seed, unlocks and what the hub had built then. Its rules (`SessionRules`: the tick rate, the shot cap and the like) are today's.
+- **The run's first room is not saved.** Nothing has happened there yet; the first save is at the first new room.
+- **Bodies that walk with a wizard** (a soul, a summon) are not saved: the wizard comes back without them.
+- **A wizard's barrier** comes back as it was, and its start barrier is not given a second time.
+- **What it cannot continue starts nothing**: a save of a run kind, a room or a party this build cannot use is refused with a reason, and never half started.

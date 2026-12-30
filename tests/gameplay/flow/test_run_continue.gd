@@ -51,8 +51,8 @@ func after_each() -> void:
 
 
 func _on_told(checkpoint: RunCheckpoint) -> void:
-	check_equal(checkpoint.problem, "", "all of the run can be kept")
 	_told.append(checkpoint.encode())
+	check_equal(checkpoint.problem, "", "all of the run can be kept")
 	_rooms.append(flow.chamber_doors.room)
 
 
@@ -213,3 +213,116 @@ func test_a_run_alone_goes_on_the_same() -> void:
 
 func test_a_run_of_two_goes_on_the_same() -> void:
 	_check_goes_on(2)
+
+
+## What a player would look for as they come back, in the game itself: who stood, who was down, whose
+## player is away, and the staffs that wait in an offer.
+func test_who_was_down_or_away_is_there() -> void:
+	_start(3)
+	_give_things()
+	_play_on(3)
+	_give_things()
+	var coins: int = rewards.coins_of(0)
+	# (Hurt, down and away as the next room is entered: said to the save as they are then.)
+	var here: int = flow.chamber_doors.room
+	for seat in 3:
+		_wizard(seat).health.invincible = true
+	for _at in 600:
+		if flow.life.has(here, RoomLife.CLEARED):
+			break
+		flow.stand_all_now()
+		for foe: Node in (flow.get(&"_enemies") as Array).duplicate():
+			if is_instance_valid(foe):
+				(foe as Actor).die(-1)
+		tick.run(DT)
+	root.get_node("PlayerInput").call(&"leave", 2)
+	_ticks(2)
+	_wizard(1).health.invincible = false
+	_wizard(1).health.empty()
+	check(_wizard(1).is_downed(), "the second player is down")
+	_wizard(0).set_place(flow.chamber_doors.zone_of(flow.chamber_doors.doors_here()[0]).get_center())
+	for _at in 400:
+		if _told.size() == 2:
+			break
+		tick.run(DT)
+	check_equal(_told.size(), 2, "told at the next room")
+	var most: float = _wizard(0).health.max_health
+	var hurt: float = _wizard(0).health.health
+	var offers: int = (rewards.get(&"_offers") as Array).size()
+	check(offers > 0, "offers wait")
+	var saved: PackedByteArray = _told[1]
+	_fresh()
+	_continue(saved, 2)
+	check_equal([_wizard(0).health.max_health, _wizard(0).health.health], [most, hurt], "the first is as hurt as it was, its greater health too")
+	check(not _wizard(1).is_downed() and _wizard(1).health.health == Downed.REVIVE_HEALTH, "the second stands again, as if picked up")
+	check(flow.get_wizard(2) == null and flow.left_players.has(2), "the third waits for its player")
+	check(rewards.coins_of(0) >= coins, "the coins")
+	check_equal((rewards.get(&"_offers") as Array).size(), offers, "the offers wait")
+	for offer: RewardOffer in rewards.get(&"_offers"):
+		for at in offer.size():
+			check(offer.kinds[at] != ItemKinds.STAFF or offer.stack_of(at) != null and offer.stack_of(at).staff != null, "a staff on offer is one again")
+	var held: PlayerLoadout = _wizard(0).inventory.loadout()
+	check(held.staff_numbers().size() >= 3, "its staffs, the rolled ones too")
+	root.get_node("PlayerInput").call(&"add_virtual_device", 2)
+	_ticks(2)
+
+
+## A continued run is recorded and played back: its header carries the save.
+func test_a_continued_run_replays() -> void:
+	_start(1)
+	_play_on(1)
+	var room: int = _rooms[0]
+	var frames: Node = root.get_node("Frames")
+	flow.stop_run()
+	var read := RunCheckpoint.new()
+	check_equal(read.decode(_told[0]), "", "read")
+	events.run_checkpoint_chosen.emit(read)
+	var replay: Replay = frames.call(&"record", Replay.CONTINUES, 0, 77)
+	_ticks(30)
+	check_equal(flow.chamber_doors.room, room, "it goes on, recorded")
+	var hash_then: int = SimHash.whole(SimHash.areas(tick.state_areas(), StateWalk.new()))
+	frames.call(&"stop_recording")
+	flow.stop_run()
+	var again: Replay = Replay.from_bytes(replay.to_bytes())
+	check(again != null and again.checkpoint_bytes == read.encode(), "its header has the save")
+	if again == null:
+		return
+	frames.call(&"play", again)
+	_ticks(30)
+	check_equal(flow.chamber_doors.room, room, "and is played back")
+	check_equal(SimHash.whole(SimHash.areas(tick.state_areas(), StateWalk.new())), hash_then, "the same, tick for tick")
+	frames.call(&"stop_playing")
+
+
+## What cannot go on starts nothing, and what nobody keeps is not asked for.
+func test_what_cannot_go_on_starts_nothing() -> void:
+	_start(1)
+	events.run_checkpoint_told.disconnect(_on_told)
+	var asked: Array[int] = [0]
+	var on_ask: Callable = func(_checkpoint: RunCheckpoint) -> void: asked[0] += 1
+	events.run_checkpoint_asked.connect(on_ask)
+	_play_on(1)
+	check_equal(asked[0], 0, "with nobody to keep it, a run is not asked")
+	events.run_checkpoint_asked.disconnect(on_ask)
+	events.run_checkpoint_told.connect(_on_told)
+	_play_on(1)
+	check_equal(_told.size(), 1, "somebody listens again")
+	flow.stop_run()
+	var whole: String = _told[0].get_string_from_ascii()
+	var records: Dictionary = _records(_told[0])
+	var no_run: String = whole.replace("\"run_id\":\"chambers\"", "\"run_id\":\"gone\"")
+	var no_room: String = whole.replace(String((records["map"]["room_templates"] as Array)[1]), "no_such_room")
+	var no_party: String = whole.replace("\"party\":{", "\"party_gone\":{")
+	var far: String = whole.replace("\"room\":%d," % int(records["party"]["room"]), "\"room\":999,")
+	for text: String in ["", no_run, no_room, no_party, far]:
+		var read := RunCheckpoint.new()
+		check((text == "") != (read.decode(text.to_ascii_buffer()) == ""), "read")
+		check(text == "" or text != whole, "another save")
+		if text != "":
+			events.run_checkpoint_chosen.emit(read)
+		events.run_continue_requested.emit(0)
+		check(flow.state == FlowScript.State.IDLE and flow.get_wizard(0) == null, "nothing starts: %s" % text.left(20))
+		check(tick.sim.resumes == null, "and nothing of it is left")
+	# The game after it is a whole one.
+	flow.run_id_to_play = ChamberMaps.RUN
+	check(flow.start_run(0) and flow.chamber_doors.room == 0, "a new run starts in its first room")

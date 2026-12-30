@@ -69,7 +69,36 @@ static func kept_by(script: Script) -> PackedStringArray:
 ## `object`'s kept members by name, as JSON's values. What `read` would refuse is not written: the
 ## member is left out and named in `problems` (such a run is not to be saved).
 static func write(object: Object, problems: Array[String] = []) -> Dictionary:
-	return _written(object, 0, problems)
+	return as_json(take(object, problems), problems)
+
+
+## A copy of `object`'s kept members by name, as they are now, for `as_json` later: a fraction of its work,
+## for a step to do. An object inside is such a copy too, a list of objects a list of them.
+static func take(object: Object, problems: Array[String] = []) -> Dictionary:
+	return _taken(object, 0, problems)
+
+
+## What `take` copied, as JSON's values (`write`). It touches nothing but the copy.
+static func as_json(taken: Dictionary, problems: Array[String] = []) -> Dictionary:
+	var out: Dictionary = {}
+	for member: String in taken:
+		var value: Variant = taken[member]
+		if value == null:
+			out[member] = null
+		elif typeof(value) == TYPE_DICTIONARY:
+			out[member] = as_json(value as Dictionary, problems)
+		elif typeof(value) == TYPE_ARRAY and not (value as Array).is_typed():
+			var records: Array = []
+			for item: Variant in value as Array:
+				records.append(null if item == null else as_json(item as Dictionary, problems))
+			out[member] = records
+		else:
+			var made: Variant = _value_out(value)
+			if made == null or not _reads_back(made, value):
+				problems.append("%s holds a %s a saved run cannot keep" % [member, type_string(typeof(value))])
+				continue
+			out[member] = made
+	return out
 
 
 ## Set `object`'s kept members as `record` says (`write`'s, read back from JSON): "" when done, else the
@@ -133,26 +162,45 @@ static func _put_back(pending: Array[Pending]) -> void:
 
 # --- Writing -------------------------------------------------------------------------------------
 
-static func _written(object: Object, depth: int, problems: Array[String]) -> Dictionary:
+static func _taken(object: Object, depth: int, problems: Array[String]) -> Dictionary:
 	var out: Dictionary = {}
 	if object == null or depth > MAX_DEPTH:
 		problems.append("no object to keep, or one more than %d deep" % MAX_DEPTH)
 		return out
-	var script := object.get_script() as Script
-	for member: String in kept_by(script):
+	for member: String in kept_by(object.get_script() as Script):
 		var value: Variant = object.get(member)
 		if _holds_objects(value):
 			if not object.has_method(BLANKS):
 				problems.append("%s holds none, or a list, and its holder makes no object to read into" % member)
 				continue
-			out[member] = _objects_out(value, depth, problems)
-			continue
-		var made: Variant = _value_out(value, depth, problems)
-		if made == null or (typeof(value) != TYPE_OBJECT and _value_in(made, value) == null):
-			problems.append("%s holds a %s a saved run cannot keep" % [member, type_string(typeof(value))])
-			continue
-		out[member] = made
+			if value == null:
+				out[member] = null
+				continue
+			var records: Array = []
+			for item: Object in value as Array:
+				records.append(null if item == null else _object_taken(member, item, depth, problems))
+			out[member] = records
+		elif typeof(value) == TYPE_OBJECT:
+			out[member] = _object_taken(member, value as Object, depth, problems)
+		elif typeof(value) == TYPE_ARRAY:
+			out[member] = (value as Array).duplicate()
+			if not (value as Array).is_typed():
+				problems.append("%s holds a list of no type" % member)
+				out.erase(member)
+		elif typeof(value) == TYPE_DICTIONARY:
+			problems.append("%s holds a table" % member)
+		elif typeof(value) >= TYPE_PACKED_BYTE_ARRAY:
+			out[member] = value.duplicate()
+		else:
+			out[member] = value
 	return out
+
+
+static func _object_taken(member: String, held: Object, depth: int, problems: Array[String]) -> Dictionary:
+	if held is Node or held.get_script() == null or kept_by(held.get_script() as Script).is_empty():
+		problems.append("%s holds an object a saved run cannot keep" % member)
+		return {}
+	return _taken(held, depth + 1, problems)
 
 
 ## Whether a member holds an object or none, or a typed array of objects: written and read as records.
@@ -160,20 +208,16 @@ static func _holds_objects(value: Variant) -> bool:
 	return value == null or (typeof(value) == TYPE_ARRAY and (value as Array).get_typed_builtin() == TYPE_OBJECT)
 
 
-## None (null), or each of a list's objects as its record, null for none.
-static func _objects_out(value: Variant, depth: int, problems: Array[String]) -> Variant:
-	if value == null:
-		return null
-	var out: Array = []
-	for item: Object in value as Array:
-		out.append(null if item == null else _value_out(item, depth, problems))
-		if item != null and out[-1] == null:
-			problems.append("a list holds an object a saved run cannot keep")
-	return out
+## Whether `made`, written from `value`, is read again. Whole numbers of a packed list always are: only
+## how many is asked.
+static func _reads_back(made: Variant, value: Variant) -> bool:
+	if typeof(value) == TYPE_PACKED_BYTE_ARRAY or typeof(value) == TYPE_PACKED_INT32_ARRAY:
+		return (made as Array).size() <= MAX_ITEMS
+	return _value_in(made, value) != null
 
 
 ## `value` as JSON's, or null for one that cannot be kept.
-static func _value_out(value: Variant, depth: int, problems: Array[String]) -> Variant:
+static func _value_out(value: Variant) -> Variant:
 	match typeof(value):
 		TYPE_BOOL:
 			return value
@@ -195,22 +239,21 @@ static func _value_out(value: Variant, depth: int, problems: Array[String]) -> V
 				flat.append(_float_out(at.x))
 				flat.append(_float_out(at.y))
 			return flat
-		TYPE_PACKED_BYTE_ARRAY, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT64_ARRAY, TYPE_PACKED_FLOAT32_ARRAY, TYPE_PACKED_FLOAT64_ARRAY, TYPE_PACKED_STRING_ARRAY:
+		TYPE_PACKED_BYTE_ARRAY:
+			return Array(value as PackedByteArray)
+		TYPE_PACKED_INT32_ARRAY:
+			return Array(value as PackedInt32Array)
+		TYPE_PACKED_INT64_ARRAY, TYPE_PACKED_FLOAT32_ARRAY, TYPE_PACKED_FLOAT64_ARRAY, TYPE_PACKED_STRING_ARRAY:
 			return _items_out(value)
 		TYPE_ARRAY:
 			return _items_out(value) if ITEM_TYPES.has((value as Array).get_typed_builtin()) else null
-		TYPE_OBJECT:
-			var held: Object = value
-			if held == null or held is Node or held.get_script() == null or kept_by(held.get_script() as Script).is_empty():
-				return null
-			return _written(held, depth + 1, problems)
 	return null
 
 
 static func _items_out(items: Variant) -> Array:
 	var out: Array = []
 	for item: Variant in items:
-		out.append(_value_out(item, 0, []))
+		out.append(_value_out(item))
 	return out
 
 

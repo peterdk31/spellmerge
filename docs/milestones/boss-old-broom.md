@@ -232,7 +232,7 @@ EnemyPhase
 ```
 
 - `Phases` starts the phase and sends a request on the bus (`adds_requested`); Flow, which spawns enemies already, stands them up. The phase's area and Flow never call each other. **Adds crumble when the body that called them dies;** the room is cleared when the boss is dead. Any enemy can have adds (an elite calling strays at half health).
-- **Health by player count** (the enemy base's M3 promise, content/bosses/README.md): `EnemyBase.health_per_player`, the share of its health each player after the first adds. It is counted from the seats in play when the body enters; a seat joining or leaving later changes its most and its current health by the same share, so its health bar's share stays.
+- **Health by player count** (the enemy base's M3 promise, content/bosses/README.md): `EnemyBase.health_per_player`, the share of its health each player after the first adds. It is counted from the seats in play when the body enters; a seat leaving later changes its most and its current health by the same share, so its health bar's share stays; since 2026-12-30 one who joins a begun fight never makes it stronger than it was laid (run-saves.md).
 
 **Built (OB13), and the choices the plan left open (made by the session, for the owner to overrule):**
 

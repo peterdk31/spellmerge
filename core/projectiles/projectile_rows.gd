@@ -10,7 +10,7 @@ const FLOAT32_STEP: float = 1.0 / 8388608.0
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_job_hits", &"_job_moves", &"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_actor", &"_team", &"_ramp", &"_budget", &"_layers", &"_pierce", &"_tag", &"_motion", &"_body", &"_carrier_card_ids", &"_orbit_centre", &"_turn", &"_home_at", &"_home_range", &"_home_target", &"_seq", &"_flags", &"_bounce", &"_shield", &"_deflect", &"_span", &"_radius0", &"_growth", &"_curve_from", &"_trail", &"_curve_to", &"_curve_ease", &"_curve_speed", &"_wave", &"_wave_age", &"_base", &"_linger", &"_hold", &"_stop_at", &"_second", &"_curl", &"_freeze", &"_stick", &"_stuck_to", &"_caster_slot", &"_caster_at", &"_state", &"_own_head", &"_own_tail", &"_own_prev", &"_own_next", &"_alive", &"_free_slots", &"_owned", &"_room_grid", &"_core", &"_look", &"_born", &"_skip_on", &"_skip_near"]
+const DERIVED: Array[StringName] = [&"pm", &"_job_hits", &"_job_moves", &"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_actor", &"_team", &"_ramp", &"_layers", &"_pierce", &"_tag", &"_motion", &"_body", &"_carrier_card_ids", &"_orbit_centre", &"_turn", &"_home_at", &"_home_range", &"_home_target", &"_seq", &"_flags", &"_bounce", &"_shield", &"_deflect", &"_span", &"_radius0", &"_growth", &"_curve_from", &"_trail", &"_curve_to", &"_curve_ease", &"_curve_speed", &"_wave", &"_wave_age", &"_base", &"_linger", &"_hold", &"_stop_at", &"_second", &"_curl", &"_freeze", &"_stick", &"_stuck_to", &"_caster_slot", &"_caster_at", &"_state", &"_own_head", &"_own_next", &"_alive", &"_free_slots", &"_owned", &"_room_grid", &"_core", &"_look", &"_born", &"_skip_on", &"_skip_near"]
 
 var pm: Manager = null
 var _job_hits: ProjectileHits = null
@@ -24,7 +24,6 @@ var _radius: PackedFloat32Array
 var _actor: PackedInt32Array
 var _team: PackedInt32Array
 var _ramp: PackedInt32Array
-var _budget: PackedByteArray
 var _layers: PackedInt32Array
 var _pierce: PackedInt32Array
 var _tag: PackedInt64Array
@@ -64,8 +63,6 @@ var _caster_slot: PackedInt32Array
 var _caster_at: PackedVector2Array
 var _state: PackedByteArray
 var _own_head: PackedInt32Array
-var _own_tail: PackedInt32Array
-var _own_prev: PackedInt32Array
 var _own_next: PackedInt32Array
 var _alive: PackedByteArray
 var _free_slots: PackedInt32Array
@@ -160,7 +157,6 @@ func _write_row(slot: int, caster: int, origin: Vector2, velocity: Vector2, life
 	_actor[slot] = caster
 	_team[slot] = team
 	_ramp[slot] = ramp
-	_budget[slot] = budget
 	# Less what its caster passes through (run loop RL7c), kept with the shot as it was cast.
 	_layers[slot] = pm.hits_of(caster, hit_layers)
 	_pierce[slot] = maxi(pierce, 0)
@@ -208,15 +204,7 @@ func _write_row(slot: int, caster: int, origin: Vector2, velocity: Vector2, life
 	_state[slot] = Manager.S_IDLE
 	_alive[slot] = 1
 	pm._count += 1
-	var owner_index: int = _budget[slot]
-	_owned[owner_index] += 1
-	_own_prev[slot] = _own_tail[owner_index]
-	_own_next[slot] = -1
-	if _own_tail[owner_index] >= 0:
-		_own_next[_own_tail[owner_index]] = slot
-	else:
-		_own_head[owner_index] = slot
-	_own_tail[owner_index] = slot
+	pm._join_budget(slot, budget)
 	if slot >= pm._high:
 		pm._high = slot + 1
 		if pm._high > pm._slots_used:

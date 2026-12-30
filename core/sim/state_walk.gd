@@ -753,8 +753,7 @@ func _object(path: String, value: Variant, holder: Object, root: bool = false, s
 		# An engine object, or a node of no script handed as an area: nothing of the game's to walk.
 		_problem(path, "holds a %s" % object.get_class(), "add it to DERIVED (or VIEW if only the drawing reads it)")
 		return
-	if not _plain.has(script):
-		_plain[script] = node == null and not (object is Resource) and not (object is RandomNumberGenerator)
+	_note_plain(object, script)
 	if _plain[script] and _frozen_of(script):
 		_frozen_leaf(path, object, script)
 		return
@@ -782,6 +781,24 @@ func _object(path: String, value: Variant, holder: Object, root: bool = false, s
 		for added: Node in added_in_play(node):
 			if not _seen.has(added.get_instance_id()):
 				_object(_join(path, "/" + str(node.get_path_to(added))), added, node)
+
+
+## Notes, the first time an object of `script` is met, whether its objects are plain: no node, resource or generator.
+static func _note_plain(object: Object, script: Script) -> void:
+	if not _plain.has(script):
+		_plain[script] = not (object is Node) and not (object is Resource) and not (object is RandomNumberGenerator)
+
+
+## The native module's `BodyKernel`, told how `object` (of `script`) is walked, or null without the module. For
+## the snapshot, whose copy goes by the same plans (`Snapshot.Taker`).
+static func kernel_for(object: Object, script: Script) -> Object:
+	if _kernel == null:
+		return null
+	if not _members.has(script):
+		_plan(script)
+	_note_plain(object, script)
+	_tell_kernel(script)
+	return _kernel
 
 
 ## Tells the native walk how the objects of `script` (planned) are walked: once, and again when they

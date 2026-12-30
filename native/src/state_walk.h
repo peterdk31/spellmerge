@@ -33,18 +33,25 @@ public:
 	// objects met added to `seen` (both the walk's own). False, with nothing done, for a script not told of.
 	bool members(Object *walk, const String &path, Object *object, Object *script, const PackedByteArray &skip, Array values, Dictionary seen);
 
-private:
+	// `StateWalk.PLAIN`, `REF`, `SPARE`, `PACKED`: how a member is walked (0: by what it holds).
+	static constexpr uint8_t PLAIN = 1;
+	static constexpr uint8_t REF = 2;
+	static constexpr uint8_t SPARE = 3;
+	static constexpr uint8_t PACKED = 4;
 	struct Plan {
 		std::vector<StringName> names;
 		std::vector<uint8_t> how;
 		bool plain = false;
 		bool idles = false;
 	};
+	// The plan of `script`, null when it was not told of (a snapshot's copy goes by the same: state_copy.h).
+	const Plan *plan_of(const Object *script) const;
+
+private:
 	struct Walk;
 
 	std::unordered_map<uint64_t, Plan> plans;
 
-	const Plan *plan_of(const Object *script) const;
 	void walk_members(Walk &w, Object *object, const Plan &plan, const uint8_t *skip) const;
 	void walk_value(Walk &w, const Variant &value, Object *holder) const;
 	void walk_object(Walk &w, const Variant &value, Object *holder) const;

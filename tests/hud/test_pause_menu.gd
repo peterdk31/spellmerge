@@ -13,7 +13,7 @@ extends "res://tests/support/suite.gd"
 ## one size on every tab and inside the view, no Back row and `back` going up to the main page on
 ## Settings; the rows that need Dynamic lighting greyed and skipped while it is off;
 ## `back` (B) opens the builder in play, but not from inside a menu nor while paused; `pause` closes
-## an open builder; A on the hub's lit stone, by an item and on the altar, in that order; Main menu
+## an open builder; A on the hub's lit stone, then by an item; Main menu
 ## and Leave game let the game go first; a seat waiting for its unplugged gamepad is named and can
 ## be let go. The menu's stop is a reason of its own (online-ready N4). The flat look (H4a): a glass
 ## card of flat rows, switches as Off | On cells, the focus ring easing, slim chips for the prompts,
@@ -38,6 +38,7 @@ const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
 const RunKeeperScript := preload("res://hud/panels/run_keeper.gd")
 const HudScript := preload("res://hud/panels/panels.gd")
+const RoomCodeScript := preload("res://hud/widgets/room_code.gd")
 const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
 const PauseMenuScript := preload("res://hud/menus/pause/pause_menu.gd")
 const RadialScript := preload("res://hud/builder/radial_builder.gd")
@@ -51,7 +52,7 @@ const SAVE_PATH: String = "user://test_pause_menu_save.cfg"
 ## The gamepad buttons a seat at one is played with here (`_at_gamepads`).
 const PAD_BUTTONS: Dictionary[StringName, JoyButton] = {&"accept": JOY_BUTTON_A, &"pause": JOY_BUTTON_START}
 ## The main page out of a run of rooms, one player here.
-const MAIN_PAGE: Array[String] = ["Resume", "Settings", "MainMenu"]
+const MAIN_PAGE: Array[String] = ["Resume", "Settings", "Online", "MainMenu"]
 ## The name of the stand-in the HUD shows for the main menu.
 const MENU_STAND_IN: String = "MenuStandIn"
 ## The settings' signals, by row: what each row's moves send (feel, the projectile manager).
@@ -335,7 +336,7 @@ func test_the_main_page_out_of_a_run_of_rooms() -> void:
 	_setup(2)
 	_at_gamepads(2)
 	_open(1)
-	check_equal(_names(), ["Resume", "Settings", "LeaveGame", "MainMenu"], "the main page out of a run of rooms, two playing")
+	check_equal(_names(), ["Resume", "Settings", "Online", "LeaveGame", "MainMenu"], "the main page out of a run of rooms, two playing")
 
 
 func test_the_focus_is_ringed() -> void:
@@ -2031,7 +2032,7 @@ func test_start_on_an_open_builder_does_not_pause() -> void:
 	check(not _menu().is_open(), "rather than pausing on top of it")
 
 
-# --- A on the hub's stone, by an item and on the altar -----------------------------------------
+# --- A on the hub's stone and by an item -------------------------------------------------------
 # The hub's stone (online-lobby L1): A (`take`, the pickup key; never `accept`, Space on the keyboard,
 # the owner's playtest of 2026-12-04) sends `run_requested` for its player only while the stone is
 # lit and that player has no menu open; never while the pause menu is open.
@@ -2116,84 +2117,21 @@ func test_a_once_the_stone_is_out_asks_nothing() -> void:
 	check(asked.is_empty(), "A once the stone is out asks nothing: %s" % [asked])
 
 
-## The hub's altar (online-lobby L2): A (`take`, never `accept` alone: Space casts) sends `online_open_requested` for a player
-## whose wizard stands on it (`altar_changed`), with no menu open; the lit stone's A comes first.
-## Two seats, seat 1 on the altar when `on_altar`; every `online_open_requested` and
-## `run_requested` heard, as [asked, runs].
-func _altar_hud(on_altar: bool = true) -> Array:
-	_setup(2)
-	var asked: Array[int] = []
-	var runs: Array[int] = []
-	_bus.online_open_requested.connect(func(player: int) -> void: asked.append(player))
-	_bus.run_requested.connect(func(player: int) -> void: runs.append(player))
-	if on_altar:
-		_bus.altar_changed.emit(0b0010)
-	return [asked, runs]
-
-
-func test_a_away_from_the_altar_asks_nothing() -> void:
-	var heard: Array = _altar_hud(false)
-	_tap_a(1)
-	_frame()
-	check((heard[0] as Array).is_empty(), "A away from the altar asks nothing")
-
-
-func test_a_by_a_player_not_on_the_altar_asks_nothing() -> void:
-	var heard: Array = _altar_hud()
-	_tap_a(0)
-	_frame()
-	check((heard[0] as Array).is_empty(), "A by a player who is not on the altar asks nothing")
-
-
-func test_a_on_the_altar_asks_to_open_the_room_for_its_player() -> void:
-	var heard: Array = _altar_hud()
-	_tap_a(1)
-	_frame()
-	check(heard[0] == [1], "A on the altar asks to open the room, for its player: %s" % [heard[0]])
-
-
-func test_a_inside_a_builder_on_the_altar_is_the_builders() -> void:
-	var heard: Array = _altar_hud()
-	_do(1, &"back")
-	_tap_a(1)
-	_frame()
-	check((heard[0] as Array).is_empty(), "A inside a builder is the builder's: %s" % [heard[0]])
-
-
-func test_on_the_lit_stone_a_starts_the_run_not_the_room() -> void:
-	var heard: Array = _altar_hud()
-	_light_stone()
-	_tap_a(1)
-	_frame()
-	check((heard[0] as Array).is_empty() and heard[1] == [1], "on the lit stone A starts the run, not the room: %s %s" % [heard[0], heard[1]])
-
-
-func test_a_once_off_the_altar_asks_nothing() -> void:
-	var heard: Array = _altar_hud()
-	_bus.altar_changed.emit(0)
-	_tap_a(1)
-	_frame()
-	check((heard[0] as Array).is_empty(), "A once off the altar asks nothing: %s" % [heard[0]])
-
-
 ## Items I6: A (`take`; never `accept` alone, Space on the keyboard, which casts) with an item in
 ## reach (`item_near_changed`) sends `item_take_requested` for its player and that item, with no
-## menu open; the lit stone's A comes first, the altar's after. The hint shows over the item while
+## menu open; the lit stone's A comes first. The hint shows over the item while
 ## it is in reach, hides while its player has a menu open, and shakes red on `item_refused`.
-## Two seats, seat 1 on the altar with item 7 (a staff) in reach; every `item_take_requested`,
-## `run_requested` and `online_open_requested` heard, as [takes, runs, rooms].
+## Two seats, item 7 (a staff) in seat 1's reach; every `item_take_requested` and `run_requested`
+## heard, as [takes, runs].
 func _item_hud() -> Array:
 	_setup(2)
 	var takes: Array = []
 	var runs: Array[int] = []
-	var rooms: Array[int] = []
 	_bus.item_take_requested.connect(func(player: int, item: int) -> void: takes.append([player, item]))
 	_bus.run_requested.connect(func(player: int) -> void: runs.append(player))
-	_bus.online_open_requested.connect(func(player: int) -> void: rooms.append(player))
-	_bus.altar_changed.emit(0b0010)
 	_bus.item_near_changed.emit(1, 7, Vector2(40, 40), {"kind": &"staff", "id": &"star", "name": "Wild star", "slots": 4, "cooldown": 0.15, "max_mana": 100.0, "cards": [&"bolt"]})
 	_hud.step_hints(0.016)
-	return [takes, runs, rooms]
+	return [takes, runs]
 
 
 func _hint() -> Control:
@@ -2219,16 +2157,15 @@ func test_the_item_hint_shows_a_staffs_numbers() -> void:
 
 func test_accept_alone_takes_no_item() -> void:
 	var heard: Array = _item_hud()
-	_bus.altar_changed.emit(0)
 	_do(1, &"accept")
 	check((heard[0] as Array).is_empty(), "accept alone (Space on the keyboard, which casts) takes nothing: %s" % [heard[0]])
 
 
-func test_a_takes_the_item_not_the_altars_room() -> void:
+func test_a_takes_the_item() -> void:
 	var heard: Array = _item_hud()
 	_tap_a(1)
 	_frame()
-	check(heard[0] == [[1, 7]] and (heard[2] as Array).is_empty(), "A (take) takes the item, not the altar's room: %s %s" % [heard[0], heard[2]])
+	check(heard[0] == [[1, 7]], "A (take) takes the item: %s" % [heard[0]])
 
 
 func test_a_refused_take_shakes_the_hint_red() -> void:
@@ -2274,13 +2211,61 @@ func test_the_item_hint_hides_with_nothing_in_reach() -> void:
 	check(not _hint().visible, "hidden with nothing in reach")
 
 
-func test_with_nothing_in_reach_a_on_the_altar_opens_the_room() -> void:
-	var heard: Array = _item_hud()
-	_bus.item_near_changed.emit(1, -1, Vector2.ZERO, {})
-	_hud.step_hints(0.016)
-	_tap_a(1)
-	_frame()
-	check((heard[0] as Array).is_empty() and heard[2] == [1], "then A on the altar opens the room: %s %s" % [heard[0], heard[2]])
+# --- Online ------------------------------------------------------------------------------------
+
+
+## The owner, 2026-12-30: "a player can pause the game in run, and select "online" which then shows the code".
+## Every request the page sends, by name.
+func _online_page() -> Array[StringName]:
+	_setup(2)
+	var asked: Array[StringName] = []
+	_bus.online_open_requested.connect(func(_player: int) -> void: asked.append(&"open"))
+	_bus.online_code_requested.connect(func(_player: int) -> void: asked.append(&"code"))
+	_bus.online_close_requested.connect(func(_player: int) -> void: asked.append(&"close"))
+	_open(0)
+	_press(0, "Online")
+	return asked
+
+
+func _say_room(state: StringName, code: String = "", left_s: int = -1, reason: StringName = &"") -> void:
+	_bus.online_room_changed.emit(state, code, left_s, reason)
+
+
+func test_online_opens_the_room_and_shows_its_code() -> void:
+	var asked: Array[StringName] = _online_page()
+	check_equal(asked, [&"open"] as Array[StringName], "opening the page opens the party")
+	check_equal(_names(), ["NewCode"], "nothing to close before there is a room")
+	_say_room(EventsScript.ROOM_OPEN, "K7RMX", 900)
+	check_equal(_names(), ["NewCode", "CloseRoom"], "a room: it can be closed")
+	var room := _menu().get_node("Rows/Room") as RoomCodeScript
+	for i in 30:
+		room.step(1.0 / 60.0)
+	check_equal(room.shown().code, "K7RMX", "its code")
+	check_equal(room.shown().lines[1], "Works for 15 more minutes.", "and for how long")
+	_press(0, "NewCode")
+	check_equal(asked, [&"open", &"code"] as Array[StringName], "New code, at any time")
+	_press(0, "CloseRoom")
+	check_equal(asked, [&"open", &"code", &"close"] as Array[StringName], "Close the room")
+	check_equal(_menu().page, PauseMenuScript.Page.MAIN, "and back to the main page")
+
+
+func test_an_open_room_is_shown_again_not_opened_again() -> void:
+	var asked: Array[StringName] = _online_page()
+	_say_room(EventsScript.ROOM_OPEN, "K7RMX", 900)
+	_do(0, &"back")
+	_press(0, "Online")
+	check_equal(asked, [&"open"] as Array[StringName], "the room stays open behind the page")
+
+
+func test_a_code_that_ran_out_says_so_and_a_new_one_is_a_press_away() -> void:
+	_online_page()
+	_say_room(EventsScript.ROOM_OPEN, "K7RMX", 900)
+	_say_room(EventsScript.ROOM_GONE, "", -1, OnlineWhy.CODE_RAN_OUT)
+	var room := _menu().get_node("Rows/Room") as RoomCodeScript
+	for i in 30:
+		room.step(1.0 / 60.0)
+	check_equal([room.shown().code, room.shown().gone], ["", PackedStringArray(["The code has run out."])], "said")
+	check_equal(_names(), ["NewCode"], "New code is there")
 
 
 # --- Main menu and Leave game ------------------------------------------------------------------
@@ -2758,4 +2743,4 @@ func test_a_guest_cannot_give_the_run_up() -> void:
 	_bus.run_begun.emit(&"crypt", 2)
 	_menu().is_host = func() -> bool: return false
 	_open()
-	check_equal(_names(), MAIN_PAGE, "its host's to do")
+	check_equal(_names(), ["Resume", "Settings", "MainMenu"], "its host's to do, and so is Online")

@@ -212,3 +212,21 @@ func test_a_spot_fades_from_look_to_look() -> void:
 	check(share > 0.0 and share < 1.0, "fading in")
 	_frames(20)
 	check_equal([_party.spot(1).share_of(SpotScript.Shows.CHOOSING), _party.spot(1).share_of(SpotScript.Shows.EMPTY)], [1.0, 0.0], "there")
+
+
+func test_online_shows_the_code_a_new_one_and_closes() -> void:
+	var asked: Array[StringName] = []
+	_party.events.online_open_requested.connect(func(_player: int) -> void: asked.append(&"open"))
+	_party.events.online_code_requested.connect(func(_player: int) -> void: asked.append(&"code"))
+	_party.events.online_close_requested.connect(func(_player: int) -> void: asked.append(&"close"))
+	_open([])
+	_key(KEY_R)
+	check_equal(asked, [&"open"] as Array[StringName], "Online opens the party to others")
+	_party.events.online_room_changed.emit(EventsScript.ROOM_OPEN, "K7RMX", 900, &"")
+	_frames(30)
+	_key(KEY_R)
+	check_equal(asked, [&"open", &"code"] as Array[StringName], "again: a new code")
+	while _closed.is_empty() and _party.visible:
+		_key(KEY_E)
+	check_equal(asked, [&"open", &"code", &"close"] as Array[StringName], "back to the saves closes the room")
+	check_equal(_closed.size(), 1, "and the screen")

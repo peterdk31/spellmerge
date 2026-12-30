@@ -1,6 +1,6 @@
 # Online runs: join, leave and go on with a run as at one computer
 
-Status: the plan, 2026-12-30. Nothing of it is built yet but its benchmark (`tests/benchmark/run_join_cost.gd`).
+Status: the plan, agreed 2026-12-30 (the orchestrator: "(b) it is"). Step 1 is built, and the benchmark behind the numbers (`tests/benchmark/run_join_cost.gd`).
 
 ## What the owner asked (2026-12-30)
 
@@ -11,13 +11,20 @@ Status: the plan, 2026-12-30. Nothing of it is built yet but its benchmark (`tes
 
 You play on meanwhile, and nobody waits. This replaces "joining is only while the host is in the hub" (online-lobby.md, "What the players see", 10, and step L4).
 
+And later the same day, told by the orchestrator:
+
+3. **Where online is opened:** "So we can remove the online alter from the hub. And instead have them join on the slot screen - or a player can pause the game in run, and select "online" which then shows the code and another layer can enter it to join" (layer = player).
+4. **The start screen with the four spots:** "Every time". "You always see it after choosing a save, also for a new game. You and your friends join there, at one computer or with the code, and start together. Alone it's just one extra press, since you're already in the first spot."
+5. **A code's 15 minutes:** "I think 15 min for a code is fine. And then if needed, the host will generate a new one". So the room server stays as it is.
+6. **Coming back by itself:** "The automatic reconnect would be good. So do that".
+
 ## In short
 
 - **A machine that joins gets the state of the game as it is now**, in a strict form of its own, and goes on from there. 67 to 127 KB, however long the run is.
 - **The wait is about 4 to 5 seconds after the machines are connected**, 8 to 11 on a machine half as fast. It doesn't grow with the run.
 - **Tried, not guessed:** a fresh game sitting in the hub was given the state of a run 1, 3 and 60 minutes old and played on for 600 ticks. Its state was the same to the bit at every check.
 - **The cost for those who play:** one pause as the state is copied. Today's copy takes 0.2 to 0.5 s, far too long. A small trial change halved it, and it has to come down to about a frame before this is turned on.
-- **The room server closes a room after 15 minutes without a join.** The game can get round that by itself, but the code then changes. Keeping one code for the whole run needs a small change on the server, which only the owner can put online.
+- **A friend whose link drops comes back by itself**, always within 7 minutes and mostly for longer. After that they need a new code from the host (section 3).
 
 ## 1. What happens online today
 
@@ -130,22 +137,34 @@ If the host records nothing yet (it plays alone with its room open), its recordi
 ## 3. Coming back
 
 - **Whose wizard is whose.** The host gives each machine a random number as it joins, and the machine says it when it comes back. The host then gives its players the seats they had, if free, and the selector shows their own wizard first. If somebody else plays that wizard by now it stays theirs, and the returning player picks from those that wait.
-- **A lost link.** The guest's screen says "Connection lost. Trying to get back in" and it tries by itself with the code it has, for a minute, with a button to stop. After that the main menu has "Join again" with the code filled in. A game that was closed keeps the code and its number in `user://` until the run is over, so this works after a crash too.
+- **Kept for a minute.** While its player's link is being tried again, a wizard is theirs: for one minute the others see it in the selector marked as waiting for its player and can't pick it. After that it is free to all.
+- **A lost link.** The guest's screen says "Connection lost. Trying to get back in" and it tries by itself with the code it has, with a button to stop.
+- **After a crash or a closed tab.** The machine keeps the last code and its number in `user://` until the run is over, and the main menu has "Join again".
+- **The room is gone.** The screen says to ask the host for a new code, with the field to type it in. The machine's number still gives its players their own wizards first.
 - **What a guest does today when the link drops** (play on alone in its copy of the run) is offered as "Play on alone", since a try to come back throws that copy away.
-- **How long the room stays open:** as long as the host plays, in the hub and in runs. It closes with the host's game or by the host.
-- **The room code and the server's 15 minutes.** The server closes a room 15 minutes after its last join (`server/signal/rooms.js`, `roomMs`), and most runs are longer. Two parts:
-  - **In the game:** when a room is closed for its age, the host opens a new one at once and tells its guests the new code over their links, so a machine that drops later comes back by itself. A friend who was told the first code is told "There is no room with that code", so the host's screen shows the new one.
-  - **On the server:** let a room live as long as its host's socket is open, with 12 hours as the most. The socket sleeps on the server meanwhile, as it does today. Then the code never changes. **The owner's to put online.** The game works without it.
+
+**The code and the server's 15 minutes.** The server closes a room 15 minutes after its last join, and that stays. So:
+
+- **For players:** "Online" makes a code and shows it with the time it has left, and "New code" at any time. When it has run out it says so. Friends already in don't notice.
+- **Unseen, for coming back:** while a friend's machine is in the game, or its link was lost and it didn't leave by choice, the host keeps a room open by itself and tells the friends' machines each new code over their links. With no friend in, nothing is opened.
+- **How long a friend can be away.** A machine that is away can't be told a new code, so what counts is how old the last one it heard was. If the next room is only opened as the old one closes, a link that drops at a bad moment leaves seconds. So the next is opened when the room is 7 minutes old, and the old one is left open until the server closes it:
+  - Away for **up to 7 minutes: always finds the way back**, whenever the link dropped (15 minus 7, less the time to notice).
+  - Up to 15 minutes: depends on the moment. Longer: never by itself.
+  - Trying again at once, which is nearly every lost link, always falls within that. What remains is a tab or game closed and opened again much later.
+  - While a friend is away nothing is renewed early, since it couldn't be told.
+  - It costs the server one more socket for each host with friends, for half of the time.
 - **A guest that is only slow** isn't thrown out while it still says anything.
 
-## 4. Opening the room, and hosting a saved run
+## 4. Opening the room, and starting together
 
-- **Opening a room in a run.** Today only the hub's altar does. The pause menu gets "Play online" in a run too, and shows the code while the room is open.
-- **Hosting a saved run** uses the party screen that Play opens, with "Play online" on it.
-  - **The four spots are shared.** A guest's machine shows the same screen. Its players take spots, scroll and pick there, and everybody sees every spot. The host's machine decides who had a wizard first.
+- **The altar goes** (`content/props/hub_altar`), with its prompt, the code over it, the place beside it where a joining machine's players arrive, its lines and tests. The hub's empty place gets something that fits it, or its floor.
+- **"Online" in the pause menu**, in a run and in the hub. It opens the room and shows the code, large and easy to read aloud, with who is there, the time left, "New code" and a way to close it. The game doesn't stop for the others meanwhile. Until step 4 is in, the room takes machines in the hub only, so in a run the row says so.
+- **The start screen, every time.** The party screen (run saves RS6) comes after choosing a save, for a new game too. With no run in the save the spots show new wizards, their colours and nothing to pick. Start goes to the hub, and whoever is in stands there from the first moment.
+- **"Online" on the start screen.** The code is shown there. A friend who joins by it while the host stands on that screen sees the same screen, takes a spot and picks there.
+  - **The four spots are shared.** The host's machine decides who had a wizard first.
   - **On the wire:** a guest sends what its player did (join, scroll, pick, back). The host sends what the four spots show: a wizard's colour, staffs and health, as numbers of the game's own content. No save file crosses.
   - **The start** is the host's. The run begins on the host as with Play, and each guest comes in as in 2, on the seat of the wizard it picked. So there is one way into a run, not two, and no save on the wire.
-  - A friend who comes later joins the run under way and picks from the wizards that wait.
+- **Host in the main menu goes**, and with it the question "Hosting deletes it" for a save with a run in it, which can now be hosted. Join online stays.
 - The save stays the host's, as today. A guest's own saves are never touched.
 
 ## 5. Another version of the game
@@ -154,26 +173,21 @@ Refused before anything else is read, with the words there are: "The host has a 
 
 ## 6. The steps
 
-Each is a PR of its own and useful by itself.
+Each is a PR of its own and useful by itself, in the order they are built (the orchestrator, 2026-12-30). The bold numbers are the steps' names, which the text above uses.
 
-1. **Mend today's online** (section 1): a player on any machine gets the wizard they pick, a returning player's seat, and a slow start throws nobody out nor slows a guest's presses. *Tests:* two machines in one process, each kind of pick (guest from guest, guest from host, host from guest, both choosing); a host silent for 30 s while it loads; the try with two processes kept as `tools/online_room.sh`'s own, a run's end with it. *Built, on `claude/online-seats-mended`.*
-2. **The state copied quickly.** First the change tried here, then what else is needed for a pause of about one frame with the largest world. That last part probably means doing it in the native module, so its libraries are asked for then. *Tests:* the snapshot tests as they are; every card, enemy and room copied by both ways and compared.
-3. **The state's wire form**, not used by the game yet. *Tests:* every snapshot the tests make goes through it and plays on the same; cut, changed and random bytes, huge counts, wrong types, numbers out of range: refused, nothing changed, no memory taken.
-4. **Into a run under way.** Turns it on: friends come in with the room code, and a machine whose link was lost comes back by typing it. "Only in the hub" goes. *Tests:* two and three machines, in a fight, in a boss's intro, in a loading room, in a world with players far apart; the joining machine lost halfway; hashes the same throughout; the host's longest frame measured.
-5. **Coming back by itself:** own wizard first, trying again, "Join again", the room open for the whole run. *Tests:* a link dropped in a fight, twice in a row, with the wizard taken meanwhile, after 15 minutes.
-6. **A room opened in a run**, from the pause menu.
-7. **Hosting a saved run** (RS8): the party screen on several machines. *Tests:* four spots over three machines, two picking one wizard at once, a machine lost while choosing.
+1. **1: mend today's online** (section 1): a player on any machine gets the wizard they pick, a returning player's seat, and a slow start throws nobody out nor slows a guest's presses. *Tests:* two machines in one process, each kind of pick (guest from guest, guest from host, host from guest, both choosing); a host silent for 30 s while it loads; the try with two processes kept as `tools/online_room.sh`'s own, a run's end with it. *Built, on `claude/online-seats-mended`.*
+2. **1b: the start screen every time**, offline. *Tests:* a new game and a saved run, alone and with four; the bots, screenshots and tests that start by the save picker press once more.
+3. **1c: "Online" in the pause menu, the altar out of the hub.** The code there and on the start screen. *Tests:* a room opened, run out, renewed and closed; the hub without the altar.
+4. **2: the state copied quickly.** The change tried here first, then a native kernel, with the GDScript as its reference, compared to the bit. The tick has a thread of its own, so a copy made there between two ticks may cost the picture nothing: the ticks owed are caught up in a row. *The gate for step 4:* the host's longest frame and its longest gap between ticks, in the largest world with four players, with threads and in a browser. *Tests:* the snapshot tests as they are; every card, enemy and room copied by both ways and compared.
+5. **3: the state's wire form**, not used by the game yet. *Tests:* every snapshot the tests make goes through it and plays on the same; cut, changed and random bytes, huge counts, wrong types, numbers out of range: refused, nothing changed, no memory taken. A fresh reviewer tries to break the reader, as a stranger's machine would.
+6. **4: into a run under way.** Turns it on: friends come in with the room code, and a machine whose link was lost comes back by typing it. "Only in the hub" goes. *Tests:* two and three machines, in a fight, in a boss's intro, in a loading room, in a world with players far apart; the joining machine lost halfway; hashes the same throughout; the host's longest frame measured.
+7. **7: starting together on several machines** (RS8): the start screen's four spots, for a new game and a saved run. *Tests:* four spots over three machines, two picking one wizard at once, a machine lost while choosing.
+8. **5: coming back by itself** (section 3). *Tests:* a link dropped in a fight, twice in a row, with the wizard's minute running out, across a renewed code, after a crash, and with the room gone.
 
-The brief asked for coming back and continuing first and brand new players after. With (b) both are the same work, so step 4 brings both. Step 7 needs 4 but not 5 or 6, so it can go before them if saved runs matter more.
+Coming back and brand new players are the same work with (b), so step 4 brings both.
 
 ## Left open
 
 - **The web.** Nothing here is measured in a browser, where the state's copy and its reading will take longer. Measured in step 4, before it is turned on there.
-- **The host's pause.** If about one frame can't be reached in a large world, the orchestrator is told, with the number, before step 4.
+- **The host's pause.** Two or three ticks may be enough where the tick has its own thread, since the picture then goes on. The two numbers in step 2 decide.
 - **A replay of a run joined halfway** starts at the join, so a saved one can't be watched from the run's start on that machine.
-
-## For the owner
-
-1. **The room server** (section 3): may a room stay open as long as its host plays, up to 12 hours? It's a small change that only the owner can put online. Without it the code changes every 15 minutes or so.
-
-The wait doesn't need asking about again unless 4 to 5 s, or 8 to 11 s on a slow machine, is too long.

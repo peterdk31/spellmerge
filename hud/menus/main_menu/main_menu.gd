@@ -9,6 +9,9 @@ extends Control
 ## down the hole and it goes dark (`_backdrop.drop`); any press hurries it, and with no living picture
 ## (headless, or still loading) nothing is waited for. The menu never calls flow and never changes the scene
 ## itself. Play has the focus in every build, so one press opens the picker.
+## **A slot with a run in it** (run saves RS6, docs/milestones/run-saves.md): Play opens the party screen
+## (`hud/menus/party/`), and its start goes on with that run, without the hub (`run_checkpoint_chosen`, then
+## `run_continue_requested`); its Back opens the picker again. A run this build cannot go on with goes to the hub.
 ## Host by code opens the same picker (the host plays on its own save); Join picks none: it sends
 ## `save_slot_chosen(SaveSlots.NONE)`, so a joiner plays in the host's game on no save of its own.
 ## **Unlocked save** (below Play; docs/milestones/meta-progression.md, answers 29 and 30: in every
@@ -47,6 +50,9 @@ const EventsScript := preload("res://core/events/events.gd")
 const OnlineWords := preload("res://hud/widgets/online_words.gd")
 const OnlineLineScript := preload("res://hud/widgets/online_line.gd")
 const PickerScript := preload("res://hud/menus/save_picker/save_picker.gd")
+const PartyScript := preload("res://hud/menus/party/party_screen.gd")
+const SavedRunsScript := preload("res://hud/panels/saved_runs.gd")
+const InputManagerScript := preload("res://core/input/input_manager.gd")
 const PadScript := preload("res://hud/menus/pad_menu/menu_pad.gd")
 const LicencesScript := preload("res://hud/menus/licences/licences_page.gd")
 const BackdropScript := preload("res://hud/menus/main_menu/picture/menu_backdrop.gd")
@@ -64,6 +70,7 @@ const FLASH_SETTING: StringName = &"screen_flash"
 
 ## What a slot chosen in the save picker goes on to: Play's hub, or Host's code.
 const PICK_PLAY: StringName = &"play"
+const PLAY_TITLE: String = "Choose a save"
 const PICK_HOST: StringName = &"host"
 const PICK_UNLOCKED: StringName = &"unlocked"
 
@@ -167,6 +174,14 @@ var licences: LicencesScript = null
 ## The pad's stepping and prompts for the menu's own buttons (the picker has its own).
 var _pad: PadScript = PadScript.new()
 var _picking_for: StringName = &""
+## The party screen (`_make_picker`), the device layer it seats players by (tests give their own), and the device
+## pressed last: who chooses the save has joined already.
+var party: PartyScript = null
+var input: InputManagerScript = null
+var _device: int = InputManagerScript.KEYBOARD
+## The saved run that goes on once the picture is dark (null: the hub), and the seat that started it.
+var _continuing: RunCheckpoint = null
+var _starter: int = MENU_PLAYER
 
 ## Only tests set this: makes the node to add instead of loading the runner script.
 var runner_factory: Callable = Callable()
@@ -207,6 +222,8 @@ var _paste_wait: float = 0.0
 
 
 func _ready() -> void:
+	if input == null:
+		input = get_node_or_null(^"/root/PlayerInput") as InputManagerScript
 	# Over the world's layer, whatever draws there (a run left for the menu: its last motes fading,
 	# the spell light's multiply at its z), as a screen that covers it should be.
 	z_index = RenderingServer.CANVAS_ITEM_Z_MAX
@@ -321,6 +338,9 @@ func pad() -> PadScript:
 
 ## A press while the picture falls hurries it.
 func _input(event: InputEvent) -> void:
+	if event.is_pressed() and input != null:
+		var device: int = input.device_of_event(event)
+		_device = device if device != InputManagerScript.NO_DEVICE else _device
 	if _backdrop.is_falling() and event.is_pressed() and not event.is_echo() and not event is InputEventMouseMotion:
 		get_viewport().set_input_as_handled()
 		_backdrop.hurry()
@@ -470,7 +490,7 @@ func _on_play_pressed() -> void:
 	if events == null:
 		push_warning("Main menu: the Events autoload is missing, so Play does nothing.")
 		return
-	_open_picker(PICK_PLAY, "Choose a save")
+	_open_picker(PICK_PLAY, PLAY_TITLE)
 
 
 ## Unlocked save: the picker, whose chosen slot gets a fully unlocked save; then the game starts.
@@ -497,19 +517,27 @@ func _make_picker() -> void:
 	picker.picked.connect(_on_slot_picked)
 	picker.closed.connect(_on_picker_closed)
 	add_child(picker)
+	party = PartyScript.new()
+	party.name = "PartyScreen"
+	party.events = events
+	party.registry = registry as PartyScript.RegistryScript
+	party.input = input
+	party.started.connect(_on_party_started)
+	party.closed.connect(_on_party_closed)
+	add_child(party)
 
 
 ## The picker in the place of the menu's lines, for what a chosen slot goes on to (`what`).
 ## With `fresh`, the chosen slot's save is made by it (the picker's `open`).
-func _open_picker(what: StringName, title: String, fresh: Callable = Callable()) -> void:
+func _open_picker(what: StringName, title: String, fresh: Callable = Callable(), replaces_run: bool = false) -> void:
 	_picking_for = what
 	_hide_lines()
-	picker.open(title, fresh)
+	picker.open(title, fresh, replaces_run)
 
 
 ## A slot chosen (the picker sent `save_slot_chosen`): Play's (and Unlocked save's) hub, or Host's
 ## code.
-func _on_slot_picked(_slot: int) -> void:
+func _on_slot_picked(slot: int) -> void:
 	var what: StringName = _picking_for
 	_picking_for = &""
 	if what == PICK_HOST:
@@ -517,23 +545,62 @@ func _on_slot_picked(_slot: int) -> void:
 		_hosting = true
 		_open_online()
 		events.online_host_requested.emit(MENU_PLAYER)
+	elif what == PICK_PLAY and _go_on_with(slot):
+		return
 	else:
-		_version.visible = false
-		_backdrop.drop()
+		_leave_for_the_game()
 
 
-## The picture has fallen into the dark: everyone goes to the hub.
+func _leave_for_the_game() -> void:
+	_version.visible = false
+	_backdrop.drop()
+
+
+## The party screen for the saved run of `slot`: false with none that can go on.
+func _go_on_with(slot: int) -> bool:
+	var reader := SavedRunsScript.new(events, picker.slots)
+	var checkpoint: RunCheckpoint = reader.read(slot)
+	if checkpoint == null:
+		return false
+	var told: SavedRun = reader.look(checkpoint)
+	if told.problem != "":
+		push_warning("Main menu: the saved run cannot go on: %s" % told.problem)
+		return false
+	_continuing = checkpoint
+	party.open(told, _device)
+	return true
+
+
+func _on_party_started(starter: int) -> void:
+	_starter = starter
+	_leave_for_the_game()
+
+
+## Back from the party screen: the picker again, no slot in play.
+func _on_party_closed() -> void:
+	_continuing = null
+	events.save_slot_chosen.emit(SaveSlots.NONE)
+	_open_picker(PICK_PLAY, PLAY_TITLE)
+
+
+## The picture has fallen into the dark: everyone goes to the hub, or on in the saved run.
 func _ask_for_hub() -> void:
 	# In the dark nobody sees the window's shape change, and the hub is built for the game's own.
 	_backdrop.fill_window(false)
-	events.hub_requested.emit(MENU_PLAYER)
+	if _continuing != null:
+		var checkpoint: RunCheckpoint = _continuing
+		_continuing = null
+		events.run_checkpoint_chosen.emit(checkpoint)
+		events.run_continue_requested.emit(_starter)
+	else:
+		events.hub_requested.emit(MENU_PLAYER)
 	# The loading screen or the hub covers the menu by then; if neither came, there is something to press.
 	if is_inside_tree():
 		get_tree().create_timer(LINES_BACK_AFTER).timeout.connect(_come_back)
 
 
 func _come_back() -> void:
-	if is_inside_tree() and not picker.visible and not _online.visible:
+	if is_inside_tree() and not picker.visible and not party.visible and not _online.visible:
 		_show_lines()
 		_play.grab_focus()
 
@@ -595,7 +662,7 @@ func _on_host_pressed() -> void:
 	if events == null:
 		push_warning("Main menu: the Events autoload is missing, so Host does nothing.")
 		return
-	_open_picker(PICK_HOST, "Choose a save to host")
+	_open_picker(PICK_HOST, "Choose a save to host", Callable(), true)
 
 
 ## Join opens the box for the host's code; nothing is asked of anyone until Connect.

@@ -186,3 +186,7 @@ func test_a_staffs_levels_travel_as_a_list_of_bytes() -> void:
 	check(InputFrame.from_bytes(bytes.slice(0, bytes.size() - 1)) == null, "a list cut short is rejected")
 	bytes[bytes.size() - 3] = InputFrame.MAX_LIST + 1
 	check(InputFrame.from_bytes(bytes) == null, "a list longer than MAX_LIST is rejected")
+
+
+func test_every_command_has_a_shape() -> void:
+	check_equal(InputFrame.COMMAND_SHAPES.size(), InputFrame.COMMAND_NAMES.size(), "one each")

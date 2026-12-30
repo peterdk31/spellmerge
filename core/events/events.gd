@@ -110,6 +110,10 @@ signal boss_join_requested(player: int)
 ## Sender: hud (a command). Seat `player`, choosing its wizard as it joins a run that is going
 ## (`wizard_choice_told`), picks the one of seat `wizard`. Heard by flow; refused when it waits no more.
 signal wizard_pick_requested(player: int, wizard: int)
+## Sender: hud (a command). Seat `player` gave the run up in the pause menu, asked first (the owner, 2026-12-30: "It
+## counts as a lost run, and you keep what you've earned for the hub, just like when you die"). Heard by flow: the
+## party goes home, the run lost; refused out of a run and once it is won.
+signal run_give_up_requested(player: int)
 ## Sender: hud (the large map's pick, the owner's of 2026-11-19 and 2026-12-08). The room seat
 ## `player` has picked on its large map to teleport to (`room`; -1: none, the map shut) and the room
 ## each d-pad arm would step the pick to (`ways`, in `InputManager.QUICK_ACTIONS`' order: up, right,
@@ -301,6 +305,9 @@ signal tailless_motes_changed(pool: int)
 ## flow, which starts it, and core/input, which joins the keyboard first. A run's start, as
 ## `play_requested` is (`Replay.STARTS`), not a command.
 signal hub_requested(player: int)
+## Sender: hud (the save picker, the main menu). What does the saved run `checkpoint` show, and can it go on?
+## Flow fills in `told` before the sending is over, and touches nothing else. Not in a run.
+signal saved_run_asked(checkpoint: RunCheckpoint, told: SavedRun)
 ## Sender: whoever continues a saved run, just before `run_continue_requested`: the run as it was saved
 ## (`RunCheckpoint`, core/sim; run saves, docs/milestones/run-saves.md), read whole already. This machine's
 ## own, never a command. Heard by the frames service, which gives it to the start (a recording's header
@@ -1503,6 +1510,11 @@ signal unlock_gained(unlock_id: StringName)
 ## total (a pile taken's plus, a payment's minus; MP5b on). Heard by the HUD's save keeper, which adds
 ## it to the slot in play after the steps (never while a replay plays).
 signal currency_changed(currency_id: StringName, amount: int)
+## Sender: progression. A pile of Runedust was taken in the run of seed `run_seed` (`Sim.run_seed`), which took
+## `total` of it so far: a saved run started again from its room says the same total again, so nothing is paid
+## twice (run saves RS5). In the tick's steps. Heard by the HUD's save keeper, which pays the slot in play what
+## it was not paid yet (never while a replay plays).
+signal run_runedust_taken(run_seed: int, total: int)
 ## Sender: progression (meta progression MP6, "The hub's places"). The hub entry `entry_id` (a
 ## `MetaEntry`) was built to `rank` at its place (a purchase applied, its Runedust told apart by
 ## `currency_changed`). In the tick's steps. Heard by the HUD's save keeper, which raises the slot's

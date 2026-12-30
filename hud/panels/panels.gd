@@ -192,6 +192,8 @@ const RingKindsScript := preload("res://hud/builder/rings/ring_kinds.gd")
 const PlayerPanelScript := preload("res://hud/panels/player_panel/player_panel.gd")
 const StaffRowScript := preload("res://hud/panels/player_panel/staff_row.gd")
 const VignetteScript := preload("res://hud/panels/vignette/vignette.gd")
+const NEWER_SAVE_WORDS: String = "A newer version of the game saved in this slot. This run is not saved: start the game again."
+const RunMovedLineScript := preload("res://hud/panels/run_moved_line.gd")
 const LoadingScript := preload("res://hud/panels/loading/loading_screen.gd")
 const DepartureDarkScript := preload("res://hud/panels/loading/departure_dark.gd")
 const FpsCounterScript := preload("res://hud/widgets/fps_counter.gd")
@@ -330,6 +332,8 @@ var _shut_whole: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _signs_told: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _unspent: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var _pause_menu: PauseMenuScript = null
+## Said once a saved run went on in a new map, or is not saved over a newer version's.
+var _moved_line: RunMovedLineScript = null
 ## Per player: the `pause` and `back` press counts at the last poll, and whether a menu of
 ## theirs was open then.
 var _seen_pause: Array[int] = [0, 0, 0, 0]
@@ -530,6 +534,7 @@ func _ready() -> void:
 	add_child(_save_keeper)
 	_save_keeper.bind(events, get_node_or_null(^"/root/Frames") as SaveKeeperScript.FramesScript, get_node_or_null(^"/root/Registry") as RegistryScript, slots)
 	# The hub's Runedust counter (MP5d) at the bottom middle, told the save's balance by the keeper.
+	_save_keeper.run.refused_newer.connect(func() -> void: _moved_line.say(NEWER_SAVE_WORDS))
 	_runedust = RunedustCountScript.new()
 	_runedust.name = "RunedustCount"
 	root_control.add_child(_runedust)
@@ -556,6 +561,13 @@ func _ready() -> void:
 			ViewLater.hear(events.effects_row_changed, func(row: int) -> void: overlay.effects_row = row)
 		DevView.main().add_part(&"hud", "HUD panels", _show_panels)
 	_pause_menu.settings = settings
+	_pause_menu.run_standing = _save_keeper.run.standing
+	_pause_menu.is_host = _dev.is_host
+	_moved_line = RunMovedLineScript.new()
+	_moved_line.name = "RunMovedLine"
+	root_control.add_child(_moved_line)
+	root_control.move_child(_moved_line, _dark.get_index())
+	_moved_line.bind(events, get_node_or_null(^"/root/Registry") as RegistryScript, _loading.is_up)
 	_pause_menu.bind(events, ui_focus, input)
 	for end in _ends:
 		end.bind(input)
@@ -1600,6 +1612,7 @@ func _on_player_joined(player: int) -> void:
 	if player < 0 or player >= PLAYER_COUNT:
 		return
 	_joined[player] = true
+	_pause_menu.refresh()
 	_refresh(player)
 
 
@@ -1607,6 +1620,7 @@ func _on_player_left(player: int) -> void:
 	if player < 0 or player >= PLAYER_COUNT:
 		return
 	_joined[player] = false
+	_pause_menu.refresh()
 	_panels[player].reset()
 	_panels[player].clear_staffs()
 	_ends[player].close_panel()
@@ -1753,6 +1767,7 @@ func _on_main_menu_requested(_player: int) -> void:
 	# The run's stops went with it (Flow); a seat still waiting says so again in the next room.
 	_pad_line.show_seats(0)
 	_pause_menu.set_waiting_seats(0)
+	_join_selectors.close_all()
 	var tree: SceneTree = get_tree()
 	if tree == null:
 		return

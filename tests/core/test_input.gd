@@ -505,6 +505,13 @@ func test_the_keyboard_moves_the_machines_seat() -> void:
 	check(manager.get_move(1).y < -0.5 and manager.get_move(0) == Vector2.ZERO, "the keyboard moves P2")
 
 
+func test_only_real_devices_are_this_machines_own_players() -> void:
+	manager.join_as(0, 0)
+	manager.add_virtual_device(1)
+	check_equal(manager.joined_count(), 2, "two seats are taken")
+	check_equal(manager.own_joined_count(), 1, "one of them by this machine's own player")
+
+
 func test_a_virtual_device_takes_another_machines_seat() -> void:
 	manager.set_own_seats(1, 1)
 	_join_keyboard()
@@ -1478,3 +1485,18 @@ func test_a_seat_outside_the_four_has_nothing() -> void:
 		check(not manager.is_action_pressed(player, &"staff_2"), "player %d has no cast" % player)
 		check(not manager.is_action_just_pressed(player, &"staff_2"), "player %d has no just-pressed cast" % player)
 		check(not manager.leave(player), "player %d cannot leave" % player)
+
+
+## The devices of a menu's players change places all at once (`take_seats`): round in a ring, or onto free seats.
+func test_take_seats_moves_every_device_at_once() -> void:
+	manager.join_as(InputManagerScript.KEYBOARD, 0)
+	manager.join_as(3, 1)
+	manager.join_as(4, 2)
+	check(manager.take_seats(PackedInt32Array([1, 2, 0, -1])), "round")
+	check_equal([manager.device_of(0), manager.device_of(1), manager.device_of(2)], [4, InputManagerScript.KEYBOARD, 3], "each on the next")
+	check(not manager.take_seats(PackedInt32Array([1, -1, -1, -1])), "two on one seat: no")
+	check_equal(manager.device_of(0), 4, "and nothing changed")
+	check(manager.take_seats(PackedInt32Array([3, -1, -1, -1])), "a free one")
+	check_equal([manager.device_of(0), manager.device_of(3)], [InputManagerScript.NO_DEVICE, 4], "moved")
+	manager.add_virtual_device(0)
+	check(not manager.take_seats(PackedInt32Array([2, -1, 0, -1])), "a virtual device stays its seat's")

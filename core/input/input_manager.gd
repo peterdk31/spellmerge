@@ -309,6 +309,16 @@ func joined_count() -> int:
 	return count
 
 
+## How many of the seats joined are this machine's own players': its real devices, never a virtual one (a bot's, or
+## online another machine's player).
+func own_joined_count() -> int:
+	var count: int = 0
+	for device in _devices:
+		if device != NO_DEVICE and not is_virtual(device):
+			count += 1
+	return count
+
+
 ## Join a real device (the keyboard or a gamepad). Returns the player index, or
 ## NO_PLAYER if the device already joined, is not allowed that slot, or the game
 ## is full. With `provisional`, a keyboard holds P1 only until a gamepad wants it (see the top).
@@ -374,6 +384,30 @@ func move_seat(from: int, to: int) -> bool:
 	if provisional and moved:
 		_keyboard_provisional = true
 	return moved
+
+
+## The real devices of the seats change places at once: the one of seat `at` plays `to[at]` from now on (NO_PLAYER:
+## it stays). For a menu, before a run: each leaves its seat and joins the other. False, and nothing changes, when
+## two would get one seat, or one is virtual or waits for its gamepad.
+func take_seats(to: PackedInt32Array) -> bool:
+	var devices := PackedInt32Array()
+	devices.resize(MAX_PLAYERS)
+	devices.fill(NO_DEVICE)
+	for seat in MAX_PLAYERS:
+		if not is_joined(seat):
+			continue
+		var new_seat: int = to[seat] if seat < to.size() and to[seat] != NO_PLAYER else seat
+		if not _valid(new_seat) or devices[new_seat] != NO_DEVICE or (new_seat != seat and (is_virtual(_devices[seat]) or is_waiting(seat))):
+			return false
+		devices[new_seat] = _devices[seat]
+	var from: Array[int] = _devices.duplicate()
+	for seat in MAX_PLAYERS:
+		if from[seat] != NO_DEVICE and devices[seat] != from[seat]:
+			leave(seat)
+	for seat in MAX_PLAYERS:
+		if devices[seat] != NO_DEVICE and devices[seat] != from[seat]:
+			join_as(devices[seat], seat)
+	return true
 
 
 ## True while the keyboard holds its seat (P1, or this machine's first) provisionally.
@@ -483,7 +517,7 @@ func send_virtual(player: int, action: StringName, strength: float = 1.0) -> voi
 
 ## Route one input event: join, leave, or update the state of its owner.
 func handle_event(event: InputEvent) -> void:
-	var device: int = _device_of_event(event)
+	var device: int = device_of_event(event)
 	if device == NO_DEVICE or event.is_echo():
 		return
 	var player: int = player_of(device)
@@ -747,7 +781,7 @@ func _set_mouse_aiming(player: int, aiming: bool) -> void:
 
 ## Which device an event came from. Keys and mouse are one device; a virtual
 ## device is an action event with a virtual id; other events have no device.
-func _device_of_event(event: InputEvent) -> int:
+func device_of_event(event: InputEvent) -> int:
 	if event is InputEventKey or event is InputEventMouseButton or event is InputEventMouseMotion:
 		return KEYBOARD
 	if event is InputEventJoypadButton or event is InputEventJoypadMotion:

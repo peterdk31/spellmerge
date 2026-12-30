@@ -1,0 +1,218 @@
+extends "res://tests/support/suite.gd"
+## A saved run's values (run saves RS1, docs/milestones/run-saves.md): `RunKeep` keeps every kind of
+## member to the bit through JSON and refuses what is wrong with nothing changed; `RunCheckpoint`'s bytes
+## are read strictly; and every version's own save is still read by this build.
+
+## Each version's save, made by the build that had it (`_as_saved`'s run). Never made again: a new
+## VERSION adds a file.
+const FIXTURES: String = "res://tests/core/fixtures/run_saves/"
+
+
+class Inside:
+	extends RefCounted
+	const SAVED: Array[StringName] = [&"depth"]
+	var depth: int = 0
+
+
+class Every:
+	extends RefCounted
+	const SAVED: Array[StringName] = [&"yes", &"whole", &"part", &"id", &"text", &"at", &"area", &"bytes", &"ints", &"longs", &"floats", &"doubles", &"places", &"texts", &"ids", &"flags", &"numbers", &"parts", &"inside"]
+	const ANEW: Array[StringName] = [&"other"]
+	var yes: bool = false
+	var whole: int = 0
+	var part: float = 0.0
+	var id: StringName = &""
+	var text: String = ""
+	var at: Vector2 = Vector2.ZERO
+	var area: Rect2 = Rect2()
+	var bytes: PackedByteArray = PackedByteArray()
+	var ints: PackedInt32Array = PackedInt32Array()
+	var longs: PackedInt64Array = PackedInt64Array()
+	var floats: PackedFloat32Array = PackedFloat32Array()
+	var doubles: PackedFloat64Array = PackedFloat64Array()
+	var places: PackedVector2Array = PackedVector2Array()
+	var texts: PackedStringArray = PackedStringArray()
+	var ids: Array[StringName] = []
+	var flags: Array[bool] = []
+	var numbers: Array[int] = []
+	var parts: Array[float] = []
+	var inside: Inside = Inside.new()
+	var other: int = 0
+
+	func saved_problem() -> String:
+		return "a text that says so" if text == "refuse me" else ""
+
+
+func _filled() -> Every:
+	var made := Every.new()
+	made.yes = true
+	made.whole = -9223372036854775807 - 1
+	made.part = -0.00022137463092803956
+	made.id = &"ember_2"
+	made.text = "Wand \"of\" \\ Æther 🔥"
+	made.at = Vector2(0.1, -7.0)
+	made.area = Rect2(1.5, 2.0, 1.0 / 3.0, 4096.0)
+	made.bytes = PackedByteArray([0, 255, 7])
+	made.ints = PackedInt32Array([-2147483648, 0, 2147483647])
+	made.longs = PackedInt64Array([9223372036854775807, 9007199254740993, -9007199254740991])
+	made.floats = PackedFloat32Array([0.1, INF, -0.0])
+	made.doubles = PackedFloat64Array([0.1 + 0.2, 1e-300, -INF, -0.0, 5e-324])
+	made.places = PackedVector2Array([Vector2(0.3, 0.7), Vector2(-1, 1e30)])
+	made.texts = PackedStringArray(["", "a b"])
+	made.ids = [&"", &"bolt"]
+	made.flags = [true, false]
+	made.numbers = [1 << 62, -3]
+	made.parts = [2.0 / 3.0]
+	made.inside.depth = 12
+	made.other = 9
+	return made
+
+
+## `object`'s kept values, to the bit.
+func _bits(object: Every) -> Array:
+	var out: Array = []
+	for member: StringName in Every.SAVED:
+		var value: Variant = object.get(member)
+		out.append(object.inside.depth if member == &"inside" else var_to_bytes(value))
+	return out
+
+
+func _through_json(record: Dictionary) -> Dictionary:
+	return JSON.parse_string(JSON.stringify(record)) as Dictionary
+
+
+func test_every_kind_of_member_comes_back_to_the_bit() -> void:
+	var made: Every = _filled()
+	var read := Every.new()
+	var inside: Inside = read.inside
+	check_equal(RunKeep.read(_through_json(RunKeep.write(made)), read, "every"), "", "read back")
+	check_equal(_bits(read), _bits(made), "every value to the bit")
+	check(read.inside == inside, "the object inside is read in place")
+	check_equal(read.other, 0, "what ANEW lists is not kept")
+	var blank := Every.new()
+	check_equal(RunKeep.read(_through_json(RunKeep.write(Every.new())), blank, "blank"), "", "a blank one too")
+
+
+## Fractions as a run has them, many of them: JSON alone gives a quarter of these back a little off.
+func test_fractions_are_exact() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 5
+	var made := Every.new()
+	for at in 5000:
+		made.doubles.append(dice.randf_range(-1.0, 1.0) * pow(10.0, dice.randi_range(-9, 9)))
+	var read := Every.new()
+	check_equal(RunKeep.read(_through_json(RunKeep.write(made)), read, "every"), "", "read back")
+	check(read.doubles == made.doubles, "every fraction the same")
+
+
+func test_other_builds_names() -> void:
+	var read := Every.new()
+	read.whole = 5
+	check_equal(RunKeep.read({"later": [1, 2], "id": "ice"}, read, "every"), "", "a name it does not know is passed over")
+	check_equal([read.id, read.whole], [&"ice", 5], "what the save lacks stays as it was")
+
+
+## Wrong types, ranges and shapes: each refused, with nothing changed.
+func test_what_is_wrong_changes_nothing() -> void:
+	var wrong: Array[Array] = [
+		["yes", 1.0], ["yes", null], ["whole", 1.5], ["whole", 1e18], ["whole", "12x"], ["whole", "007"],
+		["whole", "9223372036854775808"], ["whole", "99999999999999999999999"], ["whole", "-"], ["whole", ""], ["whole", true],
+		["part", "x000000000000f87f"], ["part", "0000000000000000"], ["part", "x-00000000000000f"], ["part", "xzz00000000000000"], ["part", "nan"],
+		["id", "../bolt"], ["id", "a".repeat(65)], ["id", 3.0], ["text", "a".repeat(1025)], ["text", []],
+		["at", [1.0]], ["at", {"x": 1.0}], ["area", [1.0, 2.0, 3.0]], ["bytes", [256.0]], ["bytes", [-1.0]],
+		["ints", [2147483648.0]], ["ints", [[1.0]]], ["ints", {}], ["longs", [0.5]], ["floats", ["0.5"]], ["places", [1.0, 2.0, 3.0]],
+		["texts", [1.0]], ["ids", ["ok", "not ok"]], ["flags", [1.0]], ["inside", 4.0], ["inside", {"depth": "deep"}], ["text", "refuse me"],
+	]
+	for one: Array in wrong:
+		var read: Every = _filled()
+		var before: Array = _bits(read)
+		# The first of its members is right, so a reader that set as it went would show here.
+		var problem: String = RunKeep.read({"yes": false, "ints": [1.0], one[0]: one[1]}, read, "every")
+		check(problem != "", "%s of %s is refused" % [one[0], str(one[1]).left(30)])
+		check_equal(_bits(read), before, "%s of %s changes nothing" % [one[0], str(one[1]).left(30)])
+	var long: Array = []
+	long.resize(RunKeep.MAX_ITEMS + 1)
+	long.fill(1.0)
+	check(RunKeep.read({"ints": long}, Every.new(), "every") != "", "a list past the most is refused")
+	check(RunKeep.read([], Every.new(), "every") != "", "no record at all")
+
+
+func _as_saved() -> RunCheckpoint:
+	var facts := RunFacts.new()
+	facts.begin(2, 1)
+	facts.rooms_cleared = PackedInt32Array([0, 3, 4])
+	facts.boss_ids = [&"old_broom"]
+	facts.boss_counts = PackedInt32Array([1])
+	facts.reactions = [&"steam"]
+	facts.runedust = 37
+	facts.fights_on = PackedInt32Array([5])
+	var loot := Loot.new()
+	loot.filled(3, 7, 1.5)
+	loot.begin(3, 2)
+	loot._card_rolls = 4
+	var finds := StaffFinds.new()
+	finds.lain = [&"some_staff"]
+	var made := RunCheckpoint.new()
+	made.run = "run_1"
+	made.build = "v1 é"
+	made.keep(&"facts", facts)
+	made.keep(&"loot", loot)
+	made.keep(&"finds", finds)
+	return made
+
+
+func _check_saved(read: RunCheckpoint, what: String) -> void:
+	var facts := RunFacts.new()
+	var loot := Loot.new()
+	var finds := StaffFinds.new()
+	check_equal([read.give_back(&"facts", facts), read.give_back(&"loot", loot), read.give_back(&"finds", finds)], ["", "", ""], "%s: every record is given back" % what)
+	check_equal([read.run, read.build], ["run_1", "v1 é"], "%s: the run and its build" % what)
+	check_equal([facts.players, facts.rooms_cleared, facts.boss_ids, facts.boss_counts, facts.reactions, facts.runedust], [2, PackedInt32Array([0, 3, 4]), [&"old_broom"] as Array[StringName], PackedInt32Array([1]), [&"steam"] as Array[StringName], 37], "%s: the facts" % what)
+	check(facts.fights_on.is_empty(), "%s: no fight is under way" % what)
+	check_equal([loot.scale_of(3), loot._card_rolls, finds.lain], [1.5, 4, [&"some_staff"] as Array[StringName]], "%s: the drops and the finds" % what)
+
+
+func test_a_checkpoint_through_its_bytes() -> void:
+	var read := RunCheckpoint.new()
+	check_equal(read.decode(_as_saved().encode()), "", "read back")
+	_check_saved(read, "now")
+	check_equal(read.give_back(&"nothing", RunFacts.new()), "", "a record it lacks leaves a fresh one")
+	var facts := RunFacts.new()
+	facts.boss_ids = [&"old_broom"]
+	var odd := RunCheckpoint.new()
+	odd.keep(&"facts", facts)
+	check(odd.give_back(&"facts", RunFacts.new()) != "", "lists that do not match are refused")
+
+
+func test_every_versions_save_is_still_read() -> void:
+	for version in range(1, RunCheckpoint.VERSION + 1):
+		var path: String = "%sv%d.json" % [FIXTURES, version]
+		check(FileAccess.file_exists(path), "%s: a save of version %d is kept" % [path, version])
+		var read := RunCheckpoint.new()
+		check_equal(read.decode(FileAccess.get_file_as_string(path).strip_edges().to_ascii_buffer()), "", "version %d is read" % version)
+		_check_saved(read, "version %d" % version)
+
+
+func test_hostile_bytes_are_refused_and_change_nothing() -> void:
+	var whole: PackedByteArray = _as_saved().encode()
+	var texts: PackedStringArray = [
+		"", "[]", "1", "null", "{", "{}", "{\"version\":1}",
+		"{\"version\":2,\"run\":\"a\",\"records\":{}}", "{\"version\":0,\"run\":\"a\",\"records\":{}}", "{\"version\":\"1x\",\"run\":\"a\",\"records\":{}}",
+		"{\"version\":1,\"run\":\"../a\",\"records\":{}}", "{\"version\":1,\"run\":5,\"records\":{}}", "{\"version\":1,\"run\":\"a\",\"build\":[],\"records\":{}}",
+		"{\"version\":1,\"run\":\"a\",\"records\":[]}", "{\"version\":1,\"run\":\"a\",\"records\":{\"a b\":{}}}", "{\"version\":1,\"run\":\"a\",\"records\":{\"a\":3}}",
+		"[".repeat(5000), "{\"a\":".repeat(5000),
+	]
+	var hostile: Array[PackedByteArray] = []
+	for text: String in texts:
+		hostile.append(text.to_ascii_buffer())
+	hostile.append(PackedByteArray([0, 1, 2, 255]))
+	var past := PackedByteArray()
+	past.resize(RunCheckpoint.MAX_BYTES + 1)
+	past.fill(32)
+	hostile.append(past)
+	for cut in range(1, whole.size(), 37):
+		hostile.append(whole.slice(0, whole.size() - cut))
+	for bytes: PackedByteArray in hostile:
+		var read: RunCheckpoint = _as_saved()
+		check(read.decode(bytes) != "", "refused: %s" % bytes.slice(0, 40).get_string_from_ascii())
+		check_equal(read.encode(), whole, "nothing changed")

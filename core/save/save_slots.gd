@@ -21,6 +21,8 @@ const NONE: int = -1
 ## The game's slots' files: PREFIX + the slot's number from 1 + SUFFIX.
 const PREFIX: String = "user://save_slot_"
 const SUFFIX: String = ".cfg"
+## A slot's saved run beside it (`run_of`).
+const RUN_SUFFIX: String = ".run"
 ## The flag of a save made fully unlocked (`create_unlocked`), for its card.
 const UNLOCKED: StringName = &"unlocked_save"
 ## The flag of the intro seen: the same key as Flow's `INTRO_SEEN` (gameplay/flow, which core does not
@@ -61,11 +63,18 @@ func open(slot: int) -> SaveFile:
 	return SaveFile.new(path_of(slot)) if is_slot(slot) else null
 
 
+## The file of slot `slot`'s saved run (run saves, docs/milestones/run-saves.md), there or not; null for no
+## slot. It goes with the slot: a slot made anew or deleted has none.
+func run_of(slot: int) -> RunFile:
+	return RunFile.new("%s%d%s" % [prefix, slot + 1, RUN_SUFFIX]) if path_of(slot) != "" else null
+
+
 ## A new save in slot `slot`, written at once (an empty slot's "New game"; a used one is started
 ## again). Null for no slot or when it could not be written.
 func create(slot: int) -> SaveFile:
 	if path_of(slot) == "":
 		return null
+	run_of(slot).delete()
 	DirAccess.remove_absolute(path_of(slot))
 	var made: SaveFile = SaveFile.new(path_of(slot))
 	return made if made.touch() else null
@@ -94,6 +103,8 @@ func create_unlocked(slot: int, registry: Object) -> SaveFile:
 func delete(slot: int) -> bool:
 	if not is_slot(slot):
 		return false
+	if path_of(slot) != "":
+		run_of(slot).delete()
 	if is_used(slot):
 		DirAccess.remove_absolute(path_of(slot))
 	return not is_used(slot)

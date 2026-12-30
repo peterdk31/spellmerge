@@ -274,6 +274,9 @@ func test_a_newer_versions_run_is_never_written_over() -> void:
 	check_equal(_keeper.run.standing(), _keeper.run.Standing.NEWER, "and in the pause menu")
 	_end()
 	check_equal(_slots.run_of(0).read(), later, "this run's end does not take it away either")
+	_stop()
+	_start()
+	check_equal(_keeper.run.standing(), _keeper.run.Standing.NEWER, "said from the first room on")
 
 
 ## The same for a file whose own format is a later one.
@@ -282,6 +285,7 @@ func test_a_newer_format_is_never_written_over() -> void:
 	var path: String = _slots.run_of(0).path
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
 	bytes[4] = RunFile.FORMAT + 1
+	bytes.resize(RunFile.HEAD + RunFile.MAX_BYTES + 5)
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	file.store_buffer(bytes)
 	file.close()

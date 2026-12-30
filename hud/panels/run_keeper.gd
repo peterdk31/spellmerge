@@ -38,6 +38,8 @@ var slot: int = SaveSlots.NONE
 var dev: bool = false
 ## The run being made into bytes (null: none), and why the last one was not kept ("").
 var problem: String = ""
+## Whether the slot held one as it came into play, for the pause menu's words.
+var _holds_newer_now: bool = false
 ## True once the slot was found to hold a newer version's run.
 var _found_newer: bool = false
 var _writing: RunCheckpoint = null
@@ -68,6 +70,7 @@ func play_in(chosen: int) -> void:
 	dev = false
 	problem = ""
 	_found_newer = false
+	_holds_newer_now = false
 	_kept_seed = 0
 	if events == null:
 		return
@@ -75,6 +78,7 @@ func play_in(chosen: int) -> void:
 		ViewLater.unhear(events.run_checkpoint_told, _on_run_checkpoint_told)
 	else:
 		ViewLater.hear(events.run_checkpoint_told, _on_run_checkpoint_told)
+		_holds_newer_now = _holds_newer()
 
 
 ## The saved run of slot `of`, read whole, or null: none, one over already, or one this build cannot read
@@ -101,7 +105,7 @@ func forget(run_seed: int) -> void:
 func standing() -> Standing:
 	if slot == SaveSlots.NONE or dev or (frames != null and frames.is_playing()):
 		return Standing.NONE
-	if _found_newer:
+	if _found_newer or _holds_newer_now:
 		return Standing.NEWER
 	if problem != "":
 		return Standing.FAILED

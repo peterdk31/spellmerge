@@ -2424,6 +2424,8 @@ func test_the_menu_stays_open_after_leave_waiting() -> void:
 	await _other_menu_while_seat_one_waits()
 	_press(0, "LeaveWaiting")
 	check(_menu().is_open(), "the menu stays open")
+	await process_frame
+	check(not _names().has("LeaveGame") and _focused("Resume"), "one alone now: no Leave game")
 
 
 func test_the_leave_waiting_row_goes_at_once() -> void:

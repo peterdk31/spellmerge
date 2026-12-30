@@ -128,8 +128,8 @@ func _lay() -> void:
 	var view: Vector2 = PictureGrid.layout_of(get_viewport() if is_inside_tree() else null)
 	var shown: float = _shown()
 	# Slides in from above; while fading out it stays where it landed.
-	var drop: float = RISE * (1.0 - shown) if _age < IN_SECONDS else 0.0
-	position = Vector2(roundf((view.x - size.x) * 0.5), roundf(top - drop))
+	var rise: float = RISE * (1.0 - shown) if _age < IN_SECONDS else 0.0
+	position = Vector2(roundf((view.x - size.x) * 0.5), roundf(top - rise))
 	modulate.a = shown
 
 

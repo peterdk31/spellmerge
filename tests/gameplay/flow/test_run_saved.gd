@@ -138,6 +138,11 @@ func test_a_run_given_up_is_a_lost_run() -> void:
 	_written()
 	check(_slots.run_of(0).exists() and _keeper.run.standing() == _keeper.run.Standing.SAVED, "saved")
 	events.dust_taken.emit(0, 5)
+	flow.last_foe.stage = flow.last_foe.Stage.FELL
+	events.run_give_up_requested.emit(0)
+	_ticks(2)
+	check(not flow.departure.is_under_way(), "won already: nothing to give up")
+	flow.last_foe.stage = flow.last_foe.Stage.NONE
 	events.run_give_up_requested.emit(0)
 	events.run_give_up_requested.emit(0)
 	for _at in 400:

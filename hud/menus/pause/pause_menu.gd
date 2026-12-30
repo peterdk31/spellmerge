@@ -8,7 +8,7 @@ extends PanelContainer
 ## - **Main:** Resume, Settings, Leave
 ##   game (`seat_leave_requested`: the seat that opened the menu lets its device go and its wizard
 ##   leaves, at its tick on every machine; the others play on; items I2, in place of the `leave`
-##   action; the menu closes first), "Leave game: P2 (no controller)" (only while a seat of this
+##   action; the menu closes first; only where several play here, naming who leaves), "Leave game: P2 (no controller)" (only while a seat of this
 ##   machine waits for its unplugged gamepad, `set_waiting_seats`; the lowest such seat: it leaves
 ##   by the same `seat_leave_requested`, the game goes on once no seat waits, and the menu stays
 ##   open), Main menu (`main_menu_requested`: this machine leaves the run,
@@ -1135,9 +1135,16 @@ func _on_run_outcome_decided(_victory: bool) -> void:
 		if page == Page.GIVE_UP:
 			_go(Page.MAIN)
 		else:
-			_show_page(page)
-			if _focused != null and not _focused.visible:
-				_focus_first()
+			refresh()
+
+
+## The page open laid out again: who plays or what the run is changed under it.
+func refresh() -> void:
+	if not is_open():
+		return
+	_show_page(page)
+	if _focused != null and not _focused.visible:
+		_focus_first()
 
 
 func _on_hub_changed(in_hub: bool) -> void:

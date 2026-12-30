@@ -332,6 +332,8 @@ var _shut_whole: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _signs_told: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _unspent: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var _pause_menu: PauseMenuScript = null
+## True until it is known whether anybody plays on after a seat was let go.
+var _going_home: bool = false
 ## Said once a saved run went on in a new map, or is not saved over a newer version's.
 var _moved_line: RunMovedLineScript = null
 ## Per player: the `pause` and `back` press counts at the last poll, and whether a menu of
@@ -1613,6 +1615,7 @@ func _on_player_joined(player: int) -> void:
 	if player < 0 or player >= PLAYER_COUNT:
 		return
 	_joined[player] = true
+	_pause_menu.refresh()
 	_refresh(player)
 
 
@@ -1759,10 +1762,14 @@ func _on_run_ended(_victory: bool) -> void:
 ## main menu, and the run stays saved (the owner, 2026-12-30: it can be left and come back to). Asked once
 ## the input layer has let the seat go, whoever hears the request first.
 func _on_seat_leave_requested(player: int) -> void:
-	_go_home_if_empty.call_deferred(player)
+	if not _going_home:
+		_going_home = true
+		_go_home_if_empty.call_deferred(player)
 
 
 func _go_home_if_empty(player: int) -> void:
+	_going_home = false
+	_pause_menu.refresh()
 	if input != null and input.joined_count() == 0:
 		events.main_menu_requested.emit(player)
 
@@ -1778,6 +1785,7 @@ func _on_main_menu_requested(_player: int) -> void:
 	# The run's stops went with it (Flow); a seat still waiting says so again in the next room.
 	_pad_line.show_seats(0)
 	_pause_menu.set_waiting_seats(0)
+	_join_selectors.close_all()
 	var tree: SceneTree = get_tree()
 	if tree == null:
 		return

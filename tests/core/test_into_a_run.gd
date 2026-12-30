@@ -22,10 +22,10 @@ func after_each() -> void:
 	_run.node("Tick").set_physics_process(true)
 
 
-func _comes_in(at_there: Callable = Callable()) -> void:
+func _comes_in(at_there: Callable = Callable(), least: int = 11) -> void:
 	check_equal(_run.problems, PackedStringArray(), "the host's run")
 	if _run.problems.is_empty():
-		check_equal(await _run.come_in(at_there), "", "every tick is the host's")
+		check_equal(await _run.come_in(at_there, least), "", "every tick is the host's")
 
 
 func test_into_a_world_with_players_far_apart() -> void:
@@ -164,6 +164,25 @@ func test_as_the_run_is_lost() -> void:
 	_run.more(60)
 	check_equal(flow.get(&"mode"), &"hub", "lost, and back in the hub")
 	await _comes_in(func() -> void: check_equal(_run.node("Flow").get(&"mode"), &"run", "it came into the run as it was lost"))
+
+
+## The party leaves through the portal home, its run won.
+func test_as_the_run_is_won() -> void:
+	_run.seat(2)
+	EventBus.of(root).play_requested.emit(0)
+	_run.play(120)
+	var flow: Node = _run.node("Flow")
+	flow.call(&"_depart_for_hub", true)
+	_run.play(2)
+	# The party is gone in a moment: the state is copied before.
+	_run.offer_run(1, 1000000)
+	for i in 1200:
+		_run.more(1)
+		if flow.get(&"mode") == &"hub":
+			break
+	_run.more(60)
+	check_equal(flow.get(&"mode"), &"hub", "won, and back in the hub")
+	await _comes_in(func() -> void: check_equal(_run.node("Flow").get(&"mode"), &"run", "it came in as the party left"), 1)
 
 
 func test_while_a_run_s_world_waits_for_its_screens() -> void:

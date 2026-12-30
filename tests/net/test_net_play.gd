@@ -726,6 +726,34 @@ func test_a_run_begun_anew_meets_a_machine_on_its_way() -> void:
 		before_each()
 
 
+## A friend gives up on the loading screen, at any point of the way: the party plays on, and the next may come.
+func test_a_friend_who_gives_up_on_the_way_leaves_the_party_playing() -> void:
+	var client: Callable = func() -> NetClient: return _client.play.session as NetClient
+	_open_room()
+	for i in 60:
+		_host.fight.physics_step()
+	var ways: Dictionary[String, Callable] = {
+		"while its state is made ready": func() -> bool: return _host.play.session != null and not (_host.play.session as NetHost).guests.is_empty() and (_host.play.session as NetHost).guests[0].offer != null,
+		"while it comes over": func() -> bool: return client.call() != null and client.call()._arrival != null and client.call()._arriving == null,
+		"while it is read": func() -> bool: return client.call() != null and client.call()._arriving != null,
+	}
+	for way: String in ways:
+		_client.fight.fight.bus.online_join_requested.emit(0, _host.play.code)
+		check(_until(func() -> bool: return client.call() != null), "%s: linked" % way)
+		client.call().max_read = 1
+		client.call().read_usec = 1
+		check(_until(ways[way]), "%s: it came so far" % way)
+		_client.fight.fight.bus.main_menu_requested.emit(0)
+		for i in 60:
+			_steps(1)
+			_host.fight.physics_step()
+		check_equal([_client.play.phase, _client.play.session], [NetPlayScript.OFF, null], "%s: it is out" % way)
+		check_equal([_host.play.phase, _host.play.room], [NetPlayScript.CODE, &"open"], "%s: the room is still open" % way)
+	_client.play.in_game = true
+	_client.fight.fight.bus.online_join_requested.emit(0, _host.play.code)
+	check(_until(func() -> bool: return client.call() != null and client.call().is_here()), "and it comes in after all")
+
+
 func test_two_machines_come_into_a_run_at_once() -> void:
 	_open_room()
 	for i in 100:

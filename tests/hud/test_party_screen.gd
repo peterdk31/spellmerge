@@ -119,6 +119,26 @@ func test_one_more_than_the_wizards_gets_a_new_one() -> void:
 	check_equal([_started, _input.device_of(1)], [[1], 3], "ready to start")
 
 
+## The owner, 2026-12-30: the screen comes for a new game too, with new wizards and nothing to pick.
+func test_with_no_run_each_spot_has_a_new_wizard() -> void:
+	_party.open(null, 7)
+	_party.set_process(false)
+	check_equal((_party.find_child("Which", true, false) as Label).text, PartyScript.NO_RUN, "where they start")
+	check_equal([_party.spot(0).shows, _input.device_of(0)], [SpotScript.Shows.NEW, 7], "who chose the save is ready")
+	_key(KEY_ENTER)
+	check_equal(_party.spot(1).shows, SpotScript.Shows.NEW, "and so is who joins, at once")
+	_pad(9, JOY_BUTTON_A)
+	_pad(9, JOY_BUTTON_B)
+	check(not _input.is_joined(2), "back leaves")
+	_pad(7, JOY_BUTTON_A)
+	check_equal(_started, [0], "one press starts")
+	check_equal([_input.device_of(0), _input.device_of(1), _input.device_of(2)], [7, KEYBOARD, InputManagerScript.NO_DEVICE], "each on its spot's seat")
+
+
+func test_a_new_wizard_is_drawn_with_the_staff_it_starts_with() -> void:
+	check_equal(SpotScript.NEW_STAFF, (load("res://gameplay/flow/flow.gd") as GDScript).get_script_constant_map()["STARTER_HEADS"][0], "the first of a new wizard's staffs")
+
+
 func test_back_again_and_again_closes() -> void:
 	_open([0])
 	_key(KEY_E)

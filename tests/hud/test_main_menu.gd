@@ -15,6 +15,7 @@ const EventsScript := preload("res://core/events/events.gd")
 const RUNNER_NODE: String = "FourBotRunner"
 const RUNNER_NAMES: Array[String] = ["FourBotRunner", "StressRunner", "ProjectileTimingRunner", "HubStormRunner", "ReplayHashesRunner", "OnlineRunner", "Benchmark"]
 const MenuScript := preload("res://hud/menus/main_menu/main_menu.gd")
+const StartScreen := preload("res://tests/support/start_screen.gd")
 const FOUR_BOT: PackedStringArray = ["--four-bot"]
 ## The save slots' files of these tests.
 const SLOTS: String = "user://test_main_menu_slot_"
@@ -181,7 +182,9 @@ func test_play_has_the_focus_and_takes_everyone_to_the_hub() -> void:
 	var picker: Control = _menu.get("picker") as Control
 	check(picker.visible, "the picker shows")
 	(picker.call("cards")[1] as Button).pressed.emit()
-	check_equal(asked, [[&"slot", 1], [&"hub", 0]], "a slot chosen: save_slot_chosen, then hub_requested(0)")
+	check_equal(asked, [[&"slot", 1]], "a slot chosen: save_slot_chosen")
+	check(StartScreen.start(_menu), "then the start screen, where one press starts")
+	check_equal(asked, [[&"slot", 1], [&"hub", 0]], "and then hub_requested(0)")
 
 
 func test_its_sounds_a_silent_move_a_choice_and_cancel_a_back() -> void:

@@ -57,6 +57,9 @@ const DEFAULT_DELAY: int = NetDelay.DEFAULT
 const MAX_DELAY: int = NetDelay.MOST
 ## A ping that takes longer is not counted.
 const MAX_RTT_MS: int = 10000
+## No tick of the host's for this long in a run: it stands (it lays a run's rooms) and answers no ping, so one that
+## waited for it says nothing of the link and is not counted.
+const STANDS_MS: int = 500
 ## More ticks than this waiting: this machine catches up (it joined a run a while in).
 const FAR: int = 120
 ## Catching up: the ticks a step starts with, the most it runs, and the time a step's ticks may
@@ -105,6 +108,10 @@ class Player:
 	## The seat the host gave (-1: none yet), and whether the device was seated on it here.
 	var seat: int = -1
 	var sat: bool = false
+	## Its device left while the host moved it to another seat: it only has to leave that one too.
+	var left: bool = false
+	## Its gamepad was unplugged as it was moved: it waits for it on its new seat.
+	var waits: bool = false
 	## Which ask it was (0 to 255, then round again).
 	var asked: int = 0
 
@@ -127,8 +134,16 @@ var delay: int:
 ## True once the host's header was taken and the live replay started.
 var started: bool = false
 
-## Physics steps pumped.
+## Physics steps pumped, and when `stay_heard` last sent a ping.
 var _pumps: int = 0
+var _pinged_at: float = 0.0
+## By seat, the presses made while the host stood, not sent yet.
+var _kept_presses: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+## By player's number, the device that had it last.
+var _last_device: PackedInt32Array = PackedInt32Array([_NO_DEVICE, _NO_DEVICE, _NO_DEVICE, _NO_DEVICE])
+## When the host's newest tick came, and until when it last stood (STANDS_MS).
+var _ticked_at: float = -1.0
+var _stood_until: float = -1.0
 ## The replay's next tick when the last frame was sent (-1: none sent).
 var _sent_at: int = -1
 ## The host's tick the last frame was sent for (they never go back).
@@ -208,22 +223,36 @@ func release_devices(rejoin: bool = false) -> void:
 ## The device `device` wants to play: it becomes one of this machine's players and the host is
 ## asked for a seat. Nothing happens for one that asks or plays already, or with four players.
 func ask(device: int) -> void:
-	var free: int = -1
-	for number in _players.size():
-		if _players[number] == null:
-			free = number if free < 0 else free
-		elif _players[number].device == device:
+	for player in _players:
+		if player != null and player.device == device:
 			return
+	var free: int = _number_for(device)
 	if free < 0:
 		return
+	_last_device[free] = device
 	var player := Player.new()
 	player.device = device
 	_asks = (_asks + 1) & 0xff
 	player.asked = _asks
 	_players[free] = player
-	# With the host gone the ask reaches nobody; the player is still this session's to give back.
+	_say_ask(free)
+
+
+## The number a player on `device` gets: the one it had last, as the host knows a player's last seat by it
+## (`NetGuest`), else one nobody has had, else the lowest free; -1 with four players.
+func _number_for(device: int) -> int:
+	for wanted: int in [device, _NO_DEVICE]:
+		for number in _players.size():
+			if _players[number] == null and _last_device[number] == wanted:
+				return number
+	return _players.find(null)
+
+
+## The ask of this machine's player `number` goes out. With the host gone it reaches nobody; the player is still
+## this session's to give back.
+func _say_ask(number: int) -> void:
 	if problem == "" and link.is_open():
-		_send(NetMessage.of_seat_ask(free))
+		_send(NetMessage.of_seat_ask(number))
 
 
 ## How many ticks this step, with `ahead` there and `usual` what the feed would run: `usual`,
@@ -270,6 +299,17 @@ func pump() -> bool:
 	return drained
 
 
+## While this machine reads nothing for a while (its game lays a run's rooms, and its frames service rests) the host
+## would hear nothing of it and take it for gone (`SILENT_MS`): it is sent a ping, stamped as too old for its answer
+## to count (`MAX_RTT_MS`), as the wait is this machine's own. Whoever holds the session calls it every physics step.
+func stay_heard() -> void:
+	var now: float = _now_ms()
+	if not started or problem != "" or not link.is_open() or now - maxf(_pumped_at, _pinged_at) < STAY_HEARD_MS:
+		return
+	_pinged_at = now
+	_send(NetMessage.of_ping((_now() - MAX_RTT_MS - 1) & 0xffffffff))
+
+
 ## A seat's frame of this physics step goes to the host (the feed calls it once a seat of this
 ## machine's, in a step), for the host's tick `tick + delay` (never an earlier one than the frames
 ## before); `tick` is the next this machine plays. The step's first works out the host's tick for
@@ -294,10 +334,17 @@ func send_frame(tick: int, frame: InputFrame) -> void:
 	if problem != "" or not link.is_open():
 		return
 	var began: int = Time.get_ticks_usec()
-	_presses[seat].sent(frame, _pumps)
 	if first:
 		_last_for = maxi(tick + _delay.step(), _last_for)
 		_count_delay()
+	# While the host stands (it lays a run's rooms) it uses none of them, and they would pile up there. Only a
+	# command goes out; the presses wait for the next frame sent, as the game's own do through a tick that stands.
+	frame.pressed_bits |= _kept_presses[seat]
+	if _host_stood(0) and frame.commands.is_empty():
+		_kept_presses[seat] = frame.pressed_bits
+		return
+	_kept_presses[seat] = 0
+	_presses[seat].sent(frame, _pumps)
 	_send(NetMessage.of_frame(_last_for, frame.to_bytes()))
 	stats.net_usec += Time.get_ticks_usec() - began
 
@@ -328,10 +375,11 @@ func _take(message: NetMessage) -> String:
 			var into: Replay = replay if _nexts.is_empty() else _nexts.back()
 			if message.tick != into.tick_count():
 				return "tick %d, not %d" % [message.tick, into.tick_count()]
+			_host_ticks()
 			return into.add_tick_bytes(message.body)
 		NetMessage.PONG:
 			var took: int = (_now() - message.stamp) & 0xffffffff
-			if took <= MAX_RTT_MS:
+			if took <= MAX_RTT_MS and not _host_stood(took):
 				stats.add_rtt(float(took))
 				_delay.add_rtt(float(took))
 				if started:
@@ -345,6 +393,20 @@ func _take(message: NetMessage) -> String:
 			_take_lobby(message)
 			return ""
 	return "kind %d is not a host's to send" % message.kind
+
+
+## A tick of the host's came.
+func _host_ticks() -> void:
+	var now: float = _now_ms()
+	if _ticked_at >= 0.0 and now - _ticked_at > STANDS_MS:
+		_stood_until = now
+	_ticked_at = now
+
+
+## Whether the host stood at any time in the last `took` milliseconds.
+func _host_stood(took: int) -> bool:
+	var now: float = _now_ms()
+	return _ticked_at >= 0.0 and (now - _ticked_at > STANDS_MS or now - took <= _stood_until)
 
 
 func _take_header(message: NetMessage) -> String:
@@ -372,6 +434,7 @@ func _take_header(message: NetMessage) -> String:
 	replay = run
 	started = true
 	_headers = 1
+	_host_ticks()
 	return ""
 
 
@@ -395,6 +458,7 @@ func _play_next() -> void:
 	_sent_at = -1
 	for seat in Replay.SEATS:
 		_presses[seat] = null
+		_kept_presses[seat] = 0
 	_send(NetMessage.of_run(_headers))
 
 
@@ -409,18 +473,62 @@ func _take_lobby(message: NetMessage) -> void:
 			if message.holders[at] != NetMessage.NOBODY:
 				feed.local_seats |= 1 << at
 		return
+	var movers: Array[Player] = []
 	for number in _players.size():
 		var player: Player = _players[number]
 		if player == null:
 			continue
 		var given: int = message.holders.find(number)
-		if given >= 0 and (player.seat < 0 or player.seat == given):
+		if given >= 0 and player.seat >= 0 and player.seat != given and not player.left:
+			movers.append(player)
+		elif given >= 0:
 			player.seat = given
 		elif player.seat >= 0 or ((message.answered - player.asked) & 0xff) < 128:
-			# Its seat was taken back (or moved, which the host never does), or its ask was
-			# answered with none.
+			# Its seat was taken back, or its ask was answered with none.
 			_let_go(number)
+	_move(movers, message.holders)
 	_seat_players()
+
+
+## The players `movers` picked wizards of other seats, and the host moved them there (`holders`): each one's device
+## leaves its seat (if it sat on it yet), and the seat it goes to is made free for it. `_seat_players` then seats them. Each is asked for
+## again, which tells the host that its frames are its new seat's from here (`NetGuest.hold_moved`); one whose device
+## has left meanwhile is not: the leave is said once more for the seat it left.
+func _move(movers: Array[Player], holders: PackedByteArray) -> void:
+	if movers.is_empty():
+		return
+	var coming: int = 0
+	for player in movers:
+		# One not seated here yet (somebody still sat there) has nothing to leave.
+		if player.sat:
+			# No longer this machine's before its device leaves: nobody left the game.
+			feed.local_seats &= ~(1 << player.seat)
+			_kept_presses[player.seat] = 0
+			player.left = input.device_of(player.seat) != player.device
+			player.waits = not player.left and input.is_waiting(player.seat)
+			if player.left:
+				_say_left(player.seat)
+			else:
+				input.leave(player.seat)
+		player.seat = holders.find(_players.find(player))
+		player.sat = false
+		coming |= 1 << player.seat
+	frames.mirror_seats(coming)
+	for player in movers:
+		if not player.left:
+			_asks = (_asks + 1) & 0xff
+			player.asked = _asks
+			_say_ask(_players.find(player))
+
+
+## The player of seat `seat`, whom the host has moved, had left it before: the host is told, whatever it heard.
+func _say_left(seat: int) -> void:
+	if problem != "" or not link.is_open():
+		return
+	var frame := InputFrame.new()
+	frame.seat = seat
+	frame.add_command(InputFrame.LEAVE, [])
+	_send(NetMessage.of_frame(_last_for, frame.to_bytes()))
 
 
 ## This machine's player `number` is none any more: its seat is not this machine's, and its
@@ -431,6 +539,7 @@ func _let_go(number: int) -> void:
 	if player == null or not player.sat:
 		return
 	feed.local_seats &= ~(1 << player.seat)
+	_kept_presses[player.seat] = 0
 	if input.device_of(player.seat) == player.device:
 		input.leave(player.seat)
 
@@ -443,7 +552,7 @@ func _seat_players() -> void:
 	for player in _players:
 		# Seated once, the seat stays this machine's until the host takes it back: a player's
 		# leave is built into a frame while it still is.
-		if player == null or player.seat < 0 or player.sat:
+		if player == null or player.seat < 0 or player.sat or player.left:
 			continue
 		# The seat is this machine's before its device joins: the join is heard and sent. While
 		# somebody still sits on it here the join is refused, and tried again the next step.
@@ -461,6 +570,9 @@ func _seat_players() -> void:
 			feed.local_seats &= ~bit
 			continue
 		player.sat = true
+		if player.waits:
+			player.waits = false
+			input.wait_for_pad(player.seat)
 
 
 ## The delay's numbers into the counters.

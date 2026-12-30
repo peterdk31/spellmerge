@@ -28,6 +28,9 @@ const FramesScript := preload("res://core/sim/frames.gd")
 
 ## Nothing read for this long (milliseconds this machine stepped through): the other is gone.
 const SILENT_MS: int = 10000
+## A machine that stands (it lays a run's rooms) says something this often, so the others don't take it for gone
+## (`stay_heard`).
+const STAY_HEARD_MS: int = 1000
 ## The most one pump adds to the silence: this machine standing still is not the other's silence.
 const STALL_MS: int = 250
 

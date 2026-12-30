@@ -1,0 +1,111 @@
+class_name RunCheckpoint
+extends RefCounted
+## A run as it was when the party entered a room (run saves RS1, docs/milestones/run-saves.md): named
+## records of plain values, one a part of the game (`keep`, `give_back`; what each holds is its script's
+## SAVED list, `RunKeep`), with no live object, script or path in it. A later build reads it: a record or
+## a value it does not know is passed over, one the save lacks stays as a fresh run has it.
+##
+## **The bytes** (`encode`, `decode`) are JSON text: the format's version, the run's id, the build that
+## wrote it and the records. Read strictly: at most MAX_BYTES, every type checked, a version past this
+## build's refused, and nothing taken from a text with a problem. The file round them is `RunFile`'s
+## (core/save), which knows a cut or damaged one.
+##
+## VERSION rises only when what an old name means changes; `decode` then brings an older one up to date.
+## Every version's own save is kept in `tests/core/fixtures/run_saves/`, and read by every later build.
+
+const VERSION: int = 1
+## The most bytes the text takes (the largest map there is takes about 30 KB).
+const MAX_BYTES: int = 1024 * 1024
+const MAX_RECORDS: int = 64
+
+## Which run this is (an id made at its start), so its end is counted once.
+var run: String = ""
+## The build that wrote it, for a report.
+var build: String = ""
+## The records by name.
+var _records: Dictionary[String, Dictionary] = {}
+
+
+## Keep `object` as the record `name`: "" when done, else what of it cannot be kept, and nothing is.
+func keep(name: StringName, object: Object) -> String:
+	if not RunKeep.is_id(String(name)) or (_records.size() >= MAX_RECORDS and not has(name)):
+		return "%s: no name for a record, or one too many" % name
+	var problems: Array[String] = []
+	var record: Dictionary = RunKeep.write(object, problems)
+	if not problems.is_empty():
+		return "%s: %s" % [name, problems[0]]
+	_records[String(name)] = record
+	return ""
+
+
+func has(name: StringName) -> bool:
+	return _records.has(String(name))
+
+
+## Put `object` as the record `name` says: "" when done, or when there is no such record (the object
+## stays as a fresh run has it); else what is wrong, and nothing is changed.
+func give_back(name: StringName, object: Object) -> String:
+	return RunKeep.read(_records[String(name)], object, String(name)) if has(name) else ""
+
+
+func encode() -> PackedByteArray:
+	var text: String = JSON.stringify({"version": VERSION, "run": run, "build": build, "records": _records})
+	# Plain text only: any other letter by its number, as JSON writes one.
+	var out := PackedStringArray()
+	var from: int = 0
+	for at in text.length():
+		var code: int = text.unicode_at(at)
+		if code < 127:
+			continue
+		out.append(text.substr(from, at - from))
+		if code > 0xffff:
+			out.append("\\u%04x\\u%04x" % [0xd800 + ((code - 0x10000) >> 10), 0xdc00 + ((code - 0x10000) & 0x3ff)])
+		else:
+			out.append("\\u%04x" % code)
+		from = at + 1
+	out.append(text.substr(from))
+	return "".join(out).to_ascii_buffer()
+
+
+## Take `bytes` (`encode`'s) in place of what this holds: "" when they are whole and valid, else why
+## not, and nothing is changed.
+func decode(bytes: PackedByteArray) -> String:
+	if bytes.is_empty() or bytes.size() > MAX_BYTES:
+		return "a saved run of %d bytes" % bytes.size()
+	# Asked first: the engine reports bytes that are no text as an error of its own.
+	for byte in bytes:
+		if byte < 32 or byte > 126:
+			return "a saved run that is not plain text"
+	var text: String = bytes.get_string_from_ascii()
+	# (A letter of number 0, not a backslash and `u0000`: the pairs of backslashes are left out first.)
+	if text.replace("\\\\", "").contains("\\u0000"):
+		return "a saved run that is not plain text"
+	var json := JSON.new()
+	if json.parse(text) != OK:
+		return "a saved run that cannot be read (%s)" % json.get_error_message()
+	if typeof(json.data) != TYPE_DICTIONARY:
+		return "a saved run that is no record"
+	var table: Dictionary = json.data
+	var version: Variant = RunKeep.int_in(table.get("version"))
+	if version == null or (version as int) < 1:
+		return "a saved run with no version"
+	if (version as int) > VERSION:
+		return "a saved run of a later version (%d)" % version
+	var named: Variant = table.get("run")
+	if typeof(named) != TYPE_STRING or not RunKeep.is_id(named as String):
+		return "a saved run with no id"
+	var written_by: Variant = table.get("build", "")
+	if typeof(written_by) != TYPE_STRING or (written_by as String).length() > RunKeep.MAX_TEXT:
+		return "a saved run whose build is no text"
+	var found: Variant = table.get("records")
+	if typeof(found) != TYPE_DICTIONARY or (found as Dictionary).size() > MAX_RECORDS:
+		return "a saved run with no records"
+	var read: Dictionary[String, Dictionary] = {}
+	for name: String in found as Dictionary:
+		if not RunKeep.is_id(name) or typeof(found[name]) != TYPE_DICTIONARY:
+			return "a saved run with a record that is none"
+		read[name] = found[name]
+	run = named
+	build = written_by
+	_records = read
+	return ""

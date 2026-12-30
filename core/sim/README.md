@@ -123,6 +123,15 @@ Go through things in an order of your own (bodies by actor id, shots by slot, ro
 - A node that keeps its place in a table, not on the node (an actor's body: its row of the body table, perf plan C6), gives `state_position()` and `set_state_position(at)`: the walk and a snapshot take its `.position` from the first and give it back by the second, after its members (`StateWalk.keeps_place`).
 - Checked by `tests/core/test_snapshot.gd`, `tests/core/test_snapshot_game.gd`, `tests/core/test_content_determinism.gd`.
 
+## Run saves (RS1)
+
+- A run left and continued later is a **checkpoint**, not a snapshot: named plain values taken at a room's start, that later builds still read ([docs/milestones/run-saves.md](../../docs/milestones/run-saves.md)). Not yet taken or given back in play.
+- A script says what a saved run keeps of it: `const SAVED` (kept) and `const ANEW` (a continued run starts without it), beside its other lists. Once it has either, every state member is in exactly one of the two. No node, body or actor id in `SAVED`.
+- `RunKeep.write(object)` / `read(record, object, name) -> String` walk `SAVED`; no save code of your own. The reader is strict and changes nothing when it finds a problem; an object may check its values together, `func saved_problem() -> String` (which also fills a new by-place list an older save lacks). `write` names what `read` would refuse, and such a run is not to be saved.
+- `RunCheckpoint` gathers the records by name (`keep`, `give_back`) and is the bytes (`encode`, `decode`): JSON, never `bytes_to_var`. The file is `RunFile`'s ([core/save/README.md](../save/README.md)).
+- **Renaming** a member in `SAVED` loses it in every older save: keep the name, or raise `RunCheckpoint.VERSION` and read the old one. A new version adds its fixture, `tests/core/fixtures/run_saves/v<n>.json`; the old ones are never made again.
+- Tests: `tests/core/test_run_keep_declared.gd`, `test_run_checkpoint.gd`, `test_run_file.gd`.
+
 ## Input (N2)
 
 - Input is `InputFrame`s only: `frames.frame_of(seat)`. Devices, bots (`FrameSource`), replays and the network all make frames.
@@ -145,6 +154,7 @@ A new member of a simulation script, by what it holds:
 | a table by actor id | `BY_ACTOR` (state) | `Spells._installed` |
 | a session setting a run keeps | `RUN_KEEPS` (state) | `ProjectileManager._cap` |
 | a setting that changes the game | `SessionRules` field + `RUN_KEEPS` | `shot_cap` |
+| what a saved run keeps, or starts without, in a script with those lists | `SAVED` or `ANEW` as well (state; "Run saves") | `Loot._fights`, `RunFacts.fights_on` |
 | a lookup that follows the state | `DERIVED` + `rebuild_derived()` ("Snapshots") | `ActorController._bound` |
 
 A list sits above the first member with its one-line comment (`## Not state: ...`). A `static var` is also named with whose it is in `tests/core/test_statics_named.gd` ("Static members"). Tests name what is missed: `tests/core/test_state_declared.gd`, `test_sim_rules.gd`, `test_state_walked.gd`, `test_determinism.gd`. Copy `gameplay/combat/combat.gd`'s lists; a command, `gameplay/flow/flow.gd`'s `run_requested`; an input source, `bench/bots/bot.gd`.

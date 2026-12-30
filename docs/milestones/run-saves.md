@@ -78,7 +78,7 @@ Built in RS4: `KnownItems` (core/items), `RunCheckpoint.moved`, `KeptRun.move_to
 
 ## Several players and online
 
-**The party screen** stands between the save picker and the run, for every save with a run in it.
+**The party screen** stands between the save picker and the run, for every save with a run in it. (Since the same day for every save, a new game too: docs/milestones/online-runs.md, 1b.)
 
 - **A joined player scrolls** (left and right) through the saved wizards nobody has selected; each shows its colour, staffs and health. A press selects. A selected wizard leaves the others' lists at once: the first press has it, and another player's spot goes on to the next one.
 - **Back** frees the selected wizard; Back again leaves the spot.

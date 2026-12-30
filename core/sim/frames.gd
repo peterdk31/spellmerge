@@ -133,6 +133,9 @@ var _sources: Array[FrameSource] = [null, null, null, null]
 var _pending: Array[Array] = [[], [], [], []]
 ## The seats whose devices move as the next tick starts (`seat_move_requested`): from x to y.
 var _moves: Array[Vector2i] = []
+## Moves the player of one seat to another where another machine plays either (`seat_mover`: from, to), or
+## invalid: nobody moves. Whoever fills those seats' frames knows whose they are (net/'s host).
+var seat_mover: Callable = Callable()
 ## The replay being recorded or played, or null.
 var _tape: ReplayTape = null
 ## While a replay plays: the seats whose virtual device it added (a bit each), to give back.
@@ -978,19 +981,38 @@ func _on_device_left(player: int, _device: int) -> void:
 
 ## A player picked the wizard of another seat (`seat_move_requested`, sent as a tick's commands apply): its device
 ## moves as the next tick starts, before its frames, so the seats' LEAVE and JOIN are that tick's and a replay
-## seats them at the same one. Not where another machine or a recording plays the seat.
+## seats them at the same one. A seat another machine plays is moved by whoever seated it (`seat_mover`); never a
+## bot's, nor while a recording plays (its frames say who sits where).
 func _on_seat_move_requested(from: int, to: int) -> void:
-	if not is_playing() and from >= 0 and from < SEATS and _sources[from] == null:
+	if not is_playing() and from >= 0 and from < SEATS and (_sources[from] == null or _is_remote(from)):
 		_moves.append(Vector2i(from, to))
+
+
+func _is_remote(seat: int) -> bool:
+	var source: FrameSource = source_of(seat)
+	return source != null and source.is_remote()
 
 
 func _move_seats() -> void:
 	if _moves.is_empty():
 		return
 	for move: Vector2i in _moves:
-		if input != null:
+		if _is_remote(move.x) or _is_remote(move.y):
+			if seat_mover.is_valid():
+				seat_mover.call(move.x, move.y)
+		elif input != null:
 			input.move_seat(move.x, move.y)
+		_forget_presses(1 << move.x | 1 << move.y)
 	_moves.clear()
+
+
+## Presses made on the seats `seats` (a bit each) and in no frame yet are dropped: another player sits there now.
+func _forget_presses(seats: int) -> void:
+	if input == null:
+		return
+	for seat in SEATS:
+		if seats & (1 << seat) != 0:
+			_local[seat].forget_presses(input, seat)
 
 
 ## The seats `from` became `to` (a bit each): each seat left, then each joined, sent.
@@ -1039,6 +1061,24 @@ func _mirror_devices(seats: int) -> void:
 		elif seats & bit == 0 and _mirrored & bit != 0:
 			input.leave(seat)
 			_mirrored &= ~bit
+
+
+## A live replay's local seats have moved (the host seated a player of this machine elsewhere): the seats that are no
+## longer this machine's get the replay's virtual devices, and those of `coming` (a bit each: about to be this
+## machine's) lose theirs, so its own can sit there. Call it before `coming` are the feed's `local_seats`.
+func mirror_seats(coming: int) -> void:
+	if not is_live() or input == null:
+		return
+	_settle()
+	for seat in SEATS:
+		if coming & _mirrored & (1 << seat) != 0 and not _tape.is_local(seat):
+			input.leave(seat)
+			_mirrored &= ~(1 << seat)
+		# What its last player here still had to send was for that seat, not for the one who comes.
+		if not _tape.is_local(seat):
+			_pending[seat].clear()
+	_mirror_devices(_tape.seated & ~coming)
+	_forget_presses(coming)
 
 
 ## The virtual devices the replay played was given leave (while it still plays, so they seat and

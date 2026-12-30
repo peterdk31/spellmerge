@@ -1,7 +1,7 @@
 extends "res://tests/support/screenshot.gd"
 ## The party screen of a saved run (run saves RS6): `party_alone`, one player, one saved wizard, picked already;
 ## `party_joining`, of three saved wizards one picked, one player scrolling, a spot empty; `party_new`, all picked, a
-## third player with a new wizard.
+## third player with a new wizard; `party_new_game`, no run in the save, one player; `party_new_game_full`, four.
 
 const MenuScript := preload("res://hud/menus/main_menu/main_menu.gd")
 const PartyScript := preload("res://hud/menus/party/party_screen.gd")
@@ -60,3 +60,12 @@ func take() -> void:
 	input.call("add_virtual_device", 2)
 	await settle(30)
 	await shot("party_new")
+	for seat in 4:
+		input.call("leave", seat)
+	party.open(null, int(input.call("virtual_device_id", 0)))
+	await settle(30)
+	await shot("party_new_game")
+	for seat in range(1, 4):
+		input.call("add_virtual_device", seat)
+	await settle(30)
+	await shot("party_new_game_full")

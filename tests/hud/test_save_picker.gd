@@ -14,6 +14,7 @@ const EventsScript := preload("res://core/events/events.gd")
 const PickerScript := preload("res://hud/menus/save_picker/save_picker.gd")
 const CardScript := preload("res://hud/menus/save_picker/save_slot_card.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
+const StartScreen := preload("res://tests/support/start_screen.gd")
 const SLOTS: String = "user://test_save_picker_slot_"
 const STEP: float = 0.05
 
@@ -150,13 +151,16 @@ func test_an_empty_slot_is_a_new_game_and_a_used_one_continues() -> void:
 	_card(1).pressed.emit()
 	check(_slots.is_used(1), "New game made the save")
 	check(_slots.open(1).is_new(), "a new save: the intro will play")
-	check_equal(_sent, [[&"slot", 1], [&"hub", 0]], "the slot is chosen, then everyone goes to the hub")
-	check(not _picker().visible, "and the picker closes")
+	check(not _picker().visible, "the picker closes")
+	check_equal(_sent, [[&"slot", 1]], "the slot is chosen, and nobody is in the hub yet")
+	check(StartScreen.start(_menu), "the start screen comes for a new game too")
+	check_equal(_sent, [[&"slot", 1], [&"hub", 0]], "then everyone goes to the hub")
 	_slots.open(1).set_flag(&"intro_seen")
 	_sent.clear()
 	_play()
 	_card(1).pressed.emit()
 	check(_slots.open(1).has_flag(&"intro_seen"), "a used slot continues (nothing is wiped)")
+	check(StartScreen.start(_menu), "the start screen every time")
 	check_equal(_sent, [[&"slot", 1], [&"hub", 0]], "and is chosen")
 
 
@@ -263,12 +267,14 @@ func test_unlocked_save_makes_an_empty_slot_fully_unlocked_and_starts_the_game()
 	var save: SaveFile = _slots.open(1)
 	check_equal([save.meta().runedust, save.meta().rank_of(&"full_purse")], [SaveMeta.UNLOCKED_RUNEDUST, 2], "a fully unlocked save of the registry")
 	check(save.has_flag(SaveSlots.INTRO_SEEN), "the intro seen")
+	check(StartScreen.start(_menu), "the start screen")
 	check_equal(_sent, [[&"slot", 1], [&"hub", 0]], "the slot is chosen, then the game starts")
 	check(CardScript.words_of(_slots.summary(1)).begins_with("Slot 2 · Unlocked\n"), "its card says so")
 	_sent.clear()
 	_play()
 	_card(1).pressed.emit()
 	check(_slots.open(1).has_flag(SaveSlots.UNLOCKED), "Play continues it as any save")
+	check(StartScreen.start(_menu), "the start screen")
 	check_equal(_sent, [[&"slot", 1], [&"hub", 0]], "chosen")
 
 
@@ -294,6 +300,7 @@ func test_a_used_slot_asks_before_it_is_overwritten() -> void:
 	(_picker().find_child("Overwrite", true, false) as Button).pressed.emit()
 	var save: SaveFile = _slots.open(0)
 	check_equal([save.runs(), save.meta().runedust], [0, SaveMeta.UNLOCKED_RUNEDUST], "Overwrite: a fully unlocked save in its place")
+	check(StartScreen.start(_menu), "the start screen")
 	check_equal(_sent, [[&"slot", 0], [&"hub", 0]], "and the game starts on it")
 
 

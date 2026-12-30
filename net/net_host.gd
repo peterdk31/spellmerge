@@ -87,6 +87,9 @@ var parted_areas: PackedStringArray:
 		var parted: NetGuest = _parted()
 		return parted.parted_areas if parted != null else PackedStringArray()
 
+## The clock, in milliseconds (a test's own; the engine's otherwise), and when it last sent the guests a tick.
+var clock: Callable = Callable()
+var _spoke_at: float = 0.0
 var _sources: Array[Source] = []
 ## The host's own checks by tick, shared with every guest.
 var _kept: Dictionary[int, Dictionary] = {}
@@ -120,6 +123,7 @@ func add_guest(over: NetLink, seats: int = 0) -> NetGuest:
 	var guest := NetGuest.new(frames, input, over, seats, areas)
 	guest.checks = checks
 	guest.kept = _kept
+	guest.clock = clock
 	guest.sources.assign(_sources)
 	guests.append(guest)
 	return guest
@@ -174,6 +178,60 @@ func start(start_by: StringName, starter: int = 0, run_seed: int = 0) -> Replay:
 	return run if begin(run) else null
 
 
+## The player of seat `from` plays seat `to` from now on, where a guest machine plays either (`Frames.seat_mover`: a
+## player picked another seat's wizard). Somebody who sits on `to` gets `from`. Between ticks. The guests are told
+## (LOBBY) and seat their devices there. False, and nothing changes, when a device cannot move.
+func move_seat(from: int, to: int) -> bool:
+	var mover: NetGuest = _guest_on(from)
+	var other: NetGuest = _guest_on(to)
+	var mover_is: int = mover.holders[from] if mover != null else NetMessage.NOBODY
+	var other_is: int = other.holders[to] if other != null else NetMessage.NOBODY
+	if other == null and frames.source_of(to) != null:
+		return false  # A bot of this machine's sits there.
+	var moved: bool = input.change_places(from, to) if input.is_joined(to) else input.move_seat(from, to)
+	if not moved:
+		return false
+	# A player who leaves at this very moment still leaves, from its new seat.
+	var mover_left: bool = mover != null and mover.is_leaving(from)
+	var other_left: bool = other != null and other.is_leaving(to)
+	if mover != null:
+		mover.let_go_of(from)
+	if other != null:
+		other.let_go_of(to)
+	if mover != null:
+		mover.hold_moved(to, mover_is, from, mover_left)
+	if other != null:
+		other.hold_moved(from, other_is, to, other_left)
+	for guest in guests:
+		if guest == mover or guest == other:
+			guest.send_lobby()
+	return true
+
+
+func _guest_on(seat: int) -> NetGuest:
+	for guest in guests:
+		if guest.owns(seat):
+			return guest
+	return null
+
+
+## While this machine makes no tick for a while (it lays a run's rooms) the guests in the run hear nothing, and would
+## take it for gone (`NetSession.SILENT_MS`): they are told their seats again, which changes nothing. Whoever holds
+## the host calls it every physics step.
+func stay_heard() -> void:
+	var now: float = _now_ms()
+	if not is_running() or now - _spoke_at < NetSession.STAY_HEARD_MS:
+		return
+	_spoke_at = now
+	for guest in guests:
+		if guest.admitted:
+			guest.send_lobby()
+
+
+func _now_ms() -> float:
+	return float(clock.call()) if clock.is_valid() else float(Time.get_ticks_msec())
+
+
 ## Take `run`, which the frames service records (from its first tick, or a while in), as this
 ## host's run, and join every guest there is to it (unless `admit_all` is false: whoever holds the
 ## host then admits each when it is ready). False, and nothing happens, when a run was begun
@@ -182,6 +240,7 @@ func begin(run: Replay, admit_all: bool = true) -> bool:
 	if replay != null or run == null:
 		return false
 	replay = run
+	frames.seat_mover = move_seat
 	stats.ticks = run.tick_count()
 	_check_from = ceili(float(run.tick_count()) / checks.every) * checks.every
 	if admit_all:
@@ -245,6 +304,8 @@ func rebegin(run: Replay) -> bool:
 func stop(keep_recording: bool = false) -> Replay:
 	for guest in guests.duplicate():
 		remove_guest(guest)
+	if frames.seat_mover == move_seat:
+		frames.seat_mover = Callable()
 	if replay != null and not keep_recording and frames.is_recording():
 		frames.stop_recording()
 	return replay
@@ -278,6 +339,7 @@ func fill_seat(seat: int, frame: InputFrame) -> void:
 func after_tick() -> void:
 	if not is_running():
 		return
+	_spoke_at = _now_ms()
 	var count: int = replay.tick_count()
 	var began: int = Time.get_ticks_usec()
 	for guest in guests:

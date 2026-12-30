@@ -2,15 +2,16 @@ extends Control
 ## The main menu: the name, the tagline, the buttons and the build version, at the left of a picture
 ## that fills the window (`picture/menu_backdrop.gd`; README.md in this folder).
 ## Play first opens the save picker (`hud/menus/save_picker/`, save slots, the owner's request of
-## 2026-12-04): a slot chosen there (it sends `save_slot_chosen`), the menu only sends the intent
-## event `hub_requested`; the flow area hears it and takes everyone to the hub, where players join
+## 2026-12-04): a slot chosen there (it sends `save_slot_chosen`) opens the start screen (`hud/menus/party/`,
+## every time: the owner, 2026-12-30), where the players join; at its start the menu only sends the intent
+## event `hub_requested`; the flow area hears it and takes everyone to the hub, where more may join
 ## and start a run from the teleporter stone (docs/milestones/online-lobby.md, L1). The picker's
-## Back brings the menu's buttons again. Between a slot chosen and `hub_requested` the picture's staffs fall
+## Back brings the menu's buttons again. Between that start and `hub_requested` the picture's staffs fall
 ## down the hole and it goes dark (`_backdrop.drop`); any press hurries it, and with no living picture
 ## (headless, or still loading) nothing is waited for. The menu never calls flow and never changes the scene
 ## itself. Play has the focus in every build, so one press opens the picker.
-## **A slot with a run in it** (run saves RS6, docs/milestones/run-saves.md): Play opens the party screen
-## (`hud/menus/party/`), and its start goes on with that run, without the hub (`run_checkpoint_chosen`, then
+## **A slot with a run in it** (run saves RS6, docs/milestones/run-saves.md): the start screen has its
+## wizards to pick, and its start goes on with that run, without the hub (`run_checkpoint_chosen`, then
 ## `run_continue_requested`); its Back opens the picker again. A run this build cannot go on with goes to the hub.
 ## Host by code opens the same picker (the host plays on its own save); Join picks none: it sends
 ## `save_slot_chosen(SaveSlots.NONE)`, so a joiner plays in the host's game on no save of its own.
@@ -74,7 +75,7 @@ const PLAY_TITLE: String = "Choose a save"
 const PICK_HOST: StringName = &"host"
 const PICK_UNLOCKED: StringName = &"unlocked"
 
-## The player index sent with `hub_requested`: the menu is used by P1 (the mouse
+## The player index sent with the online requests: the menu is used by P1 (the mouse
 ## and keyboard, or the gamepad that joined first).
 const MENU_PLAYER: int = 0
 
@@ -545,10 +546,8 @@ func _on_slot_picked(slot: int) -> void:
 		_hosting = true
 		_open_online()
 		events.online_host_requested.emit(MENU_PLAYER)
-	elif what == PICK_PLAY and _go_on_with(slot):
-		return
 	else:
-		_leave_for_the_game()
+		party.open(_saved_run_of(slot) if what == PICK_PLAY else null, _device)
 
 
 func _leave_for_the_game() -> void:
@@ -556,19 +555,18 @@ func _leave_for_the_game() -> void:
 	_backdrop.drop()
 
 
-## The party screen for the saved run of `slot`: false with none that can go on.
-func _go_on_with(slot: int) -> bool:
+## The saved run of `slot`, to go on with once the party starts (`_continuing`); null with none that can go on.
+func _saved_run_of(slot: int) -> SavedRun:
 	var reader := SavedRunsScript.new(events, picker.slots)
 	var checkpoint: RunCheckpoint = reader.read(slot)
 	if checkpoint == null:
-		return false
+		return null
 	var told: SavedRun = reader.look(checkpoint)
 	if told.problem != "":
 		push_warning("Main menu: the saved run cannot go on: %s" % told.problem)
-		return false
+		return null
 	_continuing = checkpoint
-	party.open(told, _device)
-	return true
+	return told
 
 
 func _on_party_started(starter: int) -> void:
@@ -576,7 +574,7 @@ func _on_party_started(starter: int) -> void:
 	_leave_for_the_game()
 
 
-## Back from the party screen: the picker again, no slot in play.
+## Back from the party screen: the picker again (Play's: an unlocked save is made by now), no slot in play.
 func _on_party_closed() -> void:
 	_continuing = null
 	events.save_slot_chosen.emit(SaveSlots.NONE)
@@ -593,7 +591,7 @@ func _ask_for_hub() -> void:
 		events.run_checkpoint_chosen.emit(checkpoint)
 		events.run_continue_requested.emit(_starter)
 	else:
-		events.hub_requested.emit(MENU_PLAYER)
+		events.hub_requested.emit(_starter)
 	# The loading screen or the hub covers the menu by then; if neither came, there is something to press.
 	if is_inside_tree():
 		get_tree().create_timer(LINES_BACK_AFTER).timeout.connect(_come_back)

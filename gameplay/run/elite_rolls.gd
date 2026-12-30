@@ -13,7 +13,6 @@ var builder: StaffBuilder = null
 var sim: Sim = null
 var pool: ContentPool = null
 ## How each enemy fights (`EliteStaffs.style_of`), by id.
-var filled: int = 0
 var _styles: Dictionary[StringName, StringName] = {}
 
 
@@ -30,7 +29,7 @@ func _init(of_rules: Dictionary, of_builder: StaffBuilder, enemies: Array[EnemyB
 ## (1: the first): its rolled staffs' rows (none for one that is no elite, its card empty).
 func staffs_of(enemies: Array[StringName], elites: Array[StringName], room: int, depth: int, place: int) -> Array:
 	var staffs: Array = []
-	# red
+	var filled: int = 0
 	for at in elites.size():
 		var rows: Array = []
 		if elites[at] != &"":

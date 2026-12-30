@@ -4636,20 +4636,39 @@ func _kill(slot: int, announce: bool = true) -> void:
 		_free_slots[_free_count] = slot
 		_free_count += 1
 	_count -= 1
-	var owner_index: int = _budget[slot]
-	_owned[owner_index] -= 1
+	_leave_budget(slot)
+	while _high > 0 and _alive[_high - 1] == 0:
+		_high -= 1
+
+
+## The shot in `slot` is the budget `budget`'s from now on, the youngest of its list.
+func _join_budget(slot: int, budget: int) -> void:
+	_budget[slot] = budget
+	_owned[budget] += 1
+	var last: int = _own_tail[budget]
+	_own_prev[slot] = last
+	_own_next[slot] = -1
+	if last >= 0:
+		_own_next[last] = slot
+	else:
+		_own_head[budget] = slot
+	_own_tail[budget] = slot
+
+
+## The shot in `slot` leaves its budget's list.
+func _leave_budget(slot: int) -> void:
+	var budget: int = _budget[slot]
+	_owned[budget] -= 1
 	var before: int = _own_prev[slot]
 	var after: int = _own_next[slot]
 	if before >= 0:
 		_own_next[before] = after
 	else:
-		_own_head[owner_index] = after
+		_own_head[budget] = after
 	if after >= 0:
 		_own_prev[after] = before
 	else:
-		_own_tail[owner_index] = before
-	while _high > 0 and _alive[_high - 1] == 0:
-		_high -= 1
+		_own_tail[budget] = before
 
 
 ## The last stretch of the tail of the shot in `slot`, which ends in flight at `to` (a hit, a wall,

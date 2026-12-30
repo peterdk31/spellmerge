@@ -4,6 +4,8 @@ extends "res://tests/support/continue_suite.gd"
 ## the engine refuses no call, and a call of the swap's own from a step says so.
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
 # unit-test-heavy
+# It counts the engine's errors itself, and its last test asks for two on purpose (the swap's calls from a step).
+# unit-test-logs-engine-errors
 
 const ChamberMaps := preload("res://tests/support/chamber_maps.gd")
 const ThreadErrors := preload("res://tests/support/thread_errors.gd")

@@ -196,8 +196,6 @@ func test_every_change_the_panel_shows_draws_it_again() -> void:
 	await _redraws("a fizzle", func() -> void: panel.staff_fizzled(0))
 	await _redraws("the reload style", func() -> void: panel.set_reload_style(RowScript.Style.NEXT_CAST))
 	await _redraws("online", func() -> void: panel.set_online(true))
-	await _redraws("a seat held from joining", func() -> void: panel.set_join_held(true))
-	await _redraws("the hold let go", func() -> void: panel.set_join_held(false))
 	await _redraws("the menu open", func() -> void: panel.set_menu_open(true))
 	await _redraws("the menu shut", func() -> void: panel.set_menu_open(false))
 	await _redraws("down", func() -> void: panel.set_stats(0.0, 100.0))

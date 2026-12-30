@@ -202,6 +202,7 @@ const StonePromptsScript := preload("res://hud/panels/stone_prompts.gd")
 const PactLineScript := preload("res://hud/panels/pact_line.gd")
 const LastDoorLineScript := preload("res://hud/panels/last_door_line.gd")
 const RunSwitchSignScript := preload("res://hud/panels/run_switch_sign.gd")
+const JoinSelectorsScript := preload("res://hud/panels/join_selectors.gd")
 const BossJoinPromptsScript := preload("res://hud/panels/boss_join_prompts.gd")
 ## How far under a seat's corner panel its boss's invitation prompt stands (Root's pixels).
 const UNDER_PANEL: float = 48.0
@@ -380,6 +381,8 @@ var _pact_line: PactLineScript = null
 var _last_door_line: LastDoorLineScript = null
 ## The run switch's sign in the hub (chamber runs CH1c, for the trial).
 var _run_switch_sign: RunSwitchSignScript = null
+## The selectors of the seats that join a run that is going (`join_selectors.gd`, node Root/JoinSelectors).
+var _join_selectors: JoinSelectorsScript = null
 ## The boss's invitation prompts (open-world OW12, `boss_join_prompts.gd`, node Root/BossJoinPrompts).
 var _boss_join_prompts: BossJoinPromptsScript = null
 ## Why a press in play did nothing, by each seat's corner panel (`refusal_notes.gd`, node Root/RefusalNotes).
@@ -672,6 +675,12 @@ func _ready() -> void:
 	root_control.move_child(_boss_join_prompts, _stone_prompts.get_index() + 1)
 	_boss_join_prompts.bind(events, input)
 	_boss_join_prompts.covers = _map_covers
+	_join_selectors = JoinSelectorsScript.new()
+	_join_selectors.name = "JoinSelectors"
+	_join_selectors.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root_control.add_child(_join_selectors)
+	root_control.move_child(_join_selectors, _panels[0].get_index())
+	_join_selectors.bind(events, input, get_node_or_null(^"/root/Registry") as RegistryScript)
 	_refusal_notes = RefusalNotesScript.new()
 	_refusal_notes.name = "RefusalNotes"
 	root_control.add_child(_refusal_notes)
@@ -704,7 +713,6 @@ func _ready() -> void:
 		ViewLater.hear(events.pad_wait_changed, _on_pad_wait_changed)
 		ViewLater.hear(events.player_joined, _on_player_joined)
 		ViewLater.hear(events.player_left, _on_player_left)
-		ViewLater.hear(events.join_held, _on_join_held)
 		ViewLater.hear(events.player_stats_changed, _on_stats_changed)
 		ViewLater.hear(events.room_entered, _on_room_entered)
 		ViewLater.hear(events.start_stone_changed, _on_start_stone_changed)
@@ -756,6 +764,7 @@ func _process(delta: float) -> void:
 		_boss_banner.step(delta)
 	step_staffs()
 	step_corners()
+	_join_selectors.step(delta, _corners.spots)
 	for reward in _rewards:
 		reward.step()
 	for merge in _merges:
@@ -928,6 +937,11 @@ func _under_panels() -> PackedVector2Array:
 	return _under_panel
 
 
+## The selectors of the seats that join (for tests and screenshots).
+func get_join_selectors() -> JoinSelectorsScript:
+	return _join_selectors
+
+
 func get_boss_join_prompts() -> BossJoinPromptsScript:
 	return _boss_join_prompts
 
@@ -983,6 +997,10 @@ func poll(delta: float = 1.0 / 60.0) -> void:
 		var map_now: bool = map_count > _seen_map[player]
 		_seen_map[player] = map_count
 		var dpad: int = _dpad_pressed(player)
+		if _join_selectors.is_open(player):
+			# It chooses its wizard: its presses are the selector's alone.
+			_end_poll(player)
+			continue
 		var had_menu: bool = _had_menu[player]
 		# Back and Start on a gamepad act as let go where they would open a menu, so holding both for the
 		# developer menu opens neither (`menus/dev/dev_combo.gd`).
@@ -1534,7 +1552,7 @@ func _refresh(player: int) -> void:
 
 ## `_refresh` on a view of `view` pixels (`step_corners` has it at hand).
 func _refresh_in(player: int, view: Vector2) -> void:
-	_panels[player].visible = _in_room and _joined[player] and not _covered(player, view)
+	_panels[player].visible = _in_room and _joined[player] and not _covered(player, view) and not _join_selectors.is_open(player)
 
 
 ## True while seat `player`'s open builder, inventory or reward menu lies over its corner panel, on
@@ -1583,13 +1601,6 @@ func _on_player_joined(player: int) -> void:
 		return
 	_joined[player] = true
 	_refresh(player)
-
-
-## Seat `player` waits to join (the party left the biome's start room) or no more (`join_held`): its
-## corner panel says so, and until when (`next_room`: the party's next room).
-func _on_join_held(player: int, held: bool, next_room: bool) -> void:
-	if player >= 0 and player < PLAYER_COUNT:
-		_panels[player].set_join_held(held, next_room)
 
 
 func _on_player_left(player: int) -> void:

@@ -66,10 +66,3 @@ func take() -> void:
 	await settle(10)
 	image = await grab()
 	save_crop(image, on_screen(beside + Vector2(0, -10)), "map_teleport_column_3", Vector2i(32, 24))
-	# Another player joins now: the party has left the start room, so it waits.
-	input.call("add_virtual_device", 2)
-	await settle(20)
-	if flow.call("get_wizard", 2) != null:
-		fail("the joiner got a wizard")
-		return
-	await shot("join_held")

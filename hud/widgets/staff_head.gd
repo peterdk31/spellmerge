@@ -12,18 +12,18 @@ const RAMPS: int = 4
 const HEAD: Rect2 = Rect2(15.0, 6.0, 16.0, 16.0)
 
 
-## Draw `head` (a head sheet; nothing for null) into `rect` on `canvas`, in player ramp `ramp`.
-static func draw(canvas: CanvasItem, head: Texture2D, rect: Rect2, ramp: int = 0) -> void:
+## Draw `head` (a head sheet; nothing for null) into `rect` on `canvas`, in player ramp `ramp`, at `alpha`.
+static func draw(canvas: CanvasItem, head: Texture2D, rect: Rect2, ramp: int = 0, alpha: float = 1.0) -> void:
 	if head == null:
 		return
 	var source: Rect2 = source_of(head, ramp)
 	if head.get_width() < source.end.x or head.get_height() < source.end.y:
 		# Not a sheet: the whole picture.
-		canvas.draw_texture_rect(head, rect, false)
+		canvas.draw_texture_rect(head, rect, false, Color(1.0, 1.0, 1.0, alpha))
 		return
 	var side: float = minf(minf(rect.size.x, rect.size.y), HEAD.size.x)
 	var at: Vector2 = (rect.get_center() - Vector2(side, side) * 0.5).round()
-	canvas.draw_texture_rect_region(head, Rect2(at, Vector2(side, side)), source)
+	canvas.draw_texture_rect_region(head, Rect2(at, Vector2(side, side)), source, Color(1.0, 1.0, 1.0, alpha))
 
 
 ## The head's square in `head`'s own pixels: the up column's frame of row `ramp`, at its art's detail.

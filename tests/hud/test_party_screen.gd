@@ -129,9 +129,12 @@ func test_a_pad_that_goes_frees_its_wizard() -> void:
 	_pad(3, JOY_BUTTON_A)
 	_pad(3, JOY_BUTTON_A)
 	check_equal(_party.spot(1).shows, SpotScript.Shows.PICKED, "picked")
-	_input.leave(1)
+	_input._on_joy_connection_changed(3, false)
 	_frames(1)
 	check_equal([_party.spot(1).shows, _party.choice.to_be_had()[1] != null], [SpotScript.Shows.EMPTY, true], "its wizard is to be had again")
+	_key(KEY_ENTER)
+	_key(KEY_ENTER)
+	check_equal(_started, [0], "and the other starts without it")
 
 
 func test_a_spot_fades_from_look_to_look() -> void:

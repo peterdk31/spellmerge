@@ -114,3 +114,17 @@ func test_the_menu_goes_on_with_a_saved_run() -> void:
 	check_equal(flow.chamber_doors.room, room, "in its room")
 	check(flow.get_wizard(0) == null and flow.left_players.has(0), "the first's wizard waits")
 	check(flow.get_wizard(1) != null and is_equal_approx(_wizard(1).health.health, 41.0), "the second's plays, as hurt as it was")
+
+
+## A saved run this build cannot read keeps nobody out: Play goes to the hub, and the file stays.
+func test_the_menu_goes_to_the_hub_with_a_run_it_cannot_read() -> void:
+	_slots.run_of(0).write("{\"no\": \"run\"}".to_utf8_buffer())
+	var menu := (load("res://hud/menus/main_menu/main_menu.tscn") as PackedScene).instantiate() as MenuScript
+	menu.slots = _slots
+	root.add_child(own(menu))
+	menu._on_play_pressed()
+	menu.picker.cards()[0].pressed.emit()
+	check(not menu.party.visible, "no party screen")
+	await process_frame
+	check_equal(flow.mode, FlowScript.MODE_HUB, "the hub")
+	check(_slots.run_of(0).exists(), "nothing is lost")

@@ -88,6 +88,7 @@ func open(saved: SavedRun, device: int = InputManagerScript.KEYBOARD) -> void:
 		spot.bind(input, registry)
 		spot.show_as(SpotScript.Shows.EMPTY, true)
 	visible = true
+	modulate.a = 0.0
 	set_process(true)
 	if input == null:
 		return
@@ -125,7 +126,11 @@ func step(delta: float) -> void:
 	if choice == null or input == null:
 		return
 	var changed: bool = false
+	modulate.a = move_toward(modulate.a, 1.0, delta / SpotScript.FADE_SECONDS)
 	for seat in SEATS:
+		if input.is_waiting(seat):
+			# Its gamepad is gone: nobody waits for it here, it presses to join again.
+			input.leave(seat)
 		if input.is_joined(seat) != choice.is_in(seat):
 			changed = true
 			if input.is_joined(seat):

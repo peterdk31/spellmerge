@@ -38,6 +38,8 @@ var _taken: Dictionary[String, Dictionary] = {}
 var _begun: Dictionary[String, Dictionary] = {}
 ## By record, the next item of the long list being written (`PIECE`).
 var _items: Dictionary[String, int] = {}
+## By record, the text of its members made so far (sorted).
+var _lines: Dictionary[String, PackedStringArray] = {}
 ## The text of the records written, made ahead (`encode_next`).
 var _texts: Dictionary[String, String] = {}
 
@@ -56,6 +58,7 @@ func take(name: StringName, object: Object) -> void:
 	_items.erase(String(name))
 	_records.erase(String(name))
 	_texts.erase(String(name))
+	_lines.erase(String(name))
 	_begun[String(name)] = {}
 	_taken[String(name)] = taken
 
@@ -71,17 +74,32 @@ func keep(name: StringName, object: Object) -> String:
 	return why
 
 
-## A piece of `encode`'s work (one member of a record, PIECE items of a long list, or one record's text): true while more is left, so the
-## drawn frames after a save's step do it a little at a time.
+## A piece of `encode`'s work (one member of a record or PIECE items of a long list, written, or one member's
+## text): true while more is left, so the drawn frames after a save's step do it a little at a time.
 func encode_next() -> bool:
 	if not _taken.is_empty():
 		_write_member(_taken.keys()[0] as String)
 		return true
 	for name: String in _records:
 		if not _texts.has(name):
-			_texts[name] = _plain(JSON.stringify(_records[name]))
+			_text_member(name)
 			return true
 	return false
+
+
+## One member more of the record `name`'s text, as `JSON.stringify` gives the whole; the text at the last.
+func _text_member(name: String) -> void:
+	var record: Dictionary = _records[name]
+	var members: Array = record.keys()
+	members.sort()
+	var parts: PackedStringArray = _lines.get(name, PackedStringArray())
+	if parts.size() < members.size():
+		var member: String = members[parts.size()]
+		parts.append("%s:%s" % [JSON.stringify(member), JSON.stringify(record[member])])
+		_lines[name] = parts
+	if parts.size() == members.size():
+		_texts[name] = _plain("{%s}" % ",".join(parts))
+		_lines.erase(name)
 
 
 func _write(name: String) -> void:
@@ -227,4 +245,5 @@ func decode(bytes: PackedByteArray) -> String:
 	_begun.clear()
 	_items.clear()
 	_texts.clear()
+	_lines.clear()
 	return ""

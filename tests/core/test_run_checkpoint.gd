@@ -357,3 +357,15 @@ func test_a_long_list_is_written_in_pieces() -> void:
 	var back := Every.new()
 	check_equal([read.give_back(&"every", back), saved.problem], ["", ""], "given back")
 	check_equal(RunKeep.write(back), RunKeep.write(made), "whole")
+
+
+## The text made a member at a time is the one JSON gives of the whole.
+func test_the_text_is_json_s_own() -> void:
+	var saved := RunCheckpoint.new()
+	saved.run = "run"
+	saved.take(&"every", _filled())
+	saved.take(&"inside", Inside.new())
+	var text: String = saved.encode().get_string_from_ascii()
+	for name: String in ["every", "inside"]:
+		var whole: String = RunCheckpoint._plain(JSON.stringify((saved.get(&"_records") as Dictionary)[name]))
+		check(text.contains('"%s":%s' % [name, whole]), "%s as the whole's text: %s" % [name, whole])

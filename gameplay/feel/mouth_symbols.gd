@@ -116,6 +116,10 @@ var _seen_told: int = -1
 var _seen_near: int = -1
 var _see_due: bool = true
 var _sees_left: int = 0
+## By mouth: the rooms told (`RoomHearing.told`) as what its sign wants was last worked out (UNREAD: never in this world). It
+## changes only with those and with whether a wizard is near, so a sign seen again with both the same wants what it did.
+var _wanted_for: PackedInt32Array = PackedInt32Array()
+const UNREAD: int = -2
 var asks_every_frame: bool = false
 ## The mouths read last: how many and the world they were found in (`RoomHearing.world`).
 var _read_mouths: int = -1
@@ -356,14 +360,19 @@ func _find_wizards(actor_table: ActorsScript, seats_here: int, grid: RoomGrid) -
 
 ## Mouth `mouth` read: whether a wizard is near it, and what it wants.
 func _see_mouth(mouth: int) -> void:
-	_near[mouth] = 0
+	var near: int = 0
 	for w in _wizards:
 		var on: int = _wizard_on[w]
 		if on != RoomGrid.NO_PLACE and on == mouths.room_of(mouth):
 			continue
 		if _wizard_at[w].distance_to(_middle[mouth]) <= SHOW_REACH or (on != RoomGrid.NO_PLACE and on == _walkway[mouth]):
-			_near[mouth] = 1
+			near = 1
 			break
+	var told_now: int = pieces.told() if pieces != null else 0
+	if near == _near[mouth] and _wanted_for[mouth] == told_now and not asks_every_frame:
+		return
+	_near[mouth] = near
+	_wanted_for[mouth] = told_now
 	_want_rows[mouth] = _wanted(mouth)
 	_want_done[mouth] = _done_wanted(mouth)
 	_note(mouth)
@@ -382,6 +391,8 @@ func _read(grid: RoomGrid, found: int, world_now: int, table: ActorsScript, seat
 	_walkway.resize(found)
 	_rows.resize(found)
 	_near.resize(found)
+	_wanted_for.resize(found)
+	_wanted_for.fill(UNREAD)
 	_want_rows.resize(found)
 	_want_done.resize(found)
 	_tells_done.resize(found)

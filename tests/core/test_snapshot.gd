@@ -37,6 +37,10 @@ const AFTER: int = 80
 const TOTEM_AFTER: int = 240
 ## Between the storm's casts (at 0, 0.2 and 0.5 s).
 const STORM_EARLY: int = 20
+## Where a body is marked, for so many steps of so long (`_mark_body`).
+const MARK_AT: Vector2 = Vector2(300.0, 200.0)
+const MARK_STEPS: int = 6
+const MARK_STEP: float = 1.0 / 60.0
 
 
 func test_a_staffed_fight_restored_plays_on_the_same() -> void:
@@ -497,6 +501,55 @@ func test_a_rolled_back_totem_is_its_rows_though_its_id_was_taken() -> void:
 	check(fight.entities.body_of_kind(&"totem", enemy.id) == null, "the enemy's totem is gone")
 	check_equal(fight.entities.count(EntitiesScript.TOTEM), 1, "one totem")
 	fight.free_all()
+
+
+## Regression (2026-12-30): a run's start set the stamps of the shots' hit memory (`_mark_stamp`,
+## state) back to 0 but left the last run's marks (`_target_mark`, DERIVED). As the new run's stamps
+## came to an old mark, a shot took a body it had never hit as already hit and passed it by, where
+## the same run in a fresh game, or restored from a snapshot, hit it.
+func test_a_run_after_another_hits_as_a_fresh_games() -> void:
+	for native: bool in [true, false] as Array[bool]:
+		var fresh: ProjectileManagerScript = _marking_manager(native)
+		var used: ProjectileManagerScript = _marking_manager(native)
+		# A piercing shot on a body for some steps marks it at each.
+		_mark_body(used)
+		check(used.spawn(0, MARK_AT, Vector2.ZERO, 1.0, 4.0, ProjectileManagerScript.LAYER_ENEMY, 3) >= 0, "a shot stands on the body")
+		for i in MARK_STEPS:
+			used.step(MARK_STEP)
+		check(used._mark_stamp >= MARK_STEPS, "it was marked at each step")
+		# The run ends: its body leaves (`begin_run` drops the row).
+		used._target_layer[0] = 0
+		used.begin_run()
+		var as_fresh: Array[bool] = _spent_of(fresh)
+		check(not as_fresh.has(false), "native %s: in a fresh game each shot is spent as it touches the body" % native)
+		check_equal(_spent_of(used), as_fresh, "native %s: and in a run after another" % native)
+
+
+## A projectile manager of no game, with `native` loops or GDScript's.
+func _marking_manager(native: bool) -> ProjectileManagerScript:
+	var manager := own(ProjectileManagerScript.new()) as ProjectileManagerScript
+	manager.native = native
+	manager.set_bounds(Rect2(0.0, 0.0, 640.0, 360.0))
+	return manager
+
+
+## A body registered with `manager` at MARK_AT, its first row.
+func _mark_body(manager: ProjectileManagerScript) -> void:
+	var body := own(Node2D.new()) as Node2D
+	root.add_child(body)
+	body.global_position = MARK_AT
+	manager.add_target(body, 10.0)
+
+
+## Whether each of 2 x MARK_STEPS shots, one a step on a new body in `manager`, was spent on it that step.
+func _spent_of(manager: ProjectileManagerScript) -> Array[bool]:
+	_mark_body(manager)
+	var spent: Array[bool] = []
+	for i in MARK_STEPS * 2:
+		var slot: int = manager.spawn(0, MARK_AT, Vector2.ZERO, 1.0)
+		manager.step(MARK_STEP)
+		spent.append(not manager.is_alive(slot))
+	return spent
 
 
 ## A shot restored draws as its card's body again (online-ready N12): which batch draws a card's

@@ -145,6 +145,10 @@ var _read_key: int = 0
 var _read_near: int = -1
 var _read_due: bool = true
 var _reads_left: int = 0
+## By mouth: the key (`_key_of`) what it wants was last worked out for (UNREAD: not yet): read again under the same key,
+## it wants the same.
+var _key_for: PackedInt64Array = PackedInt64Array()
+const UNREAD: int = -1
 var asks_every_frame: bool = false
 var _found_world: int = -1
 var _clock: float = 0.0
@@ -315,7 +319,7 @@ func _read_if_changed(grid: RoomGrid) -> void:
 	if asks_every_frame:
 		read(grid)
 		return
-	var key: int = (grid.view.answers() if grid != null else 0) * 31 + (pieces.told() if pieces != null else 0)
+	var key: int = _key_of(grid)
 	var near_now: int = near_places.changes if _by_place() else -1
 	if _read_due or key != _read_key or near_now != _read_near:
 		_read_due = false
@@ -325,6 +329,11 @@ func _read_if_changed(grid: RoomGrid) -> void:
 	if _reads_left > 0:
 		_reads_left -= 1
 		read(grid)
+
+
+## What a mouth wants is worked out from, told as one number: the grid view's seals and shut mouths and the joins told.
+func _key_of(grid: RoomGrid) -> int:
+	return (grid.view.answers() if grid != null else 0) * 31 + (pieces.told() if pieces != null else 0)
 
 
 ## Whether the mouths are read and drawn by the near places: the places gathered are those the
@@ -351,7 +360,13 @@ func way_of(mouth: int) -> int:
 
 ## What mouths `from` up to `to` want from `grid` (`read`).
 func _read_mouths(grid: RoomGrid, from: int, to: int) -> void:
+	if from >= to:
+		return
+	var key: int = _key_of(grid)
 	for mouth in range(from, to):
+		if _key_for[mouth] == key and not asks_every_frame:
+			continue
+		_key_for[mouth] = key
 		var way: int = _ways[mouth]
 		if pieces != null and pieces.is_join_hidden(way):
 			_sealed[mouth] = 0
@@ -566,6 +581,8 @@ func _size_lists() -> void:
 	_seal.fill(0)
 	_open.resize(n)
 	_open.fill(0)
+	_key_for.resize(n)
+	_key_for.fill(UNREAD)
 	_sealed.resize(n)
 	_sealed.fill(0)
 	_moving.resize(n)

@@ -408,3 +408,24 @@ func test_a_biome_map_and_a_world_answer_the_same_interface() -> void:
 	check_equal(GraphBuilder.depths(map.joined()), map.depths, "the graph builder's depths are the map's")
 	check_equal(world.nodes(), world.biomes(), "the world's nodes are its biomes")
 	check(GraphBuilder.is_tree(world.joined()), "the world's main joins are a tree")
+
+
+## A world's one map taken apart (a saved run has no more) is the world again: joined up it is the same map,
+## each place's own map as it was made but for where it stands.
+func test_a_combined_world_comes_apart_again() -> void:
+	for seed_value in [1, 2]:
+		var world: WorldMap = _world(_holding(3), seed_value)
+		var whole: BiomeMap = world.combined()
+		var again: WorldMap = WorldMap.apart(whole)
+		check(again != null and again.combined().same_as(whole), "seed %d: the same map" % seed_value)
+		if again == null:
+			continue
+		check_equal([again.biomes(), again.pockets(), again.joins()], [world.biomes(), world.pockets(), world.joins()], "its places, pockets and joins")
+		for biome in world.biomes():
+			var own: BiomeMap = again.biome_maps[biome]
+			check_equal(own.depths, world.biome_maps[biome].depths, "each room as deep in its place")
+			check_equal(own.room_kinds, world.biome_maps[biome].room_kinds, "and of its kind")
+		whole.room_biomes[0] = 1
+		check(WorldMap.apart(whole) == null, "rows that are no world's come to none")
+	var alone: BiomeMap = _world(_holding(1), 1).start_biome()
+	check(WorldMap.apart(alone).combined().same_as(alone), "one place's map is its world")

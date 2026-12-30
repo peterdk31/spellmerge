@@ -125,7 +125,7 @@ Go through things in an order of your own (bodies by actor id, shots by slot, ro
 
 ## Run saves
 
-- A run left and continued later is a **checkpoint**, not a snapshot: named plain values taken at a room's start, that later builds still read ([docs/milestones/run-saves.md](../../docs/milestones/run-saves.md)). Flow takes one as a chamber run enters a new room, for whoever hears `run_checkpoint_told` (nobody in play yet), and goes on from one (gameplay/flow/README.md); world runs are RS3.
+- A run left and continued later is a **checkpoint**, not a snapshot: named plain values taken at a room's start, that later builds still read ([docs/milestones/run-saves.md](../../docs/milestones/run-saves.md)). Flow takes one as a run enters a new room, for whoever hears `run_checkpoint_told` (nobody in play yet), and goes on from one (gameplay/flow/README.md).
 - A script says what a saved run keeps of it: `const SAVED` (kept) and `const ANEW` (a continued run starts without it), beside its other lists. Once it has either, every state member is in exactly one of the two. No node, body or actor id in `SAVED`.
 - `RunKeep.write(object)` / `read(record, object, name) -> String` walk `SAVED`; no save code of your own. The reader is strict and changes nothing when it finds a problem; an object may check its values together, `func saved_problem() -> String` (which also fills a new by-place list an older save lacks). `write` names what `read` would refuse, and such a run is not to be saved.
 - `RunCheckpoint` gathers the records by name (`keep`, `give_back`) and is the bytes (`encode`, `decode`): JSON, never `bytes_to_var`. The file is `RunFile`'s ([core/save/README.md](../save/README.md)).
@@ -133,7 +133,7 @@ Go through things in an order of your own (bodies by actor id, shots by slot, ro
 - An area with something to keep hears `run_checkpoint_asked` (`checkpoint.take(RECORD, object)`: a copy only, changing nothing; the listener writes it after the step, a record a frame with `write_next()`, and `problem` is whole once all is written) `run_checkpoint_tried` (`checkpoint.try_on(RECORD, object)`: whether it can be read, before the start touches anything) and `run_checkpoint_given` (`give_back`, then its views told and `rebuild_derived()`). What a run's start rolls is taken from `sim.resumes` instead, set only while a saved run is started. `RunStart` is the run's seed, unlocks and meta, which `Tick.begin_run(resumes)` applies; its rules are the machine's as it goes on. `KeptWizard` is one seat's wizard.
 - A continued run is a recording's start like any other (`Replay.CONTINUES`): the header holds the save. Online sends no such header yet.
 - **Renaming** a member in `SAVED` loses it in every older save: keep the name, or raise `RunCheckpoint.VERSION` and read the old one. A new version adds its fixture, `tests/core/fixtures/run_saves/v<n>.json`; the old ones are never made again.
-- Tests: `tests/core/test_run_keep_declared.gd`, `test_run_checkpoint.gd`, `test_run_file.gd`, `test_run_start.gd`, `tests/gameplay/flow/test_run_continue.gd` (the run that went on and the continued one compared).
+- Tests: `tests/core/test_run_keep_declared.gd`, `test_run_checkpoint.gd`, `test_run_file.gd`, `test_run_start.gd`, `tests/gameplay/flow/test_run_continue.gd` and `test_world_continue.gd` (the run that went on and the continued one compared).
 
 ## Input (N2)
 

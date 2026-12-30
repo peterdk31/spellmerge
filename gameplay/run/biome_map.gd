@@ -326,6 +326,36 @@ func room_behind(place: int, shapes: Dictionary) -> int:
 	return first
 
 
+## Whether its rows are a world's (`WorldMap.combined`): the biomes in order, each with rooms and an id,
+## no biome's own bridge or rune leaving it and every join between two biomes that are no pockets, the
+## pockets last and each with its row.
+func is_world_shaped() -> bool:
+	if room_biomes.size() != rooms() or bridge_joins.size() != bridges() or rooms() == 0 or room_biomes[0] != 0:
+		return false
+	for room in range(1, rooms()):
+		if room_biomes[room] != room_biomes[room - 1] and room_biomes[room] != room_biomes[room - 1] + 1:
+			return false
+	if biome_ids.size() != biome_count() or pocket_hosts.size() != pockets() or pocket_lifts.size() != pockets():
+		return false
+	if (pocket_first < 0 and pockets() > 0) or (pocket_first >= 0 and (pocket_first == 0 or pocket_first + pockets() != biome_count())):
+		return false
+	for host: int in pocket_hosts:
+		if host < 0 or host >= world_biomes():
+			return false
+	for source: int in pocket_sources:
+		if source >= first_room(world_biomes()):
+			return false
+	for bridge in bridges():
+		var a: int = biome_of(end_room(bridge, 0))
+		var b: int = biome_of(end_room(bridge, 1))
+		if (a == b) != (join_of(bridge) == JOIN_NONE) or (a != b and maxi(a, b) >= world_biomes()):
+			return false
+	for rune in runes():
+		if biome_of(rune_room(rune, 0)) != biome_of(rune_room(rune, 1)):
+			return false
+	return true
+
+
 ## Bridge `bridge`'s mark (JOIN_*: JOIN_NONE for a biome's own bridge).
 func join_of(bridge: int) -> int:
 	return bridge_joins[bridge] if bridge >= 0 and bridge < bridge_joins.size() else JOIN_NONE

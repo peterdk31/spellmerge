@@ -1,6 +1,6 @@
 # Run saves: leave a run and come back to it
 
-Status: RS1 (the checkpoint, its reader and its file) and RS2 (chamber runs are told as they enter a room, and go on from that) built, 2026-12-30. RS3 (world runs) is next. Nothing in play saves or continues yet. The owner, the same day: "Just build it, when the plan is ready", so every step is built in turn, each on top of the last, and small questions are decided under "Decided for the owner".
+Status: RS1 (the checkpoint, its reader and its file), RS2 (chamber runs are told as they enter a room, and go on from that) and RS3 (world runs the same) built, 2026-12-30. RS4 (updates, wizards nobody took, another number of players) is next, then joining a run that is going. Nothing in play saves or continues yet. The owner, the same day: "Just build it, when the plan is ready", so every step is built in turn, each on top of the last, and small questions are decided under "Decided for the owner".
 
 ## What the owner asked (2026-12-30)
 
@@ -36,14 +36,14 @@ A run is saved as a **checkpoint**: named values, no live state, taken in the mo
 | --- | --- | --- |
 | The start | seed, rules, unlocks and meta by name, the run's definition, players it was made for | |
 | Map (Run) | every row of the map, each room's fight as told, the cage, the tally, the unlock's bosses | |
-| Rooms (Flow) | the room entered; entered, cleared and seen rooms; opened gates, locks and rocks; keys and where they lie; joins, pockets, islands; solved puzzles and tricks; each biome's fixed scale | a fight under way in another room (co-op): its foes are fresh |
+| Rooms (Flow) | the room entered, and in a world where the first wizard came in; entered, cleared and seen rooms; opened gates, locks and rocks; keys and where they lie; joins, pockets, islands; solved puzzles and tricks; each biome's fixed scale | a fight under way in another room (co-op): its foes are fresh |
 | Each seat | loadout (staffs, cards, levels, sigils, relics worn, potions, coins, quick slots), health, staff mana, recharges | statuses, shots, totems, a possession |
 | Rewards, Items | rewards not taken yet, shelves with what is sold, rerolls, pools, every roll counter, items, coins and Runedust on the floor | |
 | Progression | the run's facts for deeds, the Runedust counted | |
-| The look | | broken furniture, floor marks, burnt cover (a cleared room's candles are lit again) |
+| Props (Flow, a world's) | which are gone or in another state (a barrel broken, a candle lit), in the rooms entered | how hurt one still standing is |
+| The look | | floor marks, bodies lying |
 
 - **Next rewards are the same** as in the run that went on, since rolls depend on the seed and the saved counters, not on time. Foes' drops are keyed by the body's birth number, so the actor table's count is saved too.
-- **Furniture:** I found no prop that drops anything, so whole barrels in a cleared room give nothing. If one ever does, its room's broken props must be saved.
 - **A downed wizard** comes back standing, with the health a revive gives.
 
 ## Where the pieces live
@@ -112,7 +112,7 @@ Nothing is written to a player's disk until continuing works, since every merge 
 
 1. **RS1:** the checkpoint, its reader, the `SAVED` lists and their test, `RunFile`. No change in play.
 2. **RS2:** chamber runs put forward from a checkpoint; the new start, the replay header.
-3. **RS3:** world runs: gates, keys, joins, pockets, shops, the floor. A fight under way in another room starts fresh, so its drops (`Loot._due`, `_left`) must be laid again as at its start.
+3. **RS3:** world runs: gates, keys, joins, pockets, shops, the floor. The rooms are filled from the saved map alone (`WorldMap.apart`).
 4. **RS4:** updates; wizards nobody took, new players, another number of players; joining a run that is going, with the selector in the corner (a PR of its own when it grows large).
 5. **RS5:** the save keeper writes and removes; stats and Runedust once; the write measured on the web.
 6. **RS6:** the party screen.
@@ -132,13 +132,16 @@ Nothing is written to a player's disk until continuing works, since every merge 
 ## To measure
 
 - **The write on the web.** `user://` is kept in IndexedDB and synced after the write, so a tab closed in that moment should leave the old save. Checked in RS5 by closing the page during writes.
-- **The capture in the step**, on the web and with the largest world. A chamber run on the development machine (2026-12-30): 11 ms when the step wrote it as JSON, so the step only copies now (`RunCheckpoint.take`), 1.2 to 1.8 ms. Writing it after takes about 7 ms, 5 of them the map, a record at a time (`write_next`), and the text 1.5 to 2 ms more.
+- **The capture in the step**, on the web and with the largest world. A chamber run on the development machine (2026-12-30): 11 ms when the step wrote it as JSON, so the step only copies now (`RunCheckpoint.take`), 1.2 to 1.8 ms. Writing it after takes about 7 ms, 5 of them the map, a record at a time (`write_next`), and the text 1.5 to 2 ms more. A world of 129 rooms: 1.5 ms copied, about 8 ms written, 2 ms the text, 39 KB.
 
 ## Decided for the owner
 
 Small questions decided while building, by the owner's words above:
 
-- **Bodies lying in a room** and its broken furniture are not saved: a room you left and come back to is tidy.
+- **Bodies lying in a room** and marks on its floor are not saved. In a world, what you broke stays broken and what you lit stays lit.
+- **The party goes on together**: whoever was elsewhere in a world arrives beside the one who came into the new room.
+- **A fight still going on in another room of a world** (only with several players) begins again with all its foes when somebody comes back to it. Cards it has dropped already are not dropped again.
+- **A trick of the Magician's half played** is played again from its start; in the card trick, once somebody has given a card, it is over.
 - **A continued run goes on with what it began with**: its seed, unlocks and what the hub had built then. Its rules (`SessionRules`: the tick rate, the shot cap and the like) are today's.
 - **The run's first room is not saved.** Nothing has happened there yet; the first save is at the first new room.
 - **Bodies that walk with a wizard** (a soul, a summon) are not saved: the wizard comes back without them.

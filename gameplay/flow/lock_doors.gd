@@ -83,6 +83,10 @@ const TOUCH_REACH: float = 8.0
 ## by seat, the door its hint was last told (`key_needed_shown`: view only, told again after a restore).
 const DERIVED: Array[StringName] = [&"events", &"_mouths", &"_rocks", &"_needed"]
 
+## A saved run keeps (`RunKeep`, by `KeptWorld`) which doors opened, and each key; the doors are the map's.
+const SAVED: Array[StringName] = [&"opened", &"key_drops", &"key_states", &"key_at"]
+const ANEW: Array[StringName] = [&"rules", &"elements", &"door_rooms", &"door_bridges", &"door_ends", &"touch_elements", &"touch_at", &"touch_radii"]
+
 var events: EventsScript = null
 ## Each room's rule (RULE_*), by its number; 1 in `opened` once it opened; a secret room's element.
 var rules: PackedByteArray = PackedByteArray()
@@ -160,6 +164,14 @@ func begin(map: BiomeMap, room_rules: PackedByteArray, room_elements: Array[Stri
 	key_states.fill(KEY_WAITING)
 	key_at.resize(key_drops.size())
 	key_at.fill(Vector2.ZERO)
+
+
+## What is wrong with what a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	for key in key_drops.size():
+		if key_drops[key] < 0 or key_drops[key] >= opened.size() or key_states.size() <= key or key_states[key] > KEY_TAKEN:
+			return "a key of no room, or in no state"
+	return RunKeep.uneven(self, [[&"key_drops", &"key_states", &"key_at"]])
 
 
 ## The rooms of `map` the party reaches from its start room (0) without passing a locked door (a

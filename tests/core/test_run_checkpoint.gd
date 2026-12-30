@@ -221,6 +221,20 @@ func _check_saved(read: RunCheckpoint, what: String) -> void:
 
 
 ## What the reader would refuse is not written, and is named.
+func test_one_put_into_another() -> void:
+	var from := Every.new()
+	from.whole = 7
+	from.ints = PackedInt32Array([1, 2])
+	from.ids = [&"a"]
+	var to := Every.new()
+	check(not RunKeep.put(from, to) and to.whole == 0, "lists of other lengths: nothing is changed")
+	to.ints = PackedInt32Array([0, 0])
+	to.ids = [&"b"]
+	check(RunKeep.put(from, to), "as long: put")
+	from.ints[0] = 9
+	check_equal([to.whole, to.ints, to.ids], [7, PackedInt32Array([1, 2]), [&"a"] as Array[StringName]], "each a copy")
+
+
 func test_what_cannot_be_read_is_not_kept() -> void:
 	var made: Every = _filled()
 	made.id = &"ns:thing"

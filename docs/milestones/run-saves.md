@@ -6,6 +6,12 @@ Status: design, nothing built yet (2026-12-30).
 
 "I need to be able to leave runs and come back later. The game should save when entering a new room, and I should continue directly when starting that save again".
 
+## The owner's answers (2026-12-30, told by the orchestrator)
+
+1. Leaving in the middle of a fight, to try it again too: "Yes, start the room again".
+2. "When starting a saved game. There should be a screen after clicking the save, with spots for 4 players. They can then join again if they want to, or a subset can join and start".
+3. "In the run, you pick "Give up run" and are asked if you're sure. It counts as a lost run, and you keep what you've earned for the hub, just like when you die." Only from the pause menu, never on the save picker.
+
 ## The choice: a checkpoint as data, with the map in it
 
 A run is saved as a **checkpoint**: named values, no live state, taken in the moment a room is first entered and before anything of that room begins. Not a `Snapshot`, and not the seed alone.
@@ -41,7 +47,7 @@ A run is saved as a **checkpoint**: named values, no live state, taken in the mo
 
 ## Continuing
 
-1. Play on a slot with a run sends the slot, then a new start, `run_continue_requested`, in place of `hub_requested`.
+1. Play on a slot with a run opens the party screen. Its start sends a new start, `run_continue_requested`, in place of `hub_requested`.
 2. The frames service hands the checkpoint to the run's start as it does the party and the meta, and writes it in a recording's header (a new replay format). So a continued run still replays and stays the same on every machine.
 3. The run area tells the saved map and fights by today's events (`run_room_filled`, `run_biome_chosen`) in place of making them. Flow lays them in its ordinary parts, behind the loading screen.
 4. The areas take their sections back, the party stands at the entrance of the saved room, and the room is entered. From there everything is ordinary play.
@@ -59,15 +65,25 @@ A run is saved as a **checkpoint**: named values, no live state, taken in the mo
 
 ## Several players and online
 
-- The seats that have a controller start. A saved seat without one keeps its wizard's things (`LeftPlayers`, as for a player who leaves today).
-- **Conflict with a rule:** since 2026-11-19 nobody can join once the party has left the start room, so a second player who picks up a controller after Play could never get in. My default: a seat of the save may join until the party enters the next new room.
+**The party screen** stands between the save picker and the run, for every save with a run in it.
+
+- **Four spots, one a seat.** A spot is the seat itself, so a wizard keeps its colour. A spot with a saved wizard shows it: colour, look, staffs, health. The others are empty.
+- **Who chose the save has joined already**, on the first saved wizard, so alone it is one more press to start.
+- **A press joins** on the first free saved wizard, else the first empty spot. Left and right move among the free spots; back leaves the spot. Any joined player starts the run with those who are there.
+- **Parts used:** the input manager can already seat a device on any free seat (`join_as`, `leave`). Joining by itself, the keyboard only takes this machine's first seat, so the keyboard elsewhere gets its own tests (an unplugged pad, the handover to a gamepad).
+- **An empty spot taken** is a new player, who starts as one who joins mid-run does today (the Armory's default build).
+- **A saved wizard nobody took** stays in the checkpoint and out of the room (`LeftPlayers`, as for a player who leaves). Every later save holds it again, health included, so nothing is lost, shared out or doubled.
+- **Joining later** follows today's rule (2026-11-19): in a chamber run with the party's next move, in a world run not before the run ends. In a chamber run the seat then takes up its saved wizard. The screen is where a party gathers, so the rule needs no exception.
+- **Foes for those who play:** the saved map holds foes bought for the number of players it was made for. When another number continues, the rooms not entered yet are filled again for them by the run's own rules, with the map's rooms and doors kept. With the same number nothing is touched.
 - **Online:** the host's machine writes the save for free, and the host can continue it alone with Play. Continuing it as a host with guests is a later step. Until then Host on such a slot asks first, since a new run there replaces the saved one.
 
 ## The menus
 
+- **Party screen:** above.
 - **Save picker's card:** "Continue: The Crypt, room 7 · World run · 2 players" as its first line.
-- **Pause menu:** "Main menu" with "Your run is saved" under it, and "Give up run", which asks first. Giving up ends the run as lost, writes its tally and goes to the hub.
-- Pictures go to the orchestrator before that PR.
+- **Pause menu:** "Main menu" with "Your run is saved" under it, and "Give up run", which asks first. Giving up ends the run as lost, exactly as dying does: its tally is written, what was earned for the hub is kept, and the party goes there.
+- **Deleting a slot** is a hold today and asks nothing (only overwriting asks). While a slot with a run is held, the prompt says that the run in progress goes too; the overwrite question says the same.
+- Pictures go to the orchestrator before their PRs: the card, the pause menu, and the party screen alone and with three saved wizards of whom two have joined.
 
 ## Steps
 
@@ -76,10 +92,11 @@ Nothing is written to a player's disk until continuing works, since every merge 
 1. **RS1:** the checkpoint, its reader, the `SAVED` lists and their test, `RunFile`. No change in play.
 2. **RS2:** chamber runs put forward from a checkpoint; the new start, the replay header.
 3. **RS3:** world runs: gates, keys, joins, pockets, shops, the floor.
-4. **RS4:** updates and missing players.
+4. **RS4:** updates; wizards nobody took, new players, another number of players.
 5. **RS5:** the save keeper writes and removes; stats and Runedust once; the write measured on the web.
-6. **RS6:** the card, Play continuing, the pause menu. This turns it on, so RS5 and RS6 merge together.
-7. **RS7:** continuing as an online host, if wanted.
+6. **RS6:** the party screen.
+7. **RS7:** the card, Play continuing, the pause menu, giving up. This turns it on, so RS5 to RS7 merge together.
+8. **RS8:** continuing as an online host, if wanted.
 
 ## Tests
 
@@ -87,6 +104,7 @@ Nothing is written to a player's disk until continuing works, since every merge 
 - A save from every earlier version kept as a fixture and read by every later build.
 - A cut, changed or foreign file: refused with a reason, the old save kept.
 - An enemy, a card and a room template taken away: each of the three update cases.
+- Three saved, two continue: the third's things unchanged through two more saves, then taken up. Every spot joined, left and moved to by keyboard and by gamepad.
 - The end counted once, and Runedust paid once, through a stop at every write.
 
 ## To measure
@@ -96,6 +114,5 @@ Nothing is written to a player's disk until continuing works, since every merge 
 
 ## Open questions for the owner
 
-1. May a saved player who picks up a controller late still join, until the next new room? (My default: yes; it bends the rule of 2026-11-19.)
-2. Should a world run also save when a room is cleared? It would lose less after going back through old rooms. (My default: no, only at new rooms, as asked.)
-3. Continuing a run as an online host with guests: wanted now or later? (My default: later.)
+1. Should a world run also save when a room is cleared? It would lose less after going back through old rooms. (My default: no, only at new rooms, as asked.)
+2. Continuing a run as an online host with guests: wanted now or later? (My default: later.)

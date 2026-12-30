@@ -671,6 +671,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 		ViewLater.hear(_events.run_ended, _on_run_ended)
 		ViewLater.hear(_events.run_begun, _on_run_begun)
 		ViewLater.hear(_events.run_outcome_decided, _on_run_outcome_decided)
+		ViewLater.hear(_events.ending_opened, _on_ending_opened)
 		ViewLater.hear(_events.hub_changed, _on_hub_changed)
 		ViewLater.hear(_events.main_menu_requested, _on_main_menu_requested)
 		ViewLater.hear(_events.seat_leave_requested, _on_seat_leave_requested)
@@ -1014,9 +1015,9 @@ func _show_run(next: Page) -> void:
 	_leave.set_meta(BASE_TEXT_META, (LEAVE_KEPT_TEXT if _in_run else LEAVE_TEXT) % (maxi(owner_player, 0) + 1))
 
 
-## How many play on this machine.
+## How many play on this machine (online, not those on another's).
 func _players_here() -> int:
-	return _input.joined_count() if _input != null else 0
+	return _input.own_joined_count() if _input != null else 0
 
 
 ## The card's height eased (Smooth) to what the page shown needs, from the height drawn now
@@ -1133,6 +1134,16 @@ func _on_run_begun(_run_id: StringName, _players: int) -> void:
 
 ## Won or lost already: nothing to save or give up any more.
 func _on_run_outcome_decided(_victory: bool) -> void:
+	_leave_run()
+
+
+## The last boss fell: the run is as good as won (Main menu counts it so), though what lies there may still be taken.
+func _on_ending_opened(_seat: int, _fell_at: Vector2, _ticks: int, _fresh: bool, _farewell: bool) -> void:
+	_leave_run()
+
+
+## There is no run any more to give up or to go on with; a menu open shows it.
+func _leave_run() -> void:
 	_in_run = false
 	if is_open():
 		if page == Page.GIVE_UP:
@@ -1153,7 +1164,7 @@ func _on_seat_leave_requested(player: int) -> void:
 func _go_home_if_empty(player: int) -> void:
 	_going_home = false
 	refresh()
-	if _input != null and _input.joined_count() == 0:
+	if _input != null and _players_here() == 0:
 		_events.main_menu_requested.emit(player)
 
 

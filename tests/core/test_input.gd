@@ -505,6 +505,13 @@ func test_the_keyboard_moves_the_machines_seat() -> void:
 	check(manager.get_move(1).y < -0.5 and manager.get_move(0) == Vector2.ZERO, "the keyboard moves P2")
 
 
+func test_only_real_devices_are_this_machines_own_players() -> void:
+	manager.join_as(0, 0)
+	manager.add_virtual_device(1)
+	check_equal(manager.joined_count(), 2, "two seats are taken")
+	check_equal(manager.own_joined_count(), 1, "one of them by this machine's own player")
+
+
 func test_a_virtual_device_takes_another_machines_seat() -> void:
 	manager.set_own_seats(1, 1)
 	_join_keyboard()

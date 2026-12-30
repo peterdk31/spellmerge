@@ -309,6 +309,16 @@ func joined_count() -> int:
 	return count
 
 
+## How many of the seats joined are this machine's own players': its real devices, never a virtual one (a bot's, or
+## online another machine's player).
+func own_joined_count() -> int:
+	var count: int = 0
+	for device in _devices:
+		if device != NO_DEVICE and not is_virtual(device):
+			count += 1
+	return count
+
+
 ## Join a real device (the keyboard or a gamepad). Returns the player index, or
 ## NO_PLAYER if the device already joined, is not allowed that slot, or the game
 ## is full. With `provisional`, a keyboard holds P1 only until a gamepad wants it (see the top).

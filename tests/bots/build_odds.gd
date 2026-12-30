@@ -43,7 +43,7 @@ func _initialize() -> void:
 	for id: String in _variants:
 		var from: int = Time.get_ticks_msec()
 		var tally := Tally.new(bench.play(Variants.of(id, bench.world.registry), meta, targets, _seed, _runs))
-		rows.append(tally.compare_row(id, cards))
+		rows.append(tally.compare_row(id))
 		if not _short:
 			print("\n## %s: %s\n%s" % [id, Variants.title_of(id), tally.report(cards)])
 		printerr("%s: %d runs in %.1f s" % [id, tally.records.size(), float(Time.get_ticks_msec() - from) / 1000.0])

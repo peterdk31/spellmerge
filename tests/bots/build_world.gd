@@ -5,7 +5,7 @@ extends RefCounted
 ## area's own. What is chosen is no business of this file (build_player.gd).
 
 const Fixture := preload("res://tests/gameplay/player/wizard_fixture.gd")
-const RewardsScript := preload("res://gameplay/rewards/rewards.gd")
+const RewardsScript := preload("res://tests/bots/build_rewards.gd")
 const Targets := preload("res://tests/bots/build_targets.gd")
 const RunScript := preload("res://gameplay/run/run.gd")
 
@@ -21,6 +21,10 @@ var rewards: RewardsScript = null
 var wizards: Array[Actor] = []
 ## What-if `simple` (build_variants.gd): the loot counts no fight.
 var fresh_loot: bool = false
+## What-if `works`: how strongly cards lean toward those that work with the party's (build_rewards.gd).
+var works_lean: float = 0.0
+var _builder: StaffBuilder = null
+var _bench: ItemStack = null
 var _fixture: Fixture = null
 var _pool: ContentPool = null
 ## What each seat holds, counted once until something changes hands (null: count it again).
@@ -37,6 +41,8 @@ func _init(root: Node, players: int) -> void:
 	rewards.projectiles = _fixture.projectiles
 	rewards.spells = _fixture.spells
 	rewards.registry = _fixture.registry
+	_builder = RunScript.elite_builder(registry, ContentPool.whole(registry).cards())
+	_bench = ItemStack.of_staff((registry.call(&"get_resource", StarterBuild.FOLDER, Targets.all()[0].starter) as StarterBuild).staffs.back().staff)
 	root.add_child(rewards)
 	for seat in players:
 		wizards.append(_fixture.wizard(seat))
@@ -54,6 +60,10 @@ func begin(sim: Sim, starters: Array[StarterBuild], stats: Array[StatChange]) ->
 	_pool = sim.pool_of(registry)
 	rewards.sim = sim
 	rewards.begin_run()
+	# After it: a run's start makes every member it does not know anew.
+	rewards.works_lean = works_lean
+	rewards.builder = _builder
+	rewards.bench = _bench
 	for seat in wizards.size():
 		wizards[seat].inventory.wear_loadout(starters[seat].loadout(registry), registry)
 	_fixture.bus.run_stats_ruled.emit(stats)

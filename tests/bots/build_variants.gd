@@ -7,7 +7,15 @@ const TODAY: StringName = &"today"
 ## The doors with a theme.
 const THEMED: Array[StringName] = [&"chamber_fire", &"chamber_melee", &"chamber_elements", &"chamber_triggers"]
 const MODIFIERS: StringName = &"chamber_modifiers"
-## What the fight for triggers is, the modifiers' door is made after.
+const CARRIERS: StringName = &"chamber_carriers"
+## The modifiers in four families, a door for each: more shots, how they fly, how hard they hit, what they do besides.
+const FAMILIES: Dictionary[StringName, Array] = {
+	&"chamber_volley": [&"plus_two", &"plus_three", &"nova", &"penta", &"broadside", &"mirror", &"echo", &"fence", &"totem", &"skyfall", &"double", &"triple", &"burst"],
+	&"chamber_flight": [&"homing", &"second_look", &"orbit", &"return", &"curl", &"spiral", &"bounce", &"linger", &"slow", &"faster", &"ghost", &"sniper", &"hold"],
+	&"chamber_might": [&"bigger", &"overcharge", &"charge", &"heavy", &"lumber", &"growth", &"jolt", &"pierce", &"chain", &"blast", &"plow", &"reach", &"faster_casting"],
+	&"chamber_trickery": [&"barrier", &"deflect", &"magnet", &"point_blank", &"possess", &"pull", &"recoil", &"reel", &"second_chance", &"shield", &"siphon", &"spill", &"sticky", &"taunt", &"zap"],
+}
+## The door the new ones are made after.
 const LIKE: StringName = &"chamber_triggers"
 const SHELF: StringName = &"shelf"
 const FULLER_SHELF: StringName = &"shelf_fuller"
@@ -17,6 +25,9 @@ const TITLES: Dictionary[StringName, String] = {
 	&"lean": "Build lean three times as strong (`loot_lean` 6, not 2)",
 	&"doors": "Themed doors twice as likely, three of each a level at the most",
 	&"modifiers": "A door for modifiers (as likely as triggers', two a level)",
+	&"families": "A door for each of four families of modifiers (volley, flight, might, trickery), one of each a level",
+	&"carriers": "A door for carriers (as likely as triggers', two a level)",
+	&"works": "Cards that work with what the party holds up to four times as likely",
 	&"rerolls": "Three reward rerolls at the start, not one",
 	&"drawn": "Themed doors drawn toward what the party holds",
 	&"choices": "Four choices in a chest, not three",
@@ -38,6 +49,10 @@ class Variant:
 	var door_lean: float = 0.0
 	## Each door of a chest of cards shows one of them.
 	var named: bool = false
+	## How strongly chests and altars lean toward cards that work with the party's (`build_rewards.gd`; 0: not at all).
+	var works_lean: float = 0.0
+	## The theme a card belongs to besides its own while it is measured, by card.
+	var themes: Dictionary[StringName, StringName] = {}
 	## The table a shop sells from instead of its own (empty: its own).
 	var shelf: StringName = &""
 	## How often a chest of cards holds the card its player wants most (0: never but by its rolls).
@@ -60,10 +75,19 @@ class Variant:
 	func add_content(registry: Node) -> void:
 		for row: Array in content:
 			registry.call(&"add", row[0], row[1])
+		for id: StringName in themes:
+			var card: SpellComponent = _card(registry, id)
+			card.themes = card.themes + ([themes[id]] as Array[StringName])
 
 	func remove_content(registry: Node) -> void:
 		for row: Array in content:
 			registry.call(&"remove", row[0], (row[1] as Resource).get(&"id"))
+		for id: StringName in themes:
+			var card: SpellComponent = _card(registry, id)
+			card.themes = card.themes.filter(func(theme: StringName) -> bool: return theme != themes[id])
+
+	func _card(registry: Node, id: StringName) -> SpellComponent:
+		return registry.call(&"get_resource", &"spells", id) as SpellComponent
 
 
 ## The variant `id` (joined ones apart by a plus; null: one of them is unknown), what it adds made from `registry`.
@@ -79,8 +103,19 @@ static func of(id: StringName, registry: Node) -> Variant:
 			&"doors":
 				made.level_changes.append(_more_themed_doors)
 			&"modifiers":
-				made.content.append_array(_modifier_door(registry))
-				made.level_changes.append(_with_modifier_door)
+				made.content.append_array(_door(registry, MODIFIERS, [&"modifier", &"multicast"], &""))
+				made.level_changes.append(_with_door.bind(MODIFIERS, 2.0, 2))
+			&"families":
+				for family: StringName in FAMILIES:
+					made.content.append_array(_door(registry, family, [], family))
+					made.level_changes.append(_with_door.bind(family, 1.0, 1))
+					for card: StringName in FAMILIES[family]:
+						made.themes[card] = family
+			&"carriers":
+				made.content.append_array(_door(registry, CARRIERS, [&"carrier"], &""))
+				made.level_changes.append(_with_door.bind(CARRIERS, 2.0, 2))
+			&"works":
+				made.works_lean = 3.0
 			&"rerolls":
 				made.stats.append(StatChange.make(&"start_reward_rerolls", 2.0))
 			&"drawn":
@@ -120,24 +155,24 @@ static func _more_themed_doors(level: ChamberRules) -> void:
 			line.max_per_run = 3
 
 
-static func _with_modifier_door(level: ChamberRules) -> void:
-	var line: KindRule = KindRule.make(MODIFIERS, 1, -2, 2.0)
-	line.max_per_run = 2
+static func _with_door(level: ChamberRules, kind: StringName, weight: float, most: int) -> void:
+	var line: KindRule = KindRule.make(kind, 1, -2, weight)
+	line.max_per_run = most
 	level.rules.kinds.append(line)
 
 
-## A room kind and its chest, as the fight for triggers is but for modifiers and multicasts.
-static func _modifier_door(registry: Node) -> Array[Array]:
+## The room kind `id` and its chest, as the fight for triggers is but for cards of `card_kinds` and `theme`.
+static func _door(registry: Node, id: StringName, card_kinds: Array[StringName], theme: StringName) -> Array[Array]:
 	var kind := (registry.call(&"get_resource", &"room_kinds", LIKE) as RoomKind).duplicate(false) as RoomKind
-	kind.id = MODIFIERS
-	kind.display_name = "A Fight for Modifiers"
-	kind.rewards = MODIFIERS
+	kind.id = id
+	kind.rewards = id
 	var table := (registry.call(&"get_resource", &"rewards", LIKE) as RewardTable).duplicate(false) as RewardTable
-	table.id = MODIFIERS
+	table.id = id
 	var lines: Array[RewardEntry] = []
 	for entry: RewardEntry in table.entries:
 		var line := entry.duplicate(false) as RewardEntry
-		line.card_kinds = [&"modifier", &"multicast"] as Array[StringName]
+		line.card_kinds = card_kinds
+		line.theme = theme
 		lines.append(line)
 	table.entries = lines
 	return [[&"room_kinds", kind], [&"rewards", table]]

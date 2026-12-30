@@ -41,6 +41,14 @@ class Target:
 	var keys: Array[StringName] = []
 	var staff: Array[StringName] = []
 
+	## Every card of its core and supports, once.
+	func cards() -> Array[StringName]:
+		var out: Array[StringName] = []
+		for card: StringName in core.reduce(func(sum: Array, group: Array) -> Array: return sum + group, []) + supports:
+			if not out.has(card):
+				out.append(card)
+		return out
+
 
 ## The cards a seat holds, as the bench counts them: by card, its copies and its highest level.
 class Held:

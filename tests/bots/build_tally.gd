@@ -8,6 +8,11 @@ const Walk := preload("res://tests/bots/build_run.gd")
 const Variants := preload("res://tests/bots/build_variants.gd")
 const PLACES: int = 5
 const WORST: int = 8
+## The owner's target (2026-12-30): good by the end of this place for a player who steers in TARGET of the runs; about
+## TOO_EASY is too easy.
+const TARGET_PLACE: int = 2
+const TARGET: float = 2.0 / 3.0
+const TOO_EASY: float = 0.9
 
 var records: Array[Walk.Record] = []
 
@@ -82,6 +87,37 @@ static func offered(among: Array[Walk.Record], cards: Array[StringName], place: 
 		return float(seen) / float(maxi(cards.size(), 1)))
 
 
+## How likely one card of `kind` that the build wants (its core and supports, but for what its starter has) was offered by
+## the end of `place`.
+static func wanted(among: Array[Walk.Record], kind: StringName, place: int) -> Vector2:
+	return mean(among, func(record: Walk.Record) -> float: return _share_seen(record, record.wants.get(kind, []).map(func(card: StringName) -> Array: return [card]), place))
+
+
+## How likely the card of `kind` the core lacked at the start (any card of its group) was offered by the end of `place`.
+static func core_seen(among: Array[Walk.Record], kind: StringName, place: int) -> Vector2:
+	return mean(among, func(record: Walk.Record) -> float: return _share_seen(record, record.lacks.get(kind, []), place))
+
+
+## The share of `groups` any card of was offered by the end of `place` (NAN: no groups).
+static func _share_seen(record: Walk.Record, groups: Array, place: int) -> float:
+	if groups.is_empty():
+		return NAN
+	return float(groups.filter(func(group: Array) -> bool: return group.any(func(card: StringName) -> bool: return int(record.offered.get(card, PLACES + 1)) <= place)).size()) / float(groups.size())
+
+
+## The build that is good least often by the end of `place`, and how often.
+func weakest(place: int) -> String:
+	var worst: String = ""
+	var least: float = 2.0
+	for target: Targets.Target in Targets.all():
+		var among: Array[Walk.Record] = only(true, target.id)
+		var share: float = reached(among, Targets.Stage.GOOD, place).x
+		if not among.is_empty() and share < least:
+			least = share
+			worst = "%s %.0f %%" % [target.title, 100.0 * share]
+	return worst
+
+
 ## How alike two runs of one build end: of the build's cards either holds, the share both hold.
 static func alike(among: Array[Walk.Record]) -> float:
 	var before: Dictionary[StringName, Walk.Record] = {}
@@ -100,7 +136,7 @@ static func alike(among: Array[Walk.Record]) -> float:
 
 ## Every table of one variant. `cards`: every card of the pool, by kind.
 func report(cards: Dictionary[StringName, Array]) -> String:
-	var out := PackedStringArray()
+	var out := PackedStringArray(["", "**The target:** a player who steers has a good build by the end of place %d in %s of the runs; the aim is about %.0f %%, and about %.0f %% is too easy." % [TARGET_PLACE, _share(reached(only(true), Targets.Stage.GOOD, TARGET_PLACE)), 100.0 * TARGET, 100.0 * TOO_EASY]])
 	out.append_array(_stages())
 	out.append_array(_builds())
 	out.append_array(_chests())
@@ -111,17 +147,20 @@ func report(cards: Dictionary[StringName, Array]) -> String:
 
 ## The heading of the table of what-ifs, and a variant's row in it.
 static func compare_head() -> String:
-	return "| what-if | steers: good by place 1 | by place 2 | by place 3 | at the end | great at the end | any door: good at the end | room half are good in (steers) | chests with something useful | doors clearly better | one given card offered by the end | two runs alike |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
+	var heads := PackedStringArray(["what-if", "good by place 2 (steers)", "by place 1", "by place 3", "weakest build by place 2", "any door: good by place 2", "great at the end", "a wanted modifier offered by place 2", "a wanted carrier offered by place 2", "chests with something useful", "doors clearly better", "two runs alike"])
+	return "| %s |\n|%s" % [" | ".join(heads), " --- |".repeat(heads.size())]
 
 
-func compare_row(id: StringName, cards: Dictionary[StringName, Array]) -> String:
+func compare_row(id: StringName) -> String:
 	var steers: Array[Walk.Record] = only(true)
-	return "| `%s`: %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %.0f %% |" % [
-		id, Variants.title_of(id), _share(reached(steers, Targets.Stage.GOOD, 1)), _share(reached(steers, Targets.Stage.GOOD, 2)), _share(reached(steers, Targets.Stage.GOOD, 3)),
-		_share(reached(steers, Targets.Stage.GOOD, PLACES)), _share(reached(steers, Targets.Stage.GREAT, PLACES)),
-		_share(reached(only(false), Targets.Stage.GOOD, PLACES)), _room(median_room(steers, Targets.Stage.GOOD)),
-		_share(useful_chests(steers)), _share(clear_doors(steers)), _share(offered(steers, _flat(cards), PLACES)), 100.0 * alike(steers),
-	]
+	var good := Targets.Stage.GOOD
+	return "| %s |" % " | ".join(PackedStringArray([
+		"`%s`: %s" % [id, Variants.title_of(id)],
+		_share(reached(steers, good, TARGET_PLACE)), _share(reached(steers, good, 1)), _share(reached(steers, good, 3)),
+		weakest(TARGET_PLACE), _share(reached(only(false), good, TARGET_PLACE)), _share(reached(steers, Targets.Stage.GREAT, PLACES)),
+		_share(wanted(steers, &"modifier", TARGET_PLACE)), _share(wanted(steers, &"carrier", TARGET_PLACE)),
+		_share(useful_chests(steers)), _share(clear_doors(steers)), "%.0f %%" % (100.0 * alike(steers)),
+	]))
 
 
 func _stages() -> PackedStringArray:
@@ -137,15 +176,16 @@ func _stages() -> PackedStringArray:
 
 
 func _builds() -> PackedStringArray:
-	var out := PackedStringArray(["", "**By build** (steers / any door)", "", "| build | kind | on its way by place 2 | good by place 3 | good at the end | great at the end | good by room | chests useful | doors clearly better |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"])
+	var out := PackedStringArray(["", "**By build** (steers / any door)", "", "| build | kind | on its way by place 2 | good by place 2 | good by place 3 | good at the end | great at the end | good by room | chests useful | doors clearly better |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"])
 	for target: Targets.Target in Targets.all():
 		var steers: Array[Walk.Record] = only(true, target.id)
 		var other: Array[Walk.Record] = only(false, target.id)
 		if steers.is_empty():
 			continue
-		out.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s |" % [
+		out.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |" % [
 			target.title, target.sort,
 			_pair(reached(steers, Targets.Stage.ON_ITS_WAY, 2), reached(other, Targets.Stage.ON_ITS_WAY, 2)),
+			_pair(reached(steers, Targets.Stage.GOOD, 2), reached(other, Targets.Stage.GOOD, 2)),
 			_pair(reached(steers, Targets.Stage.GOOD, 3), reached(other, Targets.Stage.GOOD, 3)),
 			_pair(reached(steers, Targets.Stage.GOOD, PLACES), reached(other, Targets.Stage.GOOD, PLACES)),
 			_pair(reached(steers, Targets.Stage.GREAT, PLACES), reached(other, Targets.Stage.GREAT, PLACES)),
@@ -179,6 +219,9 @@ func _odds(cards: Dictionary[StringName, Array]) -> PackedStringArray:
 		rows["%ss (%d)" % [kind, cards[kind].size()]] = cards[kind]
 	for title: String in rows:
 		out.append("| %s | %s |" % [title, " | ".join(_by_place(among, rows[title]))])
+	for kind: StringName in [&"modifier", &"carrier"]:
+		for row: Array in [["a %s its build wants", wanted], ["the %s its core lacked", core_seen]]:
+			out.append("| %s | %s |" % [row[0] % kind, " | ".join(range(1, PLACES + 1).map(func(place: int) -> String: return _share((row[1] as Callable).call(among, kind, place))))])
 	var each: Array[StringName] = _flat(cards)
 	var odds: Dictionary[StringName, float] = {}
 	for card: StringName in each:

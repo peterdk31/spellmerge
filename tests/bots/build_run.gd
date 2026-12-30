@@ -45,6 +45,10 @@ class Record:
 	var chest_kinds: Dictionary[StringName, PackedInt32Array] = {}
 	## By card: the place it was first offered in (a chest, a shop, an elite's).
 	var offered: Dictionary[StringName, int] = {}
+	## What the build wanted and its starter had not, by kind of card; and the groups of its core it lacked, by the kind
+	## of their first card.
+	var wants: Dictionary[StringName, Array] = {}
+	var lacks: Dictionary[StringName, Array] = {}
 	## By place: the build's cards held at its end.
 	var holds: Array[Array] = []
 	## By place: the room it ended in.
@@ -77,6 +81,7 @@ func play(seed_value: int, targets: Array[Targets.Target], steers: bool) -> Reco
 	# A run's own dice; what the map's rolls and the elites' take is keyed apart, so both read the same seed.
 	var sim: Sim = maps.sim_of(seed_value)
 	world.begin(sim, starters, maps.definition.stat_changes_by(sim.unlocks) + variant.stats)
+	_note_wants(targets[0], out)
 	var room: int = 0
 	var step: int = 0
 	var place: int = 0
@@ -307,6 +312,17 @@ func _table(kind_id: StringName) -> RewardTable:
 ## The chest of the Magician's tricks: all of them have the same.
 func _trick_table(kind: RoomKind) -> StringName:
 	return (maps.registry.call(&"get_resource", TrickBase.FOLDER, kind.tricks[0]) as TrickBase).rewards
+
+
+func _note_wants(target: Targets.Target, out: Record) -> void:
+	var held: Targets.Held = world.held(0)
+	for card: StringName in target.cards():
+		if not held.has(card):
+			var kind: StringName = maps.content.cards.kind_of(card)
+			out.wants[kind] = out.wants.get(kind, []) + [card]
+	for group: Array in Targets.missing_core(target, held):
+		var kind: StringName = maps.content.cards.kind_of(group[0])
+		out.lacks[kind] = out.lacks.get(kind, []) + [group]
 
 
 func _note_offered(views: Array, place: int, out: Record) -> void:

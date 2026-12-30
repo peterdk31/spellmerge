@@ -27,6 +27,7 @@ func play(variant: Variants.Variant, meta: RunMeta, targets: Array[Targets.Targe
 	var out: Array[Walk.Record] = []
 	variant.add_content(world.registry)
 	world.fresh_loot = variant.fresh_loot
+	world.works_lean = variant.works_lean
 	var run := Walk.new(world, Maps.new(world.registry, variant, meta, world.wizards.size()))
 	run.maps.coin_share = coin_share
 	for seed_value in range(first, first + runs):

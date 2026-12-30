@@ -62,7 +62,7 @@ func test_what_ifs_play() -> void:
 	var kinds: int = (registry.run_content() as RunContent).kinds.size()
 	for id: StringName in Variants.TITLES:
 		check(Variants.is_known(id) and Variants.of(id, registry) != null, "%s is made" % id)
-	var records: Array[Walk.Record] = _played(&"lean+doors+modifiers+rerolls+drawn+choices+shelves+simple+wish+named", 1)
+	var records: Array[Walk.Record] = _played(&"lean+doors+modifiers+families+carriers+works+rerolls+drawn+choices+shelves+simple+wish+named", 1)
 	check(records.size() == 2, "all of them together play")
 	var shown: int = 0
 	for place: Dictionary in records[0].doors:
@@ -72,12 +72,39 @@ func test_what_ifs_play() -> void:
 	check((registry.run_content() as RunContent).kinds.size() == kinds, "nothing it added stays")
 
 
+func test_every_modifier_has_one_family() -> void:
+	var registry: Node = root.get_node("Registry")
+	var cards: RewardCards = ContentPool.whole(registry).cards()
+	var families: Variants.Variant = Variants.of(&"families", registry)
+	for id: StringName in cards.ids:
+		if cards.kind_of(id) == &"modifier" or cards.kind_of(id) == &"multicast":
+			var count: int = Variants.FAMILIES.values().filter(func(family: Array) -> bool: return family.has(id)).size()
+			check(count == 1, "%s is in one family, not %d" % [id, count])
+	for family: StringName in Variants.FAMILIES:
+		for id: StringName in Variants.FAMILIES[family]:
+			check(cards.ids.has(id), "%s's %s is a card" % [family, id])
+	var homing := registry.get_resource(&"spells", &"homing") as SpellComponent
+	var before: Array[StringName] = homing.themes.duplicate()
+	families.add_content(registry)
+	check(homing.themes.has(&"chamber_flight"), "homing is of the flight family while it is measured")
+	families.remove_content(registry)
+	check(homing.themes == before, "and not after")
+
+
+func test_each_what_if_changes_the_run() -> void:
+	var today: Array[Walk.Record] = _played(&"today", 1)
+	for id: StringName in Variants.TITLES:
+		if id != &"today":
+			var records: Array[Walk.Record] = _played(id, 1)
+			check(range(records.size()).any(func(at: int) -> bool: return _flat(records[at]) != _flat(today[at])), "%s plays another run than today's" % id)
+
+
 func test_a_what_if_changes_only_what_it_says() -> void:
 	var registry: Node = root.get_node("Registry")
 	var shipped := registry.get_resource(&"runs", Maps.RUN) as RunDefinition
 	var before: String = _lines(shipped, [])
 	check(Variants.of(&"today", registry).definition_of(shipped) == shipped, "today is the game's own run")
-	for id: StringName in [&"lean", &"rerolls", &"choices", &"shelves", &"simple", &"wish", &"named", &"drawn"]:
+	for id: StringName in [&"lean", &"rerolls", &"choices", &"works", &"shelves", &"simple", &"wish", &"named", &"drawn"]:
 		check(Variants.of(id, registry).definition_of(shipped) == shipped, "%s leaves the levels alone" % id)
 	var doors: RunDefinition = Variants.of(&"doors", registry).definition_of(shipped)
 	check(_lines(doors, []) != before, "more themed doors change the levels")

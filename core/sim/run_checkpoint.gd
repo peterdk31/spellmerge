@@ -22,6 +22,9 @@ const MAX_RECORDS: int = 64
 var run: String = ""
 ## The build that wrote it, for a report.
 var build: String = ""
+## The first record that could not be kept, or not given back, and why (""): such a run is not to be saved,
+## and one being continued goes on without that part.
+var problem: String = ""
 ## The records by name.
 var _records: Dictionary[String, Dictionary] = {}
 
@@ -29,11 +32,11 @@ var _records: Dictionary[String, Dictionary] = {}
 ## Keep `object` as the record `name`: "" when done, else what of it cannot be kept, and nothing is.
 func keep(name: StringName, object: Object) -> String:
 	if not RunKeep.is_id(String(name)) or (_records.size() >= MAX_RECORDS and not has(name)):
-		return "%s: no name for a record, or one too many" % name
+		return _said("%s: no name for a record, or one too many" % name)
 	var problems: Array[String] = []
 	var record: Dictionary = RunKeep.write(object, problems)
 	if not problems.is_empty():
-		return "%s: %s" % [name, problems[0]]
+		return _said("%s: %s" % [name, problems[0]])
 	_records[String(name)] = record
 	return ""
 
@@ -45,7 +48,13 @@ func has(name: StringName) -> bool:
 ## Put `object` as the record `name` says: "" when done, or when there is no such record (the object
 ## stays as a fresh run has it); else what is wrong, and nothing is changed.
 func give_back(name: StringName, object: Object) -> String:
-	return RunKeep.read(_records[String(name)], object, String(name)) if has(name) else ""
+	return _said(RunKeep.read(_records[String(name)], object, String(name))) if has(name) else ""
+
+
+func _said(what: String) -> String:
+	if problem == "":
+		problem = what
+	return what
 
 
 func encode() -> PackedByteArray:

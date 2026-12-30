@@ -47,7 +47,11 @@ var unlocks: RunUnlocks = RunUnlocks.new()
 var meta: RunMeta = RunMeta.everything()
 
 ## Not state: worked out from `meta` (meta progression MP3b; core/sim/README.md, "Snapshots").
-const DERIVED: Array[StringName] = [&"meta_ruling", &"meta_content", &"content_pool"]
+const DERIVED: Array[StringName] = [&"meta_ruling", &"meta_content", &"content_pool", &"resumes"]
+## Not state: the saved run this one goes on from, only while it is being started (`Tick.begin_run`; Flow
+## ends it as the party stands in its room); null for any other. What an area would roll anew at a run's
+## start it takes from this instead.
+var resumes: RunCheckpoint = null
 
 ## What the run's meta rules for it (core/base/meta_ruling.gd, `MetaEffects.of`): every effect it
 ## holds, in its section. Made from `meta` at the run's start (`rule_meta`, by `Tick.begin_run`) and

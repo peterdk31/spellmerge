@@ -10,6 +10,9 @@ extends RefCounted
 const RegistryScript := preload("res://core/registry/registry.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 
+## A saved run keeps (`RunKeep`): all of it.
+const SAVED: Array[StringName] = [&"number", &"seat", &"room", &"here", &"lying", &"at", &"shrine", &"across", &"table", &"first_kind", &"kinds", &"ids", &"counts", &"stacks"]
+
 ## Its number (`reward_rolled`, `reward_pick_requested` name it).
 var number: int = -1
 ## The seat it is for.
@@ -42,6 +45,16 @@ var counts: PackedInt32Array = PackedInt32Array()
 ## By the same index: a rolled staff's stack (docs/milestones/run-loop.md, RL5b: a line naming a roll
 ## tier, `StaffLines`), null for any other choice.
 var stacks: Array[ItemStack] = []
+
+
+## A stack for a saved run to read into (`RunKeep`).
+func saved_blank(_member: StringName) -> Object:
+	return ItemStack.new()
+
+
+## What is wrong with the lists a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	return RunKeep.uneven(self, [[&"kinds", &"ids", &"counts", &"stacks"]])
 
 
 ## How many choices it offers.

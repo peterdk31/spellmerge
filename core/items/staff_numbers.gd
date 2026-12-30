@@ -24,6 +24,9 @@ const FIELDS: Array[StringName] = [&"slots", &"max_mana", &"mana_regen", &"coold
 ## The longest name a staff is given (a loadout's limit too): letters and spaces only (`is_name`).
 const MOST_NAME: int = 40
 
+## A saved run keeps (`RunKeep`): all of it.
+const SAVED: Array[StringName] = [&"slots", &"max_mana", &"mana_regen", &"cooldown", &"wind_up", &"first_wait", &"spread", &"damage_mult", &"name"]
+
 ## Card slots.
 var slots: int = 4
 ## Its pool's size and the mana it gets back a second.
@@ -40,6 +43,12 @@ var damage_mult: float = 1.0
 ## Its name as shown ("Quick Curl staff"): the roll's words (`StaffRoll`); empty for a staff's own
 ## numbers (its `StaffBase`'s name is shown).
 var name: String = ""
+
+
+## What is wrong with the numbers a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	var wrong: PackedStringArray = problems()
+	return "" if wrong.is_empty() else wrong[0]
 
 
 ## The numbers of `base` (none: StaffBase's defaults).

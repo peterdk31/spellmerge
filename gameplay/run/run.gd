@@ -83,6 +83,13 @@ var save: SaveFile = null
 var slots: SaveSlots = null
 ## The actor table, which says whose seat an actor is (the tally's).
 var actors: ActorsScript = null
+## A saved run keeps (`RunKeep`, the record `RECORD`): what it counted, the world's unlock and the folk's
+## cage. The map is a record of its own (`MAP_RECORD`), read into the kind of map the run has.
+const RECORD: StringName = &"run"
+const MAP_RECORD: StringName = &"map"
+const SAVED: Array[StringName] = [&"tally", &"unlock_flag", &"unlock_bosses", &"cage_room", &"cage_folk"]
+const ANEW: Array[StringName] = [&"map"]
+
 ## The next run's world, made while the party is in the hub, and the run and players it was last told
 ## (`run_foreseen`; empty: none since a run began).
 var _ahead: WorldAhead = WorldAhead.new()
@@ -141,6 +148,8 @@ func _ready() -> void:
 	events.room_cleared.connect(_on_room_cleared)
 	events.player_downed.connect(_on_player_downed)
 	events.hit_landed.connect(_on_hit_landed)
+	events.run_checkpoint_asked.connect(_on_run_checkpoint_asked)
+	events.run_checkpoint_given.connect(_on_run_checkpoint_given)
 
 
 func _exit_tree() -> void:
@@ -234,11 +243,16 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	var chambers: bool = played.is_chambers()
 	# A chamber run's map is one map of rooms and doors; any other run's is its world, played whole as one
 	# map (`_made_world`).
-	var ahead: WorldMap = _ahead.take(run_id, sim, players) if not chambers else null
+	var resumed: BiomeMap = _resumed_map(sim.resumes, chambers, played, shapes)
+	var ahead: WorldMap = _ahead.take(run_id, sim, players) if not chambers and sim.resumes == null else null
 	# Another's, or none: what was made for a run that never came is wanted no more.
 	_ahead.give_up()
+	if sim.resumes != null and resumed == null:
+		return
 	var world: WorldMap = _made_world(played, content, shapes, sim, players, ahead) if not chambers else null
-	var made: BiomeMap = ChamberGenerator.generate(played, content, shapes, sim, players) if chambers else world.combined()
+	var made: BiomeMap = resumed
+	if made == null:
+		made = ChamberGenerator.generate(played, content, shapes, sim, players) if chambers else world.combined()
 	if made == null or not made.is_made():
 		push_warning("Run: no map for the run '%s': %s" % [run_id, "; ".join(world.not_made if world != null else made.not_made)])
 		return
@@ -260,6 +274,9 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	map = made
 	_watch_unlock(played, content, sim.unlocks)
 	tally.begin(sim.run_seed, run_id, made.style, sim.tick)
+	if sim.resumes != null:
+		# Now for the cage, and again once the world stands (`run_checkpoint_given`): its first room counted.
+		_on_run_checkpoint_given(sim.resumes)
 	# The run's own changes of the run stats (connected biomes CB10, `RunStats`), before its rooms:
 	# the save flags', then the meta's rule changes' (MP3b).
 	events.run_stats_ruled.emit(definition.stat_changes_by(sim.unlocks) + ruled.stat_changes())
@@ -270,9 +287,46 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	TreeLater.add_slice(_tell_map.bind(made, played, sim))
 
 
-## Every room told: the folk's cage, then the map.
+## The map of the saved run `checkpoint` goes on from, as the party had it; null with none, or (a warning)
+## when this build's rooms do not fit it.
+func _resumed_map(checkpoint: RunCheckpoint, chambers: bool, played: RunDefinition, shapes: Dictionary) -> BiomeMap:
+	if checkpoint == null:
+		return null
+	if not chambers:
+		push_warning("Run: a saved run of a world is not continued yet.")
+		return null
+	var made := ChamberMap.new()
+	var problem: String = checkpoint.give_back(MAP_RECORD, made)
+	var problems := PackedStringArray([problem] if problem != "" else [])
+	if problem == "":
+		problems = made.problems(shapes, false)
+		if made.room_scales.size() != made.rooms() or made.biome_count() > played.level_rules().size():
+			problems.append("rooms not filled, or a level the run has no rules for")
+	if problems.is_empty():
+		return made
+	push_warning("Run: the saved run's map cannot be played: %s" % "; ".join(problems))
+	return null
+
+
+## A new room is entered: what the run is, for a save.
+func _on_run_checkpoint_asked(checkpoint: RunCheckpoint) -> void:
+	if map != null:
+		checkpoint.keep(MAP_RECORD, map)
+		checkpoint.keep(RECORD, self)
+
+
+## A saved run goes on: what it had counted, its unlock and its cage.
+func _on_run_checkpoint_given(checkpoint: RunCheckpoint) -> void:
+	if checkpoint.has(RECORD) and checkpoint.give_back(RECORD, self) == "":
+		tally.go_on(RunStart.in_checkpoint(checkpoint), Sim.found(self))
+
+
+## Every room told: the folk's cage (a saved run's: where it was, while they are in it), then the map.
 func _tell_map(made: BiomeMap, played: RunDefinition, sim: Sim) -> void:
-	_cage_folk(made, played, sim)
+	if sim.resumes == null:
+		_cage_folk(made, played, sim)
+	elif cage_folk != &"":
+		events.run_prop_placed.emit(cage_room, FolkBase.CAGE_PROP)
 	# A copy: what hears it never holds the run's own map.
 	events.run_biome_chosen.emit(made.copy())
 

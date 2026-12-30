@@ -274,7 +274,7 @@ const CHILDREN_A_TELLING: int = 50
 enum State { IDLE, RUNNING, INTRO, LOADING }
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_chosen_shown", &"_chosen_props", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_driven_all", &"_world_xf", &"_world_inv", &"_party_points", &"_ids_scratch", &"_move_spots", &"_pocket_rooms", &"_rested_in", &"_rested_for", &"_woken"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_resumes", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_chosen_shown", &"_chosen_props", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_driven_all", &"_world_xf", &"_world_inv", &"_party_points", &"_ids_scratch", &"_move_spots", &"_pocket_rooms", &"_rested_in", &"_rested_for", &"_woken"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_enemies", &"_wizards"]
 ## Not state: the functions that only make what is drawn (core/sim/README.md, "The line"): the
@@ -509,6 +509,8 @@ var _biome_given: bool = false
 ## started in: a snapshot taken in a later room lays that room's out again, `rebuild_derived`).
 var _layout: Node = null
 var _layout_of: StringName = &""
+## The saved run being continued, while its start is made; null for any other. Not state.
+var _resumes: RunCheckpoint = null
 ## Scratch: the run area's answer to `run_begun` (`run_room_filled` for each room, then
 ## `run_biome_chosen`), taken only while Flow asks for it (`_asking`, `_ask_for_rooms`) and read
 ## by the same call.
@@ -595,6 +597,8 @@ func _ready() -> void:
 		return
 	events.play_requested.connect(_on_play_requested)
 	events.hub_requested.connect(_on_hub_requested)
+	events.run_checkpoint_chosen.connect(_on_run_checkpoint_chosen)
+	events.run_continue_requested.connect(_on_run_continue_requested)
 	events.save_slot_chosen.connect(_on_save_slot_chosen)
 	events.main_menu_requested.connect(_on_main_menu_requested)
 	events.play_load_requested.connect(_on_play_load_requested)
@@ -920,7 +924,7 @@ func _clear_for_start(requester: int, players: Array[int], party: PartyLoadout) 
 	if tick == null:
 		push_error("Flow: the Tick autoload is missing, so the run starts on the last run's state.")
 	else:
-		tick.begin_run()
+		tick.begin_run(_resumes)
 	# Each seat's pick at the Armory, as the party it starts with carries it (a hub's loadouts, a
 	# run's builds); none without one.
 	var ruled: Sim = Sim.found(self)
@@ -1022,6 +1026,8 @@ func _begin_showing(new_world: Node2D, room: RoomBase, parts: Array[Callable], e
 	if mode == MODE_RUN:
 		parts.append(_enter_start_room)
 		parts.append(_place_items)
+		if _resumes != null:
+			parts.append(_go_on_from.bind(_resumes))
 		parts.append(_wake_and_count)
 		# The walls' readers read the whole map's grid as the start room was entered: only the pieces
 		# near the party stay laid now (open-world OW10a).
@@ -1162,6 +1168,12 @@ func _take_rooms() -> void:
 	var room: RoomBase = registry.get_resource(ROOM_FOLDER, map.room_templates[0]) as RoomBase if map != null and map.rooms() > 0 and registry != null else null
 	if room == null:
 		push_warning("Flow: the run '%s' gave no biome it could lay (its map could not be made, or its start room is missing), so no run starts." % run_id_to_play)
+		_chosen_fights.clear()
+		_room = null
+		return
+	var kept: KeptRun = _kept_run(_resumes)
+	if _resumes != null and (kept == null or not kept.fits(map)):
+		push_warning("Flow: the saved run cannot go on (%s)." % (_resumes.problem if _resumes.problem != "" else "its party does not fit its map"))
 		_chosen_fights.clear()
 		_room = null
 		return
@@ -1390,6 +1402,124 @@ func _start_play(player: int) -> void:
 	mode = MODE_RUN
 	_biome_given = false
 	_intro_then_run(player)
+
+
+## A saved run was chosen to go on: its kind is the one played next (a recording's header names it).
+func _on_run_checkpoint_chosen(checkpoint: RunCheckpoint) -> void:
+	var start: RunStart = RunStart.in_checkpoint(checkpoint)
+	if start != null and RunKinds.place_of(start.run_id, registry) > 0:
+		run_id_to_play = start.run_id
+
+
+## The saved run chosen goes on where it was saved, without the hub (`run_continue_requested`).
+func _on_run_continue_requested(player: int) -> void:
+	_settle_tick()
+	var checkpoint: RunCheckpoint = frames.take_run_checkpoint() if frames != null else null
+	if state != State.IDLE:
+		return
+	_on_run_checkpoint_chosen(checkpoint)
+	if _kept_run(checkpoint) == null or RunStart.in_checkpoint(checkpoint) == null:
+		push_warning("Flow: there is no saved run to go on with%s." % (": " + checkpoint.problem if checkpoint != null else ""))
+		return
+	if not _load_then(_continue_run.bind(player, checkpoint)):
+		_continue_run(player, checkpoint)
+
+
+## The saved run goes on, once the work before a room is loaded: its start made as any run's, on its own
+## seed and map (`Tick.begin_run`, the run area), then the party put where it was (`_go_on_from`).
+func _continue_run(player: int, checkpoint: RunCheckpoint) -> void:
+	mode = MODE_RUN
+	_biome_given = false
+	_resumes = checkpoint
+	var seats: int = 0
+	for seat: int in _joined_players():
+		seats |= 1 << seat
+	start_run(player, _kept_run(checkpoint).party_of(seats))
+	_resumes = null
+	var sim: Sim = Sim.found(self)
+	if sim != null:
+		sim.resumes = null
+
+
+## Flow's record of the saved run `checkpoint`; null with none, or one that cannot be read.
+func _kept_run(checkpoint: RunCheckpoint) -> KeptRun:
+	var kept := KeptRun.new()
+	return kept if checkpoint != null and checkpoint.has(KeptRun.RECORD) and checkpoint.give_back(KeptRun.RECORD, kept) == "" else null
+
+
+## A saved run's world is laid and its party stands in the first room: the rooms are as they were left,
+## every wizard as it was, and the party arrives in the room it was about to enter.
+func _go_on_from(checkpoint: RunCheckpoint) -> void:
+	var kept: KeptRun = _kept_run(checkpoint)
+	kept.put_rooms(life, party_map, world_scaling)
+	armory.picks = kept.picks.duplicate()
+	armory.from_armory = kept.from_armory
+	actors.births_go_on(kept.births)
+	for seat in PLAYER_SLOTS:
+		var wizard: KeptWizard = kept.wizards[seat]
+		var body := get_wizard(seat) as Actor
+		if wizard == null:
+			continue
+		if body == null:
+			# Its player is away: it waits for them (`LeftPlayers`).
+			left_players.keep(seat, wizard.loadout(), wizard.mana(), wizard.recharges())
+		else:
+			_put_wizard(body, wizard)
+	chamber_doors.go_on_in(kept.room, _wizards, biome, actors, _on_ground)
+	if projectiles != null:
+		life.tell_seals(projectiles.grid())
+	events.run_checkpoint_given.emit(checkpoint)
+	_tell_seen(true)
+	_tell_cleared(true)
+	if checkpoint.problem != "":
+		push_warning("Flow: a part of the saved run could not be put back: %s" % checkpoint.problem)
+
+
+## `body`, seated with what `kept` holds, has its staffs' mana, its recharges and its health; one that was
+## down stands again, as one picked up does.
+func _put_wizard(body: Actor, kept: KeptWizard) -> void:
+	var mana: Dictionary = kept.mana()
+	for number: int in mana:
+		body.inventory.set_staff_mana(number, float(mana[number]))
+	body.inventory.set_recharges(kept.recharges())
+	if body.health != null and kept.max_health > 0.0:
+		body.health.rescale(kept.max_health)
+		body.health.reset(DownedScript.REVIVE_HEALTH if kept.down or kept.health <= 0.0 else kept.health)
+
+
+## The party is about to enter `room`, a new one: the run as it is told for a save, when somebody keeps it
+## (never in a test's own world). Changes nothing of the game.
+func _tell_checkpoint(room: int) -> void:
+	if events == null or _biome_given or room == EventsScript.FIRST_ROOM or not events.run_checkpoint_told.has_connections():
+		return
+	var checkpoint := RunCheckpoint.new()
+	var start: RunStart = RunStart.of(Sim.found(self), run_id_to_play)
+	checkpoint.run = start.told_as()
+	checkpoint.build = Replay.build_of()
+	checkpoint.keep(RunStart.RECORD, start)
+	var kept := KeptRun.new()
+	kept.take_rooms(room, life, party_map, world_scaling)
+	kept.picks = armory.picks.duplicate()
+	kept.from_armory = armory.from_armory
+	kept.births = actors.births()
+	for seat in PLAYER_SLOTS:
+		kept.wizards.append(_wizard_to_keep(seat))
+	checkpoint.keep(KeptRun.RECORD, kept)
+	events.run_checkpoint_asked.emit(checkpoint)
+	events.run_checkpoint_told.emit(checkpoint)
+
+
+## Seat `seat`'s wizard for a save: the one in play, else what its player left with; null for none.
+func _wizard_to_keep(seat: int) -> KeptWizard:
+	var body := get_wizard(seat) as Actor
+	if body == null or body.inventory == null:
+		return KeptWizard.of(left_players.of(seat), left_players.mana_of(seat), left_players.recharges_of(seat)) if left_players.has(seat) else null
+	var kept: KeptWizard = KeptWizard.of(PlayerScript.loadout_of(body), body.inventory.staff_mana(), body.inventory.recharges())
+	if body.health != null:
+		kept.health = body.health.health
+		kept.max_health = body.health.max_health
+	kept.down = body.is_downed()
+	return kept
 
 
 ## The intro first on a new save (the run of `mode` starts when it ends), else the run now, its
@@ -4280,6 +4410,7 @@ func _take_portal_home() -> void:
 ## the first group spawns in, its mouths seal, `room_start` on the wizards in it); a room with no fight
 ## is cleared at once.
 func _enter_biome_room(room: int) -> void:
+	_tell_checkpoint(room)
 	# A biome first entered fixes its scale (open-world OW12, decision 16): before its fight stands. Not by the last
 	# place's doorstep, which is come to with bosses still standing: by what is behind its door.
 	if biome.map != null and not world_joins.is_doorstep(room):

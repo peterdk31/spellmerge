@@ -1308,7 +1308,9 @@ func _show_stop() -> void:
 ## takes the rules, then a fresh game's state (its `begin_run`, core/sim/sim_fresh.gd) in
 ## RUN_ORDER, and the actor table last. So a run plays the same whatever ran before it in this
 ## game, and a replay recorded in any run plays the same in any other.
-func begin_run() -> void:
+## `resumes`: the saved run this one goes on from (`RunCheckpoint`, run saves; null: a new run). Its seed,
+## unlocks and meta are that one's (`RunStart`), its rules this start's.
+func begin_run(resumes: RunCheckpoint = null) -> void:
 	assert(not SimDoors.watched or SimDoors.called(&"Tick.begin_run"))
 	sim.tick = 0
 	# The last run's stops and hold end with it (a new run starts with the game going).
@@ -1325,6 +1327,10 @@ func begin_run() -> void:
 		sim.rules = SessionRules.machine().copy()
 		sim.unlocks = RunUnlocks.new()
 		sim.meta = RunMeta.everything()
+	sim.resumes = resumes
+	var kept: RunStart = RunStart.in_checkpoint(resumes)
+	if kept != null:
+		kept.apply_to(sim)
 	# What the meta rules for the run (`Sim.meta_ruling`, derived): before any area's start, which
 	# takes its section.
 	sim.meta_content = registry

@@ -25,9 +25,17 @@ const PEDESTAL_STAFF_PURPOSE: StringName = &"isle_pedestal_staff"
 ## What the pedestals hold, in order.
 const PEDESTALS: Array[StringName] = [ItemKinds.RELIC, ItemKinds.STAFF]
 
+## A saved run keeps (`RunKeep`): all of it.
+const SAVED: Array[StringName] = [&"rooms", &"seats"]
+
 ## The rooms whose chests were given, and to which seats (a bit a seat), by the same index.
 var rooms: PackedInt32Array = PackedInt32Array()
 var seats: PackedInt32Array = PackedInt32Array()
+
+
+## What is wrong with the lists a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	return RunKeep.uneven(self, [[&"rooms", &"seats"]])
 
 
 func clear() -> void:

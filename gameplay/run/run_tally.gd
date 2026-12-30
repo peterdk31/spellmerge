@@ -26,6 +26,9 @@ const OUTCOME_NONE: int = -1
 const OUTCOME_DEFEAT: int = 0
 const OUTCOME_VICTORY: int = 1
 
+## A saved run keeps (`RunKeep`): all of it.
+const SAVED: Array[StringName] = [&"counts", &"played", &"run_seed", &"run_id", &"biome", &"began_at", &"outcome", &"ended_at", &"last_foe"]
+
 ## The counters, seat * STATS + stat. Damage is a float; every other stat a whole count kept in it.
 var counts: PackedFloat64Array = _zeros()
 ## The seats that took part, a bit each.
@@ -61,6 +64,18 @@ func begin(the_seed: int, id: StringName, style: StringName, tick: int) -> void:
 	outcome = OUTCOME_NONE
 	ended_at = 0
 	last_foe = &""
+
+
+## A saved run goes on: its clock counts from nothing again, at `sim`'s rate, so the ticks it was saved
+## with are behind its beginning.
+func go_on(start: RunStart, sim: Sim) -> void:
+	if start != null:
+		began_at = sim.tick - roundi(float(start.ticks - began_at) * float(sim.rules.sim_rate) / float(start.rate))
+
+
+## What is wrong with what a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	return "" if counts.size() == SEATS * STATS else "counts not one for each player and number"
 
 
 ## True while it counts: a run begun and not ended.

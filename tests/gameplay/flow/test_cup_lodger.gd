@@ -2,6 +2,8 @@ extends "res://tests/support/suite.gd"
 ## Who lives in the castle's big teacup (docs/milestones/wizards-castle.md, "Who lives in the cup";
 ## gameplay/flow/cup_lodger.gd, gameplay/rewards/lodger_gifts.gd), on the real autoloads in its trials: which room it may
 ## live in, hidden till that room is won, a gift for each player who comes near and never a second, and a snapshot.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")

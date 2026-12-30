@@ -10,6 +10,8 @@ extends "res://tests/support/suite.gd"
 ##   who comes once somebody has left it waits for the run's end;
 ## - four wizards spread over the four places play on the same after a snapshot (what a machine joining
 ##   online is sent), and each stands on a piece that is laid.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const DT: float = 1.0 / 60.0

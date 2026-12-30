@@ -9,6 +9,8 @@ extends "res://tests/support/suite.gd"
 ## - alone, the wizard ends the run by walking in; with four, those elsewhere are brought once those there
 ##   stand in it;
 ## - a snapshot keeps it, played on the same, and the Y map marks it over that hall and nowhere else.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const PartyMapViewScript := preload("res://gameplay/feel/party_map_view.gd")

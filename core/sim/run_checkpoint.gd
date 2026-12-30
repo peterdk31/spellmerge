@@ -17,6 +17,8 @@ const VERSION: int = 1
 ## The most bytes the text takes (the largest map there is takes about 30 KB).
 const MAX_BYTES: int = 1024 * 1024
 const MAX_RECORDS: int = 64
+## The most items of a list written at a time (`encode_next`).
+const PIECE: int = 32
 
 ## Which run this is (an id made at its start), so its end is counted once.
 var run: String = ""
@@ -34,6 +36,8 @@ var _records: Dictionary[String, Dictionary] = {}
 ## Those copied and not written yet (`take`): the members still to do, and those done.
 var _taken: Dictionary[String, Dictionary] = {}
 var _begun: Dictionary[String, Dictionary] = {}
+## By record, the next item of the long list being written (`PIECE`).
+var _items: Dictionary[String, int] = {}
 ## The text of the records written, made ahead (`encode_next`).
 var _texts: Dictionary[String, String] = {}
 
@@ -49,6 +53,7 @@ func take(name: StringName, object: Object) -> void:
 	if not problems.is_empty():
 		_said("%s: %s" % [name, problems[0]])
 		return
+	_items.erase(String(name))
 	_records.erase(String(name))
 	_texts.erase(String(name))
 	_begun[String(name)] = {}
@@ -66,7 +71,7 @@ func keep(name: StringName, object: Object) -> String:
 	return why
 
 
-## A piece of `encode`'s work (one member of a record, or one record's text): true while more is left, so the
+## A piece of `encode`'s work (one member of a record, PIECE items of a long list, or one record's text): true while more is left, so the
 ## drawn frames after a save's step do it a little at a time.
 func encode_next() -> bool:
 	if not _taken.is_empty():
@@ -88,9 +93,24 @@ func _write_member(name: String) -> void:
 	var left: Dictionary = _taken[name]
 	if not left.is_empty():
 		var member: String = left.keys()[0]
+		var value: Variant = left[member]
 		var problems: Array[String] = []
-		_begun[name].merge(RunKeep.as_json({member: left[member]}, problems))
-		left.erase(member)
+		var count: int = value.size() if typeof(value) >= TYPE_ARRAY else 0
+		if count <= PIECE or count > RunKeep.MAX_ITEMS:
+			_begun[name].merge(RunKeep.as_json({member: value}, problems))
+			left.erase(member)
+		else:
+			# A long list some items at a time.
+			var at: int = _items.get(name, 0)
+			var part: Dictionary = RunKeep.as_json({member: value.slice(at, at + PIECE)}, problems)
+			if problems.is_empty():
+				if at == 0:
+					_begun[name][member] = []
+				(_begun[name][member] as Array).append_array(part[member] as Array)
+			_items[name] = at + PIECE
+			if at + PIECE >= count or not problems.is_empty():
+				_items.erase(name)
+				left.erase(member)
 		if not problems.is_empty():
 			_said("%s: %s" % [name, problems[0]])
 			_taken.erase(name)
@@ -205,5 +225,6 @@ func decode(bytes: PackedByteArray) -> String:
 	_records = read
 	_taken.clear()
 	_begun.clear()
+	_items.clear()
 	_texts.clear()
 	return ""

@@ -335,3 +335,25 @@ func test_a_record_taken_is_as_it_was_then() -> void:
 	var back := Every.new()
 	check_equal(read.give_back(&"every", back), "", "given back")
 	check_equal(RunKeep.write(back), at_once, "as it was when it was taken")
+
+
+## A list longer than a piece, of every kind, comes back whole and in order.
+func test_a_long_list_is_written_in_pieces() -> void:
+	var made: Every = _filled()
+	for at in 100:
+		made.ints.append(at * 7)
+		made.ids.append(StringName("n%d" % at))
+		made.places.append(Vector2(at, 0.25))
+	var saved := RunCheckpoint.new()
+	saved.run = "run"
+	saved.take(&"every", made)
+	saved.take(&"other", made)
+	# One asked for in the middle of another's list.
+	for _at in 12:
+		saved.encode_next()
+	check_equal(saved.give_back(&"other", Every.new()), "", "the other at once")
+	var read := RunCheckpoint.new()
+	check_equal(read.decode(saved.encode()), "", "read")
+	var back := Every.new()
+	check_equal([read.give_back(&"every", back), saved.problem], ["", ""], "given back")
+	check_equal(RunKeep.write(back), RunKeep.write(made), "whole")

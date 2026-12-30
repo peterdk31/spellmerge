@@ -408,6 +408,8 @@ var sim_thread_later: String = AFTER_RELOAD if OS.has_feature("web") else NEXT_S
 ## itself, not a guest or a replay; `panels.gd` gives both.
 var run_standing: Callable = Callable()
 var is_host: Callable = Callable()
+## True until it is known whether anybody plays on after a seat was let go.
+var _going_home: bool = false
 ## True from a run's beginning until the hub or the main menu.
 var _in_run: bool = false
 ## The machine's settings file (core/save, shared by every save slot); made when the menu is bound,
@@ -671,6 +673,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 		ViewLater.hear(_events.run_outcome_decided, _on_run_outcome_decided)
 		ViewLater.hear(_events.hub_changed, _on_hub_changed)
 		ViewLater.hear(_events.main_menu_requested, _on_main_menu_requested)
+		ViewLater.hear(_events.seat_leave_requested, _on_seat_leave_requested)
 	_load_effects()
 	_load_frame_cap()
 	_load_numbers()
@@ -1136,6 +1139,22 @@ func _on_run_outcome_decided(_victory: bool) -> void:
 			_go(Page.MAIN)
 		else:
 			refresh()
+
+
+## The last player here was let go (its gamepad gone, or one who still chose a wizard): the machine goes to the
+## main menu, and the run stays saved (the owner, 2026-12-30: it can be left and come back to). Asked once
+## the input layer has let the seat go, whoever hears the request first.
+func _on_seat_leave_requested(player: int) -> void:
+	if not _going_home:
+		_going_home = true
+		_go_home_if_empty.call_deferred(player)
+
+
+func _go_home_if_empty(player: int) -> void:
+	_going_home = false
+	refresh()
+	if _input != null and _input.joined_count() == 0:
+		_events.main_menu_requested.emit(player)
 
 
 ## The page open laid out again: who plays or what the run is changed under it.

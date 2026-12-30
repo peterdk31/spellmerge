@@ -53,8 +53,11 @@ var _deepest: int = 0
 var _now: Object = null
 ## Every ObjectRef, with the class or script it is declared to be: [link, name, script]. Its object may come after it.
 var _links: Array[Array] = []
-## The member being read, for a problem.
+## What is being read, for a problem: the area or the body, and the member of a script within it (null: none). Put into
+## words only for a problem: there are over a hundred thousand members.
 var _member: String = "the head"
+var _within: Script = null
+var _name: StringName = &""
 ## Read a piece at a time (`step`): the bodies, the areas' names once the bodies are read, how many bodies and areas
 ## there are, and how many are read.
 var _bodies: Dictionary[int, Snapshot.Body] = {}
@@ -139,7 +142,7 @@ static func _is_frame(bytes: PackedByteArray, length: int) -> bool:
 ## Says what is wrong (the first thing only) and stops the reading: every step after gives nothing.
 func _wrong(what: String) -> bool:
 	if problem == "":
-		problem = "%s: %s" % [_member, what]
+		problem = "%s: %s" % [_member if _within == null else "%s.%s" % [_file_of(_within), _name], what]
 		_at = _in.size()
 	return false
 
@@ -479,10 +482,12 @@ func _object(depth: int) -> Snapshot.Obj:
 	var names: Array = StateWalk.plan(record.of)[0]
 	var declared: Array = StateForm.declared(record.of)
 	var hows: Array = StateWalk.plan(record.of)[1]
-	var outer: String = _member
+	var outer: Script = _within
+	var outer_name: StringName = _name
 	var outer_how: int = _how
 	for i in names.size():
-		_member = "%s.%s" % [_file_of(record.of), names[i]]
+		_within = record.of
+		_name = names[i]
 		_how = hows[i]
 		var value: Variant = _value(depth + 1)
 		if problem != "":
@@ -491,7 +496,8 @@ func _object(depth: int) -> Snapshot.Obj:
 			_wrong("holds something else than it is declared to")
 			return record
 		record.values.append(value)
-	_member = outer
+	_within = outer
+	_name = outer_name
 	_how = outer_how
 	if flags & StateForm.HAS_ADDED:
 		var added: int = _u16()
@@ -510,6 +516,7 @@ func _object(depth: int) -> Snapshot.Obj:
 			state[names[i]] = record.values[i]
 		var found: String = record.of.call(StateForm.STATE_PROBLEM, state, _now if depth == 0 else null)
 		if found != "":
+			_within = null
 			_member = _file_of(record.of)
 			_wrong(found)
 	return record
@@ -866,9 +873,11 @@ func _live_object(mark: int, depth: int) -> Object:
 	var names: Array = StateWalk.plan(script)[0]
 	var declared: Array = StateForm.declared(script)
 	var state: Dictionary[StringName, Variant] = {}
-	var outer: String = _member
+	var outer: Script = _within
+	var outer_name: StringName = _name
 	for i in names.size():
-		_member = "%s.%s" % [_file_of(script), names[i]]
+		_within = script
+		_name = names[i]
 		var value: Variant = _live(depth + 1)
 		if problem != "":
 			return null
@@ -877,10 +886,12 @@ func _live_object(mark: int, depth: int) -> Object:
 			return null
 		object.set(names[i], value)
 		state[names[i]] = value
-	_member = outer
+	_within = outer
+	_name = outer_name
 	if StateForm.looks_through(script):
 		var found: String = script.call(StateForm.STATE_PROBLEM, state, null)
 		if found != "":
+			_within = null
 			_member = _file_of(script)
 			_wrong(found)
 	_nested -= 1

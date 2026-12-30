@@ -57,8 +57,10 @@ var _slots: int = 0
 var _frozen: Dictionary[int, int] = {}
 ## Script to its number, asked once.
 var _numbers: Dictionary[Script, int] = {}
-## The member being written, for a problem.
+## What is being written, for a problem: the area, and the member of a script within it (null: none).
 var _member: String = ""
+var _within: Script = null
+var _name: StringName = &""
 ## False only in the tests, which send a reader what no game would: more than it takes, out of order, not a number.
 var strict: bool = true
 
@@ -149,6 +151,7 @@ func _finish(budget_usec: int) -> void:
 
 func _body(body: Snapshot.Body) -> void:
 	_member = body.area
+	_within = null
 	if body.area != BODY_AREA + str(body.id):
 		_wrong("a body's area is not named by its id")
 	_out.put_u16(body.id)
@@ -168,6 +171,7 @@ func _body(body: Snapshot.Body) -> void:
 
 func _area(name: String) -> void:
 	_member = name
+	_within = null
 	var service: int = _services.get(name, -1)
 	if service < 0 and not name.begins_with(BODY_AREA):
 		_wrong("an area that is no service and no body")
@@ -185,7 +189,7 @@ func _over(why: String) -> bool:
 
 func _wrong(why: String) -> void:
 	if problem == "":
-		problem = "%s: %s" % [_member, why]
+		problem = "%s: %s" % [_member if _within == null else "%s.%s" % [_within.resource_path, _name], why]
 
 
 func _script(script: Script) -> void:
@@ -298,7 +302,8 @@ func _object(record: Snapshot.Obj, depth: int) -> void:
 		_out.put_float(record.position.y)
 	var names: Array = StateWalk.plan(record.of)[0]
 	for i in record.values.size():
-		_member = "%s.%s" % [record.of.resource_path, names[i]]
+		_within = record.of
+		_name = names[i]
 		_value(record.values[i], depth + 1)
 	if not record.added.is_empty():
 		_out.put_u16(record.added.size())

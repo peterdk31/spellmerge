@@ -120,6 +120,11 @@ static var _looked: Dictionary[int, bool] = {}
 static var _ready_to: int = 0
 ## Script to whether an object of it may be made with no arguments.
 static var _makes: Dictionary[Script, bool] = {}
+## Script to whether an object of it may be state, and whether a node of it may be added in play; a scene's number to its
+## root's script.
+static var _may_be: Dictionary[Script, bool] = {}
+static var _adds: Dictionary[Script, bool] = {}
+static var _of_scene: Dictionary[int, Script] = {}
 ## Script to the few copies it keeps for the whole game (`copies_of`).
 static var _copies: Dictionary[Script, Array] = {}
 ## Script to whether it looks through its own state.
@@ -210,7 +215,9 @@ static func _inner_classes(of: Script, into: Array[Script]) -> void:
 
 ## Whether an object of `script` may be state: no node (those are the world's, or a body's), nothing view as a whole.
 static func may_be(script: Script) -> bool:
-	return script.can_instantiate() and not StateWalk.is_view_only(script) and not ClassDB.is_parent_class(script.get_instance_base_type(), &"Node")
+	if not _may_be.has(script):
+		_may_be[script] = script.can_instantiate() and not StateWalk.is_view_only(script) and not ClassDB.is_parent_class(script.get_instance_base_type(), &"Node")
+	return _may_be[script]
 
 
 ## Whether one may be made: it may be state, and takes no arguments (one that takes some is the world's own, written in place).
@@ -240,7 +247,9 @@ static func _wants_arguments(script: Script) -> bool:
 
 ## Whether a node of `script` may be added to a body in play.
 static func may_add(script: Script) -> bool:
-	return script.can_instantiate() and ClassDB.is_parent_class(script.get_instance_base_type(), &"Node") and not _wants_arguments(script)
+	if not _adds.has(script):
+		_adds[script] = script.can_instantiate() and ClassDB.is_parent_class(script.get_instance_base_type(), &"Node") and not _wants_arguments(script)
+	return _adds[script]
 
 
 ## Whether `script` looks through its own state (`STATE_PROBLEM`).
@@ -255,6 +264,12 @@ static func looks_through(script: Script) -> bool:
 
 ## The script of the root node of scene file `file`, a scene it stands on asked in turn; null for no scene.
 static func scene_script(file: int) -> Script:
+	if not _of_scene.has(file):
+		_of_scene[file] = _root_script(file)
+	return _of_scene[file]
+
+
+static func _root_script(file: int) -> Script:
 	var scene: PackedScene = GameFiles.load_at(GameFiles.CONTENT, file) as PackedScene
 	while scene != null:
 		var state: SceneState = scene.get_state()

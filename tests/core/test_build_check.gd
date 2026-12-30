@@ -74,3 +74,10 @@ func test_a_cast_whose_hits_add_up_to_too_much_is_harsh() -> void:
 	check_equal(_problems([&"bolt"], strong), NONE, "a strong bolt")
 	check_equal(_problems([&"on_hit", &"bolt", &"bolt"], strong), NONE, "and one it sets off")
 	check(_problems([&"plus_three", &"on_hit", &"bolt", &"bolt"], strong).has(BuildCheck.HARSH), "four of them, each setting one off")
+
+
+## A weapon that hits harder in a player's hands alone (`CarrierCard.foes_damage`) is judged by what a foe does with
+## it: a Hammer's 5, not a player's 6, or elites would lose the strong ones.
+func test_a_weapon_is_weighed_by_what_a_foe_does_with_it() -> void:
+	check(not _problems([&"hammer"], _numbers(200.0, 30.0, 3.0)).has(BuildCheck.HARSH), "15 of a wizard's health")
+	check(_problems([&"hammer"], _numbers(200.0, 30.0, 3.5)).has(BuildCheck.HARSH), "17.5 is too much")

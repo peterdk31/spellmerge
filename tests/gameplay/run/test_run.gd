@@ -148,9 +148,10 @@ func test_each_elite_s_staffs_are_rolled_as_its_room_is_filled_and_told_plainly(
 		if map == null:
 			check(false, "seed %d: a map" % seed_value)
 			continue
-		var filled: int = 0
 		var made: WorldMap = _world_of(_crypt(), seed_value)
 		for room in map.rooms():
+			# Counted in its own room, so a room filled again changes no other (EliteRolls).
+			var filled: int = 0
 			var told: Array = filled_elites.get(room, [[], []])
 			var elite_cards: Array = told[0]
 			var staffs: Array = told[1]

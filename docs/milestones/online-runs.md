@@ -37,7 +37,7 @@ Tried on 2026-12-30 with two real game processes on one machine (`tools/online_r
 | The host leaves | The guest's run goes on with the guest's own players | tried |
 | A link drops in a fight | After 10 s of silence the seats leave, their wizards wait. The guest can't come back | tests, code |
 | A run ends | Back in the hub, in a new recording, the party still together | tests, and tried once step 1 had mended the script, whose party no longer died: two runs from the stone, with the hub between, the same on both machines |
-| A machine comes during a run | Turned away: "You can only join in the hub" | tests |
+| A machine comes during a run | Turned away: "You can only join in the hub" (until step 4) | tests |
 
 **Broken today, mended first** in a small PR of its own:
 

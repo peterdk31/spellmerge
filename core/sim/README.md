@@ -128,7 +128,10 @@ Go through things in an order of your own (bodies by actor id, shots by slot, ro
 
 ## The state on the wire
 
-A snapshot as bytes for another machine, and back (docs/milestones/online-runs.md, "The state on the wire"). Not used by the game yet.
+A snapshot as bytes for another machine, and back (docs/milestones/online-runs.md, "The state on the wire"): how a friend's machine comes into a run under way (net/README.md, "How a run goes").
+
+- **The host's side:** `Frames.record_on()` records what is played from here on, `StateOffer.step(frames, budget_usec)` after each tick makes the state ready (`SnapshotAhead`), copies it between two ticks and writes it; `point` (`JoinPoint`) says where the recording stood. What the first state of a process needs looked up is looked up before the copy (`StateForm.make_ready`), and packing has a thread of its own.
+- **The other side:** `Frames.play_from(feed, point, restore)` starts a game and puts the state in it in the step before its first tick. A `Replay` that begins so says the tick it begins at (`first`), and is not to be saved. `tests/core/test_into_a_run.gd` plays both on the real game (`tests/support/into_run.gd`): players far apart, a boss's intro, a world that waits for its screens.
 
 - `StateWriter.new(snapshot, StateWriter.services_of(areas))`, then `step(budget_usec)` until it says it is done: `bytes`, or `problem`. `StateReader.new(bytes, areas)`: `snapshot`, or `problem`. Reading changes nothing of the game. `StateForm` holds the marks, the limits and the tables.
 - Never a path: a script or a resource is its number in `GameFiles` (`core/registry/game_files.gd`), the same on every machine with this build. A node is found by plain names, only downwards from its body or the world.

@@ -12,6 +12,7 @@ extends "res://tests/support/suite.gd"
 ## steps through Flow.step(); nothing waits.
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
+const StartScreen := preload("res://tests/support/start_screen.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
@@ -769,6 +770,7 @@ func _press_play_on_the_menu() -> Array[int]:
 	(menu.get_node("%Play") as Button).pressed.emit()
 	# The save picker: the first slot, a new game.
 	(menu.get("picker").call("cards")[0] as Button).pressed.emit()
+	check(StartScreen.start(menu), "started on the start screen")
 	flow.slots = kept
 	flow.save = null
 	slots.delete(0)

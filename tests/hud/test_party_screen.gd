@@ -113,10 +113,73 @@ func test_three_join_pick_and_start() -> void:
 
 func test_one_more_than_the_wizards_gets_a_new_one() -> void:
 	_open([0])
+	_key(KEY_T)  # The keyboard is in use: a pad is another player.
 	_pad(3, JOY_BUTTON_A)
 	check_equal(_party.spot(1).shows, SpotScript.Shows.NEW, "new, at once")
 	_pad(3, JOY_BUTTON_A)
 	check_equal([_started, _input.device_of(1)], [[1], 3], "ready to start")
+
+
+## The owner, 2026-12-30: the screen comes for a new game too, with new wizards and nothing to pick.
+func test_with_no_run_each_spot_has_a_new_wizard() -> void:
+	_party.open(null, 7)
+	_party.set_process(false)
+	check_equal((_party.find_child("Which", true, false) as Label).text, PartyScript.NO_RUN, "where they start")
+	check_equal([_party.spot(0).shows, _input.device_of(0)], [SpotScript.Shows.NEW, 7], "who chose the save is ready")
+	_key(KEY_ENTER)
+	check_equal(_party.spot(1).shows, SpotScript.Shows.NEW, "and so is who joins, at once")
+	_pad(9, JOY_BUTTON_A)
+	_pad(9, JOY_BUTTON_B)
+	check(not _input.is_joined(2), "back leaves")
+	_pad(7, JOY_BUTTON_A)
+	check_equal(_started, [0], "one press starts")
+	check_equal([_input.device_of(0), _input.device_of(1), _input.device_of(2)], [7, KEYBOARD, InputManagerScript.NO_DEVICE], "each on its spot's seat")
+
+
+func test_a_new_wizard_is_drawn_with_the_staff_it_starts_with() -> void:
+	check_equal(SpotScript.NEW_STAFF, (load("res://gameplay/flow/flow.gd") as GDScript).get_script_constant_map()["STARTER_HEADS"][0], "the first of a new wizard's staffs")
+
+
+## The orchestrator, 2026-12-30: a click on Play, then the pad in hand, is one player.
+func test_the_first_pad_takes_over_a_keyboard_that_pressed_nothing() -> void:
+	for saved: bool in [true, false]:
+		_started.clear()
+		_leave_all()
+		if saved:
+			_open([2])
+		else:
+			_party.open(null)
+			_party.set_process(false)
+		_pad(4, JOY_BUTTON_A)
+		check_equal([_input.device_of(0), _input.device_of(1), _started], [4, InputManagerScript.NO_DEVICE, []], "the pad has the first spot, and starts nothing by it")
+		_key(KEY_ENTER)
+		check_equal([_input.device_of(1), _started], [KEYBOARD, []], "the keyboard may still join, as the second")
+		_pad(4, JOY_BUTTON_A)
+		check_equal(_started, [2 if saved else 0], "the next press starts")
+
+
+func test_a_keyboard_in_use_keeps_its_spot() -> void:
+	for saved: bool in [true, false]:
+		_leave_all()
+		if saved:
+			_open([0, 1])
+		else:
+			_party.open(null)
+			_party.set_process(false)
+		_key(KEY_D)
+		_pad(4, JOY_BUTTON_A)
+		check_equal([_input.device_of(0), _input.device_of(1)], [KEYBOARD, 4], "it pressed something here: the pad is a second player")
+
+
+func test_a_pad_that_chose_the_save_keeps_its_spot() -> void:
+	_open([0, 1], 7)
+	_pad(4, JOY_BUTTON_A)
+	check_equal([_input.device_of(0), _input.device_of(1)], [7, 4], "two pads are two players")
+
+
+func _leave_all() -> void:
+	for seat in 4:
+		_input.leave(seat)
 
 
 func test_back_again_and_again_closes() -> void:
@@ -129,6 +192,7 @@ func test_back_again_and_again_closes() -> void:
 
 func test_a_pad_that_goes_frees_its_wizard() -> void:
 	_open([0, 1])
+	_key(KEY_T)  # The keyboard is in use: a pad is another player.
 	_pad(3, JOY_BUTTON_A)
 	_pad(3, JOY_BUTTON_A)
 	check_equal(_party.spot(1).shows, SpotScript.Shows.PICKED, "picked")
@@ -142,6 +206,7 @@ func test_a_pad_that_goes_frees_its_wizard() -> void:
 
 func test_a_spot_fades_from_look_to_look() -> void:
 	_open([0, 1])
+	_key(KEY_T)  # The keyboard is in use: a pad is another player.
 	_pad(3, JOY_BUTTON_A)
 	var share: float = _party.spot(1).share_of(SpotScript.Shows.CHOOSING)
 	check(share > 0.0 and share < 1.0, "fading in")

@@ -6,6 +6,7 @@ extends "res://tests/support/screenshot.gd"
 
 const MenuScene: PackedScene = preload("res://hud/menus/main_menu/main_menu.tscn")
 const BackdropScript := preload("res://hud/menus/main_menu/picture/menu_backdrop.gd")
+const StartScreen := preload("res://tests/support/start_screen.gd")
 const PictureScript := preload("res://hud/menus/main_menu/picture/menu_picture.gd")
 const SLOTS: String = "user://shot_main_menu_slot_"
 ## Other windows' pictures, as `Display.filled_size` and the engine make them: 4:3, 21:9 and a phone.
@@ -73,6 +74,9 @@ func _strip(menu: Control) -> void:
 		if i == ACROSS:
 			(menu.get_node("%Play") as Button).pressed.emit()
 			((menu.get("picker") as Control).call("cards")[0] as Button).pressed.emit()
+			if not StartScreen.start(menu):
+				fail("the start screen did not start")
+				return
 		for k in 9:
 			picture.step((REST_STEP if i < ACROSS else DROP_STEP) / 9.0)
 		await settle(1)

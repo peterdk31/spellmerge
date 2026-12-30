@@ -47,6 +47,10 @@ var counts: PackedInt32Array = PackedInt32Array()
 var stacks: Array[ItemStack] = []
 
 
+## How many players there may be.
+const SEATS: int = 4
+
+
 ## A stack for a saved run to read into (`RunKeep`).
 func saved_blank(_member: StringName) -> Object:
 	return ItemStack.new()
@@ -54,6 +58,8 @@ func saved_blank(_member: StringName) -> Object:
 
 ## What is wrong with the lists a saved run gave (`RunKeep`), or "".
 func saved_problem() -> String:
+	if seat < 0 or seat >= SEATS:
+		return "an offer to no player"
 	return RunKeep.uneven(self, [[&"kinds", &"ids", &"counts", &"stacks"]])
 
 

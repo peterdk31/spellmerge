@@ -114,7 +114,7 @@ A rune counts as a join wherever joins are read. `rule_problems` names a seam or
 - **Dependency direction:** `core` ← `gameplay` ← `content`. Use `core/` and the registry only.
 - **Events** (defined in `core/events/events.gd`; matches [gameplay/README.md](../README.md)):
   - Sends: `run_stats_ruled`, `run_room_filled`, `run_prop_placed` (MP8: the folk's cage), `run_biome_chosen`, `run_ended`, `run_summary_told`, `folk_freed` (MP8), `prop_state_requested` (MP8: the cage opened); later `run_started`.
-  - Listens to: `run_checkpoint_asked` and `run_checkpoint_given` (run saves: its record kept and taken back), `run_begun`, `run_outcome_reached`, `hit_landed` (MP8: a seat's hit on the folk's cage), and for the tally `enemy_died`, `damage_dealt`, `item_picked_up`, `reward_taken`, `coins_spent`, `card_sold`, `card_merged`, `room_cleared`, `player_downed`.
+  - Listens to: `run_checkpoint_asked`, `run_checkpoint_tried` and `run_checkpoint_given` (run saves: its record kept, tried and taken back), `run_begun`, `run_outcome_reached`, `hit_landed` (MP8: a seat's hit on the folk's cage), and for the tally `enemy_died`, `damage_dealt`, `item_picked_up`, `reward_taken`, `coins_spent`, `card_sold`, `card_merged`, `room_cleared`, `player_downed`.
 - Areas never call each other directly; they talk through events. Shared rules: [gameplay/README.md](../README.md).
 
 ## Allowed files

@@ -143,4 +143,4 @@ Small questions decided while building, by the owner's words above:
 - **The run's first room is not saved.** Nothing has happened there yet; the first save is at the first new room.
 - **Bodies that walk with a wizard** (a soul, a summon) are not saved: the wizard comes back without them.
 - **A wizard's barrier** comes back as it was, and its start barrier is not given a second time.
-- **What it cannot continue starts nothing**: a save of a run kind, a room or a party this build cannot use is refused with a reason, and never half started.
+- **What it cannot continue starts nothing**: a save of a run kind, a room or a party this build cannot use or a record that cannot be read, is refused with a reason and never half started.

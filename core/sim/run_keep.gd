@@ -102,8 +102,9 @@ static func as_json(taken: Dictionary, problems: Array[String] = []) -> Dictiona
 
 
 ## Set `object`'s kept members as `record` says (`write`'s, read back from JSON): "" when done, else the
-## first problem, named by its path under `name`, and nothing is changed.
-static func read(record: Variant, object: Object, name: String) -> String:
+## first problem, named by its path under `name`, and nothing is changed. Only `trying`: nothing is
+## changed either way.
+static func read(record: Variant, object: Object, name: String, trying: bool = false) -> String:
 	var pending: Array[Pending] = []
 	var problem: String = _check(record, object, name, 0, pending)
 	if problem != "":
@@ -118,6 +119,8 @@ static func read(record: Variant, object: Object, name: String) -> String:
 			if problem != "":
 				_put_back(pending)
 				return "%s: %s" % [name, problem]
+	if trying:
+		_put_back(pending)
 	return ""
 
 

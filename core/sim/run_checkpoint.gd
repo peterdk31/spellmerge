@@ -23,7 +23,7 @@ var run: String = ""
 ## The build that wrote it, for a report.
 var build: String = ""
 ## The first record that could not be kept, or not given back, and why (""): such a run is not to be saved,
-## and one being continued goes on without that part.
+## and one with a record that cannot be read is not continued (`try_on`).
 var problem: String = ""
 ## The records by name.
 var _records: Dictionary[String, Dictionary] = {}
@@ -85,6 +85,14 @@ func has(name: StringName) -> bool:
 func give_back(name: StringName, object: Object) -> String:
 	_write(String(name))
 	return _said(RunKeep.read(_records[String(name)], object, String(name))) if _records.has(String(name)) else ""
+
+
+## Whether `give_back` would take the record `name` into `object` (else `problem` says why): nothing is
+## changed. Asked of every record before a saved run's start touches anything (`run_checkpoint_tried`).
+func try_on(name: StringName, object: Object) -> void:
+	_write(String(name))
+	if _records.has(String(name)):
+		_said(RunKeep.read(_records[String(name)], object, String(name), true))
 
 
 func _said(what: String) -> String:

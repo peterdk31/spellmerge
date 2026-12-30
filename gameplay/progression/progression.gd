@@ -166,6 +166,7 @@ func _ready() -> void:
 	events.starter_picked.connect(_on_starter_picked)
 	events.run_checkpoint_asked.connect(_on_run_checkpoint_asked)
 	events.run_checkpoint_given.connect(_on_run_checkpoint_given)
+	events.run_checkpoint_tried.connect(_on_run_checkpoint_tried)
 	for start: StringName in STARTS:
 		events.connect(start, _on_run_start)
 	for command: StringName in DEV_COMMANDS:
@@ -340,6 +341,11 @@ func _on_run_begun(_run_id: StringName, players: int) -> void:
 ## A new room is entered: the run's facts, for a save.
 func _on_run_checkpoint_asked(checkpoint: RunCheckpoint) -> void:
 	checkpoint.take(RECORD, self)
+
+
+## Whether a saved run's record can be read, before it is started.
+func _on_run_checkpoint_tried(checkpoint: RunCheckpoint) -> void:
+	checkpoint.try_on(RECORD, self)
 
 
 ## A saved run goes on with the facts it had (a dev run stays one).

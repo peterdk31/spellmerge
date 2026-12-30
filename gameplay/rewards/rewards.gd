@@ -381,6 +381,7 @@ func _ready() -> void:
 	events.run_stats_ruled.connect(_on_run_stats_ruled)
 	events.run_checkpoint_asked.connect(_on_run_checkpoint_asked)
 	events.run_checkpoint_given.connect(_on_run_checkpoint_given)
+	events.run_checkpoint_tried.connect(_on_run_checkpoint_tried)
 	events.run_room_filled.connect(_on_run_room_filled)
 	events.room_fight_begun.connect(_on_room_fight_begun)
 	events.room_foes_changed.connect(_on_room_foes_changed)
@@ -666,6 +667,11 @@ func rebuild_derived() -> void:
 ## A new room is entered: what lies and what is owed, for a save.
 func _on_run_checkpoint_asked(checkpoint: RunCheckpoint) -> void:
 	checkpoint.take(RECORD, self)
+
+
+## Whether a saved run's record can be read, before it is started.
+func _on_run_checkpoint_tried(checkpoint: RunCheckpoint) -> void:
+	checkpoint.try_on(RECORD, self)
 
 
 ## A saved run goes on: what lay and what was owed is back, and everything is said again.

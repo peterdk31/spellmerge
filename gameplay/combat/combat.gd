@@ -550,6 +550,7 @@ func setup() -> void:
 		events.run_stats_ruled.connect(_on_run_stats_ruled)
 		events.run_checkpoint_asked.connect(_on_run_checkpoint_asked)
 		events.run_checkpoint_given.connect(_on_run_checkpoint_given)
+		events.run_checkpoint_tried.connect(_on_run_checkpoint_tried)
 	# The moments of other areas that hold bodies (online-ready N4, `hit_stop.gd`).
 	if not events.shot_blocked.is_connected(_on_shot_blocked):
 		events.shot_blocked.connect(_on_shot_blocked)
@@ -1747,11 +1748,16 @@ func _on_run_stats_ruled(changes: Array[StatChange]) -> void:
 func _on_run_checkpoint_asked(checkpoint: RunCheckpoint) -> void:
 	var kept := KeptShields.new()
 	for seat in KeptShields.SEATS:
-		var row: int = _row_of(actors.home_of_seat(seat)) if actors != null else ActorsScript.NONE
+		var row: int = _seat_row_of(seat)
 		if row != ActorsScript.NONE and _shield_left[row] > 0.0:
 			kept.hits[seat] = _shield[row]
 			kept.left[seat] = _shield_left[row]
 	checkpoint.take(KeptShields.RECORD, kept)
+
+
+## Whether a saved run's record can be read, before it is started.
+func _on_run_checkpoint_tried(checkpoint: RunCheckpoint) -> void:
+	checkpoint.try_on(KeptShields.RECORD, KeptShields.new())
 
 
 ## A saved run goes on: each wizard has the barrier it had, and its start barrier not again.
@@ -1761,8 +1767,12 @@ func _on_run_checkpoint_given(checkpoint: RunCheckpoint) -> void:
 		return
 	_barrier_due = 0
 	for seat in KeptShields.SEATS:
-		if kept.hits[seat] > 0 and actors != null and actors.home_of_seat(seat) != ActorsScript.NONE:
-			give_shield(actors.home_of_seat(seat), kept.hits[seat], kept.left[seat])
+		var row: int = _seat_row_of(seat)
+		if row != ActorsScript.NONE and kept.hits[seat] > 0:
+			# (Set, not given: it still materializes, and `give_shield` passes over a body that does.)
+			_shield[row] = kept.hits[seat]
+			_shield_left[row] = kept.left[seat]
+			_send_barrier(row, Vector2.ZERO)
 
 
 ## Each seat still due its start barrier whose wizard stands now is given it (`give_shield`, its own:

@@ -16,4 +16,9 @@ var left: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 
 ## What is wrong with what a saved run gave (`RunKeep`), or "".
 func saved_problem() -> String:
-	return "" if hits.size() == SEATS and left.size() == SEATS else "not one for each player"
+	if hits.size() != SEATS or left.size() != SEATS:
+		return "not one for each player"
+	for seat in SEATS:
+		if hits[seat] < 0 or not (left[seat] >= 0.0) or not is_finite(left[seat]):
+			return "a barrier that is none"
+	return ""

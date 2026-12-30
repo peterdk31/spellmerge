@@ -314,6 +314,9 @@ signal run_checkpoint_asked(checkpoint: RunCheckpoint)
 ## Sender: flow, right after `run_checkpoint_asked`: the run as it can be saved now (`problem` not empty:
 ## it cannot). For the view only, which writes it after the steps, never in them.
 signal run_checkpoint_told(checkpoint: RunCheckpoint)
+## Sender: flow, before a saved run's start touches anything: every area tries its record
+## (`RunCheckpoint.try_on`) and changes nothing. With a `problem` after, the run does not go on.
+signal run_checkpoint_tried(checkpoint: RunCheckpoint)
 ## Sender: flow. A saved run goes on: its rooms are laid and its wizards stand in the room it was saved in.
 ## Every area takes its record back (`RunCheckpoint.give_back`) and tells its views.
 signal run_checkpoint_given(checkpoint: RunCheckpoint)

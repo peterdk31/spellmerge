@@ -135,6 +135,9 @@ var _rerolled: PackedInt32Array = PackedInt32Array()
 
 ## What is wrong with the lists a saved run gave (`RunKeep`), or "".
 func saved_problem() -> String:
+	for altar: int in item_altars + spot_altars:
+		if not altar_numbers.has(altar):
+			return "an item or a spot of an altar that is none"
 	return RunKeep.uneven(self, [
 		[&"item_numbers", &"item_rooms", &"item_at", &"item_kinds", &"item_ids", &"item_counts", &"item_prices", &"item_altars", &"item_stacks"],
 		[&"altar_numbers", &"altar_rooms", &"altar_tables", &"altar_rows", &"altar_elements"],

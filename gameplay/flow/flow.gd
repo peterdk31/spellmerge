@@ -274,7 +274,7 @@ const CHILDREN_A_TELLING: int = 50
 enum State { IDLE, RUNNING, INTRO, LOADING }
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_resumes", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_chosen_shown", &"_chosen_props", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_driven_all", &"_world_xf", &"_world_inv", &"_party_points", &"_ids_scratch", &"_move_spots", &"_pocket_rooms", &"_rested_in", &"_rested_for", &"_woken"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_resumes", &"_kind_before", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_chosen_shown", &"_chosen_props", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_driven_all", &"_world_xf", &"_world_inv", &"_party_points", &"_ids_scratch", &"_move_spots", &"_pocket_rooms", &"_rested_in", &"_rested_for", &"_woken"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_enemies", &"_wizards"]
 ## Not state: the functions that only make what is drawn (core/sim/README.md, "The line"): the
@@ -511,6 +511,8 @@ var _layout: Node = null
 var _layout_of: StringName = &""
 ## The saved run being continued, while its start is made; null for any other. Not state.
 var _resumes: RunCheckpoint = null
+## The run kind to play that a saved run chosen put aside, till it goes on (`_kind_back`); empty: none. Not state.
+var _kind_before: StringName = &""
 ## Scratch: the run area's answer to `run_begun` (`run_room_filled` for each room, then
 ## `run_biome_chosen`), taken only while Flow asks for it (`_asking`, `_ask_for_rooms`) and read
 ## by the same call.
@@ -540,6 +542,8 @@ func _ready() -> void:
 	SimArea.join(self, &"Flow").steps(&"Flow", step).steps(&"Flow", _watch_boss_intro, [BossIntroHold.STOP]).steps(&"Flow", _watch_screen_wait, [Sim.WORLD_SHOWN]).steps(&"Flow", _step_ending, [EndingHold.STOP]).fresh_because(FRESH_BECAUSE)
 	if slots == null:
 		slots = SaveSlots.new()
+	# Read from its file now: a step that keeps the run asks it (`_tell_checkpoint`).
+	Replay.build_of()
 	if _is_automated():
 		intro_enabled = false
 		# Nobody is there to press A: the runs this machine starts have no boss intros (a rule, so
@@ -1408,6 +1412,7 @@ func _start_play(player: int) -> void:
 func _on_run_checkpoint_chosen(checkpoint: RunCheckpoint) -> void:
 	var start: RunStart = RunStart.in_checkpoint(checkpoint)
 	if start != null and RunKinds.place_of(start.run_id, registry) > 0:
+		_kind_before = run_id_to_play
 		run_id_to_play = start.run_id
 
 
@@ -1417,16 +1422,36 @@ func _on_run_continue_requested(player: int) -> void:
 	var checkpoint: RunCheckpoint = frames.take_run_checkpoint() if frames != null else null
 	if state != State.IDLE:
 		return
-	var start: RunStart = RunStart.in_checkpoint(checkpoint)
-	if start == null or _kept_run(checkpoint) == null:
-		push_warning("Flow: there is no saved run to go on with%s." % (": " + checkpoint.problem if checkpoint != null else ""))
+	var why: String = _why_not_continued(checkpoint)
+	if why != "":
+		push_warning("Flow: the saved run does not go on: %s" % why)
+		_kind_back()
 		return
-	if RunKinds.place_of(start.run_id, registry) == 0:
-		push_warning("Flow: the saved run is of a kind this build has not ('%s'), so it does not go on." % start.run_id)
-		return
-	run_id_to_play = start.run_id
+	if _kind_before == &"":
+		_kind_before = run_id_to_play
+	run_id_to_play = RunStart.in_checkpoint(checkpoint).run_id
 	if not _load_then(_continue_run.bind(player, checkpoint)):
 		_continue_run(player, checkpoint)
+
+
+## Why the saved run `checkpoint` cannot go on, or "": every area tries its record, and nothing is touched.
+func _why_not_continued(checkpoint: RunCheckpoint) -> String:
+	if checkpoint == null:
+		return "there is none"
+	var start: RunStart = RunStart.in_checkpoint(checkpoint)
+	if start == null or _kept_run(checkpoint) == null:
+		return checkpoint.problem if checkpoint.problem != "" else "it has no start or no party"
+	if RunKinds.place_of(start.run_id, registry) == 0:
+		return "this build has no run '%s'" % start.run_id
+	events.run_checkpoint_tried.emit(checkpoint)
+	return checkpoint.problem
+
+
+## The kind of run played before a saved one was chosen is the next one's again (the saved one did not go on).
+func _kind_back() -> void:
+	if _kind_before != &"":
+		run_id_to_play = _kind_before
+	_kind_before = &""
 
 
 ## The saved run goes on, once the work before a room is loaded: its start made as any run's, on its own
@@ -1443,6 +1468,9 @@ func _continue_run(player: int, checkpoint: RunCheckpoint) -> void:
 	var sim: Sim = Sim.found(self)
 	if sim != null:
 		sim.resumes = null
+	if state != State.RUNNING:
+		_kind_back()
+	_kind_before = &""
 
 
 ## Flow's record of the saved run `checkpoint`; null with none, or one that cannot be read.
@@ -1467,6 +1495,7 @@ func _go_on_from(checkpoint: RunCheckpoint) -> void:
 		if body == null:
 			# Its player is away: it waits for them (`LeftPlayers`).
 			left_players.keep(seat, wizard.loadout(), wizard.mana(), wizard.recharges())
+			left_players.keep_health(seat, wizard.health, wizard.max_health, wizard.down)
 		else:
 			_put_wizard(body, wizard)
 	chamber_doors.go_on_in(kept.room, _wizards, biome, actors, _on_ground)
@@ -1475,8 +1504,6 @@ func _go_on_from(checkpoint: RunCheckpoint) -> void:
 	events.run_checkpoint_given.emit(checkpoint)
 	_tell_seen(true)
 	_tell_cleared(true)
-	if checkpoint.problem != "":
-		push_warning("Flow: a part of the saved run could not be put back: %s" % checkpoint.problem)
 
 
 ## `body`, seated with what `kept` holds, has its staffs' mana, its recharges and its health; one that was
@@ -1491,10 +1518,10 @@ func _put_wizard(body: Actor, kept: KeptWizard) -> void:
 		body.health.reset(DownedScript.REVIVE_HEALTH if kept.down or kept.health <= 0.0 else kept.health)
 
 
-## The party is about to enter `room`, a new one: the run as it is told for a save, when somebody keeps it
+## A chamber run's party is about to enter `room`, a new one: the run as it is told for a save, when somebody keeps it
 ## (never in a test's own world). Changes nothing of the game.
 func _tell_checkpoint(room: int) -> void:
-	if events == null or _biome_given or room == EventsScript.FIRST_ROOM or not events.run_checkpoint_told.has_connections():
+	if events == null or _biome_given or not chamber_doors.is_on() or room == EventsScript.FIRST_ROOM or not events.run_checkpoint_told.has_connections():
 		return
 	var checkpoint := RunCheckpoint.new()
 	var start: RunStart = RunStart.of(Sim.found(self), run_id_to_play)
@@ -1517,7 +1544,13 @@ func _tell_checkpoint(room: int) -> void:
 func _wizard_to_keep(seat: int) -> KeptWizard:
 	var body := get_wizard(seat) as Actor
 	if body == null or body.inventory == null:
-		return KeptWizard.of(left_players.of(seat), left_players.mana_of(seat), left_players.recharges_of(seat)) if left_players.has(seat) else null
+		if not left_players.has(seat):
+			return null
+		var away: KeptWizard = KeptWizard.of(left_players.of(seat), left_players.mana_of(seat), left_players.recharges_of(seat))
+		away.health = left_players.health[seat]
+		away.max_health = left_players.most_health[seat]
+		away.down = left_players.down[seat] != 0
+		return away
 	var kept: KeptWizard = KeptWizard.of(PlayerScript.loadout_of(body), body.inventory.staff_mana(), body.inventory.recharges())
 	if body.health != null:
 		kept.health = body.health.health
@@ -2148,6 +2181,8 @@ func _on_player_left(player: int) -> void:
 			left_with.set_starter(armory.picks[player])
 			_parked |= 1 << player
 		left_players.keep(player, left_with, held.staff_mana() if held != null else {}, held.recharges() if held != null else [])
+		if left_with != null and body.health != null:
+			left_players.keep_health(player, body.health.health, body.health.max_health, body.is_downed())
 	_downed[player] = false
 	_stand_up_left[player] = -1.0
 	# Out of play at once; in the tick's steps its node leaves the tree, and is freed, after them.

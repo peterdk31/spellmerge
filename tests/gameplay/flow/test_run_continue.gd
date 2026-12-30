@@ -235,6 +235,9 @@ func test_who_was_down_or_away_is_there() -> void:
 			if is_instance_valid(foe):
 				(foe as Actor).die(-1)
 		tick.run(DT)
+	_wizard(2).health.grow(15.0)
+	_wizard(2).health.reset(61.5)
+	var away_most: float = _wizard(2).health.max_health
 	root.get_node("PlayerInput").call(&"leave", 2)
 	_ticks(2)
 	_wizard(1).health.invincible = false
@@ -246,6 +249,7 @@ func test_who_was_down_or_away_is_there() -> void:
 			break
 		tick.run(DT)
 	check_equal(_told.size(), 2, "told at the next room")
+	coins = rewards.coins_of(0)
 	var most: float = _wizard(0).health.max_health
 	var hurt: float = _wizard(0).health.health
 	var offers: int = (rewards.get(&"_offers") as Array).size()
@@ -256,7 +260,8 @@ func test_who_was_down_or_away_is_there() -> void:
 	check_equal([_wizard(0).health.max_health, _wizard(0).health.health], [most, hurt], "the first is as hurt as it was, its greater health too")
 	check(not _wizard(1).is_downed() and _wizard(1).health.health == Downed.REVIVE_HEALTH, "the second stands again, as if picked up")
 	check(flow.get_wizard(2) == null and flow.left_players.has(2), "the third waits for its player")
-	check(rewards.coins_of(0) >= coins, "the coins")
+	check_equal([flow.left_players.health[2], flow.left_players.most_health[2]], [61.5, away_most], "as healthy as it left")
+	check_equal(rewards.coins_of(0), coins, "the coins")
 	check_equal((rewards.get(&"_offers") as Array).size(), offers, "the offers wait")
 	for offer: RewardOffer in rewards.get(&"_offers"):
 		for at in offer.size():
@@ -308,13 +313,17 @@ func test_what_cannot_go_on_starts_nothing() -> void:
 	_play_on(1)
 	check_equal(_told.size(), 1, "somebody listens again")
 	flow.stop_run()
+	flow.run_id_to_play = FlowScript.DEFAULT_RUN_ID
 	var whole: String = _told[0].get_string_from_ascii()
 	var records: Dictionary = _records(_told[0])
 	var no_run: String = whole.replace("\"run_id\":\"chambers\"", "\"run_id\":\"gone\"")
 	var no_room: String = whole.replace(String((records["map"]["room_templates"] as Array)[1]), "no_such_room")
 	var no_party: String = whole.replace("\"party\":{", "\"party_gone\":{")
+	var no_offer: String = whole.replace("\"_rolls\":", "\"_rolls\":true,\"_gone\":")
+	var no_seat: String = whole.replace("\"seat\":0", "\"seat\":-1")
+	var no_fill: String = whole.replace("\"room_enemy_ends\":[0,", "\"room_enemy_ends\":[100000,")
 	var far: String = whole.replace("\"room\":%d," % int(records["party"]["room"]), "\"room\":999,")
-	for text: String in ["", no_run, no_room, no_party, far]:
+	for text: String in ["", no_run, no_room, no_party, far, no_offer, no_seat, no_fill]:
 		var read := RunCheckpoint.new()
 		check((text == "") != (read.decode(text.to_ascii_buffer()) == ""), "read")
 		check(text == "" or text != whole, "another save")
@@ -323,6 +332,56 @@ func test_what_cannot_go_on_starts_nothing() -> void:
 		events.run_continue_requested.emit(0)
 		check(flow.state == FlowScript.State.IDLE and flow.get_wizard(0) == null, "nothing starts: %s" % text.left(20))
 		check(tick.sim.resumes == null, "and nothing of it is left")
+		check_equal(flow.run_id_to_play, FlowScript.DEFAULT_RUN_ID, "the kind chosen before is played next")
 	# The game after it is a whole one.
 	flow.run_id_to_play = ChamberMaps.RUN
 	check(flow.start_run(0) and flow.chamber_doors.room == 0, "a new run starts in its first room")
+
+
+## A barrier up as a run is kept is up again in the game that goes on, and a start barrier still due there
+## is not given on top.
+func test_a_barrier_comes_back() -> void:
+	_start(1)
+	_ticks(90)
+	root.get_node("Combat").call(&"give_shield", _wizard(0).id, 3, 500.0)
+	var asked := RunCheckpoint.new()
+	events.run_checkpoint_asked.emit(asked)
+	var shields := KeptShields.new()
+	check_equal(asked.give_back(KeptShields.RECORD, shields), "", "kept")
+	check_equal(shields.hits, PackedInt32Array([3, 0, 0, 0]), "the barrier of the one who has one")
+	var only := RunCheckpoint.new()
+	only.take(KeptShields.RECORD, shields)
+	_fresh()
+	_start(1)
+	var combat: Node = root.get_node("Combat")
+	combat.set(&"_barrier_due", 1)
+	events.run_checkpoint_given.emit(only)
+	check_equal(combat.call(&"shield", _wizard(0).id), 3, "up again, though it still materializes")
+	check_equal(combat.get(&"_barrier_due"), 0, "and none is due")
+
+
+## Taking a run down changes nothing of it: the same run with somebody listening and with nobody is the
+## same game, in every area.
+func test_telling_a_run_changes_nothing() -> void:
+	var hashes: Array[int] = []
+	for listens: bool in [true, false]:
+		if not listens:
+			_fresh()
+			events.run_checkpoint_told.disconnect(_on_told)
+		_start(2)
+		_give_things()
+		_play_on(2)
+		_ticks(20)
+		hashes.append(SimHash.whole(SimHash.areas(tick.state_areas(), StateWalk.new())))
+	check_equal(_told.size(), 1, "told once")
+	check_equal(hashes[0], hashes[1], "the same game")
+	events.run_checkpoint_told.connect(_on_told)
+
+
+## A run of a world is not told: it cannot go on from a save yet (RS3).
+func test_a_world_is_not_told_yet() -> void:
+	root.get_node("PlayerInput").call(&"add_virtual_device", 0)
+	check(flow.start_run(0), "a world run")
+	_ticks(2)
+	flow.call(&"_tell_checkpoint", 1)
+	check(_told.is_empty(), "nothing is told")

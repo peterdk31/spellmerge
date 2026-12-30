@@ -150,6 +150,7 @@ func _ready() -> void:
 	events.hit_landed.connect(_on_hit_landed)
 	events.run_checkpoint_asked.connect(_on_run_checkpoint_asked)
 	events.run_checkpoint_given.connect(_on_run_checkpoint_given)
+	events.run_checkpoint_tried.connect(_on_run_checkpoint_tried)
 
 
 func _exit_tree() -> void:
@@ -313,6 +314,12 @@ func _on_run_checkpoint_asked(checkpoint: RunCheckpoint) -> void:
 	if map != null:
 		checkpoint.take(MAP_RECORD, map)
 		checkpoint.take(RECORD, self)
+
+
+## Whether a saved run's record can be read, before it is started.
+func _on_run_checkpoint_tried(checkpoint: RunCheckpoint) -> void:
+	checkpoint.try_on(MAP_RECORD, ChamberMap.new())
+	checkpoint.try_on(RECORD, self)
 
 
 ## A saved run goes on: what it had counted, its unlock and its cage.

@@ -499,6 +499,12 @@ func problems(shapes: Dictionary, templates: bool = true) -> PackedStringArray:
 	if (room_scales.size() != 0 or room_enemy_ends.size() != 0) and (room_scales.size() != rooms() or room_enemy_ends.size() != rooms() or room_enemy_ends[rooms() - 1] != room_enemies.size()):
 		found.append("the map's fill is not one a room: fill every room with fill_room, in order.")
 		return found
+	var filled_to: int = 0
+	for ends: int in room_enemy_ends:
+		if ends < filled_to:
+			found.append("the map's fill goes back: fill every room with fill_room, in order.")
+			return found
+		filled_to = ends
 	for room in rooms():
 		if room_mirrors[room] > (PieceShape.MIRROR_X | PieceShape.MIRROR_Y):
 			found.append("room %d's mirroring %d is none of the four (0 to 3)." % [room, room_mirrors[room]])

@@ -134,7 +134,7 @@ Go through things in an order of your own (bodies by actor id, shots by slot, ro
 - A continued run is a recording's start like any other (`Replay.CONTINUES`): the header holds the save. Online sends no such header yet.
 - **Renaming** a member in `SAVED` loses it in every older save: keep the name, or raise `RunCheckpoint.VERSION` and read the old one. A new version adds its fixture, `tests/core/fixtures/run_saves/v<n>.json`; the old ones are never made again.
 - **Ids of content** are read through `KnownItems` (core/items) before anything holds them: a thing renamed gets its new name (`SaveMeta.RENAMED`), one that is gone is left out. In a new map (`checkpoint.moved`) a record gives back only what its script names in `MOVES` (what was paid or laid once, roll counts); with no such list, all of it.
-- Tests: `tests/core/test_run_keep_declared.gd`, `test_run_checkpoint.gd`, `test_run_file.gd`, `test_run_start.gd`, `tests/gameplay/flow/test_run_continue.gd` and `test_world_continue.gd` (the run that went on and the continued one compared).
+- Tests: `tests/core/test_run_keep_declared.gd`, `test_run_checkpoint.gd`, `test_run_file.gd`, `test_run_start.gd`, `tests/gameplay/flow/test_run_continue.gd` and `test_world_continue.gd` (the run that went on and the continued one compared), `test_continue_threaded.gd` (the same on the tick's own thread, nothing refused). A run is taken in the steps, so a node that keeps something has its one `SAVED` list on its own script: the engine gives a node's script to the main thread alone.
 
 ## Input (N2)
 

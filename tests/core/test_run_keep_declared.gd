@@ -69,6 +69,19 @@ func test_every_state_member_is_saved_or_anew() -> void:
 		check(found.has(keeper), "%s has lost its SAVED list; put it back, or take the script out of KEEPERS here" % keeper)
 
 
+## A node's kept members are its own script's SAVED alone: that list is all `RunKeep` reads off it on the tick's
+## thread.
+func test_a_node_keeps_by_one_list() -> void:
+	var nodes: int = 0
+	for keeper: String in KEEPERS:
+		var script := load(keeper) as Script
+		if not ClassDB.is_parent_class(script.get_instance_base_type(), &"Node"):
+			continue
+		nodes += 1
+		check_equal(PackedStringArray(script.get_script_constant_map().get(RunKeep.SAVED, [])), RunKeep.kept_by(script), keeper)
+	check(nodes > 0, "some are nodes")
+
+
 ## What a new map keeps (MOVES) is of what a save keeps.
 func test_what_moves_is_saved() -> void:
 	for keeper: String in KEEPERS:

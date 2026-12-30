@@ -202,7 +202,7 @@ static func _taken(object: Object, depth: int, problems: Array[String]) -> Dicti
 	if object == null or depth > MAX_DEPTH:
 		problems.append("no object to keep, or one more than %d deep" % MAX_DEPTH)
 		return out
-	for member: String in kept_by(object.get_script() as Script):
+	for member: String in _kept_of(object):
 		var value: Variant = object.get(member)
 		if _holds_objects(value):
 			if not object.has_method(BLANKS):
@@ -229,6 +229,16 @@ static func _taken(object: Object, depth: int, problems: Array[String]) -> Dicti
 		else:
 			out[member] = value
 	return out
+
+
+## `kept_by` of `object`'s script. A node in the tree gives its script to the main thread alone, and a run is
+## taken in the tick's steps: its SAVED list is read off it instead (a node has just the one, on its own script:
+## tests/core/test_run_keep_declared.gd).
+static func _kept_of(object: Object) -> PackedStringArray:
+	if not object is Node:
+		return kept_by(object.get_script() as Script)
+	var own: Variant = object.get(SAVED)
+	return PackedStringArray(own as Array) if own is Array else PackedStringArray()
 
 
 static func _object_taken(member: String, held: Object, depth: int, problems: Array[String]) -> Dictionary:

@@ -30,8 +30,11 @@ func _init(table: Dictionary) -> void:
 	_table = table
 
 
+## Refuses with the table's `refuses` (a test sets it: no server to be had).
 func offer() -> NetWhy:
 	_hosting = true
+	if _table.has(&"refuses"):
+		return _table[&"refuses"] as NetWhy
 	_code = ROOM if not _table.has(&"code") else NEXT_ROOM
 	_table[&"code"] = _code
 	_table[&"open"] = true

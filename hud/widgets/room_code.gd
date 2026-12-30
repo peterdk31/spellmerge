@@ -45,9 +45,11 @@ class Look:
 	var code: String = ""
 	var lines: PackedStringArray = PackedStringArray(["", "", ""])
 	var who: PackedStringArray = PackedStringArray(["", "", "", ""])
+	## What became of the room, a line each (none while it is open): in the cells' place, or beside them (WIDE).
+	var gone: PackedStringArray = PackedStringArray()
 
 	func is_same(other: Look) -> bool:
-		return code == other.code and lines == other.lines and who == other.who
+		return code == other.code and lines == other.lines and who == other.who and gone == other.gone
 
 
 var lay: Lay = Lay.TALL
@@ -59,10 +61,14 @@ var note: String = ""
 var _input: InputManagerScript = null
 var _code: String = ""
 var _reason: StringName = &""
+## How often the bus has spoken of the room.
+var _said: int = 0
 ## The seconds the code still works (below 0: no end).
 var _left: float = -1.0
 var _was: Look = Look.new()
 var _now: Look = Look.new()
+## What `_now` was made of (`_key`), so nothing is made anew while nothing changed.
+var _made_of: int = -1
 ## How far `_was` has become `_now`, 0 to 1.
 var _share: float = 1.0
 
@@ -105,6 +111,7 @@ func shown() -> Look:
 
 ## A menu that shows it opens: it stands as it is, at once.
 func show_at_once() -> void:
+	_made_of = _key()
 	_now = _look()
 	_was = _now
 	_share = 1.0
@@ -122,6 +129,7 @@ func _on_room_changed(now: StringName, code: String, left_s: int, reason: String
 	_code = OnlineWhy.room_code(code)
 	_left = float(left_s)
 	_reason = reason
+	_said += 1
 	state_changed.emit()
 
 
@@ -140,11 +148,27 @@ func step(delta: float) -> void:
 		_share = minf(_share + delta / FADE_SECONDS, 1.0)
 		queue_redraw()
 		return
+	# A room closed on purpose has nothing more to say: it keeps its last look while its menu fades or turns the page.
+	var key: int = _key()
+	if state == EventsScript.ROOM_SHUT or key == _made_of:
+		return
+	_made_of = key
 	var next: Look = _look()
 	if not next.is_same(_now):
 		_was = _now
 		_now = next
 		_share = 0.0
+
+
+## All its look follows, as one number: what the bus said last, the minutes left and who is there.
+func _key() -> int:
+	var key: int = _said * 64 + (0 if _left < 0.0 else ceili(_left / 60.0) + 1)
+	for seat in SEATS:
+		var there: int = 0
+		if _input != null and _input.is_joined(seat):
+			there = 2 if InputManagerScript.is_virtual(_input.device_of(seat)) else 1
+		key = key * 3 + there
+	return key
 
 
 func _look() -> Look:
@@ -154,7 +178,7 @@ func _look() -> Look:
 	if open:
 		look.lines = PackedStringArray([HOW, time_left(_left), note])
 	elif state == EventsScript.ROOM_GONE:
-		look.lines[0] = OnlineWords.said(_reason, {})
+		look.gone = _wrapped(OnlineWords.said(_reason, {}), size.x if lay == Lay.TALL else full_size().x - _cells_size().x - SIDE_GAP)
 	else:
 		look.lines[0] = MAKING
 	if lay == Lay.TALL and _input != null:
@@ -182,10 +206,12 @@ func _draw() -> void:
 		var top: float = roundf((size.y - 3.0 * line) * 0.5)
 		for index in 3:
 			_draw_line(index, cells.x + SIDE_GAP, top + index * line, false)
+		_draw_gone(cells.x + SIDE_GAP, size.y, false)
 		return
 	_draw_line(0, 0.0, 0.0, true)
 	var y: float = line + LINE_GAP
 	_draw_cells(Vector2(roundf((size.x - cells.x) * 0.5), y))
+	_draw_gone(0.0, 2.0 * y + cells.y, true)
 	y += cells.y + LINE_GAP
 	_draw_line(1, 0.0, y, true)
 	_draw_line(2, 0.0, y + line + LINE_GAP, true)
@@ -196,9 +222,14 @@ func _draw_cells(at: Vector2) -> void:
 	var cell: Vector2 = CELL[lay]
 	var font: Font = ThemeDB.fallback_font
 	var drop: float = roundf((cell.y + font.get_ascent(LETTER[lay]) - font.get_descent(LETTER[lay])) * 0.5)
+	# TALL: the words of a room that is gone stand where the cells were.
+	var tiles: float = 1.0
+	if lay == Lay.TALL:
+		tiles = lerpf(float(_was.gone.is_empty()), float(_now.gone.is_empty()), _share)
 	for i in CELLS:
 		var rect := Rect2(at + Vector2(i * (cell.x + CELL_GAP), 0.0), cell)
-		HudArt.flat_tile(self, rect, HudArt.TILE_FILL)
+		if tiles > 0.0:
+			HudArt.flat_tile(self, rect, Color(HudArt.TILE_FILL, HudArt.TILE_FILL.a * tiles))
 		_fade(_was.code.substr(i, 1), _now.code.substr(i, 1), func(letter: String, alpha: float) -> void:
 			var wide: float = font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1.0, LETTER[lay]).x
 			draw_string(font, rect.position + Vector2(roundf((cell.x - wide) * 0.5), drop), letter, HORIZONTAL_ALIGNMENT_LEFT, -1.0, LETTER[lay], Color(HudArt.TEXT, alpha)))
@@ -209,6 +240,38 @@ func _draw_line(index: int, x: float, y: float, centred: bool) -> void:
 	_fade(_was.lines[index], _now.lines[index], func(text: String, alpha: float) -> void:
 		var from: float = roundf((size.x - _text_width(text)) * 0.5) if centred else x
 		_text(Vector2(from, y), text, Color(bright, alpha)))
+
+
+## The words of a room that is gone, in the middle of the first `high` pixels.
+func _draw_gone(x: float, high: float, centred: bool) -> void:
+	if _was.gone == _now.gone:
+		_draw_words(_now.gone, x, high, centred, 1.0)
+		return
+	_draw_words(_was.gone, x, high, centred, 1.0 - _share)
+	_draw_words(_now.gone, x, high, centred, _share)
+
+
+func _draw_words(words: PackedStringArray, x: float, high: float, centred: bool, alpha: float) -> void:
+	var line: float = _line_height()
+	var y: float = roundf((high - words.size() * line) * 0.5)
+	for text: String in words:
+		_text(Vector2(roundf((size.x - _text_width(text)) * 0.5) if centred else x, y), text, Color(HudArt.TEXT, alpha))
+		y += line
+
+
+## `text` in lines of at most `wide` pixels, broken between words.
+static func _wrapped(text: String, wide: float) -> PackedStringArray:
+	var lines: PackedStringArray = PackedStringArray()
+	var line: String = ""
+	for word: String in text.split(" ", false):
+		var longer: String = word if line == "" else line + " " + word
+		if line != "" and _text_width(longer) > wide:
+			lines.append(line)
+			longer = word
+		line = longer
+	if line != "":
+		lines.append(line)
+	return lines
 
 
 func _draw_who(y: float) -> void:
@@ -262,9 +325,9 @@ func _cells_size() -> Vector2:
 	return Vector2(CELLS * CELL[lay].x + (CELLS - 1) * CELL_GAP, CELL[lay].y)
 
 
-func _line_height() -> float:
+static func _line_height() -> float:
 	return ceilf(UiText.font().get_height(UiText.size_of(UiText.Role.BODY)))
 
 
-func _text_width(text: String) -> float:
+static func _text_width(text: String) -> float:
 	return ceilf(UiText.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, UiText.size_of(UiText.Role.BODY)).x)

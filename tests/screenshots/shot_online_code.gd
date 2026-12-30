@@ -1,8 +1,9 @@
 extends "res://tests/support/screenshot.gd"
 ## The code others join a party by (docs/milestones/online-runs.md, step 1c): the pause menu's Online page in the hub
 ## with nobody else in yet (`online_pause`), with a friend's players in, in a run (`online_pause_run`), its code run out
-## (`online_pause_gone`), the main page with its row (`online_pause_row`), and the start screen before it is asked for
-## (`online_start`), with the code (`online_start_code`) and with that run out (`online_start_gone`).
+## (`online_pause_gone`), no
+## server to be had (`online_pause_no_server`), the main page with its row (`online_pause_row`), and the start screen before it is asked for
+## (`online_start`), with the code (`online_start_code`) and with no server to be had (`online_start_gone`).
 
 const PauseScript := preload("res://hud/menus/pause/pause_menu.gd")
 const MenuScript := preload("res://hud/menus/main_menu/main_menu.gd")
@@ -34,7 +35,7 @@ func take() -> void:
 	await settle(10)
 	await _room(EventsScript.ROOM_OPEN)
 	await shot("online_start_code")
-	await _room(EventsScript.ROOM_GONE, -1, OnlineWhy.CODE_RAN_OUT)
+	await _room(EventsScript.ROOM_GONE, -1, OnlineWhy.NO_SERVER)
 	await shot("online_start_gone")
 	await _room(EventsScript.ROOM_SHUT)
 	menu.queue_free()
@@ -63,3 +64,5 @@ func take() -> void:
 	pause_menu.refresh()
 	await _room(EventsScript.ROOM_GONE, -1, OnlineWhy.CODE_RAN_OUT)
 	await shot("online_pause_gone")
+	await _room(EventsScript.ROOM_GONE, -1, OnlineWhy.NO_SERVER)
+	await shot("online_pause_no_server")

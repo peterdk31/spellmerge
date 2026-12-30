@@ -337,11 +337,11 @@ signal run_refill_requested(room: int, players: int)
 ## Sender: flow. A saved run went on in a new map, since an update took rooms of its own away: the party
 ## stands in the first room of `place` (a biome's id). For the view, which says so.
 signal run_moved_on(place: StringName)
-## Sender: hud (the save picker, after Play or Host; the main menu's Join with `SaveSlots.NONE`). This
+## Sender: hud (the save picker, after Play; the main menu's Join with `SaveSlots.NONE`). This
 ## machine plays on save slot `slot` (`SaveSlots`, core/save; NONE: no save, a player joining
 ## another's game) from now on, until another is chosen. Heard by flow (the intro seen) and run (the
 ## unlocks at a run's start, the stats at its end), which each open the slot's save. Sent before the
-## `hub_requested` or `online_host_requested` it goes with. This machine's own, never a command: no
+## `hub_requested` it goes with. This machine's own, never a command: no
 ## run hears it (a run's unlocks travel in its replay's header).
 signal save_slot_chosen(slot: int)
 ## Sender: hud. `player` picked "Main menu" in the pause menu: this machine leaves what it plays and
@@ -430,15 +430,15 @@ signal sound_tried(id: StringName)
 signal pause_requested(player: int, on: int)
 
 # --- Playing online (netcode spike S4, docs/milestones/netcode-spike.md) --------
-# The main menu's Host and Join. The HUD knows no network: it sends what its player asked and
+# Online in the pause menu and on the start screen, and the main menu's Join online. The HUD knows no network: it sends what its player asked and
 # shows what comes back. None is a command (no run plays yet; the run they start is a replay's
 # start, as Play's is).
 
-## Sender: hud. `player` pressed Host: this machine makes a code for the other player. Heard by net.
+## Sender: the tools and tests that link two machines by hand (no menu asks): this machine makes a code for the other player. Heard by net.
 signal online_host_requested(player: int)
 ## Sender: hud. `player` pressed Join and gave the host's code `code` (pasted text: untrusted, checked by net before anything uses it). Heard by net, which answers with this machine's own code.
 signal online_join_requested(player: int, code: String)
-## Sender: hud. The host's `player` gave the code `code` the joining player sent back (pasted text, as above). Heard by net.
+## Sender: the tools and tests, as `online_host_requested`. The host's `player` gave the code `code` the joining player sent back (pasted text, as above). Heard by net.
 signal online_answer_requested(player: int, code: String)
 ## Sender: hud. `player` opened Online (the pause menu's, or the start screen's): open this party to other machines. Not a command: the simulation never knows a network exists. Heard by net, which opens a room (asked again while one is open, it is told again) and says how it stands (`online_room_changed`); nothing connects anywhere before this.
 signal online_open_requested(player: int)
@@ -466,7 +466,7 @@ const ONLINE_LINKED: StringName = &"linked"
 const ONLINE_PLAYING: StringName = &"playing"
 const ONLINE_ENDED: StringName = &"ended"
 const ONLINE_FAILED: StringName = &"failed"
-## Sender: net. Where Host or Join stands: `phase` is `&"off"` (nothing asked, or given up), `&"making"` (this machine's code is being made), `&"code"` (`code` is this machine's code, for the other player), `&"linking"` (both codes given, the machines look for each other), `&"linked"` (they found each other; the run starts in a moment), `&"playing"` (the run plays), `&"ended"` (the other machine left a run that played) or `&"failed"`. `reason` says why, as one of `OnlineWhy`'s names (`core/events/online_why.gd`; `&""`: nothing to say), with its few `facts` (numbers, yes or no, names, a room's code): why it failed, why a code was refused, who left. Never a sentence: net names it and the HUD alone words it (online-lobby L5b), so another way to link machines says the same names. Heard by hud (the main menu, the online line).
+## Sender: net. Where hosting or joining stands: `phase` is `&"off"` (nothing asked, or given up), `&"making"` (this machine's code is being made), `&"code"` (`code` is this machine's code, for the other player), `&"linking"` (both codes given, the machines look for each other), `&"linked"` (they found each other; the run starts in a moment), `&"playing"` (the run plays), `&"ended"` (the other machine left a run that played) or `&"failed"`. `reason` says why, as one of `OnlineWhy`'s names (`core/events/online_why.gd`; `&""`: nothing to say), with its few `facts` (numbers, yes or no, names, a room's code): why it failed, why a code was refused, who left. Never a sentence: net names it and the HUD alone words it (online-lobby L5b), so another way to link machines says the same names. Heard by hud (the main menu, the online line).
 signal online_changed(phase: StringName, code: String, reason: StringName, facts: Dictionary)
 ## Sender: net. The line about the run played online, about once a second while it plays: `facts` say what stands (`OnlineWhy`'s `LINE_` keys: an open room's code and the machines in it, catching up, the machines' games parted), worded by the HUD; `counters` is the run's counters in a developer's shorthand, shown as it is. Both empty clears the line. Heard by hud.
 signal online_line_changed(facts: Dictionary, counters: String)

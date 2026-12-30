@@ -212,7 +212,7 @@ const STANDING_WORDS: Dictionary[int, String] = {
 	RunKeeperScript.Standing.FAILED: "The last save went wrong.\nThis room may be lost.",
 }
 ## Said under the code in a run: others come in in the hub only.
-const ONLINE_IN_RUN: String = "They come in when you are back in the hub."
+const ONLINE_IN_RUN: String = "They can join when you are back in the hub."
 const OVERLINE: String = "PAUSED"
 ## How long the card takes to ease to a new page's height (Smooth), and the most a frame moves it on:
 ## a slow frame still shows at least 3 frames of it.

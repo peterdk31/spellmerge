@@ -2264,7 +2264,7 @@ func test_a_code_that_ran_out_says_so_and_a_new_one_is_a_press_away() -> void:
 	var room := _menu().get_node("Rows/Room") as RoomCodeScript
 	for i in 30:
 		room.step(1.0 / 60.0)
-	check_equal([room.shown().code, room.shown().lines[0]], ["", "The code has run out."], "said")
+	check_equal([room.shown().code, room.shown().gone], ["", PackedStringArray(["The code has run out."])], "said")
 	check_equal(_names(), ["NewCode"], "New code is there")
 
 

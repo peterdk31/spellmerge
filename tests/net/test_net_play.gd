@@ -713,6 +713,26 @@ func test_the_room_under_a_run_runs_out_is_opened_anew_and_closed() -> void:
 	check_equal((_host.play.session as NetHost).guests.size(), 2, "both still in")
 
 
+## No new room to be had with a friend in: the page says why, both play on, and it may be asked for again.
+func test_a_new_code_that_cannot_be_made_leaves_the_friends_in() -> void:
+	_open_room()
+	_join_room(_client)
+	var bus: EventsScript = _host.fight.fight.bus
+	_table[&"refuses"] = NetWhy.new(OnlineWhy.NO_SERVER, "refused")
+	bus.online_code_requested.emit(0)
+	_steps(3)
+	check_equal(_host.rooms.back(), [EventsScript.ROOM_GONE, "", -1, OnlineWhy.NO_SERVER], "refused at once: said")
+	_table.erase(&"refuses")
+	bus.online_code_requested.emit(0)
+	_host.room.fails_with = NetWhy.new(OnlineWhy.NO_SERVER, "gone while it was being made")
+	_steps(3)
+	check_equal(_host.rooms.back(), [EventsScript.ROOM_GONE, "", -1, OnlineWhy.NO_SERVER], "failed a moment later: said")
+	check_equal([_host.play.phase, _client.play.phase], [NetPlayScript.PLAYING, NetPlayScript.PLAYING], "both play on")
+	bus.online_code_requested.emit(0)
+	_steps(4)
+	check_equal(_host.rooms.back()[0], EventsScript.ROOM_OPEN, "and the next one opens")
+
+
 func test_a_room_closed_with_nobody_in_is_over() -> void:
 	_open_room()
 	_host.fight.fight.bus.online_close_requested.emit(0)

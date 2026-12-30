@@ -57,6 +57,9 @@ const DEFAULT_DELAY: int = NetDelay.DEFAULT
 const MAX_DELAY: int = NetDelay.MOST
 ## A ping that takes longer is not counted.
 const MAX_RTT_MS: int = 10000
+## No tick of the host's for this long in a run: it stands (it lays a run's rooms) and answers no ping, so one that
+## waited for it says nothing of the link and is not counted.
+const STANDS_MS: int = 500
 ## More ticks than this waiting: this machine catches up (it joined a run a while in).
 const FAR: int = 120
 ## Catching up: the ticks a step starts with, the most it runs, and the time a step's ticks may
@@ -127,8 +130,12 @@ var delay: int:
 ## True once the host's header was taken and the live replay started.
 var started: bool = false
 
-## Physics steps pumped.
+## Physics steps pumped, and when `stay_heard` last sent a ping.
 var _pumps: int = 0
+var _pinged_at: float = 0.0
+## When the host's newest tick came, and until when it last stood (STANDS_MS).
+var _ticked_at: float = -1.0
+var _stood_until: float = -1.0
 ## The replay's next tick when the last frame was sent (-1: none sent).
 var _sent_at: int = -1
 ## The host's tick the last frame was sent for (they never go back).
@@ -270,6 +277,17 @@ func pump() -> bool:
 	return drained
 
 
+## While this machine reads nothing for a while (its game lays a run's rooms, and its frames service rests) the host
+## would hear nothing of it and take it for gone (`SILENT_MS`): it is sent a ping, stamped as too old for its answer
+## to count (`MAX_RTT_MS`), as the wait is this machine's own. Whoever holds the session calls it every physics step.
+func stay_heard() -> void:
+	var now: float = _now_ms()
+	if not started or problem != "" or not link.is_open() or now - maxf(_pumped_at, _pinged_at) < STAY_HEARD_MS:
+		return
+	_pinged_at = now
+	_send(NetMessage.of_ping((_now() - MAX_RTT_MS - 1) & 0xffffffff))
+
+
 ## A seat's frame of this physics step goes to the host (the feed calls it once a seat of this
 ## machine's, in a step), for the host's tick `tick + delay` (never an earlier one than the frames
 ## before); `tick` is the next this machine plays. The step's first works out the host's tick for
@@ -328,10 +346,11 @@ func _take(message: NetMessage) -> String:
 			var into: Replay = replay if _nexts.is_empty() else _nexts.back()
 			if message.tick != into.tick_count():
 				return "tick %d, not %d" % [message.tick, into.tick_count()]
+			_host_ticks()
 			return into.add_tick_bytes(message.body)
 		NetMessage.PONG:
 			var took: int = (_now() - message.stamp) & 0xffffffff
-			if took <= MAX_RTT_MS:
+			if took <= MAX_RTT_MS and not _host_stood(took):
 				stats.add_rtt(float(took))
 				_delay.add_rtt(float(took))
 				if started:
@@ -345,6 +364,20 @@ func _take(message: NetMessage) -> String:
 			_take_lobby(message)
 			return ""
 	return "kind %d is not a host's to send" % message.kind
+
+
+## A tick of the host's came.
+func _host_ticks() -> void:
+	var now: float = _now_ms()
+	if _ticked_at >= 0.0 and now - _ticked_at > STANDS_MS:
+		_stood_until = now
+	_ticked_at = now
+
+
+## Whether the host stood at any time in the last `took` milliseconds.
+func _host_stood(took: int) -> bool:
+	var now: float = _now_ms()
+	return _ticked_at >= 0.0 and (now - _ticked_at > STANDS_MS or now - took <= _stood_until)
 
 
 func _take_header(message: NetMessage) -> String:
@@ -409,18 +442,38 @@ func _take_lobby(message: NetMessage) -> void:
 			if message.holders[at] != NetMessage.NOBODY:
 				feed.local_seats |= 1 << at
 		return
+	var movers: Array[Player] = []
 	for number in _players.size():
 		var player: Player = _players[number]
 		if player == null:
 			continue
 		var given: int = message.holders.find(number)
-		if given >= 0 and (player.seat < 0 or player.seat == given):
+		if given >= 0 and player.sat and player.seat != given:
+			movers.append(player)
+		elif given >= 0:
 			player.seat = given
 		elif player.seat >= 0 or ((message.answered - player.asked) & 0xff) < 128:
-			# Its seat was taken back (or moved, which the host never does), or its ask was
-			# answered with none.
+			# Its seat was taken back, or its ask was answered with none.
 			_let_go(number)
+	_move(movers, message.holders)
 	_seat_players()
+
+
+## The players `movers` picked wizards of other seats, and the host moved them there (`holders`): each one's device
+## leaves its seat, and the seat it goes to is made free for it. `_seat_players` then seats them.
+func _move(movers: Array[Player], holders: PackedByteArray) -> void:
+	if movers.is_empty():
+		return
+	var coming: int = 0
+	for player in movers:
+		# No longer this machine's before its device leaves: nobody left the game.
+		feed.local_seats &= ~(1 << player.seat)
+		if input.device_of(player.seat) == player.device:
+			input.leave(player.seat)
+		player.seat = holders.find(_players.find(player))
+		player.sat = false
+		coming |= 1 << player.seat
+	frames.mirror_seats(coming)
 
 
 ## This machine's player `number` is none any more: its seat is not this machine's, and its

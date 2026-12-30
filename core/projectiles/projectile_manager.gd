@@ -2461,7 +2461,15 @@ func begin_run() -> void:
 	# Fresh arrays: no slot written yet.
 	_slots_used = 0
 	_link_jobs()
+	_forget_marks()
 	set_bounds(bounds)
+
+
+## No mark of another timeline (the last run's, or the one a snapshot was restored over) may match a
+## stamp to come: `_mark_stamp` is state and goes back with it, the marks are DERIVED and would not.
+## A match reads as "already hit", so the shot would pass that body by. Stamps start at 1.
+func _forget_marks() -> void:
+	_target_mark.fill(0)
 
 
 ## Live projectiles.
@@ -2539,8 +2547,7 @@ func rebuild_derived() -> void:
 		_target_id[i] = node.get_instance_id() if node != null else 0
 	_target_mark.resize(rows)
 	_target_entry.resize(rows)
-	# No mark of another timeline may match a stamp to come (`_mark_stamp` is state; stamps start at 1).
-	_target_mark.fill(0)
+	_forget_marks()
 	_job_targets._relink_targets()
 	_rebuild_hazards()
 

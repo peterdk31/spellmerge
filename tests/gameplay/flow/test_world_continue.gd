@@ -128,6 +128,38 @@ func test_a_boss_s_fight_begins_again() -> void:
 	check(flow.life.has(boss_room, RoomLife.CLEARED), "and can be beaten")
 
 
+## The walls and stones of the continued world are what its state says and no more: nothing the run's start laid
+## is left in the way.
+func test_the_ground_is_laid_once() -> void:
+	_start(1)
+	_visit(_way()[0], 1)
+	_fresh()
+	var laid: Array[PackedByteArray] = []
+	# As the saved run is put back, before the laying lays any of it again.
+	var on_given: Callable = func(_checkpoint: RunCheckpoint) -> void:
+		var grid: RoomGrid = flow.projectiles.grid()
+		laid.append(_walls_of(grid))
+		flow.biome.relay_grid()
+		flow.call(&"_retell_grid")
+		laid.append(_walls_of(grid))
+	events.run_checkpoint_given.connect(on_given)
+	_continue(_told[0], 1)
+	events.run_checkpoint_given.disconnect(on_given)
+	check(laid.size() == 2 and laid[0].size() > 0, "the world is laid")
+	var twice: int = 0
+	for cell in laid[0].size():
+		twice += 1 if laid[0][cell] != laid[1][cell] else 0
+	check_equal(twice, 0, "no cell's stones differ from one laying of them")
+
+
+## The grid's wall cells now, copied for good (the kernel writes into the grid's own, so a shared copy would change
+## with them).
+func _walls_of(grid: RoomGrid) -> PackedByteArray:
+	var cells: PackedByteArray = (grid.get(&"_wall_cells") as PackedByteArray).duplicate()
+	cells.append(0)
+	return cells
+
+
 ## What a player would look for in a world they come back to: everything they did in it.
 func test_what_was_done_in_the_world_is_there() -> void:
 	_start(1)
@@ -146,6 +178,9 @@ func test_what_was_done_in_the_world_is_there() -> void:
 	_ticks(2)
 	var next: int = _next_place_room()
 	check(next > 0, "the boss is down, so the way to another place is open")
+	flow.graves.dig(-1, way[0], flow.biome.room_rect(way[0]).get_center(), _burial(), false)
+	flow.graves.told[0] = 1
+	_ticks(2)
 	var before: Dictionary = _seen_now()
 	_told.clear()
 	_visit(next, 1, false)
@@ -158,6 +193,7 @@ func test_what_was_done_in_the_world_is_there() -> void:
 		check_equal(after[what], before[what], what)
 	for prop: Vector2i in [broken, lit]:
 		check(prop.x >= 0, "a prop of each kind was there to change")
+	check_equal([flow.graves.risen_rooms, flow.graves.risen_props], [PackedInt32Array([way[0]]), [_burial().leaves] as Array[StringName]], "what a boss's grave leaves stands")
 	check(_body_of(broken) == null, "what was broken is gone")
 	check(lit.x < 0 or not _body_of(lit).state_triggers.is_in(flow.biome.room_places(lit.x).starts_in(lit.y)), "what was changed is so again")
 	check_equal(_wizard(0).room, next, "in the next place")
@@ -170,6 +206,15 @@ func test_what_was_done_in_the_world_is_there() -> void:
 func _visit_again(room: int) -> void:
 	_wizard(0).set_place(MapTeleport.spot_in(flow.biome.room_places(room), flow.biome.room_rect(room)))
 	_ticks(120)
+
+
+## The burial of the first boss that has one.
+func _burial() -> BossBurial:
+	for found: Resource in flow.registry.get_all(&"bosses"):
+		var boss := found as EnemyBase
+		if boss != null and boss.burial != null and boss.burial.leaves != &"":
+			return boss.burial
+	return null
 
 
 ## A room of another place joined to one of the first by a join that is open.

@@ -138,9 +138,9 @@ Nothing is written to a player's disk until continuing works, since every merge 
 
 Small questions decided while building, by the owner's words above:
 
-- **Bodies lying in a room** and marks on its floor are not saved. In a world, what you broke stays broken and what you lit stays lit.
+- **Bodies lying in a room** and marks on its floor are not saved. In a world, what you broke stays broken, what you lit stays lit, and what a boss's grave left stands there.
 - **The party goes on together**: whoever was elsewhere in a world arrives beside the one who came into the new room.
-- **A fight still going on in another room of a world** (only with several players) begins again with all its foes when somebody comes back to it. Cards it has dropped already are not dropped again.
+- **A fight still going on in another room of a world** (only with several players) begins again with all its foes and props when somebody comes back to it. Cards it has dropped already are not dropped again.
 - **A trick of the Magician's half played** is played again from its start; in the card trick, once somebody has given a card, it is over.
 - **A continued run goes on with what it began with**: its seed, unlocks and what the hub had built then. Its rules (`SessionRules`: the tick rate, the shot cap and the like) are today's.
 - **The run's first room is not saved.** Nothing has happened there yet; the first save is at the first new room.

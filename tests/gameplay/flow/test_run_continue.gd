@@ -209,6 +209,20 @@ func test_what_cannot_go_on_starts_nothing() -> void:
 	check(flow.start_run(0) and flow.chamber_doors.room == 0, "a new run starts in its first room")
 
 
+## A chamber save with a world's record put into it goes on as the chamber run it is.
+func test_a_world_put_into_a_chamber_save_is_passed_over() -> void:
+	_start(1)
+	_play_on(1)
+	var whole: Dictionary = JSON.parse_string(_told[0].get_string_from_ascii())
+	var world := KeptWorld.new()
+	world.lodger.room = 9999
+	whole["records"]["world"] = RunKeep.write(world)
+	_fresh()
+	_continue(JSON.stringify(whole).to_ascii_buffer(), 1)
+	check(flow.chamber_doors.room == _wizard(0).room and flow.chamber_doors.room > 0, "in the room, its doors with it")
+	check(flow.lodger.room != 9999, "and nothing of a world put on it")
+
+
 ## A barrier up as a run is kept is up again in the game that goes on, and a start barrier still due there
 ## is not given on top.
 func test_a_barrier_comes_back() -> void:

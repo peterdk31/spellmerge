@@ -12,7 +12,7 @@ const RECORD: StringName = &"world"
 const PARTS: Array[StringName] = [&"gates", &"locks", &"passed_gates", &"build_gates", &"puzzles", &"tricks", &"lodger", &"isles", &"world_joins", &"pockets"]
 
 ## A saved run keeps (`RunKeep`): all of it.
-const SAVED: Array[StringName] = [&"at", &"gates", &"locks", &"passed_gates", &"build_gates", &"puzzles", &"tricks", &"lodger", &"isles", &"world_joins", &"pockets", &"props"]
+const SAVED: Array[StringName] = [&"at", &"gates", &"locks", &"passed_gates", &"build_gates", &"puzzles", &"tricks", &"lodger", &"isles", &"world_joins", &"pockets", &"graves", &"props"]
 
 ## Where the wizard that came in first stood (world pixels).
 var at: Vector2 = Vector2.ZERO
@@ -26,6 +26,7 @@ var lodger: CupLodger = CupLodger.new()
 var isles: Isles = Isles.new()
 var world_joins: WorldJoins = WorldJoins.new()
 var pockets: PocketWorlds = PocketWorlds.new()
+var graves: Graves = Graves.new()
 var props: KeptProps = KeptProps.new()
 
 
@@ -34,6 +35,7 @@ static func of(flow: Object, stood: Vector2) -> KeptWorld:
 	var kept := KeptWorld.new()
 	for part: StringName in PARTS:
 		kept.set(part, flow.get(part))
+	kept.graves = flow.get(&"graves") as Graves
 	kept.at = stood
 	return kept
 
@@ -42,7 +44,7 @@ static func of(flow: Object, stood: Vector2) -> KeptWorld:
 func fits(map: BiomeMap) -> bool:
 	if gates.opened.size() != map.rooms() or locks.opened.size() != map.rooms() or passed_gates.passed.size() != map.rooms() or pockets.states.size() != map.pockets():
 		return false
-	if lodger.room >= map.rooms():
+	if lodger.room >= map.rooms() or not graves.fits(map.rooms()):
 		return false
 	for pocket in pockets.states.size():
 		if pockets.host_rooms[pocket] >= map.rooms() or pockets.last_rooms[pocket] >= map.rooms():
@@ -58,3 +60,4 @@ func put(flow: Object) -> void:
 	for part: StringName in PARTS:
 		RunKeep.put(get(part) as Object, flow.get(part) as Object)
 	(flow.get(&"tricks") as TrickRooms).go_on()
+	(flow.get(&"graves") as Graves).go_on(graves)

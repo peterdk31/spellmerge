@@ -25,6 +25,14 @@ var left: PackedFloat32Array = PackedFloat32Array()
 var told: PackedByteArray = PackedByteArray()
 ## Where each boss that fell in the run dropped what it had (the world's pixels).
 var drops: PackedVector2Array = PackedVector2Array()
+## What graves have left already, each standing as a prop of its own (`rise`): its room, place and prop.
+var risen_rooms: PackedInt32Array = PackedInt32Array()
+var risen_places: PackedVector2Array = PackedVector2Array()
+var risen_props: Array[StringName] = []
+
+## A saved run keeps (`RunKeep`, by `KeptWorld`) what each grave left or is still to leave.
+const SAVED: Array[StringName] = [&"rooms", &"places", &"props", &"styles", &"risen_rooms", &"risen_places", &"risen_props"]
+const ANEW: Array[StringName] = [&"actors", &"left", &"told", &"drops"]
 
 
 func clear() -> void:
@@ -36,6 +44,47 @@ func clear() -> void:
 	left.clear()
 	told.clear()
 	drops.clear()
+	risen_rooms.clear()
+	risen_places.clear()
+	risen_props.clear()
+
+
+## What the grave `row` leaves stands now: the row is done with.
+func rise(row: int) -> void:
+	_stands(rooms[row], places[row], props[row])
+	remove(row)
+
+
+func _stands(room: int, at: Vector2, prop: StringName) -> void:
+	risen_rooms.append(room)
+	risen_places.append(at)
+	risen_props.append(prop)
+
+
+## A saved run goes on, its graves `kept`: all they leave stands (`risen_props`), what was still to rise too.
+func go_on(kept: Graves) -> void:
+	clear()
+	for row in kept.risen_props.size():
+		_stands(kept.risen_rooms[row], kept.risen_places[row], kept.risen_props[row])
+	for row in kept.props.size():
+		if kept.props[row] != &"":
+			_stands(kept.rooms[row], kept.places[row], kept.props[row])
+
+
+## Whether every grave is in one of `count` rooms.
+func fits(count: int) -> bool:
+	for room: int in rooms + risen_rooms:
+		if room < 0 or room >= count:
+			return false
+	return true
+
+
+## What is wrong with what a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	for at: Vector2 in places + risen_places:
+		if not at.is_finite():
+			return "a grave that is nowhere"
+	return RunKeep.uneven(self, [[&"rooms", &"places", &"props", &"styles"], [&"risen_rooms", &"risen_places", &"risen_props"]])
 
 
 ## A boss fell, its drops laid round `at`.

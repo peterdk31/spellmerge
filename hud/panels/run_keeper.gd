@@ -13,6 +13,7 @@ extends Node
 ##   stop between the two) is none (`saved`).
 
 const EventsScript := preload("res://core/events/events.gd")
+const SavedRunsScript := preload("res://hud/panels/saved_runs.gd")
 const FramesScript := preload("res://core/sim/frames.gd")
 
 ## Microseconds a drawn frame gives to a save's bytes (at least one piece is made).
@@ -65,24 +66,9 @@ func play_in(chosen: int) -> void:
 ## The saved run of slot `of`, read whole, or null: none, one over already, or one this build cannot read
 ## (`problem` says why, and the file stays).
 func saved(of: int) -> RunCheckpoint:
-	problem = ""
-	if slots == null or not slots.is_used(of):
-		return null
-	var file: RunFile = slots.run_of(of)
-	if not file.exists():
-		return null
-	var bytes: PackedByteArray = file.read()
-	var read := RunCheckpoint.new()
-	problem = file.problem if bytes.is_empty() else read.decode(bytes)
-	if problem != "":
-		return null
-	var start: RunStart = RunStart.in_checkpoint(read)
-	if start == null:
-		problem = "a saved run with no start"
-		return null
-	if slots.open(of).is_run_counted(start.run_seed):
-		file.delete()
-		return null
+	var reader := SavedRunsScript.new(events, slots)
+	var read: RunCheckpoint = reader.read(of)
+	problem = reader.problem
 	return read
 
 

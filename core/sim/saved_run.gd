@@ -1,0 +1,20 @@
+class_name SavedRun
+extends RefCounted
+## What a saved run shows before it goes on (run saves RS6, docs/milestones/run-saves.md): the save picker's card
+## and the party screen. Flow fills it in from a checkpoint as it is asked (`saved_run_asked`), so whoever shows it
+## knows nothing of the areas' records.
+
+## Why this build cannot go on with it ("": it can). Until it is filled in, nobody has looked.
+var problem: String = "nobody looked at it"
+## The run's kind (content/runs).
+var run_id: StringName = &""
+## By seat, its wizards as this build has them (null: none in this run).
+var wizards: Array[KeptWizard] = [null, null, null, null]
+
+
+## How many wizards it has.
+func players() -> int:
+	var count: int = 0
+	for wizard: KeptWizard in wizards:
+		count += 1 if wizard != null else 0
+	return count

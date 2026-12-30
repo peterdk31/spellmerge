@@ -29,7 +29,7 @@ Tried on 2026-12-30 with two real game processes on one machine (`tools/online_r
 | A guest's player leaves | Their wizard goes on every machine and waits for a player | tried |
 | The host leaves | The guest's run goes on with the guest's own players | tried |
 | A link drops in a fight | After 10 s of silence the seats leave, their wizards wait. The guest can't come back | tests, code |
-| A run ends | Back in the hub, in a new recording, the party still together | tests. Not tried with two processes: the script's party no longer dies (`online_room.sh` with 2 runs gives up after 8 minutes), mended in step 1. Those 8 minutes were the same on both machines at all 469 checks |
+| A run ends | Back in the hub, in a new recording, the party still together | tests, and tried once step 1 had mended the script, whose party no longer died: two runs from the stone, with the hub between, the same on both machines |
 | A machine comes during a run | Turned away: "You can only join in the hub" | tests |
 
 **Broken today, mended first** in a small PR of its own:
@@ -40,6 +40,7 @@ Tried on 2026-12-30 with two real game processes on one machine (`tools/online_r
 
    It is easily met: a player who leaves and comes back is given the lowest free seat, not their own.
 2. **A slow run start throws every guest out.** While the host lays a run's rooms no ticks go out, and it says nothing else. A guest that hears nothing for 10 s leaves: "The host left". Seen three times on the development machine while it was busy and the start took 10 to 11 s. With nothing but the two games running it is quiet for 5 to 6 s, so a computer half as fast throws its guests out at each run's start.
+3. **After each run start a guest's presses lag by up to a second.** The pings that waited while the host laid the rooms count as a slow link (tried: 5 s, and an input delay of 60 ticks in place of 5), until newer ones take their place.
 
 ## 2. How a machine comes into a run under way
 
@@ -155,7 +156,7 @@ Refused before anything else is read, with the words there are: "The host has a 
 
 Each is a PR of its own and useful by itself.
 
-1. **Mend today's online** (section 1): a player on any machine gets the wizard they pick, a returning player's seat, and a slow start throws nobody out. *Tests:* two machines in one process, each kind of pick (guest from guest, guest from host, host from guest, both choosing); a host silent for 30 s while it loads; the try with two processes kept as `tools/online_room.sh`'s own, and its party dying again so that a run's end is tried.
+1. **Mend today's online** (section 1): a player on any machine gets the wizard they pick, a returning player's seat, and a slow start throws nobody out nor slows a guest's presses. *Tests:* two machines in one process, each kind of pick (guest from guest, guest from host, host from guest, both choosing); a host silent for 30 s while it loads; the try with two processes kept as `tools/online_room.sh`'s own, a run's end with it. *Built, on `claude/online-seats-mended`.*
 2. **The state copied quickly.** First the change tried here, then what else is needed for a pause of about one frame with the largest world. That last part probably means doing it in the native module, so its libraries are asked for then. *Tests:* the snapshot tests as they are; every card, enemy and room copied by both ways and compared.
 3. **The state's wire form**, not used by the game yet. *Tests:* every snapshot the tests make goes through it and plays on the same; cut, changed and random bytes, huge counts, wrong types, numbers out of range: refused, nothing changed, no memory taken.
 4. **Into a run under way.** Turns it on: friends come in with the room code, and a machine whose link was lost comes back by typing it. "Only in the hub" goes. *Tests:* two and three machines, in a fight, in a boss's intro, in a loading room, in a world with players far apart; the joining machine lost halfway; hashes the same throughout; the host's longest frame measured.

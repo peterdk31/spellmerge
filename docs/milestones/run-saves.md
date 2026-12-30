@@ -118,7 +118,7 @@ Nothing is written to a player's disk until continuing works, since every merge 
 4. **RS4:** updates; wizards nobody took, new players, another number of players. Then, in a PR of its own, joining a run that is going, with the selector in the corner.
 5. **RS5:** the save keeper writes and removes; stats and Runedust once; the write measured on the web.
 6. **RS6:** the party screen.
-7. **RS7:** the card, Play continuing, the pause menu, giving up. This turns it on, so RS5 to RS7 merge together.
+7. **RS7:** the card, Play continuing, the pause menu, giving up; a run that is to replace a saved one takes its file away as that is agreed to. This turns it on, so RS5 to RS7 merge together.
 8. **RS8:** continuing as an online host. Waits.
 
 ## Tests
@@ -158,3 +158,4 @@ Small questions decided while building, by the owner's words above:
 - **Joining in the start room** goes by the same rule, so there is one rule for the whole run.
 - **A wizard that left while down** comes back down and is revived as usual.
 - **Joining while the party is on its way** to another room, or after the run's end, waits for that room or the hub.
+- **A run's end is counted as the party goes home**, as before. Closing the game before that (while the loss or the ending is still on) leaves the last room to play again.

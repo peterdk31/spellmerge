@@ -28,8 +28,9 @@ var dev: bool = false
 ## The run being made into bytes (null: none), and why the last one was not kept ("").
 var problem: String = ""
 var _writing: RunCheckpoint = null
-## The seed of the run the slot's file holds, or of the one under way (0: not known, none).
+## The seed of the run the slot's file holds (0: not known, none), and of the one under way.
 var _kept_seed: int = 0
+var _writing_seed: int = 0
 
 
 func _init() -> void:
@@ -87,9 +88,10 @@ func saved(of: int) -> RunCheckpoint:
 
 ## The run of seed `run_seed` is over: its saved one goes. Another run's stays.
 func forget(run_seed: int) -> void:
+	if _writing != null and _writing_seed == run_seed:
+		_writing = null
 	if run_seed != _kept_seed:
 		return
-	_writing = null
 	_kept_seed = 0
 	if slots != null and slot != SaveSlots.NONE and not slots.run_of(slot).delete():
 		push_warning("RunKeeper: the saved run of a run that is over cannot be taken away")
@@ -124,7 +126,9 @@ func flush() -> void:
 		problem = "its slot is gone"
 	elif problem == "" and not slots.run_of(slot).write(bytes):
 		problem = "it cannot be written"
-	if problem != "":
+	if problem == "":
+		_kept_seed = _writing_seed
+	else:
 		push_warning("RunKeeper: the run is not saved: %s" % problem)
 
 
@@ -137,7 +141,7 @@ func _on_run_checkpoint_told(checkpoint: RunCheckpoint) -> void:
 	if dev or (frames != null and frames.is_playing()):
 		return
 	_writing = checkpoint
-	_kept_seed = _seed_of(checkpoint)
+	_writing_seed = _seed_of(checkpoint)
 
 
 ## A saved run goes on: the slot's file is its.

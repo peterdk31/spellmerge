@@ -212,6 +212,24 @@ func test_the_end_of_another_run_leaves_it() -> void:
 	check_equal(_room(), 2, "a run that never saved took nothing of it")
 
 
+## A run that could not be written is over: the slot's file is another run's still.
+func test_the_end_of_a_run_never_written_leaves_the_file() -> void:
+	_bus.run_checkpoint_told.emit(_run_in(2))
+	_frames(200)
+	var bad: RunCheckpoint = _run_in(3, SEED + 1)
+	bad.problem = "something"
+	_bus.run_checkpoint_told.emit(bad)
+	_frames(200)
+	check(_keeper.run.problem != "", "not written")
+	_end(SEED + 1)
+	check_equal(_room(), 2, "the other run's is there")
+	# One under way as its run ends is never written.
+	_bus.run_checkpoint_told.emit(_run_in(4, SEED + 2))
+	_end(SEED + 2)
+	_frames(200)
+	check_equal(_room(), 2, "still")
+
+
 ## A room played again pays only what was not paid: the run says its total each time.
 func test_runedust_is_paid_once_through_a_stop() -> void:
 	_bus.run_runedust_taken.emit(SEED, 10)

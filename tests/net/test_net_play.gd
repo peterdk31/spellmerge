@@ -20,6 +20,7 @@ const InputManagerScript := preload("res://core/input/input_manager.gd")
 const CARD: StringName = &"bolt"
 ## Steps enough for the client's pings to tell the host it is ready.
 const WARM_UP: int = 120
+const EventsScript := preload("res://core/events/events.gd")
 const KEYBOARD: int = InputManagerScript.KEYBOARD
 
 
@@ -34,6 +35,8 @@ class Machine:
 	var seats: Array[int] = []
 	## Every `online_changed`, as [phase, code, reason], and every line: its facts, and its counters.
 	var changes: Array[Array] = []
+	## Every `online_room_changed`, as it came.
+	var rooms: Array[Array] = []
 	var lines: Array[Dictionary] = []
 	var counters: PackedStringArray = PackedStringArray()
 	## What was said that the bus does not allow: a reason that is no name of `OnlineWhy`, or a
@@ -69,6 +72,7 @@ class Machine:
 				var is_areas: bool = key == OnlineWhy.LINE_PARTED_AREAS and fact is PackedStringArray and play.is_hosting()
 				if not (fact is int or fact is bool or is_room or is_areas):
 					strays.append("the line's fact %s: %s" % [key, fact]))
+		fight.fight.bus.online_room_changed.connect(func(state: StringName, code: String, left_s: int, reason: StringName) -> void: rooms.append([state, code, left_s, reason]))
 		fight.fight.bus.seat_joined.connect(func(seat: int) -> void: seats.append(seat + 1))
 		fight.fight.bus.seat_left.connect(func(seat: int) -> void: seats.append(-seat - 1))
 
@@ -509,9 +513,9 @@ func test_a_failed_check_is_said_once_and_the_run_saved() -> void:
 		check_equal(client_run.run_seed, host_run.run_seed, "of the same run")
 
 
-# --- A room: the hub's altar and Join online (online lobby L2) -------------------
+# --- A room: Online and Join online (online lobby L2) ----------------------------
 
-## The host's party stands in the hub and a wizard of its presses A on the altar.
+## The host's party stands in the hub and a player of its opens Online.
 func _open_room() -> void:
 	_seat_scripted_players()
 	_host.fight.fight.bus.hub_changed.emit(true)
@@ -528,14 +532,15 @@ func _join_room(machine: Machine, typed: String = RoomHandshake.ROOM) -> void:
 			_third.step()
 
 
-func test_the_altar_opens_a_room_and_says_its_code() -> void:
+func test_online_opens_a_room_and_says_its_code() -> void:
 	_seat_scripted_players()
 	_host.fight.fight.bus.hub_changed.emit(true)
 	_host.fight.fight.bus.online_open_requested.emit(0)
-	check_equal(_host.phases(), [NetPlayScript.MAKING] as Array[StringName], "A on the altar: the room is being made")
+	check_equal(_host.phases(), [NetPlayScript.MAKING] as Array[StringName], "the room is being made")
 	_steps(4)
 	check_equal(_host.changes.back(), [NetPlayScript.CODE, RoomHandshake.ROOM, &""], "then its code is said")
 	check_equal(_host.lines, [{OnlineWhy.LINE_ROOM: RoomHandshake.ROOM}] as Array[Dictionary], "and given for the HUD's line: an open room nobody joined yet")
+	check_equal(_host.rooms, [[EventsScript.ROOM_MAKING, "", -1, &""], [EventsScript.ROOM_OPEN, RoomHandshake.ROOM, 900, &""]], "the room's own word: on the way, then open, with how long its code works")
 	check(_host.play.session == null and not _host.fight.frames.is_recording(), "the party plays on as it was: nothing is recorded, nobody is linked")
 	check_equal(_host.fight.input.joined_count(), 1, "and nobody's seat changed")
 
@@ -639,22 +644,95 @@ func test_a_wrong_room_code_fails_and_says_so() -> void:
 	check_equal(_host.play.phase, NetPlayScript.CODE, "the host may open a room again")
 
 
-func test_the_altar_asked_again_says_the_code_again_and_closes_nothing() -> void:
+func test_online_opened_again_is_told_the_room_again() -> void:
 	_open_room()
-	var said: int = _host.changes.size()
 	var first: RoomHandshake = _host.room
+	first.left = 700
+	_host.rooms.clear()
 	_host.fight.fight.bus.online_open_requested.emit(0)
-	_host.fight.fight.bus.online_open_requested.emit(0)
-	check_equal([_host.play.phase, _host.play.code], [NetPlayScript.CODE, RoomHandshake.ROOM], "A on the altar again (it is also the dash): the room stays open")
-	check(_host.room == first and _table.get(&"open", false), "the same room")
-	check(_host.changes.size() > said and _host.lines[-1] == {OnlineWhy.LINE_ROOM: RoomHandshake.ROOM}, "and its code is said again")
+	check_equal(_host.rooms, [[EventsScript.ROOM_OPEN, RoomHandshake.ROOM, 700, &""]], "the same code, and the time it has left")
+	check(_host.room == first and _table.get(&"open", false), "the same room, still open")
 	_join_room(_client)
 	check_equal(_client.play.phase, NetPlayScript.PLAYING, "a machine still joins it")
 	_host.fight.fight.bus.online_open_requested.emit(0)
-	check_equal(_host.play.phase, NetPlayScript.PLAYING, "A on the altar under the run changes nothing")
+	check_equal(_host.play.phase, NetPlayScript.PLAYING, "asked again under the run changes nothing")
 
 
-func test_the_altar_opens_nothing_under_a_replay() -> void:
+func test_a_new_code_takes_the_old_one_s_place() -> void:
+	_open_room()
+	_host.fight.fight.bus.online_code_requested.emit(0)
+	_steps(4)
+	check_equal([_host.play.phase, _host.play.code], [NetPlayScript.CODE, RoomHandshake.NEXT_ROOM], "another room is open")
+	check_equal(_host.lines[-1], {OnlineWhy.LINE_ROOM: RoomHandshake.NEXT_ROOM}, "and the line says its code")
+	_client.fight.fight.bus.online_join_requested.emit(0, RoomHandshake.ROOM)
+	_steps(4)
+	check_equal([_client.play.phase, _client.play.reason], [NetPlayScript.FAILED, OnlineWhy.NO_ROOM], "the old code is none")
+	_join_room(_client, RoomHandshake.NEXT_ROOM)
+	check_equal(_client.play.phase, NetPlayScript.PLAYING, "the new one lets in")
+
+
+func test_a_code_that_runs_out_with_nobody_in_ends_quietly() -> void:
+	_open_room()
+	_host.rooms.clear()
+	_host.room.fails_with = NetWhy.new(OnlineWhy.CODE_RAN_OUT, "nobody joined")
+	_steps(1)
+	check_equal(_host.rooms, [[EventsScript.ROOM_GONE, "", -1, OnlineWhy.CODE_RAN_OUT]], "the room says why it is gone")
+	check_equal(_host.changes.back(), [NetPlayScript.OFF, "", &""], "and nothing is said over the game")
+	check_equal(_host.lines[-1], {} as Dictionary, "the line with the code is gone")
+	_host.fight.fight.bus.online_code_requested.emit(0)
+	_steps(4)
+	check_equal(_host.play.code, RoomHandshake.NEXT_ROOM, "a new code is made")
+
+
+## Whoever is in stays in, whatever becomes of the room; and each machine that joins renews its code.
+func test_the_room_under_a_run_runs_out_is_opened_anew_and_closed() -> void:
+	_open_room()
+	_host.room.left = 300
+	_steps(1)
+	_host.rooms.clear()
+	_host.room.left = 900
+	_join_room(_client)
+	check_equal(_host.rooms, [[EventsScript.ROOM_OPEN, RoomHandshake.ROOM, 900, &""]], "a machine joined: the code works longer")
+	_host.room.fails_with = NetWhy.new(OnlineWhy.CODE_RAN_OUT, "nobody joined")
+	_steps(5)
+	check_equal([_host.play.phase, _client.play.phase], [NetPlayScript.PLAYING, NetPlayScript.PLAYING], "run out: both play on")
+	check_equal(_host.rooms.back(), [EventsScript.ROOM_GONE, "", -1, OnlineWhy.CODE_RAN_OUT], "and the room says so")
+	_host.fight.fight.bus.online_code_requested.emit(0)
+	_steps(5)
+	check_equal(_host.rooms.back().slice(0, 2), [EventsScript.ROOM_OPEN, RoomHandshake.NEXT_ROOM], "a new code, made as they play")
+	_third = Machine.new(root, _card, _table)
+	_third.fight.input.add_virtual_device(NetHost.SEAT)
+	_third.fight.frames.set_source(0, null)
+	_join_room(_third, RoomHandshake.NEXT_ROOM)
+	check_equal([_host.play.phase, _client.play.phase, _third.play.phase], [NetPlayScript.PLAYING, NetPlayScript.PLAYING, NetPlayScript.PLAYING], "another machine joins by it")
+	_host.fight.fight.bus.online_close_requested.emit(0)
+	_steps(5)
+	check_equal(_host.rooms.back(), [EventsScript.ROOM_SHUT, "", -1, &""], "the room is closed")
+	check(not _table[&"open"], "on the server too")
+	check_equal([_host.play.phase, _client.play.phase, _third.play.phase], [NetPlayScript.PLAYING, NetPlayScript.PLAYING, NetPlayScript.PLAYING], "and they all play on")
+	check_equal((_host.play.session as NetHost).guests.size(), 2, "both still in")
+
+
+func test_a_room_closed_with_nobody_in_is_over() -> void:
+	_open_room()
+	_host.fight.fight.bus.online_close_requested.emit(0)
+	check_equal(_host.changes.back(), [NetPlayScript.OFF, "", &""], "nothing online any more")
+	check_equal([_host.rooms.back(), _host.lines[-1]], [[EventsScript.ROOM_SHUT, "", -1, &""], {}], "and nothing says a code")
+	_host.fight.fight.bus.online_open_requested.emit(0)
+	_steps(4)
+	check_equal(_host.play.phase, NetPlayScript.CODE, "it may be opened again")
+
+
+func test_a_joining_machine_opens_no_room() -> void:
+	_open_room()
+	_join_room(_client)
+	for ask: Signal in [_client.fight.fight.bus.online_open_requested, _client.fight.fight.bus.online_code_requested, _client.fight.fight.bus.online_close_requested]:
+		ask.emit(0)
+	_steps(3)
+	check_equal([_client.rooms, _client.play.phase], [[] as Array[Array], NetPlayScript.PLAYING], "the host's game is not this machine's to open")
+
+
+func test_online_opens_nothing_under_a_replay() -> void:
 	_seat_scripted_players()
 	var replay: Replay = _host.fight.frames.record(&"hub_requested", 0, 5)
 	for i in 4:
@@ -662,7 +740,7 @@ func test_the_altar_opens_nothing_under_a_replay() -> void:
 	_host.fight.frames.stop_recording()
 	check(_host.fight.frames.play(replay), "a replay plays")
 	_host.fight.fight.bus.online_open_requested.emit(0)
-	check_equal([_host.play.phase, _host.room == null], [NetPlayScript.OFF, true], "A on the altar in a replay opens no room")
+	check_equal([_host.play.phase, _host.room == null], [NetPlayScript.OFF, true], "asked for in a replay it opens no room")
 
 
 func test_the_host_waits_for_the_joining_machines_pings_not_for_any_messages() -> void:
@@ -859,7 +937,7 @@ func test_a_machine_whose_host_left_goes_back_to_the_menu_and_joins_another_room
 	_third.fight.input.add_virtual_device(0)
 	_third.fight.fight.bus.hub_changed.emit(true)
 	_third.fight.fight.bus.online_open_requested.emit(0)
-	_client.fight.fight.bus.online_join_requested.emit(0, RoomHandshake.ROOM)
+	_client.fight.fight.bus.online_join_requested.emit(0, RoomHandshake.NEXT_ROOM)
 	for i in WARM_UP + 20:
 		_third.step()
 		_client.step()

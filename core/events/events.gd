@@ -370,7 +370,7 @@ signal run_requested(player: int)
 signal item_take_requested(player: int, item: int)
 ## Sender: hud. `player` pressed A (`take`, as `item_take_requested`) with no menu open while shop
 ## item `item` lay in reach of their own wizard (`shelf_near_changed`; a ground item in reach comes
-## first, the altar and a waiting reward after): buy it (connected biomes CB11, the owner's answer of
+## first, a waiting reward after): buy it (connected biomes CB11, the owner's answer of
 ## 2026-11-19). A command: heard by rewards at the next tick's start, which sells it to the first seat
 ## (seat order) that still stands at it, can pay and has room; a refused buy says `shelf_refused`, an
 ## item gone meanwhile or out of reach by then says nothing.
@@ -440,8 +440,19 @@ signal online_host_requested(player: int)
 signal online_join_requested(player: int, code: String)
 ## Sender: hud. The host's `player` gave the code `code` the joining player sent back (pasted text, as above). Heard by net.
 signal online_answer_requested(player: int, code: String)
-## Sender: hud. `player` pressed A (`accept`) with no menu open while their wizard stood on the hub's multiplayer altar (`altar_changed`): open this party to other machines (online-lobby L2). Not a command: the simulation never knows a network exists. Heard by net, which opens a room and says its code (`online_changed`); nothing connects anywhere before this.
+## Sender: hud. `player` opened Online (the pause menu's, or the start screen's): open this party to other machines. Not a command: the simulation never knows a network exists. Heard by net, which opens a room (asked again while one is open, it is told again) and says how it stands (`online_room_changed`); nothing connects anywhere before this.
 signal online_open_requested(player: int)
+## Sender: hud. `player` wants a new code: the room is closed and another opened. Whoever is in stays in. Heard by net.
+signal online_code_requested(player: int)
+## Sender: hud. `player` closed the room: nobody else joins, whoever is in stays in. Heard by net.
+signal online_close_requested(player: int)
+## The states of `online_room_changed`, by name.
+const ROOM_SHUT: StringName = &"shut"
+const ROOM_MAKING: StringName = &"making"
+const ROOM_OPEN: StringName = &"open"
+const ROOM_GONE: StringName = &"gone"
+## Sender: net. How this party's room stands: `state` is `&"shut"` (none), `&"making"` (its code is on the way), `&"open"` (others join by `code`, which works for `left_s` more seconds from now; -1: no end) or `&"gone"` (it closed by itself, or could not be opened: `reason`, one of `OnlineWhy`'s names). Said as it changes, and when a machine that joins renews the code. Heard by hud.
+signal online_room_changed(state: StringName, code: String, left_s: int, reason: StringName)
 ## Sender: hud. `player` gave up hosting or joining before the run began. Heard by net.
 signal online_leave_requested(player: int)
 ## Sender: net. A run will start soon that cannot wait at its start: do the work that must be ready before a room now (behind the loading screen, `loading_started` to `loading_finished`), so the run starts on the tick it is asked for. Two machines that start one run together must: a load takes each its own time. Heard by flow (its `play_tasks`); with nothing to load, nothing happens.
@@ -457,7 +468,7 @@ const ONLINE_ENDED: StringName = &"ended"
 const ONLINE_FAILED: StringName = &"failed"
 ## Sender: net. Where Host or Join stands: `phase` is `&"off"` (nothing asked, or given up), `&"making"` (this machine's code is being made), `&"code"` (`code` is this machine's code, for the other player), `&"linking"` (both codes given, the machines look for each other), `&"linked"` (they found each other; the run starts in a moment), `&"playing"` (the run plays), `&"ended"` (the other machine left a run that played) or `&"failed"`. `reason` says why, as one of `OnlineWhy`'s names (`core/events/online_why.gd`; `&""`: nothing to say), with its few `facts` (numbers, yes or no, names, a room's code): why it failed, why a code was refused, who left. Never a sentence: net names it and the HUD alone words it (online-lobby L5b), so another way to link machines says the same names. Heard by hud (the main menu, the online line).
 signal online_changed(phase: StringName, code: String, reason: StringName, facts: Dictionary)
-## Sender: net. The line about the run played online, about once a second while it plays: `facts` say what stands (`OnlineWhy`'s `LINE_` keys: an open room's code and the machines in it, catching up, the machines' games parted), worded by the HUD; `counters` is the run's counters in a developer's shorthand, shown as it is. Both empty clears the line. Heard by hud, and by feel (the open room's code, drawn over the hub's altar).
+## Sender: net. The line about the run played online, about once a second while it plays: `facts` say what stands (`OnlineWhy`'s `LINE_` keys: an open room's code and the machines in it, catching up, the machines' games parted), worded by the HUD; `counters` is the run's counters in a developer's shorthand, shown as it is. Both empty clears the line. Heard by hud.
 signal online_line_changed(facts: Dictionary, counters: String)
 
 # --- Devices (sender: core/input) -------------------------------------------
@@ -1242,10 +1253,6 @@ signal start_stone_changed(standing: int, wizards: int, lit: bool)
 signal run_departure_changed(departing: bool)
 ## Sender: flow. The party entered the hub (`in_hub` true: a run in the hub room began) or left it (a run from the stone, the game stopped). Sent when it changes. Heard by net (a machine may join a party only while it is in the hub); the simulation never reads it back.
 signal hub_changed(in_hub: bool)
-## Sender: flow. In the hub (online-lobby L2): the seats whose wizards stand on the multiplayer altar (a prop of the role `party_altar`, where its area is), a bit each; 0 when the hub is left. Sent whenever it changes. Heard by hud (A on the altar asks to open the room, `online_open_requested`).
-signal altar_changed(seats: int)
-## Sender: flow. In the hub: whether a multiplayer altar stands (`standing`), and `at`, the top middle of the first one's area in room pixels (where something drawn over it sits). Sent as it changes; (false, zero) when the hub is left. For the view only. Heard by feel (the room's code drawn over the altar, online-lobby L5c).
-signal altar_placed(standing: bool, at: Vector2)
 ## Sender: flow. In the hub: whether a teleporter stone stands (`standing`, a prop of the role `run_start`), and `at`, the top middle of the first one's area in room pixels (where something drawn over it sits). Sent as it changes; (false, zero) when the hub is left. For the view only. Heard by hud (the "to begin" prompts over the lit stone, `hud/panels/stone_prompts.gd`).
 signal start_stone_placed(standing: bool, at: Vector2)
 ## Sender: flow (chamber runs CH1c, `RunSwitch`; for the trial, deleted after it). In the hub: whether

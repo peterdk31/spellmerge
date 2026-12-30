@@ -1,13 +1,12 @@
 class_name HubRules
 extends RefCounted
 ## The hub's rules (online lobby L1/L2, props W8c, docs/milestones/props.md, "W8c: a room
-## foundation"): who stands on the teleporter stone and on the multiplayer altar, read from the props
-## standing in the room by what they are (`PropBase.role`: ROLE_RUN_START, ROLE_PARTY_ALTAR), each
+## foundation"): who stands on the teleporter stone, read from the props
+## standing in the room by what they are (`PropBase.role`: ROLE_RUN_START), each
 ## stood on where its own area is (`PropBase.area_rect`), never by a content id; the stone lit while
 ## every wizard of the hub stands on one, asked of each stone by the bus (`prop_state_requested`:
 ## LIT, UNLIT, the states a `run_start` prop has; one ASLEEP, the great rune circle before the hub
 ## is woken, is asked only for LIT: hub awakening HA3). It tells the party where it is (`hub_changed`),
-## the HUD who stands on the altar (`altar_changed`), the view where the altar is (`altar_placed`),
 ## the stone's count (`start_stone_changed`) and where the stone is (`start_stone_placed`). The guide (ROLE_GUIDE, the Runekeeper: hub awakening
 ## HA-N) is read the same way: where it stands and what it says (`guide_placed`), which seats' wizards
 ## stand in its talking reach (`guide_near_changed`), and its pulses as it enters each
@@ -29,7 +28,6 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 
 ## What a prop is to these rules (`PropBase.role`), and the states a `run_start` prop has.
 const ROLE_RUN_START: StringName = &"run_start"
-const ROLE_PARTY_ALTAR: StringName = &"party_altar"
 const LIT: StringName = &"lit"
 const UNLIT: StringName = &"unlit"
 ## The state a `run_start` prop may start in, asleep until something wakes it (the great rune circle,
@@ -55,16 +53,13 @@ const SPOT_HINT: Vector2 = Vector2(0.0, -24.0)
 
 ## Not state: what was last told, only drawn or heard outside the simulation, so a game whose state
 ## a snapshot replaced tells it again (DERIVED).
-const DERIVED: Array[StringName] = [&"_stone_sent", &"_altar_sent", &"_hub_sent", &"_place_sent", &"_place_stands", &"_stone_place_sent", &"_stone_stands", &"_guide_sent", &"_guide_at_sent", &"_lines_sent", &"_near_sent", &"_level_sent", &"_dark_sent", &"_places_sent", &"_places_at_sent"]
+const DERIVED: Array[StringName] = [&"_stone_sent", &"_hub_sent", &"_stone_place_sent", &"_stone_stands", &"_guide_sent", &"_guide_at_sent", &"_lines_sent", &"_near_sent", &"_level_sent", &"_dark_sent", &"_places_sent", &"_places_at_sent"]
 
 ## The wizards on a stone and in the hub at the last count (none out of the hub).
 var standing: int = 0
 var wizards: int = 0
 var _stone_sent: Vector2i = Vector2i(-1, -1)
-var _altar_sent: int = -1
 var _hub_sent: bool = false
-var _place_stands: bool = false
-var _place_sent: Vector2 = Vector2.ZERO
 ## Whether a stone stood and where, as last told (`start_stone_placed`).
 var _stone_stands: bool = false
 var _stone_place_sent: Vector2 = Vector2.ZERO
@@ -111,17 +106,14 @@ static func area_of(places: RoomPlaces, role: StringName) -> Rect2:
 func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: EventsScript, spot_places: Array[StringName] = [], spots: PackedVector2Array = PackedVector2Array()) -> void:
 	standing = 0
 	wizards = 0
-	var at_altar: int = 0
 	var near_guide: int = 0
 	# Props, each an Actor (`RoomContents.with_role`: an engine-typed array, filled in a step).
 	var stones: Array[Node2D] = []
-	var altars: Array[Node2D] = []
 	var guide: Actor = null
 	var keepers: Array[Node2D] = []
 	if in_hub:
 		keepers = contents.with_place()
 		stones = contents.with_role(ROLE_RUN_START)
-		altars = contents.with_role(ROLE_PARTY_ALTAR)
 		var guides: Array[Node2D] = contents.with_role(ROLE_GUIDE)
 		guide = guides[0] as Actor if not guides.is_empty() else null
 		var reach: float = guide.prop.lines.reach if guide != null and guide.prop != null and guide.prop.lines != null else -1.0
@@ -136,8 +128,6 @@ func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: E
 				standing += 1
 			var controller: PlayerScript = PlayerScript.of(wizard)
 			var seat: int = controller.seat if controller != null else -1
-			if seat >= 0 and seat < SEATS and _on_any(altars, Actor.local_place_of(wizard)):
-				at_altar |= 1 << seat
 			if seat >= 0 and seat < SEATS and reach >= 0.0 and Actor.place_of(wizard).distance_to(Actor.place_of(guide)) <= reach:
 				near_guide |= 1 << seat
 	if events == null:
@@ -146,20 +136,6 @@ func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: E
 	if in_hub != _hub_sent:
 		_hub_sent = in_hub
 		events.hub_changed.emit(in_hub)
-	# Who stands on the altar is told to the HUD only (A there opens the room, net/'s to do).
-	if at_altar != _altar_sent:
-		_altar_sent = at_altar
-		events.altar_changed.emit(at_altar)
-	# Where the first altar is, for what the view draws over it (the room's code).
-	var stands: bool = not altars.is_empty()
-	var place: Vector2 = Vector2.ZERO
-	if stands:
-		var area: Rect2 = area_at((altars[0] as Actor).prop, Actor.local_place_of(altars[0]))
-		place = Vector2(area.get_center().x, area.position.y)
-	if stands != _place_stands or place != _place_sent:
-		_place_stands = stands
-		_place_sent = place
-		events.altar_placed.emit(stands, place)
 	# Where the first stone is, for the HUD's prompts over it.
 	var stone_stands: bool = not stones.is_empty()
 	var stone_place: Vector2 = Vector2.ZERO

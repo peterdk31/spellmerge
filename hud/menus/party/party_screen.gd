@@ -10,6 +10,9 @@ extends Control
 ## seat's colour. Once every player has picked, any of them starts: the devices take their
 ## wizards' seats (`InputManager.take_seats`) and `started` tells who asked, by the new seat.
 ##
+## Under the spots, the online button (Y; R) opens the party to others and shows the code they join by (docs/milestones/
+## online-runs.md); once started, the pause menu's Online has it. Leaving for the save picker closes the room.
+##
 ## The keyboard's first spot was given by the menu, not asked for: until a key or a click is made here, the first
 ## gamepad to press takes it over (somebody alone who clicked Play and then takes the pad has one wizard, not two).
 ##
@@ -21,6 +24,7 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const PartyChoiceScript := preload("res://hud/menus/party/party_choice.gd")
 const SpotScript := preload("res://hud/menus/party/party_spot.gd")
 const ActionRowScript := preload("res://hud/widgets/action_row.gd")
+const RoomCodeScript := preload("res://hud/widgets/room_code.gd")
 const MenuStepperScript := preload("res://core/ui_focus/menu_stepper.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
 const PICTURE_THEME: Theme = preload("res://hud/theme/picture_theme.tres")
@@ -30,9 +34,13 @@ const LEFT: float = 24.0
 const GAP: float = 6.0
 const TITLE: String = "Who plays?"
 ## Said in the place of which run it is, with none in the save.
+## Under the spots: the code others join by, once a player asked for it (`hud/widgets/room_code.gd`).
+const ONLINE_NOTE: String = "They come in once you are in the hub."
 const NO_RUN: String = "You start in the hub"
 const PICK: StringName = &"accept"
 const BACK: StringName = &"back"
+const ONLINE: StringName = &"extra"
+const CLOSE_ROOM: StringName = &"alternate"
 
 ## Every player has picked and one started: `starter` is its seat now.
 signal started(starter: int)
@@ -51,6 +59,12 @@ var _steppers: Array[MenuStepperScript] = []
 ## By seat, the presses already heard, so the one that joined picks nothing.
 var _picks: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var _backs: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+var _onlines: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+var _closes: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+var _room: RoomCodeScript = RoomCodeScript.new(RoomCodeScript.Lay.WIDE)
+var _room_row: ActionRowScript = ActionRowScript.new()
+## Whether a player here asked for the code, so it shows.
+var _room_asked: bool = false
 
 
 func _init() -> void:
@@ -88,15 +102,29 @@ func _init() -> void:
 		grid.add_child(spot)
 		_spots.append(spot)
 		_steppers.append(MenuStepperScript.new())
+	_room_row.name = "RoomRow"
+	_room.name = "Room"
+	_room.note = ONLINE_NOTE
+	lines.add_child(_room_row)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 2.0
+	lines.add_child(gap)
+	lines.add_child(_room)
 	visible = false
 	set_process(false)
+
+
+func _ready() -> void:
+	if input == null:
+		input = get_node_or_null(^"/root/PlayerInput") as InputManagerScript
+	_room.bind(events, input)
+	_room.state_changed.connect(_show_room_row)
+	_room_row.bind(input)
 
 
 ## The party of the saved run `saved` (null: none, everyone gets a new wizard), `device` (who chose the save) joined on the first spot; every other device
 ## presses to join.
 func open(saved: SavedRun, device: int = InputManagerScript.KEYBOARD) -> void:
-	if input == null:
-		input = get_node_or_null(^"/root/PlayerInput") as InputManagerScript
 	var none: Array[KeptWizard] = []
 	choice = PartyChoiceScript.new(saved.wizards.duplicate() if saved != null else none)
 	_which.text = "%s · %s" % [saved.where(), saved.kind()] if saved != null else NO_RUN
@@ -106,6 +134,9 @@ func open(saved: SavedRun, device: int = InputManagerScript.KEYBOARD) -> void:
 		_spots[seat].show_as(SpotScript.Shows.EMPTY, true)
 	visible = true
 	modulate.a = 0.0
+	_room_asked = false
+	_room.modulate.a = 0.0
+	_room.show_at_once()
 	set_process(true)
 	if input == null:
 		return
@@ -164,6 +195,8 @@ func step(delta: float) -> void:
 		_show_all()
 	for one: SpotScript in _spots:
 		one.advance(delta)
+	_room.modulate.a = move_toward(_room.modulate.a, 1.0 if _room_asked else 0.0, delta / SpotScript.FADE_SECONDS)
+	_room_row.step()
 
 
 ## `device` pressed to join (`InputManager.join_asker`): a spot the keyboard was only given, else the first free spot, the keyboard's too, which takes this
@@ -190,6 +223,8 @@ func _hear_from_now(seat: int) -> void:
 	_steppers[seat].prime(input, seat)
 	_picks[seat] = input.get_press_count(seat, PICK)
 	_backs[seat] = input.get_press_count(seat, BACK)
+	_onlines[seat] = input.get_press_count(seat, ONLINE)
+	_closes[seat] = input.get_press_count(seat, CLOSE_ROOM)
 
 
 ## Seat `seat`'s presses since the last frame; true when they changed who plays what.
@@ -198,6 +233,7 @@ func _poll(seat: int, delta: float) -> bool:
 	var picker: SpotScript.PickerScript = _spots[seat].picker
 	if way != 0 and not choice.has_picked(seat):
 		picker.step_by(way)
+	_poll_room(seat)
 	var pick: bool = input.get_press_count(seat, PICK) > _picks[seat]
 	var back: bool = input.get_press_count(seat, BACK) > _backs[seat]
 	_picks[seat] = input.get_press_count(seat, PICK)
@@ -215,6 +251,47 @@ func _poll(seat: int, delta: float) -> bool:
 	else:
 		UiSounds.send(events, UiSounds.DENY)
 	return false
+
+
+## Seat `seat`'s presses about playing online: the code, a new one, no more of it.
+func _poll_room(seat: int) -> void:
+	var ask: bool = input.get_press_count(seat, ONLINE) > _onlines[seat]
+	var shut: bool = input.get_press_count(seat, CLOSE_ROOM) > _closes[seat] and _room.is_open()
+	_onlines[seat] = input.get_press_count(seat, ONLINE)
+	_closes[seat] = input.get_press_count(seat, CLOSE_ROOM)
+	if events == null or not (ask or shut):
+		return
+	UiSounds.send(events, UiSounds.CHOOSE if ask else UiSounds.BACK)
+	if shut:
+		_shut_room()
+	elif _room_asked:
+		events.online_code_requested.emit(seat)
+	else:
+		_room_asked = true
+		events.online_open_requested.emit(seat)
+	_show_room_row()
+
+
+func _shut_room() -> void:
+	_room_asked = false
+	if _room.is_open():
+		events.online_close_requested.emit(0)
+
+
+func _show_room_row() -> void:
+	var seat: int = _first_in() if choice != null else InputManagerScript.NO_PLAYER
+	var entries: Array[Dictionary] = [ActionRowScript.entry(ONLINE, "New code" if _room_asked else "Online")]
+	if _room_asked and _room.is_open():
+		entries.append(ActionRowScript.entry(CLOSE_ROOM, "Close the room"))
+	if seat != InputManagerScript.NO_PLAYER:
+		_room_row.show_entries(seat, entries)
+
+
+func _first_in() -> int:
+	for seat in SEATS:
+		if choice.is_in(seat):
+			return seat
+	return InputManagerScript.NO_PLAYER
 
 
 func _go_back(seat: int) -> void:
@@ -235,6 +312,7 @@ func _start(seat: int) -> void:
 
 
 func _close() -> void:
+	_shut_room()
 	_shut()
 	closed.emit()
 
@@ -254,6 +332,7 @@ func _first_free() -> int:
 
 ## Each spot as its seat is: what it shows, the wizards it may have, its buttons.
 func _show_all(at_once: bool = false) -> void:
+	_show_room_row()
 	var free: Array[KeptWizard] = choice.to_be_had()
 	for seat in SEATS:
 		var one: SpotScript = _spots[seat]

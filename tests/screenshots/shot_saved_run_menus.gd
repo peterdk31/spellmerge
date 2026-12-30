@@ -1,6 +1,6 @@
 extends "res://tests/support/screenshot.gd"
 ## The menus of a saved run (run saves RS7): the save picker with a run in progress, one that this version cannot go
-## on with and an empty slot (`saved_run_card`), the question before hosting from such a slot (`saved_run_host`), the
+## on with and an empty slot (`saved_run_card`), the
 ## pause menu in a run (`pause_in_run`) and its question before the run is given up (`pause_give_up`).
 
 const MenuScript := preload("res://hud/menus/main_menu/main_menu.gd")
@@ -43,11 +43,6 @@ func take() -> void:
 	menu._on_play_pressed()
 	await settle(20)
 	await shot("saved_run_card")
-	menu.picker.visible = false
-	menu._on_host_pressed()
-	menu.picker.cards()[0].pressed.emit()
-	await settle(30)
-	await shot("saved_run_host")
 	for slot in SaveSlots.COUNT:
 		slots.delete(slot)
 	menu.queue_free()

@@ -28,7 +28,7 @@ class Ear:
 		heard.append([&"then", room_id, room, then, seen])
 
 
-## A view whose listener is a lambda of its own (the panels' `altar_changed` was).
+## A view whose listener is a lambda of its own (one of the panels' was).
 class LambdaEar:
 	extends Node
 	var heard: int = 0

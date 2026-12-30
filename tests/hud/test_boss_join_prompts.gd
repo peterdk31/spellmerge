@@ -119,8 +119,8 @@ func test_a_note_fades_under_a_teammates_open_map() -> void:
 	check_equal(prompt.modulate.a, 1.0, "back as the map shuts")
 
 
-## Regression (2026-12-16): A did something lying nowhere in the world (an offer rolled while away, the
-## online altar) with no prompt anywhere; the note says it under the seat's panel, the invitation first.
+## Regression (2026-12-16): A did something lying nowhere in the world (an offer rolled while
+## away) with no prompt anywhere; the note says it under the seat's panel, the invitation first.
 func test_a_note_says_what_a_does_where_nothing_in_the_world_does() -> void:
 	_prompts.set_note(0, "Open", "reward")
 	_frames(30)

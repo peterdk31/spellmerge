@@ -832,7 +832,7 @@ func dummies() -> Array[Node]:
 	return contents.of_kind(EnemyBase)
 
 
-## The props the room's scene stands, still standing (the hub's stone and altar).
+## The props the room's scene stands, still standing (the hub's stone).
 func room_props() -> Array[Node]:
 	return contents.of_kind(PropBase)
 
@@ -2128,7 +2128,7 @@ func _on_starter_pick_requested(player: int, build: StringName) -> void:
 		_lend_hub_bag(wizard)
 
 
-## The hub's rules count the wizards on its stone and altar (none out of the hub), light the stone
+## The hub's rules count the wizards on its stone (none out of the hub), light the stone
 ## and tell what changed (`HubRules.count`).
 func _count_stone() -> void:
 	var in_hub: bool = mode == MODE_HUB and state != State.IDLE and _room != null
@@ -2247,7 +2247,7 @@ func _driven_bodies(and_gone: bool = false) -> Array[Node2D]:
 
 
 ## A player joined while something is played. In the hub, and in a run of single rooms, its wizard stands at the
-## room's spawn for joiners when it has them (the hub: beside the altar), else at the player spawn farthest from
+## room's spawn for joiners when it has them (the hub: south of its stone), else at the player spawn farthest from
 ## danger. In a run it comes in right away (the owner, 2026-12-30): as the wizard it chooses among those that
 ## wait for a player, or a new one with none waiting. Ignored while nothing is up, and for a slot that has a
 ## wizard; once the party goes home, every seat gets its wizard there.

@@ -5,7 +5,7 @@
 #
 # The real game four times (headless), as a host and three guest machines of one player each
 # would play it (online lobby L3, docs/milestones/online-lobby.md; tests/net/online_runner.gd
-# with --signal, --players and --party): the host presses Play, opens a room at the hub's altar
+# with --signal, --players and --party): the host presses Play, opens a room in the hub (Online)
 # and hands over its code; the three others join by it through the room server
 # (server/signal/local.js, started here on a free port), each put into the host's hub as it is
 # ready, the later ones catching up on what was recorded; all four walk onto the stone, a run

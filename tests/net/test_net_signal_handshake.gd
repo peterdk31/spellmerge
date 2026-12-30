@@ -303,6 +303,23 @@ func test_the_room_closing_ends_the_host_and_leaves_its_links() -> void:
 	_carries(link, guest.link(), "and still carries")
 
 
+## The server keeps a room for so long after its last join: the host counts along, and knows a room that ran out from
+## one that was closed.
+func test_a_room_s_code_runs_out() -> void:
+	var hosted: Array = _hosted()
+	var host: NetSignalHandshake = hosted[0]
+	var relay: Relay = hosted[2]
+	check_equal(host.left_s(), 900, "fifteen minutes")
+	_now += 600 * 1000
+	check_equal(host.left_s(), 300, "less as they pass")
+	_run(relay, [host, _joining(relay)[0]], 4)
+	check(host.left_s() >= 899, "a machine that joins renews it")
+	_now += 899 * 1000
+	(hosted[1] as FakeSocket).arrive('{"t":"closed"}')
+	host.poll()
+	check_equal(host.problem().name, OnlineWhy.CODE_RAN_OUT, "closed at its end: it ran out")
+
+
 func test_what_is_no_message_or_makes_no_sense_ends_the_handshake() -> void:
 	var offer: String = '{"t":"offer","code":"%s"}' % LoopHandshake.HOST_CODE
 	var answer: String = '{"t":"answer","id":1,"code":"%s"}' % LoopHandshake.JOIN_CODE

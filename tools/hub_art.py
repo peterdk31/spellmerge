@@ -256,49 +256,6 @@ def effigy(lean: float = 0.0, hat: float = 0.0, beard: float = 0.0, eyes: str = 
     return parts
 
 
-# --- the altar: a rug laid for four --------------------------------------------------------------
-
-RUG = 96
-
-
-def rug() -> list[Part]:
-    """The place of the party: a round hearth rug, moth-eaten, four cushions round a low tea tray."""
-    c = (48.0, 48.0)
-    parts: list[Part] = []
-    for i in range(72):
-        a = math.tau * i / 72
-        parts.append(rod((48 + 42 * math.cos(a), 48 + 42 * math.sin(a)), (48 + 46.4 * math.cos(a), 48 + 46.4 * math.sin(a)), 0.5, **flat("Bone", 0)))
-    for r, material, shade in ((43.4, "Wood", 0), (42.4, "Fire", 0), (37.0, "Spark", 0), (35.8, "Wood", 0), (24.0, "Spark", 0), (23.0, "Fire", 0)):
-        parts.append(ball(c, r, r, **flat(material, shade)))
-    for i in range(16):
-        a = math.tau * (i + 0.5) / 16
-        x, y = 48 + 30.0 * math.cos(a), 48 + 30.0 * math.sin(a)
-        parts.append(poly([(x + 3.4 * math.cos(a + k * math.tau / 4), y + 3.4 * math.sin(a + k * math.tau / 4)) for k in range(4)], **flat("Fire" if i % 2 else "Spark", 0)))
-    star = [(48 + (21.0 if k % 2 == 0 else 10.0) * math.cos(math.tau * k / 16 - math.pi / 2), 48 + (21.0 if k % 2 == 0 else 10.0) * math.sin(math.tau * k / 16 - math.pi / 2)) for k in range(16)]
-    parts.append(poly(star, **flat("Wood", 0)))
-    for dx, dy in ((-27, -21), (27, -21), (-27, 23), (27, 23)):
-        x, y = 48.0 + dx, 48.0 + dy
-        parts.append(box(x - 8.0, y - 5.4, x + 8.0, y + 6.4, bevel=1.6, corner=3.4, material="Skin", surface="pores", seed=30))
-        # Its seat's lamp stands in this saucer (gameplay/feel/altar_seats.gd draws it, in the seat's colour).
-        parts.append(ball((x, y + 1.0), 4.4, 2.4, material="Stone", raised=True))
-    # The tray the teapot hovers over.
-    parts.append(ball(c, 11.0, 11.0, material="Stone", raised=True))
-    parts.append(ball(c, 8.6, 8.6, **flat("Stone", 0)))
-    return parts
-
-
-TEAPOT_W, TEAPOT_H = 36, 32
-
-
-def teapot() -> list[Part]:
-    """The party's teapot, big enough for four, and in no need of a hand to hold it (36 x 32)."""
-    pot = dict(material="Water")
-    return [ring((27.4, 17.0), 5.6, 2.0, **pot), rod((10.0, 20.0), (3.4, 11.4), 2.4, 1.5, **pot),
-            ball((18.0, 19.0), 10.6, 8.8, **pot), ball((18.0, 10.8), 6.0, 2.2, **pot), ball((18.0, 7.6), 1.7, 1.7, material="Spark", glint=True),
-            *[ball((18.0 + 5.0 * math.cos(math.tau * k / 5), 19.6 + 4.4 * math.sin(math.tau * k / 5)), 1.5, 1.5, **flat("Bone", 2)) for k in range(5)],
-            ball((18.0, 19.6), 1.7, 1.7, **flat("Spark", 1))]
-
-
 # --- lanterns, doors and other fallen things ------------------------------------------------------
 
 
@@ -607,8 +564,6 @@ def files() -> dict:
         c / "props/fire_pit/flames@2x.png": p.strip(cauldron_flame, FIRE_FRAMES, FIRE_W, FIRE_H),
         c / "props/armory_stand/idle@2x.png": p.one(stand, STAND_W, STAND_H),
         c / "props/armory_stand/sock@2x.png": p.one(sock, 12, 16),
-        c / "props/hub_altar/rug@2x.png": p.one(rug, RUG, RUG),
-        c / "props/hub_altar/teapot@2x.png": p.one(teapot, TEAPOT_W, TEAPOT_H),
         c / "props/tome/lectern@2x.png": p.one(lectern, 36, 48),
         c / "props/blueprint_table/table@2x.png": p.one(drawing_table, 72, 52),
         c / "enemies/training_dummy/dummy@2x.png": p.strip(dummy_frame, len(DUMMY_FRAMES), DUMMY_W, DUMMY_H),

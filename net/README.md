@@ -6,7 +6,7 @@ Online play: host-ordered lockstep on `core/sim`'s replay machinery ([docs/miles
 
 - **Nothing outside this folder knows a network exists.** This folder knows `core/sim` and `core/input`, nothing of gameplay or the HUD.
 - **The one folder whose scripts may name networking classes** (the owner's exception to hard rule 4, 2026-11-10; `NET_DIR` in `ci/smbot/rules.py`): only a WebRTC peer, its data channel and the WebSocket to the room server. Claude's and the owner's only.
-- Only `NetRtc`/`NetRtcLink` name WebRTC classes, only `NetSignalSocket` the WebSocket; only `net_signal*.gd` knows the room server, and only `net_rtc*.gd` and `net_code.gd` know WebRTC. Nothing connects until a player presses Host or Join (or opens a room).
+- Only `NetRtc`/`NetRtcLink` name WebRTC classes, only `NetSignalSocket` the WebSocket; only `net_signal*.gd` knows the room server, and only `net_rtc*.gd` and `net_code.gd` know WebRTC. Nothing connects until a player opens a room (Online in a menu) or presses Connect under Join online.
 
 ## What is here
 

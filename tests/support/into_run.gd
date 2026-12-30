@@ -117,12 +117,13 @@ func play_until(is_there: Callable, what: String, most: int = 2400) -> bool:
 	return false
 
 
-## The run is recorded from here and its state made ready while it goes on, then `after` ticks more.
-func offer_run(after: int) -> void:
+## The run is recorded from here and its state made ready while it goes on, then `after` ticks more. A larger
+## `budget` a tick: the state is copied within a few ticks.
+func offer_run(after: int, budget: int = BUDGET_USEC) -> void:
 	var tick := node("Tick") as TickScript
 	_replay = node("Frames").call(&"record_on") as Replay
 	offer = StateOffer.new(tick.state_areas, root)
-	while not offer.step(node("Frames"), BUDGET_USEC):
+	while not offer.step(node("Frames"), budget):
 		step()
 		_note()
 		OS.delay_msec(1)
@@ -141,7 +142,8 @@ func more(count: int) -> void:
 
 func _note() -> void:
 	var at: int = _replay.tick_count()
-	if at % EVERY == 0:
+	# Once: after the party's return to the hub the ticks go into another recording.
+	if at % EVERY == 0 and not _hashes.has(at):
 		_hashes[at] = _hash()
 
 
@@ -152,8 +154,8 @@ func _hash() -> Dictionary[String, int]:
 
 
 ## A fresh game takes it in and plays the ticks since. `at_there` is called as the state is in its place. Returns the
-## first tick hashed that is not the host's, and the areas; "" when each was.
-func come_in(at_there: Callable = Callable()) -> String:
+## first tick hashed that is not the host's, and the areas; "" when each was, and at least `least` were hashed.
+func come_in(at_there: Callable = Callable(), least: int = 11) -> String:
 	var header: PackedByteArray = _replay.header_bytes()
 	var point := JoinPoint.new()
 	if point.decode(offer.point.encode()) != "":
@@ -195,4 +197,4 @@ func come_in(at_there: Callable = Callable()) -> String:
 				if not _hashes[at + 1].has(name):
 					apart.append("+" + name)
 			return "tick %d (%d after it came in): %s" % [at, at - point.tick, ", ".join(apart)]
-	return "" if compared > 10 else "only %d ticks compared" % compared
+	return "" if compared >= least else "only %d ticks compared" % compared

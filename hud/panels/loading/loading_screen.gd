@@ -49,7 +49,7 @@ const LOAD_SHARE: float = 0.75
 ## it fades in or out (alpha a second).
 const FILL_SPEED: float = 1.5
 const BAR_FADE: float = 6.0
-const LEAVE_TEXT: String = "Press Esc or B to leave"
+const LEAVE_TEXT: String = "Joining your friend's game. They are playing already.\nPress Esc or B to leave"
 
 var events: EventsScript = null
 var _label: Label = null

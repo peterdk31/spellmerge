@@ -226,8 +226,11 @@ func has(slot: int) -> bool:
 	return row < slots.size() and slots[row] == slot
 
 
-## The prop of `slot` is here no more (a saved run's, that is not as it was placed: `KeptProps`), freed.
+## The prop of `slot` is here no more (a saved run's, that is not as it was placed: `KeptProps`), freed, as its
+## world is swapped in: outside the tick's steps or on the main thread.
 func drop(slot: int) -> void:
+	if TreeLater.held():
+		push_error("FarProps: a prop freed in the tick's steps outside Flow._swap_world (perf plan change 4).")
 	if not has(slot):
 		return
 	var row: int = slots.bsearch(slot)

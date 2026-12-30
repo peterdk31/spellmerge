@@ -57,8 +57,8 @@ const STAND_INS: Dictionary[String, Array] = {
 const ON_MAIN: Dictionary[String, Array] = {
 	"res://gameplay/flow/flow.gd": ["start_run", "stop_run", "_clear_run", "_finish_intro", "_lay_out", "_set_walls", "_add_camera_over", "_show_world", "_keep_world_xf", "_detach", "_is_wizard_scene", "_load_then", "_begin_world", "_begin_showing"],
 	"res://gameplay/flow/biome_world.gd": ["clear", "_lay_now", "_begin_whole", "_place"],
-	"res://gameplay/flow/room_contents.gd": ["make_body"],
-	"res://gameplay/flow/far_props.gd": ["stand", "rebuild", "_free_bodies"],
+	"res://gameplay/flow/room_contents.gd": ["make_body", "stand_changed"],
+	"res://gameplay/flow/far_props.gd": ["stand", "rebuild", "_free_bodies", "drop"],
 }
 ## Functions that lay or free part of a world in play, by script (open-world OW10a, a biome's pieces
 ## round the players): they run only at a tick's boundary (`TreeLater.lay`'s work, made at the close

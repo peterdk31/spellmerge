@@ -2331,7 +2331,7 @@ func _seat_in_run(player: int) -> void:
 		var taken := PackedVector2Array()
 		for wizard: Node2D in _wizards:
 			if is_instance_valid(wizard):
-				taken.append(wizard.global_position)
+				taken.append(Actor.place_of(wizard))
 		at = _world_local(WizardJoins.spot_by(_world_global(at), ChamberDoors.ARRIVE_GROUND, projectiles.grid(), taken))
 	_seat_joiner(player, at)
 	var joiner := get_wizard(player) as Actor

@@ -192,6 +192,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `pocket_portals_shown` | `flow` (view only) | `feel` |
 | `wizard_choice_told` | `flow` (view only) | `hud` |
 | `wizard_pick_requested` | HUD (a command) | `flow` |
+| `run_give_up_requested` | HUD (a command) | `flow` |
 | `seat_move_requested` | `flow` | `core/sim` (the frames service) |
 | `door_vote_requested` | HUD | `flow` |
 | `pause_requested` | HUD | `run` |

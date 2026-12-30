@@ -529,10 +529,10 @@ func _make_picker() -> void:
 
 ## The picker in the place of the menu's lines, for what a chosen slot goes on to (`what`).
 ## With `fresh`, the chosen slot's save is made by it (the picker's `open`).
-func _open_picker(what: StringName, title: String, fresh: Callable = Callable()) -> void:
+func _open_picker(what: StringName, title: String, fresh: Callable = Callable(), replaces_run: bool = false) -> void:
 	_picking_for = what
 	_hide_lines()
-	picker.open(title, fresh)
+	picker.open(title, fresh, replaces_run)
 
 
 ## A slot chosen (the picker sent `save_slot_chosen`): Play's (and Unlocked save's) hub, or Host's
@@ -662,7 +662,7 @@ func _on_host_pressed() -> void:
 	if events == null:
 		push_warning("Main menu: the Events autoload is missing, so Host does nothing.")
 		return
-	_open_picker(PICK_HOST, "Choose a save to host")
+	_open_picker(PICK_HOST, "Choose a save to host", Callable(), true)
 
 
 ## Join opens the box for the host's code; nothing is asked of anyone until Connect.

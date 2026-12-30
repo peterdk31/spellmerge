@@ -16,6 +16,10 @@ const EventsScript := preload("res://core/events/events.gd")
 const SavedRunsScript := preload("res://hud/panels/saved_runs.gd")
 const FramesScript := preload("res://core/sim/frames.gd")
 
+## How the run in play stands with its slot (`standing`): not one to keep, not saved yet (its first room), saved, or
+## its last save went wrong.
+enum Standing { NONE, NOT_YET, SAVED, FAILED }
+
 ## Microseconds a drawn frame gives to a save's bytes (at least one piece is made).
 const BUDGET: int = 1000
 
@@ -54,6 +58,7 @@ func play_in(chosen: int) -> void:
 	flush()
 	slot = chosen if slots != null and slots.is_used(chosen) else SaveSlots.NONE
 	dev = false
+	problem = ""
 	_kept_seed = 0
 	if events == null:
 		return
@@ -81,6 +86,15 @@ func forget(run_seed: int) -> void:
 	_kept_seed = 0
 	if slots != null and slot != SaveSlots.NONE and not slots.run_of(slot).delete():
 		push_warning("RunKeeper: the saved run of a run that is over cannot be taken away")
+
+
+## How the run in play stands with its slot, for the pause menu's words.
+func standing() -> Standing:
+	if slot == SaveSlots.NONE or dev or (frames != null and frames.is_playing()):
+		return Standing.NONE
+	if problem != "":
+		return Standing.FAILED
+	return Standing.SAVED if _writing != null or _kept_seed != 0 else Standing.NOT_YET
 
 
 ## True while a run is being made into bytes.
@@ -142,6 +156,7 @@ func _on_dev_run_marked() -> void:
 func _on_hub_changed(in_hub: bool) -> void:
 	if in_hub:
 		dev = false
+		problem = ""
 
 
 static func _seed_of(checkpoint: RunCheckpoint) -> int:

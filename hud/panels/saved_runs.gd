@@ -40,6 +40,18 @@ func read(of: int) -> RunCheckpoint:
 	return made
 
 
+## What the run of slot `of` shows: null with none; one that cannot go on has its `problem`.
+func shown(of: int) -> SavedRun:
+	var checkpoint: RunCheckpoint = read(of)
+	if checkpoint != null:
+		return look(checkpoint)
+	if problem == "":
+		return null
+	var told := SavedRun.new()
+	told.problem = problem
+	return told
+
+
 ## What `checkpoint` shows, and whether it can go on (`SavedRun.problem`).
 func look(checkpoint: RunCheckpoint) -> SavedRun:
 	var told := SavedRun.new()

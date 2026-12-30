@@ -192,6 +192,7 @@ const RingKindsScript := preload("res://hud/builder/rings/ring_kinds.gd")
 const PlayerPanelScript := preload("res://hud/panels/player_panel/player_panel.gd")
 const StaffRowScript := preload("res://hud/panels/player_panel/staff_row.gd")
 const VignetteScript := preload("res://hud/panels/vignette/vignette.gd")
+const RunMovedLineScript := preload("res://hud/panels/run_moved_line.gd")
 const LoadingScript := preload("res://hud/panels/loading/loading_screen.gd")
 const DepartureDarkScript := preload("res://hud/panels/loading/departure_dark.gd")
 const FpsCounterScript := preload("res://hud/widgets/fps_counter.gd")
@@ -330,6 +331,8 @@ var _shut_whole: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _signs_told: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _unspent: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var _pause_menu: PauseMenuScript = null
+## Said once a saved run went on in a new map.
+var _moved_line: RunMovedLineScript = null
 ## Per player: the `pause` and `back` press counts at the last poll, and whether a menu of
 ## theirs was open then.
 var _seen_pause: Array[int] = [0, 0, 0, 0]
@@ -556,6 +559,13 @@ func _ready() -> void:
 			ViewLater.hear(events.effects_row_changed, func(row: int) -> void: overlay.effects_row = row)
 		DevView.main().add_part(&"hud", "HUD panels", _show_panels)
 	_pause_menu.settings = settings
+	_pause_menu.run_standing = _save_keeper.run.standing
+	_pause_menu.is_host = _dev.is_host
+	_moved_line = RunMovedLineScript.new()
+	_moved_line.name = "RunMovedLine"
+	root_control.add_child(_moved_line)
+	root_control.move_child(_moved_line, _dark.get_index())
+	_moved_line.bind(events, get_node_or_null(^"/root/Registry") as RegistryScript, _loading.is_up)
 	_pause_menu.bind(events, ui_focus, input)
 	for end in _ends:
 		end.bind(input)

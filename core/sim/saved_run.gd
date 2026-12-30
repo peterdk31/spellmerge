@@ -8,6 +8,11 @@ extends RefCounted
 var problem: String = "nobody looked at it"
 ## The run's kind (content/runs).
 var run_id: StringName = &""
+## Where it goes on: its place by the name people see ("The Vaults"), and which room of the run that is.
+var place: String = ""
+var rooms: int = 0
+## True for a world to walk about in, false for a run of chambers.
+var is_world: bool = false
 ## By seat, its wizards as this build has them (null: none in this run).
 var wizards: Array[KeptWizard] = [null, null, null, null]
 

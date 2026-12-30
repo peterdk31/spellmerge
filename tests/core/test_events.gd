@@ -39,6 +39,7 @@ const EVENTS: Dictionary = {
 	&"wizard_choice_told": [["player", TYPE_INT], ["wizards", TYPE_ARRAY]],
 	&"seat_move_requested": [["player", TYPE_INT], ["to", TYPE_INT]],
 	&"wizard_pick_requested": [["player", TYPE_INT], ["wizard", TYPE_INT]],
+	&"run_give_up_requested": [["player", TYPE_INT]],
 	&"door_vote_requested": [["player", TYPE_INT], ["door", TYPE_INT]],
 	&"pause_requested": [["player", TYPE_INT], ["on", TYPE_INT]],
 	&"hub_requested": [["player", TYPE_INT]],

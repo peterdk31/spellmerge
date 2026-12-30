@@ -110,6 +110,10 @@ signal boss_join_requested(player: int)
 ## Sender: hud (a command). Seat `player`, choosing its wizard as it joins a run that is going
 ## (`wizard_choice_told`), picks the one of seat `wizard`. Heard by flow; refused when it waits no more.
 signal wizard_pick_requested(player: int, wizard: int)
+## Sender: hud (a command). Seat `player` gave the run up in the pause menu, asked first (the owner, 2026-12-30: "It
+## counts as a lost run, and you keep what you've earned for the hub, just like when you die"). Heard by flow: the
+## party goes home, the run lost; refused out of a run and once it is won.
+signal run_give_up_requested(player: int)
 ## Sender: hud (the large map's pick, the owner's of 2026-11-19 and 2026-12-08). The room seat
 ## `player` has picked on its large map to teleport to (`room`; -1: none, the map shut) and the room
 ## each d-pad arm would step the pick to (`ways`, in `InputManager.QUICK_ACTIONS`' order: up, right,

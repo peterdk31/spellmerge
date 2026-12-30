@@ -105,7 +105,7 @@ const STATICS: Dictionary[String, Array] = {
 	"res://core/sim/sim_fresh.gd:_keeps": [TICK, "as `_refs`"],
 	"res://core/sim/snapshot.gd:_kinds": [TICK, "what a copy's kernel was told of each script: a copy is made on the main thread between two ticks, the tick parked"],
 	"res://core/sim/snapshot.gd:by_gdscript": [BEFORE, "a test's switch (tests/support/snapshot_same.gd, tests/core/test_native_state_copy.gd)", []],
-	"res://core/sim/state_form.gd:_numbers": [FRAME, "what the wire may carry of each script, filled as a state is written or read, on the main thread between two ticks; no step reads it"],
+	"res://core/sim/state_form.gd:_numbers": [FRAME, "what a state written for another machine, or read from one, found out about a script: `StateWriter`, `StateReader` and `Snapshot.restore`, on the main thread; no step asks"],
 	"res://core/sim/state_form.gd:_scripts": [FRAME, "as `_numbers`"],
 	"res://core/sim/state_form.gd:_looked": [FRAME, "as `_numbers`"],
 	"res://core/sim/state_form.gd:_makes": [FRAME, "as `_numbers`"],

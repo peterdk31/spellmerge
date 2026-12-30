@@ -27,6 +27,8 @@ const SCRIPT_FILES: Array[String] = [
 ]
 const CONTENT_FOLDERS: Array[String] = ["res://art/", "res://content/", "res://core/", "res://gameplay/"]
 const CONTENT_TYPES: PackedStringArray = ["gdshader", "png", "tres", "tscn"]
+## The JSON that is content too: a room's shape (`RoomBase.ground_shape`).
+const SHAPE_FILE: String = ".shape.json"
 ## Left out of the players' builds (export_presets.cfg), so never numbered.
 const TEST_FILE: String = "test_"
 
@@ -95,7 +97,7 @@ static func _collect(folder: String, extensions: PackedStringArray, skipped: Arr
 		var name: String = entry.trim_suffix(".remap").trim_suffix(".import")
 		if name.get_extension() == "gdc":
 			name = name.get_basename() + ".gd"
-		if extensions.has(name.get_extension()) and not name.begins_with(TEST_FILE) and not name.begins_with("."):
+		if (extensions.has(name.get_extension()) or (extensions == CONTENT_TYPES and name.ends_with(SHAPE_FILE))) and not name.begins_with(TEST_FILE) and not name.begins_with("."):
 			seen[folder + name] = true
 	for path: String in seen:
 		found.append(path)

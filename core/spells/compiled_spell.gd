@@ -342,3 +342,10 @@ class Trigger:
 	var slot: int = -1
 	## The relic that grafted it (run loop RL7a), &"" for a staff's own trigger.
 	var relic: StringName = &""
+
+
+## What is wrong with this state another machine sent, before it is taken (`StateReader`; core/sim/README.md, "The state on the wire"):
+## more of a thing than anybody casts, or a speed no step can follow.
+static func state_problem(state: Dictionary[StringName, Variant], _now: Object) -> String:
+	var found: String = StateForm.many_problem(state, [&"shots", &"shots_requested", &"swarm_shots", &"totems", &"echoes", &"chain_jumps", &"fence_arcs"])
+	return found if found != "" else StateForm.far_problem(state, [&"speed", &"speed_scale", &"speed_start", &"speed_end", &"radius", &"radius_scale", &"ray_length", &"abreast", &"orbit_radius"])

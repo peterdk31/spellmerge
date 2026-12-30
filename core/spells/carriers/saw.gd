@@ -819,3 +819,8 @@ func disc_side(at: int) -> int:
 
 func disc_grinds(at: int) -> bool:
 	return _sd_grind[at] != 0
+
+
+## What is wrong with this state another machine sent, before it is taken (`StateReader`; core/sim/README.md, "The state on the wire").
+static func state_problem(state: Dictionary[StringName, Variant], _now: Object) -> String:
+	return StateForm.rows_problem(state, &"_sd_ages", state[&"_sd_on"].size(), &"_sd_age_room")

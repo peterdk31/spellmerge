@@ -63,12 +63,17 @@ const MAX_TEXTS: int = 20_000
 const MAX_TEXT_BYTES: int = 4096
 const MAX_DEPTH: int = 64
 const MAX_BODIES: int = preload("res://core/actors/actors.gd").ACTORS
+## The largest place, length or speed there is, in units: far past any world, and near enough that a grid's cell there is
+## a whole number. And the most of a thing one other thing makes (a spell's shots), for a `state_problem`.
+const FAR: float = 1.0e6
+const MANY: int = 100_000
 ## The names of a node's path, and of a node.
 const MAX_STEPS: int = 12
 
 ## A body's scene when it has none.
 const NO_SCENE: int = 0xFFFFFFFF
-## The static function a script looks through its own state with (`StateReader`).
+## The static function a script looks through its own state with (`StateReader`), before `now` takes it (the area or body
+## of this game; null for an object inside one): `state_problem(state: Dictionary[StringName, Variant], now: Object) -> String`.
 const STATE_PROBLEM: StringName = &"state_problem"
 
 ## Types written as PARTS: how many 32-bit parts, and whether they are floats.
@@ -378,3 +383,39 @@ static func is_node_name(name: String) -> bool:
 		if not plain:
 			return false
 	return true
+
+
+# --- What a `state_problem` asks -----------------------------------------------
+
+
+## The first of `names` in `state` that is no count of things (0 to MANY), or "".
+static func many_problem(state: Dictionary[StringName, Variant], names: Array[StringName]) -> String:
+	for name in names:
+		if state[name] < 0 or state[name] > MANY:
+			return "%s is %d" % [name, state[name]]
+	return ""
+
+
+## The first of `names` in `state` (a number, a vector or a packed array of vectors) further off than FAR, or "".
+static func far_problem(state: Dictionary[StringName, Variant], names: Array[StringName]) -> String:
+	for name in names:
+		var value: Variant = state[name]
+		var sound: bool = true
+		match typeof(value):
+			TYPE_VECTOR2:
+				sound = absf(value.x) <= FAR and absf(value.y) <= FAR
+			TYPE_PACKED_VECTOR2_ARRAY:
+				for at: Vector2 in value:
+					sound = sound and absf(at.x) <= FAR and absf(at.y) <= FAR
+			_:
+				sound = absf(value) <= FAR
+		if not sound:
+			return "%s is %s" % [name, str(value).left(64)]
+	return ""
+
+
+## Whether the table `name` has `room` (a member) places for each of `rows` rows, or what is wrong.
+static func rows_problem(state: Dictionary[StringName, Variant], name: StringName, rows: int, room: StringName) -> String:
+	if state[room] < 1 or state[room] > MANY or state[name].size() != rows * state[room]:
+		return "%s has %d places, %d for each of %d rows" % [name, state[name].size(), state[room], rows]
+	return ""

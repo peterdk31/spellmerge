@@ -7,7 +7,7 @@ extends RefCounted
 ## - an object is made only of a simulation script, has the members this game's walker says, and each holds what its
 ##   script declares it to;
 ## - a script whose numbers are read as places in tables, by the native code above all, looks through its own:
-##   `static func state_problem(state: Dictionary[StringName, Variant]) -> String` ("" for sound).
+##   `StateForm.STATE_PROBLEM` ("" for sound).
 ##
 ## The first thing wrong ends it: `problem` says what, `snapshot` stays null, and nothing of the game was touched, since
 ## reading only makes records (and frozen objects nothing holds yet).
@@ -34,6 +34,8 @@ var _frozen: Array[Object] = []
 ## Slots of lists and tables asked for so far.
 var _slots: int = 0
 var _deepest: int = 0
+## The area of this game whose state is being read, or null for a body it has not.
+var _now: Object = null
 ## Every number an ObjectRef names (it may come before its object).
 var _links: PackedInt64Array = PackedInt64Array()
 ## The member being read, for a problem.
@@ -302,6 +304,7 @@ func _area(services: PackedStringArray, bodies: Dictionary[int, Snapshot.Body]) 
 	if script == null or _made.areas.has(name):
 		_wrong("area %d is none, or there twice" % number)
 		return
+	_now = _into[name] as Object if is_instance_valid(_into.get(name)) else null
 	var state: Variant = _value(0)
 	if problem != "":
 		return
@@ -314,6 +317,9 @@ func _area(services: PackedStringArray, bodies: Dictionary[int, Snapshot.Body]) 
 	if of != script:
 		_member = name
 		_wrong("is not of its script")
+	if of_body == 1 and state is Snapshot.Obj and (state as Snapshot.Obj).values[StateWalk.plan(of)[0].find(&"id")] != number:
+		_member = name
+		_wrong("has another's id")
 	_made.areas[name] = state
 
 
@@ -390,7 +396,7 @@ func _object(depth: int) -> Snapshot.Obj:
 		record.path = _way()
 		var place: PackedFloat32Array = _bytes(2, 4).to_float32_array()
 		record.position = Vector2(place[0], place[1]) if place.size() == 2 else Vector2.ZERO
-		if not record.position.is_finite():
+		if not (record.position.abs().x <= StateForm.FAR and record.position.abs().y <= StateForm.FAR):
 			_wrong("a place that is none")
 	if not (StateWalk.enters(record.of) and StateForm.may_add(record.of) if record.is_node else StateForm.may_be(record.of) and not StateWalk.is_frozen(record.of)):
 		_wrong("an object of a script that is not state (%s)" % record.of.resource_path)
@@ -423,7 +429,7 @@ func _object(depth: int) -> Snapshot.Obj:
 		var state: Dictionary[StringName, Variant] = {}
 		for i in names.size():
 			state[names[i]] = record.values[i]
-		var found: String = record.of.call(StateForm.STATE_PROBLEM, state)
+		var found: String = record.of.call(StateForm.STATE_PROBLEM, state, _now if depth == 0 else null)
 		if found != "":
 			_member = _file_of(record.of)
 			_wrong(found)
@@ -563,10 +569,13 @@ func _plain(mark: int) -> Variant:
 				return _in.decode_s64(_at - 8)
 			return 0
 		StateForm.REAL:
+			var real: float = 0.0
 			if _left(8):
 				_at += 8
-				return _in.decode_double(_at - 8)
-			return 0.0
+				real = _in.decode_double(_at - 8)
+			if is_nan(real):
+				_wrong("not a number")
+			return real
 		StateForm.TEXT:
 			return _text()
 		StateForm.NAME:
@@ -591,6 +600,10 @@ func _parts() -> Variant:
 		return null
 	var f: PackedFloat32Array = bytes.to_float32_array()
 	var i: PackedInt32Array = bytes.to_int32_array()
+	if StateForm.FIXED[type][1]:
+		for part in f:
+			if is_nan(part):
+				_wrong("not a number")
 	match type:
 		TYPE_VECTOR2:
 			return Vector2(f[0], f[1])
@@ -772,7 +785,7 @@ func _live_object(mark: int, depth: int) -> Object:
 		state[names[i]] = value
 	_member = outer
 	if StateForm.looks_through(script):
-		var found: String = script.call(StateForm.STATE_PROBLEM, state)
+		var found: String = script.call(StateForm.STATE_PROBLEM, state, null)
 		if found != "":
 			_member = _file_of(script)
 			_wrong(found)

@@ -122,8 +122,16 @@ func test_the_scenes_are_copied_the_same_as_they_are_played() -> void:
 		return
 	for name in SCENES:
 		var scene := SimScenes.new(root, name)
+		var native: Snapshot = null
+		var script: Snapshot = null
 		for tick in TICKS:
 			scene.step()
-			if tick % EVERY == 0:
-				_agree(scene.areas(), "%s, tick %d" % [name, tick])
+			if tick % EVERY != 0:
+				continue
+			if native != null:
+				# The kernels write into the game's packed arrays in place: a copy that shared one would have changed.
+				check_equal(SnapshotSame.apart(native, script), "", "%s, tick %d: the last copy as it was" % [name, tick])
+			native = _agree(scene.areas(), "%s, tick %d" % [name, tick])
+			script = _copied(scene.areas(), true)
+			script.problems.clear()
 		scene.free_all()

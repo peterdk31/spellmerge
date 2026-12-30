@@ -7,7 +7,8 @@ extends RefCounted
 ##     var snapshot := SnapshotSame.take(areas, root)
 
 
-## The state of `areas`, as `Snapshot.take` gives it; an error (which fails the test) where the GDScript copy says otherwise.
+## The state of `areas`, as `Snapshot.take` gives it; an error where the GDScript copy says otherwise
+## (the unit runner, ci/build/unit_tests.sh, fails a test that logs one; tests/support/run.gd alone does not).
 static func take(areas: Dictionary, world: Node = null) -> Snapshot:
 	var script: Snapshot = by_script(areas, world)
 	var snapshot := Snapshot.take(areas, world)

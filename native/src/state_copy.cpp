@@ -8,6 +8,7 @@
 
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/resource.hpp>
+#include <godot_cpp/core/error_macros.hpp>
 
 #include <cstring>
 #include <map>
@@ -80,7 +81,7 @@ struct StateCopier::Copy {
 	StringName object = "object";
 	StringName is_node = "is_node";
 	StringName path = "path";
-	// One record for every empty list of a kind (thousands in a copy; a restore only reads them).
+	// One record for all the empty lists of a kind under one area or body (a restore only reads them).
 	std::map<std::tuple<int64_t, uint64_t, StringName>, Variant> empties;
 
 	Variant made(const Ref<RefCounted> &form) {
@@ -277,7 +278,12 @@ Variant StateCopier::copy_array(Copy &c, const Variant &value, Object *holder, b
 	const Variant *item = size > 0 ? &items[0] : nullptr;
 	for (int64_t i = 0; i < size; i++, item++) {
 		if (!is_null(*item)) {
-			copied[i] = refs ? copy_ref(c, *item) : copy_value(c, *item, holder);
+			const Variant held = *item;
+			copied[i] = refs ? copy_ref(c, held) : copy_value(c, held, holder);
+			// GDScript may have run: nothing it runs here changes the game, and if it ever did, this array's items
+			// would lie elsewhere.
+			ERR_FAIL_COND_V_MSG(items.size() != size, Variant(), "a state array changed size while it was copied");
+			item = &items[i];
 		}
 	}
 	return list_of(c, items, copied, -1);

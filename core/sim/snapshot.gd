@@ -398,7 +398,7 @@ class Taker:
 		var number: int = _numbers.size()
 		_numbers[id] = number
 		# Told before it may be idle: most of a carrier's rows are, and the native copy makes the next ones itself.
-		var kernel: Object = _kernel_for(object, script, OWNED if node != null and not node is Node2D else 0)
+		var kernel: Object = _kernel_for(object, script, OWNED if node != null and not root and not node is Node2D else 0)
 		if StateWalk.says_idle(script) and bool(object.call(&"idle")):
 			var idle := Idle.new()
 			idle.of = script
@@ -425,7 +425,7 @@ class Taker:
 		if with_paths or Snapshot.by_gdscript:
 			return null
 		var kernel: Object = StateWalk.kernel_for(object, script)
-		if kernel != null and not _kinds.has(script):
+		if kernel != null and _kinds.get(script, -1) < kind:
 			if _kinds.is_empty():
 				kernel.call(&"state_forms", Obj, List, Table, Idle, Seen, Keep)
 			_kinds[script] = kind

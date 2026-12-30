@@ -2,6 +2,8 @@ extends "res://tests/support/suite.gd"
 ## The wizard at the end of the chamber run (`chambers`; docs/milestones/wizard-boss.md, "When he comes"), on the real
 ## autoloads: the whole run walked from its first room, every foe felled as it stands, for a party that has beaten the
 ## Favourite before. The Favourite's fall wins nothing, he comes as strong as it was, and his fall wins the run.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")

@@ -3,6 +3,8 @@ extends "res://tests/support/suite.gd"
 ## run area tells as a run begins (`run_prop_placed`) stands in its room the first time the room is
 ## entered, on its ground above the room's middle, and nowhere before; a seat's bolt on the folk's cage
 ## opens it (the run area's, `Run._on_hit_landed`) and frees its folk once.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const WorldWalk := preload("res://tests/support/world_walk.gd")

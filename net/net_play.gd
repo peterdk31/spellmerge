@@ -39,7 +39,9 @@ extends Node
 ##    what the party plays, the hub or a run: it gets the state as it stands (`NetHost.bring_in`),
 ##    plays the ticks since until it has caught up, then on, live. From the hub into a run and back is
 ##    the game's own doing, inside that recording. A machine that comes while the party still
-##    chooses in the menus (`in_game`) waits, linked and heard, and comes in as they start.
+##    chooses in the menus (`in_game`) is shown the host's start screen (`online_party_shown`), where
+##    its players take spots and pick as the host's do; as the party starts, their seats are kept for
+##    them (`NetHost.keep_seat`), their wizards there from the first tick, and it comes in as into any run.
 ## 3. **While it plays** the frames service drives the sessions; this only calls the run's
 ##    `after_tick` on the Tick's `ticked`, sends the line's facts and the counters about once a
 ##    second (`online_line_changed`) and logs them (`NetLog`), and when a hash check fails says so
@@ -158,8 +160,11 @@ var _replay: Replay = null
 ## True while the loading screen is up (`loading_started` to `loading_finished`).
 var _loading: bool = false
 ## Whether a game is played here, the hub or a run: a machine that comes while the party still chooses in the menus
-## waits for it (kept heard). Tests with no Flow set it.
+## waits for it (kept heard), its players choosing with it. Tests with no Flow set it.
 var in_game: bool = false
+## This machine's start screen as it stands (null: it is not up), and whether another machine's shows here.
+var _party_told: PartyTold = null
+var _shows_party: bool = false
 ## The joining machine's devices were handed to the host's seating.
 var _seated: bool = false
 ## The joining machine: the physics steps it has waited, linked and loaded, for the host's run.
@@ -207,6 +212,8 @@ func _ready() -> void:
 	events.online_answer_requested.connect(_on_answer_requested)
 	events.online_leave_requested.connect(_on_leave_requested)
 	events.main_menu_requested.connect(_on_main_menu_requested)
+	events.online_party_told.connect(_on_party_told)
+	events.online_party_act_requested.connect(_on_party_act_requested)
 	# What the simulation tells is heard as a view hears it (`ViewLater`: after the tick's steps, on
 	# the main thread, before `ticked`), never on the tick's thread (perf plan T4-11e).
 	ViewLater.hear(events.hub_changed, func(in_hub: bool) -> void: in_game = in_game or in_hub)
@@ -504,6 +511,7 @@ func _step_host() -> void:
 			_turn_away(guest, NetWhy.new(OnlineWhy.LEFT, "the other player left"))
 		elif _party and not in_game:
 			guest.waited = 0
+			_step_choosing(guest)
 		elif guest.offer != null:
 			# Loaded, and the run's state is being made ready for it, however long the host lays rooms meanwhile.
 			guest.waited = 0
@@ -514,6 +522,65 @@ func _step_host() -> void:
 			_turn_away(guest, _not_ready("the other machine"))
 	if _host != null and phase == PLAYING:
 		_step_run()
+
+
+## The party still chooses on its start screen, and the guest machine `guest` with it: it is shown the screen once it is
+## ready, and what its players do there is told.
+func _step_choosing(guest: NetGuest) -> void:
+	if guest.pings_heard < READY_PINGS:
+		return
+	if _party_told != null and not guest.party_sent:
+		guest.send_party(_party_told)
+	while not guest.acts.is_empty():
+		var did: Vector3i = guest.acts.pop_front()
+		if _party_told != null:
+			events.online_party_acted.emit(guest.number, did.x, did.y, did.z)
+
+
+## This machine's start screen stands as `told` has it (null: it was left): the machines there are told. As it starts,
+## the seats of their players are kept for them. Left, they are let go.
+func _on_party_told(told: PartyTold) -> void:
+	if told == null:
+		_party_told = null
+		if _hosting and _party and not in_game and phase != OFF:
+			_let_go()
+			_show(OFF)
+		return
+	_party_told = told
+	if _host == null:
+		return
+	told.build = Replay.build_of()
+	told.content = Replay.content_of(frames.registry)
+	for guest in _host.guests:
+		if guest.pings_heard >= READY_PINGS:
+			guest.send_party(told)
+	if told.starting:
+		_party_told = null
+		for spot in PartyTold.SPOTS:
+			if told.machines[spot] != PartyTold.HOST and told.picked[spot] != PartyTold.AWAY:
+				_host.keep_seat(told.machines[spot], told.locals[spot], told.seats[spot])
+
+
+## A player of this machine did `what` (`PartyTold.Act`) on spot `spot` of the host's start screen, shown here.
+func _on_party_act_requested(spot: int, what: int, wizard: int) -> void:
+	if _client != null and _shows_party:
+		_client.act_on(spot, what, wizard)
+
+
+## The host's start screen is shown here as it was last told.
+func _show_party() -> void:
+	if not _client.party_changed:
+		return
+	_client.party_changed = false
+	_shows_party = true
+	events.online_party_shown.emit(_client.party)
+
+
+## The host's start screen shows here no more.
+func _hide_party() -> void:
+	if _shows_party:
+		_shows_party = false
+		events.online_party_shown.emit(null)
 
 
 ## The run that is recorded began anew (the party is back in its hub; the frames service's
@@ -564,6 +631,8 @@ func _turn_away(guest: NetGuest, why: NetWhy) -> void:
 		return
 	_host.remove_guest(guest)
 	_tell(why)
+	if _party_told != null:
+		events.online_party_acted.emit(guest.number, 0, PartyTold.Act.GONE, 0)
 	if phase == PLAYING:
 		# The others play on, and nothing changed for them: it is only kept here. With no others, the run's step
 		# ends it and says so (`_end`).
@@ -588,6 +657,8 @@ func _step_client_before_run() -> void:
 		_client.seat_devices()
 	_client.pump()
 	_waited = 0 if _client.told_to_wait() else _waited + 1
+	if _client.problem == "":
+		_show_party()
 	# A client whose run has started is playing, whatever came after the header (a link refused
 	# then ends the run as any closed link does).
 	if _client.problem != "" and not _client.started:
@@ -699,7 +770,7 @@ func _end() -> void:
 	_log.close()
 	if _hosting and _party:
 		var nobody_came: bool = _host.joined == 0
-		# Their seats left; the party plays on, unrecorded, and the next machine joins a hub begun anew.
+		# Their seats left; the party plays on, unrecorded, until the next machine comes.
 		_host.stop(true)
 		_host = null
 		if _replay != null and frames.recorded() == _replay:
@@ -768,6 +839,7 @@ func _let_go() -> void:
 		_client.link.close()
 		_client.release_devices(true)
 		_client = null
+		_hide_party()
 	if room != EventsScript.ROOM_SHUT:
 		_tell_room(EventsScript.ROOM_SHUT)
 

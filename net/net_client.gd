@@ -125,6 +125,10 @@ class Player:
 	var waits: bool = false
 	## Which ask it was (0 to 255, then round again).
 	var asked: int = 0
+	## The spot of the host's start screen it stands on (-1: none), its device on that seat meanwhile.
+	var spot: int = -1
+	## Whether the party started with it: its seat is kept for it, somebody of the replay's sits there until it is here.
+	var kept: bool = false
 
 
 ## The live replay's feed: its pacing (`cushion`), and `closed` once the host is gone.
@@ -148,6 +152,10 @@ var started: bool = false
 var restorer: Callable = Callable()
 ## Whether this machine's game was begun for a run whose state then would not take its place.
 var left_over: bool = false
+## The host's start screen as last told (null: none was), and whether that came since whoever holds the session looked.
+var party: PartyTold = null
+var party_changed: bool = false
+var _content: int = 0
 ## Whether the host's word came since it was last asked for (`told_to_wait`).
 var _told: bool = false
 ## The time reading the state may take of a step.
@@ -253,8 +261,11 @@ func release_devices(rejoin: bool = false) -> void:
 ## The device `device` wants to play: it becomes one of this machine's players and the host is
 ## asked for a seat. Nothing happens for one that asks or plays already, or with four players.
 func ask(device: int) -> void:
-	for player in _players:
-		if player != null and player.device == device:
+	for number in _players.size():
+		if _players[number] != null and _players[number].device == device:
+			if _is_choosing() and _players[number].spot < 0:
+				# The spots were full as it asked: once more.
+				_say_ask(number)
 			return
 	var free: int = _number_for(device)
 	if free < 0:
@@ -289,9 +300,82 @@ func _number_for(device: int) -> int:
 ## The ask of this machine's player `number` goes out. With the host gone it reaches nobody; the player is still
 ## this session's to give back.
 func _say_ask(number: int) -> void:
-	# Until this machine is there it asks for nobody (`_look_here` does then).
-	if _here and problem == "" and link.is_open():
+	if problem != "" or not link.is_open():
+		return
+	if _is_choosing():
+		_send(NetMessage.of_party_act(number, PartyTold.Act.JOIN))
+	elif _here:
+		# Until this machine is there it asks for nobody (`_look_here` does then).
 		_send(NetMessage.of_seat_ask(number))
+
+
+## Whether the host's party still chooses on its start screen, this machine's players with it.
+func _is_choosing() -> bool:
+	return party != null and not party.starting and not started and _arrival == null
+
+
+## The player of this machine on spot `spot` of the host's start screen does `what` (`PartyTold.Act`), with wizard `wizard`.
+func act_on(spot: int, what: int, wizard: int) -> void:
+	if _is_choosing() and spot >= 0 and spot < PartyTold.SPOTS and party.holders[spot] != NetMessage.NOBODY and problem == "" and link.is_open():
+		_send(NetMessage.of_party_act(party.holders[spot], what, wizard))
+
+
+## The host's start screen came.
+func _take_party(bytes: PackedByteArray) -> String:
+	var told := PartyTold.new()
+	if _content == 0:
+		_content = Replay.content_of(frames.registry)
+	var why: String = told.decode(bytes, Replay.build_of(), _content)
+	if why != "":
+		return why
+	if not told.is_of(Replay.build_of(), _content):
+		var other: String = "the host's game is not this one's (its build is %s)" % told.build
+		_refuse(other, OnlineWhy.OTHER_BUILD)
+		return other
+	var first: bool = party == null
+	party = told
+	party_changed = true
+	_told = true
+	_stand_on_spots()
+	if first and input != null:
+		for number in _players.size():
+			if _players[number] != null:
+				_say_ask(number)
+	return ""
+
+
+## This machine's devices sit on the seats their players' spots are, while they choose; as the party starts they leave
+## them, and their seats are kept.
+func _stand_on_spots() -> void:
+	if input == null:
+		return
+	# Who is off its spot first: another of this machine's may stand there now.
+	for number in _players.size():
+		var player: Player = _players[number]
+		if player == null:
+			continue
+		var spot: int = party.holders.find(number)
+		player.kept = party.starting and spot >= 0
+		if player.spot < 0 or (spot == player.spot and not party.starting):
+			continue
+		if input.device_of(player.spot) == player.device:
+			input.leave(player.spot)
+		player.spot = -1
+		if not party.starting:
+			# It went back: it may press to join again.
+			_players[number] = null
+	for number in _players.size():
+		var player: Player = _players[number]
+		var spot: int = party.holders.find(number)
+		if player == null or spot < 0 or player.spot == spot or party.starting:
+			continue
+		if InputManagerScript.is_virtual(player.device):
+			# A bot's: its virtual device is the seat's own.
+			input.add_virtual_device(spot)
+			player.device = InputManagerScript.virtual_device_id(spot)
+		else:
+			input.join_as(player.device, spot)
+		player.spot = spot
 
 
 ## How many ticks this step, with `ahead` there and `usual` what the feed would run: `usual`,
@@ -336,7 +420,7 @@ func is_here() -> bool:
 func is_coming_in() -> bool:
 	if problem != "" or not link.is_open():
 		return false
-	if _arrival != null:
+	if _arrival != null or (party != null and party.starting and not started):
 		return true
 	if not _from_state or not is_playing():
 		return false
@@ -402,8 +486,11 @@ func _look_here() -> void:
 	if _from_state and replay.tick_count() - frames.play_tick() > FAR and _now_ms() - _began_at < HERE_MS:
 		return
 	_here = true
+	_asks = 0
 	for number in _players.size():
 		if _players[number] != null:
+			_asks += 1
+			_players[number].asked = _asks
 			_say_ask(number)
 
 
@@ -522,6 +609,10 @@ func _take(message: NetMessage) -> String:
 			if _arrival == null or replay != null:
 				return "a part of no state"
 			return _arrival.take_part(message.body)
+		NetMessage.PARTY:
+			if replay != null or _arrival != null:
+				return "a start screen in a run"
+			return _take_party(message.body)
 		NetMessage.LOBBY:
 			_take_lobby(message)
 			return ""
@@ -686,7 +777,8 @@ func _let_go(number: int) -> void:
 ## Each player the host gave a seat is seated on it, once the seat is free here; a seat is this
 ## machine's while its device sits on it.
 func _seat_players() -> void:
-	if input == null:
+	# Seats kept for players who chose on the start screen are known long before this machine is there.
+	if input == null or (not _here and (party != null or _from_state)):
 		return
 	for player in _players:
 		# Seated once, the seat stays this machine's until the host takes it back: a player's
@@ -696,6 +788,9 @@ func _seat_players() -> void:
 		# The seat is this machine's before its device joins: the join is heard and sent. While
 		# somebody still sits on it here the join is refused, and tried again the next step.
 		var bit: int = 1 << player.seat
+		if player.kept:
+			player.kept = false
+			frames.mirror_seats(bit)
 		feed.local_seats |= bit
 		var joined: bool
 		if InputManagerScript.is_virtual(player.device):

@@ -13,6 +13,12 @@ extends Control
 ## Under the spots, the online button (Y; R) opens the party to others and shows the code they join by (docs/milestones/
 ## online-runs.md); once started, the pause menu's Online has it. Leaving for the save picker closes the room.
 ##
+## **Friends' machines** show these same spots (step 7 there). On the host's, the screen says how it stands as it
+## changes (`online_party_told`), and their players' deeds come as `online_party_acted`: each has a spot with a virtual
+## device on its seat, and goes through the same rules (`_do`) as a player here. On a friend's (`show_told`,
+## `is_guest`) the spots are the host's: this machine's players move their own, and what they do is asked of the host
+## (`online_party_act_requested`); only the picker moves at once.
+##
 ## The keyboard's first spot was given by the menu, not asked for: until a key or a click is made here, the first
 ## gamepad to press takes it over (somebody alone who clicked Play and then takes the pad has one wizard, not two).
 ##
@@ -34,7 +40,10 @@ const LEFT: float = 24.0
 const GAP: float = 6.0
 const TITLE: String = "Who plays?"
 ## Under the spots: the code others join by, once a player asked for it (`hud/widgets/room_code.gd`).
-const ONLINE_NOTE: String = "They come in once you start."
+const ONLINE_NOTE: String = "They pick their wizard here too."
+## Said on a friend's machine in the place of which run it is, and in the row of a spot whose player is elsewhere.
+const FRIENDS: String = "Your friend's game"
+const ELSEWHERE: String = "Online"
 ## Said in the place of which run it is, with none in the save.
 const NO_RUN: String = "You start in the hub"
 const PICK: StringName = &"accept"
@@ -44,7 +53,7 @@ const CLOSE_ROOM: StringName = &"alternate"
 
 ## Every player has picked and one started: `starter` is its seat now.
 signal started(starter: int)
-## Nobody is left: the save picker again.
+## Nobody is left here: the save picker again (`is_guest`: they leave the friend's game).
 signal closed()
 
 var events: EventsScript = null
@@ -52,6 +61,9 @@ var input: InputManagerScript = null
 var registry: RegistryScript = null
 
 var choice: PartyChoiceScript = null
+## How the screen stands, for the friends' machines; or as the host's was last told.
+var _told: PartyTold = PartyTold.new()
+var _guest: bool = false
 ## Which run it is.
 var _which: Label = null
 var _spots: Array[SpotScript] = []
@@ -119,6 +131,8 @@ func _ready() -> void:
 		input = get_node_or_null(^"/root/PlayerInput") as InputManagerScript
 	_room.bind(events, input)
 	_room.state_changed.connect(_show_room_row)
+	if events != null:
+		events.online_party_acted.connect(_on_acted)
 	_room_row.bind(input)
 
 
@@ -126,18 +140,10 @@ func _ready() -> void:
 ## presses to join.
 func open(saved: SavedRun, device: int = InputManagerScript.KEYBOARD) -> void:
 	var none: Array[KeptWizard] = []
-	choice = PartyChoiceScript.new(saved.wizards.duplicate() if saved != null else none)
-	_which.text = "%s · %s" % [saved.where(), saved.kind()] if saved != null else NO_RUN
-	for seat in SEATS:
-		_spots[seat].bind(input, registry)
-		_spots[seat].stand_for(seat if saved == null else SpotScript.NO_SEAT)
-		_spots[seat].show_as(SpotScript.Shows.EMPTY, true)
-	visible = true
-	modulate.a = 0.0
-	_room_asked = false
-	_room.modulate.a = 0.0
-	_room.show_at_once()
-	set_process(true)
+	_guest = false
+	_told = PartyTold.new()
+	_told.has_run = saved != null
+	_appear(saved.wizards.duplicate() if saved != null else none, "%s · %s" % [saved.where(), saved.kind()] if saved != null else NO_RUN)
 	if input == null:
 		return
 	for seat in SEATS:
@@ -153,6 +159,61 @@ func open(saved: SavedRun, device: int = InputManagerScript.KEYBOARD) -> void:
 	if saved != null and saved.players() == 1:
 		choice.pick(0, first)
 	_show_all(true)
+	_tell()
+
+
+## The start screen of the host this machine joined stands as `told` has it: shown here, its players on it.
+func show_told(told: PartyTold) -> void:
+	var first: bool = not (visible and _guest)
+	var was: PartyTold = _told
+	_told = told
+	if first:
+		_guest = true
+		_appear(told.wizards, FRIENDS)
+	choice.wizards = told.wizards
+	for seat in SEATS:
+		if told.picked[seat] != PartyTold.AWAY and (first or was.picked[seat] == PartyTold.AWAY or was.holders[seat] != told.holders[seat]):
+			_spots[seat].picker.forget()
+			if _is_here(seat):
+				_hear_from_now(seat)
+	choice.picked = told.picked
+	_show_all(first)
+	for seat in SEATS:
+		if not _is_here(seat):
+			_spots[seat].picker.go_to(told.shown[seat])
+
+
+## The host's start screen is over: it shows here no more.
+func hide_told() -> void:
+	if _guest:
+		_shut()
+
+
+## Whether it shows the start screen of a host this machine joined.
+func is_guest() -> bool:
+	return _guest
+
+
+## The screen comes up with these wizards, nobody on it.
+func _appear(wizards: Array[KeptWizard], which: String) -> void:
+	choice = PartyChoiceScript.new(wizards)
+	_which.text = which
+	for seat in SEATS:
+		_spots[seat].bind(input, registry)
+		_spots[seat].stand_for(SpotScript.NO_SEAT if _told.has_run else seat)
+		_spots[seat].show_as(SpotScript.Shows.EMPTY, true)
+	visible = true
+	modulate.a = 0.0
+	_room_asked = false
+	_room.modulate.a = 0.0
+	_room.show_at_once()
+	_room_row.visible = not _guest
+	set_process(true)
+
+
+## Whether spot `seat`'s player is at this machine (nobody there: so too).
+func _is_here(seat: int) -> bool:
+	return _told.holders[seat] != PartyTold.NOBODY if _guest else _told.machines[seat] == PartyTold.HOST
 
 
 ## Seat `seat`'s spot (tests and screenshots read it).
@@ -166,7 +227,7 @@ func _process(delta: float) -> void:
 
 func _exit_tree() -> void:
 	if visible and input != null:
-		_shut()
+		_leave()
 
 
 ## A frame: who joined or left, what each player pressed, the looks.
@@ -179,20 +240,22 @@ func step(delta: float) -> void:
 		if input.is_waiting(seat):
 			# Its gamepad is gone: nobody waits for it here, it presses to join again.
 			input.leave(seat)
-		if input.is_joined(seat) != choice.is_in(seat):
+			if _guest:
+				_do(seat, PartyTold.Act.LEAVE)
+		if not _guest and input.is_joined(seat) != choice.is_in(seat):
 			changed = true
 			if input.is_joined(seat):
 				_join(seat)
 			else:
 				choice.leave(seat)
 	for seat in SEATS:
-		if visible and choice.is_in(seat):
+		if visible and choice.is_in(seat) and _is_here(seat):
 			changed = _poll(seat, delta) or changed
-	if visible and not choice.is_anybody_in():
+	if visible and not _guest and _first_here() == InputManagerScript.NO_PLAYER:
 		_close()
 		return
-	if changed:
-		_show_all()
+	if visible and changed:
+		_changed()
 	for one: SpotScript in _spots:
 		one.advance(delta)
 	_room.modulate.a = move_toward(_room.modulate.a, 1.0 if _room_asked else 0.0, delta / SpotScript.FADE_SECONDS)
@@ -227,30 +290,84 @@ func _hear_from_now(seat: int) -> void:
 	_closes[seat] = input.get_press_count(seat, CLOSE_ROOM)
 
 
-## Seat `seat`'s presses since the last frame; true when they changed who plays what.
+## Seat `seat`'s presses since the last frame; true when something changed.
 func _poll(seat: int, delta: float) -> bool:
 	var way: int = _steppers[seat].poll(input, seat, delta, MenuStepperScript.HORIZONTAL).x
-	var picker: SpotScript.PickerScript = _spots[seat].picker
-	if way != 0 and not choice.has_picked(seat):
-		picker.step_by(way)
-	_poll_room(seat)
+	var changed: bool = false
+	if way != 0 and not choice.has_picked(seat) and _spots[seat].picker.step_by(way):
+		changed = _do(seat, PartyTold.Act.LOOK, _spots[seat].picker.choice())
+	if not _guest:
+		_poll_room(seat)
 	var pick: bool = input.get_press_count(seat, PICK) > _picks[seat]
 	var back: bool = input.get_press_count(seat, BACK) > _backs[seat]
 	_picks[seat] = input.get_press_count(seat, PICK)
 	_backs[seat] = input.get_press_count(seat, BACK)
 	if back:
-		_go_back(seat)
-		return true
+		return _go_back(seat) or changed
 	if not pick:
-		return false
-	if not choice.has_picked(seat):
-		UiSounds.send(events, UiSounds.CHOOSE)
-		return choice.pick(seat, picker.choice())
-	if choice.can_start():
-		_start(seat)
-	else:
+		return changed
+	if choice.has_picked(seat) and not choice.can_start():
 		UiSounds.send(events, UiSounds.DENY)
-	return false
+		return changed
+	UiSounds.send(events, UiSounds.CHOOSE)
+	if choice.has_picked(seat):
+		return _do(seat, PartyTold.Act.START) or changed
+	return _do(seat, PartyTold.Act.PICK, _spots[seat].picker.choice()) or changed
+
+
+## Seat `seat`'s player does `what` (`PartyTold.Act`; with wizard `wizard`), wherever it plays; true when something
+## changed here. On a friend's machine the host is asked, and says what came of it.
+func _do(seat: int, what: PartyTold.Act, wizard: int = 0) -> bool:
+	if _guest:
+		events.online_party_act_requested.emit(seat, what, wizard)
+		return false
+	match what:
+		PartyTold.Act.LOOK:
+			_spots[seat].picker.go_to(wizard)
+		PartyTold.Act.PICK:
+			return choice.pick(seat, wizard)
+		PartyTold.Act.START:
+			if choice.has_picked(seat) and choice.can_start():
+				_start(seat)
+			return false
+		PartyTold.Act.BACK:
+			choice.back(seat)
+		PartyTold.Act.LEAVE:
+			choice.leave(seat)
+	if not choice.is_in(seat):
+		input.leave(seat)
+		_told.machines[seat] = PartyTold.HOST
+	return true
+
+
+## Player `local` of the friend's machine `machine` did `what` (`online_party_acted`).
+func _on_acted(machine: int, local: int, what: int, wizard: int) -> void:
+	if not visible or _guest or choice == null:
+		return
+	var spot: int = -1
+	for seat in SEATS:
+		if choice.is_in(seat) and _told.machines[seat] == machine:
+			if what == PartyTold.Act.GONE:
+				_do(seat, PartyTold.Act.LEAVE)
+			elif _told.locals[seat] == local:
+				spot = seat
+	if what == PartyTold.Act.JOIN and spot < 0:
+		_seat_friend(machine, local)
+	elif spot >= 0 and what != PartyTold.Act.JOIN:
+		_do(spot, what as PartyTold.Act, wizard)
+	if visible:
+		_changed()
+
+
+## A friend's player takes the first free spot; with none, nothing happens.
+func _seat_friend(machine: int, local: int) -> void:
+	for seat in SEATS:
+		if not input.is_joined(seat) and not choice.is_in(seat):
+			input.add_virtual_device(seat)
+			_told.machines[seat] = machine
+			_told.locals[seat] = local
+			_join(seat)
+			return
 
 
 ## Seat `seat`'s presses about playing online: the code, a new one, no more of it.
@@ -273,13 +390,15 @@ func _poll_room(seat: int) -> void:
 
 
 func _shut_room() -> void:
+	if _guest:
+		return
 	_room_asked = false
 	if _room.is_open():
 		events.online_close_requested.emit(0)
 
 
 func _show_room_row() -> void:
-	var seat: int = _first_in() if choice != null else InputManagerScript.NO_PLAYER
+	var seat: int = _first_here() if choice != null else InputManagerScript.NO_PLAYER
 	var entries: Array[Dictionary] = [ActionRowScript.entry(ONLINE, "New code" if _room_asked else "Online")]
 	if _room_asked and _room.is_open():
 		entries.append(ActionRowScript.entry(CLOSE_ROOM, "Close the room"))
@@ -287,18 +406,22 @@ func _show_room_row() -> void:
 		_room_row.show_entries(seat, entries)
 
 
-func _first_in() -> int:
+## The first spot with a player at this machine.
+func _first_here() -> int:
 	for seat in SEATS:
-		if choice.is_in(seat):
+		if choice.is_in(seat) and _is_here(seat):
 			return seat
 	return InputManagerScript.NO_PLAYER
 
 
-func _go_back(seat: int) -> void:
+## Seat `seat` goes back a step; the last one on a friend's machine leaves its game. True when something changed.
+func _go_back(seat: int) -> bool:
 	UiSounds.send(events, UiSounds.BACK)
-	choice.back(seat)
-	if not choice.is_in(seat):
-		input.leave(seat)
+	var alone: bool = range(SEATS).all(func(other: int) -> bool: return other == seat or not choice.is_in(other) or not _is_here(other))
+	if _guest and alone and choice.leaves_by_back(seat):
+		_close()
+		return false
+	return _do(seat, PartyTold.Act.BACK)
 
 
 func _start(seat: int) -> void:
@@ -306,19 +429,46 @@ func _start(seat: int) -> void:
 	if not input.take_seats(to):
 		UiSounds.send(events, UiSounds.DENY)
 		return
-	UiSounds.send(events, UiSounds.CHOOSE)
+	_told.starting = true
+	_told.seats = to
+	_tell()
 	_shut()
 	started.emit(to[seat])
 
 
+## The spots show how it stands now, here and on the friends' machines.
+func _changed() -> void:
+	_show_all()
+	_tell()
+
+
+## How the screen stands is told (`online_party_told`).
+func _tell() -> void:
+	if events == null or _guest:
+		return
+	_told.picked = choice.picked.duplicate()
+	_told.wizards = choice.wizards
+	for seat in SEATS:
+		_told.shown[seat] = _spots[seat].picker.choice() if choice.is_in(seat) and choice.picked[seat] != PartyTold.NEW else -1
+	events.online_party_told.emit(_told)
+
+
 func _close() -> void:
 	_shut_room()
-	_shut()
+	_leave()
 	closed.emit()
 
 
+## It goes, and nothing starts.
+func _leave() -> void:
+	if events != null and not _guest:
+		events.online_party_told.emit(null)
+	_shut()
+
+
 func _shut() -> void:
-	input.join_asker = Callable()
+	if not _guest:
+		input.join_asker = Callable()
 	visible = false
 	set_process(false)
 
@@ -337,6 +487,7 @@ func _show_all(at_once: bool = false) -> void:
 	for seat in SEATS:
 		var one: SpotScript = _spots[seat]
 		var picked: int = choice.picked[seat]
+		one.is_here = _is_here(seat)
 		if picked == PartyChoiceScript.AWAY:
 			one.show_as(SpotScript.Shows.EMPTY, at_once)
 			continue
@@ -354,6 +505,8 @@ func _show_all(at_once: bool = false) -> void:
 
 
 func _entries(seat: int) -> Array[Dictionary]:
+	if not _is_here(seat):
+		return [ActionRowScript.entry(&"", ELSEWHERE)]
 	if not choice.has_picked(seat):
 		return [ActionRowScript.entry(PICK, "Pick"), ActionRowScript.entry(BACK, "Leave")]
 	if choice.can_start():
@@ -361,12 +514,18 @@ func _entries(seat: int) -> Array[Dictionary]:
 	return [ActionRowScript.entry(BACK, "Back"), ActionRowScript.entry(&"", "Waiting for the others")]
 
 
-## Escape is the keyboard's Back, as in every menu.
+## Escape is the keyboard's Back, as in every menu. On a friend's machine, who stands on no spot leaves the game by it.
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible or not event is InputEventKey or not event.is_action_pressed(&"ui_cancel"):
+	if not visible or input == null or not event.is_action_pressed(&"ui_cancel"):
+		return
+	var is_key: bool = event is InputEventKey
+	var seat: int = input.player_of(InputManagerScript.KEYBOARD if is_key else event.device)
+	if not is_key and (not _guest or seat != InputManagerScript.NO_PLAYER):
 		return
 	get_viewport().set_input_as_handled()
-	var seat: int = input.player_of(InputManagerScript.KEYBOARD) if input != null else InputManagerScript.NO_PLAYER
 	if seat != InputManagerScript.NO_PLAYER:
-		_go_back(seat)
-		_show_all()
+		if _go_back(seat):
+			_changed()
+	elif _guest:
+		UiSounds.send(events, UiSounds.BACK)
+		_close()

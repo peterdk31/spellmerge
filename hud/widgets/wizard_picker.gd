@@ -106,6 +106,14 @@ func step_by(way: int) -> bool:
 	return true
 
 
+## Another machine's player shows wizard `at` here: it slides in, the shorter way round.
+func go_to(at: int) -> void:
+	if at == _at or not _is_free(at):
+		return
+	var many: int = _wizards.size()
+	_slide_to(at, 1 if posmod(at - _at, many) * 2 <= many else -1, shown())
+
+
 func advance(delta: float) -> void:
 	var arrows: float = move_toward(_arrows, 1.0 if count() > 1 else 0.0, delta / SLIDE_SECONDS)
 	if arrows != _arrows:
@@ -163,7 +171,7 @@ func _draw_wizard(wizard: KeptWizard, seat: int, across: float, alpha: float) ->
 	draw_set_transform(Vector2(across, 0.0))
 	var ramp: PackedColorArray = HudArt.player_ramp(seat)
 	draw_rect(Rect2(WORDS, 0.0, size.x - SIDE - WORDS, HudArt.ACCENT), Color(ramp[HudArt.LIGHT], alpha))
-	var order: Array[ItemStack] = _staffs_of(wizard)
+	var order: Array[ItemStack] = wizard.staffs_in_order()
 	if not order.is_empty():
 		StaffHeadScript.draw_body(self, _head_of(order[0]), BODY_AT, BODY_TIMES, seat, alpha)
 	var word: int = UiText.size_of(UiText.Role.BODY)
@@ -187,19 +195,6 @@ func _draw_wizard(wizard: KeptWizard, seat: int, across: float, alpha: float) ->
 ## The name of seat `seat`'s wizard, by its colour.
 static func name_of(seat: int) -> String:
 	return NAMES[seat] if seat >= 0 and seat < NAMES.size() else ""
-
-
-## Its staffs, those in its hands first.
-func _staffs_of(wizard: KeptWizard) -> Array[ItemStack]:
-	var out: Array[ItemStack] = []
-	for number: int in wizard.hands:
-		for staff: ItemStack in wizard.staffs:
-			if staff.number == number and not out.has(staff):
-				out.append(staff)
-	for staff: ItemStack in wizard.staffs:
-		if not out.has(staff):
-			out.append(staff)
-	return out
 
 
 func _head_of(staff: ItemStack) -> Texture2D:

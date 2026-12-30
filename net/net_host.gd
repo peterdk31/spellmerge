@@ -85,6 +85,8 @@ var replay: Replay = null
 var guests: Array[NetGuest] = []
 ## How many guest machines were joined to the run so far, gone ones too.
 var joined: int = 0
+## How many came at all.
+var _came: int = 0
 ## The first check of any guest that failed (the guests', in their order): its tick (-1: none) and
 ## the areas that differed.
 var parted_tick: int:
@@ -130,6 +132,8 @@ func add_guest(over: NetLink, seats: int = 0) -> NetGuest:
 	if seats != 0 and (replay != null or seats & ~0x0e != 0 or seats & guest_seats() != 0):
 		return null
 	var guest := NetGuest.new(frames, input, over, seats, areas)
+	_came += 1
+	guest.number = _came
 	guest.checks = checks
 	guest.kept = _kept
 	guest.clock = clock
@@ -146,6 +150,14 @@ func remove_guest(guest: NetGuest) -> void:
 	for seat in Replay.SEATS:
 		guest.take_back(seat)
 	guests.erase(guest)
+
+
+## Players of machine `number` chose on the start screen: its player `local` plays seat `seat`, which its virtual
+## device sits on already, and is stood in for until the machine is there.
+func keep_seat(number: int, local: int, seat: int) -> void:
+	for guest in guests:
+		if guest.number == number and seat >= 0 and seat < Replay.SEATS and not guest.owns(seat):
+			guest.hold(seat, local)
 
 
 ## The seats the guests play (a bit each).
@@ -300,8 +312,9 @@ func _step_offers() -> void:
 		guest.check_from = maxi(_check_from, ceili(float(guest.offer.point.tick) / checks.every) * checks.every)
 		guest.admitted = true
 		joined += 1
-		guest.send_lobby()
+		# Its seats after the word that a state comes: seats kept for it are not to be sat on before it is there.
 		guest.send_offer()
+		guest.send_lobby()
 		return
 
 

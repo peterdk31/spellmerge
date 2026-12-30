@@ -278,7 +278,9 @@ var _frame_ticks: int = 0
 var _row_places: PackedVector2Array = PackedVector2Array()
 var _row_openings: int = 0
 var _row_asks: int = 0
-## A test's: every threaded tick opened asks for this many more at once, with no late frame needed.
+## A test's: every threaded tick opened asks for this many more at once, with no late frame needed. Such a row is
+## waited for to its end and none joins it, so how fast the thread is decides nothing: which ticks hold on the
+## input of the one before is the same each time the test is played.
 var row_ahead: int = 0
 ## Who hears `ticked`, and what says whether it follows the game tick by tick now (`follow`).
 var _followers: Dictionary[Callable, Callable] = {}
@@ -566,6 +568,9 @@ func _begin_row() -> void:
 ## ticks a frame may run (the last row's, left to this one, were first) it is dropped, as the engine drops the
 ## steps past `max_physics_steps_per_frame`: the game runs slower, and no debt piles up.
 func _ask_row() -> bool:
+	if row_ahead > 0:
+		# (A test's: a tick the last row left opens its own, whether or not the thread is still at the one under way.)
+		return false
 	if not _close_owed or _steps_waited or _sliced or not _in_physics or _row_frame != Engine.get_process_frames() or _steps_seen != _steps_known():
 		return false
 	if _frame_ticks >= Engine.max_physics_steps_per_frame:
@@ -694,6 +699,14 @@ func _may_wait() -> bool:
 	return not TickThread.in_steps() and not (thread != null and thread.is_waiting())
 
 
+## The row under way begins no further tick: those not begun are the next frame's.
+func _take_back_row() -> void:
+	var back: int = row.take_back()
+	if _count_frame == Engine.get_process_frames():
+		# Counted again as they open.
+		_frame_ticks = maxi(_frame_ticks - back, 0)
+
+
 ## The open steps waited for and their flags given back (`settle`'s first half; `_join_thread`'s,
 ## where no close may follow): false when the wait was given up (`TickThread.give_up`). The caller
 ## asks `_may_wait` first.
@@ -702,10 +715,8 @@ func _wait_steps(may_leave: bool = false) -> bool:
 	if _steps_waited:
 		return true
 	# A tick of the row not begun is the next frame's: the wait is for the one that runs.
-	var back: int = row.take_back()
-	if _count_frame == Engine.get_process_frames():
-		# Counted again as they open.
-		_frame_ticks = maxi(_frame_ticks - back, 0)
+	if row_ahead == 0:
+		_take_back_row()
 	if not may_leave:
 		_end_slices()
 	var since: int = _profile_now()
@@ -713,6 +724,8 @@ func _wait_steps(may_leave: bool = false) -> bool:
 	wait_usec += _profile_now() - since
 	if not done and thread.is_half_done():
 		return false
+	if row_ahead > 0:
+		_take_back_row()
 	_steps_waited = true
 	_steps_end()
 	_flags_for(ViewLater.ANYONE)

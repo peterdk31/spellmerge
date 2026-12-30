@@ -129,5 +129,5 @@ func _rebuild(cards: Array[StringName]) -> void:
 ## The cards seat 0's second staff holds, its empty slots left out.
 func _staff_cards() -> Array[StringName]:
 	var wizard: Actor = root.get_node("Flow").call("get_wizard", 0) as Actor
-	var held: Array[StringName] = wizard.caster.cards_of(1) if wizard != null else [] as Array[StringName]
+	var held: Array[StringName] = wizard.caster.cards_of(1) if wizard != null else ([] as Array[StringName])
 	return held.filter(func(id: StringName) -> bool: return id != &"")

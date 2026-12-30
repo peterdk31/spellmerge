@@ -1,15 +1,12 @@
 extends "res://tests/support/screenshot.gd"
-## Screenshots of the teleport from the large map (Y tapped, M on the keyboard) and of a join held to the run's end (the owner,
-## 2026-11-19), on the split test map (the nave the start room, the antechamber west, the ossuary
+## Screenshots of the teleport from the large map (Y tapped, M on the keyboard; the owner, 2026-11-19), on the split test map (the nave the start room, the antechamber west, the ossuary
 ## court east; tests/support/biome_maps.gd), played by the keyboard.
 ##
 ## Shots: P1 in the antechamber with M tapped (Y on a pad), the large map open, the nave picked and outlined in
 ## its colour (map_teleport_pick); F (A on a pad) pressed: two frames on, as its view begins to darken
 ## (map_teleport_leave), and P1 in the nave, built out of light as it materializes (map_teleport_arrive), then standing
 ## (map_teleport_stood); the column of light a teleport leaves where it stood, staged beside P1 and
-## cropped 4x: its first look and two looks on (map_teleport_column_1, map_teleport_column_3); a
-## second player joining now that the party has left the start room, its corner panel saying WAIT
-## and why (join_held). P2 is a virtual seat (another machine's: the camera holds P1 alone).
+## cropped 4x: its first look and two looks on (map_teleport_column_1, map_teleport_column_3). P2 is a virtual seat (another machine's: the camera holds P1 alone).
 
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 

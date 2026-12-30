@@ -1355,10 +1355,10 @@ signal boss_join_offered(player: int, room: int, seconds: float)
 ## snapshot is restored. For the view only. Heard by hud (the selector in that seat's corner, whose pick is
 ## `wizard_pick_requested`).
 signal wizard_choice_told(player: int, wizards: Array[KeptWizard])
-## Sender: flow. The player of seat `from` picked the wizard of seat `to` (`WizardJoins`): its device moves
+## Sender: flow. `player` picked the wizard of seat `to` (`WizardJoins`): its device moves
 ## there, between two ticks; where a player who still chooses sits there, the two change places. Heard by the
 ## frames service, on the machine whose device it is.
-signal seat_move_requested(from: int, to: int)
+signal seat_move_requested(player: int, to: int)
 ## Sender: flow. The room `room_id` a run is in was stood (items I6): the items its scene places
 ## (`ItemStandIn`'s data, each a `StaffItem` or anything `ItemKinds.stack_of` makes a stack of) and
 ## where each lies, in the scene's order. Sent for every room as a world is made, at the run's start.

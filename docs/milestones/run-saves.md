@@ -1,6 +1,6 @@
 # Run saves: leave a run and come back to it
 
-Status: RS1 (the checkpoint, its reader and its file), RS2 (chamber runs are told as they enter a room, and go on from that) RS3 (world runs the same) and RS4 (updates, wizards nobody took, another number of players) built, 2026-12-30. Joining a run that is going is next. Nothing in play saves or continues yet. The owner, the same day: "Just build it, when the plan is ready", so every step is built in turn, each on top of the last, and small questions are decided under "Decided for the owner".
+Status: RS1 (the checkpoint, its reader and its file), RS2 (chamber runs are told as they enter a room, and go on from that) RS3 (world runs the same) and RS4 (updates, wizards nobody took, another number of players) and joining a run that is going built, 2026-12-30. RS5 (the save keeper writes) is next. Joining works in every run; nothing in play saves or continues yet. The owner, the same day: "Just build it, when the plan is ready", so every step is built in turn, each on top of the last, and small questions are decided under "Decided for the owner".
 
 ## What the owner asked (2026-12-30)
 
@@ -151,3 +151,7 @@ Small questions decided while building, by the owner's words above:
 - **What it cannot continue starts nothing**: a save of a run kind this build has not, or with a record that cannot be read, is refused with a reason and never half started.
 - **In a new map after an update** the party keeps all it carries, its tally and the hub's Runedust; what still lay or was offered in the old rooms is gone. The places it had finished and those on the way stay finished.
 - **When a player leaves**, the rooms entered after that are filled for those who are left, as they are for more when one joins.
+- **Picking a wizard moves the player to its seat**: its colour and corner are the wizard's, not the ones the player first pressed in. The selector starts on the joining seat's own wizard. Two who still choose and pick each other's change places.
+- **Joining in the start room** goes by the same rule, so there is one rule for the whole run.
+- **A wizard that left while down** comes back down and is revived as usual.
+- **Joining while the party is on its way** to another room, or after the run's end, waits for that room or the hub.

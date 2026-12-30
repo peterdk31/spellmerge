@@ -348,9 +348,9 @@ func join_as(device: int, player: int) -> int:
 ## The device of seat `from` plays seat `to` from now on, whatever this machine's own seats are (its player
 ## picked that wizard); a keyboard's stays provisional. Two seats with a device each change places: neither
 ## leaves. A virtual device is its seat's own, so seat `to` gets its own and the two never change. False, and
-## nothing changes, for a seat with none.
+## nothing changes, for a seat with none, or while either waits for its unplugged gamepad (the wait is the seat's).
 func move_seat(from: int, to: int) -> bool:
-	if not is_joined(from) or not _valid(to) or from == to:
+	if not is_joined(from) or not _valid(to) or from == to or is_waiting(from) or is_waiting(to):
 		return false
 	var device: int = _devices[from]
 	if is_joined(to):

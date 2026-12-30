@@ -344,7 +344,7 @@ func test_a_joining_run_replays() -> void:
 	var frames := root.get_node("Frames") as FramesScript
 	for seat in [1, 2]:
 		input.add_virtual_device(seat)
-	var replay: Replay = frames.record(&"run_requested", 0, 7)
+	var replay: Replay = frames.record(&"play_requested", 0, 7)
 	check(flow.state != FlowScript.State.IDLE, "the run starts")
 	_ticks(3)
 	input.leave(1)

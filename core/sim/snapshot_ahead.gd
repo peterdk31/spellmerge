@@ -1,7 +1,7 @@
 class_name SnapshotAhead
 extends RefCounted
 ## The records of what rests in the world, made in the ticks before a snapshot, so the tick it is taken in copies only
-## what moves and what changed since (docs/milestones/online-runs.md, "The pause while it is copied"):
+## what moves and what changed since (docs/milestones/online-runs.md, step 2b):
 ##
 ##     var ahead := SnapshotAhead.new()
 ##     # each tick, until it says it is through:
@@ -30,8 +30,6 @@ class Ready:
 	## Where it meets one of its own objects again, and which of them.
 	var again: Array[Snapshot.Seen] = []
 	var again_of: PackedInt32Array = PackedInt32Array()
-
-const DERIVED: Array[StringName] = [&"_ready", &"_seen"]
 
 ## Area to its record.
 var _ready: Dictionary[String, Ready] = {}

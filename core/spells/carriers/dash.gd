@@ -40,8 +40,8 @@ class MovePass:
 ## A pass turns its front to the way its mover went in a step only when it went this far (pixels).
 const FACES_LEAST: float = 1.0
 
-## Per actor, the homing of its body's last dash, made as it first dashes (null: never yet); the body steers with it
-## (`move_homing`).
+## Per actor, the homing of its body's last dash, made as it is first asked for (null: never yet); the body
+## steers with it (`move_homing`).
 var _dash_homing: Array[Homing] = []
 ## Per actor, the speed curve of its body's last dash (`MoveCurve`; `move_curve`).
 var _dash_curve: PackedVector3Array = PackedVector3Array()
@@ -113,9 +113,7 @@ func _move_seconds(spell: CompiledSpell) -> float:
 ## `carrier_shown`) gives off its streaks and cards where it really goes until it lands (a `stream`
 ## part, gameplay/feel), `dash_land` where it lands (`carrier_ended`).
 func _move_body(spell: CompiledSpell, tag: int, actor: int, body: int, origin: Vector2, way: Vector2, offset: Vector2, seconds: float, chain: int, prev: int) -> void:
-	if _dash_homing[body] == null:
-		_dash_homing[body] = Homing.new()
-	_dash_homing[body].start(spell, hash(Vector2i(actor, tag)))
+	move_homing(body).start(spell, hash(Vector2i(actor, tag)))
 	# Screened once here, so the body's mover takes a curve only as `move_shot` takes one.
 	var curve: Vector3 = MoveCurve.of(spell)
 	_dash_curve[body] = curve if MoveCurve.shapes(curve) else MoveCurve.NONE
@@ -303,6 +301,11 @@ func move_curve(actor: int) -> Vector3:
 
 
 ## The homing of `actor`'s last dash, for the wizard to turn it as it goes (`Homing.steer`); one
-## that does not home when the dash does not, or `actor` is out of range.
+## that does not home when the dash does not, or `actor` is out of range. The simulation's to ask: it makes the
+## first one of `actor`, which is state.
 func move_homing(actor: int) -> Homing:
-	return _dash_homing[actor] if actor >= 0 and actor < _dash_homing.size() and _dash_homing[actor] != null else _no_homing
+	if actor < 0 or actor >= _dash_homing.size():
+		return _no_homing
+	if _dash_homing[actor] == null:
+		_dash_homing[actor] = Homing.new()
+	return _dash_homing[actor]

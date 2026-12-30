@@ -51,6 +51,7 @@ const BLUEPRINT_PICK_PURPOSE: StringName = &"blueprint_pick"
 const NOT_BEGUN: int = -1
 
 ## A saved run keeps (`RunKeep`): all of it, so what drops next is what would have.
+const MOVES: Array[StringName] = [&"_fights", &"_drop_rolls", &"_tier_rolls", &"_card_rolls", &"_coin_more_rolls", &"_heal_rolls", &"_blueprint_rolls", &"_blueprint_picks"]
 const SAVED: Array[StringName] = [&"_filled", &"_scale", &"_due", &"_left", &"_depth", &"_paid", &"_places", &"_fights", &"_drop_rolls", &"_tier_rolls", &"_card_rolls", &"_coin_more_rolls", &"_heal_rolls", &"_blueprint_rolls", &"_blueprint_picks"]
 
 ## By room: the foes that drop as the run filled it (`filled`), and its loot scale (1: as any room).

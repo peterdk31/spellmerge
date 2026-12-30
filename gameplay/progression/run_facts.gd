@@ -145,6 +145,13 @@ func mark_dev() -> void:
 	dev = true
 
 
+## The run goes on in a new map (`RunCheckpoint.moved`): the rooms cleared still count, under numbers no room has.
+func leave_map() -> void:
+	for at in rooms_cleared.size():
+		if rooms_cleared[at] >= 0:
+			rooms_cleared[at] = -1 - rooms_cleared[at]
+
+
 ## Room `room` cleared (counted once); its fight is over.
 func room_cleared(room: int) -> void:
 	if not counting():

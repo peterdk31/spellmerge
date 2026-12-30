@@ -36,11 +36,10 @@ func is_of(of_map: BiomeMap, of_sim: Sim) -> bool:
 	return map == of_map and sim == of_sim
 
 
-## Room `of_room` is next, for `for_players` players: its elites' staffs roll the same whatever was filled before.
+## Room `of_room` is next, for `for_players` players.
 func begin(of_room: int, for_players: int) -> void:
 	room = of_room
 	players = for_players
-	rolls.filled = 0
 
 
 ## The room filled again, in the run's map and in `own`, the map of its biome, where it is room `local`, by its

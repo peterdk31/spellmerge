@@ -22,3 +22,14 @@ func test_a_stack_is_settled() -> void:
 	check_equal([card.id, card.count, card.level], [&"hammer", 2, 3], "under its new name, as many and of its level")
 	check(not KnownItems.settle(ItemStack.card(&"no_such_card", 1, 1), _registry()), "a card gone is none")
 	check(not KnownItems.settle(null, _registry()), "nor is no stack")
+
+
+func test_two_stacks_that_are_one_now_are_one_in_either_order() -> void:
+	for ids: Array[StringName] in [[&"slam", &"hammer"] as Array[StringName], [&"hammer", &"slam"] as Array[StringName]]:
+		var kept := KeptWizard.new()
+		kept.stack_ids = ids.duplicate()
+		kept.stack_bags = [&"cards", &"cards"] as Array[StringName]
+		kept.stack_counts = PackedInt32Array([2, 3])
+		kept.stack_levels = PackedInt32Array([1, 1])
+		kept.settle(_registry())
+		check_equal([kept.stack_ids, Array(kept.stack_counts)], [[&"hammer"], [5]], "from %s" % [ids])

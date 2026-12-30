@@ -69,6 +69,14 @@ func test_every_state_member_is_saved_or_anew() -> void:
 		check(found.has(keeper), "%s has lost its SAVED list; put it back, or take the script out of KEEPERS here" % keeper)
 
 
+## What a new map keeps (MOVES) is of what a save keeps.
+func test_what_moves_is_saved() -> void:
+	for keeper: String in KEEPERS:
+		var lists: Dictionary = (load(keeper) as Script).get_script_constant_map()
+		for member: StringName in lists.get("MOVES", []) as Array:
+			check((lists["SAVED"] as Array).has(member), "%s: %s is in MOVES and not in SAVED" % [keeper, member])
+
+
 ## A script with a member in no list, one in both, one that is none and one of a type not kept: each named.
 func test_what_is_missed_is_named() -> void:
 	var lines: PackedStringArray = problems_of("wrong", Wrong)

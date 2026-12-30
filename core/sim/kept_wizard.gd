@@ -78,12 +78,13 @@ static func of(loadout: PlayerLoadout, mana: Dictionary, recharges: Array) -> Ke
 ## All it holds as this build has it (`KnownItems`): a thing renamed under its new name, one that is gone left
 ## out.
 func settle(registry: KnownItems.RegistryScript) -> void:
-	for at in range(stack_ids.size() - 1, -1, -1):
+	for at in stack_ids.size():
 		stack_ids[at] = KnownItems.id_in(stack_bags[at], stack_ids[at], registry)
+	for at in range(stack_ids.size() - 1, -1, -1):
 		var same: int = _same_stack(at)
 		if stack_ids[at] == &"" or same >= 0:
 			if same >= 0:
-				stack_counts[same] += stack_counts[at]
+				stack_counts[same] = clampi(stack_counts[same] + stack_counts[at], 1, PlayerLoadout.MAX_COPIES)
 			stack_bags.remove_at(at)
 			stack_ids.remove_at(at)
 			stack_counts.remove_at(at)

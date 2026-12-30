@@ -193,3 +193,58 @@ func test_a_saved_run_says_where_it_goes_on() -> void:
 	if told != null:
 		check_equal([told.problem, told.rooms, told.players(), told.is_world], ["", 2, 2, false], "the second room, two players, a chamber run")
 		check_equal(told.place, (root.get_node("Registry").call(&"get_resource", &"runs", told.run_id) as RunDefinition).level_rules()[0].shown_name(), "its place by name")
+
+
+## The map's teleport is every player's (the owner, 2026-11-19), so it makes no developer run: a world run in which
+## the wizard teleported is saved at the next new room, its boss lays Runedust that is kept, and it does its deeds.
+func test_a_run_with_a_teleport_pays_and_is_saved() -> void:
+	# (Nobody is there to press A at the boss's intro.)
+	var intros: int = SessionRules.machine().boss_intros
+	SessionRules.machine().boss_intros = 0
+	_start_run(FlowScript.DEFAULT_RUN_ID, 1, 5)
+	SessionRules.machine().boss_intros = intros
+	var way: PackedInt32Array = _way()
+	_visit(way[0], 1)
+	var gone: Array[int] = []
+	var hear: Callable = func(seat: int, _from: Vector2, _to: Vector2) -> void: gone.append(seat)
+	events.wizard_teleported.connect(hear)
+	events.map_teleport_requested.emit(0, 0)
+	for _at in 300:
+		if not gone.is_empty():
+			break
+		tick.run(DT)
+	events.wizard_teleported.disconnect(hear)
+	check_equal(gone, [0], "the wizard teleported to the start room")
+	_written()
+	var told: int = _told.size()
+	var boss_room: int = way[way.size() - 1]
+	_visit(boss_room, 1, false)
+	_written()
+	check_equal(_told.size(), told + 1, "told at the next new room")
+	var read: RunCheckpoint = _keeper.run.saved(0)
+	check(read != null, "and saved")
+	if read != null:
+		_check_same(_told.back(), read.encode(), "the one told")
+	check(not bool(_records(_told.back())["progression"]["facts"]["dev"]), "as no developer run")
+	# (Beaten by hits, as a player does it: a body `_win` fells is nobody's kill, and pays nothing.)
+	var combat: Node = root.get_node("Combat")
+	for _at in 900:
+		if flow.life.has(boss_room, RoomLife.CLEARED):
+			break
+		for foe: Node in (flow.get(&"_enemies") as Array).duplicate():
+			if is_instance_valid(foe) and (foe as Actor).home_room == boss_room:
+				# (It sleeps until somebody is near.)
+				if (foe as Actor).is_spawning():
+					_wizard(0).set_place((foe as Actor).place() + Vector2(40.0, 0.0))
+				combat.call(&"hit", _wizard(0).id, foe, 100000.0)
+		tick.run(DT)
+	check(flow.life.has(boss_room, RoomLife.CLEARED), "the boss is beaten")
+	check(not rewards.dust.at.is_empty(), "the boss laid its Runedust")
+	if rewards.dust.at.is_empty():
+		return
+	var amount: int = rewards.dust.amounts[0]
+	_wizard(0).set_place(rewards.dust.at[0])
+	_ticks(5)
+	check_equal(_slots.open(0).meta().runedust, amount, "taken, it is the save's")
+	events.run_ended.emit(true)
+	check(not _slots.open(0).meta().ids(SaveMeta.DEEDS).is_empty(), "and the run did its deeds")

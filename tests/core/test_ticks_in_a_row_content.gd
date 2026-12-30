@@ -18,7 +18,7 @@ const STEPS: int = 420
 const CARD_STEPS: int = 20
 const FOE_STEPS: int = 100
 const EVERY: int = 5
-## Cards every run is handed first, the staff's mana full (they cost much), each held for so many steps,
+## Cards every run is handed first, each held for so many steps,
 ## on the first staff, so what they cost and how long it rests after them keep no card of the deck waiting: each once
 ## did in a step what only the main thread may (a component added to a body in play, a node asked where it stands).
 const ALWAYS: Array[StringName] = [&"black_hole", &"polymorph"]
@@ -58,7 +58,7 @@ func _player() -> FrameSource:
 	return _busy
 
 
-## From the player's wizard to the nearest foe that stands and can be hit (ZERO: none).
+## From the player's wizard to the nearest foe that can be hit and turned (ZERO: none).
 func _way_to_a_foe() -> Vector2:
 	var wizard: Actor = root.get_node("Flow").call("get_wizard", 0) as Actor
 	var way: Vector2 = Vector2.ZERO
@@ -66,7 +66,7 @@ func _way_to_a_foe() -> Vector2:
 		return way
 	for node: Node in root.find_children("*", "Actor", true, false):
 		var foe: Actor = node as Actor
-		if foe.id >= InputManagerScript.MAX_PLAYERS and foe.spawn_left <= 0.0 and not foe.is_down():
+		if foe.id >= InputManagerScript.MAX_PLAYERS and foe.spawn_left <= 0.0 and Polymorph.can_turn(foe):
 			var to: Vector2 = foe.place() - wizard.place()
 			if way == Vector2.ZERO or to.length_squared() < way.length_squared():
 				way = to
@@ -126,7 +126,8 @@ func test_a_sample_of_rooms_and_cards_in_rows_are_their_recordings() -> void:
 			# The cards of ALWAYS are cast at a foe, not wherever the player looks.
 			_busy.target = _way_to_a_foe() if first else Vector2.ZERO
 			_busy.waits = held[0] == &"polymorph" and first and (_busy.target == Vector2.ZERO or _busy.target.length() > THROW)
-			if not root.find_children("Polymorph", "", true, false).is_empty():
+			# (By the one thrown, not a card of the deck's.)
+			if step < lead + CARD_STEPS and not root.find_children("Polymorph", "", true, false).is_empty():
 				turned[run] = true
 			# (A fall starts the run over, and with it the recording: this one ends there.)
 			var wizard: Actor = root.get_node("Flow").call("get_wizard", 0) as Actor

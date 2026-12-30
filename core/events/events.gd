@@ -470,6 +470,10 @@ const ONLINE_FAILED: StringName = &"failed"
 signal online_changed(phase: StringName, code: String, reason: StringName, facts: Dictionary)
 ## Sender: net. The line about the run played online, about once a second while it plays: `facts` say what stands (`OnlineWhy`'s `LINE_` keys: an open room's code and the machines in it, catching up, the machines' games parted), worded by the HUD; `counters` is the run's counters in a developer's shorthand, shown as it is. Both empty clears the line. Heard by hud.
 signal online_line_changed(facts: Dictionary, counters: String)
+## Sender: net. This machine is on its way into a run under way (`coming`), `share` of the way (0 to 1): its state comes
+## in and is read, and what was played since is caught up on; false once its players are there, or it is over. Heard by
+## hud: the loading screen is down meanwhile.
+signal online_coming_in_changed(coming: bool, share: float)
 
 # --- Devices (sender: core/input) -------------------------------------------
 

@@ -15,6 +15,9 @@ extends RefCounted
 ##     var reader := StateReader.new(bytes, Tick.state_areas())
 ##     if reader.problem == "":
 ##         reader.snapshot.restore(Tick.state_areas(), get_tree().root)
+##
+## A big one takes seconds on a slow machine: `StateReader.new(bytes, areas, false)`, then `step(budget)` each frame
+## until it says it is done.
 
 const Actors := preload("res://core/actors/actors.gd")
 
@@ -52,16 +55,47 @@ var _now: Object = null
 var _links: Array[Array] = []
 ## The member being read, for a problem.
 var _member: String = "the head"
+## Read a piece at a time (`step`): the bodies, the areas' names once the bodies are read, how many bodies and areas
+## there are, and how many are read.
+var _bodies: Dictionary[int, Snapshot.Body] = {}
+var _services: PackedStringArray = PackedStringArray()
+var _body_count: int = -1
+var _area_count: int = -1
+var _areas_read: int = 0
+var _done: bool = false
 
 
-## Reads `bytes` for the world whose areas are `into` (`Tick.state_areas()`).
-func _init(bytes: PackedByteArray, into: Dictionary) -> void:
+## Reads `bytes` for the world whose areas are `into` (`Tick.state_areas()`): at once, or, with `at_once` false, as
+## `step` is called.
+func _init(bytes: PackedByteArray, into: Dictionary, at_once: bool = true) -> void:
 	_into = into
 	if _unpack(bytes):
-		_all()
-	if problem == "":
-		snapshot = _made
-	_in = PackedByteArray()
+		_head()
+	if problem != "" or at_once:
+		step(0)
+
+
+## Reads on for about `budget_usec` (0: to the end), whole bodies and areas at a time. True when it is done: `snapshot`
+## is there, or `problem` says why not.
+func step(budget_usec: int) -> bool:
+	var until: int = Time.get_ticks_usec() + budget_usec
+	while not _done:
+		if problem == "" and _next():
+			if budget_usec > 0 and Time.get_ticks_usec() >= until:
+				break
+			continue
+		if problem == "":
+			_end()
+		if problem == "":
+			snapshot = _made
+		_in = PackedByteArray()
+		_done = true
+	return _done
+
+
+## How much of it is read (0 to 1).
+func share() -> float:
+	return 1.0 if _done or _in.is_empty() else float(_at) / float(_in.size())
 
 
 ## How much was read, to hold beside `StateForm`'s limits (tests/benchmark/snapshot_cost.gd).
@@ -235,34 +269,45 @@ func _node_name() -> StringName:
 # --- Bodies and areas --------------------------------------------------------
 
 
-func _all() -> void:
+func _head() -> void:
 	if not _left(8):
 		return
 	_at = 8
 	if _in.decode_s64(0) != GameFiles.stamp():
 		_wrong("written by a game with other files")
 		return
-	var bodies: Dictionary[int, Snapshot.Body] = {}
-	var count: int = _u16()
-	if count > StateForm.MAX_BODIES:
-		_wrong("%d bodies" % count)
-	for i in count:
-		_member = "body %d" % i
+	_body_count = _u16()
+	if _body_count > StateForm.MAX_BODIES:
+		_wrong("%d bodies" % _body_count)
+
+
+## Reads the next body or area. False when there is none left.
+func _next() -> bool:
+	if _bodies.size() < _body_count:
+		_member = "body %d" % _bodies.size()
 		var body: Snapshot.Body = _body()
-		if problem != "" or bodies.has(body.id):
+		if problem != "" or _bodies.has(body.id):
 			_wrong("there twice")
-			return
-		bodies[body.id] = body
+			return true
+		_bodies[body.id] = body
 		_made.bodies.append(body)
-	_member = "the areas"
-	var services: PackedStringArray = StateWriter.services_of(_into)
-	count = _u16()
-	if count != services.size() + bodies.size():
-		_wrong("%d areas, not %d" % [count, services.size() + bodies.size()])
-	for i in count:
-		_area(services, bodies)
-		if problem != "":
-			return
+		return true
+	if _area_count < 0:
+		_member = "the areas"
+		_services = StateWriter.services_of(_into)
+		_area_count = _u16()
+		if _area_count != _services.size() + _bodies.size():
+			_wrong("%d areas, not %d" % [_area_count, _services.size() + _bodies.size()])
+		return true
+	if _areas_read < _area_count:
+		_areas_read += 1
+		_area(_services, _bodies)
+		return true
+	return false
+
+
+## Every area is read: nothing is left over, and every link points at an object of its type.
+func _end() -> void:
 	if _at != _in.size():
 		_wrong("%d bytes too many" % (_in.size() - _at))
 	for entry in _links:

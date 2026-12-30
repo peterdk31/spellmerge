@@ -22,6 +22,8 @@ extends ColorRect
 ## once it is down and this machine's view has settled, it sends `world_shown_requested` for each seat
 ## its screen speaks for (`Frames.screen_seats`: the seats played here, its bots' when no device plays
 ## one), and it goes up when the world goes (`world_waiting_changed` false).
+## This machine on its way into another machine's run (`online_coming_in_changed`) holds it down too, the bar filling with
+## the way.
 ## **The bar** fills as one: its first LOAD_SHARE from the load's units (`loading_progressed`: a
 ## load's, or how much of a departure's world is made, which Flow tells), its last part as the waiting looks drain
 ## (`view_settle_progressed`), the bar drawn easing toward that (FILL_SPEED), never jumping.
@@ -54,6 +56,8 @@ var _bar: ProgressBar = null
 var _loading: bool = false
 var _departing: bool = false
 var _black: bool = false
+## Whether this machine is on its way into another's run.
+var _coming_in: bool = false
 ## Whether a new world's first looks are being drawn behind it, whether the run's world waits for its
 ## screens, and whether this machine said it has drawn it.
 var _settling: bool = false
@@ -116,6 +120,7 @@ func _ready() -> void:
 		ViewLater.hear(events.loading_progressed, _on_progressed)
 		ViewLater.hear(events.loading_finished, _on_finished)
 		ViewLater.hear(events.run_departure_changed, _on_departure_changed)
+		ViewLater.hear(events.online_coming_in_changed, _on_coming_in_changed)
 		ViewLater.hear(events.view_settling_changed, _on_settling_changed)
 		ViewLater.hear(events.view_settle_progressed, _on_settle_progressed)
 		ViewLater.hear(events.world_waiting_changed, _on_world_waiting_changed)
@@ -145,6 +150,17 @@ func _on_progressed(done: int, total: int) -> void:
 func _on_finished() -> void:
 	_loading = false
 	_load_part = 1.0
+	_want_changed()
+
+
+func _on_coming_in_changed(coming: bool, share: float) -> void:
+	if coming and not _coming_in:
+		_load_part = 0.0
+		_settle_part = 0.0
+		if not visible:
+			_filled = 0.0
+	_coming_in = coming
+	_load_part = maxf(_load_part, share) if coming else 1.0
 	_want_changed()
 
 
@@ -208,12 +224,12 @@ func _on_black(black: bool) -> void:
 ## True while a load wants the screen, or a departure's next world is built behind the black (it may
 ## still be on its way down or up).
 func is_up() -> bool:
-	return _loading or (_departing and _black) or _settling or _world_waiting
+	return _loading or _coming_in or (_departing and _black) or _settling or _world_waiting
 
 
 ## True while it moves over the black alone (a departure's, no load).
 func _over_black() -> bool:
-	return _black and not _loading
+	return _black and not _loading and not _coming_in
 
 
 ## One frame of `delta` seconds of the screen's way down or up: as many steps as it holds, at least
@@ -250,7 +266,7 @@ func filled() -> float:
 ## True while the bar is wanted: a load, or a new world being made or its looks drawn behind it (a
 ## departure whose world is not begun has nothing to count yet).
 func bar_wanted() -> bool:
-	return _loading or _settling or _world_waiting or (_bar.visible and visible and _load_part > 0.0)
+	return _loading or _coming_in or _settling or _world_waiting or (_bar.visible and visible and _load_part > 0.0)
 
 
 func _want_changed() -> void:

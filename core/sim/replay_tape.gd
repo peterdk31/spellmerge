@@ -124,3 +124,13 @@ func is_local(seat: int) -> bool:
 func read_tick(frames: Array[InputFrame]) -> void:
 	replay.read_tick(at, frames)
 	at += 1
+
+
+## Goes on from `point`: its next tick and seats, and its dealer past the runs started before it.
+func go_on_from(point: JoinPoint) -> void:
+	at = point.tick
+	seated = point.seats
+	_dealer.seed = replay.run_seed
+	runs = 0
+	while runs < point.runs:
+		next_run_seed()

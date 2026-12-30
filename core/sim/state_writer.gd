@@ -15,6 +15,21 @@ extends RefCounted
 ## A body's area is "actor 7" (`Tick.state_areas`).
 const BODY_AREA: String = "actor "
 
+
+## The bytes being packed: apart from the writer, which may be let go meanwhile.
+class Packing:
+	extends RefCounted
+	var raw: PackedByteArray
+	var packed: PackedByteArray = PackedByteArray()
+	var task: int = -1
+
+	func _init(of: PackedByteArray) -> void:
+		raw = of
+
+	func pack() -> void:
+		packed = raw.compress(FileAccess.COMPRESSION_ZSTD)
+
+
 ## The packed bytes, once `step` says it is done.
 var bytes: PackedByteArray = PackedByteArray()
 ## Why the snapshot cannot be written ("": it can).
@@ -28,6 +43,8 @@ var _out := StreamPeerBuffer.new()
 var _names: Array[String] = []
 var _at: int = -1
 var _done: bool = false
+## The packing under way, on another thread, or null.
+var _packing: Packing = null
 ## Text to its number.
 var _texts: Dictionary[String, int] = {}
 ## How many objects were written: the next one's number.
@@ -82,7 +99,9 @@ func step(budget_usec: int = 0) -> bool:
 		elif _at < _names.size():
 			_area(_names[_at])
 		else:
-			_finish()
+			_finish(budget_usec)
+			if not _done and problem == "":
+				break
 		_at += 1
 		if problem != "":
 			_done = true
@@ -102,10 +121,22 @@ func _start() -> void:
 	_out.put_u16(_names.size())
 
 
-func _finish() -> void:
-	var raw: PackedByteArray = _out.data_array
-	length = raw.size()
-	var packed: PackedByteArray = raw.compress(FileAccess.COMPRESSION_ZSTD)
+## Packs what was written; false in `_done` while that goes on beside the game.
+func _finish(budget_usec: int) -> void:
+	if _packing == null:
+		_packing = Packing.new(_out.data_array)
+		length = _packing.raw.size()
+		if budget_usec > 0:
+			# 40 ms and more: beside the game.
+			_packing.task = WorkerThreadPool.add_task(_packing.pack)
+		else:
+			_packing.pack()
+	if _packing.task >= 0:
+		if budget_usec > 0 and not WorkerThreadPool.is_task_completed(_packing.task):
+			return
+		WorkerThreadPool.wait_for_task_completion(_packing.task)
+	var packed: PackedByteArray = _packing.packed
+	_packing = null
 	if length > StateForm.MAX_BYTES or packed.size() > StateForm.MAX_PACKED_BYTES:
 		_wrong("%d bytes (%d packed) are more than a reader takes; raise StateForm's limits" % [length, packed.size()])
 		return

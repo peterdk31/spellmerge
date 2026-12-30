@@ -57,7 +57,7 @@ func test_a_room_in_the_hub_says_its_code_and_what_went_wrong() -> void:
 	_bus.online_changed.emit(&"code", "ABCDE", &"", {})
 	_bus.online_line_changed.emit({OnlineWhy.LINE_ROOM: "ABCDE"}, "")
 	check_equal(_line.text, "Room code ABCDE. Others can join with it.", "the room's code")
-	_bus.online_changed.emit(&"code", "ABCDE", OnlineWhy.OUT_OF_HUB, {})
+	_bus.online_changed.emit(&"code", "ABCDE", OnlineWhy.NOT_BROUGHT_IN, {})
 	check(_line.text.begins_with("Someone tried to join. They can come in when you are in the hub.") and _line.text.ends_with("Others can join with it."), "a machine turned away is said, and the code stays (%s)" % _line.text)
 	_bus.online_changed.emit(&"playing", "ABCDE", &"", {})
 	_bus.online_line_changed.emit({OnlineWhy.LINE_ROOM: "ABCDE", OnlineWhy.LINE_JOINED: 2}, "host: 3 kB/s")

@@ -69,8 +69,9 @@ const NOT_READY: StringName = &"not_ready"
 const LEFT: StringName = &"left"
 ## The host's link closed before the run began: it left, or turned this machine away.
 const TURNED_AWAY: StringName = &"turned_away"
-## A machine came while the party was out of the hub; joining is in the hub only.
-const OUT_OF_HUB: StringName = &"out_of_hub"
+## This machine could not take the run it was to come into, or the host could not send its run.
+const NOT_LET_IN: StringName = &"not_let_in"
+const NOT_BROUGHT_IN: StringName = &"not_brought_in"
 ## The seat the other machine's player would take is held by a device here. Fact: SEAT (from 1).
 const SEAT_HELD: StringName = &"seat_held"
 
@@ -91,7 +92,7 @@ const ALL: Array[StringName] = [
 	BAD_CODE, HOSTS_CODE, JOINERS_CODE, BAD_ROOM_CODE,
 	NO_SERVER, SERVER_FAILED, NO_ROOM, ROOM_FULL, ROOM_CLOSED, CODE_RAN_OUT, HOST_CODE_REFUSED, HOST_NOT_FOUND,
 	NO_LINK,
-	LINK_REFUSED, SILENT, OTHER_BUILD, FELL_BEHIND, NOT_READY, LEFT, TURNED_AWAY, OUT_OF_HUB, SEAT_HELD,
+	LINK_REFUSED, SILENT, OTHER_BUILD, FELL_BEHIND, NOT_READY, LEFT, TURNED_AWAY, NOT_LET_IN, NOT_BROUGHT_IN, SEAT_HELD,
 	GUEST_LEFT, HOST_LEFT, PARTY_LEFT_OPEN, PARTY_LEFT_CLOSED,
 ]
 

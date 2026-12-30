@@ -3,6 +3,8 @@ extends "res://tests/support/continue_suite.gd"
 ## played on to a room, told for a save as it enters it, and played on to the next; a fresh game made from
 ## the bytes alone and played the same way is told the same at that next room, to the bit: its map, what the
 ## party holds, its coins, what waits to be picked, what comes next.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const ChamberMaps := preload("res://tests/support/chamber_maps.gd")
 

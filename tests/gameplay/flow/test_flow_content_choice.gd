@@ -2,6 +2,8 @@ extends "res://tests/support/suite.gd"
 ## A run is made of the content flow is told to use (by registry id), not of fixed names, so a new
 ## run, room, enemy, start card, staff or wizard scene needs no edit in `flow.gd`. Uses the real
 ## autoloads.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 

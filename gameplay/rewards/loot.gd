@@ -50,6 +50,9 @@ const BLUEPRINT_PICK_PURPOSE: StringName = &"blueprint_pick"
 ## No fight begun in a room (`_due`).
 const NOT_BEGUN: int = -1
 
+## A saved run keeps (`RunKeep`): all of it, so what drops next is what would have.
+const SAVED: Array[StringName] = [&"_filled", &"_scale", &"_due", &"_left", &"_depth", &"_paid", &"_places", &"_fights", &"_drop_rolls", &"_tier_rolls", &"_card_rolls", &"_coin_more_rolls", &"_heal_rolls", &"_blueprint_rolls", &"_blueprint_picks"]
+
 ## By room: the foes that drop as the run filled it (`filled`), and its loot scale (1: as any room).
 var _filled: PackedInt32Array = PackedInt32Array()
 var _scale: PackedFloat32Array = PackedFloat32Array()
@@ -72,6 +75,15 @@ var _coin_more_rolls: int = 0
 var _heal_rolls: int = 0
 var _blueprint_rolls: int = 0
 var _blueprint_picks: int = 0
+
+
+## What is wrong with the drops a saved run gave (`RunKeep`): a row for each room in every list. (A list
+## added later is filled here to `_filled`'s length first, or every older save is refused.)
+func saved_problem() -> String:
+	for rows: int in [_scale.size(), _due.size(), _left.size(), _depth.size(), _paid.size(), _places.size()]:
+		if rows != _filled.size():
+			return "rooms whose drops do not match"
+	return ""
 
 
 ## How many coins a foe keyed `key` drops of the `count` it carried, times `scale`

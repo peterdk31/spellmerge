@@ -10,6 +10,10 @@ The first time a body was turned into a sheep, the game added a part to it from 
 
 In a browser every effect that plays told the page where it was, some 350 times a second, and the game never asked. It no longer does. In a big fight with about 40 sounds at once that is 1 to 3 ms less a frame; in an ordinary one it is too little to measure. Nothing sounds different.
 
+## 2026-12-30: The doorways are read less in a run
+
+While the picture moved, every doorway near it had worked out every frame what its shimmer, its seal and its sign should show, though nothing about it had changed. Now that is worked out only for a doorway something changed for: about 0.2 ms less of the 25 a frame takes in a run through a world, on the web. The picture is the same.
+
 ## 2026-12-29: The mists wait for no threads with nothing to do
 
 With four or more rooms' mists near, they were handed to the worker threads each frame, and the frame waited for them, though only a mist with somebody walking in it has any work. Now only that many busy ones are worth it: 0.15 ms less a frame in the open world on the web, the picture the same.

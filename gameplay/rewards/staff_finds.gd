@@ -18,6 +18,9 @@ const PURPOSE: StringName = &"staff_find"
 const SHARE: float = 0.5
 const FABLED: StringName = &"fabled"
 
+## A saved run keeps (`RunKeep`): all of it.
+const SAVED: Array[StringName] = [&"lain", &"_rolls"]
+
 ## The finds that lay this run, and the rolls made.
 var lain: Array[StringName] = []
 var _rolls: int = 0

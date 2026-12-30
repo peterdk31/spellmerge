@@ -47,6 +47,11 @@ const BY_ID: Array[StringName] = [BOSSES_DOWN, REACTIONS_FOUND, BOSSES_UNHURT]
 ## The seats there are.
 const SEATS: int = 4
 
+## A saved run keeps (`RunKeep`) what was counted; ANEW is what goes with a fight under way (a fallen boss's
+## line is actor ids), as every fight of a continued run starts over.
+const SAVED: Array[StringName] = [&"begun", &"ended", &"dev", &"won", &"players", &"pacts_on", &"downed_seats", &"rooms_cleared", &"boss_ids", &"boss_counts", &"unhurt_ids", &"unhurt_counts", &"reactions", &"runedust", &"blueprints", &"builds_counted", &"distinct_builds"]
+const ANEW: Array[StringName] = [&"lines_on", &"line_rooms", &"fights_on", &"hurt_rooms"]
+
 ## Whether a run is counted: begun (`begin`) and not yet ended (`finish`).
 var begun: bool = false
 var ended: bool = false
@@ -83,6 +88,13 @@ var blueprints: Array[StringName] = []
 ## Whether the seats' starter builds were counted (`builds_began`), and whether each was its own.
 var builds_counted: bool = false
 var distinct_builds: int = 0
+
+
+## What is wrong with the facts a saved run gave (`RunKeep`): a count for each boss.
+func saved_problem() -> String:
+	if boss_ids.size() != boss_counts.size() or unhurt_ids.size() != unhurt_counts.size():
+		return "bosses and their counts that do not match"
+	return ""
 
 
 ## Whether `fact` is one a deed may name.

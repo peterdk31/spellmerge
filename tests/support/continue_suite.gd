@@ -136,3 +136,58 @@ func _check_same(went_on: PackedByteArray, continued: PackedByteArray, what: Str
 	var out := PackedStringArray()
 	_differences(_records(went_on), _records(continued), "", out)
 	check(out.is_empty(), "%s:\n%s" % [what, "\n".join(out)])
+
+
+# --- A world walked --------------------------------------------------------------------------
+
+## The rooms of the first place in the order a party may walk them: from the start room, the boss's last.
+func _way() -> PackedInt32Array:
+	var found := PackedInt32Array([0])
+	var at: int = 0
+	while at < found.size():
+		for next: int in flow.biome.map.neighbours(found[at]):
+			if next < flow.biome.map.first_room(1) and not found.has(next):
+				found.append(next)
+		at += 1
+	var boss: int = flow.world_joins.bosses.rooms[0]
+	found.remove_at(found.find(boss))
+	found.append(boss)
+	return found.slice(1)
+
+
+## The whole party comes into `room`, whatever shuts it opened first; its fight, if it has one, is won.
+func _visit(room: int, players: int, win: bool = true) -> void:
+	var grid: RoomGrid = flow.projectiles.grid()
+	if flow.locks.rule_of(room) != LockDoors.RULE_NONE:
+		flow.locks.open(room, grid)
+	if flow.gates.rule_of(room) != GatherDoors.RULE_NONE:
+		flow.gates.open(room, grid)
+	for seat in players:
+		_wizard(seat).health.invincible = true
+		events.map_teleport_requested.emit(seat, room)
+	var spot: Vector2 = MapTeleport.spot_in(flow.biome.room_places(room), flow.biome.room_rect(room))
+	for _at in 120:
+		if flow.call(&"_ready_to_move", spot):
+			break
+		tick.run(DT)
+	for seat in players:
+		_wizard(seat).set_place(spot + Vector2(20.0 * seat, 0.0))
+	for _at in 60:
+		if flow.life.has(room, RoomLife.ENTERED):
+			break
+		tick.run(DT)
+	check(flow.life.has(room, RoomLife.ENTERED), "room %d (%s) is entered" % [room, flow.biome.map.room_kinds[room]])
+	if win:
+		_win(room)
+
+
+func _win(room: int) -> void:
+	for _at in 900:
+		if flow.life.has(room, RoomLife.CLEARED) or not flow.life.has(room, RoomLife.STARTED):
+			break
+		flow.stand_all_now()
+		for foe: Node in (flow.get(&"_enemies") as Array).duplicate():
+			if is_instance_valid(foe):
+				(foe as Actor).die(-1)
+		tick.run(DT)
+	_ticks(30)

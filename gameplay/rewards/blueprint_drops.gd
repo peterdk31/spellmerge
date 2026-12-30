@@ -27,6 +27,7 @@ const REACH: float = PickupReach.WALK_OVER
 const SPREAD: PackedVector2Array = [Vector2(-14.0, -8.0), Vector2(14.0, -8.0), Vector2(0.0, 14.0), Vector2(-14.0, 10.0), Vector2(14.0, 10.0)]
 
 ## A saved run keeps (`RunKeep`): all of it.
+const MOVES: Array[StringName] = [&"next", &"given", &"barred"]
 const SAVED: Array[StringName] = [&"numbers", &"at", &"ids", &"tiers", &"next", &"given", &"barred"]
 
 ## The sheets lying: each one's number, where it lies, its item's id and tier, by the same index, in

@@ -78,7 +78,7 @@ static func style_of(enemy: EnemyBase) -> StringName:
 
 
 ## The staffs of one elite of room `room` at `depth` that fights as `style` says (`style_of`), as plain
-## values (`StaffRow`s), the first rolled as the `counter`th elite staff of the run (the next ones counting
+## values (`StaffRow`s), the first rolled as the `counter`th elite staff of the room (the next ones counting
 ## on); `rules` the roll tiers' rules by id (`content/staff_rolls`), `builder` the run's cards and the
 ## recipes, and `pool` what may enter the run (its rolled sigil, `StaffRoll.roll`; null: any). Empty when
 ## no tier's rules are there.
@@ -92,7 +92,7 @@ static func rows_of(rules: Dictionary, builder: StaffBuilder, sim: Sim, room: in
 	return out
 
 
-## One elite staff, the `counter`th of the run, for one of `roles`, as `rows_of` says; null when its tier
+## One elite staff, the `counter`th of its room, for one of `roles`, as `rows_of` says; null when its tier
 ## has no rules.
 static func roll(rules: Dictionary, builder: StaffBuilder, sim: Sim, room: int, depth: int, counter: int, style: StringName, roles: Array, pool: ContentPool = null, place: int = StaffGrowth.FIRST) -> ItemStack:
 	var tier: int = LootRules.tier_of(tier_weights(depth), sim.chance(TIER_PURPOSE, room, counter))

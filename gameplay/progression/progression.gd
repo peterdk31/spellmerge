@@ -351,6 +351,8 @@ func _on_run_checkpoint_tried(checkpoint: RunCheckpoint) -> void:
 ## A saved run goes on with the facts it had (a dev run stays one).
 func _on_run_checkpoint_given(checkpoint: RunCheckpoint) -> void:
 	checkpoint.give_back(RECORD, self)
+	if checkpoint.moved:
+		facts.leave_map()
 	if facts.dev:
 		events.dev_run_marked.emit()
 

@@ -188,13 +188,10 @@ func test_what_cannot_go_on_starts_nothing() -> void:
 	var whole: String = _told[0].get_string_from_ascii()
 	var records: Dictionary = _records(_told[0])
 	var no_run: String = whole.replace("\"run_id\":\"chambers\"", "\"run_id\":\"gone\"")
-	var no_room: String = whole.replace(String((records["map"]["room_templates"] as Array)[1]), "no_such_room")
 	var no_party: String = whole.replace("\"party\":{", "\"party_gone\":{")
 	var no_offer: String = whole.replace("\"_rolls\":", "\"_rolls\":true,\"_gone\":")
 	var no_seat: String = whole.replace("\"seat\":0", "\"seat\":-1")
-	var no_fill: String = whole.replace("\"room_enemy_ends\":[0,", "\"room_enemy_ends\":[100000,")
-	var far: String = whole.replace("\"room\":%d," % int(records["party"]["room"]), "\"room\":999,")
-	for text: String in ["", no_run, no_room, no_party, far, no_offer, no_seat, no_fill]:
+	for text: String in ["", no_run, no_party, no_offer, no_seat]:
 		var read := RunCheckpoint.new()
 		check((text == "") != (read.decode(text.to_ascii_buffer()) == ""), "read")
 		check(text == "" or text != whole, "another save")

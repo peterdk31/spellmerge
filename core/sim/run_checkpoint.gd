@@ -25,6 +25,10 @@ var build: String = ""
 ## The first record that could not be kept, or not given back, and why (""): such a run is not to be saved,
 ## and one with a record that cannot be read is not continued (`try_on`).
 var problem: String = ""
+## True once its map turned out to be none of this build's (a room of it is gone, or its doorways moved): the
+## run goes on in a new map of its seed, and what a room of the old one held stays behind. Set as it goes on,
+## never saved.
+var moved: bool = false
 ## The records by name.
 var _records: Dictionary[String, Dictionary] = {}
 ## Those copied and not written yet (`take`).
@@ -84,7 +88,10 @@ func has(name: StringName) -> bool:
 ## stays as a fresh run has it); else what is wrong, and nothing is changed.
 func give_back(name: StringName, object: Object) -> String:
 	_write(String(name))
-	return _said(RunKeep.read(_records[String(name)], object, String(name))) if _records.has(String(name)) else ""
+	if not _records.has(String(name)):
+		return ""
+	var record: Variant = _records[String(name)]
+	return _said(RunKeep.read(RunKeep.moving(record, object) if moved else record, object, String(name)))
 
 
 ## Whether `give_back` would take the record `name` into `object` (else `problem` says why): nothing is

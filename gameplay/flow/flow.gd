@@ -1177,6 +1177,14 @@ func _take_rooms() -> void:
 		_chosen_fights.clear()
 		_room = null
 		return
+	if _resumes != null and not _fits(_resumes, map) and not _resumes.moved and _resumes.problem == "":
+		# Asked again for a new map (`RunCheckpoint.moved`).
+		push_warning("Flow: the saved run does not fit its map, so it goes on in a new one.")
+		_resumes.moved = true
+		_room = null
+		TreeLater.add_slice(_ask_for_rooms.bind(_joined_players().size()))
+		TreeLater.add_slice(_take_rooms)
+		return
 	if _resumes != null and not _fits(_resumes, map):
 		push_warning("Flow: the saved run cannot go on (%s)." % (_resumes.problem if _resumes.problem != "" else "its party does not fit its map"))
 		_chosen_fights.clear()
@@ -1203,7 +1211,11 @@ func _take_rooms() -> void:
 ## The run area's fight of room `room` (`run_room_filled`), kept as a `RoomFight`. Heard only while
 ## Flow asks (`_ask_for_rooms`).
 func _on_run_room_filled(room: int, enemies: Array[StringName], scale: float, group: int, refill_at: int, stagger: float, elites: Array[StringName], elite_staffs: Array, _loot_scale: float) -> void:
-	if not _asking or room < 0:
+	if not _asking:
+		# The room about to be entered filled again (`run_refill_requested`).
+		life.refill(room, RoomFight.of(enemies, group, refill_at, stagger, scale, elites, elite_staffs))
+		return
+	if room < 0:
 		return
 	while _chosen_fights.size() <= room:
 		_chosen_fights.append(null)
@@ -1478,7 +1490,10 @@ func _continue_run(player: int, checkpoint: RunCheckpoint) -> void:
 ## Flow's record of the saved run `checkpoint`; null with none, or one that cannot be read.
 func _kept_run(checkpoint: RunCheckpoint) -> KeptRun:
 	var kept := KeptRun.new()
-	return kept if checkpoint != null and checkpoint.has(KeptRun.RECORD) and checkpoint.give_back(KeptRun.RECORD, kept) == "" else null
+	if checkpoint == null or not checkpoint.has(KeptRun.RECORD) or checkpoint.give_back(KeptRun.RECORD, kept) != "":
+		return null
+	kept.settle(registry)
+	return kept
 
 
 ## Flow's record of the world of the saved run `checkpoint`; null with none (a chamber run's), or one that
@@ -1491,6 +1506,8 @@ func _kept_world(checkpoint: RunCheckpoint) -> KeptWorld:
 ## Whether the saved run `checkpoint` is one of a run on `map`: its party and, in a world, all that stands in it.
 func _fits(checkpoint: RunCheckpoint, map: BiomeMap) -> bool:
 	var kept: KeptRun = _kept_run(checkpoint)
+	if checkpoint.moved:
+		return kept != null
 	if kept == null or not kept.fits(map):
 		return false
 	if map is ChamberMap:
@@ -1548,8 +1565,12 @@ func _spots_from(at: Vector2, room: int) -> PackedVector2Array:
 ## every wizard as it was, and the party arrives in the room it was about to enter.
 func _go_on_from(checkpoint: RunCheckpoint) -> void:
 	var kept: KeptRun = _kept_run(checkpoint)
+	if checkpoint.moved:
+		kept.move_to(biome.map, _places_before(kept))
 	kept.put_rooms(life, party_map, world_scaling)
-	var kept_world: KeptWorld = null if biome.map is ChamberMap else _kept_world(checkpoint)
+	if checkpoint.moved:
+		_open_places_behind()
+	var kept_world: KeptWorld = null if biome.map is ChamberMap or checkpoint.moved else _kept_world(checkpoint)
 	if kept_world != null:
 		kept_world.put(self)
 		kept_world.props.put(world, contents, far_props, biome)
@@ -1568,15 +1589,55 @@ func _go_on_from(checkpoint: RunCheckpoint) -> void:
 			left_players.keep_health(seat, wizard.health, wizard.max_health, wizard.down)
 		else:
 			_put_wizard(body, wizard)
-	if kept_world == null:
+	if kept.room == EventsScript.FIRST_ROOM:
+		# A new map's first room: the party stands there already.
+		pass
+	elif biome.map is ChamberMap:
 		chamber_doors.go_on_in(kept.room, _wizards, biome, actors, _on_ground)
 	else:
-		chamber_doors.put(_wizards, _spots_from(kept_world.at, kept.room), actors, _on_ground)
+		chamber_doors.put(_wizards, _spots_from(kept_world.at if kept_world != null else Vector2.INF, kept.room), actors, _on_ground)
 	if projectiles != null:
 		life.tell_seals(projectiles.grid())
 	events.run_checkpoint_given.emit(checkpoint)
 	_tell_seen(true)
 	_tell_cleared(true)
+	if checkpoint.moved:
+		events.run_moved_on.emit(biome.map.biome_id_of(kept.room))
+
+
+## By biome of the new map a saved run (`kept`) goes on in, 1 for those behind the party: the places it had
+## done, those on the way to the one it was in, and, in the last place, every other.
+func _places_before(kept: KeptRun) -> PackedByteArray:
+	var map: BiomeMap = biome.map
+	var before := PackedByteArray()
+	before.resize(map.biome_count())
+	var place: int = clampi(kept.place, 0, map.world_biomes() - 1)
+	for at in map.world_biomes():
+		if (at < kept.done.size() and kept.done[at] != 0) or (at != place and (map.last_place == place or (map is ChamberMap and at < place))):
+			before[at] = 1
+	if map is ChamberMap:
+		return before
+	# Down the main joins to the first place: each from the place before it (`WorldJoins.biome_a`).
+	var from: int = place
+	for _step in map.world_biomes():
+		for join in world_joins.joins():
+			if world_joins.hidden[join] == 0 and world_joins.biome_b[join] == from:
+				from = world_joins.biome_a[join]
+				before[from] = 1
+				break
+	return before
+
+
+## The new map's places behind the party are open: their gates, locks and joins.
+func _open_places_behind() -> void:
+	for room in life.rooms():
+		if life.has(room, RoomLife.CLEARED):
+			gates.open(room, null)
+			locks.open(room, null)
+			passed_gates.pass_room(room)
+	if not biome.map is ChamberMap:
+		world_joins.follow(life, biome, null)
+		_lay_kept_world()
 
 
 ## `body`, seated with what `kept` holds, has its staffs' mana, its recharges and its health; one that was
@@ -1602,7 +1663,7 @@ func _tell_checkpoint(room: int) -> void:
 	checkpoint.build = Replay.build_of()
 	checkpoint.take(RunStart.RECORD, start)
 	var kept := KeptRun.new()
-	kept.take_rooms(room, life, party_map, world_scaling)
+	kept.take_rooms(room, life, party_map, world_scaling, biome.map, _is_place_done)
 	kept.picks = armory.picks.duplicate()
 	kept.from_armory = armory.from_armory
 	kept.births = actors.births()
@@ -1615,6 +1676,11 @@ func _tell_checkpoint(room: int) -> void:
 		checkpoint.take(KeptWorld.RECORD, world_kept)
 	events.run_checkpoint_asked.emit(checkpoint)
 	events.run_checkpoint_told.emit(checkpoint)
+
+
+## Whether the run's place `place` is behind the party: its bosses down, in a chamber run its level left.
+func _is_place_done(place: int) -> bool:
+	return place < biome.map.biome_of(chamber_doors.room) if chamber_doors.is_on() else world_joins.bosses.place_done(place, life)
 
 
 ## Seat `seat`'s wizard for a save: the one in play, else what its player left with; null for none.
@@ -4527,6 +4593,9 @@ func _take_portal_home() -> void:
 ## is cleared at once.
 func _enter_biome_room(room: int) -> void:
 	_tell_checkpoint(room)
+	if events != null and biome.map != null and not _biome_given:
+		# For as many as play now, who may be more or fewer than it was filled for.
+		events.run_refill_requested.emit(room, _wizards.size())
 	# A biome first entered fixes its scale (open-world OW12, decision 16): before its fight stands. Not by the last
 	# place's doorstep, which is come to with bosses still standing: by what is behind its door.
 	if biome.map != null and not world_joins.is_doorstep(room):

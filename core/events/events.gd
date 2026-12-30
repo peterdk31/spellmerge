@@ -320,6 +320,13 @@ signal run_checkpoint_tried(checkpoint: RunCheckpoint)
 ## Sender: flow. A saved run goes on: its rooms are laid and its wizards stand in the room it was saved in.
 ## Every area takes its record back (`RunCheckpoint.give_back`) and tells its views.
 signal run_checkpoint_given(checkpoint: RunCheckpoint)
+## Sender: flow, as the party is about to enter room `room` of the run for the first time, `players` playing.
+## Heard by run, which fills it again when it was filled for another number (a player joined or left, a saved
+## run gone on by others) or with a foe this build has no more of, and answers with its `run_room_filled`.
+signal run_refill_requested(room: int, players: int)
+## Sender: flow. A saved run went on in a new map, since an update took rooms of its own away: the party
+## stands in the first room of `place` (a biome's id). For the view, which says so.
+signal run_moved_on(place: StringName)
 ## Sender: hud (the save picker, after Play or Host; the main menu's Join with `SaveSlots.NONE`). This
 ## machine plays on save slot `slot` (`SaveSlots`, core/save; NONE: no save, a player joining
 ## another's game) from now on, until another is chosen. Heard by flow (the intro seen) and run (the
@@ -844,7 +851,8 @@ signal run_foreseen(run_id: StringName, players: int)
 ## most rooms, the biome's `MapRules.off_way_loot` for a fight off the way to the boss (its card
 ## budget times it, its cards' tiers a step richer above 1), 0 for a room whose foes drop no cards (a
 ## chamber run's, docs/milestones/chamber-runs.md).
-## Sent for every room before `run_biome_chosen`. Heard by flow (the room's `RoomFight`) and rewards
+## Sent for every room before `run_biome_chosen`, and again for a room filled anew (`run_refill_requested`).
+## Heard by flow (the room's `RoomFight`) and rewards
 ## (the drops' budget).
 signal run_room_filled(room: int, enemies: Array[StringName], scale: float, group: int, refill_at: int, stagger: float, elites: Array[StringName], elite_staffs: Array, loot_scale: float)
 ## Sender: run, in answer to `run_begun`, after the rooms' `run_room_filled` and before
@@ -1119,8 +1127,8 @@ signal rooms_seen(seen: PackedByteArray, again: bool)
 ## Sender: flow (the owner, 2026-11-20, #883). The biome's rooms cleared: `cleared[room]` 1 for each
 ## room by its number whose fight is over or that had none (`RoomLife.CLEARED`, Flow's state, read
 ## here and never kept again), a copy. Sent as a room is cleared; empty as the biome goes; `again`
-## after a restore (drawn as it stands, not played in). For the view only. Heard by feel (the
-## doorway signs' and the held Y map's done look, `room_hearing.gd`).
+## after a restore (drawn as it stands, not played in). For the view (feel: the
+## doorway signs' and the held Y map's done look, `room_hearing.gd`), and `again` for run (the world's unlock).
 signal rooms_cleared(cleared: PackedByteArray, again: bool)
 ## Sender: flow (the owner, 2026-11-20, after #884). The biome's locked rooms opened:
 ## `opened[room]` 1 for each room by its number whose key door or secret rock opened

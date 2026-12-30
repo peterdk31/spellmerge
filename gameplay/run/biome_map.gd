@@ -413,6 +413,22 @@ func fill_room(room: int, scale: float, enemies: Array[StringName], elite_cards:
 	room_enemy_ends[room] = room_enemies.size()
 
 
+## Room `room`, filled already, filled again as `fill_room` says; no other room's fill changes.
+func refill_room(room: int, scale: float, enemies: Array[StringName], elite_cards: Array[StringName] = [], level: float = 0.0) -> void:
+	var from: int = room_enemy_ends[room - 1] if room > 0 else 0
+	var to: int = room_enemy_ends[room]
+	var cards: Array[StringName] = []
+	for at in enemies.size():
+		cards.append(elite_cards[at] if at < elite_cards.size() else &"")
+	room_enemies.assign(room_enemies.slice(0, from) + enemies + room_enemies.slice(to))
+	room_elites.assign(room_elites.slice(0, from) + cards + room_elites.slice(to))
+	for after in range(room, room_enemy_ends.size()):
+		room_enemy_ends[after] += enemies.size() - (to - from)
+	room_scales[room] = scale
+	if room < room_levels.size():
+		room_levels[room] = level
+
+
 ## How many rooms and bridges it has.
 func rooms() -> int:
 	return room_templates.size()

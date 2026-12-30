@@ -268,6 +268,21 @@ func reroll_shelf(board: int, table: RewardTable, sim: Sim, cards: RewardCards, 
 	return done
 
 
+## A saved run's shelves as this build has them (`KnownItems`): a thing that is gone is sold no more.
+func settle(registry: RegistryScript) -> void:
+	for at in range(item_ids.size() - 1, -1, -1):
+		if not ItemKinds.has(item_kinds[at]) or item_ids[at] == &"":
+			continue
+		if item_stacks[at] != null:
+			# A rolled staff's id here is its roll tier.
+			if not KnownItems.settle(item_stacks[at], registry):
+				item_ids[at] = &""
+		else:
+			item_ids[at] = KnownItems.id_of(item_kinds[at], item_ids[at], registry)
+		if item_ids[at] == &"":
+			remove_item(at)
+
+
 ## Item `at` (its index) gone from the lists (bought, or rerolled away).
 func remove_item(at: int) -> void:
 	item_numbers.remove_at(at)

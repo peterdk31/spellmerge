@@ -166,6 +166,8 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `run_continue_requested` | HUD (run saves; nothing sends it yet) | `flow`, `core/input`, `progression` |
 | `run_checkpoint_chosen` | HUD (before `run_continue_requested`) | the frames service, `flow` |
 | `run_checkpoint_asked`, `run_checkpoint_tried`, `run_checkpoint_given` | `flow` (a new room entered; before a saved run starts; it goes on) | `run`, `rewards`, `items`, `combat`, `progression` |
+| `run_refill_requested` | `flow` (a room about to be entered) | `run` |
+| `run_moved_on` | `flow` (a saved run went on in a new map) | the view (nothing yet) |
 | `run_checkpoint_told` | `flow` | the view (nothing yet) |
 | `run_requested` | HUD (a command) | `flow` |
 | `start_stone_changed` | `flow` | `hud`, `feel` |

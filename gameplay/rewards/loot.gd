@@ -51,6 +51,7 @@ const BLUEPRINT_PICK_PURPOSE: StringName = &"blueprint_pick"
 const NOT_BEGUN: int = -1
 
 ## A saved run keeps (`RunKeep`): all of it, so what drops next is what would have.
+const MOVES: Array[StringName] = [&"_fights", &"_drop_rolls", &"_tier_rolls", &"_card_rolls", &"_coin_more_rolls", &"_heal_rolls", &"_blueprint_rolls", &"_blueprint_picks"]
 const SAVED: Array[StringName] = [&"_filled", &"_scale", &"_due", &"_left", &"_depth", &"_paid", &"_places", &"_fights", &"_drop_rolls", &"_tier_rolls", &"_card_rolls", &"_coin_more_rolls", &"_heal_rolls", &"_blueprint_rolls", &"_blueprint_picks"]
 
 ## By room: the foes that drop as the run filled it (`filled`), and its loot scale (1: as any room).
@@ -117,18 +118,14 @@ func heals(chance: float, key: int, sim: Sim) -> bool:
 
 ## Room `room` was filled with `foes` foes that drop (bosses and adds left out), its drops `scale`
 ## times richer (`run_room_filled`'s loot scale; 0: they drop no cards, a chamber run's; between 0 and
-## 1 counts as 1). A room filled again (a new
-## biome's) starts over.
+## 1 counts as 1). A room filled again (for another number of players) gives by its new foes, but no card
+## twice: a fight begun before, and begun anew in a run gone on, still owes what it owed.
 func filled(room: int, foes: int, scale: float = 1.0) -> void:
 	if room < 0:
 		return
 	_grow(room)
 	_filled[room] = maxi(foes, 0)
 	_scale[room] = maxf(scale, 1.0) if scale > 0.0 else 0.0
-	_due[room] = NOT_BEGUN
-	_left[room] = 0
-	_paid[room] = 0
-	_places[room] = StaffGrowth.FIRST
 
 
 ## Whether an elite of home room `room`, dying now, gives its spoils (`EliteSpoils`): the first `most` of a room do.

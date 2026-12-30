@@ -350,12 +350,13 @@ func _on_run_checkpoint_tried(checkpoint: RunCheckpoint) -> void:
 ## A saved run goes on: what lay on the ground lies there again, in place of what its rooms place. A thing
 ## the content has no more is left out.
 func _on_run_checkpoint_given(checkpoint: RunCheckpoint) -> void:
-	if not checkpoint.has(RECORD):
+	# In a new map (`moved`) what lay in the old one's rooms stays behind.
+	if not checkpoint.has(RECORD) or checkpoint.moved:
 		return
 	clear()
 	checkpoint.give_back(RECORD, self)
 	for at in range(_rows.size() - 1, -1, -1):
-		if not _rows[at].stack.find_content(registry):
+		if not KnownItems.settle(_rows[at].stack, registry):
 			_rows.remove_at(at)
 	for row: GroundItem in _rows:
 		_say_laid(row)

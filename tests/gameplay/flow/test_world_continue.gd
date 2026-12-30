@@ -13,59 +13,6 @@ func _start(players: int, run_seed: int = 5) -> void:
 	_start_run(FlowScript.DEFAULT_RUN_ID, players, run_seed)
 
 
-## The rooms of the first place in the order a party may walk them: from the start room, the boss's last.
-func _way() -> PackedInt32Array:
-	var found := PackedInt32Array([0])
-	var at: int = 0
-	while at < found.size():
-		for next: int in _map().neighbours(found[at]):
-			if next < _map().first_room(1) and not found.has(next):
-				found.append(next)
-		at += 1
-	var boss: int = flow.world_joins.bosses.rooms[0]
-	found.remove_at(found.find(boss))
-	found.append(boss)
-	return found.slice(1)
-
-
-## The whole party comes into `room`, whatever shuts it opened first; its fight, if it has one, is won.
-func _visit(room: int, players: int, win: bool = true) -> void:
-	var grid: RoomGrid = flow.projectiles.grid()
-	if flow.locks.rule_of(room) != LockDoors.RULE_NONE:
-		flow.locks.open(room, grid)
-	if flow.gates.rule_of(room) != GatherDoors.RULE_NONE:
-		flow.gates.open(room, grid)
-	for seat in players:
-		_wizard(seat).health.invincible = true
-		events.map_teleport_requested.emit(seat, room)
-	var spot: Vector2 = MapTeleport.spot_in(flow.biome.room_places(room), flow.biome.room_rect(room))
-	for _at in 120:
-		if flow.call(&"_ready_to_move", spot):
-			break
-		tick.run(DT)
-	for seat in players:
-		_wizard(seat).set_place(spot + Vector2(20.0 * seat, 0.0))
-	for _at in 60:
-		if flow.life.has(room, RoomLife.ENTERED):
-			break
-		tick.run(DT)
-	check(flow.life.has(room, RoomLife.ENTERED), "room %d (%s) is entered" % [room, _map().room_kinds[room]])
-	if win:
-		_win(room)
-
-
-func _win(room: int) -> void:
-	for _at in 900:
-		if flow.life.has(room, RoomLife.CLEARED) or not flow.life.has(room, RoomLife.STARTED):
-			break
-		flow.stand_all_now()
-		for foe: Node in (flow.get(&"_enemies") as Array).duplicate():
-			if is_instance_valid(foe):
-				(foe as Actor).die(-1)
-		tick.run(DT)
-	_ticks(30)
-
-
 func _check_goes_on(players: int, rooms: int) -> void:
 	_start(players)
 	_give_things()
@@ -310,8 +257,9 @@ func _told_of(staffs: Array) -> Array[String]:
 	return out
 
 
-## A save whose world does not fit its map, or with a record that is none, starts nothing.
-func test_a_world_that_does_not_fit_starts_nothing() -> void:
+## A save whose world does not fit its map goes on in a new one (`RunCheckpoint.moved`), never on rooms that are
+## not there; one with a record that cannot be read starts nothing.
+func test_a_world_that_does_not_fit_goes_on_in_a_new_one() -> void:
 	_start(1)
 	_visit(_way()[0], 1)
 	flow.stop_run()
@@ -326,7 +274,9 @@ func test_a_world_that_does_not_fit_starts_nothing() -> void:
 		"a lodger in no room": func(records: Dictionary) -> void: records["world"]["lodger"]["room"] = 9999,
 		"places out of order": func(records: Dictionary) -> void: records["map"]["room_biomes"][0] = 3,
 		"a pocket of no place": func(records: Dictionary) -> void: records["map"]["pocket_hosts"] = [77],
-		"nothing on the ground": func(records: Dictionary) -> void: records["ground"]["_rows"] = [null],
+		"rooms not filled": func(records: Dictionary) -> void: records["map"]["room_enemy_ends"][0] = 100000,
+		"a room past the last": func(records: Dictionary) -> void: records["party"]["room"] = 9999,
+		"unread": func(records: Dictionary) -> void: records["ground"]["_rows"] = [null],
 	}
 	for what: String in wrong:
 		var changed: Dictionary = whole.duplicate(true)
@@ -335,9 +285,12 @@ func test_a_world_that_does_not_fit_starts_nothing() -> void:
 		check_equal(read.decode(JSON.stringify(changed).to_ascii_buffer()), "", "%s: read" % what)
 		events.run_checkpoint_chosen.emit(read)
 		events.run_continue_requested.emit(0)
-		check(flow.state == FlowScript.State.IDLE and flow.get_wizard(0) == null, "%s: nothing starts" % what)
-		if flow.state != FlowScript.State.IDLE:
-			flow.stop_run()
+		if what in ["unread", "a key in no room"]:
+			check(flow.state == FlowScript.State.IDLE and flow.get_wizard(0) == null, "%s: nothing starts" % what)
+			continue
+		check(read.moved and flow.state == FlowScript.State.RUNNING and _wizard(0).room == 0, "%s: a new map" % what)
+		_ticks(5)
+		flow.stop_run()
 
 
 ## The party goes on together: whoever was elsewhere arrives by the one who came in, all in the room.

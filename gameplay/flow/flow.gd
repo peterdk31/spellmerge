@@ -185,6 +185,8 @@ const LoadTask := preload("res://core/loading/load_task.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 
 const PLAYER_SLOTS: int = 4
+## The longest a wizard is kept for its lost player, in ticks at 60 a second.
+const KEPT_MOST: int = 60 * 60 * 5
 ## The rooms' registry folder.
 const ROOM_FOLDER: StringName = &"rooms"
 ## The room kinds' registry folder (a biome's rooms' kinds: their doors, connected biomes CB7).
@@ -617,6 +619,7 @@ func _ready() -> void:
 	events.listen(&"map_teleport_requested", _on_map_teleport_requested)
 	events.listen(&"boss_join_requested", _on_boss_join_requested)
 	events.listen(&"wizard_pick_requested", _on_wizard_pick_requested)
+	events.listen(&"wizard_keep_requested", _on_wizard_keep_requested)
 	events.listen(&"run_give_up_requested", _on_run_give_up_requested)
 	events.listen(&"starter_pick_requested", _on_starter_pick_requested)
 	events.listen(&"dev_spawn_requested", _on_dev_spawn_requested)
@@ -2270,8 +2273,6 @@ func _on_player_joined(player: int) -> void:
 				# Another player pressed to join on that seat before the picker's device came: the two devices
 				# change places as it comes, so this wizard is the picker's, and the other player chooses.
 				joins.choose(picker)
-		elif not _waiting_wizards():
-			_seat_in_run(player)
 		else:
 			joins.choose(player)
 		_tell_choices()
@@ -2281,12 +2282,17 @@ func _on_player_joined(player: int) -> void:
 	_foresee_from_hub()
 
 
-## True while a wizard of this run waits for a player, picked by nobody.
-func _waiting_wizards() -> bool:
+## True while a wizard of this run may be picked.
+func _free_wizards() -> bool:
 	for wizard in PLAYER_SLOTS:
-		if _is_waiting(wizard):
+		if _is_free(wizard):
 			return true
 	return false
+
+
+## Whether wizard `wizard` waits for a player, any player: not one kept for its own.
+func _is_free(wizard: int) -> bool:
+	return _is_waiting(wizard) and not joins.is_kept(wizard)
 
 
 func _is_waiting(wizard: int) -> bool:
@@ -2297,7 +2303,7 @@ func _is_waiting(wizard: int) -> bool:
 ## device has moved to that seat, or at once where a player who still chooses sits there: the two change places.
 ## One picked before it stays that player's.
 func _on_wizard_pick_requested(player: int, wizard: int) -> void:
-	if mode != MODE_RUN or state == State.IDLE or biome.map == null or departure.is_under_way() or not joins.is_choosing(player) or not _is_waiting(wizard):
+	if mode != MODE_RUN or state == State.IDLE or biome.map == null or departure.is_under_way() or not joins.is_choosing(player) or not _is_free(wizard):
 		return
 	if wizard == player:
 		joins.done(player)
@@ -2312,18 +2318,45 @@ func _on_wizard_pick_requested(player: int, wizard: int) -> void:
 	_tell_choices()
 
 
-## Each seat that chooses is told the wizards it may have; with none left it gets a new one at once.
+## Wizard `wizard`'s player was lost with its machine (`wizard_keep_requested`, a command): it is theirs for `ticks`.
+func _on_wizard_keep_requested(_player: int, wizard: int, ticks: int) -> void:
+	if mode != MODE_RUN or state == State.IDLE or biome.map == null or wizard < 0 or wizard >= PLAYER_SLOTS:
+		return
+	joins.keep(wizard, clampi(ticks, 0, KEPT_MOST))
+	_tell_choices()
+
+
+## Seat `player` gets a new wizard: its own seat's, or, where a kept one is that seat's, the one of a seat nobody is on
+## (its device moves there). With neither it chooses on.
+func _give_new_wizard(player: int) -> void:
+	if not _is_waiting(player):
+		joins.done(player)
+		_seat_in_run(player)
+		return
+	var joined: Array[int] = _joined_players()
+	for other in PLAYER_SLOTS:
+		if not joined.has(other) and not left_players.has(other) and get_wizard(other) == null and not joins.is_coming(other):
+			joins.expect(other, player)
+			events.seat_move_requested.emit(player, other)
+			return
+
+
+## Each seat that chooses is told the wizards that wait, those kept for their own player marked; with none it may have,
+## it gets a new one at once.
 func _tell_choices() -> void:
 	if events == null:
 		return
+	for seat in PLAYER_SLOTS:
+		if joins.is_choosing(seat) and not _free_wizards():
+			_give_new_wizard(seat)
 	var waiting: Array[KeptWizard] = []
 	if joins.choosing != 0:
 		for wizard in PLAYER_SLOTS:
-			waiting.append(_wizard_to_keep(wizard) if _is_waiting(wizard) else null)
+			var one: KeptWizard = _wizard_to_keep(wizard) if _is_waiting(wizard) else null
+			if one != null:
+				one.is_kept = joins.is_kept(wizard)
+			waiting.append(one)
 	for seat in PLAYER_SLOTS:
-		if joins.is_choosing(seat) and not _waiting_wizards():
-			joins.done(seat)
-			_seat_in_run(seat)
 		events.wizard_choice_told.emit(seat, waiting if joins.is_choosing(seat) else ([] as Array[KeptWizard]))
 
 
@@ -2332,6 +2365,8 @@ func _step_joins() -> void:
 	if joins.choosing != 0 and departure.is_under_way():
 		# The party goes home: nobody chooses any more, every seat gets its wizard there.
 		joins.choosing = 0
+		_tell_choices()
+	if joins.step_kept():
 		_tell_choices()
 	var seat: int = joins.step()
 	if seat != WizardJoins.NONE:

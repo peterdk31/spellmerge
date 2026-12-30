@@ -81,9 +81,9 @@ const MAGIC: PackedByteArray = [0x53, 0x4d, 0x52, 0x50]
 ## recording's presses would use other things; 38: `run_continue_requested` among STARTS, and the saved run it
 ## goes on from after the meta (its length and its bytes, `RunCheckpoint`; none for any other start), run saves,
 ## docs/milestones/run-saves.md; 39: the frames' commands with `wizard_pick_requested`, `InputFrame.VERSION` 28;
-## 40: with `run_give_up_requested`, `InputFrame.VERSION` 29).
+## 40: with `run_give_up_requested`, `InputFrame.VERSION` 29; 41: with `wizard_keep_requested`, 30).
 ## A replay of another format is refused.
-const FORMAT: int = 40
+const FORMAT: int = 41
 const FOLDER: String = "user://replays/"
 const EXTENSION: String = ".replay"
 ## The requests a run starts by (core/events): a run of rooms, the hub (online-lobby L1; the main

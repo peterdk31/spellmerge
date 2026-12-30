@@ -12,6 +12,8 @@ extends RefCounted
 ##   corner, all that is kept by seat), so the player's device moves there: the input layer does it between
 ##   two ticks (`seat_move_requested`), and the wizard stands as its seat joins. A device that cannot move
 ##   (another machine's) lets it go again after COMING_TICKS.
+## - **Kept** (by wizard, the ticks left): its player's machine was lost in an online run (`wizard_keep_requested`),
+##   and for a while it is shown as theirs and nobody can pick it (docs/milestones/online-runs.md, "Coming back").
 ## - **Where** they appear is `spot_by`'s: beside a wizard that stands.
 
 const TickScript := preload("res://core/sim/tick.gd")
@@ -27,6 +29,7 @@ var choosing: int = 0
 ## By wizard: the seat whose player picked it (NONE: nobody did), and the ticks it still waits.
 var picked_by: PackedInt32Array = PackedInt32Array([NONE, NONE, NONE, NONE])
 var waits: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+var kept: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## Where the last wizard to leave stood (INF: none left alone): with nobody in play a joiner comes back there.
 var left_at: Vector2 = Vector2.INF
 
@@ -76,8 +79,28 @@ func step() -> int:
 	return NONE
 
 
+## Wizard `wizard` is its lost player's for `ticks` more (0: anybody's).
+func keep(wizard: int, ticks: int) -> void:
+	kept[wizard] = TickScript.at_rate(ticks)
+
+
+func is_kept(wizard: int) -> bool:
+	return kept[wizard] > 0
+
+
+## A tick of the wizards kept: true when one is anybody's from now on.
+func step_kept() -> bool:
+	var freed: bool = false
+	for wizard in SEATS:
+		if kept[wizard] > 0:
+			kept[wizard] -= 1
+			freed = freed or kept[wizard] == 0
+	return freed
+
+
 func clear() -> void:
 	choosing = 0
+	kept.fill(0)
 	picked_by.fill(NONE)
 	waits.fill(0)
 	left_at = Vector2.INF

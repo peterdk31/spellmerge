@@ -428,3 +428,48 @@ func test_a_joining_run_replays() -> void:
 	check_equal(_seated(), [0, 2], "the same party")
 	check_equal(SimHash.whole(SimHash.areas(tick.state_areas())), ends, "the same state")
 	frames.stop_playing()
+
+
+## A machine lost online: its wizard waits for its own player for a while, and only then is anybody's.
+func test_a_wizard_is_kept_for_its_lost_player() -> void:
+	_start_and_leave(3)
+	var bus: EventBus = EventBus.of(root)
+	bus.wizard_keep_requested.emit(0, 2, 120)
+	_ticks(1)
+	input.add_virtual_device(1)
+	_ticks(1)
+	check_equal(_told[1], [1, 2], "both are shown")
+	check(flow.joins.is_kept(2) and not flow.joins.is_kept(1), "one of them kept")
+	bus.wizard_pick_requested.emit(1, 2)
+	_ticks(2)
+	check_equal(_seated(), [0], "nobody else gets it")
+	_ticks(120)
+	bus.wizard_pick_requested.emit(1, 2)
+	_ticks(2)
+	check_equal(_seated(), [0, 2], "after its time anybody may")
+
+
+func test_a_player_back_in_time_has_its_wizard() -> void:
+	_start_and_leave(2)
+	var bus: EventBus = EventBus.of(root)
+	bus.wizard_keep_requested.emit(0, 1, 3600)
+	_ticks(2)
+	bus.wizard_keep_requested.emit(0, 1, 0)
+	_ticks(1)
+	input.add_virtual_device(1)
+	_ticks(1)
+	bus.wizard_pick_requested.emit(1, 1)
+	_ticks(2)
+	check_equal(_seated(), [0, 1], "it plays on")
+
+
+## Somebody new is never held up by a wizard kept for another: it gets a new one, on another seat when it must.
+func test_a_new_player_does_not_wait_for_a_kept_wizard() -> void:
+	_start_and_leave(2)
+	EventBus.of(root).wizard_keep_requested.emit(0, 1, 3600)
+	_ticks(1)
+	input.add_virtual_device(1)
+	_ticks(4)
+	check_equal(_seated(), [0, 2], "a new wizard, on a seat of its own")
+	check(input.is_joined(2) and not input.is_joined(1), "its device moved there")
+	check(flow.left_players.has(1), "the kept one still waits")

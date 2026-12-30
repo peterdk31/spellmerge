@@ -34,6 +34,8 @@ var recharge_whole: PackedFloat64Array = PackedFloat64Array()
 var health: float = 0.0
 var max_health: float = 0.0
 var down: bool = false
+## Not saved: it waits for its own player, whose machine was lost, and nobody else may pick it (Flow's `WizardJoins`).
+var is_kept: bool = false
 
 
 ## A wizard holding `loadout`, its staffs' `mana` by number and its `recharges` ([bag, id, left, whole]

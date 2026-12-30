@@ -110,6 +110,10 @@ signal boss_join_requested(player: int)
 ## Sender: hud (a command). Seat `player`, choosing its wizard as it joins a run that is going
 ## (`wizard_choice_told`), picks the one of seat `wizard`. Heard by flow; refused when it waits no more.
 signal wizard_pick_requested(player: int, wizard: int)
+## Sender: net (a command, a host's only). Wizard `wizard`, whose player's machine was lost, is kept for that player for
+## `ticks` (at 60 a second): the others see it wait and cannot pick it. 0: it is free again, or its player is back.
+## Heard by flow. `player`: a seat of the host's.
+signal wizard_keep_requested(player: int, wizard: int, ticks: int)
 ## Sender: hud (a command). Seat `player` gave the run up in the pause menu, asked first (the owner, 2026-12-30: "It
 ## counts as a lost run, and you keep what you've earned for the hub, just like when you die"). Heard by flow: the
 ## party goes home, the run lost; refused out of a run and once it is won.

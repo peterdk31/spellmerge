@@ -85,11 +85,23 @@ func clear() -> void:
 
 ## Free floor beside `at`, a place on the grid `grid` where a wizard stands, for a body of `radius`: reached
 ## from there over clear ground, so never in a wall, over a pit or past a shut door. `at` itself where it is
-## too narrow for two.
-static func spot_by(at: Vector2, radius: float, grid: RoomGrid) -> Vector2:
+## too narrow for two. Not where one of `taken` (the wizards in play) stands while another place is free.
+static func spot_by(at: Vector2, radius: float, grid: RoomGrid, taken: PackedVector2Array = PackedVector2Array()) -> Vector2:
 	var from: Vector2 = grid.nearest_ground(at, radius)
+	var clear: Vector2 = from
 	for way: Vector2 in WAYS:
 		var spot: Vector2 = from + way * BESIDE
-		if not grid.circle_blocked(spot, radius, true) and grid.walk_clear(from, spot):
+		if grid.circle_blocked(spot, radius, true) or not grid.walk_clear(from, spot):
+			continue
+		if not _is_taken(spot, taken):
 			return spot
-	return from
+		if clear == from:
+			clear = spot
+	return clear
+
+
+static func _is_taken(spot: Vector2, taken: PackedVector2Array) -> bool:
+	for other: Vector2 in taken:
+		if spot.distance_squared_to(other) < BESIDE * BESIDE * 0.25:
+			return true
+	return false

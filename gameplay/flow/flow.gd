@@ -2328,7 +2328,11 @@ func _seat_in_run(player: int) -> void:
 		at = _joiner_spawn(_room, player)
 	elif projectiles != null and not _wizards.is_empty():
 		# With nobody in play the room may lie unlaid: where the last one stood was clear ground.
-		at = _world_local(WizardJoins.spot_by(_world_global(at), ChamberDoors.ARRIVE_GROUND, projectiles.grid()))
+		var taken := PackedVector2Array()
+		for wizard: Node2D in _wizards:
+			if is_instance_valid(wizard):
+				taken.append(wizard.global_position)
+		at = _world_local(WizardJoins.spot_by(_world_global(at), ChamberDoors.ARRIVE_GROUND, projectiles.grid(), taken))
 	_seat_joiner(player, at)
 	var joiner := get_wizard(player) as Actor
 	if joiner != null:

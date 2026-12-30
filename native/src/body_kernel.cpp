@@ -428,8 +428,12 @@ bool BodyKernel::state_members(Object *walk, const String &path, Object *object,
 }
 
 void BodyKernel::state_forms(const Ref<RefCounted> &obj, const Ref<RefCounted> &list, const Ref<RefCounted> &table, const Ref<RefCounted> &idle,
-		const Ref<RefCounted> &seen) {
-	_copier.forms(obj, list, table, idle, seen);
+		const Ref<RefCounted> &seen, const Ref<RefCounted> &keep) {
+	_copier.forms(obj, list, table, idle, seen, keep);
+}
+
+void BodyKernel::state_kind(Object *script, int64_t is) {
+	_copier.kind(script, is);
 }
 
 bool BodyKernel::state_copy(Object *taker, Object *object, Object *script, const Array &values, const Dictionary &numbers) const {
@@ -439,7 +443,8 @@ bool BodyKernel::state_copy(Object *taker, Object *object, Object *script, const
 void BodyKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("state_plan", "script", "names", "how", "plain", "idles"), &BodyKernel::state_plan);
 	ClassDB::bind_method(D_METHOD("state_members", "walk", "path", "object", "script", "skip", "values", "seen"), &BodyKernel::state_members);
-	ClassDB::bind_method(D_METHOD("state_forms", "obj", "list", "table", "idle", "seen"), &BodyKernel::state_forms);
+	ClassDB::bind_method(D_METHOD("state_forms", "obj", "list", "table", "idle", "seen", "keep"), &BodyKernel::state_forms);
+	ClassDB::bind_method(D_METHOD("state_kind", "script", "is"), &BodyKernel::state_kind);
 	ClassDB::bind_method(D_METHOD("state_copy", "taker", "object", "script", "values", "numbers"), &BodyKernel::state_copy);
 	ClassDB::bind_method(D_METHOD("wall_hit", "cells", "w", "h", "cell", "origin", "from", "to"), &BodyKernel::wall_hit);
 	ClassDB::bind_method(D_METHOD("way_hit", "walls", "ground", "w", "h", "cell", "origin", "from", "to", "wall_mask", "with_walls", "with_ground"),

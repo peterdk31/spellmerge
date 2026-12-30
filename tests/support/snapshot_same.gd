@@ -19,9 +19,9 @@ static func take(areas: Dictionary, world: Node = null) -> Snapshot:
 
 ## The state of `areas` copied in GDScript.
 static func by_script(areas: Dictionary, world: Node = null) -> Snapshot:
-	Snapshot.reference = true
+	Snapshot.by_gdscript = true
 	var snapshot := Snapshot.take(areas, world)
-	Snapshot.reference = false
+	Snapshot.by_gdscript = false
 	return snapshot
 
 
@@ -45,6 +45,9 @@ static func apart(a: Snapshot, b: Snapshot) -> String:
 
 
 static func _value(path: String, a: Variant, b: Variant) -> String:
+	# An empty object slot and nothing at all are both null to a restore.
+	if a == null and b == null:
+		return ""
 	if typeof(a) != typeof(b):
 		return "%s: %s, %s" % [path, type_string(typeof(a)), type_string(typeof(b))]
 	match typeof(a):

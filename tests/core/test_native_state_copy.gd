@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## A snapshot's copy in C++ (`BodyKernel.state_copy`, native/src/state_copy.cpp) against its GDScript
-## (`Snapshot.Taker` with `Snapshot.reference`): the same records with the same numbers, bit for bit. On the same
+## (`Snapshot.Taker` with `Snapshot.by_gdscript`): the same records with the same numbers, bit for bit. On the same
 ## made-up object that holds one of everything as the hash's walk is tried on (test_native_state_walk.gd), then on
 ## the determinism tests' scenes as they are played. Every card, enemy and room is compared where it is played
 ## (tests/support/snapshot_same.gd: test_content_determinism.gd, test_snapshot_game.gd).
@@ -24,19 +24,41 @@ func _native_loaded() -> bool:
 	return false
 
 
+## A taker that counts the values it copies itself: few where the native copy is at work.
+class Counting:
+	extends Snapshot.Taker
+	var met: int = 0
+
+	func _value(path: String, value: Variant, holder: Object) -> Variant:
+		met += 1
+		return super(path, value, holder)
+
+	func _object(path: String, value: Variant, holder: Object, is_root: bool = false) -> Variant:
+		met += 1
+		return super(path, value, holder, is_root)
+
+
+## What the last copy's taker met itself.
+var _met: int = 0
+
+
 ## One copy of `areas`. The one of everything holds what can't be saved too, for which `Snapshot.take` copies once
 ## more in GDScript to name it: here the first copy is what is compared.
 func _copied(areas: Dictionary, reference: bool) -> Snapshot:
-	Snapshot.reference = reference
+	Snapshot.by_gdscript = reference
 	var snapshot := Snapshot.new()
-	Snapshot.Taker.new(snapshot, areas, root).take_all()
-	Snapshot.reference = false
+	var taker := Counting.new(snapshot, areas, root)
+	taker.take_all()
+	_met = taker.met
+	Snapshot.by_gdscript = false
 	return snapshot
 
 
 func _agree(areas: Dictionary, what: String) -> Snapshot:
 	var script: Snapshot = _copied(areas, true)
+	var met: int = _met
 	var native: Snapshot = _copied(areas, false)
+	check(_met < met / 2, "%s: copied natively (%d values by GDScript, %d without the module)" % [what, _met, met])
 	check_equal(native.problems.size(), script.problems.size(), "%s: as many problems" % what)
 	# A problem's path is not kept in a first copy.
 	native.problems.clear()

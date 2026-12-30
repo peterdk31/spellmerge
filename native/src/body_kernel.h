@@ -188,7 +188,9 @@ public:
 			const Dictionary &seen);
 	// A snapshot's copy of an object's members (src/state_copy.h, `StateCopier::forms` and `members`), by the plans above:
 	// the twin of `Snapshot.Taker._object`'s member loop (core/sim/snapshot.gd).
-	void state_forms(const Ref<RefCounted> &obj, const Ref<RefCounted> &list, const Ref<RefCounted> &table, const Ref<RefCounted> &idle, const Ref<RefCounted> &seen);
+	void state_forms(const Ref<RefCounted> &obj, const Ref<RefCounted> &list, const Ref<RefCounted> &table, const Ref<RefCounted> &idle,
+			const Ref<RefCounted> &seen, const Ref<RefCounted> &keep);
+	void state_kind(Object *script, int64_t is);
 	bool state_copy(Object *taker, Object *object, Object *script, const Array &values, const Dictionary &numbers) const;
 
 protected:

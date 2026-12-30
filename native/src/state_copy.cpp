@@ -6,6 +6,9 @@
 
 #include "state_copy.h"
 
+#include <godot_cpp/classes/node.hpp>
+#include <godot_cpp/classes/resource.hpp>
+
 #include <cstring>
 #include <map>
 #include <tuple>
@@ -74,6 +77,9 @@ struct StateCopier::Copy {
 	StringName value_class = "value_class";
 	StringName value_of = "value_of";
 	StringName keys = "keys";
+	StringName object = "object";
+	StringName is_node = "is_node";
+	StringName path = "path";
 	// One record for every empty list of a kind (thousands in a copy; a restore only reads them).
 	std::map<std::tuple<int64_t, uint64_t, StringName>, Variant> empties;
 
@@ -82,12 +88,20 @@ struct StateCopier::Copy {
 	}
 };
 
-void StateCopier::forms(const Ref<RefCounted> &obj, const Ref<RefCounted> &list, const Ref<RefCounted> &table, const Ref<RefCounted> &idle, const Ref<RefCounted> &seen) {
+void StateCopier::forms(const Ref<RefCounted> &obj, const Ref<RefCounted> &list, const Ref<RefCounted> &table, const Ref<RefCounted> &idle,
+		const Ref<RefCounted> &seen, const Ref<RefCounted> &keep) {
 	obj_form = obj;
 	list_form = list;
 	table_form = table;
 	idle_form = idle;
 	seen_form = seen;
+	keep_form = keep;
+}
+
+void StateCopier::kind(const Object *script, int64_t is) {
+	if (script != nullptr) {
+		kinds[script->get_instance_id()] = is;
+	}
 }
 
 bool StateCopier::members(const StateWalker &plans, Object *taker, Object *object, Object *script, Array values, Dictionary numbers) const {
@@ -157,16 +171,36 @@ Variant StateCopier::copy_value(Copy &c, const Variant &value, Object *holder) c
 	}
 }
 
-// `Taker._object` for an object of a script told of as plain (no node, content or frozen object).
+// `Taker._object`, for what is no area of its own (never `root`).
 Variant StateCopier::copy_object(Copy &c, const Variant &value, Object *holder) const {
 	Object *object = value.get_validated_object();
 	if (object == nullptr) {
 		return Variant();
 	}
 	const Variant script = object->get_script();
-	const StateWalker::Plan *of = c.plans.plan_of(script.operator Object *());
+	const Object *script_object = script;
+	const StateWalker::Plan *of = c.plans.plan_of(script_object);
+	Node *node = nullptr;
 	if (of == nullptr || !of->plain) {
-		return c.back->call(c.to_object, String(), value, holder);
+		const Resource *resource = Object::cast_to<Resource>(object);
+		if (resource != nullptr && (script_object == nullptr || resource->get_path().begins_with("res://"))) {
+			// `Snapshot.is_content`: kept as itself.
+			return value;
+		}
+		const auto told = script_object == nullptr ? kinds.end() : kinds.find(script_object->get_instance_id());
+		const int64_t is = told == kinds.end() ? 0 : told->second;
+		if (is == FROZEN) {
+			const Variant keep = c.made(keep_form);
+			keep.operator Object *()->set(c.object, value);
+			return keep;
+		}
+		Node *owner = Object::cast_to<Node>(holder);
+		if (is == OWNED && of != nullptr && owner != nullptr) {
+			node = Object::cast_to<Node>(object);
+		}
+		if (node == nullptr || !owner->is_ancestor_of(node)) {
+			return c.back->call(c.to_object, String(), value, holder);
+		}
 	}
 	const int64_t id = int64_t(object->get_instance_id());
 	const Variant met = c.numbers.get(id, Variant());
@@ -183,6 +217,10 @@ Variant StateCopier::copy_object(Copy &c, const Variant &value, Object *holder) 
 	into->set(c.of, script);
 	into->set(c.number, number);
 	if (!idle) {
+		if (node != nullptr) {
+			into->set(c.is_node, true);
+			into->set(c.path, Object::cast_to<Node>(holder)->get_path_to(node));
+		}
 		Array values;
 		copy_members(c, object, *of, values);
 		into->set(c.values, values);
@@ -261,6 +299,8 @@ Variant StateCopier::copy_table(Copy &c, const Dictionary &table, Object *holder
 	}
 	const Array keys = table.keys();
 	const int64_t size = keys.size();
+	// Set where it is empty too: a typed table's keys are a typed array.
+	into->set(c.keys, keys);
 	if (size > 0) {
 		Array values;
 		values.resize(size);
@@ -268,7 +308,6 @@ Variant StateCopier::copy_table(Copy &c, const Dictionary &table, Object *holder
 			const Variant item = table[keys[i]];
 			values[i] = refs ? copy_ref(c, item) : copy_value(c, item, holder);
 		}
-		into->set(c.keys, keys);
 		into->set(c.values, values);
 	}
 	return made;

@@ -148,8 +148,9 @@ class Body:
 	var added: Array = []
 
 
-## Whether every copy is made in GDScript, for the tests that compare the native one with it.
-static var reference: bool = false
+## Whether every copy is made in GDScript, for the tests that compare the native one with it. (Not `reference`, as
+## the walk's: a script has a method of that name, and `Snapshot.reference` is read as it.)
+static var by_gdscript: bool = false
 
 ## Each area's state by name, in the order taken (an `Obj`).
 var areas: Dictionary[String, Variant] = {}
@@ -218,8 +219,12 @@ class Taker:
 	extends RefCounted
 	## Whether a problem is named by its whole path. Off for the first take: making them cost more than the copy.
 	var with_paths: bool = false
-	## Whether the native copy knows the records' scripts (one kernel for the whole game).
-	static var _forms_handed: bool = false
+	## What the native copy is told an object of a script is (`_kernel_for`): FROZEN, kept as itself; OWNED, a node
+	## with no place of its own (a component), walked where its holder owns it.
+	const FROZEN: int = 1
+	const OWNED: int = 2
+	## Script to what the native copy was told of it, 0 for nothing (one kernel for the whole game).
+	static var _kinds: Dictionary[Script, int] = {}
 	var _snapshot: Snapshot
 	var _areas: Dictionary
 	var _world: Node
@@ -386,15 +391,14 @@ class Taker:
 			Snapshot._problem(_snapshot.problems, path, "holds a %s" % object.get_class(), "add it to DERIVED (or VIEW if only the drawing reads it)")
 			return null
 		if node == null and StateWalk.is_frozen(script):
+			_kernel_for(object, script, FROZEN)
 			var keep := Keep.new()
 			keep.object = object
 			return keep
 		var number: int = _numbers.size()
 		_numbers[id] = number
 		# Told before it may be idle: most of a carrier's rows are, and the native copy makes the next ones itself.
-		var kernel: Object = null
-		if not with_paths and not Snapshot.reference:
-			kernel = StateWalk.kernel_for(object, script)
+		var kernel: Object = _kernel_for(object, script, OWNED if node != null and not node is Node2D else 0)
 		if StateWalk.says_idle(script) and bool(object.call(&"idle")):
 			var idle := Idle.new()
 			idle.of = script
@@ -416,16 +420,24 @@ class Taker:
 					record.added.append(_object("%s/%s" % [path, node.get_path_to(added)] if with_paths else path, added, node))
 		return record
 
+	## The native copy, told of `object`'s script and what it is (`kind`), or null where this copy is GDScript's.
+	func _kernel_for(object: Object, script: Script, kind: int) -> Object:
+		if with_paths or Snapshot.by_gdscript:
+			return null
+		var kernel: Object = StateWalk.kernel_for(object, script)
+		if kernel != null and not _kinds.has(script):
+			if _kinds.is_empty():
+				kernel.call(&"state_forms", Obj, List, Table, Idle, Seen, Keep)
+			_kinds[script] = kind
+			kernel.call(&"state_kind", script, kind)
+		return kernel
+
 	## The state members of `object` (of `script`), each as the snapshot keeps it, into `values`. Natively with
 	## `kernel` (`StateCopier`, native/src/state_copy.cpp: change one and you change the other), which hands back
 	## what is not plain data.
 	func _members_into(values: Array, path: String, object: Object, script: Script, kernel: Object) -> void:
-		if kernel != null:
-			if not _forms_handed:
-				_forms_handed = true
-				kernel.call(&"state_forms", Obj, List, Table, Idle, Seen)
-			if kernel.call(&"state_copy", self, object, script, values, _numbers):
-				return
+		if kernel != null and kernel.call(&"state_copy", self, object, script, values, _numbers):
+			return
 		var plan: Array = StateWalk.plan(script)
 		var names: Array = plan[0]
 		var how: PackedByteArray = plan[1]

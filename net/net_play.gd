@@ -223,6 +223,7 @@ func step() -> void:
 	elif _client != null and phase == LINKED:
 		_step_client_before_run()
 	elif _client != null and phase == PLAYING:
+		_client.stay_heard()
 		_step_run()
 
 
@@ -387,6 +388,7 @@ func _step_handshake() -> void:
 ## The host's step: the guest machines not in the run yet are turned away, or heard until they
 ## are ready and then joined to it; the run that plays is watched.
 func _step_host() -> void:
+	_host.stay_heard()
 	# Not while this machine loads: the others hear nothing from it until it is ready.
 	if _loading:
 		return

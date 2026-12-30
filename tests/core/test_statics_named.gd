@@ -103,6 +103,8 @@ const STATICS: Dictionary[String, Array] = {
 	# walk is the main thread's with the tick parked (a run's start, a snapshot, the hash at `ticked`).
 	"res://core/sim/sim_fresh.gd:_refs": [TICK, "filled by `renew` (an area's `begin_run`)"],
 	"res://core/sim/sim_fresh.gd:_keeps": [TICK, "as `_refs`"],
+	"res://core/sim/snapshot.gd:_kinds": [TICK, "what a copy's kernel was told of each script: a copy is made on the main thread between two ticks, the tick parked"],
+	"res://core/sim/snapshot.gd:by_gdscript": [BEFORE, "a test's switch (tests/support/snapshot_same.gd, tests/core/test_native_state_copy.gd)", []],
 	"res://core/sim/state_walk.gd:_members": [TICK, "a walk's plan of a script (`_plan`)"],
 	"res://core/sim/state_walk.gd:_member_names": [TICK, "as `_members`"],
 	"res://core/sim/state_walk.gd:_how": [TICK, "as `_members`"],

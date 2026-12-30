@@ -14,12 +14,6 @@ using namespace godot;
 
 namespace {
 
-// `StateWalk.PLAIN`, `REF`, `SPARE`, `PACKED`.
-constexpr uint8_t PLAIN = 1;
-constexpr uint8_t REF = 2;
-constexpr uint8_t SPARE = 3;
-constexpr uint8_t PACKED = 4;
-
 int64_t size_of(const Variant &list) {
 	switch (list.get_type()) {
 		case Variant::ARRAY: return Array(list).size();

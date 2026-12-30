@@ -20,6 +20,7 @@ const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 const RewardsScript := preload("res://gameplay/rewards/rewards.gd")
+const SnapshotSame := preload("res://tests/support/snapshot_same.gd")
 
 const DT: float = 1.0 / 60.0
 ## The run's seed (a biome's run takes no replay's: the same in every play).
@@ -136,7 +137,7 @@ func play(ticks: int, snapshot_at: int, into: Desync) -> Snapshot:
 			key_taken = key_taken or LockDoors.keys_of(_flow.get_wizard(0) as Actor) > 0
 			door_opened = door_opened or _flow.locks.is_open(1)
 		if i == snapshot_at:
-			snapshot = Snapshot.take(_tick.state_areas(), _root)
+			snapshot = SnapshotSame.take(_tick.state_areas(), _root)
 	_stop()
 	return snapshot
 

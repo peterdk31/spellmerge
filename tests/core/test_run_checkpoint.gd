@@ -326,7 +326,10 @@ func test_a_record_taken_is_as_it_was_then() -> void:
 	check(saved.has(&"every") and saved.has(&"other"), "both are there")
 	made.ints.append(99)
 	made.text = "later"
-	check(saved.write_next() and not saved.write_next(), "written one at a time")
+	var pieces: int = 0
+	while saved.encode_next():
+		pieces += 1
+	check(pieces > 4, "made a piece at a time (%d)" % pieces)
 	var read := RunCheckpoint.new()
 	check_equal(read.decode(saved.encode()), "", "read")
 	var back := Every.new()

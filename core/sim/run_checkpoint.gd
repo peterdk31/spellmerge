@@ -31,11 +31,14 @@ var problem: String = ""
 var moved: bool = false
 ## The records by name.
 var _records: Dictionary[String, Dictionary] = {}
-## Those copied and not written yet (`take`).
+## Those copied and not written yet (`take`): the members still to do, and those done.
 var _taken: Dictionary[String, Dictionary] = {}
+var _begun: Dictionary[String, Dictionary] = {}
+## The text of the records written, made ahead (`encode_next`).
+var _texts: Dictionary[String, String] = {}
 
 
-## Copy `object` as the record `name`, to be written later (`write_next`, or `encode`): what a step does
+## Copy `object` as the record `name`, to be written later (`encode_next`, or `encode`): what a step does
 ## (a new room's entering), since the writing is ten times the work. What cannot be kept is `problem`'s.
 func take(name: StringName, object: Object) -> void:
 	if not RunKeep.is_id(String(name)) or (_records.size() + _taken.size() >= MAX_RECORDS and not has(name)):
@@ -47,6 +50,8 @@ func take(name: StringName, object: Object) -> void:
 		_said("%s: %s" % [name, problems[0]])
 		return
 	_records.erase(String(name))
+	_texts.erase(String(name))
+	_begun[String(name)] = {}
 	_taken[String(name)] = taken
 
 
@@ -61,23 +66,40 @@ func keep(name: StringName, object: Object) -> String:
 	return why
 
 
-## Write one record taken and not written yet: true while more are left, so a drawn frame can do one.
-func write_next() -> bool:
+## A piece of `encode`'s work (one member of a record, or one record's text): true while more is left, so the
+## drawn frames after a save's step do it a little at a time.
+func encode_next() -> bool:
 	if not _taken.is_empty():
-		_write(_taken.keys()[0] as String)
-	return not _taken.is_empty()
+		_write_member(_taken.keys()[0] as String)
+		return true
+	for name: String in _records:
+		if not _texts.has(name):
+			_texts[name] = _plain(JSON.stringify(_records[name]))
+			return true
+	return false
 
 
 func _write(name: String) -> void:
-	if not _taken.has(name):
-		return
-	var problems: Array[String] = []
-	var record: Dictionary = RunKeep.as_json(_taken[name], problems)
-	_taken.erase(name)
-	if problems.is_empty():
-		_records[name] = record
-	else:
-		_said("%s: %s" % [name, problems[0]])
+	while _taken.has(name):
+		_write_member(name)
+
+
+func _write_member(name: String) -> void:
+	var left: Dictionary = _taken[name]
+	if not left.is_empty():
+		var member: String = left.keys()[0]
+		var problems: Array[String] = []
+		_begun[name].merge(RunKeep.as_json({member: left[member]}, problems))
+		left.erase(member)
+		if not problems.is_empty():
+			_said("%s: %s" % [name, problems[0]])
+			_taken.erase(name)
+			_begun.erase(name)
+			return
+	if left.is_empty():
+		_records[name] = _begun[name]
+		_taken.erase(name)
+		_begun.erase(name)
 
 
 func has(name: StringName) -> bool:
@@ -110,10 +132,20 @@ func _said(what: String) -> String:
 
 ## The bytes. What was taken and not written is written first, so `problem` is whole only after this.
 func encode() -> PackedByteArray:
-	while write_next():
+	while encode_next():
 		pass
-	var text: String = JSON.stringify({"version": VERSION, "run": run, "build": build, "records": _records})
-	# Plain text only: any other letter by its number, as JSON writes one.
+	var names: Array = _records.keys()
+	names.sort()
+	var parts := PackedStringArray()
+	for name: String in names:
+		parts.append("%s:%s" % [JSON.stringify(name), _texts[name]])
+	return ('{"build":%s,"records":{%s},"run":%s,"version":%d}' % [_plain(JSON.stringify(build)), ",".join(parts), JSON.stringify(run), VERSION]).to_ascii_buffer()
+
+
+## `text` as plain text only: any other letter by its number, as JSON writes one.
+static func _plain(text: String) -> String:
+	if text.to_utf8_buffer().size() == text.length() and not text.contains("\u007f"):
+		return text
 	var out := PackedStringArray()
 	var from: int = 0
 	for at in text.length():
@@ -127,7 +159,7 @@ func encode() -> PackedByteArray:
 			out.append("\\u%04x" % code)
 		from = at + 1
 	out.append(text.substr(from))
-	return "".join(out).to_ascii_buffer()
+	return "".join(out)
 
 
 ## Take `bytes` (`encode`'s) in place of what this holds: "" when they are whole and valid, else why
@@ -172,4 +204,6 @@ func decode(bytes: PackedByteArray) -> String:
 	build = written_by
 	_records = read
 	_taken.clear()
+	_begun.clear()
+	_texts.clear()
 	return ""

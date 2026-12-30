@@ -155,7 +155,7 @@ The owner, 2026-12-30: "I think we need a way to 'measure' how easy/difficult it
 - **A what-if** (`build_variants.gd`) changes the run in memory only; add one there and in its `TITLES`.
 
 ```sh
-godot --headless --fixed-fps 60 --path . --script res://tests/bots/build_odds.gd -- --runs=40                          # the game as it is, about 4 minutes
+godot --headless --fixed-fps 60 --path . --script res://tests/bots/build_odds.gd -- --runs=40                          # the game as it is, about 5 minutes
 godot --headless --fixed-fps 60 --path . --script res://tests/bots/build_odds.gd -- --runs=40 --short --variants=today,lean,doors+modifiers
 ```
 

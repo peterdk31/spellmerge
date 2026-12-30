@@ -17,8 +17,8 @@ extends RefCounted
 ## A body's record, made ahead.
 class Ready:
 	var node: Node = null
-	## What the body said of itself (`rest_leaf`), and how many children it had.
-	var leaf: Array = []
+	## What the body said of itself (`rest_leaf`) as bytes (0.0 and -0.0 are two), and how many children it had.
+	var leaf: PackedByteArray = PackedByteArray()
 	var children: int = 0
 	var body: Snapshot.Body = null
 	var record: Snapshot.Obj = null
@@ -101,14 +101,14 @@ func _holds(name: String, node: Node) -> bool:
 	if made == null or made.node != node or node.get_child_count() != made.children:
 		return false
 	var leaf: Variant = node.call(&"rest_leaf")
-	return leaf != null and leaf == made.leaf
+	return leaf != null and var_to_bytes(leaf) == made.leaf
 
 
 ## The record of `node` alone, or null where its state names something outside it.
 static func _made(taker: Snapshot.Taker, name: String, node: Node, leaf: Array) -> Ready:
 	var made := Ready.new()
 	made.node = node
-	made.leaf = leaf
+	made.leaf = var_to_bytes(leaf)
 	made.children = node.get_child_count()
 	taker.alone()
 	made.body = taker.body_of(name, node)

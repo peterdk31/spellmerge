@@ -9,6 +9,9 @@ extends Node
 ##   game closing write at once what is under way.
 ## - **Told only to one who keeps it.** With no used slot in play nothing listens, so a benchmark, a test run or
 ##   a guest's game pays nothing for it. A replay played and a dev run (`dev_run_marked`, till the hub) are not kept.
+## - **Never over a newer version's** (a tab or a game left open through an update): what the slot holds then stays,
+##   the run in play is not saved, and that is said once (`refused_newer`). Any other file this build cannot read
+##   stays too, until a new run's first save takes its place.
 ## - **Gone with the run's end** (`forget`): won, lost or given up. A saved run whose end was counted already (a
 ##   stop between the two) is none (`saved`).
 
@@ -17,8 +20,11 @@ const SavedRunsScript := preload("res://hud/panels/saved_runs.gd")
 const FramesScript := preload("res://core/sim/frames.gd")
 
 ## How the run in play stands with its slot (`standing`): not one to keep, not saved yet (its first room), saved, or
-## its last save went wrong.
-enum Standing { NONE, NOT_YET, SAVED, FAILED }
+## its last save went wrong, or a newer version's is in the slot.
+enum Standing { NONE, NOT_YET, SAVED, FAILED, NEWER }
+
+## The slot holds a newer version's run, so this one is not saved. Once for a slot in play.
+signal refused_newer()
 
 ## Microseconds a drawn frame gives to a save's bytes (at least one piece is made).
 const BUDGET: int = 1000
@@ -32,6 +38,8 @@ var slot: int = SaveSlots.NONE
 var dev: bool = false
 ## The run being made into bytes (null: none), and why the last one was not kept ("").
 var problem: String = ""
+## True once the slot was found to hold a newer version's run.
+var _found_newer: bool = false
 var _writing: RunCheckpoint = null
 ## The seed of the run the slot's file holds (0: not known, none), and of the one under way.
 var _kept_seed: int = 0
@@ -59,6 +67,7 @@ func play_in(chosen: int) -> void:
 	slot = chosen if slots != null and slots.is_used(chosen) else SaveSlots.NONE
 	dev = false
 	problem = ""
+	_found_newer = false
 	_kept_seed = 0
 	if events == null:
 		return
@@ -84,7 +93,7 @@ func forget(run_seed: int) -> void:
 	if run_seed != _kept_seed:
 		return
 	_kept_seed = 0
-	if slots != null and slot != SaveSlots.NONE and not slots.run_of(slot).delete():
+	if slots != null and slot != SaveSlots.NONE and not _holds_newer() and not slots.run_of(slot).delete():
 		push_warning("RunKeeper: the saved run of a run that is over cannot be taken away")
 
 
@@ -92,6 +101,8 @@ func forget(run_seed: int) -> void:
 func standing() -> Standing:
 	if slot == SaveSlots.NONE or dev or (frames != null and frames.is_playing()):
 		return Standing.NONE
+	if _found_newer:
+		return Standing.NEWER
 	if problem != "":
 		return Standing.FAILED
 	return Standing.SAVED if _writing != null or _kept_seed != 0 else Standing.NOT_YET
@@ -124,12 +135,24 @@ func flush() -> void:
 	problem = checkpoint.problem
 	if problem == "" and not slots.is_used(slot):
 		problem = "its slot is gone"
+	elif problem == "" and _holds_newer():
+		problem = "a newer version of the game saved there"
+		if not _found_newer:
+			_found_newer = true
+			refused_newer.emit()
 	elif problem == "" and not slots.run_of(slot).write(bytes):
 		problem = "it cannot be written"
 	if problem == "":
 		_kept_seed = _writing_seed
 	else:
 		push_warning("RunKeeper: the run is not saved: %s" % problem)
+
+
+## Whether a later version of the game wrote the slot's run.
+func _holds_newer() -> bool:
+	var file: RunFile = slots.run_of(slot)
+	var bytes: PackedByteArray = file.read()
+	return file.is_newer or (not bytes.is_empty() and RunCheckpoint.is_newer(bytes))
 
 
 func _notification(what: int) -> void:

@@ -23,3 +23,14 @@ func test_it_names_the_place_once_the_loading_screen_is_gone() -> void:
 	for _at in 60:
 		line._process(0.1)
 	check(line.showing() == "" and not line.visible and not line.is_processing(), "then gone")
+
+
+func test_it_goes_with_the_main_menu() -> void:
+	var bus := own(EventsScript.new()) as EventsScript
+	var line := own(LineScript.new()) as LineScript
+	root.add_child(line)
+	line.bind(bus, null, Callable())
+	line.say("one")
+	line.say("two")
+	bus.main_menu_requested.emit(0)
+	check(line.showing() == "" and not line.visible, "neither stays over it")

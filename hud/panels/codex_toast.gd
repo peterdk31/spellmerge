@@ -26,6 +26,8 @@ const DUST_GAP: float = 2.0
 ## The most lines waiting (older ones are dropped past it).
 const MOST_WAITING: int = 6
 
+## The line's top edge.
+var top: float = TOP
 ## How long a line stays (a line of its own kind may stay longer).
 var hold_seconds: float = HOLD_SECONDS
 ## The line showing ("" for none), its Runedust (0: none) and its age in seconds.
@@ -60,6 +62,14 @@ func showing() -> String:
 
 func waiting() -> int:
 	return _waiting.size()
+
+
+## Nothing shows or waits any more.
+func drop() -> void:
+	_waiting.clear()
+	_waiting_dust.clear()
+	_words = ""
+	visible = false
 
 
 ## True while a line shows and is still coming in (for screenshots: wait until it has landed).
@@ -119,7 +129,7 @@ func _lay() -> void:
 	var shown: float = _shown()
 	# Slides in from above; while fading out it stays where it landed.
 	var drop: float = RISE * (1.0 - shown) if _age < IN_SECONDS else 0.0
-	position = Vector2(roundf((view.x - size.x) * 0.5), roundf(TOP - drop))
+	position = Vector2(roundf((view.x - size.x) * 0.5), roundf(top - drop))
 	modulate.a = shown
 
 

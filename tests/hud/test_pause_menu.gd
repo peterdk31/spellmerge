@@ -49,7 +49,7 @@ const StaffRowScript := preload("res://hud/panels/player_panel/staff_row.gd")
 
 const SAVE_PATH: String = "user://test_pause_menu_save.cfg"
 ## The main page out of a run of rooms.
-const MAIN_PAGE: Array[String] = ["Resume", "Settings", "LeaveGame", "MainMenu"]
+const MAIN_PAGE: Array[String] = ["Resume", "Settings", "MainMenu"]
 ## The name of the stand-in the HUD shows for the main menu.
 const MENU_STAND_IN: String = "MenuStandIn"
 ## The settings' signals, by row: what each row's moves send (feel, the projectile manager).
@@ -313,7 +313,7 @@ func test_start_stops_the_game_for_everyone() -> void:
 func test_the_main_page_out_of_a_run_of_rooms() -> void:
 	_setup(2)
 	_open(1)
-	check_equal(_names(), MAIN_PAGE, "the main page out of a run of rooms")
+	check_equal(_names(), ["Resume", "Settings", "LeaveGame", "MainMenu"], "the main page out of a run of rooms, two playing")
 
 
 func test_the_focus_is_ringed() -> void:
@@ -367,7 +367,7 @@ func test_switches_are_segmented_and_sliders_have_a_track() -> void:
 	check_equal(_menu().button("Effects").call("choices"), EffectsSetting.WORDS, "Effects: its modes")
 	for slider: String in ["EffectSlots", "MoteCap", "MoteDensity", "TaillessMotes", "ShotCap", "MusicVolume", "SoundVolume", "AmbienceVolume", "UiVolume"]:
 		check(_menu().button(slider).call("track") != null, "%s has a track" % slider)
-	for row: String in ["Resume", "Settings", "LeaveGame", "MainMenu"]:
+	for row: String in MAIN_PAGE:
 		check(_menu().button(row).call("choices").is_empty() and _menu().button(row).call("track") == null, "%s is plain" % row)
 
 
@@ -2647,7 +2647,48 @@ func test_a_run_is_given_up_after_a_question() -> void:
 	check(not _menu().is_open(), "the game goes on to its end")
 	_bus.hub_changed.emit(true)
 	_open()
-	check_equal(_names(), MAIN_PAGE, "not in the hub")
+	check(not _names().has("GiveUp"), "not in the hub")
+
+
+## Won, with its ending still on: nothing is saved or given up any more, in a menu open already either.
+func test_a_decided_run_is_not_given_up() -> void:
+	_setup(1)
+	_bus.run_begun.emit(&"crypt", 1)
+	_menu().run_standing = func() -> int: return RunKeeperScript.Standing.SAVED
+	_open()
+	_press(0, "GiveUp")
+	_bus.run_outcome_decided.emit(true)
+	check_equal(_names(), MAIN_PAGE, "the main page, with no such row")
+	check_equal(_words("Standing"), "", "and nothing of a save")
+	check(_focused("Resume"), "a row focused")
+
+
+## One alone reads "Leave game" as "I stop for today": that is Main menu's, which keeps the run (the owner, 2026-12-30).
+func test_leaving_is_for_several_and_says_who() -> void:
+	_setup(1)
+	_open()
+	check(not _names().has("LeaveGame"), "alone: Main menu alone")
+	_setup(2)
+	_open(1)
+	check_equal(_text_of("LeaveGame"), "Player 2 leaves", "in the hub")
+	_menu().close_menu()
+	_bus.run_begun.emit(&"crypt", 2)
+	_open(1)
+	check_equal(_text_of("LeaveGame"), "Player 2 leaves, the wizard stays", "in a run")
+
+
+func test_the_last_seat_let_go_goes_to_the_main_menu() -> void:
+	_setup(2)
+	root.add_child(_input)
+	await process_frame
+	var asked: Array[int] = []
+	_bus.main_menu_requested.connect(func(player: int) -> void: asked.append(player))
+	_bus.seat_leave_requested.emit(1)
+	await process_frame
+	check(asked.is_empty(), "one still plays")
+	_bus.seat_leave_requested.emit(0)
+	await process_frame
+	check_equal(asked, [0], "nobody does: the main menu")
 
 
 func test_a_guest_cannot_give_the_run_up() -> void:

@@ -2517,7 +2517,7 @@ func _answer_fall(body: Actor, shatter: ShotShatter) -> void:
 
 ## A player gave the run up (`run_give_up_requested`, a command): it is lost, and the party goes home at once.
 func _on_run_give_up_requested(_player: int) -> void:
-	if not _can_be_lost() or departure.is_under_way():
+	if state != State.RUNNING or mode != MODE_RUN or departure.is_under_way() or ending.opened or last_foe.is_beaten():
 		return
 	_restart_left = -1.0
 	if boss_intro.close(Sim.found(self)):

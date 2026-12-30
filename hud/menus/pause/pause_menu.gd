@@ -202,6 +202,7 @@ const STANDING_WORDS: Dictionary[int, String] = {
 	RunKeeperScript.Standing.NONE: "",
 	RunKeeperScript.Standing.NOT_YET: "Your run is saved from the next room on.",
 	RunKeeperScript.Standing.SAVED: "Your run is saved.\nYou'll continue from the start of this room.",
+	RunKeeperScript.Standing.NEWER: "A newer version of the game saved in this slot.\nThis run is not saved.",
 	RunKeeperScript.Standing.FAILED: "The last save went wrong.\nThis room may be lost.",
 }
 const OVERLINE: String = "PAUSED"
@@ -231,6 +232,9 @@ const RING_TEXT: String = "Ring: %s"
 const RING_WORDS: Array[String] = ["Every card", "One kind", "Zoom", "Kinds: hold", "Kinds: depth"]
 const PUT_TEXT: String = "Full slot: %s"
 const RELOAD_TEXT: String = "Reload: %s"
+## The row that lets the menu's owner go; in a run its wizard waits there for whoever picks it.
+const LEAVE_TEXT: String = "Player %d leaves"
+const LEAVE_KEPT_TEXT: String = "Player %d leaves, the wizard stays"
 const LEAVE_WAITING_TEXT: String = "Leave game: P%d (controller off)"
 const FULLSCREEN_TEXT: String = "Fullscreen: %s"
 const EFFECT_SLOTS_TEXT: String = "Max effects: %d"
@@ -417,7 +421,7 @@ var display: Node = null
 @onready var _rows: VBoxContainer = %Rows
 @onready var _resume: Button = _add(Page.MAIN, "Resume", "Resume")
 @onready var _settings: Button = _add(Page.MAIN, "Settings", "Settings")
-@onready var _leave: Button = _add(Page.MAIN, "LeaveGame", "Leave game")
+@onready var _leave: Button = _add(Page.MAIN, "LeaveGame", LEAVE_TEXT % 1)
 @onready var _leave_waiting: Button = _add(Page.MAIN, "LeaveWaiting", LEAVE_WAITING_TEXT % 1)
 @onready var _give_up: Button = _add(Page.MAIN, "GiveUp", "Give up run")
 @onready var _main_menu: Button = _add(Page.MAIN, "MainMenu", "Main menu")
@@ -664,6 +668,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 		ViewLater.hear(_events.run_started, _on_run_started)
 		ViewLater.hear(_events.run_ended, _on_run_ended)
 		ViewLater.hear(_events.run_begun, _on_run_begun)
+		ViewLater.hear(_events.run_outcome_decided, _on_run_outcome_decided)
 		ViewLater.hear(_events.hub_changed, _on_hub_changed)
 		ViewLater.hear(_events.main_menu_requested, _on_main_menu_requested)
 	_load_effects()
@@ -1001,6 +1006,14 @@ func _show_run(next: Page) -> void:
 	_standing.text = STANDING_WORDS[standing]
 	_standing.visible = next == Page.MAIN and _standing.text != ""
 	_give_up_cost.visible = next == Page.GIVE_UP
+	# One alone has Main menu: "Leave game" would read as the way to stop for today (the run is kept there).
+	_leave.visible = next == Page.MAIN and _players_here() > 1
+	_leave.set_meta(BASE_TEXT_META, (LEAVE_KEPT_TEXT if _in_run else LEAVE_TEXT) % (maxi(owner_player, 0) + 1))
+
+
+## How many play on this machine.
+func _players_here() -> int:
+	return _input.joined_count() if _input != null else 0
 
 
 ## The card's height eased (Smooth) to what the page shown needs, from the height drawn now
@@ -1113,6 +1126,18 @@ func _on_run_ended(_victory: bool) -> void:
 
 func _on_run_begun(_run_id: StringName, _players: int) -> void:
 	_in_run = true
+
+
+## Won or lost already: nothing to save or give up any more.
+func _on_run_outcome_decided(_victory: bool) -> void:
+	_in_run = false
+	if is_open():
+		if page == Page.GIVE_UP:
+			_go(Page.MAIN)
+		else:
+			_show_page(page)
+			if _focused != null and not _focused.visible:
+				_focus_first()
 
 
 func _on_hub_changed(in_hub: bool) -> void:

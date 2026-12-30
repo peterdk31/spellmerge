@@ -255,3 +255,50 @@ func test_a_file_that_cannot_be_read_is_none_and_stays() -> void:
 	check(_keeper.run.saved(0) == null and _keeper.run.problem != "", "none, and why")
 	check(_slots.run_of(0).exists(), "a later build may read it")
 	check(_keeper.run.saved(1) == null, "an unused slot has none")
+
+
+## A game left open through an update writes nothing over what the newer version saved, and says so once.
+func test_a_newer_versions_run_is_never_written_over() -> void:
+	var told: Array[bool] = []
+	_keeper.run.refused_newer.connect(func() -> void: told.append(true))
+	_bus.run_checkpoint_told.emit(_run_in(2))
+	_keeper.run.flush()
+	var later: PackedByteArray = _run_in(5).encode().get_string_from_ascii().replace('"version":%d}' % RunCheckpoint.VERSION, '"version":%d}' % (RunCheckpoint.VERSION + 1)).to_ascii_buffer()
+	check(RunCheckpoint.is_newer(later) and not RunCheckpoint.is_newer(_run_in(5).encode()), "a later version is known")
+	check(_slots.run_of(0).write(later), "saved by it")
+	for room: int in [3, 4]:
+		_bus.run_checkpoint_told.emit(_run_in(room))
+		_keeper.run.flush()
+	check_equal(_slots.run_of(0).read(), later, "it stays")
+	check_equal(told.size(), 1, "said once")
+	check_equal(_keeper.run.standing(), _keeper.run.Standing.NEWER, "and in the pause menu")
+	_end()
+	check_equal(_slots.run_of(0).read(), later, "this run's end does not take it away either")
+
+
+## The same for a file whose own format is a later one.
+func test_a_newer_format_is_never_written_over() -> void:
+	_slots.run_of(0).write(_run_in(5).encode())
+	var path: String = _slots.run_of(0).path
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
+	bytes[4] = RunFile.FORMAT + 1
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_buffer(bytes)
+	file.close()
+	_bus.run_checkpoint_told.emit(_run_in(3))
+	_keeper.run.flush()
+	check_equal(FileAccess.get_file_as_bytes(path), bytes, "it stays")
+
+
+## Any other run this build cannot read stays until a new run's first save takes its place.
+func test_an_unreadable_run_stays_until_the_next_save() -> void:
+	_slots.run_of(0).write("{}".to_ascii_buffer())
+	check_equal(_room(), -1, "cannot go on")
+	_stop()
+	_start()
+	_bus.hub_changed.emit(true)
+	_end(SEED + 1)
+	check_equal(_slots.run_of(0).read(), "{}".to_ascii_buffer(), "untouched")
+	_bus.run_checkpoint_told.emit(_run_in(2, SEED + 2))
+	_keeper.run.flush()
+	check_equal(_room(), 2, "the next run's save takes its place")

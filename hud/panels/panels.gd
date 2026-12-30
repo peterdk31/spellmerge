@@ -192,6 +192,7 @@ const RingKindsScript := preload("res://hud/builder/rings/ring_kinds.gd")
 const PlayerPanelScript := preload("res://hud/panels/player_panel/player_panel.gd")
 const StaffRowScript := preload("res://hud/panels/player_panel/staff_row.gd")
 const VignetteScript := preload("res://hud/panels/vignette/vignette.gd")
+const NEWER_SAVE_WORDS: String = "A newer version of the game saved in this slot. This run is not saved: start the game again."
 const RunMovedLineScript := preload("res://hud/panels/run_moved_line.gd")
 const LoadingScript := preload("res://hud/panels/loading/loading_screen.gd")
 const DepartureDarkScript := preload("res://hud/panels/loading/departure_dark.gd")
@@ -331,7 +332,7 @@ var _shut_whole: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _signs_told: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _unspent: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var _pause_menu: PauseMenuScript = null
-## Said once a saved run went on in a new map.
+## Said once a saved run went on in a new map, or is not saved over a newer version's.
 var _moved_line: RunMovedLineScript = null
 ## Per player: the `pause` and `back` press counts at the last poll, and whether a menu of
 ## theirs was open then.
@@ -533,6 +534,7 @@ func _ready() -> void:
 	add_child(_save_keeper)
 	_save_keeper.bind(events, get_node_or_null(^"/root/Frames") as SaveKeeperScript.FramesScript, get_node_or_null(^"/root/Registry") as RegistryScript, slots)
 	# The hub's Runedust counter (MP5d) at the bottom middle, told the save's balance by the keeper.
+	_save_keeper.run.refused_newer.connect(func() -> void: _moved_line.say(NEWER_SAVE_WORDS))
 	_runedust = RunedustCountScript.new()
 	_runedust.name = "RunedustCount"
 	root_control.add_child(_runedust)
@@ -744,6 +746,7 @@ func _ready() -> void:
 		ViewLater.hear(events.run_started, _on_run_started)
 		ViewLater.hear(events.run_ended, _on_run_ended)
 		ViewLater.hear(events.main_menu_requested, _on_main_menu_requested)
+		ViewLater.hear(events.seat_leave_requested, _on_seat_leave_requested)
 		ViewLater.hear(events.boss_intro_opened, _on_boss_intro_opened)
 		ViewLater.hear(events.bag_changed, _on_bag_changed)
 		ViewLater.hear(events.rewards_waiting_changed, _on_rewards_waiting_changed)
@@ -1750,6 +1753,18 @@ func _on_run_ended(_victory: bool) -> void:
 	_refusal_notes.clear()
 	for panel in _panels:
 		panel.clear_staffs()
+
+
+## The last player here was let go (its gamepad gone, or one who still chose a wizard): the machine goes to the
+## main menu, and the run stays saved (the owner, 2026-12-30: it can be left and come back to). Asked once
+## the input layer has let the seat go, whoever hears the request first.
+func _on_seat_leave_requested(player: int) -> void:
+	_go_home_if_empty.call_deferred(player)
+
+
+func _go_home_if_empty(player: int) -> void:
+	if input != null and input.joined_count() == 0:
+		events.main_menu_requested.emit(player)
 
 
 ## This machine goes back to the main menu (`main_menu_requested`): no panel or menu stays, and

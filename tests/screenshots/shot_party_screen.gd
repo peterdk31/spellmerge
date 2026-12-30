@@ -23,6 +23,9 @@ func _saved(seats: Array) -> SavedRun:
 		wizard.max_health = 100.0
 		wizard.health = [82.0, 100.0, 34.0, 60.0][seat]
 		saved.wizards[seat] = wizard
+	saved.place = "The Lost Shore"
+	saved.rooms = 17
+	saved.is_world = true
 	return saved
 
 

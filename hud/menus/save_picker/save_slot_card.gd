@@ -106,9 +106,9 @@ static func words_of(shown: SaveSlotSummary, run: SavedRun = null) -> String:
 		title = "%s · %s" % [title, UNLOCKED_TAG]
 	var parts: PackedStringArray = []
 	if run != null and run.problem == "":
-		title = "%s · Continue: %s, room %d" % [title, run.place, run.rooms]
+		title = "%s · Continue: %s" % [title, run.where()]
 		var players: int = run.players()
-		parts.append("World run" if run.is_world else "Chamber run")
+		parts.append(run.kind())
 		parts.append("%d player%s" % [players, "" if players == 1 else "s"])
 		return "%s\n%s" % [title, " · ".join(parts + _times_of(shown))]
 	if run != null:

@@ -22,6 +22,8 @@ const NEW: String = ".new"
 
 ## Where it lives (empty: nowhere, a path elsewhere was refused).
 var path: String = ""
+## True when the last file read was written by a later version of the game, in a format of its own.
+var is_newer: bool = false
 ## What was wrong with the last file read ("" for nothing, a file that is not there among it).
 var problem: String = ""
 
@@ -66,6 +68,7 @@ func write(bytes: PackedByteArray) -> bool:
 ## The bytes kept, or none (`problem` says why, when there is a file).
 func read() -> PackedByteArray:
 	problem = ""
+	is_newer = false
 	if not exists():
 		return PackedByteArray()
 	if FileAccess.file_exists(path):
@@ -100,6 +103,7 @@ func _read_at(at: String) -> PackedByteArray:
 	if all.size() != length or all.slice(0, MAGIC.size()) != MAGIC:
 		return _refuse("no saved run")
 	if all[4] != FORMAT:
+		is_newer = all[4] > FORMAT
 		return _refuse("a file of format %d" % all[4])
 	var bytes: PackedByteArray = all.slice(HEAD)
 	if bytes.is_empty() or all.decode_u32(5) != bytes.size():

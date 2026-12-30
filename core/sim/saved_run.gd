@@ -17,6 +17,16 @@ var is_world: bool = false
 var wizards: Array[KeptWizard] = [null, null, null, null]
 
 
+## Where it goes on, in words: "The Vaults, room 7".
+func where() -> String:
+	return "%s, room %d" % [place, rooms]
+
+
+## Its kind, in words.
+func kind() -> String:
+	return "World run" if is_world else "Chamber run"
+
+
 ## How many wizards it has.
 func players() -> int:
 	var count: int = 0

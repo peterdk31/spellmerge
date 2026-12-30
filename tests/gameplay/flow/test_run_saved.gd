@@ -156,6 +156,23 @@ func test_a_run_given_up_is_a_lost_run() -> void:
 	_open()
 
 
+## The last player gone (its gamepad off, let go): nobody loses the run, which waits in its file.
+func test_a_run_nobody_plays_any_more_is_kept() -> void:
+	_start(1)
+	_play_on(1)
+	_written()
+	root.get_node("PlayerInput").call(&"leave", 0)
+	for _at in 300:
+		tick.run(DT)
+	check_equal(flow.mode, FlowScript.MODE_RUN, "not lost")
+	events.main_menu_requested.emit(0)
+	check_equal(_slots.open(0).runs(), 0, "not counted")
+	check(_slots.run_of(0).exists(), "still there")
+	_keeper.free()
+	_fresh()
+	_open()
+
+
 ## What the save picker's card shows of it.
 func test_a_saved_run_says_where_it_goes_on() -> void:
 	_start(2)

@@ -17,6 +17,7 @@ const PartyChoiceScript := preload("res://hud/menus/party/party_choice.gd")
 const SpotScript := preload("res://hud/menus/party/party_spot.gd")
 const ActionRowScript := preload("res://hud/widgets/action_row.gd")
 const MenuStepperScript := preload("res://core/ui_focus/menu_stepper.gd")
+const HudArt := preload("res://hud/widgets/hud_art.gd")
 const PICTURE_THEME: Theme = preload("res://hud/theme/picture_theme.tres")
 
 const SEATS: int = 4
@@ -36,6 +37,8 @@ var input: InputManagerScript = null
 var registry: RegistryScript = null
 
 var choice: PartyChoiceScript = null
+## Which run it is.
+var _which: Label = null
 var _spots: Array[SpotScript] = []
 var _steppers: Array[MenuStepperScript] = []
 ## By seat, the presses already heard, so the one that joined picks nothing.
@@ -62,6 +65,10 @@ func _init() -> void:
 	title.name = "Title"
 	title.text = TITLE
 	lines.add_child(title)
+	_which = Label.new()
+	_which.name = "Which"
+	_which.theme_type_variation = &"MenuPrompt"
+	lines.add_child(_which)
 	var grid := GridContainer.new()
 	grid.name = "Spots"
 	grid.columns = 2
@@ -84,6 +91,7 @@ func open(saved: SavedRun, device: int = InputManagerScript.KEYBOARD) -> void:
 	if input == null:
 		input = get_node_or_null(^"/root/PlayerInput") as InputManagerScript
 	choice = PartyChoiceScript.new(saved.wizards.duplicate())
+	_which.text = "%s · %s" % [saved.where(), saved.kind()]
 	for spot: SpotScript in _spots:
 		spot.bind(input, registry)
 		spot.show_as(SpotScript.Shows.EMPTY, true)
@@ -252,7 +260,7 @@ func _entries(seat: int) -> Array[Dictionary]:
 	if not choice.has_picked(seat):
 		return [ActionRowScript.entry(PICK, "Pick"), ActionRowScript.entry(BACK, "Leave")]
 	if choice.can_start():
-		return [ActionRowScript.entry(PICK, "Start"), ActionRowScript.entry(BACK, "Back")]
+		return [ActionRowScript.entry(PICK, "", ActionRowScript.Icon.NONE, &"", "Start", HudArt.GOLD), ActionRowScript.entry(BACK, "Back")]
 	return [ActionRowScript.entry(BACK, "Back"), ActionRowScript.entry(&"", "Waiting for the others")]
 
 

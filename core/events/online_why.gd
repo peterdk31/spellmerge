@@ -40,6 +40,8 @@ const NO_ROOM: StringName = &"no_room"
 const ROOM_FULL: StringName = &"room_full"
 ## The room is closed (its host closed it, or the server did).
 const ROOM_CLOSED: StringName = &"room_closed"
+## Nobody joined the room for as long as the server keeps one: its code works no more.
+const CODE_RAN_OUT: StringName = &"code_ran_out"
 ## The host's code, as the room server brought it, is none this game can use.
 const HOST_CODE_REFUSED: StringName = &"host_code_refused"
 ## Put in the room, this machine never found the host's.
@@ -87,7 +89,7 @@ const PARTY_LEFT_CLOSED: StringName = &"party_left_closed"
 const ALL: Array[StringName] = [
 	CANNOT_LINK, NOT_NOW, SETUP_FAILED, NO_ADDRESS,
 	BAD_CODE, HOSTS_CODE, JOINERS_CODE, BAD_ROOM_CODE,
-	NO_SERVER, SERVER_FAILED, NO_ROOM, ROOM_FULL, ROOM_CLOSED, HOST_CODE_REFUSED, HOST_NOT_FOUND,
+	NO_SERVER, SERVER_FAILED, NO_ROOM, ROOM_FULL, ROOM_CLOSED, CODE_RAN_OUT, HOST_CODE_REFUSED, HOST_NOT_FOUND,
 	NO_LINK,
 	LINK_REFUSED, SILENT, OTHER_BUILD, FELL_BEHIND, NOT_READY, LEFT, TURNED_AWAY, OUT_OF_HUB, SEAT_HELD,
 	GUEST_LEFT, HOST_LEFT, PARTY_LEFT_OPEN, PARTY_LEFT_CLOSED,

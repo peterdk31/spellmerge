@@ -204,7 +204,7 @@ func test_the_stone_lights_only_with_every_wizard_on_it() -> void:
 	check_equal(flow.mode, FlowScript.MODE_HUB, "A in the tick a wizard joined starts nothing")
 
 
-## The hub's run starter and altar are props (props W8) standing where the room places them; the
+## The hub's run starter is a prop (props W8) standing where the room places it; the
 ## run starter is the great rune circle (hub awakening HA3), asleep at first and left asleep until
 ## every wizard stands in it: then it lights (waking on the way, its chord), goes back to awake (never
 ## to sleep) as one steps out, and lights again with its column's cue.
@@ -222,7 +222,7 @@ func test_the_rune_circle_follows_the_stone() -> void:
 			ids.append(prop.prop.id)
 		if prop.prop.role == HubRules.ROLE_RUN_START:
 			circle = prop
-	check_equal(ids, [&"rune_circle", &"runekeeper", &"fire_pit", &"hub_altar", &"armory_stand", &"armory_stand", &"armory_stand", &"armory_stand"] as Array[StringName], "the circle, the Runekeeper, the fire pit, the altar and the Armory's four stands stand")
+	check_equal(ids, [&"rune_circle", &"runekeeper", &"fire_pit", &"armory_stand", &"armory_stand", &"armory_stand", &"armory_stand"] as Array[StringName], "the circle, the Runekeeper, the fire pit and the Armory's four stands stand")
 	check(circle != null and HubRules.area_of(_room().places(), HubRules.ROLE_RUN_START).has_point(circle.position), "the circle on its area")
 	if circle == null:
 		events.disconnect("cue_shown", hear)
@@ -927,25 +927,6 @@ func test_the_cheat_code_does_nothing_in_a_run() -> void:
 	check_equal((flow.get_wizard(0) as Actor).inventory.numbers().size(), staffs, "and no premade staff given")
 
 
-## Where the altar stands is told for the view (online-lobby L5c: the room's code over it): the top
-## middle of its area once in the hub, and none once the hub is left.
-func test_the_altars_place_is_told_in_the_hub_and_gone_out_of_it() -> void:
-	var told: Array = []
-	var hear: Callable = func(standing: bool, at: Vector2) -> void: told.append([standing, at])
-	events.connect("altar_placed", hear)
-	_start([0])
-	_tick()
-	_tick()
-	var altar: Rect2 = HubRules.area_of(_room().places(), HubRules.ROLE_PARTY_ALTAR)
-	check_equal(told, [[true, Vector2(altar.get_center().x, altar.position.y)]], "told once: over the altar's area, in its middle")
-	_place(0, true)
-	_tick()
-	_press_a(0)
-	_tick()
-	check_equal(told.back(), [false, Vector2.ZERO], "out of the hub no altar stands")
-	events.disconnect("altar_placed", hear)
-
-
 ## Where the stone stands is told for the HUD (its "to begin" prompts over the lit stone, the owner's
 ## playtest of 2026-12-04): the top middle of its area once in the hub, and none once the hub is left.
 func test_the_stones_place_is_told_in_the_hub_and_gone_out_of_it() -> void:
@@ -963,34 +944,6 @@ func test_the_stones_place_is_told_in_the_hub_and_gone_out_of_it() -> void:
 	_tick()
 	check_equal(told.back(), [false, Vector2.ZERO], "out of the hub no stone stands")
 	events.disconnect("start_stone_placed", hear)
-
-
-## The altar (online-lobby L2): which seats' wizards stand on it is told as it changes.
-func test_the_seats_on_the_altar_are_told_as_they_change() -> void:
-	var told: Array[int] = []
-	var hear: Callable = func(seats: int) -> void: told.append(seats)
-	events.connect("altar_changed", hear)
-	_start([0, 2])
-	_tick()
-	told.clear()
-	var altar: Rect2 = HubRules.area_of(_room().places(), HubRules.ROLE_PARTY_ALTAR)
-	Actor.set_local_place_of(flow.get_wizard(2), altar.get_center())
-	_tick()
-	_tick()
-	check_equal(told, [0b0100] as Array[int], "seat 2's wizard steps on it: told once, by its seat")
-	Actor.set_local_place_of(flow.get_wizard(0), altar.position + Vector2(4.0, 4.0))
-	_tick()
-	check_equal(told.back(), 0b0101, "both")
-	Actor.set_local_place_of(flow.get_wizard(2), altar.end + Vector2(8.0, 8.0))
-	_tick()
-	check_equal(told.back(), 0b0001, "one steps off")
-	_place(0, true)
-	_tick()
-	_press_a(0)
-	_tick()
-	check_equal(told.back(), 0, "out of the hub nobody is on it")
-	events.disconnect("altar_changed", hear)
-	_stop()
 
 
 ## Asked for in the hub, the hub starts anew (net/ begins a recording of it for a machine that
@@ -1057,8 +1010,8 @@ func _cards(seat: int, staff: int) -> Array[StringName]:
 
 ## A machine joining the party (online lobby, decision 4): a seat that joins the hub under way
 ## appears at the hub's spawn for joiners of its seat (south of the circle, between the campfire and
-## the altar since hub awakening HA4, within 96 units of the circle's area), not at the room's player
-## spawns, and not on the altar itself (where A opens the room).
+## the heap of lost things since hub awakening HA4, within 96 units of the circle's area), not at the room's player
+## spawns.
 func test_a_seat_that_joins_the_hub_appears_at_its_joiners_spawn() -> void:
 	_start([0])
 	var room: RoomBase = _room()
@@ -1068,10 +1021,8 @@ func test_a_seat_that_joins_the_hub_appears_at_its_joiners_spawn() -> void:
 		input.add_virtual_device(seat)
 		var at: Vector2 = flow.get_wizard(seat).position
 		check_equal(at, room.places().joiner_spawns[seat], "seat %d appears at its joiners' spawn" % seat)
-		check(not HubRules.area_of(room.places(), HubRules.ROLE_PARTY_ALTAR).has_point(at), "seat %d is not on the altar" % seat)
 		check(at.distance_to(at.clamp(stone.position, stone.end)) <= 96.0, "seat %d is a step from the circle (%s)" % [seat, at])
 	_tick()
-	check_equal(flow.hub.get(&"_altar_sent"), 0, "nobody stands on the altar")
 	_stop()
 
 

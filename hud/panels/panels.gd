@@ -117,7 +117,7 @@ extends CanvasLayer
 ##   (the owner, 2026-11-19): a present seat's reward lies as an item in the cleared room, and A at
 ##   it (the item hints' `reward_of`) opens that offer; a seat with an offer lying nowhere (rolled
 ##   while away) opens its oldest such on `take` with no menu open and nothing
-##   else for A (no lit stone, no item in reach, no altar; `take_owner`), "Open reward" said over its
+##   else for A (no lit stone, no item in reach; `take_owner`), "Open reward" said over its
 ##   wizard meanwhile (`BossJoinPrompts.set_note`). A refused pick opens it again on that
 ##   offer once the seat may open a menu (`RewardMenu.wants_open`). Its pick is the command
 ##   `reward_pick_requested`; `back`, `pause` and a boss's intro close it, the offer left unspent.
@@ -131,7 +131,7 @@ extends CanvasLayer
 ## - The speech box (`speech_box.gd`, node Root/SpeechBox, made here; hub awakening HA-N): what the
 ##   hub's guide (the Runekeeper) says, one box for the party over it. Any seat's A (`take`) moves it on,
 ##   last of all: only when nothing above wants that seat's A (the lit stone, an item, a shop's item, a
-##   reward, the merge stone, the Armory's stands, the altar, an offer lying nowhere) and the box is
+##   reward, the merge stone, the Armory's stands, an offer lying nowhere) and the box is
 ##   open or the seat stands beside the awake guide (`SpeechBox.wants_accept`).
 ##   It pauses nothing and is off while the game is automated (`CommandLine.automated()`).
 ## - The item hints (`item_hints.gd`, node Root/ItemHints, made here; items I6): over the item in
@@ -141,7 +141,7 @@ extends CanvasLayer
 ##   (`item_take_requested`). With no ground item in reach, a shop's item where the wizard stands
 ##   (`shelf_near_changed`) is shown the same way, "Buy" and its price, and `take` buys it
 ##   (`shelf_buy_requested`; connected biomes CB11's follow-up): what the wizard stands at decides
-##   what A does. The altar's A and a waiting reward's come after. At a shop's altar
+##   what A does. A waiting reward's comes after. At a shop's altar
 ##   (docs/milestones/run-loop.md, RL4) Y (`extra`, R on the keyboard, no menu open) steps what A does
 ##   there (`ItemHints.step_action`): buy, reroll the altar with a reward reroll
 ##   (`altar_reroll_requested`), sell a card held (`card_sell_requested`); on a pad Y is the map's
@@ -254,13 +254,11 @@ const EXTRA_ACTION: StringName = &"extra"
 ## The map's button (Y; M): held the peek (Feel's), tapped the large map (`map_full.gd`).
 const MAP_ACTION: StringName = &"map"
 ## What a seat's A does in play (`take_owner`), first to last.
-enum Take { NONE, STONE, BOSS_JOIN, ITEM, SHELF, REWARD, MERGER, HAT, ARMORY, PLACE, ALTAR, AWAY, SPEECH }
+enum Take { NONE, STONE, BOSS_JOIN, ITEM, SHELF, REWARD, MERGER, HAT, ARMORY, PLACE, AWAY, SPEECH }
 ## The words of A's prompt over a seat's wizard where A does something lying nowhere in the world: an
-## offer rolled while away, the online altar (`BossJoinPrompts.set_note`).
+## offer rolled while away (`BossJoinPrompts.set_note`).
 const AWAY_VERB: String = "Open"
 const AWAY_NAME: String = "reward"
-const ALTAR_VERB: String = "Play"
-const ALTAR_NAME: String = "online"
 ## Space between the screen edge and a panel.
 const EDGE_MARGIN: float = 4.0
 ## How far below the top the pad line sits: under the online line and the boss bar.
@@ -355,8 +353,6 @@ var poll_every_frame: bool = false
 var polls_skipped: int = 0
 ## True while the hub's teleporter stone is lit (`start_stone_changed`).
 var _stone_lit: bool = false
-## The seats whose wizards stand on the hub's multiplayer altar (`altar_changed`), a bit each.
-var _altar_seats: int = 0
 ## Whether this machine plays with others now (`online_changed`): only then is a seat marked.
 var _online: bool = false
 var _had_menu: Array[bool] = [false, false, false, false]
@@ -732,7 +728,6 @@ func _ready() -> void:
 		ViewLater.hear(events.run_summary_told, _on_run_summary_told)
 		ViewLater.hear(events.hub_changed, _on_hub_changed)
 		ViewLater.hear(events.run_departure_changed, _on_run_departure_changed)
-		ViewLater.hear(events.altar_changed, _on_altar_changed)
 		ViewLater.hear(events.online_changed, _on_online_changed)
 		ViewLater.hear(events.staff_changed, _on_staff_changed)
 		ViewLater.hear(events.inventory_announced, _on_inventory_announced)
@@ -873,8 +868,6 @@ func step_hints(delta: float) -> void:
 		var does: Take = take_owner(player) if not menus[player] else Take.NONE
 		if does == Take.AWAY:
 			_boss_join_prompts.set_note(player, AWAY_VERB, AWAY_NAME)
-		elif does == Take.ALTAR:
-			_boss_join_prompts.set_note(player, ALTAR_VERB, ALTAR_NAME)
 		else:
 			_boss_join_prompts.set_note(player, "", "")
 	_speech.step(delta, menus, from_world, views, layer)
@@ -1120,7 +1113,7 @@ func _poll_full_map(player: int, take_now: bool, close_now: bool, map_now: bool,
 
 ## What seat `player`'s A does in play now (`Take`), first to last: the lit stone starts the run, the
 ## boss's invitation, the item hints' thing in reach (a ground item, a shop's, the seat's own reward
-## item, a Spellmerger's stone, the Magician's hat, an Armory stand, a hub place), the online altar, an offer lying
+## item, a Spellmerger's stone, the Magician's hat, an Armory stand, a hub place), an offer lying
 ## nowhere, the guide's speech box. One answer for the press (`poll`) and for what the prompts show
 ## (`step_hints`), so A always does what the screen says. `accept_too`: the press is also `accept` (a
 ## pad's A, Enter), which reads the guide's line on first while it talks, before a hub place's menu.
@@ -1144,8 +1137,6 @@ func take_owner(player: int, accept_too: bool = false) -> Take:
 		return Take.ARMORY
 	if _item_hints.place_of(player) != &"" and not (accept_too and _speech.is_talking()):
 		return Take.PLACE
-	if _altar_seats & (1 << player) != 0:
-		return Take.ALTAR
 	if _rewards[player].waiting_away() > 0 and _in_room and not downed:
 		return Take.AWAY
 	if _speech.wants_accept(player):
@@ -1182,8 +1173,6 @@ func _take(player: int, does: Take) -> void:
 		Take.PLACE:
 			# A hub place (meta progression MP6: the Runekeeper): the seat's own menu of it.
 			_open_place(player)
-		Take.ALTAR:
-			events.online_open_requested.emit(player)
 		Take.AWAY:
 			# An offer lying nowhere (rolled while away): A anywhere opens it.
 			_open_reward(player)
@@ -1986,8 +1975,3 @@ func close_ends() -> void:
 ## The end panel of seat `player` (for tests and screenshots).
 func get_end_panel(player: int) -> EndPanelScript:
 	return _ends[player]
-
-
-## Which seats stand on the altar now (`altar_changed`, a bit a seat).
-func _on_altar_changed(seats: int) -> void:
-	_altar_seats = seats

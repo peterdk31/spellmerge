@@ -2,6 +2,8 @@
 
 The owner, 2026-12-23: "Also rework the look of the hub. Props and all! The only good thing there currently is the rune keeper!" Of three directions the owner chose A, "The Lost and Found", with a paved square and light from above.
 
+(The altar's rug, teapot and lamps went on 2026-12-30, with the altar itself: [online-runs.md](online-runs.md), step 1c. The heap of lost things stands there now.)
+
 **The idea.** The staffs on the Landing were dropped down the shaft by the wizard. So was everything else he ever lost. The camp is what the staffs built out of it: a cracked cauldron for a fire, a rug and a teapot where a party forms, chests of drawers for the starter builds, a tray for a gong, and the wizard himself, stuffed with straw, with a target on his belly.
 
 It replaces the bare black island of [hub-awakening.md](hub-awakening.md) (HA4) in looks only: the awakening, the magic field, the void, the coast's sockets and what each place does are as they were.

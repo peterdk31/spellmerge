@@ -5,7 +5,7 @@ extends "res://tests/support/suite.gd"
 ## and its lines move on by themselves; the stir lines at pulses 1 and 2, the full intro after pulse 3
 ## once a landing for the party (A beside it says it again), and nothing before the first hit; it
 ## tells the guide's look each line and the box shut (`speech_changed`). In the panels: A is the box's
-## last of all (the lit stone, an item, an offer and the altar first), it is off under automation and
+## last of all (the lit stone, an item and an offer first), it is off under automation and
 ## pauses nothing; the hub's old top-of-screen prompt is gone.
 
 const EventsScript := preload("res://core/events/events.gd")
@@ -358,16 +358,8 @@ func test_a_in_the_panels_moves_the_box_on_last_of_all() -> void:
 	check(not _hud.get_tree().paused, "nothing paused")
 	var runs: Array[int] = []
 	var takes: Array[int] = []
-	var rooms: Array[int] = []
 	_bus.run_requested.connect(func(player: int) -> void: runs.append(player))
 	_bus.item_take_requested.connect(func(player: int, _item: int) -> void: takes.append(player))
-	_bus.online_open_requested.connect(func(player: int) -> void: rooms.append(player))
-	# The altar first.
-	_bus.altar_changed.emit(0b0010)
-	_a(1)
-	check_equal(rooms, [1] as Array[int], "on the altar: A opens the room")
-	check_equal(box.line(), LINES.intro[2], "and the box keeps its line")
-	_bus.altar_changed.emit(0)
 	# An item in reach first.
 	_bus.item_near_changed.emit(1, 5, Vector2(40, 40), {"kind": &"card", "id": &"bolt", "name": "Bolt"})
 	_hud.step_hints(DT)

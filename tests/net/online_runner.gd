@@ -23,7 +23,7 @@ extends Node
 ##
 ## **A room** (online lobby L2, docs/milestones/online-lobby.md; `tools/online_room.sh`): with
 ## `--signal=<the room server's address>` the two go the players' other way. The host presses
-## Play (the hub, two players of its own), opens the room at the altar and hands over the room's
+## Play (the hub, two players of its own), opens the room in the pause menu (Online) and hands over the room's
 ## code; the joining process, with two players of its own, joins by it through the room server
 ## and is put into the host's hub. The four walk onto the teleporter stone, the host's first
 ## player starts the run with A, and they fight it; back in the hub they do it again. The host
@@ -44,6 +44,7 @@ extends Node
 
 const NetPlayScript := preload("res://net/net_play.gd")
 const EventsScript := preload("res://core/events/events.gd")
+const PauseMenuScript := preload("res://hud/menus/pause/pause_menu.gd")
 const FramesScript := preload("res://core/sim/frames.gd")
 
 const HANDOFF: String = "user://net/"
@@ -52,6 +53,8 @@ const ROOM_CODE: String = "online_runner_room.code"
 ## A room: the players each machine brings unless told (`--players=`).
 const OWN_PLAYERS: int = 2
 const HUB_ROOM: String = "res://content/rooms/hub/hub.tres"
+## Frames from the hub to the Online page and a moment on it.
+const READ: int = 40
 const JOIN_CODE: String = "online_runner_join.code"
 ## The host's run, in ticks, and the longest the whole thing may take, in seconds.
 const TICKS: int = 600
@@ -127,6 +130,8 @@ var _input: Node = null
 var _flow: Node = null
 var _opened: bool = false
 var _handed_room: bool = false
+## The host's frames through the pause menu to the code (`_step_menu`).
+var _reading: int = 0
 ## A room: the runs started from the stone, the most seats the joining machine held at once, and
 ## the wizards last counted in the hub.
 var _runs: int = 0
@@ -227,11 +232,35 @@ func _ready_room() -> void:
 		_events.hub_requested.emit.call_deferred(0)
 
 
-## The host is in its hub: a wizard of its opens the room at the altar (once).
+## The host is in its hub: its first player opens the room (once), the players' way (`_step_menu`).
 func _on_room_entered(_room_id: StringName, _room: int) -> void:
-	if not _opened:
-		_opened = true
-		_events.online_open_requested.emit.call_deferred(0)
+	_opened = true
+
+
+## The host's first player, once in the hub: Start, the pause menu's Online, and there they stay, reading the code
+## aloud, until the first machine is in; then back to the game with B.
+func _step_menu() -> void:
+	if not _opened or _reading > READ:
+		return
+	var menu := get_node(^"/root/Hud").call(&"get_pause_menu") as PauseMenuScript
+	if _reading == 0:
+		_tap(&"pause")
+	elif _reading == 20:
+		get_node(^"/root/UIFocus").call(&"focus", 0, menu.button("Online"))
+		_tap(&"accept")
+	if _reading < READ:
+		_reading += 1
+	elif _play.phase == NetPlayScript.PLAYING:
+		_reading += 1
+		print("ONLINE host MENU %s" % ("open" if menu.is_open() else "shut"))
+		if menu.is_open():
+			_tap(&"back")
+			_tap(&"pause")
+
+
+func _tap(action: StringName) -> void:
+	_input.call(&"send_virtual", 0, action, 1.0)
+	_input.call(&"send_virtual", 0, action, 0.0)
 
 
 ## Where the party is; and with all four on the lit stone, the host's first player presses A.
@@ -300,6 +329,8 @@ func _process_room() -> void:
 	if _play.phase == NetPlayScript.PLAYING:
 		_playing_frames += 1
 	_step_in_run()
+	if _hosting and _signal != "":
+		_step_menu()
 	if not _hosting and _rejoin and _rejoin_state == 0 and _play.phase == NetPlayScript.PLAYING and in_hub and _playing_frames >= REJOIN_AFTER:
 		# As the pause menu's "Main menu" sends it.
 		_rejoin_state = 1

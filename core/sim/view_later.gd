@@ -21,7 +21,7 @@ extends RefCounted
 ##
 ## A relay outlives its listener's object (until the signal is next sent or heard), and a lambda
 ## whose object is gone answers from freed memory: asked whether it is valid or equal, it read a bad
-## object slot now and then (found 2026-12-04: the panels' `altar_changed` lambda after a test freed
+## object slot now and then (found 2026-12-04: a panels' lambda after a test freed
 ## its HUD). So a listener that is not a plain method (a lambda, a bound method) is never touched once
 ## the object it was heard for is gone (`owner`, `_owners`): its relay lets go, its kept call is dropped.
 ##

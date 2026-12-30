@@ -6,6 +6,7 @@ extends "res://tests/support/chamber_continue_suite.gd"
 # unit-test-heavy
 
 const SaveKeeperScript := preload("res://hud/panels/save_keeper.gd")
+const SavedRunsScript := preload("res://hud/panels/saved_runs.gd")
 const MenuScript := preload("res://hud/menus/main_menu/main_menu.gd")
 const PREFIX: String = "user://test_run_saved_slot_"
 
@@ -128,3 +129,67 @@ func test_the_menu_goes_to_the_hub_with_a_run_it_cannot_read() -> void:
 	await process_frame
 	check_equal(flow.mode, FlowScript.MODE_HUB, "the hub")
 	check(_slots.run_of(0).exists(), "nothing is lost")
+
+
+## Giving up (the owner, 2026-12-30: "just like when you die"): the hub, a lost run counted once, no saved run.
+func test_a_run_given_up_is_a_lost_run() -> void:
+	_start(1)
+	_play_on(1)
+	_written()
+	check(_slots.run_of(0).exists() and _keeper.run.standing() == _keeper.run.Standing.SAVED, "saved")
+	events.dust_taken.emit(0, 5)
+	flow.last_foe.stage = flow.last_foe.Stage.FELL
+	events.run_give_up_requested.emit(0)
+	_ticks(2)
+	check(not flow.departure.is_under_way(), "won already: nothing to give up")
+	flow.last_foe.stage = flow.last_foe.Stage.NONE
+	events.run_give_up_requested.emit(0)
+	events.run_give_up_requested.emit(0)
+	for _at in 400:
+		tick.run(DT)
+		if flow.mode == FlowScript.MODE_HUB:
+			break
+	check_equal(flow.mode, FlowScript.MODE_HUB, "home")
+	check_equal([_slots.open(0).runs(), _slots.open(0).wins(), _slots.open(0).meta().runedust], [1, 0, 5], "lost, and what was earned is kept")
+	check(not _slots.run_of(0).exists(), "the saved run is gone")
+	check_equal(_keeper.run.standing(), _keeper.run.Standing.NOT_YET, "nothing saved in the hub")
+	events.run_give_up_requested.emit(0)
+	check(not flow.departure.is_under_way(), "nothing to give up there")
+	# The next test begins from a game just started, as every other.
+	_keeper.free()
+	_fresh()
+	_open()
+
+
+## The last player gone (its gamepad off, let go): nobody loses the run, which waits in its file.
+func test_a_run_nobody_plays_any_more_is_kept() -> void:
+	_start(1)
+	_play_on(1)
+	_written()
+	root.get_node("PlayerInput").call(&"leave", 0)
+	for _at in 300:
+		tick.run(DT)
+	check_equal(flow.mode, FlowScript.MODE_RUN, "not lost")
+	events.main_menu_requested.emit(0)
+	check_equal(_slots.open(0).runs(), 0, "not counted")
+	check(_slots.run_of(0).exists(), "still there")
+	_keeper.free()
+	_fresh()
+	_open()
+
+
+## What the save picker's card shows of it.
+func test_a_saved_run_says_where_it_goes_on() -> void:
+	_start(2)
+	_play_on(2)
+	_play_on(2)
+	_written()
+	var bytes: PackedByteArray = _slots.run_of(0).read()
+	_keeper.free()
+	_fresh()
+	_open()
+	var told: SavedRun = SavedRunsScript.new(events, _slots).shown(0)
+	check(told != null and not bytes.is_empty(), "one")
+	if told != null:
+		check_equal([told.problem, told.rooms, told.players(), told.is_world], ["", 2, 2, false], "the second room, two players, a chamber run")
+		check_equal(told.place, (root.get_node("Registry").call(&"get_resource", &"runs", told.run_id) as RunDefinition).level_rules()[0].shown_name(), "its place by name")

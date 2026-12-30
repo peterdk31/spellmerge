@@ -200,6 +200,15 @@ static func _plain(text: String) -> String:
 	return "".join(out)
 
 
+## Whether `bytes` are a saved run of a later version than this build knows.
+static func is_newer(bytes: PackedByteArray) -> bool:
+	var json := JSON.new()
+	if json.parse(bytes.get_string_from_ascii()) != OK or typeof(json.data) != TYPE_DICTIONARY:
+		return false
+	var version: Variant = RunKeep.int_in((json.data as Dictionary).get("version"))
+	return version != null and (version as int) > VERSION
+
+
 ## Take `bytes` (`encode`'s) in place of what this holds: "" when they are whole and valid, else why
 ## not, and nothing is changed.
 func decode(bytes: PackedByteArray) -> String:

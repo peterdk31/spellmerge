@@ -168,3 +168,12 @@ func test_it_is_in_its_corner_and_fades() -> void:
 	check(selector.visible and _selectors.shown_of(1) < 1.0, "it fades out")
 	_frames(30)
 	check(not selector.visible, "and is gone")
+
+
+## The run is gone with the main menu, so no answer closes it.
+func test_none_stays_over_the_main_menu() -> void:
+	_bus.wizard_choice_told.emit(1, _wizards([1, 2]))
+	_frames(30)
+	check(_selectors.is_open(1) and _input.is_captured(1), "open")
+	_selectors.close_all()
+	check(not _selectors.is_open(1) and _selectors.shown_of(1) == 0.0 and not _input.is_captured(1), "closed, its presses the game's again")

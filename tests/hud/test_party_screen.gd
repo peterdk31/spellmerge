@@ -32,6 +32,8 @@ func before_each() -> void:
 func _open(seats: Array, device: int = KEYBOARD) -> void:
 	var saved := SavedRun.new()
 	saved.problem = ""
+	saved.place = "The Vaults"
+	saved.rooms = 7
 	for seat: int in seats:
 		saved.wizards[seat] = KeptWizard.new()
 		saved.wizards[seat].health = 50.0
@@ -67,6 +69,7 @@ func _key(key: Key) -> void:
 func test_alone_with_one_wizard_one_press_starts() -> void:
 	_open([2])
 	check_equal(_party.spot(0).shows, SpotScript.Shows.PICKED, "picked already")
+	check_equal((_party.find_child("Which", true, false) as Label).text, "The Vaults, room 7 · Chamber run", "which run it is")
 	_key(KEY_ENTER)
 	check_equal(_started, [2], "started")
 	check_equal(_input.device_of(2), KEYBOARD, "the keyboard plays that wizard's seat")

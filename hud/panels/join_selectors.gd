@@ -183,6 +183,14 @@ func _hear_anew(selector: Selector) -> void:
 	selector.leaves = _input.get_press_count(selector.seat, LEAVE)
 
 
+## Nobody chooses any more, nor sees it (the main menu): no answer comes for a run that is gone.
+func close_all() -> void:
+	for seat in PLAYER_COUNT:
+		_on_wizard_choice_told(seat, [])
+		_selectors[seat].visible = false
+		_selectors[seat].modulate.a = 0.0
+
+
 func _on_wizard_choice_told(seat: int, wizards: Array[KeptWizard]) -> void:
 	if seat < 0 or seat >= PLAYER_COUNT:
 		return

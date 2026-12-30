@@ -36,6 +36,7 @@ const InputManagerScript := preload("res://core/input/input_manager.gd")
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 ## Loaded when needed, not preloaded: this scene is also the "Hud" autoload (see test_radial_builder.gd).
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
+const RunKeeperScript := preload("res://hud/panels/run_keeper.gd")
 const HudScript := preload("res://hud/panels/panels.gd")
 const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
 const PauseMenuScript := preload("res://hud/menus/pause/pause_menu.gd")
@@ -48,7 +49,7 @@ const StaffRowScript := preload("res://hud/panels/player_panel/staff_row.gd")
 
 const SAVE_PATH: String = "user://test_pause_menu_save.cfg"
 ## The main page out of a run of rooms.
-const MAIN_PAGE: Array[String] = ["Resume", "Settings", "LeaveGame", "MainMenu"]
+const MAIN_PAGE: Array[String] = ["Resume", "Settings", "MainMenu"]
 ## The name of the stand-in the HUD shows for the main menu.
 const MENU_STAND_IN: String = "MenuStandIn"
 ## The settings' signals, by row: what each row's moves send (feel, the projectile manager).
@@ -312,7 +313,7 @@ func test_start_stops_the_game_for_everyone() -> void:
 func test_the_main_page_out_of_a_run_of_rooms() -> void:
 	_setup(2)
 	_open(1)
-	check_equal(_names(), MAIN_PAGE, "the main page out of a run of rooms")
+	check_equal(_names(), ["Resume", "Settings", "LeaveGame", "MainMenu"], "the main page out of a run of rooms, two playing")
 
 
 func test_the_focus_is_ringed() -> void:
@@ -366,7 +367,7 @@ func test_switches_are_segmented_and_sliders_have_a_track() -> void:
 	check_equal(_menu().button("Effects").call("choices"), EffectsSetting.WORDS, "Effects: its modes")
 	for slider: String in ["EffectSlots", "MoteCap", "MoteDensity", "TaillessMotes", "ShotCap", "MusicVolume", "SoundVolume", "AmbienceVolume", "UiVolume"]:
 		check(_menu().button(slider).call("track") != null, "%s has a track" % slider)
-	for row: String in ["Resume", "Settings", "LeaveGame", "MainMenu"]:
+	for row: String in MAIN_PAGE:
 		check(_menu().button(row).call("choices").is_empty() and _menu().button(row).call("track") == null, "%s is plain" % row)
 
 
@@ -2423,6 +2424,8 @@ func test_the_menu_stays_open_after_leave_waiting() -> void:
 	await _other_menu_while_seat_one_waits()
 	_press(0, "LeaveWaiting")
 	check(_menu().is_open(), "the menu stays open")
+	await process_frame
+	check(not _names().has("LeaveGame") and _focused("Resume"), "one alone now: no Leave game")
 
 
 func test_the_leave_waiting_row_goes_at_once() -> void:
@@ -2613,3 +2616,89 @@ func test_the_sim_rate_switch_is_saved_and_sent_for_the_next_run() -> void:
 	_settings()
 	check(_text_of("SimRate").ends_with("30 ticks a second (experimental): On"), "the saved choice shown: %s" % _text_of("SimRate"))
 	check_equal(_heard["SimRate"], [], "and nothing sent as it loads")
+
+
+func _words(node_name: String) -> String:
+	var label := _menu().find_child(node_name, true, false) as Label
+	return label.text if label.visible else ""
+
+
+## In a run the main page says what becomes of it, and lets it be given up, asked first (the owner, 2026-12-30).
+func test_a_run_is_given_up_after_a_question() -> void:
+	_setup(2)
+	var given: Array[int] = []
+	_bus.run_give_up_requested.connect(func(player: int) -> void: given.append(player))
+	_open()
+	check(not _names().has("GiveUp") and _words("Standing") == "", "out of a run neither")
+	_menu().close_menu()
+	_bus.run_begun.emit(&"crypt", 2)
+	for told: Array in [[RunKeeperScript.Standing.NOT_YET, "next room"], [RunKeeperScript.Standing.SAVED, "start of this room"], [RunKeeperScript.Standing.FAILED, "went wrong"]]:
+		_menu().run_standing = func() -> int: return told[0]
+		_open(1)
+		check(_words("Standing").contains(told[1]), "it says how the run stands: %s" % _words("Standing"))
+		_menu().close_menu()
+	_open(1)
+	_press(1, "GiveUp")
+	check_equal(_names(), ["KeepPlaying", "GiveUpNow"], "the question's answers")
+	check(_focused("KeepPlaying") and _words("GiveUpCost").contains("lost run"), "with its cost, Keep playing first")
+	_press(1, "KeepPlaying")
+	check(_focused("GiveUp") and given.is_empty(), "nothing done")
+	_press(1, "GiveUp")
+	_press(1, "GiveUpNow")
+	check_equal(given, [1], "given up")
+	check(not _menu().is_open(), "the game goes on to its end")
+	_bus.hub_changed.emit(true)
+	_open()
+	check(not _names().has("GiveUp"), "not in the hub")
+
+
+## Won, with its ending still on: nothing is saved or given up any more, in a menu open already either.
+func test_a_decided_run_is_not_given_up() -> void:
+	_setup(1)
+	_bus.run_begun.emit(&"crypt", 1)
+	_menu().run_standing = func() -> int: return RunKeeperScript.Standing.SAVED
+	_open()
+	_press(0, "GiveUp")
+	_bus.run_outcome_decided.emit(true)
+	check_equal(_names(), MAIN_PAGE, "the main page, with no such row")
+	check_equal(_words("Standing"), "", "and nothing of a save")
+	check(_focused("Resume"), "a row focused")
+
+
+## One alone reads "Leave game" as "I stop for today": that is Main menu's, which keeps the run (the owner, 2026-12-30).
+func test_leaving_is_for_several_and_says_who() -> void:
+	_setup(1)
+	_open()
+	check(not _names().has("LeaveGame"), "alone: Main menu alone")
+	_setup(2)
+	_open(1)
+	check_equal(_text_of("LeaveGame"), "Player 2 leaves", "in the hub")
+	_menu().close_menu()
+	_bus.run_begun.emit(&"crypt", 2)
+	_open(1)
+	check_equal(_text_of("LeaveGame"), "Player 2 leaves, the wizard stays", "in a run")
+	_input.leave(0)
+	_bus.player_left.emit(0)
+	check(not _names().has("LeaveGame"), "the other gone another way: alone, with the menu open")
+
+
+func test_the_last_seat_let_go_goes_to_the_main_menu() -> void:
+	_setup(2)
+	root.add_child(_input)
+	await process_frame
+	var asked: Array[int] = []
+	_bus.main_menu_requested.connect(func(player: int) -> void: asked.append(player))
+	_bus.seat_leave_requested.emit(1)
+	await process_frame
+	check(asked.is_empty(), "one still plays")
+	_bus.seat_leave_requested.emit(0)
+	await process_frame
+	check_equal(asked, [0], "nobody does: the main menu")
+
+
+func test_a_guest_cannot_give_the_run_up() -> void:
+	_setup(1)
+	_bus.run_begun.emit(&"crypt", 2)
+	_menu().is_host = func() -> bool: return false
+	_open()
+	check_equal(_names(), MAIN_PAGE, "its host's to do")

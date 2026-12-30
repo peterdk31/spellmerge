@@ -1,6 +1,6 @@
 # Run saves: leave a run and come back to it
 
-Status: RS1 (the checkpoint, its reader and its file), RS2 (chamber runs are told as they enter a room, and go on from that) RS3 (world runs the same) and RS4 (updates, wizards nobody took, another number of players) joining a run that is going, RS5 (the save keeper writes and takes away) and RS6 (the party screen, and Play going on with a saved run) built, 2026-12-30. RS7 (the card, the pause menu, giving up) is next, and RS5 to RS7 merge together. The owner, the same day: "Just build it, when the plan is ready", so every step is built in turn, each on top of the last, and small questions are decided under "Decided for the owner".
+Status: RS1 (the checkpoint, its reader and its file), RS2 (chamber runs are told as they enter a room, and go on from that) RS3 (world runs the same) and RS4 (updates, wizards nobody took, another number of players) joining a run that is going, RS5 (the save keeper writes and takes away), RS6 (the party screen, and Play going on with a saved run) and RS7 (the card, the pause menu, giving up) built, 2026-12-30. RS5 to RS7 merge together. Only RS8 (continuing as an online host) is left, and it waits. The owner, the same day: "Just build it, when the plan is ready", so every step is built in turn, each on top of the last, and small questions are decided under "Decided for the owner".
 
 ## What the owner asked (2026-12-30)
 
@@ -134,9 +134,18 @@ Nothing is written to a player's disk until continuing works, since every merge 
 ## To measure
 
 - **The write on the web.** `user://` is kept in IndexedDB and synced after the write, so a tab closed in that moment should leave the old save. Checked (RS5, 2026-12-30) with a page that wrote a save every frame and was ended three times in the middle of it, twice by crashing it: each time the next page read a whole save, up to 23 or so writes old (the browser's sync comes later than the write). In play a save comes once a room, so a tab closed within moments of entering a room may go on from the room before.
+- **The whole way in a browser** (RS7, 2026-12-30, a real web build in Chrome): a new game, rooms entered, the tab closed, opened again, Play, Start: the same room and nothing of the save different, for a chamber run and a world run. It found that a teleport from the map ended the saving of a run.
 - **The capture in the step**, on the web and with the largest world. A chamber run on the development machine (2026-12-30): 11 ms when the step wrote it as JSON, so the step only copies now (`RunCheckpoint.take`), 1.2 to 1.8 ms. Writing it after takes about 7 ms, 5 of them the map, some of it at a time (`encode_next`), and the text 1.5 to 2 ms more. A world of 129 rooms: 1.5 ms copied, about 8 ms written, 2 ms the text, 39 KB.
 
 - **The cost on the web** (Chromium with no GPU on the development machine, tests running beside it, a drawn frame about 85 ms; the usual, then the worst of 12 saves): the step's copy 3 to 4 ms, 11 ms; the largest piece 2 to 6 ms, 11 ms; the file 2.5 to 3 ms, 10 ms. No frame stood out beside the others. Natively a piece is under 1 ms.
+
+## Open questions for the owner
+
+**Two tabs of the web game at once.** The older tab takes back what the newer one saved.
+
+- **What happens:** a tab reads the browser's store once, as it opens. When it writes anything (choosing a slot is enough), the browser's store is made like that tab's own files, so what another tab saved since is lost. True of every save, not only a run, and older than run saves. The game cannot see it, so the check for a newer version's save helps on a desktop and not here.
+- **How it was shown** (2026-12-30, a real web build in Chrome): a saved run in room 3; tab A opened and left at the main menu; tab B opened, played on to room 8 and closed; in tab A the slot was opened and left again; a third tab then went on in room 3.
+- **The smallest guard proposed:** in `ci/build/web_shell.html` (the owner's file), before `engine.startGame`, ask the browser for a lock of the game's name (`navigator.locks.request` with `ifAvailable`), held for as long as the page lives. The browser lets it go when the tab closes or crashes. A tab that does not get it starts no game and says "Spellmerge is already open in another tab. Close that one, then load this page again." A browser without locks starts the game as today. Not built, so not tried.
 
 ## Decided for the owner
 
@@ -162,3 +171,13 @@ Small questions decided while building, by the owner's words above:
 - **On the party screen** only the device that chose the save has joined; everyone else presses to join, those who had pressed something in the menu too. Any player who has picked may start once all have.
 - **The spots have no number or colour of their own**: a player gets the wizard's.
 - **A new wizard stays its player's** when a saved one becomes free again, until that player goes back to choose.
+- **A guest cannot give the run up**: it ends the run for everyone, so it is the host's. A guest has Leave game.
+- **Giving up is for a run still going**: once it is won it cannot be lost.
+- **The pause menu says what is true at that moment**: in the first room that the run is saved from the next one on, and it says so if the last save could not be written.
+- **Hosting from a slot with a run in it** asks first and deletes that run, since a hosted game cannot go on with it yet (RS8). The save itself stays.
+- **A run this version cannot go on with** is said so on its card. Play then goes to the hub, and the file stays until the next run's first save takes its place.
+- **Alone there is no Leave game**, since it reads as "I stop for today": Main menu does that and keeps the run. With several it says who leaves and that the wizard stays. When the last player is let go another way, the machine goes to the main menu and the run is kept, not lost.
+- **A newer version's save is never written over** by an older one still open: the older one says once that this run is not saved. Newer means the format's version (`RunFile.FORMAT`, `RunCheckpoint.VERSION`), not the build.
+- **Agreeing to overwrite a slot, or to host from it, deletes its run whatever version wrote it**: the player was asked.
+- **B on the selector of a joining player, the only one on its machine,** goes to the main menu, as any last seat let go.
+- **A run with a developer command in it is saved too**, and goes on as one (no deeds, no Runedust), since a teleport from the map counts as such a command and anybody makes one. Only the developer menu's trial runs are not saved.

@@ -50,6 +50,14 @@ func take_rooms(into: int, life: RoomLife, party_map: PartyMap, scaling: WorldSc
 	entered = scaling.entered
 
 
+## How many rooms the party has come into, the one it enters among them (the first, where it began, is none).
+func rooms_entered() -> int:
+	var count: int = 1
+	for at in range(1, flags.size()):
+		count += 1 if at != room and flags[at] & RoomLife.ENTERED != 0 else 0
+	return count
+
+
 ## Whether it is of a run on `map`: a room past the first, and a row for each of its rooms and biomes.
 func fits(map: BiomeMap) -> bool:
 	return room > 0 and room < map.rooms() and flags.size() == map.rooms() and seen.size() == map.rooms() \

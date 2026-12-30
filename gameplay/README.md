@@ -168,7 +168,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `run_checkpoint_chosen` | HUD (before `run_continue_requested`) | the frames service, `flow` |
 | `run_checkpoint_asked`, `run_checkpoint_tried`, `run_checkpoint_given` | `flow` (a new room entered; before a saved run starts; it goes on) | `run`, `rewards`, `items`, `combat`, `progression` |
 | `run_refill_requested` | `flow` (a room about to be entered) | `run` |
-| `run_moved_on` | `flow` (a saved run went on in a new map) | the view (nothing yet) |
+| `run_moved_on` | `flow` (a saved run went on in a new map) | `hud` (a line on the screen) |
 | `saved_run_asked` | `hud` | `flow` (fills in what it shows) |
 | `run_checkpoint_told` | `flow` | `hud` (the run keeper) |
 | `run_requested` | HUD (a command) | `flow` |
@@ -192,6 +192,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `pocket_portals_shown` | `flow` (view only) | `feel` |
 | `wizard_choice_told` | `flow` (view only) | `hud` |
 | `wizard_pick_requested` | HUD (a command) | `flow` |
+| `run_give_up_requested` | HUD (a command) | `flow` |
 | `seat_move_requested` | `flow` | `core/sim` (the frames service) |
 | `door_vote_requested` | HUD | `flow` |
 | `pause_requested` | HUD | `run` |

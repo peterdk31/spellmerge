@@ -617,6 +617,7 @@ func _ready() -> void:
 	events.listen(&"map_teleport_requested", _on_map_teleport_requested)
 	events.listen(&"boss_join_requested", _on_boss_join_requested)
 	events.listen(&"wizard_pick_requested", _on_wizard_pick_requested)
+	events.listen(&"run_give_up_requested", _on_run_give_up_requested)
 	events.listen(&"starter_pick_requested", _on_starter_pick_requested)
 	events.listen(&"dev_spawn_requested", _on_dev_spawn_requested)
 	events.listen(&"dev_run_requested", _on_dev_run_requested)
@@ -1460,6 +1461,13 @@ func _on_saved_run_asked(checkpoint: RunCheckpoint, told: SavedRun) -> void:
 		return
 	told.run_id = start.run_id
 	told.wizards = kept.wizards
+	told.rooms = kept.rooms_entered()
+	var definition := registry.get_resource(RUN_FOLDER, start.run_id) as RunDefinition if registry != null else null
+	if definition != null:
+		told.is_world = not definition.is_chambers()
+		var levels: Array[MapRules] = definition.level_rules()
+		if kept.place >= 0 and kept.place < levels.size() and levels[kept.place] != null:
+			told.place = levels[kept.place].shown_name()
 
 
 ## Why the saved run `checkpoint` cannot go on, or "": every area tries its record, and nothing is touched.
@@ -2505,6 +2513,16 @@ func _answer_fall(body: Actor, shatter: ShotShatter) -> void:
 	if not life.has(room, RoomLife.STARTED) and not _foes_left_in(room) and not contents.has_foe_in(room):
 		ClearedAir.room_won(spells, _world_xf * biome.room_rect(room), room_answers, room)
 		room_answers.won(room, at)
+
+
+## A player gave the run up (`run_give_up_requested`, a command): it is lost, and the party goes home at once.
+func _on_run_give_up_requested(_player: int) -> void:
+	if state != State.RUNNING or mode != MODE_RUN or departure.is_under_way() or ending.opened or last_foe.is_beaten():
+		return
+	_restart_left = -1.0
+	if boss_intro.close(Sim.found(self)):
+		_drop_stood_presses()
+	_depart_for_hub(false)
 
 
 ## True while everyone down ends the run: in a run under way (never in the hub, where a fall costs

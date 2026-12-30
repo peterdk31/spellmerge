@@ -1,7 +1,7 @@
 extends Button
 ## One save slot's card in the save picker (`save_picker.gd`): "Slot 1", and under it what the save
 ## holds (`SaveSlotSummary`, worded by `words_of`: runs, wins, best, playtime, the day last played;
-## "Unlocked" by its number for a fully unlocked save) or "New game" for an empty slot; and the bar of a
+## "Unlocked" by its number for a fully unlocked save; with a run in progress where that goes on, `SavedRun`) or "New game" for an empty slot; and the bar of a
 ## hold to delete (`fill`), along its foot.
 ##
 ## **Smooth** (docs/STYLE.md, "Smooth", the owner, 2026-12-04): nothing changes its look in one
@@ -20,12 +20,16 @@ const BAR_COLOR: Color = Color(0.86, 0.33, 0.27)
 const SIZE: Vector2 = Vector2(216, 40)
 ## The tag of a fully unlocked save's card (`SaveSlotSummary.unlocked`), after its number.
 const UNLOCKED_TAG: String = "Unlocked"
+## A run in progress this version cannot go on with.
+const CANNOT_GO_ON: String = "Its run can't go on in this version"
 ## The month names a played date is worded with.
 const MONTHS: PackedStringArray = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 ## The slot this card shows, and what it held when last shown.
 var slot: int = SaveSlots.NONE
 var summary: SaveSlotSummary = null
+## The slot's run in progress (null: none).
+var saved: SavedRun = null
 
 var _words: Label = null
 var _next_words: Label = null
@@ -67,11 +71,13 @@ func _make_words() -> Label:
 	return label
 
 
-## Show `shown`: at once, or (`animate`) cross-faded from what the card says now.
-func show_summary(shown: SaveSlotSummary, animate: bool = false) -> void:
+## Show `shown`, with the run in progress `run` (null: none): at once, or (`animate`) cross-faded from what the card
+## says now.
+func show_summary(shown: SaveSlotSummary, run: SavedRun = null, animate: bool = false) -> void:
 	summary = shown
+	saved = run
 	slot = shown.slot
-	var text: String = words_of(shown)
+	var text: String = words_of(shown, run)
 	if not animate or not is_inside_tree():
 		_words.text = text
 		_words.modulate.a = 1.0
@@ -90,14 +96,23 @@ func show_summary(shown: SaveSlotSummary, animate: bool = false) -> void:
 
 
 ## The words of a slot's card: its number (and UNLOCKED_TAG for a fully unlocked save), then
-## "New game", or the save's runs, best and last day.
-static func words_of(shown: SaveSlotSummary) -> String:
+## "New game", or the save's runs, best and last day. With the run in progress `run`: where it goes on (or that it
+## cannot) by the number, then its kind and players in place of the runs behind it.
+static func words_of(shown: SaveSlotSummary, run: SavedRun = null) -> String:
 	var title: String = "Slot %d" % (shown.slot + 1)
 	if not shown.used:
 		return "%s\nNew game" % title
 	if shown.unlocked:
 		title = "%s · %s" % [title, UNLOCKED_TAG]
 	var parts: PackedStringArray = []
+	if run != null and run.problem == "":
+		title = "%s · Continue: %s" % [title, run.where()]
+		var players: int = run.players()
+		parts.append(run.kind())
+		parts.append("%d player%s" % [players, "" if players == 1 else "s"])
+		return "%s\n%s" % [title, " · ".join(parts + _times_of(shown))]
+	if run != null:
+		title = "%s · %s" % [title, CANNOT_GO_ON]
 	if shown.runs == 0:
 		parts.append("No runs yet")
 	else:
@@ -106,11 +121,18 @@ static func words_of(shown: SaveSlotSummary) -> String:
 			parts.append("%d win%s" % [shown.wins, "" if shown.wins == 1 else "s"])
 		if shown.best_place != "":
 			parts.append("best: %s, %d room%s" % [shown.best_place, shown.best_rooms, "" if shown.best_rooms == 1 else "s"])
+	# (A card has room for two lines, and that one's are long.)
+	return "%s\n%s" % [title, " · ".join(parts if run != null else parts + _times_of(shown))]
+
+
+## How long the save was played, and when last.
+static func _times_of(shown: SaveSlotSummary) -> PackedStringArray:
+	var parts := PackedStringArray()
 	if shown.playtime >= 60.0:
 		parts.append(time_of(shown.playtime))
 	if shown.played_at > 0:
 		parts.append("played %s" % day_of(shown.played_at))
-	return "%s\n%s" % [title, " · ".join(parts)]
+	return parts
 
 
 ## A playtime in words: "3h 20m", or "45m" under an hour.

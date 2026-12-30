@@ -213,3 +213,24 @@ func test_the_warm_up_readies_every_effect_and_leaves_the_long_ones() -> void:
 
 func test_a_warm_up_with_no_registry_is_done_at_once() -> void:
 	check(SoundWarmupScript.new(null).is_done(), "nothing to ready")
+
+
+## The Godot whose web audio the script in the presets' heads was written against (its library_godot_audio.js).
+const HEAD_FOR: String = "4.7.2"
+
+
+## In a browser the engine has each sounding sample tell the page's main thread where it is, some 350 times a second,
+## for a position nobody reads: both web presets put a silent node in that one's place.
+func test_no_sound_reports_its_position_in_a_browser() -> void:
+	var presets := ConfigFile.new()
+	check_equal(presets.load("res://export_presets.cfg"), OK, "the presets load")
+	var heads: Array[String] = []
+	for section: String in presets.get_sections():
+		if String(presets.get_value(section, "platform", "")) == "Web":
+			heads.append(String(presets.get_value(section + ".options", "html/head_include", "")))
+	check_equal(heads.size(), 2, "the web's presets")
+	for head: String in heads:
+		check(head.contains("!== 'godot-position-reporting-processor'"), "the engine's reporting node, and no other, is replaced")
+		check_equal(head, heads[0], "in both presets alike")
+	var godot: Dictionary = Engine.get_version_info()
+	check_equal("%d.%d.%d" % [int(godot["major"]), int(godot["minor"]), int(godot["patch"])], HEAD_FOR, "a new Godot: see that a web build's index.js still makes the node 'godot-position-reporting-processor', and uses of it only connect, disconnect, port and parameters.get('reset') (SampleNode.getPositionWorklet), else change or drop html/head_include; then raise HEAD_FOR")

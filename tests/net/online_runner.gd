@@ -470,9 +470,13 @@ func _host_leaves() -> void:
 	var why: String = ""
 	# Told to lose its runs, each run is two recordings (the hub, the run), and each ends within a check's window.
 	var lost: int = 2 * _runs_wanted if loses_runs else 0
+	# Who came late has only checks of the ticks sent it (and its first window is cut).
+	var checked: int = mini(_ticks, stats.sent) if _late else _ticks
+	if _late:
+		lost *= 2
 	if host.parted_tick >= 0:
 		why = "the two parted at tick %d in %s" % [host.parted_tick, ", ".join(host.parted_areas)]
-	elif stats.checks < _ticks / NetChecks.EVERY - 2 - lost:
+	elif stats.checks < checked / NetChecks.EVERY - 2 - lost:
 		why = "only %d hash checks came back in %d ticks" % [stats.checks, _ticks]
 	elif stats.read_bytes == 0 or (not loses_runs and stats.stood_in >= stats.ticks * maxi(_most_seats, 1)):  # With `--runs` the ticks are the last recording's alone.
 		why = "the client's frames never arrived"

@@ -44,6 +44,28 @@ func test_a_machine_on_its_way_into_a_run_sees_it_with_its_bar() -> void:
 	check(not _screen.visible, "up as it came")
 
 
+func test_back_gives_up_the_way_into_a_run_and_nothing_else() -> void:
+	var left: Array[int] = []
+	_bus.main_menu_requested.connect(func(player: int) -> void: left.append(player))
+	var back := InputEventAction.new()
+	back.action = &"ui_cancel"
+	back.pressed = true
+	_bus.loading_started.emit()
+	_tops(ScreenScript.COVER_FRAMES)
+	_screen._input(back)
+	check_equal(left, [] as Array[int], "a load is waited for")
+	check_equal(_screen._leave.modulate.a, 0.0, "and says nothing of leaving")
+	_bus.loading_finished.emit()
+	_bus.online_coming_in_changed.emit(true, 0.1)
+	_tops(ScreenScript.COVER_FRAMES * 3)
+	check_equal(_screen._leave.modulate.a, 1.0, "on the way into a run it says how to leave")
+	_screen._input(back)
+	check_equal(left, [0] as Array[int], "Back goes to the main menu")
+	_bus.online_coming_in_changed.emit(false, 0.0)
+	_tops(ScreenScript.COVER_FRAMES * 3)
+	check(not _screen.visible, "and it goes up")
+
+
 ## Its top edge in each of `frames` frames, stepped by hand.
 func _tops(frames: int) -> Array[float]:
 	var out: Array[float] = []

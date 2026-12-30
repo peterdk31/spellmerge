@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## A machine comes into a run under way (docs/milestones/online-runs.md, step 4), on the real game
-## (tests/support/into_run.gd): in a fight with players far apart, while a boss is introduced, while a run's world waits
+## (tests/support/into_run.gd): in a fight with players far apart, in a passage, while a boss is introduced and fought, while the game is paused, as the run is lost, while a run's world waits
 ## for its screens, and in a hub the party then leaves for a run. Whatever stands on the host stands there too, every
 ## tick after is the host's, and the HUD was told the same things.
 # unit-test-heavy
@@ -96,6 +96,74 @@ func test_while_a_boss_is_introduced() -> void:
 		return
 	_run.offer_run(120)
 	await _comes_in(func() -> void: check((_run.node("Flow").get(&"boss_intro") as BossIntroHold).opened, "the intro is open there too"))
+
+
+## A boss fought, its foes and shots about.
+func test_in_a_bosss_fight() -> void:
+	SessionRules.machine().boss_intros = 0
+	_run.seat(2)
+	var flow: Node = _run.node("Flow")
+	flow.set(&"run_id_to_play", &"wizard_trial")
+	EventBus.of(root).play_requested.emit(0)
+	if not _run.play_until(func() -> bool: return _boss_is_here(), "the boss"):
+		check_equal(_run.problems, PackedStringArray(), "the host's run")
+		return
+	_run.play(240)
+	_run.offer_run(180)
+	await _comes_in(func() -> void: check(_boss_is_here(), "the boss stands there too"))
+
+
+func _boss_is_here() -> bool:
+	return root.find_children("*", "Node2D", true, false).any(func(node: Node) -> bool: return node is Actor and (node as Actor).phases != null and not (node as Actor).is_down())
+
+
+## A wizard on a bridge between two rooms, one still behind.
+func test_in_a_passage() -> void:
+	_run.seat(2)
+	EventBus.of(root).play_requested.emit(0)
+	_run.play(30)
+	var flow: Node = _run.node("Flow")
+	var world: BiomeWorld = flow.get(&"biome") as BiomeWorld
+	(flow.call(&"get_wizard", 1) as Actor).set_local_place(world.bridge_rect(0).get_center())
+	_run.play(10)
+	_run.offer_run(180)
+	await _comes_in()
+
+
+## The pause menu's Online is where the code is: the game stands paused as the friend comes, and goes on after.
+func test_while_the_game_is_paused() -> void:
+	_run.seat(2)
+	EventBus.of(root).play_requested.emit(0)
+	_run.play(120)
+	EventBus.of(root).pause_requested.emit(0, 1)
+	_run.play(5)
+	check((_run.node("Tick") as IntoRun.TickScript).sim.is_stopped(), "paused")
+	_run.offer_run(60)
+	EventBus.of(root).pause_requested.emit(0, 0)
+	_run.more(60)
+	check(not (_run.node("Tick") as IntoRun.TickScript).sim.is_stopped(), "and let go")
+	await _comes_in(func() -> void: check((_run.node("Tick") as IntoRun.TickScript).sim.is_stopped(), "it stands paused there too"))
+	check(not (_run.node("Tick") as IntoRun.TickScript).sim.is_stopped(), "and goes on with the party")
+
+
+## Everybody falls just as the state is copied: every tick is the host's up to the party's return to its hub, which is
+## a recording of its own (tests/net/test_net_play.gd and tools/online_room.sh go on from there).
+func test_as_the_run_is_lost() -> void:
+	_run.seat(2)
+	EventBus.of(root).play_requested.emit(0)
+	_run.play(120)
+	var flow: Node = _run.node("Flow")
+	for seat in 2:
+		(flow.call(&"get_wizard", seat) as Actor).health.lose(1.0e6)
+	_run.play(2)
+	_run.offer_run(60)
+	for i in 1200:
+		_run.more(1)
+		if flow.get(&"mode") == &"hub":
+			break
+	_run.more(60)
+	check_equal(flow.get(&"mode"), &"hub", "lost, and back in the hub")
+	await _comes_in(func() -> void: check_equal(_run.node("Flow").get(&"mode"), &"run", "it came into the run as it was lost"))
 
 
 func test_while_a_run_s_world_waits_for_its_screens() -> void:

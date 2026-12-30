@@ -10,7 +10,7 @@ extends ColorRect
 ##   under it until it has gone (`follow`).
 ## Smooth (docs/STYLE.md): it comes down from above in COVER_FRAMES steps of STEP_SECONDS (0.1 s,
 ## by real time: drawing may use it) and goes back up the same way, by whole pixels, and turns
-## round where it is if it is wanted again on the way. It takes no input and holds nobody up: the
+## round where it is if it is wanted again on the way. It takes no input (but for the way into another's run, below) and holds nobody up: the
 ## next world starts the moment its work is done.
 ## A new world's first looks (its near pieces' ground, art and mists, its first draws: Feel's
 ## `world_settle.gd`, `view_settling_changed`) are drawn behind it (the owner, 2026-12-14: "add the work
@@ -23,7 +23,8 @@ extends ColorRect
 ## its screen speaks for (`Frames.screen_seats`: the seats played here, its bots' when no device plays
 ## one), and it goes up when the world goes (`world_waiting_changed` false).
 ## This machine on its way into another machine's run (`online_coming_in_changed`) holds it down too, the bar filling with
-## the way.
+## the way. That can take long, and nobody here plays yet: Back leaves for the main menu (`main_menu_requested`), and a
+## line under the bar says so.
 ## **The bar** fills as one: its first LOAD_SHARE from the load's units (`loading_progressed`: a
 ## load's, or how much of a departure's world is made, which Flow tells), its last part as the waiting looks drain
 ## (`view_settle_progressed`), the bar drawn easing toward that (FILL_SPEED), never jumping.
@@ -48,10 +49,13 @@ const LOAD_SHARE: float = 0.75
 ## it fades in or out (alpha a second).
 const FILL_SPEED: float = 1.5
 const BAR_FADE: float = 6.0
+const LEAVE_TEXT: String = "Press Esc or B to leave"
 
 var events: EventsScript = null
 var _label: Label = null
 var _bar: ProgressBar = null
+## How to give up on the way into another's run; its place is kept, so nothing moves as it comes.
+var _leave: Label = null
 ## Whether a load wants it, a departure's cover is wanted, and the departure's darkening is black.
 var _loading: bool = false
 var _departing: bool = false
@@ -109,6 +113,12 @@ func _init() -> void:
 	_bar.add_theme_stylebox_override("background", back)
 	_bar.add_theme_stylebox_override("fill", fill)
 	column.add_child(_bar)
+	_leave = Label.new()
+	_leave.text = LEAVE_TEXT
+	_leave.theme_type_variation = &"MenuPrompt"
+	_leave.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_leave.modulate.a = 0.0
+	column.add_child(_leave)
 	set_process(false)
 
 
@@ -130,6 +140,14 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	advance(delta)
+
+
+## Back, on the way into another's run: whoever waits here gives it up.
+func _input(event: InputEvent) -> void:
+	if not _coming_in or events == null or not is_down() or not event.is_action_pressed(&"ui_cancel"):
+		return
+	get_viewport().set_input_as_handled()
+	events.main_menu_requested.emit(0)
 
 
 func _on_started() -> void:
@@ -245,6 +263,7 @@ func advance(delta: float = STEP_SECONDS) -> void:
 		visible = false
 		_bar.visible = false
 		_bar.modulate.a = 0.0
+		_leave.modulate.a = 0.0
 		set_process(false)
 
 
@@ -285,6 +304,7 @@ func _want_changed() -> void:
 func _draw_bar(delta: float) -> void:
 	_filled = move_toward(_filled, maxf(_filled, progress()), FILL_SPEED * delta)
 	_bar.value = _filled
+	_leave.modulate.a = move_toward(_leave.modulate.a, 1.0 if _coming_in else 0.0, BAR_FADE * delta)
 	if _bar.visible:
 		_bar.modulate.a = move_toward(_bar.modulate.a, 1.0, BAR_FADE * delta)
 

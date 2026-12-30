@@ -211,8 +211,6 @@ const STANDING_WORDS: Dictionary[int, String] = {
 	RunKeeperScript.Standing.NEWER: "A newer version of the game saved in this slot.\nThis run is not saved.",
 	RunKeeperScript.Standing.FAILED: "The last save went wrong.\nThis room may be lost.",
 }
-## Said under the code in a run: others come in in the hub only.
-const ONLINE_IN_RUN: String = "They can join when you are back in the hub."
 const OVERLINE: String = "PAUSED"
 ## How long the card takes to ease to a new page's height (Smooth), and the most a frame moves it on:
 ## a slow frame still shows at least 3 frames of it.
@@ -1036,7 +1034,6 @@ func _show_run(next: Page) -> void:
 	# Another machine's game is not this one's to open.
 	_online.visible = next == Page.MAIN and host
 	_room.visible = next == Page.ONLINE
-	_room.note = ONLINE_IN_RUN if _in_run else ""
 	_close_room.visible = next == Page.ONLINE and _room.is_open()
 	# One alone has Main menu: "Leave game" would read as the way to stop for today (the run is kept there).
 	_leave.visible = next == Page.MAIN and _players_here() > 1

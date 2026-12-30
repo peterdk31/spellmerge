@@ -52,8 +52,8 @@ extends RefCounted
 ##
 ## **Its cost:** one pause of the game that is copied, so the copy is made natively where the module is (`Taker`).
 ##
-## It runs in tests, tools, replays and later the netcode, never in a normal build's tick. The
-## bytes a join sends are the netcode's (a strict decoder; scripts and content checked by path).
+## It runs in tests, tools, replays and later the netcode, never in a normal build's tick. As bytes for
+## another machine it is `StateWriter`'s and `StateReader`'s.
 
 const ActorsScript := preload("res://core/actors/actors.gd")
 

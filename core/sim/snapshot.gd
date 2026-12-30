@@ -50,6 +50,8 @@ extends RefCounted
 ## A problem (a member that cannot be saved, a reference to a node nothing names, a body missing)
 ## is named with its path and the fix, as the walker names them.
 ##
+## **Its cost:** one pause of the game that is copied, so the copy is made natively where the module is (`Taker`).
+##
 ## It runs in tests, tools, replays and later the netcode, never in a normal build's tick. The
 ## bytes a join sends are the netcode's (a strict decoder; scripts and content checked by path).
 
@@ -146,6 +148,9 @@ class Body:
 	var added: Array = []
 
 
+## Whether every copy is made in GDScript, for the tests that compare the native one with it.
+static var reference: bool = false
+
 ## Each area's state by name, in the order taken (an `Obj`).
 var areas: Dictionary[String, Variant] = {}
 ## How to make each body again, in the order taken.
@@ -159,8 +164,13 @@ var problems: PackedStringArray = PackedStringArray()
 static func take(of_areas: Dictionary, world: Node = null) -> Snapshot:
 	assert(not SimDoors.watched or SimDoors.called(&"Snapshot.take"))
 	var snapshot := Snapshot.new()
-	var taker := Taker.new(snapshot, of_areas, world)
-	taker.take_all()
+	Taker.new(snapshot, of_areas, world).take_all()
+	if not snapshot.problems.is_empty():
+		# Something cannot be saved: taken once more, with the path of each.
+		snapshot = Snapshot.new()
+		var naming := Taker.new(snapshot, of_areas, world)
+		naming.with_paths = true
+		naming.take_all()
 	return snapshot
 
 
@@ -206,6 +216,10 @@ static func _problem(into: PackedStringArray, path: String, what: String, fix: S
 ## Takes a snapshot: walks each area once, by the walker's plan.
 class Taker:
 	extends RefCounted
+	## Whether a problem is named by its whole path. Off for the first take: making them cost more than the copy.
+	var with_paths: bool = false
+	## Whether the native copy knows the records' scripts (one kernel for the whole game).
+	static var _forms_handed: bool = false
 	var _snapshot: Snapshot
 	var _areas: Dictionary
 	var _world: Node
@@ -278,13 +292,20 @@ class Taker:
 					# A typed array of plain values: copied whole.
 					return items.duplicate(true)
 				var list := _list_of(items)
+				var into: Array = list.items
+				# Empty slots (most of a carrier's rows) are null in the copy as it is made.
+				into.resize(items.size())
+				if _all_empty(items):
+					return list
 				for i in items.size():
-					list.items.append(_value("%s[%d]" % [path, i], items[i], holder))
+					var item: Variant = items[i]
+					if item != null:
+						into[i] = _value("%s[%d]" % [path, i] if with_paths else path, item, holder)
 				return list
 			TYPE_DICTIONARY:
 				var table := _table_of(value as Dictionary)
 				for key: Variant in table.keys:
-					table.values.append(_value("%s[%s]" % [path, str(key)], (value as Dictionary)[key], holder))
+					table.values.append(_value("%s[%s]" % [path, str(key)] if with_paths else path, (value as Dictionary)[key], holder))
 				return table
 			TYPE_CALLABLE, TYPE_SIGNAL, TYPE_RID:
 				Snapshot._problem(_snapshot.problems, path, "holds a %s" % type_string(typeof(value)), "add it to DERIVED, it is set up again, not saved")
@@ -312,13 +333,19 @@ class Taker:
 			TYPE_ARRAY:
 				var items: Array = value
 				var list := _list_of(items)
+				var into: Array = list.items
+				into.resize(items.size())
+				if _all_empty(items):
+					return list
 				for i in items.size():
-					list.items.append(_ref("%s[%d]" % [path, i], items[i]))
+					var item: Variant = items[i]
+					if item != null:
+						into[i] = _ref("%s[%d]" % [path, i] if with_paths else path, item)
 				return list
 			TYPE_DICTIONARY:
 				var table := _table_of(value as Dictionary)
 				for key: Variant in table.keys:
-					table.values.append(_ref("%s[%s]" % [path, str(key)], (value as Dictionary)[key]))
+					table.values.append(_ref("%s[%s]" % [path, str(key)] if with_paths else path, (value as Dictionary)[key]))
 				return table
 		return _value(path, value, null)
 
@@ -364,6 +391,10 @@ class Taker:
 			return keep
 		var number: int = _numbers.size()
 		_numbers[id] = number
+		# Told before it may be idle: most of a carrier's rows are, and the native copy makes the next ones itself.
+		var kernel: Object = null
+		if not with_paths and not Snapshot.reference:
+			kernel = StateWalk.kernel_for(object, script)
 		if StateWalk.says_idle(script) and bool(object.call(&"idle")):
 			var idle := Idle.new()
 			idle.of = script
@@ -378,29 +409,47 @@ class Taker:
 				record.path = (holder as Node).get_path_to(node)
 			if node is Node2D:
 				record.position = StateWalk.position_of(node as Node2D, script)
+		_members_into(record.values, path, object, script, kernel)
+		if root and StateWalk.is_body(object):
+			for added: Node in StateWalk.added_in_play(node):
+				if not _numbers.has(added.get_instance_id()):
+					record.added.append(_object("%s/%s" % [path, node.get_path_to(added)] if with_paths else path, added, node))
+		return record
+
+	## The state members of `object` (of `script`), each as the snapshot keeps it, into `values`. Natively with
+	## `kernel` (`StateCopier`, native/src/state_copy.cpp: change one and you change the other), which hands back
+	## what is not plain data.
+	func _members_into(values: Array, path: String, object: Object, script: Script, kernel: Object) -> void:
+		if kernel != null:
+			if not _forms_handed:
+				_forms_handed = true
+				kernel.call(&"state_forms", Obj, List, Table, Idle, Seen)
+			if kernel.call(&"state_copy", self, object, script, values, _numbers):
+				return
 		var plan: Array = StateWalk.plan(script)
 		var names: Array = plan[0]
 		var how: PackedByteArray = plan[1]
 		for i in names.size():
 			var name: StringName = names[i]
 			var member: Variant = object.get(name)
-			var at: String = "%s.%s" % [path, name]
+			var at: String = "%s.%s" % [path, name] if with_paths else path
 			match how[i]:
 				StateWalk.REF:
-					record.values.append(_ref(at, member))
+					values.append(_ref(at, member))
 				StateWalk.SPARE:
 					var spares := _list_of(member as Array)
 					spares.spares = (member as Array).size()
-					record.values.append(spares)
+					values.append(spares)
 				StateWalk.PLAIN, StateWalk.PACKED:
-					record.values.append(_copy(member))
+					values.append(_copy(member))
 				_:
-					record.values.append(_value(at, member, object))
-		if root and StateWalk.is_body(object):
-			for added: Node in StateWalk.added_in_play(node):
-				if not _numbers.has(added.get_instance_id()):
-					record.added.append(_object("%s/%s" % [path, node.get_path_to(added)], added, node))
-		return record
+					values.append(_value(at, member, object))
+
+	## Whether `items` holds nothing but empty slots (a typed array of values has none).
+	static func _all_empty(items: Array) -> bool:
+		if items.is_typed() and items.get_typed_builtin() != TYPE_OBJECT:
+			return items.is_empty()
+		return items.count(null) == items.size()
 
 	## A value as the snapshot keeps it: a packed array in a buffer of its own.
 	static func _copy(value: Variant) -> Variant:

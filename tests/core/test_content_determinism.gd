@@ -19,6 +19,7 @@ const TestLevel := preload("res://tests/support/card_level.gd")
 const ContentFight := preload("res://tests/core/content_fight.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const BiomeFight := preload("res://tests/support/biome_fight.gd")
+const SnapshotSame := preload("res://tests/support/snapshot_same.gd")
 
 ## Ticks a fight runs (five seconds of game).
 const TICKS: int = 300
@@ -294,7 +295,7 @@ func _play(kind: StringName, resource: Resource, holes: Array[Rect2], at: int, k
 		fight.step()
 		run.capture(fight.areas())
 		if i == at:
-			snapshot = Snapshot.take(fight.areas(), fight.world)
+			snapshot = SnapshotSame.take(fight.areas(), fight.world)
 	var casts: int = fight.item_casts if kind == ContentFight.ITEM else fight.wizard_casts
 	fight.free_all()
 	return [run, snapshot, casts, fight.falls]

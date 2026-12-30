@@ -40,6 +40,7 @@ const FeelScript := preload("res://gameplay/feel/feel.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const CoopScript := preload("res://gameplay/coop/coop.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
+const SnapshotSame := preload("res://tests/support/snapshot_same.gd")
 
 ## The tick the scripted run's "HUD" rebuilds staff 0 (a command), mid-run while the wizard stands:
 ## a downed body's requests are refused (items I7b), so `record` says so if the wizard is down at
@@ -261,7 +262,7 @@ func record(start: StringName, bots: int, scripted: int, into: Desync) -> Replay
 			tick.settle()
 		_capture(into)
 		if i == snapshot_at:
-			snapshot = Snapshot.take(areas(), _root)
+			snapshot = SnapshotSame.take(areas(), _root)
 			if at_snapshot.is_valid():
 				at_snapshot.call()
 		if at_tick.is_valid():

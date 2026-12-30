@@ -200,7 +200,7 @@ func test_its_sounds_a_silent_move_a_choice_and_cancel_a_back() -> void:
 	sounds.clear()
 	await process_frame
 	(_menu.get_node("%Cancel") as Button).pressed.emit()
-	check_equal(sounds, [UiSounds.BACK], "Cancel is a back, and Host's focus after it no move")
+	check_equal(sounds, [UiSounds.BACK], "Cancel is a back, and Join's focus after it no move")
 
 
 func test_the_benchmark_button_adds_the_benchmark_runner() -> void:

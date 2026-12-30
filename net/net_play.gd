@@ -14,12 +14,14 @@ extends Node
 ## hub that machines come to and go from, or one run of two) are two things, kept apart: a
 ## platform's own lobbies would be another way into the same party.
 ##
-## - **A party opened** (the hub's altar, `online_open_requested`): this machine's party is opened
-##   to other machines, through a room. MAKING, then CODE with the room's code, for the others
-##   to type. The party
-##   plays on as it was; nothing of the game changes until a machine joins. Asked again, the
-##   code is said again (A is also a wizard's dash: a second press must not close the room).
-## - **By hand** (the main menu's Host, `online_host_requested`): CODE with this machine's code;
+## - **A party opened** (Online, in the pause menu or on the start screen: `online_open_requested`):
+##   this machine's party is opened to other machines, through a room. MAKING, then CODE with the
+##   room's code, for the others to type. The party plays on as it was; nothing of the game changes
+##   until a machine joins. How the room itself stands is told apart from that (`online_room_changed`):
+##   it runs out, is opened anew (`online_code_requested`) or closed (`online_close_requested`) while
+##   the machines already in play on.
+## - **By hand** (`online_host_requested`; no menu asks it any more, the owner, 2026-12-30: the developers' tools and
+##   tests link two processes so, tools/online_pair.sh): CODE with this machine's code;
 ##   the code that comes back is given with `online_answer_requested`: LINKING.
 ## - **Joining** (`online_join_requested` with what the player typed or pasted): the first way
 ##   in whose handshake takes the text (a machine's code, by hand: CODE; anything else is for
@@ -129,6 +131,8 @@ var ready_steps: int = READY_S * Engine.physics_ticks_per_second
 var phase: StringName = OFF
 var code: String = ""
 var reason: StringName = &""
+## How this party's room stands (`online_room_changed`'s states). Read only.
+var room: StringName = EventsScript.ROOM_SHUT
 var facts: Dictionary = {}
 ## The session, from the first link until the other machines are gone: the host's (`NetHost`,
 ## with its guest machines) or the client's (`NetClient`). Read only.
@@ -143,6 +147,8 @@ var _hosting: bool = false
 ## leaves), false for one run two machines start together (a hub, by hand). Whatever the way in.
 var _party: bool = false
 var _handshake: NetHandshake = null
+## The seconds the room's code still worked at the last look: more now means it was renewed.
+var _left_s: int = -1
 ## The host's: the seat that asked, and the run it records (null: none).
 var _starter: int = 0
 var _replay: Replay = null
@@ -185,6 +191,8 @@ func _ready() -> void:
 		return
 	events.online_host_requested.connect(_on_host_requested)
 	events.online_open_requested.connect(_on_open_requested)
+	events.online_code_requested.connect(_on_code_requested)
+	events.online_close_requested.connect(_on_close_requested)
 	events.online_join_requested.connect(_on_join_requested)
 	events.online_answer_requested.connect(_on_answer_requested)
 	events.online_leave_requested.connect(_on_leave_requested)
@@ -270,21 +278,79 @@ func _on_join_requested(_player: int, typed: String) -> void:
 	_begin(false, false, found, typed)
 
 
-## The altar: this party's room is opened; asked again, its code is said again.
+## This party's room is opened; asked again while it is open, it is told again.
 func _on_open_requested(player: int) -> void:
-	if _hosting and _party and phase == CODE:
-		_show(CODE)
-		_say_room()
+	if _has_room():
+		_tell_room(room)
+	else:
+		_open_room(player)
+
+
+## A new code: the room is closed and another opened. The machines in the run stay in it.
+func _on_code_requested(player: int) -> void:
+	if _has_room():
+		_shut_room()
+	_open_room(player)
+
+
+func _on_close_requested(_player: int) -> void:
+	if not _has_room():
 		return
+	_shut_room()
+	if _host == null:
+		_show(OFF)
+
+
+## Whether this party's room is open, or being opened.
+func _has_room() -> bool:
+	return _hosting and _party and _handshake != null
+
+
+func _open_room(player: int) -> void:
 	# Not under a replay (one played back, or another machine's run): that party is not this one's.
 	if frames.is_playing():
 		return
-	if phase == ENDED:
+	if _host != null:
+		if not _party:
+			return
+		_handshake = _handshake_for(THROUGH_ROOM)
+		var why: NetWhy = _handshake.offer()
+		if why != null:
+			_room_gone(why)
+		else:
+			_tell_room(EventsScript.ROOM_MAKING)
+		return
+	if phase == ENDED or (_hosting and _party):
 		phase = OFF
 	if phase != OFF and phase != FAILED:
 		return
 	_starter = player
 	_begin(true, true, _handshake_for(THROUGH_ROOM), "")
+
+
+## The room is closed; the machines already in stay.
+func _shut_room() -> void:
+	_handshake.close()
+	_handshake = null
+	code = ""
+	_tell_room(EventsScript.ROOM_SHUT)
+	if _host == null:
+		_say_line()
+
+
+## The room closed by itself, or never opened: `why`. The machines already in stay.
+func _room_gone(why: NetWhy) -> void:
+	_handshake = null
+	code = ""
+	_tell(why)
+	_tell_room(EventsScript.ROOM_GONE, why.name)
+
+
+## The room stands as `now`, said on the bus.
+func _tell_room(now: StringName, why: StringName = &"") -> void:
+	room = now
+	_left_s = _handshake.left_s() if _handshake != null else -1
+	events.online_room_changed.emit(room, code, _left_s, why)
 
 
 ## Hosting or joining was asked for, through `handshake`: it begins.
@@ -307,6 +373,8 @@ func _begin(hosting: bool, party: bool, handshake: NetHandshake, typed: String) 
 	# gamepad wants the seat. (A joining machine's devices are seated by the host, once linked.)
 	if hosting and input.joined_count() == 0:
 		input.join(InputManagerScript.KEYBOARD, true)
+	if party:
+		_tell_room(EventsScript.ROOM_MAKING)
 	_show(MAKING)
 
 
@@ -352,16 +420,28 @@ func _step_handshake() -> void:
 	if _handshake.problem() != null:
 		if _host != null and not _host.guests.is_empty():
 			# A room that closed under a run: the run plays on, and nobody else joins.
-			_handshake = null
-			code = ""
+			_room_gone(_handshake.problem())
+		elif _party and _handshake.problem().name == OnlineWhy.CODE_RAN_OUT:
+			# Nobody came: nothing went wrong, and the game on the screen is not told of it.
+			_room_gone(_handshake.problem())
+			_say_line()
+			_show(OFF)
 		else:
 			_fail(_handshake.problem())
 		return
-	if phase == MAKING and _handshake.code() != "":
+	if code == "" and _handshake.code() != "":
 		code = _handshake.code()
-		_show(CODE)
+		if phase == MAKING:
+			_show(CODE)
 		if _party:
-			_say_room()
+			_tell_room(EventsScript.ROOM_OPEN)
+			if _host == null:
+				_say_room()
+	elif _party and code != "":
+		var left: int = _handshake.left_s()
+		if left > _left_s:
+			_tell_room(EventsScript.ROOM_OPEN)
+		_left_s = left
 	var link: NetLink = _handshake.next_link()
 	if link == null:
 		return
@@ -634,6 +714,8 @@ func _fail(why: NetWhy) -> void:
 		_say_line()
 	_let_go()
 	_tell(why)
+	if _hosting and _party:
+		_tell_room(EventsScript.ROOM_GONE, why.name)
 	_show(FAILED, why)
 
 
@@ -657,6 +739,8 @@ func _let_go() -> void:
 		_client.link.close()
 		_client.release_devices(true)
 		_client = null
+	if room != EventsScript.ROOM_SHUT:
+		_tell_room(EventsScript.ROOM_SHUT)
 
 
 ## The phase is `now`, said on the bus with why (null: nothing to say).

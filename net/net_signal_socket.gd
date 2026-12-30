@@ -4,7 +4,7 @@ extends RefCounted
 ## whole text messages out and in, polled when it is read, as `NetRtcLink` is. `NetSignalHandshake`
 ## knows only this; the tests give it one of their own.
 ##
-## - **Nothing connects until `open`** (a host opened the altar, or a player pressed Join online),
+## - **Nothing connects until `open`** (a host opened its room, or a player pressed Join online),
 ##   and only to the address it is handed, which is `NetSignal.URL` in the game.
 ## - **What arrives is untrusted:** a packet that is not text, is empty, is longer than
 ##   `NetSignal.MAX_CHARS`, or holds anything but plain printable characters closes the socket,

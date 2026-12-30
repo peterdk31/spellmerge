@@ -156,6 +156,8 @@ const JOIN: StringName = &"join"
 
 ## The kind of device of `player` changed: the glyphs for that player must be drawn again.
 signal glyph_kind_changed(player: int)
+## The seat of `was`, an unplugged gamepad it waited for, is played on by `now`.
+signal device_replaced(was: int, now: int)
 
 ## The Events bus. Only tests set this, before adding the node, to use their own
 ## bus; otherwise the "Events" autoload is used.
@@ -926,7 +928,10 @@ func _wait(player: int) -> void:
 ## place, or the keyboard): the game is asked to go on.
 func _take_back(player: int, device: int) -> void:
 	_waiting[player] = false
+	var was: int = _devices[player]
 	_devices[player] = device
+	if was != device:
+		device_replaced.emit(was, device)
 	if device == KEYBOARD:
 		_keyboard_provisional = false
 		_pad_kind[player] = GlyphsScript.Kind.GAMEPAD

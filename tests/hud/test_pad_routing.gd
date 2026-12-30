@@ -57,7 +57,6 @@ func before_each() -> void:
 	_spots.set_spot(1, Vector2(800, 380))
 	SeatSpots.publish(_hud.get_viewport(), _spots)
 	_sent.clear()
-	_bus.online_open_requested.connect(func(seat: int) -> void: _note(&"online", seat))
 	_bus.item_take_requested.connect(func(seat: int, _item: int) -> void: _note(&"take", seat))
 	_bus.boss_join_requested.connect(func(seat: int) -> void: _note(&"join", seat))
 	_bus.run_requested.connect(func(seat: int) -> void: _note(&"run", seat))
@@ -93,36 +92,28 @@ func _away_offer(seat: int) -> void:
 	_bus.rewards_waiting_changed.emit(seat, [{"offer": 3, "here": false, "lying": false, "choices": choices}] as Array[Dictionary])
 
 
-## Regression: Space is `staff_1` and `accept` on the keyboard, so a cast opened the online room at the
-## altar and an offer rolled while away. A in play is the pickup key alone.
+## Regression: Space is `staff_1` and `accept` on the keyboard, so a cast opened an offer rolled while
+## away. A in play is the pickup key alone.
 func test_a_cast_opens_nothing_and_the_pickup_key_does() -> void:
-	_bus.altar_changed.emit(0b01)
 	_away_offer(1)
 	_frame()
-	_tap(0, &"accept")
 	_tap(1, &"accept")
 	_frame()
-	check(not _sent.has(&"online"), "accept alone at the altar opens no room")
-	check(not _hud.get_reward(1).is_open(), "nor an offer lying nowhere")
-	_tap(0, &"take")
+	check(not _hud.get_reward(1).is_open(), "accept alone opens no offer lying nowhere")
 	_tap(1, &"take")
 	_frame()
-	check_equal(_sent.get(&"online", []), [0], "the pickup key at the altar opens the room")
-	check(_hud.get_reward(1).is_open(), "and the offer lying nowhere")
+	check(_hud.get_reward(1).is_open(), "the pickup key does")
 
 
-## Regression: A opened an offer rolled while away and the online room with nothing on screen saying
-## so. A prompt says it, in the seat's own A glyph.
+## Regression: A opened an offer rolled while away with nothing on screen saying so. A prompt says it, in the seat's own A glyph.
 func test_a_lying_nowhere_has_its_prompt() -> void:
-	_bus.altar_changed.emit(0b01)
 	_away_offer(1)
 	for i in 20:
 		_frame()
 	var prompts: BossJoinPromptsScript = _hud.get_boss_join_prompts()
-	check_equal(_hud.take_owner(0), HudScript.Take.ALTAR, "seat 0's A is the altar's")
-	check_equal(prompts.showing(0), BossJoinPromptsScript.NOTE, "and its prompt says so")
-	check_equal(prompts.prompt_of(0).row().words(), "%s %s" % [HudScript.ALTAR_VERB, HudScript.ALTAR_NAME], "in words")
+	check_equal(_hud.take_owner(0), HudScript.Take.NONE, "seat 0's A does nothing here")
 	check_equal(_hud.take_owner(1), HudScript.Take.AWAY, "seat 1's A opens its offer")
+	check_equal(prompts.showing(1), BossJoinPromptsScript.NOTE, "and its prompt says so")
 	check_equal(prompts.prompt_of(1).row().words(), "%s %s" % [HudScript.AWAY_VERB, HudScript.AWAY_NAME], "in words")
 	_bus.item_near_changed.emit(1, ITEM, Vector2(40, 40), ITEM_VIEW)
 	for i in 20:
@@ -137,7 +128,7 @@ func test_each_seat_s_note_follows_its_own_wizard() -> void:
 	var spots: SeatSpots = _spots
 	var layer: Transform2D = _hud.transform.affine_inverse()
 	var prompts: BossJoinPromptsScript = _hud.get_boss_join_prompts()
-	_bus.altar_changed.emit(0b01)
+	_away_offer(0)
 	_away_offer(1)
 	for step in 3:
 		var walk := Vector2(30.0 * step, -10.0 * step)

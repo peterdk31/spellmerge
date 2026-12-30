@@ -27,7 +27,7 @@ const ANY_ELEMENT: Array[StringName] = []
 ## What it is to the game's rules (props W8c; self-contained: a thing says what it is, a room only
 ## places it): empty for a prop the rules know nothing of (most; every one of them stands in the
 ## hub's prop yard), else a name the rules read (`run_start`: the teleporter stone the hub's rules
-## light and start a run from; `party_altar`: where a seat opens the party to other machines).
+## light and start a run from).
 ## A prop with a role never stands in the yard, so a new role is added with the rule that reads it.
 ## `guide` (ROLE_GUIDE): the hub's Runekeeper, whose pulses wake the island and who talks
 ## (docs/milestones/hub-awakening.md).

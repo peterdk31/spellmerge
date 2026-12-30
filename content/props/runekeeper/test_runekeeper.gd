@@ -19,7 +19,7 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const PropNames := preload("res://tests/content/props/prop_names.gd")
 const KEEPER: PropBase = preload("res://content/props/runekeeper/runekeeper.tres")
 const FIRE_PIT: PropBase = preload("res://content/props/fire_pit/fire_pit.tres")
-const ALTAR: PropBase = preload("res://content/props/hub_altar/hub_altar.tres")
+const GONG: PropBase = preload("res://content/props/run_switch/run_switch.tres")
 
 ## Steps a second (the fixture's STEP is 1/16 s).
 const PER_SECOND: int = 16
@@ -319,16 +319,16 @@ func test_the_third_pulse_sends_both_rings_on_one_tick_and_wakes_it() -> void:
 
 
 ## The rings touch nothing else that matters ("The awakening"): in a test room with a fire pit, the
-## hub's altar and a dummy all inside ring 1, rings 1 and 2 change nobody's state, and ring 3's fire
+## hub's gong and a dummy all inside ring 1, rings 1 and 2 change nobody's state, and ring 3's fire
 ## lights the fire pit while its void changes nothing.
 func test_no_ring_changes_another_prop_but_the_fire_ring_lights_the_fire_pit() -> void:
 	var keeper: Actor = _keeper()
 	var pit: Actor = _world.add(PropBody.make(FIRE_PIT), Vector2(70, 0))
-	var altar: Actor = _world.add(PropBody.make(ALTAR), Vector2(-70, 10))
+	var gong: Actor = _world.add(PropBody.make(GONG), Vector2(-70, 10))
 	var dummy: Actor = _wizard(Vector2(0, 60))
 	var pit_hits: Array[StringName] = []
 	pit.damaged.connect(func(_by: int, _amount: float, hit: StringName) -> void: pit_hits.append(hit))
-	var altar_state: StringName = _state(altar)
+	var gong_state: StringName = _state(gong)
 	_wake_to(keeper, &"roused")
 	check_equal(pit_hits, [&"", &""] as Array[StringName], "rings 1 and 2 reach the fire pit")
 	check_equal(_state(pit), &"unlit", "and leave it unlit")
@@ -337,7 +337,7 @@ func test_no_ring_changes_another_prop_but_the_fire_ring_lights_the_fire_pit() -
 	check_equal(_state(keeper), &"awake", "awake")
 	check(pit_hits.has(&"fire") and pit_hits.has(&"void"), "ring 3's void and fire reach it (%s)" % [pit_hits])
 	check_equal(_state(pit), &"lit", "and the fire lights it")
-	check_equal(_state(altar), altar_state, "the altar's state is as it was")
+	check_equal(_state(gong), gong_state, "the gong's state is as it was")
 	check_equal(dummy.health.health, 100.0, "the dummy is not hurt")
 	check_equal(_statuses(dummy), [] as Array[StringName], "nor has a status")
 
@@ -353,7 +353,7 @@ func _areas() -> Dictionary:
 	return areas
 
 
-## Three hits on a Runekeeper (with a fire pit and the hub's altar inside its rings) from a fresh world:
+## Three hits on a Runekeeper (with a fire pit and the hub's gong inside its rings) from a fresh world:
 ## [its hashes, the snapshot taken after step `at` (null for none), its state then], the hits on the
 ## steps `hit_at`. Played on from `snapshot` instead when given, from the step after `at`.
 func _play(at: int = -1, snapshot: Snapshot = null, hit_at: Array[int] = HIT_AT) -> Array:
@@ -361,7 +361,7 @@ func _play(at: int = -1, snapshot: Snapshot = null, hit_at: Array[int] = HIT_AT)
 	_world = _fresh()
 	var keeper: Actor = _keeper()
 	_world.add(PropBody.make(FIRE_PIT), Vector2(70, 0))
-	_world.add(PropBody.make(ALTAR), Vector2(-60, 20))
+	_world.add(PropBody.make(GONG), Vector2(-60, 20))
 	var run := Desync.new()
 	var taken: Snapshot = null
 	var state: StringName = &""

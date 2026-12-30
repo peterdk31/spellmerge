@@ -5,7 +5,7 @@
 #
 # The real game twice (headless), as two machines of two players each would play it (online lobby
 # L2, docs/milestones/online-lobby.md; tests/net/online_runner.gd with --signal): the host presses
-# Play, opens a room at the hub's altar and hands over its code; the other joins by it through
+# Play, opens a room in the hub (Online) and hands over its code; the other joins by it through
 # the room server (server/signal/local.js, started here on a free port: the same rooms as the
 # deployed one) and is put into the host's hub; all four walk onto the stone, a run starts and is
 # fought. The host plays `ticks` ticks (1500) with the joining process and passes when every hash

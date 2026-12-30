@@ -70,7 +70,7 @@ func _strip(menu: Control) -> void:
 	var strip: Image = Image.create_empty(SMALL.x * ACROSS, SMALL.y * rows, false, Image.FORMAT_RGB8)
 	for i in ACROSS * rows:
 		if i == 2:
-			(menu.get_node("%Host") as Button).grab_focus()
+			(menu.get_node("%Join") as Button).grab_focus()
 		if i == ACROSS:
 			(menu.get_node("%Play") as Button).pressed.emit()
 			((menu.get("picker") as Control).call("cards")[0] as Button).pressed.emit()

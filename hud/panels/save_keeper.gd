@@ -102,7 +102,7 @@ func bind(bus: EventsScript, frames_service: FramesScript, registry_service: Reg
 		run = RunKeeperScript.new()
 		run.name = "RunKeeper"
 		add_child(run)
-	run.bind(events, frames, slots)
+	run.bind(events, frames, slots, registry)
 	if events == null:
 		return
 	# Sent by the HUD itself, outside the steps: heard at once.

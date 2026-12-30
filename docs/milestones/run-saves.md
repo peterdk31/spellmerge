@@ -171,3 +171,4 @@ Small questions decided while building, by the owner's words above:
 - **A newer version's save is never written over** by an older one still open: the older one says once that this run is not saved. Newer means the format's version (`RunFile.FORMAT`, `RunCheckpoint.VERSION`), not the build.
 - **Agreeing to overwrite a slot, or to host from it, deletes its run whatever version wrote it**: the player was asked.
 - **B on the selector of a joining player, the only one on its machine,** goes to the main menu, as any last seat let go.
+- **A run with a developer command in it is saved too**, and goes on as one (no deeds, no Runedust), since a teleport from the map counts as such a command and anybody makes one. Only the developer menu's trial runs are not saved.

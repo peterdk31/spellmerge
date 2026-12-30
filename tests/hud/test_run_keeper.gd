@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## The keeper of the run in play (hud/panels/run_keeper.gd; run saves RS5): written after the steps a little at a
-## time and whole or not at all, by a used slot alone, never for a replay or a dev run; gone with the run's end,
+## time and whole or not at all, by a used slot alone, never for a replay or a trial run; gone with the run's end,
 ## which is counted once and its Runedust paid once through a stop at any moment.
 
 const EventsScript := preload("res://core/events/events.gd")
@@ -151,18 +151,29 @@ func test_nobody_listens_with_no_used_slot() -> void:
 	check(not _bus.run_checkpoint_told.has_connections(), "nor for a guest")
 
 
-func test_no_replay_and_no_dev_run_is_kept() -> void:
+func test_no_replay_and_no_trial_run_is_kept() -> void:
 	_keeper.run.frames = own(PlayingFrames.new()) as FramesScript
 	_bus.run_checkpoint_told.emit(_run_in(2))
 	_keeper.run.frames = null
-	_bus.dev_run_marked.emit()
+	_bus.run_begun.emit(&"rake_trial", 1)
 	_bus.run_checkpoint_told.emit(_run_in(2))
 	_frames(200)
 	check_equal(_room(), -1, "neither")
+	check_equal(_keeper.run.standing(), _keeper.run.Standing.NONE, "and the pause menu says nothing")
 	_bus.hub_changed.emit(true)
+	_bus.run_begun.emit(&"crypt", 1)
 	_bus.run_checkpoint_told.emit(_run_in(2))
 	_frames(200)
 	check_equal(_room(), 2, "the next run is")
+
+
+## Anybody's teleport from the map marks the run a dev run (progression): found in a real browser, 2026-12-30.
+func test_a_run_with_a_teleport_from_the_map_is_kept() -> void:
+	_bus.run_begun.emit(&"crypt", 1)
+	_bus.dev_run_marked.emit()
+	_bus.run_checkpoint_told.emit(_run_in(2))
+	_frames(200)
+	check_equal(_room(), 2, "saved")
 
 
 func test_what_cannot_be_kept_leaves_the_one_before() -> void:

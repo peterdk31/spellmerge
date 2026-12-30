@@ -8,6 +8,7 @@ extends "res://tests/support/chamber_continue_suite.gd"
 const SaveKeeperScript := preload("res://hud/panels/save_keeper.gd")
 const SavedRunsScript := preload("res://hud/panels/saved_runs.gd")
 const MenuScript := preload("res://hud/menus/main_menu/main_menu.gd")
+const StartScreen := preload("res://tests/support/start_screen.gd")
 const PREFIX: String = "user://test_run_saved_slot_"
 
 var _slots: SaveSlots
@@ -125,7 +126,8 @@ func test_the_menu_goes_to_the_hub_with_a_run_it_cannot_read() -> void:
 	root.add_child(own(menu))
 	menu._on_play_pressed()
 	menu.picker.cards()[0].pressed.emit()
-	check(not menu.party.visible, "no party screen")
+	check_equal(menu.party.choice.to_be_had(), [null, null, null, null], "no wizard to pick on the start screen")
+	check(StartScreen.start(menu), "started all the same")
 	await process_frame
 	check_equal(flow.mode, FlowScript.MODE_HUB, "the hub")
 	check(_slots.run_of(0).exists(), "nothing is lost")

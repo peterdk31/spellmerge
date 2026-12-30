@@ -1,12 +1,17 @@
 extends Control
-## The party screen (run saves RS6, docs/milestones/run-saves.md, "Several players and online"): between the save
-## picker and a saved run, four spots (`party_spot.gd`) where players join and pick the wizard they play. The main
-## menu opens it and goes on with `started` (the run) or `closed` (the picker again). The rules are `PartyChoice`'s.
+## The start screen, called the party screen here (run saves RS6, docs/milestones/run-saves.md, "Several players and
+## online"): after every choice of a save (the owner, 2026-12-30: "You always see it after choosing a save, also for a
+## new game"), four spots (`party_spot.gd`) where players join and pick the wizard they play. The main
+## menu opens it and goes on with `started` (the saved run, or the hub) or `closed` (the picker again). The rules are `PartyChoice`'s.
 ##
 ## A device joins by its press to join (`InputManager`), each spot a seat; its seat then moves its spot alone. Left and
 ## right scroll, A picks, B goes back a step. Who chose the save has joined already; with one saved wizard it is
-## picked too, so one press starts. Once every player has picked, any of them starts: the devices take their
+## picked too, so one press starts. With no run in the save there is nothing to pick: each spot has a new wizard in its
+## seat's colour. Once every player has picked, any of them starts: the devices take their
 ## wizards' seats (`InputManager.take_seats`) and `started` tells who asked, by the new seat.
+##
+## The keyboard's first spot was given by the menu, not asked for: until a key or a click is made here, the first
+## gamepad to press takes it over (somebody alone who clicked Play and then takes the pad has one wizard, not two).
 ##
 ## Real time, drawing and menus only, outside the simulation.
 
@@ -24,6 +29,8 @@ const SEATS: int = 4
 const LEFT: float = 24.0
 const GAP: float = 6.0
 const TITLE: String = "Who plays?"
+## Said in the place of which run it is, with none in the save.
+const NO_RUN: String = "You start in the hub"
 const PICK: StringName = &"accept"
 const BACK: StringName = &"back"
 
@@ -85,16 +92,18 @@ func _init() -> void:
 	set_process(false)
 
 
-## The party of the saved run `saved`, `device` (who chose the save) joined on the first spot; every other device
+## The party of the saved run `saved` (null: none, everyone gets a new wizard), `device` (who chose the save) joined on the first spot; every other device
 ## presses to join.
 func open(saved: SavedRun, device: int = InputManagerScript.KEYBOARD) -> void:
 	if input == null:
 		input = get_node_or_null(^"/root/PlayerInput") as InputManagerScript
-	choice = PartyChoiceScript.new(saved.wizards.duplicate())
-	_which.text = "%s · %s" % [saved.where(), saved.kind()]
-	for spot: SpotScript in _spots:
-		spot.bind(input, registry)
-		spot.show_as(SpotScript.Shows.EMPTY, true)
+	var none: Array[KeptWizard] = []
+	choice = PartyChoiceScript.new(saved.wizards.duplicate() if saved != null else none)
+	_which.text = "%s · %s" % [saved.where(), saved.kind()] if saved != null else NO_RUN
+	for seat in SEATS:
+		_spots[seat].bind(input, registry)
+		_spots[seat].stand_for(seat if saved == null else SpotScript.NO_SEAT)
+		_spots[seat].show_as(SpotScript.Shows.EMPTY, true)
 	visible = true
 	modulate.a = 0.0
 	set_process(true)
@@ -106,11 +115,11 @@ func open(saved: SavedRun, device: int = InputManagerScript.KEYBOARD) -> void:
 	if input.is_virtual(device):
 		input.add_virtual_device(0)
 	else:
-		input.join_as(device, 0)
+		input.join_as(device, 0, true)
 	_join(0)
 	var first: int = _first_free()
 	_spots[0].picker.offer(choice.to_be_had(), first)
-	if saved.players() == 1:
+	if saved != null and saved.players() == 1:
 		choice.pick(0, first)
 	_show_all(true)
 
@@ -157,9 +166,13 @@ func step(delta: float) -> void:
 		one.advance(delta)
 
 
-## `device` pressed to join (`InputManager.join_asker`): the first free spot, the keyboard's too, which takes this
+## `device` pressed to join (`InputManager.join_asker`): a spot the keyboard was only given, else the first free spot, the keyboard's too, which takes this
 ## machine's first seat alone when it joins by itself.
 func _seat_device(device: int) -> void:
+	var given: int = input.take_provisional(device)
+	if given != InputManagerScript.NO_PLAYER:
+		_hear_from_now(given)
+		return
 	for seat in SEATS:
 		if not input.is_joined(seat):
 			input.join_as(device, seat)
@@ -169,6 +182,11 @@ func _seat_device(device: int) -> void:
 func _join(seat: int) -> void:
 	choice.join(seat)
 	_spots[seat].picker.forget()
+	_hear_from_now(seat)
+
+
+## What seat `seat` pressed before is no press here.
+func _hear_from_now(seat: int) -> void:
 	_steppers[seat].prime(input, seat)
 	_picks[seat] = input.get_press_count(seat, PICK)
 	_backs[seat] = input.get_press_count(seat, BACK)

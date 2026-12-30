@@ -26,6 +26,8 @@ const DUST_GAP: float = 2.0
 ## The most lines waiting (older ones are dropped past it).
 const MOST_WAITING: int = 6
 
+## How long a line stays (a line of its own kind may stay longer).
+var hold_seconds: float = HOLD_SECONDS
 ## The line showing ("" for none), its Runedust (0: none) and its age in seconds.
 var _words: String = ""
 var _dust: int = 0
@@ -70,7 +72,7 @@ func step(delta: float) -> void:
 	if _words == "":
 		return
 	_age += delta
-	if _age >= IN_SECONDS + HOLD_SECONDS + OUT_SECONDS:
+	if _age >= IN_SECONDS + hold_seconds + OUT_SECONDS:
 		if _waiting.is_empty():
 			_words = ""
 			visible = false
@@ -97,7 +99,7 @@ func _show(words: String, runedust: int) -> void:
 func _shown() -> float:
 	if _age < IN_SECONDS:
 		return ease(_age / IN_SECONDS, 0.4)
-	var out: float = _age - IN_SECONDS - HOLD_SECONDS
+	var out: float = _age - IN_SECONDS - hold_seconds
 	return 1.0 - clampf(out / OUT_SECONDS, 0.0, 1.0) if out > 0.0 else 1.0
 
 

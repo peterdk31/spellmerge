@@ -250,7 +250,7 @@ func _on_card_pressed(card: Button) -> void:
 			_make_fresh(slot)
 		return
 	if _replaces_run and (card as CardScript).saved != null:
-		_open_ask(card, "Slot %d has a run in progress. Hosting takes it away." % (slot + 1), "Host anyway")
+		_open_ask(card, "Slot %d has a run in progress. Hosting deletes it." % (slot + 1), "Host anyway")
 		return
 	_play_on(slot)
 

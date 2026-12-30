@@ -155,13 +155,15 @@ const COMMAND_SHAPES: PackedStringArray = [
 	"si",
 	"", "",
 	"i",
+	"",
 ]
 ## The commands only the host's seats may send (the developer menu's, the owner's of 2026-12-09: "In
 ## an online game, only the host's seats may use it"). The host drops them from a guest's frames
 ## (net/, `NetGuest`), so they never reach the game from another machine; the HUD opens the menu only
 ## where this machine's seats are the host's. The "Pause on big hits" switched in a run (`hit_stop_requested`,
-## the owner's of 2026-12-14) is the host's alone too: online, the host's rules apply to everyone.
-const HOST_ONLY: Array[StringName] = [&"dev_give_requested", &"dev_spawn_requested", &"hit_stop_requested", &"dev_run_requested"]
+## the owner's of 2026-12-14) is the host's alone too: online, the host's rules apply to everyone. So is giving the
+## run up, which ends it for all.
+const HOST_ONLY: Array[StringName] = [&"dev_give_requested", &"dev_spawn_requested", &"hit_stop_requested", &"dev_run_requested", &"run_give_up_requested"]
 
 var seat: int = 0
 var move: Vector2i = Vector2i.ZERO

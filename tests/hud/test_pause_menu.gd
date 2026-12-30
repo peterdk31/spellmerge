@@ -36,6 +36,7 @@ const InputManagerScript := preload("res://core/input/input_manager.gd")
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 ## Loaded when needed, not preloaded: this scene is also the "Hud" autoload (see test_radial_builder.gd).
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
+const RunKeeperScript := preload("res://hud/panels/run_keeper.gd")
 const HudScript := preload("res://hud/panels/panels.gd")
 const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
 const PauseMenuScript := preload("res://hud/menus/pause/pause_menu.gd")
@@ -2613,3 +2614,45 @@ func test_the_sim_rate_switch_is_saved_and_sent_for_the_next_run() -> void:
 	_settings()
 	check(_text_of("SimRate").ends_with("30 ticks a second (experimental): On"), "the saved choice shown: %s" % _text_of("SimRate"))
 	check_equal(_heard["SimRate"], [], "and nothing sent as it loads")
+
+
+func _words(node_name: String) -> String:
+	var label := _menu().find_child(node_name, true, false) as Label
+	return label.text if label.visible else ""
+
+
+## In a run the main page says what becomes of it, and lets it be given up, asked first (the owner, 2026-12-30).
+func test_a_run_is_given_up_after_a_question() -> void:
+	_setup(2)
+	var given: Array[int] = []
+	_bus.run_give_up_requested.connect(func(player: int) -> void: given.append(player))
+	_open()
+	check(not _names().has("GiveUp") and _words("Standing") == "", "out of a run neither")
+	_menu().close_menu()
+	_bus.run_begun.emit(&"crypt", 2)
+	for told: Array in [[RunKeeperScript.Standing.NOT_YET, "next room"], [RunKeeperScript.Standing.SAVED, "start of this room"], [RunKeeperScript.Standing.FAILED, "went wrong"]]:
+		_menu().run_standing = func() -> int: return told[0]
+		_open(1)
+		check(_words("Standing").contains(told[1]), "it says how the run stands: %s" % _words("Standing"))
+		_menu().close_menu()
+	_open(1)
+	_press(1, "GiveUp")
+	check_equal(_names(), ["KeepPlaying", "GiveUpNow"], "the question's answers")
+	check(_focused("KeepPlaying") and _words("GiveUpCost").contains("lost run"), "with its cost, Keep playing first")
+	_press(1, "KeepPlaying")
+	check(_focused("GiveUp") and given.is_empty(), "nothing done")
+	_press(1, "GiveUp")
+	_press(1, "GiveUpNow")
+	check_equal(given, [1], "given up")
+	check(not _menu().is_open(), "the game goes on to its end")
+	_bus.hub_changed.emit(true)
+	_open()
+	check_equal(_names(), MAIN_PAGE, "not in the hub")
+
+
+func test_a_guest_cannot_give_the_run_up() -> void:
+	_setup(1)
+	_bus.run_begun.emit(&"crypt", 2)
+	_menu().is_host = func() -> bool: return false
+	_open()
+	check_equal(_names(), MAIN_PAGE, "its host's to do")

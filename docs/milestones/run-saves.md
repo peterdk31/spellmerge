@@ -1,6 +1,6 @@
 # Run saves: leave a run and come back to it
 
-Status: RS1 (the checkpoint, its reader and its file), RS2 (chamber runs are told as they enter a room, and go on from that) RS3 (world runs the same) and RS4 (updates, wizards nobody took, another number of players) joining a run that is going, RS5 (the save keeper writes and takes away) and RS6 (the party screen, and Play going on with a saved run) built, 2026-12-30. RS7 (the card, the pause menu, giving up) is next, and RS5 to RS7 merge together. The owner, the same day: "Just build it, when the plan is ready", so every step is built in turn, each on top of the last, and small questions are decided under "Decided for the owner".
+Status: RS1 (the checkpoint, its reader and its file), RS2 (chamber runs are told as they enter a room, and go on from that) RS3 (world runs the same) and RS4 (updates, wizards nobody took, another number of players) joining a run that is going, RS5 (the save keeper writes and takes away), RS6 (the party screen, and Play going on with a saved run) and RS7 (the card, the pause menu, giving up) built, 2026-12-30. RS5 to RS7 merge together. Only RS8 (continuing as an online host) is left, and it waits. The owner, the same day: "Just build it, when the plan is ready", so every step is built in turn, each on top of the last, and small questions are decided under "Decided for the owner".
 
 ## What the owner asked (2026-12-30)
 
@@ -162,3 +162,8 @@ Small questions decided while building, by the owner's words above:
 - **On the party screen** only the device that chose the save has joined; everyone else presses to join, those who had pressed something in the menu too. Any player who has picked may start once all have.
 - **The spots have no number or colour of their own**: a player gets the wizard's.
 - **A new wizard stays its player's** when a saved one becomes free again, until that player goes back to choose.
+- **A guest cannot give the run up**: it ends the run for everyone, so it is the host's. A guest has Leave game.
+- **Giving up is for a run still going**: once it is won it cannot be lost.
+- **The pause menu says what is true at that moment**: in the first room that the run is saved from the next one on, and it says so if the last save could not be written.
+- **Hosting from a slot with a run in it** asks first and deletes that run, since a hosted game cannot go on with it yet (RS8). The save itself stays.
+- **A run this version cannot go on with** is said so on its card. Play then goes to the hub, and the file stays until the next run's first save takes its place.

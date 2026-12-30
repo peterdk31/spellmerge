@@ -121,7 +121,8 @@ static func words_of(shown: SaveSlotSummary, run: SavedRun = null) -> String:
 			parts.append("%d win%s" % [shown.wins, "" if shown.wins == 1 else "s"])
 		if shown.best_place != "":
 			parts.append("best: %s, %d room%s" % [shown.best_place, shown.best_rooms, "" if shown.best_rooms == 1 else "s"])
-	return "%s\n%s" % [title, " · ".join(parts + _times_of(shown))]
+	# (A card has room for two lines, and that one's are long.)
+	return "%s\n%s" % [title, " · ".join(parts if run != null else parts + _times_of(shown))]
 
 
 ## How long the save was played, and when last.

@@ -381,3 +381,62 @@ func test_the_question_is_stepped_left_and_right_and_wraps() -> void:
 	_picker().pad().step_focus(Vector2i.RIGHT, false)
 	check_equal(String(_focused().name), "Overwrite", "a fresh push right wraps to Overwrite")
 	check(not _picker().pad().step_focus(Vector2i.LEFT, true), "a held repeat left from the first stops")
+
+
+## A slot with a run in progress `file` in it, as the menu is told of it: `problem` why it cannot go on.
+func _save_with_run(slot: int, problem: String = "") -> void:
+	_slots.create(slot).record_run("The Crypt", 3, false)
+	var checkpoint := RunCheckpoint.new()
+	var start := RunStart.new()
+	start.run_id = &"crypt"
+	start.run_seed = 7
+	checkpoint.run = start.told_as()
+	checkpoint.keep(RunStart.RECORD, start)
+	check(_slots.run_of(slot).write(checkpoint.encode()), "a run in slot %d" % (slot + 1))
+	_bus.saved_run_asked.connect(func(_asked: RunCheckpoint, told: SavedRun) -> void:
+		told.problem = problem
+		told.place = "The Vaults"
+		told.rooms = 7
+		told.is_world = true
+		told.wizards[0] = KeptWizard.new()
+		told.wizards[2] = KeptWizard.new())
+
+
+func test_a_card_says_where_its_run_goes_on() -> void:
+	_save_with_run(0)
+	_play()
+	var words: String = CardScript.words_of(_card(0).summary, _card(0).saved)
+	check(words.begins_with("Slot 1 · Continue: The Vaults, room 7\nWorld run · 2 players · played "), words)
+	check(_card(1).saved == null, "the empty slot has none")
+	var prompts: Array[Dictionary] = _picker().prompts()
+	check(str(prompts).contains("Delete the save and its run"), "the hold says what goes: %s" % [prompts])
+
+
+func test_a_card_says_that_its_run_cannot_go_on() -> void:
+	_save_with_run(0, "no such run")
+	_play()
+	var words: String = CardScript.words_of(_card(0).summary, _card(0).saved)
+	check(words.begins_with("Slot 1 · Its run can't go on in this version\n1 run · ") and not words.contains("played"), words)
+
+
+func test_hosting_from_a_slot_with_a_run_asks_first() -> void:
+	_save_with_run(0)
+	(_menu.get_node("%Host") as Button).pressed.emit()
+	_card(0).pressed.emit()
+	check(_picker().asking() and _sent.is_empty(), "asked first")
+	check_equal(String(_focused().name), "Keep", "the focus on Keep it")
+	(_focused() as Button).pressed.emit()
+	check(_slots.run_of(0).exists() and _sent.is_empty(), "kept")
+	_card(0).pressed.emit()
+	(_picker().find_child("Overwrite", true, false) as Button).pressed.emit()
+	check(not _slots.run_of(0).exists() and _slots.open(0).runs() == 1, "the run is gone, the save stays")
+	check_equal(_sent, [[&"slot", 0], [&"host", 0]], "and the game is hosted")
+
+
+func test_overwriting_a_save_names_its_run() -> void:
+	_save_with_run(0)
+	_unlocked_save()
+	_card(0).pressed.emit()
+	check((_picker().find_child("Words", true, false) as Label).text.contains("a run in progress"), "said")
+	(_picker().find_child("Overwrite", true, false) as Button).pressed.emit()
+	check(not _slots.run_of(0).exists(), "and gone")

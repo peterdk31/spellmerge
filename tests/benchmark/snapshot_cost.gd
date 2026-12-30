@@ -54,7 +54,27 @@ func _play() -> void:
 		Snapshot.by_gdscript = false
 		var native: float = _middle_ms(areas)
 		print("BENCH: snapshot %s, %.1f min, %d areas: %.1f ms natively, %.1f ms in GDScript" % [flow.get(&"run_id_to_play"), minutes, areas.size(), native, script])
+		_ahead(areas)
 		_wire(areas)
+
+
+## The copy with the records of what rests made ready before (`SnapshotAhead`), and what making those takes.
+func _ahead(areas: Dictionary) -> void:
+	var took := PackedFloat32Array()
+	var made: float = 0.0
+	var ready: int = 0
+	for _i in TIMES:
+		var ahead := SnapshotAhead.new()
+		var from: int = Time.get_ticks_usec()
+		ahead.prepare(areas, root)
+		made = (Time.get_ticks_usec() - from) / 1000.0
+		ready = ahead.count()
+		from = Time.get_ticks_usec()
+		var snapshot := Snapshot.take(areas, root, ahead)
+		took.append((Time.get_ticks_usec() - from) / 1000.0)
+		snapshot = null
+	took.sort()
+	print("BENCH: snapshot, %d bodies made ready before in %.1f ms: %.1f ms" % [ready, made, took[TIMES / 2]])
 
 
 ## The same state written for the wire and read again: what each takes, and what it holds beside `StateForm`'s limits.

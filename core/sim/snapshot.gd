@@ -161,11 +161,12 @@ var problems: PackedStringArray = PackedStringArray()
 
 
 ## The state of `areas` (name to object: `Tick.state_areas()`, or a test world's). `world` is the
-## node the bodies' parents are named under (the tree's root in the game).
-static func take(of_areas: Dictionary, world: Node = null) -> Snapshot:
+## node the bodies' parents are named under (the tree's root in the game); `ahead` holds what was made ready in the
+## ticks before (`SnapshotAhead`), which makes it quicker and nothing else.
+static func take(of_areas: Dictionary, world: Node = null, ahead: SnapshotAhead = null) -> Snapshot:
 	assert(not SimDoors.watched or SimDoors.called(&"Snapshot.take"))
 	var snapshot := Snapshot.new()
-	Taker.new(snapshot, of_areas, world).take_all()
+	Taker.new(snapshot, of_areas, world).take_all(ahead)
 	if not snapshot.problems.is_empty():
 		# Something cannot be saved: taken once more, with the path of each.
 		snapshot = Snapshot.new()
@@ -250,13 +251,18 @@ class Taker:
 				if node != null:
 					_ids[node.get_instance_id()] = open[i]
 
-	func take_all() -> void:
+	func take_all(ahead: SnapshotAhead = null) -> void:
 		for name: Variant in _areas:
 			var area: Object = _areas[name]
 			if area == null or not is_instance_valid(area):
 				continue
+			var made: SnapshotAhead.Ready = ahead.take(String(name), area as Node, _numbers) if ahead != null and area is Node else null
+			if made != null:
+				_snapshot.bodies.append(made.body)
+				_snapshot.areas[String(name)] = made.record
+				continue
 			if Snapshot.is_body(area, _table):
-				_body(String(name), area as Node)
+				_snapshot.bodies.append(body_of(String(name), area as Node))
 			_snapshot.areas[String(name)] = _object(String(name), area, null, true)
 		for link in _object_refs:
 			if _numbers.has(link.instance):
@@ -265,7 +271,7 @@ class Taker:
 				Snapshot._problem(_snapshot.problems, "a reference", "points at an object of a script the snapshot holds nowhere", "keep that object in a state member, or add the reference to DERIVED")
 
 	## How to make the body `node` (the area `area`) again.
-	func _body(area: String, node: Node) -> void:
+	func body_of(area: String, node: Node) -> Body:
 		var body := Body.new()
 		body.area = area
 		body.id = int(node.get(&"id"))
@@ -283,7 +289,25 @@ class Taker:
 			body.parent = _world.get_path_to(parent)
 		for added: Node in StateWalk.added_in_play(node):
 			body.added.append([node.get_path_to(added.get_parent()), added.name, added.get_script()])
-		_snapshot.bodies.append(body)
+		return body
+
+	## From here on, what it takes is numbered as if nothing was taken before (`SnapshotAhead`).
+	func alone() -> void:
+		_numbers.clear()
+		_object_refs.clear()
+		_snapshot.problems.clear()
+
+	## Whether what was taken since `alone` is whole and names no object outside it.
+	func is_alone() -> bool:
+		return _snapshot.problems.is_empty() and _object_refs.is_empty()
+
+	## The number of each object taken, in their order.
+	func numbers() -> Dictionary[int, int]:
+		return _numbers
+
+	## The record of one area.
+	func area(name: String, object: Object) -> Variant:
+		return _object(name, object, null, true)
 
 	## A value of a state member of `holder`.
 	func _value(path: String, value: Variant, holder: Object) -> Variant:

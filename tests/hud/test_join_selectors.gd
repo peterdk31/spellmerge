@@ -102,6 +102,44 @@ func test_it_opens_anew_on_its_own_wizard() -> void:
 	check(not _selectors.picker_of(1).is_sliding(), "with nothing sliding")
 
 
+func test_arrows_say_there_is_another() -> void:
+	_bus.wizard_choice_told.emit(1, _wizards([0, 3]))
+	_frames(30)
+	check_equal(_selectors.picker_of(1).arrows_shown(), 1.0, "two: arrows")
+	_bus.wizard_choice_told.emit(1, _wizards([0]))
+	_frames(1)
+	var left: float = _selectors.picker_of(1).arrows_shown()
+	check(left > 0.0 and left < 1.0, "one: they fade")
+	_frames(30)
+	check_equal(_selectors.picker_of(1).arrows_shown(), 0.0, "and are gone")
+
+
+## Seat 1 picks the wizard of seat 2, whose player still chooses: that player's selector goes over to seat 1's
+## corner from where it is, showing what it showed.
+func test_who_still_chooses_slides_over_with_its_choice() -> void:
+	_input.add_virtual_device(2)
+	_bus.wizard_choice_told.emit(1, _wizards([0, 2, 3]))
+	_bus.wizard_choice_told.emit(2, _wizards([0, 2, 3]))
+	_frames(30)
+	_press(2, &"move_right")
+	check_equal(_selectors.picker_of(2).choice(), 3, "seat 2's player looks at 3")
+	_frames(30)
+	var there: Vector2 = SeatCornersScript.panel_spot(_spots[2], _selectors.size, (_selectors.get_child(2) as Control).size)
+	_bus.seat_move_requested.emit(1, 2)
+	_bus.wizard_choice_told.emit(1, _wizards([0, 3]))
+	_bus.wizard_choice_told.emit(2, _wizards([]).slice(0, 0))
+	check(_selectors.is_open(1) and not _selectors.is_open(2), "that player is seat 1's now")
+	check_equal([_selectors.picker_of(1).choice(), _selectors.picker_of(1).is_sliding()], [3, false], "looking at 3 still")
+	check(_input.is_captured(1) and not _input.is_captured(2), "seat 2 plays")
+	_frames(1)
+	var over: Control = _selectors.picker_of(1).get_parent() as Control
+	check(_selectors.shown_of(1) == 1.0 and over.position.distance_to(there) < 60.0 and over.position != there, "sliding from where it was")
+	_frames(90)
+	check_equal(over.position, SeatCornersScript.panel_spot(_spots[1], _selectors.size, over.size), "to its corner")
+	_press(1, &"accept")
+	check_equal(_picks, [[1, 3]], "and it picks for that seat")
+
+
 func test_back_leaves() -> void:
 	_bus.wizard_choice_told.emit(1, _wizards([0]))
 	_frames(2)

@@ -288,6 +288,10 @@ func test_a_newer_versions_run_is_never_written_over() -> void:
 	_stop()
 	_start()
 	check_equal(_keeper.run.standing(), _keeper.run.Standing.NEWER, "said from the first room on")
+	_slots.run_of(0).delete()
+	_bus.run_checkpoint_told.emit(_run_in(3))
+	_keeper.run.flush()
+	check_equal(_keeper.run.standing(), _keeper.run.Standing.SAVED, "saved again once that one is gone")
 
 
 ## The same for a file whose own format is a later one.

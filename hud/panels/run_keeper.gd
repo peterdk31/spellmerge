@@ -153,6 +153,7 @@ func flush() -> void:
 	elif problem == "" and not slots.run_of(slot).write(bytes):
 		problem = "it cannot be written"
 	if problem == "":
+		_holds_newer_now = false
 		_kept_seed = _writing_seed
 	else:
 		push_warning("RunKeeper: the run is not saved: %s" % problem)

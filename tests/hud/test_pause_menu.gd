@@ -2677,6 +2677,9 @@ func test_leaving_is_for_several_and_says_who() -> void:
 	_bus.run_begun.emit(&"crypt", 2)
 	_open(1)
 	check_equal(_text_of("LeaveGame"), "Player 2 leaves, the wizard stays", "in a run")
+	_input.leave(0)
+	_bus.player_left.emit(0)
+	check(not _names().has("LeaveGame"), "the other gone another way: alone, with the menu open")
 
 
 func test_the_last_seat_let_go_goes_to_the_main_menu() -> void:

@@ -1623,6 +1623,7 @@ func _on_player_left(player: int) -> void:
 	if player < 0 or player >= PLAYER_COUNT:
 		return
 	_joined[player] = false
+	_pause_menu.refresh()
 	_panels[player].reset()
 	_panels[player].clear_staffs()
 	_ends[player].close_panel()

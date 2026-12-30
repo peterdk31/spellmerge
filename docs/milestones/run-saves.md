@@ -171,12 +171,12 @@ Small questions decided while building, by the owner's words above:
 - **On the party screen** only the device that chose the save has joined; everyone else presses to join, those who had pressed something in the menu too. Any player who has picked may start once all have.
 - **The spots have no number or colour of their own**: a player gets the wizard's.
 - **A new wizard stays its player's** when a saved one becomes free again, until that player goes back to choose.
-- **A guest cannot give the run up**: it ends the run for everyone, so it is the host's. A guest has Leave game.
+- **A guest cannot give the run up**: it ends the run for everyone, so it is the host's. A guest has Main menu, which leaves the party.
 - **Giving up is for a run still going**: once it is won it cannot be lost.
 - **The pause menu says what is true at that moment**: in the first room that the run is saved from the next one on, and it says so if the last save could not be written.
 - **Hosting from a slot with a run in it** asks first and deletes that run, since a hosted game cannot go on with it yet (RS8). The save itself stays.
 - **A run this version cannot go on with** is said so on its card. Play then goes to the hub, and the file stays until the next run's first save takes its place.
-- **Alone there is no Leave game**, since it reads as "I stop for today": Main menu does that and keeps the run. With several it says who leaves and that the wizard stays. When the last player is let go another way, the machine goes to the main menu and the run is kept, not lost.
+- **Alone on one's machine there is no Leave game**, online or not, host or guest (the orchestrator, 2026-12-30), since it reads as "I stop for today": Main menu does that and keeps the run. With several it says who leaves and that the wizard stays. When the last player is let go another way, the machine goes to the main menu and the run is kept, not lost.
 - **A newer version's save is never written over** by an older one still open: the older one says once that this run is not saved. Newer means the format's version (`RunFile.FORMAT`, `RunCheckpoint.VERSION`), not the build.
 - **Agreeing to overwrite a slot, or to host from it, deletes its run whatever version wrote it**: the player was asked.
 - **B on the selector of a joining player, the only one on its machine,** goes to the main menu, as any last seat let go.

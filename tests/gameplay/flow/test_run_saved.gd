@@ -61,9 +61,10 @@ func test_a_run_goes_on_from_its_slot_s_file() -> void:
 	_open()
 	root.get_node("PlayerInput").call(&"add_virtual_device", 0)
 	var read: RunCheckpoint = _keeper.run.saved(0)
-	if not check(read != null, "the slot has a run: %s" % _keeper.run.problem):
+	check(read != null, "the slot has a run: %s" % _keeper.run.problem)
+	if read == null:
 		return
-	check_equal(read.encode(), saved, "the one told as the last room was entered")
+	_check_same(saved, read.encode(), "the one told as the last room was entered")
 	events.run_checkpoint_chosen.emit(read)
 	events.run_continue_requested.emit(0)
 	check(flow.state == FlowScript.State.RUNNING, "the run goes on")

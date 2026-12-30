@@ -39,6 +39,9 @@ const GIFTS: Array[Vector2] = [
 	Vector2(-20.0, -76.0), Vector2(20.0, -76.0), Vector2(60.0, -60.0), Vector2(74.0, 4.0),
 ]
 
+## A saved run keeps (`RunKeep`, by `KeptWorld`) all of it.
+const SAVED: Array[StringName] = [&"room", &"id", &"talk", &"since", &"given"]
+
 var events: EventsScript = null
 ## The nearest open ground to a place for a thing of a radius: `(at, radius) -> Vector2` (Flow's; none given: the place).
 var on_ground: Callable = Callable()
@@ -52,6 +55,11 @@ var since: float = -1.0
 var given: int = 0
 
 var _at: Vector2 = Vector2.ZERO
+
+
+## What is wrong with what a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	return "" if room >= NONE and talk >= 0 and talk < TALKS and is_finite(since) else "a lodger that is nowhere"
 
 
 ## A new world: one of `ids` moves into one of `rooms` (`rooms_for`); nobody with either empty. `game`: the run's chance.

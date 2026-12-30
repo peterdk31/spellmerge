@@ -250,7 +250,9 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	_ahead.give_up()
 	if sim.resumes != null and resumed == null:
 		return
-	var world: WorldMap = _made_world(played, content, shapes, sim, players, ahead) if not chambers else null
+	var world: WorldMap = null
+	if not chambers:
+		world = _made_world(played, content, shapes, sim, players, ahead) if resumed == null else WorldMap.apart(resumed)
 	var made: BiomeMap = resumed
 	if made == null:
 		made = ChamberGenerator.generate(played, content, shapes, sim, players) if chambers else world.combined()
@@ -293,20 +295,32 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 func _resumed_map(checkpoint: RunCheckpoint, chambers: bool, played: RunDefinition, shapes: Dictionary) -> BiomeMap:
 	if checkpoint == null:
 		return null
-	if not chambers:
-		push_warning("Run: a saved run of a world is not continued yet.")
-		return null
-	var made := ChamberMap.new()
+	var made: BiomeMap = ChamberMap.new() if chambers else BiomeMap.new()
 	var problem: String = checkpoint.give_back(MAP_RECORD, made)
 	var problems := PackedStringArray([problem] if problem != "" else [])
 	if problem == "":
 		problems = made.problems(shapes, false)
-		if made.room_scales.size() != made.rooms() or made.biome_count() > played.level_rules().size():
-			problems.append("rooms not filled, or a level the run has no rules for")
+		if made.room_scales.size() != made.rooms() or not (_has_levels(made, played) if chambers else _has_biomes(made, played)):
+			problems.append("rooms not filled, or a level or a biome the run has no rules for")
 	if problems.is_empty():
 		return made
 	push_warning("Run: the saved run's map cannot be played: %s" % "; ".join(problems))
 	return null
+
+
+static func _has_levels(made: BiomeMap, played: RunDefinition) -> bool:
+	return made.biome_count() <= played.level_rules().size()
+
+
+## Whether `played` has the rules of every biome and pocket of the world `made`.
+static func _has_biomes(made: BiomeMap, played: RunDefinition) -> bool:
+	var world: WorldMap = WorldMap.apart(made)
+	if world == null or world.biomes() > played.biomes.size():
+		return false
+	for host: int in world.pocket_hosts:
+		if played.biomes[host].pocket_rules == null:
+			return false
+	return true
 
 
 ## A new room is entered: what the run is, for a save.
@@ -316,9 +330,11 @@ func _on_run_checkpoint_asked(checkpoint: RunCheckpoint) -> void:
 		checkpoint.take(RECORD, self)
 
 
-## Whether a saved run's record can be read, before it is started.
+## Whether a saved run's records can be read, before it is started.
 func _on_run_checkpoint_tried(checkpoint: RunCheckpoint) -> void:
-	checkpoint.try_on(MAP_RECORD, ChamberMap.new())
+	var start: RunStart = RunStart.in_checkpoint(checkpoint)
+	var definition: RunDefinition = registry.get_resource(RUN_FOLDER, start.run_id) as RunDefinition if registry != null and start != null else null
+	checkpoint.try_on(MAP_RECORD, ChamberMap.new() if definition != null and definition.is_chambers() else BiomeMap.new())
 	checkpoint.try_on(RECORD, self)
 
 

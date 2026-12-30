@@ -157,6 +157,20 @@ static func uneven(object: Object, groups: Array[Array]) -> String:
 	return ""
 
 
+## Every kept member of `from` copied into `to`, an object of the same script: true when done. False, nothing
+## changed, when a list of the one is not as long as the other's: what `to` holds is not what was kept.
+static func put(from: Object, to: Object) -> bool:
+	var members: PackedStringArray = kept_by(from.get_script() as Script)
+	for member: String in members:
+		var value: Variant = from.get(member)
+		if typeof(value) >= TYPE_ARRAY and len(value) != len(to.get(member)):
+			return false
+	for member: String in members:
+		var value: Variant = from.get(member)
+		to.set(member, value.duplicate() if typeof(value) >= TYPE_ARRAY else value)
+	return true
+
+
 static func _put_back(pending: Array[Pending]) -> void:
 	for one: Pending in pending:
 		for member: StringName in one.before:

@@ -26,6 +26,10 @@ const DERIVED: Array[StringName] = [&"events", &"_rooms", &"_rules", &"_middles"
 
 const SEATS: int = 4
 
+## A saved run keeps (`RunKeep`, by `KeptWorld`) which tricks are over; one under way is waiting again (`go_on`).
+const SAVED: Array[StringName] = [&"ids", &"phases", &"right", &"played"]
+const ANEW: Array[StringName] = [&"hats", &"scarf", &"card", &"seconds", &"settled", &"picks"]
+
 var events: EventsScript = null
 ## How each kind is played.
 var hats: HatsPlay = HatsPlay.new()
@@ -59,6 +63,32 @@ func begin(world: BiomeWorld, grid: RoomGrid, rooms: PackedInt32Array, rules: Ar
 	_fresh_state()
 	relay(grid)
 	tell_all()
+
+
+## What is wrong with what a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	for phase: int in phases:
+		if phase > TrickLook.Phase.OVER:
+			return "a trick in no phase"
+	if right.size() != phases.size() * SEATS:
+		return "a trick with no row for each player"
+	return RunKeep.uneven(self, [[&"ids", &"phases"], [&"right", &"played"]])
+
+
+## A saved run goes on (`KeptWorld`): a trick that was being played waits to be played anew, by everybody;
+## one over but for his bow, or a card trick somebody gave a card in, ends with the bow. (What a scarf's
+## end gives is counted from its knots, which are not kept: it is played anew.)
+func go_on() -> void:
+	for trick in phases.size():
+		if phases[trick] == TrickLook.Phase.WAITING or phases[trick] == TrickLook.Phase.OVER:
+			continue
+		var given: bool = phases[trick] == TrickLook.Phase.FINALE and play_of(trick) != scarf
+		given = given or (phases[trick] == TrickLook.Phase.CARD and played_of(trick).count(1) > 0)
+		phases[trick] = TrickLook.Phase.FINALE if given else TrickLook.Phase.WAITING
+		for seat in SEATS:
+			if not given:
+				right[trick * SEATS + seat] = 0
+				played[trick * SEATS + seat] = 0
 
 
 ## Read `rooms`' tricks from the biome laid in `world` again (after a restore), their state as it is (`rules`

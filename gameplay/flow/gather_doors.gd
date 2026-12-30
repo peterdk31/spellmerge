@@ -53,6 +53,10 @@ const PORTAL_SIZE: Vector2 = Vector2(48.0, 48.0)
 ## And scratch of a count (`_wizard_*`: the party read once a count, not once a door).
 const DERIVED: Array[StringName] = [&"events", &"_mouths", &"_shown", &"_wizard_biome", &"_wizard_room", &"_wizard_at", &"_wizard_flags"]
 
+## A saved run keeps (`RunKeep`, by `KeptWorld`) which rooms' doors opened, and the portal home; the doors are the map's.
+const SAVED: Array[StringName] = [&"opened", &"portal_room", &"portal_area"]
+const ANEW: Array[StringName] = [&"rules", &"homes", &"waiting", &"door_rooms", &"door_bridges", &"door_ends", &"biomes"]
+
 var events: EventsScript = null
 ## Each room's rule (RULE_*), by its number; 1 in `opened` once it opened; 1 in `homes` for a room
 ## that opens the portal home once cleared.
@@ -114,6 +118,11 @@ func begin(map: BiomeMap, room_rules: PackedByteArray, room_homes: PackedByteArr
 				door_rooms.append(room)
 				door_bridges.append(bridge)
 				door_ends.append(end)
+
+
+## What is wrong with what a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	return "" if portal_room >= NONE and portal_room < maxi(opened.size(), 1) else "a portal home in no room"
 
 
 ## No biome: no door, no portal (the view told every door is forgotten, when it had one).

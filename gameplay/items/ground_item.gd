@@ -5,6 +5,10 @@ extends RefCounted
 ## and its stack. Not a body: nothing hits, pushes or is blocked by it. State, walked and
 ## snapshotted member by member (core/sim/README.md); `new()` with no arguments makes a blank one.
 
+## A saved run keeps (`RunKeep`): all but whose feet are on it.
+const SAVED: Array[StringName] = [&"number", &"at", &"stack", &"title", &"walk_over"]
+const ANEW: Array[StringName] = [&"waits_for"]
+
 ## Its number on the ground (`ground_item_changed`, `item_take_requested` name it).
 var number: int = -1
 ## Where it lies, in room pixels.
@@ -33,3 +37,8 @@ static func make(of_number: int, where: Vector2, of_stack: ItemStack, shown: Str
 	made.title = shown
 	made.walk_over = walked
 	return made
+
+
+## A stack for a saved run to read into (`RunKeep`).
+func saved_blank(_member: StringName) -> Object:
+	return ItemStack.new()

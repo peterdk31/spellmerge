@@ -17,6 +17,10 @@ const EventsScript := preload("res://core/events/events.gd")
 ## Not state: the bus (set by Flow).
 const DERIVED: Array[StringName] = [&"events"]
 
+## A saved run keeps (`RunKeep`, by `KeptWorld`) which gates were passed; the gates are the map's.
+const SAVED: Array[StringName] = [&"passed"]
+const ANEW: Array[StringName] = [&"gates", &"needs"]
+
 var events: EventsScript = null
 ## Each room's gate (empty: none) and its need, by its number; 1 in `passed` once it was passed.
 var gates: Array[StringName] = []

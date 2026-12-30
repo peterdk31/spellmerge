@@ -43,6 +43,10 @@ const OPEN_CUE: StringName = &"skulls_blaze"
 ## Not state: the bus (set by Flow) and what the view was last told (only drawn).
 const DERIVED: Array[StringName] = [&"events", &"_told_sealed", &"_told_hidden", &"_told_down"]
 
+## A saved run keeps (`RunKeep`, by `KeptWorld`) which joins opened, and the last place's door; the joins are the map's.
+const SAVED: Array[StringName] = [&"open", &"door_open"]
+const ANEW: Array[StringName] = [&"bridges", &"hidden", &"biome_a", &"biome_b", &"bosses", &"first_rooms", &"rooms", &"door_room"]
+
 var events: EventsScript = null
 ## Each join: its bridge in the world's map, hidden (1) or main (0), its two biomes (its near biome
 ## first for a main join), and 1 in `open` once it opened.

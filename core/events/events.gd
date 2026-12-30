@@ -107,6 +107,9 @@ signal map_teleport_requested(player: int, room: int)
 ## seat is offered (before the seal) and teleports its wizard into the boss's room once that room is
 ## laid round its spot (`wizard_teleported`); after the seal, or for a seat not offered, nothing happens.
 signal boss_join_requested(player: int)
+## Sender: hud (a command). Seat `player`, choosing its wizard as it joins a run that is going
+## (`wizard_choice_told`), picks the one of seat `wizard`. Heard by flow; refused when it waits no more.
+signal wizard_pick_requested(player: int, wizard: int)
 ## Sender: hud (the large map's pick, the owner's of 2026-11-19 and 2026-12-08). The room seat
 ## `player` has picked on its large map to teleport to (`room`; -1: none, the map shut) and the room
 ## each d-pad arm would step the pick to (`ways`, in `InputManager.QUICK_ACTIONS`' order: up, right,
@@ -298,6 +301,35 @@ signal tailless_motes_changed(pool: int)
 ## flow, which starts it, and core/input, which joins the keyboard first. A run's start, as
 ## `play_requested` is (`Replay.STARTS`), not a command.
 signal hub_requested(player: int)
+## Sender: whoever continues a saved run, just before `run_continue_requested`: the run as it was saved
+## (`RunCheckpoint`, core/sim; run saves, docs/milestones/run-saves.md), read whole already. This machine's
+## own, never a command. Heard by the frames service, which gives it to the start (a recording's header
+## carries it), and by flow (the run's kind).
+signal run_checkpoint_chosen(checkpoint: RunCheckpoint)
+## Sender: as `run_checkpoint_chosen`'s. The saved run goes on at the start of the room it was saved in,
+## without the hub. A run's start, as `hub_requested` is (`Replay.STARTS`), not a command. Heard by flow,
+## which starts it, and core/input, which joins the keyboard first.
+signal run_continue_requested(player: int)
+## Sender: flow, as the party is about to enter a new room of a run of rooms, only while somebody listens
+## to `run_checkpoint_told`. Every area with something of the run keeps its record in `checkpoint`
+## (`RunCheckpoint.keep`) and changes nothing. In the tick's steps.
+signal run_checkpoint_asked(checkpoint: RunCheckpoint)
+## Sender: flow, right after `run_checkpoint_asked`: the run as it can be saved now (`problem` not empty:
+## it cannot). For the view only, which writes it after the steps, never in them.
+signal run_checkpoint_told(checkpoint: RunCheckpoint)
+## Sender: flow, before a saved run's start touches anything: every area tries its record
+## (`RunCheckpoint.try_on`) and changes nothing. With a `problem` after, the run does not go on.
+signal run_checkpoint_tried(checkpoint: RunCheckpoint)
+## Sender: flow. A saved run goes on: its rooms are laid and its wizards stand in the room it was saved in.
+## Every area takes its record back (`RunCheckpoint.give_back`) and tells its views.
+signal run_checkpoint_given(checkpoint: RunCheckpoint)
+## Sender: flow, as the party is about to enter room `room` of the run for the first time, `players` playing.
+## Heard by run, which fills it again when it was filled for another number (a player joined or left, a saved
+## run gone on by others) or with a foe this build has no more of, and answers with its `run_room_filled`.
+signal run_refill_requested(room: int, players: int)
+## Sender: flow. A saved run went on in a new map, since an update took rooms of its own away: the party
+## stands in the first room of `place` (a biome's id). For the view, which says so.
+signal run_moved_on(place: StringName)
 ## Sender: hud (the save picker, after Play or Host; the main menu's Join with `SaveSlots.NONE`). This
 ## machine plays on save slot `slot` (`SaveSlots`, core/save; NONE: no save, a player joining
 ## another's game) from now on, until another is chosen. Heard by flow (the intro seen) and run (the
@@ -822,7 +854,8 @@ signal run_foreseen(run_id: StringName, players: int)
 ## most rooms, the biome's `MapRules.off_way_loot` for a fight off the way to the boss (its card
 ## budget times it, its cards' tiers a step richer above 1), 0 for a room whose foes drop no cards (a
 ## chamber run's, docs/milestones/chamber-runs.md).
-## Sent for every room before `run_biome_chosen`. Heard by flow (the room's `RoomFight`) and rewards
+## Sent for every room before `run_biome_chosen`, and again for a room filled anew (`run_refill_requested`).
+## Heard by flow (the room's `RoomFight`) and rewards
 ## (the drops' budget).
 signal run_room_filled(room: int, enemies: Array[StringName], scale: float, group: int, refill_at: int, stagger: float, elites: Array[StringName], elite_staffs: Array, loot_scale: float)
 ## Sender: run, in answer to `run_begun`, after the rooms' `run_room_filled` and before
@@ -1097,8 +1130,8 @@ signal rooms_seen(seen: PackedByteArray, again: bool)
 ## Sender: flow (the owner, 2026-11-20, #883). The biome's rooms cleared: `cleared[room]` 1 for each
 ## room by its number whose fight is over or that had none (`RoomLife.CLEARED`, Flow's state, read
 ## here and never kept again), a copy. Sent as a room is cleared; empty as the biome goes; `again`
-## after a restore (drawn as it stands, not played in). For the view only. Heard by feel (the
-## doorway signs' and the held Y map's done look, `room_hearing.gd`).
+## after a restore (drawn as it stands, not played in). For the view (feel: the
+## doorway signs' and the held Y map's done look, `room_hearing.gd`), and `again` for run (the world's unlock).
 signal rooms_cleared(cleared: PackedByteArray, again: bool)
 ## Sender: flow (the owner, 2026-11-20, after #884). The biome's locked rooms opened:
 ## `opened[room]` 1 for each room by its number whose key door or secret rock opened
@@ -1316,12 +1349,16 @@ signal view_fade_told(player: int, darkness: float)
 ## again. For the view only. Heard by hud (the boss's invitation prompt; its take sends
 ## `boss_join_requested`).
 signal boss_join_offered(player: int, room: int, seconds: float)
-## Sender: flow (the owner, 2026-11-19). Seat `player` joined while the run cannot be joined (`held`:
-## a player has left the biome's start room), so it has no wizard until the run ends, or, with
-## `next_room`, until the party's next move (a chamber run, docs/milestones/chamber-runs.md, CH1e); or no
-## more (it got one, or it left). Sent as it changes; false for every seat as a run ends, and as it
-## stands after a snapshot is restored. For the view only. Heard by hud (its corner panel says why).
-signal join_held(player: int, held: bool, next_room: bool)
+## Sender: flow (the owner, 2026-12-30). Seat `player` joined a run that is going and chooses its wizard:
+## `wizards`, by seat, those of the run that wait for a player, a copy (null: none waits there); empty: it does
+## not choose, or no more. Sent for every seat as it changes (another player picked one, or left) and after a
+## snapshot is restored. For the view only. Heard by hud (the selector in that seat's corner, whose pick is
+## `wizard_pick_requested`).
+signal wizard_choice_told(player: int, wizards: Array[KeptWizard])
+## Sender: flow. `player` picked the wizard of seat `to` (`WizardJoins`): its device moves
+## there, between two ticks; where a player who still chooses sits there, the two change places. Heard by the
+## frames service, on the machine whose device it is.
+signal seat_move_requested(player: int, to: int)
 ## Sender: flow. The room `room_id` a run is in was stood (items I6): the items its scene places
 ## (`ItemStandIn`'s data, each a `StaffItem` or anything `ItemKinds.stack_of` makes a stack of) and
 ## where each lies, in the scene's order. Sent for every room as a world is made, at the run's start.

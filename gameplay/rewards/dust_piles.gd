@@ -33,6 +33,10 @@ const PURPOSE: StringName = &"dust_drop"
 ## pickup's (`PickupReach`, MP5d).
 const REACH: float = PickupReach.WALK_OVER
 
+## A saved run keeps (`RunKeep`): all of it.
+const MOVES: Array[StringName] = [&"next", &"rolls", &"barred"]
+const SAVED: Array[StringName] = [&"numbers", &"at", &"amounts", &"next", &"wait_rooms", &"wait_ids", &"wait_due", &"wait_amounts", &"wait_at", &"wait_blueprints", &"rolls", &"barred"]
+
 ## The piles lying: each one's number, where it lies and how much, by the same index, in the order laid.
 var numbers: PackedInt32Array = PackedInt32Array()
 var at: PackedVector2Array = PackedVector2Array()
@@ -52,6 +56,11 @@ var wait_blueprints: PackedInt32Array = PackedInt32Array()
 var rolls: int = 0
 ## Whether the run offers no Runedust (a dev run).
 var barred: bool = false
+
+
+## What is wrong with the lists a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	return RunKeep.uneven(self, [[&"numbers", &"at", &"amounts"], [&"wait_rooms", &"wait_ids", &"wait_due", &"wait_amounts", &"wait_at", &"wait_blueprints"]])
 
 
 ## The drops of a dying foe of data `data` (an elite if `elite`) in `pool`; null for none.

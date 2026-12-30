@@ -73,3 +73,19 @@ func test_a_copy_is_the_same_map_and_a_change_parts_them() -> void:
 func test_the_map_is_plain_state() -> void:
 	check(StateWalk.is_simulation(BiomeMap), "a simulation script (gameplay/run)")
 	check(StateWalk.listed(BiomeMap, "DERIVED").is_empty(), "every member state")
+
+
+## A room filled again: its own rows change, however many foes it has now; every other room's stay.
+func test_one_room_is_filled_again() -> void:
+	var map := BiomeMap.new()
+	for room in 3:
+		map.add_room(&"room", Vector2.ZERO, 0, &"fight")
+	map.fill_room(0, 1.0, [&"a"] as Array[StringName], [&""] as Array[StringName], 1.0)
+	map.fill_room(1, 2.0, [&"b", &"c"] as Array[StringName], [&"", &"card"] as Array[StringName], 2.0)
+	map.fill_room(2, 3.0, [&"d"] as Array[StringName], [&"last"] as Array[StringName], 3.0)
+	map.refill_room(1, 5.0, [&"x", &"y", &"z"] as Array[StringName], [&"new"] as Array[StringName], 4.0)
+	check_equal([map.enemies_of(0), map.enemies_of(1), map.enemies_of(2)], [[&"a"], [&"x", &"y", &"z"], [&"d"]], "more foes")
+	check_equal([map.elites_of(1), map.elites_of(2)], [[&"new", &"", &""], [&"last"]], "their cards")
+	check_equal([map.room_scales[0], map.room_scales[1], map.level_of(1), map.level_of(2)], [1.0, 5.0, 4.0, 3.0], "its scale and level")
+	map.refill_room(0, 1.0, [] as Array[StringName])
+	check_equal([map.enemies_of(0), map.enemies_of(1), map.enemies_of(2)], [[], [&"x", &"y", &"z"], [&"d"]], "none at all")

@@ -216,6 +216,8 @@ const HUB_ROOM_ID: StringName = &"hub"
 ## room's middle), and how much clear ground round its middle it wants.
 const ZONE_PORTAL: StringName = &"portal"
 const PORTAL_GROUND: float = 16.0
+## How far behind each other a saved run's wizards arrive in the room it goes on in, in pixels.
+const GO_ON_SPREAD: float = 24.0
 ## Where a seat's pick of staffs lies from its chest (`room_staffs_due`): a step below it.
 const STAFF_PICK_STEP: Vector2 = Vector2(0.0, 28.0)
 ## How far from the last gate's middle each brought wizard is put (open-world OW12; inside its floor,
@@ -274,7 +276,7 @@ const CHILDREN_A_TELLING: int = 50
 enum State { IDLE, RUNNING, INTRO, LOADING }
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_chosen_shown", &"_chosen_props", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_driven_all", &"_world_xf", &"_world_inv", &"_party_points", &"_ids_scratch", &"_move_spots", &"_pocket_rooms", &"_rested_in", &"_rested_for", &"_woken"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_resumes", &"_kind_before", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_chosen_shown", &"_chosen_props", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_driven_all", &"_world_xf", &"_world_inv", &"_party_points", &"_ids_scratch", &"_move_spots", &"_pocket_rooms", &"_rested_in", &"_rested_for", &"_woken"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_enemies", &"_wizards"]
 ## Not state: the functions that only make what is drawn (core/sim/README.md, "The line"): the
@@ -472,8 +474,8 @@ var world_scaling: WorldScaling = WorldScaling.new()
 ## A biome's secret runes: the secret rooms reached by a rune, no bridge (the owner, 2026-11-20;
 ## `SecretRunes`).
 var runes: SecretRunes = SecretRunes.new()
-## Who may join part way through a run, and who waits for its end (the owner, 2026-11-19; `JoinGate`).
-var joins: JoinGate = JoinGate.new()
+## Who joins a run that is going, and as which wizard (the owner, 2026-12-30; `WizardJoins`).
+var joins: WizardJoins = WizardJoins.new()
 ## The joins between a world's biomes (open-world OW11b): sealed until their biome's boss falls,
 ## hidden ones held unlaid until both their bosses are down (`WorldJoins`).
 var world_joins: WorldJoins = WorldJoins.new()
@@ -509,6 +511,10 @@ var _biome_given: bool = false
 ## started in: a snapshot taken in a later room lays that room's out again, `rebuild_derived`).
 var _layout: Node = null
 var _layout_of: StringName = &""
+## The saved run being continued, while its start is made; null for any other. Not state.
+var _resumes: RunCheckpoint = null
+## The run kind to play that a saved run chosen put aside, till it goes on (`_kind_back`); empty: none. Not state.
+var _kind_before: StringName = &""
 ## Scratch: the run area's answer to `run_begun` (`run_room_filled` for each room, then
 ## `run_biome_chosen`), taken only while Flow asks for it (`_asking`, `_ask_for_rooms`) and read
 ## by the same call.
@@ -538,6 +544,8 @@ func _ready() -> void:
 	SimArea.join(self, &"Flow").steps(&"Flow", step).steps(&"Flow", _watch_boss_intro, [BossIntroHold.STOP]).steps(&"Flow", _watch_screen_wait, [Sim.WORLD_SHOWN]).steps(&"Flow", _step_ending, [EndingHold.STOP]).fresh_because(FRESH_BECAUSE)
 	if slots == null:
 		slots = SaveSlots.new()
+	# Read from its file now: a step that keeps the run asks it (`_tell_checkpoint`).
+	Replay.build_of()
 	if _is_automated():
 		intro_enabled = false
 		# Nobody is there to press A: the runs this machine starts have no boss intros (a rule, so
@@ -585,7 +593,6 @@ func _ready() -> void:
 	fades.events = events
 	boss_joins.events = events
 	runes.events = events
-	joins.events = events
 	world_joins.events = events
 	pockets.events = events
 	chamber_doors.events = events
@@ -595,6 +602,8 @@ func _ready() -> void:
 		return
 	events.play_requested.connect(_on_play_requested)
 	events.hub_requested.connect(_on_hub_requested)
+	events.run_checkpoint_chosen.connect(_on_run_checkpoint_chosen)
+	events.run_continue_requested.connect(_on_run_continue_requested)
 	events.save_slot_chosen.connect(_on_save_slot_chosen)
 	events.main_menu_requested.connect(_on_main_menu_requested)
 	events.play_load_requested.connect(_on_play_load_requested)
@@ -606,6 +615,7 @@ func _ready() -> void:
 	events.listen(&"all_cards_requested", _on_all_cards_requested)
 	events.listen(&"map_teleport_requested", _on_map_teleport_requested)
 	events.listen(&"boss_join_requested", _on_boss_join_requested)
+	events.listen(&"wizard_pick_requested", _on_wizard_pick_requested)
 	events.listen(&"starter_pick_requested", _on_starter_pick_requested)
 	events.listen(&"dev_spawn_requested", _on_dev_spawn_requested)
 	events.listen(&"dev_run_requested", _on_dev_run_requested)
@@ -920,7 +930,7 @@ func _clear_for_start(requester: int, players: Array[int], party: PartyLoadout) 
 	if tick == null:
 		push_error("Flow: the Tick autoload is missing, so the run starts on the last run's state.")
 	else:
-		tick.begin_run()
+		tick.begin_run(_resumes)
 	# Each seat's pick at the Armory, as the party it starts with carries it (a hub's loadouts, a
 	# run's builds); none without one.
 	var ruled: Sim = Sim.found(self)
@@ -1022,6 +1032,8 @@ func _begin_showing(new_world: Node2D, room: RoomBase, parts: Array[Callable], e
 	if mode == MODE_RUN:
 		parts.append(_enter_start_room)
 		parts.append(_place_items)
+		if _resumes != null:
+			parts.append(_go_on_from.bind(_resumes))
 		parts.append(_wake_and_count)
 		# The walls' readers read the whole map's grid as the start room was entered: only the pieces
 		# near the party stay laid now (open-world OW10a).
@@ -1088,8 +1100,8 @@ func rebuild_derived() -> void:
 	ending.rebuild_derived()
 	# The Armory's stands, reach and picks are told again at the next count.
 	armory.tell_all()
-	# Who waits to join is told as the snapshot has it, in a biome or not.
-	joins.tell_all()
+	# Who chooses a wizard is told as the snapshot has it, in a biome or not.
+	_tell_choices()
 	# How dark each seat's view is, as the snapshot has it.
 	fades.forget()
 	if mode == MODE_RUN:
@@ -1165,6 +1177,19 @@ func _take_rooms() -> void:
 		_chosen_fights.clear()
 		_room = null
 		return
+	if _resumes != null and not _fits(_resumes, map) and not _resumes.moved and _resumes.problem == "":
+		# Asked again for a new map (`RunCheckpoint.moved`).
+		push_warning("Flow: the saved run does not fit its map, so it goes on in a new one.")
+		_resumes.moved = true
+		_room = null
+		TreeLater.add_slice(_ask_for_rooms.bind(_joined_players().size()))
+		TreeLater.add_slice(_take_rooms)
+		return
+	if _resumes != null and not _fits(_resumes, map):
+		push_warning("Flow: the saved run cannot go on (%s)." % (_resumes.problem if _resumes.problem != "" else "its party does not fit its map"))
+		_chosen_fights.clear()
+		_room = null
+		return
 	_biome_start = map
 	_biome_reveal = _chosen_reveal
 	_biome_shown = _chosen_shown.duplicate()
@@ -1186,7 +1211,11 @@ func _take_rooms() -> void:
 ## The run area's fight of room `room` (`run_room_filled`), kept as a `RoomFight`. Heard only while
 ## Flow asks (`_ask_for_rooms`).
 func _on_run_room_filled(room: int, enemies: Array[StringName], scale: float, group: int, refill_at: int, stagger: float, elites: Array[StringName], elite_staffs: Array, _loot_scale: float) -> void:
-	if not _asking or room < 0:
+	if not _asking:
+		# The room about to be entered filled again (`run_refill_requested`).
+		life.refill(room, RoomFight.of(enemies, group, refill_at, stagger, scale, elites, elite_staffs))
+		return
+	if room < 0:
 		return
 	while _chosen_fights.size() <= room:
 		_chosen_fights.append(null)
@@ -1390,6 +1419,287 @@ func _start_play(player: int) -> void:
 	mode = MODE_RUN
 	_biome_given = false
 	_intro_then_run(player)
+
+
+## A saved run was chosen to go on: its kind is the one played next (a recording's header names it).
+func _on_run_checkpoint_chosen(checkpoint: RunCheckpoint) -> void:
+	var start: RunStart = RunStart.in_checkpoint(checkpoint)
+	if start != null and RunKinds.place_of(start.run_id, registry) > 0:
+		_kind_before = run_id_to_play
+		run_id_to_play = start.run_id
+
+
+## The saved run chosen goes on where it was saved, without the hub (`run_continue_requested`).
+func _on_run_continue_requested(player: int) -> void:
+	_settle_tick()
+	var checkpoint: RunCheckpoint = frames.take_run_checkpoint() if frames != null else null
+	if state != State.IDLE:
+		return
+	var why: String = _why_not_continued(checkpoint)
+	if why != "":
+		push_warning("Flow: the saved run does not go on: %s" % why)
+		_kind_back()
+		return
+	if _kind_before == &"":
+		_kind_before = run_id_to_play
+	run_id_to_play = RunStart.in_checkpoint(checkpoint).run_id
+	if not _load_then(_continue_run.bind(player, checkpoint)):
+		_continue_run(player, checkpoint)
+
+
+## Why the saved run `checkpoint` cannot go on, or "": every area tries its record, and nothing is touched.
+func _why_not_continued(checkpoint: RunCheckpoint) -> String:
+	if checkpoint == null:
+		return "there is none"
+	var start: RunStart = RunStart.in_checkpoint(checkpoint)
+	if start == null or _kept_run(checkpoint) == null:
+		return checkpoint.problem if checkpoint.problem != "" else "it has no start or no party"
+	if RunKinds.place_of(start.run_id, registry) == 0:
+		return "this build has no run '%s'" % start.run_id
+	checkpoint.try_on(KeptWorld.RECORD, KeptWorld.new())
+	events.run_checkpoint_tried.emit(checkpoint)
+	return checkpoint.problem
+
+
+## The kind of run played before a saved one was chosen is the next one's again (the saved one did not go on).
+func _kind_back() -> void:
+	if _kind_before != &"":
+		run_id_to_play = _kind_before
+	_kind_before = &""
+
+
+## The saved run goes on, once the work before a room is loaded: its start made as any run's, on its own
+## seed and map (`Tick.begin_run`, the run area), then the party put where it was (`_go_on_from`).
+func _continue_run(player: int, checkpoint: RunCheckpoint) -> void:
+	mode = MODE_RUN
+	_biome_given = false
+	_resumes = checkpoint
+	var seats: int = 0
+	for seat: int in _joined_players():
+		seats |= 1 << seat
+	start_run(player, _kept_run(checkpoint).party_of(seats))
+	_resumes = null
+	var sim: Sim = Sim.found(self)
+	if sim != null:
+		sim.resumes = null
+	if state != State.RUNNING:
+		_kind_back()
+	_kind_before = &""
+
+
+## Flow's record of the saved run `checkpoint`; null with none, or one that cannot be read.
+func _kept_run(checkpoint: RunCheckpoint) -> KeptRun:
+	var kept := KeptRun.new()
+	if checkpoint == null or not checkpoint.has(KeptRun.RECORD) or checkpoint.give_back(KeptRun.RECORD, kept) != "":
+		return null
+	kept.settle(registry)
+	return kept
+
+
+## Flow's record of the world of the saved run `checkpoint`; null with none (a chamber run's), or one that
+## cannot be read.
+func _kept_world(checkpoint: RunCheckpoint) -> KeptWorld:
+	var kept := KeptWorld.new()
+	return kept if checkpoint != null and checkpoint.has(KeptWorld.RECORD) and checkpoint.give_back(KeptWorld.RECORD, kept) == "" else null
+
+
+## Whether the saved run `checkpoint` is one of a run on `map`: its party and, in a world, all that stands in it.
+func _fits(checkpoint: RunCheckpoint, map: BiomeMap) -> bool:
+	var kept: KeptRun = _kept_run(checkpoint)
+	if checkpoint.moved:
+		return kept != null
+	if kept == null or not kept.fits(map):
+		return false
+	if map is ChamberMap:
+		return true
+	var kept_world: KeptWorld = _kept_world(checkpoint)
+	return kept_world != null and kept_world.fits(map)
+
+
+## What a grave of the saved run left (`Graves.risen_props`) stands there, as it did.
+func _stand_risen(row: int) -> void:
+	var data: PropBase = registry.get_resource(RoomContents.PROP_FOLDER, graves.risen_props[row]) as PropBase
+	if data == null:
+		return
+	var body := contents.stand_prop(world, data, graves.risen_places[row], _places_for(graves.risen_rooms[row]), _actor_services()) as Actor
+	if body != null:
+		body.find_room()
+
+
+## The world's doors, stones and marks laid again as a saved run left them, over the whole map's grid, and
+## the view told; the run's props that stand in a room entered before stand there again.
+func _lay_kept_world() -> void:
+	# From nothing: the start laid the doors' and puzzles' stones as a run begins with them.
+	biome.relay_grid()
+	_tell_biome_state()
+	for row in graves.risen_props.size():
+		_stand_risen(row)
+	for room in life.rooms():
+		if room != EventsScript.FIRST_ROOM and life.has(room, RoomLife.ENTERED):
+			_stand_run_props(room)
+	if projectiles != null:
+		_add_camera_over(world, biome.area())
+
+
+## Where the first wizard standing in `room` came in (world pixels), else a spot in its middle.
+func _came_in_at(room: int) -> Vector2:
+	for wizard: Node2D in _wizards:
+		var actor := wizard as Actor if is_instance_valid(wizard) else null
+		if actor != null and actor.is_present() and actor.room == room:
+			return actor.local_place()
+	return MapTeleport.spot_in(biome.room_places(room), biome.room_rect(room))
+
+
+## By seat: where a party that goes on arrives in `room`, the first at `at` and the others behind each other
+## toward the room's middle, so all are in it as its doors shut. (`at` out of the room: from its middle.)
+func _spots_from(at: Vector2, room: int) -> PackedVector2Array:
+	var rect: Rect2 = biome.room_rect(room)
+	var from: Vector2 = at if rect.has_point(at) else MapTeleport.spot_in(biome.room_places(room), rect)
+	var spots := PackedVector2Array()
+	for seat in PLAYER_SLOTS:
+		spots.append(from.move_toward(rect.get_center(), GO_ON_SPREAD * seat))
+	return spots
+
+
+## A saved run's world is laid and its party stands in the first room: the rooms are as they were left,
+## every wizard as it was, and the party arrives in the room it was about to enter.
+func _go_on_from(checkpoint: RunCheckpoint) -> void:
+	var kept: KeptRun = _kept_run(checkpoint)
+	if checkpoint.moved:
+		kept.move_to(biome.map, _places_before(kept))
+	kept.put_rooms(life, party_map, world_scaling)
+	if checkpoint.moved:
+		_open_places_behind()
+	var kept_world: KeptWorld = null if biome.map is ChamberMap or checkpoint.moved else _kept_world(checkpoint)
+	if kept_world != null:
+		kept_world.put(self)
+		kept_world.props.put(world, contents, far_props, biome)
+		_lay_kept_world()
+	armory.picks = kept.picks.duplicate()
+	armory.from_armory = kept.from_armory
+	actors.births_go_on(kept.births)
+	for seat in PLAYER_SLOTS:
+		var wizard: KeptWizard = kept.wizards[seat]
+		var body := get_wizard(seat) as Actor
+		if wizard == null:
+			continue
+		if body == null:
+			# Its player is away: it waits for them (`LeftPlayers`).
+			left_players.keep(seat, wizard.loadout(), wizard.mana(), wizard.recharges())
+			left_players.keep_health(seat, wizard.health, wizard.max_health, wizard.down)
+		else:
+			_put_wizard(body, wizard)
+	if kept.room == EventsScript.FIRST_ROOM:
+		# A new map's first room: the party stands there already.
+		pass
+	elif biome.map is ChamberMap:
+		chamber_doors.go_on_in(kept.room, _wizards, biome, actors, _on_ground)
+	else:
+		chamber_doors.put(_wizards, _spots_from(kept_world.at if kept_world != null else Vector2.INF, kept.room), actors, _on_ground)
+	if projectiles != null:
+		life.tell_seals(projectiles.grid())
+	events.run_checkpoint_given.emit(checkpoint)
+	_tell_seen(true)
+	_tell_cleared(true)
+	if checkpoint.moved:
+		events.run_moved_on.emit(biome.map.biome_id_of(kept.room))
+
+
+## By biome of the new map a saved run (`kept`) goes on in, 1 for those behind the party: the places it had
+## done, those on the way to the one it was in, and, in the last place, every other.
+func _places_before(kept: KeptRun) -> PackedByteArray:
+	var map: BiomeMap = biome.map
+	var before := PackedByteArray()
+	before.resize(map.biome_count())
+	var place: int = clampi(kept.place, 0, map.world_biomes() - 1)
+	for at in map.world_biomes():
+		if (at < kept.done.size() and kept.done[at] != 0) or (at != place and (map.last_place == place or (map is ChamberMap and at < place))):
+			before[at] = 1
+	if map is ChamberMap:
+		return before
+	# Down the main joins to the first place: each from the place before it (`WorldJoins.biome_a`).
+	var from: int = place
+	for _step in map.world_biomes():
+		for join in world_joins.joins():
+			if world_joins.hidden[join] == 0 and world_joins.biome_b[join] == from:
+				from = world_joins.biome_a[join]
+				before[from] = 1
+				break
+	return before
+
+
+## The new map's places behind the party are open: their gates, locks and joins.
+func _open_places_behind() -> void:
+	for room in life.rooms():
+		if life.has(room, RoomLife.CLEARED):
+			gates.open(room, null)
+			locks.open(room, null)
+			passed_gates.pass_room(room)
+	if not biome.map is ChamberMap:
+		world_joins.follow(life, biome, null)
+		_lay_kept_world()
+
+
+## `body`, seated with what `kept` holds, has its staffs' mana, its recharges and its health; one that was
+## down stands again, as one picked up does.
+func _put_wizard(body: Actor, kept: KeptWizard) -> void:
+	var mana: Dictionary = kept.mana()
+	for number: int in mana:
+		body.inventory.set_staff_mana(number, float(mana[number]))
+	body.inventory.set_recharges(kept.recharges())
+	if body.health != null and kept.max_health > 0.0:
+		body.health.rescale(kept.max_health)
+		body.health.reset(DownedScript.REVIVE_HEALTH if kept.down or kept.health <= 0.0 else kept.health)
+
+
+## A run's party is about to enter `room`, a new one: the run as it is told for a save, when somebody keeps it
+## (never in a test's own world). Changes nothing of the game.
+func _tell_checkpoint(room: int) -> void:
+	if events == null or _biome_given or room == EventsScript.FIRST_ROOM or not events.run_checkpoint_told.has_connections():
+		return
+	var checkpoint := RunCheckpoint.new()
+	var start: RunStart = RunStart.of(Sim.found(self), run_id_to_play)
+	checkpoint.run = start.told_as()
+	checkpoint.build = Replay.build_of()
+	checkpoint.take(RunStart.RECORD, start)
+	var kept := KeptRun.new()
+	kept.take_rooms(room, life, party_map, world_scaling, biome.map, _is_place_done)
+	kept.picks = armory.picks.duplicate()
+	kept.from_armory = armory.from_armory
+	kept.births = actors.births()
+	for seat in PLAYER_SLOTS:
+		kept.wizards.append(_wizard_to_keep(seat))
+	checkpoint.take(KeptRun.RECORD, kept)
+	if not chamber_doors.is_on():
+		var world_kept: KeptWorld = KeptWorld.of(self, _came_in_at(room))
+		world_kept.props = KeptProps.of(contents, far_props, biome, life)
+		checkpoint.take(KeptWorld.RECORD, world_kept)
+	events.run_checkpoint_asked.emit(checkpoint)
+	events.run_checkpoint_told.emit(checkpoint)
+
+
+## Whether the run's place `place` is behind the party: its bosses down, in a chamber run its level left.
+func _is_place_done(place: int) -> bool:
+	return place < biome.map.biome_of(chamber_doors.room) if chamber_doors.is_on() else world_joins.bosses.place_done(place, life)
+
+
+## Seat `seat`'s wizard for a save: the one in play, else what its player left with; null for none.
+func _wizard_to_keep(seat: int) -> KeptWizard:
+	var body := get_wizard(seat) as Actor
+	if body == null or body.inventory == null:
+		if not left_players.has(seat):
+			return null
+		var away: KeptWizard = KeptWizard.of(left_players.of(seat), left_players.mana_of(seat), left_players.recharges_of(seat))
+		away.health = left_players.health[seat]
+		away.max_health = left_players.most_health[seat]
+		away.down = left_players.down[seat] != 0
+		return away
+	var kept: KeptWizard = KeptWizard.of(PlayerScript.loadout_of(body), body.inventory.staff_mana(), body.inventory.recharges())
+	if body.health != null:
+		kept.health = body.health.health
+		kept.max_health = body.health.max_health
+	kept.down = body.is_downed()
+	return kept
 
 
 ## The intro first on a new save (the run of `mode` starts when it ends), else the run now, its
@@ -1913,43 +2223,121 @@ func _driven_bodies(and_gone: bool = false) -> Array[Node2D]:
 	return out
 
 
-## Add the wizard of a player who joined mid-run: at the room's spawn for joiners when it has them
-## (the hub: beside the altar, where a joining machine's wizards arrive), else at the player spawn
-## farthest from danger, holding what its last wizard of this run left with (`left_players`), or as
-## a fresh one. Ignored while no run is up, and for a slot that already has a wizard.
+## A player joined while something is played. In the hub, and in a run of single rooms, its wizard stands at the
+## room's spawn for joiners when it has them (the hub: beside the altar), else at the player spawn farthest from
+## danger. In a run it comes in right away (the owner, 2026-12-30): as the wizard it chooses among those that
+## wait for a player, or a new one with none waiting. Ignored while nothing is up, and for a slot that has a
+## wizard; once the party goes home, every seat gets its wizard there.
 func _on_player_joined(player: int) -> void:
 	if state == State.IDLE or world == null or _room == null or player < 0 or player >= PLAYER_SLOTS:
 		return
 	if get_wizard(player) != null:
 		return
-	if mode == MODE_RUN and chamber_doors.moved_on():
-		# A chamber run (docs/milestones/chamber-runs.md, CH1e): it comes in with the party's next move, or
-		# now when nobody is left to move.
-		joins.hold(player, chamber_doors.leads_on())
-		if _wizards.is_empty():
-			_let_held_in(chamber_doors.arrivals_in(chamber_doors.room, biome))
-		return
-	if mode == MODE_RUN and biome.map != null and JoinGate.closed(life):
-		# A player has left the biome's start room: this seat waits for the run's end (the owner,
-		# 2026-11-19), its wizard made with everyone's as the next world is.
-		joins.hold(player)
+	if mode == MODE_RUN and biome.map != null:
+		if departure.is_under_way():
+			return
+		var picker: int = joins.picked_by[player]
+		if joins.arrived(player):
+			_seat_in_run(player)
+			if _joined_players().has(picker):
+				# Another player pressed to join on that seat before the picker's device came: the two devices
+				# change places as it comes, so this wizard is the picker's, and the other player chooses.
+				joins.choose(picker)
+		elif not _waiting_wizards():
+			_seat_in_run(player)
+		else:
+			joins.choose(player)
+		_tell_choices()
 		return
 	var joiners: PackedVector2Array = _places.joiner_spawns
 	_seat_joiner(player, joiners[player] if player < joiners.size() else _joiner_spawn(_room, player))
 	_foresee_from_hub()
 
 
-## Every seat held from joining a chamber run (`JoinGate`) comes in now, each at its seat's place of
-## `spots`, materializing there as the party does.
-func _let_held_in(spots: PackedVector2Array) -> void:
+## True while a wizard of this run waits for a player, picked by nobody.
+func _waiting_wizards() -> bool:
+	for wizard in PLAYER_SLOTS:
+		if _is_waiting(wizard):
+			return true
+	return false
+
+
+func _is_waiting(wizard: int) -> bool:
+	return wizard >= 0 and wizard < PLAYER_SLOTS and left_players.has(wizard) and get_wizard(wizard) == null and not joins.is_coming(wizard)
+
+
+## Seat `player` picks wizard `wizard` (`wizard_pick_requested`, a command): its own at once; another's as its
+## device has moved to that seat, or at once where a player who still chooses sits there: the two change places.
+## One picked before it stays that player's.
+func _on_wizard_pick_requested(player: int, wizard: int) -> void:
+	if mode != MODE_RUN or state == State.IDLE or biome.map == null or departure.is_under_way() or not joins.is_choosing(player) or not _is_waiting(wizard):
+		return
+	if wizard == player:
+		joins.done(player)
+		_seat_in_run(wizard)
+	elif joins.is_choosing(wizard):
+		joins.done(wizard)
+		_seat_in_run(wizard)
+		events.seat_move_requested.emit(player, wizard)
+	else:
+		joins.expect(wizard, player)
+		events.seat_move_requested.emit(player, wizard)
+	_tell_choices()
+
+
+## Each seat that chooses is told the wizards it may have; with none left it gets a new one at once.
+func _tell_choices() -> void:
+	if events == null:
+		return
+	var waiting: Array[KeptWizard] = []
+	if joins.choosing != 0:
+		for wizard in PLAYER_SLOTS:
+			waiting.append(_wizard_to_keep(wizard) if _is_waiting(wizard) else null)
 	for seat in PLAYER_SLOTS:
-		if not joins.is_held(seat):
-			continue
-		joins.release(seat)
-		_seat_joiner(seat, _on_ground(spots[seat], ChamberDoors.ARRIVE_GROUND))
-		var joiner := get_wizard(seat) as Actor
-		if joiner != null:
-			joiner.find_room()
+		if joins.is_choosing(seat) and not _waiting_wizards():
+			joins.done(seat)
+			_seat_in_run(seat)
+		events.wizard_choice_told.emit(seat, waiting if joins.is_choosing(seat) else ([] as Array[KeptWizard]))
+
+
+## A tick of the joins: a player whose device could not move to the wizard it picked gets its own seat's.
+func _step_joins() -> void:
+	if joins.choosing != 0 and departure.is_under_way():
+		# The party goes home: nobody chooses any more, every seat gets its wizard there.
+		joins.choosing = 0
+		_tell_choices()
+	var seat: int = joins.step()
+	if seat != WizardJoins.NONE:
+		if _joined_players().has(seat) and get_wizard(seat) == null:
+			_seat_in_run(seat)
+		_tell_choices()
+
+
+## The wizard of seat `player` comes into the run beside one that stands (else one that is down, else where the
+## last of them left), materializing as a party that arrives does.
+func _seat_in_run(player: int) -> void:
+	var at: Vector2 = joins.left_at
+	for wizard: Node2D in _wizards:
+		var body := wizard as Actor
+		if body != null and is_instance_valid(body) and not body.is_downed():
+			at = Actor.local_place_of(body)
+			break
+		if at == joins.left_at and is_instance_valid(wizard):
+			at = Actor.local_place_of(wizard)
+	if not at.is_finite():
+		at = _joiner_spawn(_room, player)
+	elif projectiles != null and not _wizards.is_empty():
+		# With nobody in play the room may lie unlaid: where the last one stood was clear ground.
+		var taken := PackedVector2Array()
+		for wizard: Node2D in _wizards:
+			if is_instance_valid(wizard):
+				taken.append(Actor.place_of(wizard))
+		at = _world_local(WizardJoins.spot_by(_world_global(at), ChamberDoors.ARRIVE_GROUND, projectiles.grid(), taken))
+	_seat_joiner(player, at)
+	var joiner := get_wizard(player) as Actor
+	if joiner != null:
+		joiner.find_room()
+		if not joiner.is_downed():
 			joiner.spawn(MapTeleport.ARRIVE_SECONDS, MapTeleport.ARRIVE_STYLE)
 
 
@@ -1961,6 +2349,9 @@ func _seat_joiner(player: int, at: Vector2) -> void:
 	# What still recharged of its relics recharges on from where it was (the recharge is the item's).
 	var mana: Dictionary = left_players.mana_of(player)
 	var recharges: Array = left_players.recharges_of(player)
+	var health: float = left_players.health[player]
+	var most_health: float = left_players.most_health[player]
+	var down: bool = left_players.down[player] != 0
 	var loadout: PlayerLoadout = left_players.take(player)
 	_parked &= ~(1 << player)
 	if loadout == null and mode == MODE_HUB:
@@ -1986,6 +2377,12 @@ func _seat_joiner(player: int, at: Vector2) -> void:
 		joiner.protect(DownedScript.JOIN_PROTECTION)
 	_downed[player] = false
 	_stand_up_left[player] = -1.0
+	if mode == MODE_RUN and back != null and back.health != null and most_health > 0.0:
+		# As it left: hurt, or down (the owner, 2026-12-30).
+		back.health.rescale(most_health)
+		back.health.reset(health if health > 0.0 else DownedScript.REVIVE_HEALTH)
+		if down and joiner != null:
+			joiner.fall()
 	if _can_be_lost() and _restart_left >= 0.0 and not _all_down():
 		_restart_left = -1.0
 	# Heard at the tick's start: the stone goes out under a joiner before any command is applied.
@@ -1997,11 +2394,14 @@ func _seat_joiner(player: int, at: Vector2) -> void:
 func _on_player_left(player: int) -> void:
 	if player < 0 or player >= PLAYER_SLOTS:
 		return
-	joins.release(player)
+	joins.done(player)
 	var wizard: Node2D = get_wizard(player)
 	if wizard == null:
+		_tell_choices()
 		return
 	_wizards.erase(wizard)
+	if _wizards.is_empty():
+		joins.left_at = _on_ground(Actor.local_place_of(wizard), ChamberDoors.ARRIVE_GROUND)
 	# What it holds is kept for its return in this run (the owner, 2026-11-19: the whole inventory); in
 	# the hub its Armory pick stays too (the owner, 2026-12-04).
 	if state != State.IDLE:
@@ -2014,6 +2414,8 @@ func _on_player_left(player: int) -> void:
 			left_with.set_starter(armory.picks[player])
 			_parked |= 1 << player
 		left_players.keep(player, left_with, held.staff_mana() if held != null else {}, held.recharges() if held != null else [])
+		if left_with != null and body.health != null:
+			left_players.keep_health(player, body.health.health, body.health.max_health, body.is_downed())
 	_downed[player] = false
 	_stand_up_left[player] = -1.0
 	# Out of play at once; in the tick's steps its node leaves the tree, and is freed, after them.
@@ -2031,9 +2433,8 @@ func _on_player_left(player: int) -> void:
 		_drop_stood_presses()
 	if _can_be_lost() and _restart_left < 0.0 and _all_down() and not _stands_up_by_itself():
 		_restart_left = restart_delay()
-	if _wizards.is_empty() and joins.held != 0 and chamber_doors.moved_on():
-		# Nobody is left to take the seats waiting along.
-		_let_held_in(chamber_doors.arrivals_in(chamber_doors.room, biome))
+	# One more wizard waits for a player.
+	_tell_choices()
 
 
 func _on_enemy_died(player: int, enemy: Node, position: Vector2, _shot: int) -> void:
@@ -2478,7 +2879,7 @@ func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool =
 			var stack: ItemStack = StaffRow.stack_of(row as Array, registry) if row is Array else null
 			if stack != null:
 				enemy.elite_staffs.append(stack)
-	enemy.players = _players_in_play()
+	enemy.lay_for(_players_in_play())
 	if spawn_in:
 		var style: SpawnStyle = spawn_style_for(data, _room_standing_at(at) if home == RoomGrid.NO_PLACE else home)
 		enemy.spawn(style.seconds, style.id)
@@ -2573,14 +2974,15 @@ func _players_in_play() -> int:
 
 
 ## A wizard joined or left: every enemy standing counts the wizards in play again (its health by
-## `EnemyBase.health_per_player`, keeping its share).
+## `EnemyBase.health_per_player`, keeping its share), in a run never more than it was laid for: one who joins in a
+## fight finds the enemies as they were (the owner, 2026-12-30).
 func _count_players() -> void:
 	var players: int = _players_in_play()
-	contents.count_players(players)
+	contents.count_players(players, mode == MODE_RUN)
 	for enemy: Node in _enemies:
 		var actor := enemy as Actor if is_instance_valid(enemy) else null
 		if actor != null:
-			actor.count_players(players)
+			actor.count_players(mini(players, actor.laid_for) if mode == MODE_RUN else players)
 
 
 ## The body `actor` calls the adds `entry` (its entry `key`; a `wave` or its phase's burst; boss plan
@@ -2832,7 +3234,7 @@ func _step_graves(delta: float) -> void:
 			continue
 		graves.left[row] = maxf(graves.left[row] - delta, 0.0)
 		if graves.left[row] <= 0.0 and _stand_on_grave(row):
-			graves.remove(row)
+			graves.rise(row)
 
 
 ## What the grave `row` leaves rises there. True when the row is done with.
@@ -3142,6 +3544,7 @@ func _clear_run() -> void:
 	world_scaling.clear()
 	chamber_doors.clear()
 	joins.clear()
+	_tell_choices()
 	# Cleared whole, told only when there were joins: a map with none (a chamber run's) has its bosses.
 	var joined: bool = world_joins.joins() > 0
 	world_joins.clear()
@@ -4050,6 +4453,7 @@ func _step_biome(delta: float) -> bool:
 	if gated != GatherDoors.NONE and fades.dark(_gate_seats(gated)) and _ready_to_move_all(_gate_spots(gated)):
 		_open_gate(gated)
 	_step_boss_joins(delta)
+	_step_joins()
 	# Who drives what, asked once for all that is left of the tick (eight times until 2026-12-29): nothing
 	# from here to the map's teleport changes it (a rune moves only a wizard that is there and driven).
 	var driven: Array[Node2D] = _driven_bodies()
@@ -4131,7 +4535,7 @@ func _tell_isle_gifts(room: int, open: bool) -> void:
 
 
 ## A chamber run's doors counted, and the party taken through the one it chose (`ChamberDoors`), its
-## views dark and the next room laid first, as every far move's. The seats waiting to join come along.
+## views dark and the next room laid first, as every far move's.
 func _step_chamber_doors(delta: float) -> void:
 	var ahead: int = chamber_doors.ahead
 	var door: int = chamber_doors.step(delta, _wizards, life, tricks.is_waiting(chamber_doors.room))
@@ -4141,7 +4545,7 @@ func _step_chamber_doors(delta: float) -> void:
 			TreeLater.lay(_lay_pieces)
 		return
 	var spots: PackedVector2Array = chamber_doors.arrivals(door, biome)
-	var seats: int = chamber_doors.seats_of(_wizards) | joins.held
+	var seats: int = chamber_doors.seats_of(_wizards)
 	if fades.gave_up(seats):
 		chamber_doors.vote_again()
 		if laying.hold(_held_pieces()):
@@ -4152,7 +4556,6 @@ func _step_chamber_doors(delta: float) -> void:
 		if not _ready_to_move_all(spots):
 			return
 		chamber_doors.go(door, _wizards, spots, biome, spells, actors, _on_ground)
-		_let_held_in(spots)
 		# The room left goes now, behind the dark (`ChamberDoors.held_pieces`).
 		if laying.hold(_held_pieces()):
 			TreeLater.lay(_lay_pieces)
@@ -4280,6 +4683,10 @@ func _take_portal_home() -> void:
 ## the first group spawns in, its mouths seal, `room_start` on the wizards in it); a room with no fight
 ## is cleared at once.
 func _enter_biome_room(room: int) -> void:
+	_tell_checkpoint(room)
+	if events != null and biome.map != null and not _biome_given:
+		# For as many as play now, who may be more or fewer than it was filled for.
+		events.run_refill_requested.emit(room, _wizards.size())
 	# A biome first entered fixes its scale (open-world OW12, decision 16): before its fight stands. Not by the last
 	# place's doorstep, which is come to with bosses still standing: by what is behind its door.
 	if biome.map != null and not world_joins.is_doorstep(room):
@@ -5097,6 +5504,16 @@ func _rebuild_biome() -> void:
 		biome.lay_whole_grid()
 		if projectiles != null:
 			_add_camera_over(world, biome.area())
+	_tell_biome_state()
+	if biome.map != null and laying.pieces() == biome.places():
+		# The whole grid laid, the layers told again (`BiomeWorld.retell`), the piece in stages placed
+		# as the host had it (open-world OW10c).
+		biome.lay_pieces(laying.laid_set(), true, laying.placed_set(), laying.building(), laying.told())
+
+
+## Everything the biome holds besides its bodies laid into the grid and told to the view as the state says
+## (after a restore; a saved run's world, `_lay_kept_world`).
+func _tell_biome_state() -> void:
 	# The puzzle rooms' boards read from the map and told (open-world OW6); their stones are laid with
 	# the grid's other layers (`_retell_grid`).
 	puzzles.lay(biome, _puzzle_rooms())
@@ -5122,10 +5539,6 @@ func _rebuild_biome() -> void:
 	teleports.forget()
 	_tell_seen(true)
 	_tell_cleared(true)
-	if biome.map != null and laying.pieces() == biome.places():
-		# The whole grid laid, the layers told again (`BiomeWorld.retell`), the piece in stages placed
-		# as the host had it (open-world OW10c).
-		biome.lay_pieces(laying.laid_set(), true, laying.placed_set(), laying.building(), laying.told())
 
 
 ## The party's map told to the view (`rooms_seen`; connected biomes CB9): as a room is seen, and

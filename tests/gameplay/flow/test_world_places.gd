@@ -130,7 +130,7 @@ func test_the_last_gate_opens_with_the_last_boss() -> void:
 	check(flow.gates.portal_room == _room(PLACES.size() - 1, &"boss"), "the last boss down opens it, where it fell")
 
 
-func test_three_more_players_join_and_one_too_late_waits() -> void:
+func test_three_more_players_join_wherever_the_party_is() -> void:
 	check(flow.start_run(0), "the run starts")
 	_ticks(20)
 	for seat: int in [1, 2]:
@@ -143,7 +143,7 @@ func test_three_more_players_join_and_one_too_late_waits() -> void:
 	_ticks(20)
 	input.add_virtual_device(3)
 	_ticks(20)
-	check(_wizard(3) == null and flow.joins.is_held(3), "seat 3, come once somebody left the start room, waits for the run's end")
+	check(_wizard(3) != null and _wizard(3).room == _wizard(0).room, "seat 3 comes in beside the first, far from the start room")
 
 
 func test_four_players_in_four_places_play_on_the_same_after_a_snapshot() -> void:

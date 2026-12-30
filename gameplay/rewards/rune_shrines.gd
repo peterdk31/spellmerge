@@ -24,6 +24,9 @@ extends RefCounted
 ##   (`place_of`); gone with its world (`clear`; a pocket world closed: `clear_in`). An offer at a shrine
 ##   whose world goes waits on its seat's corner panel (rule 4), never lost.
 
+## A saved run keeps (`RunKeep`): all of it.
+const SAVED: Array[StringName] = [&"due_rooms", &"due_piles", &"rooms", &"at", &"taken", &"slot_rolls"]
+
 ## By room, the clears due a shrine since the last step: the room and its pile (the kind's, grown by
 ## its biome's depth), by the same index.
 var due_rooms: PackedInt32Array = PackedInt32Array()
@@ -31,6 +34,7 @@ var due_piles: PackedInt32Array = PackedInt32Array()
 ## The shrines standing in the world: each one's room and where (world pixels), by the same index.
 var rooms: PackedInt32Array = PackedInt32Array()
 var at: PackedVector2Array = PackedVector2Array()
+const SEATS: int = 4
 ## The run's chance's purpose for the slot a seat's pile takes among its shrine's choices.
 const SLOT_PURPOSE: StringName = &"shrine_pile_slot"
 
@@ -38,6 +42,13 @@ const SLOT_PURPOSE: StringName = &"shrine_pile_slot"
 var taken: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## By seat: the pile slots it rolled this run (`SLOT_PURPOSE`'s counter).
 var slot_rolls: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+
+
+## What is wrong with the lists a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	if taken.size() != SEATS or slot_rolls.size() != SEATS:
+		return "not one for each player"
+	return RunKeep.uneven(self, [[&"due_rooms", &"due_piles"], [&"rooms", &"at"]])
 
 
 ## The slot (0 to `others`, each as likely) seat `seat`'s pile takes among its `others` power choices,

@@ -85,6 +85,10 @@ const REFUSED_NOTHING: StringName = &"nothing"
 ## An altar of no row (`altar_rows`): a table with no altars, one altar of any line.
 const NO_ROW: int = -1
 
+## A saved run keeps (`RunKeep`): all but this tick's rerolls.
+const SAVED: Array[StringName] = [&"item_numbers", &"item_rooms", &"item_at", &"item_kinds", &"item_ids", &"item_counts", &"item_prices", &"item_altars", &"item_stacks", &"altar_numbers", &"altar_rooms", &"altar_tables", &"altar_rows", &"altar_elements", &"spot_at", &"spot_altars", &"sign_numbers", &"sign_rooms", &"sign_at", &"sign_tables", &"sign_uses", &"next_number", &"shop_rolls", &"shop_element_rolls", &"shop_staff_rolls"]
+const ANEW: Array[StringName] = [&"_rerolled"]
+
 ## The items on the altars: each one's number, room, place, what it is (an item: kind, id, count; a
 ## rolled staff or a card of a higher level also its stack, `item_stacks`),
 ## price (before a buyer's `price_scale`) and altar (its number), by the same index, in the order
@@ -127,6 +131,24 @@ var shop_element_rolls: PackedInt32Array = PackedInt32Array()
 var shop_staff_rolls: PackedInt32Array = PackedInt32Array()
 ## The altars (numbers) rerolled this tick: a second seat's reroll of one in the same tick is refused.
 var _rerolled: PackedInt32Array = PackedInt32Array()
+
+
+## What is wrong with the lists a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	for altar: int in item_altars + spot_altars:
+		if not altar_numbers.has(altar):
+			return "an item or a spot of an altar that is none"
+	return RunKeep.uneven(self, [
+		[&"item_numbers", &"item_rooms", &"item_at", &"item_kinds", &"item_ids", &"item_counts", &"item_prices", &"item_altars", &"item_stacks"],
+		[&"altar_numbers", &"altar_rooms", &"altar_tables", &"altar_rows", &"altar_elements"],
+		[&"spot_at", &"spot_altars"],
+		[&"sign_numbers", &"sign_rooms", &"sign_at", &"sign_tables", &"sign_uses", &"shop_rolls", &"shop_element_rolls", &"shop_staff_rolls"],
+	])
+
+
+## A stack for a saved run to read into (`RunKeep`).
+func saved_blank(_member: StringName) -> Object:
+	return ItemStack.new()
 
 
 ## Everything gone (the world went, a run's start); the area says each gone before.
@@ -244,6 +266,21 @@ func reroll_shelf(board: int, table: RewardTable, sim: Sim, cards: RewardCards, 
 	if done:
 		sign_uses[board] += 1
 	return done
+
+
+## A saved run's shelves as this build has them (`KnownItems`): a thing that is gone is sold no more.
+func settle(registry: RegistryScript) -> void:
+	for at in range(item_ids.size() - 1, -1, -1):
+		if not ItemKinds.has(item_kinds[at]) or item_ids[at] == &"":
+			continue
+		if item_stacks[at] != null:
+			# A rolled staff's id here is its roll tier.
+			if not KnownItems.settle(item_stacks[at], registry):
+				item_ids[at] = &""
+		else:
+			item_ids[at] = KnownItems.id_of(item_kinds[at], item_ids[at], registry)
+		if item_ids[at] == &"":
+			remove_item(at)
 
 
 ## Item `at` (its index) gone from the lists (bought, or rerolled away).

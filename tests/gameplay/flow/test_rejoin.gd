@@ -8,6 +8,8 @@ extends "res://tests/support/suite.gd"
 # unit-test-heavy
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
+const FramesScript := preload("res://core/sim/frames.gd")
+const InputManagerScript := preload("res://core/input/input_manager.gd")
 const DT: float = 1.0 / 60.0
 const SEAT: int = 1
 
@@ -57,6 +59,12 @@ func _start_with_a_full_inventory() -> Actor:
 	return wizard
 
 
+## Seat SEAT joins again and picks its own wizard.
+func _come_back() -> void:
+	flow._on_player_joined(SEAT)
+	flow._on_wizard_pick_requested(SEAT, SEAT)
+
+
 func test_a_rejoin_gets_back_exactly_what_it_left_with_once() -> void:
 	var wizard: Actor = _start_with_a_full_inventory()
 	var coins: int = rewards.coins_of(SEAT)
@@ -69,7 +77,7 @@ func test_a_rejoin_gets_back_exactly_what_it_left_with_once() -> void:
 	check(flow.left_players.has(SEAT), "what it held is kept")
 	check(not flow.left_players.has(0), "nothing for a seat still here")
 	tick.run(DT)
-	flow._on_player_joined(SEAT)
+	_come_back()
 	var back := flow.get_wizard(SEAT) as Actor
 	check(back != null and back != wizard, "a new wizard came")
 	check(PlayerController.loadout_of(back).equals(left_with), "it holds exactly what it left with")
@@ -83,7 +91,7 @@ func test_a_rejoin_gets_back_exactly_what_it_left_with_once() -> void:
 	tick.run(DT)
 	tick.run(DT)
 	check_equal(rewards.coins_of(SEAT), coins, "its coins as they were: no second start_coins")
-	flow._on_player_joined(SEAT)
+	_come_back()
 	check(flow.get_wizard(SEAT) == back, "a second join while it is here changes nothing")
 
 
@@ -109,13 +117,13 @@ func test_what_was_kept_is_hashed_and_saved_by_a_snapshot() -> void:
 	check(SimHash.areas({"Flow": flow})["Flow"] != hash_here, "what was kept is in Flow's hash")
 	var away := Snapshot.take(tick.state_areas(), root)
 	var hash_away: int = SimHash.whole(SimHash.areas(tick.state_areas()))
-	flow._on_player_joined(SEAT)
+	_come_back()
 	check(not flow.left_players.has(SEAT), "given back")
 	check(away.restore(tick.state_areas(), root).is_empty(), "restored to while it was away")
 	check(flow.get_wizard(SEAT) == null, "away again")
 	check(flow.left_players.has(SEAT), "and what it held kept again")
 	check_equal(SimHash.whole(SimHash.areas(tick.state_areas())), hash_away, "the same hash as when it was taken")
-	flow._on_player_joined(SEAT)
+	_come_back()
 	var back := flow.get_wizard(SEAT) as Actor
 	check(back != null and PlayerController.loadout_of(back).equals(left_with), "after the restore it comes back with the same")
 	check_equal(back.inventory.staff_mana(), left_mana, "and the same mana")
@@ -148,7 +156,7 @@ func test_a_rejoin_keeps_a_relic_mid_recharge() -> void:
 	var away := Snapshot.take(tick.state_areas(), root)
 	for i in 30:
 		tick.run(DT)
-	flow._on_player_joined(SEAT)
+	_come_back()
 	var back := flow.get_wizard(SEAT) as Actor
 	check(back != null and back != wizard, "a new wizard came")
 	check_equal(back.inventory.count_of(&"relics", relic.id), 1, "holding the relic")
@@ -158,53 +166,265 @@ func test_a_rejoin_keeps_a_relic_mid_recharge() -> void:
 	tick.run(DT)
 	check(back.inventory.recharge_left(&"relics", relic.id) < left, "and it counts down again")
 	check(away.restore(tick.state_areas(), root).is_empty(), "restored to while it was away")
-	flow._on_player_joined(SEAT)
+	_come_back()
 	back = flow.get_wizard(SEAT) as Actor
 	check(back != null and back.inventory.recharge_left(&"relics", relic.id) == left, "after the restore it comes back as mid-recharge")
 	EventBus.of(root).item_recharging.disconnect(hear)
 	registry.call("remove", &"relics", relic.id)
 
 
-# --- Joining only while the party is in the start room (the owner, 2026-11-19) ------------------
+# --- Joining a run that is going (the owner, 2026-12-30) ----------------------------------------
 
-func test_a_join_waits_for_the_runs_end_once_a_player_left_the_start_room() -> void:
+var _told: Dictionary[int, Array] = {}
+
+
+func _hear_choices() -> void:
+	_told.clear()
+	EventBus.of(root).wizard_choice_told.connect(func(seat: int, wizards: Array[KeptWizard]) -> void:
+		var there: Array = []
+		for wizard in wizards.size():
+			if wizards[wizard] != null:
+				there.append(wizard)
+		_told[seat] = there)
+
+
+func _ticks(count: int) -> void:
+	for _i in count:
+		tick.run(DT)
+
+
+func _seated() -> Array:
+	return range(4).filter(func(seat: int) -> bool: return flow.get_wizard(seat) != null)
+
+
+## A run of `players` past its start room, everybody but seat 0 gone again.
+func _start_and_leave(players: int) -> void:
+	for seat in range(1, players):
+		input.add_virtual_device(seat)
 	check(flow.start_run(0), "the run starts")
-	tick.run(DT)
-	check(not JoinGate.closed(flow.life), "in the start room: open")
-	var told: Array = []
-	var hear := func(seat: int, held: bool, _next_room: bool) -> void: told.append([seat, held])
-	EventBus.of(root).join_held.connect(hear)
-	# A player has left the start room: another room entered.
+	_ticks(2)
 	flow.life.set_flag(1, RoomLife.ENTERED, true)
-	check(JoinGate.closed(flow.life), "closed once a room past the start room was entered")
+	for seat in range(1, players):
+		(flow.get_wizard(seat) as Actor).inventory.add(ItemStack.of(ItemKinds.COIN, CoinBase.ID, 10 * seat))
+		input.leave(seat)
+	_ticks(2)
+	_hear_choices()
+
+
+func test_a_new_player_gets_a_new_wizard_at_once_with_none_waiting() -> void:
+	check(flow.start_run(0), "the run starts")
+	_ticks(2)
+	flow.life.set_flag(1, RoomLife.ENTERED, true)
+	_hear_choices()
 	input.add_virtual_device(SEAT)
-	tick.run(DT)
-	tick.run(DT)
-	check(flow.get_wizard(SEAT) == null, "a new player gets no wizard")
-	check(flow.joins.is_held(SEAT), "it waits")
-	check(told.has([SEAT, true]), "and its panel is told why")
-	var hash_held: int = SimHash.areas({"Flow": flow})["Flow"]
-	var held := Snapshot.take(tick.state_areas(), root)
-	flow.joins.release(SEAT)
-	check(SimHash.areas({"Flow": flow})["Flow"] != hash_held, "who waits is in Flow's hash")
-	check(held.restore(tick.state_areas(), root).is_empty(), "restored")
-	check(flow.joins.is_held(SEAT), "a snapshot keeps who waits")
-	# A returning player waits too: seat 0 leaves and comes back.
-	flow._on_player_left(0)
-	flow._on_player_joined(0)
-	check(flow.get_wizard(0) == null and flow.joins.is_held(0), "a returning player waits as well")
-	# The run ends: the next world has their wizards.
-	flow.stop_run()
-	check(flow.joins.held == 0, "a run's end lets them in")
-	check(flow.start_run(0), "a new run")
-	check(flow.get_wizard(SEAT) != null, "the player who waited plays")
-	EventBus.of(root).join_held.disconnect(hear)
+	_ticks(1)
+	var joined := flow.get_wizard(SEAT) as Actor
+	var first := flow.get_wizard(0) as Actor
+	check(joined != null, "at once")
+	check(joined.place().distance_to(first.place()) < 60.0 and joined.room == first.room, "beside the one who plays")
+	check(flow.projectiles.grid().walk_clear(first.place(), joined.place()), "with nothing between them")
+	check_equal(_told.get(SEAT, []), [], "and no choice was offered")
 
 
-func test_a_held_seat_that_leaves_waits_no_more() -> void:
+func test_a_player_picks_another_seat_s_wizard() -> void:
+	_start_and_leave(4)
+	input.add_virtual_device(1)
+	_ticks(1)
+	check_equal([_seated(), _told[1]], [[0], [1, 2, 3]], "it chooses among those nobody plays")
+	EventBus.of(root).wizard_pick_requested.emit(1, 0)
+	_ticks(2)
+	check(flow.joins.is_choosing(1) and _seated() == [0], "never one that is played")
+	EventBus.of(root).wizard_pick_requested.emit(1, 3)
+	_ticks(2)
+	check_equal(_seated(), [0, 3], "it plays that wizard, on its own seat")
+	check(input.is_joined(3) and not input.is_joined(1), "its device moved there")
+	check_equal(rewards.coins_of(3), 30, "with what it held")
+	check_equal(_told[1], [], "the choice is over")
+	check(flow.left_players.has(1) and flow.left_players.has(2) and not flow.left_players.has(3), "the others wait on, none twice")
+
+
+func test_two_choose_at_once() -> void:
+	_start_and_leave(3)
+	input.add_virtual_device(1)
+	input.add_virtual_device(2)
+	_ticks(1)
+	check_equal([_told[1], _told[2]], [[1, 2], [1, 2]], "both see both")
+	# Both want the second: the first to pick has it, and the other sees it no more.
+	EventBus.of(root).wizard_pick_requested.emit(1, 2)
+	EventBus.of(root).wizard_pick_requested.emit(2, 2)
+	_ticks(2)
+	check_equal(_seated(), [0, 2], "one has it")
+	check(flow.joins.is_choosing(1) and not flow.joins.is_choosing(2), "the other, in its place now, chooses on")
+	check_equal([_told[1], _told[2]], [[1], []], "among those left")
+	EventBus.of(root).wizard_pick_requested.emit(1, 1)
+	_ticks(1)
+	check_equal(_seated(), [0, 1, 2], "and has the last")
+	check(flow.left_players.bytes.is_empty(), "none waits now")
+
+
+func test_the_last_choice_taken_leaves_a_new_wizard() -> void:
+	_start_and_leave(2)
+	input.add_virtual_device(1)
+	input.add_virtual_device(2)
+	_ticks(1)
+	check_equal([_told[1], _told[2]], [[1], [1]], "one wizard, two who want it")
+	EventBus.of(root).wizard_pick_requested.emit(1, 1)
+	_ticks(1)
+	check_equal(_seated(), [0, 1, 2], "the other has a new one at once")
+	check_equal(rewards.coins_of(1), 10, "the first the one that was there")
+
+
+func test_a_player_who_leaves_while_choosing_leaves_it_there() -> void:
+	_start_and_leave(2)
+	input.add_virtual_device(1)
+	_ticks(1)
+	input.leave(1)
+	_ticks(2)
+	check(flow.joins.choosing == 0 and flow.left_players.has(1), "nobody chooses, the wizard waits")
+	check_equal(_told[1], [], "its selector goes")
+
+
+func test_a_device_that_cannot_move_gets_its_own_seat_s_wizard() -> void:
+	_start_and_leave(4)
+	input.add_virtual_device(1)
+	_ticks(1)
+	flow.joins.expect(3, 1)
+	_ticks(WizardJoins.COMING_TICKS + 1)
+	check_equal(_seated(), [0, 1], "its own")
+	check(flow.left_players.has(3), "the one it picked waits on")
+
+
+## Another player presses to join on the seat picked, before the picker's device is there: real devices change
+## places, so the wizard is the picker's and the other chooses.
+func test_a_join_on_the_seat_picked_strands_nobody() -> void:
+	input.leave(0)
+	input.join(InputManagerScript.KEYBOARD)
+	_start_and_leave(4)
+	input.join_as(11, 1)
+	_ticks(1)
+	EventBus.of(root).wizard_pick_requested.emit(1, 3)
+	tick.run(DT)
+	input.join_as(12, 3)
+	_ticks(3)
+	check_equal(_seated(), [0, 3], "the wizard picked is there")
+	check_equal([input.device_of(3), input.device_of(1)], [11, 12], "played by who picked it")
+	check(flow.joins.is_choosing(1) and _told[1] == [1, 2], "the other chooses among the rest")
+
+
+## Two real devices that still choose, one picking the other's: they change places.
+func test_two_devices_change_places() -> void:
+	input.leave(0)
+	input.join(InputManagerScript.KEYBOARD)
+	_start_and_leave(3)
+	input.join_as(11, 1)
+	input.join_as(12, 2)
+	_ticks(1)
+	EventBus.of(root).wizard_pick_requested.emit(1, 2)
+	_ticks(3)
+	check_equal([_seated(), input.device_of(2), input.device_of(1)], [[0, 2], 11, 12], "who picked it plays it")
+	check(flow.joins.is_choosing(1), "the other chooses on")
+
+
+## Who joins a begun fight finds its enemies as they were laid; one who comes back gives them back what its
+## leaving took.
+func test_a_joiner_makes_no_enemy_stronger() -> void:
+	input.add_virtual_device(1)
 	check(flow.start_run(0), "the run starts")
-	flow.life.set_flag(1, RoomLife.ENTERED, true)
-	flow._on_player_joined(SEAT)
-	check(flow.joins.is_held(SEAT), "held")
-	flow._on_player_left(SEAT)
-	check(not flow.joins.is_held(SEAT), "it left: held no more")
+	_ticks(2)
+	var data := EnemyBase.new()
+	data.max_health = 100.0
+	data.health_per_player = 0.5
+	var foe := own(Actor.new()) as Actor
+	foe.data = data
+	foe.health = Health.new()
+	foe.add_child(foe.health)
+	foe.lay_for(2)
+	foe.health.rescale(data.health_for(2, 1.0))
+	var most: float = foe.health.max_health
+	flow._enemies.append(foe)
+	input.leave(1)
+	_ticks(2)
+	check(foe.health.max_health < most, "one left: weaker")
+	input.add_virtual_device(1)
+	input.add_virtual_device(2)
+	_ticks(1)
+	EventBus.of(root).wizard_pick_requested.emit(1, 1)
+	_ticks(2)
+	check_equal(flow._wizards.size(), 3, "three play now")
+	check(is_equal_approx(foe.health.max_health, most), "the foe is one for two, as it was laid: %s, not %s" % [foe.health.max_health, most])
+	flow._enemies.erase(foe)
+
+
+## Hurt it comes back hurt, down it comes back down, and with everybody down the run is lost as ever.
+func test_a_wizard_comes_back_as_it_left() -> void:
+	input.add_virtual_device(1)
+	check(flow.start_run(0), "the run starts")
+	_ticks(2)
+	var body := flow.get_wizard(1) as Actor
+	body.health.grow(20.0)
+	body.health.reset(17.0)
+	var most: float = body.health.max_health
+	input.leave(1)
+	_ticks(2)
+	input.add_virtual_device(1)
+	_ticks(1)
+	EventBus.of(root).wizard_pick_requested.emit(1, 1)
+	_ticks(1)
+	body = flow.get_wizard(1) as Actor
+	check_equal([body.health.health, body.health.max_health], [17.0, most], "as hurt as it was")
+	_ticks(200)
+	body.health.take(1000.0)
+	check(body.is_downed(), "down")
+	input.leave(1)
+	_ticks(2)
+	input.add_virtual_device(1)
+	_ticks(1)
+	EventBus.of(root).wizard_pick_requested.emit(1, 1)
+	_ticks(1)
+	body = flow.get_wizard(1) as Actor
+	check(body.is_downed(), "down it comes back")
+	check((flow.get_wizard(0) as Actor).is_present() and flow._restart_left < 0.0, "the other plays on")
+
+
+func test_who_chooses_is_kept_by_a_snapshot() -> void:
+	_start_and_leave(3)
+	input.add_virtual_device(1)
+	_ticks(1)
+	var held := Snapshot.take(tick.state_areas(), root)
+	var hash_then: int = SimHash.whole(SimHash.areas(tick.state_areas()))
+	EventBus.of(root).wizard_pick_requested.emit(1, 1)
+	_ticks(2)
+	check(not flow.joins.is_choosing(1), "picked")
+	check(held.restore(tick.state_areas(), root).is_empty(), "restored")
+	check(flow.joins.is_choosing(1) and flow.get_wizard(1) == null, "it chooses again")
+	check_equal(_told[1], [1, 2], "and is told so")
+	check_equal(SimHash.whole(SimHash.areas(tick.state_areas())), hash_then, "the same state")
+
+
+## A pick that moves a device replays to the same state, tick by tick.
+func test_a_joining_run_replays() -> void:
+	var frames := root.get_node("Frames") as FramesScript
+	for seat in [1, 2]:
+		input.add_virtual_device(seat)
+	var replay: Replay = frames.record(&"play_requested", 0, 7)
+	check(flow.state != FlowScript.State.IDLE, "the run starts")
+	_ticks(3)
+	input.leave(1)
+	input.leave(2)
+	_ticks(3)
+	input.add_virtual_device(1)
+	_ticks(3)
+	EventBus.of(root).wizard_pick_requested.emit(1, 2)
+	_ticks(5)
+	check_equal(_seated(), [0, 2], "the pick moved the device")
+	var ends: int = SimHash.whole(SimHash.areas(tick.state_areas()))
+	var length: int = replay.tick_count()
+	frames.stop_recording()
+	flow.stop_run()
+	for seat in 4:
+		input.leave(seat)
+	check(frames.play(Replay.from_bytes(replay.to_bytes())), "it plays")
+	_ticks(length)
+	check_equal(_seated(), [0, 2], "the same party")
+	check_equal(SimHash.whole(SimHash.areas(tick.state_areas())), ends, "the same state")
+	frames.stop_playing()

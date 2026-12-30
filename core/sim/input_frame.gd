@@ -56,8 +56,9 @@ extends RefCounted
 ## `dev_run_requested` added, the developer menu's trial runs, BJ1, docs/milestones/third-place.md; 26:
 ## `card_give_requested` added, a card given to the Magician, docs/milestones/magician.md; 27:
 ## `ending_skip_requested`, and `waking_told_requested`, a guest whose own save has woken the last foe,
-## docs/milestones/wizard-boss.md).
-const VERSION: int = 27
+## docs/milestones/wizard-boss.md; 28: `wizard_pick_requested`, a player joining a run that is going picks its
+## wizard, docs/milestones/run-saves.md).
+const VERSION: int = 28
 const SEATS: int = 4
 const STAFFS: int = 4
 ## A move axis of 1.0 is this byte.
@@ -119,6 +120,7 @@ const COMMAND_NAMES: Array[StringName] = [
 	&"card_give_requested",
 	&"ending_skip_requested",
 	&"waking_told_requested",
+	&"wizard_pick_requested",
 ]
 const COMMAND_SHAPES: PackedStringArray = [
 	"", "",
@@ -151,6 +153,7 @@ const COMMAND_SHAPES: PackedStringArray = [
 	"s",
 	"si",
 	"", "",
+	"i",
 ]
 ## The commands only the host's seats may send (the developer menu's, the owner's of 2026-12-09: "In
 ## an online game, only the host's seats may use it"). The host drops them from a guest's frames

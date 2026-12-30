@@ -206,6 +206,11 @@ func is_as_started(state_id: StringName) -> bool:
 	return state == _start_of(state_id) and _is_fresh()
 
 
+## True when it is in `state_id` (or, for one it has not, its first).
+func is_in(state_id: StringName) -> bool:
+	return state == _start_of(state_id)
+
+
 func _is_fresh() -> bool:
 	return clock == 0.0 and lean == 0.0 and not _pressed and (actor.health == null or _health_seen == actor.health.health)
 

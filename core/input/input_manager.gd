@@ -244,6 +244,7 @@ func _ready() -> void:
 		# Heard before Flow (the autoloads' order), so the run starts with the keyboard in.
 		events.play_requested.connect(_on_run_requested)
 		events.hub_requested.connect(_on_run_requested)
+		events.run_continue_requested.connect(_on_run_requested)
 		events.seat_leave_requested.connect(_on_seat_leave_requested)
 		# Heard as a view hears (after the tick's steps, on the main thread: `ViewLater`): it is no
 		# part of the simulation, and what it asks is a command, the next tick's (perf plan T4-11e).
@@ -342,6 +343,37 @@ func join_as(device: int, player: int) -> int:
 		_keyboard_provisional = false
 	_assign(player, device)
 	return player
+
+
+## The device of seat `from` plays seat `to` from now on, whatever this machine's own seats are (its player
+## picked that wizard); a keyboard's stays provisional. Two seats with a device each change places: neither
+## leaves. A virtual device is its seat's own, so seat `to` gets its own and the two never change. False, and
+## nothing changes, for a seat with none, or while either waits for its unplugged gamepad (the wait is the seat's).
+func move_seat(from: int, to: int) -> bool:
+	if not is_joined(from) or not _valid(to) or from == to or is_waiting(from) or is_waiting(to):
+		return false
+	var device: int = _devices[from]
+	if is_joined(to):
+		if is_virtual(device) or is_virtual(_devices[to]):
+			return false
+		_devices[from] = _devices[to]
+		_devices[to] = device
+		var kind: int = _pad_kind[from]
+		_pad_kind[from] = _pad_kind[to]
+		_pad_kind[to] = kind
+		_clear_state(from)
+		_clear_state(to)
+		glyph_kind_changed.emit(from)
+		glyph_kind_changed.emit(to)
+		return true
+	var provisional: bool = is_keyboard_provisional() and device == KEYBOARD
+	leave(from)
+	if is_virtual(device):
+		return add_virtual_device(to) != NO_DEVICE
+	var moved: bool = join_as(device, to) == to
+	if provisional and moved:
+		_keyboard_provisional = true
+	return moved
 
 
 ## True while the keyboard holds its seat (P1, or this machine's first) provisionally.

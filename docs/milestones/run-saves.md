@@ -1,6 +1,6 @@
 # Run saves: leave a run and come back to it
 
-Status: RS1 built (2026-12-30): the checkpoint, its reader and its file. Nothing in play uses them yet.
+Status: RS1 (the checkpoint, its reader and its file), RS2 (chamber runs are told as they enter a room, and go on from that) RS3 (world runs the same) and RS4 (updates, wizards nobody took, another number of players) and joining a run that is going built, 2026-12-30. RS5 (the save keeper writes) is next. Joining works in every run; nothing in play saves or continues yet. The owner, the same day: "Just build it, when the plan is ready", so every step is built in turn, each on top of the last, and small questions are decided under "Decided for the owner".
 
 ## What the owner asked (2026-12-30)
 
@@ -12,10 +12,13 @@ Status: RS1 built (2026-12-30): the checkpoint, its reader and its file. Nothing
 2. "When starting a saved game. There should be a screen after clicking the save, with spots for 4 players. They can then join again if they want to, or a subset can join and start".
 3. "In the run, you pick "Give up run" and are asked if you're sure. It counts as a lost run, and you keep what you've earned for the hub, just like when you die." Only from the pause menu, never on the save picker.
 
+4. The party screen: "When a player joins he can scroll through the available wizards and select one to play. If none are available, a new one is created".
+5. Joining a run that is going: "This also applies when joining mid run. So after pressing to join, a small selector shows in the correct corner which allows for picking the correct wizard". When: "Right away, in both" (chamber and world runs): "The wizard appears next to you as soon as it's picked, even in the middle of a fight. The quickest way in, but enemies already in the room stay as many as they were." This replaces the rule of 2026-11-19 (nobody joins once the party has left the start room).
+
 And the orchestrator's, the same day, on what the design left open:
 
 - **Saved only at new rooms.** Leaving a cleared room plays it again, its rewards too, and the pause menu says so: "You'll continue from the start of this room".
-- **The rule of 2026-11-19 stays:** nobody joins once a run is going. Who comes later joins on the party screen the next time the save is started.
+- **Rooms not entered yet are filled again** for the number who play; rooms and doors stay as they are.
 - **Continuing as an online host:** later.
 
 ## The choice: a checkpoint as data, with the map in it
@@ -33,14 +36,14 @@ A run is saved as a **checkpoint**: named values, no live state, taken in the mo
 | --- | --- | --- |
 | The start | seed, rules, unlocks and meta by name, the run's definition, players it was made for | |
 | Map (Run) | every row of the map, each room's fight as told, the cage, the tally, the unlock's bosses | |
-| Rooms (Flow) | the room entered; entered, cleared and seen rooms; opened gates, locks and rocks; keys and where they lie; joins, pockets, islands; solved puzzles and tricks; each biome's fixed scale | a fight under way in another room (co-op): its foes are fresh |
+| Rooms (Flow) | the room entered, and in a world where the first wizard came in; entered, cleared and seen rooms; opened gates, locks and rocks; keys and where they lie; joins, pockets, islands; solved puzzles and tricks; each biome's fixed scale | a fight under way in another room (co-op): its foes are fresh |
 | Each seat | loadout (staffs, cards, levels, sigils, relics worn, potions, coins, quick slots), health, staff mana, recharges | statuses, shots, totems, a possession |
 | Rewards, Items | rewards not taken yet, shelves with what is sold, rerolls, pools, every roll counter, items, coins and Runedust on the floor | |
 | Progression | the run's facts for deeds, the Runedust counted | |
-| The look | | broken furniture, floor marks, burnt cover (a cleared room's candles are lit again) |
+| Props (Flow, a world's) | which are gone or in another state (a barrel broken, a candle lit), in the rooms entered | how hurt one still standing is |
+| The look | | floor marks, bodies lying |
 
 - **Next rewards are the same** as in the run that went on, since rolls depend on the seed and the saved counters, not on time. Foes' drops are keyed by the body's birth number, so the actor table's count is saved too.
-- **Furniture:** I found no prop that drops anything, so whole barrels in a cleared room give nothing. If one ever does, its room's broken props must be saved.
 - **A downed wizard** comes back standing, with the health a revive gives.
 
 ## Where the pieces live
@@ -65,23 +68,37 @@ A run is saved as a **checkpoint**: named values, no live state, taken in the mo
 
 ## Updates
 
-1. **The map still fits** (nearly always: new enemies, cards and rooms change nothing): the same run. An enemy, card or relic that is gone is left out, one renamed gets its new name. `Inventory.take_loadout` keeps unknown card ids today, so this needs a filter.
-2. **A room of the map is gone or its doorways moved:** a new map from the same seed. The party starts at the first room of the place it was in, with everything it owned, and the places before count as done. A line on the screen says so.
+Built in RS4: `KnownItems` (core/items), `RunCheckpoint.moved`, `KeptRun.move_to`, `RoomRefill` (gameplay/run).
+
+1. **The map still fits** (nearly always: new enemies, cards and rooms change nothing): the same run. An enemy, card or relic that is gone is left out, one renamed gets its new name. A room with a foe that is gone is filled again as it is entered.
+2. **A room of the map is gone or its doorways moved:** a new map from the same seed. The party starts at the first room of the place it was in, with everything it owned, and the places before count as done, their doors open. A line on the screen says so (`run_moved_on`, shown from RS7).
 3. **The run can't be read, or its kind is gone:** the card says so before anything is chosen, and Play goes to the hub. A run is never lost without a word.
 
 ## Several players and online
 
 **The party screen** stands between the save picker and the run, for every save with a run in it.
 
-- **Four spots, one a seat.** A spot is the seat itself, so a wizard keeps its colour. A spot with a saved wizard shows it: colour, look, staffs, health. The others are empty.
-- **Who chose the save has joined already**, on the first saved wizard, so alone it is one more press to start.
-- **A press joins** on the first free saved wizard, else the first empty spot. Left and right move among the free spots; back leaves the spot. Any joined player starts the run with those who are there.
-- **Parts used:** the input manager can already seat a device on any free seat (`join_as`, `leave`). Joining by itself, the keyboard only takes this machine's first seat, so the keyboard elsewhere gets its own tests (an unplugged pad, the handover to a gamepad).
-- **An empty spot taken** is a new player: a new wizard with what a run's start gives.
-- **A saved wizard nobody took** stays in the checkpoint and out of the room (`LeftPlayers`, as for a player who leaves). Every later save holds it again, health included, so nothing is lost, shared out or doubled.
-- **Joining later** is on this screen, the next time the save is started: nobody joins a run that is going, nor takes up a saved wizard in it.
-- **Another number of players** changes the difficulty from the continued room on. Rooms already laid out keep their map and rewards; with the same number nothing is touched.
+- **A joined player scrolls** (left and right) through the saved wizards nobody has selected; each shows its colour, staffs and health. A press selects. A selected wizard leaves the others' lists at once: the first press has it, and another player's spot goes on to the next one.
+- **Back** frees the selected wizard; Back again leaves the spot.
+- **None available:** the player gets a new wizard at once, with what a run's start gives, and nothing to scroll.
+- **Who chose the save has joined already**, on the first saved wizard. Alone with one saved wizard it is selected already, so one press starts.
+- **The run starts** once every joined player has selected; a part of the party may start.
+- **Selecting a wizard gives the player that wizard's seat**, so its colour, its corner and everything kept by seat stay as they are. The input manager can already seat a device on any free seat (`join_as`, `leave`). Joining by itself, the keyboard only takes this machine's first seat, so the keyboard elsewhere gets its own tests (an unplugged pad, the handover to a gamepad).
+- **A saved wizard nobody took** stays in the run, out of the room (`LeftPlayers`, as for a player who leaves). Every later save holds it again, health included, so nothing is lost, shared out or doubled.
+- **Another number of players:** each room is filled for the number who play as it is first entered; rooms and doors, and rooms already entered, stay. With the same number nothing is touched. (All at once took 0.19 s in a world of 128 rooms; one room takes 1 to 2 ms, the run's first such room 9 ms.)
 - **Online:** the host's machine writes the save for free, and the host can continue it alone with Play. Continuing it as a host with guests is a later step. Until then Host on such a slot asks first, since a new run there replaces the saved one.
+
+## Joining a run that is going
+
+Right away, in chamber and world runs, in a fight too.
+
+- **A press to join** shows a small selector in that seat's own corner, through the run's wizards nobody plays: saved ones not taken up, and those whose player left this run. None: a new wizard at once, and no selector.
+- **The game never stops.** Until a wizard is picked, that player's input moves only the selector.
+- **The picked wizard appears** beside a standing player, on free floor: never in a wall, over a pit or in a closed-off room.
+- **A leaver's wizard keeps everything** and comes back with the health it left with; one who left while down comes back down.
+- **Foes already laid stay as many**, and a boss's health in a begun fight stays. Rooms not entered yet are filled for the new number.
+- If every standing player has left or is down, the run ends as it does today.
+- **The pick is a command** in the input frame, so replays and online play agree. The selector and the party screen share one part that knows which wizards are free and who picked which.
 
 ## The menus
 
@@ -97,8 +114,8 @@ Nothing is written to a player's disk until continuing works, since every merge 
 
 1. **RS1:** the checkpoint, its reader, the `SAVED` lists and their test, `RunFile`. No change in play.
 2. **RS2:** chamber runs put forward from a checkpoint; the new start, the replay header.
-3. **RS3:** world runs: gates, keys, joins, pockets, shops, the floor. A fight under way in another room starts fresh, so its drops (`Loot._due`, `_left`) must be laid again as at its start.
-4. **RS4:** updates; wizards nobody took, new players, another number of players.
+3. **RS3:** world runs: gates, keys, joins, pockets, shops, the floor. The rooms are filled from the saved map alone (`WorldMap.apart`).
+4. **RS4:** updates; wizards nobody took, new players, another number of players. Then, in a PR of its own, joining a run that is going, with the selector in the corner.
 5. **RS5:** the save keeper writes and removes; stats and Runedust once; the write measured on the web.
 6. **RS6:** the party screen.
 7. **RS7:** the card, Play continuing, the pause menu, giving up. This turns it on, so RS5 to RS7 merge together.
@@ -117,4 +134,25 @@ Nothing is written to a player's disk until continuing works, since every merge 
 ## To measure
 
 - **The write on the web.** `user://` is kept in IndexedDB and synced after the write, so a tab closed in that moment should leave the old save. Checked in RS5 by closing the page during writes.
-- **The capture in the step**, on the web and with the largest world.
+- **The capture in the step**, on the web and with the largest world. A chamber run on the development machine (2026-12-30): 11 ms when the step wrote it as JSON, so the step only copies now (`RunCheckpoint.take`), 1.2 to 1.8 ms. Writing it after takes about 7 ms, 5 of them the map, a record at a time (`write_next`), and the text 1.5 to 2 ms more. A world of 129 rooms: 1.5 ms copied, about 8 ms written, 2 ms the text, 39 KB.
+
+## Decided for the owner
+
+Small questions decided while building, by the owner's words above:
+
+- **Bodies lying in a room** and marks on its floor are not saved. In a world, what you broke stays broken, what you lit stays lit, and what a boss's grave left stands there.
+- **The party goes on together**: whoever was elsewhere in a world arrives beside the one who came into the new room.
+- **A fight still going on in another room of a world** (only with several players) begins again with all its foes and props when somebody comes back to it. Cards it has dropped already are not dropped again.
+- **A trick of the Magician's half played** is played again from its start; in the card trick, once somebody has given a card, it is over.
+- **A continued run goes on with what it began with**: its seed, unlocks and what the hub had built then. Its rules (`SessionRules`: the tick rate, the shot cap and the like) are today's.
+- **The run's first room is not saved.** Nothing has happened there yet; the first save is at the first new room.
+- **Bodies that walk with a wizard** (a soul, a summon) are not saved: the wizard comes back without them.
+- **A wizard's barrier** comes back as it was, and its start barrier is not given a second time.
+- **What it cannot continue starts nothing**: a save of a run kind this build has not, or with a record that cannot be read, is refused with a reason and never half started.
+- **In a new map after an update** the party keeps all it carries, its tally and the hub's Runedust; what still lay or was offered in the old rooms is gone. The places it had finished and those on the way stay finished.
+- **When a player leaves**, the rooms entered after that are filled for those who are left, as they are for more when one joins.
+- **Picking a wizard moves the player to its seat**: its colour and corner are the wizard's, not the ones the player first pressed in. The selector starts on the joining seat's own wizard. Two who still choose and pick each other's change places. A wizard is named by its colour ("Green wizard"), a number says little.
+- **A joiner makes no enemy of a begun fight stronger**, a boss neither: each counts at most the players it was laid for. One who leaves makes them weaker, as before, and one who comes back gives that back.
+- **Joining in the start room** goes by the same rule, so there is one rule for the whole run.
+- **A wizard that left while down** comes back down and is revived as usual.
+- **Joining while the party is on its way** to another room, or after the run's end, waits for that room or the hub.

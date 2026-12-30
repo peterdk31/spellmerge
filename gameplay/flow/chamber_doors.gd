@@ -241,6 +241,19 @@ func go(door: int, party: Array[Node2D], spots: PackedVector2Array, world: Biome
 	for wizard: Node2D in party:
 		_come_home(_wizard(wizard))
 	_end_casts(spells, table)
+	put(party, spots, table, on_ground)
+	_arrive_in(_map.door_to(door), world)
+
+
+## A saved run goes on (run saves, `KeptRun`): the party, just made, arrives in room `to` as through one of
+## the doors that lead there.
+func go_on_in(to: int, party: Array[Node2D], world: BiomeWorld, table: ActorsScript, on_ground: Callable) -> void:
+	put(party, arrivals_in(to, world), table, on_ground)
+	_arrive_in(to, world)
+
+
+## Each wizard of `party` to its seat's place of `spots`, whatever stays with it too.
+func put(party: Array[Node2D], spots: PackedVector2Array, table: ActorsScript, on_ground: Callable) -> void:
 	for wizard: Node2D in party:
 		var actor: Actor = _wizard(wizard)
 		var seat: int = _seat_of(actor)
@@ -255,7 +268,6 @@ func go(door: int, party: Array[Node2D], spots: PackedVector2Array, world: Biome
 		else:
 			MapTeleport.arrive(seat, actor, at, events)
 		_bring_souls(actor, table)
-	_arrive_in(_map.door_to(door), world)
 
 
 ## Set again from the world laid (after a restore), the view told every door as it stands; `life` as

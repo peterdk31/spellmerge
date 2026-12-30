@@ -740,22 +740,6 @@ func test_a_new_body_hides_the_mana_lines_until_its_mana_comes() -> void:
 	check(line.visible and is_equal_approx(line.share(), 0.25), "the new body's mana shows when it comes")
 
 
-## A seat that joined while the run could not be joined (the owner, 2026-11-19): its panel says WAIT
-## in the health number's place and why under it, until it is let in.
-func test_a_held_join_says_why_on_its_panel() -> void:
-	var panel: PlayerPanelScript = _panel()
-	await process_frame
-	panel.set_join_held(true)
-	check_equal(panel.status_text(), PlayerPanelScript.WAIT_TEXT, "WAIT in the number's place")
-	var note := panel.find_child("JoinHeld", true, false) as Label
-	check(note != null and note.visible and note.text.contains("start room"), "and why: the party left the start room")
-	panel.set_join_held(true, true)
-	check_equal(note.text, PlayerPanelScript.JOIN_NEXT_ROOM_TEXT, "in a chamber run: it comes in with the next room")
-	panel.set_join_held(false)
-	check_equal(panel.status_text(), "", "let in: no word")
-	check(not note.visible, "no note")
-
-
 func test_a_hint_takes_its_tiers_colour_from_uncommon_up() -> void:
 	var hint: GDScript = load("res://hud/widgets/item_hint.gd")
 	check_equal(hint.call(&"edge_of", {"tier": LootTier.COMMON}), hint.get(&"EDGE"), "a common item's hint keeps its edge")

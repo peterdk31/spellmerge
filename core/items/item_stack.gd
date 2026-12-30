@@ -28,6 +28,11 @@ const NO_NUMBER: int = -1
 ## a clock of its own.
 const RECHARGE_STEPS: int = 16
 
+## A saved run keeps (`RunKeep`): all but the staff itself, which is content, found again by its id
+## (`find_content`).
+const SAVED: Array[StringName] = [&"kind", &"id", &"count", &"number", &"cards", &"mana", &"level", &"levels", &"rolled", &"sigils", &"recharge_left", &"recharge_whole"]
+const ANEW: Array[StringName] = [&"staff"]
+
 ## Its kind (a row of `ItemKinds.RULES`) and its id.
 var kind: StringName = &""
 var id: StringName = &""
@@ -67,6 +72,24 @@ const DERIVED: Array[StringName] = [&"_as_staff", &"_as_staff_of", &"_as_staff_o
 ## (0: not recharging): `start_recharge`, `step_recharge`.
 var recharge_left: float = 0.0
 var recharge_whole: float = 0.0
+
+
+## The rolled numbers for a saved run to read into (`RunKeep`).
+func saved_blank(_member: StringName) -> Object:
+	return StaffNumbers.new()
+
+
+## A saved run gave its ids and numbers: a staff's content by its id in `registry`, and its slots fitted
+## to it. False when it is a staff there is none of (or anything else left as it is, true).
+func find_content(registry: Object) -> bool:
+	if kind != ItemKinds.STAFF:
+		return true
+	staff = ItemKinds.content(kind, id, registry as ItemKinds.RegistryScript) as StaffBase
+	if staff == null:
+		return false
+	cards = fit(cards)
+	levels = fit_levels(levels)
+	return true
 
 
 ## `copies` of the item `of_kind` `of_id` (a kind that stacks: one stack of them; a staff: use

@@ -50,6 +50,9 @@ const JOIN_NONE: int = 0
 const JOIN_MAIN: int = 1
 const JOIN_HIDDEN: int = 2
 
+## A saved run keeps (`RunKeep`): all of it.
+const SAVED: Array[StringName] = [&"biome", &"style", &"not_made", &"room_templates", &"room_places", &"room_mirrors", &"room_kinds", &"bridge_templates", &"bridge_places", &"bridge_mirrors", &"bridge_ends", &"rune_ends", &"depths", &"room_scales", &"room_levels", &"room_enemy_ends", &"room_enemies", &"room_elites", &"room_gates", &"room_needs", &"room_biomes", &"bridge_joins", &"biome_ids", &"world_steps", &"place_harm", &"last_place", &"last_ending", &"bosses_fall", &"last_foe", &"pocket_first", &"pocket_sources", &"pocket_hosts", &"pocket_lifts"]
+
 ## The biome it is a map of (`MapRules.biome`).
 var biome: StringName = &""
 ## The map style it was made in (`MapStyle.id`; empty for a hand-made map).
@@ -323,6 +326,36 @@ func room_behind(place: int, shapes: Dictionary) -> int:
 	return first
 
 
+## Whether its rows are a world's (`WorldMap.combined`): the biomes in order, each with rooms and an id,
+## no biome's own bridge or rune leaving it and every join between two biomes that are no pockets, the
+## pockets last and each with its row.
+func is_world_shaped() -> bool:
+	if room_biomes.size() != rooms() or bridge_joins.size() != bridges() or rooms() == 0 or room_biomes[0] != 0:
+		return false
+	for room in range(1, rooms()):
+		if room_biomes[room] != room_biomes[room - 1] and room_biomes[room] != room_biomes[room - 1] + 1:
+			return false
+	if biome_ids.size() != biome_count() or pocket_hosts.size() != pockets() or pocket_lifts.size() != pockets():
+		return false
+	if (pocket_first < 0 and pockets() > 0) or (pocket_first >= 0 and (pocket_first == 0 or pocket_first + pockets() != biome_count())):
+		return false
+	for host: int in pocket_hosts:
+		if host < 0 or host >= world_biomes():
+			return false
+	for source: int in pocket_sources:
+		if source >= first_room(world_biomes()):
+			return false
+	for bridge in bridges():
+		var a: int = biome_of(end_room(bridge, 0))
+		var b: int = biome_of(end_room(bridge, 1))
+		if (a == b) != (join_of(bridge) == JOIN_NONE) or (a != b and maxi(a, b) >= world_biomes()):
+			return false
+	for rune in runes():
+		if biome_of(rune_room(rune, 0)) != biome_of(rune_room(rune, 1)):
+			return false
+	return true
+
+
 ## Bridge `bridge`'s mark (JOIN_*: JOIN_NONE for a biome's own bridge).
 func join_of(bridge: int) -> int:
 	return bridge_joins[bridge] if bridge >= 0 and bridge < bridge_joins.size() else JOIN_NONE
@@ -378,6 +411,22 @@ func fill_room(room: int, scale: float, enemies: Array[StringName], elite_cards:
 	room_enemies.append_array(enemies)
 	room_enemy_ends.resize(room + 1)
 	room_enemy_ends[room] = room_enemies.size()
+
+
+## Room `room`, filled already, filled again as `fill_room` says; no other room's fill changes.
+func refill_room(room: int, scale: float, enemies: Array[StringName], elite_cards: Array[StringName] = [], level: float = 0.0) -> void:
+	var from: int = room_enemy_ends[room - 1] if room > 0 else 0
+	var to: int = room_enemy_ends[room]
+	var cards: Array[StringName] = []
+	for at in enemies.size():
+		cards.append(elite_cards[at] if at < elite_cards.size() else &"")
+	room_enemies.assign(room_enemies.slice(0, from) + enemies + room_enemies.slice(to))
+	room_elites.assign(room_elites.slice(0, from) + cards + room_elites.slice(to))
+	for after in range(room, room_enemy_ends.size()):
+		room_enemy_ends[after] += enemies.size() - (to - from)
+	room_scales[room] = scale
+	if room < room_levels.size():
+		room_levels[room] = level
 
 
 ## How many rooms and bridges it has.
@@ -496,6 +545,12 @@ func problems(shapes: Dictionary, templates: bool = true) -> PackedStringArray:
 	if (room_scales.size() != 0 or room_enemy_ends.size() != 0) and (room_scales.size() != rooms() or room_enemy_ends.size() != rooms() or room_enemy_ends[rooms() - 1] != room_enemies.size()):
 		found.append("the map's fill is not one a room: fill every room with fill_room, in order.")
 		return found
+	var filled_to: int = 0
+	for ends: int in room_enemy_ends:
+		if ends < filled_to:
+			found.append("the map's fill goes back: fill every room with fill_room, in order.")
+			return found
+		filled_to = ends
 	for room in rooms():
 		if room_mirrors[room] > (PieceShape.MIRROR_X | PieceShape.MIRROR_Y):
 			found.append("room %d's mirroring %d is none of the four (0 to 3)." % [room, room_mirrors[room]])

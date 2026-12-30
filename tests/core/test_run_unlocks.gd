@@ -79,8 +79,8 @@ func test_a_replay_carries_the_unlocks_in_its_header() -> void:
 	check(header != null and header.unlocks.equals(replay.unlocks), "and from the header alone (a live replay's)")
 	var bad: PackedByteArray = replay.to_bytes()
 	# The unlocks come before the meta (a replay made holds everything: `RunMeta.EMPTY_BYTES`) and the
-	# 4 bytes of tick count: the second flag's first letter.
-	bad[bad.size() - 4 - RunMeta.EMPTY_BYTES - 6] = 0x2f
+	# 8 bytes of the saved run's length and the tick count: the second flag's first letter.
+	bad[bad.size() - 8 - RunMeta.EMPTY_BYTES - 6] = 0x2f
 	var refused := Replay.new()
 	check(refused.decode(bad) != "" and refused.unlocks.is_empty(), "a bad unlock refuses the replay, and leaves it empty")
 	check(Replay.new().unlocks.is_empty(), "a replay made has none")

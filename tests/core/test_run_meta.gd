@@ -221,9 +221,9 @@ func test_a_replay_carries_the_meta_in_its_header() -> void:
 	check(not back.meta_of(INDEX).has(RunMeta.ISLETS, &"wright"), "a copy each time")
 	check(replay.write_meta(_made(), INDEX.slice(0, 3)) != "", "a meta naming ids the index lacks is not set")
 	check(replay.meta_of(INDEX).equals(_made()), "and the header keeps its own")
-	# The meta's flags byte follows the unlocks (a count, a length, `deeper`).
+	# The meta's flags byte: after the meta come the saved run's length (none) and the tick count.
 	var bad: PackedByteArray = replay.to_bytes()
-	var flags_at: int = bad.size() - 4 - _made().to_bytes(INDEX).size()
+	var flags_at: int = bad.size() - 8 - _made().to_bytes(INDEX).size()
 	check_equal(bad[flags_at], 0, "the meta's flags byte")
 	bad[flags_at] = 0x02
 	var refused := Replay.new()

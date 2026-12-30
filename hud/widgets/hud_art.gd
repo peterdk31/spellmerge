@@ -57,6 +57,8 @@ const A: float = 0.5
 
 ## The palette's Outline: every frame's outer line and the deepest shadow.
 const OUTLINE: Color = Color("#14121f")
+## A scroll arrow's.
+const ARROW: Color = Color("#d4d0e0")
 
 ## A material's three shades, lightest first (docs/STYLE.md, "Palette"): index LIGHT, BASE, SHADOW.
 const LIGHT: int = 0
@@ -478,3 +480,12 @@ static func gapped_meter(target: Object, rect: Rect2, share: float, color: Color
 	for mark in marks:
 		var x: float = minf(rect.position.x + roundf(rect.size.x * clampf(mark, 0.0, 1.0)), rect.end.x - METER_GAP)
 		target.draw_rect(Rect2(x, rect.position.y, METER_GAP, rect.size.y), OUTLINE)
+
+
+## A small arrow that says more lies that way, 3 px deep, its point at `tip` toward `way` (-1 left, 1 right),
+## in an outline one art pixel wide, as it sits on the game.
+static func scroll_arrow(target: Object, tip: Vector2, way: int, alpha: float = 1.0) -> void:
+	for grown: float in [A, 0.0]:
+		for depth in 3:
+			var column := Rect2(Vector2(tip.x - float(way * depth), tip.y - float(depth)), Vector2(1.0, float(depth * 2 + 1)))
+			target.call(&"draw_rect", column.grow(grown), _faded(OUTLINE if grown > 0.0 else ARROW, alpha))

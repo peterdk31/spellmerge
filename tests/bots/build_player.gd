@@ -23,8 +23,7 @@ const SHOP_REROLLS: int = 5
 const COIN_DOOR: float = 1.5
 const STAFF_DOOR: float = 0.5
 const MERGE_WORTH: float = 7.0
-## The cards a shop shows (its carrier, modifier and element altars' spots) and what one costs at least.
-const SHOP_CARDS: int = 6
+## What a shop's card costs, about.
 const CARD_COST: int = 12
 ## A door is clearly better than the next best when it is worth this many times as much, and at least CLEAR_LEAST.
 const CLEAR: float = 1.5
@@ -82,7 +81,16 @@ static func outlook(table: RewardTable, picks: int, cards: RewardCards, worth: P
 	return out
 
 
-## What going through a door to a room of `kind` is worth.
+## How many cards a shop of `shelf` shows: its altars' that sell cards by their kind.
+static func shop_cards(shelf: RewardTable) -> int:
+	var count: int = 0
+	for altar: ShelfAltar in shelf.altars:
+		count += altar.spots if not altar.card_kinds.is_empty() else 0
+	return count
+
+
+## What going through a door to a room of `kind` is worth. `table`: its chest's, or a shop's shelf; `picks`: the choices
+## it gives, or a shop's cards.
 static func door_worth(kind: RoomKind, table: RewardTable, picks: int, cards: RewardCards, worth: PackedFloat64Array, coins: int, pairs_wanted: int, elites: int, shown: float = -1.0) -> float:
 	var value: float = 0.0
 	match kind.fill:
@@ -90,7 +98,7 @@ static func door_worth(kind: RoomKind, table: RewardTable, picks: int, cards: Re
 			if coins >= CARD_COST:
 				var any := RewardTable.new()
 				any.entries = [RewardEntry.make(ItemKinds.CARD)] as Array[RewardEntry]
-				value = outlook(any, SHOP_CARDS, cards, worth).best
+				value = outlook(any, picks, cards, worth).best
 		RoomKind.FILL_MERGER:
 			@warning_ignore("integer_division")
 			value = MERGE_WORTH * float(mini(pairs_wanted, coins / MERGE_COINS))

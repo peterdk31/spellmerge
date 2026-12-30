@@ -130,8 +130,10 @@ func _play_room(plan: Maps.Plan, map: ChamberMap, room: int, place: int, targets
 	for fill: StringName in kind.special_fills():
 		if fill == RoomKind.FILL_FOUNTAIN:
 			continue
-		world.open(room, fill, maps.variant.shelf if maps.variant.shelf != &"" else kind.shelf)
-		for seat in targets.size():
+		world.open(room, fill, _shelf_of(kind))
+		for turn in targets.size():
+			# Who comes first to the shared shelf goes round the seats.
+			var seat: int = (room + turn) % targets.size()
 			if fill == RoomKind.FILL_SHOP:
 				_shop(room, place, seat, targets[seat], out)
 			else:
@@ -145,7 +147,7 @@ func _play_room(plan: Maps.Plan, map: ChamberMap, room: int, place: int, targets
 				world.give(seat, ItemStack.of(ItemKinds.COIN, CoinBase.ID, coins))
 		for stack: ItemStack in maps.spoils_of(plan, room):
 			_take_spoils(stack, place, targets, out)
-	# The run's last boss leaves nothing to build with: another follows him (`LastFoe`), and then the way home.
+	# What the run's last boss leaves is not counted: there is no room left to build for.
 	if map.is_end(room):
 		return
 	if kind.fill == RoomKind.FILL_TRICK:
@@ -182,7 +184,11 @@ func _open_chests(kind: RoomKind, place: int, seat: int, target: Targets.Target,
 			if at == 0 and out.reached[Targets.Stage.GREAT] == NEVER:
 				_note_chest(kind.id, place, best.y > 0.0, out)
 		while at == 0 and best.y <= 0.0 and world.rerolls_of(seat) > 0 and _rerolls_for(target, held, table, (offer["choices"] as Array).size()):
+			var left: int = world.rerolls_of(seat)
 			world.reroll(seat, int(offer["offer"]))
+			if world.rerolls_of(seat) == left:
+				push_error("build_run: a reroll was refused")
+				break
 			offer = world.offers(seat)[0]
 			best = Player.best_choice(target, held, offer["choices"], world.rerolls_of(seat))
 			if seat == 0:
@@ -222,7 +228,8 @@ func _take_spoils(stack: ItemStack, place: int, targets: Array[Targets.Target], 
 func _shop(room: int, place: int, seat: int, target: Targets.Target, out: Record) -> void:
 	for reroll in Player.SHOP_REROLLS + 1:
 		var shelf: Array[Dictionary] = world.shelf(room)
-		if seat == 0:
+		# The shelf is everybody's: seat 0 sees what another's reroll brought.
+		if seat == 0 or reroll > 0:
 			_note_offered(shelf.map(func(item: Dictionary) -> Dictionary: return item["choice"]), place, out)
 		while true:
 			var spare: int = Player.MERGE_COINS * _pairs_wanted(seat, target).size()
@@ -295,8 +302,11 @@ func _worths_of(map: ChamberMap, ahead: PackedInt32Array, seat: int, target: Tar
 	var out := PackedFloat64Array()
 	for to: int in ahead:
 		var kind: RoomKind = maps.content.kind(map.room_kinds[to])
-		var table: RewardTable = _table(kind.id)
+		var shop: bool = kind.fill == RoomKind.FILL_SHOP
+		var table: RewardTable = maps.pool.table(maps.content.reward_table(_shelf_of(kind))) if shop else _table(kind.id)
 		var picks: int = table.choices if table != null and table.choices > 0 else roundi(world.rewards.stat_of(seat, &"reward_choices"))
+		if shop:
+			picks = Player.shop_cards(table)
 		var card: StringName = named.get(to, &"")
 		out.append(Player.door_worth(kind, table, picks, cards, worth, world.coins_of(seat), _pairs_wanted(seat, target).size(), RewardsScript.SPOILS.most_a_room, Targets.worth(target, held, card) if card != &"" else -1.0))
 	return out
@@ -307,6 +317,11 @@ func _table(kind_id: StringName) -> RewardTable:
 	var kind: RoomKind = maps.content.kind(kind_id)
 	var id: StringName = _trick_table(kind) if kind.fill == RoomKind.FILL_TRICK else kind.rewards
 	return maps.pool.table(maps.content.reward_table(id)) if id != &"" else null
+
+
+## The table a shop of `kind` sells from.
+func _shelf_of(kind: RoomKind) -> StringName:
+	return maps.variant.shelf if maps.variant.shelf != &"" else kind.shelf
 
 
 ## The chest of the Magician's tricks: all of them have the same.

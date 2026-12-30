@@ -48,6 +48,10 @@ func test_the_same_seed_gives_the_same_run() -> void:
 	check(first.size() == 2 and again.size() == 2, "a run for each player")
 	for at in first.size():
 		check(_flat(first[at]) == _flat(again[at]), "run %d is the same twice" % at)
+	var bench := Bench.new(root, 1)
+	var both: Array[Walk.Record] = bench.play(Variants.of(&"today", bench.world.registry), RunMeta.everything(), [Targets.of(&"seekers")] as Array[Targets.Target], 0, 2)
+	bench.free_all()
+	check(_flat(both[2]) == _flat(first[0]) and _flat(both[3]) == _flat(first[1]), "and the same after another run")
 	check(first[0].reached[Targets.Stage.ON_ITS_WAY] != Walk.NEVER, "and the one who steers gets somewhere")
 	check(first[0].ends.size() == Tally.PLACES, "through every place")
 

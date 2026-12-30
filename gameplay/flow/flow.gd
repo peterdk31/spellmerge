@@ -1499,11 +1499,24 @@ func _fits(checkpoint: RunCheckpoint, map: BiomeMap) -> bool:
 	return kept_world != null and kept_world.fits(map)
 
 
+## What a grave of the saved run left (`Graves.risen_props`) stands there, as it did.
+func _stand_risen(row: int) -> void:
+	var data: PropBase = registry.get_resource(RoomContents.PROP_FOLDER, graves.risen_props[row]) as PropBase
+	if data == null:
+		return
+	var body := contents.stand_prop(world, data, graves.risen_places[row], _places_for(graves.risen_rooms[row]), _actor_services()) as Actor
+	if body != null:
+		body.find_room()
+
+
 ## The world's doors, stones and marks laid again as a saved run left them, over the whole map's grid, and
 ## the view told; the run's props that stand in a room entered before stand there again.
 func _lay_kept_world() -> void:
-	biome.lay_whole_grid()
+	# From nothing: the start laid the doors' and puzzles' stones as a run begins with them.
+	biome.relay_grid()
 	_tell_biome_state()
+	for row in graves.risen_props.size():
+		_stand_risen(row)
 	for room in life.rooms():
 		if room != EventsScript.FIRST_ROOM and life.has(room, RoomLife.ENTERED):
 			_stand_run_props(room)
@@ -1536,7 +1549,7 @@ func _spots_from(at: Vector2, room: int) -> PackedVector2Array:
 func _go_on_from(checkpoint: RunCheckpoint) -> void:
 	var kept: KeptRun = _kept_run(checkpoint)
 	kept.put_rooms(life, party_map, world_scaling)
-	var kept_world: KeptWorld = _kept_world(checkpoint)
+	var kept_world: KeptWorld = null if biome.map is ChamberMap else _kept_world(checkpoint)
 	if kept_world != null:
 		kept_world.put(self)
 		kept_world.props.put(world, contents, far_props, biome)
@@ -3065,7 +3078,7 @@ func _step_graves(delta: float) -> void:
 			continue
 		graves.left[row] = maxf(graves.left[row] - delta, 0.0)
 		if graves.left[row] <= 0.0 and _stand_on_grave(row):
-			graves.remove(row)
+			graves.rise(row)
 
 
 ## What the grave `row` leaves rises there. True when the row is done with.

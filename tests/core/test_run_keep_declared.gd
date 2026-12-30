@@ -13,6 +13,7 @@ const KEEPERS: PackedStringArray = [
 	"res://gameplay/flow/cup_lodger.gd",
 	"res://gameplay/flow/gates.gd",
 	"res://gameplay/flow/gather_doors.gd",
+	"res://gameplay/flow/graves.gd",
 	"res://gameplay/flow/isles.gd",
 	"res://gameplay/flow/kept_props.gd",
 	"res://gameplay/flow/kept_run.gd",

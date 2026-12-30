@@ -18,7 +18,8 @@ var states: Array[StringName] = []
 static func of(contents: RoomContents, far: FarProps, biome: BiomeWorld, life: RoomLife) -> KeptProps:
 	var kept := KeptProps.new()
 	for room in contents.starts.size():
-		if not life.has(room, RoomLife.ENTERED):
+		# A fight still under way begins anew, its props with it (`KeptRun.put_rooms`).
+		if not life.has(room, RoomLife.ENTERED) or (life.has(room, RoomLife.STARTED) and not life.has(room, RoomLife.CLEARED)):
 			continue
 		var places: RoomPlaces = biome.room_places(room)
 		for number in places.placed.size():

@@ -1,20 +1,25 @@
 extends NetHandshake
 ## A room inside one process (online lobby L2): the tests' stand-in for the handshake through the
-## room server, so the altar and Join online (`NetPlay`) are tested on a stepped clock with no
+## room server, so Online and Join online (`NetPlay`) are tested on a stepped clock with no
 ## network. The handshakes of one test share a `table`. The host's `offer` opens the room, whose
 ## code is ROOM once `making` polls have passed; a joining machine `take`s that code and has a
 ## link to the host (a loopback's end) from its next poll; the host is handed the other end by
 ## `next_link`, one for every machine that joined. The room stays open until the host's `close`.
 
 const ROOM: String = "KQ7RM"
+## The code of every room of a table after its first.
+const NEXT_ROOM: String = "WX3TB"
 
 ## Polls the room's code takes to make.
 var making: int = 2
 ## Set by a test: it fails with this.
 var fails_with: NetWhy = null
+## The seconds its code still works.
+var left: int = 900
 
 var _table: Dictionary
 var _hosting: bool = false
+var _code: String = ROOM
 var _polls: int = 0
 var _mine: NetLink = null
 var _closed: bool = false
@@ -25,8 +30,13 @@ func _init(table: Dictionary) -> void:
 	_table = table
 
 
+## Refuses with the table's `refuses` (a test sets it: no server to be had).
 func offer() -> NetWhy:
 	_hosting = true
+	if _table.has(&"refuses"):
+		return _table[&"refuses"] as NetWhy
+	_code = ROOM if not _table.has(&"code") else NEXT_ROOM
+	_table[&"code"] = _code
 	_table[&"open"] = true
 	_table[&"waiting"] = [] as Array[NetLink]
 	return null
@@ -35,10 +45,11 @@ func offer() -> NetWhy:
 func take(typed: String) -> NetWhy:
 	if _hosting:
 		return NetWhy.new(OnlineWhy.NOT_NOW, "the room's server brings the other machine's code")
-	if typed.strip_edges().to_upper() != ROOM:
+	var typed_code: String = typed.strip_edges().to_upper()
+	if typed_code != ROOM and typed_code != NEXT_ROOM:
 		return NetWhy.new(OnlineWhy.BAD_ROOM_CODE, "a room's code is 5 letters and digits", {OnlineWhy.LENGTH: 5})
-	if not _table.get(&"open", false):
-		fails_with = NetWhy.new(OnlineWhy.NO_ROOM, "no room has the code %s" % ROOM, {OnlineWhy.ROOM: ROOM})
+	if not _table.get(&"open", false) or _table[&"code"] != typed_code:
+		fails_with = NetWhy.new(OnlineWhy.NO_ROOM, "no room has the code %s" % typed_code, {OnlineWhy.ROOM: typed_code})
 		return null
 	var ends: Array[NetLoopback] = NetLoopback.pair()
 	(_table[&"waiting"] as Array[NetLink]).append(ends[0])
@@ -47,7 +58,11 @@ func take(typed: String) -> NetWhy:
 
 
 func code() -> String:
-	return ROOM if _hosting and _polls >= making and not _closed else ""
+	return _code if _hosting and _polls >= making and not _closed else ""
+
+
+func left_s() -> int:
+	return left if code() != "" else -1
 
 
 func poll() -> void:

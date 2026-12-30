@@ -1,10 +1,10 @@
 extends Control
-## The save picker (save slots, the owner's request of 2026-12-04): after the main menu's Play (and
-## Host, online: the host picks, a joiner none), SaveSlots.COUNT cards, one a slot (`save_slot_card.gd`),
+## The save picker (save slots, the owner's request of 2026-12-04): after the main menu's Play
+## (a player who joins online picks none), SaveSlots.COUNT cards, one a slot (`save_slot_card.gd`),
 ## and Back. An empty slot says "New game": choosing it makes that save (`SaveSlots.create`), so the
 ## intro plays; a used one says what it holds and continues it (`SaveFile.touch`, marked played).
 ## Either way the picker sends the intent `save_slot_chosen(slot)` and then `picked(slot)`, on which
-## the main menu sends what Play or Host asks (`hub_requested`, `online_host_requested`). It names no
+## the main menu goes on. It names no
 ## other area: the save's files are core/save's (`SaveSlots`).
 ##
 ## **Delete by holding** (the owner, 2026-12-04): on a used slot, hold X (gamepad) or Delete
@@ -19,8 +19,7 @@ extends Control
 ## ASK_FADE in the cards' place. The picker knows nothing of what `fresh` writes.
 ##
 ## **A slot with a run in progress** (run saves RS7, docs/milestones/run-saves.md) says so on its card, where it
-## goes on; the hold to delete says the run goes too, and so do the questions before a save is overwritten and before
-## a game is hosted from it (`open` with `replaces_run`), which takes the run away.
+## goes on; the hold to delete says the run goes too, and so does the question before a save is overwritten.
 ##
 ## Fully playable with a gamepad and with the keyboard: the focus starts on the first card and moves
 ## up and down through the cards and Back by the same stepper as every menu (`MenuPad`, hud/menus/pad_menu/:
@@ -63,8 +62,6 @@ var _back: Button = null
 ## Makes a new save in a slot (`open`'s `fresh`; returns true when written); not valid: Play's plain
 ## picking.
 var _fresh: Callable = Callable()
-## True where a chosen slot's run in progress is replaced (hosting).
-var _replaces_run: bool = false
 ## The overwrite question, its words and answers, and the card it asks about (null: not asking).
 var _ask: VBoxContainer = null
 var _ask_words: Label = null
@@ -169,14 +166,12 @@ func _make_ask(side: MarginContainer) -> void:
 	_keep.focus_entered.connect(_show_prompts.bind(_keep))
 
 
-## Show the picker, its cards read from the slots again, `title` above them (Play's or Host's); the
+## Show the picker, its cards read from the slots again, `title` above them; the
 ## focus on the first card. With `fresh` (a `func(slot: int) -> bool` that writes a new save in the
-## slot), a chosen slot's save is made by it, a used slot asked about first. With `replaces_run` a slot's run in
-## progress is taken away as it is chosen, asked about first.
-func open(title: String = "Choose a save", fresh: Callable = Callable(), replaces_run: bool = false) -> void:
+## slot), a chosen slot's save is made by it, a used slot asked about first.
+func open(title: String = "Choose a save", fresh: Callable = Callable()) -> void:
 	_title.text = title
 	_fresh = fresh
-	_replaces_run = replaces_run
 	_close_ask()
 	if slots == null:
 		slots = SaveSlots.new()
@@ -249,9 +244,6 @@ func _on_card_pressed(card: Button) -> void:
 		else:
 			_make_fresh(slot)
 		return
-	if _replaces_run and (card as CardScript).saved != null:
-		_open_ask(card, "Slot %d has a run in progress. Hosting deletes it." % (slot + 1), "Host anyway")
-		return
 	_play_on(slot)
 
 
@@ -317,13 +309,6 @@ func _on_overwrite_pressed() -> void:
 	var slot: int = (_asking as CardScript).slot
 	var card: Button = _asking
 	_close_ask()
-	if not _fresh.is_valid():
-		if slots.run_of(slot).delete():
-			_play_on(slot)
-		else:
-			_refuse(slot)
-			card.grab_focus()
-		return
 	if not bool(_fresh.call(slot)):
 		_refuse(slot)
 		card.grab_focus()

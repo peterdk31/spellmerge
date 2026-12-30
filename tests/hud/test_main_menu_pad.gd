@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## The main menu with a gamepad (the owner, 2026-12-16: "easier to navigate using a controller"): the
 ## same stepper rules as every menu (`hud/menus/pad_menu/`): a fresh push wraps round, a held repeat
-## stops at the end, Host and Join are one row; the online box: B is Cancel, Join focuses Paste (and
+## stops at the end, the online box: B is Cancel, Join focuses Paste (and
 ## Connect once a code is in), so the d-pad never moves a caret; the prompts row; and the focus is
 ## where it was when the picker's Back brings the menu again.
 
@@ -61,27 +61,16 @@ func test_a_fresh_push_wraps_and_a_held_repeat_stops_at_the_ends() -> void:
 	check_equal(_focused_name(), "Play", "a fresh push down wraps to Play")
 
 
-func test_the_buttons_go_in_order_and_host_and_join_are_a_row() -> void:
+func test_the_buttons_go_in_order() -> void:
 	var seen: Array[String] = []
 	for i in 6:
 		_step(Vector2i.DOWN)
 		seen.append(_focused_name())
-	check_equal(seen, ["Unlocked", "Fullscreen", "Benchmark", "Host", "Licences", "Play"] as Array[String], "down goes through the buttons")
-	_step(Vector2i.UP)
-	_step(Vector2i.UP)
-	_step(Vector2i.RIGHT)
-	check_equal(_focused_name(), "Join", "right from Host is Join")
-	check(not _step(Vector2i.RIGHT, true), "a held repeat right stops at the row's end")
-	_step(Vector2i.RIGHT)
-	check_equal(_focused_name(), "Host", "a fresh push wraps along the row")
-	_step(Vector2i.UP)
-	_step(Vector2i.DOWN)
-	check_equal(_focused_name(), "Host", "up and down keep the column")
+	check_equal(seen, ["Unlocked", "Fullscreen", "Benchmark", "Join", "Licences", "Play"] as Array[String], "down goes through the buttons")
 
 
 func test_b_in_the_online_box_is_cancel() -> void:
-	_button("Host").pressed.emit()
-	(_menu.get("picker") as Control).cards()[0].pressed.emit()
+	_button("Join").pressed.emit()
 	check((_menu.get_node("%Online") as Control).visible, "the online box is open")
 	var cancel: InputEventAction = InputEventAction.new()
 	cancel.action = &"ui_cancel"
@@ -89,7 +78,7 @@ func test_b_in_the_online_box_is_cancel() -> void:
 	_menu._unhandled_input(cancel)
 	check(not (_menu.get_node("%Online") as Control).visible, "B closes the box")
 	check_equal(_sent, [[&"leave", 0]] as Array[Array], "and says the player gave up")
-	check_equal(_focused_name(), "Host", "the focus back on Host")
+	check_equal(_focused_name(), "Join", "the focus back on Join")
 
 
 func test_join_focuses_paste_and_a_code_in_moves_it_to_connect() -> void:

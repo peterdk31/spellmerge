@@ -169,8 +169,6 @@ const SplitBudgetScript := preload("res://gameplay/feel/split_budget.gd")
 const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
 const ScreenViewsScript := preload("res://core/display/screen_views.gd")
 const SeatSpotsScript := preload("res://core/display/seat_spots.gd")
-const AltarCodeScript := preload("res://gameplay/feel/altar_code.gd")
-const AltarSeatsScript := preload("res://gameplay/feel/altar_seats.gd")
 const GatherDoorLooksScript := preload("res://gameplay/feel/gather_door_looks.gd")
 const ChamberDoorLooksScript := preload("res://gameplay/feel/chamber_door_looks.gd")
 const ChamberDoorSignsScript := preload("res://gameplay/feel/chamber_door_signs.gd")
@@ -824,10 +822,6 @@ var _layout_views: ScreenViewsScript = ScreenViewsScript.new()
 ## the root viewport while Feel is in the tree, written every frame by `FeelView._write_seat_spots`).
 var _seat_spots: SeatSpotsScript = SeatSpotsScript.new()
 var _marker_layer: CanvasLayer = null
-## The open room's code over the hub's altar (`altar_code.gd`).
-var _altar_code: AltarCodeScript = null
-## The seats' lamps on the hub's altar (`altar_seats.gd`, hub awakening HA6).
-var _altar_seats: AltarSeatsScript = null
 ## A biome's gather doors, its gate and the portal home (connected biomes CB7, `gather_door_looks.gd`).
 var _gather_doors: GatherDoorLooksScript = null
 ## A chamber run's doors, and the sign of each on every view (CH3, `chamber_door_looks.gd`,
@@ -1539,14 +1533,6 @@ func _ready() -> void:
 	_markers = TeammateMarkersScript.new()
 	_markers.name = "TeammateMarkers"
 	marker_layer.add_child(_markers)
-	_altar_code = AltarCodeScript.new()
-	_altar_code.name = "AltarCode"
-	add_child(_altar_code)
-	_altar_code.bind(events)
-	_altar_seats = AltarSeatsScript.new()
-	_altar_seats.name = "AltarSeats"
-	add_child(_altar_seats)
-	_altar_seats.bind(events)
 	_gather_doors = GatherDoorLooksScript.new()
 	_gather_doors.name = "GatherDoors"
 	add_child(_gather_doors)
@@ -2709,15 +2695,6 @@ func _way_hidden(room: int) -> bool:
 ## rock shows no need mark (the owner, 2026-12-10: secrets stay secret).
 func _secret_unfound(room: int) -> bool:
 	return KindIconScript.hidden_until_opened(_hearing.kind_of(room)) and not _hearing.is_opened(room)
-
-
-## The room's code over the altar (for tests).
-func altar_code() -> AltarCodeScript:
-	return _altar_code
-
-
-func altar_seats() -> AltarSeatsScript:
-	return _altar_seats
 
 
 ## The health bars over wizards whose seat is away (for tests).

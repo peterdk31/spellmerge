@@ -4,7 +4,7 @@ extends "res://tests/support/suite.gd"
 ## Back, Back (and B / Esc) brings the menu back; an empty slot says "New game" and choosing it makes
 ## the save, a used one says what it holds; a hold of X or Delete fills the card's bar and deletes the
 ## slot when full (the card cross-fades into "New game"), letting go early cancels and the bar eases
-## back; Host opens the same picker and then asks for the code; Join picks no slot. Unlocked save
+## back; Join picks no slot. Unlocked save
 ## (meta progression MP4b, answer 29) opens it too: an empty slot gets a fully unlocked save and the
 ## game starts on it; a used one asks first (Keep it, the default, and B / Esc keep it; Overwrite
 ## overwrites it); the slot's card says "Unlocked".
@@ -32,7 +32,6 @@ func before_each() -> void:
 	_bus = own(EventsScript.new()) as EventsScript
 	_bus.save_slot_chosen.connect(func(slot: int) -> void: _sent.append([&"slot", slot]))
 	_bus.hub_requested.connect(func(player: int) -> void: _sent.append([&"hub", player]))
-	_bus.online_host_requested.connect(func(player: int) -> void: _sent.append([&"host", player]))
 	_menu = MenuScene.instantiate() as Control
 	_menu.set("events", _bus)
 	_menu.set("slots", _slots)
@@ -223,16 +222,7 @@ func test_an_empty_slot_has_nothing_to_delete() -> void:
 	check_equal(sounds, [UiSounds.DENY], "a refusal's sound")
 
 
-func test_the_host_picks_a_slot_and_a_joiner_none() -> void:
-	(_menu.get_node("%Host") as Button).pressed.emit()
-	check(_picker().visible, "Host opens the same picker")
-	check(_sent.is_empty(), "no code is asked for before a slot")
-	_card(2).pressed.emit()
-	check_equal(_sent, [[&"slot", 2], [&"host", 0]], "the host's slot is chosen, then the code asked for")
-	check(_slots.is_used(2), "the host's new game is made")
-	check((_menu.get_node("%Online") as Control).visible, "the online box opens")
-	(_menu.get_node("%Cancel") as Button).pressed.emit()
-	_sent.clear()
+func test_a_joiner_picks_no_slot() -> void:
 	(_menu.get_node("%Join") as Button).pressed.emit()
 	check_equal(_sent, [[&"slot", SaveSlots.NONE]], "Join picks no save: the joiner plays in the host's game")
 	check(not _picker().visible, "and shows no picker")
@@ -482,20 +472,6 @@ func test_the_longest_words_fit_their_card() -> void:
 				var label: Label = card._words
 				check(label.get_line_count() == words.count("\n") + 1 and label.get_minimum_size().y <= room.y, "text size %d: %s high of %s: %s" % [text_size, label.get_minimum_size().y, room.y, words])
 	UiText.apply(TextSize.DEFAULT)
-
-
-func test_hosting_from_a_slot_with_a_run_asks_first() -> void:
-	_save_with_run(0)
-	(_menu.get_node("%Host") as Button).pressed.emit()
-	_card(0).pressed.emit()
-	check(_picker().asking() and _sent.is_empty(), "asked first")
-	check_equal(String(_focused().name), "Keep", "the focus on Keep it")
-	(_focused() as Button).pressed.emit()
-	check(_slots.run_of(0).exists() and _sent.is_empty(), "kept")
-	_card(0).pressed.emit()
-	(_picker().find_child("Overwrite", true, false) as Button).pressed.emit()
-	check(not _slots.run_of(0).exists() and _slots.open(0).runs() == 1, "the run is gone, the save stays")
-	check_equal(_sent, [[&"slot", 0], [&"host", 0]], "and the game is hosted")
 
 
 func test_overwriting_a_save_names_its_run() -> void:

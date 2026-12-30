@@ -195,6 +195,7 @@ func seat_devices() -> void:
 			seated.append(device)
 			input.leave(player)
 	input.join_asker = ask
+	input.device_replaced.connect(_on_device_replaced)
 	if seated.is_empty():
 		seated.append(InputManagerScript.KEYBOARD)
 	for device in seated:
@@ -209,6 +210,7 @@ func release_devices(rejoin: bool = false) -> void:
 	if input == null or input.join_asker != Callable(self, &"ask"):
 		return
 	input.join_asker = Callable()
+	input.device_replaced.disconnect(_on_device_replaced)
 	if not rejoin:
 		return
 	for player in _players:
@@ -236,6 +238,14 @@ func ask(device: int) -> void:
 	player.asked = _asks
 	_players[free] = player
 	_say_ask(free)
+
+
+## A player whose gamepad was unplugged plays on with another device: the player is that device's from here.
+func _on_device_replaced(was: int, now: int) -> void:
+	for number in _players.size():
+		if _players[number] != null and _players[number].device == was:
+			_players[number].device = now
+			_last_device[number] = now
 
 
 ## The number a player on `device` gets: the one it had last, as the host knows a player's last seat by it

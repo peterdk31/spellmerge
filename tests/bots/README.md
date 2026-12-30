@@ -18,6 +18,7 @@ The bots that play headless runs for the smoke tests, the seed sweep and the pla
 - `far_fights.gd`: every boss against players who keep far away with a strong staff (below), with `far_bot.gd` (the player), `strong_builds.gd` (what it holds), `far_tally.gd` (the counts and the tables) and `tests/support/threat_reader.gd` (what threatens it, a `pattern_reader.gd` that keeps far); `test_far_fights.gd`.
 - `build_table.gd`, `build_fights.gd`: the starter builds and builds of a run in the same fights (below).
 - `hit_sizes.gd`: how hard one hit of every boss's attack is, next to the elites and the common foes of the same place (below).
+- `build_odds.gd`: how easy it is to steer a chamber run into a build (below), with `build_targets.gd` (the builds), `build_player.gd` (how a player chooses), `build_run.gd` (one run), `build_maps.gd` (its map, and what its foes leave), `build_world.gd` (the game's Rewards area round it), `build_variants.gd` and `build_door_lean.gd` (the what-ifs), `build_bench.gd` (many runs) and `build_tally.gd` (the figures); test `test_build_odds.gd`.
 - `cleared_air_film.gd`: a room won, or a boss fallen, with the air full of what the foes shot (`ClearedAir`, gameplay/flow/README.md), for films; its head says the arguments.
 - Tests: `test_run_measures.gd` (the measures and their table on a made-up run), `test_bot.gd` (its seat, its brain, a teammate downed rooms away, a boss's invitation taken), `test_bot_chambers.gd` (a party votes and plays a chamber run to the portal home), `test_bot_chamber_run.gd` (heavy tier: the whole two-level run of content/runs/chambers.tres, with the cage, the unlock and the summary; the wizards' health held, the foes weakened), `test_bot_builds.gd`, `test_bot_spend.gd` (the long bench's spending, its count of everything Runedust buys, a farmer's pick), `test_bot_hub.gd`, `test_bot_shop.gd` (the shopping's decisions), `test_bot_shop_run.gd` (the shopping played in a game: a buy, a merge, a take, never racing a nearer wizard, a sale, the same run twice), `test_bot_travel.gd` (every kind of walkway, shut doors, a shut door left to help a teammate in a fight, a wall's corner passed on a slant), `test_bot_sleeper.gd`, `test_standstill.gd` (when a standstill is told), `test_wounds.gd`, `test_room_toll.gd` and `test_boss_tally.gd` (what the wizards lose, by who took it, a room and a boss's phase), `test_bot_reward.gd` (a bot beats a chest room's foe and takes its chest, as a player would: the walk and the pick end to end, since no fight room offers one now), `test_room_balance.gd`, `test_spell_fuzz.gd`.
 
@@ -158,6 +159,23 @@ The owner, 2026-12-30: "Melee is too weak. A 'on hit, bolt, nova, bolt' is just 
 flock -w 1200 /tmp/spellmerge-bench.lock timeout -k 10 900 godot --headless --fixed-fps 60 --path . --script res://tests/bots/build_fights.gd -- --pilot=player --builds=katana,bolt_burst --seeds=1-4
 godot --headless --fixed-fps 60 --path . --script res://tests/bots/build_fights.gd -- --table
 ```
+
+
+## Steering a run into a build
+
+The owner, 2026-12-30: "I think we need a way to 'measure' how easy/difficult it is to get a good run going." `build_odds.gd` plays only the choices of chamber runs (doors, chests, shops, rerolls, merges), no fights, for a player who wants one of nine builds: once steering by the doors, once through any door. It prints how many runs get their build and by when, how many chests hold something for it, how often a given card is offered, and where the build's cards came from. The figures, what it takes for granted and the what-ifs: [docs/milestones/build-steering.md](../../docs/milestones/build-steering.md).
+
+- **The game's own rolls:** the map is `ChamberGenerator`'s, the chests, shops, rerolls and merges the real Rewards area's, asked by a player's commands. No odds are copied.
+- **A build** (`build_targets.gd`) is a core (one card of each group), supports and keys to merge up. **On its way** holds the core, **good** three supports too, **great** two keys at level 2 as well. The test compiles each.
+- **The player** (`build_player.gd`) sees what a player sees: the next doors' signs, its chest, the shop, its bag.
+- **A what-if** (`build_variants.gd`) changes the run in memory only; add one there and in its `TITLES`.
+
+```sh
+godot --headless --fixed-fps 60 --path . --script res://tests/bots/build_odds.gd -- --runs=40                          # the game as it is, about 5 minutes
+godot --headless --fixed-fps 60 --path . --script res://tests/bots/build_odds.gd -- --runs=40 --short --variants=today,lean,doors+modifiers
+```
+
+`--runs=N` seeds, `--seed=N` the first, `--players=N`, `--builds=a,b`, `--pool=new` (a new save's content), `--coins=N` (the percent of the coins picked up). The same arguments give the same figures.
 
 ## Starting builds
 

@@ -652,3 +652,8 @@ func _on_target_move_requested(_player: int, moved: Node, to: Vector2) -> void:
 		actor.set_place(to)
 		# The rest of its row hears it now (`Actor.write_row`): another body's step moved it.
 		actor.write_row()
+
+
+## What is wrong with this state another machine sent, before it is taken (`StateReader`; core/sim/README.md, "The state on the wire").
+static func state_problem(state: Dictionary[StringName, Variant], _now: Object) -> String:
+	return StateForm.far_problem(state, [&"speed", &"_velocities", &"_moved", &"crossing"])

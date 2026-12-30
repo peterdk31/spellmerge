@@ -17,6 +17,7 @@ extends "res://tests/support/suite.gd"
 ## them in processes of their own (tests/support/suite.gd):
 # unit-test-shards: 5
 
+const SnapshotSame := preload("res://tests/support/snapshot_same.gd")
 const ReplayRun := preload("res://tests/support/replay_run.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const StandInGrass := preload("res://tests/support/stand_in_grass.gd")
@@ -168,7 +169,7 @@ func test_a_twelve_room_biome_costs_the_games_hash_and_snapshot_its_map() -> voi
 	check_equal(walk.problems, PackedStringArray(), "the state walks without problems")
 	var grown: int = BiomeMaps.state_bytes(areas) - before
 	started = Time.get_ticks_usec()
-	var snapshot := Snapshot.take(areas, root)
+	var snapshot := SnapshotSame.take(areas, root)
 	var take_ms: float = float(Time.get_ticks_usec() - started) / 1000.0
 	check_equal(snapshot.problems, PackedStringArray(), "taken without problems")
 	started = Time.get_ticks_usec()
@@ -198,7 +199,7 @@ func test_a_walk_across_two_biomes_restored_plays_on_the_same() -> void:
 	var areas: Dictionary = root.get_node("Tick").call(&"state_areas")
 	var joins: WorldJoins = root.get_node("Flow").get(&"world_joins") as WorldJoins
 	check(not joins.open.has(1), "every join shut at the snapshot")
-	var snapshot := Snapshot.take(areas, root)
+	var snapshot := SnapshotSame.take(areas, root)
 	check_equal(snapshot.problems, PackedStringArray(), "taken without problems")
 	var hashes := PackedInt64Array()
 	var laid: Array[PackedByteArray] = []
@@ -240,7 +241,7 @@ func test_a_rest_room_s_campfire_restored_plays_on_the_same() -> void:
 	wizard.health.health = wizard.health.health * 0.5
 	var hurt: float = wizard.health.health
 	var areas: Dictionary = root.get_node("Tick").call(&"state_areas")
-	var snapshot := Snapshot.take(areas, root)
+	var snapshot := SnapshotSame.take(areas, root)
 	check_equal(snapshot.problems, PackedStringArray(), "taken without problems")
 	var play := func() -> Array:
 		var hashes := PackedInt64Array()
@@ -304,7 +305,7 @@ func test_a_boss_gate_s_invitation_taken_restored_plays_on_the_same() -> void:
 	EventBus.of(root).call(&"apply_command", &"boss_join_requested", [1])
 	check_equal(joins.wanted[1], 1, "the far wizard took it: its teleport waits")
 	var areas: Dictionary = tick.call(&"state_areas")
-	var snapshot := Snapshot.take(areas, root)
+	var snapshot := SnapshotSame.take(areas, root)
 	check_equal(snapshot.problems, PackedStringArray(), "taken without problems")
 	var hashes := PackedInt64Array()
 	var rooms := PackedInt32Array()
@@ -352,7 +353,7 @@ func test_a_pocket_world_restored_plays_on_the_same_through_its_close() -> void:
 		walk.play(at)
 	check_equal(map.pocket_of(wizard.room), pocket, "walked in")
 	var areas: Dictionary = tick.call(&"state_areas")
-	var snapshot := Snapshot.take(areas, root)
+	var snapshot := SnapshotSame.take(areas, root)
 	check_equal(snapshot.problems, PackedStringArray(), "taken without problems")
 	# Its rooms walked onto in turn (no fights: each cleared as entered), then its last room's way out.
 	var biome: BiomeWorld = flow.get(&"biome") as BiomeWorld
@@ -408,7 +409,7 @@ func test_pieces_laid_and_freed_restored_play_on_the_same() -> void:
 		walk.play(at)
 	var areas: Dictionary = root.get_node("Tick").call(&"state_areas")
 	check(walk.laid().has(0), "pieces are not laid at the snapshot")
-	var snapshot := Snapshot.take(areas, root)
+	var snapshot := SnapshotSame.take(areas, root)
 	check_equal(snapshot.problems, PackedStringArray(), "taken without problems")
 	var hashes := PackedInt64Array()
 	var laid: Array[PackedByteArray] = []
@@ -460,7 +461,7 @@ func test_a_puzzle_room_in_play_restored_plays_on_the_same() -> void:
 		tick.call(&"run", 1.0 / 60.0)
 	for at in 50:
 		play.call(at)
-	var snapshot := Snapshot.take(areas, root)
+	var snapshot := SnapshotSame.take(areas, root)
 	check_equal(snapshot.problems, PackedStringArray(), "taken without problems")
 	var walk := StateWalk.new()
 	walk.with_paths = false
@@ -517,7 +518,7 @@ func _check_trick_restored(id: StringName, phase: int) -> void:
 		tick.call(&"run", 1.0 / 60.0)
 	check_equal(int(tricks.phases[0]), phase, "in the trick")
 	var areas: Dictionary = tick.call(&"state_areas")
-	var snapshot := Snapshot.take(areas, root)
+	var snapshot := SnapshotSame.take(areas, root)
 	check_equal(snapshot.problems, PackedStringArray(), "taken without problems")
 	var walk := StateWalk.new()
 	walk.with_paths = false
@@ -530,7 +531,7 @@ func _check_trick_restored(id: StringName, phase: int) -> void:
 		input.send_virtual(0, &"staff_1", 1.0)
 		# Held as it is taken: a press after it would be no press the second time.
 		tick.call(&"run", 1.0 / 60.0)
-		snapshot = Snapshot.take(tick.call(&"state_areas"), root)
+		snapshot = SnapshotSame.take(tick.call(&"state_areas"), root)
 		check_equal(snapshot.problems, PackedStringArray(), "taken without problems, knots and all")
 	if id == &"card":
 		# At the hat with a card given, what came out of it still being shown.
@@ -541,7 +542,7 @@ func _check_trick_restored(id: StringName, phase: int) -> void:
 		EventBus.of(root).card_give_requested.emit(0, &"bolt", 1)
 		tick.call(&"run", 1.0 / 60.0)
 		check_equal(int(tricks.played[0]), 1, "a card given")
-		snapshot = Snapshot.take(tick.call(&"state_areas"), root)
+		snapshot = SnapshotSame.take(tick.call(&"state_areas"), root)
 		check_equal(snapshot.problems, PackedStringArray(), "taken without problems, the card given")
 	# The areas anew each tick: the scarf's knots come and go.
 	for _i in 900:

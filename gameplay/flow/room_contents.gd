@@ -248,8 +248,10 @@ func put(slot: int, body: Node) -> void:
 
 
 ## Slot `slot`, placement `number` of `places`, holds a body of its own in state `state` from now on, or none
-## with "" (a saved run's: `KeptProps`). Outside the tick's steps.
+## with "" (a saved run's: `KeptProps`), as its world is swapped in: outside the tick's steps or on the main thread.
 func stand_changed(world: Node2D, places: RoomPlaces, number: int, slot: int, state: StringName) -> void:
+	if TreeLater.held():
+		push_error("RoomContents: a prop swapped in the tick's steps outside Flow._swap_world (perf plan change 4).")
 	if bodies[slot] != null and is_instance_valid(bodies[slot]):
 		var old: Node = bodies[slot]
 		if old.get_parent() != null:

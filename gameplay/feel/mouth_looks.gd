@@ -360,6 +360,8 @@ func way_of(mouth: int) -> int:
 
 ## What mouths `from` up to `to` want from `grid` (`read`).
 func _read_mouths(grid: RoomGrid, from: int, to: int) -> void:
+	if from >= to:
+		return
 	var key: int = _key_of(grid)
 	for mouth in range(from, to):
 		if _key_for[mouth] == key and not asks_every_frame:

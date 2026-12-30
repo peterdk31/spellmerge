@@ -1307,8 +1307,13 @@ func test_the_mouths_read_on_change_miss_nothing() -> void:
 		if mouths._reads_left == 0 and symbols._sees_left == 0:
 			skipped += 1
 		var wanted: Array = [mouths._sealed.duplicate(), mouths._open.duplicate(), symbols._near.duplicate(), symbols._want_rows.duplicate(), symbols._want_done.duplicate()]
+		# Each worked out again whatever it was last read for.
+		mouths.asks_every_frame = true
+		symbols.asks_every_frame = true
 		mouths.read(grid)
 		symbols._see(actors, 1, grid)
+		mouths.asks_every_frame = false
+		symbols.asks_every_frame = false
 		var again: Array = [mouths._sealed, mouths._open, symbols._near, symbols._want_rows, symbols._want_done]
 		if wanted != again:
 			check(false, "frame %d: read on change %s, read every frame %s" % [frame, wanted, again])

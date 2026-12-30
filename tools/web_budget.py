@@ -155,8 +155,8 @@ BUDGETS: dict[str, Cost] = {
     "4p apart equal web": Cost(55.2, 79.2, 25.5, 288),
     "4p spade web": Cost(27.0, 40.4, 8.9, 117, 30.8),
     "4p rake web": Cost(27.0, 40.4, 8.9, 123, 30.8),
-    # Its draws stand one under their limit (247, measured 2026-12-29): the next thing drawn on the beach takes it
-    # over, whatever it is; find a draw to save there, not only in the change at hand.
+    # Its draws stand one under their limit (247, measured 2026-12-29): the next two things drawn on the beach take it
+    # over, whatever they are; find a draw to save there, not only in the change at hand.
     "4p beach web": Cost(32.9, 50.0, 12.7, 248),
     "4p gardens web": Cost(30.0, 48.4, 11.3, 169),
     "4p roof web": Cost(29.0, 44.0, 7.7, 124),

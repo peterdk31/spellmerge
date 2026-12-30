@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2026-12-30: The doorways are read less in a run
 
-While the picture moved, every doorway near it was asked every frame what its shimmer, its seal and its sign should show, though nothing about it had changed. Now only a doorway something changed for is asked: about 0.2 ms less of the 25 a frame takes in a run through a world, on the web. The picture is the same.
+While the picture moved, every doorway near it had worked out every frame what its shimmer, its seal and its sign should show, though nothing about it had changed. Now that is worked out only for a doorway something changed for: about 0.2 ms less of the 25 a frame takes in a run through a world, on the web. The picture is the same.
 
 ## 2026-12-29: The mists wait for no threads with nothing to do
 

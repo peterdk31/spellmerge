@@ -393,7 +393,9 @@ func _object(depth: int) -> Snapshot.Obj:
 	if flags > (StateForm.IS_NODE | StateForm.HAS_ADDED):
 		_wrong("flags %d" % flags)
 	if record.is_node:
-		record.path = _way()
+		# An area is under nothing.
+		var way: NodePath = _way()
+		record.path = way if way != ^"." else NodePath()
 		var place: PackedFloat32Array = _bytes(2, 4).to_float32_array()
 		record.position = Vector2(place[0], place[1]) if place.size() == 2 else Vector2.ZERO
 		if not (record.position.abs().x <= StateForm.FAR and record.position.abs().y <= StateForm.FAR):
@@ -515,6 +517,8 @@ func _table(depth: int) -> Snapshot.Table:
 	var key_type: Array = _type()
 	var value_type: Array = _type()
 	table.key_builtin = key_type[0]
+	if key_type[0] > TYPE_NIL and key_type[0] < TYPE_OBJECT:
+		table.keys = Array([], key_type[0], &"", null)
 	table.value_builtin = value_type[0]
 	table.value_class = value_type[1]
 	table.value_of = value_type[2]

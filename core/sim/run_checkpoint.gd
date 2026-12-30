@@ -88,7 +88,10 @@ func has(name: StringName) -> bool:
 ## stays as a fresh run has it); else what is wrong, and nothing is changed.
 func give_back(name: StringName, object: Object) -> String:
 	_write(String(name))
-	return _said(RunKeep.read(_records[String(name)], object, String(name))) if _records.has(String(name)) else ""
+	if not _records.has(String(name)):
+		return ""
+	var record: Variant = _records[String(name)]
+	return _said(RunKeep.read(RunKeep.moving(record, object) if moved else record, object, String(name)))
 
 
 ## Whether `give_back` would take the record `name` into `object` (else `problem` says why): nothing is

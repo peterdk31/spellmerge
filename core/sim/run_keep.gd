@@ -27,6 +27,8 @@ extends RefCounted
 ## places are as long; it fills one an older save lacks first). With any problem nothing is changed, and the first one is the answer.
 
 const SAVED: String = "SAVED"
+## The kept members that still hold in a new map (`moving`).
+const MOVES: String = "MOVES"
 const ANEW: String = "ANEW"
 ## The method an object may check itself by, once read.
 const CHECKS: StringName = &"saved_problem"
@@ -155,6 +157,22 @@ static func uneven(object: Object, groups: Array[Array]) -> String:
 			if len(object.get(member)) != len(object.get(group[0])):
 				return "%s is not as long as %s" % [member, group[0]]
 	return ""
+
+
+## `record`, `object`'s, with only what still holds in a new map (`RunCheckpoint.moved`): the members its script
+## names in MOVES, and so for each object inside; a script with no such list keeps all.
+static func moving(record: Variant, object: Object) -> Variant:
+	if typeof(record) != TYPE_DICTIONARY or object == null:
+		return record
+	var table: Dictionary = record
+	var named: Variant = (object.get_script() as Script).get_script_constant_map().get(MOVES)
+	var out: Dictionary = {}
+	for member: Variant in table:
+		if named != null and not (named as Array).has(StringName(member)):
+			continue
+		var inside: Variant = object.get(StringName(member))
+		out[member] = moving(table[member], inside as Object) if typeof(inside) == TYPE_OBJECT else table[member]
+	return out
 
 
 ## Every kept member of `from` copied into `to`, an object of the same script: true when done. False, nothing

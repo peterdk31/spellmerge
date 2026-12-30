@@ -34,6 +34,7 @@ const PURPOSE: StringName = &"dust_drop"
 const REACH: float = PickupReach.WALK_OVER
 
 ## A saved run keeps (`RunKeep`): all of it.
+const MOVES: Array[StringName] = [&"next", &"rolls", &"barred"]
 const SAVED: Array[StringName] = [&"numbers", &"at", &"amounts", &"next", &"wait_rooms", &"wait_ids", &"wait_due", &"wait_amounts", &"wait_at", &"wait_blueprints", &"rolls", &"barred"]
 
 ## The piles lying: each one's number, where it lies and how much, by the same index, in the order laid.

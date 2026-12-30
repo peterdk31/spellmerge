@@ -195,6 +195,8 @@ const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spel
 ## fight or a trick under way.
 const RECORD: StringName = &"rewards"
 const SAVED: Array[StringName] = [&"loot", &"altars", &"merger", &"dev_gifts", &"dust", &"sheets", &"shrines", &"finds", &"isle_gifts", &"_sigil_given", &"_offers", &"_next_offer", &"_due_rooms", &"_due_tables", &"_due_seats", &"_due_spots", &"_pool_rooms", &"_pool_areas", &"_pool_left", &"_pool_most", &"_rolls", &"_rerolls", &"_staff_rolls", &"_staff_rerolls", &"_funded", &"_drops", &"_key_drops", &"_spoils", &"_relic_drops", &"_bonus_tables", &"_heals_due", &"_coin_numbers", &"_coin_at", &"_next_coin"]
+## What still holds in a new map (`RunCheckpoint.moved`): what the run paid and laid once, and how often it rolled.
+const MOVES: Array[StringName] = [&"loot", &"dev_gifts", &"dust", &"sheets", &"finds", &"_sigil_given", &"_next_offer", &"_rolls", &"_rerolls", &"_staff_rolls", &"_staff_rerolls", &"_funded", &"_drops", &"_key_drops", &"_spoils", &"_relic_drops", &"_bonus_tables", &"_next_coin"]
 const ANEW: Array[StringName] = [&"card_hat", &"handed_to", &"_run_changes", &"_shelf_near", &"_reward_near", &"_merger_near", &"_stats_ruled", &"_burst_lines", &"_burst_coins"]
 
 ## The services. Only tests set these, before adding the node; otherwise the autoloads.
@@ -676,9 +678,6 @@ func _on_run_checkpoint_tried(checkpoint: RunCheckpoint) -> void:
 
 ## A saved run goes on: what lay and what was owed is back, and everything is said again.
 func _on_run_checkpoint_given(checkpoint: RunCheckpoint) -> void:
-	if checkpoint.moved:
-		# A new map: what the old one's rooms held or owed stays behind.
-		return
 	checkpoint.give_back(RECORD, self)
 	# What this build has no more of is offered and sold no more.
 	for at in range(_offers.size() - 1, -1, -1):

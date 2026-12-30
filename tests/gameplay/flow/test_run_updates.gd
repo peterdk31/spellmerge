@@ -26,6 +26,25 @@ func _changed(bytes: PackedByteArray, change: Callable) -> PackedByteArray:
 	return JSON.stringify(whole).to_ascii_buffer()
 
 
+## What seat `seat` holds of coins, keys and rerolls.
+func _currency(seat: int) -> Array:
+	var held: Inventory = _wizard(seat).inventory
+	return [held.count_of(ItemKinds.bag_of(ItemKinds.COIN), CoinBase.ID), held.count_of(ItemKinds.bag_of(ItemKinds.KEY), KeyBase.ID), held.count_of(ItemKinds.bag_of(ItemKinds.REROLL), RerollBase.REWARD)]
+
+
+## A room's elites hold the same whatever was filled before it: another number of foes in one changes no other.
+func test_a_room_s_elites_hold_the_same_whatever_was_filled_before() -> void:
+	_start_run(FlowScript.DEFAULT_RUN_ID, 1, 5)
+	var run: Object = root.get_node("Run")
+	var fresh: EliteRolls = run.call(&"_elite_rolls", run.call(&"_content_of", tick.sim), tick.sim)
+	var enemies: Array[StringName] = [flow.life.fights[_way()[0]].enemies[0]]
+	var elites: Array[StringName] = [&"bolt"]
+	var alone: Array = fresh.staffs_of(enemies, elites, 7, 3, 1)
+	check(not (alone[0] as Array).is_empty(), "it holds something")
+	fresh.staffs_of(enemies, elites, 6, 3, 1)
+	check_equal(fresh.staffs_of(enemies, elites, 7, 3, 1), alone, "the same after another room's")
+
+
 func _hear_fills() -> void:
 	_filled.clear()
 	events.run_room_filled.connect(func(room: int, enemies: Array[StringName], scale: float, _group: int, _refill: int, _stagger: float, _elites: Array[StringName], _staffs: Array, _loot: float) -> void:
@@ -35,6 +54,8 @@ func _hear_fills() -> void:
 func test_a_world_s_room_gone_goes_on_in_a_new_map() -> void:
 	var saved: PackedByteArray = _world_saved(1, 2)
 	var coins: int = _wizard(0).inventory.count_of(ItemKinds.bag_of(ItemKinds.COIN), CoinBase.ID)
+	var had: Array = _currency(0)
+	var cleared: int = (_records(saved)["progression"]["facts"]["rooms_cleared"] as Array).size()
 	saved = _changed(saved, func(records: Dictionary) -> void: records["map"]["room_templates"][5] = "no_such_room")
 	_fresh()
 	var moved: Array[StringName] = []
@@ -42,8 +63,10 @@ func test_a_world_s_room_gone_goes_on_in_a_new_map() -> void:
 	_continue(saved, 1)
 	check_equal(moved, [flow.biome.map.biome_id_of(0)] as Array[StringName], "it is said where")
 	check_equal(_wizard(0).room, 0, "in the first room of the place it was in")
-	check(_wizard(0).inventory.count_of(ItemKinds.bag_of(ItemKinds.COIN), CoinBase.ID) == coins and coins >= 41, "with its coins")
 	_ticks(60)
+	check(coins >= 41, "it had coins")
+	check_equal(_currency(0), had, "with what it had, the start's gifts not given again")
+	check_equal(root.get_node("Progression").get(&"facts").rooms_cleared.size(), cleared, "the rooms it cleared still count")
 	_told.clear()
 	_visit(_way()[0], 1)
 	check_equal(_told.size(), 1, "and it plays on")
@@ -205,3 +228,19 @@ func test_one_more_plays_on() -> void:
 	_continue(saved, 2)
 	check(_wizard(1) != null and _wizard(1).room == _wizard(0).room, "a new wizard beside the other")
 	check(not _wizard(1).inventory.numbers().is_empty(), "with a staff")
+
+
+## A chamber run gone on by one of two: the next room is for one, and a player who leaves leaves the rooms after
+## for those who stay.
+func test_a_chamber_run_s_next_room_is_for_those_who_play() -> void:
+	_start_run(ChamberMaps.RUN, 2, 5)
+	var scale: float = _next_scale()
+	root.get_node("PlayerInput").call(&"leave", 1)
+	_ticks(2)
+	_through_a_door(1)
+	var one: float = flow.life.fights[flow.chamber_doors.room].scale
+	check(one > 0.0 and one < scale, "%s, not %s" % [one, scale])
+
+
+func _next_scale() -> float:
+	return flow.life.fights[(flow.biome.map as ChamberMap).door_to(flow.chamber_doors.doors_here()[0])].scale

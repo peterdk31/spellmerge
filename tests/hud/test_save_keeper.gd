@@ -69,7 +69,7 @@ func test_playtime_is_counted_saved_and_shown() -> void:
 	_bus.save_slot_chosen.emit(1)
 	check(is_equal_approx(_slots.open(0).playtime(), 10.0 + KeeperScript.MAX_FRAME), "another slot chosen writes the first's")
 	_slots.open(0).add_playtime(3.0 * 3600.0 + 20.0 * 60.0 - _slots.open(0).playtime())
-	check(CardScript.words_of(_slots.summary(0)).contains(" · 3h 20m · played "), "the card shows it: %s" % CardScript.words_of(_slots.summary(0)))
+	check(CardScript.words_of(_slots.summary(0)).contains("\n3h 20m · played "), "the card shows it: %s" % CardScript.words_of(_slots.summary(0)))
 	check_equal(CardScript.time_of(45.0 * 60.0), "45m", "under an hour in minutes")
 	check(not CardScript.words_of(_slots.summary(1)).contains("0m"), "under a minute, none shown")
 

@@ -108,6 +108,10 @@ class Player:
 	## The seat the host gave (-1: none yet), and whether the device was seated on it here.
 	var seat: int = -1
 	var sat: bool = false
+	## Its device left while the host moved it to another seat: it only has to leave that one too.
+	var left: bool = false
+	## Its gamepad was unplugged as it was moved: it waits for it on its new seat.
+	var waits: bool = false
 	## Which ask it was (0 to 255, then round again).
 	var asked: int = 0
 
@@ -228,9 +232,14 @@ func ask(device: int) -> void:
 	_asks = (_asks + 1) & 0xff
 	player.asked = _asks
 	_players[free] = player
-	# With the host gone the ask reaches nobody; the player is still this session's to give back.
+	_say_ask(free)
+
+
+## The ask of this machine's player `number` goes out. With the host gone it reaches nobody; the player is still
+## this session's to give back.
+func _say_ask(number: int) -> void:
 	if problem == "" and link.is_open():
-		_send(NetMessage.of_seat_ask(free))
+		_send(NetMessage.of_seat_ask(number))
 
 
 ## How many ticks this step, with `ahead` there and `usual` what the feed would run: `usual`,
@@ -460,7 +469,9 @@ func _take_lobby(message: NetMessage) -> void:
 
 
 ## The players `movers` picked wizards of other seats, and the host moved them there (`holders`): each one's device
-## leaves its seat, and the seat it goes to is made free for it. `_seat_players` then seats them.
+## leaves its seat, and the seat it goes to is made free for it. `_seat_players` then seats them. Each is asked for
+## again, which tells the host that its frames are its new seat's from here (`NetGuest.hold_moved`); one whose device
+## has left meanwhile is not: the leave is said once more for the seat it left.
 func _move(movers: Array[Player], holders: PackedByteArray) -> void:
 	if movers.is_empty():
 		return
@@ -468,12 +479,31 @@ func _move(movers: Array[Player], holders: PackedByteArray) -> void:
 	for player in movers:
 		# No longer this machine's before its device leaves: nobody left the game.
 		feed.local_seats &= ~(1 << player.seat)
-		if input.device_of(player.seat) == player.device:
+		player.left = input.device_of(player.seat) != player.device
+		player.waits = not player.left and input.is_waiting(player.seat)
+		if player.left:
+			_say_left(player.seat)
+		else:
 			input.leave(player.seat)
 		player.seat = holders.find(_players.find(player))
 		player.sat = false
 		coming |= 1 << player.seat
 	frames.mirror_seats(coming)
+	for player in movers:
+		if not player.left:
+			_asks = (_asks + 1) & 0xff
+			player.asked = _asks
+			_say_ask(_players.find(player))
+
+
+## The player of seat `seat`, whom the host has moved, had left it before: the host is told, whatever it heard.
+func _say_left(seat: int) -> void:
+	if problem != "" or not link.is_open():
+		return
+	var frame := InputFrame.new()
+	frame.seat = seat
+	frame.add_command(InputFrame.LEAVE, [])
+	_send(NetMessage.of_frame(_last_for, frame.to_bytes()))
 
 
 ## This machine's player `number` is none any more: its seat is not this machine's, and its
@@ -496,7 +526,7 @@ func _seat_players() -> void:
 	for player in _players:
 		# Seated once, the seat stays this machine's until the host takes it back: a player's
 		# leave is built into a frame while it still is.
-		if player == null or player.seat < 0 or player.sat:
+		if player == null or player.seat < 0 or player.sat or player.left:
 			continue
 		# The seat is this machine's before its device joins: the join is heard and sent. While
 		# somebody still sits on it here the join is refused, and tried again the next step.
@@ -514,6 +544,9 @@ func _seat_players() -> void:
 			feed.local_seats &= ~bit
 			continue
 		player.sat = true
+		if player.waits:
+			player.waits = false
+			input.wait_for_pad(player.seat)
 
 
 ## The delay's numbers into the counters.

@@ -1002,7 +1002,17 @@ func _move_seats() -> void:
 				seat_mover.call(move.x, move.y)
 		elif input != null:
 			input.move_seat(move.x, move.y)
+		_forget_presses(1 << move.x | 1 << move.y)
 	_moves.clear()
+
+
+## Presses made on the seats `seats` (a bit each) and in no frame yet are dropped: another player sits there now.
+func _forget_presses(seats: int) -> void:
+	if input == null:
+		return
+	for seat in SEATS:
+		if seats & (1 << seat) != 0:
+			_local[seat].forget_presses(input, seat)
 
 
 ## The seats `from` became `to` (a bit each): each seat left, then each joined, sent.
@@ -1064,7 +1074,11 @@ func mirror_seats(coming: int) -> void:
 		if coming & _mirrored & (1 << seat) != 0 and not _tape.is_local(seat):
 			input.leave(seat)
 			_mirrored &= ~(1 << seat)
+		# What its last player here still had to send was for that seat, not for the one who comes.
+		if not _tape.is_local(seat):
+			_pending[seat].clear()
 	_mirror_devices(_tape.seated & ~coming)
+	_forget_presses(coming)
 
 
 ## The virtual devices the replay played was given leave (while it still plays, so they seat and

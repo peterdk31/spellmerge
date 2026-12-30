@@ -896,6 +896,12 @@ static func _is_sign_of_life(event: InputEvent) -> bool:
 	return event.is_pressed()
 
 
+## Seat `player` was given a gamepad that is unplugged (it waited on the seat it came from): it waits here.
+func wait_for_pad(player: int) -> void:
+	if is_joined(player) and _is_gamepad(_devices[player]):
+		_wait(player)
+
+
 ## Seat `player`'s gamepad is gone: the seat stays, lets go of everything it held, and the game is
 ## asked to stop until it is back.
 func _wait(player: int) -> void:

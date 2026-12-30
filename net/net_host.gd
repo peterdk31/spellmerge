@@ -191,14 +191,17 @@ func move_seat(from: int, to: int) -> bool:
 	var moved: bool = input.change_places(from, to) if input.is_joined(to) else input.move_seat(from, to)
 	if not moved:
 		return false
+	# A player who leaves at this very moment still leaves, from its new seat.
+	var mover_left: bool = mover != null and mover.is_leaving(from)
+	var other_left: bool = other != null and other.is_leaving(to)
 	if mover != null:
 		mover.let_go_of(from)
 	if other != null:
 		other.let_go_of(to)
 	if mover != null:
-		mover.hold(to, mover_is)
+		mover.hold_moved(to, mover_is, from, mover_left)
 	if other != null:
-		other.hold(from, other_is)
+		other.hold_moved(from, other_is, to, other_left)
 	for guest in guests:
 		if guest == mover or guest == other:
 			guest.send_lobby()
@@ -217,7 +220,7 @@ func _guest_on(seat: int) -> NetGuest:
 ## the host calls it every physics step.
 func stay_heard() -> void:
 	var now: float = _now_ms()
-	if replay == null or now - _spoke_at < NetSession.STAY_HEARD_MS:
+	if not is_running() or now - _spoke_at < NetSession.STAY_HEARD_MS:
 		return
 	_spoke_at = now
 	for guest in guests:

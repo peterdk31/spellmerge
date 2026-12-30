@@ -145,6 +145,10 @@ func _pressed_by(machine: Machine, pad: int) -> Array[int]:
 	_steps(3)
 	machine.press(pad, false, JOY_BUTTON_RIGHT_SHOULDER)
 	_steps(20)
+	return _pressed_since(from)
+
+
+func _pressed_since(from: int) -> Array[int]:
 	var frames: Array[InputFrame] = []
 	for i in 4:
 		frames.append(InputFrame.new())
@@ -211,6 +215,87 @@ func test_two_players_of_one_guest_change_places() -> void:
 	check_equal([one.devices(), one.client.seats], [[-1, PAD_B, PAD_A, FREE], 0b0110], "changed")
 	check_equal([_pressed_by(one, PAD_A), _pressed_by(one, PAD_B)], [[2], [1]], "with their presses")
 	_check_whole()
+
+
+## Frames on their way as two players of one machine change places are neither player's any more.
+func test_presses_on_the_way_never_reach_the_other_player() -> void:
+	var one: Machine = _guest([PAD_A, PAD_B])
+	_start()
+	one.press(PAD_A, true, JOY_BUTTON_RIGHT_SHOULDER)
+	_here.bus.seat_move_requested.emit(1, 2)
+	var from: int = _host.replay.tick_count()
+	for i in 10:
+		# The guest hears nothing new for a while, and goes on sending.
+		_now += DT * 1000.0
+		one.press(PAD_A, i % 2 == 0, JOY_BUTTON_RIGHT_SHOULDER)
+		for n in _here.frames.begin_step(DT):
+			_here.frames.tick(DT)
+			_host.after_tick()
+		one.client.send_frame(one.frames.play_tick(), _held(1))
+	one.press(PAD_A, false, JOY_BUTTON_RIGHT_SHOULDER)
+	_steps(20)
+	check_equal(_pressed_since(from), [], "a press sent for the seat it had is not the other's")
+	check_equal([_pressed_by(one, PAD_A), _pressed_by(one, PAD_B)], [[2], [1]], "and from then on each plays its own")
+	_check_whole()
+
+
+func _held(seat: int) -> InputFrame:
+	var frame := InputFrame.new()
+	frame.seat = seat
+	frame.press(0)
+	return frame
+
+
+func test_a_player_who_leaves_as_it_is_moved_has_left() -> void:
+	# The leave has reached the host's queue, or is still to be sent, as the host moves the player.
+	for early: int in [0, 1, 2, 4]:
+		var one: Machine = _guest([PAD_A, PAD_B])
+		if _host.replay == null:
+			_start()
+		else:
+			_host.admit(_host.guests.back())
+			_steps(200)
+		var at: int = one.input.player_of(PAD_A)
+		one.input.leave(at)
+		_steps(early)
+		_here.bus.seat_move_requested.emit(at, 3)
+		_steps(40)
+		check_equal([one.input.player_of(PAD_A), _host.guests.back().seat_of(0)], [InputManagerScript.NO_PLAYER, -1], "left %d steps before: gone on both" % early)
+		check(not _here.input.is_joined(3) and not _here.input.is_joined(at), "and no seat is held for it")
+		check_equal(one.input.player_of(PAD_B), 2, "the other stays")
+		one.press(PAD_A)
+		_steps(20)
+		check(one.input.player_of(PAD_A) != InputManagerScript.NO_PLAYER, "it may join again")
+		_check_whole()
+		_host.remove_guest(_host.guests.back())
+		one.client.release_devices()
+		one.free_all()
+		_guests.clear()
+		_steps(2)
+
+
+func test_an_unplugged_pad_waits_on_the_seat_it_is_moved_to() -> void:
+	var one: Machine = _guest([PAD_A])
+	_start()
+	one.input._on_joy_connection_changed(PAD_A, false)
+	_move(1, 3)
+	check_equal([one.input.device_of(3), one.input.is_waiting(3)], [PAD_A, true], "it still waits for its pad")
+	one.input._on_joy_connection_changed(PAD_A, true)
+	check(not one.input.is_waiting(3), "and plays once it is back")
+	_check_whole()
+
+
+## A run begun anew that this host was never told of (joined by hand, the party home): it says nothing more, so the
+## guest goes on alone.
+func test_a_host_whose_run_is_over_does_not_hold_its_guests() -> void:
+	var one: Machine = _guest([PAD_A])
+	_start()
+	_here.frames.stop_recording()
+	for i in 700:
+		_now += DT * 1000.0
+		_host.stay_heard()
+		_step_guest(one)
+	check_equal(one.client.reason, OnlineWhy.SILENT, "let go after ten seconds")
 
 
 func test_a_moved_player_may_leave_and_gets_its_last_seat_back() -> void:

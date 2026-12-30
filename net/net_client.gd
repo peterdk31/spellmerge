@@ -72,6 +72,8 @@ const FAR: int = 120
 const BURST_START: int = 8
 const BURST_MOST: int = 480
 const BURST_USEC: int = 9000
+## The same while its loading screen is down over the run it comes into: only its bar moves.
+const COMING_USEC: int = 40000
 ## The time a step may take to read the state of the run joined.
 const READ_USEC: int = 12000
 ## A machine that has not caught up on the run it joined after this long is there all the same: its player sees it.
@@ -295,13 +297,14 @@ func pace(ahead: int, usual: int) -> int:
 	if ahead <= FAR:
 		_burst = 0
 		return usual
+	var usec: int = maxi(burst_usec, COMING_USEC) if _from_state and not _here else burst_usec
 	if _burst == 0:
 		_burst = BURST_START
 	elif _burst_left > 0:
 		pass  # The last step's ticks did not all run (the game stood): as before.
-	elif _burst_took < burst_usec:
+	elif _burst_took < usec:
 		_burst = mini(_burst * 2, BURST_MOST)
-	elif _burst_took > burst_usec * 2:
+	elif _burst_took > usec * 2:
 		_burst = maxi(_burst / 2, 1)
 	var run: int = mini(_burst, ahead - feed.cushion)
 	_burst_left = run

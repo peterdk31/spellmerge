@@ -474,7 +474,7 @@ func _host_leaves() -> void:
 		why = "the two parted at tick %d in %s" % [host.parted_tick, ", ".join(host.parted_areas)]
 	elif stats.checks < _ticks / NetChecks.EVERY - 2 - lost:
 		why = "only %d hash checks came back in %d ticks" % [stats.checks, _ticks]
-	elif stats.read_bytes == 0 or (not loses_runs and stats.stood_in >= stats.ticks):  # With `--runs` the ticks are the last recording's alone.
+	elif stats.read_bytes == 0 or (not loses_runs and stats.stood_in >= stats.ticks * maxi(_most_seats, 1)):  # With `--runs` the ticks are the last recording's alone.
 		why = "the client's frames never arrived"
 	elif _signal != "" and _most_seats != _party - _players:
 		why = "the joining machines hold %d seats, not %d" % [_most_seats, _party - _players]

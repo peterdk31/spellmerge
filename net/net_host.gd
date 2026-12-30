@@ -19,10 +19,10 @@ extends NetRun
 ## - **`bring_in(guest)`** joins one to a run under way (docs/milestones/online-runs.md, step 4): the state is made ready
 ##   over the next ticks (`StateOffer`: one guest's at a time, OFFER_USEC a tick, but for the copy itself), then the guest
 ##   is in the run, and gets the lobby, the state in parts, one a tick, the header, and the ticks since it was copied.
-## - **`after_tick`**, called after every tick has stepped, answers the guests' asks for seats
-##   (between ticks, never while a tick's frames are built), sends the ticks not sent yet (the
-##   newest tick's message made once for all) and hashes the tick's part of the state, once for
-##   every guest; the host's checks are kept for the guests' to be compared with (`NetGuest`), up
+## - **`after_tick`**, called after every tick has stepped, hashes the tick's part of the state, once for
+##   every guest, answers the guests' asks for seats (between ticks, never while a tick's frames are built,
+##   and after the hash: a wizard seated here is the next tick's) and sends the ticks not sent yet (the
+##   newest tick's message made once for all); the host's checks are kept for the guests' to be compared with (`NetGuest`), up
 ##   to MAX_CHECKS_KEPT. A run joined in the middle of a check's window is checked from the next.
 ## - **`pump`**, called every physics step by whoever holds the host, reads the guests not joined
 ##   to the run yet (their pings, their asks) and answers their asks. A guest in the run is read
@@ -379,7 +379,10 @@ func after_tick() -> void:
 		return
 	_spoke_at = _now_ms()
 	var count: int = replay.tick_count()
+	# The state as the tick left it, before anybody is seated below: that is the next tick's (its JOIN is in its frames).
+	_step_checks(count - 1)
 	var began: int = Time.get_ticks_usec()
+	_step_offers()
 	for guest in guests:
 		if not guest.admitted:
 			continue
@@ -394,12 +397,14 @@ func after_tick() -> void:
 		while guest.sent_ticks < until and guest.hears():
 			guest.send_tick(_tick_message(guest.sent_ticks))
 	stats.ticks = count
-	_step_offers()
 	stats.net_usec += Time.get_ticks_usec() - began
-	var tick: int = count - 1
+
+
+## Tick `tick`'s part of the state hashed; a whole check is kept for the guests' to be compared with.
+func _step_checks(tick: int) -> void:
 	if not areas.is_valid() or tick < _check_from:
 		return
-	began = Time.get_ticks_usec()
+	var began: int = Time.get_ticks_usec()
 	var check: Dictionary[String, int] = checks.add(tick, areas.call())
 	stats.hash_usec += Time.get_ticks_usec() - began
 	if check.is_empty():

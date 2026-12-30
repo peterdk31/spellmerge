@@ -1,4 +1,4 @@
-extends "res://tests/support/continue_suite.gd"
+extends "res://tests/support/chamber_continue_suite.gd"
 ## A saved run goes on (run saves RS2, docs/milestones/run-saves.md): a chamber run on the real autoloads is
 ## played on to a room, told for a save as it enters it, and played on to the next; a fresh game made from
 ## the bytes alone and played the same way is told the same at that next room, to the bit: its map, what the

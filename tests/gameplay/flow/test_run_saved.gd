@@ -1,4 +1,4 @@
-extends "res://tests/support/continue_suite.gd"
+extends "res://tests/support/chamber_continue_suite.gd"
 ## A run saved in its slot's file and gone on with (run saves RS5): the real save keeper writes it as the party
 ## enters a room, the game is closed, and a fresh one goes on from the file alone; the Runedust of the room
 ## played again is paid once, and the run's end counted once and its file gone.

@@ -44,8 +44,10 @@ save slots, and the machine's settings, shared by every slot (save slots, the ow
   `user://save_slot_<n>.run`), gone with the slot (`create`, `delete`). It holds bytes and knows nothing
   of them (they are a `RunCheckpoint`'s, core/sim). `write` puts them in a second file that then takes the
   first one's name, so a stop at any moment leaves the old run or the new one; `read` checks the length
-  and the SHA-256 and gives nothing, with the reason in `problem`, for a file that is not whole. Nothing
-  writes one in play yet (docs/milestones/run-saves.md).
+  and the SHA-256 and gives nothing, with the reason in `problem`, for a file that is not whole. The HUD's run keeper writes it as the party enters
+  a new room (hud/panels/run_keeper.gd; docs/milestones/run-saves.md). The slot's `[run]` section remembers
+  what the run in it was paid in Runedust (`pay_run`) and that its end was counted (`is_run_counted`), so
+  neither is done twice.
 - **`SettingsFile`** (`settings_file.gd`): the machine's settings (`get_setting`, `set_setting`) in
   `user://settings.cfg`: the pause menu's choices and `SimThreadSetting`. The first time it is opened
   with no file yet, the settings of the old single save (`user://save.cfg`) are taken in and the old

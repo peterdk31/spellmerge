@@ -15,7 +15,27 @@ static func take(areas: Dictionary, world: Node = null) -> Snapshot:
 	var parted: String = apart(snapshot, script)
 	if parted != "":
 		push_error("the native copy and the GDScript one part at %s" % parted)
-	return snapshot
+	return over_the_wire(snapshot, areas)
+
+
+## `snapshot` as another machine reads it: written as bytes and read again (`StateWriter`, `StateReader`), an error
+## where that is not the same; `snapshot` itself where it cannot be taken at all.
+static func over_the_wire(snapshot: Snapshot, areas: Dictionary) -> Snapshot:
+	if not snapshot.problems.is_empty():
+		return snapshot
+	var writer := StateWriter.new(snapshot, StateWriter.services_of(areas))
+	writer.step()
+	if writer.problem != "":
+		push_error("the state cannot be written: %s" % writer.problem)
+		return snapshot
+	var reader := StateReader.new(writer.bytes, areas)
+	if reader.problem != "":
+		push_error("the state written cannot be read: %s" % reader.problem)
+		return snapshot
+	var parted: String = apart(snapshot, reader.snapshot)
+	if parted != "":
+		push_error("the state read is not the one written, at %s" % parted)
+	return reader.snapshot
 
 
 ## The state of `areas` copied in GDScript.
@@ -70,9 +90,55 @@ static func _value(path: String, a: Variant, b: Variant) -> String:
 static func _object(path: String, a: Object, b: Object) -> String:
 	if a == b:
 		return ""
-	if a == null or b == null or a.get_script() != b.get_script() or not _is_record(a):
+	if a == null or b == null or a.get_script() != b.get_script():
 		return "%s: %s, %s" % [path, a, b]
-	return _members(path, a, b)
+	if a is Snapshot.Keep:
+		return _frozen(path, (a as Snapshot.Keep).object, (b as Snapshot.Keep).object)
+	return _members(path, a, b) if _is_record(a) else "%s: %s, %s" % [path, a, b]
+
+
+## A frozen object read from the wire is another one, with the same in it.
+static func _frozen(path: String, a: Object, b: Object) -> String:
+	if a == b:
+		return ""
+	if a == null or b == null or a.get_script() != b.get_script() or a.get_script() == null:
+		return "%s: %s, %s" % [path, a, b]
+	for name: StringName in StateWalk.plan(a.get_script() as Script)[0]:
+		var parted: String = _live("%s.%s" % [path, name], a.get(name), b.get(name))
+		if parted != "":
+			return parted
+	return ""
+
+
+static func _live(path: String, a: Variant, b: Variant) -> String:
+	if a == null and b == null:
+		return ""
+	if typeof(a) != typeof(b):
+		return "%s: %s, %s" % [path, type_string(typeof(a)), type_string(typeof(b))]
+	match typeof(a):
+		TYPE_OBJECT:
+			return _frozen(path, a, b)
+		TYPE_ARRAY:
+			var one: Array = a
+			var other: Array = b
+			if one.size() != other.size() or not one.is_same_typed(other):
+				return "%s: %d items, %d, or of another type" % [path, one.size(), other.size()]
+			for i in one.size():
+				var parted: String = _live("%s[%d]" % [path, i], one[i], other[i])
+				if parted != "":
+					return parted
+			return ""
+		TYPE_DICTIONARY:
+			var one: Dictionary = a
+			var other: Dictionary = b
+			if one.keys() != other.keys() or not one.is_same_typed(other):
+				return "%s: other keys, or of another type" % path
+			for key: Variant in one:
+				var parted: String = _live("%s[%s]" % [path, key], one[key], other[key])
+				if parted != "":
+					return parted
+			return ""
+	return "" if var_to_bytes(a) == var_to_bytes(b) else "%s: %s, %s" % [path, a, b]
 
 
 static func _is_record(object: Object) -> bool:

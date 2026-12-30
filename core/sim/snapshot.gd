@@ -738,6 +738,9 @@ class Restorer:
 					return null
 			elif _reusable(now, record.of):
 				target = now
+			elif not StateForm.may_make(record.of):
+				Snapshot._problem(problems, record.of.resource_path, "takes arguments and is not there in the world", "make the world of the same kind before restoring")
+				return null
 			else:
 				target = record.of.new()
 			_write(record, target)

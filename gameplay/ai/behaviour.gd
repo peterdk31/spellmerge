@@ -25,6 +25,11 @@ var index: int = -1
 var use_bit: int = 0
 
 
+## The game's copies, by `index`: what another machine is told instead of a copy (`StateForm.copies_of`).
+static func shared_copies() -> Array:
+	return AIBehaviours.all()
+
+
 ## A short name, for the tests.
 func name() -> String:
 	return "behaviour"

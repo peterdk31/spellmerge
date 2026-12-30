@@ -42,9 +42,14 @@ var _seen: Dictionary[String, bool] = {}
 func prepare(areas: Dictionary, world: Node, budget_usec: int = 0) -> bool:
 	var until: int = Time.get_ticks_usec() + budget_usec
 	var taker: Snapshot.Taker = null
+	var looked: bool = false
 	for name: String in areas:
 		if _seen.has(name):
 			continue
+		# One at least each time, one that is ready already too: asking it whether it still is costs time as well.
+		if budget_usec > 0 and looked and Time.get_ticks_usec() >= until:
+			return false
+		looked = true
 		_seen[name] = true
 		var node: Node = areas[name] as Node if is_instance_valid(areas[name]) else null
 		if node == null or not node.has_method(&"rest_leaf") or _holds(name, node):
@@ -58,8 +63,6 @@ func prepare(areas: Dictionary, world: Node, budget_usec: int = 0) -> bool:
 		var made: Ready = _made(taker, name, node, leaf)
 		if made != null:
 			_ready[name] = made
-		if budget_usec > 0 and Time.get_ticks_usec() >= until:
-			return false
 	_seen.clear()
 	return true
 

@@ -73,15 +73,22 @@ func test_what_changed_since_is_taken_as_it_is() -> void:
 	var ahead := SnapshotAhead.new()
 	check(ahead.prepare(areas, root), "every area looked at")
 	var bodies: Array[Actor] = _resting(areas)
-	check(bodies.size() >= 4 and ahead.count() >= 4, "bodies at rest (%d, %d ready)" % [bodies.size(), ahead.count()])
+	check(bodies.size() >= 7 and ahead.count() >= 7, "bodies at rest (%d, %d ready)" % [bodies.size(), ahead.count()])
 	bodies[0].health.health -= 0.5
 	bodies[1].set_local_place(bodies[1].place() + Vector2(1.0, 0.0))
 	bodies[2].aim = Vector2(-0.0, 1.0) if bodies[2].aim == Vector2.DOWN else Vector2.DOWN
 	bodies[3].health.invincible = not bodies[3].health.invincible
-	_check_same(areas, ahead, "four changed")
+	bodies[4].room += 1
+	_check_same(areas, ahead, "five changed")
 	# Handed out once: what is left is what changed.
-	check(ahead.count() <= 4, "the records went with the snapshot (%d left)" % ahead.count())
+	check(ahead.count() <= 5, "the records went with the snapshot (%d left)" % ahead.count())
 	check(ahead.prepare(areas, root), "made again")
+	var fewer: Dictionary = areas.duplicate()
+	fewer.erase(areas.find_key(bodies[5]))
+	bodies[6].health.health -= 0.5
+	_check_same(fewer, ahead, "one gone, one hit")
+	check(ahead.prepare(tick.call(&"state_areas"), root), "and again")
+	bodies[6].health.health += 0.5
 	for at in range(10, 40):
 		walk.play(at)
 	_check_same(tick.call(&"state_areas"), ahead, "half a second on")

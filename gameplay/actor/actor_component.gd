@@ -37,7 +37,8 @@ func detach() -> void:
 ## True while its state is as the actor's scene and data made it, but for what the actor's
 ## `rest_leaf` holds (props W2: the state hash then sums the body up as one value). False here, so a
 ## component that does not say is always walked member by member, and a new one is safe until it
-## does.
+## does. No state of its own may change while it says so: neither the hash nor a snapshot's record
+## made before (`SnapshotAhead`) would see it.
 func at_rest() -> bool:
 	return false
 

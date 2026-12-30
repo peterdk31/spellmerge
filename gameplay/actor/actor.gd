@@ -1516,15 +1516,17 @@ func is_still() -> bool:
 ## The body as a few values for the state hash while it rests (props W2; see the class doc): still,
 ## its health full, not down, dying or leaving, and every component as it was made
 ## (`ActorComponent.at_rest`); null otherwise, and the hash walks it member by member. The values
-## are what may differ between two bodies made alike: where it stands and aims, its size, the staff
-## on show, its health and whether hits take any.
+## are what may differ between two bodies made alike, and all of its state that may change while it
+## rests (a snapshot's record of it, made before, is used while they are the same: `SnapshotAhead`):
+## where it stands and aims, its size, the staff on show, its health and whether hits take any, and
+## its room (Flow's room life finds it a tick after a prop was stood).
 func rest_leaf() -> Variant:
 	if not _rests():
 		return null
 	for component in _components:
 		if not component.at_rest():
 			return null
-	return [state_position(), aim, size, ticking, health.health if health != null else -1.0, health.invincible if health != null else false, caster.current if caster != null else -1]
+	return [state_position(), aim, size, ticking, health.health if health != null else -1.0, health.invincible if health != null else false, caster.current if caster != null else -1, room]
 
 
 ## Whether the body itself is as made, its components left out (`rest_leaf`).

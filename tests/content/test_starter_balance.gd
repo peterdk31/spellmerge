@@ -54,7 +54,7 @@ const SPREAD: float = 0.15
 ## Builds allowed a wider spread than SPREAD, by build id. The Brawler: the owner, 2026-12-20, chose
 ## "Accept a stronger Brawler" (melee takes more risk, so it may deal more), at 18-21% over the median and
 ## held to 25%. Since the weapons were raised (the owner, 2026-12-30: "Melee is too weak") it deals 35-36%
-## over it, so it is held to 40%. No other build is loosened.
+## over it, so it is held to 40% (this session's number, asked of the owner in its PR). No other build is loosened.
 const BUILD_SPREAD: Dictionary = {&"brawler": 0.4}
 ## Whether the fights' clear time and damage taken are held to SPREAD of the median (reported only
 ## while false: the owner's answer of 2026-12-03, until RL9b). RL9b measured it with bots that shop

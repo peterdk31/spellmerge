@@ -52,6 +52,10 @@ var slam: int = 0
 ## Damage a body this hit carries takes when it is pinned against a wall (Plow, boss plan OB11); 0
 ## for a hit that carries nothing.
 var pin: int = 0
+## `slam` and `pin` when its caster is not on the wizards' side (`foes_damage`), worked out and rounded with the
+## share in, so a foe's are to the point what its card's own share of the damage gives.
+var foes_slam: int = 0
+var foes_pin: int = 0
 ## Blocked hits of the barrier the hit gives whatever it hits, friend or foe, after its heal or
 ## damage (the Barrier card); 0 for none. It lasts `barrier_seconds`.
 var barrier: int = 0
@@ -73,7 +77,7 @@ var breaks_own: bool = false
 var spares_own: bool = false
 ## Its caster's place makes it no harder (`StaffBase.own_harm`).
 var own_harm: bool = false
-## The share of its damage, slam and pin it does when its caster is not on the wizards' side
+## The share of its damage it does when its caster is not on the wizards' side
 ## (`CarrierCard.foes_damage`; Combat asks who that is at the hit).
 var foes_damage: float = 1.0
 ## It cuts a prop that can be cut (`StaffBase.cuts`).
@@ -96,6 +100,8 @@ func scaled(share: float, knock_share: float) -> HitProfile:
 	made.heal = heal if share == 1.0 else roundi(float(heal) * share)
 	made.slam = slam if share == 1.0 else roundi(float(slam) * share)
 	made.pin = pin if share == 1.0 else roundi(float(pin) * share)
+	made.foes_slam = foes_slam if share == 1.0 else roundi(float(foes_slam) * share)
+	made.foes_pin = foes_pin if share == 1.0 else roundi(float(foes_pin) * share)
 	made.barrier = barrier if share == 1.0 else roundi(float(barrier) * share)
 	made.barrier_seconds = barrier_seconds
 	made.knockback = knockback * knock_share

@@ -203,16 +203,17 @@ func test_an_enemys_mend_heals_whatever_it_hits() -> void:
 
 
 ## A card that hits harder in a player's hands (`CarrierCard.foes_damage`, the melee cards) hits a wizard as hard as
-## before: the enemy's hit and slam take the share, its burn does not (an element's is the same whoever casts it).
+## before: the enemy's hit takes the share and its slam is the foes' own, its burn is not touched (an element's is the same whoever casts it).
 func test_an_enemys_hit_takes_its_cards_share_for_foes() -> void:
 	var wizard := _wizard(0, Vector2(100.0, 0.0))
 	var profile := _element(6, &"fire", &"burn", 2.0, 2.0)
 	profile.foes_damage = 0.5
 	profile.knockback = 150.0
 	profile.slam = 8
+	profile.foes_slam = 4
 	var tag: int = _hit(wizard, profile)
 	check_equal(wizard.health.health, wizard.health.max_health - 3, "half its 6 damage")
-	check_equal(_combat._slam[_combat._row_of(wizard)], 4, "half its slam")
+	check_equal(_combat._slam[_combat._row_of(wizard)], 4, "the foes' slam")
 	var asked := HitDamage.new()
 	_combat._on_hit_damage_asked(tag, -1, asked)
 	check(is_equal_approx(asked.damage, 3.0), "and what it says it will do is what it does")
@@ -233,3 +234,25 @@ func test_a_wizards_hit_is_whole_whatever_its_cards_share_for_foes() -> void:
 	_spells._profiles[tag] = spell
 	_bus.projectile_hit.emit(wizard.id, enemy, enemy.position, tag, -1)
 	check_equal(_landed[-1][2], 6, "all 6 of it")
+
+
+## What each weapon did a hit before 2026-12-30, when it was raised for the wizards alone: a foe's still does.
+const FOES_HIT: Dictionary[StringName, float] = {
+	&"katana": 2.0, &"claws": 1.0, &"scythe": 3.0, &"whip": 3.0, &"javelin": 4.0, &"hammer": 5.0,
+}
+
+
+## The share from the card to the compiled hit: a foe's slam and pin are rounded as they were before the raise.
+func test_a_foes_weapons_hit_as_hard_as_before_the_wizards_were_raised() -> void:
+	for id: StringName in FOES_HIT:
+		var was: float = FOES_HIT[id]
+		var hit: HitProfile = StaffKit.first(_spells, [id]).hit
+		check(is_equal_approx(hit.damage * hit.foes_damage, was), "a foe's %s does %s" % [id, was])
+		check(hit.damage > was, "a wizard's %s does more" % id)
+		var heavy: CompiledSpell = StaffKit.first(_spells, [&"heavy", id])
+		var before: float = heavy.damage * was / hit.damage
+		check_equal(heavy.hit.foes_slam, roundi(before * SpellLimits.SLAM_SHARE), "a foe's heavy %s slams as before" % id)
+		var plow: CompiledSpell = StaffKit.first(_spells, [&"plow", id])
+		if plow.hit.pin > 0:
+			before = plow.damage * was / hit.damage
+			check_equal(plow.hit.foes_pin, maxi(roundi(before * SpellLimits.PIN_SHARE), 1), "a foe's %s pins as before" % id)

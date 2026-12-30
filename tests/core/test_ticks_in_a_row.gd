@@ -37,8 +37,12 @@ class Teller:
 	var steps: int = 0
 	var ask_at: int = -1
 	var ask: Callable = Callable()
+	## How long each step takes at least.
+	var slow_msec: int = 0
 
 	func step(_delta: float) -> void:
+		if slow_msec > 0:
+			OS.delay_msec(slow_msec)
 		steps += 1
 		voice.told.emit(steps)
 		if steps == ask_at:
@@ -124,6 +128,32 @@ func test_the_views_hear_every_tick_of_a_row_once_in_order() -> void:
 	check_equal(heard, [from + 1, from + 2, from + 3] as Array[int], "each tick's telling, once, in order")
 	check_equal(tick.count, tick.sim.tick, "the clock")
 	tick.row_ahead = 0
+
+
+## Which ticks a forced row runs is no matter of how fast the thread is (2026-12-30: the content's runs were another
+## fight each time they were played, by whether a row was done when the main thread came to wait for it).
+func test_a_slow_thread_runs_the_same_forced_rows() -> void:
+	if not has_threads():
+		return
+	var ran: Array[PackedInt32Array] = []
+	for slow_msec: int in [0, 15]:
+		var teller: Teller = await _told_game(1)
+		var tick := game_tick()
+		var body := Node.new()
+		root.add_child(body)
+		teller.slow_msec = slow_msec
+		teller.ask_at = teller.steps + 3
+		teller.ask = func() -> void: TreeLater.free_node(body)
+		var from: int = teller.steps
+		var steps := PackedInt32Array()
+		for i in 6:
+			tick.step_physics()
+			tick.settle()
+			steps.append(teller.steps - from)
+		ran.append(steps)
+		tick.row_ahead = 0
+	check_equal(ran[1], ran[0], "as many ticks at each step")
+	check(ran[0][0] == 2 and ran[0][1] == 3, "two a row, and one where it was stopped: %s" % [ran[0]])
 
 
 func test_what_needs_the_main_thread_stops_a_row_and_loses_no_tick() -> void:

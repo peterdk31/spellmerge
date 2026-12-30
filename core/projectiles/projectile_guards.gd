@@ -9,7 +9,7 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_job_hits", &"_job_moves", &"_job_walls", &"_pos", &"_prev", &"_vel", &"_life", &"_radius", &"_actor", &"_team", &"_ramp", &"_budget", &"_layers", &"_tag", &"_motion", &"_home_at", &"_home_target", &"_shield", &"_deflect", &"_span", &"_curve_from", &"_curve_to", &"_curve_ease", &"_curve_speed", &"_base", &"_speed", &"_caster_slot", &"_state", &"_shot_head", &"_shot_next", &"_alive", &"_owned", &"_solids", &"_skip_on", &"_skip_near", &"guard_slots", &"_threat_head", &"_threat_slot", &"_threat_next", &"_threat_over", &"_threat_seen", &"_kinds", &"_linger", &"_hold", &"_stop_at", &"_second", &"_curl", &"_flags", &"_bent_away"]
+const DERIVED: Array[StringName] = [&"pm", &"_job_hits", &"_job_moves", &"_job_walls", &"_pos", &"_prev", &"_vel", &"_life", &"_radius", &"_actor", &"_team", &"_ramp", &"_layers", &"_tag", &"_motion", &"_home_at", &"_home_target", &"_shield", &"_deflect", &"_span", &"_curve_from", &"_curve_to", &"_curve_ease", &"_curve_speed", &"_base", &"_speed", &"_caster_slot", &"_state", &"_shot_head", &"_shot_next", &"_alive", &"_solids", &"_skip_on", &"_skip_near", &"guard_slots", &"_threat_head", &"_threat_slot", &"_threat_next", &"_threat_over", &"_threat_seen", &"_kinds", &"_linger", &"_hold", &"_stop_at", &"_second", &"_curl", &"_flags", &"_bent_away"]
 ## Of those, this job's own, not the manager's: `link` leaves them.
 const OWN: Array[StringName] = [&"_bent_away"]
 
@@ -25,7 +25,6 @@ var _radius: PackedFloat32Array
 var _actor: PackedInt32Array
 var _team: PackedInt32Array
 var _ramp: PackedInt32Array
-var _budget: PackedByteArray
 var _layers: PackedInt32Array
 var _tag: PackedInt64Array
 var _motion: PackedByteArray
@@ -45,7 +44,6 @@ var _state: PackedByteArray
 var _shot_head: PackedInt32Array
 var _shot_next: PackedInt32Array
 var _alive: PackedByteArray
-var _owned: PackedInt32Array
 var _solids: Dictionary
 var _skip_on: PackedFloat32Array
 var _skip_near: PackedFloat32Array
@@ -120,9 +118,8 @@ func deflect_shot(slot: int, by: int, normal: Vector2, by_tag: int) -> bool:
 	else:
 		_team[slot] = Manager.ActorsScript.NONE
 		_ramp[slot] = Manager.ActorsScript.NONE
-	_owned[_budget[slot]] -= 1
-	_budget[slot] = budget
-	_owned[budget] += 1
+	pm._leave_budget(slot)
+	pm._join_budget(slot, budget)
 	_caster_slot[slot] = Manager.CASTER_BODY
 	_home_target[slot] = 0
 	_home_at[slot] = Vector2.INF

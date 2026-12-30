@@ -26,9 +26,16 @@ var build: String = ""
 var _records: Dictionary[String, Dictionary] = {}
 
 
-## Keep `object` as the record `name`.
-func keep(name: StringName, object: Object) -> void:
-	_records[String(name)] = RunKeep.write(object)
+## Keep `object` as the record `name`: "" when done, else what of it cannot be kept, and nothing is.
+func keep(name: StringName, object: Object) -> String:
+	if not RunKeep.is_id(String(name)) or (_records.size() >= MAX_RECORDS and not has(name)):
+		return "%s: no name for a record, or one too many" % name
+	var problems: Array[String] = []
+	var record: Dictionary = RunKeep.write(object, problems)
+	if not problems.is_empty():
+		return "%s: %s" % [name, problems[0]]
+	_records[String(name)] = record
+	return ""
 
 
 func has(name: StringName) -> bool:
@@ -69,8 +76,12 @@ func decode(bytes: PackedByteArray) -> String:
 	for byte in bytes:
 		if byte < 32 or byte > 126:
 			return "a saved run that is not plain text"
+	var text: String = bytes.get_string_from_ascii()
+	# (A letter of number 0, not a backslash and `u0000`: the pairs of backslashes are left out first.)
+	if text.replace("\\\\", "").contains("\\u0000"):
+		return "a saved run that is not plain text"
 	var json := JSON.new()
-	if json.parse(bytes.get_string_from_ascii()) != OK:
+	if json.parse(text) != OK:
 		return "a saved run that cannot be read (%s)" % json.get_error_message()
 	if typeof(json.data) != TYPE_DICTIONARY:
 		return "a saved run that is no record"

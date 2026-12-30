@@ -77,7 +77,8 @@ var _blueprint_rolls: int = 0
 var _blueprint_picks: int = 0
 
 
-## What is wrong with the drops a saved run gave (`RunKeep`): a row for each room in every list.
+## What is wrong with the drops a saved run gave (`RunKeep`): a row for each room in every list. (A list
+## added later is filled here to `_filled`'s length first, or every older save is refused.)
 func saved_problem() -> String:
 	for rows: int in [_scale.size(), _due.size(), _left.size(), _depth.size(), _paid.size(), _places.size()]:
 		if rows != _filled.size():

@@ -22,7 +22,7 @@ extends RefCounted
 ##
 ## **Reading is strict and whole:** every value's type, range and length is checked before one is set,
 ## and an object may check them together (`func saved_problem() -> String`: lists that go by the same
-## places are as long). With any problem nothing is changed, and the first one is the answer.
+## places are as long; it fills one an older save lacks first). With any problem nothing is changed, and the first one is the answer.
 
 const SAVED: String = "SAVED"
 const ANEW: String = "ANEW"
@@ -62,10 +62,10 @@ static func kept_by(script: Script) -> PackedStringArray:
 	return StateWalk.listed(script, SAVED)
 
 
-## `object`'s kept members by name, as JSON's values. A member that cannot be kept is left out with an
-## error (a mistake in its script's list, which the declared test finds first).
-static func write(object: Object) -> Dictionary:
-	return _written(object, 0)
+## `object`'s kept members by name, as JSON's values. What `read` would refuse is not written: the
+## member is left out and named in `problems` (such a run is not to be saved).
+static func write(object: Object, problems: Array[String] = []) -> Dictionary:
+	return _written(object, 0, problems)
 
 
 ## Set `object`'s kept members as `record` says (`write`'s, read back from JSON): "" when done, else the
@@ -99,6 +99,18 @@ static func is_id(text: String) -> bool:
 	return true
 
 
+## Whether a text is one a saved run keeps: at most MAX_TEXT letters, and of the control characters only
+## a line's end and a tab (JSON's writer here gives others a form its reader refuses).
+static func is_text(text: String) -> bool:
+	if text.length() > MAX_TEXT:
+		return false
+	for at in text.length():
+		var code: int = text.unicode_at(at)
+		if code < 32 and code != 9 and code != 10:
+			return false
+	return true
+
+
 static func _put_back(pending: Array[Pending]) -> void:
 	for one: Pending in pending:
 		for member: StringName in one.before:
@@ -107,24 +119,24 @@ static func _put_back(pending: Array[Pending]) -> void:
 
 # --- Writing -------------------------------------------------------------------------------------
 
-static func _written(object: Object, depth: int) -> Dictionary:
+static func _written(object: Object, depth: int, problems: Array[String]) -> Dictionary:
 	var out: Dictionary = {}
 	if object == null or depth > MAX_DEPTH:
-		push_error("RunKeep: no object to keep, or one more than %d deep." % MAX_DEPTH)
+		problems.append("no object to keep, or one more than %d deep" % MAX_DEPTH)
 		return out
 	var script := object.get_script() as Script
 	for member: String in kept_by(script):
 		var value: Variant = object.get(member)
-		var made: Variant = _value_out(value, depth)
-		if made == null:
-			push_error("RunKeep: %s.%s holds a %s, which a saved run cannot keep; move it from SAVED to ANEW." % [script.resource_path.get_file(), member, type_string(typeof(value))])
+		var made: Variant = _value_out(value, depth, problems)
+		if made == null or (typeof(value) != TYPE_OBJECT and _value_in(made, value) == null):
+			problems.append("%s holds a %s a saved run cannot keep" % [member, type_string(typeof(value))])
 			continue
 		out[member] = made
 	return out
 
 
 ## `value` as JSON's, or null for one that cannot be kept.
-static func _value_out(value: Variant, depth: int) -> Variant:
+static func _value_out(value: Variant, depth: int, problems: Array[String]) -> Variant:
 	match typeof(value):
 		TYPE_BOOL:
 			return value
@@ -133,8 +145,7 @@ static func _value_out(value: Variant, depth: int) -> Variant:
 		TYPE_FLOAT:
 			return _float_out(value as float)
 		TYPE_STRING, TYPE_STRING_NAME:
-			# Without control characters: JSON's writer here gives some a form its reader refuses.
-			return String(value).strip_escapes()
+			return String(value)
 		TYPE_VECTOR2:
 			var at: Vector2 = value
 			return [_float_out(at.x), _float_out(at.y)]
@@ -155,14 +166,14 @@ static func _value_out(value: Variant, depth: int) -> Variant:
 			var held: Object = value
 			if held == null or held is Node or held.get_script() == null or kept_by(held.get_script() as Script).is_empty():
 				return null
-			return _written(held, depth + 1)
+			return _written(held, depth + 1, problems)
 	return null
 
 
 static func _items_out(items: Variant) -> Array:
 	var out: Array = []
 	for item: Variant in items:
-		out.append(_value_out(item, 0))
+		out.append(_value_out(item, 0, []))
 	return out
 
 
@@ -278,7 +289,7 @@ static func _plain_in(value: Variant, type: int) -> Variant:
 		TYPE_STRING_NAME:
 			return StringName(value as String) if typeof(value) == TYPE_STRING and (value == "" or is_id(value as String)) else null
 		TYPE_STRING:
-			return value if typeof(value) == TYPE_STRING and (value as String).length() <= MAX_TEXT else null
+			return value if typeof(value) == TYPE_STRING and is_text(value as String) else null
 	return null
 
 

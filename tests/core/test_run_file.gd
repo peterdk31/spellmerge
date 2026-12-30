@@ -65,6 +65,32 @@ func test_a_stop_in_a_write_leaves_a_whole_run() -> void:
 	check_equal(file.read(), _bytes(3), "as ever")
 
 
+## The new one alone, and a write that cannot be made: the only saved run is not written over.
+func test_a_new_one_alone_is_named_before_the_next_write() -> void:
+	var file: RunFile = slots.run_of(0)
+	file.write(_bytes(2))
+	DirAccess.rename_absolute(file.path, file.path + RunFile.NEW)
+	check(file.write(_bytes(3)), "written")
+	check_equal(file.read(), _bytes(3), "the next one")
+	# A folder in the new one's place: nothing can be written there.
+	DirAccess.make_dir_absolute(file.path + RunFile.NEW)
+	check(not file.write(_bytes(4)), "not written, and said so")
+	check_equal(file.read(), _bytes(3), "the one before stays")
+	DirAccess.remove_absolute(file.path + RunFile.NEW)
+
+
+## A full disk: Linux's `/dev/full` takes every byte and fails as the file closes.
+func test_a_write_cut_by_a_full_disk_keeps_the_old_one() -> void:
+	if not FileAccess.file_exists("/dev/full"):
+		return
+	var file: RunFile = slots.run_of(0)
+	file.write(_bytes(2))
+	var folder: DirAccess = DirAccess.open("user://")
+	check_equal(folder.create_link("/dev/full", ProjectSettings.globalize_path(file.path + RunFile.NEW)), OK, "the new one goes nowhere")
+	check(not file.write(_bytes(4)), "not written, and said so")
+	check_equal(file.read(), _bytes(2), "the one before stays")
+
+
 func test_a_file_that_is_not_whole_is_refused() -> void:
 	var file: RunFile = slots.run_of(0)
 	file.write(_bytes(1))

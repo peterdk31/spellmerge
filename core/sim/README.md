@@ -127,7 +127,7 @@ Go through things in an order of your own (bodies by actor id, shots by slot, ro
 
 - A run left and continued later is a **checkpoint**, not a snapshot: named plain values taken at a room's start, that later builds still read ([docs/milestones/run-saves.md](../../docs/milestones/run-saves.md)). Not yet taken or given back in play.
 - A script says what a saved run keeps of it: `const SAVED` (kept) and `const ANEW` (a continued run starts without it), beside its other lists. Once it has either, every state member is in exactly one of the two. No node, body or actor id in `SAVED`.
-- `RunKeep.write(object)` / `read(record, object, name) -> String` walk `SAVED`; no save code of your own. The reader is strict and changes nothing when it finds a problem; an object may check its values together, `func saved_problem() -> String`.
+- `RunKeep.write(object)` / `read(record, object, name) -> String` walk `SAVED`; no save code of your own. The reader is strict and changes nothing when it finds a problem; an object may check its values together, `func saved_problem() -> String` (which also fills a new by-place list an older save lacks). `write` names what `read` would refuse, and such a run is not to be saved.
 - `RunCheckpoint` gathers the records by name (`keep`, `give_back`) and is the bytes (`encode`, `decode`): JSON, never `bytes_to_var`. The file is `RunFile`'s ([core/save/README.md](../save/README.md)).
 - **Renaming** a member in `SAVED` loses it in every older save: keep the name, or raise `RunCheckpoint.VERSION` and read the old one. A new version adds its fixture, `tests/core/fixtures/run_saves/v<n>.json`; the old ones are never made again.
 - Tests: `tests/core/test_run_keep_declared.gd`, `test_run_checkpoint.gd`, `test_run_file.gd`.

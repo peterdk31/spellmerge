@@ -172,6 +172,31 @@ func _check_saved(read: RunCheckpoint, what: String) -> void:
 	check_equal([loot.scale_of(3), loot._card_rolls, finds.lain], [1.5, 4, [&"some_staff"] as Array[StringName]], "%s: the drops and the finds" % what)
 
 
+## What the reader would refuse is not written, and is named.
+func test_what_cannot_be_read_is_not_kept() -> void:
+	var made: Every = _filled()
+	made.id = &"ns:thing"
+	made.part = NAN
+	made.text = "a\u0007"
+	made.ints.resize(RunKeep.MAX_ITEMS + 1)
+	made.inside.depth = 3
+	var problems: Array[String] = []
+	var record: Dictionary = RunKeep.write(made, problems)
+	check_equal(problems.size(), 4, "each is named: %s" % [problems])
+	for member: String in ["id", "part", "text", "ints"]:
+		check(not record.has(member), "%s is left out" % member)
+	var saved := RunCheckpoint.new()
+	check(saved.keep(&"every", made) != "" and not saved.has(&"every"), "no such record is kept")
+	check(saved.keep(&"no name", _filled()) != "", "nor one by no name")
+	var lines: Every = _filled()
+	lines.text = "a\n\tb \\u0000"
+	saved.run = "r"
+	check_equal(saved.keep(&"every", lines), "", "lines and tabs are kept")
+	var read := RunCheckpoint.new()
+	var back := Every.new()
+	check_equal([read.decode(saved.encode()), read.give_back(&"every", back), back.text], ["", "", lines.text], "and come back")
+
+
 func test_a_checkpoint_through_its_bytes() -> void:
 	var read := RunCheckpoint.new()
 	check_equal(read.decode(_as_saved().encode()), "", "read back")
@@ -191,6 +216,14 @@ func test_every_versions_save_is_still_read() -> void:
 		var read := RunCheckpoint.new()
 		check_equal(read.decode(FileAccess.get_file_as_string(path).strip_edges().to_ascii_buffer()), "", "version %d is read" % version)
 		_check_saved(read, "version %d" % version)
+		# Every value of it, by its name then: a member renamed since would be passed over without a word.
+		var records: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string(path)) as Dictionary)["records"]
+		var objects: Dictionary[String, Object] = {"facts": RunFacts.new(), "loot": Loot.new(), "finds": StaffFinds.new()}
+		for name: String in objects:
+			read.give_back(StringName(name), objects[name])
+			var again: Dictionary = _through_json(RunKeep.write(objects[name]))
+			for member: String in records[name]:
+				check(again.has(member) and again[member] == records[name][member], "version %d: %s.%s is still read (a member of SAVED was renamed or removed: keep its name, or raise RunCheckpoint.VERSION)" % [version, name, member])
 
 
 func test_hostile_bytes_are_refused_and_change_nothing() -> void:
@@ -200,6 +233,7 @@ func test_hostile_bytes_are_refused_and_change_nothing() -> void:
 		"{\"version\":2,\"run\":\"a\",\"records\":{}}", "{\"version\":0,\"run\":\"a\",\"records\":{}}", "{\"version\":\"1x\",\"run\":\"a\",\"records\":{}}",
 		"{\"version\":1,\"run\":\"../a\",\"records\":{}}", "{\"version\":1,\"run\":5,\"records\":{}}", "{\"version\":1,\"run\":\"a\",\"build\":[],\"records\":{}}",
 		"{\"version\":1,\"run\":\"a\",\"records\":[]}", "{\"version\":1,\"run\":\"a\",\"records\":{\"a b\":{}}}", "{\"version\":1,\"run\":\"a\",\"records\":{\"a\":3}}",
+		"{\"version\":1,\"run\":\"a\",\"build\":\"\\u0000\",\"records\":{}}",
 		"[".repeat(5000), "{\"a\":".repeat(5000),
 	]
 	var hostile: Array[PackedByteArray] = []

@@ -97,7 +97,7 @@ Nothing is written to a player's disk until continuing works, since every merge 
 
 1. **RS1:** the checkpoint, its reader, the `SAVED` lists and their test, `RunFile`. No change in play.
 2. **RS2:** chamber runs put forward from a checkpoint; the new start, the replay header.
-3. **RS3:** world runs: gates, keys, joins, pockets, shops, the floor.
+3. **RS3:** world runs: gates, keys, joins, pockets, shops, the floor. A fight under way in another room starts fresh, so its drops (`Loot._due`, `_left`) must be laid again as at its start.
 4. **RS4:** updates; wizards nobody took, new players, another number of players.
 5. **RS5:** the save keeper writes and removes; stats and Runedust once; the write measured on the web.
 6. **RS6:** the party screen.

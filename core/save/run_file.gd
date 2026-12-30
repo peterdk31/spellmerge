@@ -22,7 +22,7 @@ const NEW: String = ".new"
 
 ## Where it lives (empty: nowhere, a path elsewhere was refused).
 var path: String = ""
-## What was wrong with the last `read` ("" for nothing, a file that is not there among it).
+## What was wrong with the last file read ("" for nothing, a file that is not there among it).
 var problem: String = ""
 
 
@@ -41,6 +41,10 @@ func exists() -> bool:
 func write(bytes: PackedByteArray) -> bool:
 	if path == "" or bytes.is_empty() or bytes.size() > MAX_BYTES:
 		return false
+	# A new one alone is the saved run (a stop on Windows): given its name before it is written over.
+	if not FileAccess.file_exists(path) and not _read_at(path + NEW).is_empty():
+		if DirAccess.rename_absolute(path + NEW, path) != OK:
+			return false
 	var file: FileAccess = FileAccess.open(path + NEW, FileAccess.WRITE)
 	if file == null:
 		return false
@@ -51,9 +55,9 @@ func write(bytes: PackedByteArray) -> bool:
 	head.append_array(_sum(bytes))
 	file.store_buffer(head)
 	file.store_buffer(bytes)
-	var failed: bool = file.get_error() != OK
 	file.close()
-	if failed:
+	# Read back: a full disk is only met as the file closes, and closing tells nothing.
+	if _read_at(path + NEW) != bytes:
 		DirAccess.remove_absolute(path + NEW)
 		return false
 	return DirAccess.rename_absolute(path + NEW, path) == OK
@@ -78,12 +82,14 @@ func delete() -> bool:
 		return false
 	# The new one first, or a stop between the two would leave it as the saved run.
 	for at: String in [path + NEW, path]:
-		if FileAccess.file_exists(at):
-			DirAccess.remove_absolute(at)
-	return not exists()
+		if FileAccess.file_exists(at) and DirAccess.remove_absolute(at) != OK:
+			return false
+	return true
 
 
 func _read_at(at: String) -> PackedByteArray:
+	if not FileAccess.file_exists(at):
+		return _refuse("no file")
 	var file: FileAccess = FileAccess.open(at, FileAccess.READ)
 	if file == null:
 		return _refuse("it cannot be opened")

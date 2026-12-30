@@ -121,7 +121,9 @@ Go through things in an order of your own (bodies by actor id, shots by slot, ro
 - `Snapshot.take(areas, world)` / `restore(areas, world)` save what `StateWalk` walks; no save code of your own.
 - An area may give `rebuild_derived()` (DERIVED that follows the state), `remake_body(name) -> Node` (bodies built in code, matched by name as well as actor id, so the name says its row, e.g. Entities' `Totem<row>`), `restore_nodes()`.
 - A node that keeps its place in a table, not on the node (an actor's body: its row of the body table, perf plan C6), gives `state_position()` and `set_state_position(at)`: the walk and a snapshot take its `.position` from the first and give it back by the second, after its members (`StateWalk.keeps_place`).
-- Checked by `tests/core/test_snapshot.gd`, `tests/core/test_snapshot_game.gd`, `tests/core/test_content_determinism.gd`.
+- The copy is one pause of the game copied, so it is made natively where the module is (`BodyKernel.state_copy`, native/src/state_copy.cpp), the GDScript the reference (`Snapshot.Taker`; `Snapshot.by_gdscript` for the tests). Change one and you change the other. Names with a path are worked out only when something cannot be saved: it is then taken once more. What a copy costs: `tests/benchmark/snapshot_cost.gd`.
+- Let a big copy go off the tick: freeing it takes about half as long as making it.
+- Checked by `tests/core/test_snapshot.gd`, `tests/core/test_snapshot_game.gd`, `tests/core/test_content_determinism.gd`, and `tests/core/test_native_state_copy.gd` (the two copies compared).
 
 ## Run saves
 

@@ -6,6 +6,8 @@ extends "res://tests/support/suite.gd"
 ## simulation does (tests/support/views_now.gd), and the shots, the spells and Combat were handed over
 ## once. A laying that comes to change more of an area fails here with the member's name: the area then
 ## says so with `SimArea.hands_laid`. The hub's layings too: an islet raised, its floor and bridge laid.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 const TickScript := preload("res://core/sim/tick.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const WorldWalk := preload("res://tests/support/world_walk.gd")

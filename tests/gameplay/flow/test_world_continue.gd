@@ -3,6 +3,8 @@ extends "res://tests/support/continue_suite.gd"
 ## room to room, told for a save as each is entered; a fresh game made from the bytes alone has every door,
 ## key, pocket, prop and thing on the ground as it was, its party where it came in, and is told the same at
 ## the next room as the run that went on.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 
 func _map() -> BiomeMap:

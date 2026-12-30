@@ -3,6 +3,8 @@ extends "res://tests/support/continue_suite.gd"
 ## docs/milestones/run-saves.md, "Updates", "Several players"): a room gone puts the party in a new map at the
 ## place it was in; a card, a relic or a foe gone is left out and one renamed has its new name; the rooms ahead
 ## are filled for who plays; and a wizard nobody took keeps everything through save after save.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const ChamberMaps := preload("res://tests/support/chamber_maps.gd")
 

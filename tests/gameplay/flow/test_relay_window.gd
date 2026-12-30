@@ -8,6 +8,8 @@ extends "res://tests/support/suite.gd"
 ## - on the real game: a long walk across both biomes of a world (several seeds), at every laying the
 ##   grid laid by the window (in the native relay where the module is loaded) equals the whole grid laid
 ##   again from the same state by the GDScript writers.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const WorldWalk := preload("res://tests/support/world_walk.gd")

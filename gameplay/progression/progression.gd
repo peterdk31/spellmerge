@@ -12,8 +12,8 @@ extends Node
 ##   `reaction_triggered`, `player_downed`, `actor_hurt`), and the Runedust it took (`dust_taken`, MP5b).
 ##
 ## **A dev run** (the owner's answer 18; the orchestrator's decision of 2026-12-16): any dev command
-## since the hub's landing (`DEV_COMMANDS`: the developer menu's gifts and spawns, the hub's cheat code,
-## a teleport from the Y map; heard as the commands they are, at their tick) marks the next run of rooms
+## since the hub's landing (`DEV_COMMANDS`: the developer menu's gifts and spawns, the hub's cheat code;
+## never a teleport from the Y map, which is every player's; heard as the commands they are, at their tick) marks the next run of rooms
 ## a dev run, and one in a run marks that run. `dev_landing` keeps the mark through the run's start
 ## from the circle (`RUN_KEEPS`) and a run's start (`hub_requested`, `play_requested`: a new
 ## recording, the hub's landing) ends it, so a replay starts as its recording did. Progression alone
@@ -96,8 +96,9 @@ const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"actors"
 ## run from the circle takes; a run's start event (`STARTS`) ends it.
 const RUN_KEEPS: Array[StringName] = [&"dev_landing", &"picks"]
 ## The commands that make a run a dev run (the owner's answer 18; the orchestrator's decision of
-## 2026-12-16: the hub's cheats and the Y map's teleport too).
-const DEV_COMMANDS: Array[StringName] = [&"dev_give_requested", &"dev_spawn_requested", &"dev_run_requested", &"all_cards_requested", &"map_teleport_requested"]
+## 2026-12-16: the hub's cheats too). Not `map_teleport_requested`: the map's teleport is every player's (the owner,
+## 2026-11-19), and a run in which somebody teleports pays and does its deeds as any other.
+const DEV_COMMANDS: Array[StringName] = [&"dev_give_requested", &"dev_spawn_requested", &"dev_run_requested", &"all_cards_requested"]
 ## The events that start a run (a new recording: the hub's landing; `Replay.STARTS`).
 const STARTS: Array[StringName] = [&"hub_requested", &"play_requested", &"run_continue_requested"]
 ## The hub's currency a pile of Runedust adds to (`currency_changed`).

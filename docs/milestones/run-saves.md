@@ -14,6 +14,8 @@ Status: RS1 (the checkpoint, its reader and its file), RS2 (chamber runs are tol
 
 4. The party screen: "When a player joins he can scroll through the available wizards and select one to play. If none are available, a new one is created".
 5. Joining a run that is going: "This also applies when joining mid run. So after pressing to join, a small selector shows in the correct corner which allows for picking the correct wizard". When: "Right away, in both" (chamber and world runs): "The wizard appears next to you as soon as it's picked, even in the middle of a fight. The quickest way in, but enemies already in the room stay as many as they were." This replaces the rule of 2026-11-19 (nobody joins once the party has left the start room).
+6. The party screen and the selector in the corner, from their pictures: "Yes, keep it".
+7. Two tabs of the web game at once: "No, leave it" (below).
 
 And the orchestrator's, the same day, on what the design left open:
 
@@ -139,13 +141,12 @@ Nothing is written to a player's disk until continuing works, since every merge 
 
 - **The cost on the web** (Chromium with no GPU on the development machine, tests running beside it, a drawn frame about 85 ms; the usual, then the worst of 12 saves): the step's copy 3 to 4 ms, 11 ms; the largest piece 2 to 6 ms, 11 ms; the file 2.5 to 3 ms, 10 ms. No frame stood out beside the others. Natively a piece is under 1 ms.
 
-## Open questions for the owner
+## Two tabs of the web game at once
 
-**Two tabs of the web game at once.** The older tab takes back what the newer one saved.
+Left as it is: "No, leave it" (the owner, 2026-12-30). No guard is built, and `ci/build/web_shell.html` stays as it is.
 
-- **What happens:** a tab reads the browser's store once, as it opens. When it writes anything (choosing a slot is enough), the browser's store is made like that tab's own files, so what another tab saved since is lost. True of every save, not only a run, and older than run saves. The game cannot see it, so the check for a newer version's save helps on a desktop and not here.
+- **What happens:** the older tab takes back what the newer one saved. A tab reads the browser's store once, as it opens. When it writes anything (choosing a slot is enough), the browser's store is made like that tab's own files, so what another tab saved since is lost. True of every save, not only a run, and older than run saves. The game cannot see it, so the check for a newer version's save helps on a desktop and not here.
 - **How it was shown** (2026-12-30, a real web build in Chrome): a saved run in room 3; tab A opened and left at the main menu; tab B opened, played on to room 8 and closed; in tab A the slot was opened and left again; a third tab then went on in room 3.
-- **The smallest guard proposed:** in `ci/build/web_shell.html` (the owner's file), before `engine.startGame`, ask the browser for a lock of the game's name (`navigator.locks.request` with `ifAvailable`), held for as long as the page lives. The browser lets it go when the tab closes or crashes. A tab that does not get it starts no game and says "Spellmerge is already open in another tab. Close that one, then load this page again." A browser without locks starts the game as today. Not built, so not tried.
 
 ## Decided for the owner
 
@@ -180,4 +181,4 @@ Small questions decided while building, by the owner's words above:
 - **A newer version's save is never written over** by an older one still open: the older one says once that this run is not saved. Newer means the format's version (`RunFile.FORMAT`, `RunCheckpoint.VERSION`), not the build.
 - **Agreeing to overwrite a slot, or to host from it, deletes its run whatever version wrote it**: the player was asked.
 - **B on the selector of a joining player, the only one on its machine,** goes to the main menu, as any last seat let go.
-- **A run with a developer command in it is saved too**, and goes on as one (no deeds, no Runedust), since a teleport from the map counts as such a command and anybody makes one. Only the developer menu's trial runs are not saved.
+- **A run with a developer command in it is saved too**, and goes on as one (no deeds, no Runedust). Only the developer menu's trial runs are not saved. A teleport from the map is no such command (until 2026-12-30 it was): it is every player's, and the run pays as any other. A run saved while it was keeps its mark.

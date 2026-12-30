@@ -167,8 +167,8 @@ func test_no_replay_and_no_trial_run_is_kept() -> void:
 	check_equal(_room(), 2, "the next run is")
 
 
-## Anybody's teleport from the map marks the run a dev run (progression): found in a real browser, 2026-12-30.
-func test_a_run_with_a_teleport_from_the_map_is_kept() -> void:
+## Only the developer menu's trial runs are not kept.
+func test_a_dev_run_is_kept() -> void:
 	_bus.run_begun.emit(&"crypt", 1)
 	_bus.dev_run_marked.emit()
 	_bus.run_checkpoint_told.emit(_run_in(2))

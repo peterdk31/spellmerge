@@ -15,6 +15,11 @@ static func id_of(kind: StringName, id: StringName, registry: RegistryScript) ->
 	return &""
 
 
+## The item `id` held in bag `bag` as `registry` has it now; `&""` for one that is gone (or none).
+static func id_in(bag: StringName, id: StringName, registry: RegistryScript) -> StringName:
+	return id_of(ItemKinds.kind_in(bag, id), id, registry)
+
+
 ## `ids` of `kind` as they are now, a slot each: `&""` where one is gone.
 static func slots_of(kind: StringName, ids: Array[StringName], registry: RegistryScript) -> Array[StringName]:
 	var out: Array[StringName] = []

@@ -9,7 +9,7 @@ const RECORD: StringName = &"party"
 const SEATS: int = 4
 
 ## A saved run keeps (`RunKeep`): all of it.
-const SAVED: Array[StringName] = [&"room", &"flags", &"seen", &"scales", &"places", &"entered", &"picks", &"from_armory", &"births", &"wizards"]
+const SAVED: Array[StringName] = [&"room", &"flags", &"seen", &"scales", &"places", &"entered", &"picks", &"from_armory", &"births", &"wizards", &"place", &"done"]
 
 ## The room the party enters.
 var room: int = -1
@@ -27,11 +27,22 @@ var from_armory: bool = false
 var births: int = 0
 ## By seat: its wizard (null: none in this run).
 var wizards: Array[KeptWizard] = []
+## The place of the run the party is in (its number among the map's biomes; a pocket's is its host's), and by
+## place 1 where its bosses are down: all a new map needs (`move_to`).
+var place: int = 0
+var done: PackedByteArray = PackedByteArray()
 
 
-## The rooms and the biomes as they are, the party about to enter `into`.
-func take_rooms(into: int, life: RoomLife, party_map: PartyMap, scaling: WorldScaling) -> void:
+## The rooms and the biomes as they are, the party about to enter `into` of `map`; whether a place's
+## bosses are down is `is_done`'s to say.
+func take_rooms(into: int, life: RoomLife, party_map: PartyMap, scaling: WorldScaling, map: BiomeMap, is_done: Callable) -> void:
 	room = into
+	place = map.biome_of(into)
+	if map.pocket_of(into) >= 0:
+		place = map.pocket_hosts[map.pocket_of(into)]
+	done.resize(map.world_biomes())
+	for at in done.size():
+		done[at] = 1 if is_done.call(at) else 0
 	flags = life.flags.duplicate()
 	seen = party_map.seen.duplicate()
 	scales = scaling.scales.duplicate()
@@ -43,6 +54,36 @@ func take_rooms(into: int, life: RoomLife, party_map: PartyMap, scaling: WorldSc
 func fits(map: BiomeMap) -> bool:
 	return room > 0 and room < map.rooms() and flags.size() == map.rooms() and seen.size() == map.rooms() \
 		and scales.size() == map.biome_count() and places.size() == map.biome_count()
+
+
+## The same party in `map`, a new one (an update took a room of the old one away): it comes into the first room
+## of the place it was in. The places it had done and those on the way there (`before`: by place, 1) count as
+## done, every room of them; the rest is as a run begins.
+func move_to(map: BiomeMap, before: PackedByteArray) -> void:
+	place = clampi(place, 0, map.world_biomes() - 1)
+	room = map.first_room(place)
+	flags.resize(map.rooms())
+	flags.fill(0)
+	seen.resize(map.rooms())
+	seen.fill(0)
+	for at in map.rooms():
+		var of_place: int = map.biome_of(at)
+		if at == 0 or before[of_place] != 0:
+			flags[at] = RoomLife.ENTERED | RoomLife.CLEARED
+			seen[at] = 1
+	if scales.size() != map.biome_count():
+		scales.resize(map.biome_count())
+		scales.fill(0.0)
+		places.resize(map.biome_count())
+		places.fill(WorldScaling.NOT_ENTERED)
+		entered = 0
+
+
+## Each wizard's items as this build has them (`KnownItems`).
+func settle(registry: KnownItems.RegistryScript) -> void:
+	for wizard: KeptWizard in wizards:
+		if wizard != null:
+			wizard.settle(registry)
 
 
 ## The rooms and the biomes put back (`fits` first): a fight left undone begins anew when its room is
@@ -74,6 +115,6 @@ func saved_blank(_member: StringName) -> Object:
 
 ## What is wrong with what a saved run gave (`RunKeep`), or "".
 func saved_problem() -> String:
-	if wizards.size() != SEATS or picks.size() != SEATS or births < 0 or entered < 0:
+	if wizards.size() != SEATS or picks.size() != SEATS or births < 0 or entered < 0 or place < 0:
 		return "not a wizard and a pick for each player, or a count below none"
 	return RunKeep.uneven(self, [[&"flags", &"seen"], [&"scales", &"places"]])

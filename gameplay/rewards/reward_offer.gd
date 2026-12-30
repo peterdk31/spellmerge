@@ -63,6 +63,26 @@ func saved_problem() -> String:
 	return RunKeep.uneven(self, [[&"kinds", &"ids", &"counts", &"stacks"]])
 
 
+## Its choices as this build has them (`KnownItems`), one that is gone left out. False when none is left.
+func settle(registry: RegistryScript) -> bool:
+	for at in range(kinds.size() - 1, -1, -1):
+		if stacks[at] != null:
+			if KnownItems.settle(stacks[at], registry):
+				continue
+		elif not ItemKinds.has(kinds[at]) or ids[at] == &"":
+			# A pile of Runedust, coins: nothing to look up.
+			continue
+		else:
+			ids[at] = KnownItems.id_of(kinds[at], ids[at], registry)
+			if ids[at] != &"":
+				continue
+		kinds.remove_at(at)
+		ids.remove_at(at)
+		counts.remove_at(at)
+		stacks.remove_at(at)
+	return size() > 0
+
+
 ## How many choices it offers.
 func size() -> int:
 	return kinds.size()

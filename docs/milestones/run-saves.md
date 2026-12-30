@@ -1,6 +1,6 @@
 # Run saves: leave a run and come back to it
 
-Status: RS1 (the checkpoint, its reader and its file), RS2 (chamber runs are told as they enter a room, and go on from that) and RS3 (world runs the same) built, 2026-12-30. RS4 (updates, wizards nobody took, another number of players) is next, then joining a run that is going. Nothing in play saves or continues yet. The owner, the same day: "Just build it, when the plan is ready", so every step is built in turn, each on top of the last, and small questions are decided under "Decided for the owner".
+Status: RS1 (the checkpoint, its reader and its file), RS2 (chamber runs are told as they enter a room, and go on from that) RS3 (world runs the same) and RS4 (updates, wizards nobody took, another number of players) built, 2026-12-30. Joining a run that is going is next. Nothing in play saves or continues yet. The owner, the same day: "Just build it, when the plan is ready", so every step is built in turn, each on top of the last, and small questions are decided under "Decided for the owner".
 
 ## What the owner asked (2026-12-30)
 
@@ -68,8 +68,10 @@ A run is saved as a **checkpoint**: named values, no live state, taken in the mo
 
 ## Updates
 
-1. **The map still fits** (nearly always: new enemies, cards and rooms change nothing): the same run. An enemy, card or relic that is gone is left out, one renamed gets its new name. `Inventory.take_loadout` keeps unknown card ids today, so this needs a filter.
-2. **A room of the map is gone or its doorways moved:** a new map from the same seed. The party starts at the first room of the place it was in, with everything it owned, and the places before count as done. A line on the screen says so.
+Built in RS4: `KnownItems` (core/items), `RunCheckpoint.moved`, `KeptRun.move_to`, `RoomRefill` (gameplay/run).
+
+1. **The map still fits** (nearly always: new enemies, cards and rooms change nothing): the same run. An enemy, card or relic that is gone is left out, one renamed gets its new name. A room with a foe that is gone is filled again as it is entered.
+2. **A room of the map is gone or its doorways moved:** a new map from the same seed. The party starts at the first room of the place it was in, with everything it owned, and the places before count as done, their doors open. A line on the screen says so (`run_moved_on`, shown from RS7).
 3. **The run can't be read, or its kind is gone:** the card says so before anything is chosen, and Play goes to the hub. A run is never lost without a word.
 
 ## Several players and online
@@ -83,7 +85,7 @@ A run is saved as a **checkpoint**: named values, no live state, taken in the mo
 - **The run starts** once every joined player has selected; a part of the party may start.
 - **Selecting a wizard gives the player that wizard's seat**, so its colour, its corner and everything kept by seat stay as they are. The input manager can already seat a device on any free seat (`join_as`, `leave`). Joining by itself, the keyboard only takes this machine's first seat, so the keyboard elsewhere gets its own tests (an unplugged pad, the handover to a gamepad).
 - **A saved wizard nobody took** stays in the run, out of the room (`LeftPlayers`, as for a player who leaves). Every later save holds it again, health included, so nothing is lost, shared out or doubled.
-- **Another number of players:** rooms not entered yet are filled again for the number who play; rooms and doors, and rooms already entered, stay. With the same number nothing is touched.
+- **Another number of players:** each room is filled for the number who play as it is first entered; rooms and doors, and rooms already entered, stay. With the same number nothing is touched. (All at once took 0.19 s in a world of 128 rooms; one room takes 1 to 2 ms, the run's first such room 9 ms.)
 - **Online:** the host's machine writes the save for free, and the host can continue it alone with Play. Continuing it as a host with guests is a later step. Until then Host on such a slot asks first, since a new run there replaces the saved one.
 
 ## Joining a run that is going
@@ -113,7 +115,7 @@ Nothing is written to a player's disk until continuing works, since every merge 
 1. **RS1:** the checkpoint, its reader, the `SAVED` lists and their test, `RunFile`. No change in play.
 2. **RS2:** chamber runs put forward from a checkpoint; the new start, the replay header.
 3. **RS3:** world runs: gates, keys, joins, pockets, shops, the floor. The rooms are filled from the saved map alone (`WorldMap.apart`).
-4. **RS4:** updates; wizards nobody took, new players, another number of players; joining a run that is going, with the selector in the corner (a PR of its own when it grows large).
+4. **RS4:** updates; wizards nobody took, new players, another number of players. Then, in a PR of its own, joining a run that is going, with the selector in the corner.
 5. **RS5:** the save keeper writes and removes; stats and Runedust once; the write measured on the web.
 6. **RS6:** the party screen.
 7. **RS7:** the card, Play continuing, the pause menu, giving up. This turns it on, so RS5 to RS7 merge together.
@@ -146,4 +148,6 @@ Small questions decided while building, by the owner's words above:
 - **The run's first room is not saved.** Nothing has happened there yet; the first save is at the first new room.
 - **Bodies that walk with a wizard** (a soul, a summon) are not saved: the wizard comes back without them.
 - **A wizard's barrier** comes back as it was, and its start barrier is not given a second time.
-- **What it cannot continue starts nothing**: a save of a run kind, a room or a party this build cannot use or a record that cannot be read, is refused with a reason and never half started.
+- **What it cannot continue starts nothing**: a save of a run kind this build has not, or with a record that cannot be read, is refused with a reason and never half started.
+- **In a new map after an update** the party keeps all it carries, its tally and the hub's Runedust; what still lay or was offered in the old rooms is gone. The places it had finished and those on the way stay finished.
+- **When a player leaves**, the rooms entered after that are filled for those who are left, as they are for more when one joins.

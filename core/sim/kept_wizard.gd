@@ -75,6 +75,47 @@ static func of(loadout: PlayerLoadout, mana: Dictionary, recharges: Array) -> Ke
 	return made
 
 
+## All it holds as this build has it (`KnownItems`): a thing renamed under its new name, one that is gone left
+## out.
+func settle(registry: KnownItems.RegistryScript) -> void:
+	for at in range(stack_ids.size() - 1, -1, -1):
+		stack_ids[at] = KnownItems.id_in(stack_bags[at], stack_ids[at], registry)
+		var same: int = _same_stack(at)
+		if stack_ids[at] == &"" or same >= 0:
+			if same >= 0:
+				stack_counts[same] += stack_counts[at]
+			stack_bags.remove_at(at)
+			stack_ids.remove_at(at)
+			stack_counts.remove_at(at)
+			stack_levels.remove_at(at)
+	for at in range(staffs.size() - 1, -1, -1):
+		if not KnownItems.settle(staffs[at], registry):
+			if hands.has(staffs[at].number):
+				hands[hands.find(staffs[at].number)] = PlayerLoadout.NO_STAFF
+			staffs.remove_at(at)
+	for slot in worn.size():
+		worn[slot] = KnownItems.id_of(ItemKinds.RELIC, worn[slot], registry)
+	for slot in quick_ids.size():
+		quick_ids[slot] = KnownItems.id_in(quick_bags[slot], quick_ids[slot], registry)
+	for at in range(recharge_ids.size() - 1, -1, -1):
+		recharge_ids[at] = KnownItems.id_in(recharge_bags[at], recharge_ids[at], registry)
+		if recharge_ids[at] == &"":
+			recharge_bags.remove_at(at)
+			recharge_ids.remove_at(at)
+			recharge_left.remove_at(at)
+			recharge_whole.remove_at(at)
+
+
+## A stack before `at` of the same thing (two of its cards are one now), when they stack; else -1.
+func _same_stack(at: int) -> int:
+	if stack_ids[at] == &"" or not ItemKinds.stacks(ItemKinds.kind_in(stack_bags[at], stack_ids[at])):
+		return -1
+	for before in at:
+		if stack_bags[before] == stack_bags[at] and stack_ids[before] == stack_ids[at] and stack_levels[before] == stack_levels[at]:
+			return before
+	return -1
+
+
 ## What it holds, as a wizard is seated with it. What a loadout does not take is left out.
 func loadout() -> PlayerLoadout:
 	var made := PlayerLoadout.new()

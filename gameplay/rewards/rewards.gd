@@ -676,18 +676,16 @@ func _on_run_checkpoint_tried(checkpoint: RunCheckpoint) -> void:
 
 ## A saved run goes on: what lay and what was owed is back, and everything is said again.
 func _on_run_checkpoint_given(checkpoint: RunCheckpoint) -> void:
+	if checkpoint.moved:
+		# A new map: what the old one's rooms held or owed stays behind.
+		return
 	checkpoint.give_back(RECORD, self)
-	for offer: RewardOffer in _offers:
-		_find_stacks(offer.stacks)
-	_find_stacks(altars.item_stacks)
+	# What this build has no more of is offered and sold no more.
+	for at in range(_offers.size() - 1, -1, -1):
+		if not _offers[at].settle(registry):
+			_offers.remove_at(at)
+	altars.settle(registry)
 	rebuild_derived()
-
-
-## Each of `stacks`' staffs found in the content by its id; one there is no more of is no stack.
-func _find_stacks(stacks: Array[ItemStack]) -> void:
-	for at in stacks.size():
-		if stacks[at] != null and not stacks[at].find_content(registry):
-			stacks[at] = null
 
 
 ## The room `room` was cleared and its kind rewards it from `table`, each seat's reward item to lie

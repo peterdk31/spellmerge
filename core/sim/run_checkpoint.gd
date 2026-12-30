@@ -25,6 +25,10 @@ var build: String = ""
 ## The first record that could not be kept, or not given back, and why (""): such a run is not to be saved,
 ## and one with a record that cannot be read is not continued (`try_on`).
 var problem: String = ""
+## True once its map turned out to be none of this build's (a room of it is gone, or its doorways moved): the
+## run goes on in a new map of its seed, and what a room of the old one held stays behind. Set as it goes on,
+## never saved.
+var moved: bool = false
 ## The records by name.
 var _records: Dictionary[String, Dictionary] = {}
 ## Those copied and not written yet (`take`).

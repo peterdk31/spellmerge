@@ -2236,7 +2236,14 @@ func _on_player_joined(player: int) -> void:
 	if mode == MODE_RUN and biome.map != null:
 		if departure.is_under_way():
 			return
-		if joins.arrived(player) or not _waiting_wizards():
+		var picker: int = joins.picked_by[player]
+		if joins.arrived(player):
+			_seat_in_run(player)
+			if _joined_players().has(picker):
+				# Another player pressed to join on that seat before the picker's device came: the two devices
+				# change places as it comes, so this wizard is the picker's, and the other player chooses.
+				joins.choose(picker)
+		elif not _waiting_wizards():
 			_seat_in_run(player)
 		else:
 			joins.choose(player)
@@ -2295,6 +2302,10 @@ func _tell_choices() -> void:
 
 ## A tick of the joins: a player whose device could not move to the wizard it picked gets its own seat's.
 func _step_joins() -> void:
+	if joins.choosing != 0 and departure.is_under_way():
+		# The party goes home: nobody chooses any more, every seat gets its wizard there.
+		joins.choosing = 0
+		_tell_choices()
 	var seat: int = joins.step()
 	if seat != WizardJoins.NONE:
 		if _joined_players().has(seat) and get_wizard(seat) == null:
@@ -2864,7 +2875,7 @@ func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool =
 			var stack: ItemStack = StaffRow.stack_of(row as Array, registry) if row is Array else null
 			if stack != null:
 				enemy.elite_staffs.append(stack)
-	enemy.players = _players_in_play()
+	enemy.lay_for(_players_in_play())
 	if spawn_in:
 		var style: SpawnStyle = spawn_style_for(data, _room_standing_at(at) if home == RoomGrid.NO_PLACE else home)
 		enemy.spawn(style.seconds, style.id)
@@ -2959,14 +2970,15 @@ func _players_in_play() -> int:
 
 
 ## A wizard joined or left: every enemy standing counts the wizards in play again (its health by
-## `EnemyBase.health_per_player`, keeping its share).
+## `EnemyBase.health_per_player`, keeping its share), in a run never more than it was laid for: one who joins in a
+## fight finds the enemies as they were (the owner, 2026-12-30).
 func _count_players() -> void:
 	var players: int = _players_in_play()
-	contents.count_players(players)
+	contents.count_players(players, mode == MODE_RUN)
 	for enemy: Node in _enemies:
 		var actor := enemy as Actor if is_instance_valid(enemy) else null
 		if actor != null:
-			actor.count_players(players)
+			actor.count_players(mini(players, actor.laid_for) if mode == MODE_RUN else players)
 
 
 ## The body `actor` calls the adds `entry` (its entry `key`; a `wave` or its phase's burst; boss plan

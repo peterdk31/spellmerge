@@ -270,6 +270,8 @@ var elite_staffs: Array[ItemStack] = []
 ## The wizards in play its health is counted for (boss plan OB13, `EnemyBase.health_per_player`): set
 ## by Flow before the actor is added, and changed while it stands by `count_players`.
 var players: int = 1
+## The wizards in play as it was laid (`lay_for`): who joins its fight later never makes it stronger.
+var laid_for: int = 1
 ## The prop this body was made from (`PropBody.make`, props W7; null for any other body): its look
 ## reads its art from it, and a body made again from a snapshot has it back (content, kept as
 ## itself), as an enemy has its `data`.
@@ -2889,6 +2891,12 @@ func _boss_presence() -> BossPresence:
 		if look is BossPresence:
 			return look as BossPresence
 	return null
+
+
+## `count` wizards are in play as it is laid, before it is added.
+func lay_for(count: int) -> void:
+	players = count
+	laid_for = count
 
 
 ## `count` wizards are in play now (boss plan OB13): its most health follows its data's

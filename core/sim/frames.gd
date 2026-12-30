@@ -740,6 +740,7 @@ func _play(tape: ReplayTape) -> bool:
 	for seat in SEATS:
 		if kept & (1 << seat) == 0:
 			_pending[seat].clear()
+	_moves.clear()
 	_seat_changes(seated_before, tape.seated)
 	_send_start(replay.start, replay.starter)
 	return true

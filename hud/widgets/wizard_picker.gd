@@ -46,6 +46,14 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
+## It opens anew: nothing of the last choice is left.
+func forget() -> void:
+	_wizards = []
+	_at = NONE
+	_was = null
+	_slide = 1.0
+
+
 ## `wizards` may be had now, by seat (null: not that one); the first shown is `first`'s where it may be had.
 func offer(wizards: Array[KeptWizard], first: int = NONE) -> void:
 	var was: int = _at

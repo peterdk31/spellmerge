@@ -91,6 +91,17 @@ func test_its_own_seat_s_wizard_is_first_and_one_taken_goes() -> void:
 	check(not picker.is_sliding(), "and there")
 
 
+func test_it_opens_anew_on_its_own_wizard() -> void:
+	_bus.wizard_choice_told.emit(1, _wizards([1, 3]))
+	_press(1, &"move_right")
+	check_equal(_selectors.picker_of(1).choice(), 3, "looking at another")
+	_bus.wizard_choice_told.emit(1, _wizards([]).slice(0, 0))
+	_frames(30)
+	_bus.wizard_choice_told.emit(1, _wizards([1, 3]))
+	check_equal(_selectors.picker_of(1).choice(), 1, "the next time its own first again")
+	check(not _selectors.picker_of(1).is_sliding(), "with nothing sliding")
+
+
 func test_back_leaves() -> void:
 	_bus.wizard_choice_told.emit(1, _wizards([0]))
 	_frames(2)

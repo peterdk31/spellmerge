@@ -14,6 +14,7 @@ extends RefCounted
 ##   (another machine's) lets it go again after COMING_TICKS.
 ## - **Where** they appear is `spot_by`'s: beside a wizard that stands.
 
+const TickScript := preload("res://core/sim/tick.gd")
 const SEATS: int = 4
 const NONE: int = -1
 ## Ticks a picked wizard waits for its player's device; it moves at the next one.
@@ -52,7 +53,7 @@ func is_coming(wizard: int) -> bool:
 func expect(wizard: int, seat: int) -> void:
 	done(seat)
 	picked_by[wizard] = seat
-	waits[wizard] = COMING_TICKS
+	waits[wizard] = TickScript.at_rate(COMING_TICKS)
 
 
 ## Wizard `wizard`'s player is there. True when it was coming.

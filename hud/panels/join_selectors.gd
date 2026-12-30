@@ -8,7 +8,9 @@ extends Control
 ##
 ## The game goes on under it: the seat's input is held for it alone (`InputManager.set_captured`; the panels poll
 ## nothing of a seat that `is_open`), so the press that joined picks nothing, and no menu opens. View only but for
-## the pick. **Smooth**: it fades in and out over FADE_SECONDS and slides with its corner.
+## the pick. **Smooth**: it fades in and out over FADE_SECONDS and slides with its corner; a player who still
+## chooses on a seat another player's pick takes slides over to the corner they change to, their choice as it was
+## (`seat_move_requested`).
 ##
 ##     selectors.bind(events, input, registry)
 ##     selectors.step(delta, corners)      # every frame
@@ -93,10 +95,11 @@ func bind(events: EventsScript, input: InputManagerScript, registry: RegistryScr
 	for selector: Selector in _selectors:
 		selector.picker.registry = registry
 		selector.row.bind(_input)
-		selector.row.show_entries(selector.seat, [ActionRowScript.entry(PICK, "Play"), ActionRowScript.entry(LEAVE, "Leave")] as Array[Dictionary])
+		_sit(selector, selector.seat)
 		selector.fit()
 	if events != null:
 		ViewLater.hear(events.wizard_choice_told, _on_wizard_choice_told)
+		ViewLater.hear(events.seat_move_requested, _on_seat_move_requested)
 
 
 ## True while seat `seat` chooses: its presses are the selector's.
@@ -152,6 +155,34 @@ func _poll(selector: Selector, delta: float) -> void:
 		UiSoundsScript.send(_events, UiSoundsScript.CHOOSE)
 
 
+## `selector` is seat `seat`'s from now on.
+func _sit(selector: Selector, seat: int) -> void:
+	selector.seat = seat
+	_selectors[seat] = selector
+	selector.row.show_entries(seat, [ActionRowScript.entry(PICK, "Play"), ActionRowScript.entry(LEAVE, "Leave")] as Array[Dictionary])
+	selector.queue_redraw()
+
+
+## Two players who both choose change seats: each one's selector goes along, from where it is.
+func _on_seat_move_requested(from: int, to: int) -> void:
+	if from < 0 or from >= PLAYER_COUNT or to < 0 or to >= PLAYER_COUNT or not is_open(from) or not is_open(to):
+		return
+	var mover: Selector = _selectors[from]
+	_sit(_selectors[to], from)
+	_sit(mover, to)
+	for seat: int in [from, to]:
+		_hear_anew(_selectors[seat])
+
+
+## Only what is pressed from now on counts.
+func _hear_anew(selector: Selector) -> void:
+	if _input == null:
+		return
+	selector.stepper.prime(_input, selector.seat)
+	selector.picks = _input.get_press_count(selector.seat, PICK)
+	selector.leaves = _input.get_press_count(selector.seat, LEAVE)
+
+
 func _on_wizard_choice_told(seat: int, wizards: Array[KeptWizard]) -> void:
 	if seat < 0 or seat >= PLAYER_COUNT:
 		return
@@ -171,6 +202,4 @@ func _on_wizard_choice_told(seat: int, wizards: Array[KeptWizard]) -> void:
 	if open:
 		selector.visible = true
 		selector.placed = false
-		selector.stepper.prime(_input, seat)
-		selector.picks = _input.get_press_count(seat, PICK)
-		selector.leaves = _input.get_press_count(seat, LEAVE)
+		_hear_anew(selector)

@@ -97,8 +97,6 @@ const FRAME: float = 1.0 / 60.0
 const MOVE_FRAMES: int = 4
 const SCROLL_FRAMES: int = 4
 
-const OUTLINE: Color = Color("#14121f")
-const ARROW: Color = Color("#d4d0e0")
 const TITLE: Color = HudArt.TEXT
 const HAIRLINE: Color = HudArt.EDGE_SIDE
 ## Where the seat's mark sits in the glass's top left, and the air between it and the title.
@@ -698,19 +696,8 @@ func _draw() -> void:
 	draw_string(font, baseline, _title, HORIZONTAL_ALIGNMENT_LEFT, maxf(size.x - x - LayoutScript.EDGE, 1.0), title_size, TITLE)
 	if _layout.scrolls:
 		var middle: float = _strip.position.y + floorf(_strip.size.y * 0.5)
-		_draw_arrow(Vector2(LayoutScript.EDGE + 1.0, middle), -1)
-		_draw_arrow(Vector2(size.x - LayoutScript.EDGE - 2.0, middle), 1)
-
-
-## A small arrow, 3 px deep, its point at `tip` toward `way` (-1 left, 1 right), in an outline one
-## art pixel wide, as it sits on the game.
-func _draw_arrow(tip: Vector2, way: int) -> void:
-	for depth in 3:
-		var back: float = tip.x - float(way * depth)
-		draw_rect(Rect2(Vector2(back, tip.y - float(depth)), Vector2(1.0, float(depth * 2 + 1))).grow(HudArt.A), OUTLINE)
-	for depth in 3:
-		var column: float = tip.x - float(way * depth)
-		draw_rect(Rect2(Vector2(column, tip.y - float(depth)), Vector2(1.0, float(depth * 2 + 1))), ARROW)
+		HudArt.scroll_arrow(self, Vector2(LayoutScript.EDGE + 1.0, middle), -1)
+		HudArt.scroll_arrow(self, Vector2(size.x - LayoutScript.EDGE - 2.0, middle), 1)
 
 
 func _draw_rim() -> void:

@@ -151,7 +151,8 @@ Small questions decided while building, by the owner's words above:
 - **What it cannot continue starts nothing**: a save of a run kind this build has not, or with a record that cannot be read, is refused with a reason and never half started.
 - **In a new map after an update** the party keeps all it carries, its tally and the hub's Runedust; what still lay or was offered in the old rooms is gone. The places it had finished and those on the way stay finished.
 - **When a player leaves**, the rooms entered after that are filled for those who are left, as they are for more when one joins.
-- **Picking a wizard moves the player to its seat**: its colour and corner are the wizard's, not the ones the player first pressed in. The selector starts on the joining seat's own wizard. Two who still choose and pick each other's change places.
+- **Picking a wizard moves the player to its seat**: its colour and corner are the wizard's, not the ones the player first pressed in. The selector starts on the joining seat's own wizard. Two who still choose and pick each other's change places. A wizard is named by its colour ("Green wizard"), a number says little.
+- **A joiner makes no enemy of a begun fight stronger**, a boss neither: each counts at most the players it was laid for. One who leaves makes them weaker, as before, and one who comes back gives that back.
 - **Joining in the start room** goes by the same rule, so there is one rule for the whole run.
 - **A wizard that left while down** comes back down and is revived as usual.
 - **Joining while the party is on its way** to another room, or after the run's end, waits for that room or the hub.

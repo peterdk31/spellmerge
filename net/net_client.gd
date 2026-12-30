@@ -250,6 +250,10 @@ func release_devices(rejoin: bool = false) -> void:
 	if not rejoin:
 		return
 	for player in _players:
+		# The host's spots were never this machine's seats.
+		if player != null and player.spot >= 0 and input.device_of(player.spot) == player.device:
+			input.leave(player.spot)
+	for player in _players:
 		if player == null or input.player_of(player.device) != InputManagerScript.NO_PLAYER:
 			continue
 		if InputManagerScript.is_virtual(player.device):

@@ -546,13 +546,14 @@ func _on_party_told(told: PartyTold) -> void:
 			_let_go()
 			_show(OFF)
 		return
+	if _party_told != told:
+		told.build = Replay.build_of()
+		told.content = Replay.content_of(frames.registry)
 	_party_told = told
 	if _host == null:
 		return
-	told.build = Replay.build_of()
-	told.content = Replay.content_of(frames.registry)
 	for guest in _host.guests:
-		if guest.pings_heard >= READY_PINGS:
+		if guest.party_sent and guest.offer == null and not guest.admitted:
 			guest.send_party(told)
 	if told.starting:
 		_party_told = null

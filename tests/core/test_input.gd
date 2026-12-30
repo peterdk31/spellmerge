@@ -1499,6 +1499,5 @@ func test_take_seats_moves_every_device_at_once() -> void:
 	check(manager.take_seats(PackedInt32Array([3, -1, -1, -1])), "a free one")
 	check_equal([manager.device_of(0), manager.device_of(3)], [InputManagerScript.NO_DEVICE, 4], "moved")
 	manager.add_virtual_device(0)
-	manager.join_as(5, 2)
 	check(manager.take_seats(PackedInt32Array([2, -1, 0, -1])), "a virtual device changes places too")
-	check_equal([manager.device_of(0), manager.device_of(2)], [5, InputManagerScript.virtual_device_id(2)], "and is its new seat's own")
+	check_equal([manager.device_of(0), manager.device_of(2)], [3, InputManagerScript.virtual_device_id(2)], "and is its new seat's own")

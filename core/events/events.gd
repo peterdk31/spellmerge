@@ -107,6 +107,9 @@ signal map_teleport_requested(player: int, room: int)
 ## seat is offered (before the seal) and teleports its wizard into the boss's room once that room is
 ## laid round its spot (`wizard_teleported`); after the seal, or for a seat not offered, nothing happens.
 signal boss_join_requested(player: int)
+## Sender: hud (a command). Seat `player`, choosing its wizard as it joins a run that is going
+## (`wizard_choice_told`), picks the one of seat `wizard`. Heard by flow; refused when it waits no more.
+signal wizard_pick_requested(player: int, wizard: int)
 ## Sender: hud (the large map's pick, the owner's of 2026-11-19 and 2026-12-08). The room seat
 ## `player` has picked on its large map to teleport to (`room`; -1: none, the map shut) and the room
 ## each d-pad arm would step the pick to (`ways`, in `InputManager.QUICK_ACTIONS`' order: up, right,
@@ -1346,12 +1349,16 @@ signal view_fade_told(player: int, darkness: float)
 ## again. For the view only. Heard by hud (the boss's invitation prompt; its take sends
 ## `boss_join_requested`).
 signal boss_join_offered(player: int, room: int, seconds: float)
-## Sender: flow (the owner, 2026-11-19). Seat `player` joined while the run cannot be joined (`held`:
-## a player has left the biome's start room), so it has no wizard until the run ends, or, with
-## `next_room`, until the party's next move (a chamber run, docs/milestones/chamber-runs.md, CH1e); or no
-## more (it got one, or it left). Sent as it changes; false for every seat as a run ends, and as it
-## stands after a snapshot is restored. For the view only. Heard by hud (its corner panel says why).
-signal join_held(player: int, held: bool, next_room: bool)
+## Sender: flow (the owner, 2026-12-30). Seat `player` joined a run that is going and chooses its wizard:
+## `wizards`, by seat, those of the run that wait for a player, a copy (null: none waits there); empty: it does
+## not choose, or no more. Sent for every seat as it changes (another player picked one, or left) and after a
+## snapshot is restored. For the view only. Heard by hud (the selector in that seat's corner, whose pick is
+## `wizard_pick_requested`).
+signal wizard_choice_told(player: int, wizards: Array[KeptWizard])
+## Sender: flow. `player` picked the wizard of seat `to` (`WizardJoins`): its device moves
+## there, between two ticks; where a player who still chooses sits there, the two change places. Heard by the
+## frames service, on the machine whose device it is.
+signal seat_move_requested(player: int, to: int)
 ## Sender: flow. The room `room_id` a run is in was stood (items I6): the items its scene places
 ## (`ItemStandIn`'s data, each a `StaffItem` or anything `ItemKinds.stack_of` makes a stack of) and
 ## where each lies, in the scene's order. Sent for every room as a world is made, at the run's start.

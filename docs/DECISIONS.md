@@ -4154,3 +4154,9 @@ The owner: "I think the dynamic camera, where it tries to fit nearby enemies int
 
 - **Why:** four players' largest chains bursting together (3,456 spells each, the Favourite as a staff) took one tick of 85 ms on the desktop's cap; at 64 it is 32 ms, for the same damage. Nothing is dropped, as since 2026-10-29: a fire past it waits, oldest first.
 - **Ordinary builds feel no different:** 64 is what a cast's triggers let go for its cards' price (`ChainPrice.FREE`). The benchmark's heavy builds, four players among forty foes, never waited; no enemy's or boss's cast sets off more than 9 (all enemies share one budget). A ring of swarms does wait (63 fires in 20 s of four players), for the same damage.
+
+## 2026-12-30: Runs are saved, and a player joins one right away (owner decisions)
+
+- **"The game should save when entering a new room, and I should continue directly when starting that save again."** The room starts again from its beginning ("Yes, start the room again"). The plan and the smaller answers: docs/milestones/run-saves.md.
+- **Joining a run that is going**, chamber and world: "Right away, in both". After pressing to join, "a small selector shows in the correct corner which allows for picking the correct wizard", and it "appears next to you as soon as it's picked, even in the middle of a fight". This replaces 2026-11-19's "only in the hub, or while no player has left a biome's start room".
+- **Giving up a run** is in the pause menu alone, asks first, and "counts as a lost run, and you keep what you've earned for the hub, just like when you die".

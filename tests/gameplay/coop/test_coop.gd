@@ -169,6 +169,18 @@ func _join_in_order(order: Array, each: Callable) -> void:
 		each.call(order[position] as int, position + 1)
 
 
+## Whether slot `slot`'s wizard stands beside another's, not on it.
+func _beside_another(slot: int) -> bool:
+	for other in InputManagerScript.MAX_PLAYERS:
+		if other != slot and _wizard(other) != null:
+			var apart: float = _wizard(slot).position.distance_to(_wizard(other).position)
+			if apart < 1.0:
+				return false
+			if apart < 80.0:
+				return true
+	return false
+
+
 ## A run of all four, which then leave in `order`; `each` is called after each leaver with the slots
 ## gone so far.
 func _leave_in_order(order: Array, each: Callable) -> void:
@@ -253,13 +265,12 @@ func test_whoever_comes_first_starts_the_run_announced_once() -> void:
 		check_equal(joined_events, [first], "first %d: the starter was announced once" % first)
 
 
-func test_every_join_order_gives_each_joiner_a_wizard_on_a_player_spawn_mid_run() -> void:
+func test_every_join_order_gives_each_joiner_a_wizard_beside_the_party_mid_run() -> void:
 	for order: Array in _orders():
 		_join_in_order(order, func(slot: int, count: int) -> void:
 			check(_wizard(slot) != null, "join order %s: slot %d got a wizard mid-run" % [order, slot])
-			# A joiner takes the free spawn farthest from enemies and wizards (DECISIONS.md), not
-			# necessarily the one numbered like its slot.
-			check(_wizard(slot) != null and _is_player_spawn(_wizard(slot).position), "join order %s: slot %d stands on a player spawn" % [order, slot])
+			# Beside one who plays, on clear ground (the owner, 2026-12-30).
+			check(_wizard(slot) != null and _beside_another(slot), "join order %s: slot %d stands beside the party" % [order, slot])
 			check_equal(_wizard_count(), count, "join order %s: %d wizards" % [order, count]))
 
 
@@ -413,14 +424,18 @@ func test_a_device_that_joined_during_a_replay_is_seated_once_it_ends() -> void:
 	check(coop.is_joined(2), "seated")
 
 
-func test_a_player_who_rejoins_gets_a_fresh_wizard_at_full_health() -> void:
+func test_a_player_who_rejoins_picks_its_wizard_as_it_left() -> void:
 	_start_with(0)
 	input.add_virtual_device(1)
+	_wizard(1).health.reset(40.0)
 	input.leave(1)
 	check(_wizard(1) == null and _wizard_count() == 1, "slot 2 left: only P1 plays")
 	input.add_virtual_device(1)
-	check(_wizard(1) != null and _wizard_count() == 2, "slot 2 rejoined with a fresh wizard")
-	check(_wizard(1) != null and _health(1) == _wizard(1).health.max_health, "the rejoined wizard is at full health")
+	check(_wizard(1) == null, "slot 2 chooses")
+	flow.events.wizard_pick_requested.emit(1, 1)
+	await commands_applied()
+	check(_wizard(1) != null and _wizard_count() == 2, "and plays its wizard again")
+	check(_wizard(1) != null and _health(1) == 40.0, "as hurt as it left")
 
 
 func test_leaving_and_rejoining_announces_each_change() -> void:
@@ -467,8 +482,9 @@ func test_the_last_standing_wizard_leaving_restarts_the_room() -> void:
 
 ## A player who joins while everyone is down gives the party a standing wizard.
 func test_a_player_joining_while_all_are_down_cancels_the_restart() -> void:
-	_one_down_of_two()
-	input.leave(1)
+	_start_with(0)
+	_down(0)
+	check(flow.is_restarting(), "all are down")
 	input.add_virtual_device(2)
 	check(not flow.is_restarting(), "a player joining while all were down cancels the restart")
 

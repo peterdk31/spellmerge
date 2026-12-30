@@ -257,7 +257,7 @@ The Vaults' boss is depth 10 with six rows and 15 with eleven, the last boss 21 
 
 ### Joining
 
-`JoinGate` today closes once the first room past the start is entered, so nobody joins a world run later. In a chamber run, a seat may join while the party stands in a cleared room. It arrives with the next move and plays the rooms as they were filled for the party that started (a room's fill is made once, at the run's start, and never scaled again), as a later joiner in the world run plays the map as made.
+*Replaced by the owner on 2026-12-30: a joiner picks a wizard and comes in right away, in a fight too (run-saves.md, "Joining a run that is going"). As it was planned:* `JoinGate` today closes once the first room past the start is entered, so nobody joins a world run later. In a chamber run, a seat may join while the party stands in a cleared room. It arrives with the next move and plays the rooms as they were filled for the party that started (a room's fill is made once, at the run's start, and never scaled again), as a later joiner in the world run plays the map as made.
 
 ### Levels, bosses and the run's end
 
@@ -302,7 +302,7 @@ These rows describe a chamber run. The world run keeps every row as it is.
 | The portal home at a boss (`_clear_biome_room`) | every boss of a one-biome run | **changed**: only in a room with no doors onward | CH1d |
 | The far move's fade (`MoveFade`) | teleports, gather doors, portals | **kept**, for the vote's move | CH1d |
 | The map's teleport (`MapTeleport`) | to a cleared room | **off**: nothing to go back to | CH1d |
-| Joining (`JoinGate`) | closed once the first room is entered | **changed**: a seat may join in a cleared room, arriving with the next move | CH1e |
+| Joining (`JoinGate`) | closed once the first room is entered | **changed**: a seat may join in a cleared room, arriving with the next move (*since 2026-12-30 right away, anywhere: run-saves.md*) | CH1e |
 | A run's rules (`SessionRules`), the replay header, the online start | no run kind | **changed**: the field `run`; the replay format moves on (shared with the world run) | CH1c |
 | A present seat's offer left in a room | lies until the biome is left | **changed**: turns into a waiting offer as the party moves | CH1e |
 | The held Y map | rooms, kinds, seen rooms | **changed**: the chambers behind, the room, the doors ahead | CH3 |

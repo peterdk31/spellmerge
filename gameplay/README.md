@@ -188,7 +188,9 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `pocket_opened` | `flow` | (the bots' playtest) |
 | `pocket_closed` | `flow` | `items`, `rewards` |
 | `pocket_portals_shown` | `flow` (view only) | `feel` |
-| `join_held` | `flow` (view only) | `hud` |
+| `wizard_choice_told` | `flow` (view only) | `hud` |
+| `wizard_pick_requested` | HUD (a command) | `flow` |
+| `seat_move_requested` | `flow` | `core/sim` (the frames service) |
 | `door_vote_requested` | HUD | `flow` |
 | `pause_requested` | HUD | `run` |
 | `pad_wait_requested` | `core/input` (a command) | `coop` |

@@ -683,7 +683,7 @@ func test_a_machine_that_comes_while_the_party_still_chooses_waits_for_it() -> v
 	_client.fight.fight.bus.online_join_requested.emit(0, _host.play.code)
 	check(_until(func() -> bool: return _host.play.session != null), "linked")
 	# As many milliseconds as its steps take, however fast the test steps them.
-	var now: Array[float] = [0.0]
+	var now: Array[float] = [float(Time.get_ticks_msec())]
 	(_host.play.session as NetHost).clock = func() -> float: return now[0]
 	for i in 400:
 		now[0] += 1000.0 / 60.0

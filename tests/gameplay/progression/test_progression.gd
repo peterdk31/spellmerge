@@ -5,7 +5,7 @@ extends "res://tests/support/suite.gd"
 ## at the run's end; a deed the run did is told once (`deed_done`), then the run's line (`meta_told`);
 ## one the run's meta has done, a dev run's, or a deed with a fact out of reach is never told; the
 ## facts are the run's, renewed at its start; a dev command since the hub's landing (the hub's cheat
-## code and the Y map's teleport too) marks the next run, told to the run (`dev_run_marked`), and a
+## code too, never the Y map's teleport) marks the next run, told to the run (`dev_run_marked`), and a
 ## run's start event (the landing) ends it; Runedust taken (`dust_taken`) is the save's at once
 ## (`run_runedust_taken`), counted for the run's line, never in a dev run; a run left unended (a quit)
 ## tells its line as the next start renews it; the hub's ledger holds a change on the frames service at
@@ -160,9 +160,9 @@ func test_a_dev_command_marks_the_run_and_it_does_no_deeds() -> void:
 
 
 ## The orchestrator's decision of 2026-12-16: any dev command since the hub's landing (the hub's cheat
-## code, the Y map's teleport, the developer menu's) marks the next run, which is told as it begins.
+## code, the developer menu's) marks the next run, which is told as it begins.
 func test_a_dev_command_in_the_hub_marks_the_next_run() -> void:
-	for command: Array in [[&"all_cards_requested", [0]], [&"map_teleport_requested", [1, 3]], [&"dev_spawn_requested", [0, &"ember_imp"]], [&"dev_run_requested", [0, &"shore_trial"]]]:
+	for command: Array in [[&"all_cards_requested", [0]], [&"dev_spawn_requested", [0, &"ember_imp"]], [&"dev_run_requested", [0, &"shore_trial"]]]:
 		_bus.hub_requested.emit(0)
 		_progression.begin_run()
 		_marked = 0
@@ -174,6 +174,34 @@ func test_a_dev_command_in_the_hub_marks_the_next_run() -> void:
 		check(_progression.facts.dev and _marked == 1, "%s: the run is a dev run, told as it begins" % command[0])
 	_bus.play_requested.emit(0)
 	check(not _progression.dev_landing, "a run's start event (a new recording) ends the mark")
+
+
+## The Y map's teleport is every player's (the owner, 2026-11-19), no dev command: it marks no run, neither the one
+## it is made in nor, from the hub, the next.
+func test_a_teleport_from_the_map_marks_no_run() -> void:
+	_bus.apply_command(&"map_teleport_requested", [0, 1])
+	check(not _progression.dev_landing, "none in the hub")
+	_bus.run_begun.emit(&"crypt", 2)
+	_bus.apply_command(&"map_teleport_requested", [1, 3])
+	_boss_down(&"old_broom")
+	_bus.dust_taken.emit(0, 15)
+	_bus.run_ended.emit(true)
+	check_equal(_marked, 0, "nobody is told of a dev run")
+	check(_done.has(&"broom"), "its deeds are done: %s" % [_done])
+	check_equal(_paid, [[&"run", 15]], "and its Runedust kept")
+
+
+## A saved run with the mark goes on with it, whatever gave it: one saved before 2026-12-30 may have it from a teleport.
+func test_a_saved_run_keeps_its_mark() -> void:
+	_bus.run_begun.emit(&"crypt", 1)
+	_bus.dev_give_requested.emit(0, &"card", &"fire", 1)
+	var checkpoint := RunCheckpoint.new()
+	_bus.run_checkpoint_asked.emit(checkpoint)
+	_bus.hub_requested.emit(0)
+	_progression.begin_run()
+	_marked = 0
+	_bus.run_checkpoint_given.emit(checkpoint)
+	check(_progression.facts.dev and _marked == 1, "a dev run still, and the run is told")
 
 
 ## Runedust taken (meta progression MP5b): the save's at once, a change for the save keeper, counted

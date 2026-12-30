@@ -9,8 +9,7 @@ extends Node
 ##   game closing write at once what is under way.
 ## - **Told only to one who keeps it.** With no used slot in play nothing listens, so a benchmark, a test run or
 ##   a guest's game pays nothing for it. A replay played and one of the developer menu's
-##   trial runs (`RunDefinition.trial`) are not kept. A dev run is (`dev_run_marked`): a teleport from the map makes
-##   one of anybody's, and it goes on as one.
+##   trial runs (`RunDefinition.trial`) are not kept. A dev run is (`dev_run_marked`), and it goes on as one.
 ## - **Never over a newer version's** (a tab or a game left open through an update): what the slot holds then stays,
 ##   the run in play is not saved, and that is said once (`refused_newer`). Any other file this build cannot read
 ##   stays too, until a new run's first save takes its place.

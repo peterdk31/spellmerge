@@ -39,6 +39,10 @@ extends Node
 ## presses to join again on a pad and picks the wizard it had, which is another seat's by then. Each process passes
 ## only when that player plays that wizard.
 ##
+## **Into a run under way** (`--late`, both processes): the host starts its run with its own players, fights a while, and
+## only then hands its room's code over. It passes only when the joining machine's players came into that run; its
+## longest frame while they came is printed.
+##
 ##     godot --headless --path . -- --online --online-role=host --signal=ws://127.0.0.1:8787/room --ticks=1500
 ##     godot --headless --path . -- --online --online-role=join --signal=ws://127.0.0.1:8787/room
 
@@ -68,6 +72,8 @@ const PICKS_LEAVE: int = 200
 const PICKS_JOIN: int = 400
 const PICKS_PICK: int = 700
 const PICK_FAILED: String = "the second player left the run, came back and did not get the wizard it picked"
+## `--late`: the host's frames of its run before it hands the code over.
+const LATE_AFTER: int = 600
 ## `--rejoin`: the joining machine's physics frames in the hub before it goes back to the menu, and
 ## the menu it must be shown.
 const REJOIN_AFTER: int = 120
@@ -157,6 +163,11 @@ var _guest_back: bool = false
 var _picks: bool = false
 var _run_frames: int = 0
 var _picked_own: bool = false
+## `--late`: asked, the frames of the host's run so far, and the longest frame since it handed the code over (ms).
+var _late: bool = false
+var _late_frames: int = 0
+var _longest_ms: float = 0.0
+var _framed_at: int = 0
 var _play: NetPlayScript
 var _events: EventsScript
 var _frames: FramesScript
@@ -185,6 +196,8 @@ func _ready() -> void:
 			_party = clampi(arg.trim_prefix("--party=").to_int(), 2, Replay.SEATS)
 		elif arg == "--rejoin":
 			_rejoin = true
+		elif arg == "--late":
+			_late = true
 		elif arg == "--picks":
 			_picks = true
 	if _party == 0:
@@ -250,7 +263,7 @@ func _step_menu() -> void:
 		_tap(&"accept")
 	if _reading < READ:
 		_reading += 1
-	elif _play.phase == NetPlayScript.PLAYING:
+	elif _play.phase == NetPlayScript.PLAYING or (_late and _play.phase == NetPlayScript.CODE):
 		_reading += 1
 		print("ONLINE host MENU %s" % ("open" if menu.is_open() else "shut"))
 		if menu.is_open():
@@ -270,7 +283,10 @@ func _on_stone(_standing: int, wizards: int, lit: bool) -> void:
 	# With `--rejoin` no run starts until the joining machine has left and come back.
 	if _rejoin and not _guest_back:
 		return
-	if _hosting and lit and wizards == _party and _play.phase == NetPlayScript.PLAYING:
+	if _hosting and _late and lit and wizards == _players and _runs == 0:
+		_runs += 1
+		_events.run_requested.emit(0)
+	elif _hosting and lit and wizards == _party and _play.phase == NetPlayScript.PLAYING:
 		_runs += 1
 		_events.run_requested.emit(0)
 
@@ -329,6 +345,8 @@ func _process_room() -> void:
 	if _play.phase == NetPlayScript.PLAYING:
 		_playing_frames += 1
 	_step_in_run()
+	if _hosting and _late and _play.phase != NetPlayScript.OFF:
+		_step_late()
 	if _hosting and _signal != "":
 		_step_menu()
 	if not _hosting and _rejoin and _rejoin_state == 0 and _play.phase == NetPlayScript.PLAYING and in_hub and _playing_frames >= REJOIN_AFTER:
@@ -352,6 +370,20 @@ func _process_room() -> void:
 		for seat in Replay.SEATS:
 			_most_seats += 1 if theirs & (1 << seat) != 0 else 0
 		_host_leaves()
+
+
+## `--late`: the code goes out once the run was fought a while, and the host's frames are timed from there.
+func _step_late() -> void:
+	var now: int = Time.get_ticks_usec()
+	if _handed_room:
+		_longest_ms = maxf(_longest_ms, (now - _framed_at) / 1000.0)
+	_framed_at = now
+	if _handed_room or in_hub or _runs == 0 or wizard_of(0) == null:
+		return
+	_late_frames += 1
+	if _late_frames == LATE_AFTER:
+		_handed_room = true
+		_hand(ROOM_CODE, _play.code)
 
 
 ## A room's run under way, this machine's part in it: with `--runs` the host gives it up after a while; with `--picks`
@@ -399,7 +431,9 @@ func _on_online_changed(phase: StringName, code: String, reason: StringName, fac
 	if _signal != "":
 		match phase:
 			NetPlayScript.CODE:
-				if not _handed_room:
+				if _late and not _handed_room:
+					pass  # `_step_late` hands it over.
+				elif not _handed_room:
 					_handed_room = true
 					_hand(ROOM_CODE, code)
 				elif _hosting:
@@ -452,6 +486,8 @@ func _host_leaves() -> void:
 		why = PICK_FAILED
 	if _signal != "":
 		print("ONLINE host ROOM %d run(s) from the stone, %d seats on %d joining machine(s)" % [_runs, _most_seats, host.guests.size()])
+	if _late:
+		print("ONLINE host LONGEST %.1f ms, its longest frame while the others came in and since" % _longest_ms)
 	for guest in host.guests:
 		guest.link.close()
 	_finish(why)

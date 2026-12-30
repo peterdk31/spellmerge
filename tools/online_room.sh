@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Two game processes on this machine play through a room: tools/online_room.sh [ticks] [runs] [rejoin] [picks]
+# Two game processes on this machine play through a room: tools/online_room.sh [ticks] [runs] [rejoin] [picks] [late]
 #
 # The real game twice (headless), as two machines of two players each would play it (online lobby
 # L2, docs/milestones/online-lobby.md; tests/net/online_runner.gd with --signal): the host presses
@@ -17,6 +17,8 @@
 # same room again from there (the pause menu's "Main menu"); both pass only when it played twice.
 # With `picks` 1 each machine's second player leaves the run, joins again on a pad and picks the
 # wizard it had; both pass only when it got it (2500 ticks are enough).
+# With `late` 1 the host starts its run alone, fights a while and only then hands its code over: the joining process
+# comes into the run under way.
 # Needs Node 22 or later, the pinned Godot and the WebRTC extension (ci/build/build.sh --quick
 # once). Logs: build/logs/room/.
 set -u
@@ -26,6 +28,7 @@ RUNS="${2:-1}"
 WAYS=()
 [[ "${3:-0}" == 1 ]] && WAYS+=(--rejoin)
 [[ "${4:-0}" == 1 ]] && WAYS+=(--picks)
+[[ "${5:-0}" == 1 ]] && WAYS+=(--late)
 TOOLS="$(readlink -f build/godot)"
 GODOT="$(find "$TOOLS" -maxdepth 1 -name 'Godot_v*_linux.x86_64' -type f | head -1)"
 if [[ ! -x "$GODOT" ]]; then

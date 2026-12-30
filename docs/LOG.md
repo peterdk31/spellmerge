@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-30: The doorways are read less in a run
+
+While the picture moved, every doorway near it was asked every frame what its shimmer, its seal and its sign should show, though nothing about it had changed. Now only a doorway something changed for is asked: about 0.2 ms less of the 25 a frame takes in a run through a world, on the web. The picture is the same.
+
 ## 2026-12-29: The mists wait for no threads with nothing to do
 
 With four or more rooms' mists near, they were handed to the worker threads each frame, and the frame waited for them, though only a mist with somebody walking in it has any work. Now only that many busy ones are worth it: 0.15 ms less a frame in the open world on the web, the picture the same.

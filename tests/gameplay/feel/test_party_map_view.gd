@@ -597,6 +597,41 @@ func _check_only_done(symbols: MouthSymbolsScript, room: int) -> void:
 		check_equal(symbols.done_of(mouth), KindIconScript.DONE_STAGES if mouths.room_of(mouth) == room else 0, "mouth %d into room %d" % [mouth, mouths.room_of(mouth)])
 
 
+## A sign's wants are worked out again only when a wizard comes near it or goes, or the rooms were told
+## (`MouthSymbols._see_mouth`): each frame of a walk past the doorways, rooms cleared and forgotten on the way, the signs
+## stand as a twin's that works out every one every frame (`asks_every_frame`).
+func test_the_signs_worked_out_on_change_stand_as_those_of_every_frame() -> void:
+	var map: BiomeMap = _start(1)
+	var symbols: MouthSymbolsScript = _laid_symbols()
+	var twin := own(MouthSymbolsScript.new()) as MouthSymbolsScript
+	twin.pieces = symbols.pieces
+	twin.mouths = symbols.mouths
+	twin.near_places = symbols.near_places
+	twin.asks_every_frame = true
+	root.add_child(twin)
+	twin.step(0.0, actors, 1, _grid())
+	var from: Vector2 = BiomeMaps.socket_point(registry, map, WEST, RoomSocket.Facing.EAST) - Vector2(400.0, 0.0)
+	var most: int = 0
+	var done: int = 0
+	for frame in 120:
+		# There and back past the west room's doorway, a stand now and then.
+		Actor.set_place_of(_wizard(0), from + Vector2(minf(absf(60.0 - float(frame / 4 * 4)), 55.0) * 14.0, 0.0))
+		tick.run(DT)
+		if frame == 30 or frame == 90:
+			EventBus.of(root).rooms_cleared.emit(PackedByteArray([1, 1, 1]), false)
+		elif frame == 60:
+			EventBus.of(root).rooms_cleared.emit(PackedByteArray([0, 0, 0]), true)
+		for each: MouthSymbolsScript in [symbols, twin]:
+			each.step(1.0 / 60.0, actors, 1, _grid())
+		for mouth in twin.count():
+			most = maxi(most, twin.rows_of(mouth))
+			done = maxi(done, twin.done_of(mouth))
+			if symbols.rows_of(mouth) != twin.rows_of(mouth) or symbols.done_of(mouth) != twin.done_of(mouth) or symbols._want_rows[mouth] != twin._want_rows[mouth]:
+				check(false, "frame %d, sign %d: %d rows, done %d; every frame %d, %d" % [frame, mouth, symbols.rows_of(mouth), symbols.done_of(mouth), twin.rows_of(mouth), twin.done_of(mouth)])
+				return
+	check(most > 0 and done > 0, "a sign rose (%d rows) and was shown done (%d)" % [most, done])
+
+
 ## A new world never shows an old biome's rooms cleared by number, even when nothing told the view
 ## the old map was gone (a restore into the hub, then a new biome).
 func test_a_new_world_starts_with_nothing_cleared() -> void:

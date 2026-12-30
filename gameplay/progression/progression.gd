@@ -21,7 +21,7 @@ extends Node
 ## Rewards hears and offers no Runedust; a dev run does no deeds and counts no Runedust.
 ##
 ## **Runedust** (MP5b): a pile a seat took in a run (`dust_taken`, Rewards') is the save's at once: told
-## to the save keeper as a change (`currency_changed(&"runedust", amount)`), so a run lost or quit keeps
+## to the save keeper as the run's total (`run_runedust_taken(run_seed, total)`), so a run lost or quit keeps
 ## it (the owner's answers 17, 27); counted for the run's line. Never in a dev run.
 ##
 ## **A blueprint kept** (MP9, "Blueprints"): a blueprint a seat took off the floor in a run of rooms
@@ -454,13 +454,13 @@ func _on_run_start(_player: int) -> void:
 	dev_landing = false
 
 
-## Seat `seat` took a pile of `amount` Runedust in the run: the save's at once (a change for the save
-## keeper), counted for the run's line; nothing out of a run of rooms or in a dev run.
+## Seat `seat` took a pile of `amount` Runedust in the run: the save's at once (the run's total for the
+## save keeper), counted for the run's line; nothing out of a run of rooms or in a dev run.
 func _on_dust_taken(_seat: int, amount: int) -> void:
 	if amount <= 0 or not facts.begun or facts.dev:
 		return
 	facts.take_dust(amount)
-	events.currency_changed.emit(RUNEDUST, amount)
+	events.run_runedust_taken.emit(Sim.found(self).run_seed, facts.runedust)
 
 
 ## A folk freed from its cage in a run (`folk_freed`, MP8): kept at once (`folk_rescued`), never in a

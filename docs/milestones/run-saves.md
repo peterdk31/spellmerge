@@ -1,6 +1,6 @@
 # Run saves: leave a run and come back to it
 
-Status: RS1 (the checkpoint, its reader and its file), RS2 (chamber runs are told as they enter a room, and go on from that) RS3 (world runs the same) and RS4 (updates, wizards nobody took, another number of players) and joining a run that is going built, 2026-12-30. RS5 (the save keeper writes) is next. Joining works in every run; nothing in play saves or continues yet. The owner, the same day: "Just build it, when the plan is ready", so every step is built in turn, each on top of the last, and small questions are decided under "Decided for the owner".
+Status: RS1 (the checkpoint, its reader and its file), RS2 (chamber runs are told as they enter a room, and go on from that) RS3 (world runs the same) and RS4 (updates, wizards nobody took, another number of players) joining a run that is going, and RS5 (the save keeper writes and takes away) built, 2026-12-30. RS6 (the party screen) is next. Joining works in every run; nothing in play saves or continues yet. The owner, the same day: "Just build it, when the plan is ready", so every step is built in turn, each on top of the last, and small questions are decided under "Decided for the owner".
 
 ## What the owner asked (2026-12-30)
 
@@ -118,7 +118,7 @@ Nothing is written to a player's disk until continuing works, since every merge 
 4. **RS4:** updates; wizards nobody took, new players, another number of players. Then, in a PR of its own, joining a run that is going, with the selector in the corner.
 5. **RS5:** the save keeper writes and removes; stats and Runedust once; the write measured on the web.
 6. **RS6:** the party screen.
-7. **RS7:** the card, Play continuing, the pause menu, giving up. This turns it on, so RS5 to RS7 merge together.
+7. **RS7:** the card, Play continuing, the pause menu, giving up; a run that is to replace a saved one takes its file away as that is agreed to. This turns it on, so RS5 to RS7 merge together.
 8. **RS8:** continuing as an online host. Waits.
 
 ## Tests
@@ -133,8 +133,10 @@ Nothing is written to a player's disk until continuing works, since every merge 
 
 ## To measure
 
-- **The write on the web.** `user://` is kept in IndexedDB and synced after the write, so a tab closed in that moment should leave the old save. Checked in RS5 by closing the page during writes.
-- **The capture in the step**, on the web and with the largest world. A chamber run on the development machine (2026-12-30): 11 ms when the step wrote it as JSON, so the step only copies now (`RunCheckpoint.take`), 1.2 to 1.8 ms. Writing it after takes about 7 ms, 5 of them the map, a record at a time (`write_next`), and the text 1.5 to 2 ms more. A world of 129 rooms: 1.5 ms copied, about 8 ms written, 2 ms the text, 39 KB.
+- **The write on the web.** `user://` is kept in IndexedDB and synced after the write, so a tab closed in that moment should leave the old save. Checked (RS5, 2026-12-30) with a page that wrote a save every frame and was ended three times in the middle of it, twice by crashing it: each time the next page read a whole save, up to 23 or so writes old (the browser's sync comes later than the write). In play a save comes once a room, so a tab closed within moments of entering a room may go on from the room before.
+- **The capture in the step**, on the web and with the largest world. A chamber run on the development machine (2026-12-30): 11 ms when the step wrote it as JSON, so the step only copies now (`RunCheckpoint.take`), 1.2 to 1.8 ms. Writing it after takes about 7 ms, 5 of them the map, some of it at a time (`encode_next`), and the text 1.5 to 2 ms more. A world of 129 rooms: 1.5 ms copied, about 8 ms written, 2 ms the text, 39 KB.
+
+- **The cost on the web** (Chromium with no GPU on the development machine, tests running beside it, a drawn frame about 85 ms; the usual, then the worst of 12 saves): the step's copy 3 to 4 ms, 11 ms; the largest piece 2 to 6 ms, 11 ms; the file 2.5 to 3 ms, 10 ms. No frame stood out beside the others. Natively a piece is under 1 ms.
 
 ## Decided for the owner
 
@@ -156,3 +158,4 @@ Small questions decided while building, by the owner's words above:
 - **Joining in the start room** goes by the same rule, so there is one rule for the whole run.
 - **A wizard that left while down** comes back down and is revived as usual.
 - **Joining while the party is on its way** to another room, or after the run's end, waits for that room or the hub.
+- **A run's end is counted as the party goes home**, as before. Closing the game before that (while the loss or the ending is still on) leaves the last room to play again.

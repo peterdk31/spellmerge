@@ -1,0 +1,163 @@
+extends Node
+## Keeps the run in play in its save slot (run saves RS5, docs/milestones/run-saves.md; the owner, 2026-12-30:
+## "The game should save when entering a new room"): the view's half of a saved run, made by the save keeper
+## (`save_keeper.gd`), which says which slot is in play (`play_in`).
+##
+## - **Written after the steps.** Flow tells the run as the party enters a new room (`run_checkpoint_told`), a
+##   copy; here it becomes bytes a little each drawn frame (BUDGET), paused or not, and is written whole
+##   (`RunFile`): a stop at any moment leaves the room before or this one. The main menu, another slot and the
+##   game closing write at once what is under way.
+## - **Told only to one who keeps it.** With no used slot in play nothing listens, so a benchmark, a test run or
+##   a guest's game pays nothing for it. A replay played and a dev run (`dev_run_marked`, till the hub) are not kept.
+## - **Gone with the run's end** (`forget`): won, lost or given up. A saved run whose end was counted already (a
+##   stop between the two) is none (`saved`).
+
+const EventsScript := preload("res://core/events/events.gd")
+const FramesScript := preload("res://core/sim/frames.gd")
+
+## Microseconds a drawn frame gives to a save's bytes (at least one piece is made).
+const BUDGET: int = 1000
+
+var events: EventsScript = null
+var frames: FramesScript = null
+var slots: SaveSlots = null
+## The slot in play (SaveSlots.NONE: none, or an unused one).
+var slot: int = SaveSlots.NONE
+## True from a dev command until the hub: the run is none to keep.
+var dev: bool = false
+## The run being made into bytes (null: none), and why the last one was not kept ("").
+var problem: String = ""
+var _writing: RunCheckpoint = null
+## The seed of the run the slot's file holds (0: not known, none), and of the one under way.
+var _kept_seed: int = 0
+var _writing_seed: int = 0
+
+
+func _init() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func bind(bus: EventsScript, frames_service: FramesScript, catalogue: SaveSlots) -> void:
+	events = bus
+	frames = frames_service
+	slots = catalogue
+	if events == null:
+		return
+	ViewLater.hear(events.run_checkpoint_chosen, _on_run_checkpoint_chosen)
+	ViewLater.hear(events.dev_run_marked, _on_dev_run_marked)
+	ViewLater.hear(events.hub_changed, _on_hub_changed)
+
+
+## The slot in play is `chosen` from now on (NONE: none): what is under way goes to the one before.
+func play_in(chosen: int) -> void:
+	flush()
+	slot = chosen if slots != null and slots.is_used(chosen) else SaveSlots.NONE
+	dev = false
+	_kept_seed = 0
+	if events == null:
+		return
+	if slot == SaveSlots.NONE:
+		ViewLater.unhear(events.run_checkpoint_told, _on_run_checkpoint_told)
+	else:
+		ViewLater.hear(events.run_checkpoint_told, _on_run_checkpoint_told)
+
+
+## The saved run of slot `of`, read whole, or null: none, one over already, or one this build cannot read
+## (`problem` says why, and the file stays).
+func saved(of: int) -> RunCheckpoint:
+	problem = ""
+	if slots == null or not slots.is_used(of):
+		return null
+	var file: RunFile = slots.run_of(of)
+	if not file.exists():
+		return null
+	var bytes: PackedByteArray = file.read()
+	var read := RunCheckpoint.new()
+	problem = file.problem if bytes.is_empty() else read.decode(bytes)
+	if problem != "":
+		return null
+	var start: RunStart = RunStart.in_checkpoint(read)
+	if start == null:
+		problem = "a saved run with no start"
+		return null
+	if slots.open(of).is_run_counted(start.run_seed):
+		file.delete()
+		return null
+	return read
+
+
+## The run of seed `run_seed` is over: its saved one goes. Another run's stays.
+func forget(run_seed: int) -> void:
+	if _writing != null and _writing_seed == run_seed:
+		_writing = null
+	if run_seed != _kept_seed:
+		return
+	_kept_seed = 0
+	if slots != null and slot != SaveSlots.NONE and not slots.run_of(slot).delete():
+		push_warning("RunKeeper: the saved run of a run that is over cannot be taken away")
+
+
+## True while a run is being made into bytes.
+func is_writing() -> bool:
+	return _writing != null
+
+
+func _process(_delta: float) -> void:
+	if _writing == null:
+		return
+	var from: int = Time.get_ticks_usec()
+	while _writing.encode_next():
+		if Time.get_ticks_usec() - from >= BUDGET:
+			return
+	# The file in a frame of its own, but for the smallest.
+	if Time.get_ticks_usec() - from < BUDGET:
+		flush()
+
+
+## Write what is under way, at once.
+func flush() -> void:
+	if _writing == null:
+		return
+	var checkpoint: RunCheckpoint = _writing
+	_writing = null
+	var bytes: PackedByteArray = checkpoint.encode()
+	problem = checkpoint.problem
+	if problem == "" and not slots.is_used(slot):
+		problem = "its slot is gone"
+	elif problem == "" and not slots.run_of(slot).write(bytes):
+		problem = "it cannot be written"
+	if problem == "":
+		_kept_seed = _writing_seed
+	else:
+		push_warning("RunKeeper: the run is not saved: %s" % problem)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE:
+		flush()
+
+
+func _on_run_checkpoint_told(checkpoint: RunCheckpoint) -> void:
+	if dev or (frames != null and frames.is_playing()):
+		return
+	_writing = checkpoint
+	_writing_seed = _seed_of(checkpoint)
+
+
+## A saved run goes on: the slot's file is its.
+func _on_run_checkpoint_chosen(checkpoint: RunCheckpoint) -> void:
+	_kept_seed = _seed_of(checkpoint)
+
+
+func _on_dev_run_marked() -> void:
+	dev = true
+
+
+func _on_hub_changed(in_hub: bool) -> void:
+	if in_hub:
+		dev = false
+
+
+static func _seed_of(checkpoint: RunCheckpoint) -> int:
+	var start: RunStart = RunStart.in_checkpoint(checkpoint)
+	return start.run_seed if start != null else 0

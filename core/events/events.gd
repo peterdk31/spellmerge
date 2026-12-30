@@ -1503,6 +1503,11 @@ signal unlock_gained(unlock_id: StringName)
 ## total (a pile taken's plus, a payment's minus; MP5b on). Heard by the HUD's save keeper, which adds
 ## it to the slot in play after the steps (never while a replay plays).
 signal currency_changed(currency_id: StringName, amount: int)
+## Sender: progression. A pile of Runedust was taken in the run of seed `run_seed` (`Sim.run_seed`), which took
+## `total` of it so far: a saved run started again from its room says the same total again, so nothing is paid
+## twice (run saves RS5). In the tick's steps. Heard by the HUD's save keeper, which pays the slot in play what
+## it was not paid yet (never while a replay plays).
+signal run_runedust_taken(run_seed: int, total: int)
 ## Sender: progression (meta progression MP6, "The hub's places"). The hub entry `entry_id` (a
 ## `MetaEntry`) was built to `rank` at its place (a purchase applied, its Runedust told apart by
 ## `currency_changed`). In the tick's steps. Heard by the HUD's save keeper, which raises the slot's

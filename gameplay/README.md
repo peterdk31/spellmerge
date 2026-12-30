@@ -79,6 +79,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `run_started`, `run_ended` | `run` | `run_started`: `difficulty`, `flow`; `run_ended`: `progression`, `ai` (Entities clear), `hud` |
 | `run_outcome_reached` | `flow` | `run` |
 | `run_summary_told` | `run` | `hud` |
+| `run_runedust_taken` | `progression` | `hud` (the save keeper) |
 | `coins_spent` | `rewards` | `run` |
 | `run_begun` | `flow` | `run`, `progression` |
 | `run_room_filled` | `run` | `flow`, `rewards` |
@@ -168,7 +169,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `run_checkpoint_asked`, `run_checkpoint_tried`, `run_checkpoint_given` | `flow` (a new room entered; before a saved run starts; it goes on) | `run`, `rewards`, `items`, `combat`, `progression` |
 | `run_refill_requested` | `flow` (a room about to be entered) | `run` |
 | `run_moved_on` | `flow` (a saved run went on in a new map) | the view (nothing yet) |
-| `run_checkpoint_told` | `flow` | the view (nothing yet) |
+| `run_checkpoint_told` | `flow` | `hud` (the run keeper) |
 | `run_requested` | HUD (a command) | `flow` |
 | `start_stone_changed` | `flow` | `hud`, `feel` |
 | `run_switch_changed` | `flow` | `hud` |

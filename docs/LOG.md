@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-31: The Katana is a storm of cuts
+
+Hold a Katana's button and fast, straight cuts flash right in front of you, ten a second, each at a new angle, while you walk at full speed into the enemies. It never pauses while held, and stops within half a second of letting go. Its damage on one enemy is about what it was; a crowd takes a little longer, which is the Scythe's job. Every card that worked on a Katana works on the storm. Enemies and bosses with a Katana still swing it in an arc.
+
 ## 2026-12-31: The Javelin's spear is as long as it reaches
 
 A wizard no longer jumps in among the enemies as they stab: they stay where they are and the spear shoots out from them, its shaft as long as its reach, and draws back. With Reach or Bigger it is as much longer. What it hits, when and how hard is as it was, and enemies with a Javelin still lunge.

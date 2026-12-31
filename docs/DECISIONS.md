@@ -2,6 +2,13 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-12-31: the Katana is a storm of cuts in a player's hands (owner decision)
+
+- **The owner,** shown two new moves for it: "A: Storm of cuts". Foes and bosses keep the arc.
+- **Crowds:** a storm takes longer to clear a crowd than the arc did (a Brawler's crowd 7.9 s against 6.2), as its patch is smaller than the arc's sweep. Asked whether it should be larger than in the mockup: "Add it as it is" ("It looks just like the animation. The Katana becomes better against single enemies, and the Scythe is the one for crowds.").
+- **Blast on it** does more than twice what it did (9.6 damage a second on a still dummy, from 4.4), since its blast lands on the enemies in front of the wizard. "Keep it strong".
+- **Decided in the build:** one cast is a burst of five cuts, and elements, statuses, `on hit` and push work once a burst on each enemy, so ten cuts a second do not multiply them.
+
 ## 2026-12-31: a wizard's spear is drawn as long as it reaches, and they stay where they are (owner decision)
 
 - **The owner,** asked whether the spear, drawn about half as long as its reach with the wizard lunging in among the enemies to make up the rest, should be full length: "Yes, full length": "You stay where you are and the spear shoots out from you to its point. The stab is easier to see and looks less like the other weapons."

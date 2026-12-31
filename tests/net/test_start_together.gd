@@ -321,3 +321,18 @@ func test_a_friend_starts_nobody_unready_and_the_closed_room_sends_it_away() -> 
 	check_equal([host.shows()[1], host.machine.play.phase, host.machine.play.session], [SpotScript.Shows.EMPTY, NetPlayScript.OFF, null], "its spot is free, and nobody is linked")
 	check(not host.machine.fight.input.is_joined(1) and host.party.visible, "the party's screen stays")
 	check_equal([one.party.visible, one.machine.play.phase], [false, NetPlayScript.FAILED], "the friend is told")
+
+
+## The room closed by itself, then one of two friends was lost: going back still lets the other go.
+func test_going_back_lets_a_friend_go_though_the_room_is_long_closed() -> void:
+	var host: Table = _host([0, 1])
+	var one: Table = _friend(host, 3)
+	var two: Table = _friend(host, 5)
+	host.machine.play._room_gone(NetWhy.new(OnlineWhy.SERVER_FAILED, "the room server is gone"))
+	one.machine.play.session.link.close()
+	_steps(10)
+	check_equal((host.machine.play.session as NetHost).guests.size(), 1, "one is still there")
+	host.party.events.online_party_told.emit(null)
+	check(host.machine.play.session == null, "nobody is linked any more")
+	_steps(10)
+	check(not two.party.visible, "and the friend is told")

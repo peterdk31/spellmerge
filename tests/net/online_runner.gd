@@ -47,6 +47,9 @@ extends Node
 ## **A lost link** (`--drop`, with `--late`): the joining process loses its link a while into the run, without a word, and
 ## finds back by itself. Each process passes only when its players came into the run a second time.
 ##
+## **At a door** (`--door`, with `--drop`): once everybody is in, the party walks to a door of the run's first room, and
+## the link is lost as the party goes through it. The host passes only when the party did.
+##
 ##     godot --headless --path . -- --online --online-role=host --signal=ws://127.0.0.1:8787/room --ticks=1500
 ##     godot --headless --path . -- --online --online-role=join --signal=ws://127.0.0.1:8787/room
 
@@ -82,6 +85,8 @@ const LATE_AFTER: int = 600
 const LATER_S: float = 10.0
 ## `--drop`: the joining machine's frames in the run before its link is lost.
 const DROP_AFTER: int = 300
+## `--door`: a run of rooms, one door after another.
+const DOOR_RUN: StringName = &"chambers_long"
 ## `--rejoin`: the joining machine's physics frames in the hub before it goes back to the menu, and
 ## the menu it must be shown.
 const REJOIN_AFTER: int = 120
@@ -121,6 +126,11 @@ class Walker:
 				frame.set_move(to.normalized())
 			if steps % 120 == 30 + seat * 11:
 				frame.press(1)
+			return
+		var door: Vector2 = runner.call(&"door_ahead")
+		if door != Vector2.INF and wizard != null:
+			if door.distance_to(wizard.position) > 6.0:
+				frame.set_move((door - wizard.position).normalized())
 			return
 		frame.set_move([Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP][(steps / 30) % 4] * 0.5)
 		if steps % 40 == 5:
@@ -175,6 +185,10 @@ var _picked_own: bool = false
 var _late: bool = false
 var _late_frames: int = 0
 var _drop: bool = false
+## `--door`: asked, everybody was in the run, and the party went through.
+var _door: bool = false
+var _all_in: bool = false
+var _went: bool = false
 ## The seats whose players were offered their own wizard as they came back.
 var _picked_back: int = 0
 var _dropped: bool = false
@@ -217,6 +231,8 @@ func _ready() -> void:
 			_late = true
 		elif arg == "--drop":
 			_drop = true
+		elif arg == "--door":
+			_door = true
 		elif arg == "--picks":
 			_picks = true
 	if _party == 0:
@@ -306,7 +322,10 @@ func _on_stone(_standing: int, wizards: int, lit: bool) -> void:
 		return
 	if _hosting and _late and lit and wizards == _players and _runs == 0:
 		_runs += 1
-		_events.run_requested.emit(0)
+		if _door:
+			_events.dev_run_requested.emit(0, DOOR_RUN)
+		else:
+			_events.run_requested.emit(0)
 	elif _hosting and lit and wizards == _party and _play.phase == NetPlayScript.PLAYING:
 		_runs += 1
 		_events.run_requested.emit(0)
@@ -449,9 +468,11 @@ func _step_in_run() -> void:
 		_run_frames = 0
 		return
 	_run_frames += 1
-	if _drop and not _hosting and not _dropped and _run_frames == DROP_AFTER:
+	if _door:
+		_step_door()
+	if _drop and not _hosting and not _dropped and (_doors().chosen != ChamberDoors.NONE if _door else _run_frames == DROP_AFTER):
 		_dropped = true
-		print("ONLINE join DROPS its link")
+		print("ONLINE join DROPS its link%s" % (" at the door" if _door else ""))
 		_play.session.link.close()
 	if _hosting and loses_runs and _runs < _runs_wanted and _run_frames == LOSE_AFTER:
 		_events.run_give_up_requested.emit(0)
@@ -473,6 +494,29 @@ func _step_in_run() -> void:
 			_events.wizard_pick_requested.emit(int(_input.call(&"player_of", PICKER_PAD)), had)
 	if _run_frames > PICKS_PICK:
 		_picked_own = _input.call(&"player_of", PICKER_PAD) == had and wizard_of(had) != null
+
+
+## The run's doors, in this machine's game.
+func _doors() -> ChamberDoors:
+	return _flow.get(&"chamber_doors") as ChamberDoors
+
+
+## The middle of the door the party is to walk to, or INF for none (a `Walker` asks).
+func door_ahead() -> Vector2:
+	var doors: ChamberDoors = _doors()
+	if not _door or not _all_in or not doors.is_on() or doors.moved_on() or doors.doors_here().is_empty():
+		return Vector2.INF
+	return doors.zone_of(doors.doors_here()[0]).get_center()
+
+
+func _step_door() -> void:
+	var here: int = 0
+	for seat in Replay.SEATS:
+		here += 1 if wizard_of(seat) != null else 0
+	_all_in = _all_in or here == _party
+	if _all_in and not _went and _doors().moved_on():
+		_went = true
+		print("ONLINE %s WENT through the door into room %d, %d wizards along" % [_role(), _doors().room, here])
 
 
 ## A room's host is done: its ticks are played (counted through every recording), and with
@@ -548,6 +592,8 @@ func _host_leaves() -> void:
 		why = "%d run(s) started from the stone, not %d (%d wizards in the hub)" % [_runs, _runs_wanted, _hub_wizards]
 	elif _picks and not _picked_own:
 		why = PICK_FAILED
+	elif _door and not _went:
+		why = "the party never went through the door"
 	elif _drop and host.joined < 2 and not _guest_left:
 		why = "the joining machine never lost its link"
 	if _signal != "":

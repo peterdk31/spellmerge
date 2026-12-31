@@ -17,6 +17,12 @@ var _taps: Dictionary[StringName, int] = {}
 var _kind: int = GlyphsScript.Kind.KEYBOARD
 
 
+## Whether `event` presses Back: Escape, or a gamepad's B, which Godot's own `ui_cancel` does not have.
+static func is_back(event: InputEvent) -> bool:
+	var button := event as InputEventJoypadButton
+	return event.is_action_pressed(&"ui_cancel") or (button != null and button.pressed and button.button_index == JOY_BUTTON_B)
+
+
 ## The stick, the d-pad and the arrow keys together; the stepper's own thresholds decide (the raw
 ## strengths, so Godot's dead zone does not shrink a push twice).
 func menu_steer(_player: int) -> Vector2:

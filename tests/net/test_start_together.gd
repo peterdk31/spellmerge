@@ -283,7 +283,7 @@ func test_a_flood_of_acts_is_told_once_a_step() -> void:
 	var host: Table = _host([0, 1])
 	var one: Table = _friend(host, 3)
 	var guest: NetGuest = (host.machine.play.session as NetHost).guests[0]
-	var spot: int = one.party.choice.picked.find(PartyScript.PartyChoiceScript.CHOOSING)
+	var spot: int = one.party._told.holders.find(0)
 	var before: int = guest.stats.sent
 	for i in 16:
 		(one.machine.play.session as NetClient).act_on(spot, PartyTold.Act.LOOK, 1)

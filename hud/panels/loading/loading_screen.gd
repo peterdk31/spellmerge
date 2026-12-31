@@ -29,6 +29,7 @@ extends ColorRect
 ## load's, or how much of a departure's world is made, which Flow tells), its last part as the waiting looks drain
 ## (`view_settle_progressed`), the bar drawn easing toward that (FILL_SPEED), never jumping.
 
+const PadSourceScript := preload("res://hud/menus/pad_menu/pad_source.gd")
 const EventsScript := preload("res://core/events/events.gd")
 ## The boot screen's colour (`application/boot_splash/bg_color`), so the screen does not flash.
 const BACKING: Color = Color(0.105882, 0.0941176, 0.188235, 1.0)
@@ -144,7 +145,7 @@ func _process(delta: float) -> void:
 
 ## Back, on the way into another's run: whoever waits here gives it up.
 func _input(event: InputEvent) -> void:
-	if not _coming_in or events == null or not is_down() or not event.is_action_pressed(&"ui_cancel"):
+	if not _coming_in or events == null or not is_down() or not PadSourceScript.is_back(event):
 		return
 	get_viewport().set_input_as_handled()
 	events.main_menu_requested.emit(0)

@@ -234,6 +234,48 @@ func test_it_is_hauled_round_a_corner() -> void:
 	check_equal(_smash.smash_count(), 0, "and over in time")
 
 
+## Walking along a wall's underside past its end, a hand comes out of the wall (or goes into it) a step up from its feet: the
+## chain lies round the corner there, and is never let go (found by the second review, 2026-12-31).
+func test_a_hand_passing_a_walls_end_keeps_its_chain() -> void:
+	for out: bool in [true, false]:
+		for n in 15:
+			_arena.add_wall(Rect2(-200.0, -200.0, 200.0, 192.0))
+			var guard: Node2D = _arena.add_guard(0, Vector2.ZERO)
+			var from: float = 9.0 + 0.1 * n
+			var x: float = from if not out else -from
+			_walk_under(guard, x, Vector2.UP if not out else Vector2.LEFT)
+			_arena.install_cards(0, 0, ["flail"], SLOW)
+			_arena.spells.cast_staff(0, 0, Vector2(x, -2.0), Vector2.UP if not out else Vector2.LEFT, 0.0)
+			check(_run_to(CarrierSmash.DOWN), "it slams")
+			var last: Vector2 = Vector2.INF
+			for _step in 90:
+				x = move_toward(x, 40.0 if out else -40.0, 1.5)
+				_walk_under(guard, x, Vector2.UP if not out else Vector2.LEFT)
+				_arena.run(STEP)
+				if _smash.smash_on(0):
+					last = _smash.ball_of(0)
+			check(last.distance_to(Vector2(x, -8.0)) < 30.0, "from %.1f: hauled home (%s to %.0f)" % [from, last, x])
+			_again()
+
+
+## Player 1's wizard with its feet at `x`, 6 px under the wall's face at y -8.
+func _walk_under(guard: Node2D, x: float, way: Vector2) -> void:
+	var feet := Vector2(x, -2.0)
+	Actor.set_place_of(guard, feet)
+	_arena.move_caster(0, feet)
+	_arena.spells.set_aim(0, feet, way, feet + Vector2(0.0, -12.0))
+
+
+## A wizard's feet stand as near as 6 px to a lip.
+func test_at_a_lip_it_slams_on_the_floor() -> void:
+	_arena.projectiles.set_holes([Rect2(-200.0, -200.0, 400.0, 192.0)] as Array[Rect2])
+	_walk_under(_arena.add_guard(0, Vector2.ZERO), 0.0, Vector2.UP)
+	_arena.install_cards(0, 0, ["flail"], SLOW)
+	_arena.spells.cast_staff(0, 0, Vector2(0.0, -2.0), Vector2.UP, 0.0)
+	check(_run_to(CarrierSmash.DOWN), "it slams")
+	check(not _arena.projectiles.grid().is_hole(_smash.ball_of(0)), "on the floor (%s)" % _smash.ball_of(0))
+
+
 ## A wall raised between: the ball stops at it, and its chain lets go.
 func test_a_wall_raised_in_its_way_stops_it() -> void:
 	var near: Node2D = _arena.add_imp(Vector2(20.0, 0.0))

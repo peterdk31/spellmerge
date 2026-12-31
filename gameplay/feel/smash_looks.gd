@@ -387,11 +387,16 @@ func _put_streak(r: int, colour: Color, wide: float) -> void:
 		var aside: Vector2 = way.orthogonal() * _radius[r] * wide * left * 0.5
 		if n > 0:
 			var next: int = _strip_points.size()
-			for corner: int in [next - 2, next - 1, next, next - 1, next + 1, next]:
-				_strip_corners.append(corner)
-		for side: Vector2 in [aside, -aside]:
-			_strip_points.append(_streak[from + n] + side)
-			_strip_colours.append(Color(colour, alpha * left))
+			_strip_corners.append(next - 2)
+			_strip_corners.append(next - 1)
+			_strip_corners.append(next)
+			_strip_corners.append(next - 1)
+			_strip_corners.append(next + 1)
+			_strip_corners.append(next)
+		_strip_points.append(_streak[from + n] + aside)
+		_strip_points.append(_streak[from + n] - aside)
+		_strip_colours.append(Color(colour, alpha * left))
+		_strip_colours.append(Color(colour, alpha * left))
 
 
 ## Row `r`'s chain: links along its way, flat and on edge by turns, bowed while the ball is over.

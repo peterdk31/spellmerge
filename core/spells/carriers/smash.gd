@@ -251,7 +251,8 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 
 
 ## Where on open floor smash `at`'s hand holds its chain: the hand, or its body's feet when that is over a wall or a pit (a hand is held
-## higher than its feet stand, so against a wall above it is in it), or where it last did when they are too.
+## higher than its feet stand, so against a wall above it is in it), or, both over a pit, the
+## hand; both in a wall, where it last did.
 func _hold_at(at: int) -> Vector2:
 	var grid: RoomGrid = kit.projectiles.grid()
 	var hand: Vector2 = _sm_origin[at]
@@ -308,8 +309,14 @@ func _landing(hand: Vector2, dir: Vector2, spell: CompiledSpell) -> Vector2:
 		var back: float = far
 		while back > HEAD_START and grid.is_hole(hand + dir * back):
 			back -= FLOOR_STEP
-		# (All pit ahead: right before its caster, as by a wall.)
-		far = back if not grid.is_hole(hand + dir * back) else minf(far, HEAD_START * 0.5)
+		if grid.is_hole(hand + dir * back):
+			# All pit ahead: right before its caster, as by a wall, on the floor there is (over a pit itself: there all the same).
+			var near: float = minf(far, HEAD_START * 0.5)
+			back = near
+			while back > 0.0 and grid.is_hole(hand + dir * back):
+				back -= 1.0
+			back = back if back > 0.0 else near
+		far = back
 	return hand + dir * far
 
 
@@ -393,22 +400,45 @@ func _bend(at: int, hand_was: Vector2) -> void:
 		if not _sm_bends[at].is_empty():
 			_sm_bends[at] = PackedVector2Array()
 		return
+	var by: Vector2 = hand_was
 	if not grid.line_clear(hand_was, hand):
-		_end(at, false)
-		return
+		by = _elbow(hand_was, hand)
+		if not by.is_finite():
+			_end(at, false)
+			return
 	# (A list of its own once it changes: packed arrays in an array are shared.)
 	var bends: PackedVector2Array = _sm_bends[at]
 	var last: Vector2 = bends[bends.size() - 1] if not bends.is_empty() else end
-	if not grid.line_clear(hand, last) and grid.line_clear(hand_was, last) and not hand_was.is_equal_approx(hand):
-		bends = bends.duplicate()
-		bends.append(hand_was)
-		_sm_bends[at] = bends
+	if not grid.line_clear(hand, last) and not hand_was.is_equal_approx(hand):
+		if grid.line_clear(by, last):
+			bends = bends.duplicate()
+			bends.append(by)
+			_sm_bends[at] = bends
+		elif grid.line_clear(hand_was, last):
+			bends = bends.duplicate()
+			bends.append(hand_was)
+			bends.append(by)
+			_sm_bends[at] = bends
 	while bends.size() > 1 and grid.line_clear(hand, bends[bends.size() - 2]):
 		bends = bends.slice(0, bends.size() - 1)
 		_sm_bends[at] = bends
 	while bends.size() > 1 and grid.line_clear(bends[1], end):
 		bends = bends.slice(1)
 		_sm_bends[at] = bends
+
+
+## Where a chain lies round a wall's corner cut by the straight way from `from` to `to`: a hand comes out of a wall, or goes
+## into one, a step up or down from its feet while it walks past the corner (`_hold_at`), so one of the two square ways round
+## is clear. INF when neither is (a teleport past a wall).
+func _elbow(from: Vector2, to: Vector2) -> Vector2:
+	var grid: RoomGrid = kit.projectiles.grid()
+	var down_first := Vector2(from.x, to.y)
+	if grid.line_clear(from, down_first) and grid.line_clear(down_first, to):
+		return down_first
+	var across_first := Vector2(to.x, from.y)
+	if grid.line_clear(from, across_first) and grid.line_clear(across_first, to):
+		return across_first
+	return Vector2.INF
 
 
 ## The staff of the smash that plays it points along its chain, all the way once the ball is down, while its animation is

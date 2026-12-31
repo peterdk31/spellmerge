@@ -151,18 +151,22 @@ def emblem_melee(frame: int) -> list[Part]:
     return parts
 
 
-def emblem_area(frame: int) -> list[Part]:
-    """Area: a kettle on the boil, its lid hopping and its steam spreading out."""
-    t = frame / EMBLEM_FRAMES
-    hop = 2.4 * abs(math.sin(math.tau * t))
-    parts: list[Part] = []
-    for k in range(3):
-        u = (t + k / 3.0) % 1.0
-        if frame and u < 0.9:
-            parts.append(ball((14.0 + (k - 1) * 8.0 * u, 10.0 - 7.0 * u), 1.4 + 1.8 * u, 1.2 + 1.4 * u, material="Bone"))
-    parts += [rod((21.0, 19.4), (25.0, 14.6), 1.5, 1.0, material="Stone", raised=True), ring((14.0, 13.6), 7.0, 1.2, material="Wood"),
-              ball((14.0, 19.0), 8.4, 6.6, material="Stone", raised=True), ball((14.0, 13.4 - hop), 5.0, 1.8, material="Stone", raised=True),
-              ball((14.0, 11.4 - hop), 1.2, 1.2, material="Spark", glint=True)]
+def emblem_totems(frame: int) -> list[Part]:
+    """Totems: a newel post stood in a bucket, two buttons for its eyes, that swings a bread knife by itself; its knob sparks."""
+    t = math.tau * frame / EMBLEM_FRAMES
+    a = 0.75 + 1.25 * math.sin(t)
+    hx, hy = 15.4, 17.0
+    ex, ey = hx + 11.4 * math.sin(a), hy - 11.4 * math.cos(a)
+    mx, my = hx + 3.6 * math.sin(a), hy - 3.6 * math.cos(a)
+    parts: list[Part] = [rod((10.0, 21.0), (10.0, 9.0), 3.2, 2.9, material="Wood", raised=True), ball((10.0, 5.8), 3.0, 2.9, material="Spark", glint=True)]
+    for x in (8.6, 11.6):
+        parts.append(ball((x, 11.4), 0.9, 1.1, material="Bone"))
+    parts.append(p.drum(10.0, 19.6, 25.8, 5.8, 4.6, material="Stone"))
+    if frame in (2, 3, 4):
+        k = frame - 2
+        for x, y in ((4.4 - k, 3.6), (15.8 + k, 2.6 + k)):
+            parts.append(ball((x, y), 1.0, 1.0, material="Spark", glint=True))
+    parts += [rod((mx, my), (ex, ey), 1.8, 0.7, material="Bone"), rod((hx, hy), (mx, my), 1.3, material="Fire"), rod((11.6, 15.6), (hx, hy), 1.1, material="Wood")]
     return parts
 
 
@@ -557,7 +561,7 @@ def gong_other() -> list[Part]:
 def files() -> dict:
     """The hub's things, by file: what tools/prop_art.py writes with every prop's."""
     c, art = sr.ROOT / "content", sr.ROOT / "art/tilesets/hub"
-    emblems = (("brawler", emblem_melee), ("stormcaller", emblem_area), ("marksman", emblem_ranged), ("warden", emblem_summons))
+    emblems = (("brawler", emblem_melee), ("stormcaller", emblem_totems), ("marksman", emblem_ranged), ("warden", emblem_summons))
     return {
         c / "props/fire_pit/unlit@2x.png": p.one(lambda: cauldron(False), FIRE_W, FIRE_H),
         c / "props/fire_pit/lit@2x.png": p.one(lambda: cauldron(True), FIRE_W, FIRE_H),

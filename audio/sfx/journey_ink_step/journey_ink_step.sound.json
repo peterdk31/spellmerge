@@ -1,0 +1,65 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.18,
+ "variants": 5,
+ "vary": {
+  "pitch": 0.12,
+  "time": 0.06,
+  "seed": 9210
+ },
+ "layers": [
+  {
+   "name": "edge",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1800,
+    "to": 6000
+   },
+   "last": 0.002,
+   "gain": -7,
+   "start": 0
+  },
+  {
+   "name": "toe",
+   "source": "sharp_tap",
+   "pitch": 640,
+   "ring": 0.045,
+   "gain": 0,
+   "start": 0
+  },
+  {
+   "name": "paper",
+   "source": "sharp_tap",
+   "pitch": 210,
+   "ring": 0.03,
+   "gain": -5,
+   "start": 0
+  },
+  {
+   "name": "crease",
+   "source": "breaks",
+   "pitch": {
+    "from": 1900,
+    "to": 4600
+   },
+   "count": 4,
+   "over": 0.03,
+   "bunch": 1.4,
+   "gain": -13,
+   "start": 0.004
+  }
+ ],
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 140
+   }
+  ],
+  "limit": 10
+ },
+ "gain": -10,
+ "notes": "A wooden toe set down on thick paper with a table under it: tick, with no ring. Ten a second with four staffs, so it is very small, and no two alike."
+}

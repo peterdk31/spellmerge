@@ -1,0 +1,71 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 2.4,
+	"variants": 1,
+	"vary": {
+		"pitch": 0.0,
+		"time": 0.0,
+		"seed": 9140
+	},
+	"layers": [
+		{
+			"name": "edge",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1400,
+				"to": 5500
+			},
+			"last": 0.004,
+			"gain": 4
+		},
+		{
+			"name": "bell0",
+			"source": "chime",
+			"pitch": 293.7,
+			"ring": 1.5,
+			"gain": 0
+		},
+		{
+			"name": "bell1",
+			"source": "chime",
+			"pitch": 440.0,
+			"ring": 1.2,
+			"gain": -4,
+			"start": 0.09
+		},
+		{
+			"name": "bell2",
+			"source": "chime",
+			"pitch": 1174.7,
+			"ring": 0.7,
+			"gain": -7,
+			"start": 0.17
+		},
+		{
+			"name": "bell3",
+			"source": "chime",
+			"pitch": 2349.3,
+			"ring": 0.35,
+			"gain": -5,
+			"start": 0.1
+		}
+	],
+	"room": {
+		"kind": "hall",
+		"seconds": 1.6,
+		"mix": -11
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 100
+			}
+		],
+		"limit": 10
+	},
+	"gain": -9,
+	"notes": "The curtain goes up over the whole night: one clear open fifth, far off."
+}

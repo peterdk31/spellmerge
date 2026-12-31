@@ -223,3 +223,80 @@ func test_while_a_run_s_world_waits_for_its_screens() -> void:
 	_run.more(120)
 	check(not (flow.get(&"screen_wait") as ScreenWait).waiting, "then goes")
 	await _comes_in(func() -> void: check((_run.node("Flow").get(&"screen_wait") as ScreenWait).waiting, "it waits there too"))
+
+
+## A chamber run with its first place won, the party of two standing at its last door (they press nothing).
+func _to_a_places_end() -> bool:
+	SessionRules.machine().screen_waits = 1
+	SessionRules.machine().boss_intros = 0
+	_run.seat(2)
+	var flow: Node = _run.node("Flow")
+	flow.set(&"run_id_to_play", &"chambers")
+	# The HUD would say at once that it has shown the way: nobody looks here.
+	for screen: Node in root.find_children("Journey", "Control", true, false):
+		screen.set(&"seats_here", func() -> int: return 0)
+	for seat in 2:
+		_run.node("Frames").call(&"set_source", seat, null)
+	# The run's seed is the engine's next roll: the same run every time.
+	seed(4)
+	EventBus.of(root).play_requested.emit(0)
+	_run.play(30)
+	EventBus.of(root).world_shown_requested.emit(0)
+	_run.play(30)
+	var map: BiomeMap = (flow.get(&"biome") as BiomeWorld).map
+	var last: int = map.first_room(1) - 1
+	var doors: ChamberDoors = flow.get(&"chamber_doors")
+	var life: RoomLife = flow.get(&"life")
+	for at in 6000:
+		for seat in 2:
+			(flow.call(&"get_wizard", seat) as Actor).health.invincible = true
+		if life.has(doors.room, RoomLife.CLEARED):
+			for seat in 2:
+				(flow.call(&"get_wizard", seat) as Actor).set_place(doors.zone_of(doors.doors_here()[0]).get_center())
+			if doors.room == last:
+				return true
+		else:
+			flow.call(&"stand_all_now")
+			for foe: Node in (flow.get(&"_enemies") as Array).duplicate():
+				if is_instance_valid(foe):
+					(foe as Actor).die(-1)
+		_run.step()
+	check(false, "the party came to the last door of its first place")
+	return false
+
+
+func _journey() -> JourneyHold:
+	return _run.node("Flow").get(&"journey") as JourneyHold
+
+
+## The party on its way to the next place as the friend comes in: it stands there too, and goes on with them.
+func test_while_the_party_is_on_its_way_to_the_next_place() -> void:
+	if not _to_a_places_end() or not _run.play_until(func() -> bool: return _journey().opened, "the journey"):
+		return
+	_run.play(5)
+	_run.offer_run(30)
+	check(_journey().opened, "it is still on its way")
+	EventBus.of(root).journey_walked_requested.emit(0, 1)
+	_run.more(60)
+	check(not _journey().opened, "then there")
+	await _comes_in(func() -> void: check(_journey().opened, "on its way there too"))
+	check(not _journey().opened, "and there with the party")
+
+
+## A whole journey in what was played since the state was copied: caught up on tick by tick, waited for by nobody.
+func test_a_journey_since_the_state_was_copied_is_caught_up_on() -> void:
+	if not _to_a_places_end():
+		return
+	_run.offer_run(1, 1000000)
+	check(not _journey().opened, "the state is of before it")
+	for at in 600:
+		if _journey().opened:
+			break
+		_run.more(1)
+	check(_journey().opened, "the journey comes")
+	_run.more(200)
+	EventBus.of(root).journey_walked_requested.emit(1, 1)
+	_run.more(60)
+	check(not _journey().opened, "and is over")
+	await _comes_in(func() -> void: check(not _journey().opened, "not yet, there"))
+	check(not _journey().opened, "and over there as well")

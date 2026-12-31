@@ -44,5 +44,5 @@ description = "Fights up close with two swings and a ground slam. A shielded das
 order = 0
 staffs = Array[ExtResource("2_item")]([SubResource("item_0"), SubResource("item_1")])
 bag = Array[StringName]([])
-rank_cards = Array[StringName]([&"siphon", &"faster_casting"])
+rank_cards = Array[StringName]([&"reach", &"faster_casting"])
 measured_damage = true

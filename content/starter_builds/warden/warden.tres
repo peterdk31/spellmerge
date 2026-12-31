@@ -34,7 +34,7 @@ resting_mood = 1
 script = ExtResource("2_item")
 id = &"warden_1"
 staff = SubResource("staff_1")
-cards = Array[StringName]([&"bolt"])
+cards = Array[StringName]([&"fire", &"bolt"])
 sigils = Array[ExtResource("7_sigil")]([ExtResource("6_souls")])
 
 [resource]
@@ -43,7 +43,7 @@ id = &"warden"
 display_name = "Warden"
 play_word = "summons"
 emblem = ExtResource("emblem")
-description = "Up to four ghosts gather around you, one by one, and shoot at enemies. You only have to dash."
+description = "Up to four ghosts gather around you, one by one, and shoot burning bolts at enemies. You only have to dash."
 order = 3
 staffs = Array[ExtResource("2_item")]([SubResource("item_0"), SubResource("item_1")])
 bag = Array[StringName]([])

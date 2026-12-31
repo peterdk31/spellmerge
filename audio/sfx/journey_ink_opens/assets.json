@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/journey_ink_opens/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/journey_ink_opens/journey_ink_opens.sound.json",
+			"recipe_hash": "sha256:259cc1f846a52f12d8872b8ef668cebc7d6838b449be50b80264a1e3f288b593",
+			"audio_hash": "sha256:e08f06986f7db539e3594fc17d46d34347e3d9d73bad0bdca7771cee9392b2fa",
+			"loudness": -31.0,
+			"peak": -16.1
+		}
+	]
+}

@@ -10,6 +10,7 @@ extends "res://tests/support/suite.gd"
 ## their shots and the rooms' rules), and commands are applied as the frames service applies them at a
 ## tick's start (`Events.apply_command`).
 
+const StaffKit := preload("res://tests/support/staff_kit.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
@@ -170,7 +171,7 @@ func test_the_rings_touch_nothing_else_with_every_islet_up() -> void:
 ## island's farthest floor pixel from the Runekeeper, so the whole island wakes.
 func test_ring_3_reaches_the_islands_farthest_floor() -> void:
 	var held: StaffCards = KEEPER.staffs[2]
-	var compiled: CompiledStaff = root.get_node("Spells").call("compile_staff", held.cards, held.staff, KEEPER.stats.spell_scale) as CompiledStaff
+	var compiled: CompiledStaff = StaffKit.foes_staff(root.get_node("Spells"), held.cards, held.staff, KEEPER.stats.spell_scale)
 	var spell: CompiledSpell = compiled.nodes[0]
 	var reach: float = spell.speed * spell.lifetime
 	var places: RoomPlaces = _room().places()
@@ -196,7 +197,7 @@ func test_ring_3_reaches_the_islands_farthest_floor() -> void:
 ## has, raised or not, so an islet raised later is reached with no change.
 func test_ring_3_reaches_every_islets_farthest_floor() -> void:
 	var held: StaffCards = KEEPER.staffs[2]
-	var compiled: CompiledStaff = root.get_node("Spells").call("compile_staff", held.cards, held.staff, KEEPER.stats.spell_scale) as CompiledStaff
+	var compiled: CompiledStaff = StaffKit.foes_staff(root.get_node("Spells"), held.cards, held.staff, KEEPER.stats.spell_scale)
 	var spell: CompiledSpell = compiled.nodes[0]
 	var reach: float = spell.speed * spell.lifetime
 	var places: RoomPlaces = _room().places()
@@ -216,7 +217,7 @@ func test_ring_3_reaches_every_islets_farthest_floor() -> void:
 	check(reach > farthest + 8.0, "ring 3's reach %.0f covers the farthest islet floor %.0f" % [reach, farthest])
 	# Ring 4 (fire) goes as far.
 	var fire: StaffCards = KEEPER.staffs[3]
-	var compiled_fire: CompiledStaff = root.get_node("Spells").call("compile_staff", fire.cards, fire.staff, KEEPER.stats.spell_scale) as CompiledStaff
+	var compiled_fire: CompiledStaff = StaffKit.foes_staff(root.get_node("Spells"), fire.cards, fire.staff, KEEPER.stats.spell_scale)
 	check_equal(compiled_fire.nodes[0].speed * compiled_fire.nodes[0].lifetime, reach, "ring 4 as far as ring 3")
 
 

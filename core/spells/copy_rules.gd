@@ -35,7 +35,7 @@ static func fit(spells: Node, spell: CompiledCast, staff: StaffBase, spell_scale
 			levels.append(spell.card_levels[at] if at < spell.card_levels.size() else CardLevels.FIRST)
 	var read: CompiledStaff = null
 	for turn in READS:
-		read = spells.compile_staff(cards, staff, spell_scale, cards.size(), levels, relics)
+		read = spells.compile_staff(cards, staff, spell_scale, cards.size(), levels, relics, true)
 		if read.is_empty():
 			return null
 		var out: Dictionary = _too_much(spells, read)
@@ -55,7 +55,7 @@ static func fit(spells: Node, spell: CompiledCast, staff: StaffBase, spell_scale
 		return null
 	var own := staff.duplicate() as StaffBase
 	own.damage_mult = maxf(staff.damage_mult * minf(staff.copies_at_most / takes, MOST_FACTOR), StaffBase.DAMAGE_LEAST)
-	var made: CompiledStaff = spells.compile_staff(cards, own, spell_scale, cards.size(), levels, relics)
+	var made: CompiledStaff = spells.compile_staff(cards, own, spell_scale, cards.size(), levels, relics, true)
 	for node: CompiledSpell in made.nodes:
 		_hold_back(node)
 	return made

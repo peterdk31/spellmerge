@@ -17,7 +17,8 @@ extends RefCounted
 ##   or works (its report measured and copied, `MEASURE_TOOL`, `COPY_TOOL`; the owner, 2026-12-23),
 ##   its tag ON or OFF as the `flags` say, and whether late frames run their ticks in a row
 ##   (`ROW_TOOL`, `TickRow.on`, for this session: to feel the difference by); and the trial runs (`TRIALS_SECTION`; BJ1), a row a run on
-##   trial (`RunDefinition.trial`), its tag IN HUB: they start from the hub alone.
+##   trial (`RunDefinition.trial`), its tag IN HUB: they start from the hub alone; and the journey
+##   (`JOURNEY_SECTION`, hud/panels/journey/journey_try.gd): its style, and every way of it shown at once.
 ##
 ## - **Sounds** (`SOUNDS`; the owner, 2026-12-26: to listen in the game itself): what Feel lists as the tab is first opened
 ##   (`sounds_listed`), a section a way of playing after the new ones, its tag NEW, MENDED or PLAYING (`sound_rows`).
@@ -42,6 +43,9 @@ const TOOL: StringName = &"tool"
 const OVERLAYS_SECTION: StringName = &"overlays"
 ## The trial runs' section, the kind of their rows, and their tag.
 const TRIALS_SECTION: StringName = &"trials"
+## What of the journey may be tried (`JourneyTry`'s rows, in `flags` under this name; none: no journey here).
+const JOURNEY_SECTION: StringName = &"journey"
+const JOURNEY: StringName = &"journey"
 const TRIAL: StringName = &"trial_run"
 const TRIAL_TAG: String = "IN HUB"
 const RUN_FOLDER: StringName = &"runs"
@@ -61,7 +65,7 @@ const ROLLED_SECTION: StringName = &"rolled"
 const SECTION_WORDS: Dictionary = {
 	&"staffs": "Staffs", &"rolled": "Rolled staffs", &"cards": "Cards", &"relics": "Relics",
 	&"potions": "Potions", &"sigils": "Sigils", &"currency": "Currency",
-	&"enemies": "Enemies", &"bosses": "Bosses", &"overlays": "Overlays", &"trials": "Trial runs",
+	&"enemies": "Enemies", &"bosses": "Bosses", &"overlays": "Overlays", &"trials": "Trial runs", &"journey": "Journey",
 	&"new_sounds": "New", &"music": "Music", &"rooms": "Rooms", &"effects": "Effects", &"held": "Held", &"menus": "Menus",
 }
 const BOSS_TAG: String = "BOSS"
@@ -77,6 +81,7 @@ static func sections(tab: int) -> Array[StringName]:
 	if tab == TOOLS:
 		out.append(OVERLAYS_SECTION)
 		out.append(TRIALS_SECTION)
+		out.append(JOURNEY_SECTION)
 		return out
 	if tab == SPAWN:
 		for folder: StringName in EnemyBase.FOLDERS:
@@ -99,6 +104,10 @@ static func rows(tab: int, section: StringName, registry: RegistryScript, spells
 	var out: Array[Dictionary] = []
 	if tab == TOOLS and section == TRIALS_SECTION:
 		_trial_rows(registry, out)
+		return out
+	if tab == TOOLS and section == JOURNEY_SECTION:
+		for row: Dictionary in flags.get(JOURNEY_SECTION, []):
+			out.append(_row(JOURNEY, StringName(row["id"]), String(row["name"]), LootTier.COMMON, null, null, CardLevels.FIRST, String(row["tag"])))
 		return out
 	if tab == TOOLS:
 		out.append(_row(TOOL, PERF_TOOL, "Performance overlay", LootTier.COMMON, null, null, CardLevels.FIRST, ON_TAG if bool(flags.get(PERF_TOOL, false)) else OFF_TAG))

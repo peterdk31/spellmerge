@@ -218,8 +218,8 @@ func card_works(card_id: StringName, carrier: StringName) -> bool:
 ## the staff's own; an elite's first staff has one more, connected biomes CB11). `levels`: the cards'
 ## levels by slot (run loop RL6a, `CardLevels`; empty: all at the first).
 ## `relics`: its holder's (run loop RL7a: their grafts and card changes).
-func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = []) -> CompiledStaff:
-	return StaffCompiler.new(_component).compile(cards, staff, spell_scale, slots, levels, relics)
+func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = [], foe: bool = false) -> CompiledStaff:
+	return StaffCompiler.new(_component).compile(cards, staff, spell_scale, slots, levels, relics, foe)
 
 
 ## What the builder shows of a staff, as plain values so that nothing outside `core/spells`

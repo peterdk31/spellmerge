@@ -272,6 +272,14 @@ signal islet_shown(islet_id: StringName, stage: int, ticks: int, socket: Vector2
 ## true, sends `world_shown_requested` once this machine's view has settled, and goes up at false.
 ## View only; the simulation never reads it back.
 signal world_waiting_changed(waiting: bool)
+## Sender: flow (`JourneyHold`, docs/milestones/journey-map.md). A chamber run's party is on its way from place
+## `from` to place `to` of `places` (the run's, by biome id, in order; -1 as `from`: a new run's first steps; the
+## same as `to`: a saved run gone on with). `fresh` false: told again after a restore. Sent as the game stops for it,
+## and at a run's start, whose world waits for its screens anyway. `staffs`: by seat, the staff each has in hand (its
+## content id; `&""`: none, or nobody there), at a run's start the one it brings. Heard by hud (the journey). View only.
+signal journey_opened(places: Array[StringName], from: int, to: int, fresh: bool, staffs: Array[StringName])
+## Sender: flow (`JourneyHold`). The game goes on; sent after a restore too when none is open. Heard by hud. View only.
+signal journey_closed()
 ## Sender: hud. The "30 ticks a second (experimental)" switch in the pause menu (Settings, Gameplay; the owner's trial of 2026-12-14) flipped: whether the runs that start from now on play the simulation at 30 ticks a second in place of 60 (`SimRateSetting` in core/settings). Heard by core/sim (the frames service), which keeps it for the next runs (`SessionRules.machine().sim_rate`; the saved choice and `--sim-rate=N` are read at the game's start, `SessionRules.take_saved`). Never a run playing's: the rate changes only at a run's start.
 signal sim_rate_changed(on_30: bool)
 ## Sender: hud. The "Dynamic lighting" switch in the pause menu (Settings, Graphics; "Spell light" before the atmosphere's settings, the name kept here and in the save) flipped, or a saved choice was loaded when the menu was bound: whether shots and the room's lights light the world round them (`SpellLightSetting` in core/settings). Heard by feel, which makes or frees its light buffer (and with it the shadows and the mist).
@@ -381,6 +389,10 @@ signal shelf_buy_requested(player: int, item: int)
 ## start, whose intro (`BossIntroHold`) turns the page only while `page` is still the page, so two
 ## seats pressing on one tick turn one page.
 signal boss_intro_next_requested(player: int, page: int)
+## Sender: hud (the journey). `player`'s machine has shown the party's way to place `place` (by number in the run),
+## or `player` pressed A past it: the game goes on for everyone. A command: heard by flow at the next tick's start
+## (`JourneyHold`), while the party is still on its way there; nothing otherwise.
+signal journey_walked_requested(player: int, place: int)
 ## Sender: hud. `player` skips the run's ending (offered only on a machine that has seen it to its end): a command,
 ## heard by flow at the next tick's start, whose ending (`EndingHold`) is over for everyone; nothing with none open.
 signal ending_skip_requested(player: int)

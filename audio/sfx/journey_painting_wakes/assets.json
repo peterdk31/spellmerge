@@ -1,0 +1,30 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/journey_painting_wakes/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/journey_painting_wakes/journey_painting_wakes.sound.json",
+			"recipe_hash": "sha256:c410f9062317e2e63f62d9977037f36a950d05675415ae54575f1ea8be604f67",
+			"audio_hash": "sha256:d8d67f0d22a68d59fcf998ddfc53974ac5610aabe729380d78b2cbe70aa623b5",
+			"loudness": -24.0,
+			"peak": -10.1
+		},
+		{
+			"path": "audio/sfx/journey_painting_wakes/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/journey_painting_wakes/journey_painting_wakes.sound.json",
+			"recipe_hash": "sha256:c410f9062317e2e63f62d9977037f36a950d05675415ae54575f1ea8be604f67",
+			"audio_hash": "sha256:a50b846b97f0a2ab02c17d0b37f692b4650af1721170ba4af9ec27633b0a9238",
+			"loudness": -24.0,
+			"peak": -10.5
+		}
+	]
+}

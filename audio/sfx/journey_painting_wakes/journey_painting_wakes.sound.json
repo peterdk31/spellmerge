@@ -1,0 +1,250 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 2.6,
+	"variants": 2,
+	"vary": {
+		"pitch": 0.01,
+		"time": 0.03,
+		"seed": 9130
+	},
+	"layers": [
+		{
+			"name": "catch0",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1300,
+				"to": 6000
+			},
+			"last": 0.004,
+			"gain": -4,
+			"start": 0
+		},
+		{
+			"name": "flame0",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					1200
+				],
+				[
+					0.06,
+					2900
+				],
+				[
+					0.22,
+					1000
+				]
+			],
+			"wide": 1.1,
+			"env": {
+				"attack": 0.004,
+				"decay": 0.16
+			},
+			"gain": -4.0,
+			"start": 0.004
+		},
+		{
+			"name": "note0",
+			"source": "chime",
+			"pitch": 293.7,
+			"ring": 0.9,
+			"gain": -7.0,
+			"start": 0.01
+		},
+		{
+			"name": "catch1",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1300,
+				"to": 6000
+			},
+			"last": 0.004,
+			"gain": -5,
+			"start": 0.26
+		},
+		{
+			"name": "flame1",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					1200
+				],
+				[
+					0.06,
+					2900
+				],
+				[
+					0.22,
+					1000
+				]
+			],
+			"wide": 1.1,
+			"env": {
+				"attack": 0.004,
+				"decay": 0.16
+			},
+			"gain": -4.7,
+			"start": 0.264
+		},
+		{
+			"name": "note1",
+			"source": "chime",
+			"pitch": 349.2,
+			"ring": 0.9,
+			"gain": -6.6,
+			"start": 0.27
+		},
+		{
+			"name": "catch2",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1300,
+				"to": 6000
+			},
+			"last": 0.004,
+			"gain": -6,
+			"start": 0.5
+		},
+		{
+			"name": "flame2",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					1200
+				],
+				[
+					0.06,
+					2900
+				],
+				[
+					0.22,
+					1000
+				]
+			],
+			"wide": 1.1,
+			"env": {
+				"attack": 0.004,
+				"decay": 0.16
+			},
+			"gain": -5.4,
+			"start": 0.504
+		},
+		{
+			"name": "note2",
+			"source": "chime",
+			"pitch": 440.0,
+			"ring": 0.9,
+			"gain": -6.2,
+			"start": 0.51
+		},
+		{
+			"name": "catch3",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1300,
+				"to": 6000
+			},
+			"last": 0.004,
+			"gain": -7,
+			"start": 0.78
+		},
+		{
+			"name": "flame3",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					1200
+				],
+				[
+					0.06,
+					2900
+				],
+				[
+					0.22,
+					1000
+				]
+			],
+			"wide": 1.1,
+			"env": {
+				"attack": 0.004,
+				"decay": 0.16
+			},
+			"gain": -6.1,
+			"start": 0.784
+		},
+		{
+			"name": "note3",
+			"source": "chime",
+			"pitch": 587.3,
+			"ring": 0.9,
+			"gain": -5.8,
+			"start": 0.79
+		},
+		{
+			"name": "catch4",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1300,
+				"to": 6000
+			},
+			"last": 0.004,
+			"gain": -8,
+			"start": 1.02
+		},
+		{
+			"name": "flame4",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					1200
+				],
+				[
+					0.06,
+					2900
+				],
+				[
+					0.22,
+					1000
+				]
+			],
+			"wide": 1.1,
+			"env": {
+				"attack": 0.004,
+				"decay": 0.16
+			},
+			"gain": -6.8,
+			"start": 1.024
+		},
+		{
+			"name": "note4",
+			"source": "chime",
+			"pitch": 698.5,
+			"ring": 0.9,
+			"gain": -5.4,
+			"start": 1.03
+		}
+	],
+	"room": {
+		"kind": "hall",
+		"seconds": 1.4,
+		"mix": -13
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 110
+			}
+		],
+		"limit": 10
+	},
+	"gain": -7,
+	"notes": "The place wakes: its lamps catch one after another, away from the gate, each with a note, and the notes climb a chord of D minor to F."
+}

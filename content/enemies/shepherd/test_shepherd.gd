@@ -2,6 +2,7 @@ extends "res://tests/support/suite.gd"
 ## The Shepherd, the one enemy that turns players into sheep (the owner, 2026-12-28), by its own data: it gathers wool
 ## for a second, throws a slow ball that may be walked out of, waits longer than a sheep lasts, holds its fire a moment
 ## after it has turned somebody, and its hook draws in whom it strikes. Several take turns.
+const StaffKit := preload("res://tests/support/staff_kit.gd")
 const AiFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const CombatScript := preload("res://gameplay/combat/combat.gd")
 const Fight := preload("res://gameplay/ai/behaviours/fight.gd")
@@ -192,7 +193,7 @@ func _hits_a_walker(far: float, pace: float, after: float) -> bool:
 
 ## Its ball flies straight: it follows nobody.
 func test_its_ball_does_not_home() -> void:
-	var compiled := _world.spells.compile_staff(SHEPHERD.staffs[WOOL].cards, SHEPHERD.staffs[WOOL].staff) as CompiledStaff
+	var compiled: CompiledStaff = StaffKit.foes_staff(_world.spells, SHEPHERD.staffs[WOOL].cards, SHEPHERD.staffs[WOOL].staff)
 	var spell: CompiledSpell = compiled.casts[0].group.spells[0]
 	check(spell.hit.turns_into != null, "the ball")
 	check_equal(spell.homing_range, 0.0, "it homes on nobody")

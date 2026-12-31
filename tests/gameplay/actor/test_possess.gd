@@ -702,7 +702,7 @@ func test_a_restore_moves_the_seats_watch_to_the_body_it_drives() -> void:
 	check_equal(said, [0], "and says the imp's things to the seat's HUD again")
 	said.clear()
 	seat.rebuild_derived()
-	check(said.is_empty(), "nothing when the watch is right already")
+	check_equal(said, [0], "and again when the watch is right already: the body may hold other things than were said last")
 
 
 # --- The real enemy (G6: an Actor driven by its AIController) ----------------------------------

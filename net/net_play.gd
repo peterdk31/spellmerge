@@ -879,8 +879,8 @@ func _step_client_before_run() -> void:
 
 func _step_run() -> void:
 	_steps += 1
-	if _client != null and not _client.is_here() and (_client.problem != "" or not _client.link.is_open()):
-		# Lost before it had caught up: nobody plays here, so there is no run to go on with. The main menu may
+	if _client != null and not _client.was_in() and (_client.problem != "" or not _client.link.is_open()):
+		# Lost before anybody had a seat: nobody plays here, so there is no run to go on with. The main menu may
 		# offer to join again.
 		if not _is_lost_link():
 			way_home.forget()

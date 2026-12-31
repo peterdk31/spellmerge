@@ -178,3 +178,22 @@ func test_cancel_stays_in_view_under_a_long_reason() -> void:
 	UiText.apply(was)
 	check(bottom < room - 40.0, "Cancel ends at %.0f of %.0f" % [bottom, room])
 	check(not named and back, "the name gave way, and is back with a short line")
+
+
+## The friend's start screen comes in the box's place, and the box again when it is over; Back there gives it up.
+func test_the_friend_s_start_screen_takes_the_box_s_place() -> void:
+	_button("Join").pressed.emit()
+	var party: Control = _menu.get_node("PartyScreen") as Control
+	_bus.online_party_shown.emit(PartyTold.new())
+	check(party.visible and not _shown("Online"), "the spots, and no box")
+	_bus.online_party_shown.emit(null)
+	_bus.online_changed.emit(&"failed", "", OnlineWhy.HOST_LEFT, {})
+	check(not party.visible and _shown("Online") and _shown("TheirsRow"), "over: the box says why (%s)" % _status())
+	_bus.online_party_shown.emit(PartyTold.new())
+	var back := InputEventAction.new()
+	back.action = &"ui_cancel"
+	back.pressed = true
+	back.device = 3
+	party._unhandled_input(back)
+	check_equal([party.visible, _shown("Online"), _button("Play").is_visible_in_tree()], [false, false, true], "back: the menu")
+	check_equal(_sent, [[&"leave", 0]], "and the friend's game is left")

@@ -44,6 +44,7 @@ extends Control
 ## `ui_back`), sent as `ui_sound_requested`; the focus moving makes no sound (owner, 2026-11-19), and
 ## no seat has joined here for a pad to rumble.
 
+const PadSourceScript := preload("res://hud/menus/pad_menu/pad_source.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const OnlineWords := preload("res://hud/widgets/online_words.gd")
 const OnlineLineScript := preload("res://hud/widgets/online_line.gd")
@@ -253,6 +254,7 @@ func _ready() -> void:
 	_show_prompts()
 	if events != null:
 		ViewLater.hear(events.online_changed, _on_online_changed)
+		events.online_party_shown.connect(_on_party_shown)
 	_play.grab_focus()
 	print("Spellmerge %s: main menu ready" % BuildInfo.describe())
 	var args: PackedStringArray = _cmdline_arguments()
@@ -331,7 +333,7 @@ func _input(event: InputEvent) -> void:
 
 ## B (Esc) in the online box is Cancel.
 func _unhandled_input(event: InputEvent) -> void:
-	if _online.visible and not picker.visible and event.is_action_pressed(&"ui_cancel"):
+	if _online.visible and not picker.visible and not party.visible and PadSourceScript.is_back(event):
 		get_viewport().set_input_as_handled()
 		_cancel.pressed.emit()
 
@@ -549,8 +551,26 @@ func _on_party_started(starter: int) -> void:
 	_leave_for_the_game()
 
 
+## The start screen of the friend's game joined (`online_party_shown`) in the place of the online box; over, the box
+## again, with what became of it. As the party starts it stands until the loading screen is over it.
+func _on_party_shown(told: PartyTold) -> void:
+	if told != null:
+		if not party.visible:
+			_hide_lines()
+		party.show_told(told)
+	elif party.visible and party.is_guest():
+		party.hide_told()
+		_show_lines()
+		_set_online_open(true)
+		_cancel.grab_focus()
+
+
 ## Back from the party screen: the picker again (Play's: an unlocked save is made by now), no slot in play.
 func _on_party_closed() -> void:
+	if party.is_guest():
+		_show_lines()
+		_on_cancel_pressed()
+		return
 	_continuing = null
 	events.save_slot_chosen.emit(SaveSlots.NONE)
 	_open_picker(PICK_PLAY, PLAY_TITLE)

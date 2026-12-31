@@ -121,6 +121,18 @@ func _input(event: InputEvent) -> void:
 			return
 
 
+## A gamepad's A presses the button with the focus: Godot's own `ui_accept` has no gamepad button. After every
+## `_input`, so whoever asks which device was used last knows.
+func _unhandled_input(event: InputEvent) -> void:
+	var button := event as InputEventJoypadButton
+	if not _open or not is_visible_in_tree() or button == null or not button.pressed or button.button_index != JOY_BUTTON_A:
+		return
+	var focused := get_viewport().gui_get_focus_owner() as BaseButton
+	if focused != null and not focused.disabled:
+		get_viewport().set_input_as_handled()
+		focused.pressed.emit()
+
+
 ## Whether the focus is where this pad steers: on a button, or nowhere (a text box keeps its arrows).
 func _takes_focus_moves() -> bool:
 	var focused: Control = get_viewport().gui_get_focus_owner()

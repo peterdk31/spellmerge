@@ -138,6 +138,19 @@ func loadout() -> PlayerLoadout:
 	return made
 
 
+## Its staffs, those in its hands first.
+func staffs_in_order() -> Array[ItemStack]:
+	var out: Array[ItemStack] = []
+	for number: int in hands:
+		for staff: ItemStack in staffs:
+			if staff.number == number and not out.has(staff):
+				out.append(staff)
+	for staff: ItemStack in staffs:
+		if not out.has(staff):
+			out.append(staff)
+	return out
+
+
 ## Each staff's mana by its number (`Inventory.set_staff_mana`).
 func mana() -> Dictionary:
 	var out: Dictionary = {}

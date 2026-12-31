@@ -478,10 +478,15 @@ func test_join_again_into_a_full_party() -> void:
 	var anew: Machine = _machine()
 	anew.fight.input.add_virtual_device(1)
 	anew.play.way_home.heard(code, key)
+	var now: Array[float] = [0.0]
+	host.clock = func() -> float: return now[0]
 	anew.fight.fight.bus.online_rejoin_requested.emit(0)
-	# Its game was started anew: what a room needs loads first, for longer than the host waits for its word.
+	# Its game was started anew: what a room needs loads first, for longer than the host waits for its word, and
+	# longer than a machine in the run may say nothing.
 	anew.fight.fight.bus.loading_started.emit()
-	_steps(NetPlayScript.PROVE_S * 60 + 120)
+	for i in NetPlayScript.PROVE_S * 60 + 120:
+		now[0] += NetSession.SILENT_MS / 200.0
+		_steps(1)
 	anew.fight.fight.bus.loading_finished.emit()
 	_until(func() -> bool: return _is_in(anew), "back", 400)
 	check_equal([_seats_of(anew), host.guests.size()], [0b0010, NetHost.GUESTS], "on its seat, and no more machines than before")

@@ -526,6 +526,12 @@ func send(bytes: PackedByteArray) -> void:
 		_send(bytes)
 
 
+## A machine that said it was here before loads next, and says nothing until it has: its first ping tells that it is
+## ready. Until then only the host's wait for it counts (`NetPlay.ready_steps`).
+func _should_be_heard() -> bool:
+	return admitted or pings_heard > 0
+
+
 func _take(message: NetMessage) -> String:
 	if only_back and again == 0 and message.kind != NetMessage.AGAIN:
 		return "nobody new comes in through this room"

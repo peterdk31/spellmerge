@@ -173,6 +173,7 @@ var _next_blink: float = 0.0
 var _fronts: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0])
 var _veil: ShaderMaterial = ShaderMaterial.new()
 var _far_corner: float = 0.0
+var _far_block: float = 0.0
 var _bounds: Rect2 = Rect2()
 ## The faces whose eyes are lifted over the dark (instance ids).
 var _faces: PackedInt64Array = PackedInt64Array()
@@ -339,6 +340,10 @@ func _measure_far_corner() -> void:
 	for k in 4:
 		var corner := Vector2(_bounds.end.x if k & 1 else _bounds.position.x, _bounds.end.y if k & 2 else _bounds.position.y)
 		_far_corner = maxf(_far_corner, corner.distance_to(origin))
+	# The same of the blocks' middles: past it every block is passed.
+	var first: Vector2 = (_bounds.position / BLOCK).floor() * BLOCK + Vector2.ONE * BLOCK * 0.5
+	var last: Vector2 = (_bounds.end / BLOCK).ceil() * BLOCK - Vector2.ONE * BLOCK * 0.5
+	_far_block = (origin - first).abs().max((origin - last).abs()).length()
 
 
 func _set_mode(to: Mode) -> void:
@@ -424,7 +429,7 @@ func _ride(delta: float) -> void:
 		_pulled = true
 		_pull_left = PULL_SECONDS
 	# The oldest front past every block: none stands at a step any more.
-	if front >= _far_corner + BLOCK and _fronts[_fronts.size() - 1] >= _far_corner:
+	if front >= _far_corner + BLOCK and _fronts[_fronts.size() - 1] > _far_block:
 		_set_mode(Mode.LIT)
 
 

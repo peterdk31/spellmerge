@@ -50,6 +50,22 @@ func test_a_number_per_hit_that_fades_out() -> void:
 	check_equal(drawer.live(), 0, "gone after its seconds")
 
 
+## The Katana's storm (2026-12-31) lands ten hits a second of less than 1: on one body they are one number that
+## counts up, then a new one, never a heap of 0.4s; another body's, another element's and a hit of 1 are their own.
+func test_a_bodys_small_hits_count_up_in_one_number() -> void:
+	var drawer: DrawerScript = _drawer()
+	for n in 3:
+		_show(0.5)
+		drawer.step(0.1)
+	check_equal(drawer.shown_texts(), PackedStringArray(["1.5"]), "one number of the three")
+	_show(0.5)
+	_show(0.5, &"fire")
+	_bus.damage_number_shown.emit(1, Vector2(90.0, 50.0), 0.5, &"", EventsScript.NUMBER_HIT, 16.0, SECONDS, 1.0)
+	_show(1.0)
+	drawer.step(0.0)
+	check_equal(drawer.shown_texts(), PackedStringArray(["1.5", "0.5", "0.5", "0.5", "1"]), "then a new one, and each other its own")
+
+
 ## The performance pass (2026-11-23): every glyph, outline and line of a number is a region of its
 ## font size's one sheet (`number_glyphs.gd`), so numbers of the usual sizes are one draw call however
 ## they overlap; a sheet is made the first time its size is shown and kept.

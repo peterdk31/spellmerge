@@ -234,6 +234,12 @@ static func _check_carrier(carrier_card: CarrierCard) -> Array[Dictionary]:
 	problems.append_array(_check_pose(carrier_card, file))
 	for line: String in carrier_card.look_problems():
 		problems.append(_problem("look", file, "look_shader", line))
+	for line: String in carrier_card.move_problems():
+		problems.append(_problem("move", file, "wizard_move", line))
+	if carrier_card.wizard_move != null and carrier_card.wizard_move.wizard_move == null:
+		for line: String in carrier_card.wizard_move.range_problems():
+			problems.append(_problem("range", file, "wizard_move", "%s. Change it to a value inside the range (documented next to the field)." % line))
+		problems.append_array(_check_carrier(carrier_card.wizard_move))
 	var carrier: Carrier = Carriers.of(carrier_card.carrier)
 	if not Carriers.exists(carrier_card.carrier):
 		problems.append(_problem("unknown-carrier", file, "carrier", "`%s` is no carrier: use one of %s (core/spells/carriers/)." % [carrier_card.carrier, ", ".join(Carriers.ids())]))

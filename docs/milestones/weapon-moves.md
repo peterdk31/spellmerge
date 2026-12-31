@@ -1,6 +1,6 @@
 # New moves for the Katana, the Whip and the Javelin
 
-**Status (2026-12-31): the owner has chosen; three sessions are building, one a weapon.** What the owner said is in quotes; the rest is Claude's proposal. All numbers are the mockups', not balance.
+**Status (2026-12-31): the owner has chosen; three sessions are building, one a weapon.** The Katana's storm is in the game (docs/CARRIERS.md, "Flurry"). What the owner said is in quotes; the rest is Claude's proposal. All numbers are the mockups', not balance.
 
 ## The owner's answers (2026-12-31)
 
@@ -15,6 +15,7 @@
 - Katana: **"A: Storm of cuts".**
 - Javelin, neither of the two: **"Today's. But more like a stab, that stabs everything from the player to the top point."**
 - Whip: **"I like B. BUT that is just how the whip should work with the spiral card".** So the plain Whip stays as it is, and Spiral on a Whip makes the waves.
+- The Katana's storm as built, slower on crowds than the arc: **"Add it as it is"** ("It looks just like the animation. The Katana becomes better against single enemies, and the Scythe is the one for crowds."). Blast, more than twice as strong on it: **"Keep it strong"**.
 - Order: **"All three in a row"**, each into the game as soon as it is done.
 - Enemies and bosses keep today's strikes.
 

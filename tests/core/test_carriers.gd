@@ -22,7 +22,7 @@ func test_every_carrier_is_found_by_its_name() -> void:
 	check(not Carriers.of(&"fissure").works(BEHAVIOURS.NONE), "and no card works on it")
 	check(not Carriers.exists(&"fissure") and not Carriers.exists(&""), "and neither is a carrier")
 	check(Carriers.exists(&"atom"), "an atom is")
-	check_equal(Carriers.ids().size(), 30, "every carrier script in the folder is found, and none of the bases: %s" % [Carriers.ids()])
+	check_equal(Carriers.ids().size(), 31, "every carrier script in the folder is found, and none of the bases: %s" % [Carriers.ids()])
 	var ids: Array[StringName] = Carriers.ids()
 	check(ids.find(&"dash") < ids.find(&"beam") and ids.find(&"beam") < ids.find(&"swing") and ids.find(&"swing") < ids.find(&"hammer"), "the runtime steps a dash's strikes, then beams, swings and slams: %s" % [ids])
 
@@ -48,7 +48,8 @@ func test_every_carrier_card_names_a_carrier_and_every_carrier_has_one() -> void
 		if card is CarrierCard:
 			var carrier_card := card as CarrierCard
 			check(Carriers.ids().has(carrier_card.carrier), "%s names a carrier: %s" % [carrier_card.id, carrier_card.carrier])
-			named[carrier_card.carrier] = true
+			for move: CarrierCard in carrier_card.moves():
+				named[move.carrier] = true
 	# Or what one of a card's becomes with a card on it (a Whip with Spiral).
 	for made: Array in _with_one_card(named.keys(), cards):
 		named[made[1]] = true
@@ -141,11 +142,12 @@ func test_asking_about_one_card_says_what_a_compile_says() -> void:
 	var arena := ArenaScript.new(root)
 	var cards: Array = arena.registry.call("get_all", "spells")
 	# A carrier card of each carrier, to compile on: the card of its id where there is one (a carrier's
-	# id need not be a card's: the Katana's carrier is a swing).
+	# id need not be a card's: the Scythe's carrier is a swing).
 	var card_of: Dictionary[StringName, StringName] = {}
 	for card: Variant in cards:
 		if card is CarrierCard and (card as CarrierCard).carrier != &"":
-			var carrier_card := card as CarrierCard
+			# (As a wizard casts it: what `card_works` answers for.)
+			var carrier_card: CarrierCard = (card as CarrierCard).in_hands(false)
 			if not card_of.has(carrier_card.carrier) or carrier_card.id == carrier_card.carrier:
 				card_of[carrier_card.carrier] = carrier_card.id
 	var asked: int = 0

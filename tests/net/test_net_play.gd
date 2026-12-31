@@ -1025,7 +1025,14 @@ func test_a_fourth_guest_machine_is_not_taken() -> void:
 		joiner.poll()
 		links.append(joiner.link())
 		_steps(2)
-	check_equal((_host.play.session as NetHost).guests.size(), NetHost.GUESTS, "three guest machines are taken")
+	var host: NetHost = _host.play.session as NetHost
+	# It may be one that was here, its old link not known to be lost yet: it has a few seconds to say so.
+	check(host.guests.size() == NetHost.GUESTS + 1 and host.guests[NetHost.GUESTS].only_back, "the fourth is heard only for that")
+	for i in NetPlayScript.PROVE_S * 60 + 5:
+		for heard in NetHost.GUESTS:
+			links[heard].send(NetMessage.of_ping(i))
+		_steps(1)
+	check_equal(host.guests.size(), NetHost.GUESTS, "three guest machines are taken")
 	check(links[0].is_open() and links[1].is_open() and links[2].is_open(), "their links are open")
 	check(not links[3].is_open(), "the fourth's is closed: the host takes three")
 

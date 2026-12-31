@@ -18,20 +18,21 @@ const SPELL_FOLDER: StringName = &"spells"
 var registry: Object = null:
 	set(value):
 		registry = value
-		for kept: Dictionary in _of:
+		for kept: Dictionary in _of + _of_foes:
 			kept.clear()
 
-## The sounds read so far, one dictionary a `Use` (a card's id to its sound).
+## The sounds read so far, one dictionary a `Use` (a card's id to its sound), and a foe's.
 var _of: Array[Dictionary] = [{}, {}, {}, {}, {}]
+var _of_foes: Array[Dictionary] = [{}, {}, {}, {}, {}]
 
 
 ## The sound the card `card` names for `use`: a carrier's `cast_sound`, `hit_sound` or
 ## `held_sound`; an infusion's `cast_hint` (CAST), `held_hint` (HELD), `hit_hint` (HIT), `status_hum`
-## (STATUS) or `lent_chime` (LENT); `&""` for none.
-func sound_of(card: StringName, use: Use) -> StringName:
+## (STATUS) or `lent_chime` (LENT); `&""` for none. `foe`: as a foe casts it (`CarrierCard.in_hands`).
+func sound_of(card: StringName, use: Use, foe: bool = false) -> StringName:
 	if card == &"":
 		return &""
-	var kept: Dictionary = _of[use]
+	var kept: Dictionary = _of_foes[use] if foe else _of[use]
 	var known: Variant = kept.get(card)
 	if known != null:
 		return known as StringName
@@ -39,7 +40,7 @@ func sound_of(card: StringName, use: Use) -> StringName:
 	if registry != null and registry.has_method(&"get_resource"):
 		var resource: Resource = registry.call(&"get_resource", SPELL_FOLDER, card) as Resource
 		if resource is CarrierCard:
-			var carrier: CarrierCard = resource as CarrierCard
+			var carrier: CarrierCard = (resource as CarrierCard).in_hands(foe)
 			match use:
 				Use.CAST:
 					sound = carrier.cast_sound

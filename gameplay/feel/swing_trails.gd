@@ -17,6 +17,7 @@ extends Node2D
 ## a second view of swing rows (`SpellsView.rakes`, a row a rake), drawn in the same batches by their
 ## card's shader (`content/spells/carriers/claws/claws.gdshader`), giving off no motes (each rake's
 ## `shown_cue` has its own), each on screen only RAKE_SECONDS past its rake (its marks fade fast).
+## A flurry's cuts (`SpellsView.cuts`, a row a cut) are drawn the same way, each CUT_SECONDS past its beat.
 ## A trail is known by its key: its row's `born` and which view it came from (`_key`).
 ##
 ## Every trail of one shader is drawn in one batch (the owner, 2026-12-17: "melee trails in one
@@ -63,12 +64,17 @@ const SWING_Z: int = 18
 ## custom data (swing_row.gdshaderinc).
 const STRIDE: int = 16
 
-## The views a trail's swing comes from: the swings', the claws' rakes'.
+## The views a trail's swing comes from: the swings', the claws' rakes', the flurries' cuts'.
 const FROM_SWINGS: int = 0
 const FROM_RAKES: int = 1
+const FROM_CUTS: int = 2
+const VIEWS: int = 3
 ## Seconds a claws' rake's trail stays after its rake ends (its marks' life, and a little:
 ## LINE_LIFE in content/spells/carriers/claws/claws.gdshader).
 const RAKE_SECONDS: float = 0.22
+## Seconds a flurry's cut's trail stays after its beat (its line's life, which its shader counts from where
+## the cut fell: LINE_LIFE in content/spells/carriers/katana/storm.gdshader).
+const CUT_SECONDS: float = 0.36
 
 ## View as a whole: the state walk never enters it (core/sim/README.md).
 const VIEW_ONLY: bool = true
@@ -104,14 +110,16 @@ func _init(mesh: ArrayMesh) -> void:
 ## past its time goes off. `ramp_of` gives the shader's player for an actor (0-3 a hat ramp, -1
 ## the enemy ramp); `glow` is how strongly they glow; `shader_of` the shader a swing of a card id
 ## trails with (its card's `look_shader`, or SHADER; none: SHADER for every swing). `rakes` (the
-## claws' rakes, `SpellsView.rakes`; none when null) are drawn as swings are, giving off no motes.
-func step(swings: SwingView, now: float, ramp_of: Callable, glow: float, births: BirthsScript = null, shader_of: Callable = Callable(), rakes: SwingView = null) -> void:
+## claws' rakes, `SpellsView.rakes`; none when null) and `cuts` (the flurries', `SpellsView.cuts`) are drawn
+## as swings are, giving off no motes.
+func step(swings: SwingView, now: float, ramp_of: Callable, glow: float, births: BirthsScript = null, shader_of: Callable = Callable(), rakes: SwingView = null, cuts: SwingView = null) -> void:
 	if glow != _glow:
 		_glow = glow
 		for batch in _batches:
 			(batch.node.material as ShaderMaterial).set_shader_parameter(&"swing_glow", glow)
 	_show(swings, FROM_SWINGS, TRAIL_SECONDS, now, ramp_of, births, shader_of)
 	_show(rakes, FROM_RAKES, RAKE_SECONDS, now, ramp_of, null, shader_of)
+	_show(cuts, FROM_CUTS, CUT_SECONDS, now, ramp_of, null, shader_of)
 	for slot in _born.size():
 		var batch: int = _batch[slot]
 		if batch < 0:
@@ -163,7 +171,7 @@ func _show(swings: SwingView, from: int, linger: float, now: float, ramp_of: Cal
 
 ## The key of the trail of the swing `born` (0 up) of the view `from` (FROM_*): no two the same.
 static func _key(born: int, from: int) -> int:
-	return born * 2 + from
+	return born * VIEWS + from
 
 
 ## Trails on screen (for tests).

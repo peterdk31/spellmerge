@@ -15,6 +15,7 @@ const ROWS: Dictionary = {
 	&"flail": ["_fl_on", "_fl_born", "_fl_origin", "_fl_dir", "_fl_spell", "_fl_age", "_fl_wind", "_fl_life"],
 	&"hammer": ["_sl_on", "_sl_born", "_sl_origin", "_sl_dir", "_sl_spell", "_sl_age", "_sl_wind", "_sl_life"],
 	&"swing": ["_sw_on", "_sw_born", "_sw_origin", "_sw_dir", "_sw_spell", "_sw_age", "_sw_wind", "_sw_life"],
+	&"flurry": ["_fr_on", "_fr_born", "_fr_origin", "_fr_dir", "_fr_spell", "_fr_age", "_fr_wind", "_fr_life"],
 	&"claws": ["_cl_on", "_cl_born", "_cl_origin", "_cl_dir", "_cl_spell", "_cl_age", "_cl_wind", "_cl_life"],
 }
 ## Each carrier's side its strike turns (`StaffPoses.up_side` of its aim when it keeps none).
@@ -87,7 +88,7 @@ func _cast_until_all(cards: Array, carriers: Array, strikes: int) -> Array:
 			rows.append_array(_rows(carrier))
 		var struck: bool = rows.size() == strikes
 		for row: Array in rows:
-			struck = struck and (row[9] == &"swing" or row[9] == &"claws" or (row[3] as Vector2).is_finite())
+			struck = struck and (row[9] == &"swing" or row[9] == &"flurry" or row[9] == &"claws" or (row[3] as Vector2).is_finite())
 		if struck:
 			return rows
 		_arena.run(STEP)
@@ -193,7 +194,7 @@ func test_the_chakrams_other_rings_have_echoes() -> void:
 func test_the_slams_and_swings_other_blows_have_echoes() -> void:
 	_check_echoes(_cards(&"double", "hammer"), &"hammer", 2)
 	after_each()
-	_check_echoes(_cards(&"triple", "katana"), &"swing", 3)
+	_check_echoes(_cards(&"triple", "katana"), &"flurry", 3)
 	after_each()
 	_check_echoes(_cards(&"plus_two", "scythe"), &"swing", 3)
 
@@ -206,7 +207,7 @@ func test_a_double_of_two_carriers_echoes_each_ones_weapon() -> void:
 	after_each()
 	_check_mixed([&"double", "flail", "hammer"], [&"flail", &"hammer"], 2)
 	after_each()
-	_check_mixed([&"double", "katana", "javelin"], [&"swing", &"javelin"], 2)
+	_check_mixed([&"double", "katana", "javelin"], [&"flurry", &"javelin"], 2)
 	after_each()
 	_check_mixed([&"triple", "javelin", "whip", "javelin"], [&"javelin", &"whip"], 3)
 

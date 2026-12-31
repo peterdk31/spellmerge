@@ -213,7 +213,8 @@ func _discover() -> void:
 	_multicasts.clear()
 	for card: Resource in _registry.call("get_all", &"spells"):
 		if card is CarrierCard:
-			_carrier_cards.append(card as CarrierCard)
+			# (As the wizard who casts it holds it: the Katana's storm, its `wizard_move`.)
+			_carrier_cards.append((card as CarrierCard).in_hands(false))
 		elif card is ModifierBase:
 			_modifiers.append(card as ModifierBase)
 		elif card is TriggerBase:
@@ -452,6 +453,9 @@ static func reach(carrier_card: CarrierCard) -> float:
 			return carrier_card.ray_length * 0.5
 		&"swing":
 			return carrier_card.ray_length * 0.75
+		&"flurry":
+			# In the thick of its patch.
+			return carrier_card.ray_length * 0.45
 		&"claws":
 			# Inside its first rake's reach, so every rake meets it.
 			return carrier_card.ray_length * 0.75

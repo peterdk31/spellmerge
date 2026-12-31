@@ -46,7 +46,8 @@ func _carrier_cards() -> Array[CarrierCard]:
 	var carrier_cards: Array[CarrierCard] = []
 	for card: Resource in _registry.call("get_all", &"spells"):
 		if card is CarrierCard:
-			carrier_cards.append(card as CarrierCard)
+			# (As the wizard who casts it holds it: `CarrierCard.wizard_move`.)
+			carrier_cards.append((card as CarrierCard).in_hands(false))
 	return carrier_cards
 
 

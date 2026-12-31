@@ -85,8 +85,13 @@ func look_shaders(drawer: int) -> Array[Shader]:
 		return found
 	for card: Resource in source.call(&"get_all", &"spells"):
 		var carrier_card := card as CarrierCard
-		if carrier_card != null and carrier_card.look_shader != null and _remember_look(carrier_card) == drawer and not found.has(carrier_card.look_shader):
+		if carrier_card == null:
+			continue
+		if carrier_card.look_shader != null and _remember_look(carrier_card) == drawer and not found.has(carrier_card.look_shader):
 			found.append(carrier_card.look_shader)
+		var move: CarrierCard = carrier_card.wizard_move
+		if move != null and move.look_shader != null and Carriers.of(move.carrier).look_drawer() == drawer and not found.has(move.look_shader):
+			found.append(move.look_shader)
 	return found
 
 
@@ -196,6 +201,12 @@ static func _shot_mesh(drawer: int) -> int:
 	return Runtime.NO_SHOT_MESH
 
 
+## The card `id` as a player casts it (`CarrierCard.in_hands`): what the builder shows and asks is a wizard's.
+func _in_hand(id: StringName) -> SpellComponent:
+	var card: SpellComponent = _component(id)
+	return (card as CarrierCard).in_hands(false) if card is CarrierCard else card
+
+
 ## True when the card `card_id` does something on the carrier `carrier` (`CarrierCard.carrier`, or a
 ## carrier card's id, answered for that card: Sniper on a Scythe does nothing) on its own: for the
 ## builder, a reward screen or a bot, before the card is placed (`StaffCompiler.card_works`). False
@@ -204,7 +215,7 @@ func card_works(card_id: StringName, carrier: StringName) -> bool:
 	var card: SpellComponent = _component(card_id)
 	if card == null:
 		return false
-	var carrier_card := _component(carrier) as CarrierCard
+	var carrier_card := _in_hand(carrier) as CarrierCard
 	if carrier_card != null and carrier_card.carrier != &"":
 		return StaffCompiler.card_works(card, carrier_card.carrier, carrier_card)
 	return StaffCompiler.card_works(card, carrier)
@@ -376,7 +387,7 @@ func component_icon_for(id: StringName, side: float) -> Texture2D:
 ## (run loop RL6a): its numbers as that level compiles them (`CardLevels.leveled`).
 func component_stats(id: StringName, level: int = CardLevels.FIRST) -> PackedStringArray:
 	var out := PackedStringArray()
-	var component: SpellComponent = CardLevels.leveled(_component(id), level)
+	var component: SpellComponent = CardLevels.leveled(_in_hand(id), level)
 	if component is CarrierCard:
 		var carrier_card: CarrierCard = component
 		var hits: int = maxi(carrier_card.shots, 1) * Carriers.of(carrier_card.carrier).hits_per_target(carrier_card.lifetime)

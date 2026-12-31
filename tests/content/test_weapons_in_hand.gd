@@ -44,14 +44,19 @@ func test_a_foes_weapon_is_as_its_card_says() -> void:
 		var foes: CompiledSpell = _spell([card.id], true)
 		var ours: CompiledSpell = _spell([card.id], false)
 		check(is_equal_approx(foes.ray_length, card.ray_length) and foes.hit.stagger == 1.0, "a foe's %s has its card's reach and fills a meter by its damage" % card.id)
-		check(is_equal_approx(ours.ray_length, card.ray_length * card.wizard_reach) and is_equal_approx(ours.hit.stagger, card.wizard_stagger), "a wizard's %s has its own" % card.id)
-		check_equal(ours.hit.damage, foes.hit.damage, "%s: the same damage for both" % card.id)
+		check_equal(foes.carrier, card.carrier, "a foe's %s is its card's own carrier" % card.id)
+		var move: CarrierCard = card.in_hands(false)
+		check(is_equal_approx(ours.ray_length, move.ray_length * move.wizard_reach) and is_equal_approx(ours.hit.stagger, move.wizard_stagger), "a wizard's %s has its own" % card.id)
+		check_equal(ours.carrier, move.carrier, "a wizard's %s is its move's carrier" % card.id)
+		# (A burst of small cuts, `Carrier.burst_hits`, lands about four of its five on a body in the thick of it.)
+		var whole: float = ours.hit.damage * Carriers.of(ours.carrier).burst_hits()
+		check(whole >= foes.hit.damage and whole <= foes.hit.damage * 1.2, "%s: about the same damage for both (%.2f, %.2f)" % [card.id, whole, foes.hit.damage])
 
 
 func test_a_wizards_weapon_reaches_a_foe_from_where_the_foe_reaches_it() -> void:
 	for card: CarrierCard in _weapons():
 		if not LANDS.has(card.id):
-			var reach: float = Carriers.of(card.carrier).reach_of(_spell([card.id], false))
+			var reach: float = Carriers.of(card.in_hands(false).carrier).reach_of(_spell([card.id], false))
 			check(reach >= FOES_REACH, "a %s reaches %.0f px, a foe's Katana %.0f" % [card.id, reach, FOES_REACH])
 
 
@@ -59,7 +64,7 @@ func test_one_blow_with_two_found_cards_breaks_a_strong_foes_strike() -> void:
 	var mark: float = RULES.kind_of(&"enemy").mark_share * STRONG
 	for card: CarrierCard in _weapons():
 		var spell: CompiledSpell = _spell(FOUND + ([card.id] as Array[StringName]), false)
-		var fills: float = spell.hit.damage * spell.hit.stagger * float(spell.shots) * (CarrierClaws.RAKES if card.carrier == &"claws" else 1)
+		var fills: float = spell.hit.damage * spell.hit.stagger * float(spell.shots) * (CarrierClaws.RAKES if card.carrier == &"claws" else Carriers.of(spell.carrier).burst_hits())
 		check(fills >= mark, "a %s fills %.0f of the %.0f that break it" % [card.id, fills, mark])
 
 

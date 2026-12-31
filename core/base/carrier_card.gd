@@ -67,6 +67,13 @@ const POSE_RANGES: Dictionary = {
 ## a weapon may serve a player better and be no harder to face.
 @export var wizard_reach: float = 1.0
 @export var wizard_stagger: float = 1.0
+## In a wizard's hands (their souls' and copies' too): this card is cast as this one instead, whole: another
+## carrier with its own numbers, looks and sounds (null: as it is). It is the same card to the player, so its `id`
+## and `display_name` are this card's (`move_problems`); its name, text, icon and place in the pools are this card's. A foe
+## with the card, or that copies it, keeps the card as it is. Whoever reads the card's numbers asks
+## `in_hands` for the one meant. Its cues are this card's too: Feel and the hit stop find them by the card's id alone.
+## Written in this card's own `.tres`, as a sub-resource.
+@export var wizard_move: CarrierCard = null
 ## Seconds a cast of it winds up before it leaves (docs/milestones/cast-timing.md): the staff's
 ## pose winds, the aim follows the caster, then the carrier leaves and strikes at once. A swing
 ## leans back, a slam rises; most carriers have none. A payload winds up where its trigger fired.
@@ -219,6 +226,36 @@ var _renamed: PackedStringArray = PackedStringArray()
 
 func kind() -> StringName:
 	return &"carrier"
+
+
+## This card as whoever holds it casts it: its `wizard_move` for a wizard, itself for a foe (`foe`) or
+## when it has none.
+func in_hands(foe: bool) -> CarrierCard:
+	return self if foe or wizard_move == null else wizard_move
+
+
+## Every way this card is cast (`in_hands`): itself, and its `wizard_move` when it has one. For what
+## reads all its looks and sounds before play.
+func moves() -> Array[CarrierCard]:
+	var out: Array[CarrierCard] = [self]
+	if wizard_move != null:
+		out.append(wizard_move)
+	return out
+
+
+## What is wrong with its `wizard_move` as this card's own, one line each: another `id` or
+## `display_name`, other cues, or a move with a move.
+func move_problems() -> PackedStringArray:
+	var found := PackedStringArray()
+	if wizard_move == null:
+		return found
+	if wizard_move.id != id or wizard_move.display_name != display_name:
+		found.append("wizard_move: it is the same card, so its `id` and `display_name` are this card's ('%s', '%s')." % [id, display_name])
+	if [wizard_move.cast_cue, wizard_move.shown_cue, wizard_move.impact_cue, wizard_move.end_cue, wizard_move.wind_cue, wizard_move.wind_look, wizard_move.expire_cue] != [cast_cue, shown_cue, impact_cue, end_cue, wind_cue, wind_look, expire_cue]:
+		found.append("wizard_move: its cues are this card's (looks find them by the card's id).")
+	if wizard_move.wizard_move != null:
+		found.append("wizard_move: a move has no move of its own.")
+	return found
 
 
 ## A field this card's `.tres` sets that no longer exists: `shot_shader`, renamed `look_shader`

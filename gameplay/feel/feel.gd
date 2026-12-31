@@ -306,7 +306,7 @@ const WALL_SPOT: float = 16.0
 const HIT_SOUNDS_PER_FRAME: int = 4
 ## The hit kinds a carrier's own hit sound plays for (`CarrierCard.hit_sound`: a shot, a ray, a sweep,
 ## a slam's wave and a pulse's ring); the rest keep their kind's.
-const CARD_SOUND_KINDS: Array[StringName] = [&"shot", &"ray", &"swing", &"burst"]
+const CARD_SOUND_KINDS: Array[StringName] = [&"shot", &"ray", &"swing", &"cut", &"burst"]
 ## The quietest a dissolving beam's hum plays (decibels), before it ends.
 const BEAM_FADE_FLOOR: float = -24.0
 ## Room for sprites reacting to a hit made at first; every hit sprite flashes (owner,
@@ -2063,7 +2063,7 @@ func step(real_delta: float) -> void:
 	# What Feel draws of the spell runtime's live state, asked of its view (core/spells/spells_view.gd).
 	var seen: SpellsView = SpellsView.of(spells)
 	if _swing_trails != null:
-		_swing_trails.step(seen.swings() if seen != null else null, _clock, _job_beams._swing_ramp, preset.beam_alpha, _spectacle.births if _spectacle.motes_on() else null, _job_beams._swing_shader_of, seen.rakes() if seen != null else null)
+		_swing_trails.step(seen.swings() if seen != null else null, _clock, _job_beams._swing_ramp, preset.beam_alpha, _spectacle.births if _spectacle.motes_on() else null, _job_beams._swing_shader_of, seen.rakes() if seen != null else null, seen.cuts() if seen != null else null)
 	if _stand_ins != null:
 		_stand_ins.step(seen.stand_ins() if seen != null else null, _actor_table(), real_delta)
 	if _spectacle.motes_on():

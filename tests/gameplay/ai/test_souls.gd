@@ -904,8 +904,8 @@ func test_a_souls_slam_shows_its_hammer_and_its_swing_sweeps() -> void:
 	var most: int = 0
 	for id: int in swung:
 		most = maxi(most, (swung[id] as Array).size())
-	# A 120° sweep and its lean pass through seven or more of the sixteen columns off its aim.
-	check(most >= 6, "a soul's swing sweeps its head through the columns (%d seen)" % most)
+	# (Its katana flicks to and fro with its storm of cuts, about half as far round as the arc swept.)
+	check(most >= 4, "a soul's katana turns its head through the columns (%d seen)" % most)
 
 
 ## Its holder turned into a sheep (the Polymorph card), a soul casts nothing of its staff; and casts on after.

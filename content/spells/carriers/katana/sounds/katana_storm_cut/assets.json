@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/katana/sounds/katana_storm_cut/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/katana/sounds/katana_storm_cut/katana_storm_cut.sound.json",
+			"recipe_hash": "sha256:d2cc5ec887fa2755a23237e5e4adc85e09150a7133efcc9ace6626fb2a0ca652",
+			"audio_hash": "sha256:55f24543604c1ba534426c463fd0d26fd9351a5c39272f6966596638db618b43",
+			"loudness": -38.0,
+			"peak": -16.7
+		},
+		{
+			"path": "content/spells/carriers/katana/sounds/katana_storm_cut/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/katana/sounds/katana_storm_cut/katana_storm_cut.sound.json",
+			"recipe_hash": "sha256:d2cc5ec887fa2755a23237e5e4adc85e09150a7133efcc9ace6626fb2a0ca652",
+			"audio_hash": "sha256:96798c4ae627462303212f7f9b15e3be2ddfce76acc043c119ea631f97b3a527",
+			"loudness": -38.0,
+			"peak": -15.5
+		},
+		{
+			"path": "content/spells/carriers/katana/sounds/katana_storm_cut/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/katana/sounds/katana_storm_cut/katana_storm_cut.sound.json",
+			"recipe_hash": "sha256:d2cc5ec887fa2755a23237e5e4adc85e09150a7133efcc9ace6626fb2a0ca652",
+			"audio_hash": "sha256:bdb5cba208cac72642f0466544fa70a16c821f9b61d016d6385837237c5c7c29",
+			"loudness": -38.0,
+			"peak": -17.1
+		},
+		{
+			"path": "content/spells/carriers/katana/sounds/katana_storm_cut/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/katana/sounds/katana_storm_cut/katana_storm_cut.sound.json",
+			"recipe_hash": "sha256:d2cc5ec887fa2755a23237e5e4adc85e09150a7133efcc9ace6626fb2a0ca652",
+			"audio_hash": "sha256:8de3f67da4b85e86b1e5d69a56767cb80dd9e208c28fa223b0fbba323f103262",
+			"loudness": -38.0,
+			"peak": -16.0
+		}
+	]
+}

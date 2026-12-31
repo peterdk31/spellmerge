@@ -15,9 +15,8 @@ const SIDE: int = 60
 const AHEAD: Rect2 = Rect2(48.0, -64.0, 32.0, 128.0)
 const UNDER: Rect2 = Rect2(-32.0, -32.0, 48.0, 64.0)
 const EVERYWHERE: Rect2 = Rect2(-320.0, -320.0, 960.0, 960.0)
-## The carriers that hurt nothing in this row: an Atom's hits are each less than a point of harm (it is asked
-## below by its chill), a Bell's only once it is struck, the rest move their caster or stand for others (each has a test of its own here).
-const NO_HARM: Array[String] = ["atom", "bell", "burrow", "dash", "field", "leap", "portal", "teleport"]
+## The carriers that hurt nothing in this row: a Bell's hits come only once it is struck, the rest move their caster or stand for others (each has a test of its own here).
+const NO_HARM: Array[String] = ["bell", "burrow", "dash", "field", "leap", "portal", "teleport"]
 const CHILL: StringName = &"chill"
 const BURN: StringName = &"burn"
 
@@ -179,7 +178,8 @@ func test_every_carrier_takes_it() -> void:
 		var lost: int = 0
 		var chilled: int = 0
 		for imp in imps:
-			lost += 1 if _arena.lost(imp) > 0 else 0
+			# (By its health itself: one cut of a storm takes less than a whole point.)
+			lost += 1 if _arena.combat.health_of(imp) < ArenaScript.IMP_HEALTH else 0
 			chilled += 1 if _arena.was_given(imp, CHILL) else 0
 		if lost == 0:
 			idle.append(id)

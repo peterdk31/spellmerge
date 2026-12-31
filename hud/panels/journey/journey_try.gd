@@ -36,6 +36,7 @@ func rows() -> Array[Dictionary]:
 func pick(id: StringName) -> bool:
 	if id == STYLE:
 		JourneyStyles.pin_next(screen.settings)
+		screen.prepare()
 		return false
 	if id == STAFFS:
 		staffs = staffs % MOST_STAFFS + 1

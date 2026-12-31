@@ -5,7 +5,9 @@ extends "res://tests/support/screenshot.gd"
 ## round them is taken from the draw back on, one frame after another, top to bottom, two columns:
 ## the spear drawn back, the lunge through the row, each husk flashing as the point passes it, near
 ## to far, the beat held, and the last one driven back. `javelin_lunge` is that strip;
-## `javelin_spear_6x` the spear whole at the end of its lunge.
+## `javelin_spear_6x` the spear whole, drawn out to the end of its reach from a wizard who stays where they
+## are (the owner, 2026-12-31: "Yes, full length"); `javelin_spear_long` one with Reach and Bigger, as
+## long as its longer lane.
 
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
 const DUMMY := preload("res://content/enemies/bone_husk/bone_husk.tres")
@@ -16,6 +18,10 @@ const FRAMES: int = 24
 const ROWS: int = 12
 ## The frame after the cast the spear is whole and out, for the close shot.
 const LUNGE_FRAME: int = 17
+## How far short of that wall the wizard stands for the longer spear.
+const LONG_BACK: float = 230.0
+## How many times further apart the row stands for it.
+const LONG_SPREAD: float = 1.8
 ## Where the wizard stands short of the wall to their right, and the husks from the wizard's hand,
 ## in pixels: touching, halfway, at the point, and one beside the row.
 const WIZARD_BACK: float = 130.0
@@ -92,10 +98,23 @@ func take() -> void:
 	for frame in LUNGE_FRAME:
 		await physics_frame
 	await snap(at + Vector2(36.0, -10.0), "javelin_spear_6x", Vector2i(60, 24), 6)
+	# And one its cards made longer and bigger, the row spread along it.
+	await settle(60)
+	var long_at: Vector2 = wall - Vector2(LONG_BACK, 0.0)
+	var long_cards: Array[StringName] = [&"reach", &"bigger", &"javelin"]
+	spells.call("install_staff", wizard.id, 3, spells.call("compile_staff", long_cards, STAFF))
+	_stand(wizard, long_at, LONG_SPREAD)
+	await settle(40)
+	_stand(wizard, long_at, LONG_SPREAD)
+	spells.call("cast_staff", wizard.id, 3, wizard.aim_pivot(), Vector2.RIGHT, 100.0)
+	for frame in LUNGE_FRAME:
+		await physics_frame
+	await snap(long_at + Vector2(72.0, -10.0), "javelin_spear_long", Vector2i(110, 30), 4)
 
 
-## The wizard at `at` and each husk at its place from the wizard's hand (its hit shape's middle there).
-func _stand(wizard: Actor, at: Vector2) -> void:
+## The wizard at `at` and each husk at its place, `spread` times as far, from the wizard's hand (its hit
+## shape's middle there).
+func _stand(wizard: Actor, at: Vector2, spread: float = 1.0) -> void:
 	Actor.set_place_of(wizard, at)
 	for i in HUSKS.size():
-		_husks[i].set_place(wizard.aim_pivot() + HUSKS[i] - _husks[i].body_offset)
+		_husks[i].set_place(wizard.aim_pivot() + HUSKS[i] * spread - _husks[i].body_offset)

@@ -251,7 +251,7 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	# A chamber run's map is one map of rooms and doors; any other run's is its world, played whole as one
 	# map (`_made_world`).
 	var resumed: BiomeMap = _resumed_map(sim.resumes, chambers, played, shapes)
-	var ahead: WorldMap = _ahead.take(run_id, sim, players) if not chambers and sim.resumes == null else null
+	var ahead: WorldAhead.Job = _ahead.take(run_id, sim, players) if sim.resumes == null else null
 	# Another's, or none: what was made for a run that never came is wanted no more.
 	_ahead.give_up()
 	if sim.resumes != null and resumed == null:
@@ -259,10 +259,12 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 		sim.resumes.moved = true
 	var world: WorldMap = null
 	if not chambers:
-		world = _made_world(played, content, shapes, sim, players, ahead) if resumed == null else WorldMap.apart(resumed)
+		world = _made_world(played, content, shapes, sim, players, ahead.world if ahead != null else null) if resumed == null else WorldMap.apart(resumed)
 	var made: BiomeMap = resumed
-	if made == null:
-		made = ChamberGenerator.generate(played, content, shapes, sim, players) if chambers else world.combined()
+	if made == null and chambers:
+		made = ahead.chambers if ahead != null else ChamberGenerator.generate(played, content, shapes, sim, players)
+	elif made == null:
+		made = world.combined()
 	if made == null or not made.is_made():
 		push_warning("Run: no map for the run '%s': %s" % [run_id, "; ".join(world.not_made if world != null else made.not_made)])
 		return
@@ -434,7 +436,7 @@ func _make_ahead() -> void:
 	var run_id: StringName = _foreseen_run
 	var players: int = _foreseen_players
 	var definition: RunDefinition = registry.get_resource(RUN_FOLDER, run_id) as RunDefinition if registry != null else null
-	if definition == null or definition.is_chambers() or frames == null or not WorldAhead.can():
+	if definition == null or frames == null or not WorldAhead.can():
 		_ahead.give_up()
 		return
 	var sim: SimApart = SimApart.of_seed(frames.seed_ahead())

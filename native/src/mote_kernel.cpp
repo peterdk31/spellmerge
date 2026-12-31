@@ -162,6 +162,7 @@ MoteKernel::MoteKernel() {
 	_make_feel_names();
 	_make_wisp_names();
 	_make_saw_names();
+	_make_pulse_names();
 	_make_portal_names();
 	_make_beam_names();
 	_make_hole_names();
@@ -177,6 +178,7 @@ void MoteKernel::free_names() {
 	_free_feel_names();
 	_free_wisp_names();
 	_free_saw_names();
+	_free_pulse_names();
 	_free_portal_names();
 	_free_beam_names();
 	_free_hole_names();
@@ -852,6 +854,7 @@ void MoteKernel::_bind_methods() {
 	_bind_feel_methods();
 	_bind_wisp_methods();
 	_bind_saw_methods();
+	_bind_pulse_methods();
 	_bind_portal_methods();
 	_bind_beam_methods();
 	_bind_hole_methods();

@@ -339,6 +339,14 @@ func fit_room(room: Rect2) -> void:
 		material.set_shader_parameter(&"clock", rings.clock)
 
 
+## Whether the mask lies on the hub's floor: the room's box is the floor with one margin all round
+## (`Flow.PROJECTILE_MARGIN`). On a landing's first frame the box may still be the one a new projectile
+## manager starts with, no room's, and the mask lies elsewhere for that frame.
+func is_fitted() -> bool:
+	var spare: Vector2 = _room.size - floor_rect.size
+	return detail > 0 and spare.x >= 0.0 and is_equal_approx(spare.x, spare.y)
+
+
 ## The mask at `at_detail` (1 or 2) on the sprite, at the floor's place and size (for tests too).
 func fit_detail(at_detail: int) -> void:
 	detail = at_detail
@@ -362,7 +370,7 @@ func fit_detail(at_detail: int) -> void:
 
 ## The place's rune drawn within an art pixel of world point `at`: its middle (world) and its family
 ## (FieldLook.FAMILIES' index) as x, y and z; z is -1 where none is. Read from the mask's picture, kept
-## once read (the hub's rune chimes, hub awakening HA7, `hub_sound.gd`).
+## once read (the hub's rune chimes, hub awakening HA7, `hub_sound.gd`) until let go (`let_mask_go`: it is 14 MB).
 func rune_near(at: Vector2) -> Vector3:
 	if _mask == null or detail <= 0:
 		return Vector3(0.0, 0.0, -1.0)
@@ -386,6 +394,11 @@ func rune_near(at: Vector2) -> Vector3:
 			var middle: Vector2 = floor_rect.position + (Vector2(anchor) + Vector2.ONE * float(RUNE_BOX[mini(detail, 2)]) * 0.5) / float(detail)
 			return Vector3(middle.x, middle.y, float(FieldLook.family_of(grey)))
 	return Vector3(0.0, 0.0, -1.0)
+
+
+## The mask's picture kept for `rune_near` let go: every rune asked for is found.
+func let_mask_go() -> void:
+	_mask_bytes = PackedByteArray()
 
 
 ## The guide's live ring this frame (of the highest level, its widest), its tail as it ends, and the

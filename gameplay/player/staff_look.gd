@@ -1010,7 +1010,8 @@ static func tip_of(column: int, reach: float) -> Vector2:
 ## (`StaffForms.contact`: the tip, the middle of the hammer head's striking end, the spear's point) lies on the point its carrier
 ## strikes (`Spells.poses().staff_land_point`, from the hand): a slam's hammer comes down on its impact
 ## whichever way it faces. A grown weapon reaches it by its longer haft, its body landing where a
-## plain one's does (`StaffForms.weapon_tip`, `_drawn_longer`). `at` as it is while its carrier strikes no point.
+## plain one's does (`StaffForms.weapon_tip`, `_drawn_longer`); a wizard's spear from a body that stays
+## (`StaffPoses.staff_land_grip`). `at` as it is while its carrier strikes no point.
 func _landed(at: Vector2) -> Vector2:
 	_drawn_longer = Vector2.ZERO
 	var poses: StaffPoses = actor.spells.view.poses if actor.spells != null else null
@@ -1021,9 +1022,10 @@ func _landed(at: Vector2) -> Vector2:
 	_drawn_form = Vector2(_form_amount(poses), _form_size(poses))
 	var point: Vector2 = poses.staff_land_point(actor.id)
 	var tip: Vector2 = _tip_from_grip(direction()) * pose_scale()
-	var weapon: Vector2 = StaffForms.weapon_tip(point, poses.staff_land_plain(actor.id), _drawn_form_id, tip, _drawn_form)
+	var grip: Vector2 = poses.staff_land_grip(actor.id)
+	var weapon: Vector2 = StaffForms.weapon_tip(point, poses.staff_land_plain(actor.id), _drawn_form_id, tip, _drawn_form, grip)
 	_drawn_longer = StaffForms.drawn_tip(tip, weapon, land) - tip
-	return StaffForms.landed_at(at, actor.hand_offset, land, point, _drawn_form_id, tip, weapon, _drawn_form)
+	return StaffForms.landed_at(at, actor.hand_offset, land, point, _drawn_form_id, tip, weapon, _drawn_form, grip)
 
 
 ## Where the drawn point that strikes is, in the world: the tip (`tip_position`), or while the

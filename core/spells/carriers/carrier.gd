@@ -50,6 +50,19 @@ func numbers_with_cards() -> Dictionary:
 	return {}
 
 
+## The carrier a card of this one fires with `modifiers` on it (`StaffCompiler`, before it asks which of them work), cast by
+## a foe when `foe`: itself, but where a card makes another kind of thing of it, with tags, numbers and rows of its own (a
+## whip with Spiral).
+func with_cards(_modifiers: Array[ModifierBase], _foe: bool) -> Carrier:
+	return self
+
+
+## Its last word on `spell` as it is compiled, once its cards' numbers and its plain `hit` are in and before anything is
+## made from those (its heal, its echo's, its blast's hits). Nothing by default.
+func settle(_spell: CompiledSpell) -> void:
+	pass
+
+
 ## True when its shield stops only the shots that touch it (a bolt, a wall, a swing, a ring), so a
 ## deflect on it turns every such shot first and outruns the shield (`StaffCompiler._shield_outrun`),
 ## and with a shield or a deflect the AI reads it as blocking (`CastSense.blocks`).
@@ -758,6 +771,14 @@ func burst_past(_spell: CompiledSpell) -> float:
 ## off its aim gives its own.
 func strike_point(spell: CompiledSpell, aim: Vector2) -> Vector2:
 	return aim * spell.ray_length if strikes_point() else Vector2.INF
+
+
+## Where the grip of the staff that strikes `point` (from the hand, as `strike_point`) with a cast of
+## `spell` is drawn, from the hand: its caster's body stays there and its weapon is drawn out from it to
+## the point (`StaffForms.weapon_tip`). INF for a carrier whose staff's body goes toward the point with
+## its weapon. Drawing only.
+func grip_at(_spell: CompiledSpell, _point: Vector2) -> Vector2:
+	return Vector2.INF
 
 
 ## Where what it does from `from` to `to` comes to: there, or at the first wall. What it strikes, its staff's animation and

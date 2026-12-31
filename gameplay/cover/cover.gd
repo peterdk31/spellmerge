@@ -304,7 +304,8 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 			_rooms[other].unbind()
 			_rooms[other].flush(events, other)
 		_buckets_due = true
-	_lay_piece(room_id, number, layout_root)
+	# A slice of its own in a run's start, as long as all else that is made of a piece.
+	TreeLater.add_slice(_lay_piece.bind(room_id, number, layout_root))
 
 
 ## A piece laid again round the players (open-world OW10a, `piece_laid`): its cover bound again from

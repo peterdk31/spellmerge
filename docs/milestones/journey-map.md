@@ -75,4 +75,26 @@ Measured on the web build in Chrome on a 4-core cloud machine without a GPU (202
 
 The game's picture is 1280 x 720 whatever the screen, so a 4K window costs these shaders no more. **Not measured:** the drawing itself on a real graphics card.
 
+### At a run's start
+
+The owner, 2026-12-31: "When the map zoomed out, the framerate dropped significantly. Also there was a loading bar for a second or so, before the map was shown." The whole world is made in the same frames, and at a loading screen's share of each. So:
+
+- **The world gives way to the picture** (`TreeLater.Picture`, said by the journey's screen each frame, heard by the Tick between two slices): while the party walks a frame gives it 3 ms (`Tick.MOVING_SLICE_USEC`) and no part known to be long (`TreeLater.heavy`); while all of the picture moves (it draws back) nothing at all; standing, a loading screen's share as before. A piece's ground cover is a slice of its own now, so that none is as long. When the world is made, never what: the same start on every machine.
+- **Its pictures are there before the press**: loaded on the loader's threads as the hub stands with a run of rooms chosen (`run_foreseen`), or as the party gathers for a saved one (`saved_run_foreseen`). That is 8 MB (the painting) or 11 MB (the wizard's map) of video memory in the hub. The style is the one whose turn comes; the turn is taken only as the run begins.
+- **The run's map is made ahead** too, on the worker that makes a world (`WorldAhead`): it was most of the wait.
+- **The loading screen says nothing before a journey** for its first second (`is_quiet`): only its colour.
+
+The same machine and web build, one player, one start each (the drawing itself again counted, not made):
+
+| | Painting, before | after | Wizard's map, before | after |
+| --- | --- | --- | --- | --- |
+| The picture drawing back: a frame's work, median, longest | 28.5 ms, 95 ms | 3.3 ms, 4.6 ms | 58.8 ms, 137 ms | 2.9 ms, 3.7 ms |
+| Frames over 25 ms in it | 32 of 34 | 0 of 69 | 20 of 31 | 0 of 68 |
+| The party walking: median, 95th percentile | 28.1 ms, 46 ms | 14.3 ms, 24 ms | 27.7 ms, 45 ms | 10.3 ms, 22 ms |
+| From the press to the picture (1.2 s of it the party rising) | 2.5 s | 2.3 s | 2.7 s | 2.1 s |
+| The loading bar before it | 0.36 s | none | 0.52 s | none |
+| From the press to the run's first tick | 9.5 s | 12.6 s | 8.6 s | 10.8 s |
+
+The last row is the price: what the walk no longer hides comes after it, under the picture standing whole, where single frames still take 100 to 350 ms. **Not measured:** a real graphics card. If the picture stutters on one as it draws back, the developer menu tells which it is (Tools, Journey, A run's start): that shows the same way with no world being made. **A saved run gone on with** is not in the table: its world is laid in one piece before the picture shows (as before), in the dark; its first looks wait until the picture has drawn back a little.
+
 Whose staffs are drawn: Flow says them with `journey_opened` (each seat's first in hand), so the picture shows the party's own at a run's start too, where no wizard stands yet.

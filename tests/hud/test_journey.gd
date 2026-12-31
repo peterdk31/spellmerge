@@ -43,6 +43,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	TreeLater.picture = TreeLater.Picture.STANDS
 	DirAccess.remove_absolute(PATH)
 
 
@@ -297,6 +298,95 @@ func test_a_run_s_world_waits_behind_the_first_walk() -> void:
 	check_equal(_screen.phase, JourneyScreen.Phase.DARK, "dark as long as the loading screen is there")
 	_loading_up = false
 	_step_until(_in_phase(JourneyScreen.Phase.HIDDEN))
+
+
+## The owner, 2026-12-31: "there was a loading bar for a second or so, before the map was shown". Its pictures were only
+## asked for once the run had begun.
+func test_its_pictures_are_there_before_the_run_begins() -> void:
+	for saved: bool in [false, true]:
+		_made()
+		if saved:
+			_bus.saved_run_foreseen.emit(&"chambers")
+		else:
+			_bus.run_foreseen.emit(&"chambers", 1)
+		check(_screen.is_due(), "a run of rooms: its journey is what shows first")
+		check_equal(String(_settings().get_setting(JourneyStyles.LAST_KEY, "")), "ink" if saved else "", "no turn is taken yet")
+		_step_until(func() -> bool: return _screen._pictures.is_ready())
+		var held: Array[String] = _screen._pictures.held.keys()
+		check(not held.is_empty(), "loaded ahead")
+		_loading_up = true
+		_bus.journey_opened.emit(_run_places(), 0 if saved else -1, 0, true, [] as Array[StringName])
+		var frames: int = _step_until(_in_phase(JourneyScreen.Phase.SHOWN))
+		check(frames <= ceili(JourneyScreen.CURTAIN_TIME / FRAME) + 1, "shown as soon as the curtain is down (%d frames)" % frames)
+		check_equal(_screen._pictures.held.keys(), held, "in the very style they were loaded for")
+		check(not _screen.is_due(), "and no longer due")
+		_settings().set_setting(JourneyStyles.LAST_KEY, "ink")
+
+
+## A saved run goes on in one piece: its journey is told, and only then the loading screen comes.
+func test_a_saved_run_shows_no_loading_bar_first() -> void:
+	_made()
+	var loading := LoadingScript.new()
+	loading.events = _bus
+	loading.is_quiet = _screen.is_due
+	root.add_child(own(loading))
+	loading.set_process(false)
+	_bus.saved_run_foreseen.emit(&"chambers")
+	_bus.journey_opened.emit(_run_places(), 0, 0, true, [] as Array[StringName])
+	_bus.world_waiting_changed.emit(true)
+	check(loading.visible, "it is there")
+	check_equal(loading._words.modulate.a, 0.0, "and says nothing")
+	_loading_up = true
+	_step_until(_in_phase(JourneyScreen.Phase.SHOWN))
+	_screen.step(FRAME)
+	check_equal(TreeLater.picture, TreeLater.Picture.SWEEPS, "the picture draws back a little: the frame is its own")
+	var zoom: float = 0.0
+	while TreeLater.picture == TreeLater.Picture.SWEEPS:
+		_screen.step(FRAME)
+		zoom = _screen.view.zoom
+	check_equal(zoom, 1.0, "to its end")
+
+
+func test_a_run_without_a_journey_loads_none_and_none_stay_for_it() -> void:
+	_made()
+	_bus.run_foreseen.emit(&"chambers", 1)
+	_step_until(func() -> bool: return _screen._pictures.is_ready())
+	_bus.run_foreseen.emit(&"crypt", 1)
+	check(not _screen.is_due() and _screen._pictures.held.is_empty(), "the switch chose another run: let go")
+	_bus.saved_run_foreseen.emit(&"chambers")
+	_bus.saved_run_foreseen.emit(&"")
+	check(not _screen.is_due(), "back from the party screen: none comes")
+
+
+## The owner, 2026-12-31: "When the map zoomed out, the framerate dropped significantly." The world was made in the same
+## frames, at a loading screen's share of each.
+func test_the_world_made_behind_it_gives_way_while_the_picture_moves() -> void:
+	_made()
+	_loading_up = true
+	_bus.journey_opened.emit(_run_places(), -1, 0, true, [] as Array[StringName])
+	_screen.step(FRAME)
+	check_equal(TreeLater.picture, TreeLater.Picture.MOVES, "the curtain comes down")
+	_step_until(_in_phase(JourneyScreen.Phase.SHOWN))
+	var zoom: float = _screen.view.zoom
+	var foot: Vector2 = _screen.view.staffs[0].foot
+	for frame in LONG:
+		_screen.step(FRAME)
+		if not is_equal_approx(_screen.view.zoom, zoom):
+			check_equal(TreeLater.picture, TreeLater.Picture.SWEEPS, "drawn back: the frame is the picture's alone (zoom %.3f)" % zoom)
+		elif _screen.view.staffs[0].foot != foot:
+			check_equal(TreeLater.picture, TreeLater.Picture.MOVES, "walking")
+		zoom = _screen.view.zoom
+		foot = _screen.view.staffs[0].foot
+	check_equal(zoom, 1.0, "drawn back whole")
+	check_equal(TreeLater.picture, TreeLater.Picture.STANDS, "it stands: the world has the frame")
+	_screen.is_held = func() -> bool: return true
+	_screen.step(FRAME)
+	check_equal(TreeLater.picture, TreeLater.Picture.STANDS, "held still by the pause menu")
+	_screen.is_held = func() -> bool: return false
+	_screen.clear()
+	_bus.journey_opened.emit(_run_places(), 0, 1, true, [] as Array[StringName])
+	_step_until(_in_phase(JourneyScreen.Phase.SHOWN))
+	check_equal(TreeLater.picture, TreeLater.Picture.STANDS, "between two places nothing is made in slices")
 
 
 func test_a_run_s_start_shows_the_staffs_the_party_brings() -> void:

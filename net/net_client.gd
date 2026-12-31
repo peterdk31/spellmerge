@@ -78,6 +78,10 @@ const COMING_USEC: int = 40000
 const READ_USEC: int = 12000
 ## A machine that has not caught up on the run it joined after this long is too slow for it, and lets it go.
 const HERE_MS: int = 60000
+## Unless it still gains on the run: as many ticks fewer to go as LEAST_GAIN every GAIN_MS, and for LATEST_MS at most.
+const GAIN_MS: int = 10000
+const LEAST_GAIN: int = 60
+const LATEST_MS: int = 180000
 ## The most recordings of the host's that wait to be played (it began its run anew while this
 ## machine was still behind).
 const MAX_NEXTS: int = 4
@@ -168,6 +172,11 @@ var _arriving: Replay = null
 var _here: bool = false
 var _came: float = 0.0
 var _began_at: float = 0.0
+## How many ticks it had to go when last looked at for its gain, and when that was.
+var _behind_then: int = 0
+var _behind_at: float = 0.0
+## Whether one of its players has sat in the run, or none of them could.
+var _was_in: bool = false
 ## Whether it came into a run under way.
 var _from_state: bool = false
 ## Physics steps pumped, and when `stay_heard` last sent a ping.
@@ -419,6 +428,11 @@ func is_here() -> bool:
 	return _here
 
 
+## Whether it was in the run: one of its players has sat there, or there was no seat for any and it looks on.
+func was_in() -> bool:
+	return _was_in
+
+
 ## Whether this machine is on its way into a run under way: from the first word of its state until one of its players is
 ## seated there (or none can be).
 func is_coming_in() -> bool:
@@ -477,6 +491,8 @@ func _step_arrival() -> void:
 func _begun() -> void:
 	_headers = 1
 	_began_at = _now_ms()
+	_behind_then = replay.tick_count() - frames.play_tick()
+	_behind_at = _began_at
 	_delay.start()
 	_count_delay()
 	_host_ticks()
@@ -488,8 +504,8 @@ func _look_here() -> void:
 	if _here or not is_playing():
 		return
 	if _from_state and replay.tick_count() - frames.play_tick() > FAR:
-		if _now_ms() - _began_at >= HERE_MS:
-			_refuse("still %d ticks behind after %d seconds" % [replay.tick_count() - frames.play_tick(), HERE_MS / 1000], OnlineWhy.TOO_SLOW)
+		if _is_too_slow(replay.tick_count() - frames.play_tick()):
+			_refuse("still %d ticks behind after %d seconds" % [replay.tick_count() - frames.play_tick(), roundi((_now_ms() - _began_at) / 1000.0)], OnlineWhy.TOO_SLOW)
 		return
 	_here = true
 	_asks = 0
@@ -498,6 +514,19 @@ func _look_here() -> void:
 			_asks += 1
 			_players[number].asked = _asks
 			_say_ask(number)
+
+
+## Whether this machine, `behind` ticks behind, will not catch up in a bearable time.
+func _is_too_slow(behind: int) -> bool:
+	var now: float = _now_ms()
+	if now - _began_at >= LATEST_MS:
+		return true
+	if now - _behind_at < GAIN_MS:
+		return false
+	var gains: bool = _behind_then - behind >= LEAST_GAIN
+	_behind_then = behind
+	_behind_at = now
+	return now - _began_at >= HERE_MS and not gains
 
 
 func pump() -> bool:
@@ -509,6 +538,7 @@ func pump() -> bool:
 	_play_next()
 	_look_here()
 	_seat_players()
+	_was_in = _was_in or (_here and (_players.count(null) == _players.size() or _players.any(func(player: Player) -> bool: return player != null and player.sat)))
 	# The host gone and everything it sent read: no more ticks will come.
 	if drained and not link.is_open():
 		feed.closed = true

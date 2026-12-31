@@ -47,9 +47,13 @@ func test_a_machine_on_its_way_into_a_run_sees_it_with_its_bar() -> void:
 func test_back_gives_up_the_way_into_a_run_and_nothing_else() -> void:
 	var left: Array[int] = []
 	_bus.main_menu_requested.connect(func(player: int) -> void: left.append(player))
-	var back := InputEventAction.new()
-	back.action = &"ui_cancel"
+	var back := InputEventJoypadButton.new()
+	back.device = 3
+	back.button_index = JOY_BUTTON_B
 	back.pressed = true
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
 	_bus.loading_started.emit()
 	_tops(ScreenScript.COVER_FRAMES)
 	_screen._input(back)
@@ -60,7 +64,9 @@ func test_back_gives_up_the_way_into_a_run_and_nothing_else() -> void:
 	_tops(ScreenScript.COVER_FRAMES * 3)
 	check_equal(_screen._leave.modulate.a, 1.0, "on the way into a run it says how to leave")
 	_screen._input(back)
-	check_equal(left, [0] as Array[int], "Back goes to the main menu")
+	check_equal(left, [0] as Array[int], "a gamepad's B goes to the main menu")
+	_screen._input(escape)
+	check_equal(left, [0, 0] as Array[int], "and Escape")
 	_bus.online_coming_in_changed.emit(false, 0.0)
 	_tops(ScreenScript.COVER_FRAMES * 3)
 	check(not _screen.visible, "and it goes up")

@@ -96,5 +96,9 @@ const SHUTS: int = 1 << 22
 ## (`TriggerBase.NEEDS`), nor while it digs itself in, though it can be hurt then.
 const UNDER: int = 1 << 21
 
+## It is held out from the hand and can weave from side to side (a whip's rope with Spiral on it,
+## `CarrierWhip.with_cards`): spiral shapes it, as it does what flies.
+const SWAYS: int = 1 << 23
+
 ## Every tag.
-const ALL: int = (1 << 23) - 1
+const ALL: int = (1 << 24) - 1

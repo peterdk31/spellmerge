@@ -21,15 +21,15 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `PROJECTILE` | A shot flying out on its own, along a path through the world. | bolt/atom, swap, polymorph, black hole, rocket |
 | `RAY` | A line that is there at once. | beam |
 | `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, polymorph, rune, pool, wall, field, portal, black hole, rocket, bell |
-| `DURATION` | It lasts a while, not over at once. | all but hammer, javelin, whip, teleport, spray, thunderbolt (a lob too: its time in the air) |
+| `DURATION` | It lasts a while, not over at once. | all but hammer, javelin, whip (nor its waves), teleport, spray, thunderbolt (a lob too: its time in the air) |
 | `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: the AI reads it as an area round its caster. `on near` is armed on it at once: round its caster, it is over before they could step away. | pulse |
 | `HIT` | It hits things itself. | all but field, portal (a lob: its burst where it lands; a bell: its ring once it is struck) |
 | `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, polymorph, rune, pool, wall, beam, dash, teleport, leap, portal, black hole, lob, saw, wisps, rocket, thunderbolt, bell |
 | `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, burrow, black hole, wisps, lob, saw, thunderbolt, bell |
 | `MOVEMENT` | It moves its caster. | dash, teleport, leap, burrow |
 | `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
-| `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or hammers, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, hammer, javelin, whip, flail, claws, chakram, spray, dash, teleport, leap |
-| `REPEATING` | Held, it is cast anew each time it is over. | swing, flail, claws, chakram, spray, pulse, lob, thunderbolt |
+| `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or hammers, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, hammer, javelin, whip (and its waves), flail, claws, chakram, spray, dash, teleport, leap |
+| `REPEATING` | Held, it is cast anew each time it is over. | swing, a whip's waves, flail, claws, chakram, spray, pulse, lob, thunderbolt |
 | `GRANTS` | It grants its cards to the shots it lets go (docs/milestones/field.md); its own shot wears none of them but Growth (`SpellLaunches`). | field |
 | `MINION` | It makes a body of its own that stays and acts for its caster. | none of the carrier cards: the Totem's (`Totem`, which the runtime makes beside them) |
 | `GATE` | It opens a way through the world that shots and bodies take. | portal |
@@ -41,6 +41,7 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `FLIES` | What it hits with flies through the world on its own and can turn to fly at another body: Chain flies it on to the next foe (the owner, 2026-12-18: "Chain should always chain the current projectile"). Not a black hole (a well that stays), nor what strikes from the hand (a javelin's lunge, a spray's jet). | bolt/atom, swap, rocket, saw, wisps, chakram, lob |
 | `SKY` | It comes down from above onto a spot: it meets no wall and flies nowhere, but Chain strikes again from the sky on the next foe (docs/milestones/thunderbolt.md; the owner, 2026-12-20). It has no aim: it comes down on its caster, or where a card says (`CarrierSky`). | thunderbolt, bell |
 | `SHUTS` | It shuts a place in where it fell, and neither moves nor grows once it stands: orbit and growth do nothing on it. | bell |
+| `SWAYS` | It is held out from the hand and can weave from side to side: Spiral shapes it, as it does what flies. | a whip's waves (what a whip becomes with Spiral, `Carrier.with_cards`) |
 
 Two other things a carrier says are not tags, because no card's need names them:
 
@@ -1010,6 +1011,7 @@ Rocket, Swap and Polymorph keep their own looks at any size; an enemy's biggest 
 | Hammer | hammer (`radius_scale`), its handle as much longer as it strikes further out, its impact cue (`face_reach`) | impact `ray_length` out, its head's striking end (`CarrierHammer.face_reach`, `radius_scale`) | impact distance not scaled. Fixed: `scale_reach` (the whole blow grows round the hand); then the caster was moved out to it, now the handle grows (below) |
 | Javelin | spear (`radius_scale`) as much longer, its point on the strike point | stab `ray_length`, lane half-width `radius` | reach not scaled. Fixed: `scale_reach`; then the caster lunged out to it, now the spear grows (below) |
 | Whip | lash drawn out to its strike point (`ray_length`) | lash `ray_length`, line `radius` | reach not scaled (the lash grew no longer). Fixed: `scale_reach` |
+| Whip's waves | rope through the points it strikes at (`RopeView`), as thick as its `radius` | rope `ray_length`, its waves `CarrierWhipWaves.height`, all times `radius_scale` | new (2026-12-31): drawn as it hits from the start |
 | Flail | ball on its chain out to its reach | whirl reach `ray_length` + `radius` | reach not scaled. Fixed: `scale_reach` |
 | Claws | talons (`radius_scale`), rakes at their reach | rake reach `ray_length` | reach not scaled. Fixed: `scale_reach` |
 | Chakram | ring blade (`radius_scale`), thrown to its reach | throw `ray_length`, blade `radius` | reach not scaled. Fixed: `scale_reach` |
@@ -1129,6 +1131,39 @@ strikes (the owner, 2026-12-17): its `strike_point` is its reach, which its staf
 animation where it struck (`StaffPoses.land_at`), so the lash uncoils out to its reach (longer with
 a Reach card, short of a wall) and stops on a near body it struck, eased there, never jumped. Its
 animation has no `land`, so the staff itself is not moved.
+
+### With Spiral: waves down the lash
+
+A wizard's Whip with **Spiral** on it is a carrier of its own, `whip_waves` (`CarrierWhipWaves`), which no card names: a card
+may make another kind of thing of a carrier (`Carrier.with_cards`, asked by the compiler before it asks which cards work), with
+its own tags, numbers and rows (the owner, 2026-12-31, of a moving mockup of waves down a rope: "that is just how the whip
+should work with the spiral card"). A **foe's** Whip stays the lash, and Spiral is wasted on it, as it was before.
+
+Its lash is a rope five tiles long (`REACH`: 5/3 of the plain lash's three; a wave and a half fits on it), and each cast sends
+one wave down it, from the hand to its end. Whoever the wave passes is struck, once a wave, and thrown to the side the rope
+moves to there, in place of the pull. The rope as drawn is what strikes: one curve (`CarrierWhipWaves._point`) is both. Held,
+the hand takes as long over a wave as its staff takes from one cast to the next (0.3 s to 1 s), so each wave begins where the last ends, on the rope
+that is out; a wave fades in and out over half of itself, so two in a row add up to one even wave. Its rope turns with its
+caster's aim, ends short of a wall, and is drawn in once its last wave has run off it. As a wave's last crest leaves the end it
+cracks there: its cue, its `blast` and its `on expire`, and a bell along its line rings.
+
+| On it | What it does |
+| --- | --- |
+| a second Spiral | waves twice as high: a wider lane |
+| Bigger | a longer, thicker rope with higher waves |
+| Faster, Slow | its waves run down it faster (longer waves, sooner at its end), or slower |
+| Reach | a longer rope; its waves go on down it |
+| +2, +3, Double | as many ropes, in a fan |
+| Nova, Penta, Mirror | a rope all round, inward from a ring, and behind |
+| an infusion | each wave gives it to everyone it passes; the rope is tinted in it |
+| `on hit`, `on kill` | at most once an enemy a wave; `on expire` once a wave, at the rope's end |
+| Echo | a second rope a beat behind the first, half as hard |
+| Hold | one press, and the waves go on by themselves until the staff is pressed again |
+| Shield, Deflect | every shot that touches the rope |
+| Heavy | throws them further, and hurts them against a wall |
+| Pierce | wasted: a wave strikes everyone it passes already |
+
+What draws it is Feel's `rope_looks.gd`, from a `RopeView` a frame (`SpellsView.ropes`); its staff stays a staff and shakes it.
 
 **Staff forms.** What a staff turns into is named by its card (`CarrierCard.staff_form`, one of
 `STAFF_FORMS`: "hammer" a hammer's, "spear" a javelin's, "scythe" a scythe's, "whip" a whip's, "flail" a flail's, "claws" the claws' talons, "chakram" a chakram's, "bazooka" a rocket's, "katana" the Katana card's (the Swing card until the owner, 2026-12-18: "Rename swing into katana"): the owner, 2026-12-18, "Swing needs a morph. It shoud be a katana", `StaffKatana`, a wrapped grip, a round guard and a long curved single-edged blade past the tip) and animated by the pose's `form` channel;

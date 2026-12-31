@@ -201,9 +201,9 @@ func _leave(index: int, compiled: CompiledStaff, cast: CompiledCast, origin: Vec
 	var heard: int = rt._lc_count
 	# Its staff may cast again `delay` on: a staff animation its carriers start plays faster to be
 	# over by then (`StaffPoses.leave_rates`).
-	var outer_gap: Vector2 = rt._poses.leaving(actor, cast.delay)
+	var outer_gap: Vector3 = rt._poses.leaving(actor, cast.delay, cast.wind_up)
 	var launched: int = _job_launches._launch_group(cast.group, actor, staff, _current[index], origin, aim, null, true)
-	rt._poses.leaving(int(outer_gap.x), outer_gap.y)
+	rt._poses.leaving(int(outer_gap.x), outer_gap.y, outer_gap.z)
 	if launched == 0:
 		return false
 	# `on any cast` (L3): a cast that left (one whose every shot started in a wall is no cast) sets

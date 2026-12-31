@@ -40,7 +40,8 @@ enum Behaviour {
 	MAGNET,
 	## Passes through walls (B1).
 	GHOST,
-	## Flies in a sine wave `behaviour_strength` pixels wide (B1).
+	## Flies in a sine wave `behaviour_strength` pixels wide (B1); what is held out sends waves that high down itself
+	## (`CarrierTraits.SWAYS`, a whip).
 	SPIRAL,
 	## Also fires the carrier backwards (B2).
 	MIRROR,
@@ -212,7 +213,7 @@ const RULES: Dictionary = {
 	Behaviour.STICKY: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.GRANTS}},
 	Behaviour.MAGNET: {"needs": {"any": CarrierTraits.OBJECT | CarrierTraits.RAY}},
 	Behaviour.GHOST: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.RAY | CarrierTraits.WAVE | CarrierTraits.GRANTS}},
-	Behaviour.SPIRAL: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.RAY | CarrierTraits.GRANTS}},
+	Behaviour.SPIRAL: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.RAY | CarrierTraits.GRANTS | CarrierTraits.SWAYS}},
 	# Another firing aimed the other way. On a ring (a Pulse) that is a second ring on the first
 	# (the owner, 2026-11-30: cards are not limited, the rings stack).
 	Behaviour.MIRROR: {},

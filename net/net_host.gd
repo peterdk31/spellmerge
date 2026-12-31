@@ -475,6 +475,11 @@ func parted_in() -> PackedStringArray:
 	return parted_areas
 
 
+func state_written_after() -> int:
+	var parted: NetGuest = _parted()
+	return parted.written_after if parted != null else -1
+
+
 ## The guests' counters added up, with the host's own (a line for the screen, a log's row).
 func totals() -> NetStats:
 	var sum := NetStats.new()

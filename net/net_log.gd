@@ -16,6 +16,11 @@ func open(hosting: bool) -> bool:
 	close()
 	if DirAccess.make_dir_recursive_absolute("user://net") != OK:
 		return false
+	# What an earlier session's parting left would be taken for this one's.
+	if hosting and FileAccess.file_exists("user://net/parted_host.txt"):
+		DirAccess.remove_absolute("user://net/parted_host.txt")
+	elif not hosting and FileAccess.file_exists("user://net/parted_client.txt"):
+		DirAccess.remove_absolute("user://net/parted_client.txt")
 	if hosting:
 		_file = FileAccess.open("user://net/host.log", FileAccess.WRITE)
 	else:

@@ -24,3 +24,8 @@ func parted_at() -> int:
 
 func parted_in() -> PackedStringArray:
 	return PackedStringArray()
+
+
+## The machines parted: the tick after which both write their state down, one neither has played yet as it is named.
+func state_written_after() -> int:
+	return -1

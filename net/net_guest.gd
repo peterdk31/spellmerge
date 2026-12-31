@@ -57,6 +57,8 @@ const MAX_COMMANDS_WAITING: int = 64
 const FRAME_ROOM: int = InputFrame.MAX_BYTES - 64
 ## The most asks for a seat that wait to be answered (they are answered between ticks).
 const MAX_ASKS_WAITING: int = 16
+## The games parted: how many ticks to come until both write their state down. No machine was sent that tick yet.
+const WRITE_AFTER: int = 30
 const NOBODY: int = NetMessage.NOBODY
 
 var input: InputManagerScript
@@ -557,6 +559,6 @@ func _take_check(message: NetMessage) -> String:
 		return ""
 	stats.mismatches += 1
 	if parted_tick < 0:
-		_part(message.tick, differing)
-		_send(NetMessage.of_parted(message.tick, differing))
+		_part(message.tick, differing, replay.tick_count() + WRITE_AFTER)
+		_send(NetMessage.of_parted(message.tick, differing, written_after))
 	return ""

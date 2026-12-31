@@ -49,6 +49,8 @@ var reason: StringName = &""
 ## The first check that failed: its tick (-1: none) and the areas that differed.
 var parted_tick: int = -1
 var parted_areas: PackedStringArray = PackedStringArray()
+## The tick after which both machines write their state down.
+var written_after: int = -1
 ## The most messages read in one `pump`.
 var max_read: int = 64
 
@@ -127,6 +129,10 @@ func parted_in() -> PackedStringArray:
 	return parted_areas
 
 
+func state_written_after() -> int:
+	return written_after
+
+
 ## A message of the other side's: "" when it was taken, else why the link closes.
 func _take(_message_read: NetMessage) -> String:
 	return "nothing is taken"
@@ -141,9 +147,10 @@ func _check(tick: int) -> Dictionary[String, int]:
 	return check
 
 
-## The first check that failed is kept.
-func _part(tick: int, differing: PackedStringArray) -> void:
+## The first check that failed is kept, and the tick `after` which both machines write their state down.
+func _part(tick: int, differing: PackedStringArray, after: int) -> void:
 	if parted_tick < 0:
+		written_after = after
 		parted_tick = tick
 		parted_areas = differing
 

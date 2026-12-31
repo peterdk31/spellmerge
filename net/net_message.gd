@@ -18,6 +18,9 @@ extends RefCounted
 ## | STATE | host | the next part of that state (`StateWriter`'s bytes), in order; the header follows the last |
 ## | PARTY | host | its start screen as it stands (`PartyTold`), to a machine that came before the run, as it changes |
 ## | PARTY_ACT | client | what one of its players does there: which of its players, what (`PartyTold.Act`), and with which wizard |
+## | BACK | host | how a machine in the run comes back if its link is lost: its number, a room's code |
+## | AGAIN | client | it was here before: the proof of its number (`NetReturn.proof`), first of all it says |
+## | BYE | both | it leaves by choice: nobody waits for it |
 ## | LOBBY | host | how many asks it has answered, and for each of the four seats which of that client's players holds it (NOBODY: none of them) |
 ##
 ## The decoder is strict, as the frame's and the replay's are: every size is checked against the
@@ -45,6 +48,9 @@ const JOIN: int = 11
 const STATE: int = 12
 const PARTY: int = 13
 const PARTY_ACT: int = 14
+const BACK: int = 15
+const AGAIN: int = 16
+const BYE: int = 17
 ## LOBBY: a seat that is none of this client's.
 const NOBODY: int = 255
 ## A machine's players are 0 to this.
@@ -87,6 +93,9 @@ var hashes: Dictionary[String, int] = {}
 var written_after: int = 0
 var names: PackedStringArray = PackedStringArray()
 ## PARTY: the start screen's.
+## BACK: the machine's number, never 0, and a room's code. AGAIN: its proof.
+var key: int = 0
+var code: String = ""
 ## PARTY_ACT: what the player does (`PartyTold.Act`), and with which wizard (0 where it names none).
 var act: int = 0
 var wizard: int = 0
@@ -187,6 +196,28 @@ static func of_party_act(player: int, what: int, with: int = 0) -> PackedByteArr
 	return out
 
 
+## A machine in the run, whose number is `its_key`, comes back through the room `room_code`.
+static func of_back(its_key: int, room_code: String) -> PackedByteArray:
+	var out: PackedByteArray = of_again(its_key)
+	out[0] = BACK
+	out.append_array(room_code.to_ascii_buffer())
+	out.encode_u32(1, out.size() - HEAD_BYTES)
+	return out
+
+
+## The client was here before: `proof` of its number.
+static func of_again(proof: int) -> PackedByteArray:
+	var out: PackedByteArray = _start(AGAIN, 8)
+	var at: int = out.size()
+	out.resize(at + 8)
+	out.encode_s64(at, proof)
+	return out
+
+
+static func of_bye() -> PackedByteArray:
+	return _start(BYE, 0)
+
+
 ## `asks` asks answered so far, and each of the four seats' holder among the client's players
 ## (`seat_holders`: four of 0 to MAX_LOCAL or NOBODY; anything else is written as NOBODY).
 static func of_lobby(asks: int, seat_holders: PackedByteArray) -> PackedByteArray:
@@ -277,6 +308,8 @@ func _clear() -> void:
 	local = 0
 	act = 0
 	wizard = 0
+	key = 0
+	code = ""
 	run = 0
 	answered = 0
 	holders = PackedByteArray()
@@ -329,6 +362,20 @@ func _decode(bytes: PackedByteArray) -> String:
 			if length != 1 or bytes[HEAD_BYTES] > MAX_LOCAL:
 				return "a seat asked for by no player"
 			local = bytes[HEAD_BYTES]
+		BACK:
+			if length != 8 + NetSignal.CODE_LENGTH:
+				return "a way back of %d bytes" % length
+			key = bytes.decode_s64(HEAD_BYTES)
+			code = bytes.slice(HEAD_BYTES + 8).get_string_from_ascii()
+			if key == 0 or not NetSignal.is_room_code(code):
+				return "no way back"
+		AGAIN:
+			if length != 8 or bytes.decode_s64(HEAD_BYTES) == 0:
+				return "a machine of no number"
+			key = bytes.decode_s64(HEAD_BYTES)
+		BYE:
+			if length != 0:
+				return "a leave of %d bytes" % length
 		PARTY:
 			if length < 1 or length > PartyTold.MAX_BYTES:
 				return "a start screen of %d bytes" % length

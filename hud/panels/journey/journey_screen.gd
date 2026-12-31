@@ -73,6 +73,8 @@ var _closed: bool = false
 ## Whether this machine is on its way into another's run, and whether a journey it does not show is open there.
 var _coming_in: bool = false
 var _unseen: bool = false
+## Whether it goes for another screen's sake (`put_away`), whatever the game does.
+var _is_put_away: bool = false
 
 
 func _init() -> void:
@@ -130,6 +132,16 @@ func press() -> void:
 		return
 	_presses += 1
 	walk.hurry()
+
+
+## Off the screen by its curtain, for what is to be seen now though the game stands (a link lost). Between two places it
+## counts as walked, so the game is not left standing in it.
+func put_away() -> void:
+	if phase in [Phase.HIDDEN, Phase.UP]:
+		return
+	_is_put_away = true
+	if phase in [Phase.DOWN, Phase.SHOWN]:
+		_leave()
 
 
 ## Everything away, at once.
@@ -298,7 +310,7 @@ func _next_is_ready() -> bool:
 func _next_shows() -> bool:
 	if _is_preview:
 		return true
-	return not bool(loading_is_up.call()) if _is_start else _closed
+	return not bool(loading_is_up.call()) if _is_start else _closed or _is_put_away
 
 
 func _hide() -> void:
@@ -306,6 +318,7 @@ func _hide() -> void:
 	phase = Phase.HIDDEN
 	visible = false
 	_is_start = false
+	_is_put_away = false
 	if _is_preview and not _was_in_run:
 		_pictures.let_go()
 		style_id = &""

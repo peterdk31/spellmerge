@@ -110,6 +110,10 @@ signal boss_join_requested(player: int)
 ## Sender: hud (a command). Seat `player`, choosing its wizard as it joins a run that is going
 ## (`wizard_choice_told`), picks the one of seat `wizard`. Heard by flow; refused when it waits no more.
 signal wizard_pick_requested(player: int, wizard: int)
+## Sender: net (a command, a host's only). Wizard `wizard`, whose player's machine was lost, is kept for that player for
+## `ticks` (at 60 a second): the others see it wait and cannot pick it. 0: it is free again, or its player is back.
+## Heard by flow. `player`: a seat of the host's.
+signal wizard_keep_requested(player: int, wizard: int, ticks: int)
 ## Sender: hud (a command). Seat `player` gave the run up in the pause menu, asked first (the owner, 2026-12-30: "It
 ## counts as a lost run, and you keep what you've earned for the hub, just like when you die"). Heard by flow: the
 ## party goes home, the run lost; refused out of a run and once it is won.
@@ -477,8 +481,12 @@ const ONLINE_LINKING: StringName = &"linking"
 const ONLINE_LINKED: StringName = &"linked"
 const ONLINE_PLAYING: StringName = &"playing"
 const ONLINE_ENDED: StringName = &"ended"
+## The link to the host was lost and this machine tries to come back by itself; and it cannot any more, the room it
+## knows being gone.
+const ONLINE_RETURNING: StringName = &"returning"
+const ONLINE_WAY_LOST: StringName = &"way_lost"
 const ONLINE_FAILED: StringName = &"failed"
-## Sender: net. Where hosting or joining stands: `phase` is `&"off"` (nothing asked, or given up), `&"making"` (this machine's code is being made), `&"code"` (`code` is this machine's code, for the other player), `&"linking"` (both codes given, the machines look for each other), `&"linked"` (they found each other; the run starts in a moment), `&"playing"` (the run plays), `&"ended"` (the other machine left a run that played) or `&"failed"`. `reason` says why, as one of `OnlineWhy`'s names (`core/events/online_why.gd`; `&""`: nothing to say), with its few `facts` (numbers, yes or no, names, a room's code): why it failed, why a code was refused, who left. Never a sentence: net names it and the HUD alone words it (online-lobby L5b), so another way to link machines says the same names. Heard by hud (the main menu, the online line).
+## Sender: net. Where hosting or joining stands: `phase` is `&"off"` (nothing asked, or given up), `&"making"` (this machine's code is being made), `&"code"` (`code` is this machine's code, for the other player), `&"linking"` (both codes given, the machines look for each other), `&"linked"` (they found each other; the run starts in a moment), `&"playing"` (the run plays), `&"ended"` (the other machine left a run that played), `&"returning"` (the link to the host was lost, and this machine tries to come back by itself), `&"way_lost"` (it tries no more: a new code is needed) or `&"failed"`. `reason` says why, as one of `OnlineWhy`'s names (`core/events/online_why.gd`; `&""`: nothing to say), with its few `facts` (numbers, yes or no, names, a room's code): why it failed, why a code was refused, who left. Never a sentence: net names it and the HUD alone words it (online-lobby L5b), so another way to link machines says the same names. Heard by hud (the main menu, the online line).
 signal online_changed(phase: StringName, code: String, reason: StringName, facts: Dictionary)
 ## Sender: net. The line about the run played online, about once a second while it plays: `facts` say what stands (`OnlineWhy`'s `LINE_` keys: an open room's code and the machines in it, catching up, the machines' games parted), worded by the HUD; `counters` is the run's counters in a developer's shorthand, shown as it is. Both empty clears the line. Heard by hud.
 signal online_line_changed(facts: Dictionary, counters: String)
@@ -494,6 +502,13 @@ signal online_party_act_requested(spot: int, what: int, wizard: int)
 ## in and is read, and what was played since is caught up on; false once its players are there, or it is over. Heard by
 ## hud: the loading screen is down meanwhile.
 signal online_coming_in_changed(coming: bool, share: float)
+## Sender: hud (the main menu's Join again). `player` joins the game this machine was in last, by the code and the number it kept. Heard by net.
+signal online_rejoin_requested(player: int)
+## Sender: hud (the screen of a lost link). `player` plays on alone: this machine tries no more to come back. Heard by net.
+signal online_alone_requested(player: int)
+## Sender: hud (the main menu as it comes up): can the game this machine was in last still be joined again? Net answers at once with `online_way_back_told`.
+signal online_way_back_asked
+signal online_way_back_told(possible: bool)
 
 # --- Devices (sender: core/input) -------------------------------------------
 

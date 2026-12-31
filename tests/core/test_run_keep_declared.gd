@@ -44,7 +44,7 @@ const KEEPERS: PackedStringArray = [
 	"res://gameplay/run/run_tally.gd",
 ]
 
-## The records made only for a save, outside the simulation's folders: they keep every member they have.
+## The records made only for a save, outside the simulation's folders.
 const RECORDS: Dictionary[String, Script] = {
 	"kept_wizard.gd": preload("res://core/sim/kept_wizard.gd"),
 	"run_start.gd": preload("res://core/sim/run_start.gd"),

@@ -138,6 +138,7 @@ func _ready() -> void:
 		ViewLater.hear(events.loading_finished, _on_finished)
 		ViewLater.hear(events.run_departure_changed, _on_departure_changed)
 		ViewLater.hear(events.online_coming_in_changed, _on_coming_in_changed)
+		ViewLater.hear(events.online_changed, _on_online_changed)
 		ViewLater.hear(events.view_settling_changed, _on_settling_changed)
 		ViewLater.hear(events.view_settle_progressed, _on_settle_progressed)
 		ViewLater.hear(events.world_waiting_changed, _on_world_waiting_changed)
@@ -187,6 +188,13 @@ func _on_coming_in_changed(coming: bool, share: float) -> void:
 	_coming_in = coming
 	_load_part = maxf(_load_part, share) if coming else 1.0
 	_want_changed()
+
+
+## The link to the host is lost: what was told of a waiting world may never have come there, and this machine's own copy
+## of the run waits too. Told again, for the copy: else this screen stood over the one that says so, for good.
+func _on_online_changed(phase: StringName, _code: String, _reason: StringName, _facts: Dictionary) -> void:
+	if phase == EventsScript.ONLINE_RETURNING or phase == EventsScript.ONLINE_WAY_LOST:
+		_told_shown = false
 
 
 ## The departure's darkening `dark` (`departure_dark.gd`) leads it in: it comes down for a departure

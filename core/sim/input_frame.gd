@@ -58,8 +58,9 @@ extends RefCounted
 ## `ending_skip_requested`, and `waking_told_requested`, a guest whose own save has woken the last foe,
 ## docs/milestones/wizard-boss.md; 28: `wizard_pick_requested`, a player joining a run that is going picks its
 ## wizard, docs/milestones/run-saves.md; 29: `run_give_up_requested`, the same; 30:
-## `journey_walked_requested`, the way to the next place seen, docs/milestones/journey-map.md).
-const VERSION: int = 30
+## `journey_walked_requested`, the way to the next place seen, docs/milestones/journey-map.md; 31:
+## `wizard_keep_requested`, a wizard kept for its lost player, docs/milestones/online-runs.md).
+const VERSION: int = 31
 const SEATS: int = 4
 const STAFFS: int = 4
 ## A move axis of 1.0 is this byte.
@@ -124,6 +125,7 @@ const COMMAND_NAMES: Array[StringName] = [
 	&"wizard_pick_requested",
 	&"run_give_up_requested",
 	&"journey_walked_requested",
+	&"wizard_keep_requested",
 ]
 const COMMAND_SHAPES: PackedStringArray = [
 	"", "",
@@ -159,14 +161,15 @@ const COMMAND_SHAPES: PackedStringArray = [
 	"i",
 	"",
 	"i",
+	"ii",
 ]
 ## The commands only the host's seats may send (the developer menu's, the owner's of 2026-12-09: "In
 ## an online game, only the host's seats may use it"). The host drops them from a guest's frames
 ## (net/, `NetGuest`), so they never reach the game from another machine; the HUD opens the menu only
 ## where this machine's seats are the host's. The "Pause on big hits" switched in a run (`hit_stop_requested`,
 ## the owner's of 2026-12-14) is the host's alone too: online, the host's rules apply to everyone. So is giving the
-## run up, which ends it for all.
-const HOST_ONLY: Array[StringName] = [&"dev_give_requested", &"dev_spawn_requested", &"hit_stop_requested", &"dev_run_requested", &"run_give_up_requested"]
+## run up, which ends it for all, and keeping a wizard for its lost player.
+const HOST_ONLY: Array[StringName] = [&"dev_give_requested", &"dev_spawn_requested", &"hit_stop_requested", &"dev_run_requested", &"run_give_up_requested", &"wizard_keep_requested"]
 
 var seat: int = 0
 var move: Vector2i = Vector2i.ZERO

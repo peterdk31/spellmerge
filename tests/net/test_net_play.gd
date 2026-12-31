@@ -71,6 +71,7 @@ class Machine:
 		play.room_handshake_maker = func() -> NetHandshake:
 			room = RoomHandshake.new(table)
 			return room
+		play.way_home.keeps_file = false
 		root.add_child(play)
 		play.set_physics_process(false)
 		fight.fight.bus.online_changed.connect(_on_changed)
@@ -106,6 +107,12 @@ class Machine:
 		for change in changes:
 			out.append(change[0])
 		return out
+
+	## It leaves the host's game by choice, as the main menu does, and plays on by itself here.
+	func leaves() -> void:
+		(play.session as NetClient).say_bye()
+		(play.session as NetClient).host_left = true
+		play.session.link.close()
 
 	## One physics step: NetPlay's, then the game's once the run plays (before it the game is the
 	## menu's: nothing steps).
@@ -595,7 +602,7 @@ func test_the_room_stays_open_when_the_machine_leaves_and_another_joins() -> voi
 	_open_room()
 	_join_room(_client)
 	_steps(60)
-	(_client.play.session as NetClient).link.close()
+	_client.leaves()
 	_steps(6)
 	check_equal([_host.play.phase, _host.play.code], [NetPlayScript.CODE, RoomHandshake.ROOM], "the machine gone: the room is open as before")
 	check_equal(_host.play.reason, OnlineWhy.PARTY_LEFT_OPEN, "and the host is told")
@@ -821,7 +828,7 @@ func test_a_wrong_room_code_fails_and_says_so() -> void:
 	_client.fight.fight.bus.online_join_requested.emit(0, "KQ7R")
 	check_equal(_client.play.phase, NetPlayScript.FAILED, "what is no room's code fails at once")
 	check_equal([_client.play.reason, _client.play.facts], [OnlineWhy.BAD_ROOM_CODE, {OnlineWhy.LENGTH: 5}], "and says what a code is")
-	_table[&"open"] = false
+	_table.erase(RoomHandshake.ROOM)
 	_steps(2)
 	check_equal([_host.play.phase, _host.play.code], [NetPlayScript.FAILED, ""], "the room closed (the server's doing): the host is told")
 	check_equal(_host.play.reason, OnlineWhy.ROOM_CLOSED, "by name")
@@ -842,7 +849,7 @@ func test_online_opened_again_is_told_the_room_again() -> void:
 	_host.rooms.clear()
 	_host.fight.fight.bus.online_open_requested.emit(0)
 	check_equal(_host.rooms, [[EventsScript.ROOM_OPEN, RoomHandshake.ROOM, 700, &""]], "the same code, and the time it has left")
-	check(_host.room == first and _table.get(&"open", false), "the same room, still open")
+	check(_host.room == first and _table.has(RoomHandshake.ROOM), "the same room, still open")
 	_join_room(_client)
 	check_equal(_client.play.phase, NetPlayScript.PLAYING, "a machine still joins it")
 	_host.fight.fight.bus.online_open_requested.emit(0)
@@ -890,16 +897,17 @@ func test_the_room_under_a_run_runs_out_is_opened_anew_and_closed() -> void:
 	check_equal(_host.rooms.back(), [EventsScript.ROOM_GONE, "", -1, OnlineWhy.CODE_RAN_OUT], "and the room says so")
 	_host.fight.fight.bus.online_code_requested.emit(0)
 	_steps(5)
-	check_equal(_host.rooms.back().slice(0, 2), [EventsScript.ROOM_OPEN, RoomHandshake.NEXT_ROOM], "a new code, made as they play")
+	var code: String = _host.play.code
+	check(_host.rooms.back()[0] == EventsScript.ROOM_OPEN and _host.rooms.back()[1] == code and code != RoomHandshake.ROOM, "a new code, made as they play")
 	_third = Machine.new(root, _card, _table)
 	_third.fight.input.add_virtual_device(NetHost.SEAT)
 	_third.fight.frames.set_source(0, null)
-	_join_room(_third, RoomHandshake.NEXT_ROOM)
+	_join_room(_third, code)
 	check_equal([_host.play.phase, _client.play.phase, _third.play.phase], [NetPlayScript.PLAYING, NetPlayScript.PLAYING, NetPlayScript.PLAYING], "another machine joins by it")
 	_host.fight.fight.bus.online_close_requested.emit(0)
 	_steps(5)
 	check_equal(_host.rooms.back(), [EventsScript.ROOM_SHUT, "", -1, &""], "the room is closed")
-	check(not _table[&"open"], "on the server too")
+	check(not _table.has(code), "on the server too")
 	check_equal([_host.play.phase, _client.play.phase, _third.play.phase], [NetPlayScript.PLAYING, NetPlayScript.PLAYING, NetPlayScript.PLAYING], "and they all play on")
 	check_equal((_host.play.session as NetHost).guests.size(), 2, "both still in")
 
@@ -997,12 +1005,12 @@ func test_a_second_machine_joins_the_party_while_the_first_plays() -> void:
 	check(totals.checks >= 4 and totals.mismatches == 0, "both machines' checks passed (%d)" % totals.checks)
 	check_equal(_host.lines[-1].get(OnlineWhy.LINE_JOINED), 2, "the host's line says who is in (%s)" % _host.lines[-1])
 	# The first machine leaves: the second plays on with the host.
-	(_client.play.session as NetClient).link.close()
+	_client.leaves()
 	_steps(6)
 	check_equal([_host.play.phase, host.guests.size(), _third.play.phase], [NetPlayScript.PLAYING, 1, NetPlayScript.PLAYING], "one machine gone, the other plays on")
 	check(not _host.fight.input.is_joined(1) and _host.fight.input.is_joined(2), "its seat left; the other's stays")
 	check(_host.fight.frames.is_recording(), "the recording goes on")
-	(_third.play.session as NetClient).link.close()
+	_third.leaves()
 	_steps(6)
 	check_equal([_host.play.phase, _host.play.code], [NetPlayScript.CODE, RoomHandshake.ROOM], "the last one gone: the room is open as before")
 	check(_host.play.session == null and not _host.fight.frames.is_recording(), "and the recording ended")
@@ -1017,7 +1025,14 @@ func test_a_fourth_guest_machine_is_not_taken() -> void:
 		joiner.poll()
 		links.append(joiner.link())
 		_steps(2)
-	check_equal((_host.play.session as NetHost).guests.size(), NetHost.GUESTS, "three guest machines are taken")
+	var host: NetHost = _host.play.session as NetHost
+	# It may be one that was here, its old link not known to be lost yet: it has a few seconds to say so.
+	check(host.guests.size() == NetHost.GUESTS + 1 and host.guests[NetHost.GUESTS].only_back, "the fourth is heard only for that")
+	for i in NetPlayScript.PROVE_S * 60 + 5:
+		for heard in NetHost.GUESTS:
+			links[heard].send(NetMessage.of_ping(i))
+		_steps(1)
+	check_equal(host.guests.size(), NetHost.GUESTS, "three guest machines are taken")
 	check(links[0].is_open() and links[1].is_open() and links[2].is_open(), "their links are open")
 	check(not links[3].is_open(), "the fourth's is closed: the host takes three")
 
@@ -1090,7 +1105,7 @@ func test_a_machine_still_waiting_to_be_joined_is_not_let_go_when_the_last_one_p
 	_steps(2)
 	var host: NetHost = _host.play.session as NetHost
 	check_equal(host.guests.size(), 2, "two guest machines: one plays, one waits")
-	(_client.play.session as NetClient).link.close()
+	_client.leaves()
 	_steps(6)
 	check(link.is_open(), "the one that plays leaves: the one that waits keeps its link")
 	check(_host.play.session == host and host.guests.size() == 1 and _host.fight.frames.is_recording(), "the party's session and its recording go on for it")
@@ -1127,7 +1142,7 @@ func test_a_machine_whose_host_left_goes_back_to_the_menu_and_joins_another_room
 	_host.fight.fight.bus.main_menu_requested.emit(0)
 	check_equal([_host.play.phase, _host.play.code], [NetPlayScript.OFF, ""], "the host back in the menu is off")
 	check(_host.play.session == null and not _host.fight.frames.is_recording(), "it holds no session and records nothing")
-	check(not _table.get(&"open", true), "and its room is closed")
+	check(not _table.has(RoomHandshake.ROOM), "and its room is closed")
 	for i in 30:
 		_client.step()
 	check_equal(_client.play.phase, NetPlayScript.ENDED, "the guest sees its host gone at once")
@@ -1152,7 +1167,7 @@ func test_back_to_the_menu_while_the_room_is_being_made_gives_it_up() -> void:
 	_host.fight.fight.bus.online_open_requested.emit(0)
 	_host.fight.fight.bus.main_menu_requested.emit(0)
 	check_equal([_host.play.phase, _host.play.code], [NetPlayScript.OFF, ""], "off")
-	check(not _table.get(&"open", true), "the room it was making is closed")
+	check(not _table.has(RoomHandshake.ROOM), "the room it was making is closed")
 	_steps(4)
 	check_equal(_host.play.phase, NetPlayScript.OFF, "and stays off")
 
@@ -1250,6 +1265,7 @@ func test_a_machine_that_never_catches_up_is_told_and_lets_go() -> void:
 		_client.step()
 		check_equal([_client.play.phase, _client.play.reason], [NetPlayScript.FAILED, OnlineWhy.TURNED_AWAY if way.begins_with("lost") else OnlineWhy.TOO_SLOW], "%s: it says why" % way)
 		check_equal(menus, [0] as Array[int], "%s: back at the menu" % way)
+		check_equal(_client.play.way_home.is_possible(), way.begins_with("lost"), "%s: it may join again only if its link was lost" % way)
 		_steps(10)
 		check_equal(_host.play.room, EventsScript.ROOM_OPEN, "the host's room is open as before")
 		after_each()

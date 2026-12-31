@@ -24,6 +24,8 @@ const MAX_BUFFERED: int = 4 * 1024 * 1024
 ## one poll long).
 const MAX_WAITING_BYTES: int = 8 * 1024 * 1024
 const MAX_PACKETS_A_POLL: int = 1024
+## The peer stays this long after its channel closed, in seconds, so what was sent last arrives.
+const LAST_WORDS_S: float = 0.5
 const _MORE: int = 1
 const _LAST: int = 0
 
@@ -87,8 +89,14 @@ func close() -> void:
 	if not _open:
 		return
 	_open = false
+	# What was sent last still goes out: the channel closes behind it, the peer a moment later.
 	_channel.close()
-	_peer.close()
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree == null:
+		_peer.close()
+		return
+	var peer: WebRTCPeerConnection = _peer
+	tree.create_timer(LAST_WORDS_S).timeout.connect(func() -> void: peer.close())
 
 
 ## What arrived since the last poll joins the messages waiting; the channel gone, the link is closed

@@ -158,6 +158,16 @@ var started: bool = false
 var restorer: Callable = Callable()
 ## Whether this machine's game was begun for a run whose state then would not take its place.
 var left_over: bool = false
+## Called as the run joined is about to take the place of what this machine plays (invalid: nothing is to be done).
+var make_way: Callable = Callable()
+## The proof of this machine's number at this host from before (`NetReturn.proof`; 0: it was never here), said first of all.
+var again: int = 0
+var _proved: bool = false
+## How it comes back when the link is lost, as the host said last: its number, a room's code ("": it said none).
+var back_key: int = 0
+var back_code: String = ""
+## Whether the host left by choice.
+var host_left: bool = false
 ## The host's start screen as last told (null: none was), and whether that came since whoever holds the session looked.
 var party: PartyTold = null
 var party_changed: bool = false
@@ -282,6 +292,15 @@ func release_devices(rejoin: bool = false) -> void:
 			input.add_virtual_device(player.device - InputManagerScript.VIRTUAL_BASE)
 		else:
 			input.join(player.device)
+
+
+## The devices this machine's players had, by their number: another session with the same host numbers them so again.
+func devices() -> PackedInt32Array:
+	return _last_device.duplicate()
+
+
+func number_as(had: PackedInt32Array) -> void:
+	_last_device = had.duplicate()
 
 
 ## The device `device` wants to play: it becomes one of this machine's players and the host is
@@ -492,6 +511,8 @@ func _step_arrival() -> void:
 	_arriving = null
 	var why: String = from.problem
 	if why == "":
+		if make_way.is_valid():
+			make_way.call()
 		feed.replay = run
 		why = frames.play_from(feed, from.point, func() -> PackedStringArray: return restorer.call(from.snapshot, from.point.tick))
 	if why != "":
@@ -560,7 +581,17 @@ func _is_too_slow(behind: int) -> bool:
 	return now - _began_at >= HERE_MS and not gains
 
 
+## Says it was here before (`again`), once and before anything else: before this machine loads what a room needs, too, as
+## the host turns one away that says nothing (`NetPlay.PROVE_S`), and a first load can take longer.
+func prove() -> void:
+	if _proved or again == 0 or problem != "" or not link.is_open():
+		return
+	_proved = true
+	_send(NetMessage.of_again(again))
+
+
 func pump() -> bool:
+	prove()
 	if problem == "" and link.is_open() and _pumps % PING_EVERY == 0:
 		_send(NetMessage.of_ping(_now()))
 	_pumps += 1
@@ -677,6 +708,14 @@ func _take(message: NetMessage) -> String:
 			if _arrival == null or replay != null:
 				return "a part of no state"
 			return _arrival.take_part(message.body)
+		NetMessage.BACK:
+			back_key = message.key
+			back_code = message.code
+			return ""
+		NetMessage.BYE:
+			host_left = true
+			link.close()
+			return ""
 		NetMessage.PARTY:
 			if replay != null or _arrival != null:
 				return "a start screen in a run"

@@ -38,6 +38,9 @@ func _valid() -> Array[PackedByteArray]:
 		NetMessage.of_state(PackedByteArray([4, 5, 6])),
 		NetMessage.of_party(PartyTold.new().encode()),
 		NetMessage.of_party_act(3, PartyTold.Act.PICK, 2),
+		NetMessage.of_back(-77, "KQ7RM"),
+		NetMessage.of_again(1 << 60),
+		NetMessage.of_bye(),
 		NetMessage.of_lobby(7, PackedByteArray([NetMessage.NOBODY, 0, NetMessage.NOBODY, 3])),
 	]
 
@@ -141,6 +144,16 @@ func test_a_parting_names_at_most_its_limit_and_only_names() -> void:
 	check_equal(_message.names, PackedStringArray(["ok"]), "are left out")
 	check_equal(_message.decode(NetMessage.of_hashes(3, {"bad\tname": 1, "ok": 2} as Dictionary[String, int])), "", "a check too")
 	check_equal(_message.hashes, {"ok": 2} as Dictionary[String, int], "only the names")
+
+
+func test_the_way_back() -> void:
+	check_equal(_message.decode(NetMessage.of_back(-77, "KQ7RM")), "", "a way back")
+	check_equal([_message.kind, _message.key, _message.code], [NetMessage.BACK, -77, "KQ7RM"], "the number and the code")
+	check_equal(_message.decode(NetMessage.of_again(-77)), "", "back again")
+	check_equal([_message.kind, _message.key, _message.code], [NetMessage.AGAIN, -77, ""], "its number")
+	check_equal(_message.decode(NetMessage.of_bye()), "", "a leave")
+	for bad: PackedByteArray in [NetMessage.of_back(0, "KQ7RM"), NetMessage.of_back(5, "kq7rm"), NetMessage.of_back(5, "KQ7R\n"), NetMessage.of_back(5, "KQ7RMM"), NetMessage.of_again(0)]:
+		check(_message.decode(bad) != "", "no number, or a code that is none")
 
 
 func test_a_message_cut_short_is_refused() -> void:
@@ -305,7 +318,7 @@ func test_random_bytes_are_refused_or_read_whole() -> void:
 			check_equal(_message.kind, 0, "a refused message is left empty")
 			continue
 		taken += 1
-		check(_message.kind >= NetMessage.HEADER and _message.kind <= NetMessage.PARTY_ACT, "a known kind")
+		check(_message.kind >= NetMessage.HEADER and _message.kind <= NetMessage.BYE, "a known kind")
 		check(_message.tick >= 0 and _message.tick <= NetMessage.MAX_TICK, "a tick in range")
 		check(_message.hashes.size() <= NetMessage.MAX_AREAS and _message.names.size() <= NetMessage.MAX_PARTED, "within its limits")
 		for name: String in _message.hashes:

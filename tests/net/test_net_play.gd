@@ -742,7 +742,7 @@ func test_a_machine_is_there_only_with_the_recordings_that_wait() -> void:
 	check(_until(func() -> bool: return client.is_here()), "it comes there")
 	var replay: Replay = (_host.play.session as NetHost).replay
 	check_equal(client.replay.run_seed, replay.run_seed, "in the new recording")
-	check(replay.tick_count() - _client.fight.frames.play_tick() <= NetClient.FAR + 60, "and near the host (%d behind)" % (replay.tick_count() - _client.fight.frames.play_tick()))
+	check(replay.tick_count() - _client.fight.frames.play_tick() <= NetClient.NEAR + 10, "and near the host (%d behind)" % (replay.tick_count() - _client.fight.frames.play_tick()))
 
 
 ## A friend gives up on the loading screen, at any point of the way: the party plays on, and the next may come.
@@ -1265,7 +1265,7 @@ func test_a_machine_is_there_only_with_the_ticks_still_on_their_way() -> void:
 	client.max_read = 40
 	check(_until(func() -> bool: return client.is_here()), "it comes there")
 	var had: int = (_host.play.session as NetHost).replay.tick_count()
-	check(had - _client.fight.frames.play_tick() <= NetClient.FAR + 60, "and is near the host then (%d behind)" % (had - _client.fight.frames.play_tick()))
+	check(had - _client.fight.frames.play_tick() <= NetClient.NEAR + 10, "and is near the host then (%d behind)" % (had - _client.fight.frames.play_tick()))
 
 
 ## Slow or not, a machine that is behind runs more ticks a step than the host does.
@@ -1282,3 +1282,18 @@ func test_a_machine_behind_always_gains() -> void:
 	# One tick takes longer than a step's time, and not twice as long: it was neither slowed nor sped up.
 	client._burst_took = NetClient.BURST_USEC * 3 / 2
 	check_equal(client.pace(500, usual), usual, "as many as when it is nearly there")
+
+
+## Near enough to play, but no nearer: a slow machine is not kept out for the last ticks.
+func test_a_machine_that_stays_a_little_behind_is_let_in_after_a_while() -> void:
+	_link_up()
+	var client: NetClient = _client.play.session as NetClient
+	client._here = false
+	client._from_state = true
+	client._knows_behind = true
+	client._host_had = _client.fight.frames.play_tick() + 60
+	client._look_here()
+	check(not client.is_here(), "60 ticks behind it is not there yet")
+	client._within_at -= NetClient.NEAR_MS
+	client._look_here()
+	check(client.is_here(), "but it is let in once it has tried for a while")

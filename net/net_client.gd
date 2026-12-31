@@ -67,6 +67,10 @@ const MAX_RTT_MS: int = 10000
 const STANDS_MS: int = 500
 ## More ticks than this waiting: this machine catches up (it joined a run a while in).
 const FAR: int = 120
+## A machine that comes into a run is there, and its players are asked for, once it is no more ticks behind than this;
+## one that is within FAR and does not get this near in NEAR_MS is let in all the same.
+const NEAR: int = 20
+const NEAR_MS: int = 4000
 ## Catching up: the ticks a step starts with, the most it runs, and the time a step's ticks may
 ## take (microseconds) before fewer are run, or more.
 const BURST_START: int = 8
@@ -173,6 +177,8 @@ var _host_had: int = 0
 ## read nothing, came before the answer (a link keeps the order), so it knows how far behind it is.
 var _knows_behind: bool = false
 var _asked_at: int = 0
+## When it came within FAR (-1: it is not).
+var _within_at: float = -1.0
 var _behind_at: float = 0.0
 ## Whether one of its players has sat in the run, or none of them could.
 var _was_in: bool = false
@@ -429,9 +435,15 @@ func _look_here() -> void:
 	if _here or not is_playing():
 		return
 	if _from_state and (not _knows_behind or behind() > FAR):
+		_within_at = -1.0
 		if _is_too_slow(behind()):
 			_refuse("still %d ticks behind after %d seconds" % [behind(), roundi((_now_ms() - _began_at) / 1000.0)], OnlineWhy.TOO_SLOW)
 		return
+	if _from_state and behind() > NEAR:
+		if _within_at < 0.0:
+			_within_at = _now_ms()
+		if _now_ms() - _within_at < NEAR_MS:
+			return
 	_here = true
 	for number in _players.size():
 		if _players[number] != null:

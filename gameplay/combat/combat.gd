@@ -1361,7 +1361,7 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 		if rows != null:
 			rows.told = outer
 		# Its stop (online-ready N4): the attacker, this body (its row is its actor id) and the shot.
-		hit_stop.hit(by, row, kind, _slot)
+		hit_stop.hit(by if profile == null or not profile.runs_through else ActorsScript.NONE, row, kind, _slot)
 		if profile != null and profile.cuts and node is Actor and (node as Actor).prop != null:
 			events.prop_cut.emit(by, actor, direction)
 		if node is Actor:

@@ -39,9 +39,15 @@ extends Node
 ## presses to join again on a pad and picks the wizard it had, which is another seat's by then. Each process passes
 ## only when that player plays that wizard.
 ##
+## **Into a run under way** (`--late`, both processes): the host starts its run with its own players, fights a while, and
+## only then hands its room's code over. It passes only when the joining machine's players came into that run; its
+## longest frame while they came is printed. The joining machine prints how many ticks it is behind the host as it is
+## seated and LATER_S seconds after (`BEHIND`), and fails when it is far behind then and not near within as long again.
+##
 ##     godot --headless --path . -- --online --online-role=host --signal=ws://127.0.0.1:8787/room --ticks=1500
 ##     godot --headless --path . -- --online --online-role=join --signal=ws://127.0.0.1:8787/room
 
+const TickScript := preload("res://core/sim/tick.gd")
 const NetPlayScript := preload("res://net/net_play.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const PauseMenuScript := preload("res://hud/menus/pause/pause_menu.gd")
@@ -58,7 +64,7 @@ const READ: int = 40
 const JOIN_CODE: String = "online_runner_join.code"
 ## The host's run, in ticks, and the longest the whole thing may take, in seconds.
 const TICKS: int = 600
-const PATIENCE: float = 120.0
+const PATIENCE: float = 300.0
 ## Told to lose its runs: the host gives one up after this many of its frames in it.
 const LOSE_AFTER: int = 1500
 ## `--picks` (each machine's second player): the pad it comes back with, and the frames of the run in which it leaves,
@@ -68,6 +74,9 @@ const PICKS_LEAVE: int = 200
 const PICKS_JOIN: int = 400
 const PICKS_PICK: int = 700
 const PICK_FAILED: String = "the second player left the run, came back and did not get the wizard it picked"
+## `--late`: the host's frames of its run before it hands the code over.
+const LATE_AFTER: int = 600
+const LATER_S: float = 10.0
 ## `--rejoin`: the joining machine's physics frames in the hub before it goes back to the menu, and
 ## the menu it must be shown.
 const REJOIN_AFTER: int = 120
@@ -157,6 +166,16 @@ var _guest_back: bool = false
 var _picks: bool = false
 var _run_frames: int = 0
 var _picked_own: bool = false
+## `--late`: asked, the frames of the host's run so far, and the longest frame since it handed the code over (ms).
+var _late: bool = false
+var _late_frames: int = 0
+var _longest_ms: float = 0.0
+var _framed_at: int = 0
+## The joining machine: the session it was seated in, how long ago, and what is said of it if it fell behind.
+var _seated_in: NetClient = null
+var _seated_s: float = 0.0
+var _fell_behind: String = ""
+var _is_far: bool = false
 var _play: NetPlayScript
 var _events: EventsScript
 var _frames: FramesScript
@@ -185,6 +204,8 @@ func _ready() -> void:
 			_party = clampi(arg.trim_prefix("--party=").to_int(), 2, Replay.SEATS)
 		elif arg == "--rejoin":
 			_rejoin = true
+		elif arg == "--late":
+			_late = true
 		elif arg == "--picks":
 			_picks = true
 	if _party == 0:
@@ -250,7 +271,7 @@ func _step_menu() -> void:
 		_tap(&"accept")
 	if _reading < READ:
 		_reading += 1
-	elif _play.phase == NetPlayScript.PLAYING:
+	elif _play.phase == NetPlayScript.PLAYING or (_late and _play.phase == NetPlayScript.CODE):
 		_reading += 1
 		print("ONLINE host MENU %s" % ("open" if menu.is_open() else "shut"))
 		if menu.is_open():
@@ -270,7 +291,10 @@ func _on_stone(_standing: int, wizards: int, lit: bool) -> void:
 	# With `--rejoin` no run starts until the joining machine has left and come back.
 	if _rejoin and not _guest_back:
 		return
-	if _hosting and lit and wizards == _party and _play.phase == NetPlayScript.PLAYING:
+	if _hosting and _late and lit and wizards == _players and _runs == 0:
+		_runs += 1
+		_events.run_requested.emit(0)
+	elif _hosting and lit and wizards == _party and _play.phase == NetPlayScript.PLAYING:
 		_runs += 1
 		_events.run_requested.emit(0)
 
@@ -308,6 +332,7 @@ func _process(delta: float) -> void:
 		_finish("it took longer than %d seconds (phase %s)" % [PATIENCE, _play.phase])
 	elif _signal != "":
 		_process_room()
+		_step_behind(delta)
 	elif _hosting and not _answered and _play.phase == NetPlayScript.CODE:
 		var answer: String = _handed(JOIN_CODE)
 		if answer != "":
@@ -329,6 +354,8 @@ func _process_room() -> void:
 	if _play.phase == NetPlayScript.PLAYING:
 		_playing_frames += 1
 	_step_in_run()
+	if _hosting and _late and _play.phase != NetPlayScript.OFF:
+		_step_late()
 	if _hosting and _signal != "":
 		_step_menu()
 	if not _hosting and _rejoin and _rejoin_state == 0 and _play.phase == NetPlayScript.PLAYING and in_hub and _playing_frames >= REJOIN_AFTER:
@@ -352,6 +379,47 @@ func _process_room() -> void:
 		for seat in Replay.SEATS:
 			_most_seats += 1 if theirs & (1 << seat) != 0 else 0
 		_host_leaves()
+
+
+## `--late`: the code goes out once the run was fought a while, and the host's frames are timed from there.
+func _step_late() -> void:
+	var now: int = Time.get_ticks_usec()
+	if _handed_room:
+		_longest_ms = maxf(_longest_ms, (now - _framed_at) / 1000.0)
+	_framed_at = now
+	if _handed_room or in_hub or _runs == 0 or wizard_of(0) == null:
+		return
+	_late_frames += 1
+	if _late_frames == LATE_AFTER:
+		_handed_room = true
+		_hand(ROOM_CODE, _play.code)
+
+
+## The joining machine: how far behind the host it is as it is seated, and a while later.
+func _step_behind(delta: float) -> void:
+	var client: NetClient = _play.session as NetClient
+	if client == null or not client.is_here() or not client.is_playing():
+		return
+	if client != _seated_in:
+		_seated_in = client
+		_seated_s = 0.0
+		_is_far = false
+		print("ONLINE join BEHIND %d ticks as it is seated" % client.behind())
+		return
+	var before: float = _seated_s
+	_seated_s += delta
+	if before < LATER_S and _seated_s >= LATER_S:
+		print("ONLINE join BEHIND %d ticks %d s later" % [client.behind(), roundi(LATER_S)])
+		_is_far = client.behind() > NetClient.FAR
+	if not _is_far:
+		return
+	# A run set off for just then: its world is made here later than there, and what that cost is caught up on.
+	if client.behind() <= NetClient.NEAR:
+		_is_far = false
+		print("ONLINE join BEHIND %d ticks %d s after it was seated: caught up" % [client.behind(), roundi(_seated_s)])
+	elif _seated_s >= LATER_S * 2.0:
+		_is_far = false
+		_fell_behind = "it was still %d ticks behind %d s after it was seated" % [client.behind(), roundi(_seated_s)]
 
 
 ## A room's run under way, this machine's part in it: with `--runs` the host gives it up after a while; with `--picks`
@@ -399,7 +467,9 @@ func _on_online_changed(phase: StringName, code: String, reason: StringName, fac
 	if _signal != "":
 		match phase:
 			NetPlayScript.CODE:
-				if not _handed_room:
+				if _late and not _handed_room:
+					pass  # `_step_late` hands it over.
+				elif not _handed_room:
 					_handed_room = true
 					_hand(ROOM_CODE, code)
 				elif _hosting:
@@ -436,11 +506,15 @@ func _host_leaves() -> void:
 	var why: String = ""
 	# Told to lose its runs, each run is two recordings (the hub, the run), and each ends within a check's window.
 	var lost: int = 2 * _runs_wanted if loses_runs else 0
+	# Who came late has only checks of the ticks sent it (and its first window is cut).
+	var checked: int = mini(_ticks, stats.sent) if _late else _ticks
+	if _late:
+		lost *= 2
 	if host.parted_tick >= 0:
 		why = "the two parted at tick %d in %s" % [host.parted_tick, ", ".join(host.parted_areas)]
-	elif stats.checks < _ticks / NetChecks.EVERY - 2 - lost:
+	elif stats.checks < checked / NetChecks.EVERY - 2 - lost:
 		why = "only %d hash checks came back in %d ticks" % [stats.checks, _ticks]
-	elif stats.read_bytes == 0 or (not loses_runs and stats.stood_in >= stats.ticks):  # With `--runs` the ticks are the last recording's alone.
+	elif stats.read_bytes == 0 or (not loses_runs and stats.stood_in >= stats.ticks * maxi(_most_seats, 1)):  # With `--runs` the ticks are the last recording's alone.
 		why = "the client's frames never arrived"
 	elif _signal != "" and _most_seats != _party - _players:
 		why = "the joining machines hold %d seats, not %d" % [_most_seats, _party - _players]
@@ -452,6 +526,8 @@ func _host_leaves() -> void:
 		why = PICK_FAILED
 	if _signal != "":
 		print("ONLINE host ROOM %d run(s) from the stone, %d seats on %d joining machine(s)" % [_runs, _most_seats, host.guests.size()])
+	if _late:
+		print("ONLINE host LONGEST %.1f ms, its longest frame while the others came in and since" % _longest_ms)
 	for guest in host.guests:
 		guest.link.close()
 	_finish(why)
@@ -469,10 +545,14 @@ func _finish(why: String) -> void:
 			why = "this machine held %d seats, not %d" % [_most_seats, _players]
 		elif _picks and not _picked_own:
 			why = PICK_FAILED
+		elif _fell_behind != "":
+			why = _fell_behind
 		elif _rejoin and (_rejoin_state < 2 or _plays < 2):
 			why = "it did not play again after the main menu (step %d, played %d time(s))" % [_rejoin_state, _plays]
 	print("ONLINE %s LINE %s" % [_role(), _last_line])
 	print("ONLINE %s %s" % [_role(), "OK" if why == "" else "FAILED: " + why])
+	# The tick's thread first, as whoever quits by code does: its steps may be open, and the tree goes with them.
+	(get_node(^"/root/Tick") as TickScript).end_thread()
 	get_tree().quit(0 if why == "" else 1)
 
 

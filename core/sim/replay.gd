@@ -130,6 +130,11 @@ var _meta: RunMeta = RunMeta.everything()
 var _data: PackedByteArray = PackedByteArray()
 ## The saved run it goes on from (`RunCheckpoint.encode`), only for the start CONTINUES; empty for any other.
 var checkpoint_bytes: PackedByteArray = PackedByteArray()
+## The number of the first tick it holds: 0, or where a machine came into a run (`JoinPoint`); its ticks keep the
+## numbers they have where the run is recorded, and `seats` are those seated before it.
+var first: int = 0
+## Whether it goes on from a state no header says (a run recorded, or joined, from its middle): no file of it plays.
+var from_state: bool = false
 ## Where each tick starts in `_data`.
 var _offsets: PackedInt32Array = PackedInt32Array()
 ## Where the last tick `_check_tick` read ends in the bytes it read (scratch).
@@ -178,9 +183,9 @@ func meta_known() -> bool:
 	return _meta != null
 
 
-## How many ticks it holds.
+## The number of the next tick it would hold (how many it holds, for one held from its first).
 func tick_count() -> int:
-	return _offsets.size()
+	return first + _offsets.size()
 
 
 ## Append a tick: the frame of every seat whose bit is set in `mask` (`frames` by seat).
@@ -199,9 +204,9 @@ func add_tick(frames: Array[InputFrame], mask: int) -> void:
 ## Read tick `tick` into `frames` (four, by seat): a seat with no frame that tick is cleared.
 ## Returns the seats with a frame (a bit each), or -1 for a tick it does not hold.
 func read_tick(tick: int, frames: Array[InputFrame]) -> int:
-	if tick < 0 or tick >= _offsets.size():
+	if tick < first or tick >= tick_count():
 		return -1
-	var at: int = _offsets[tick]
+	var at: int = _offsets[tick - first]
 	var mask: int = _data[at] & 0x0f
 	at += 1
 	for seat in SEATS:
@@ -219,25 +224,26 @@ func read_tick(tick: int, frames: Array[InputFrame]) -> int:
 ## Tick `tick`'s bytes (the seats' byte, then each seat's frame), as `add_tick_bytes` takes them;
 ## empty for a tick it does not hold.
 func tick_bytes(tick: int) -> PackedByteArray:
-	if tick < 0 or tick >= _offsets.size():
+	if tick < first or tick >= tick_count():
 		return PackedByteArray()
-	var end: int = _offsets[tick + 1] if tick + 1 < _offsets.size() else _data.size()
-	return _data.slice(_offsets[tick], end)
+	var held: int = tick - first
+	var end: int = _offsets[held + 1] if held + 1 < _offsets.size() else _data.size()
+	return _data.slice(_offsets[held], end)
 
 
 ## Append a tick from its bytes (`tick_bytes` of another replay): "" when they are one whole valid
 ## tick, else why not (and nothing is added). Checked as a file's ticks are, and within the same
 ## limits.
 func add_tick_bytes(bytes: PackedByteArray) -> String:
-	if _offsets.size() >= MAX_TICKS:
-		return "%d ticks" % (_offsets.size() + 1)
+	if tick_count() >= MAX_TICKS:
+		return "%d ticks" % (tick_count() + 1)
 	if _data.size() + bytes.size() > MAX_BYTES:
 		return "too long (%d bytes)" % (_data.size() + bytes.size())
-	var problem: String = _check_tick(bytes, 0, _offsets.size())
+	var problem: String = _check_tick(bytes, 0, tick_count())
 	if problem != "":
 		return problem
 	if _checked_to != bytes.size():
-		return "tick %d: %d bytes left over" % [_offsets.size(), bytes.size() - _checked_to]
+		return "tick %d: %d bytes left over" % [tick_count(), bytes.size() - _checked_to]
 	_offsets.append(_data.size())
 	_data.append_array(bytes)
 	return ""
@@ -256,7 +262,7 @@ func seats_at(tick: int) -> int:
 	var frames: Array[InputFrame] = []
 	for seat in SEATS:
 		frames.append(InputFrame.new())
-	for at in mini(tick, _offsets.size()):
+	for at in range(first, mini(tick, tick_count())):
 		read_tick(at, frames)
 		for seat in SEATS:
 			for command: Array in frames[seat].commands:
@@ -457,10 +463,13 @@ func _check_tick(data: PackedByteArray, at: int, tick: int) -> String:
 	return ""
 
 
-## Save it as `user://replays/<name>.replay` (`name`: letters, digits, `_`).
+## Save it as `user://replays/<name>.replay` (`name`: letters, digits, `_`). ERR_UNAVAILABLE for one that goes on from
+## a state (`from_state`).
 func save(name: String) -> Error:
 	if name == "" or not InputFrame.is_id(name):
 		return ERR_INVALID_PARAMETER
+	if from_state:
+		return ERR_UNAVAILABLE
 	var made: Error = DirAccess.make_dir_recursive_absolute(FOLDER)
 	if made != OK:
 		return made

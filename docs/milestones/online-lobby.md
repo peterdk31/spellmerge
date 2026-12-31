@@ -18,7 +18,7 @@ It builds on the spike ([netcode-spike.md](netcode-spike.md)): host-ordered lock
 7. **Any mix, up to four seats and four machines:** two players on the host and two on a guest, one on each of four machines, three on the host and one guest.
 8. **A seat's player presses leave** and their wizard is gone and the seat free. A machine that goes away frees all its seats.
 9. **Starting a run:** when **every joined wizard stands on the teleporter stone**, it lights, and **anyone** pressing A starts the run. Someone stepping off puts it out again.
-10. **Joining is only while the host is in the hub.** During a run the room is closed to new machines. (Later, a machine that lost its link during a run may come back: step L4.)
+10. **Joining is only while the host is in the hub.** During a run the room is closed to new machines. (Later, a machine that lost its link during a run may come back: step L4.) *Changed by the owner, 2026-12-30:* a friend comes in at any time, as soon as they are ready ([online-runs.md](online-runs.md)).
 11. **The run's end** brings everyone back to the hub, so the same party plays again without a new code.
 
 The manual codes of the spike stay, under the main menu's Join online as **Join by code**, for a LAN with no internet, a server that is down, and the tests.
@@ -194,7 +194,7 @@ Taken (2026-11-10):
 1. **Provider: Cloudflare** Workers and Durable Objects on the free plan (the owner: "if Cloudflare is just as easy and free, we can use them").
 2. **The lobby is the hub,** a large island in the void: the teleporter stone in the middle, three dummies together, the multiplayer altar. M5 grows it and gives it the host's save.
 3. **Starting:** every joined wizard on the stone, then A by anyone.
-4. **Joining:** by catching up on the hub's recording; only while the host is in the hub; the joining machine's wizards appear on the altar; the code typed in the main menu.
+4. **Joining:** by catching up on the hub's recording; only while the host is in the hub (since 2026-12-30: at any time, from the run's state, [online-runs.md](online-runs.md)); the joining machine's wizards appear on the altar; the code typed in the main menu.
 5. **In the hub, hits land and take nothing.**
 6. **Speed first:** a working lobby and server, the rest after.
 7. **The altar opens the room:** a host wizard presses A at it, and only then does the game reach the server (the owner: "Go with option 2"). A hub played offline connects nowhere, so the promise of `net/` holds: nothing connects anywhere until a player chooses online play.

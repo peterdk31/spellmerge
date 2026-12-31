@@ -363,6 +363,23 @@ func test_nodes_and_areas_are_this_games() -> void:
 	_scene.free_all()
 
 
+## The first state of a process does not wait for the lists: they are made beside the game, and are the same.
+func test_the_lists_made_ahead_are_the_same() -> void:
+	var paths: Array[PackedStringArray] = GameFiles._paths.duplicate()
+	var stamp: int = GameFiles.stamp()
+	GameFiles._paths = []
+	StateForm._ready_to = 0
+	var asked: int = 0
+	while not StateForm.make_ready(500) and asked < 20000:
+		asked += 1
+		OS.delay_usec(500)
+	check(asked > 1 and asked < 20000, "made ready over some calls (%d)" % asked)
+	check_equal([GameFiles._paths.slice(0, 1), GameFiles.stamp()], [paths.slice(0, 1), stamp], "the same lists, and their stamp")
+	GameFiles._paths = []
+	GameFiles.list_beside()
+	check_equal(GameFiles.stamp(), stamp, "asked before they are done, they are waited for")
+
+
 func test_files_by_number() -> void:
 	check(GameFiles.path_of(GameFiles.SCRIPTS, -1) == "" and GameFiles.load_at(GameFiles.CONTENT, 1 << 30) == null, "a number outside names nothing")
 	check(StateForm.script_at(-1) == null and StateForm.script_at(0xFFFFFFFF) == null and StateForm.content_at(0, 9999) == null, "nor a script or a resource")

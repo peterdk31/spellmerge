@@ -6,14 +6,18 @@ extends RefCounted
 ##
 ## | Kind | From | Holds |
 ## |---|---|---|
-## | HEADER | host | the run's header (`Replay.header_bytes`), once, first |
+## | HEADER | host | how many ticks its recording has by now, and the run's header (`Replay.header_bytes`), once, first |
 ## | TICK | host | a tick's number and its bytes (`Replay.tick_bytes`), every tick, in order |
 ## | FRAME | client | the host's tick a frame is for, and the frame (`InputFrame` bytes) |
 ## | HASHES | client | a tick, and each area's hash by name (the check, `NetChecks`) |
-## | PARTED | host | a tick whose check failed, and the areas that differ (some of them) |
+## | PARTED | host | a tick whose check failed, a tick to come after which both write their state down, and the areas that differ (some of them) |
 ## | PING, PONG | client, host | a stamp, sent back as it came |
 ## | SEAT_ASK | client | one of its players wants a seat: which of its players (0 to 3), never a device |
 ## | RUN | client | it plays the host's next recording from here: which one (the headers it has taken, a byte: 0 to 255, then round again), so what it sent before is known to be of the one before |
+## | JOIN | host | the run is under way: where its recording stood (`JoinPoint`) as its state was copied, and that state's length; first of all, and never where a run is joined from its start |
+## | STATE | host | the next part of that state (`StateWriter`'s bytes), in order; the header follows the last |
+## | PARTY | host | its start screen as it stands (`PartyTold`), to a machine that came before the run, as it changes |
+## | PARTY_ACT | client | what one of its players does there: which of its players, what (`PartyTold.Act`), and with which wizard |
 ## | LOBBY | host | how many asks it has answered, and for each of the four seats which of that client's players holds it (NOBODY: none of them) |
 ##
 ## The decoder is strict, as the frame's and the replay's are: every size is checked against the
@@ -37,6 +41,10 @@ const PONG: int = 7
 const SEAT_ASK: int = 8
 const LOBBY: int = 9
 const RUN: int = 10
+const JOIN: int = 11
+const STATE: int = 12
+const PARTY: int = 13
+const PARTY_ACT: int = 14
 ## LOBBY: a seat that is none of this client's.
 const NOBODY: int = 255
 ## A machine's players are 0 to this.
@@ -50,6 +58,9 @@ const MAX_TICK: int = Replay.MAX_TICKS + 3600
 ## A replay's header at its most (with every seat's staffs full, the ground and the unlocks at their
 ## most, about 85 kB; a few hundred bytes as played).
 const MAX_HEADER: int = Replay.MAX_HEADER_BYTES
+## The state of a run joined: its length, and a part's (one packet of a link's: `NetRtcLink.CHUNK`).
+const MAX_STATE: int = StateForm.HEAD_BYTES + StateForm.MAX_PACKED_BYTES
+const MAX_PART: int = 15000
 const MAX_TICK_BYTES: int = 1 + Replay.SEATS * (2 + InputFrame.MAX_BYTES)
 const MAX_NAME: int = 64
 ## A check's areas: every actor's body and its part of the one area kept by actor id (Spells'
@@ -66,12 +77,20 @@ var tick: int = 0
 ## PING, PONG: the stamp (32 bits).
 var stamp: int = 0
 ## HEADER: the header's bytes. TICK: the tick's. FRAME: the frame's.
+## JOIN: the join point's. STATE: the part's.
 var body: PackedByteArray = PackedByteArray()
+## JOIN: the state's length.
+var size: int = 0
 ## HASHES: each area's hash, by name.
 var hashes: Dictionary[String, int] = {}
-## PARTED: the areas that differ.
+## PARTED: the tick both write their state down after, and the areas that differ.
+var written_after: int = 0
 var names: PackedStringArray = PackedStringArray()
-## SEAT_ASK: which of the client's players asks (0 to MAX_LOCAL).
+## PARTY: the start screen's.
+## PARTY_ACT: what the player does (`PartyTold.Act`), and with which wizard (0 where it names none).
+var act: int = 0
+var wizard: int = 0
+## SEAT_ASK, PARTY_ACT: which of the client's players asks (0 to MAX_LOCAL).
 var local: int = 0
 ## RUN: which of the host's recordings the client plays from here (0 to 255, then round again).
 var run: int = 0
@@ -81,10 +100,9 @@ var answered: int = 0
 var holders: PackedByteArray = PackedByteArray()
 
 
-static func of_header(replay_header: PackedByteArray) -> PackedByteArray:
-	var out: PackedByteArray = _start(HEADER, replay_header.size())
-	out.append_array(replay_header)
-	return out
+## `ticks`: how many the recording has as this is sent.
+static func of_header(replay_header: PackedByteArray, ticks: int = 0) -> PackedByteArray:
+	return _numbered(HEADER, ticks, replay_header)
 
 
 static func of_tick(number: int, tick_bytes: PackedByteArray) -> PackedByteArray:
@@ -119,11 +137,13 @@ static func of_hashes(number: int, area_hashes: Dictionary[String, int]) -> Pack
 	return out
 
 
-## The check of tick `number` failed for `areas` (the first MAX_PARTED of them are named).
-static func of_parted(number: int, areas: PackedStringArray) -> PackedByteArray:
+## The check of tick `number` failed for `areas` (the first MAX_PARTED of them are named); both write their state down
+## after tick `after`.
+static func of_parted(number: int, areas: PackedStringArray, after: int = 0) -> PackedByteArray:
 	var out: PackedByteArray = _start(PARTED, 0)
-	out.resize(HEAD_BYTES + 5)
+	out.resize(HEAD_BYTES + 9)
 	out.encode_u32(HEAD_BYTES, number)
+	out.encode_u32(HEAD_BYTES + 5, after)
 	var count: int = 0
 	for name in areas:
 		if count >= MAX_PARTED:
@@ -151,6 +171,22 @@ static func of_seat_ask(player: int) -> PackedByteArray:
 	return out
 
 
+## The host's start screen, as bytes (`PartyTold.encode`).
+static func of_party(told: PackedByteArray) -> PackedByteArray:
+	var out: PackedByteArray = _start(PARTY, told.size())
+	out.append_array(told)
+	return out
+
+
+## The client's player `player` does `what` (`PartyTold.Act`) on the host's start screen, with wizard `with`.
+static func of_party_act(player: int, what: int, with: int = 0) -> PackedByteArray:
+	var out: PackedByteArray = _start(PARTY_ACT, 3)
+	out.append(clampi(player, 0, MAX_LOCAL))
+	out.append(what & 0xff)
+	out.append(clampi(with, 0, PartyTold.SPOTS - 1))
+	return out
+
+
 ## `asks` asks answered so far, and each of the four seats' holder among the client's players
 ## (`seat_holders`: four of 0 to MAX_LOCAL or NOBODY; anything else is written as NOBODY).
 static func of_lobby(asks: int, seat_holders: PackedByteArray) -> PackedByteArray:
@@ -166,6 +202,18 @@ static func of_lobby(asks: int, seat_holders: PackedByteArray) -> PackedByteArra
 static func of_run(number: int) -> PackedByteArray:
 	var out: PackedByteArray = _start(RUN, 1)
 	out.append(number & 0xff)
+	return out
+
+
+## The run is under way: `point` is where its recording stood as its state, `size` bytes, was copied.
+static func of_join(point: JoinPoint, size: int) -> PackedByteArray:
+	return _numbered(JOIN, size, point.encode())
+
+
+## A part of the state: at most MAX_PART bytes.
+static func of_state(part: PackedByteArray) -> PackedByteArray:
+	var out: PackedByteArray = _start(STATE, part.size())
+	out.append_array(part)
 	return out
 
 
@@ -221,11 +269,14 @@ func decode(bytes: PackedByteArray) -> String:
 func _clear() -> void:
 	kind = 0
 	tick = 0
+	size = 0
 	stamp = 0
 	body = PackedByteArray()
 	hashes = {}
 	names = PackedStringArray()
 	local = 0
+	act = 0
+	wizard = 0
 	run = 0
 	answered = 0
 	holders = PackedByteArray()
@@ -242,9 +293,12 @@ func _decode(bytes: PackedByteArray) -> String:
 	var of_kind: int = bytes[0]
 	match of_kind:
 		HEADER:
-			if length < 1 or length > MAX_HEADER:
+			if length < 5 or length > 4 + MAX_HEADER:
 				return "a header of %d bytes" % length
-			body = bytes.slice(HEAD_BYTES)
+			var no_count: String = _read_tick(bytes)
+			if no_count != "":
+				return no_count
+			body = bytes.slice(HEAD_BYTES + 4)
 		TICK:
 			if length < 5 or length > 4 + MAX_TICK_BYTES:
 				return "a tick of %d bytes" % length
@@ -275,10 +329,31 @@ func _decode(bytes: PackedByteArray) -> String:
 			if length != 1 or bytes[HEAD_BYTES] > MAX_LOCAL:
 				return "a seat asked for by no player"
 			local = bytes[HEAD_BYTES]
+		PARTY:
+			if length < 1 or length > PartyTold.MAX_BYTES:
+				return "a start screen of %d bytes" % length
+			body = bytes.slice(HEAD_BYTES)
+		PARTY_ACT:
+			if length != 3 or bytes[HEAD_BYTES] > MAX_LOCAL or bytes[HEAD_BYTES + 1] >= PartyTold.Act.GONE or bytes[HEAD_BYTES + 2] >= PartyTold.SPOTS:
+				return "nothing a player does on a start screen"
+			local = bytes[HEAD_BYTES]
+			act = bytes[HEAD_BYTES + 1]
+			wizard = bytes[HEAD_BYTES + 2]
 		RUN:
 			if length != 1:
 				return "a recording named in %d bytes" % length
 			run = bytes[HEAD_BYTES]
+		JOIN:
+			if length != 4 + JoinPoint.BYTES:
+				return "a join of %d bytes" % length
+			size = bytes.decode_u32(HEAD_BYTES)
+			if size < 1 or size > MAX_STATE:
+				return "a state of %d bytes" % size
+			body = bytes.slice(HEAD_BYTES + 4)
+		STATE:
+			if length < 1 or length > MAX_PART:
+				return "a part of %d bytes" % length
+			body = bytes.slice(HEAD_BYTES)
 		LOBBY:
 			if length != 1 + Replay.SEATS:
 				return "a lobby of %d bytes" % length
@@ -329,7 +404,7 @@ func _read_hashes(bytes: PackedByteArray, length: int) -> String:
 
 
 func _read_parted(bytes: PackedByteArray, length: int) -> String:
-	if length < 5:
+	if length < 9:
 		return "a parting of %d bytes" % length
 	var problem: String = _read_tick(bytes)
 	if problem != "":
@@ -337,7 +412,10 @@ func _read_parted(bytes: PackedByteArray, length: int) -> String:
 	var count: int = bytes[HEAD_BYTES + 4]
 	if count > MAX_PARTED:
 		return "%d areas parted" % count
-	var at: int = HEAD_BYTES + 5
+	written_after = bytes.decode_u32(HEAD_BYTES + 5)
+	if written_after > MAX_TICK:
+		return "a state after tick %d" % written_after
+	var at: int = HEAD_BYTES + 9
 	for i in count:
 		var end: int = _name_end(bytes, at)
 		if end < 0:

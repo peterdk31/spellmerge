@@ -159,10 +159,9 @@ static var _kernel: Object = NativeScript.body_kernel()
 static var _handed: Dictionary[Script, bool] = {}
 ## The one leaf of an idle object.
 const IDLE: StringName = &"idle"
-## An empty entry, and a freed one, of a REFS array of bodies walked as ids (`_bodies_as_ids`): no
-## actor id is either.
+## An empty entry of a REFS array of bodies walked as ids (`_bodies_as_ids`), and a freed one: a snapshot can only
+## save it as empty, and the game treats both alike, so a machine that came in by one hashes the same.
 const NO_BODY: int = -1
-const FREED_BODY: int = -2
 ## Script to whether a node of it is walked when its holder owns it (`_walks_into`), for the scripts
 ## not in `also_simulation`.
 static var _enters: Dictionary[Script, bool] = {}
@@ -388,13 +387,11 @@ static func _added_under(at: Node, out: Array[Node]) -> void:
 			_added_under(child, out)
 
 
-## Who `value` points at, for a REFS member: null, "<freed>", an actor as "actor.gd#7", a resource
+## Who `value` points at, for a REFS member: null (a freed one too, NO_BODY), an actor as "actor.gd#7", a resource
 ## from a file by its path, anything else by its script's file or its class. Never entered.
 static func identity(value: Variant) -> Variant:
-	if value == null:
+	if value == null or TreeLater.is_gone(value):
 		return null
-	if TreeLater.is_gone(value):
-		return "<freed>"
 	var object: Object = value
 	var script: Script = object.get_script() as Script
 	if script == null or object is Resource:
@@ -618,7 +615,7 @@ func _ref(path: String, value: Variant) -> void:
 				return
 			for i in items.size():
 				var item: Variant = items[i]
-				if item == null:
+				if item == null or (typeof(item) == TYPE_OBJECT and TreeLater.is_gone(item)):
 					continue
 				_leaf_at(path, i, i, "@")
 				_ref(_index(path, i), item)
@@ -636,25 +633,27 @@ func _ref(path: String, value: Variant) -> void:
 
 ## A REFS array whose filled entries are all bodies (`actor_id_of`: Combat's bodies by row, the
 ## bodies a zap is due on), or bodies freed since: one leaf, the actor id of each entry (NO_BODY for
-## an empty one, FREED_BODY for a freed one), which a report names by its index (props W3b: a leaf
-## and a name an entry cost 2.8 us). An actor id says which body; the kind of body is not hashed (a
+## an empty one and a freed one), which a report names by its index (props W3b: a leaf
+## and a name an entry cost 2.8 us); none when nobody is in it, as for an empty array
+## (`Array.count(null)` does not count the freed ones). An actor id says which body; the kind of body is not hashed (a
 ## body's id is unique in the actor table). False, with nothing walked, when an entry is anything
 ## else (a node with no actor id, another object): then each entry is walked as before.
 func _bodies_as_ids(path: String, items: Array) -> bool:
 	var ids := PackedInt64Array()
 	ids.resize(items.size())
+	var anybody: bool = false
 	for i in items.size():
 		var item: Variant = items[i]
-		if item == null:
+		if item == null or TreeLater.is_gone(item):
 			ids[i] = NO_BODY
-		elif TreeLater.is_gone(item):
-			ids[i] = FREED_BODY
 		else:
+			anybody = true
 			var id: int = actor_id_of(item)
 			if id < 0:
 				return false
 			ids[i] = id
-	_leaf(path, ids, ".ids")
+	if anybody:
+		_leaf(path, ids, ".ids")
 	return true
 
 

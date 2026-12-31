@@ -308,6 +308,36 @@ func test_a_run_let_go_by_another_machine_does_not_stay_under_the_picture() -> v
 	check(frames < 60, "gone at once (%d frames)" % frames)
 
 
+func test_a_machine_on_its_way_in_sees_no_journey_and_comes_in_after_it() -> void:
+	_made()
+	_bus.online_coming_in_changed.emit(true, 0.4)
+	_bus.journey_opened.emit(_run_places(), 0, 1, true, [] as Array[StringName])
+	_bus.journey_closed.emit()
+	check(not _screen.is_showing(), "one caught up on is not shown")
+	_bus.journey_opened.emit(_run_places(), 1, 2, false, [] as Array[StringName])
+	check(not _screen.is_showing(), "nor one under way, while the loading screen stands")
+	var loading := own(LoadingScript.new()) as LoadingScript
+	loading.events = _bus
+	loading.stays = _screen.is_covering
+	root.add_child(loading)
+	loading.call(&"_on_coming_in_changed", true, 1.0)
+	for frame in LoadingScript.COVER_FRAMES:
+		loading.advance()
+	_bus.online_coming_in_changed.emit(false, 0.0)
+	loading.call(&"_on_coming_in_changed", false, 0.0)
+	var curtain: ColorRect = _screen.get(&"_curtain")
+	check(curtain.color.a < 0.1, "nothing jumps: the curtain draws down over the loading screen")
+	for frame in 60:
+		check(curtain.color.a >= 1.0 or loading.is_down(), "which stays until it is covered")
+		_screen.step(FRAME)
+		loading.advance()
+	check(not loading.visible, "and goes then")
+	check_equal(_screen.phase, JourneyScreen.Phase.DARK, "there while the others walk: dark")
+	_bus.journey_closed.emit()
+	_step_until(_in_phase(JourneyScreen.Phase.HIDDEN))
+	check(_walked.is_empty(), "and in with them, with no word said for anybody")
+
+
 func test_a_picture_that_cannot_be_had_is_asked_for_once() -> void:
 	var without := own(NoArt.new()) as NoArt
 	var pictures := JourneyPictures.new()

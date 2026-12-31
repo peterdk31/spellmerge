@@ -12,14 +12,17 @@ extends NetRun
 ##   code), then seated when the run starts.
 ## - **`start`** starts a run recorded (`Frames.record`), with every guest's seats named
 ##   beforehand seated, and joins every guest to it. **`begin(run)`** takes a run that is recorded
-##   already (a party's hub) and joins every guest to it; **`admit(guest)`** joins one that came
+##   already and joins every guest to it; **`admit(guest)`** joins one that came
 ##   later. A guest joined to a run gets the lobby (its seats), the header, then every tick from
 ##   the first: what was recorded before at most SEND_A_TICK a tick, so its link never holds
 ##   more than it reads, then each new one as it is made.
-## - **`after_tick`**, called after every tick has stepped, answers the guests' asks for seats
-##   (between ticks, never while a tick's frames are built), sends the ticks not sent yet (the
-##   newest tick's message made once for all) and hashes the tick's part of the state, once for
-##   every guest; the host's checks are kept for the guests' to be compared with (`NetGuest`), up
+## - **`bring_in(guest)`** joins one to a run under way (docs/milestones/online-runs.md, step 4): the state is made ready
+##   over the next ticks (`StateOffer`: one guest's at a time, OFFER_USEC a tick, but for the copy itself), then the guest
+##   is in the run, and gets the lobby, the state in parts, one a tick, the header, and the ticks since it was copied.
+## - **`after_tick`**, called after every tick has stepped, hashes the tick's part of the state, once for
+##   every guest, answers the guests' asks for seats (between ticks, never while a tick's frames are built,
+##   and after the hash: a wizard seated here is the next tick's) and sends the ticks not sent yet (the
+##   newest tick's message made once for all); the host's checks are kept for the guests' to be compared with (`NetGuest`), up
 ##   to MAX_CHECKS_KEPT. A run joined in the middle of a check's window is checked from the next.
 ## - **`pump`**, called every physics step by whoever holds the host, reads the guests not joined
 ##   to the run yet (their pings, their asks) and answers their asks. A guest in the run is read
@@ -44,6 +47,8 @@ const MAX_CHECKS_KEPT: int = 32
 ## The most ticks sent to a guest after one tick: one that joined a run under way is sent what
 ## was recorded before at this pace.
 const SEND_A_TICK: int = 240
+## What making a run's state ready for a guest may take of a tick.
+const OFFER_USEC: int = 2000
 ## The most ticks of a recording still owed to a guest that are sent at once when the run begins
 ## anew (four ticks' worth: its link holds that easily).
 const MAX_FLUSH: int = SEND_A_TICK * 4
@@ -69,6 +74,8 @@ var frames: FramesScript
 var input: InputManagerScript
 ## The game's areas by name (`Tick.state_areas`), for the checks; invalid: no checks.
 var areas: Callable
+## The node the game's bodies are under, for the state's copy (`Snapshot.take`).
+var world: Node = null
 ## The host's own work: the ticks recorded and the time hashing them. Each guest counts its own.
 var stats: NetStats = NetStats.new()
 var checks: NetChecks = NetChecks.new()
@@ -76,6 +83,10 @@ var checks: NetChecks = NetChecks.new()
 var replay: Replay = null
 ## The guest machines, in the order they came. Read only.
 var guests: Array[NetGuest] = []
+## How many guest machines were joined to the run so far, gone ones too.
+var joined: int = 0
+## How many came at all.
+var _came: int = 0
 ## The first check of any guest that failed (the guests', in their order): its tick (-1: none) and
 ## the areas that differed.
 var parted_tick: int:
@@ -121,6 +132,8 @@ func add_guest(over: NetLink, seats: int = 0) -> NetGuest:
 	if seats != 0 and (replay != null or seats & ~0x0e != 0 or seats & guest_seats() != 0):
 		return null
 	var guest := NetGuest.new(frames, input, over, seats, areas)
+	_came += 1
+	guest.number = _came
 	guest.checks = checks
 	guest.kept = _kept
 	guest.clock = clock
@@ -139,6 +152,14 @@ func remove_guest(guest: NetGuest) -> void:
 	guests.erase(guest)
 
 
+## Players of machine `number` chose on the start screen: its player `local` plays seat `seat`, which its virtual
+## device sits on already, and is stood in for until the machine is there.
+func keep_seat(number: int, local: int, seat: int) -> void:
+	for guest in guests:
+		if guest.number == number and seat >= 0 and seat < Replay.SEATS and not guest.owns(seat):
+			guest.hold(seat, local)
+
+
 ## The seats the guests play (a bit each).
 func guest_seats() -> int:
 	var mask: int = 0
@@ -147,13 +168,12 @@ func guest_seats() -> int:
 	return mask
 
 
-## Read what the guests not joined to the run yet sent (their pings, their asks for seats), and
-## answer their asks. Whoever holds the host calls it every physics step, between ticks.
+## Read what the guests not joined to the run yet sent (their pings, their asks for seats). An ask is answered once its
+## machine is in the run (`after_tick`): nobody has a seat by the code alone. Whoever holds the host calls it every physics step, between ticks.
 func pump() -> void:
 	for guest in guests:
 		if not guest.admitted:
 			guest.pump()
-			guest.answer_asks()
 
 
 ## Start the run by `start_by` (one of `Replay.STARTS`) for seat `starter`, recorded, with every
@@ -220,11 +240,12 @@ func _guest_on(seat: int) -> NetGuest:
 ## the host calls it every physics step.
 func stay_heard() -> void:
 	var now: float = _now_ms()
-	if not is_running() or now - _spoke_at < NetSession.STAY_HEARD_MS:
+	if (replay != null and not is_running()) or now - _spoke_at < NetSession.STAY_HEARD_MS:
 		return
 	_spoke_at = now
 	for guest in guests:
-		if guest.admitted:
+		# One that was answered before counts this machine's silence too.
+		if guest.admitted or guest.pings_heard > 0:
 			guest.send_lobby()
 
 
@@ -259,10 +280,60 @@ func admit(guest: NetGuest) -> bool:
 	guest.checks = checks
 	guest.check_from = _check_from
 	guest.admitted = true
+	joined += 1
 	guest.sent_ticks = 0
 	guest.send_lobby()
 	guest.send_header()
 	return true
+
+
+## Join `guest` to the run where it stands (see the top), and nothing changes for anybody else. False as `admit`.
+func bring_in(guest: NetGuest) -> bool:
+	if replay == null or guest.admitted or guest.offer != null or not guests.has(guest) or not guest.hears():
+		return false
+	guest.offer = _next_offer()
+	if guest.offer == null:
+		guest.offer = StateOffer.new(areas, world)
+	return true
+
+
+## Whether a guest brought in now shares the copy that is being made ready for another.
+func shares_copy() -> bool:
+	return _next_offer() != null
+
+
+## The state on its way to be copied for a guest that waits, or null.
+func _next_offer() -> StateOffer:
+	for guest in guests:
+		if guest.offer != null and guest.offer.point == null and guest.problem == "":
+			return guest.offer
+	return null
+
+
+## The state made ready on, after a tick, for the first guest that waits for one; done, whoever waits for it is in the run.
+func _step_offers() -> void:
+	var done: StateOffer = null
+	for guest in guests:
+		if guest.offer == null or guest.problem != "":
+			continue
+		if done == null:
+			if not guest.offer.step(frames, OFFER_USEC):
+				return
+			done = guest.offer
+		elif guest.offer != done:
+			continue
+		if done.problem != "":
+			guest.problem = "the run's state cannot be sent: %s" % done.problem
+			guest.reason = OnlineWhy.NOT_BROUGHT_IN
+			continue
+		guest.replay = replay
+		guest.checks = checks
+		guest.check_from = maxi(_check_from, ceili(float(guest.offer.point.tick) / checks.every) * checks.every)
+		guest.admitted = true
+		joined += 1
+		# Its seats after the word that a state comes: seats kept for it are not to be sat on before it is there.
+		guest.send_offer()
+		guest.send_lobby()
 
 
 ## The run began anew (the party back in its hub): `run` is the recording it goes into now. Every
@@ -274,9 +345,14 @@ func rebegin(run: Replay) -> bool:
 	# The recording before goes out whole first: a guest still catching up on it gets the rest
 	# now (it must play it to its end, to be where the new one starts). One too far behind for
 	# its link to take that at once is let go; it may join again.
+	var offer: StateOffer = null
 	for guest: NetGuest in guests.duplicate():
 		if not guest.admitted:
+			if guest.offer != null:
+				offer = StateOffer.new(areas, world) if offer == null else offer
+				guest.offer = offer
 			continue
+		guest.send_state(true)
 		if replay.tick_count() - guest.sent_ticks > MAX_FLUSH:
 			guest.problem = "it was %d ticks behind a run that began anew" % (replay.tick_count() - guest.sent_ticks)
 			guest.reason = OnlineWhy.FELL_BEHIND
@@ -341,23 +417,32 @@ func after_tick() -> void:
 		return
 	_spoke_at = _now_ms()
 	var count: int = replay.tick_count()
+	# The state as the tick left it, before anybody is seated below: that is the next tick's (its JOIN is in its frames).
+	_step_checks(count - 1)
 	var began: int = Time.get_ticks_usec()
+	_step_offers()
 	for guest in guests:
 		if not guest.admitted:
 			continue
 		# Nothing asked it for a frame this tick (it has no seat): its link is read here.
 		guest.read_for(count - 1)
-		# Between ticks: the asks read while the tick's frames were built.
+		if guest.is_sent_state():
+			guest.send_state()
+			continue
+		# Between ticks: the asks read while the tick's frames were built, once its run is all on its way.
 		guest.answer_asks()
 		var until: int = mini(count, guest.sent_ticks + SEND_A_TICK)
 		while guest.sent_ticks < until and guest.hears():
 			guest.send_tick(_tick_message(guest.sent_ticks))
 	stats.ticks = count
 	stats.net_usec += Time.get_ticks_usec() - began
-	var tick: int = count - 1
+
+
+## Tick `tick`'s part of the state hashed; a whole check is kept for the guests' to be compared with.
+func _step_checks(tick: int) -> void:
 	if not areas.is_valid() or tick < _check_from:
 		return
-	began = Time.get_ticks_usec()
+	var began: int = Time.get_ticks_usec()
 	var check: Dictionary[String, int] = checks.add(tick, areas.call())
 	stats.hash_usec += Time.get_ticks_usec() - began
 	if check.is_empty():
@@ -401,6 +486,11 @@ func parted_at() -> int:
 
 func parted_in() -> PackedStringArray:
 	return parted_areas
+
+
+func state_written_after() -> int:
+	var parted: NetGuest = _parted()
+	return parted.written_after if parted != null else -1
 
 
 ## The guests' counters added up, with the host's own (a line for the screen, a log's row).

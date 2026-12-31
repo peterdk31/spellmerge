@@ -57,8 +57,18 @@ const MAX_COMMANDS_WAITING: int = 64
 const FRAME_ROOM: int = InputFrame.MAX_BYTES - 64
 ## The most asks for a seat that wait to be answered (they are answered between ticks).
 const MAX_ASKS_WAITING: int = 16
+## The games parted: how many ticks to come until both write their state down. No machine was sent that tick yet.
+const WRITE_AFTER: int = 30
 const NOBODY: int = NetMessage.NOBODY
+## The most of what its players do on the start screen that waits to be heard (it is heard each step).
+const MAX_ACTS: int = 32
 
+## Its number among the machines that came to this host, from 1.
+var number: int = 0
+## What its players did on the start screen since that was last heard: which of them, what (`PartyTold.Act`), with which wizard.
+var acts: Array[Vector3i] = []
+## Whether it was sent the start screen.
+var party_sent: bool = false
 var input: InputManagerScript
 ## The seats the host gave this machine (a bit each). Read only: `give` and `take_back` set it.
 var seats: int = 0
@@ -82,8 +92,12 @@ var plays_run: int = 1
 ## The host's own checks by tick (the host's dictionary, shared), and the tick of this guest's last.
 var kept: Dictionary[int, Dictionary] = {}
 var checked_to: int = -1
-## Ticks sent to this guest.
+## The next of the recording's ticks to send this guest.
 var sent_ticks: int = 0
+## The run's state being made ready for it (null: not asked for, or on its way), and what of that is still to send.
+var offer: StateOffer = null
+var _state: PackedByteArray = PackedByteArray()
+var _state_sent: int = 0
 
 ## Per seat: the frames that wait for their tick, in the order they came, and each one's tick.
 var _queued: Array[Array] = [[], [], [], []]
@@ -295,10 +309,37 @@ func rebegin(run: Replay) -> void:
 	send_header()
 
 
+## The state made ready (`offer`) starts on its way: where the recording stood goes out now, a part each tick
+## (`send_state`), then the header; its ticks go on from there.
+func send_offer() -> void:
+	_state = offer.bytes
+	_state_sent = 0
+	sent_ticks = offer.point.tick
+	send(NetMessage.of_join(offer.point, _state.size()))
+	offer = null
+
+
+## Whether some of the run's state is still to send.
+func is_sent_state() -> bool:
+	return not _state.is_empty()
+
+
+## The next part of the state goes out (`all`: every one left), the header after the last.
+func send_state(all: bool = false) -> void:
+	while is_sent_state() and hears():
+		send(NetMessage.of_state(_state.slice(_state_sent, _state_sent + NetMessage.MAX_PART)))
+		_state_sent += NetMessage.MAX_PART
+		if _state_sent >= _state.size():
+			_state = PackedByteArray()
+			send_header()
+		if not all:
+			return
+
+
 ## The run's header goes out: one more recording this guest is joined to.
 func send_header() -> void:
 	headers_sent += 1
-	send(NetMessage.of_header(replay.header_bytes()))
+	send(NetMessage.of_header(replay.header_bytes(), replay.tick_count()))
 
 
 ## Seat `seat` is this machine's player `local`'s: a virtual device joins it through the input
@@ -411,6 +452,13 @@ func send_lobby() -> void:
 		_send(NetMessage.of_lobby(_answered, holders))
 
 
+## The host's start screen goes out as `told` has it, with this machine's own players named.
+func send_party(told: PartyTold) -> void:
+	party_sent = true
+	told.hold_for(number)
+	send(NetMessage.of_party(told.encode()))
+
+
 ## The run's next tick goes out (its TICK message, made once by the host for every guest).
 func send_tick(message: PackedByteArray) -> void:
 	if not hears():
@@ -444,6 +492,15 @@ func _take(message: NetMessage) -> String:
 				return "it says it plays recording %d after %d of %d" % [message.run, plays_run, headers_sent]
 			plays_run += 1
 			return ""
+		NetMessage.PARTY_ACT:
+			# One on its way as the party started is late, and nothing more.
+			if party_sent and offer == null and not admitted:
+				if message.act == PartyTold.Act.LOOK and _look_again(message):
+					return ""
+				if acts.size() >= MAX_ACTS:
+					return "%d presses on the start screen waiting" % acts.size()
+				acts.append(Vector3i(message.local, message.act, message.wizard))
+			return ""
 		NetMessage.SEAT_ASK:
 			if _asks.size() >= MAX_ASKS_WAITING:
 				return "%d asks for a seat waiting" % _asks.size()
@@ -451,6 +508,18 @@ func _take(message: NetMessage) -> String:
 			_heard_move(message.local)
 			return ""
 	return "kind %d is not a guest's to send" % message.kind
+
+
+## Whether the last thing its player did that still waits is a look at a wizard: then it looks at this one instead (a
+## held stick says many, and a host that stood for a while reads them all at once).
+func _look_again(message: NetMessage) -> bool:
+	for at in range(acts.size() - 1, -1, -1):
+		if acts[at].x == message.local:
+			if acts[at].y != PartyTold.Act.LOOK:
+				return false
+			acts[at].z = message.wizard
+			return true
+	return false
 
 
 func _take_frame(message: NetMessage) -> String:
@@ -526,6 +595,6 @@ func _take_check(message: NetMessage) -> String:
 		return ""
 	stats.mismatches += 1
 	if parted_tick < 0:
-		_part(message.tick, differing)
-		_send(NetMessage.of_parted(message.tick, differing))
+		_part(message.tick, differing, replay.tick_count() + WRITE_AFTER)
+		_send(NetMessage.of_parted(message.tick, differing, written_after))
 	return ""

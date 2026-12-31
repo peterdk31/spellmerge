@@ -407,6 +407,20 @@ func test_a_delay_given_is_never_moved() -> void:
 	check_equal(sent_for[sent_for.size() - 1], _frames.play_tick() - 1 + 4, "and the frames are for the tick and it")
 
 
+func test_the_ticks_a_header_tells_of_are_to_go_before_they_come() -> void:
+	_far.send(NetMessage.of_header(_run.header_bytes(), 500))
+	_step()
+	check_equal(_client.behind(), 500, "none has come, and it is behind by them all")
+	after_each()
+	before_each()
+	_far.send(NetMessage.of_header(_run.header_bytes(), 2))
+	for tick in 2:
+		_far.send(NetMessage.of_tick(tick, PackedByteArray([0])))
+	_far.send(NetMessage.of_header(_run.header_bytes(), 300))
+	_client.pump()
+	check_equal(_client.behind(), 302, "and by those of the recording after it")
+
+
 func test_a_header_of_another_game_is_refused() -> void:
 	# How the header is changed, and a word of the reason it must be refused for.
 	var cases: Dictionary[String, Array] = {
@@ -551,10 +565,11 @@ func test_a_parting_it_is_told_of_is_kept_once() -> void:
 	_link_up()
 	_host_ticks(3)
 	_step()
-	_far.send(NetMessage.of_parted(59, PackedStringArray(["Combat", "actor 4"])))
-	_far.send(NetMessage.of_parted(119, PackedStringArray(["Spells"])))
+	_far.send(NetMessage.of_parted(59, PackedStringArray(["Combat", "actor 4"]), 90))
+	_far.send(NetMessage.of_parted(119, PackedStringArray(["Spells"]), 150))
 	_step()
 	check_equal([_client.parted_tick, _client.parted_areas], [59, PackedStringArray(["Combat", "actor 4"])], "the first parting: its tick and areas")
+	check_equal(_client.state_written_after(), 90, "and the tick to write the state after")
 	check_equal(_client.replay.tick_count(), 3, "with the run it received so far, for whoever holds it to save")
 	check(_far.is_open() and _client.is_playing(), "and it plays on")
 

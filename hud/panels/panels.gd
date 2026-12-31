@@ -1253,6 +1253,7 @@ func _bind_journey() -> void:
 	_journey.enabled = not CommandLine.automated()
 	_journey.bind(events, get_node_or_null(^"/root/Registry") as RegistryScript)
 	_loading.may_show = _journey.let_go
+	_loading.stays = _journey.is_covering
 
 
 ## The seats that play now.
@@ -1795,6 +1796,10 @@ func _on_main_menu_requested(_player: int) -> void:
 	var scene: PackedScene = main_menu
 	if scene == null:
 		scene = load("res://hud/menus/main_menu/main_menu.tscn") as PackedScene
+	var stands: Node = tree.current_scene
+	if scene != null and stands != null and not stands.is_queued_for_deletion() and scene.resource_path != "" and stands.scene_file_path == scene.resource_path:
+		# Never left yet (somebody gave up on the way into a friend's game): a second one would stand for good.
+		return
 	var menu: Node = scene.instantiate() if scene != null else null
 	if menu == null:
 		push_warning("Hud: the main menu could not be made.")

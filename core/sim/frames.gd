@@ -97,6 +97,11 @@ const SEATS: int = 4
 ## The run that is recorded began anew (`restart`): `replay` is the recording it goes into now.
 signal recorded_anew(replay: Replay)
 
+## How a machine that comes into a run starts its own game, before the run's state takes its place.
+const JOINS_BY: StringName = &"hub_requested"
+## `play_from`: the replay is another build's, or of other content.
+const REFUSED: String = "another game's"
+
 ## The services. Only tests set these, before adding the node; otherwise the autoloads are used.
 var events: EventsScript = null
 var input: InputManagerScript = null
@@ -587,6 +592,35 @@ func _mask_held_through() -> void:
 func record(start: StringName, starter: int, run_seed: int = 0) -> Replay:
 	_settle()
 	stop_playing()
+	var replay: Replay = _new_recording(start, starter, run_seed)
+	if start == Replay.CONTINUES and _checkpoint != null:
+		replay.checkpoint_bytes = _checkpoint.encode()
+	_held_meta = null
+	_checkpoint = null
+	_tape = ReplayTape.recording(replay)
+	_carried.fill(0)
+	_send_start(start, starter)
+	return replay
+
+
+## Record the run under way from here on, and start nothing (a machine is to come into it: `join_point`). Returns the
+## recording; the one there is while one is recorded; null while a replay plays. Between two ticks.
+func record_on(starter: int = 0) -> Replay:
+	_settle()
+	if is_playing():
+		return null
+	if is_recording():
+		return _tape.replay
+	var replay: Replay = _new_recording(JOINS_BY, starter, 0)
+	replay.from_state = true
+	_tape = ReplayTape.recording(replay)
+	# The run under way is its first: the next one's seed is the dealer's next.
+	_tape.next_run_seed()
+	return replay
+
+
+## A recording of this machine's game with no tick yet, its header as `start` for seat `starter` has it.
+func _new_recording(start: StringName, starter: int, run_seed: int) -> Replay:
 	var replay := Replay.new()
 	replay.build = Replay.build_of()
 	replay.content = Replay.content_of(registry)
@@ -608,14 +642,40 @@ func record(start: StringName, starter: int, run_seed: int = 0) -> Replay:
 		# Past the header's limits, never cut: the run plays by a meta of nothing, and says why.
 		push_error("Frames: the save's meta does not fit a replay's header (%s), so the recording plays by none." % problem)
 		replay.write_meta(RunMeta.new(), PackedStringArray())
-	_held_meta = null
-	if start == Replay.CONTINUES and _checkpoint != null:
-		replay.checkpoint_bytes = _checkpoint.encode()
-	_checkpoint = null
-	_tape = ReplayTape.recording(replay)
-	_carried.fill(0)
-	_send_start(start, starter)
 	return replay
+
+
+## Where the recording stands, for a machine that comes into it with the state as it is now (`play_from`); null with
+## nothing recorded, or while a start or a change of seats waits for the next step. Between two ticks.
+func join_point() -> JoinPoint:
+	_settle()
+	if not is_recording() or not _restart.is_empty() or not _moves.is_empty():
+		return null
+	var point := JoinPoint.new()
+	point.tick = _tape.replay.tick_count()
+	point.runs = _tape.runs
+	point.seats = _seated_now()
+	point.carried = PackedInt32Array(_carried)
+	return point
+
+
+## Play `feed`'s replay live (`play_live`) from `point` on: its run starts as its header says, `restore` (a Callable
+## that takes nothing) puts the state of `point` in its place and returns the problems, and it goes on with the ticks
+## from there. Returns why it does not ("": it plays); refused before anything started where `play_live` refuses.
+func play_from(feed: LiveFeed, point: JoinPoint, restore: Callable) -> String:
+	feed.replay.first = point.tick
+	feed.replay.seats = point.seats
+	feed.replay.from_state = true
+	if not play_live(feed):
+		return REFUSED
+	var problems: PackedStringArray = restore.call()
+	if not problems.is_empty():
+		stop_playing()
+		return problems[0]
+	seek(point.tick)
+	_tape.go_on_from(point)
+	_carried = PackedInt32Array(point.carried)
+	return ""
 
 
 ## Stop recording; returns the replay (null when none was recorded).
@@ -666,10 +726,15 @@ func play(replay: Replay) -> bool:
 func play_live(feed: LiveFeed) -> bool:
 	if feed == null or feed.replay == null:
 		return false
-	if feed.replay.build != Replay.build_of():
+	if not is_this_build(feed.replay):
 		push_warning("Frames: the live replay is of build %s, this is %s, so it is not played." % [feed.replay.build, Replay.build_of()])
 		return false
 	return _play(ReplayTape.playing(feed.replay, feed))
+
+
+## Whether `replay` was recorded by a game of this build and content, as a run played live must be.
+func is_this_build(replay: Replay) -> bool:
+	return replay.build == Replay.build_of() and replay.content == Replay.content_of(registry)
 
 
 ## True while a live replay plays.

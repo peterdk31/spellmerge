@@ -70,6 +70,9 @@ var _world_is_ready: bool = false
 ## Whether a run's world waits for its screens.
 var _world_waits: bool = false
 var _closed: bool = false
+## Whether this machine is on its way into another's run, and whether a journey it does not show is open there.
+var _coming_in: bool = false
+var _unseen: bool = false
 
 
 func _init() -> void:
@@ -105,6 +108,7 @@ func bind(bus: EventsScript, registry: RegistryScript) -> void:
 	ViewLater.hear(events.journey_opened, _on_opened)
 	ViewLater.hear(events.journey_closed, _on_closed)
 	ViewLater.hear(events.world_waiting_changed, _on_world_waiting_changed)
+	ViewLater.hear(events.online_coming_in_changed, _on_coming_in_changed)
 	ViewLater.hear(events.view_settling_changed, _on_settling_changed)
 	ViewLater.hear(events.run_ended, func(_won: bool) -> void: clear())
 
@@ -180,7 +184,8 @@ func step(delta: float) -> void:
 				_go_dark()
 		Phase.DARK:
 			_waited += delta
-			if _next_shows() or _waited > PATIENCE:
+			# (Down already, but over the loading screen of a machine just come in: it draws down there first.)
+			if _draw_curtain(gone) and _next_shows() or _waited > PATIENCE:
 				phase = Phase.UP
 		Phase.UP:
 			if _draw_curtain(-gone):
@@ -195,6 +200,10 @@ func _draw_curtain(delta: float) -> bool:
 
 
 func _on_opened(places: Array[StringName], from: int, to: int, fresh: bool, staffs: Array[StringName]) -> void:
+	if _coming_in:
+		# The others' way, begun before this machine was there, or only caught up on: the loading screen stays over it.
+		_unseen = from >= 0 and from != to
+		return
 	if is_showing() and not _is_preview:
 		# Told again after a snapshot.
 		return
@@ -321,6 +330,32 @@ func _drop_picture() -> void:
 
 func _on_closed() -> void:
 	_closed = true
+	_unseen = false
+
+
+## On the way into another's run the loading screen has the screen, and nothing of a journey shows. In while the others
+## still walk: it is dark until they are done, and says nothing, so it comes in after them and holds nobody.
+func _on_coming_in_changed(coming: bool, _share: float) -> void:
+	if coming == _coming_in:
+		return
+	_coming_in = coming
+	if coming:
+		_hide()
+	elif _unseen:
+		_unseen = false
+		_closed = false
+		_waited = 0.0
+		_curtain.color = Color(LoadingScript.BACKING, 0.0)
+		_frame.visible = false
+		visible = true
+		phase = Phase.DARK
+		opened.emit()
+
+
+## Whether the loading screen is to stay where it is: the curtain is still drawing down over it, as a machine comes in
+## while the others walk.
+func is_covering() -> bool:
+	return phase == Phase.DARK and _curtain.color.a < 1.0
 
 
 ## A run's world let go while its first steps are still shown: by another machine that was done sooner.

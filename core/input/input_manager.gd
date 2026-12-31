@@ -194,6 +194,8 @@ var _presses: PackedInt32Array = PackedInt32Array()
 var _captured: Array[bool] = []
 ## Per player: the seat's gamepad is unplugged and the seat waits for it (see the top).
 var _waiting: Array[bool] = []
+## The gamepads unplugged and not back: one seated by `join_as` meanwhile waits on its seat.
+var _unplugged: Dictionary[int, bool] = {}
 ## Per player: the raw right stick (x and y axis values, -1 to 1).
 var _aim_stick: Array[Vector2] = []
 ## Per player: the raw left stick, for menu_move().
@@ -348,13 +350,15 @@ func join(device: int, provisional: bool = false) -> int:
 ## Seat the real device `device` on `player`, whatever this machine's own seats are: the answer
 ## to `join_asker`. Returns `player`, or NO_PLAYER (and nothing changes) when the device has
 ## joined already, is no real device, or the seat is taken. With `provisional` the keyboard holds it only
-## until it is used, and a gamepad may take it over (`take_provisional`).
+## until it is used, and a gamepad may take it over (`take_provisional`). A gamepad unplugged since is waited for there.
 func join_as(device: int, player: int, provisional: bool = false) -> int:
 	if device == NO_DEVICE or is_virtual(device) or player_of(device) != NO_PLAYER or not _valid(player) or _devices[player] != NO_DEVICE:
 		return NO_PLAYER
 	if device == KEYBOARD:
 		_keyboard_provisional = provisional
 	_assign(player, device)
+	if _unplugged.has(device):
+		_wait(player)
 	return player
 
 
@@ -396,9 +400,9 @@ func change_places(a: int, b: int) -> bool:
 	return true
 
 
-## The real devices of the seats change places at once: the one of seat `at` plays `to[at]` from now on (NO_PLAYER:
-## it stays). For a menu, before a run: each leaves its seat and joins the other. False, and nothing changes, when
-## two would get one seat, or one is virtual or waits for its gamepad.
+## The devices of the seats change places at once: the one of seat `at` plays `to[at]` from now on (NO_PLAYER:
+## it stays; a virtual one becomes that seat's own). For a menu, before a run: each leaves its seat and joins the other.
+## False, and nothing changes, when two would get one seat, or one waits for its gamepad.
 func take_seats(to: PackedInt32Array) -> bool:
 	var devices := PackedInt32Array()
 	devices.resize(MAX_PLAYERS)
@@ -407,16 +411,19 @@ func take_seats(to: PackedInt32Array) -> bool:
 		if not is_joined(seat):
 			continue
 		var new_seat: int = to[seat] if seat < to.size() and to[seat] != NO_PLAYER else seat
-		if not _valid(new_seat) or devices[new_seat] != NO_DEVICE or (new_seat != seat and (is_virtual(_devices[seat]) or is_waiting(seat))):
+		if not _valid(new_seat) or devices[new_seat] != NO_DEVICE or (new_seat != seat and is_waiting(seat)):
 			return false
-		devices[new_seat] = _devices[seat]
+		devices[new_seat] = virtual_device_id(new_seat) if is_virtual(_devices[seat]) else _devices[seat]
 	var from: Array[int] = _devices.duplicate()
 	for seat in MAX_PLAYERS:
 		if from[seat] != NO_DEVICE and devices[seat] != from[seat]:
 			leave(seat)
 	for seat in MAX_PLAYERS:
 		if devices[seat] != NO_DEVICE and devices[seat] != from[seat]:
-			join_as(devices[seat], seat)
+			if is_virtual(devices[seat]):
+				add_virtual_device(seat)
+			else:
+				join_as(devices[seat], seat)
 	return true
 
 
@@ -877,6 +884,10 @@ func _set_strength(player: int, action: StringName, strength: float) -> void:
 ## A gamepad was plugged in or pulled out. One that holds a seat keeps it and the seat waits (see
 ## the top), until it is back.
 func _on_joy_connection_changed(device: int, connected: bool) -> void:
+	if connected:
+		_unplugged.erase(device)
+	else:
+		_unplugged[device] = true
 	var player: int = player_of(device)
 	if player == NO_PLAYER or not _is_gamepad(device):
 		return
@@ -906,12 +917,6 @@ static func _is_sign_of_life(event: InputEvent) -> bool:
 	if event is InputEventJoypadMotion:
 		return absf((event as InputEventJoypadMotion).axis_value) > DEADZONE
 	return event.is_pressed()
-
-
-## Seat `player` was given a gamepad that is unplugged (it waited on the seat it came from): it waits here.
-func wait_for_pad(player: int) -> void:
-	if is_joined(player) and _is_gamepad(_devices[player]):
-		_wait(player)
 
 
 ## Seat `player`'s gamepad is gone: the seat stays, lets go of everything it held, and the game is

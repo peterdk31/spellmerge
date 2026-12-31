@@ -357,6 +357,12 @@ func setup(owner_actor: Actor) -> void:
 
 ## A snapshot gave the body its state back: it lies or stands as it says, at once.
 func sync() -> void:
+	# The staff on show, with no poof.
+	_poof_age = -1.0
+	_target = seen.staff_current
+	_target_base = seen.staff
+	if _shown >= 0 and (_target != _shown or _target_base != _shown_base):
+		_show_staff(_target)
 	_settle()
 
 

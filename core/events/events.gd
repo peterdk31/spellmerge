@@ -482,6 +482,18 @@ const ONLINE_FAILED: StringName = &"failed"
 signal online_changed(phase: StringName, code: String, reason: StringName, facts: Dictionary)
 ## Sender: net. The line about the run played online, about once a second while it plays: `facts` say what stands (`OnlineWhy`'s `LINE_` keys: an open room's code and the machines in it, catching up, the machines' games parted), worded by the HUD; `counters` is the run's counters in a developer's shorthand, shown as it is. Both empty clears the line. Heard by hud.
 signal online_line_changed(facts: Dictionary, counters: String)
+## Sender: hud. This machine's start screen stands so, for the friends' machines whose players choose there too (`PartyTold`; null: it was left). As it starts, `starting` is set and it is said last. Heard by net.
+signal online_party_told(told: PartyTold)
+## Sender: net. Player `local` of the friend's machine `machine` (its number, from 1) did `what` (`PartyTold.Act`; LOOK and PICK with wizard `wizard`) on this machine's start screen; GONE: the whole machine is gone. Heard by hud.
+signal online_party_acted(machine: int, local: int, what: int, wizard: int)
+## Sender: net. The start screen of the host this machine joined stands so, `holders` naming this machine's players (null: it is over). Once `starting`, this machine is on its way in (`online_coming_in_changed`). Heard by hud.
+signal online_party_shown(told: PartyTold)
+## Sender: hud. This machine's player on spot `spot` of the host's start screen does `what` (`PartyTold.Act`; LOOK and PICK with wizard `wizard`). Heard by net.
+signal online_party_act_requested(spot: int, what: int, wizard: int)
+## Sender: net. This machine is on its way into a run under way (`coming`), `share` of the way (0 to 1): its state comes
+## in and is read, and what was played since is caught up on; false once its players are there, or it is over. Heard by
+## hud: the loading screen is down meanwhile.
+signal online_coming_in_changed(coming: bool, share: float)
 
 # --- Devices (sender: core/input) -------------------------------------------
 
@@ -937,6 +949,12 @@ signal room_left(room: int)
 ## it (its start room as the biome starts). Entering FIRST_ROOM is entering a new world (see
 ## FIRST_ROOM); never sent by a restore.
 signal room_entered(room_id: StringName, room: int)
+## Sender: flow. A snapshot was restored into a run: the game stands in the run `run_id` now, its first
+## room `room_id`, whatever this machine showed before (a friend's machine that comes into a run under way
+## was in a hub of its own), and `run_begun` and `room_entered` are never sent by a restore. For the view
+## only. Heard by hud (the menus and the keepers that ask whether a run goes on) and feel (the first room's
+## light and ambience).
+signal run_restored(run_id: StringName, room_id: StringName)
 ## Sender: flow (`_lay_out`, ground cover GC2; a biome's pieces as `BiomeWorld` lays them, connected
 ## biomes CB3: every room and bridge, `room` its number, FIRST_ROOM first). The room `room_id` was
 ## laid out: `layout_root` is the

@@ -514,6 +514,7 @@ func test_a_check_that_agrees_passes_and_one_that_differs_is_kept_and_told() -> 
 	_tick()
 	check_equal([_guest.stats.checks, _guest.stats.mismatches], [2, 1], "the second differs")
 	check_equal(_host.parted_tick, 7, "the tick is kept")
+	check(_host.state_written_after() == _guest.written_after and _host.state_written_after() >= _guest.replay.tick_count(), "and the tick to write the state after, which no machine has yet")
 	check_equal(_host.parted_areas, PackedStringArray(["two"]), "and the area that differs")
 	var told: NetMessage = null
 	while _next().kind != 0:

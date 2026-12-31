@@ -119,6 +119,7 @@ Go through things in an order of your own (bodies by actor id, shots by slot, ro
 ## Snapshots (N10)
 
 - `Snapshot.take(areas, world)` / `restore(areas, world)` save what `StateWalk` walks; no save code of your own.
+- A restore sends no `run_begun` and no `room_entered` (the simulation hears those). A view that keeps what it was told is told again by its area's `rebuild_derived()`, whatever stood there before; Flow sends `run_restored` (the run and its first room; view only) for the menus, the light and the ambience. `tests/core/test_into_a_run.gd` compares what the HUD was told on both machines.
 - An area may give `rebuild_derived()` (DERIVED that follows the state), `remake_body(name) -> Node` (bodies built in code, matched by name as well as actor id, so the name says its row, e.g. Entities' `Totem<row>`), `restore_nodes()`.
 - A node that keeps its place in a table, not on the node (an actor's body: its row of the body table, perf plan C6), gives `state_position()` and `set_state_position(at)`: the walk and a snapshot take its `.position` from the first and give it back by the second, after its members (`StateWalk.keeps_place`).
 - The copy is one pause of the game copied, so it is made natively where the module is (`BodyKernel.state_copy`, native/src/state_copy.cpp), the GDScript the reference (`Snapshot.Taker`; `Snapshot.by_gdscript` for the tests). Change one and you change the other. Names with a path are worked out only when something cannot be saved: it is then taken once more. What a copy costs: `tests/benchmark/snapshot_cost.gd`.
@@ -128,7 +129,10 @@ Go through things in an order of your own (bodies by actor id, shots by slot, ro
 
 ## The state on the wire
 
-A snapshot as bytes for another machine, and back (docs/milestones/online-runs.md, "The state on the wire"). Not used by the game yet.
+A snapshot as bytes for another machine, and back (docs/milestones/online-runs.md, "The state on the wire"): how a friend's machine comes into a run under way (net/README.md, "How a run goes").
+
+- **The host's side:** `Frames.record_on()` records what is played from here on, `StateOffer.step(frames, budget_usec)` after each tick makes the state ready (`SnapshotAhead`), copies it between two ticks and writes it; `point` (`JoinPoint`) says where the recording stood. What the first state of a process needs looked up is looked up before the copy (`StateForm.make_ready`), and packing has a thread of its own.
+- **The other side:** `Frames.play_from(feed, point, restore)` starts a game and puts the state in it in the step before its first tick. A `Replay` that begins so says the tick it begins at (`first`), and is not to be saved. `tests/core/test_into_a_run.gd` plays both on the real game (`tests/support/into_run.gd`): players far apart, a boss's intro, a world that waits for its screens.
 
 - `StateWriter.new(snapshot, StateWriter.services_of(areas))`, then `step(budget_usec)` until it says it is done: `bytes`, or `problem`. `StateReader.new(bytes, areas)`: `snapshot`, or `problem`. Reading changes nothing of the game. `StateForm` holds the marks, the limits and the tables.
 - Never a path: a script or a resource is its number in `GameFiles` (`core/registry/game_files.gd`), the same on every machine with this build. A node is found by plain names, only downwards from its body or the world.

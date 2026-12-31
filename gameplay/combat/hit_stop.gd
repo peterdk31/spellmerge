@@ -8,7 +8,8 @@ extends RefCounted
 ##
 ## - **A hit** holds its attacker, its target and the shot that hit for `SECONDS` times its kind's
 ##   factor (`KIND_STOP`), as a plain hold: a body still resting from its last hold (`REST` after
-##   it, `Actors.hold`) is not held again, so a crowd's hits do not freeze it.
+##   it, `Actors.hold`) is not held again, so a crowd's hits do not freeze it. A hit that runs through
+##   (`HitProfile.runs_through`: a wizard's Javelin) holds only its target: Combat names no attacker.
 ## - **A moment with a cue** holds as the cue says (`CueBase.hold` the caster, `hold_target` the
 ##   target, `hold_shot` the shot, each times its `power`), always (a kill, a reaction, a parry,
 ##   a slam's strike), and `stop_game` stands the whole game still for as many ticks (`Sim.hold`):

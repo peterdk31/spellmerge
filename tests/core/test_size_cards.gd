@@ -443,7 +443,7 @@ func test_a_bigger_hammer_and_javelin_leave_their_caster_where_a_plain_one_does(
 
 
 ## A wizard of `card` (with four Bigger when `sized`), far from any wall, casting it along `aim`:
-## at its first fully landed step, its body (its sprite's place from the hand), the point it strikes
+## at the first fully landed step its strike point is furthest out (a stab's runs out), its body (its sprite's place from the hand), the point it strikes
 ## and its drawn point that strikes, both from the hand. Empty when it never lands.
 func _landed_cast(card: StringName, sized: bool, aim: Vector2) -> Array:
 	var world := WizardFixture.new(root)
@@ -461,9 +461,8 @@ func _landed_cast(card: StringName, sized: bool, aim: Vector2) -> Array:
 		world.run(1, false)
 		if n == 0:
 			world.release(0, &"staff_1")
-		if land >= 0.999 and point.is_finite():
+		if land >= 0.999 and point.is_finite() and (found.is_empty() or point.length() > (found[1] as Vector2).length() + 0.01):
 			var sprite: Sprite2D = body.get_node(^"Sprite") as Sprite2D
 			found = [sprite.position - body.hand_offset, point, look.contact_position() - hand]
-			break
 	world.free_all()
 	return found

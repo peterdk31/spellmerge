@@ -72,6 +72,9 @@ var pierce: int = 0
 var strikes_along: bool = false
 ## What its hammer strikes goes back over the hand that swings it (`StaffBase.flings_over`).
 var flings_over: bool = false
+## Compiled for a foe's body (`StaffCompiler.compile`, `foe`), not a wizard's, soul's or copy's: a carrier may strike
+## another way in a wizard's hands (`CarrierJavelin`).
+var foe: bool = false
 ## Its landing is its staff's cast cue (`StaffBase.lands_itself`).
 var lands_itself: bool = false
 ## Its swing is two blades that shut (`StaffBase.snips`).

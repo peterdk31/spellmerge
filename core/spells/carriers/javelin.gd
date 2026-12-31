@@ -1,11 +1,18 @@
 class_name CarrierJavelin
 extends Carrier
 ## Melee: the staff draws back and becomes a spear (its card's `staff_form`), then lunges along the
-## aim: one thrust that pierces every body on a narrow line `ray_length` long (short of a wall), at
-## once, and drives the last body on it, the farthest, back hard (a stronger push, nothing else: the
+## aim: one thrust that pierces every body on a narrow line `ray_length` long (short of a wall), and
+## drives the last body on it, the farthest, back hard (a stronger push, nothing else: the
 ## owner, 2026-12-16, left the wall pin out). The owner, 2026-12-16: "The staff becomes a
 ## spear: a quick lunge forward that pierces a narrow line and knocks back the last body hit,
 ## pinning it on a wall."
+##
+## In a wizard's hands it is a stab (the owner, 2026-12-31: "Today's. But more like a stab, that stabs
+## everything from the player to the top point"; `_stab`): its point runs out from the hand's own
+## reach to the line's end in STAB_SECONDS, and strikes every body in a lane as wide at the hand as at
+## the point (`_find_lane`), each once, as the point comes to it, near to far. A foe's
+## (`CompiledSpell.foe`) strikes its whole line at once as it lunges (`_lunge`), a wedge that narrows
+## to its hand (`_find_line`): the hit its warnings were made for.
 ##
 ## Its rows: the live thrusts, which it keeps itself (`bind` makes them), starts (`start`, from
 ## `shoot`), runs (`step`) and ends (`end_of`, `end_actor`, `clear`), as a slam's. Its strikes go
@@ -18,7 +25,7 @@ extends Carrier
 
 
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
-const REFS: Array[StringName] = [&"_jv_source"]
+const REFS: Array[StringName] = [&"_jv_source", &"_jv_struck"]
 ## Not state: scratch a strike fills and empties at once (the bodies on its line, sorted).
 const DERIVED: Array[StringName] = [&"_line_nodes", &"_line_points", &"_line_heads", &"_line_along", &"_last_nodes", &"_last_points", &"_last_heads", &"_struck"]
 
@@ -31,6 +38,12 @@ const LAST_KNOCK: float = 2.0
 ## The line's half-width at its end never narrower than this (pixels): a body's hit shape reaches
 ## into it too, so a thrust aimed at a body's edge still finds it.
 const LINE_HALF_MIN: float = 2.0
+## How long a wizard's stab takes to run out (seconds): the shortest strike any staff plays, so it is
+## the same however fast its staff casts, and the rest of its strike it holds, its point out.
+const STAB_SECONDS: float = StaffPoses.STRIKE_LEAST
+## The share of its reach its point is at as it leaves, and never nearer: a little ahead of where the
+## spear drawn back has it, so its wind-up's blow (`strike_point`) and the stab go only forward.
+const STAB_FROM: float = 0.4
 ## The scratch's first size (grown when a line finds more).
 const LINE_START: int = 8
 
@@ -58,6 +71,10 @@ var _jv_chain: PackedInt32Array = PackedInt32Array()
 var _jv_prev: PackedInt64Array = PackedInt64Array()
 var _jv_hit: Array[HitProfile] = []
 var _jv_shield: PackedInt32Array = PackedInt32Array()
+## Whether its point is all the way out (a foe's is as it lunges), and the bodies a wizard's stab has
+## struck, not struck by it again (a list a row, a new one each stab).
+var _jv_out: PackedByteArray = PackedByteArray()
+var _jv_struck: Array[Array] = []
 
 ## The staff animations its carrier plays on the caster's body.
 var poses: StaffPoses = null
@@ -112,6 +129,12 @@ func strikes_point() -> bool:
 	return true
 
 
+## Where its staff's wind-up lands its point: a foe's lunge at its line's end, a wizard's stab where it
+## sets off from (`_stab` moves it on from there).
+func strike_point(spell: CompiledSpell, aim: Vector2) -> Vector2:
+	return aim * spell.ray_length * (1.0 if spell.foe else STAB_FROM)
+
+
 func step_order() -> int:
 	return 5
 
@@ -124,6 +147,12 @@ func required_fields() -> Dictionary:
 
 func hit_kind() -> StringName:
 	return &"swing"
+
+
+## A stab does not stop at the first body it goes through: its caster's stop is its end cue's, its
+## point out.
+func runs_through() -> bool:
+	return true
 
 
 func reach_of(spell: CompiledSpell) -> float:
@@ -149,7 +178,7 @@ func bind(runtime_kit: CarrierKit, staff_poses: StaffPoses) -> void:
 ## A thrust: it leaves once its cast has wound up (the staff drawing back into a spear,
 ## `Spells._wind_pose`; one no staff holds, a point's or a shot's, winds up on its own after it
 ## leaves, played by its stand-in: `add_stand_ins`), held by its caster as a slam is, with the aim
-## locked now; then it lunges: its line strikes (`_lunge`) and it holds the thrust for its
+## locked now; then it lunges: its line strikes (`_stab`, a foe's `_lunge`) and it holds the thrust for its
 ## `lifetime`, its shield or deflect working on the shots on its line, and ends with its `blast`
 ## and `on expire` at its point. Returns false when it could not start (no direction). `caster` and
 ## `caster_seq` are who casts it (`Spells._caster`), `echoed` whether it is an echo's firing.
@@ -180,6 +209,8 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_jv_prev[at] = prev
 	_jv_hit[at] = spell.echo_hit if echoed else null
 	_jv_shield[at] = roundi(spell.behaviour(ModifierBase.Behaviour.SHIELD))
+	_jv_out[at] = 0
+	_jv_struck[at] = []
 	var mine: bool = actor >= 0 and actor < SpellRuntime.ACTORS
 	var holder: int = SpellRuntime.body_of(caster, actor)
 	if holder >= 0 and mine and kit.aim_pivot(holder).is_finite():
@@ -202,16 +233,20 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	return true
 
 
-## Runs thrust `at` on by `delta`: held by its caster through its wind-up, then its lunge and hold.
+## Runs thrust `at` on by `delta`: held by its caster through its wind-up (a wizard's stab until its
+## point is out), then its lunge and hold.
 func _step_row(at: int, delta: float) -> void:
 	_jv_age[at] += delta
 	var spell: CompiledSpell = _jv_spell[at]
 	var tag: int = _jv_tag[at]
-	if not _jv_point[at].is_finite():
+	if _jv_out[at] == 0:
 		_follow(at)
 		if _jv_on[at] == 0 or _jv_age[at] < _jv_wind[at]:
 			return
-		_lunge(at)
+		if spell.foe:
+			_lunge(at)
+		else:
+			_stab(at)
 		if _jv_on[at] == 0 or _jv_spell[at] != spell or _jv_tag[at] != tag:
 			return
 	_guard(at)
@@ -221,7 +256,7 @@ func _step_row(at: int, delta: float) -> void:
 		_end(at, true)
 
 
-## Puts thrust `at` where its caster holds it now, until it lunges (as a slam's `_slam_follow`).
+## Puts thrust `at` where its caster holds it now, until its point is out (as a slam's `_slam_follow`).
 func _follow(at: int) -> void:
 	var caster: int = _jv_caster[at]
 	var holder: int = SpellRuntime.body_of(caster, _jv_actor[at])
@@ -239,7 +274,50 @@ func _follow(at: int) -> void:
 			_jv_caster[at] = SpellRuntime.CASTER_POINT
 
 
-## The lunge of thrust `at`: its point reaches `ray_length` along the aim (short of a wall), every
+## The stab of thrust `at` now: its point is as far along the aim as it has run (`_stab_share`;
+## short of a wall), and every body of its lane its point has come to that it has not struck yet is
+## struck, the farthest of the lane with the driving hit. Its lane is told as it begins (its card's
+## `shown_cue`, from the hand), its point as it is out (its `end_cue`).
+func _stab(at: int) -> void:
+	var spell: CompiledSpell = _jv_spell[at]
+	var origin: Vector2 = _jv_origin[at]
+	var dir: Vector2 = _jv_dir[at]
+	var end: Vector2 = kit.projectiles.grid().clip_to_walls(origin, origin + dir * spell.ray_length)
+	var length: float = origin.distance_to(end)
+	var share: float = _stab_share(at)
+	var reached: float = minf(spell.ray_length * maxf(share, STAB_FROM), length)
+	var begins: bool = not _jv_point[at].is_finite()
+	_jv_point[at] = origin + dir * reached if reached < length else end
+	if SpellRuntime.body_of(_jv_caster[at], _jv_actor[at]) == _jv_actor[at]:
+		poses.land_at(_jv_tag[at], _jv_point[at] - origin, dir)
+	if begins and kit.events != null:
+		kit.events.carrier_shown.emit(_jv_actor[at], spell.carrier_card_id, origin, dir, length, spell.tint, spell.look)
+	if share >= 1.0:
+		_jv_out[at] = 1
+		_tell_point(at)
+	if length <= 0.0:
+		return
+	if share >= 1.0:
+		# The round solid shots at its end (a bell), as a foe's line strikes them; its bodies are the lane's.
+		_find_line(at, length)
+	var found: int = _find_lane(at, length)
+	_strike_found(at, found, reached if share < 1.0 else INF, _jv_struck[at])
+
+
+## How far thrust `at`'s point has run out, 0 as it leaves to 1 all the way.
+func _stab_share(at: int) -> float:
+	var into: float = _jv_age[at] - _jv_wind[at]
+	return 1.0 if into >= STAB_SECONDS - 0.001 else maxf(into / STAB_SECONDS, 0.0)
+
+
+## Tells the looks where thrust `at`'s point is, all the way out: its card's end cue, along its aim.
+func _tell_point(at: int) -> void:
+	var spell: CompiledSpell = _jv_spell[at]
+	if kit.events != null:
+		kit.events.carrier_ended.emit(_jv_actor[at], spell.carrier_card_id, _jv_point[at], _jv_dir[at], spell.radius, spell.tint, spell.look)
+
+
+## A foe's lunge of thrust `at`: its point reaches `ray_length` along the aim (short of a wall), every
 ## body on the line between is struck at once, outward along it, and the last of them, the
 ## farthest, with the driving hit (`_driving`). Its looks are told where its point is.
 func _lunge(at: int) -> void:
@@ -250,22 +328,30 @@ func _lunge(at: int) -> void:
 	var dir: Vector2 = _jv_dir[at]
 	var point: Vector2 = kit.projectiles.grid().clip_to_walls(origin, origin + dir * spell.ray_length)
 	_jv_point[at] = point
+	_jv_out[at] = 1
 	if SpellRuntime.body_of(_jv_caster[at], actor) == actor:
 		poses.land_at(tag, point - origin, dir)
-	if kit.events != null:
-		# Its point is where it ends for the looks: its card's end cue, along its aim.
-		kit.events.carrier_ended.emit(actor, spell.carrier_card_id, point, dir, spell.radius, spell.tint, spell.look)
+	_tell_point(at)
 	var length: float = origin.distance_to(point)
-	if length <= 0.0:
-		return
-	var found: int = _find_line(at, length)
+	if length > 0.0:
+		_strike_found(at, _find_line(at, length), INF, _struck)
+
+
+## Thrust `at` strikes the first `found` bodies of the scratch no further than `reached` along its line
+## that are not in `struck` yet (it adds them), outward along it: the others first, then the last of
+## all `found`, the farthest, with the driving hit (`_driving`) once it is reached.
+func _strike_found(at: int, found: int, reached: float, struck: Array) -> void:
 	if found == 0:
 		return
-	# The others first, then the last: each struck once, along the line.
+	var spell: CompiledSpell = _jv_spell[at]
+	var tag: int = _jv_tag[at]
+	var actor: int = _jv_actor[at]
+	var origin: Vector2 = _jv_origin[at]
 	var last: int = 0
 	for i in found:
 		if _line_along[i] > _line_along[last]:
 			last = i
+	var last_reached: bool = _line_along[last] <= reached
 	# Kept here too: a strike may fire a payload that lunges another thrust at once, which uses the
 	# same scratch.
 	var last_node: Node = _line_nodes[last]
@@ -274,20 +360,66 @@ func _lunge(at: int) -> void:
 	_line_nodes[last] = _line_nodes[found - 1]
 	_line_points[last] = _line_points[found - 1]
 	_line_heads[last] = _line_heads[found - 1]
+	_line_along[last] = _line_along[found - 1]
+	var others: int = 0
+	for i in found - 1:
+		if _line_along[i] <= reached:
+			_line_nodes[others] = _line_nodes[i]
+			_line_points[others] = _line_points[i]
+			_line_heads[others] = _line_heads[i]
+			others += 1
 	var with: HitProfile = _jv_hit[at]
-	if found > 1:
-		kit.strike_bodies(spell, tag, actor, _line_nodes, _line_points, _line_heads, found - 1, _struck, origin, _jv_chain[at], _jv_prev[at], with)
+	if others > 0:
+		kit.strike_bodies(spell, tag, actor, _line_nodes, _line_points, _line_heads, others, struck, origin, _jv_chain[at], _jv_prev[at], with)
 	if _jv_on[at] == 0 or _jv_spell[at] != spell or _jv_tag[at] != tag:
 		_clear_line(found)
 		return
-	if not is_instance_valid(last_node):
+	if not last_reached or not is_instance_valid(last_node):
 		_clear_line(found)
 		return
 	_last_nodes[0] = last_node
 	_last_points[0] = last_point
 	_last_heads[0] = last_head
-	kit.strike_bodies(spell, tag, actor, _last_nodes, _last_points, _last_heads, 1, _struck, origin, _jv_chain[at], _jv_prev[at], _driving(spell, with))
+	kit.strike_bodies(spell, tag, actor, _last_nodes, _last_points, _last_heads, 1, struck, origin, _jv_chain[at], _jv_prev[at], _driving(spell, with))
 	_clear_line(found)
+
+
+## The bodies in the lane of a wizard's stab `at`, `length` pixels from its hand: as wide all along (its
+## card's `radius` either side, at least LINE_HALF_MIN: wider than the spear drawn), from the hand to
+## the point, its corners round; a body's hit shape reaching into it, with no wall between. Copied into
+## the scratch, each struck where the spear goes into it, with how far along the lane its middle is.
+## Returns how many.
+func _find_lane(at: int, length: float) -> int:
+	var origin: Vector2 = _jv_origin[at]
+	var dir: Vector2 = _jv_dir[at]
+	var half: float = maxf(_jv_spell[at].radius, LINE_HALF_MIN)
+	var inset: float = minf(half, length * 0.5)
+	var from: Vector2 = origin + dir * inset
+	var path: Vector2 = dir * (length - inset * 2.0)
+	var near: int = kit.projectiles.sweep(_jv_actor[at], origin, dir, 1, 0.0, TAU, length, SpellRuntime.LOW_HITS, _spared(at), true, 0.0, false)
+	if near > _line_nodes.size():
+		_grow_line(near)
+	var found: int = 0
+	for i in near:
+		var node: Node = kit.projectiles.sweep_nodes[i]
+		var centre: Vector2 = kit.projectiles.target_centre(node)
+		var box: Vector2 = kit.projectiles.target_half(node)
+		var on: Vector2 = from + path * HitShape.along(from, path, path.length_squared(), centre, box)
+		if HitShape.gap(on - centre, box) > half + kit.projectiles.target_round(node):
+			continue
+		var along: float = (centre - origin).dot(dir)
+		_line_nodes[found] = node
+		# Where the spear goes in, so Combat pushes it on along the stab (from there to its middle).
+		_line_points[found] = origin + dir * clampf(along - HitShape.reach_toward(box, kit.projectiles.target_round(node), dir), 0.0, length)
+		_line_heads[found] = dir
+		_line_along[found] = along
+		found += 1
+	return found
+
+
+## The body thrust `at` spares: the one it is held by (`CarrierKit.spared`).
+func _spared(at: int) -> Node:
+	return kit.spared(_jv_spell[at], _jv_source[at] if is_instance_valid(_jv_source[at]) else null)
 
 
 ## The bodies on thrust `at`'s line, `length` pixels from its hand: a narrow wedge round the aim
@@ -297,9 +429,8 @@ func _lunge(at: int) -> void:
 ## narrower near the hand, where a body's own hit shape is what it meets.
 func _find_line(at: int, length: float) -> int:
 	var spell: CompiledSpell = _jv_spell[at]
-	var source: Node = kit.spared(spell, _jv_source[at] if is_instance_valid(_jv_source[at]) else null)
 	var half: float = DMath.atan2(maxf(spell.radius, LINE_HALF_MIN), length)
-	var found: int = kit.projectiles.sweep(_jv_actor[at], _jv_origin[at], _jv_dir[at], 1, -half, half, length, SpellRuntime.LOW_HITS, source)
+	var found: int = kit.projectiles.sweep(_jv_actor[at], _jv_origin[at], _jv_dir[at], 1, -half, half, length, SpellRuntime.LOW_HITS, _spared(at))
 	if found > _line_nodes.size():
 		_grow_line(found)
 	for i in found:
@@ -353,6 +484,7 @@ func _end(at: int, finished: bool) -> void:
 	_jv_spell[at] = null
 	_jv_source[at] = null
 	_jv_hit[at] = null
+	_jv_struck[at] = []
 	if finished and spell != null and point.is_finite():
 		kit.land(spell, tag, actor, point)
 		if spell.fires_on(TriggerBase.Event.EXPIRE):
@@ -380,6 +512,9 @@ func _grow(size: int) -> void:
 	_jv_prev.resize(size)
 	_jv_hit.resize(size)
 	_jv_shield.resize(size)
+	_jv_out.resize(size)
+	while _jv_struck.size() < size:
+		_jv_struck.append([])
 
 
 ## Makes room for `size` bodies on a line in the scratch.
@@ -403,6 +538,8 @@ func clear() -> void:
 	_jv_spell.fill(null)
 	_jv_source.fill(null)
 	_jv_hit.fill(null)
+	for at in _jv_struck.size():
+		_jv_struck[at] = []
 
 
 func in_hand(actor: int) -> bool:
@@ -447,7 +584,7 @@ func add_stand_ins(view: StandInView) -> void:
 		var hand: Vector2 = _jv_origin[at]
 		var point: Vector2 = _jv_point[at]
 		if not point.is_finite():
-			point = kit.projectiles.grid().clip_to_walls(hand, hand + _jv_dir[at] * spell.ray_length)
+			point = kit.projectiles.grid().clip_to_walls(hand, hand + strike_point(spell, _jv_dir[at]))
 		var side: int = StaffPoses.up_side(_jv_dir[at])
 		if Carrier.stood_in(_jv_caster[at], _jv_actor[at]):
 			view.fill(view.add(_jv_born[at]), poses, spell, _jv_age[at], _jv_wind[at], _jv_dir[at], side, _jv_actor[at], hand, point - hand, SpellRuntime.body_of(_jv_caster[at], _jv_actor[at]))

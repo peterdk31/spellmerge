@@ -2,7 +2,7 @@
 	"version": 2,
 	"kind": "sfx",
 	"family": "combat",
-	"seconds": 0.24,
+	"seconds": 0.18,
 	"vary": {
 		"pitch": 0.05,
 		"time": 0.05,
@@ -25,15 +25,15 @@
 			"material": "wood",
 			"pitch": 330,
 			"hardness": 0.75,
-			"ring": 0.9,
-			"gain": 1
+			"ring": 0.4,
+			"gain": -2
 		},
 		{
 			"name": "body",
 			"source": "sharp_tap",
-			"pitch": 200,
-			"ring": 0.07,
-			"gain": -6
+			"pitch": 240,
+			"ring": 0.05,
+			"gain": -2
 		}
 	],
 	"room": {
@@ -50,5 +50,5 @@
 		]
 	},
 	"gain": -6,
-	"notes": "A point goes in and the shaft stops dead: a crack, and a knock of wood."
+	"notes": "A point goes in and through: a crack, a short knock of the body it runs through, and little of the shaft's wood, so three in a row are heard one by one."
 }

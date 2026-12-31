@@ -1248,7 +1248,8 @@ the slam threw outward is met again on the way home only if it stands in the way
 
 **The chain** is taut from ball to hand, so its way home bends as its caster steps aside. A wall come between them makes
 the place the hand left a corner of the chain (`_bend`): the ball comes home round it, never through a wall and never
-stuck. It comes down short of a wall, and at the edge of a pit rather than in it. A wall raised in its way, or a caster
+stuck. It comes down short of a wall, and at the edge of a pit rather than in it: hard against either, right before its
+caster. A hand over a wall or a pit (it is held above the feet) holds the chain from its body's feet (`_hold_at`). A wall raised in its way, or a caster
 gone where no chain follows (a teleport past a wall), lets go of it.
 
 Cards: more shots are a fan of balls (its card's `spread`), each its own; a Nova is a ring of eight hauled in together; a

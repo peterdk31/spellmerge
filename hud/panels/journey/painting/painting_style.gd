@@ -36,9 +36,9 @@ var _world: ShaderMaterial = ShaderMaterial.new()
 var _swirl: ShaderMaterial = ShaderMaterial.new()
 var _behind: LifeScript = null
 var _before: LifeScript = null
-var _stones: Node2D = Node2D.new()
-var _shadows: Node2D = Node2D.new()
-var _names: Node2D = Node2D.new()
+var _stones: Node2D = null
+var _shadows: Node2D = null
+var _names: Node2D = null
 var _figures: Array[JourneyFigure] = []
 var _waiters: Array[WaiterScript] = []
 var _view: JourneyView = null
@@ -100,10 +100,8 @@ func begin(view: JourneyView) -> void:
 	add_child(ribbons)
 	_behind = _life(LifeScript.Layer.BEHIND)
 	_lay_stones()
-	_stones.draw.connect(_draw_stones)
-	add_child(_stones)
-	_shadows.draw.connect(_draw_shadows)
-	add_child(_shadows)
+	_stones = _drawn_by(_draw_stones)
+	_shadows = _drawn_by(_draw_shadows)
 	var actors := Node2D.new()
 	actors.y_sort_enabled = true
 	add_child(actors)
@@ -118,10 +116,16 @@ func begin(view: JourneyView) -> void:
 		_figures.append(figure)
 		actors.add_child(figure)
 	_before = _life(LifeScript.Layer.BEFORE)
-	_names.draw.connect(_draw_names)
-	_names.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	add_child(_names)
+	_names = _drawn_by(_draw_names)
 	show_view(view, 0.0)
+
+
+## A layer of its own that `drawing` draws.
+func _drawn_by(drawing: Callable) -> Node2D:
+	var layer := Node2D.new()
+	layer.draw.connect(drawing)
+	add_child(layer)
+	return layer
 
 
 func _life(layer: LifeScript.Layer) -> LifeScript:

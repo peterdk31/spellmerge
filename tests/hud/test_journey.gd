@@ -204,7 +204,7 @@ func test_every_style_draws_every_way() -> void:
 			while not walk.is_done():
 				walk.step(0.25)
 				style.show_view(walk.view, 0.25)
-		for moment: StringName in [JourneyStyle.OPENS, JourneyStyle.STEP, JourneyStyle.BUMP, JourneyStyle.WAKES]:
+		for moment: StringName in JourneyStyle.MOMENTS:
 			var sound: StringName = (own(JourneyStyles.made(id)) as JourneyStyle).sound_of(moment)
 			check(sound != &"", "%s has a sound for %s" % [id, moment])
 			check(FileAccess.file_exists("res://audio/sfx/%s/%s.sound.json" % [sound, sound]), "%s is made" % sound)

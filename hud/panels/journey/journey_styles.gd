@@ -55,5 +55,16 @@ static func made(id: StringName) -> JourneyStyle:
 	return ALL[id].new() as JourneyStyle
 
 
+## The sounds of every style.
+static func sounds() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id: StringName in ALL:
+		var style: JourneyStyle = made(id)
+		for moment: StringName in JourneyStyle.MOMENTS:
+			out.append(style.sound_of(moment))
+		style.free()
+	return out
+
+
 static func name_of(id: StringName) -> String:
 	return NAMES.get(id, "They take turns")

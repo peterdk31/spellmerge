@@ -554,7 +554,7 @@ func _ask_sounds() -> void:
 	if _events == null:
 		return
 	if _open and _tab == Rows.SOUNDS:
-		_events.sounds_requested.emit(index, UiSounds.IDS)
+		_events.sounds_requested.emit(index, UiSounds.all())
 		_events.sound_light_requested.emit(_candles)
 	elif _asked:
 		_events.sound_try_requested.emit(index, &"")

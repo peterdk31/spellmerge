@@ -13,6 +13,7 @@ const OPENS: StringName = &"opens"
 const STEP: StringName = &"step"
 const BUMP: StringName = &"bump"
 const WAKES: StringName = &"wakes"
+const MOMENTS: Array[StringName] = [OPENS, STEP, BUMP, WAKES]
 
 ## The pictures of `pictures()`, by path, there when `begin` is called.
 var held: Dictionary[String, Texture2D] = {}

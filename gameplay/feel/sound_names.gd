@@ -7,7 +7,7 @@ extends RefCounted
 ## `hit_sound` and each hit kind's `kind_looks` sound, the cast sound, the pickups' and the loot
 ## landings' by tier, the hub's blink and rune chime, an islet's rise, a freed folk's shaft and a
 ## chamber's doors, and what lives in the castle's rooms) and
-## the HUD's menu sounds (`UiSounds.IDS`, played on the UI bus; sound plan AU8), which the room
+## the HUD's menu sounds (`UiSounds.all`, played on the UI bus; sound plan AU8), which the room
 ## hands to `read`. Each id has the kind it is played as (the first that names it wins) and every
 ## place it is named; every music track and ambience is kept too, with its owner.
 ##
@@ -108,7 +108,7 @@ static func feel_names(preset: FeelPresetScript, cast: StringName) -> Array:
 
 
 ## Reads every folder of `registry` (`get_folders`, `get_all`), `feel`'s own ids: pairs of
-## [id, where] (`feel_names`), and the menus' sounds `ui` (`UiSounds.IDS`).
+## [id, where] (`feel_names`), and the menus' sounds `ui` (`UiSounds.all`).
 func read(registry: Node, feel: Array, ui: Array[StringName] = []) -> void:
 	kinds.clear()
 	where.clear()

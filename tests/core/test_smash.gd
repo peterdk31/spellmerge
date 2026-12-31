@@ -129,6 +129,37 @@ func test_it_comes_down_short_of_a_wall() -> void:
 	check_equal(_arena.lost(behind), 0, "nobody behind the wall is struck")
 
 
+## A hand is held higher than its body's feet, so against a wall above it is in the wall: the ball is thrown, held and hauled
+## home all the same (before the review of 2026-12-31 it was let go of there with no slam).
+func test_against_a_wall_above_it_smashes_all_the_same() -> void:
+	var hand := Vector2(0.0, -12.0)
+	for way: Vector2 in [Vector2.RIGHT, Vector2.DOWN, Vector2.UP]:
+		_arena.add_wall(Rect2(-200.0, -40.0, 400.0, 32.0))
+		var table: SpellRuntime.ActorsScript = _arena.projectiles.actor_table()
+		var body: Node2D = _arena.add_guard(0, Vector2.ZERO)
+		check(table != null and table.node_of(0) == body, "its body is on the floor below")
+		_arena.install_cards(0, 0, ["flail"])
+		_arena.spells.set_aim(0, Vector2.ZERO, way, hand)
+		_arena.spells.cast_staff(0, 0, Vector2.ZERO, way, 0.0)
+		check(_run_to(CarrierSmash.DOWN), "%s: it slams" % way)
+		var at: Vector2 = _smash.ball_of(0)
+		check(at.y > -8.0, "%s: on the floor (%s)" % [way, at])
+		check(way == Vector2.UP or at.length() > 100.0, "%s: as far ahead as ever (%s)" % [way, at])
+		check(_run_to(CarrierSmash.HOME), "%s: and is hauled home" % way)
+		_arena.run(0.6)
+		check(_smash.smash_on(0), "%s: all the way" % way)
+		_again()
+
+
+func test_it_comes_down_at_the_edge_of_a_pit_not_in_it() -> void:
+	_arena.projectiles.set_holes([Rect2(90.0, -60.0, 80.0, 120.0)] as Array[Rect2])
+	_arena.install_cards(0, 0, ["flail"])
+	_arena.cast(0, 0)
+	check(_run_to(CarrierSmash.DOWN), "it comes down")
+	var at: Vector2 = _smash.ball_of(0)
+	check(at.x < 90.0 and at.x > 75.0 and not _arena.projectiles.grid().is_hole(at), "at its edge (%s)" % at)
+
+
 ## Its caster walks behind a pillar while the ball is out: the chain lies round the corner, the ball comes home round it,
 ## never through it, and never sticks.
 func test_it_is_hauled_round_a_corner() -> void:
@@ -260,6 +291,23 @@ func test_on_hit_and_on_expire_cast_from_where_it_struck() -> void:
 		check((pair[0] as Vector2).distance_to(Vector2(118.0, 0.0)) < 24.0, "from where it came down (%s)" % pair[0])
 
 
+func test_shield_and_deflect_guard_the_slam_and_the_way_home() -> void:
+	for card: String in ["shield", "deflect"]:
+		for x: float in [118.0, 50.0]:
+			var stopped: Array = []
+			_arena.bus.shot_blocked.connect(func(_actor: int, _at: Vector2, _tag: int, _shot: int) -> void: stopped.append(1))
+			_arena.bus.shot_deflected.connect(func(_actor: int, _at: Vector2, _tag: int, _shot: int) -> void: stopped.append(1))
+			_arena.install_cards(0, 0, [card, "flail"], SLOW)
+			var enemy: int = preload("res://tests/support/actor_seats.gd").enemy(_arena.projectiles.actors)
+			_arena.cast(0, 0)
+			check(_run_to(CarrierSmash.OVER), "it leaves")
+			# (One hanging nearly still where the ball will pass or come down.)
+			_arena.projectiles.spawn(enemy, Vector2(x, 0.0), Vector2(0.0, 1.0), 3.0, 4.0, _arena.projectiles.LAYER_PLAYER)
+			_arena.run(1.3)
+			check_equal(stopped.size(), 1, "%s, a shot %.0f px out" % [card, x])
+			_again()
+
+
 ## A payload's smash is held by no staff: it is heaved and hauled home by its stand-in where it was cast.
 func test_a_payloads_smash_is_whole() -> void:
 	_arena.add_imp(Vector2(60.0, 0.0))
@@ -293,6 +341,22 @@ func test_an_ai_stands_off_for_the_slam_and_casts_up_close_too() -> void:
 	var slam: float = CarrierSmash.slam_reach(spell)
 	check(is_equal_approx(sense.stands_from, spell.ray_length - slam) and is_equal_approx(sense.blow_at, spell.ray_length), "it stands for the slam (%.0f, %.0f)" % [sense.stands_from, sense.blow_at])
 	check(sense.strikes_at(20.0, 8.0) and sense.strikes_at(118.0, 8.0) and not sense.strikes_at(190.0, 8.0), "and strikes from its feet to the slam's far edge")
+
+
+## The brain's band: it backs off to where the slam comes down (`AIBrain._read_staffs` by `CastSense.stands_from`).
+func test_a_brain_with_it_keeps_its_distance() -> void:
+	var fx := preload("res://tests/gameplay/ai/ai_fixture.gd").new(root, 1)
+	fx.players[0].set_local_place(Vector2(30.0, 0.0))
+	var body: Actor = fx.staffed_enemy([[&"flail"]], Vector2.ZERO, preload("res://content/enemies/profiles/bearer.tres"))
+	fx.run_all(5)
+	var whirl: float = (fx.ai(body).brain as AIBrain).band_min
+	var hands: CompiledStaff = fx.spells.compile_staff([&"flail"] as Array[StringName], ArenaScript.plain_staff(1))
+	fx.spells.install_staff(body.id, 0, hands)
+	(fx.ai(body).brain as AIBrain).staffs_changed()
+	fx.run_all(30)
+	var smash: float = (fx.ai(body).brain as AIBrain).band_min
+	check(whirl < 40.0 and smash > 60.0, "near for a whirl, off for a smash (%.0f, %.0f)" % [whirl, smash])
+	fx.free_all()
 
 
 # --- What Feel reads --------------------------------------------------------------------------------

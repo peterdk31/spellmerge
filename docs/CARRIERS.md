@@ -1242,7 +1242,7 @@ the aim locked as it left; **down** (`LIE_SHARE`), where it strikes every body `
 a moment; **home** (the rest, 0.7 s) along the floor to its caster's hand, slow at first, striking whom it meets (`radius`,
 14) and shoving them off to the side. The caster walks freely all the while; held, it is a smash every 1.8 s.
 
-**Two hits, both fixed**: the slam's is the card's, the haul's a share of it (`Carrier.later_share`: half its damage, 65% of its
+**Two hits, both fixed**: the slam's is the card's, the haul's a share of it (`Carrier.later_share`: 80% of its damage, 65% of its
 push), made with its spell as `CompiledSpell.later_hit` (an echo's `echo_later_hit`), infusions, `on hit` and all. A body
 the slam threw outward is met again on the way home only if it stands in the way. The builder's number is the slam's.
 

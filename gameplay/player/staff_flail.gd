@@ -35,10 +35,17 @@ const INFUSIONS_MOST: int = 2
 ## its chain.
 const OFF: Vector2 = Vector2(65536.0, 0.0)
 
+## Seconds a loose ball's place on the tip takes to grow a new one, when the one out was let go of out there; nearer the grip
+## than HOME (world units) it was hauled in, and is whole on the tip at once.
+const GROWS_BACK: float = 0.25
+const HOME: float = 28.0
+
 ## Whether its ball leaves it while it is out (the form "wrecker").
 var loose: bool = false
 ## The size its square was last drawn for (world units each way): drawn again when it grows.
 var _extent: float = EXTENT
+## How much of the ball there is on it.
+var _whole: float = 1.0
 
 
 func _init(its_ball_leaves: bool = false) -> void:
@@ -77,6 +84,8 @@ func show_on(sprite: Sprite2D, tip: Vector2, amount: float, size: float, _squash
 	position = sprite.position
 	rotation = sprite.rotation
 	var head: Vector2 = OFF if loose and reach.is_finite() else head_at(tip, Vector2(amount, size), (reach - position).rotated(-rotation) if reach.is_finite() else Vector2.INF)
+	if loose:
+		_regrow(sprite)
 	var needed: float = square(head, size)
 	if needed > _extent or (needed < _extent and needed >= EXTENT and _extent - needed >= EXTENT_STEP * 2.0):
 		_extent = maxf(needed, EXTENT)
@@ -91,6 +100,25 @@ func show_on(sprite: Sprite2D, tip: Vector2, amount: float, size: float, _squash
 	shown.set_shader_parameter(&"flail_glow", glow)
 	shown.set_shader_parameter(&"flail_infusions", infusions)
 	shown.set_shader_parameter(&"flail_infusion_count", mini(infusions.size(), INFUSIONS_MOST))
+
+
+## A loose ball let go of far out (a wall came down on its chain) does not jump back on: a new one grows on the tip.
+func _regrow(sprite: Sprite2D) -> void:
+	var whole: float = _whole
+	if reach.is_finite():
+		whole = 0.0 if reach.distance_to(sprite.position) > HOME else 1.0
+	else:
+		whole = move_toward(_whole, 1.0, get_process_delta_time() / GROWS_BACK)
+	if whole != _whole:
+		_whole = whole
+		var shown := material as ShaderMaterial
+		shown.set_shader_parameter(&"head_radius", HEAD_RADIUS * _whole)
+		shown.set_shader_parameter(&"spike_long", SPIKE_LONG * _whole)
+
+
+## How much of its ball there is on it, 0 to 1 (tests).
+func whole() -> float:
+	return _whole
 
 
 func fade(amount: float) -> void:

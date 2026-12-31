@@ -10,7 +10,8 @@ extends Node2D
 ## floor and sparks. Flung up or down the screen its arc has nothing beside it to be read against, so there it swells more
 ## the higher it is, its shadow is left far below it, and it and its chain bow out to the side (`TILT`).
 ##
-## Rounds and lines, no shader of its own (`FlownShapes`: every ball and chain in the air one draw call).
+## No shader of its own: every ball and chain in the air is rounds and lines in one draw call (`FlownShapes`), every streak
+## strips in another.
 
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const BirthsScript := preload("res://gameplay/feel/births.gd")
@@ -47,6 +48,10 @@ const HAND: float = 14.0
 ## Seconds its streak hangs behind it, and the places it is drawn through.
 const STREAK: float = 0.2
 const STREAK_MOST: int = 14
+## How many times the ball's radius it and its paler core are across at the ball, and how much of them shows.
+const STREAK_WIDE: float = 1.7
+const STREAK_CORE: float = 0.8
+const STREAK_ALPHA: float = 0.5
 ## Its shadow: its half height as a share of its half width, how dark, and how much smaller and fainter it is a pixel of height.
 const SHADOW_FLAT: float = 0.42
 const SHADOW_ALPHA: float = 0.6
@@ -72,12 +77,13 @@ var _bone: PackedColorArray = Palette.shades_of(&"bone")
 var _heat: Color = Palette.shades_of(&"fire")[1].lerp(Palette.shades_of(&"fire")[2], 0.6)
 var _flown: FlownPointsScript = FlownPointsScript.new()
 var _shapes: FlownShapesScript = FlownShapesScript.new()
-## The balls and chains in the air.
+## The balls and chains in the air, and the streaks behind them.
 var _air: Node2D = null
+var _streaks: Node2D = null
 ## The balls drawn, a row each (-1 for a free one): its ball's id, whether it is out this frame, how much of it shows, the
 ## colour it glows in, how hot it is, its radius, how far round it has rolled, where it is drawn and where on the floor its
-## shadow lies, how high it is over that, whether that is over a pit, its chain's points (CHAIN each) and how high they bow.
-const CHAIN: int = 4
+## shadow lies, how high it is over that, whether that is over a pit, its chain's points (CHAIN each, how many of them count) and how high they bow.
+const CHAIN: int = SmashView.BENDS + 2
 var _id: PackedInt64Array = PackedInt64Array()
 var _out: PackedByteArray = PackedByteArray()
 var _shown: PackedFloat32Array = PackedFloat32Array()
@@ -91,10 +97,15 @@ var _high: PackedFloat32Array = PackedFloat32Array()
 var _pit: PackedByteArray = PackedByteArray()
 var _echoed: PackedByteArray = PackedByteArray()
 var _chain: PackedVector2Array = PackedVector2Array()
+var _points: PackedInt32Array = PackedInt32Array()
 var _bow: PackedVector2Array = PackedVector2Array()
 ## Each ball's streak: STREAK_MOST places it was drawn at, the newest first, and how old each is (STREAK: gone).
 var _streak: PackedVector2Array = PackedVector2Array()
 var _streak_age: PackedFloat32Array = PackedFloat32Array()
+## What the streaks are drawn from.
+var _strip_points: PackedVector2Array = PackedVector2Array()
+var _strip_colours: PackedColorArray = PackedColorArray()
+var _strip_corners: PackedInt32Array = PackedInt32Array()
 ## Where each ball last marked the floor.
 var _marked: PackedVector2Array = PackedVector2Array()
 ## The furrows' marks, the oldest overwritten first: two ends each, its age and how deep; how wide they are drawn (as the
@@ -113,6 +124,13 @@ func _init() -> void:
 	name = "SmashLooks"
 	z_index = FLOOR_Z
 	z_as_relative = false
+	_streaks = Node2D.new()
+	_streaks.name = "Streaks"
+	_streaks.z_index = DRAW_Z
+	_streaks.z_as_relative = false
+	_streaks.material = _flown.plain
+	_streaks.draw.connect(_draw_streaks)
+	add_child(_streaks)
 	_air = Node2D.new()
 	_air.name = "Balls"
 	_air.z_index = DRAW_Z
@@ -138,6 +156,8 @@ func step(view: SmashView, ramp_of: Callable, births: BirthsScript, real_delta: 
 		if is_new:
 			r = _take(view.id[v])
 		_out[r] = 1
+		# (One back after a jump in time shows again as it went.)
+		_shown[r] = move_toward(_shown[r], 1.0, real_delta / FADE)
 		_lay(r, view, v, is_new, ramp_of, births, real_delta)
 	var any: bool = _age_furrows(real_delta)
 	_flown.clear()
@@ -155,6 +175,7 @@ func step(view: SmashView, ramp_of: Callable, births: BirthsScript, real_delta: 
 	if any or _drew:
 		queue_redraw()
 		_air.queue_redraw()
+		_streaks.queue_redraw()
 	_drew = any
 
 
@@ -183,6 +204,7 @@ func _take(id: int) -> int:
 		_pit.resize(room)
 		_echoed.resize(room)
 		_chain.resize(room * CHAIN)
+		_points.resize(room)
 		_bow.resize(room)
 		_streak.resize(room * STREAK_MOST)
 		_streak_age.resize(room * STREAK_MOST)
@@ -215,7 +237,8 @@ func _lay(r: int, view: SmashView, v: int, is_new: bool, ramp_of: Callable, birt
 	var radius: float = lerpf(small, BALL * view.grown[v] * (1.0 + high * (NEARER + NEARER_UPRIGHT * upright)), off)
 	var bow: float = sin(PI * share) if over else 0.0
 	var aside := Vector2(TILT * upright * bow, 0.0)
-	var to_hand: Vector2 = view.last_bend[v] if view.last_bend[v].is_finite() else ground
+	var corners: int = view.bends[v]
+	var to_hand: Vector2 = view.bend[v * SmashView.BENDS + corners - 1] if corners > 0 else ground
 	var tip: Vector2 = view.hand[v] + view.hand[v].direction_to(to_hand) * HAND
 	if view.held[v] != 0 and staff_tip.is_valid():
 		tip = staff_tip.call(view.caster[v], tip)
@@ -229,9 +252,11 @@ func _lay(r: int, view: SmashView, v: int, is_new: bool, ramp_of: Callable, birt
 	_radius[r] = radius
 	var from: int = r * CHAIN
 	_chain[from] = tip
-	_chain[from + 1] = view.last_bend[v] if view.last_bend[v].is_finite() else tip
-	_chain[from + 2] = view.bend[v] if view.bend[v].is_finite() else _chain[from + 1]
-	_chain[from + 3] = at
+	for n in corners:
+		# (From the hand to the ball.)
+		_chain[from + 1 + n] = view.bend[v * SmashView.BENDS + corners - 1 - n]
+	_chain[from + 1 + corners] = at
+	_points[r] = corners + 2
 	_bow[r] = Vector2(TILT * upright * 0.8, -BOW * (1.0 - upright * 0.5)) * bow
 	if is_new:
 		return
@@ -328,23 +353,45 @@ func _draw_air() -> void:
 		if _id[r] < 0:
 			continue
 		var alpha: float = _alpha(r)
-		_put_streak(r, alpha)
 		_put_chain(r, alpha)
 		_put_ball(r, alpha)
 	_shapes.draw(_air)
 
 
-## The hot streak behind row `r`'s ball, narrowing to nothing.
-func _put_streak(r: int, alpha: float) -> void:
+## The hot streaks behind the balls: a strip each, and a paler, narrower one in it, narrowing and fading to nothing.
+func _draw_streaks() -> void:
+	_strip_points.resize(0)
+	_strip_colours.resize(0)
+	_strip_corners.resize(0)
+	for r in _id.size():
+		if _id[r] >= 0:
+			_put_streak(r, _colour[r], STREAK_WIDE)
+			_put_streak(r, _colour[r].lerp(Palette.WHITE_HOT, 0.6), STREAK_CORE)
+	if not _strip_corners.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(_streaks.get_canvas_item(), _strip_corners, _strip_points, _strip_colours)
+
+
+## A strip through the places of row `r`'s ball, `wide` times the ball's radius across at the ball, in `colour`.
+func _put_streak(r: int, colour: Color, wide: float) -> void:
 	var from: int = r * STREAK_MOST
-	var pale: Color = _colour[r].lerp(Palette.WHITE_HOT, 0.6)
-	for part in 2:
-		for n in range(STREAK_MOST - 1, 0, -1):
-			var left: float = 1.0 - _streak_age[from + n] / STREAK
-			if left <= 0.0:
-				continue
-			var wide: float = _radius[r] * left * (1.7 if part == 0 else 0.8)
-			_shapes.line(_streak[from + n], _streak[from + n - 1], Color(_colour[r] if part == 0 else pale, 0.5 * left * alpha), wide)
+	var alpha: float = STREAK_ALPHA * _alpha(r)
+	for n in STREAK_MOST:
+		var left: float = 1.0 - _streak_age[from + n] / STREAK
+		if left <= 0.0:
+			return
+		var way: Vector2 = Vector2.ZERO
+		if n > 0:
+			way = _streak[from + n].direction_to(_streak[from + n - 1])
+		elif _streak_age[from + 1] < STREAK:
+			way = _streak[from + 1].direction_to(_streak[from])
+		var aside: Vector2 = way.orthogonal() * _radius[r] * wide * left * 0.5
+		if n > 0:
+			var next: int = _strip_points.size()
+			for corner: int in [next - 2, next - 1, next, next - 1, next + 1, next]:
+				_strip_corners.append(corner)
+		for side: Vector2 in [aside, -aside]:
+			_strip_points.append(_streak[from + n] + side)
+			_strip_colours.append(Color(colour, alpha * left))
 
 
 ## Row `r`'s chain: links along its way, flat and on edge by turns, bowed while the ball is over.
@@ -352,7 +399,7 @@ func _put_chain(r: int, alpha: float) -> void:
 	var from: int = r * CHAIN
 	var outline := Color(Palette.OUTLINE, alpha)
 	var length: float = 0.0
-	for n in CHAIN - 1:
+	for n in _points[r] - 1:
 		length += _chain[from + n].distance_to(_chain[from + n + 1])
 	# (No link under the ball.)
 	var most: float = length - _radius[r]
@@ -361,8 +408,8 @@ func _put_chain(r: int, alpha: float) -> void:
 	var run: float = LINK * 0.5
 	var link: int = 0
 	while run < most:
-		var a: Vector2 = _along(from, run - 1.0, length) + _bow[r] * sin(PI * clampf((run - 1.0) / length, 0.0, 1.0))
-		var b: Vector2 = _along(from, run + 1.0, length) + _bow[r] * sin(PI * clampf((run + 1.0) / length, 0.0, 1.0))
+		var a: Vector2 = _along(from, _points[r], run - 1.0, length) + _bow[r] * sin(PI * clampf((run - 1.0) / length, 0.0, 1.0))
+		var b: Vector2 = _along(from, _points[r], run + 1.0, length) + _bow[r] * sin(PI * clampf((run + 1.0) / length, 0.0, 1.0))
 		var at: Vector2 = _snapped((a + b) * 0.5)
 		var way: Vector2 = a.direction_to(b) * LINK_HALF
 		var flat: bool = link % 2 == 0
@@ -376,16 +423,16 @@ func _put_chain(r: int, alpha: float) -> void:
 		link += 1
 
 
-## The point `run` pixels along the chain whose points start at `from`, `length` long in all.
-func _along(from: int, run: float, length: float) -> Vector2:
+## The point `run` pixels along the chain whose `count` points start at `from`, `length` long in all.
+func _along(from: int, count: int, run: float, length: float) -> Vector2:
 	run = clampf(run, 0.0, length)
-	for n in CHAIN - 1:
+	for n in count - 1:
 		var a: Vector2 = _chain[from + n]
 		var piece: float = a.distance_to(_chain[from + n + 1])
 		if run <= piece and piece > 0.0:
 			return a.lerp(_chain[from + n + 1], run / piece)
 		run -= piece
-	return _chain[from + CHAIN - 1]
+	return _chain[from + count - 1]
 
 
 ## Row `r`'s ball: its spikes, its iron, lit from the top left and glowing as it goes, and its rivets, turned as it has

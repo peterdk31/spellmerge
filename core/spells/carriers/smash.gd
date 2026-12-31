@@ -22,6 +22,8 @@ extends Carrier
 
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_sm_source", &"_sm_struck"]
+## Made anew at each use (core/sim/README.md).
+const DERIVED: Array[StringName] = [&"_hit_nodes", &"_hit_points", &"_hit_ways"]
 
 ## The rows it starts with; more when every one is on (no smash ends another).
 const ROWS_START: int = 4
@@ -42,7 +44,7 @@ const ARC: float = 30.0
 ## How far round its middle its slam strikes, as many times its hit radius.
 const SLAM_WIDE: float = 2.85
 ## What the haul's hit does of the slam's: its damage's share and its push's.
-const HAUL_DAMAGE: float = 0.5
+const HAUL_DAMAGE: float = 0.8
 const HAUL_PUSH: float = 0.65
 ## How much of the haul's push goes along its way (the rest aside).
 const SHOVE_ALONG: float = 0.35
@@ -88,6 +90,13 @@ var _sm_posed_at: PackedFloat64Array = PackedFloat64Array()
 var _sm_struck: Array[Array] = []
 ## The corners each one's chain lies round, from the ball to the hand: places its hand has been (empty: a straight chain).
 var _sm_bends: Array[PackedVector2Array] = []
+
+## Where on open floor each one's hand holds its chain (`_hold_at`): what its walls are judged from.
+var _sm_hold: PackedVector2Array = PackedVector2Array()
+## Whom the haul meets in one place, where and which way each goes (`_plough`; copied out by the strike).
+var _hit_nodes: Array[Node] = []
+var _hit_points: PackedVector2Array = PackedVector2Array()
+var _hit_ways: PackedVector2Array = PackedVector2Array()
 
 ## The staff animations its carrier plays on the caster's body.
 var poses: StaffPoses = null
@@ -202,6 +211,7 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_sm_caster[at] = caster
 	_sm_caster_seq[at] = caster_seq
 	_sm_origin[at] = origin
+	_sm_hold[at] = origin
 	_sm_dir[at] = dir
 	_sm_age[at] = 0.0
 	_sm_wind[at] = 0.0
@@ -240,10 +250,27 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	return true
 
 
+## Where on open floor smash `at`'s hand holds its chain: the hand, or its body's feet when that is over a wall (a hand is held
+## higher than its feet stand, so against a wall above it is in it), or where it last did.
+func _hold_at(at: int) -> Vector2:
+	var grid: RoomGrid = kit.projectiles.grid()
+	var hand: Vector2 = _sm_origin[at]
+	if grid.line_clear(hand, hand):
+		return hand
+	var holder: int = SpellRuntime.body_of(_sm_caster[at], _sm_actor[at])
+	var body: Node2D = kit.projectiles.actor_table().node_of(holder) as Node2D if holder >= 0 and kit.projectiles.actor_table() != null else null
+	if body != null:
+		var feet: Vector2 = Actor.place_of(body)
+		if grid.line_clear(feet, feet):
+			return feet
+	return _sm_hold[at]
+
+
 ## Smash `at`'s ball leaves from behind its hand as that is now, and comes down as far as its reach ahead; an echo's where the
 ## smash it echoes came down.
 func _aim(at: int) -> void:
-	var hand: Vector2 = _sm_origin[at]
+	_sm_hold[at] = _hold_at(at)
+	var hand: Vector2 = _sm_hold[at]
 	_sm_from[at] = hand - _sm_dir[at] * BEHIND
 	_sm_at[at] = _sm_from[at]
 	var first: int = _echoed_by(at) if _sm_echo[at] != 0 else -1
@@ -261,7 +288,8 @@ func _echoed_by(at: int) -> int:
 		if _sm_on[other] == 0 or _sm_echo[other] != 0 or _sm_leg[other] == WINDING or _sm_tag[other] != _sm_tag[at] or _sm_caster[other] != _sm_caster[at] or _sm_caster_seq[other] != _sm_caster_seq[at]:
 			continue
 		var near: float = _sm_dir[other].dot(_sm_dir[at])
-		if near >= most:
+		# (The same way: the later cast's.)
+		if near > most + 0.0001 or (near > most - 0.0001 and _sm_born[other] > _sm_born[found]):
 			most = near
 			found = other
 	return found
@@ -300,10 +328,11 @@ static func haul_share(x: float) -> float:
 func _step_row(at: int, delta: float) -> void:
 	_sm_age[at] += delta
 	var born: int = _sm_born[at]
-	var hand_was: Vector2 = _sm_origin[at]
+	var hand_was: Vector2 = _sm_hold[at]
 	_follow(at)
 	if not _still(at, born):
 		return
+	_sm_hold[at] = _hold_at(at)
 	var x: float = (_sm_age[at] - _sm_wind[at]) / _sm_life[at]
 	if x < 0.0:
 		_aim(at)
@@ -358,7 +387,7 @@ func _follow(at: int) -> void:
 ## needs is let go. A hand gone where no chain follows (a teleport past a wall) lets go of the ball.
 func _bend(at: int, hand_was: Vector2) -> void:
 	var grid: RoomGrid = kit.projectiles.grid()
-	var hand: Vector2 = _sm_origin[at]
+	var hand: Vector2 = _sm_hold[at]
 	var end: Vector2 = _sm_land[at] if _sm_leg[at] == OVER else _sm_at[at]
 	if grid.line_clear(hand, end):
 		if not _sm_bends[at].is_empty():
@@ -367,16 +396,19 @@ func _bend(at: int, hand_was: Vector2) -> void:
 	if not grid.line_clear(hand_was, hand):
 		_end(at, false)
 		return
-	# (A list of its own each time it changes: packed arrays in an array are shared.)
-	var bends: PackedVector2Array = _sm_bends[at].duplicate()
+	# (A list of its own once it changes: packed arrays in an array are shared.)
+	var bends: PackedVector2Array = _sm_bends[at]
 	var last: Vector2 = bends[bends.size() - 1] if not bends.is_empty() else end
 	if not grid.line_clear(hand, last) and grid.line_clear(hand_was, last) and not hand_was.is_equal_approx(hand):
+		bends = bends.duplicate()
 		bends.append(hand_was)
+		_sm_bends[at] = bends
 	while bends.size() > 1 and grid.line_clear(hand, bends[bends.size() - 2]):
-		bends.remove_at(bends.size() - 1)
+		bends = bends.slice(0, bends.size() - 1)
+		_sm_bends[at] = bends
 	while bends.size() > 1 and grid.line_clear(bends[1], end):
-		bends.remove_at(0)
-	_sm_bends[at] = bends
+		bends = bends.slice(1)
+		_sm_bends[at] = bends
 
 
 ## The staff of the smash that plays it points along its chain, all the way once the ball is down, while its animation is
@@ -435,7 +467,7 @@ func _haul(at: int, x: float, delta: float) -> void:
 	var go: float = left * (haul_share(now) - haul_share(was)) / maxf(1.0 - haul_share(was), 0.0001)
 	while go > 0.0:
 		var corner: bool = not _sm_bends[at].is_empty()
-		var to: Vector2 = _sm_bends[at][0] if corner else _sm_origin[at]
+		var to: Vector2 = _sm_bends[at][0] if corner else _sm_hold[at]
 		var from: Vector2 = _sm_at[at]
 		var next: Vector2 = from.move_toward(to, go)
 		go -= maxf(from.distance_to(next), 0.001)
@@ -483,9 +515,11 @@ func _plough(at: int, centre: Vector2, heading: Vector2) -> void:
 	var spell: CompiledSpell = _sm_spell[at]
 	var projectiles: SpellRuntime.ProjectilesScript = kit.projectiles
 	var found: int = projectiles.sweep(_sm_actor[at], centre, heading, 1, -PI, PI, spell.radius, SpellRuntime.LOW_HITS, _spared(at))
-	var nodes: Array[Node] = []
-	var points: PackedVector2Array = PackedVector2Array()
-	var ways: PackedVector2Array = PackedVector2Array()
+	if found == 0:
+		return
+	_hit_nodes.clear()
+	_hit_points.clear()
+	_hit_ways.clear()
 	for i in found:
 		var node: Node = projectiles.sweep_nodes[i]
 		if _sm_struck[at].has(node):
@@ -495,12 +529,12 @@ func _plough(at: int, centre: Vector2, heading: Vector2) -> void:
 		if aside.dot(body - centre) < 0.0:
 			aside = -aside
 		var way: Vector2 = (aside + heading * SHOVE_ALONG).normalized()
-		nodes.append(node)
+		_hit_nodes.append(node)
 		# Struck on the side of it the shove comes from: a hit pushes a body away from its point (`Combat`).
-		points.append(body - way * TOUCH)
-		ways.append(way)
-	if not nodes.is_empty():
-		kit.strike_bodies(spell, _sm_tag[at], _sm_actor[at], nodes, points, ways, nodes.size(), _sm_struck[at], centre, _sm_chain[at], _sm_prev[at], spell.echo_later_hit if _sm_echo[at] != 0 else spell.later_hit)
+		_hit_points.append(body - way * TOUCH)
+		_hit_ways.append(way)
+	if not _hit_nodes.is_empty():
+		kit.strike_bodies(spell, _sm_tag[at], _sm_actor[at], _hit_nodes, _hit_points, _hit_ways, _hit_nodes.size(), _sm_struck[at], centre, _sm_chain[at], _sm_prev[at], spell.echo_later_hit if _sm_echo[at] != 0 else spell.later_hit)
 
 
 ## The body smash `at` spares, if any (`CarrierKit.spared`).
@@ -568,7 +602,7 @@ func chain_length(at: int) -> float:
 	for corner in _sm_bends[at]:
 		length += from.distance_to(corner)
 		from = corner
-	return length + from.distance_to(_sm_origin[at])
+	return length + from.distance_to(_sm_hold[at])
 
 
 ## Where the ball of row `at` is now, while it is the smash born `born` (a live carrier's place, for its timer and `on hurt`
@@ -598,6 +632,7 @@ func _grow(size: int) -> void:
 	_sm_caster.resize(size)
 	_sm_caster_seq.resize(size)
 	_sm_origin.resize(size)
+	_sm_hold.resize(size)
 	_sm_dir.resize(size)
 	_sm_age.resize(size)
 	_sm_wind.resize(size)
@@ -702,8 +737,11 @@ func read_view(view: SmashView) -> void:
 		view.hand[r] = _sm_origin[at]
 		view.at[r] = _sm_at[at]
 		view.pit[r] = 1 if kit.projectiles.grid().is_hole(_sm_at[at]) else 0
-		view.bend[r] = _sm_bends[at][0] if not _sm_bends[at].is_empty() else Vector2.INF
-		view.last_bend[r] = _sm_bends[at][_sm_bends[at].size() - 1] if not _sm_bends[at].is_empty() else Vector2.INF
+		var bends: PackedVector2Array = _sm_bends[at]
+		view.bends[r] = mini(bends.size(), SmashView.BENDS)
+		for n in view.bends[r]:
+			# (Past the most: its first ones, and its last, by the hand.)
+			view.bend[r * SmashView.BENDS + n] = bends[n if n < SmashView.BENDS - 1 else bends.size() - 1]
 
 
 ## Live smashes over every caster; and of row `at`: whether it is on, the leg it is on, where its ball is, comes down, and the

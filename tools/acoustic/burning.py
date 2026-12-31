@@ -47,8 +47,9 @@ def catch(layer: dict, n: int, pitch: float, time: float, r: np.random.RandomSta
 
 
 def breath(layer: dict, n: int, pitch: float, time: float, r: np.random.RandomState) -> Buffer:
-    """A flame burning on: a body from `pitch` up, `tilt` dB an octave, that swells `rate` times a second or so, by
-    `depth` dB up and down, never shut; and over it a thin hiss, `hiss` dB on the same slope, that swells by itself."""
+    """A flame burning on: a body from `pitch` up, `tilt` dB an octave, that swells `rate` times a second or so, never
+    shut (most of it within `depth` dB up and down, a big swell up to twice that); and over it a thin hiss, `hiss` dB
+    on the same slope, that swells by itself."""
     low, tilt, rate, depth = layer["pitch"] * pitch, layer.get("tilt", -4.0), layer.get("rate", 1.2) / time, layer.get("depth", 6.0)
     body, thin = _swells(n, rate, r), _swells(n, 1.7 * rate, r)
     out = np.zeros(n)

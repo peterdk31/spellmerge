@@ -644,6 +644,18 @@ class BlockTest(unittest.TestCase):
         level = self.heights(x, 150.0, 600.0)
         self.assertGreater(float(np.percentile(level, 95) - np.percentile(level, 5)), 8.0, "it laps: a steady noise is static")
 
+    def test_a_flames_hiss_and_pace_are_as_told(self) -> None:
+        def breath(**own: float) -> "np.ndarray":
+            return self.burning("breath", 12.0, **{"pitch": 170, "tilt": -2.3, "rate": 2.0, "depth": 8.0, "hiss": 0.0, **own})
+
+        def over(x: "np.ndarray") -> float:
+            return float(np.mean(self.heights(x, 2000.0, 6000.0)) - np.mean(self.heights(x, 150.0, 600.0)))
+
+        def moves(x: "np.ndarray") -> float:
+            return float(np.mean(np.abs(np.diff(self.heights(x, 150.0, 600.0)[::4]))))
+        self.assertAlmostEqual(over(breath(hiss=9.0)) - over(breath()), 9.0, delta=1.0)
+        self.assertGreater(moves(breath(rate=5.0)), 1.3 * moves(breath(rate=0.8)), "a livelier flame moves quicker")
+
     def test_sparks_come_as_often_as_they_are_told(self) -> None:
         def count(rate: float) -> int:
             level = analyse.level_curve(self.sharp("spark", 10.0, rate=rate))

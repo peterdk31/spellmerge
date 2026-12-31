@@ -186,7 +186,7 @@ func test_its_staff_head_becomes_a_ring_thrown_and_caught() -> void:
 	arena.run(_card().wind_up * 0.5 + _card().lifetime * (CarrierChakram.OUT_SHARE + CarrierChakram.HANG_SHARE * 0.5))
 	check(is_equal_approx(poses.staff_form(0), 1.0), "a whole ring while it is out")
 	var ring: Vector2 = poses.staff_land_point(0)
-	check(ring.is_finite() and absf(ring.x - _card().ray_length) < 0.5, "its look strikes where the ring hangs: %s" % ring)
+	check(ring.is_finite() and absf(ring.x - (_card().ray_length * _card().wizard_reach)) < 0.5, "its look strikes where the ring hangs: %s" % ring)
 	arena.run(_card().lifetime * 0.6)
 	check(not poses.staff_land_point(0).is_finite(), "caught: the ring is back on the staff")
 	arena.run(1.0)

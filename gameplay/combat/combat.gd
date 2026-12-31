@@ -49,7 +49,7 @@ extends Node
 ##  - **contact:** an actor with contact damage hurts every actor of another team it touches,
 ##    once per CONTACT_COOLDOWN per victim (an imp walking through imps hurts none).
 ##  - **carry** (Plow, boss plan OB11): a spell hit whose body Spells now carries (`Plow`) pushes
-##    nothing at once; it arms a pin (its `HitProfile.pin`, a foe's `foes_pin`, × the caster's power) and keeps its push.
+##    nothing at once; it arms a pin (its `HitProfile.pin` × the caster's power) and keeps its push.
 ##    When the carry ends (`carry_ended`), pinned against a wall the body takes the pin, else it is
 ##    shoved on with the push along the way it was carried (÷ its mass; none when it slipped off).
 ##    While a body carries it, the carried body touches that body for contact damage, wherever it
@@ -622,7 +622,7 @@ func _on_hit_damage_asked(tag: int, shot: int, answer: HitDamage) -> void:
 	var profile: HitProfile = spells.hit_profile(tag, shot)
 	if profile == null or profile.heal > 0:
 		return
-	answer.damage = profile.damage * _power_of(tag, profile.own_harm) * (1.0 if _of_wizards(_table(), tag, profile) else profile.foes_damage)
+	answer.damage = profile.damage * _power_of(tag, profile.own_harm)
 
 
 ## A swing's block (the projectile manager's `impact_carrier` while it is sent, no shot of its own)
@@ -1914,9 +1914,7 @@ func _strike(by: int, row: int, position: Vector2, profile: HitProfile, kind: St
 	if power <= 0.0:
 		_powerless_touch(by, node, profile)
 		return
-	# A foe's hit, slam and pin take its card's share; a burn is an element's, the same whoever casts it.
-	var ours: bool = _of_wizards(table, _tag, profile)
-	var damage: float = profile.damage * power * (1.0 if ours else profile.foes_damage)
+	var damage: float = profile.damage * power
 	var strength: float = profile.knockback
 	# Away from the hit, measured to the hurt circle's centre (shots, beams and swings strike it at
 	# hand height), not the feet: a swing up at a body pushes it up, not down onto the caster. A
@@ -1962,7 +1960,7 @@ func _strike(by: int, row: int, position: Vector2, profile: HitProfile, kind: St
 	var discharged: bool = _discharged
 	if _same(row, node):
 		if carried:
-			_pin[row] = maxi(roundi((profile.pin if ours else profile.foes_pin) * power), 1)
+			_pin[row] = maxi(roundi(profile.pin * power), 1)
 			_pin_by[row] = by
 			_pin_tag[row] = _tag
 			_pin_push[row] = push
@@ -1970,7 +1968,7 @@ func _strike(by: int, row: int, position: Vector2, profile: HitProfile, kind: St
 		elif strength > 0.0:
 			# A push replaces the knockback, so it replaces the slam too.
 			# One hit's slam, whatever its count (each of its hits would set it anew).
-			_slam[row] = _slam_of(profile.slam if ours else profile.foes_slam, one_hit, gust, power)
+			_slam[row] = _slam_of(profile, one_hit, gust, power)
 			_slam_by[row] = by
 			_slam_tag[row] = _hit_spell
 	if profile.turns_into != null and _same(row, node) and node is Actor and not _is_down(row):
@@ -2019,9 +2017,9 @@ func _powerless_touch(by: int, node: Node2D, profile: HitProfile) -> void:
 ## The slam a spell hit of `profile` dealing `damage` (its caster's `power` in it) arms on a body it
 ## shoves, `gust` per cent harder: a heavy hit's own times the power, else GUST_SLAM_SHARE of its
 ## damage (at least 1) while it is gusted, else none.
-static func _slam_of(slam: int, damage: float, gust: float, power: float = 1.0) -> int:
-	if slam > 0:
-		return maxi(roundi(slam * power), 1) if power != 1.0 else slam
+static func _slam_of(profile: HitProfile, damage: float, gust: float, power: float = 1.0) -> int:
+	if profile.slam > 0:
+		return maxi(roundi(profile.slam * power), 1) if power != 1.0 else profile.slam
 	return maxi(roundi(damage * GUST_SLAM_SHARE), 1) if gust > 0.0 else 0
 
 
@@ -2045,15 +2043,6 @@ func _caster_open(tag: int) -> bool:
 func _power_in(table: ActorsScript, tag: int, own_harm: bool) -> float:
 	var body: Actor = table.node_of(SpellTag.caster_of(tag)) as Actor if table != null else null
 	return body.hits_with(own_harm) if body != null else 1.0
-
-
-## Whether a hit of the spell `tag` does its whole damage, slam and pin (`HitProfile`): a caster on the wizards' side
-## (their souls too), or no spell. Else it does what its card gives foes (`foes_damage`, `foes_slam`, `foes_pin`), so
-## does one whose caster is gone since. Asked of the table only for a card that tells the two apart.
-func _of_wizards(table: ActorsScript, tag: int, profile: HitProfile) -> bool:
-	if profile.foes_damage == 1.0 or table == null or tag == 0:
-		return true
-	return _caster_open(tag) and table.team_of(SpellTag.caster_of(tag)) == ActorsScript.TEAM_WIZARDS
 
 
 ## The row's body's share resisted of the status `st` (its `Stats`, boss plan OB7), 0 for a plain

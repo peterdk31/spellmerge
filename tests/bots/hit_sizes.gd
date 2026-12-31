@@ -112,12 +112,12 @@ func elite_hits(place: int, rolls: int) -> Array[Dictionary]:
 func hits_of(entry: StaffCards, stats: ActorStats) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var power: float = stats.power if stats != null else 1.0
-	var compiled := _spells.call("compile_staff", entry.cards, entry.staff, stats.spell_scale if stats != null else 1.0, -1, entry.levels) as CompiledStaff
+	var compiled := _spells.call("compile_staff", entry.cards, entry.staff, stats.spell_scale if stats != null else 1.0, -1, entry.levels, [] as Array[RelicBase], true) as CompiledStaff
 	for spell in compiled.nodes:
 		for profile: HitProfile in [spell.hit, spell.blast_hit, spell.zap_hit, spell.fence_hit]:
 			if profile == null or profile.heal > 0 or profile.damage <= 0.0 or (profile == spell.hit and not spell.has_trait(CarrierTraits.HIT)):
 				continue
-			var hit: Dictionary = _hit(entry.staff.display_name, kind_of(profile, spell.radius), profile.damage * profile.foes_damage * power)
+			var hit: Dictionary = _hit(entry.staff.display_name, kind_of(profile, spell.radius), profile.damage * power)
 			var also := PackedStringArray()
 			if profile.status_id == &"burn" or profile.later_status_ids.has(&"burn"):
 				also.append("+ burn")

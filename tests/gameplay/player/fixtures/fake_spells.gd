@@ -38,7 +38,7 @@ func _init() -> void:
 		_first.append(&"")
 
 
-func compile_staff(cards: Array[StringName], staff: StaffBase, _spell_scale: float = 1.0, _slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), _relics: Array[RelicBase] = []) -> CompiledStaff:
+func compile_staff(cards: Array[StringName], staff: StaffBase, _spell_scale: float = 1.0, _slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), _relics: Array[RelicBase] = [], _foe: bool = false) -> CompiledStaff:
 	var out := CompiledStaff.new()
 	out.staff = staff
 	out.cards = cards.duplicate()

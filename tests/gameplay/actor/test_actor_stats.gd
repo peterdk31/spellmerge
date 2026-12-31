@@ -218,8 +218,8 @@ func test_power_scales_the_burn_its_hit_puts_on() -> void:
 func test_power_scales_a_heavy_slam() -> void:
 	var profile := HitProfile.new()
 	profile.slam = 5
-	check_equal(CombatScript._slam_of(profile.slam, 10.0, 0.0), 5, "a heavy hit's own slam at power 1")
-	check_equal(CombatScript._slam_of(profile.slam, 20.0, 0.0, 2.0), 10, "twice it at power 2")
+	check_equal(CombatScript._slam_of(profile, 10.0, 0.0), 5, "a heavy hit's own slam at power 1")
+	check_equal(CombatScript._slam_of(profile, 20.0, 0.0, 2.0), 10, "twice it at power 2")
 
 
 func test_mass_divides_a_shove() -> void:

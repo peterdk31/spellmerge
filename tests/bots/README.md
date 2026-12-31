@@ -160,7 +160,6 @@ flock -w 1200 /tmp/spellmerge-bench.lock timeout -k 10 900 godot --headless --fi
 godot --headless --fixed-fps 60 --path . --script res://tests/bots/build_fights.gd -- --table
 ```
 
-
 ## Steering a run into a build
 
 The owner, 2026-12-30: "I think we need a way to 'measure' how easy/difficult it is to get a good run going." `build_odds.gd` plays only the choices of chamber runs (doors, chests, shops, rerolls, merges), no fights, for a player who wants one of nine builds: once steering by the doors, once through any door. It prints how many runs get their build and by when, how many chests hold something for it, how often a given card is offered, and where the build's cards came from. The figures, what it takes for granted and the what-ifs: [docs/milestones/build-steering.md](../../docs/milestones/build-steering.md).

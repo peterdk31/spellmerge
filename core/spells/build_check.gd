@@ -73,7 +73,7 @@ static func problems(compiled: CompiledStaff, numbers: StaffNumbers) -> Array[St
 			continue
 		if spell.hit.heal > 0 or spell.hit.barrier > 0:
 			_add(out, HELPS)
-		if foes_part(spell.hit) > MOST_HIT and spell.has_trait(CarrierTraits.HIT):
+		if spell.hit.damage > MOST_HIT and spell.has_trait(CarrierTraits.HIT):
 			_add(out, HARSH)
 	return out
 
@@ -119,7 +119,7 @@ static func taken_by_one(group: CompiledGroup, stands: float = 0.0) -> float:
 	var total: float = 0.0
 	for spell: CompiledSpell in group.spells:
 		if spell.hit != null and spell.has_trait(CarrierTraits.HIT) and spell.hit.heal <= 0:
-			total += foes_part(spell.hit) * float(_times(spell)) * float(_ticks(spell, stands))
+			total += spell.hit.damage * float(_times(spell)) * float(_ticks(spell, stands))
 			if stands > 0.0:
 				total += _besides(spell)
 		for trigger: CompiledSpell.Trigger in spell.triggers:
@@ -128,15 +128,10 @@ static func taken_by_one(group: CompiledGroup, stands: float = 0.0) -> float:
 	return total * float(maxi(group.repeats, 1))
 
 
-## The damage `hit` does from whom such a build is made for: a foe (`HitProfile.foes_damage`).
-static func foes_part(hit: HitProfile) -> float:
-	return hit.damage * hit.foes_damage
-
-
 ## What a hit of `spell` brings along besides itself: its blast, its echo.
 static func _besides(spell: CompiledSpell) -> float:
-	var more: float = foes_part(spell.blast_hit) * float(_times(spell)) if spell.blast_hit != null else 0.0
-	return more + (foes_part(spell.echo_hit) * float(_times(spell) * spell.echoes) if spell.echo_hit != null else 0.0)
+	var more: float = spell.blast_hit.damage * float(_times(spell)) if spell.blast_hit != null else 0.0
+	return more + (spell.echo_hit.damage * float(_times(spell) * spell.echoes) if spell.echo_hit != null else 0.0)
 
 
 ## How often `spell` hits a body that stays in it for `stands` seconds.

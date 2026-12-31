@@ -68,9 +68,9 @@ static func gather(found: Array[Resource]) -> Array[StaffRecipe]:
 	return out
 
 
-## `build` compiled on the staff `stack` (whatever cards that holds).
+## `build` compiled on the staff `stack` (whatever cards that holds), as a foe holds it.
 func compiled(build: Array[StringName], stack: ItemStack) -> CompiledStaff:
-	return _compiler.compile(build, stack.as_staff())
+	return _compiler.compile(build, stack.as_staff(), 1.0, -1, PackedInt32Array(), [], true)
 
 
 ## Whether every card of `build` works on the staff `stack`, and every cast of it serves on a foe `far`

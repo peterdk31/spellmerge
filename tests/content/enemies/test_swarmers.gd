@@ -122,7 +122,7 @@ func test_touching_either_hurts_nobody() -> void:
 
 ## What a hit of this swarmer's swing deals: the Swing's damage times its staff's factor.
 func _swing_hit(data: EnemyBase) -> float:
-	return float(SwingData.get("base_damage")) * float(SwingData.get("foes_damage")) * data.staffs[0].staff.damage_mult
+	return float(SwingData.get("base_damage")) * data.staffs[0].staff.damage_mult
 
 
 func test_each_dies_and_sends_enemy_died() -> void:

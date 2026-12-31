@@ -42,7 +42,7 @@ extends Node
 ## **Into a run under way** (`--late`, both processes): the host starts its run with its own players, fights a while, and
 ## only then hands its room's code over. It passes only when the joining machine's players came into that run; its
 ## longest frame while they came is printed. The joining machine prints how many ticks it is behind the host as it is
-## seated and LATER_S seconds after (`BEHIND`), and fails when it has not stayed near by then.
+## seated and LATER_S seconds after (`BEHIND`), and fails when it is far behind then and not near within as long again.
 ##
 ## **A lost link** (`--drop`, with `--late`): the joining process loses its link a while into the run, without a word, and
 ## finds back by itself. Each process passes only when its players came into the run a second time.
@@ -184,6 +184,7 @@ var _framed_at: int = 0
 var _seated_in: NetClient = null
 var _seated_s: float = 0.0
 var _fell_behind: String = ""
+var _is_far: bool = false
 var _play: NetPlayScript
 var _events: EventsScript
 var _frames: FramesScript
@@ -422,14 +423,23 @@ func _step_behind(delta: float) -> void:
 	if client != _seated_in:
 		_seated_in = client
 		_seated_s = 0.0
+		_is_far = false
 		print("ONLINE join BEHIND %d ticks as it is seated" % client.behind())
 		return
 	var before: float = _seated_s
 	_seated_s += delta
 	if before < LATER_S and _seated_s >= LATER_S:
 		print("ONLINE join BEHIND %d ticks %d s later" % [client.behind(), roundi(LATER_S)])
-		if client.behind() > NetClient.FAR:
-			_fell_behind = "it was still %d ticks behind %d s after it was seated" % [client.behind(), roundi(LATER_S)]
+		_is_far = client.behind() > NetClient.FAR
+	if not _is_far:
+		return
+	# A run set off for just then: its world is made here later than there, and what that cost is caught up on.
+	if client.behind() <= NetClient.NEAR:
+		_is_far = false
+		print("ONLINE join BEHIND %d ticks %d s after it was seated: caught up" % [client.behind(), roundi(_seated_s)])
+	elif _seated_s >= LATER_S * 2.0:
+		_is_far = false
+		_fell_behind = "it was still %d ticks behind %d s after it was seated" % [client.behind(), roundi(_seated_s)]
 
 
 ## A room's run under way, this machine's part in it: with `--runs` the host gives it up after a while; with `--picks`

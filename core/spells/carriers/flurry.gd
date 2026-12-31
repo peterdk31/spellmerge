@@ -47,6 +47,8 @@ const STRETCH_MOST: float = 1.6
 ## Seconds later than its staff is free that the next cast of a held button leaves, about: the ticks it is asked
 ## in. A burst is spread over them too, so its last cut and the next one's first are a beat apart.
 const NEXT_LATE: float = 1.5 / 60.0
+## How far short of a wall its patch stops, in pixels.
+const WALL_GAP: float = 1.0
 ## The shortest a burst is ever pressed into, in seconds.
 const SPAN_LEAST: float = 0.15
 ## Its guard (Shield, Deflect) at each cut: radians either side of the aim, and how many seconds of each
@@ -240,7 +242,7 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	var mine: bool = actor >= 0 and actor < SpellRuntime.ACTORS
 	var holder: int = SpellRuntime.body_of(caster, actor)
 	if holder >= 0 and mine and kit.aim_pivot(holder).is_finite():
-		_fr_origin[at] = kit.aim_pivot(holder)
+		_fr_origin[at] = _hand_of(holder)
 	if Carrier.stood_in(caster, actor):
 		_fr_wind[at] = StaffPoses.stand_in_wind(spell)
 		if holder < 0 and kit.live_caster_shot(caster, caster_seq) < 0:
@@ -316,12 +318,12 @@ func _make_cut(at: int, cut: int) -> void:
 	var middle: Vector2 = hand + _fr_dir[at] * patch_ahead(spell) + along.orthogonal() * (aside * radius)
 	var half: Vector2 = along * (radius * sqrt(1.0 - aside * aside))
 	_fr_cut[at] = cut
-	if grid.clip_to_walls(hand, hand + _fr_dir[at]) == hand:
+	if _walled(grid, hand):
 		# Cast by a wall (a Wall card's timer): it cuts out of it, seen whole. Whom it reaches the sweep says.
 		_fr_from[at] = middle - half
 		_fr_to[at] = middle + half
 	else:
-		middle = grid.clip_to_walls(hand, middle)
+		middle = _short_of_wall(grid, hand, middle)
 		_fr_from[at] = grid.clip_to_walls(middle, middle - half)
 		_fr_to[at] = grid.clip_to_walls(middle, middle + half)
 	if kit.events != null and (cut > 0 or Carrier.stood_in(_fr_caster[at], _fr_actor[at])):
@@ -334,6 +336,31 @@ func _make_cut(at: int, cut: int) -> void:
 		_strike(at)
 
 
+## Whether `point` lies in a wall.
+static func _walled(grid: RoomGrid, point: Vector2) -> bool:
+	return grid.wall_hit(point, point) >= 0.0
+
+
+## Where the way from `from` to `to` is cut off by a wall, WALL_GAP short of its face (a point on the face of a wall
+## to the right or below counts as in it, and nothing cuts from there), or `to` when it is clear.
+static func _short_of_wall(grid: RoomGrid, from: Vector2, to: Vector2) -> Vector2:
+	if grid.wall_hit(from, to) < 0.0:
+		return to
+	var stop: Vector2 = grid.clip_to_walls(from, to)
+	return from + (stop - from).limit_length(maxf(from.distance_to(stop) - WALL_GAP, 0.0))
+
+
+## The hand of the actor `holder`, which its cuts come from. A body close under a wall has its hand in it, and
+## nothing is struck from in there: then where its staff reaches from its feet before the wall (`aim_origin`).
+func _hand_of(holder: int) -> Vector2:
+	var hand: Vector2 = kit.aim_pivot(holder)
+	var tip: Vector2 = kit.aim_origin(holder)
+	if not hand.is_finite():
+		return tip
+	var grid: RoomGrid = kit.projectiles.grid()
+	return tip if _walled(grid, hand) and tip.is_finite() and not _walled(grid, tip) else hand
+
+
 ## Puts burst `at` where its caster holds it now: the hand of its body, turned with its aim (one with no
 ## aim any more, down or gone, ends it quietly), or the shot that cast it while that flies.
 func _follow(at: int) -> void:
@@ -343,7 +370,7 @@ func _follow(at: int) -> void:
 		if holder >= SpellRuntime.ACTORS:
 			return
 		if kit.aim_origin(holder).is_finite():
-			_fr_origin[at] = kit.aim_pivot(holder) if kit.aim_pivot(holder).is_finite() else kit.aim_origin(holder)
+			_fr_origin[at] = _hand_of(holder)
 			var aim: Vector2 = kit.aim_dir(holder)
 			if _fr_follows[at] != 0 and aim.is_finite() and not aim.is_zero_approx():
 				_fr_dir[at] = DMath.rotated(aim.normalized(), _fr_turn[at])
@@ -452,7 +479,7 @@ func _end(at: int, finished: bool) -> void:
 func middle_of(at: int) -> Vector2:
 	if _fr_spell[at] == null:
 		return _fr_origin[at]
-	return kit.projectiles.grid().clip_to_walls(_fr_origin[at], _fr_origin[at] + _fr_dir[at] * patch_ahead(_fr_spell[at]))
+	return _short_of_wall(kit.projectiles.grid(), _fr_origin[at], _fr_origin[at] + _fr_dir[at] * patch_ahead(_fr_spell[at]))
 
 
 ## The middle of the patch of row `at` now, while it is the burst born `born` (a live carrier's place, for

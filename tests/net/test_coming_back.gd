@@ -479,6 +479,10 @@ func test_join_again_into_a_full_party() -> void:
 	anew.fight.input.add_virtual_device(1)
 	anew.play.way_home.heard(code, key)
 	anew.fight.fight.bus.online_rejoin_requested.emit(0)
+	# Its game was started anew: what a room needs loads first, for longer than the host waits for its word.
+	anew.fight.fight.bus.loading_started.emit()
+	_steps(NetPlayScript.PROVE_S * 60 + 120)
+	anew.fight.fight.bus.loading_finished.emit()
 	_until(func() -> bool: return _is_in(anew), "back", 400)
 	check_equal([_seats_of(anew), host.guests.size()], [0b0010, NetHost.GUESTS], "on its seat, and no more machines than before")
 

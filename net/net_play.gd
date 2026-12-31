@@ -912,6 +912,7 @@ func _turn_away(guest: NetGuest, why: NetWhy) -> void:
 ## A joining machine before its run: its devices are handed to the host's seating, it pings, and
 ## plays once the host's header has started its live replay.
 func _step_client_before_run() -> void:
+	_client.prove()
 	# Not while this machine loads: the host hears nothing from it until it is ready.
 	if _loading:
 		return

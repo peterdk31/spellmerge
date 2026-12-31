@@ -162,6 +162,7 @@ var left_over: bool = false
 var make_way: Callable = Callable()
 ## The proof of this machine's number at this host from before (`NetReturn.proof`; 0: it was never here), said first of all.
 var again: int = 0
+var _proved: bool = false
 ## How it comes back when the link is lost, as the host said last: its number, a room's code ("": it said none).
 var back_key: int = 0
 var back_code: String = ""
@@ -580,9 +581,17 @@ func _is_too_slow(behind: int) -> bool:
 	return now - _began_at >= HERE_MS and not gains
 
 
+## Says it was here before (`again`), once and before anything else: before this machine loads what a room needs, too, as
+## the host turns one away that says nothing (`NetPlay.PROVE_S`), and a first load can take longer.
+func prove() -> void:
+	if _proved or again == 0 or problem != "" or not link.is_open():
+		return
+	_proved = true
+	_send(NetMessage.of_again(again))
+
+
 func pump() -> bool:
-	if _pumps == 0 and again != 0 and problem == "" and link.is_open():
-		_send(NetMessage.of_again(again))
+	prove()
 	if problem == "" and link.is_open() and _pumps % PING_EVERY == 0:
 		_send(NetMessage.of_ping(_now()))
 	_pumps += 1

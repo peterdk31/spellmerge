@@ -339,10 +339,12 @@ func fit_room(room: Rect2) -> void:
 		material.set_shader_parameter(&"clock", rings.clock)
 
 
-## Whether the mask lies on the hub's floor: the room's box holds it. On a landing's first frame there is no
-## room yet, its box only the margin round nothing, and the mask lies elsewhere for that frame.
+## Whether the mask lies on the hub's floor: the room's box is the floor with one margin all round
+## (`Flow.PROJECTILE_MARGIN`). On a landing's first frame the box may still be the one a new projectile
+## manager starts with, no room's, and the mask lies elsewhere for that frame.
 func is_fitted() -> bool:
-	return detail > 0 and _room.encloses(floor_rect)
+	var spare: Vector2 = _room.size - floor_rect.size
+	return detail > 0 and spare.x >= 0.0 and is_equal_approx(spare.x, spare.y)
 
 
 ## The mask at `at_detail` (1 or 2) on the sprite, at the floor's place and size (for tests too).

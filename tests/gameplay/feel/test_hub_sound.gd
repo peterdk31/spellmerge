@@ -10,6 +10,7 @@ const TickScript := preload("res://core/sim/tick.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const HubDarkScript := preload("res://gameplay/feel/hub_dark.gd")
 const HubSoundScript := preload("res://gameplay/feel/hub_sound.gd")
+const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const RuneChimesScript := preload("res://gameplay/feel/rune_chimes.gd")
 const AudioScript := preload("res://core/audio/audio.gd")
 const HUB_MUSIC: MusicTrack = preload("res://content/rooms/hub/hub_music.tres")
@@ -180,9 +181,12 @@ func test_the_runes_are_found_before_the_first_hit_and_kept() -> void:
 	events.emit_signal("guide_placed", keeper.id, Vector2.ZERO, null)
 	_frames(2)
 	check_equal(sound._reach[0], -5.0, "nor at the next landing in the same hub")
-	# A landing's first frame has no room yet (its box a margin round nothing): the floor is elsewhere.
+	# A landing's first frame may have no room yet, only the box a new projectile manager starts with: the floor
+	# would lie elsewhere (seen in the web build).
 	var field: Object = dark.field()
-	field.call(&"fit_room", Rect2().grow(64.0))
+	var fresh := ProjectilesScript.new()
+	field.call(&"fit_room", fresh._bounds)
+	fresh.free()
 	sound.find_first_runes(origin)
 	check_equal(sound._reach[0], -5.0, "nor on a floor not yet laid")
 	check(not bool(field.call(&"is_fitted")), "which the field knows")

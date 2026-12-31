@@ -10,6 +10,7 @@ extends Control
 ## opening it never stops the picture. Real time, drawing-side
 ## UI only.
 
+const PadSourceScript := preload("res://hud/menus/pad_menu/pad_source.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const TextsScript := preload("res://hud/menus/licences/licence_texts.gd")
 const PadScript := preload("res://hud/menus/pad_menu/menu_pad.gd")
@@ -191,7 +192,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _open and event.is_action_pressed(&"ui_cancel"):
+	if _open and PadSourceScript.is_back(event):
 		get_viewport().set_input_as_handled()
 		close()
 

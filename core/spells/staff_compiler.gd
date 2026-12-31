@@ -318,6 +318,7 @@ func _read_group(want: int, payload: bool, wind_up: float = 0.0) -> CompiledGrou
 					# waits longer.
 					for copy in graft.count if not _echoes(graft) else 1:
 						with_grafts.append(graft.card as ModifierBase)
+			on = on.with_cards(with_grafts, _foe)
 			# An infusion that counts there (a blast's carries one too): what a spill needs.
 			var infused: bool = not _elements_on(on, elements, with_grafts).is_empty()
 			var kept_modifiers: Array[ModifierBase] = _modifiers_on(on, with_grafts, payload, carrier_card.wind_up, infused, on.numbers_of(carrier_card), carrier_card.shots)
@@ -639,6 +640,7 @@ static func card_works(card: SpellComponent, carrier: StringName, carrier_card: 
 	var on: Carrier = Carriers.of(carrier)
 	if card is ModifierBase:
 		var modifier := card as ModifierBase
+		on = on.with_cards([modifier], false)
 		var used: int = on.numbers_of(carrier_card) if carrier_card != null else on.numbers()
 		var fanned: bool = _fans(on, used, [modifier], carrier_card.shots if carrier_card != null else 1, false)
 		return on.works(modifier.behaviour, false, false, false, fanned) and _numbers_count(modifier, on, used, false, false, false)
@@ -947,6 +949,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	# A swing's sweep, a slam's shockwave (`burst`), a beam's ray.
 	if carrier.hit_kind() != &"":
 		spell.hit.kind = carrier.hit_kind()
+	carrier.settle(spell)
 	# Orbit: a carrier that circles has no heading of its own to steer, so homing does nothing on it.
 	if spell.homing_curve > 0.0 and not Orbit.orbits_on(spell, carrier):
 		spell.homing_range = carrier.homing_range(spell.ray_length, homing_reach)

@@ -50,8 +50,30 @@ func test_every_carrier_card_names_a_carrier_and_every_carrier_has_one() -> void
 			check(Carriers.ids().has(carrier_card.carrier), "%s names a carrier: %s" % [carrier_card.id, carrier_card.carrier])
 			for move: CarrierCard in carrier_card.moves():
 				named[move.carrier] = true
+	# Or what one of a card's becomes with a card on it (a Whip with Spiral).
+	for made: Array in _with_one_card(named.keys(), cards):
+		named[made[1]] = true
 	for id: StringName in Carriers.ids():
-		check(named.has(id), "a carrier card fires the %s" % id)
+		check(named.has(id), "a carrier card fires the %s, or becomes it with a card" % id)
+
+
+## [the carrier, what it becomes, the card] for each carrier of `ids` one modifier of `cards` makes another of.
+func _with_one_card(ids: Array, cards: Array) -> Array[Array]:
+	var out: Array[Array] = []
+	for id: StringName in ids:
+		for card: Variant in cards:
+			if card is ModifierBase:
+				var made: StringName = Carriers.of(id).with_cards([card as ModifierBase], false).id()
+				if made != id:
+					out.append([id, made, (card as ModifierBase).id])
+	return out
+
+
+func test_a_whip_with_spiral_is_the_one_carrier_a_card_changes() -> void:
+	var arena := ArenaScript.new(root)
+	var cards: Array = arena.registry.call("get_all", "spells")
+	arena.free_all()
+	check_equal(_with_one_card(Carriers.ids(), cards), [[&"whip", &"whip_waves", &"spiral"]] as Array[Array], "only a whip, only with Spiral")
 
 
 ## Tags and number fields are two sets of flags that both start at bit 0: one read as the other
@@ -134,7 +156,10 @@ func test_asking_about_one_card_says_what_a_compile_says() -> void:
 			continue
 		var component := card as SpellComponent
 		for carrier: StringName in Carriers.ids():
-			var on: StringName = card_of.get(carrier, carrier)
+			# (None for what only a card makes of another: a Whip's waves, asked through the Whip.)
+			if not card_of.has(carrier):
+				continue
+			var on: StringName = card_of[carrier]
 			var ids: Array[StringName] = [component.id, on]
 			if card is TriggerBase:
 				ids.append(&"bolt")

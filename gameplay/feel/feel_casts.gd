@@ -121,6 +121,17 @@ func drawn_tip(caster: int, tip: Vector2, staff: int = -1) -> Vector2:
 	return tip + body.seen.cast_rise() if body != null else tip
 
 
+## Where `caster`'s staff is drawn to end as it turns with its animation (`StaffLook.tip_position`), or its staff tip where
+## it has no such look; `tip` with no body.
+func staff_tip(caster: int, tip: Vector2) -> Vector2:
+	var table: ActorsView = feel._actor_view()
+	var body: Actor = table.node_of(caster) as Actor if table != null else null
+	if body == null:
+		return tip
+	var look: StaffLook = body.get_node_or_null(^"StaffLook") as StaffLook
+	return look.tip_position() if look != null else body.seen.muzzle_position()
+
+
 ## The cue of carrier card `card`'s wind-up look (`CarrierCard.wind_look`; `&""` for none), for
 ## `wind_looks.gd` (Feel's `_wind_look_of`).
 func _wind_look_of(card: StringName) -> StringName:

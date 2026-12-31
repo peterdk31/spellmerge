@@ -351,7 +351,7 @@ func send_state(all: bool = false) -> void:
 ## The run's header goes out: one more recording this guest is joined to.
 func send_header() -> void:
 	headers_sent += 1
-	send(NetMessage.of_header(replay.header_bytes()))
+	send(NetMessage.of_header(replay.header_bytes(), replay.tick_count()))
 
 
 ## Seat `seat` is this machine's player `local`'s: a virtual device joins it through the input

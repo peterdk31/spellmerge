@@ -6,7 +6,7 @@ extends RefCounted
 ##
 ## | Kind | From | Holds |
 ## |---|---|---|
-## | HEADER | host | the run's header (`Replay.header_bytes`), once, first |
+## | HEADER | host | how many ticks its recording has by now, and the run's header (`Replay.header_bytes`), once, first |
 ## | TICK | host | a tick's number and its bytes (`Replay.tick_bytes`), every tick, in order |
 ## | FRAME | client | the host's tick a frame is for, and the frame (`InputFrame` bytes) |
 ## | HASHES | client | a tick, and each area's hash by name (the check, `NetChecks`) |
@@ -108,10 +108,9 @@ var answered: int = 0
 var holders: PackedByteArray = PackedByteArray()
 
 
-static func of_header(replay_header: PackedByteArray) -> PackedByteArray:
-	var out: PackedByteArray = _start(HEADER, replay_header.size())
-	out.append_array(replay_header)
-	return out
+## `ticks`: how many the recording has as this is sent.
+static func of_header(replay_header: PackedByteArray, ticks: int = 0) -> PackedByteArray:
+	return _numbered(HEADER, ticks, replay_header)
 
 
 static func of_tick(number: int, tick_bytes: PackedByteArray) -> PackedByteArray:
@@ -324,9 +323,12 @@ func _decode(bytes: PackedByteArray) -> String:
 	var of_kind: int = bytes[0]
 	match of_kind:
 		HEADER:
-			if length < 1 or length > MAX_HEADER:
+			if length < 5 or length > 4 + MAX_HEADER:
 				return "a header of %d bytes" % length
-			body = bytes.slice(HEAD_BYTES)
+			var no_count: String = _read_tick(bytes)
+			if no_count != "":
+				return no_count
+			body = bytes.slice(HEAD_BYTES + 4)
 		TICK:
 			if length < 5 or length > 4 + MAX_TICK_BYTES:
 				return "a tick of %d bytes" % length

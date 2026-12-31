@@ -230,7 +230,7 @@ func test_the_fullest_header_crosses() -> void:
 	check(replay.meta_bytes().size() > RunMeta.MAX_BYTES - 2 and replay.meta_bytes().size() <= RunMeta.MAX_BYTES, "the meta filled to its limit (%d bytes)" % replay.meta_bytes().size())
 	var header: PackedByteArray = replay.header_bytes()
 	check(header.size() <= Replay.MAX_HEADER_BYTES and header.size() > Replay.MAX_HEADER_BYTES - 48, "the fullest header is no more than a header takes (%d of %d)" % [header.size(), Replay.MAX_HEADER_BYTES])
-	check(NetMessage.MAX_HEADER <= NetMessage.MAX_BYTES, "and no more than a message may be")
+	check(NetMessage.HEAD_BYTES + 4 + NetMessage.MAX_HEADER <= NetMessage.MAX_BYTES, "and no more than a message may be")
 	check_equal(_message.decode(NetMessage.of_header(header)), "", "it crosses")
 	var back := Replay.new()
 	check_equal(back.decode(_message.body), "", "and reads back as a replay")

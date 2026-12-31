@@ -1729,7 +1729,7 @@ func _compiled(cards: Array[StringName], base: StaffBase, slots: int, levels: Pa
 		return found
 	if _cache.size() >= CACHE_SIZE:
 		_cache.clear()
-	found = actor.spells.compile_staff(cards, base, _spell_scale(), slots, levels, relics)
+	found = actor.spells.compile_staff(cards, base, _spell_scale(), slots, levels, relics, _is_foe())
 	found.copied = copied
 	_cache[key] = found
 	return found
@@ -1749,18 +1749,18 @@ func _tried(cards: Array[StringName], base: StaffBase) -> CompiledStaff:
 		return found
 	if _trials.size() >= CACHE_SIZE:
 		_trials.clear()
-	found = actor.spells.compile_staff(cards, base, _spell_scale(), slots, PackedInt32Array(), relics)
+	found = actor.spells.compile_staff(cards, base, _spell_scale(), slots, PackedInt32Array(), relics, _is_foe())
 	_trials[key] = found
 	return found
 
 
 ## The caches' key of `cards` at `levels` on `base` with `slots` slots (-1: the staff's own) at the
-## body's spell scale: "spells id|staff id|slots|scale|cards", and "|levels" when a card is above the
+## body's spell scale: "spells id|staff id|slots|scale|cards", "|foe" after the scale for a foe's, and "|levels" when a card is above the
 ## first level (run loop RL6a: a level 2 bolt never reads as a level 1), and "|relics:..." with the key of
 ## the relics that shape its spells (RL7a: a bolt with Splitting Seed never reads as one without;
 ## `RelicEffects.key`, RL7c).
 func _key(cards: Array[StringName], base: StaffBase, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relic_key: String = "") -> String:
-	var key: String = "%d|%d|%d|%s|%s" % [actor.spells.get_instance_id(), base.get_instance_id(), slots if slots >= 0 else base.slots, _spell_scale(), ",".join(PackedStringArray(cards))]
+	var key: String = "%d|%d|%d|%s%s|%s" % [actor.spells.get_instance_id(), base.get_instance_id(), slots if slots >= 0 else base.slots, _spell_scale(), "|foe" if _is_foe() else "", ",".join(PackedStringArray(cards))]
 	if CardLevels.any_above(levels):
 		key += "|" + ",".join(PackedStringArray(Array(levels)))
 	if relic_key != "":
@@ -1771,6 +1771,11 @@ func _key(cards: Array[StringName], base: StaffBase, slots: int = -1, levels: Pa
 ## The size its spells are built at (boss plan OB7): its body's `Stats.spell_scale`, 1 without.
 func _spell_scale() -> float:
 	return actor.stats.spell_scale if actor.stats != null else 1.0
+
+
+## Whether its staffs are compiled as a foe's (`StaffCompiler.compile`): its body's own side, whoever drives it now.
+func _is_foe() -> bool:
+	return actor.own_team() != ActorsScript.TEAM_WIZARDS
 
 
 ## Build every staff it holds again with the cards it holds (its body's spell scale changed: a

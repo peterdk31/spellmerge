@@ -28,7 +28,7 @@ func test_every_attack_leaves_a_way_through() -> void:
 			var names := PackedStringArray()
 			for at: int in plan.staffs:
 				var entry: StaffCards = _entries(profile)[at]
-				staffs.append(_spells.compile_staff(entry.cards, entry.staff, 1.0))
+				staffs.append(StaffKit.foes_staff(_spells, entry.cards, entry.staff, 1.0))
 				waits.append(entry.staff.wind_up + entry.staff.cooldown)
 				names.append(entry.staff.display_name)
 			var called: String = "%s, %s" % [profile.name, " and ".join(names)]
@@ -55,7 +55,7 @@ func test_what_its_graves_give_back_leaves_a_way_through() -> void:
 				var waits := PackedFloat32Array()
 				for at: int in plan.staffs:
 					var entry: StaffCards = _entries(profile)[at]
-					staffs.append(_spells.compile_staff(entry.cards, entry.staff, 1.0))
+					staffs.append(StaffKit.foes_staff(_spells, entry.cards, entry.staff, 1.0))
 					waits.append(entry.staff.wind_up + entry.staff.cooldown)
 				_mgr.set_cap(4096)
 				var way := WayThrough.new(_spells, _mgr)
@@ -84,7 +84,7 @@ func test_who_stands_in_a_grave_can_walk_out_of_it() -> void:
 		way.ranges = [90.0] as PackedFloat32Array
 		way.goes = func(_hand: int, _cast: int) -> Transform2D:
 			return Transform2D(0.0, Vector2(90.0, 0.0))
-		way.play([_spells.compile_staff(entry.cards, entry.staff, 1.0)] as Array[CompiledStaff], [100.0] as PackedFloat32Array, 5.0)
+		way.play([StaffKit.foes_staff(_spells, entry.cards, entry.staff, 1.0)] as Array[CompiledStaff], [100.0] as PackedFloat32Array, 5.0)
 		check(way.struck, "%s: it comes up there" % entry.staff.display_name)
 		check(way.lost().is_empty(), "%s: no way out from %s" % [entry.staff.display_name, way.lost()])
 		after_each()
@@ -101,6 +101,6 @@ func test_nearly_all_it_does_reaches_far() -> void:
 			var most: float = 0.0
 			for at: int in plan.staffs:
 				var entry: StaffCards = _entries(profile)[at]
-				for node: CompiledSpell in _spells.compile_staff(entry.cards, entry.staff, 1.0).nodes:
+				for node: CompiledSpell in StaffKit.foes_staff(_spells, entry.cards, entry.staff, 1.0).nodes:
 					most = maxf(most, node.speed * node.lifetime)
 			check(most > FAR, "%s, attack with %s: %.0f px" % [profile.name, plan.staffs, most])

@@ -62,6 +62,11 @@ const POSE_RANGES: Dictionary = {
 @export var ray_length: float = 0.0
 ## SWING: degrees the sweep hits over, centred on the aim.
 @export var arc: float = 0.0
+## In a wizard's hands (their souls' and copies' too): `ray_length` times this, and how many times its damage it
+## fills the stagger meter of what it hits. A foe with the same card has neither (`StaffCompiler.compile`, `foe`), so
+## a weapon may serve a player better and be no harder to face.
+@export var wizard_reach: float = 1.0
+@export var wizard_stagger: float = 1.0
 ## Seconds a cast of it winds up before it leaves (docs/milestones/cast-timing.md): the staff's
 ## pose winds, the aim follows the caster, then the carrier leaves and strikes at once. A swing
 ## leans back, a slam rises; most carriers have none. A payload winds up where its trigger fired.
@@ -305,6 +310,8 @@ func ranges() -> Dictionary:
 	var limits: Dictionary = super()
 	limits.merge({
 		"base_damage": Vector2(0.05, 200),
+		"wizard_reach": Vector2(1.0, 4.0),
+		"wizard_stagger": Vector2(1.0, 16.0),
 		"mana_cost": Vector2(0.0, 100.0),
 		"wind_down": Vector2(0.0, 10.0),
 		"speed": Vector2(0.0, 2000.0),

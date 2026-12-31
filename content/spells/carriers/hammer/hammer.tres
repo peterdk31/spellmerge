@@ -25,6 +25,7 @@ spread = 0.0
 carrier = &"hammer"
 pierce = 0
 ray_length = 32.0
+wizard_stagger = 3.0
 wind_up = 0.25
 knockback = 240.0
 staff_form = &"hammer"

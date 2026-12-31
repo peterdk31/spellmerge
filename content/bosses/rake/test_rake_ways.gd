@@ -27,7 +27,7 @@ func _check_plans(profile: AIProfile, entries: Array[StaffCards]) -> void:
 			var staff: StaffBase = entries[at].staff
 			# (Its Smack and its Scratch are single blows: out of their short reach is the way.)
 			if staff.throws_orbs:
-				staffs.append(_spells.compile_staff(entries[at].cards, staff, 1.0))
+				staffs.append(StaffKit.foes_staff(_spells, entries[at].cards, staff, 1.0))
 				waits.append(staff.wind_up + staff.cooldown)
 				names.append(staff.display_name)
 		if staffs.is_empty() or plan.plants != null:
@@ -54,7 +54,7 @@ func test_what_it_rakes_in_and_throws_back_leaves_a_way_through() -> void:
 			var staffs: Array[CompiledStaff] = []
 			var waits := PackedFloat32Array()
 			for at: int in plan.staffs:
-				staffs.append(_spells.compile_staff(entries[at].cards, entries[at].staff, 1.0))
+				staffs.append(StaffKit.foes_staff(_spells, entries[at].cards, entries[at].staff, 1.0))
 				waits.append(entries[at].staff.wind_up + entries[at].staff.cooldown)
 			_mgr.set_cap(2048)
 			var way := WayThrough.new(_spells, _mgr)
@@ -82,6 +82,6 @@ func test_nearly_all_it_does_reaches_far() -> void:
 				continue
 			var most: float = 0.0
 			for at: int in plan.staffs:
-				for node: CompiledSpell in _spells.compile_staff(entries[at].cards, entries[at].staff, 1.0).nodes:
+				for node: CompiledSpell in StaffKit.foes_staff(_spells, entries[at].cards, entries[at].staff, 1.0).nodes:
 					most = maxf(most, node.speed * node.lifetime)
 			check(most > FAR, "%s, attack with %s: %.0f px" % [profile.name, plan.staffs, most])

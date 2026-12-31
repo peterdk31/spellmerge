@@ -11,6 +11,7 @@ extends "res://tests/support/suite.gd"
 ## time in the air. It is in the crypt's pool from the third row on.
 ##
 ## The fights here step at the game's own tick (`TickScript.DT`), as the game plays them.
+const StaffKit := preload("res://tests/support/staff_kit.gd")
 const AiFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const CUDGEL: EnemyBase = preload("res://content/enemies/tomb_cudgel/tomb_cudgel.tres")
@@ -73,7 +74,7 @@ func _jump() -> float:
 
 ## Its staff `at` compiled as the game compiles it (or that staff holding `cards`).
 func _compiled(at: int = BIG, cards: Array[StringName] = []) -> CompiledStaff:
-	return _world.spells.call("compile_staff", CUDGEL.staffs[at].cards if cards.is_empty() else cards, CUDGEL.staffs[at].staff) as CompiledStaff
+	return StaffKit.foes_staff(_world.spells, CUDGEL.staffs[at].cards if cards.is_empty() else cards, CUDGEL.staffs[at].staff)
 
 
 ## A Tomb Cudgel at the origin played for `seconds`, or until `after` seconds past its first big

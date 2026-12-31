@@ -4,6 +4,7 @@ extends "res://tests/support/suite.gd"
 ## them alone, and only it cuts hedges.
 ##
 ## This test is the Shears' own: deleting its folder deletes it (decision 28).
+const StaffKit := preload("res://tests/support/staff_kit.gd")
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const SHEARS: EnemyBase = preload("res://content/bosses/shears/shears.tres")
 const HALF: EnemyBase = preload("res://content/bosses/shears/right_half/shears_right.tres")
@@ -85,7 +86,7 @@ func test_every_attack_reaches_across_the_hall() -> void:
 			for at: int in plan.staffs:
 				var entry: StaffCards = (one[1] as Array)[at]
 				if [&"bolt", &"chakram"].has(entry.cards[-1]):
-					var sense: CastSense = fx.spells.compile_staff(entry.cards, entry.staff, SHEARS.stats.spell_scale).casts[0].sense
+					var sense: CastSense = StaffKit.foes_staff(fx.spells, entry.cards, entry.staff, SHEARS.stats.spell_scale).casts[0].sense
 					farthest = maxf(farthest, maxf(sense.reach, sense.close_reach))
 			check(farthest > 300.0, "%s reaches %.0f px" % [plan.staffs, farthest])
 	fx.free_all()
@@ -133,7 +134,7 @@ func test_a_leaf_hits_no_wider_than_it_is_drawn() -> void:
 	var fx := Fixture.new(root)
 	for entry: StaffCards in [SHEARS.staffs[1], SHEARS.staffs[3], HALF.staffs[0], HALF.staffs[1], SHEARS.phases[LAST].staffs[0], SHEARS.phases[LAST].staffs[3], SHEARS.phases[LAST].staffs[6]]:
 		check(entry.staff.throws_leaves, "%s throws leaves" % entry.staff.display_name)
-		var leaf: CompiledSpell = fx.spells.compile_staff(entry.cards, entry.staff, SHEARS.stats.spell_scale).casts[0].group.spells[0]
+		var leaf: CompiledSpell = StaffKit.foes_staff(fx.spells, entry.cards, entry.staff, SHEARS.stats.spell_scale).casts[0].group.spells[0]
 		var body: float = maxf(8.5, 8.0 * ProjectilesScript.look_zoom(leaf.radius) + 1.5)
 		var narrow: float = (body * wide + 2.0) / 2.0
 		check(leaf.radius <= narrow and leaf.radius > narrow * 0.7, "%s hits %.1f px wide, drawn %.1f" % [entry.staff.display_name, leaf.radius, narrow])

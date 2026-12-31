@@ -50,6 +50,7 @@ extends Node
 ##     godot --headless --path . -- --online --online-role=host --signal=ws://127.0.0.1:8787/room --ticks=1500
 ##     godot --headless --path . -- --online --online-role=join --signal=ws://127.0.0.1:8787/room
 
+const TickScript := preload("res://core/sim/tick.gd")
 const NetPlayScript := preload("res://net/net_play.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const PauseMenuScript := preload("res://hud/menus/pause/pause_menu.gd")
@@ -571,6 +572,8 @@ func _finish(why: String) -> void:
 			why = "it did not play again after the main menu (step %d, played %d time(s))" % [_rejoin_state, _plays]
 	print("ONLINE %s LINE %s" % [_role(), _last_line])
 	print("ONLINE %s %s" % [_role(), "OK" if why == "" else "FAILED: " + why])
+	# The tick's thread first, as whoever quits by code does: its steps may be open, and the tree goes with them.
+	(get_node(^"/root/Tick") as TickScript).end_thread()
 	get_tree().quit(0 if why == "" else 1)
 
 

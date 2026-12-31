@@ -282,7 +282,7 @@ func step() -> void:
 	elif _client != null and phase == PLAYING:
 		if _client.back_code != "" and (_client.back_code != way_home.code or _steps % STILL_GOOD_STEPS == 0):
 			way_home.heard(_client.back_code, _client.back_key)
-		way_home.save()
+		way_home.write_down()
 		_client.stay_heard()
 		_step_run()
 	_say_coming()

@@ -44,11 +44,11 @@ func heard(told_code: String, told_key: int) -> void:
 	key = told_key
 	heard_at = _now()
 	_unsaved = true
-	save()
+	write_down()
 
 
 ## The file is written, if it is behind and was not written just now.
-func save() -> void:
+func write_down() -> void:
 	if not _unsaved or not keeps_file or absi(_now() - _saved_at) < WRITE_EVERY_S:
 		return
 	_unsaved = false

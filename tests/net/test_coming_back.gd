@@ -410,7 +410,7 @@ func test_the_file_is_not_written_at_every_word() -> void:
 	saved.remember()
 	check_equal([saved.code, home.code], ["KQ7RM", "AAAAA"], "not again at once")
 	now[0] += NetReturn.WRITE_EVERY_S
-	home.save()
+	home.write_down()
 	saved.remember()
 	check_equal(saved.code, "AAAAA", "but a little later")
 	now[0] += NetReturn.GOOD_S

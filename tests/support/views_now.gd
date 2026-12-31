@@ -175,10 +175,13 @@ static func _objects(at: String, a: Object, b: Object, out: PackedStringArray, d
 		var y: Variant = b.get(name)
 		if x is Object and y is Object and x != null and y != null and not (x is Node) and not (x is Resource) and depth < 3:
 			_objects("%s.%s" % [at, name], x, y, out, depth + 1)
-		elif depth > 0 and typeof(x) >= TYPE_PACKED_BYTE_ARRAY and typeof(x) == typeof(y):
+		elif depth > 0 and typeof(x) >= TYPE_ARRAY and typeof(x) == typeof(y):
 			# A typed view's columns only grow (`hold`): the rows the view made now, as long as the
-			# view made now has them; past its count a row is left as it was.
+			# view made now has them; past its count a row is left as it was. A swing view's columns
+			# are one entry a row, so its live rows are its count's (`rows`, compared by itself).
 			var rows: int = mini(x.size(), y.size())
+			if b is SwingView:
+				rows = mini(rows, (b as SwingView).rows)
 			_same(at, name, x.slice(0, rows), y.slice(0, rows), out)
 		else:
 			_same(at, name, x, y, out)

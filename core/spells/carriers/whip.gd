@@ -108,6 +108,16 @@ func traits() -> int:
 	return CarrierTraits.HIT | CarrierTraits.GUARD | CarrierTraits.ATTACHED
 
 
+## With Spiral a wizard's lash is waves down a rope (`CarrierWhipWaves`; the owner, 2026-12-31). A foe's stays this one,
+## and Spiral does nothing on it: its reach and its pull are what its fight is built on.
+func with_cards(modifiers: Array[ModifierBase], foe: bool) -> Carrier:
+	if not foe:
+		for modifier in modifiers:
+			if modifier.behaviour == ModifierBase.Behaviour.SPIRAL:
+				return Carriers.of(&"whip_waves")
+	return self
+
+
 ## Its reach, its shots and their spread: a thin lash must be aimed, so a card that narrows the
 ## staff's spread (Sniper) steadies it; and its pierce: each strikes one more body along its line.
 func numbers() -> int:

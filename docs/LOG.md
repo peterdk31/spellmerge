@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-31: Spiral makes waves of a Whip
+
+Spiral used to do nothing on a Whip. Now it makes its lash a long rope, and each cast sends a wave rolling down it that hits everyone it passes and throws them aside. Hold the button and the waves keep coming. The plain Whip, and every enemy's, is unchanged.
+
 ## 2026-12-31: The Javelin is a stab
 
 A wizard's spear now runs out through everything between them and its point, one enemy after another, holds there a moment and comes back. It used to strike the whole line in one instant, with the wizard drawn jumped to its far end. An enemy close beside the wizard is caught as easily as one at the point; it does the same damage. The Castaway's and the Wizard's own strikes are unchanged.

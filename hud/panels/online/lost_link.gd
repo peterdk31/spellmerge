@@ -28,6 +28,9 @@ const GONE: String = "Could not get back in. Ask your friend for a new code."
 ## The group of the menu a new code is typed in, and what is called there.
 const JOIN_GROUP: StringName = &"online_join"
 
+## It opens: the menus under it go.
+signal opened
+
 ## True from the moment it opens until it begins to go.
 var is_open: bool = false
 var _events: EventsScript = null
@@ -110,6 +113,7 @@ func _open(words: String, gone: bool) -> void:
 	if not is_open:
 		is_open = true
 		_left = false
+		opened.emit()
 		_words.text = words
 		_words.modulate.a = 1.0
 		_grown = 1.0 if gone else 0.0

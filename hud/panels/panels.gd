@@ -511,6 +511,7 @@ func _ready() -> void:
 	_loading.follow(_dark)
 	root_control.add_child(_loading)
 	_lost_link = LostLinkScript.new()
+	_lost_link.opened.connect(_on_lost_link_opened)
 	root_control.add_child(_lost_link)
 	root_control.move_child(_lost_link, _dark.get_index())
 	if input != null:
@@ -1523,6 +1524,12 @@ func get_boss_intro() -> BossIntroScript:
 ## intro's (the pause menu stays as it is).
 func _on_boss_intro_opened(_actor: int, _boss_name: String, _lore: String, _intro: BossIntro, _page: int, _fresh: bool) -> void:
 	_close_play_menus()
+
+
+## The link was lost: nothing stands open under the screen that says so.
+func _on_lost_link_opened() -> void:
+	_close_play_menus()
+	_pause_menu.close_menu()
 
 
 ## Every seat's own menus close (a picture takes the screen).

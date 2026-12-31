@@ -487,10 +487,11 @@ func _show_all(at_once: bool = false) -> void:
 	for seat in SEATS:
 		var one: SpotScript = _spots[seat]
 		var picked: int = choice.picked[seat]
-		one.is_here = _is_here(seat)
 		if picked == PartyChoiceScript.AWAY:
+			# Its words fade as they stood.
 			one.show_as(SpotScript.Shows.EMPTY, at_once)
 			continue
+		one.is_here = _is_here(seat)
 		if picked == PartyChoiceScript.NEW:
 			one.show_as(SpotScript.Shows.NEW, at_once)
 		elif picked == PartyChoiceScript.CHOOSING:
@@ -514,7 +515,8 @@ func _entries(seat: int) -> Array[Dictionary]:
 	return [ActionRowScript.entry(BACK, "Back"), ActionRowScript.entry(&"", "Waiting for the others")]
 
 
-## Escape is the keyboard's Back, as in every menu. On a friend's machine, who stands on no spot leaves the game by it.
+## Escape is the keyboard's Back, as in every menu. A friend's machine leaves the game by it once none of
+## its players stands on a spot: nobody takes the others along.
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or input == null or not event.is_action_pressed(&"ui_cancel"):
 		return
@@ -526,6 +528,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if seat != InputManagerScript.NO_PLAYER:
 		if _go_back(seat):
 			_changed()
-	elif _guest:
+	elif _guest and _first_here() == InputManagerScript.NO_PLAYER:
 		UiSounds.send(events, UiSounds.BACK)
 		_close()

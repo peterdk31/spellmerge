@@ -176,6 +176,8 @@ var _numbered: PackedInt32Array = PackedInt32Array()
 ## This machine's start screen as it stands (null: it is not up), and whether another machine's shows here.
 var _party_told: PartyTold = null
 var _shows_party: bool = false
+## The start screen changed since the machines there were told: they are once a step, whatever their players did in it.
+var _party_news: bool = false
 ## The joining machine's devices were handed to the host's seating.
 var _seated: bool = false
 ## The joining machine: the physics steps it has waited, linked and loaded, for the host's run.
@@ -673,6 +675,8 @@ func _step_host() -> void:
 			_admit(guest)
 		elif guest.waited >= ready_steps:
 			_turn_away(guest, _not_ready("the other machine"))
+	if _party_news and _party_told != null and _host != null:
+		_send_party(_party_told)
 	if _host != null and phase == PLAYING:
 		_step_run()
 
@@ -704,16 +708,23 @@ func _on_party_told(told: PartyTold) -> void:
 		told.build = Replay.build_of()
 		told.content = Replay.content_of(frames.registry)
 	_party_told = told
+	_party_news = true
 	if _host == null:
 		return
-	for guest in _host.guests:
-		if guest.party_sent and guest.offer == null and not guest.admitted:
-			guest.send_party(told)
 	if told.starting:
+		_send_party(told)
 		_party_told = null
 		for spot in PartyTold.SPOTS:
 			if told.machines[spot] != PartyTold.HOST and told.picked[spot] != PartyTold.AWAY:
 				_host.keep_seat(told.machines[spot], told.locals[spot], told.seats[spot])
+
+
+## The start screen goes to every machine that was shown it and still chooses.
+func _send_party(told: PartyTold) -> void:
+	_party_news = false
+	for guest in _host.guests:
+		if guest.party_sent and guest.offer == null and not guest.admitted:
+			guest.send_party(told)
 
 
 ## A player of this machine did `what` (`PartyTold.Act`) on spot `spot` of the host's start screen, shown here.

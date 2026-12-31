@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## The benchmark's results (D1, 2026-11-22), for the owner to screenshot: what it ran on
 ## (`core/base/machine_info.gd`), then a row a scenario (`benchmark.gd`'s `ROW_COLUMNS`), over an opaque
-## panel above the game and the HUD, with where the text file was written. Its button, Esc or B
+## panel above the game and the HUD, with where the text file was written. Its button, Esc, or a gamepad's A or B
 ## calls `back` (the benchmark's way back to the main menu). Drawn with the project theme; a tool's
 ## screen, so it shows whole at once.
 
@@ -68,7 +68,9 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"ui_cancel"):
+	# Godot's own `ui_accept` and `ui_cancel` have no gamepad button.
+	var pad := event as InputEventJoypadButton
+	if event.is_action_pressed(&"ui_cancel") or (pad != null and pad.pressed and pad.button_index in [JOY_BUTTON_A, JOY_BUTTON_B]):
 		get_viewport().set_input_as_handled()
 		_go_back()
 

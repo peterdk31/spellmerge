@@ -113,6 +113,8 @@ const LOG_EVERY: int = 600
 ## the joining machine: the host's run begun), or it is let go. Far longer than any load: the
 ## first room's shaders take a slow machine a quarter of a minute.
 const READY_S: int = 90
+## While its link stands, the code a friend's machine was told last is good; that is noted every so many physics steps.
+const STILL_GOOD_STEPS: int = 60 * 60
 ## A wizard is kept this long for its player whose machine was lost, in ticks at 60 a second.
 const KEEP_TICKS: int = 60 * 60
 
@@ -266,7 +268,7 @@ func step() -> void:
 	elif _client != null and phase == LINKED:
 		_step_client_before_run()
 	elif _client != null and phase == PLAYING:
-		if _client.back_code != "" and _client.back_code != way_home.code:
+		if _client.back_code != "" and (_client.back_code != way_home.code or _steps % STILL_GOOD_STEPS == 0):
 			way_home.heard(_client.back_code, _client.back_key)
 		_client.stay_heard()
 		_step_run()
@@ -486,7 +488,11 @@ func _open_room(player: int) -> void:
 
 ## The room is closed; the machines already in stay.
 func _shut_room() -> void:
-	_handshake.close()
+	if way_back.is_anybody_away() and code != "":
+		# A machine that was lost may know no other: for it alone the room goes on.
+		way_back.keep_room(_handshake, code)
+	else:
+		_handshake.close()
 	_handshake = null
 	code = ""
 	_tell_room(EventsScript.ROOM_SHUT)
@@ -552,6 +558,8 @@ func _on_leave_requested(_player: int) -> void:
 	if phase == PLAYING or phase == ENDED or phase == OFF or way_home.is_on or phase == WAY_LOST:
 		return
 	way_back.close()
+	if _client != null:
+		_client.say_bye()
 	_let_go()
 	_show(OFF)
 

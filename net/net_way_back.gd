@@ -84,9 +84,13 @@ func is_anybody_here() -> bool:
 	return _machines.values().any(func(machine: Machine) -> bool: return machine.here)
 
 
+func is_anybody_away() -> bool:
+	return _machines.values().any(func(machine: Machine) -> bool: return not machine.here)
+
+
 ## Whether a machine that was lost can still come back through a room of here.
 func waits_for_somebody() -> bool:
-	return not _rooms.is_empty() and _machines.values().any(func(machine: Machine) -> bool: return not machine.here)
+	return not _rooms.is_empty() and is_anybody_away()
 
 
 ## The room `handshake` with code `its_code`, closed for everybody else, goes on for a machine that is away.

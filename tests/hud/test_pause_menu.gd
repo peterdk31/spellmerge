@@ -2755,3 +2755,22 @@ func test_a_lost_link_closes_the_menu_under_its_screen() -> void:
 	check(not _menu().is_open(), "it goes as the link is lost")
 	check(bool(_hud.get_node("Root/LostLink").get("is_open")), "and the screen that says so stands")
 	check((_hud.get_node("Root/LostLink").get("_alone") as Button).has_focus(), "with the focus")
+
+
+## The A that presses the lost link's button is not also the game's.
+func test_the_press_that_closes_the_lost_link_does_nothing_in_the_game() -> void:
+	_setup(1)
+	var took: Array[int] = []
+	_bus.run_requested.connect(func(player: int) -> void: took.append(player))
+	_hud._stone_lit = true
+	_bus.online_changed.emit(EventsScript.ONLINE_RETURNING, "", &"", {})
+	_frame()
+	_input.send_virtual(0, &"take", 1.0)
+	_bus.online_changed.emit(EventsScript.ONLINE_ENDED, "", &"", {})
+	_hud.poll()
+	check_equal(took, [] as Array[int], "the press was the screen's")
+	_input.send_virtual(0, &"take", 0.0)
+	_hud.poll()
+	_input.send_virtual(0, &"take", 1.0)
+	_hud.poll()
+	check_equal(took, [0] as Array[int], "the next is the game's")

@@ -260,3 +260,56 @@ func test_a_file_out_of_form_is_nothing() -> void:
 	check_equal([again.is_possible(), again.code, again.key], [true, "KQ7RM", -5], "kept and read")
 	now[0] += NetReturn.GOOD_S
 	check(not again.is_possible(), "until no room is open so long")
+
+
+## The room the lost machine knows is closed, or changed for another, by the players meanwhile.
+func test_a_new_code_does_not_shut_out_who_is_on_its_way_back() -> void:
+	for asks: String in ["a new code", "none"]:
+		_party()
+		var host: Machine = _machines[0]
+		var friend: Machine = _machines[1]
+		var code: String = friend.play.way_home.code
+		_drop(friend)
+		_until(func() -> bool: return not host.fight.input.is_joined(1), "the host knows")
+		if asks == "none":
+			host.fight.fight.bus.online_close_requested.emit(0)
+		else:
+			host.fight.fight.bus.online_code_requested.emit(0)
+		check(_table.has(code) and host.play.code != code, "%s: the old one is not shown, and stands" % asks)
+		_until(func() -> bool: return _is_in(friend), "%s: back" % asks)
+		_steps(10)
+		check_equal(_seats_of(friend), 0b0010, "%s: on its seat" % asks)
+		after_each()
+		before_each()
+
+
+func test_giving_up_on_the_way_back_in_is_leaving() -> void:
+	_party()
+	var host: Machine = _machines[0]
+	var friend: Machine = _machines[1]
+	friend.play.way_home.keeps_file = true
+	friend.play.way_home.heard(friend.play.way_home.code, friend.play.way_home.key)
+	_drop(friend)
+	var anew: Machine = _machine()
+	anew.play.way_home.keeps_file = true
+	anew.play.way_home.remember()
+	friend.fight.fight.bus.online_alone_requested.emit(0)
+	anew.fight.fight.bus.online_rejoin_requested.emit(0)
+	_until(func() -> bool: return not host.play.way_back._machines.is_empty() and host.play.session != null and (host.play.session as NetHost).guests.any(func(guest: NetGuest) -> bool: return guest.key != 0), "known again")
+	_kept.clear()
+	anew.fight.fight.bus.online_leave_requested.emit(0)
+	_steps(10)
+	check(_kept.is_empty() and not host.play.way_back.is_anybody_away(), "nothing waits for it")
+
+
+## A code stays good as long as its room does: a long evening in one room does not wear it out.
+func test_a_code_is_good_while_the_link_stands() -> void:
+	_party()
+	var friend: Machine = _machines[1]
+	var now: Array[int] = [100000]
+	friend.play.way_home.clock = func() -> int: return now[0]
+	friend.play.way_home.heard(friend.play.way_home.code, friend.play.way_home.key)
+	now[0] += NetReturn.GOOD_S * 2
+	friend.play._steps = NetPlayScript.STILL_GOOD_STEPS - 2
+	_steps(4)
+	check(friend.play.way_home.is_possible(), "it may come back")

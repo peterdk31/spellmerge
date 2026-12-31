@@ -2327,7 +2327,7 @@ func _on_wizard_keep_requested(_player: int, wizard: int, ticks: int) -> void:
 
 
 ## Seat `player` gets a new wizard: its own seat's, or, where a kept one is that seat's, the one of a seat nobody is on
-## (its device moves there). With neither it chooses on.
+## (its device moves there). With neither, the kept one is anybody's from now on: nobody waits.
 func _give_new_wizard(player: int) -> void:
 	if not _is_waiting(player):
 		joins.done(player)
@@ -2339,6 +2339,8 @@ func _give_new_wizard(player: int) -> void:
 			joins.expect(other, player)
 			events.seat_move_requested.emit(player, other)
 			return
+	# Every other seat is played, so who was lost has no seat to come back to either: nobody waits for it.
+	joins.keep(player, 0)
 
 
 ## Each seat that chooses is told the wizards that wait, those kept for their own player marked; with none it may have,

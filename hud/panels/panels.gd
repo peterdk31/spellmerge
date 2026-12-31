@@ -366,6 +366,7 @@ var _in_room: bool = false
 var _vignette: VignetteScript = null
 var _loading: LoadingScript = null
 var _lost_link: LostLinkScript = null
+var _lost_link_was_open: bool = false
 var _dark: DepartureDarkScript = null
 ## The frame rate readout (see the top).
 var _fps: FpsCounterScript = null
@@ -978,6 +979,9 @@ func get_ui_sounds() -> UiSounds:
 func poll(delta: float = 1.0 / 60.0) -> void:
 	if input == null:
 		return
+	# The press that closed the lost link's screen since the last poll was that screen's.
+	var lost_link: bool = _lost_link.is_open or _lost_link_was_open
+	_lost_link_was_open = _lost_link.is_open
 	for player in PLAYER_COUNT:
 		if _quiet_seat(player):
 			polls_skipped += 1
@@ -1009,7 +1013,7 @@ func poll(delta: float = 1.0 / 60.0) -> void:
 		var map_now: bool = map_count > _seen_map[player]
 		_seen_map[player] = map_count
 		var dpad: int = _dpad_pressed(player)
-		if _lost_link.is_open:
+		if lost_link:
 			# Its buttons alone are pressed.
 			_end_poll(player)
 			continue

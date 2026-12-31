@@ -473,3 +473,23 @@ func test_a_new_player_does_not_wait_for_a_kept_wizard() -> void:
 	check_equal(_seated(), [0, 2], "a new wizard, on a seat of its own")
 	check(input.is_joined(2) and not input.is_joined(1), "its device moved there")
 	check(flow.left_players.has(1), "the kept one still waits")
+
+
+## With every other seat played there is no seat for the lost player either: who came gets the wizard.
+func test_with_the_party_full_a_kept_wizard_is_the_newcomers() -> void:
+	_start_and_leave(4)
+	var bus: EventBus = EventBus.of(root)
+	for seat in [2, 3]:
+		input.add_virtual_device(seat)
+		_ticks(1)
+		bus.wizard_pick_requested.emit(seat, seat)
+		_ticks(3)
+	check_equal(_seated(), [0, 2, 3], "three play")
+	bus.wizard_keep_requested.emit(0, 1, 3600)
+	_ticks(1)
+	input.add_virtual_device(1)
+	_ticks(2)
+	check(not flow.joins.is_kept(1), "it is kept for nobody")
+	bus.wizard_pick_requested.emit(1, 1)
+	_ticks(3)
+	check_equal(_seated(), [0, 1, 2, 3], "and it plays at once")

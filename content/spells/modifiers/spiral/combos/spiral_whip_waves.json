@@ -1,0 +1,9 @@
+{
+	"id": "spiral_whip_waves",
+	"name": "Waves down the whip",
+	"does": "A whip that sends waves down its lash, each striking everyone it passes and throwing them aside.",
+	"casts": [{"staff": 0, "cards": ["spiral", "whip"]}],
+	"imps": [[90, -20], [100, 24], [130, -22], [140, 22]],
+	"seconds": 2.0,
+	"checks": [{"kind": "damaged", "imps": [0, 1, 2, 3]}]
+}

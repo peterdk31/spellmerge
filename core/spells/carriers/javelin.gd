@@ -1,6 +1,6 @@
 class_name CarrierJavelin
 extends Carrier
-## Melee: the staff draws back and becomes a spear (its card's `staff_form`), then lunges along the
+## Melee: the staff draws back and becomes a spear (its card's `staff_form`), then strikes along the
 ## aim: one thrust that pierces every body on a narrow line `ray_length` long (short of a wall), and
 ## drives the last body on it, the farthest, back hard (a stronger push, nothing else: the
 ## owner, 2026-12-16, left the wall pin out). The owner, 2026-12-16: "The staff becomes a
@@ -17,8 +17,10 @@ extends Carrier
 ## Its rows: the live thrusts, which it keeps itself (`bind` makes them), starts (`start`, from
 ## `shoot`), runs (`step`) and ends (`end_of`, `end_actor`, `clear`), as a slam's. Its strikes go
 ## through the runtime as rays (`CarrierKit.strike_bodies`), so its cards, payloads and chains work
-## as a shot's do. Its look is the staff's: the spear its animation grows, lunging to the line's end
-## (its `land` keys put the spear's point there, `strikes_point`), and its card's cues.
+## as a shot's do. Its look is the staff's: the spear its animation grows (its `land` keys put the
+## spear's point on the point it strikes, `strikes_point`), and its card's cues. A wizard stays where they are and
+## the spear shoots out from them, as long as its reach (the owner, 2026-12-31: "Yes, full length";
+## `grip_at`); a foe lunges to the line's end with its spear.
 ##
 ## Its numbers are its own, here, not in `SpellLimits`: the line's least half-width and how much
 ## harder the last body is driven.
@@ -44,6 +46,10 @@ const STAB_SECONDS: float = StaffPoses.STRIKE_LEAST
 ## The share of its reach its point is at as it leaves, and never nearer: a little ahead of where the
 ## spear drawn back has it, so its wind-up's blow (`strike_point`) and the stab go only forward.
 const STAB_FROM: float = 0.4
+## Where a wizard's grip is drawn as they stab (pixels along the aim from the hand): drawn back as the
+## point sets off, and leaning a little into the stab once it is all the way out.
+const GRIP_BACK: float = 9.0
+const GRIP_LEAN: float = 4.0
 ## The scratch's first size (grown when a line finds more).
 const LINE_START: int = 8
 
@@ -135,6 +141,16 @@ func strike_point(spell: CompiledSpell, aim: Vector2) -> Vector2:
 	return aim * spell.ray_length * (1.0 if spell.foe else STAB_FROM)
 
 
+## A wizard's grip stays at the hand, going from GRIP_BACK behind it to GRIP_LEAN ahead of it as the
+## point runs out (short of a wall, only as far as it gets). A foe's goes with its spear, as its
+## warnings were made for.
+func grip_at(spell: CompiledSpell, point: Vector2) -> Vector2:
+	if spell.foe or not point.is_finite() or point.is_zero_approx():
+		return Vector2.INF
+	var share: float = clampf(inverse_lerp(STAB_FROM, 1.0, point.length() / spell.ray_length), 0.0, 1.0)
+	return point.normalized() * lerpf(-GRIP_BACK, GRIP_LEAN, share)
+
+
 func step_order() -> int:
 	return 5
 
@@ -160,8 +176,8 @@ func reach_of(spell: CompiledSpell) -> float:
 
 
 ## A javelin's size is its thrust's reach too: a bigger spear (drawn as many times its size,
-## `StaffSpear`) lands its point as many times further out, where its line strikes to. Its caster
-## lunges no further than a plain one's: the spear is drawn longer to reach there
+## `StaffSpear`) lands its point as many times further out, where its line strikes to. Its caster's
+## body is drawn where a plain one's is: the spear is drawn longer to reach there
 ## (`StaffForms.weapon_tip`; the owner, 2026-12-18), so its line is the spear drawn.
 func scale_reach(spell: CompiledSpell, factor: float) -> void:
 	spell.ray_length *= factor

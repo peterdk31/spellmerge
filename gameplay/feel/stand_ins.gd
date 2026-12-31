@@ -373,8 +373,8 @@ func _place(at: int, n: int) -> void:
 			# Its drawn point that strikes on the point its carrier strikes (`StaffLook._landed`), a
 			# grown weapon by its longer haft, its body where a plain one's lands.
 			var made := Vector2(amount, size)
-			var weapon: Vector2 = StaffForms.weapon_tip(_view.land[n], _view.plain[n], _view.form[n], tip, made)
-			place = StaffForms.landed_at(place, _hands[at], land, _view.land[n], _view.form[n], tip, weapon, made)
+			var weapon: Vector2 = StaffForms.weapon_tip(_view.land[n], _view.plain[n], _view.form[n], tip, made, _view.grip[n])
+			place = StaffForms.landed_at(place, _hands[at], land, _view.land[n], _view.form[n], tip, weapon, made, _view.grip[n])
 			tip = StaffForms.drawn_tip(tip, weapon, land)
 		if sprite.frame_coords.x != column:
 			sprite.frame_coords = Vector2i(column, sprite.frame_coords.y)

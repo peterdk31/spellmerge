@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-31: The Javelin's spear is as long as it reaches
+
+A wizard no longer jumps in among the enemies as they stab: they stay where they are and the spear shoots out from them, its shaft as long as its reach, and draws back. With Reach or Bigger it is as much longer. What it hits, when and how hard is as it was, and enemies with a Javelin still lunge.
+
 ## 2026-12-31: The way to the next place no longer stutters at a run's start
 
 The owner played it and saw the frames drop as the picture drew back, and a loading bar before it. The world was made in those very frames. It gives way to the picture now, and does nothing at all while the whole of it moves: 3 ms of work a frame there on the web, where it was 28 to 59. The pictures and the run's map are ready before the press, so nothing says "Loading" before them. The first room is there 2 to 3 seconds later on a slow machine, under the picture standing still.

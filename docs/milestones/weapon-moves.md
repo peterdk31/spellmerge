@@ -2,7 +2,7 @@
 
 **Status (2026-12-31): designs with moving mockups, nothing built.** The owner picks one move for each weapon by looking. What the owner said is under "The owner's answers"; everything else is Claude's proposal. All numbers are the mockups', not balance.
 
-In one paragraph: today all three weapons are one short strike in front of you, over in 0.4 to 0.7 seconds. The recommended set gives each a shape of its own: the Katana is a **scribble** of cuts right in front of you, the Javelin a long **line** you hold out and push with, the Whip a **ring** that lands far away and shuts. One is close, one is long, one is round; one never stops, one stays still, one is thrown and closes.
+In one paragraph: today all three weapons are one short strike in front of you, over in about a third to two thirds of a second. The recommended set gives each a shape of its own: the Katana is a **scribble** of cuts right in front of you, the Javelin a long **line** you hold out and push with, the Whip a **ring** that lands far away and shuts. One is close, one is long, one is round; one never stops, one stays still, one is thrown and closes.
 
 ## The owner's answers (2026-12-31)
 
@@ -28,7 +28,7 @@ A cell is 32 units, one floor tile. Each has a film beside today's weapon in the
 
 ### Katana A: a storm of cuts (recommended)
 
-1. **What you do.** Hold the button and the blade is too fast to see: thin, straight cuts flash through a patch right in front of you, ten a second, each at another angle. You walk at full speed all the while. Let go and it is over at once.
+1. **What you do.** Hold the button and the blade is too fast to see: thin, straight cuts flash through a patch right in front of you, ten a second, each at another angle, and whoever stands in it is hit again and again. You walk at full speed all the while. Let go and it stops with the burst it is in, within half a second.
 2. **At a glance.** A scribble of straight white lines, two and a half cells wide, touching you. No arc anywhere. It never pauses.
 3. **When to choose it.** When you want to stand in the middle of them and keep moving; the Whip and the Javelin are poor there, and a Bolt hits one enemy where this hits all in the patch.
 4. **Cards.** One cast is a burst of five cuts (half a second), so each card works once a burst, and holding casts burst after burst. +2 shots: two more patches, fanned out. Elements colour the cuts. On hit: casts from the enemy that was cut. Reach: the patch lies further out and is longer. Bigger: longer, thicker cuts. Hold: the storm goes on by itself while you walk and use another staff. Echo: the burst comes again where it was. Nova: a patch on each of eight sides.
@@ -64,12 +64,12 @@ A cell is 32 units, one floor tile. Each has a film beside today's weapon in the
 
 ### Whip A: the noose (recommended)
 
-1. **What you do.** Tap, and a loop of rope flies out over their heads and falls round a whole group four cells away. It lies there for a third of a second. Then it snaps shut: everyone in it is hit and dragged into one heap.
+1. **What you do.** Tap, and a loop of rope flies out over their heads and falls round a whole group. It always lands four cells ahead, so your feet choose the group. It lies there for a third of a second. Then it snaps shut: everyone in it is hit and dragged into one heap.
 2. **At a glance.** A big ring on the floor, far from you, that closes. Three and a third cells wide when it lands, one cell when it shuts.
 3. **When to choose it.** When they are spread out and far away: you hit a place, not a line, over the heads of the front row, and leave them in a heap for your next staff. A Bolt meets the front row first.
 4. **Cards.** +2 shots: three nooses side by side. Elements: the rope burns or freezes who it closes on. On hit: from each enemy as it shuts, so into the heap. Reach: thrown further. Bigger: a wider ring. Hold: it stays shut and keeps them there. Echo: it opens and shuts once more. Nova: eight nooses round you.
 5. **Its weak side, in the shape itself.** It misses whoever stands beside you, and a quick enemy can walk out before it shuts. Heavy enemies and bosses are hit but not dragged. (Today's Whip already pulls the one enemy it hits; this is that pull for a group.)
-6. **Cost: M, 2 to 3 PRs.** New: the ring's place and size in the state, dragging what is inside to the middle (Combat has a pull to a point), short of walls and holes, and the rope's look (today's lash is lines already). No new kernel: it asks who is in the circle once, as it shuts.
+6. **Cost: M, 2 to 3 PRs.** New: the ring's place and size in the state, dragging what is inside to the middle (Combat has a pull to a point), short of walls and holes, and the rope's look (today's lash is lines already). It gets the trait "it lasts", so Hold and the timer triggers begin to work on it. No new kernel: it asks who is in the circle once, as it shuts.
 
 ### Whip B: waves down a rope
 
@@ -78,7 +78,7 @@ A cell is 32 units, one floor tile. Each has a film beside today's weapon in the
 3. **When to choose it.** When a long corridor of them comes at you; a Bolt takes one line of it, this sweeps it from side to side.
 4. **Cards.** +2 shots: three ropes in a fan. On hit: where the wave meets them. Reach: a longer rope. Bigger: higher waves. Hold: it goes on by itself. Echo: a second rope a beat behind. Nova: eight ropes; probably too much to read.
 5. **Risk of its own.** It is held and long, as the pike is, so the two together lie nearer to each other than any other pair. It fills the screen when four play.
-6. **Cost: L, 3 to 4 PRs.** New: a hit along a moving curve every tick, which needs a native kernel and its GDScript twin, checked to the bit.
+6. **Cost: L, 3 to 4 PRs.** It gets the trait "it lasts" too. New: a hit along a moving curve every tick, which needs a native kernel and its GDScript twin, checked to the bit.
 
 ## The set I recommend
 
@@ -88,11 +88,11 @@ A cell is 32 units, one floor tile. Each has a film beside today's weapon in the
 | --- | --- | --- | --- | --- | --- |
 | Katana: storm | a scribble | touching you, to 2.4 cells | ten cuts a second, no pause | hold | full speed, into them |
 | Javelin: pike | one long line | at its point, 4.5 cells | still; a stab every third of a second | hold and steer | slow, pushing |
-| Whip: noose | a ring that shuts | a place 2.5 to 6 cells away | throw, wait, snap: over a second | tap | free, then away |
+| Whip: noose | a ring that shuts | lands 4 cells away, covers 2.5 to 6 | throw, wait, snap: over a second | tap | walk as you like |
 
 - **The one-second test.** `recommended_side_by_side.png` shows the three at the same size in play and, below, as plain shadows with no colour: a scribble, a line and a ring.
 - **They answer the four feelings:** speed and flow (storm), being unstoppable (pike), timing and weight (noose).
-- **They answer melee's trouble.** "I take too many hits": the pike keeps them off, the storm interrupts all in its patch, the noose works from far away. "Hard to reach foes": the pike and the noose reach twice as far as today. "It doesn't grow": each has something to see growing (more lines, a longer pole, a wider ring), but whether that is enough must be played.
+- **They answer melee's trouble.** "I take too many hits": the pike keeps them off, the storm hits all in its patch again and again (as today, a hit can break off an attack), the noose works from far away. "Hard to reach foes": the pike reaches twice as far as today's Javelin, and the noose covers up to twice as far as today's Whip. "It doesn't grow": each has something to see growing (more lines, a longer pole, a wider ring), but whether that is enough must be played.
 - **Why melee and not a Bolt?** A Bolt hurts one enemy and moves on. Each of these holds a **piece of floor**: the patch before you, the row at the point, the ring.
 - **They work together.** Noose them into a heap, then storm the heap, or hold it off with the pike. No rule does this; the shapes do.
 
@@ -100,7 +100,7 @@ A cell is 32 units, one floor tile. Each has a film beside today's weapon in the
 
 **They keep today's moves.** The Bone Husk, the Crypt Mite, the Splinter, the Old Broom, the Shears and the Wizard strike with a Katana, the Fishing Rod with a Whip, the Castaway and the Wizard with a Javelin, and their warnings and their fights are built on those strikes.
 
-The way is there: `CarrierCard.wizard_reach` counts only in a player's hands, and the compiler knows whose staff it reads (`StaffCompiler`, `foe`). The card gets one more such line: which carrier a **player's** staff casts. An enemy that copies your spell gets today's strike of the same card, so it is no harder to face. Souls and copies of you use your move.
+The game can already do this for reach: a card reaches further in a player's hands than in an enemy's (`wizard_reach`). In the same way the card gets one more line, saying which move a **player's** staff makes. An enemy that copies your spell gets today's strike of the same card, so it is no harder to face. Souls and copies of you use your move.
 
 The price: today's three strikes stay in the code beside the new ones, and the card's text is about yours only.
 
@@ -109,15 +109,15 @@ The price: today's three strikes stay in the code beside the new ones, and the c
 1. **The switch, and Katana A.** The line that gives players another move, with the cheapest move that changes the most. It is also what you start with (the Brawler). Play it, then decide on the rest.
 2. **Javelin A.** The held weapon: button, walk, pushing.
 3. **Whip A.** The ring and the heap.
-4. **Feel and numbers for all three:** pause, shake, sound, damage, the combos in the Spell atlas, and how many hits a second the triggers may answer.
+4. **Feel and numbers for all three:** pause, shake, sound, damage, the combos in the Spell atlas, and how often a second a hit may set off an On hit spell.
 
-In all about 6 to 8 PRs. Each step is a whole weapon and can be the last one.
+In all about 6 to 9 PRs. Each step is a whole weapon and can be the last one.
 
 **Risks for the whole set**
 
-- **Triggers.** Ten cuts or a long pike hit far more often than one swing. On hit and the elements must be counted a cast or a time, not a hit, or the Katana beats everything.
+- **Triggers.** Ten cuts or a long pike hit far more often than one swing. On hit and the elements must go off once a burst, or once every so often, not on every cut, or the Katana beats everything.
 - **The pike on a boss.** Four and a half cells is safe ground. Its damage has to be low, or bosses are fought from there only.
-- **Combos and tests.** The three cards' own tests, combos and the card table (`tests/core/test_card_rules.gd`) are about today's strikes, and every card has to be played again on each new move.
+- **Combos and tests.** The three cards' tests and combos, and the check of which cards work together, are about today's strikes, and every card has to be played again on each new move.
 
 ## What other games taught
 

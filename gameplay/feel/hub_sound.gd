@@ -73,6 +73,9 @@ var _family: PackedInt32Array = PackedInt32Array()
 var _reach: PackedFloat32Array = PackedFloat32Array()
 var _chimed: PackedByteArray = PackedByteArray()
 var _found_from: Vector2 = Vector2.INF
+## The floor and the mask they were found on (`HubField.floor_rect`, `detail`).
+var _found_on: Rect2 = Rect2()
+var _found_detail: int = 0
 ## Each seat's wizard's face last frame (instance id) and whether its eyes were shut.
 var _face: PackedInt64Array = PackedInt64Array()
 var _shut: PackedByteArray = PackedByteArray()
@@ -112,8 +115,6 @@ func place_count() -> int:
 ## The guide (its actor id; NONE: the hub left, so nothing waits or rings on).
 func guide_placed(actor: int) -> void:
 	_guide = actor
-	# Looked for again in the next hub (its field may be fitted anew).
-	_found_from = Vector2.INF
 	if actor == ActorsScript.NONE:
 		_pulse = 0
 		chimes.clear()
@@ -193,18 +194,21 @@ func step_rings(delta: float, pulses: PulseView) -> void:
 
 
 ## Each place's rune nearest `origin` (the rings' centre: the guide's hand), on any of its rings, read
-## from the field's mask; once for an origin (the guide never moves). A place with no rune drawn
-## chimes nothing.
+## from the field's mask; once for an origin and a floor, so once for every landing in the same hub (the
+## guide never moves). Asked as the guide first stands (`hub_dark.gd`), behind the loading screen: the mask's
+## picture is fetched back from the graphics card, some 80 ms in a browser. A place with no rune drawn chimes
+## nothing; with no field fitted yet nothing is looked for.
 func find_first_runes(origin: Vector2) -> void:
-	if origin.distance_to(_found_from) < SEARCH_STEP:
+	if field == null or field.detail <= 0:
 		return
-	# Kept for the origin only when the field's mask was there to read (else looked for next pulse).
-	_found_from = origin if field != null and field.detail > 0 else Vector2.INF
+	if origin.distance_to(_found_from) < SEARCH_STEP and field.floor_rect == _found_on and field.detail == _found_detail:
+		return
+	_found_from = origin
+	_found_on = field.floor_rect
+	_found_detail = field.detail
 	for p in _place_at.size():
 		_family[p] = -1
 		_reach[p] = INF
-		if field == null:
-			continue
 		var toward: Vector2 = origin - _place_at[p]
 		var from_angle: float = toward.angle() if toward.length() > 0.0 else 0.0
 		for k in _ring_count:
@@ -224,6 +228,7 @@ func find_first_runes(origin: Vector2) -> void:
 					_first[p] = at
 					_family[p] = int(hit.z)
 				break
+	field.let_mask_go()
 
 
 func _rune_at(p: int, r: float, angle: float) -> Vector3:

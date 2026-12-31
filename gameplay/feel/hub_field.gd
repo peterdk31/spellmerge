@@ -362,7 +362,7 @@ func fit_detail(at_detail: int) -> void:
 
 ## The place's rune drawn within an art pixel of world point `at`: its middle (world) and its family
 ## (FieldLook.FAMILIES' index) as x, y and z; z is -1 where none is. Read from the mask's picture, kept
-## once read (the hub's rune chimes, hub awakening HA7, `hub_sound.gd`).
+## once read (the hub's rune chimes, hub awakening HA7, `hub_sound.gd`) until let go (`let_mask_go`: it is 14 MB).
 func rune_near(at: Vector2) -> Vector3:
 	if _mask == null or detail <= 0:
 		return Vector3(0.0, 0.0, -1.0)
@@ -386,6 +386,11 @@ func rune_near(at: Vector2) -> Vector3:
 			var middle: Vector2 = floor_rect.position + (Vector2(anchor) + Vector2.ONE * float(RUNE_BOX[mini(detail, 2)]) * 0.5) / float(detail)
 			return Vector3(middle.x, middle.y, float(FieldLook.family_of(grey)))
 	return Vector3(0.0, 0.0, -1.0)
+
+
+## The mask's picture kept for `rune_near` let go: every rune asked for is found.
+func let_mask_go() -> void:
+	_mask_bytes = PackedByteArray()
 
 
 ## The guide's live ring this frame (of the highest level, its widest), its tail as it ends, and the

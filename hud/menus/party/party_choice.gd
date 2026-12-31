@@ -75,8 +75,14 @@ func is_anybody_in() -> bool:
 	return picked.count(AWAY) < SEATS
 
 
-func can_start() -> bool:
-	return is_anybody_in() and picked.count(CHOOSING) == 0
+## `without`: the seats (a bit each) that may be left behind when they still choose.
+func can_start(without: int = 0) -> bool:
+	var ready: bool = false
+	for seat in SEATS:
+		if picked[seat] == CHOOSING and without & (1 << seat) == 0:
+			return false
+		ready = ready or has_picked(seat)
+	return ready
 
 
 ## By seat, the seat its player plays from: its wizard's; a new wizard's is one no saved wizard has, its own where it

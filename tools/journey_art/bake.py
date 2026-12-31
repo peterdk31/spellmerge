@@ -23,7 +23,7 @@ def files(styles: tuple[str, ...] = STYLES) -> dict:
     """Every file by its path: a picture's pixels (uint8), or a JSON file's content."""
     out = {ROAD: road.data()}
     for style in styles:
-        for name, content in importlib.import_module(f".{style}", __package__).draw().items():
+        for name, content in importlib.import_module(f".{style}.picture", __package__).draw().items():
             out[ART / style / name] = content
     return out
 

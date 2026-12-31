@@ -18,9 +18,9 @@ FLOOR = ramp("#1f2242", "#343a62", "#4d5584", "#6f78a8", "#98a0cc")
 RIM = ramp("#241d33", "#3a304c", "#574a68", "#7b6c8a")
 
 # Each hall: left, right, the arches' springing line, how high the arches go over it, the floor.
-UPPER = (172, 502, 512, 26, 548)
-LOWER = (152, 566, 610, 30, 654)
-SHAFT = 352
+UPPER = (118, 448, 512, 26, 548)
+LOWER = (54, 468, 610, 30, 654)
+MOONLIT = 268
 
 
 def _hall(hall: tuple[int, int, int, int, int], bays: int) -> np.ndarray:
@@ -36,7 +36,8 @@ def paint(canvas: Canvas) -> None:
     for hall, bays, seed in ((UPPER, 5, 81), (LOWER, 5, 82)):
         _room(canvas, hall, bays, seed)
     _stairs(canvas)
-    _shaft(canvas)
+    _mouth(canvas)
+    _moonlight(canvas)
     _things(canvas)
 
 
@@ -97,15 +98,16 @@ def _room(canvas: Canvas, hall: tuple[int, int, int, int, int], bays: int, seed:
 def _stairs(canvas: Canvas) -> None:
     """The way up, seen from its side: out of the lower hall through its vault into the upper one, and from there out
     onto the hill."""
-    for foot, top in (((534.0, 654.0), (462.0, 548.0)), ((236.0, 548.0), (160.0, 446.0))):
-        rise, run = foot[1] - top[1], foot[0] - top[0]
+    for foot, top in (((86.0, 654.0), (158.0, 548.0)), ((384.0, 548.0), (460.0, 448.0))):
+        rise, run = foot[1] - top[1], abs(foot[0] - top[0])
+        gone = (X - foot[0]) * (1 if top[0] > foot[0] else -1)
         count = 15
         deep, high = run / count, rise / count
         # Over the steps the shaft it climbs in; under them the solid flight.
-        at = np.clip(np.floor((foot[0] - X) / deep), 0, count - 1)
+        at = np.clip(np.floor(gone / deep), 0, count - 1)
         tread = foot[1] - (at + 1) * high
-        held = (X > top[0]) & (X < foot[0])
-        slope = foot[1] - (foot[0] - X) / run * rise
+        held = (gone > 0) & (gone < run)
+        slope = foot[1] - gone / run * rise
         shaft = held & (Y < tread) & (Y > np.maximum(slope - 62, LIP - 2)) & (Y > top[1] - 48)
         halls = _hall(UPPER, 5) | _hall(LOWER, 5)
         new = shaft & ~halls
@@ -122,14 +124,36 @@ def _stairs(canvas: Canvas) -> None:
         down = Y - tread
         canvas.lay(flight, shade(0.78 - down / 40 + (hash2(at, np.floor(down / 7), 85) - 0.5) * 0.18, FLOOR))
         canvas.lay(flight & (down < 2.2), rgb("#c6cdf0"))
-        canvas.lay(flight & (np.mod(foot[0] - X, deep) < 1), FLOOR[0])
+        canvas.lay(flight & (np.mod(gone, deep) < 1), FLOOR[0])
         canvas.lay(flight & (down > 18.6), INK)
         canvas.lay(held & (Y >= tread + 20) & (Y < tread + 25) & halls, rgb("#090a18"), 0.7)
 
 
-def _shaft(canvas: Canvas) -> None:
+def _mouth(canvas: Canvas) -> None:
+    """The lower hall's open end: an arch in the cliff over the void, where whoever is sent from the hub comes in."""
+    way = (X > 446) & (X < 500) & (Y < 654) & ((Y > 628) | (((X - 474) / 27) ** 2 + ((Y - 628) / 26) ** 2 < 1))
+    way &= canvas.region != 0
+    round_ = np.zeros_like(way)
+    for dx, dy in ((0, -8), (0, -4), (7, -4), (-7, -4), (5, -7), (-5, -7)):
+        round_ |= np.roll(np.roll(way, dy, 0), dx, 1)
+    round_ &= ~way & ~_hall(LOWER, 5) & (canvas.region != 0)
+    canvas.own(round_ | way)
+    canvas.lay(round_, shade(0.5 + 0.4 * hash2(np.floor(X / 9), np.floor(Y / 7), 88), RIM))
+    canvas.ink_round(way)
+    canvas.lay(way, shade(0.34 + (layered_noise(X / 6, Y / 6, 89, 2) - 0.5) * 0.2 + (X - 446) / 260, WALL))
+    slab = (X > 440) & (X < 500) & (Y >= 645) & (Y < 654)
+    canvas.own(slab)
+    canvas.lay(slab, shade(0.62 + (X - 460) / 160 + (layered_noise(X / 5, Y / 2, 90, 2) - 0.5) * 0.2, FLOOR))
+    front = (X > 440) & (X < 502 - (Y - 654) * 0.8) & (Y >= 654) & (Y < 663)
+    canvas.own(front)
+    canvas.lay(front, shade(0.7 - (Y - 654) / 12, RIM))
+    canvas.lay(front & (Y < 655), FLOOR[4])
+    canvas.ink_round((slab | front) & (X > 474))
+
+
+def _moonlight(canvas: Canvas) -> None:
     """Moonlight through an open grave, a hole in the floor under it, and a round of light where it ends."""
-    x = SHAFT
+    x = MOONLIT
     neck = (np.abs(X - x) < 12 + 3 * (layered_noise(Y / 7, Y * 0, 86, 2) - 0.5)) & (Y > LIP - 4) & (Y < 500) & (canvas.region == CRYPT)
     canvas.lay(neck, rgb("#171531"))
     canvas.ink_round(neck, rgb("#0d0a18"))
@@ -171,29 +195,29 @@ def _coffin(open_: bool) -> np.ndarray:
 
 def _things(canvas: Canvas) -> None:
     upper, lower = UPPER[4], LOWER[4]
-    canvas.stand(_coffin(False), 262, lower - 5)
-    canvas.stand(_coffin(True), 438, lower - 5)
-    canvas.stand(_coffin(False), 416, upper - 4)
+    canvas.stand(_coffin(False), 358, lower - 5)
+    canvas.stand(_coffin(True), 182, lower - 5)
+    canvas.stand(_coffin(False), 204, upper - 4)
     jar = [sr.ball((6, 8), 5, 5.4, material="Tomb", surface="speckle", raised=True), sr.box(3.4, 1.6, 8.6, 3.6, material="Bone")]
-    for x, y, scale in ((214, lower - 4, 0.8), (222, lower - 3, 0.6), (552, lower - 4, 0.8), (378, upper - 4, 0.7), (312, upper - 4, 0.65)):
+    for x, y, scale in ((406, lower - 4, 0.8), (398, lower - 3, 0.6), (68, lower - 4, 0.8), (242, upper - 4, 0.7), (308, upper - 4, 0.65)):
         canvas.stand(small(jar, 12, 14, scale), x, y)
-    for x, y, count, seed in ((190, lower - 5, 3, 1), (322, lower - 5, 2, 2), (396, lower - 5, 4, 3), (556, lower - 5, 2, 4),
-                              (446, upper - 4, 3, 5), (290, upper - 4, 3, 6), (262, upper - 4, 3, 7), (488, upper - 5, 2, 8)):
+    for x, y, count, seed in ((430, lower - 5, 3, 1), (298, lower - 5, 2, 2), (224, lower - 5, 4, 3), (64, lower - 5, 2, 4),
+                              (174, upper - 4, 3, 5), (330, upper - 4, 3, 6), (358, upper - 4, 3, 7), (132, upper - 5, 2, 8)):
         candles(canvas, x, y, count, seed)
     # Bones on the floor, a web in a corner.
     dice = np.random.default_rng(9)
-    for x, y in ((284, lower - 3), (362, lower - 3), (476, lower - 2), (240, upper - 3), (384, upper - 2)):
+    for x, y in ((336, lower - 3), (258, lower - 3), (144, lower - 2), (380, upper - 3), (236, upper - 2)):
         skull = (np.hypot(X - x, Y - y + 2) < 3) | ((np.abs(X - x) < 2) & (np.abs(Y - y) < 2))
         canvas.lay(skull, rgb("#d4d0e0"))
         canvas.lay(skull & (Y < y - 1) & (Y > y - 4) & ((np.abs(X - x + 1.5) < 0.8) | (np.abs(X - x - 1.5) < 0.8)), INK)
         for _ in range(3):
             bx = x + float(dice.integers(-11, 12))
             canvas.lay((np.abs(X - bx) < 2.2) & (np.abs(Y - y) < 0.7), rgb("#a39fb8"))
-    for cx, cy, s in ((180, 502, 1), (558, 602, -1)):
+    for cx, cy, s in ((440, 502, -1), (62, 602, 1)):
         for k in range(4):
             a = 0.2 + k * 0.42
             far, _ = along(np.array([(cx, cy), (cx + s * math.cos(a) * 20, cy + math.sin(a) * 20)]), 2)
-            canvas.lay((far < 0.6) & _hall(LOWER if s < 0 else UPPER, 5), rgb("#8a90b8"), 0.6)
+            canvas.lay((far < 0.6) & _hall(LOWER if s > 0 else UPPER, 5), rgb("#8a90b8"), 0.6)
 
 
 __all__ = ["paint", "candles"]

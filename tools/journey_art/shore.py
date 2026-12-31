@@ -19,15 +19,16 @@ SAND = ramp("#4e3a52", "#7a5a5e", "#a67f68", "#cfa678", "#ecca96", "#fae6bb")
 LEAVES = ramp("#07161c", "#0c2424", "#12362c", "#1c4d33", "#33693a", "#5c8c45", "#93b45c")
 CLIFF = ramp("#17152a", "#25223f", "#383556", "#4f4d72", "#6c6d94", "#93a0c4")
 SURFACE = 644
+TREES = [(700, 470), (760, 488), (820, 502), (890, 512), (970, 510), (1054, 496)]
 FALL = (1118, 1216)
 
 
 def beach() -> np.ndarray:
     """The sand, from the hill's grass to the rocks under the cliff steps."""
-    bay = inside(curve([(640, 470), (720, 500), (820, 520), (920, 526), (1020, 520), (1072, 500), (1104, 480), (1128, 484), (1132, 512),
-                        (1108, 552), (1060, 590), (980, 612), (890, 622), (800, 628), (756, 636), (720, 624), (640, 560)]))
-    left = (X > 660) & (X < 762 + 5 * layered_noise(Y / 6, Y * 0, 153, 2)) & (Y > 560) & (Y < LIP + 1)
-    return bay | left | ((X > 560) & (X < 750) & (Y > 462) & (Y < LIP + 1) & (Y > CREST - 2))
+    bay = inside(curve([(660, 478), (740, 502), (830, 520), (920, 526), (1020, 520), (1072, 500), (1104, 480), (1128, 484), (1132, 512),
+                        (1108, 552), (1060, 590), (980, 612), (900, 622), (850, 632), (812, 632), (760, 596), (664, 500)]))
+    left = (X > 676) & (X < 822 + 5 * layered_noise(Y / 6, Y * 0, 153, 2)) & (Y > 560) & (Y < LIP + 1)
+    return bay | left | ((X > 648) & (X < 800) & (Y > 474) & (Y < LIP + 1))
 
 
 def paint(canvas: Canvas) -> None:
@@ -43,7 +44,7 @@ def paint(canvas: Canvas) -> None:
 
 
 def _sea(canvas: Canvas, sand: np.ndarray) -> None:
-    sea = (Y > HORIZON) & (Y < SURFACE) & (X > 700)
+    sea = (Y > HORIZON) & (Y < SURFACE) & (X > 760)
     canvas.own(sea)
     near = blur(sand.astype(float), 13)
     far = np.clip((Y - HORIZON) / 150, 0, 1)
@@ -67,10 +68,10 @@ def _sea(canvas: Canvas, sand: np.ndarray) -> None:
 
 def _cut(canvas: Canvas) -> None:
     """The sea cut open at the land's edge: green glass, sand under it, and the lost lying there."""
-    left = 744
+    left = 806
     bed = 684 + 6 * np.sin(X / 58) + 4 * layered_noise(X / 22, X * 0, 125, 3)
     # The beach goes on down under the water.
-    bed = bed - 42 * np.clip((850 - X) / 104, 0, 1) ** 1.6
+    bed = bed - 42 * np.clip((906 - X) / 100, 0, 1) ** 1.6
     glass = (Y >= SURFACE) & (Y < bed) & (Y > LIP) & (X > left)
     canvas.own(glass)
     deep = (Y - SURFACE) / 42
@@ -165,14 +166,14 @@ def _wreck(canvas: Canvas) -> None:
 
 def _cliff(canvas: Canvas) -> None:
     """The rock the gardens stand on."""
-    face = (Y > PLATEAU_LIP) & (Y < CLIFF_FOOT + 26) & (X > 566 + np.clip(Y - 345, 0, 200) * 0.40 + 12 * layered_noise(Y / 11, Y * 0, 150, 3)) & (X < 1126)
+    face = (Y > PLATEAU_LIP) & (Y < CLIFF_FOOT + 26) & (X > 698 + np.clip(Y - 345, 0, 200) * 0.16 + 12 * layered_noise(Y / 11, Y * 0, 150, 3)) & (X < 1144)
     canvas.ink_round(face)
     canvas.own(face)
     level = 0.62 - (Y - PLATEAU_LIP) / 210 - np.clip((X - 900) / 500, 0, 1) * 0.35
     rock(canvas, face, CLIFF, 15, 38, 137, level)
     canvas.lay(face & (Y < PLATEAU_LIP + 2), CLIFF[5])
     # The steps up it, cut to and fro, to the gardens' gate.
-    line = np.array([(1090, 512), (1062, 480), (1094, 452), (1056, 424), (1066, 402)], float)
+    line = np.array([(1104, 514), (1076, 482), (1108, 452), (1070, 424), (1080, 402)], float)
     far, way = along(line, 12)
     steps = (far < 7) & (Y < 516)
     canvas.own(steps)
@@ -181,7 +182,7 @@ def _cliff(canvas: Canvas) -> None:
     canvas.lay(steps & (np.mod(Y, 5) < 1), rgb("#dbe6f7"))
     canvas.lay(edge(steps, 1, 0) | edge(steps, 0, 1), INK)
     # Ivy down from the gardens.
-    for x, long in ((612, 34), (636, 48), (690, 30), (752, 40), (770, 26), (848, 44), (872, 30), (936, 38), (1010, 26)):
+    for x, long in ((722, 40), (752, 34), (776, 46), (812, 28), (862, 40), (888, 28), (944, 36), (1016, 26)):
         y = float(PLATEAU_LIP[x])
         for k in range(int(long / 6)):
             crown(canvas, x + 3 * math.sin(k * 1.3), y + 3 + k * 6, 8 - k * 0.7, 5, LEAVES[1:], x + k, 3.0, 0.42, ink=False)
@@ -203,7 +204,7 @@ def stream(canvas: Canvas) -> None:
 def _jungle(canvas: Canvas) -> None:
     dice = np.random.default_rng(139)
     canvas.place = SHORE
-    line = curve([(600, 456), (650, 474), (720, 494), (800, 508), (880, 514), (960, 510), (1030, 496)], 2.0)
+    line = curve(TREES, 2.0)
 
     def edge_at(x: float) -> float:
         return float(np.interp(x, line[:, 0], line[:, 1]))
@@ -211,45 +212,45 @@ def _jungle(canvas: Canvas) -> None:
     stream(canvas)
     for row, (lift, size, level) in enumerate(((50, 21, 0.30), (34, 20, 0.40), (17, 18, 0.50), (2, 15, 0.60))):
         step = 19 - row
-        for i in range(int(430 / step)):
-            x = 612 + i * step + float(dice.integers(-6, 7))
-            if x > 1050 or abs(x - 962) < 13 and row < 3:
+        for i in range(int(346 / step)):
+            x = 722 + i * step + float(dice.integers(-6, 7))
+            if x > 1062 or abs(x - 962) < 13 and row < 3:
                 continue
             r = size * (0.75 + 0.5 * dice.random())
             y = edge_at(x) - lift - r * 0.3 + float(dice.integers(-4, 5))
             crown(canvas, x, y, r, r * 0.74, LEAVES, 140 + row * 40 + i, 4.2, level + (dice.random() - 0.5) * 0.12)
         if row in (1, 2):
-            for x, lean, scale in (((664, -1.0, 0.62), (842, 1.0, 0.70), (1002, 1.0, 0.6)) if row == 1 else ((736, 1.0, 0.6), (906, -1.0, 0.62))):
+            for x, lean, scale in (((744, -1.0, 0.62), (880, 1.0, 0.70), (1016, 1.0, 0.6)) if row == 1 else ((800, 1.0, 0.6), (924, -1.0, 0.62))):
                 canvas.stand(small(sa.palm(lean), sa.PALM_W, sa.PALM_H, scale), x, edge_at(x) - lift + 22, tint=(0.62, 0.78, 0.80))
     # Mouths where the dark comes out between the trees, and eyes in one.
-    for x, w, h in ((788, 13, 20), (876, 10, 15)):
+    for x, w, h in ((820, 13, 20), (906, 10, 15)):
         y = edge_at(x) + 6
         mouth = ((X - x) / w) ** 2 + ((Y - y) / h) ** 2 < 1
         mouth &= Y < y + 1
         canvas.own(mouth)
         canvas.lay(mouth, rgb("#050d12"))
         canvas.ink_round(mouth & (Y < y), LEAVES[1])
-    for x in (784, 791):
-        canvas.burn((np.abs(X - x) < 1.6) & (np.abs(Y - edge_at(788) + 3) < 1.2), rgb("#e3cf6b"))
-    for x, scale in ((706, 0.5), (822, 0.56)):
+    for x in (816, 823):
+        canvas.burn((np.abs(X - x) < 1.6) & (np.abs(Y - edge_at(820) + 3) < 1.2), rgb("#e3cf6b"))
+    for x, scale in ((776, 0.5), (856, 0.56)):
         canvas.stand(small(sa.great_trunk(), sa.TRUNK_W, sa.TRUNK_H, scale), x, edge_at(x) + 13, tint=(0.62, 0.68, 0.72))
     for i in range(34):
-        x = 616 + i * 12.4
-        if abs(x - 788) < 14 or abs(x - 876) < 11 or x > 1040:
+        x = 722 + i * 12.4
+        if abs(x - 820) < 14 or abs(x - 906) < 11 or x > 1052:
             continue
         crown(canvas, x, edge_at(x) + 5 + float(dice.integers(-2, 3)), 9, 6, LEAVES[1:], 300 + i, 3.2, 0.56)
 
 
 def _fringe(canvas: Canvas) -> None:
     """Where the trees end on the sand: their shade over it, and the grass that goes a little way out."""
-    line = curve([(600, 456), (650, 474), (720, 494), (800, 508), (880, 514), (960, 510), (1040, 494)], 2.0)
+    line = curve(TREES, 2.0)
     foot = np.interp(X[0], line[:, 0], line[:, 1])
     shade_foot = foot + 24 + 7 * layered_noise(X / 16, X * 0, 151, 2)
-    under = (Y > foot - 4) & (Y < shade_foot) & (X > 620) & (X < 1044) & beach()
+    under = (Y > foot - 4) & (Y < shade_foot) & (X > 716) & (X < 1056) & beach()
     canvas.dim(under, 0.46, "#241a3e")
     dice = np.random.default_rng(152)
-    for i in range(70):
-        x = int(624 + i * 6 + dice.integers(-2, 3))
+    for i in range(54):
+        x = int(730 + i * 6 + dice.integers(-2, 3))
         y = int(foot[x] + 12 + dice.integers(-1, 5))
         for dx, tall in ((-2, 4), (0, 8), (2, 6), (4, 3)):
             canvas.day[y - tall:y, x + dx] = LEAVES[4 if dx < 1 else 3]
@@ -262,14 +263,14 @@ def _things(canvas: Canvas) -> None:
         on = ((X - x - w * 0.55) / w) ** 2 + ((Y - y) / (w * 0.22)) ** 2 < 1
         canvas.dim(on & ~canvas.water, 0.42, "#2a1a40")
 
-    palms = [(716, 538, -1.0, 0.66), (690, 530, 1.0, 0.56), (1140, 540, 1.0, 0.78), (984, 534, 1.0, 0.6), (664, 606, -1.0, 0.56)]
+    palms = [(764, 540, -1.0, 0.62), (1150, 540, 1.0, 0.78), (1002, 534, 1.0, 0.6), (706, 500, -1.0, 0.5)]
     for x, y, lean, scale in palms:
         shadow(x, y - 2, 26 * scale)
         canvas.stand(small(sa.palm(lean), sa.PALM_W, sa.PALM_H, scale * 0.86), x, y, tint=(0.88, 0.92, 0.96))
     for kind, x, y, scale in ((0, 1034, 622, 0.42), (1, 1060, 614, 0.3), (0, 1128, 566, 0.40), (1, 902, 624, 0.3)):
         canvas.stand(small(sa.beach_rock(kind), sa.ROCK_W, sa.ROCK_H, scale), x, y, tint=(0.9, 0.88, 1.0))
-    shadow(806, 568, 12)
-    canvas.stand(small(sa.sandcastle(), sa.CASTLE_W, sa.CASTLE_H, 0.6), 806, 570, tint=(0.95, 0.88, 0.92))
+    shadow(830, 556, 12)
+    canvas.stand(small(sa.sandcastle(), sa.CASTLE_W, sa.CASTLE_H, 0.6), 830, 558, tint=(0.95, 0.88, 0.92))
     canvas.stand(small(sa.shells(1), sa.SHELLS_W, sa.SHELLS_H, 0.5), 968, 604)
     canvas.stand(small(sa.shells(0), sa.SHELLS_W, sa.SHELLS_H, 0.5), 838, 612)
     # The ones who wash up here make a fire.

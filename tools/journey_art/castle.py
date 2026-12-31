@@ -8,42 +8,44 @@ import math
 
 import numpy as np
 
-from .paint import INK, X, Y, Canvas, along, curve, edge, hash2, inside, layered_noise, ramp, rgb, rock, shade
-from .plan import CASTLE, ROAD
+from .paint import INK, X, Y, Canvas, along, curve, edge, fades, hash2, inside, layered_noise, ramp, rgb, rock, shade
+from .plan import CASTLE, GARDENS, ROAD
 
 STONE = ramp("#141226", "#1f1d3a", "#2c2f50", "#3f4a70", "#5e6f98", "#8fa3c8", "#cfe0f4")
 HAT = ramp("#130f24", "#1f1838", "#2f2553", "#443672", "#63519a", "#9a86cc")
 CRAG = ramp("#12101f", "#1e1b33", "#2f2c4a", "#454468", "#666a92", "#a0aed0")
 GOLD = ramp("#8a5a1c", "#d79a2c", "#ffd766")
-WINDOW = (852.0, 143.0)
+WINDOW = (600.0, 143.0)
 
 
 def paint(canvas: Canvas) -> None:
     canvas.place = CASTLE
     _crag(canvas)
     # Far to near.
-    _tower(canvas, 1000, 34, 128, 286, "cone", 66, 201)
+    _tower(canvas, 748, 34, 128, 286, "cone", 66, 201)
     _bridge(canvas)
-    _tower(canvas, 798, 26, 116, 240, "cone", 50, 202)
-    _tower(canvas, 908, 32, 104, 240, "teeth", 0, 203)
-    _wall(canvas, 742, 962, 206, 262, 204)
+    _tower(canvas, 546, 26, 116, 240, "cone", 50, 202)
+    _tower(canvas, 656, 32, 104, 240, "teeth", 0, 203)
+    _wall(canvas, 490, 710, 206, 262, 204)
     _great(canvas)
-    _tower(canvas, 752, 38, 158, 272, "cone", 58, 205)
-    _tower(canvas, 948, 42, 168, 270, "teeth", 0, 206)
-    _tower(canvas, 924, 15, 132, 176, "cone", 30, 207, hung=True)
+    _tower(canvas, 500, 38, 158, 272, "cone", 58, 205)
+    _tower(canvas, 696, 42, 168, 270, "teeth", 0, 206)
+    _tower(canvas, 672, 15, 132, 176, "cone", 30, 207, hung=True)
     _gate(canvas)
     _window(canvas)
 
 
 def _crag(canvas: Canvas) -> None:
-    shape = curve([(690, 322), (712, 286), (724, 262), (752, 250), (840, 246), (930, 250), (984, 254), (1020, 268), (1040, 300), (1060, 334), (980, 326), (860, 322), (760, 330), (690, 322)], 3.0)
+    # A pillar more than a hill: it goes on down between the graves and the bay, for the shaft is in it.
+    shape = curve([(428, 344), (446, 302), (468, 268), (500, 250), (600, 247), (690, 250), (738, 256), (772, 272), (796, 300), (812, 344), (760, 352), (700, 350),
+                   (672, 380), (662, 430), (664, 500), (600, 510), (536, 500), (534, 440), (506, 420), (470, 372), (428, 344)], 3.0)
     ragged = shape.copy()
     ragged[:, 1] += (np.random.default_rng(208).random(len(shape)) - 0.5) * 5
     body = inside(ragged)
     canvas.own(body)
-    rock(canvas, body, CRAG, 19, 26, 209, 0.56 - (X - 700) / 900 - (Y - 250) / 420)
+    rock(canvas, body, CRAG, 19, 28, 209, 0.60 - (X - 450) / 800 - (Y - 250) / 620)
     canvas.lay(edge(body, 0, -1), CRAG[5])
-    line = curve(ROAD[CASTLE], 1.5)
+    line = curve([*ROAD[GARDENS][-2:], *ROAD[CASTLE][1:]], 1.5)
     far, way = along(line, 9)
     steps = far < 6
     canvas.own(steps & (Y > 250))
@@ -113,7 +115,7 @@ def _wall(canvas: Canvas, x0: float, x1: float, top: float, foot: float, seed: i
 
 def _great(canvas: Canvas) -> None:
     """The great tower and the hat on it: bent, patched, its brim over the parapet."""
-    x, top, foot, half = 852.0, 100.0, 254.0, 35.0
+    x, top, foot, half = 600.0, 100.0, 254.0, 35.0
     flare = half + 5 * np.clip((Y - 200) / 54, 0, 1) ** 2
     body = (np.abs(X - x) < flare) & (Y > top) & (Y < foot)
     across = (X - x) / flare
@@ -125,7 +127,7 @@ def _great(canvas: Canvas) -> None:
         canvas.lay(band, shade(0.74 - across * 0.4, STONE))
         canvas.lay(body & (np.abs(Y - y - 3) < 0.8), STONE[0])
     # The hat: its cone up a bent line, thinner and thinner, the tip hanging over to the right.
-    line = curve([(852, 104), (846, 78), (848, 52), (864, 30), (888, 20), (908, 26), (918, 40)], 1.0)
+    line = curve([(600, 104), (594, 78), (596, 52), (612, 30), (636, 20), (656, 26), (666, 40)], 1.0)
     long = float(np.hypot(*np.diff(line, axis=0).T).sum())
     far, way = along(line, 46)
     thick = 38 * np.clip(1 - way / long, 0, 1) ** 0.86 + 1.6
@@ -138,21 +140,21 @@ def _great(canvas: Canvas) -> None:
     band = cone & (way > 5) & (way < 17)
     canvas.lay(band, shade(0.75 - side * 0.5, GOLD))
     canvas.lay(cone & ((np.abs(way - 5) < 0.8) | (np.abs(way - 17) < 0.8)), INK)
-    buckle = (np.abs(X - 840) < 8) & (np.abs(Y - 92) < 8)
-    canvas.lay(buckle & ~((np.abs(X - 840) < 4.6) & (np.abs(Y - 92) < 4.6)), GOLD[2])
+    buckle = (np.abs(X - 588) < 8) & (np.abs(Y - 92) < 8)
+    canvas.lay(buckle & ~((np.abs(X - 588) < 4.6) & (np.abs(Y - 92) < 4.6)), GOLD[2])
     canvas.lay(edge(buckle, 1, 0) | edge(buckle, 0, 1), INK)
     # Stars sewn on it, a patch.
-    for sx, sy, r in ((862, 66, 5.4), (842, 54, 3.4), (870, 40, 3.0), (836, 74, 2.6)):
+    for sx, sy, r in ((610, 66, 5.4), (590, 54, 3.4), (618, 40, 3.0), (584, 74, 2.6)):
         a = np.arctan2(Y - sy, X - sx) + math.pi / 2 + sx
         d = np.hypot(X - sx, Y - sy)
         star = d < r * (0.42 + 0.58 * np.abs(np.cos(a * 2.5)) ** 2.2)
         canvas.lay(star & cone, GOLD[1])
         canvas.lay(star & cone & (X + Y < sx + sy), GOLD[2])
     canvas.ink_round(cone)
-    brim_y = 104 - np.abs(X - 850) * 0.03 + 5 * np.sin((X - 800) / 17)
-    brim = (((X - 851) / 58) ** 2 + ((Y - brim_y) / 7.5) ** 2) < 1
+    brim_y = 104 - np.abs(X - 598) * 0.03 + 5 * np.sin((X - 548) / 17)
+    brim = (((X - 599) / 58) ** 2 + ((Y - brim_y) / 7.5) ** 2) < 1
     canvas.own(brim)
-    canvas.lay(brim, shade(0.62 - (X - 851) / 58 * 0.34 - (Y - brim_y) / 16, HAT, 0.3))
+    canvas.lay(brim, shade(0.62 - (X - 599) / 58 * 0.34 - (Y - brim_y) / 16, HAT, 0.3))
     canvas.lay(edge(brim, 0, -1), HAT[5])
     canvas.ink_round(brim)
     canvas.dim(body & (Y > 110) & (Y < 119), 0.6)
@@ -160,29 +162,59 @@ def _great(canvas: Canvas) -> None:
 
 def _bridge(canvas: Canvas) -> None:
     """A thin bridge out to the farthest tower."""
-    sag = 196 + ((X - 965) / 30) ** 2 * -3 + 3
-    deck = (X > 940) & (X < 988) & (Y > sag) & (Y < sag + 7)
+    sag = 196 + ((X - 713) / 30) ** 2 * -3 + 3
+    deck = (X > 688) & (X < 736) & (Y > sag) & (Y < sag + 7)
     canvas.own(deck)
     _stones(canvas, deck, 0.52 + X * 0, 213)
     canvas.lay(edge(deck, 0, -1), STONE[5])
     canvas.ink_round(deck)
 
 
+def hall() -> np.ndarray:
+    """The room at the great tower's foot, where the wall is left out so that one sees in."""
+    x, spring, foot = 600.0, 222.0, 255.0
+    return (np.abs(X - x) < 45) & (Y < foot) & ((Y > spring) | (((X - x) / 45) ** 2 + ((Y - spring) / 15) ** 2 < 1))
+
+
 def _gate(canvas: Canvas) -> None:
-    """The front door: a black mouth, two lamps, the steps up to it."""
-    x, foot = 846.0, 262.0
-    for r, colour in ((17, STONE[4]), (15, INK), (13, rgb("#3d2a2e"))):
-        door = ((np.abs(X - x) < r) & (Y > foot - 22) & (Y < foot)) | ((np.hypot(X - x, Y - foot + 22) < r) & (Y <= foot - 22))
-        canvas.own(door)
-        canvas.lay(door, colour)
-    canvas.lay(door & (np.mod(X - x, 5) < 1), INK)
-    canvas.lay(door & (np.abs(Y - foot + 20) < 1.4), rgb("#8e9ab2"))
-    canvas.lay((np.abs(X - x) < 3.4) & (Y > foot - 8) & (Y < foot), INK)
-    for lx in (822, 870):
-        glass = (np.abs(X - lx) < 2.2) & (np.abs(Y - 238) < 4)
-        canvas.lay((np.abs(X - lx) < 3.4) & (np.abs(Y - 238) < 5.4), INK)
-        canvas.burn(glass, rgb("#ffb84a"))
-        canvas.lit(lx, 240, 34, "#ffa24a", 0.9, 1.0, halo=0.22)
+    """The room with the hole in its carpet, and the door the road comes in by."""
+    room = hall()
+    ring = np.zeros_like(room)
+    for dx, dy in ((0, -6), (0, -3), (6, 0), (-6, 0), (4, -4), (-4, -4)):
+        ring |= np.roll(np.roll(room, dy, 0), dx, 1)
+    ring &= ~room & (Y < 256)
+    canvas.own(ring | room)
+    canvas.lay(ring, shade(0.72 - (X - 550) / 260 + (hash2(np.floor(X / 8), np.floor(Y / 7), 214) - 0.5) * 0.24, STONE))
+    canvas.ink_round(ring | room)
+    canvas.ink_round(room)
+    # Panelled in dark wood, with shelves; the things in it are the wizard's size.
+    wall = shade(0.30 + fades(212, 256) * 0.25 + (layered_noise(X / 3, Y / 14, 215, 2) - 0.5) * 0.2, ramp("#1c1220", "#2a1a2a", "#3d2433", "#54303a", "#70433f"))
+    canvas.lay(room, wall)
+    canvas.lay(room & (np.mod(X - 556, 11) < 1), rgb("#1c1220"))
+    for x0, x1, y in ((560, 582, 226), (560, 582, 238), (620, 636, 222)):
+        shelf = (X > x0) & (X < x1) & (Y > y) & (Y < y + 2)
+        books = (X > x0 + 1) & (X < x1 - 1) & (Y > y - 4 - 4 * hash2(np.floor(X / 2.6), X * 0 + y, 216)) & (Y <= y)
+        pick = (hash2(np.floor(X / 2.6), X * 0 + y, 217) * 5).astype(int)
+        canvas.lay(books & room, ramp("#8f2d2a", "#31407c", "#3f6b4a", "#b8801f", "#5a3a78")[np.clip(pick, 0, 4)])
+        canvas.lay(shelf & room, rgb("#8a5a3a"))
+    # The carpet, and the hole that was made in it: every staff on this road went down there.
+    rug = room & (Y > 245) & (np.abs(X - 600) < 41 + (Y - 245) * 0.5)
+    canvas.lay(rug, rgb("#a8323a"))
+    canvas.lay(rug & ((Y < 246.4) | (np.abs(np.abs(X - 600) - 37 - (Y - 245) * 0.5) < 1.0)), GOLD[2])
+    canvas.lay(rug & (Y > 252), rgb("#7a2030"))
+    torn = ((X - 600) / (22 + 3 * (hash2(np.floor(X / 3), np.floor(Y / 3), 218) - 0.5))) ** 2 + ((Y - 252) / 5) ** 2 < 1
+    canvas.lay(torn & room, rgb("#0b0915"))
+    canvas.lay(edge(torn & room, 0, -1), rgb("#e0596a"))
+    # The way in, from the side the road comes from.
+    door = (X > 632) & (X < 646) & (Y > 232) & (Y < 255) & ((Y > 237) | (np.hypot(X - 639, Y - 238) < 7))
+    canvas.own(door)
+    canvas.lay(door, rgb("#14101f"))
+    canvas.ink_round(door)
+    canvas.lay(edge(door, -1, 0) | edge(door, 0, -1), STONE[5])
+    candle = (np.abs(X - 624) < 2) & (Y > 238) & (Y < 247)
+    canvas.lay(candle, rgb("#ecdcc0"))
+    canvas.burn((np.abs(X - 624) < 1.4) & (Y > 233) & (Y < 238), rgb("#ffd766"))
+    canvas.lit(624, 236, 40, "#ff9a4a", 0.8, 0.9, within=room, halo=0.25)
 
 
 def _window(canvas: Canvas) -> None:

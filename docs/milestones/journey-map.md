@@ -8,16 +8,25 @@ In the code it is the **journey** (`hud/panels/journey/`, `art/journey/`, `tools
 
 ## The picture
 
-One painted world of 1280 x 720 art pixels, a piece of land broken off and floating in the void, as every room of the game does. It is cut open at its front, so what is under the ground is seen. One road goes through all of it, from the bottom left to the top, in one long S:
+The owner, the same day: "And also the hole from the castle should probably connect the crypt and the castle in a meaningful way", and then: "Not the crypt. The hub!" So the picture is one loop. **The way down** is the shaft: straight and fast, from the hole in the wizard's carpet through crag and earth to the hub. **The way up** is the road: slow and long, round both sides of it.
+
+One painted world of 1280 x 720 art pixels, a piece of land floating in the void and cut open at its front, so what is under the ground is seen. The shaft is its middle; the castle stands on it, the hub hangs under it.
 
 | | Where | Known by | Light |
 | --- | --- | --- | --- |
-| The hub | a small islet in the void at the bottom left | its gong and its rune circle; a bridge of glyphs leads from it | its own fire |
-| The Vaults | under the ground, in the cut: a low hall, stairs, a hall over it | pillars, coffins, a shaft of light from above | candles |
-| The Graveyard | on the hill straight above | dead giant staffs before a huge moon, their long shades | the moon, blue lanterns |
-| The Lost Shore | down the hill: sand and sea, the jungle behind it; the sea falls over the land's edge | palms, a wreck, the jungle's dark | the last ember of the day on the water |
-| The Castle Gardens | on the cliff over the jungle | clipped hedges, a round pond, statues, straight walks | rows of lamps |
-| The Wizard's Castle | on its crag, highest and largest against the sky | its great tower wears his hat | one lit window, his shadow going past it |
+| The hub | the bottom, in the middle: the island of lost things afloat in a hollow under the land, right below the shaft | its gong, the Runekeeper, the fallen tower, its rune circle standing up as light | the circle, the cauldron |
+| The Vaults | to the left, under the ground: the lower hall's open arch over the void, stairs, the upper hall | vaults, coffins, moonlight through an open grave | candles |
+| The Graveyard | on the hill above it: the road goes left, round, and back along the crest | dead giant staffs before a huge moon, their long shades | the moon, blue lanterns |
+| (the bridge) | the road crosses the shaft once, half way, on planks | the way they fell, seen from above | the swirl |
+| The Lost Shore | to the right: sand and sea, the jungle behind; the sea falls over the land's edge | palms, a wreck, the jungle's dark | the last ember of the day on the water |
+| The Castle Gardens | on the cliff over the jungle | clipped hedges, a glasshouse, a round pond, straight walks | rows of lamps |
+| The Wizard's Castle | the top, in the middle, largest against the sky | its great tower wears his hat; the room at its foot is open, with the hole in its carpet | one lit window, his shadow going past it |
+
+**The shaft** is a well of dressed stone, as in the main menu's picture. Warm light falls into it from the hole, four thin ribbons of the menu's swirl wind down it, and lost things have caught on its ledges (a slipper, a teacup, a book, a hat, a duck). Now and then something small falls all the way. It is always awake, whatever is asleep round it.
+
+**From the hub into the Vaults** the party goes by the rune circle: it stands up as light, and lays stones of runes over the void to the lower hall's open arch, one lighting after the other under their hops.
+
+**What the picture settles** (docs/STORY.md leaves it open why the way home first leads down): it does not. The hub is lowest, the Vaults lie over it, and every place after is higher. STORY.md's canon 4 says the circle opens *down* into the crypt, and that the Graveyard is *below* the Vaults and the Shore past it; those lines have to be turned round with this map.
 
 **One light:** the moon, at the top left. What burns (candles, lanterns, lamps, the window) adds to it and comes alight with its place.
 

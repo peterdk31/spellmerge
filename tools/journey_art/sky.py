@@ -36,7 +36,7 @@ def paint(canvas: Canvas) -> None:
     # Far land between the hill and the cliff, one ridge behind the other.
     for seed, top, tall, colour, rim in ((23, 372, 16, "#5a2b5e", "#c0566a"), (24, 398, 20, "#38204f", "#7a3f72"), (25, 430, 22, "#22163c", "#46305f")):
         ridge = top - tall * (layered_noise(X / 26, X * 0 + seed, seed, 4) - 0.5) * 2
-        body = (Y > ridge) & (X > 470) & (X < 760) & (Y < 510)
+        body = (Y > ridge) & (X > 470) & (X < 780) & (Y < 510)
         canvas.lay(body, rgb(colour))
         canvas.lay(body & (Y < ridge + 1.3), rgb(rim))
 

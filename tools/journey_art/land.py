@@ -52,7 +52,7 @@ def _threads(canvas: Canvas) -> None:
     dice = np.random.default_rng(68)
     canvas.place = VOID
     for _ in range(80):
-        x = float(dice.integers(110, WIDE - 4))
+        x = float(dice.integers(4, WIDE - 4))
         y = UNDER[int(x)] - 2
         long = float(dice.random() ** 2 * 26 + 4)
         colour = rgb("#2b2440") if dice.random() < 0.7 else rgb("#40324a")
@@ -64,7 +64,7 @@ def _threads(canvas: Canvas) -> None:
 def roots(canvas: Canvas) -> None:
     """What grows and lies in the earth under the grass, drawn after the halls."""
     dice = np.random.default_rng(71)
-    for x in (24, 64, 262, 402, 530, 604, 650):
+    for x in (24, 70, 196, 330, 404, 520, 700, 742):
         y = LIP[x] + 5
         points = [(x, y)]
         for _ in range(4):
@@ -74,7 +74,7 @@ def roots(canvas: Canvas) -> None:
         canvas.lay(body, rgb("#6a4a44"))
         canvas.lay(edge(body, 1, 0) | edge(body, 0, 1), rgb("#3a2530"))
     # Staffs that were thrown out before, long under the ground.
-    for head, x, y, turn, scale in (("crook", 660, 662, 0.5, 0.62), ("ring", 44, 486, -0.3, 0.5)):
+    for head, x, y, turn, scale in (("crook", 772, 668, 0.5, 0.62), ("ring", 60, 494, -0.3, 0.5)):
         canvas.stand(small(ga.lying(head), 56, 32, scale, turn), x, y, dark=0.45, toward="#2a1c2e")
 
 

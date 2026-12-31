@@ -17,7 +17,7 @@ GRASS = ramp("#1a1030", "#261742", "#352157", "#47306f", "#5e438a", "#7d61aa", "
 PATH = ramp("#5a466e", "#816a94", "#a893b8", "#d2c2dc")
 # The great staffs on the crest: which head, where its foot is, how big, how tall its shaft (units), its lean.
 GREAT = (("crook", 42, 1.75, 34, -0.07), ("star", 118, 1.35, 30, 0.05), ("ring", 196, 2.35, 34, -0.03), ("claw", 283, 1.35, 26, 0.09),
-         ("moon", 344, 2.0, 33, 0.05), ("leaf", 420, 1.35, 25, 0.12))
+         ("moon", 340, 1.9, 31, 0.05), ("leaf", 408, 1.3, 23, 0.12))
 
 
 # A dead tree's wood under this moon.
@@ -25,7 +25,7 @@ WOODEN = np.array([0.50, 0.46, 0.80, 1.0])
 
 
 def ground() -> np.ndarray:
-    return (Y > CREST) & (Y < LIP + 1) & (X < 612 + 18 * (layered_noise(Y / 7, X / 9, 100, 2) - 0.5) + (480 - Y) * 0.2)
+    return (Y > CREST) & (Y < LIP + 1) & (X < 556 + 14 * (layered_noise(Y / 7, X / 9, 100, 2) - 0.5) + (480 - Y) * 0.2)
 
 
 def paint(canvas: Canvas) -> None:
@@ -46,7 +46,7 @@ def paint(canvas: Canvas) -> None:
     level = np.where(shades, level * 0.46, level)
     canvas.lay(hill, shade(level, GRASS, 0.5))
     _path(canvas, hill, shades)
-    land.lip(canvas, 0, 592, GRASS[1:6], 103, 6)
+    land.lip(canvas, 0, 566, GRASS[1:6], 103, 6)
     _blades(canvas, hill)
     _stand(canvas)
 
@@ -55,7 +55,7 @@ def _wood(canvas: Canvas) -> None:
     """Behind the crest, small and pale: the wood of all the staffs that lie here."""
     dice = np.random.default_rng(104)
     heads = list(ga.HEADS)
-    for i in range(17):
+    for i in range(14):
         x = 8 + i * 31 + int(dice.integers(-7, 8))
         head = heads[int(dice.integers(0, len(heads)))]
         rank = dusk.RANKS["far"]
@@ -119,15 +119,15 @@ def _stand(canvas: Canvas) -> None:
         canvas.lay(edge(heap, 0, -1), GRASS[6])
     things: list[tuple[float, float, np.ndarray, bool]] = []
     stone = {name: small(draw(), 48, 48, 0.46) for name, draw in ga.STONES.items()}
-    for name, x, y in (("round", 100, 372), ("slab", 136, 366), ("ring", 170, 372), ("round", 228, 362), ("slab", 264, 358), ("round", 300, 362),
-                       ("mourner", 386, 376), ("slab", 424, 380), ("round", 462, 392), ("ring", 206, 428), ("slab", 262, 424), ("round", 306, 430),
-                       ("slab", 412, 444), ("round", 452, 450), ("slab", 74, 400), ("round", 34, 384), ("ring", 26, 424)):
+    for name, x, y in (("slab", 78, 346), ("round", 160, 344), ("ring", 236, 338), ("slab", 300, 340), ("round", 372, 344), ("slab", 432, 354),
+                       ("round", 140, 392), ("mourner", 186, 394), ("slab", 226, 390), ("round", 296, 394), ("ring", 338, 396), ("slab", 384, 402), ("round", 444, 410),
+                       ("slab", 92, 434), ("round", 134, 436), ("ring", 172, 438), ("slab", 216, 436), ("round", 512, 446)):
         things.append((x, y, stone[name], x > MOON[0]))
     tree = small(ga.bare_tree(), ga.TREE_W, ga.TREE_H, 0.84)
-    things.append((58, 436, tree * WOODEN, False))
-    things.append((500, 402, small(ga.bare_tree(), ga.TREE_W, ga.TREE_H, 0.6) * WOODEN, True))
+    things.append((36, 432, tree * WOODEN, False))
+    things.append((486, 366, small(ga.bare_tree(), ga.TREE_W, ga.TREE_H, 0.55) * WOODEN, True))
     fence = small(ga.fence(), 64, 40, 0.5)
-    for x, y in ((232, 445), (262, 445), (292, 446)):
+    for x, y in ((326, 445), (356, 446), (386, 448)):
         things.append((x, y, fence, False))
     for x, y, body, flip in sorted(things, key=lambda t: t[1]):
         # Its own shade first, away from the moon.
@@ -139,7 +139,7 @@ def _stand(canvas: Canvas) -> None:
         canvas.stand(body, x, y, tint=(0.82, 0.74, 1.02), flip=flip)
     _house(canvas)
     _grave(canvas)
-    for x, y in ((206, 400), (344, 384), (468, 436)):
+    for x, y in ((64, 372), (340, 350), (418, 424), (548, 440)):
         lantern(canvas, x, y)
 
 
@@ -154,22 +154,22 @@ def _house(canvas: Canvas) -> None:
         sr.ring((26, 15), 4.2, 2.4, material="Bone"),
     ]
     body = small(parts, 52, 55, 0.72)
-    canvas.stand(body, 158, 449, tint=(0.86, 0.80, 1.08))
-    canvas.lit(158, 440, 34, "#ff9a3c", 0.7, 0.7)
-    glow = inside([(148, 447), (148, 436), (152, 430), (158, 428), (164, 430), (168, 436), (168, 447)])
-    canvas.burn(glow & (Y > 434), rgb("#5a2c2c"))
-    canvas.burn(glow & (Y > 443), rgb("#c4622a"))
+    canvas.stand(body, 462, 455, tint=(0.86, 0.80, 1.08))
+    canvas.lit(462, 446, 34, "#ff9a3c", 0.7, 0.7)
+    glow = inside([(452, 453), (452, 442), (456, 436), (462, 434), (468, 436), (472, 442), (472, 453)])
+    canvas.burn(glow & (Y > 440), rgb("#5a2c2c"))
+    canvas.burn(glow & (Y > 449), rgb("#c4622a"))
 
 
 def _grave(canvas: Canvas) -> None:
     """The open grave the moon falls through into the Vaults."""
-    pit = (np.abs(X - 352) < 14 - np.abs(Y - 434) * 0.3) & (np.abs(Y - 434) < 6)
+    pit = (np.abs(X - 268) < 14 - np.abs(Y - 434) * 0.3) & (np.abs(Y - 434) < 6)
     canvas.lay(pit, rgb("#0c0818"))
     canvas.lay(edge(pit, 0, 1), rgb("#b9a8dc"))
     canvas.ink_round(pit, rgb("#3a2438"))
-    heap = ((X - 376) / 11) ** 2 + ((Y - 436) / 6) ** 2 < 1
-    canvas.lay(heap & (Y < 438), shade(0.7 - (X - 366) / 40 + (layered_noise(X / 2, Y / 2, 108, 2) - 0.5) * 0.4, land.EARTH))
-    canvas.lay((np.abs(X - 380 - (Y - 420) * -0.16) < 0.9) & (Y > 412) & (Y < 432), rgb("#b27a4a"))
+    heap = ((X - 292) / 11) ** 2 + ((Y - 436) / 6) ** 2 < 1
+    canvas.lay(heap & (Y < 438), shade(0.7 - (X - 282) / 40 + (layered_noise(X / 2, Y / 2, 108, 2) - 0.5) * 0.4, land.EARTH))
+    canvas.lay((np.abs(X - 296 - (Y - 420) * -0.16) < 0.9) & (Y > 412) & (Y < 432), rgb("#b27a4a"))
 
 
 def lantern(canvas: Canvas, x: float, y: float) -> None:

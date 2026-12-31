@@ -76,7 +76,11 @@ func test_a_wizards_staffs_are_not_compiled_as_a_foes() -> void:
 	check(wizard != null and not wizard.caster._is_foe(), "the wizard's are its own")
 	var fixture := AiFixture.new(root)
 	var mite: EnemyBase = load("res://content/enemies/crypt_mite/crypt_mite.tres")
-	check(fixture.enemy(mite.scene, mite, Vector2.ZERO).caster._is_foe(), "an enemy's are a foe's")
+	var foe: Caster = fixture.enemy(mite.scene, mite, Vector2.ZERO).caster
+	var held: CompiledSpell = foe._build_of(0).casts[0].group.spells[0]
+	check(held.ray_length == FOES_REACH and held.hit.stagger == 1.0, "a mite's Katana, built by its own caster, is a foe's (%.0f px)" % held.ray_length)
+	var ours: CompiledSpell = wizard.caster._compiled([&"katana"], wizard.caster.staff_of(0), 1).casts[0].group.spells[0]
+	check(ours.ray_length > FOES_REACH and ours.hit.stagger > 1.0, "a wizard's is its own (%.0f px)" % ours.ray_length)
 	fixture.free_all()
 	flow.stop_run()
 	flow.world_parent = null

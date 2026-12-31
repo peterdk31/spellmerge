@@ -37,7 +37,7 @@ func _cast(entry: StaffCards, team: int, off: Vector2) -> Vector2i:
 	var mgr := fx.projectiles as ProjectilesScript
 	mgr.grid().add_wall(Rect2(-900.0, -off.x - 32.0, 1800.0, 32.0))
 	mgr.grid().add_wall(Rect2(-900.0, off.y, 1800.0, 32.0))
-	fx.spells.install_staff(caster, 0, fx.spells.compile_staff(entry.cards, entry.staff, 1.0))
+	fx.spells.install_staff(caster, 0, fx.spells.compile_staff(entry.cards, entry.staff, 1.0, -1, PackedInt32Array(), [] as Array[RelicBase], true))
 	check(fx.spells.cast_staff(caster, 0, Vector2.ZERO, Vector2.RIGHT, MANA) != SpellRuntime.REFUSED, "%s: cast" % entry.staff.display_name)
 	var worst: int = 0
 	var seen: Dictionary[int, bool] = {}

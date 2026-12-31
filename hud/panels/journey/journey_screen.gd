@@ -184,7 +184,8 @@ func step(delta: float) -> void:
 				_go_dark()
 		Phase.DARK:
 			_waited += delta
-			if _next_shows() or _waited > PATIENCE:
+			# (Down already, but over the loading screen of a machine just come in: it draws down there first.)
+			if _draw_curtain(gone) and _next_shows() or _waited > PATIENCE:
 				phase = Phase.UP
 		Phase.UP:
 			if _draw_curtain(-gone):
@@ -344,11 +345,17 @@ func _on_coming_in_changed(coming: bool, _share: float) -> void:
 		_unseen = false
 		_closed = false
 		_waited = 0.0
-		_curtain.color = LoadingScript.BACKING
+		_curtain.color = Color(LoadingScript.BACKING, 0.0)
 		_frame.visible = false
 		visible = true
 		phase = Phase.DARK
 		opened.emit()
+
+
+## Whether the loading screen is to stay where it is: the curtain is still drawing down over it, as a machine comes in
+## while the others walk.
+func is_covering() -> bool:
+	return phase == Phase.DARK and _curtain.color.a < 1.0
 
 
 ## A run's world let go while its first steps are still shown: by another machine that was done sooner.

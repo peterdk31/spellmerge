@@ -178,8 +178,8 @@ var _coming: float = -1.0
 ## Physics steps of the run played.
 var _steps: int = 0
 var _parting_told: bool = false
-## The machines parted: the tick both write their state down after (-1: none, or it is written).
-var _leaves_at: int = -1
+## Whether this machine has written its state down, for a parting (`_write_parted`).
+var _state_written: bool = false
 ## Physics steps from one copy of the run for a machine that comes in to the next, whoever comes (tests set their own),
 ## and those still to go: the copy is felt by those who play, so a machine that comes and goes cannot ask for it again and again.
 var copy_steps: int = COPY_S * 60
@@ -275,13 +275,22 @@ func _say_coming() -> void:
 func after_tick() -> void:
 	if phase == PLAYING and session != null:
 		session.after_tick()
-		if _leaves_at >= 0:
-			var tick_now: int = (_replay.tick_count() if _hosting else frames.play_tick()) - 1
-			if tick_now >= _leaves_at:
-				# Never past it, or the two would show different ticks.
-				if tick_now == _leaves_at:
-					NetLog.leaves(_hosting, tick_now, areas.call())
-				_leaves_at = -1
+		_write_parted()
+
+
+## The machines parted: both write their state down after the same tick, the one the host named, once. Asked after each
+## tick: a machine that catches up plays many in one step.
+func _write_parted() -> void:
+	var at: int = session.state_written_after()
+	if at < 0 or _state_written:
+		return
+	var tick_now: int = (_replay.tick_count() if _hosting else frames.play_tick()) - 1
+	if tick_now < at:
+		return
+	_state_written = true
+	# Never past it, or the two would show different ticks.
+	if tick_now == at:
+		NetLog.leaves(_hosting, tick_now, areas.call())
 
 
 ## Whether a session is on, or being set up: the game is then followed tick by tick (`Tick.follow`).
@@ -656,7 +665,7 @@ func _admit(guest: NetGuest) -> void:
 	if phase != PLAYING:
 		_steps = 0
 		_parting_told = false
-		_leaves_at = -1
+		_state_written = false
 		_log.open(true)
 		_show(PLAYING)
 
@@ -714,7 +723,7 @@ func _step_client_before_run() -> void:
 		return
 	_steps = 0
 	_parting_told = false
-	_leaves_at = -1
+	_state_written = false
 	_log.open(false)
 	_hide_party()
 	_show(PLAYING)
@@ -732,7 +741,6 @@ func _step_run() -> void:
 		return
 	if session.parted_at() >= 0 and not _parting_told:
 		_parting_told = true
-		_leaves_at = session.state_written_after()
 		_tell_parting()
 	var over: bool
 	if _hosting:

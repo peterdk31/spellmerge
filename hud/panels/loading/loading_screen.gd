@@ -73,6 +73,9 @@ var _told_shown: bool = false
 ## Whether the world, drawn and waiting, may show itself now: asked every frame until it may (none: at once). The
 ## journey over it says so (hud/panels/journey/).
 var may_show: Callable = Callable()
+## Whether it is to stay though nothing loads any more, asked every frame it shows (none: no): what draws itself over it is
+## not there yet (hud/panels/journey/).
+var stays: Callable = Callable()
 ## How far the load is and how far the world's looks are (0 to 1 each), and how far the bar is drawn.
 var _load_part: float = 0.0
 var _settle_part: float = 0.0
@@ -246,7 +249,7 @@ func _on_black(black: bool) -> void:
 ## True while a load wants the screen, or a departure's next world is built behind the black (it may
 ## still be on its way down or up).
 func is_up() -> bool:
-	return _loading or _coming_in or (_departing and _black) or _settling or _world_waiting
+	return _loading or _coming_in or (_departing and _black) or _settling or _world_waiting or (visible and stays.is_valid() and bool(stays.call()))
 
 
 ## True while it moves over the black alone (a departure's, no load).

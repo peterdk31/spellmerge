@@ -1253,6 +1253,7 @@ func _bind_journey() -> void:
 	_journey.enabled = not CommandLine.automated()
 	_journey.bind(events, get_node_or_null(^"/root/Registry") as RegistryScript)
 	_loading.may_show = _journey.let_go
+	_loading.stays = _journey.is_covering
 
 
 ## The seats that play now.

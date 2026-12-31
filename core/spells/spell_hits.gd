@@ -55,6 +55,9 @@ func _on_hit(actor: int, target: Node, position: Vector2, tag: int, shot: int) -
 	if by_ray:
 		if tag != rt._ray.tag:
 			return
+		if rt._ray.hit != null and rt._ray.hit.bare:
+			# A later hit of a burst: its cast's cards went off with the first (`HitProfile.bare`).
+			return
 		chain = rt._ray.chain
 		prev = rt._ray.prev
 		heading = rt._ray.dir

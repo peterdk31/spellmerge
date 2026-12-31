@@ -40,7 +40,7 @@ var later_status_durations: PackedFloat32Array = PackedFloat32Array()
 var later_status_strengths: PackedFloat32Array = PackedFloat32Array()
 
 # Staffs (B3, docs/milestones/M2-staffs.md, "Self-harm and hits").
-## The hit kind: `&"shot"`, `&"ray"`, `&"swing"` (melee) or `&"burst"` (an explosion: a slam's
+## The hit kind: `&"shot"`, `&"ray"`, `&"swing"` (melee), `&"cut"` (one of a burst of small cuts) or `&"burst"` (an explosion: a slam's
 ## shockwave, a blast's strikes, the cards that land on a point; `StaffCompiler.blast_hit`). Combat
 ## sets `reaction` and `status` for the hits it makes itself.
 var kind: StringName = &"shot"
@@ -78,6 +78,9 @@ var spares_own: bool = false
 var own_harm: bool = false
 ## It cuts a prop that can be cut (`StaffBase.cuts`).
 var cuts: bool = false
+## A later hit of a burst on the same body (`bared`): its damage alone, so nothing of its spell's cards goes off
+## with it (`SpellHits._on_hit`: no payload, siphon, pull or chain).
+var bare: bool = false
 
 
 ## A new profile with everything this one has: every element and status, the kind, heal, slam, pin
@@ -119,4 +122,23 @@ func scaled(share: float, knock_share: float) -> HitProfile:
 	made.spares_own = spares_own
 	made.own_harm = own_harm
 	made.cuts = cuts
+	made.bare = bare
+	return made
+
+
+## This hit with its damage alone (`bare`): no push (which fills the stagger meter too), element, status, heal,
+## slam, pin, barrier or turning. A heal's has nothing left.
+func bared() -> HitProfile:
+	var made: HitProfile = HitProfile.new()
+	made.damage = damage
+	made.stagger = stagger
+	made.kind = kind
+	made.source_name = source_name
+	made.card = card
+	made.breaks_own = breaks_own
+	made.runs_through = runs_through
+	made.spares_own = spares_own
+	made.own_harm = own_harm
+	made.cuts = cuts
+	made.bare = true
 	return made

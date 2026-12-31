@@ -156,16 +156,15 @@ func test_a_homing_teleport_with_no_target_in_reach_teleports_in_place() -> void
 	world.bus.caster_move_finished.connect(func(actor: int, mode: StringName, _at: Vector2, _tag: int, _walled: bool) -> void:
 		if mode == &"teleport" and actor == wizard.id:
 			landed[0] += 1)
-	# The swing its landing casts: a live sweep of the wizard's, seen as the world steps.
-	var swings: CarrierSwing = world.spells.carrier(&"swing") as CarrierSwing
+	# The katana its landing casts: a live storm of the wizard's, seen as the world steps.
+	var storms: CarrierFlurry = CarrierFlurry.of(world.spells)
 	for i in 8:
 		world.run(0.0625, 0.0625)
-		for at in swings.swing_slots():
-			if swings.swing_on(at) and swings.swing_actor(at) == wizard.id:
-				swung[0] += 1
+		if storms.in_hand(wizard.id):
+			swung[0] += 1
 	check(wizard.global_position.is_equal_approx(start), "it stays where it is: %s" % wizard.global_position)
 	check(landed[0] >= 1, "but it teleported, in place")
-	check(swung[0] >= 1, "and its landing's payload went off there (the swing)")
+	check(swung[0] >= 1, "and its landing's payload went off there (the katana)")
 	world.free_all()
 
 

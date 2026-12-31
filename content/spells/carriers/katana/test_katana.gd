@@ -1,9 +1,10 @@
 extends "res://tests/support/suite.gd"
 ## The Katana card (the Swing until the owner, 2026-12-18: "Rename swing into katana";
 ## content/spells/carriers/katana/, melee I4; docs/milestones/M2-staffs.md, "Phase I:
-## melee"): a mana-free melee carrier that sweeps a 120° arc round the hand, striking every body in
-## it once. The engine side is tested in `tests/core/test_spells_swing.gd`; here the card's data,
-## the playground's numbers and how it plays with other cards.
+## melee"): a mana-free melee carrier. In a foe's hands it sweeps a 120° arc round the hand, striking
+## every body in it once; in a wizard's it is a storm of cuts (its `wizard_move`, a `flurry`; the owner,
+## 2026-12-31). The engine sides are tested in `tests/core/test_spells_swing.gd` and
+## `tests/core/test_flurry.gd`; here the card's data, the playground's numbers and how it plays with other cards.
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 const CombatScript := preload("res://gameplay/combat/combat.gd")
@@ -13,10 +14,11 @@ func _card() -> CarrierCard:
 	return load("res://content/spells/carriers/katana/katana.tres") as CarrierCard
 
 
+## What a foe's staff of `cards` takes from a body at `at` in one cast.
 func _lost(cards: Array, at: Vector2, seconds: float = 1.0) -> int:
 	var arena := ArenaScript.new(root)
 	var imp: Node2D = arena.add_imp(at)
-	arena.install_cards(0, 0, cards)
+	arena.install_cards(0, 0, cards, 0.0, true)
 	arena.cast(0, 0)
 	arena.run(seconds)
 	var lost: int = arena.lost(imp)
@@ -31,6 +33,9 @@ func test_the_card_is_a_valid_carrier() -> void:
 		return
 	check_equal(card.id, &"katana", "its id is its folder")
 	check_equal(card.carrier, &"swing", "it is a swing")
+	check_equal(card.in_hands(true), card, "and a foe's is that")
+	check_equal(card.in_hands(false).carrier, &"flurry", "a wizard's is a storm of cuts")
+	check(card.move_problems().is_empty(), "the same card: %s" % [card.move_problems()])
 	check(card.range_problems().is_empty(), "inside every range: %s" % [card.range_problems()])
 
 
@@ -94,7 +99,7 @@ func test_its_push_keeps_a_foe_in_reach() -> void:
 
 func test_it_casts_with_no_mana_at_all() -> void:
 	var arena := ArenaScript.new(root)
-	arena.install_cards(0, 0, ["katana"])
+	arena.install_cards(0, 0, ["katana"], 0.0, true)
 	check(arena.spells.cast_staff(0, 0, Vector2.ZERO, Vector2.RIGHT, 0.0) != SpellsScript.REFUSED, "an empty mana bar still swings")
 	arena.free_all()
 
@@ -114,7 +119,7 @@ func test_its_hits_are_katana_hits() -> void:
 	arena.bus.hit_landed.connect(func(_caster: int, target: Node, _amount: int, _at: Vector2, kind: StringName, _shot: int, _card: StringName) -> void:
 		if target == imp:
 			kinds.append(kind))
-	arena.install_cards(0, 0, ["katana"])
+	arena.install_cards(0, 0, ["katana"], 0.0, true)
 	arena.cast(0, 0)
 	arena.run(0.5)
 	check_equal(kinds, [&"swing"] as Array[StringName], "one hit, of the swing kind (its own stop and shake in Feel)")
@@ -125,7 +130,7 @@ func test_it_knocks_the_imp_away_from_the_hand() -> void:
 	var arena := ArenaScript.new(root)
 	arena.pushable = true
 	var imp: Node2D = arena.add_imp(Vector2(18.0, 0.0))
-	arena.install_cards(0, 0, ["katana"])
+	arena.install_cards(0, 0, ["katana"], 0.0, true)
 	arena.cast(0, 0)
 	arena.run(1.0)
 	check(imp.global_position.length() > 24.0, "the imp is batted away (now %s)" % imp.global_position)
@@ -140,7 +145,7 @@ func test_it_knocks_a_raised_hurtbox_along_the_aim() -> void:
 	var up := ArenaScript.new(root)
 	up.pushable = true
 	var above: Node2D = up.add_imp(Vector2(0.0, -6.0), ArenaScript.IMP_HEALTH, offset)
-	up.install_cards(0, 0, ["katana"])
+	up.install_cards(0, 0, ["katana"], 0.0, true)
 	up.cast(0, 0, Vector2.UP)
 	up.run(1.0)
 	check(up.lost(above) > 0, "the swing up hits the imp above")
@@ -149,7 +154,7 @@ func test_it_knocks_a_raised_hurtbox_along_the_aim() -> void:
 	var right := ArenaScript.new(root)
 	right.pushable = true
 	var beside: Node2D = right.add_imp(Vector2(20.0, 14.0), ArenaScript.IMP_HEALTH, offset)
-	right.install_cards(0, 0, ["katana"])
+	right.install_cards(0, 0, ["katana"], 0.0, true)
 	right.cast(0, 0, Vector2.RIGHT)
 	right.run(1.0)
 	var moved: Vector2 = beside.global_position - Vector2(20.0, 14.0)
@@ -161,7 +166,7 @@ func test_heavy_bats_it_further() -> void:
 	var plain := ArenaScript.new(root)
 	plain.pushable = true
 	var light: Node2D = plain.add_imp(Vector2(18.0, 0.0))
-	plain.install_cards(0, 0, ["katana"])
+	plain.install_cards(0, 0, ["katana"], 0.0, true)
 	plain.cast(0, 0)
 	plain.run(1.0)
 	var light_way: float = light.global_position.length()
@@ -169,7 +174,7 @@ func test_heavy_bats_it_further() -> void:
 	var heavy := ArenaScript.new(root)
 	heavy.pushable = true
 	var hard: Node2D = heavy.add_imp(Vector2(18.0, 0.0))
-	heavy.install_cards(0, 0, ["heavy", "katana"])
+	heavy.install_cards(0, 0, ["heavy", "katana"], 0.0, true)
 	heavy.cast(0, 0)
 	heavy.run(1.0)
 	check(hard.global_position.length() > light_way + 4.0, "a heavy swing knocks further (%.1f against %.1f)" % [hard.global_position.length(), light_way])
@@ -180,7 +185,7 @@ func test_two_presses_swing_forehand_then_backhand() -> void:
 	# Both hit the imp, one each way; each winds up first (docs/milestones/cast-timing.md).
 	var arena := ArenaScript.new(root)
 	var imp: Node2D = arena.add_imp(Vector2(18.0, 0.0))
-	arena.install_cards(0, 0, ["katana"])
+	arena.install_cards(0, 0, ["katana"], 0.0, true)
 	arena.cast(0, 0)
 	arena.run(0.14)
 	var first: int = _live_side(arena)
@@ -210,7 +215,7 @@ func test_four_players_swing_at_once() -> void:
 		var at := Vector2(0.0, 200.0 * player)
 		arena.place_caster(player, at)
 		imps.append(arena.add_imp(at + Vector2(18.0, 0.0)))
-		arena.install_cards(player, 0, ["katana"])
+		arena.install_cards(player, 0, ["katana"], 0.0, true)
 	for player in 4:
 		check(arena.cast(player, 0), "player %d swings" % player)
 	arena.run(1.0)
@@ -228,7 +233,7 @@ func test_its_block_is_a_swings_and_a_chain_jumps_is_a_rays() -> void:
 	var told: Array = []
 	arena.bus.shot_blocked.connect(func(_actor: int, _at: Vector2, _tag: int, _shot: int) -> void:
 		told.append([arena.projectiles.impact_carrier, arena.projectiles.impact_carrier_card]))
-	var compiled: CompiledStaff = arena.install_cards(0, 0, ["shield", "katana"])
+	var compiled: CompiledStaff = arena.install_cards(0, 0, ["shield", "katana"], 0.0, true)
 	var spell: CompiledSpell = compiled.casts[0].group.spells[0]
 	var tag: int = SpellTag.make(0, 0, spell.node, 0)
 	# An enemy shot; once it flies, a jump fired straight through where it is.
@@ -256,7 +261,7 @@ func test_its_block_is_a_swings_and_a_chain_jumps_is_a_rays() -> void:
 ## read the same shorter sweep the simulation strikes by, so the trail keeps up with the blade.
 func test_swung_as_fast_as_it_can_its_sweep_and_its_trail_go_faster_together() -> void:
 	var arena := ArenaScript.new(root)
-	arena.install_cards(0, 0, ["faster_casting", "katana"])
+	arena.install_cards(0, 0, ["faster_casting", "katana"], 0.0, true)
 	var swings: CarrierSwing = CarrierSwing.of(arena.spells)
 	check(arena.cast(0, 0), "it is cast")
 	var row: int = -1
@@ -270,4 +275,60 @@ func test_swung_as_fast_as_it_can_its_sweep_and_its_trail_go_faster_together() -
 		var sweep: float = swings.swing_sweep(row)
 		check(sweep < _card().lifetime - 0.001 and sweep >= StaffPoses.STRIKE_LEAST - 0.0001, "its sweep is shorter than its card's, no shorter than the least: %f" % sweep)
 		check(is_equal_approx(arena.spells.view.swings().sweep(row), sweep), "the looks read the sweep it strikes by: %f, %f" % [arena.spells.view.swings().sweep(row), sweep])
+	arena.free_all()
+
+
+# --- The storm: a wizard's ---------------------------------------------------------------------------
+
+## The hits a wizard's staff of `cards`, held for `seconds`, lands on a body at `at`: [how many, what it lost].
+func _storm(cards: Array, at: Vector2, seconds: float, cooldown: float = 0.15) -> Array:
+	var arena := ArenaScript.new(root)
+	var imp: Node2D = arena.add_imp(at)
+	var got: Array = [0, 0.0]
+	arena.bus.hit_landed.connect(func(_caster: int, target: Node, amount: float, _at: Vector2, _kind: StringName, _shot: int, _card: StringName) -> void:
+		if target == imp:
+			got[0] += 1
+			got[1] += amount)
+	arena.install_cards(0, 0, cards, cooldown)
+	for step in roundi(seconds * 60.0):
+		arena.cast(0, 0)
+		arena.run(1.0 / 60.0)
+	arena.free_all()
+	return got
+
+
+## The owner, 2026-12-31: "ten a second". Held on a staff of the usual pace, what it does to a foe in the thick of it
+## is about a foe's one swing after another.
+func test_held_it_cuts_about_ten_times_a_second_for_a_swings_damage() -> void:
+	var middle: Array = _storm(["katana"], Vector2(36.0, 0.0), 5.0)
+	check(middle[0] >= 45 and middle[0] <= 60, "about ten hits a second: %d in five" % middle[0])
+	var swings: float = _card().base_damage * 5.0 / (_card().wind_up + _card().wind_down + 0.15)
+	check(middle[1] > swings * 0.85 and middle[1] < swings * 1.2, "%.1f damage in five seconds, the swings' %.1f" % [middle[1], swings])
+
+
+func test_the_storm_reaches_all_round_its_patch_and_not_behind() -> void:
+	for at: Vector2 in [Vector2(18.0, 0.0), Vector2(66.0, 0.0), Vector2(28.0, 28.0), Vector2(28.0, -28.0)]:
+		check((_storm(["katana"], at, 1.0)[0] as int) > 0, "it hits a body at %s" % at)
+	check_equal(_storm(["katana"], Vector2(-30.0, 0.0), 2.0)[0], 0, "nor one behind")
+	check_equal(_storm(["katana"], Vector2(120.0, 0.0), 2.0)[0], 0, "nor one out of its reach")
+
+
+## One burst tears as much at a strong foe's meter as a wizard's swing did (2 damage, three times over).
+func test_a_burst_staggers_about_as_much_as_a_swing_did() -> void:
+	var arena := ArenaScript.new(root)
+	var hit: HitProfile = arena.install_cards(0, 0, ["katana"]).casts[0].group.spells[0].hit
+	var burst: float = hit.damage * hit.stagger * CarrierFlurry.CUTS
+	var swing: float = _card().base_damage * _card().wizard_stagger
+	check(burst >= swing and burst <= swing * 1.2, "a burst fills %.2f, a swing %.2f" % [burst, swing])
+	arena.free_all()
+
+
+func test_the_storm_nudges_and_keeps_a_foe_in_reach() -> void:
+	var arena := ArenaScript.new(root)
+	arena.pushable = true
+	var imp: Node2D = arena.add_imp(Vector2(26.0, 0.0))
+	arena.install_cards(0, 0, ["katana"])
+	arena.cast(0, 0)
+	arena.run(1.0)
+	check(imp.global_position.x > 32.0 and imp.global_position.x < 60.0, "one burst pushes it on, still in the patch (now %s)" % imp.global_position)
 	arena.free_all()

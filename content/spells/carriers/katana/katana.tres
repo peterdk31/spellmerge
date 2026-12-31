@@ -1,15 +1,41 @@
-[gd_resource type="Resource" script_class="CarrierCard" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="CarrierCard" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://core/base/carrier_card.gd" id="1_base"]
 [ext_resource type="Texture2D" path="res://content/spells/carriers/katana/icon@2x.svg" id="2_icon_2x"]
 [ext_resource type="Texture2D" path="res://content/spells/carriers/katana/icon.svg" id="2_icon"]
 [ext_resource type="Shader" path="res://content/spells/carriers/katana/katana.gdshader" id="9_look"]
+[ext_resource type="Shader" path="res://content/spells/carriers/katana/storm.gdshader" id="10_storm"]
+
+[sub_resource type="Resource" id="Resource_storm"]
+script = ExtResource("1_base")
+id = &"katana"
+display_name = "Katana"
+base_damage = 0.45
+mana_cost = 0.0
+wind_down = 0.2
+speed = 0.0
+lifetime = 0.4
+radius = 14.0
+shots = 1
+spread = 60.0
+carrier = &"flurry"
+ray_length = 78.0
+wizard_stagger = 3.0
+wind_up = 0.1
+knockback = 140.0
+staff_form = &"katana"
+staff_pose = Array[Dictionary]([{"phase": "wind", "at": 1.0, "turn": -46, "lift": 1, "push": 1, "glow": 0.6, "form": 1.0, "ease": "out", "mood": "angry"}, {"phase": "strike", "at": 0.08, "turn": 44, "push": 5, "stretch": 0.1, "glow": 1.0, "form": 1.0, "ease": "out"}, {"phase": "strike", "at": 0.2, "turn": 50, "push": 2, "glow": 0.7, "form": 1.0}, {"phase": "strike", "at": 0.28, "turn": -30, "push": 5, "stretch": 0.1, "glow": 1.0, "form": 1.0, "ease": "out"}, {"phase": "strike", "at": 0.4, "turn": -36, "push": 2, "glow": 0.7, "form": 1.0}, {"phase": "strike", "at": 0.48, "turn": 32, "push": 5, "stretch": 0.1, "glow": 1.0, "form": 1.0, "ease": "out"}, {"phase": "strike", "at": 0.6, "turn": 38, "push": 2, "glow": 0.7, "form": 1.0}, {"phase": "strike", "at": 0.68, "turn": -44, "push": 5, "stretch": 0.1, "glow": 1.0, "form": 1.0, "ease": "out"}, {"phase": "strike", "at": 0.8, "turn": -50, "push": 2, "glow": 0.7, "form": 1.0}, {"phase": "strike", "at": 0.88, "turn": 24, "push": 5, "stretch": 0.1, "glow": 1.0, "form": 1.0, "ease": "out"}, {"phase": "strike", "at": 1.0, "turn": 18, "push": 2, "glow": 0.6, "form": 1.0}, {"phase": "after", "at": 0.1, "turn": 8, "glow": 0.3, "form": 0.9}, {"phase": "after", "at": 0.3}])
+cast_cue = &"cast_katana"
+shown_cue = &"katana_cut"
+look_shader = ExtResource("10_storm")
+cast_sound = &"katana_storm_cut"
+hit_sound = &"katana_storm_hit"
 
 [resource]
 script = ExtResource("1_base")
 id = &"katana"
 display_name = "Katana"
-description = "Slashes everything in an arc in front of you."
+description = "Hold for fast, straight cuts right in front of you."
 complexity = 1
 foes_copy = 1
 themes = Array[StringName]([&"melee"])
@@ -34,6 +60,8 @@ knockback = 140.0
 staff_form = &"katana"
 staff_pose = Array[Dictionary]([{"phase": "wind", "at": 0.55, "turn": -92, "lift": 2, "push": -4, "stretch": -0.12, "glow": 0.35, "form": 0.75, "ease": "out", "mood": "angry"}, {"phase": "wind", "at": 1.0, "turn": -82.5, "lift": 1, "push": -2, "stretch": -0.06, "glow": 0.7, "shake": 0.4, "form": 1.0, "ease": "inout"}, {"phase": "strike", "at": 1.0, "turn": 82.5, "push": 5, "stretch": 0.22, "glow": 1.0, "form": 1.0}, {"phase": "after", "at": 0.04, "turn": 96, "push": 4, "stretch": 0.08, "glow": 0.6, "form": 1.0, "ease": "out"}, {"phase": "after", "at": 0.16, "turn": 78, "push": 1, "stretch": -0.05, "glow": 0.2, "form": 0.45}, {"phase": "after", "at": 0.38}])
 cast_cue = &"cast_katana"
+shown_cue = &"katana_cut"
 look_shader = ExtResource("9_look")
 cast_sound = &"katana_cast"
 hit_sound = &"katana_hit"
+wizard_move = SubResource("Resource_storm")

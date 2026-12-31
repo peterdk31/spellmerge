@@ -455,9 +455,8 @@ def polymorph() -> list[Part]:
 
 def katana() -> list[Part]:
     """A katana held point-up across the cell: a wrapped grip, a round guard and a long, gently
-    curved single-edged blade, its cut leaving a crescent of light behind it."""
-    arc = [(2.6 + 11.0 * math.sin(a), 13.4 - 11.0 * math.cos(a)) for a in [0.2 + i * 0.13 for i in range(10)]]
-    inner = [(2.6 + 9.4 * math.sin(a), 13.4 - 9.4 * math.cos(a)) for a in [0.2 + i * 0.13 for i in range(10)]][::-1]
+    curved single-edged blade, two straight cuts of light flashing across behind it."""
+    cuts = [[(1.0, 2.4), (8.6, 5.6), (15.2, 10.4), (7.8, 7.2)], [(8.6, 15.2), (10.8, 8.0), (11.2, 0.8), (9.0, 7.6)]]
     # The blade: from the guard to its point, its middle bending back toward its spine (up-left).
     start, end = (6.0, 10.0), (14.0, 2.2)
     length = math.hypot(end[0] - start[0], end[1] - start[1])
@@ -475,7 +474,7 @@ def katana() -> list[Part]:
         spine.append((cx + sx * half, cy + sy * half))
         edge.append((cx - sx * half * (1.0 - 2.0 * cut), cy - sy * half * (1.0 - 2.0 * cut)))
     return [
-        poly(arc + inner, bevel=0.4, material="Spark", seam=False),
+        *[poly(cut, bevel=0.4, material="Spark", seam=False) for cut in cuts],
         rod((1.4, 14.6), (5.0, 11.0), 1.0, material="Fire"),
         box(1.0, 14.0, 2.4, 15.4, bevel=0.3, material="Stone"),
         ball((5.6, 10.4), 1.7, 1.7, material="Stone"),

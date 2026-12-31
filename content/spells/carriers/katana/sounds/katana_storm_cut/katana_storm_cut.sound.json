@@ -1,0 +1,61 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.14,
+	"vary": {
+		"pitch": 0.09,
+		"time": 0.06,
+		"seed": 831
+	},
+	"layers": [
+		{
+			"name": "edge",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 2200,
+				"to": 7000
+			},
+			"last": 0.0007,
+			"gain": -9
+		},
+		{
+			"name": "air",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					3000
+				],
+				[
+					0.02,
+					2300
+				],
+				[
+					0.06,
+					1500
+				]
+			],
+			"wide": 0.4,
+			"env": {
+				"attack": 0.0015,
+				"decay": 0.07
+			}
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.08,
+		"mix": -20
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 250
+			}
+		]
+	},
+	"gain": -12,
+	"notes": "One of the ten cuts a second of the held Katana: a short, thin slice of air and nothing more, 5 dB under the Katana's one swing, its pitch wide between variants, so a long hold is a light flutter and never a hammering."
+}

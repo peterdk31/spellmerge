@@ -139,6 +139,7 @@ const REEL_CUE: StringName = &"reel"
 const PULL_GAP_STEPS: int = 6
 const KIND_RAY: StringName = &"ray"
 const KIND_SWING: StringName = &"swing"
+const KIND_CUT: StringName = &"cut"
 const KIND_BURST: StringName = &"burst"
 const KIND_REACTION: StringName = &"reaction"
 const KIND_STATUS: StringName = &"status"
@@ -156,6 +157,7 @@ const KIND_NAMES: Dictionary = {
 	KIND_SHOT: "Shot",
 	KIND_RAY: "Beam",
 	KIND_SWING: "Swing",
+	KIND_CUT: "Cut",
 	KIND_BURST: "Blast",
 	KIND_REACTION: "Reaction",
 	KIND_STATUS: "Burn",
@@ -625,10 +627,10 @@ func _on_hit_damage_asked(tag: int, shot: int, answer: HitDamage) -> void:
 	answer.damage = profile.damage * _power_of(tag, profile.own_harm)
 
 
-## A swing's block (the projectile manager's `impact_carrier` while it is sent, no shot of its own)
+## A blade's block (`Carrier.parries`; the projectile manager's `impact_carrier` while it is sent, no shot of its own)
 ## is a parry: its stop.
 func _on_shot_blocked(caster: int, _position: Vector2, _tag: int, shot: int) -> void:
-	if shot < 0 and projectiles != null and projectiles.impact_carrier == &"swing":
+	if shot < 0 and projectiles != null and Carriers.of(projectiles.impact_carrier).parries():
 		hit_stop.parried(caster)
 
 

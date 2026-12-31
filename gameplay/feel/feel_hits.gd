@@ -423,7 +423,7 @@ func _damage(caster: int, body: int, node: Node, hit_id: int, own: Color, amount
 		# A carrier's own hit (a shot, a ray, a sweep, a slam's wave) sounds as its card says; a
 		# reaction, a status and a heal keep their kind's.
 		if card != &"" and FeelScript.CARD_SOUND_KINDS.has(kind):
-			var card_sound: StringName = _card_sounds.sound_of(card, CardSoundsScript.Use.HIT)
+			var card_sound: StringName = _card_sounds.sound_of(card, CardSoundsScript.Use.HIT, _is_foe(caster))
 			if card_sound != &"":
 				sound = card_sound
 		# An actor that hit itself.
@@ -597,6 +597,12 @@ func _on_projectile_expired(caster: int, position: Vector2, _tag: int, shot: int
 	_job_cues.play_cue(cue, caster, position, heading, _expire_size(carrier_card), core, look, ActorsScript.NONE, shot if tag != 0 else -1, -1, tag)
 
 
+## Whether the actor `caster` is a foe, so its cards sound as a foe's (`CarrierCard.in_hands`).
+func _is_foe(caster: int) -> bool:
+	var table: ActorsView = feel._actor_view()
+	return table != null and caster != ActorsScript.NONE and table.team_of(caster) == ActorsScript.TEAM_ENEMIES
+
+
 ## The cue a shot of `carrier_card` goes off with as its life runs out: its card's `expire_cue`, else
 ## a bolt's (`bolt`) `expire`; none (&"") for any other.
 func _expire_cue(carrier_card: StringName, bolt: bool) -> StringName:
@@ -656,7 +662,7 @@ func _on_shot_blocked(caster: int, position: Vector2, _tag: int, shot: int, from
 		_job_cues.play_cue(FeelScript.SHIELD_BLOCK_CUE, caster, position, (position - from).normalized() if from.is_finite() and from != position else Vector2.ZERO)
 		feel._spectacle.shot_blocked(shot, position, seq, left)
 		return
-	if carrier != &"swing":
+	if not Carriers.of(carrier).parries():
 		return
 	_job_cues.play_cue(CueBase.PARRY_CUE, caster, position)
 

@@ -595,6 +595,18 @@ func hits_per_target(_lifetime: float) -> int:
 	return 1
 
 
+## How many small hits one cast of it lands on a body as one blow (a storm of cuts): the first carries the
+## cast's cards, the rest their damage alone (`CompiledSpell.bare_hit`), and what a card makes of the
+## damage is all of theirs together. 1 for one whose every hit is a blow of its own.
+func burst_hits() -> int:
+	return 1
+
+
+## Whether a shot it stops or turns is a parry (a blade's: Combat's stop, Feel's cue).
+func parries() -> bool:
+	return false
+
+
 ## Make `spell`'s size `factor` times what its cards made it, for a body of that spell scale (boss
 ## plan OB7, `Stats.spell_scale`, at compile time): its hit radius, how big it is drawn
 ## (`radius_scale`), as a `bigger` card's radius does, its blast's radius, and the rest of what its

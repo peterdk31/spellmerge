@@ -735,6 +735,23 @@ func test_a_run_begun_anew_meets_a_machine_on_its_way() -> void:
 		before_each()
 
 
+## The host's party went on for ten seconds in its next recording meanwhile: those ticks are to go too.
+func test_a_machine_is_there_only_with_the_recordings_that_wait() -> void:
+	_open_room()
+	for i in 60:
+		_host.fight.physics_step()
+	_client.fight.fight.bus.online_join_requested.emit(0, _host.play.code)
+	check(_until(func() -> bool: return _client.play.session is NetClient and (_client.play.session as NetClient)._arrival != null), "its state comes")
+	var client: NetClient = _client.play.session as NetClient
+	_host.fight.frames.restart(NetPlayScript.START, 0)
+	for i in 600:
+		_host.step()
+	check(_until(func() -> bool: return client.is_here()), "it comes there")
+	var replay: Replay = (_host.play.session as NetHost).replay
+	check_equal(client.replay.run_seed, replay.run_seed, "in the new recording")
+	check(replay.tick_count() - _client.fight.frames.play_tick() <= NetClient.FAR + 60, "and near the host (%d behind)" % (replay.tick_count() - _client.fight.frames.play_tick()))
+
+
 ## A friend gives up on the loading screen, at any point of the way: the party plays on, and the next may come.
 func test_a_friend_who_gives_up_on_the_way_leaves_the_party_playing() -> void:
 	var client: Callable = func() -> NetClient: return _client.play.session as NetClient

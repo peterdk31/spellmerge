@@ -219,6 +219,8 @@ var _asks: int = 0
 ## The host's recordings that follow the one played, in order (the run began anew): each is
 ## played once the one before is played out. And the headers taken.
 var _nexts: Array[Replay] = []
+## As `_host_had`, for each of them.
+var _nexts_had: PackedInt32Array = PackedInt32Array()
 var _headers: int = 0
 ## Catching up: the ticks a step runs now (0: not catching up), when its ticks began, and how
 ## many of them are still to step.
@@ -487,7 +489,7 @@ func come_in_share() -> float:
 		return _arrival.share() * 0.8
 	_came = maxf(_came, 0.8)
 	if not _here and _knows_behind and is_playing():
-		var left: float = float(_behind()) / float(maxi(maxi(replay.tick_count(), _host_had) - replay.first, 1))
+		var left: float = float(_behind()) / float(maxi(_behind() + frames.play_tick() - replay.first, 1))
 		_came = maxf(_came, 0.8 + 0.2 * (1.0 - left))
 	return _came if not _here else 1.0
 
@@ -545,9 +547,12 @@ func _look_here() -> void:
 			_say_ask(number)
 
 
-## How many ticks this machine has to go, those on their way too.
+## How many ticks this machine has to go, those on their way too, and those of the recordings that wait.
 func _behind() -> int:
-	return maxi(replay.tick_count(), _host_had) - frames.play_tick()
+	var ticks: int = maxi(replay.tick_count(), _host_had) - frames.play_tick()
+	for i in _nexts.size():
+		ticks += maxi(_nexts[i].tick_count(), _nexts_had[i])
+	return ticks
 
 
 ## Whether this machine, `behind` ticks behind, will not catch up in a bearable time.
@@ -726,6 +731,7 @@ func _take_header(message: NetMessage) -> String:
 		if _nexts.size() >= MAX_NEXTS:
 			return "%d recordings waiting" % _nexts.size()
 		_nexts.append(run)
+		_nexts_had.append(message.tick)
 		return ""
 	_host_had = message.tick
 	# The frames service refuses a run of another build or other content.
@@ -756,13 +762,15 @@ func _play_next() -> void:
 	if _nexts.is_empty() or not started or problem != "" or not frames.is_live() or frames.play_tick() < replay.tick_count():
 		return
 	var run: Replay = _nexts.pop_front()
+	var had: int = _nexts_had[0]
+	_nexts_had.remove_at(0)
 	feed.replay = run
 	if not frames.play_live(feed):
 		feed.replay = replay
 		_refuse("the host's next run is not this game's (its build is %s)" % run.build, OnlineWhy.OTHER_BUILD)
 		return
 	replay = run
-	_host_had = 0
+	_host_had = had
 	_headers += 1
 	checks = NetChecks.new(checks.every)
 	# The ticks are counted anew: the frames' tags and the presses timed start over.

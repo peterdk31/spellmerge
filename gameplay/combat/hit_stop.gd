@@ -45,6 +45,8 @@ const KIND_STOP: Dictionary[StringName, float] = {
 	&"shot": 1.0,
 	&"ray": 0.5,
 	&"swing": 1.25,
+	# Ten a second while its button is held: a stop each would hold its caster half the time.
+	&"cut": 0.0,
 	&"burst": 1.5,
 	&"reaction": 1.0,
 	&"status": 0.0,

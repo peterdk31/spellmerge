@@ -121,7 +121,7 @@ func _init(lookup: Callable) -> void:
 ## is wasted. `levels`: the cards' levels by slot (run loop RL6a, `CardLevels`: each card read at its
 ## level, its numbers scaled; empty, or a slot past it, the first level). `relics`: its holder's relics
 ## (run loop RL7a: their grafts and card changes; see the class doc). `foe`: its body is not on the wizards' side, so
-## its weapons have no `CarrierCard.wizard_reach` and `wizard_stagger`.
+## its weapons have no `CarrierCard.wizard_reach`, `wizard_stagger` or `wizard_move`.
 func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = [], foe: bool = false) -> CompiledStaff:
 	_spell_scale = spell_scale if spell_scale > 0.0 else 1.0
 	_foe = foe
@@ -157,6 +157,9 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 			if card == null:
 				unknown[slot] = true
 			else:
+				if card is CarrierCard:
+					# As its holder casts it; a staff that snips makes its own blow of the card's swing.
+					card = (card as CarrierCard).in_hands(_foe or _snips)
 				# Its numbers at its level (run loop RL6a), then as its holder's relics change them (RL7a):
 				# the card itself when neither does.
 				card = _changed(CardLevels.leveled(card, _level_of(slot)))
@@ -760,6 +763,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.carrier_card_id = carrier_card.id
 	spell.carrier_card_name = _name(carrier_card)
 	spell.lifetime = carrier_card.lifetime
+	spell.card_lifetime = carrier_card.lifetime
 	spell.ray_length = carrier_card.ray_length * (1.0 if _foe else carrier_card.wizard_reach)
 	spell.arc = carrier_card.arc
 	spell.wind_up = maxf(carrier_card.wind_up, 0.0)
@@ -946,8 +950,12 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 		spell.homing_range = carrier.homing_range(spell.ray_length, homing_reach)
 		# Past 180 degrees it would be bending back the other way: that is all the way round.
 		spell.homing_angle = minf(rad_to_deg(SpellLimits.INSTANT_HOMING_REACH / spell.homing_curve), 180.0)
+	# What a whole cast deals one body: of a burst of small hits (`Carrier.burst_hits`), all of them, so what a card
+	# makes of a hit's damage (a heal, a slam, a blast) is the cast's, given once.
+	var blows: float = float(maxi(on.burst_hits(), 1))
+	var whole: float = spell.damage * blows
 	if heals:
-		spell.hit.heal = maxi(roundi(spell.damage), 1)
+		spell.hit.heal = maxi(roundi(whole), 1)
 		# Heal only, whatever it hits (owner 2026-11-12): no damage, for friend or foe.
 		spell.hit.damage = 0.0
 	var barrier: float = spell.behaviour(ModifierBase.Behaviour.BARRIER)
@@ -957,16 +965,22 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	var heavy: float = spell.behaviour(ModifierBase.Behaviour.HEAVY)
 	if heavy > 0.0:
 		spell.hit.knockback *= heavy
-		spell.hit.slam = roundi(spell.damage * SpellLimits.SLAM_SHARE)
+		spell.hit.slam = roundi(whole * SpellLimits.SLAM_SHARE)
 	if spell.behaviour(ModifierBase.Behaviour.PLOW) > 0.0:
 		# What it carries, pinned against a wall, takes twice the hit (boss plan OB11, decision 10).
-		spell.hit.pin = maxi(roundi(spell.damage * SpellLimits.PIN_SHARE), 1)
+		spell.hit.pin = maxi(roundi(whole * SpellLimits.PIN_SHARE), 1)
 	if spell.behaviour(ModifierBase.Behaviour.ECHO) > 0.0:
 		spell.echo_hit = spell.hit.scaled(SpellLimits.ECHO_DAMAGE, 1.0)
+	if on.burst_hits() > 1:
+		spell.bare_hit = spell.hit.bared()
+		if spell.echo_hit != null:
+			spell.echo_bare_hit = spell.echo_hit.bared()
 	if spell.behaviour(ModifierBase.Behaviour.BLAST) > 0.0:
 		spell.blast_hit = blast_hit(spell.hit, carrier.blast_knockback(spell, spell.hit))
+		spell.blast_hit.damage *= blows
 		if spell.echo_hit != null:
 			spell.echo_blast_hit = blast_hit(spell.echo_hit, carrier.blast_knockback(spell, spell.echo_hit))
+			spell.echo_blast_hit.damage *= blows
 	var zap: float = spell.behaviour(ModifierBase.Behaviour.ZAP)
 	# An arc strikes with its post's hit, so what hits nothing itself (a field) is no post.
 	spell.fence_arcs = roundi(spell.behaviour(ModifierBase.Behaviour.FENCE)) if carrier.has(CarrierTraits.HIT) else 0

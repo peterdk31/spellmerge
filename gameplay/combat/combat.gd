@@ -139,6 +139,7 @@ const REEL_CUE: StringName = &"reel"
 const PULL_GAP_STEPS: int = 6
 const KIND_RAY: StringName = &"ray"
 const KIND_SWING: StringName = &"swing"
+const KIND_CUT: StringName = &"cut"
 const KIND_BURST: StringName = &"burst"
 const KIND_REACTION: StringName = &"reaction"
 const KIND_STATUS: StringName = &"status"
@@ -156,6 +157,7 @@ const KIND_NAMES: Dictionary = {
 	KIND_SHOT: "Shot",
 	KIND_RAY: "Beam",
 	KIND_SWING: "Swing",
+	KIND_CUT: "Cut",
 	KIND_BURST: "Blast",
 	KIND_REACTION: "Reaction",
 	KIND_STATUS: "Burn",

@@ -1,7 +1,7 @@
 {
 	"id": "katana_fire_arc",
-	"name": "Katana fire arc",
-	"does": "A slash that sets every enemy in front of you on fire.",
+	"name": "Burning storm",
+	"does": "A storm of burning cuts that sets every enemy in front of you on fire.",
 	"casts": [{"staff": 0, "cards": ["fire", "katana"]}],
 	"imps": [[16, -12], [20, 0], [16, 12], [-20, 0]],
 	"seconds": 1.0,

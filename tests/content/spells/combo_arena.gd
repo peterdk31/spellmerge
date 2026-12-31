@@ -275,14 +275,15 @@ func move_caster(player: int, at: Vector2) -> void:
 ## Builds `cards` (card ids, one per slot) into `player`'s staff `staff` on a plain staff with
 ## no delay or recharge of its own (staffs A6b; a `cooldown` after its cycle when asked: a staff slow
 ## enough that a carrier's staff animation plays at its card's pace, `StaffPoses.leave_rates`), and returns the compiled staff, so a test can
-## look at its casts and wasted cards. An empty staff is installed as no build.
-func install_cards(player: int, staff: int, cards: Array, cooldown: float = 0.0) -> CompiledStaff:
+## look at its casts and wasted cards. An empty staff is installed as no build. `foe`: its cards as a foe
+## holds them (`CarrierCard.in_hands`).
+func install_cards(player: int, staff: int, cards: Array, cooldown: float = 0.0, foe: bool = false) -> CompiledStaff:
 	var ids: Array[StringName] = []
 	for id: Variant in cards:
 		ids.append(StringName(str(id)))
 	var base: StaffBase = plain_staff(ids.size())
 	base.cooldown = cooldown
-	var compiled: CompiledStaff = spells.compile_staff(ids, base)
+	var compiled: CompiledStaff = spells.compile_staff(ids, base, 1.0, -1, PackedInt32Array(), [] as Array[RelicBase], foe)
 	spells.install_staff(player, staff, compiled)
 	return compiled
 

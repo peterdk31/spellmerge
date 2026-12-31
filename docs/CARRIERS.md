@@ -28,8 +28,8 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, burrow, black hole, wisps, lob, saw, thunderbolt, bell |
 | `MOVEMENT` | It moves its caster. | dash, teleport, leap, burrow |
 | `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
-| `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or hammers, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, hammer, javelin, whip, flail, claws, chakram, spray, dash, teleport, leap |
-| `REPEATING` | Held, it is cast anew each time it is over. | swing, flail, claws, chakram, spray, pulse, lob, thunderbolt |
+| `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or hammers, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, flurry, hammer, javelin, whip, flail, claws, chakram, spray, dash, teleport, leap |
+| `REPEATING` | Held, it is cast anew each time it is over. | swing, flurry, flail, claws, chakram, spray, pulse, lob, thunderbolt |
 | `GRANTS` | It grants its cards to the shots it lets go (docs/milestones/field.md); its own shot wears none of them but Growth (`SpellLaunches`). | field |
 | `MINION` | It makes a body of its own that stays and acts for its caster. | none of the carrier cards: the Totem's (`Totem`, which the runtime makes beside them) |
 | `GATE` | It opens a way through the world that shots and bodies take. | portal |
@@ -1005,7 +1005,7 @@ Rocket, Swap and Polymorph keep their own looks at any size; an enemy's biggest 
 
 | Carrier | Drawn bigger by | Hits bigger by | Before (2026-12-18) |
 |---|---|---|---|
-| Katana, Scythe | staff form (`radius_scale`), swing trail at its reach | reach (`ray_length`) and radius | reach not scaled: drawn bigger, struck no further. Fixed: `scale_reach` |
+| Katana (in a wizard's hands: its cuts' length and thickness, `flurry`), Scythe | staff form (`radius_scale`), swing trail at its reach | reach (`ray_length`) and radius | reach not scaled: drawn bigger, struck no further. Fixed: `scale_reach` |
 | Hammer | hammer (`radius_scale`), its handle as much longer as it strikes further out, its impact cue (`face_reach`) | impact `ray_length` out, its head's striking end (`CarrierHammer.face_reach`, `radius_scale`) | impact distance not scaled. Fixed: `scale_reach` (the whole blow grows round the hand); then the caster was moved out to it, now the handle grows (below) |
 | Javelin | spear (`radius_scale`) as much longer, its point on the strike point | thrust `ray_length`, line half-width `radius` | reach not scaled. Fixed: `scale_reach`; then the caster lunged out to it, now the spear grows (below) |
 | Whip | lash drawn out to its strike point (`ray_length`) | lash `ray_length`, line `radius` | reach not scaled (the lash grew no longer). Fixed: `scale_reach` |
@@ -1198,6 +1198,31 @@ first cast of an actor turns from its aim's up side. Each rake leaves its claw m
 2026-12-17: "Add claw-mark trails"): three thin parallel slashes along its arc that fade fast, drawn
 by its card's `look_shader` (`claws.gdshader`) as a swing trail is, a row a rake in that shader's
 batch (`CarrierClaws.read_view`, through `SpellsView.rakes`, into Feel's `swing_trails.gd`).
+
+## Flurry: a storm of straight cuts
+
+**A card can be another move in a wizard's hands** (`CarrierCard.wizard_move`; the owner, 2026-12-31, docs/milestones/weapon-moves.md):
+a whole carrier card of its own, written in the card's `.tres`, that `StaffCompiler.compile` takes in its place for a
+wizard's staff, their souls' and copies' too (`CarrierCard.in_hands`). It is the same card to the player: the same id,
+name and cues (`move_problems`, checked by the validator), and its text, icon and place in the pools are the outer card's.
+A foe with the card, one that copies it, and a staff that snips, have the outer card as it is.
+
+The **Katana** is the first (`content/spells/carriers/katana/`): a `swing` for a foe, and for a wizard a `flurry`
+(`flurry.gd`, `CarrierFlurry`; the owner: "Hold the button and fast, straight cuts flash right in front of you, ten a second,
+while you walk at full speed into the crowd."), with the swing's tags (`HIT`, `DURATION`, `REPEATING`, `GUARD`, `ATTACHED`), so
+every card does on it what it does on a swing. One cast is a burst of `CUTS` (5) cuts. Each is a straight line as thick as
+the card's `radius`, there at once, over a round patch that touches the hand and ends `ray_length` out along the live
+aim; five of a burst lie 36° apart all round, and each burst stands a golden share of that past the last (by the row's
+number: no die, no clock), so nothing repeats. A burst lasts until its staff's next cast could leave (`_span`), so
+a held button keeps one beat with no seam; a slow staff's (past `STRETCH_MOST`) keeps its own pace and rests. A longer life (Slow) is a longer burst: held they overlap, and it goes on after the button is let go.
+
+**A burst is one blow to each body** (`Carrier.burst_hits`): the first cut to land on it is the cast's hit, with its
+infusions, `on hit`, push and all; the later ones are its damage alone (`HitProfile.bare`, `CompiledSpell.bare_hit`: no push, as a push fills the
+stagger meter too). What a card makes of a hit's damage (a heal, a slam, a blast) is the whole burst's. Its shots
+(`plus_two`) are patches side by side, a Nova's one on each of eight sides; Shield and Deflect guard the patch at each cut; `blast` and
+`on expire` happen in the middle of the patch as the burst ends; an echo keeps the first burst's way and goes with its caster.
+Its cuts are drawn by its card's `look_shader` (`storm.gdshader`), a row a cut in Feel's swing trails (`read_view`, through
+`SpellsView.cuts`); a cut's hit kind, `cut`, neither stops nor much shakes the game, since ten land a second.
 
 ## Chakram: a ring blade thrown and caught
 

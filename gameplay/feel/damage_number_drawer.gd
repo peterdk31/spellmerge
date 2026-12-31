@@ -16,6 +16,8 @@ extends Node2D
 ## long as it said, fading out, in whole pixels. Numbers one after the other start in three lanes
 ## (LANES: to the side and a line up from the one before), so the hits of one moment (a multicast)
 ## stay apart.
+## A body's hits of less than SMALL that come one upon another (the Katana's storm, ten a second) are one
+## number that counts up, a new one every JOIN seconds, not a heap of 0.4s.
 ## Its colour says what kind of hit it was: the element's own colour (`ElementBase.tint`, read once
 ## per element from the registry), white for a plain hit, HEAL_COLOR for a heal; a hit that took
 ## nothing (`spared`) is dim and struck through. A hit a ward took whole (`NUMBER_WARDED`, run loop
@@ -42,6 +44,11 @@ const OUTLINE: int = 3
 const OUTLINE_COLOR: Color = Color(0.078, 0.071, 0.122, 1.0)
 ## The colours of a plain hit and of a heal (docs/STYLE.md; the heal cue's green).
 const PLAIN_COLOR: Color = Color.WHITE
+## A hit under SMALL is added to its body's number of the same look not JOIN seconds old, if it was one
+## of these too (`_joined`), looked for at most ROOM_BACK numbers back.
+const SMALL: float = 1.0
+const JOIN: float = 0.3
+const NOBODY: int = -1000000
 const HEAL_COLOR: Color = Color(0.42, 0.89, 0.42, 1.0)
 ## How bright a hit that took nothing shows.
 const SPARED_ALPHA: float = 0.7
@@ -94,6 +101,10 @@ var _rise: PackedFloat32Array = PackedFloat32Array()
 var _font_size: PackedInt32Array = PackedInt32Array()
 var _start: PackedVector2Array = PackedVector2Array()
 var _amount: PackedFloat32Array = PackedFloat32Array()
+## Whose number of small hits a slot's is (NOBODY: not one), and its element and kind (`_joined`).
+var _whose: PackedInt32Array = PackedInt32Array()
+var _element: Array[StringName] = []
+var _kind: Array[StringName] = []
 var _colour: PackedColorArray = PackedColorArray()
 ## 1 for a number that took nothing (struck through).
 var _spared: PackedByteArray = PackedByteArray()
@@ -138,6 +149,10 @@ func _ready() -> void:
 	_font_size.resize(SLOTS)
 	_start.resize(SLOTS)
 	_amount.resize(SLOTS)
+	_whose.resize(SLOTS)
+	_whose.fill(NOBODY)
+	_element.resize(SLOTS)
+	_kind.resize(SLOTS)
 	_colour.resize(SLOTS)
 	_spared.resize(SLOTS)
 	_warded.resize(SLOTS)
@@ -167,12 +182,17 @@ func set_shown(on: bool) -> void:
 
 ## A hit's number (`damage_number_shown`; see the bus for each value). It takes the next slot, the
 ## oldest number when every slot shows one.
-func show_number(_actor: int, position: Vector2, amount: float, element: StringName, kind: StringName, rise: float, seconds: float, size: float) -> void:
+func show_number(actor: int, position: Vector2, amount: float, element: StringName, kind: StringName, rise: float, seconds: float, size: float) -> void:
 	var warded: bool = kind == EventsScript.NUMBER_WARDED
 	if not shown or (amount <= 0.0 and not warded) or seconds <= 0.0:
 		return
+	if amount < SMALL and _joined(actor, amount, element, kind):
+		return
 	var slot: int = _next
 	_next = (_next + 1) % SLOTS
+	_whose[slot] = actor if amount < SMALL and not warded else NOBODY
+	_element[slot] = element
+	_kind[slot] = kind
 	if _left[slot] <= 0.0:
 		_live += 1
 	_left[slot] = seconds
@@ -195,6 +215,22 @@ func show_number(_actor: int, position: Vector2, amount: float, element: StringN
 	_warded[slot] = 1 if warded else 0
 	_new[slot] = 1
 	_fresh = true
+
+
+## Adds a small hit of `amount` on `actor` to that body's number of small hits, while it is new: false when
+## there is none to add it to.
+func _joined(actor: int, amount: float, element: StringName, kind: StringName) -> bool:
+	for back in range(1, ROOM_BACK + 1):
+		var slot: int = posmod(_next - back, SLOTS)
+		if _left[slot] <= 0.0 or _whose[slot] != actor or _element[slot] != element or _kind[slot] != kind:
+			continue
+		if _seconds[slot] - _left[slot] >= JOIN:
+			return false
+		_amount[slot] += amount
+		_new[slot] = 1
+		_fresh = true
+		return true
+	return false
 
 
 ## The font size of text `size` times the plain one.

@@ -35,6 +35,8 @@ var speed: float = 0.0
 ## what moves with no `speed` of its own (a beam going round its caster, `Orbit.sweep_of`).
 var speed_scale: float = 1.0
 var lifetime: float = 1.0
+## Its carrier card's own `lifetime`, before the cards on it: how many times as long it lasts is `lifetime` over this.
+var card_lifetime: float = 1.0
 var radius: float = 4.0
 ## How many times its cards grew its `radius` (the modifiers' `radius_mult`, multiplied: 1 for
 ## none, 1.6 with a bigger card), for a look that draws its carrier bigger as it grows.
@@ -130,6 +132,11 @@ var hit: HitProfile = null
 ## What an echo's second firing does: the whole hit at ECHO_DAMAGE (heal, slam, every status
 ## and the kind kept). Null without an `echo` modifier.
 var echo_hit: HitProfile = null
+## What the later hits of one cast on one body do, for a carrier whose cast is a burst of small hits
+## (`Carrier.burst_hits`): `hit` and `echo_hit` with nothing but their damage and a share of their push
+## (`HitProfile.bared`), so the cast's cards go off once a body. Null for every other.
+var bare_hit: HitProfile = null
+var echo_bare_hit: HitProfile = null
 ## What a `blast`'s strikes do: the carrier's hit (and its echo's), as `burst` (`StaffCompiler.blast_hit`),
 ## so an explosion feels like one whatever set it off. Null without a blast.
 var blast_hit: HitProfile = null

@@ -28,9 +28,9 @@ const _DOWN: int = 2
 const MAX_BYTES: int = 1 + Replay.MAX_BUILD + 8 + 1 + SPOTS * (3 + 2 + 8 + MAX_STAFFS * (1 + MAX_NAME))
 
 ## What a player on another machine does here (`online_party_acted`, `online_party_act_requested`): it presses to join,
-## looks at a wizard, picks one (both name it, so the one meant is taken or none), starts, goes back a step, is off
-## its spot. GONE is net's own word: its whole machine is gone, never sent by one.
-enum Act { JOIN, LOOK, PICK, START, BACK, LEAVE, GONE }
+## looks at a wizard, picks one (both name it, so the one meant is taken or none), goes back a step, is off
+## its spot. Starting is not among them: only the host's own players start. GONE is net's own word: its whole machine is gone, never sent by one.
+enum Act { JOIN, LOOK, PICK, BACK, LEAVE, GONE }
 
 ## The version of the game and a hash of its content (net/ fills them in).
 var build: String = ""

@@ -7,7 +7,7 @@ extends Control
 ## A device joins by its press to join (`InputManager`), each spot a seat; its seat then moves its spot alone. Left and
 ## right scroll, A picks, B goes back a step. Who chose the save has joined already; with one saved wizard it is
 ## picked too, so one press starts. With no run in the save there is nothing to pick: each spot has a new wizard in its
-## seat's colour. Once every player has picked, any of them starts: the devices take their
+## seat's colour. Once every player has picked, any of them starts (online the host's own only): the devices take their
 ## wizards' seats (`InputManager.take_seats`) and `started` tells who asked, by the new seat.
 ##
 ## Under the spots, the online button (Y; R) opens the party to others and shows the code they join by (docs/milestones/
@@ -312,7 +312,8 @@ func _poll(seat: int, delta: float) -> bool:
 		return changed
 	UiSounds.send(events, UiSounds.CHOOSE)
 	if choice.has_picked(seat):
-		return _do(seat, PartyTold.Act.START) or changed
+		_start(seat)
+		return changed
 	return _do(seat, PartyTold.Act.PICK, _spots[seat].picker.choice()) or changed
 
 
@@ -327,10 +328,6 @@ func _do(seat: int, what: PartyTold.Act, wizard: int = 0) -> bool:
 			_spots[seat].picker.go_to(wizard)
 		PartyTold.Act.PICK:
 			return choice.pick(seat, wizard)
-		PartyTold.Act.START:
-			if choice.has_picked(seat) and _may_start(seat):
-				_start(seat)
-			return false
 		PartyTold.Act.BACK:
 			choice.back(seat)
 		PartyTold.Act.LEAVE:
@@ -425,13 +422,15 @@ func _go_back(seat: int) -> bool:
 	return _do(seat, PartyTold.Act.BACK)
 
 
-## Whether seat `seat`'s player may start the party now. The host's own never wait for a friend's machine: who still
-## chooses there comes in after, as into any run.
+## Whether seat `seat`'s player may start the party now: only the host's own ever do, or anybody with the code could
+## start somebody else's game. They never wait for a friend's machine: who still chooses there comes in after, as into
+## any run.
 func _may_start(seat: int) -> bool:
+	if _guest or not _is_here(seat):
+		return false
 	var friends: int = 0
-	if not _guest and _is_here(seat):
-		for other in SEATS:
-			friends |= 0 if _is_here(other) else 1 << other
+	for other in SEATS:
+		friends |= 0 if _is_here(other) else 1 << other
 	return choice.can_start(friends)
 
 
@@ -526,7 +525,7 @@ func _entries(seat: int) -> Array[Dictionary]:
 		return [ActionRowScript.entry(PICK, "Pick"), ActionRowScript.entry(BACK, "Leave")]
 	if _may_start(seat):
 		return [ActionRowScript.entry(PICK, "", ActionRowScript.Icon.NONE, &"", "Start", HudArt.GOLD), ActionRowScript.entry(BACK, "Back")]
-	return [ActionRowScript.entry(BACK, "Back"), ActionRowScript.entry(&"", "Waiting for the others")]
+	return [ActionRowScript.entry(BACK, "Back"), ActionRowScript.entry(&"", "Waiting for the host" if _guest else "Waiting for the others")]
 
 
 ## Escape is the keyboard's Back, as in every menu. A friend's machine leaves the game by it once none of

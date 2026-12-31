@@ -139,6 +139,11 @@ func _friend(host: Table, pad: int) -> Table:
 	return friend
 
 
+## The words of the row under spot `spot`.
+func _words(side: Table, spot: int) -> Array:
+	return side.party.spot(spot).row.entries().map(func(entry: Dictionary) -> String: return String(entry.get(&"verb", "")) + String(entry.get(&"lead", "")))
+
+
 ## The game begins on the host, and every friend's machine comes in.
 func _begin(host: Table) -> void:
 	host.party.events.hub_changed.emit(true)
@@ -176,7 +181,11 @@ func test_four_spots_over_three_machines() -> void:
 	_steps(4)
 	one.press(3, JOY_BUTTON_A)
 	_steps(4)
-	check_equal(host.started, [2], "a friend started: its wizard's seat")
+	check_equal(host.started, [], "no friend starts the host's game")
+	check(_words(one, 1).has("Waiting for the host"), "it is told what it waits for (%s)" % [_words(one, 1)])
+	host.press(7, JOY_BUTTON_A)
+	_steps(4)
+	check_equal(host.started, [0], "the host does")
 	check_equal([one.started, two.started], [[], []], "only the host's game begins")
 	check_equal(range(4).map(func(seat: int) -> bool: return host.machine.fight.input.is_joined(seat)), [true, true, true, true], "all four have their seats from the first tick")
 	check_equal(host.machine.fight.input.device_of(0), 7, "the host's own pad its wizard's")
@@ -307,7 +316,45 @@ func test_the_host_starts_without_a_friend_who_does_not_choose() -> void:
 	check(host.machine.fight.input.is_joined(1) and one.machine.fight.input.device_of(1) == 3, "and it is in after, at its pad")
 
 
-## Friends start only a party that is ready; the host may send them away by closing the room.
+## Whoever has the code has not the game: a friend in a new one, with nothing to pick, starts nothing.
+func test_a_friend_never_starts_a_new_game() -> void:
+	var host: Table = _host([])
+	var one: Table = _friend(host, 3)
+	for i in 3:
+		one.press(3, JOY_BUTTON_A)
+		_steps(4)
+	check_equal([host.started, host.party.visible], [[], true], "the host's players are still there")
+	check(_words(one, 1).has("Waiting for the host"), "and the friend is told so")
+
+
+## The host stood for a while: a friend's held stick has said more looks than are kept waiting.
+func test_a_friend_that_scrolls_while_the_host_stands_stays() -> void:
+	var host: Table = _host([0, 1, 2])
+	var one: Table = _friend(host, 3)
+	var client: NetClient = one.machine.play.session as NetClient
+	for i in NetGuest.MAX_ACTS + 10:
+		client.act_on(1, PartyTold.Act.LOOK, i % 3)
+	_steps(4)
+	check(one.party.visible and host.shows()[1] == SpotScript.Shows.CHOOSING, "it is still there")
+	check_equal(host.party.spot(1).picker.choice(), (NetGuest.MAX_ACTS + 9) % 3, "at the one it looked at last")
+
+
+## Its gamepad was pulled out between the party's start and its arrival: the game waits for it, as in play.
+func test_a_pad_unplugged_on_the_way_in_is_waited_for() -> void:
+	var host: Table = _host([])
+	var one: Table = _friend(host, 3)
+	host.press(7, JOY_BUTTON_A)
+	_steps(6)
+	var input: InputManagerScript = one.machine.fight.input
+	check_equal(input.player_of(3), NONE_SEATED, "on no seat while it comes")
+	input._on_joy_connection_changed(3, false)
+	_begin(host)
+	check_equal([input.device_of(1), input.is_waiting(1)], [3, true], "its seat waits")
+	input._on_joy_connection_changed(3, true)
+	check(not input.is_waiting(1), "until it is back")
+
+
+## The host may send the friends away by closing the room.
 func test_a_friend_starts_nobody_unready_and_the_closed_room_sends_it_away() -> void:
 	var host: Table = _host([0, 1])
 	var one: Table = _friend(host, 3)

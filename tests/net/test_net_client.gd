@@ -410,7 +410,7 @@ func test_a_delay_given_is_never_moved() -> void:
 func test_the_ticks_a_header_tells_of_are_to_go_before_they_come() -> void:
 	_far.send(NetMessage.of_header(_run.header_bytes(), 500))
 	_step()
-	check_equal(_client._behind(), 500, "none has come, and it is behind by them all")
+	check_equal(_client.behind(), 500, "none has come, and it is behind by them all")
 	after_each()
 	before_each()
 	_far.send(NetMessage.of_header(_run.header_bytes(), 2))
@@ -418,7 +418,7 @@ func test_the_ticks_a_header_tells_of_are_to_go_before_they_come() -> void:
 		_far.send(NetMessage.of_tick(tick, PackedByteArray([0])))
 	_far.send(NetMessage.of_header(_run.header_bytes(), 300))
 	_client.pump()
-	check_equal(_client._behind(), 302, "and by those of the recording after it")
+	check_equal(_client.behind(), 302, "and by those of the recording after it")
 
 
 func test_a_header_of_another_game_is_refused() -> void:

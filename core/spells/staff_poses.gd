@@ -10,7 +10,7 @@ extends RefCounted
 ## Not state: memos of what the state says (the pose worked out last, `_pose_out*`, and which
 ## animations are over, `_pose_ended`), cleared wherever the state they follow is written and after a
 ## restore (`rebuild_derived`).
-const DERIVED: Array[StringName] = [&"_pose_out", &"_pose_out_mood", &"_pose_out_actor", &"_pose_out_clock", &"_pose_ended", &"look_rows", &"_look_state", &"_looks_open", &"_one_look", &"looks_native", &"_pose_edits", &"_leaving_actor", &"_leaving_gap", &"_begun"]
+const DERIVED: Array[StringName] = [&"_pose_out", &"_pose_out_mood", &"_pose_out_actor", &"_pose_out_clock", &"_pose_ended", &"look_rows", &"_look_state", &"_looks_open", &"_one_look", &"looks_native", &"_pose_edits", &"_leaving_actor", &"_leaving_gap", &"_leaving_wind", &"_begun"]
 
 ## actor -> its body's last staff animation (`staff_pose`): when it began (INF for none), the
 ## carrier's wind-up and strike in seconds (its strike ends early when its last shot does: the tag
@@ -90,6 +90,7 @@ var kit: CarrierKit = null
 ## `CompiledCast.delay`; INF while none leaves).
 var _leaving_actor: int = -1
 var _leaving_gap: float = INF
+var _leaving_wind: float = 0.0
 ## The most times faster than their keys an animation's `after` keys play (`rates_for`): past it, its
 ## strike is shortened too, where it follows the animation, else the rest is cut short (eased, as any
 ## new cast does); and the most times faster a strike plays.
@@ -196,13 +197,14 @@ static func strike_of(carrier: Carrier, spell: CompiledSpell, lifetime: float) -
 	return maxf(lifetime, 0.0) if carrier.holds_staff() and not Orbit.orbits_on(spell, carrier) else 0.0
 
 
-## The cast of `actor` leaving now is followed by `gap` seconds before its staff may cast again
-## (`SpellCasts`, round its carriers' launch; -1 and INF once they have): what `leave_rates` reads.
-## Returns what it was, to be put back (a cast made while another leaves).
-func leaving(actor: int, gap: float) -> Vector2:
-	var was: Vector2 = Vector2(float(_leaving_actor), _leaving_gap)
+## The cast of `actor` leaving now is followed by `gap` seconds before its staff may cast again, and `wind` more of
+## wind-up before that one leaves (`SpellCasts`, round its carriers' launch; -1 and INF once they have): what
+## `leave_rates` and `leaving_period` read. Returns what they were, to be put back (a cast made while another leaves).
+func leaving(actor: int, gap: float, wind: float) -> Vector3:
+	var was: Vector3 = Vector3(float(_leaving_actor), _leaving_gap, _leaving_wind)
 	_leaving_actor = actor
 	_leaving_gap = gap
+	_leaving_wind = wind
 	return was
 
 
@@ -210,6 +212,12 @@ func leaving(actor: int, gap: float) -> Vector2:
 ## when no cast of its leaves now (a payload, a point's cast).
 func leaving_gap(actor: int) -> float:
 	return _leaving_gap if actor >= 0 and actor == _leaving_actor else INF
+
+
+## The seconds from the cast leaving now to the next like it of `actor`'s staff, its button held: `leaving_gap` and the
+## wind-up after it.
+func leaving_period(actor: int) -> float:
+	return leaving_gap(actor) + _leaving_wind
 
 
 ## How many times faster than its keys `spell`'s animation plays on `actor`'s staff from its cast

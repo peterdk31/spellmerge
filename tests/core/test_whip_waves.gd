@@ -262,3 +262,76 @@ func test_the_rope_is_drawn_through_the_points_it_strikes_at() -> void:
 				check_equal(_view.points[r * RopeView.POINTS + n], waves._point(head, waves.length_of(head) * n / (RopeView.POINTS - 1)), "rope %d, point %d" % [r, n]))
 	check_equal(_view.ropes, 3, "three ropes")
 	arena.free_all()
+
+
+func test_waves_piled_up_strike_as_far_out_as_they_are_drawn() -> void:
+	# Casts closer together than a wave is long (a Burst's, a payload's) add up on one rope.
+	var arena := ArenaScript.new(root)
+	arena.install_cards(0, 0, ["spiral", "whip"])
+	arena.cast(0, 0)
+	arena.run(0.4)
+	var waves: CarrierWhipWaves = _waves(arena)
+	var spell: CompiledSpell = waves._ww_spell[0]
+	var tag: int = waves._ww_tag[0]
+	waves.end_actor(0)
+	var off: float = CarrierWhipWaves.height(spell) * 2.2
+	var imp: Node2D = arena.add_imp(Vector2(110.0, -off))
+	for n in 4:
+		waves.start(spell, tag, 0, Vector2.ZERO, Vector2.RIGHT, 0, -1, null, SpellRuntime.CASTER_POINT, 0, false)
+		arena.run(0.08)
+	check_equal(_read(arena).ropes, 1, "one rope")
+	var highest: float = 0.0
+	for n in 90:
+		arena.run(FRAME)
+		_read(arena)
+		for p in _view.ropes * RopeView.POINTS:
+			highest = minf(highest, _view.points[p].y)
+	check(highest < -off, "drawn out to it: %.1f of %.1f" % [highest, -off])
+	check(arena.lost(imp) > 0, "and it is struck")
+	arena.free_all()
+
+
+func test_rope_a_wave_has_run_off_strikes_nobody() -> void:
+	var arena := ArenaScript.new(root)
+	arena.install_cards(0, 0, ["spiral", "whip"])
+	arena.cast(0, 0)
+	arena.run(0.26 + CarrierWhipWaves.PACE * 1.5 + 0.35)
+	check_equal(_read(arena).ropes, 1, "the wave is still on its way out")
+	var late: Node2D = arena.add_imp(Vector2(30.0, 0.0))
+	arena.run(1.5)
+	check_equal(arena.lost(late), 0, "one who walks in behind it")
+	arena.free_all()
+
+
+func test_it_cracks_at_a_wall_as_the_wave_gets_there() -> void:
+	var arena := ArenaScript.new(root)
+	arena.add_wall(Rect2(44.0, -200.0, 8.0, 400.0))
+	arena.install_cards(0, 0, ["spiral", "whip"])
+	arena.cast(0, 0)
+	var waves: CarrierWhipWaves = _waves(arena)
+	var took: float = 0.0
+	while took < 3.0 and not (waves.on(0) and waves.cracked_at(0).is_finite()):
+		arena.run(FRAME)
+		took += FRAME
+	check(took < 0.26 + CarrierWhipWaves.PACE_MOST * CarrierWhipWaves.CRACK_AT + 0.3, "after %.2f s" % took)
+	arena.free_all()
+
+
+func test_a_wave_lasts_from_one_cast_to_the_next_and_an_echos_as_long() -> void:
+	var arena := ArenaScript.new(root)
+	var staff: StaffBase = ArenaScript.plain_staff(3)
+	staff.wind_up = 0.2
+	staff.cooldown = 0.1
+	var ids: Array[StringName] = [&"echo", &"spiral", &"whip"]
+	var built: CompiledStaff = arena.spells.compile_staff(ids, staff)
+	arena.spells.install_staff(0, 0, built)
+	_hold(arena, 2.5)
+	var waves: CarrierWhipWaves = _waves(arena)
+	var echoes: int = 0
+	for at in waves._ww_on.size():
+		if waves._ww_on[at] != 0:
+			var period: float = clampf(built.casts[0].delay + built.casts[0].wind_up, CarrierWhipWaves.PACE_LEAST, CarrierWhipWaves.PACE_MOST)
+			check(absf(waves._ww_pace[at] - period) < 0.001, "wave %d takes %.3f s of %.3f" % [at, waves._ww_pace[at], period])
+			echoes += waves._ww_echoed[at]
+	check(echoes > 0, "echoes among them")
+	arena.free_all()

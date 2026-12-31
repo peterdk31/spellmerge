@@ -1119,7 +1119,7 @@ should work with the spiral card"). A **foe's** Whip stays the lash, and Spiral 
 Its lash is a rope five tiles long (`REACH`: 5/3 of the plain lash's three; a wave and a half fits on it), and each cast sends
 one wave down it, from the hand to its end. Whoever the wave passes is struck, once a wave, and thrown to the side the rope
 moves to there, in place of the pull. The rope as drawn is what strikes: one curve (`CarrierWhipWaves._point`) is both. Held,
-the hand takes as long over a wave as its staff takes between two casts, so each wave begins where the last ends, on the rope
+the hand takes as long over a wave as its staff takes from one cast to the next (0.3 s to 1 s), so each wave begins where the last ends, on the rope
 that is out; a wave fades in and out over half of itself, so two in a row add up to one even wave. Its rope turns with its
 caster's aim, ends short of a wall, and is drawn in once its last wave has run off it. As a wave's last crest leaves the end it
 cracks there: its cue, its `blast` and its `on expire`, and a bell along its line rings.

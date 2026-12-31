@@ -1,8 +1,9 @@
 class_name CarrierWhipWaves
 extends Carrier
-## What a wizard's whip becomes with Spiral on it (`CarrierWhip.with_cards`), a carrier no card names: a whip that weaves (Spiral on it; the owner, 2026-12-31, of the moving mockup "waves down a rope": "that is just how
-## the whip should work with the spiral card"): its lash is a long rope, and each cast sends one wave down it, from the
-## hand to its end. Whoever the wave passes is struck, once a wave, and thrown to the side it moves to.
+## What a wizard's whip becomes with Spiral on it (`CarrierWhip.with_cards`), a carrier no card names (the owner,
+## 2026-12-31, of the moving mockup "waves down a rope": "that is just how the whip should work with the spiral card"):
+## its lash is a long rope, and each cast sends one wave down it, from the hand to its end. Whoever the wave passes is
+## struck, once a wave, and thrown to the side it moves to.
 ##
 ## Each row is one wave. Casts that follow on (the button held) join the rope that is out: the hand takes as long over a
 ## wave as its staff takes between two casts (`_pace_of`), so one wave begins where the last ends, with no seam. The
@@ -29,7 +30,7 @@ const OUTWARD: float = 0.35
 ## How fast a wave runs down the rope (pixels a second) at its card's speed.
 const SPEED: float = 200.0
 ## Seconds the hand takes over a wave: the time to its staff's next cast, within these; `lifetime` where there is none
-## to fit (a payload, an echo).
+## to fit (a payload), and an echo's as long as its cast's.
 const PACE_LEAST: float = 0.3
 const PACE_MOST: float = 1.0
 const PACE: float = 0.6
@@ -53,9 +54,6 @@ const JOIN: float = 0.38
 const JOIN_NEAR: float = 4.0
 ## Pixels along the rope between the places a body is measured at.
 const STRIDE: float = 3.0
-## The most two waves in a row come to together, as a share of one's height (0.5 of the first's going and the next's
-## coming are never both at a crest), with room to spare: what is looked for as near as this.
-const WAVES_HIGH: float = 1.5
 ## A body is struck from at least this far off its middle, so the push is the way meant.
 const PUSH_SIDE: float = 4.0
 ## Pieces of rope a shield or a deflect guards along.
@@ -251,6 +249,16 @@ func offset(head: int, x: float, ago: float = 0.0) -> float:
 	return sum
 
 
+## The furthest to the side that rope can be: all its waves at their crests in one place (casts close together pile up).
+func _widest(head: int) -> float:
+	var sum: float = 0.0
+	var at: int = head
+	while at >= 0:
+		sum += height(_ww_spell[at])
+		at = _ww_before[at]
+	return sum
+
+
 ## Where that rope is, `x` pixels along it: beside its line, no further than a wall.
 func _point(head: int, x: float) -> Vector2:
 	var dir: Vector2 = _ww_dir[head]
@@ -310,13 +318,13 @@ func length_of(head: int) -> float:
 	return minf(out, _ww_clear[head])
 
 
-## The stretch of its rope that is wave `at`'s (from x to y along it): from where the next one begins, or the hand, to
-## its front. Every stretch that is drawn is some wave's.
+## The stretch of its rope that is wave `at`'s (from x to y along it): from where the next one begins, or with none
+## after it from where it has died away, to its front. Rope that no wave runs on lies still and strikes nobody.
 func _stretch_of(at: int) -> Vector2:
 	var to: float = minf(_out_of(at), _ww_clear[_head_of(at)])
 	var next: int = _ww_after[at]
 	if next < 0:
-		return Vector2(0.0, to)
+		return Vector2(maxf(_ww_age[at] - _ww_wind[at] - _ww_pace[at] * (1.0 + RAMP), 0.0) * speed_of(_ww_spell[at]), to)
 	var ended: float = (_ww_age[at] - _ww_wind[at] - _ww_pace[at]) * speed_of(_ww_spell[at])
 	return Vector2(minf(maxf(ended, 0.0), _out_of(next)), to)
 
@@ -352,7 +360,6 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_ww_side[at] = StaffPoses.up_side(dir)
 	_ww_age[at] = 0.0
 	_ww_wind[at] = 0.0
-	_ww_pace[at] = _pace_of(actor, spell)
 	_ww_clear[at] = INF
 	_ww_chain[at] = chain
 	_ww_prev[at] = prev
@@ -361,7 +368,9 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_ww_shield[at] = roundi(spell.behaviour(ModifierBase.Behaviour.SHIELD))
 	_ww_point[at] = Vector2.INF
 	_ww_struck[at] = []
-	_ww_lean[at] = _lean_of(at, holder)
+	var echoes: int = _echoes(at)
+	_ww_pace[at] = _ww_pace[echoes] if echoes >= 0 else _pace_of(actor, spell)
+	_ww_lean[at] = _lean_of(at, holder, echoes)
 	if Carrier.stood_in(caster, actor):
 		_ww_wind[at] = StaffPoses.stand_in_wind(spell)
 		if holder < 0 and kit.live_caster_shot(caster, caster_seq) < 0:
@@ -382,30 +391,31 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	return true
 
 
-## Seconds the hand takes over a wave of `spell`: to when `actor`'s staff can cast the next one, as it leaves now.
+## Seconds the hand takes over a wave of `spell`: to when `actor`'s staff can have the next one leave, as it leaves now.
 func _pace_of(actor: int, spell: CompiledSpell) -> float:
-	var next: float = poses.leaving_gap(actor)
+	var next: float = poses.leaving_period(actor)
 	if spell.behaviour(ModifierBase.Behaviour.HOLD) > 0.0:
 		# Kept on by its card: cast again as `SpellLaunches` does.
-		next = spell.lifetime
-	elif not is_finite(next):
-		return clampf(spell.lifetime, PACE_LEAST, PACE_MOST)
-	return clampf(next + spell.wind_up, PACE_LEAST, PACE_MOST)
+		next = spell.lifetime + spell.wind_up
+	return clampf(next if is_finite(next) else spell.lifetime, PACE_LEAST, PACE_MOST)
 
 
-## The turn of new wave `at` off the aim of the body `holder` that holds it (INF: no aim to follow). An echo leaves
-## along its cast's old heading: it takes the turn that cast had.
-func _lean_of(at: int, holder: int) -> float:
-	if holder < 0 or holder >= SpellRuntime.ACTORS or not kit.aim_dir(holder).is_finite():
-		return INF
+## The wave that new wave `at` echoes, the one of its hand cast most nearly its way; -1 for none (it is no echo).
+func _echoes(at: int) -> int:
+	var nearest: int = -1
 	if _ww_echoed[at] != 0:
-		var nearest: int = -1
 		for other in _ww_on.size():
 			if _same_hand(other, at) and _ww_echoed[other] == 0 and (nearest < 0 or _ww_cast[other].dot(_ww_cast[at]) > _ww_cast[nearest].dot(_ww_cast[at])):
 				nearest = other
-		if nearest >= 0:
-			return _ww_lean[nearest]
-	return DMath.angle_to(kit.aim_dir(holder), _ww_cast[at])
+	return nearest
+
+
+## The turn of new wave `at` off the aim of the body `holder` that holds it (INF: no aim to follow). An echo leaves
+## along its cast's old heading: it takes the turn of the wave it `echoes`.
+func _lean_of(at: int, holder: int, echoes: int) -> float:
+	if holder < 0 or holder >= SpellRuntime.ACTORS or not kit.aim_dir(holder).is_finite():
+		return INF
+	return _ww_lean[echoes] if echoes >= 0 else DMath.angle_to(kit.aim_dir(holder), _ww_cast[at])
 
 
 ## True when wave `other` is on and of the spell and the caster of `at`.
@@ -484,7 +494,7 @@ func _step_row(at: int) -> void:
 	_guard(at)
 	if not _still(at, born):
 		return
-	if not _ww_point[at].is_finite() and into >= CRACK_AT * _ww_pace[at] + spell.ray_length / speed_of(spell):
+	if not _ww_point[at].is_finite() and into >= CRACK_AT * _ww_pace[at] + minf(spell.ray_length, _ww_clear[_head_of(at)]) / speed_of(spell):
 		_crack(at, tag)
 		if not _still(at, born):
 			return
@@ -501,14 +511,14 @@ func _still(at: int, born: int) -> bool:
 func _strike(at: int) -> void:
 	var spell: CompiledSpell = _ww_spell[at]
 	var stretch: Vector2 = _stretch_of(at)
-	if stretch.y <= 0.0:
+	if stretch.y <= stretch.x:
 		return
 	var head: int = _head_of(at)
 	var origin: Vector2 = _ww_origin[head]
 	var dir: Vector2 = _ww_dir[head]
 	var thick: float = maxf(spell.radius, CarrierWhip.LINE_HALF_MIN)
 	# Every body as near as it may reach, walls or none (`_touches` sees to those).
-	var found: int = kit.projectiles.sweep(_ww_actor[at], origin, dir, 1, -PI * 0.5, PI * 0.5, Vector2(stretch.y, height(spell) * WAVES_HIGH).length() + thick, SpellRuntime.LOW_HITS, _spared(at), false, 0.0, false)
+	var found: int = kit.projectiles.sweep(_ww_actor[at], origin, dir, 1, -PI * 0.5, PI * 0.5, Vector2(stretch.y, _widest(head)).length() + thick, SpellRuntime.LOW_HITS, _spared(at), false, 0.0, false)
 	if found == 0:
 		return
 	# Copied first: what a strike sets off may sweep again.
@@ -519,8 +529,7 @@ func _strike(at: int) -> void:
 			_near.append(kit.projectiles.sweep_nodes[i])
 	var born: int = _ww_born[at]
 	for i in _near.size():
-		# (A strike that casts another wave at once would have filled the list anew.)
-		if i >= _near.size() or not is_instance_valid(_near[i]):
+		if not is_instance_valid(_near[i]):
 			continue
 		var x: float = _touches(at, _near[i], stretch, thick)
 		if x < 0.0:
@@ -551,7 +560,7 @@ func _touches(at: int, node: Node, stretch: Vector2, thick: float) -> float:
 	var off: Vector2 = middle - _ww_origin[head]
 	var from: float = maxf(off.dot(dir) - wide, stretch.x)
 	var to: float = minf(off.dot(dir) + wide, stretch.y)
-	if from > to or absf(off.cross(dir)) > height(_ww_spell[at]) * WAVES_HIGH + wide:
+	if from > to or absf(off.cross(dir)) > _widest(head) + wide:
 		return -1.0
 	for n in ceili((to - from) / STRIDE) + 1:
 		var x: float = minf(from + n * STRIDE, to)
@@ -616,11 +625,15 @@ func _guard(at: int) -> void:
 	if stretch.y <= stretch.x:
 		return
 	var head: int = _head_of(at)
+	var born: int = _ww_born[at]
 	var from: Vector2 = _point(head, stretch.x)
 	for n in range(1, GUARDED + 1):
 		var to: Vector2 = _point(head, lerpf(stretch.x, stretch.y, float(n) / GUARDED))
 		var found: int = kit.projectiles.shots_on_segment(_ww_actor[at], from, to, maxf(spell.radius, CarrierWhip.LINE_HALF_MIN))
-		_ww_shield[at] = kit.guard(found, _ww_actor[at], _ww_tag[at], deflects, _ww_shield[at], from, to, id())
+		var left: int = kit.guard(found, _ww_actor[at], _ww_tag[at], deflects, _ww_shield[at], from, to, id())
+		if not _still(at, born):
+			return
+		_ww_shield[at] = left
 		from = to
 
 

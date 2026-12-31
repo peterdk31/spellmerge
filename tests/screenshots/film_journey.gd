@@ -6,7 +6,10 @@ extends "res://tests/support/screenshot.gd"
 const EventsScript := preload("res://core/events/events.gd")
 
 const PATH: String = "user://film_journey_settings.cfg"
-const HEADS: Array[StringName] = [&"curl", &"star", &"moon", &"crystal"]
+const HEADS: Array[StaffBase] = [
+	preload("res://content/wizard/staffs/curl/curl.tres"), preload("res://content/wizard/staffs/star/star.tres"),
+	preload("res://content/wizard/staffs/moon/moon.tres"), preload("res://content/wizard/staffs/crystal/crystal.tres"),
+]
 ## Frames of the dark before it and after it.
 const LEAD: int = 20
 
@@ -41,7 +44,7 @@ func take() -> void:
 	var party: Array[int] = []
 	party.assign(range(int(asked["party"])))
 	screen.party = func() -> Array[int]: return party
-	screen.staff_of = func(seat: int) -> StaffBase: return registry.call("get_resource", &"staffs", HEADS[seat]) as StaffBase
+	screen.staff_of = func(seat: int) -> StaffBase: return HEADS[seat]
 	layer.add_child(screen)
 	screen.bind(own, registry)
 	PictureGrid.keep_fitted(layer)

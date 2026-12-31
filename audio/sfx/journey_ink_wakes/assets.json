@@ -1,0 +1,30 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/journey_ink_wakes/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/journey_ink_wakes/journey_ink_wakes.sound.json",
+			"recipe_hash": "sha256:efefb8b73226481b10fc7772f78e4046e5c70f8a7a79792df95b117c39f9b02e",
+			"audio_hash": "sha256:f74da72b96b3587661e504220c11bcac826be2f2619198996ae490d92ada4f48",
+			"loudness": -33.0,
+			"peak": -19.5
+		},
+		{
+			"path": "audio/sfx/journey_ink_wakes/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/journey_ink_wakes/journey_ink_wakes.sound.json",
+			"recipe_hash": "sha256:efefb8b73226481b10fc7772f78e4046e5c70f8a7a79792df95b117c39f9b02e",
+			"audio_hash": "sha256:b97d6041bcbadefb081eb8188753dae44e2281b29d9959cfe242284e3a7f5b76",
+			"loudness": -33.0,
+			"peak": -19.5
+		}
+	]
+}

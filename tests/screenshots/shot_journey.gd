@@ -4,7 +4,10 @@ extends "res://tests/support/screenshot.gd"
 ## `user://film/<style>_<from>_<to>/`, else five moments of it into `user://screenshots/`.
 
 const MOMENTS: Array[float] = [0.3, 1.6, 2.6, 3.4, 99.0]
-const HEADS: Array[StringName] = [&"curl", &"star", &"moon", &"crystal"]
+const HEADS: Array[StaffBase] = [
+	preload("res://content/wizard/staffs/curl/curl.tres"), preload("res://content/wizard/staffs/star/star.tres"),
+	preload("res://content/wizard/staffs/moon/moon.tres"), preload("res://content/wizard/staffs/crystal/crystal.tres"),
+]
 
 
 func _init() -> void:
@@ -29,7 +32,7 @@ func _show(id: StringName, from: int, to: int, party: int, film: bool) -> void:
 	for seat in party:
 		var staff := JourneyView.Staff.new()
 		staff.seat = seat
-		staff.base = root.get_node("Registry").call("get_resource", &"staffs", HEADS[seat]) as StaffBase
+		staff.base = HEADS[seat]
 		view.staffs.append(staff)
 	var walk := JourneyWalk.new(view, from, to)
 	var layer := CanvasLayer.new()

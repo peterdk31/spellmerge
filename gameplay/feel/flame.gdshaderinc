@@ -33,7 +33,7 @@ float flame_heat(float flame, float heat) {
 
 // The colour of it, premultiplied: whole shades of the fire's `shadow`, `base` and `light`, the palest
 // (`spark`) and white; its coolest edge is a little seen through.
-vec4 flame_colour(float hot, vec3 shadow, vec3 base, vec3 light, vec3 spark) {
+vec4 flame_shade(float hot, vec3 shadow, vec3 base, vec3 light, vec3 spark) {
 	vec3 shade = hot > 0.86 ? FLAME_WHITE : (hot > 0.55 ? spark : (hot > 0.33 ? light : (hot > 0.13 ? base : shadow)));
 	float alpha = hot > 0.13 ? 1.0 : 0.85;
 	return vec4(shade * alpha, alpha);

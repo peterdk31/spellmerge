@@ -20,7 +20,7 @@ struct Fed {
 	float rise; // how far over it
 	float aside; // to its right
 	float under; // how far under it
-	float inside; // how far in from the body's edge (0: outside)
+	float inside; // how far in from the body's sides and its crown (0: outside; under its foot it is in)
 };
 
 // From the point `t` of the way up the body.
@@ -49,36 +49,39 @@ float reach_of(Fed f, float tall, float wide, float sway) {
 void fragment() {
 	Body b = STATUS_BODY;
 	float alive = smoothstep(0.0, 1.0, b.shown) * mix(0.5, 1.0, smoothstep(0.0, 0.5, b.left)) * (1.0 - b.gone);
-	float size = max(mix(1.0, b.k, 0.8) * mix(0.8, 1.15, b.strength) * mix(1.0, 0.6, b.small) * alive, 0.01);
+	float full = mix(1.0, b.k, 0.8) * mix(0.8, 1.15, b.strength) * mix(1.0, 0.6, b.small);
+	float size = max(full * alive, 0.01);
 	float tall = 28.0 * size;
 	float wide = 6.5 * size;
 	float sway = b.lean * tall * 0.9;
-	// It is fed from the nearest place of the body, from its upper end, and from right under (a body
-	// that leans or flies lying down burns all along it).
+	// It is fed from the nearest place of the body, from its upper end, and, the more it leans, from
+	// right under (a body that flies lying down burns all along it).
 	vec2 way = b.head - b.tail;
-	float t_near = clamp(dot(b.p - b.tail, way) / (b.tall * b.tall), 0.0, 1.0);
-	float t_under = abs(way.x) > 1.0 ? clamp((b.p.x - b.tail.x) / way.x, 0.0, 1.0) : t_near;
-	Fed near = fed_from(b, t_near);
+	Fed near = fed_from(b, clamp(dot(b.p - b.tail, way) / (b.tall * b.tall), 0.0, 1.0));
 	Fed top = fed_from(b, way.y < 0.0 ? 1.0 : 0.0);
-	Fed under = fed_from(b, t_under);
+	float leans = smoothstep(0.1, 0.4, abs(b.up.x));
+	Fed under = near;
+	if (leans > 0.0) {
+		under = fed_from(b, clamp((b.p.x - b.tail.x) / way.x, 0.0, 1.0));
+	}
 	near.aside -= b.lean * 2.5 * size * min(abs(near.aside), 1.0);
 	float crown = wide * mix(1.0, 1.25, abs(b.up.y));
-	float heat = max(reach_of(near, tall, wide, sway), max(reach_of(top, tall, crown, sway), reach_of(under, tall, wide, sway)));
+	float heat = max(reach_of(near, tall, wide, sway), max(reach_of(top, tall, crown, sway), reach_of(under, tall, wide, sway) - 1.0 + leans));
 	float clear = off_eyes(b, b.p);
 	vec4 drawn = vec4(0.0);
-	if (heat > 0.0 && alive > 0.02) {
+	if (heat > 0.0 && alive > 0.0) {
 		// (Skewed, so what licks out at its sides points up.)
-		float grain = flame_grain(b.p + vec2(0.0, abs(near.aside) * 1.6), min(top.rise, tall), sim_time, b.seed, sqrt(size));
-		// Over the body only its strongest licks, so what burns stays seen; and it thins out round the eyes.
-		float flame = flame_at(heat, grain) - smoothstep(0.0, 3.0, near.inside) * 0.68 - (1.0 - clear) * 0.92;
-		// It starts and ends as small red licks, never as a pale line round the body.
-		float hot = flame_heat(flame, heat) - 0.45 * (1.0 - alive);
-		if (flame > 0.35 * (1.0 - alive)) {
-			drawn = flame_colour(hot, shades[0], shades[1], shades[2], shades[5]);
+		float grain = flame_grain(b.p + vec2(0.0, abs(near.aside) * 1.6), min(near.rise, tall), sim_time, b.seed, sqrt(full * max(alive, 0.5)));
+		// Over the body only its strongest licks, so what burns stays seen; it thins out round the eyes;
+		// and as it comes and goes there are fewer and fewer of them, down to none.
+		float few = 1.0 - alive;
+		float flame = flame_at(heat, grain) - smoothstep(0.0, 3.0, near.inside) * 0.68 - (1.0 - clear) * 0.92 - 1.4 * few * few * few;
+		if (flame > 0.0) {
+			drawn = flame_shade(flame_heat(flame, heat) - 0.2 * few, shades[0], shades[1], shades[2], shades[5]);
 		}
 	}
 	// Its light on what is round it.
-	drawn.rgb += shades[1] * 0.22 * alive * clear * pow(clamp(heat * 0.6 + 0.35, 0.0, 1.0), 2.0) * (1.0 - drawn.a);
+	drawn.rgb += shades[1] * 0.22 * alive * clear * pow(clamp(heat * 0.8 + 0.15, 0.0, 1.0), 2.0) * (1.0 - drawn.a);
 	COLOR = eyes_clear(b, drawn);
 	COLOR *= tops_shown();
 }

@@ -153,6 +153,12 @@ func _send(bytes: PackedByteArray) -> void:
 	stats.count_sent(bytes.size())
 
 
+## This machine leaves by choice: the other need not wait for it.
+func say_bye() -> void:
+	if problem == "" and link.is_open():
+		_send(NetMessage.of_bye())
+
+
 ## Close the link for `why` (`named`: the same as a name of `OnlineWhy`; what the other machine
 ## sent was not taken, unless said): nothing more is read from it or sent.
 func _refuse(why: String, named: StringName = OnlineWhy.LINK_REFUSED) -> void:

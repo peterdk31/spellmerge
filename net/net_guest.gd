@@ -63,6 +63,20 @@ const MAX_ACTS: int = 32
 
 ## Its number among the machines that came to this host, from 1.
 var number: int = 0
+## The number it is known by when it comes back (`NetWayBack`; 0: none given yet), and the one it said it had here.
+var key: int = 0
+var again: int = 0
+## Told its number from before as it says it; returns why it cannot come in ("": it may). Invalid: nobody asks.
+var knows_again: Callable = Callable()
+## Whether it only came in by a room for machines that come back, and whether it left by choice.
+var only_back: bool = false
+var said_bye: bool = false
+## The code to come back by that it was told last.
+var told_code: String = ""
+## Called once, a tick before its first ask for a seat is answered (invalid: nothing is to be done before).
+var before_seats: Callable = Callable()
+## By player of the machine, the seat it holds, as it was when the link was lost (-1: none, or left by choice).
+var _held: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 ## What its players did on the start screen since that was last heard: which of them, what (`PartyTold.Act`), with which wizard.
 var acts: Array[Vector3i] = []
 ## Whether it was sent the start screen.
@@ -359,6 +373,7 @@ func hold(seat: int, local: int) -> void:
 	seats |= 1 << seat
 	holders[seat] = local
 	_had[local] = seat
+	_held[local] = seat
 	_moves[local] = 0
 	_freed_at[seat] = -1
 	if seat < sources.size():
@@ -408,9 +423,28 @@ func let_go_of(seat: int) -> void:
 func take_back(seat: int) -> void:
 	if not owns(seat):
 		return
+	if hears() and not _gone:
+		_held[holders[seat]] = -1
 	let_go_of(seat)
 	seat_one(seat, false)
 	send_lobby()
+
+
+## By player of the machine, the seat it had when its link was lost (-1: none).
+func held_seats() -> PackedInt32Array:
+	return _held
+
+
+## It is back: its players get the seats `had` again where they are free.
+func give_back(had: PackedInt32Array) -> void:
+	_had = had.duplicate()
+
+
+## It is told how to come back, when that changed.
+func send_back(code: String) -> void:
+	if key != 0 and code != "" and code != told_code and hears():
+		told_code = code
+		_send(NetMessage.of_back(key, code))
 
 
 ## The seat this machine's player `local` holds, or -1.
@@ -426,6 +460,11 @@ func answer_asks() -> void:
 		return
 	if not hears():
 		_asks.clear()
+		return
+	if before_seats.is_valid():
+		var before: Callable = before_seats
+		before_seats = Callable()
+		before.call()
 		return
 	for local in _asks:
 		_answered = (_answered + 1) & 0xff
@@ -474,6 +513,8 @@ func send(bytes: PackedByteArray) -> void:
 
 
 func _take(message: NetMessage) -> String:
+	if only_back and again == 0 and message.kind != NetMessage.AGAIN:
+		return "nobody new comes in through this room"
 	match message.kind:
 		NetMessage.PING:
 			pings_heard += 1
@@ -489,6 +530,15 @@ func _take(message: NetMessage) -> String:
 			if message.run != (plays_run + 1) & 0xff or plays_run + 1 > headers_sent:
 				return "it says it plays recording %d after %d of %d" % [message.run, plays_run, headers_sent]
 			plays_run += 1
+			return ""
+		NetMessage.AGAIN:
+			if again != 0 or pings_heard > 0:
+				return "it says again that it was here"
+			again = message.key
+			return String(knows_again.call(self, again)) if knows_again.is_valid() else ""
+		NetMessage.BYE:
+			said_bye = true
+			link.close()
 			return ""
 		NetMessage.PARTY_ACT:
 			# One on its way as the party started is late, and nothing more.

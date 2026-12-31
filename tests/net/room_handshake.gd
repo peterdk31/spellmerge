@@ -7,7 +7,7 @@ extends NetHandshake
 ## `next_link`, one for every machine that joined. The room stays open until the host's `close`.
 
 const ROOM: String = "KQ7RM"
-## The code of every room of a table after its first.
+## The codes of a table's rooms after its first, in order; after them, made up of the count.
 const NEXT_ROOM: String = "WX3TB"
 
 ## Polls the room's code takes to make.
@@ -35,10 +35,10 @@ func offer() -> NetWhy:
 	_hosting = true
 	if _table.has(&"refuses"):
 		return _table[&"refuses"] as NetWhy
-	_code = ROOM if not _table.has(&"code") else NEXT_ROOM
-	_table[&"code"] = _code
-	_table[&"open"] = true
-	_table[&"waiting"] = [] as Array[NetLink]
+	var made: int = _table.get(&"made", 0)
+	_table[&"made"] = made + 1
+	_code = [ROOM, NEXT_ROOM][made] if made < 2 else "HHHH" + "234679ACDEFGHJKMNPQRTUVWXYZ"[made % 27]
+	_table[_code] = [] as Array[NetLink]
 	return null
 
 
@@ -46,13 +46,13 @@ func take(typed: String) -> NetWhy:
 	if _hosting:
 		return NetWhy.new(OnlineWhy.NOT_NOW, "the room's server brings the other machine's code")
 	var typed_code: String = typed.strip_edges().to_upper()
-	if typed_code != ROOM and typed_code != NEXT_ROOM:
+	if not NetSignal.is_room_code(typed_code):
 		return NetWhy.new(OnlineWhy.BAD_ROOM_CODE, "a room's code is 5 letters and digits", {OnlineWhy.LENGTH: 5})
-	if not _table.get(&"open", false) or _table[&"code"] != typed_code:
+	if not _table.has(typed_code):
 		fails_with = NetWhy.new(OnlineWhy.NO_ROOM, "no room has the code %s" % typed_code, {OnlineWhy.ROOM: typed_code})
 		return null
 	var ends: Array[NetLoopback] = NetLoopback.pair()
-	(_table[&"waiting"] as Array[NetLink]).append(ends[0])
+	(_table[typed_code] as Array[NetLink]).append(ends[0])
 	_mine = ends[1]
 	return null
 
@@ -67,7 +67,7 @@ func left_s() -> int:
 
 func poll() -> void:
 	_polls += 1
-	if _hosting and not _closed and not _table.get(&"open", false):
+	if _hosting and not _closed and not _table.has(_code):
 		fails_with = NetWhy.new(OnlineWhy.ROOM_CLOSED, "the room is closed")
 
 
@@ -78,10 +78,9 @@ func link() -> NetLink:
 func next_link() -> NetLink:
 	if not _hosting:
 		return super()
-	var waiting: Array[NetLink] = _table[&"waiting"]
-	if _closed or _polls < making or waiting.is_empty():
+	if _closed or _polls < making or not _table.has(_code) or (_table[_code] as Array[NetLink]).is_empty():
 		return null
-	return waiting.pop_front()
+	return (_table[_code] as Array[NetLink]).pop_front()
 
 
 func problem() -> NetWhy:
@@ -91,4 +90,4 @@ func problem() -> NetWhy:
 func close() -> void:
 	_closed = true
 	if _hosting:
-		_table[&"open"] = false
+		_table.erase(_code)

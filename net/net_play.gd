@@ -91,6 +91,8 @@ const LINKED: StringName = EventsScript.ONLINE_LINKED
 const PLAYING: StringName = EventsScript.ONLINE_PLAYING
 const ENDED: StringName = EventsScript.ONLINE_ENDED
 const FAILED: StringName = EventsScript.ONLINE_FAILED
+const RETURNING: StringName = EventsScript.ONLINE_RETURNING
+const WAY_LOST: StringName = EventsScript.ONLINE_WAY_LOST
 
 ## How an online run starts (one of `Replay.STARTS`): the hub, by hand (both machines from its first
 ## tick) and through a room (a party's recording) alike.
@@ -111,6 +113,8 @@ const LOG_EVERY: int = 600
 ## the joining machine: the host's run begun), or it is let go. Far longer than any load: the
 ## first room's shaders take a slow machine a quarter of a minute.
 const READY_S: int = 90
+## A wizard is kept this long for its player whose machine was lost, in ticks at 60 a second.
+const KEEP_TICKS: int = 60 * 60
 
 ## The services. Only tests set these, before adding the node; otherwise the autoloads are used.
 var events: EventsScript = null
@@ -162,6 +166,13 @@ var _loading: bool = false
 ## Whether a game is played here, the hub or a run: a machine that comes while the party still chooses in the menus
 ## waits for it (kept heard), its players choosing with it. Tests with no Flow set it.
 var in_game: bool = false
+## How friends' machines that were lost come back here (a host's), and how this one finds back to its host.
+var way_back: NetWayBack = NetWayBack.new(_handshake_for.bind(THROUGH_ROOM))
+var way_home: NetReturn = NetReturn.new()
+## This machine's own copy of the run is being taken away for the host's.
+var _making_way: bool = false
+## The devices of the session before, by player.
+var _numbered: PackedInt32Array = PackedInt32Array()
 ## This machine's start screen as it stands (null: it is not up), and whether another machine's shows here.
 var _party_told: PartyTold = null
 var _shows_party: bool = false
@@ -212,6 +223,10 @@ func _ready() -> void:
 	events.online_answer_requested.connect(_on_answer_requested)
 	events.online_leave_requested.connect(_on_leave_requested)
 	events.main_menu_requested.connect(_on_main_menu_requested)
+	events.online_rejoin_requested.connect(_on_rejoin_requested)
+	events.online_alone_requested.connect(_on_alone_requested)
+	events.online_way_back_asked.connect(_on_way_back_asked)
+	way_home.remember()
 	events.online_party_told.connect(_on_party_told)
 	events.online_party_act_requested.connect(_on_party_act_requested)
 	# What the simulation tells is heard as a view hears it (`ViewLater`: after the tick's steps, on
@@ -241,11 +256,16 @@ func _physics_process(_delta: float) -> void:
 func step() -> void:
 	if _handshake != null:
 		_step_handshake()
+	elif way_home.is_on and _client == null and way_home.step():
+		_try_back()
+	_step_way_back()
 	if _host != null:
 		_step_host()
 	elif _client != null and phase == LINKED:
 		_step_client_before_run()
 	elif _client != null and phase == PLAYING:
+		if _client.back_code != "" and _client.back_code != way_home.code:
+			way_home.heard(_client.back_code, _client.back_key)
 		_client.stay_heard()
 		_step_run()
 	_say_coming()
@@ -268,7 +288,7 @@ func after_tick() -> void:
 
 ## Whether a session is on, or being set up: the game is then followed tick by tick (`Tick.follow`).
 func _follows() -> bool:
-	return phase != OFF and phase != FAILED and phase != ENDED
+	return not [OFF, FAILED, ENDED, RETURNING, WAY_LOST].has(phase)
 
 
 func is_hosting() -> bool:
@@ -300,7 +320,112 @@ func _on_join_requested(_player: int, typed: String) -> void:
 		found = _handshake_for(way)
 		if found.takes(typed):
 			break
+	way_back.close()
 	_begin(false, false, found, typed)
+
+
+## The game this machine was in last is joined again, from the main menu.
+func _on_rejoin_requested(_player: int) -> void:
+	if (phase == OFF or phase == FAILED) and way_home.is_possible():
+		way_back.close()
+		_begin(false, false, _handshake_for(THROUGH_ROOM), way_home.code)
+
+
+func _on_way_back_asked() -> void:
+	events.online_way_back_told.emit(way_home.is_possible())
+
+
+## This machine stops trying to come back and plays on in its own copy of the run.
+func _on_alone_requested(_player: int) -> void:
+	if not way_home.is_on and phase != WAY_LOST:
+		return
+	way_home.is_on = false
+	_let_go()
+	_show(ENDED)
+
+
+## One try to come back to the host whose link was lost, through the room it told last.
+func _try_back() -> void:
+	if not way_home.is_possible():
+		_fail(NetWhy.new(OnlineWhy.CODE_RAN_OUT, "the code it knows is too old"))
+		return
+	_waited = 0
+	_seated = false
+	_handshake = _handshake_for(THROUGH_ROOM)
+	var why: NetWhy = _handshake.take(way_home.code)
+	if why != null:
+		_fail(why)
+
+
+## The host's game is about to stand here in the place of this machine's own copy: that goes, as to the main menu.
+func _make_way() -> void:
+	if not way_home.is_on:
+		return
+	way_home.is_on = false
+	_making_way = true
+	events.main_menu_requested.emit(0)
+	_making_way = false
+	_seated = true
+	_client.seat_devices()
+
+
+## A host's friends can come back: a room is kept for them, unseen, and their machines know its code.
+func _step_way_back() -> void:
+	if not _hosting or not _party:
+		return
+	way_back.step(_handshake)
+	if _host != null:
+		for guest in _host.guests:
+			if guest.admitted:
+				guest.send_back(way_back.code)
+	var link: NetLink = way_back.next_link()
+	if link != null:
+		_take_in(link, true)
+
+
+## A guest machine says that it was here as `key`: its players get their seats, their wizards kept until then. Returns
+## why it cannot come in ("": it may; one nobody knows is new, where anybody new may come).
+func _on_again(guest: NetGuest, key: int) -> String:
+	if not way_back.knows(key):
+		return "nobody here was machine %d" % key if guest.only_back else ""
+	for old in _host.guests:
+		if old.key == key:
+			# Its old link is not known to be lost yet. It goes now, and the machine tries again.
+			old.link.close()
+			return "its old link still stood"
+	guest.key = key
+	var had: PackedInt32Array = way_back.had_by(key)
+	guest.give_back(had)
+	guest.before_seats = _keep_wizards.bind(had, 0)
+	return ""
+
+
+## The wizards of the seats `had` are their players' alone for `ticks` more (0: anybody's again).
+func _keep_wizards(had: PackedInt32Array, ticks: int) -> void:
+	# A command of a seat of this machine's: no guest's may send it.
+	var guests: int = _host.guest_seats() if _host != null else 0
+	for seat in Replay.SEATS:
+		if input.is_joined(seat) and guests & (1 << seat) == 0:
+			for wizard in had:
+				if wizard >= 0:
+					events.wizard_keep_requested.emit(seat, wizard, ticks)
+			return
+
+
+## The guest machine `guest`, let go of just now, may come back, unless it left by choice or was refused.
+func _wait_for(guest: NetGuest) -> void:
+	if guest.key == 0:
+		return
+	var lost: bool = guest.problem == "" or guest.reason == OnlineWhy.SILENT or guest.reason == OnlineWhy.FELL_BEHIND
+	if guest.said_bye or not lost or (guest.told_code == "" and guest.again == 0):
+		way_back.left(guest.key)
+		return
+	var had: PackedInt32Array = guest.held_seats()
+	if had.count(-1) == had.size():
+		# Lost again before its players sat.
+		had = way_back.had_by(guest.key)
+	way_back.lost(guest.key, had)
+	_keep_wizards(had, KEEP_TICKS)
 
 
 ## This party's room is opened; asked again while it is open, it is told again.
@@ -418,8 +543,9 @@ func _on_answer_requested(_player: int, answer: String) -> void:
 
 
 func _on_leave_requested(_player: int) -> void:
-	if phase == PLAYING or phase == ENDED or phase == OFF:
+	if phase == PLAYING or phase == ENDED or phase == OFF or way_home.is_on or phase == WAY_LOST:
 		return
+	way_back.close()
 	_let_go()
 	_show(OFF)
 
@@ -430,8 +556,19 @@ func _on_leave_requested(_player: int) -> void:
 ## host or join again from the menu.
 func _on_main_menu_requested(_player: int) -> void:
 	in_game = false
+	if _making_way:
+		return
+	way_home.is_on = false
+	way_back.close()
 	if phase == OFF:
 		return
+	if _host != null:
+		for guest in _host.guests:
+			guest.say_bye()
+	if _client != null:
+		_client.say_bye()
+		if phase == PLAYING:
+			way_home.forget()
 	if phase == PLAYING and session != null:
 		_log.row(session.counters().row())
 	_log.close()
@@ -469,17 +606,25 @@ func _step_handshake() -> void:
 			_tell_room(EventsScript.ROOM_OPEN)
 		_left_s = left
 	var link: NetLink = _handshake.next_link()
-	if link == null:
-		return
+	if link != null:
+		_take_in(link)
+
+
+## The other machine on `link` is there: a guest of this host's (`only_back`: it must have been here before), or the
+## host.
+func _take_in(link: NetLink, only_back: bool = false) -> void:
 	if _hosting:
 		if _host == null:
 			_host = NetHost.new(frames, input, areas)
 			_host.world = world
 		# By hand the other machine's first player has its seat beforehand; a party's are asked for.
-		if _host.add_guest(link, 0 if _party else 1 << NetHost.SEAT) == null:
+		var guest: NetGuest = _host.add_guest(link, 0 if _party else 1 << NetHost.SEAT)
+		if guest == null:
 			# As many machines as the host takes.
 			link.close()
 			return
+		guest.only_back = only_back
+		guest.knows_again = _on_again
 		if not _party:
 			# Two machines found each other: that handshake is done. A party's goes on, for the next.
 			_handshake = null
@@ -487,6 +632,10 @@ func _step_handshake() -> void:
 		_handshake = null
 		_client = NetClient.new(frames, link, areas, 1 << NetHost.SEAT, 2, -1, input)
 		_client.restorer = restorer
+		_client.again = way_home.key
+		_client.make_way = _make_way
+		if way_home.is_on:
+			_client.number_as(_numbered)
 	if phase != PLAYING:
 		_show(LINKED)
 	# Whatever must load before a room loads now, not inside a run.
@@ -543,6 +692,7 @@ func _on_party_told(told: PartyTold) -> void:
 	if told == null:
 		_party_told = null
 		if _hosting and _party and not in_game and phase != OFF:
+			way_back.close()
 			_let_go()
 			_show(OFF)
 		return
@@ -573,6 +723,7 @@ func _show_party() -> void:
 	if not _client.party_changed:
 		return
 	_client.party_changed = false
+	_make_way()
 	_shows_party = true
 	events.online_party_shown.emit(_client.party)
 
@@ -600,6 +751,7 @@ func _on_recorded_anew(replay: Replay) -> void:
 			_tell(why)
 			reason = why.name
 			facts = why.facts
+			_wait_for(guest)
 
 
 ## The guest machine `guest` is ready: it is joined to the run (by hand: the run starts).
@@ -617,6 +769,9 @@ func _admit(guest: NetGuest) -> void:
 		if not _host.bring_in(guest):
 			_turn_away(guest, NetWhy.new(OnlineWhy.LEFT, "the other player left"))
 			return
+		if guest.key == 0:
+			guest.key = way_back.new_key()
+		way_back.joined(guest.key)
 	if phase != PLAYING:
 		_steps = 0
 		_parting_told = false
@@ -631,6 +786,7 @@ func _turn_away(guest: NetGuest, why: NetWhy) -> void:
 		_fail(why)
 		return
 	_host.remove_guest(guest)
+	_wait_for(guest)
 	_tell(why)
 	if _party_told != null:
 		events.online_party_acted.emit(guest.number, 0, PartyTold.Act.GONE, 0)
@@ -653,7 +809,7 @@ func _step_client_before_run() -> void:
 	# Not while this machine loads: the host hears nothing from it until it is ready.
 	if _loading:
 		return
-	if not _seated:
+	if not _seated and not way_home.is_on:
 		_seated = true
 		_client.seat_devices()
 	_client.pump()
@@ -694,6 +850,7 @@ func _step_run() -> void:
 			if guest.admitted and not guest.hears():
 				_last_why = _why_closed(guest)
 				_host.remove_guest(guest)
+				_wait_for(guest)
 		# Not while a machine still waits to be joined: it is joined to this run when ready.
 		over = _host.guests.is_empty()
 	else:
@@ -797,7 +954,15 @@ func _end() -> void:
 	else:
 		# Its devices stay on the seats they play on, and seat themselves again from now on.
 		_client.release_devices()
+		_numbered = _client.devices()
+		var lost: bool = _client.back_code != "" and not _client.host_left and (after == null or after.name == OnlineWhy.SILENT)
 		_client = null
+		if not lost:
+			way_home.forget()
+		elif way_home.is_possible():
+			way_home.start()
+			_show(RETURNING)
+			return
 	# The counters of a run that is over say nothing true any more.
 	_say_line()
 	# Why their link closed goes along, with its own facts.
@@ -810,6 +975,17 @@ func _end() -> void:
 
 
 func _fail(why: NetWhy) -> void:
+	if way_home.is_on:
+		# A try to come back; this machine's own copy of the run still stands.
+		_let_go()
+		_tell(why)
+		if way_home.failed(why.name):
+			if phase != RETURNING:
+				_show(RETURNING)
+		else:
+			way_home.is_on = false
+			_show(WAY_LOST, why)
+		return
 	if _hosting and _party and code != "":
 		# The room's line goes with the room.
 		_say_line()

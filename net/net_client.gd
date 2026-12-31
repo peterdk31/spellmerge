@@ -76,7 +76,7 @@ const BURST_USEC: int = 9000
 const COMING_USEC: int = 40000
 ## The time a step may take to read the state of the run joined.
 const READ_USEC: int = 12000
-## A machine that has not caught up on the run it joined after this long is there all the same: its player sees it.
+## A machine that has not caught up on the run it joined after this long is too slow for it, and lets it go.
 const HERE_MS: int = 60000
 ## The most recordings of the host's that wait to be played (it began its run anew while this
 ## machine was still behind).
@@ -399,7 +399,9 @@ func _begun() -> void:
 func _look_here() -> void:
 	if _here or not is_playing():
 		return
-	if _from_state and replay.tick_count() - frames.play_tick() > FAR and _now_ms() - _began_at < HERE_MS:
+	if _from_state and replay.tick_count() - frames.play_tick() > FAR:
+		if _now_ms() - _began_at >= HERE_MS:
+			_refuse("still %d ticks behind after %d seconds" % [replay.tick_count() - frames.play_tick(), HERE_MS / 1000], OnlineWhy.TOO_SLOW)
 		return
 	_here = true
 	for number in _players.size():

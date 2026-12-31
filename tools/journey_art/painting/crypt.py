@@ -10,8 +10,8 @@ import math
 import numpy as np
 import sprite_rules as sr
 
-from .paint import INK, X, Y, Canvas, along, edge, fades, hash2, inside, layered_noise, ramp, rgb, shade, small
-from .plan import CRYPT, LIP
+from ..paint import INK, X, Y, Canvas, along, edge, fades, hash2, inside, layered_noise, ramp, rgb, shade, small
+from ..plan import CRYPT, LIP
 
 WALL = ramp("#0d0e1f", "#151730", "#1f2242", "#2b3057", "#3b426f", "#525a8c")
 FLOOR = ramp("#1f2242", "#343a62", "#4d5584", "#6f78a8", "#98a0cc")

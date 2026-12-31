@@ -11,8 +11,8 @@ import hub_art
 import numpy as np
 import sprite_rules as sr
 
-from .paint import INK, X, Y, Canvas, along, curve, edge, hash2, layered_noise, ramp, rgb, shade, small
-from .plan import GRAVEYARD, HUB, HUB_AT, SHAFT, SHAFT_FOOT, SHAFT_HALF, SHAFT_TOP
+from ..paint import INK, X, Y, Canvas, along, curve, edge, hash2, layered_noise, ramp, rgb, shade, small
+from ..plan import GRAVEYARD, HUB, HUB_AT, SHAFT, SHAFT_FOOT, SHAFT_HALF, SHAFT_TOP
 
 WELL = ramp("#0e0b1c", "#191430", "#282046", "#3a2f60", "#55467f", "#7a68a6", "#a894cc")
 RIM = ramp("#1a1630", "#322c4c", "#50486e", "#7a7198", "#aaa2c4")

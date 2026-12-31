@@ -8,8 +8,8 @@ from __future__ import annotations
 import gardens_art as gd
 import numpy as np
 
-from .paint import INK, X, Y, Canvas, along, crown, curve, edge, inside, layered_noise, leaves, ramp, rgb, shade, small
-from .plan import GARDENS, PLATEAU_BACK, PLATEAU_LIP, ROAD
+from ..paint import INK, X, Y, Canvas, along, crown, curve, edge, inside, layered_noise, leaves, ramp, rgb, shade, small
+from ..plan import GARDENS, PLATEAU_BACK, PLATEAU_LIP, ROAD
 
 YEW = ramp("#0a1a22", "#12303a", "#1b474b", "#2f6b66", "#5b9a8c", "#a4d2c4")
 LAWN = ramp("#123a38", "#1a4f46", "#246654", "#367e62", "#569a72")

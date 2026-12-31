@@ -7,8 +7,8 @@ from __future__ import annotations
 import graveyard_art as ga
 import numpy as np
 
-from .paint import WIDE, X, Y, Canvas, along, cells, curve, edge, layered_noise, ramp, rgb, shade, small
-from .plan import CRYPT, LIP, UNDER, VOID
+from ..paint import WIDE, X, Y, Canvas, along, cells, curve, edge, layered_noise, ramp, rgb, shade, small
+from ..plan import CRYPT, LIP, UNDER, VOID
 
 EARTH = ramp("#120d1a", "#1c1424", "#291c2e", "#372536", "#47303d", "#5b3f45")
 STONES = ramp("#1d1a30", "#2b2743", "#3d3858", "#565072")

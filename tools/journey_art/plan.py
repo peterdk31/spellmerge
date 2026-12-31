@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from .paint import Point, curve, line_y
+from .paint import Point, line_y
 
 VOID, HUB, CRYPT, GRAVEYARD, SHORE, GARDENS, CASTLE = range(7)
 
@@ -36,6 +36,17 @@ ROAD: dict[int, list[Point]] = {
     CASTLE: [(782, 326), (796, 306), (770, 288), (724, 276), (682, 268), (642, 256)],
 }
 
-
-def road(place: int) -> "object":
-    return curve(ROAD[place], 2.0)
+# Each place's id (its biome's) and name; the hub has none.
+NAMES: dict[int, tuple[str, str]] = {
+    HUB: ("hub", ""), CRYPT: ("crypt", "The Vaults"), GRAVEYARD: ("graveyard", "The Graveyard"), SHORE: ("shore", "The Lost Shore"),
+    GARDENS: ("gardens", "The Castle Gardens"), CASTLE: ("castle", "The Wizard's Castle"),
+}
+# How far along its road a place's mini boss and its boss wait (0 to 1), and the boss's figure (`waiting.FIGURES`).
+WAITING: dict[int, tuple[float, float, str]] = {
+    CRYPT: (0.36, 0.70, "broom"), GRAVEYARD: (0.40, 0.80, "mourner"), SHORE: (0.40, 0.64, "castaway"), GARDENS: (0.42, 0.80, "shears"),
+}
+# The middle of each place's name, and how far the place reaches from the point its road comes in at.
+LABELS: dict[int, Point] = {HUB: (616.0, 706.0), CRYPT: (250.0, 694.0), GRAVEYARD: (120.0, 250.0), SHORE: (930.0, 690.0), GARDENS: (930.0, 262.0), CASTLE: (790.0, 118.0)}
+REACH: dict[int, float] = {HUB: 200.0, CRYPT: 480.0, GRAVEYARD: 480.0, SHORE: 730.0, GARDENS: 410.0, CASTLE: 420.0}
+# Where the party stands before a run's first step: on the hub's grass before its rune circle, none of it hidden.
+HUB_SPOTS: list[Point] = [(560.0, 688.0), (582.0, 699.0), (668.0, 700.0), (690.0, 690.0)]

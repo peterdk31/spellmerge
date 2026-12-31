@@ -10,8 +10,8 @@ import numpy as np
 import sprite_rules as sr
 
 from . import land
-from .paint import INK, X, Y, Canvas, along, curve, edge, inside, layered_noise, ramp, rgb, scatter, shade, small
-from .plan import CREST, GRAVEYARD, LIP, MOON, ROAD
+from ..paint import INK, X, Y, Canvas, along, curve, edge, inside, layered_noise, ramp, rgb, scatter, shade, small
+from ..plan import CREST, GRAVEYARD, LIP, MOON, ROAD
 
 GRASS = ramp("#1a1030", "#261742", "#352157", "#47306f", "#5e438a", "#7d61aa", "#a48fd0")
 PATH = ramp("#5a466e", "#816a94", "#a893b8", "#d2c2dc")

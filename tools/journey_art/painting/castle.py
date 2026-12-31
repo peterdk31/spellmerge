@@ -8,8 +8,8 @@ import math
 
 import numpy as np
 
-from .paint import INK, X, Y, Canvas, along, curve, edge, fades, hash2, inside, layered_noise, ramp, rgb, rock, shade
-from .plan import CASTLE, GARDENS, ROAD
+from ..paint import INK, X, Y, Canvas, along, curve, edge, fades, hash2, inside, layered_noise, ramp, rgb, rock, shade
+from ..plan import CASTLE, GARDENS, ROAD
 
 STONE = ramp("#141226", "#1f1d3a", "#2c2f50", "#3f4a70", "#5e6f98", "#8fa3c8", "#cfe0f4")
 HAT = ramp("#130f24", "#1f1838", "#2f2553", "#443672", "#63519a", "#9a86cc")

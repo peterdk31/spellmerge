@@ -11,8 +11,8 @@ import numpy as np
 import shore_art as sa
 import sprite_rules as sr
 
-from .paint import INK, X, Y, Canvas, along, blur, crown, curve, edge, inside, layered_noise, ramp, rgb, rock, shade, small
-from .plan import CLIFF_FOOT, CREST, HORIZON, LIP, PLATEAU_LIP, ROAD, SHORE, UNDER
+from ..paint import INK, X, Y, Canvas, along, blur, crown, curve, edge, inside, layered_noise, ramp, rgb, rock, shade, small
+from ..plan import CLIFF_FOOT, CREST, HORIZON, LIP, PLATEAU_LIP, ROAD, SHORE, UNDER
 
 SEA = ramp("#0a2036", "#0c3044", "#0f4452", "#125c62", "#1a7a78", "#2ba397", "#5fd3bd", "#a9efda")
 SAND = ramp("#4e3a52", "#7a5a5e", "#a67f68", "#cfa678", "#ecca96", "#fae6bb")

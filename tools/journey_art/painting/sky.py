@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from .paint import HIGH, WIDE, X, Y, Canvas, dither, hash2, layered_noise, ramp, rgb, shade
-from .plan import HORIZON, MOON, MOON_SIZE, VOID
+from ..paint import HIGH, WIDE, X, Y, Canvas, dither, hash2, layered_noise, ramp, rgb, shade
+from ..plan import HORIZON, MOON, MOON_SIZE, VOID
 
 NIGHT = ramp("#0c0a1f", "#110e2a", "#181436", "#211a45", "#2f2054", "#432660", "#5d2c68", "#7d3568", "#a54260", "#cf5b50", "#ee8a4c")
 VOID_COLOURS = ramp("#07060f", "#0a0817", "#0f0c21", "#15112d")

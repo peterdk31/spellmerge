@@ -4,7 +4,7 @@
 Noise whose every colour opens and shuts together is a stroke, a nail or a brush over something, however it is
 coloured. So here each colour goes its own way: `burn_catch` is air taking fire, once, its highs gone first and
 nothing coming back after; `burn_breath` a flame burning on, a low body that swells and sinks and never shuts, a
-thin hiss over it with swells of its own; `burn_pops` wood giving, round and seldom."""
+thin hiss over it with swells of its own."""
 
 from __future__ import annotations
 
@@ -14,7 +14,6 @@ from acoustic import dsp, sharp
 from acoustic.dsp import RATE, Buffer
 
 HISS = 1200.0  # Hz: over it a flame's colour is its hiss, which swells apart from its body
-POP = ((1.0, 1.0, 1.0), (1.62, 0.5, 0.6), (2.71, 0.28, 0.4))  # a pop's partials: ratio, level, ring
 
 
 def _swells(n: int, rate: float, r: np.random.RandomState) -> Buffer:
@@ -59,33 +58,4 @@ def breath(layer: dict, n: int, pitch: float, time: float, r: np.random.RandomSt
         share = float(np.clip(np.log2(hz / HISS) + 0.5, 0.0, 1.0))  # how much of this colour is hiss
         moved = (1.0 - share) * body + 0.6 * share * thin + 0.45 * _swells(n, 2.0 * rate, r)
         out += band * 10.0 ** ((level + share * layer.get("hiss", 0.0) + depth * moved) / 20.0)
-    return out
-
-
-def _pop(size: int, hz: float, ring: float, r: np.random.RandomState) -> Buffer:
-    """One round pop: a hollow bit of wood lets go. A soft front, no noise in it but a breath."""
-    t = np.arange(size) / RATE
-    parts = [(hz * ratio * r.uniform(0.94, 1.06), level, ring * long) for ratio, level, long in POP]
-    air = dsp.equalise(r.normal(size=size), [{"type": "band", "hz": 2.2 * hz, "q": 0.8}]) * np.exp(-t / 0.003)
-    return sharp.partials(t, parts, r, 0.0005) + 0.5 * air
-
-
-def pops(layer: dict, n: int, pitch: float, time: float, r: np.random.RandomState) -> Buffer:
-    """Wood giving in the heat, round, about `pitch`: `snaps` when told ([second, size]), or `rate` a second by chance,
-    at times two or three close together and then nothing for a while; most of them small."""
-    hz, ring = layer["pitch"] * pitch, layer.get("ring", 0.03)
-    events = [(at * time, size) for at, size in layer.get("snaps", [])]
-    at = 0.0
-    while "rate" in layer and at < n / RATE:
-        at += r.exponential(1.9 * time / layer["rate"])
-        close = at
-        for _ in range(r.choice((1, 2, 3), p=(0.4, 0.3, 0.3))):  # 1.9 of them at a time
-            events.append((close, dsp.db(-r.exponential(5.0))))
-            close += r.uniform(0.03, 0.14)
-    out, size = np.zeros(n), dsp.size_of(4.0 * ring)
-    for at, big in events:
-        first = int(at * RATE)
-        if first < n:
-            one = _pop(size, hz * r.uniform(0.65, 1.6), ring * r.uniform(0.6, 1.4), r) * big
-            out[first:first + size] += one[:n - first]
     return out

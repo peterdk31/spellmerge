@@ -169,8 +169,6 @@ SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
     "burn_catch": ({"pitch": _hz, "tilt": number(-12.0, 3.0), "last": number(0.03, 5.0), "sink": number(1.0, 3.0)}, ("pitch",)),  # burning.py
     "burn_breath": ({"pitch": _hz, "tilt": number(-12.0, 3.0), "rate": number(0.2, 6.0), "depth": number(0.0, 15.0), "hiss": number(-24.0, 24.0)},
                     ("pitch",)),
-    "burn_pops": ({"pitch": _hz, "ring": number(0.005, 0.2), "rate": number(0.1, 20.0),
-                   "snaps": lambda v, w: _moments(v, w, number(0.02, 1.0))}, ("pitch",)),
     "element_arc": ({"pitch": _hz, "rate": objects({"from": number(5.0, 2000.0), "to": number(5.0, 2000.0)}, ("from",)), "bouts": number(0.2, 20.0)},
             ("pitch", "rate")),  # elements.py
     "element_gusts": ({"pitch": _hz, "rate": number(0.1, 10.0), "wide": number(0.2, 2.0)}, ("pitch",)),

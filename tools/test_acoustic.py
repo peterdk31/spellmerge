@@ -34,7 +34,7 @@ load_tests = side_by_side.load_tests
 
 if HAS_NUMPY:
     import numpy as np
-    from acoustic import analyse, blown, bounces, choir, dragged, dsp, meter, paint, players, render, strings, swings
+    from acoustic import analyse, blown, bounces, burning, choir, dragged, dsp, meter, paint, players, render, strings, swings
     from acoustic.dsp import RATE
 
 PUSH = {"source": "push", "from": 160, "to": 60}
@@ -610,6 +610,39 @@ class BlockTest(unittest.TestCase):
             return float(np.percentile(level, 95) - np.percentile(level, 5))
         self.assertGreater(swing(self.sharp("flame", 6.0, pitch=150, licks=4.5)), 20.0)
         self.assertGreater(swing(self.sharp("flame", 6.0, pitch=150, licks=4.5)), swing(self.sharp("flame", 6.0, pitch=150)) + 8.0)
+
+    def burning(self, source: str, seconds: float, **own: object) -> "np.ndarray":
+        return getattr(burning, source)(own, int(seconds * RATE), 1.0, 1.0, dsp.dice("test"))
+
+    def heights(self, x: "np.ndarray", low: float, high: float) -> "np.ndarray":
+        """Its level (dB) every 50 ms between two pitches."""
+        spectrum, hz = np.fft.rfft(x), np.fft.rfftfreq(len(x), 1.0 / RATE)
+        spectrum[(hz < low) | (hz >= high)] = 0.0
+        parts = np.array_split(np.fft.irfft(spectrum, len(x)), round(20.0 * len(x) / RATE))
+        return np.array([10.0 * math.log10(np.mean(p ** 2) + 1e-12) for p in parts])
+
+    def test_a_flame_that_catches_is_one_breath_and_its_highs_go_first(self) -> None:
+        x = self.burning("catch", 0.5, pitch=150, last=0.42)
+        self.assertLess(analyse.sharpness(x)["heard_ms"], 10.0, "heard at once")
+        whole = self.heights(x, 100.0, 8000.0)[:7]
+        self.assertLess(float(np.max(np.diff(whole))), 3.0, "no second stroke after the first")
+        low, high = self.heights(x, 100.0, 400.0), self.heights(x, 2000.0, 6000.0)
+        self.assertGreater(high[0] - high[3], low[0] - low[3] + 6.0, "it closes as it goes")
+
+    def test_a_flame_that_breathes_never_shuts_and_its_hiss_goes_its_own_way(self) -> None:
+        """Every colour opening and shutting together is a scratch (the owner, 2026-12-31): `sharp_flame` with licks is one."""
+        def together(x: "np.ndarray") -> float:
+            return float(np.corrcoef(self.heights(x, 150.0, 600.0), self.heights(x, 2000.0, 6000.0))[0, 1])
+        def shut(x: "np.ndarray") -> float:
+            level = self.heights(x, 150.0, 8000.0)
+            return float(np.mean(level < np.percentile(level, 90) - 12.0))
+        x, scratch = self.burning("breath", 12.0, pitch=170, tilt=-2.3, rate=3.0, depth=8.5, hiss=3.8), self.sharp("flame", 12.0, pitch=150, licks=4.5)
+        self.assertGreater(together(scratch), 0.8)
+        self.assertLess(together(x), 0.4)
+        self.assertGreater(shut(scratch), 0.25)
+        self.assertLess(shut(x), 0.05)
+        level = self.heights(x, 150.0, 600.0)
+        self.assertGreater(float(np.percentile(level, 95) - np.percentile(level, 5)), 8.0, "it laps: a steady noise is static")
 
     def test_sparks_come_as_often_as_they_are_told(self) -> None:
         def count(rate: float) -> int:

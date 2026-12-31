@@ -29,7 +29,7 @@ SOURCES = {"body": struck.body, "skin": struck.skin, "debris": struck.debris, "a
            "thrum": forces.thrum,
            "sharp_crack": sharp.crack, "sharp_tap": sharp.tap, "sharp_rush": sharp.rush, "sharp_disc": sharp.disc,
            "sharp_flame": sharp.flame, "sharp_spark": sharp.spark,
-           "burn_catch": burning.catch, "burn_breath": burning.breath, "burn_pops": burning.pops,
+           "burn_catch": burning.catch, "burn_breath": burning.breath,
            "element_arc": elements.arc, "element_gusts": elements.gusts, "element_drops": elements.drops, "element_chime": elements.chime,
            "fly_beats": flying.beats, "fly_snaps": flying.snaps, "fly_hoop": flying.hoop, "fly_drops": flying.drops,
            "chime": trinkets.chime, "plop": trinkets.plop, "passes": trinkets.passes,

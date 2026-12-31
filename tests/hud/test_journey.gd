@@ -268,6 +268,22 @@ func test_another_machine_s_word_takes_it_away_unsaid() -> void:
 	check(_walked.is_empty(), "the game went on already")
 
 
+## The link is lost while the party walks: what says so must be seen, and the game is not left standing in the journey.
+func test_it_goes_for_another_screen_though_the_game_stands() -> void:
+	_made()
+	_bus.journey_opened.emit(_run_places(), 0, 1, true, [] as Array[StringName])
+	_step_until(_in_phase(JourneyScreen.Phase.SHOWN))
+	_screen.put_away()
+	check(_screen.is_showing(), "by its curtain, not in one frame")
+	var frames: int = _step_until(_in_phase(JourneyScreen.Phase.HIDDEN))
+	check(frames < 60, "gone at once (%d frames)" % frames)
+	check_equal(_walked.size(), 2, "it counts as walked")
+	_bus.journey_opened.emit(_run_places(), 1, 2, true, [] as Array[StringName])
+	_step_until(_in_phase(JourneyScreen.Phase.DARK))
+	_screen.step(FRAME)
+	check_equal(_screen.phase, JourneyScreen.Phase.DARK, "the next one waits for the game again")
+
+
 func test_a_run_s_world_waits_behind_the_first_walk() -> void:
 	_made()
 	_loading_up = true

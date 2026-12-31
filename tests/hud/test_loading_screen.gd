@@ -340,6 +340,19 @@ func test_a_loads_bar_does_not_show_over_a_later_departure() -> void:
 	check(not (_screen.get(&"_bar") as Control).visible, "its bar hidden with it")
 
 
+## Told to a host whose link was lost already: told again, for this machine's own copy of the run.
+func test_a_waiting_world_is_told_again_as_the_link_is_lost() -> void:
+	var told: Array[int] = []
+	_bus.world_shown_requested.connect(func(seat: int) -> void: told.append(seat))
+	_screen.seats_here = func() -> int: return 1
+	_bus.world_waiting_changed.emit(true)
+	_tops(ScreenScript.COVER_FRAMES + 1)
+	check_equal(told.size(), 1, "told")
+	_bus.online_changed.emit(EventBus.ONLINE_RETURNING, "", &"", {})
+	_tops(3)
+	check_equal(told.size(), 2, "and once more")
+
+
 ## A snapshot restored tells the wait again: the same wait, told drawn once only.
 func test_a_wait_told_again_is_not_told_drawn_twice() -> void:
 	var told: Array[int] = []

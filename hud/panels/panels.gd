@@ -195,6 +195,7 @@ const VignetteScript := preload("res://hud/panels/vignette/vignette.gd")
 const NEWER_SAVE_WORDS: String = "A newer version of the game saved in this slot. This run is not saved: start the game again."
 const RunMovedLineScript := preload("res://hud/panels/run_moved_line.gd")
 const LoadingScript := preload("res://hud/panels/loading/loading_screen.gd")
+const LostLinkScript := preload("res://hud/panels/online/lost_link.gd")
 const DepartureDarkScript := preload("res://hud/panels/loading/departure_dark.gd")
 const FpsCounterScript := preload("res://hud/widgets/fps_counter.gd")
 const OnlineLineScript := preload("res://hud/widgets/online_line.gd")
@@ -364,6 +365,8 @@ var _joined: Array[bool] = [false, false, false, false]
 var _in_room: bool = false
 var _vignette: VignetteScript = null
 var _loading: LoadingScript = null
+var _lost_link: LostLinkScript = null
+var _lost_link_was_open: bool = false
 var _dark: DepartureDarkScript = null
 ## The way to the next place of a chamber run (hud/panels/journey/), over the loading screen.
 var _journey: JourneyScreen = null
@@ -510,6 +513,10 @@ func _ready() -> void:
 	_loading.events = events
 	_loading.follow(_dark)
 	root_control.add_child(_loading)
+	_lost_link = LostLinkScript.new()
+	_lost_link.opened.connect(_on_lost_link_opened)
+	root_control.add_child(_lost_link)
+	root_control.move_child(_lost_link, _dark.get_index())
 	_journey = JourneyScreen.new()
 	root_control.add_child(_journey)
 	if input != null:
@@ -735,6 +742,7 @@ func _ready() -> void:
 		ViewLater.hear(events.hub_changed, _on_hub_changed)
 		ViewLater.hear(events.run_departure_changed, _on_run_departure_changed)
 		ViewLater.hear(events.online_changed, _on_online_changed)
+		_lost_link.bind(events, input, _loading)
 		ViewLater.hear(events.staff_changed, _on_staff_changed)
 		ViewLater.hear(events.inventory_announced, _on_inventory_announced)
 		ViewLater.hear(events.relics_changed, _on_relics_changed)
@@ -978,6 +986,9 @@ func get_ui_sounds() -> UiSounds:
 func poll(delta: float = 1.0 / 60.0) -> void:
 	if input == null:
 		return
+	# The press that closed the lost link's screen since the last poll was that screen's.
+	var lost_link: bool = _lost_link.is_open or _lost_link_was_open
+	_lost_link_was_open = _lost_link.is_open
 	for player in PLAYER_COUNT:
 		if _quiet_seat(player):
 			polls_skipped += 1
@@ -1009,6 +1020,10 @@ func poll(delta: float = 1.0 / 60.0) -> void:
 		var map_now: bool = map_count > _seen_map[player]
 		_seen_map[player] = map_count
 		var dpad: int = _dpad_pressed(player)
+		if lost_link:
+			# Its buttons alone are pressed.
+			_end_poll(player)
+			continue
 		if _join_selectors.is_open(player):
 			# It chooses its wizard: its presses are the selector's alone.
 			_end_poll(player)
@@ -1254,6 +1269,7 @@ func _bind_journey() -> void:
 	_journey.bind(events, get_node_or_null(^"/root/Registry") as RegistryScript)
 	_loading.may_show = _journey.let_go
 	_loading.stays = _journey.is_covering
+	_lost_link.is_under = _journey.is_showing
 
 
 ## The seats that play now.
@@ -1546,6 +1562,13 @@ func get_boss_intro() -> BossIntroScript:
 ## intro's (the pause menu stays as it is).
 func _on_boss_intro_opened(_actor: int, _boss_name: String, _lore: String, _intro: BossIntro, _page: int, _fresh: bool) -> void:
 	_close_play_menus()
+
+
+## The link was lost: nothing stands open under the screen that says so.
+func _on_lost_link_opened() -> void:
+	_close_play_menus()
+	_pause_menu.close_menu()
+	_journey.put_away()
 
 
 ## Every seat's own menus close (a picture takes the screen).

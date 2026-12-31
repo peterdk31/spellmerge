@@ -40,6 +40,7 @@ const EVENTS: Dictionary = {
 	&"seat_move_requested": [["player", TYPE_INT], ["to", TYPE_INT]],
 	&"wizard_pick_requested": [["player", TYPE_INT], ["wizard", TYPE_INT]],
 	&"run_give_up_requested": [["player", TYPE_INT]],
+	&"wizard_keep_requested": [["player", TYPE_INT], ["wizard", TYPE_INT], ["ticks", TYPE_INT]],
 	&"door_vote_requested": [["player", TYPE_INT], ["door", TYPE_INT]],
 	&"pause_requested": [["player", TYPE_INT], ["on", TYPE_INT]],
 	&"hub_requested": [["player", TYPE_INT]],
@@ -317,6 +318,10 @@ const EVENTS: Dictionary = {
 	&"world_waiting_changed": [["waiting", TYPE_BOOL]],
 	&"run_restored": [["run_id", TYPE_STRING_NAME], ["room_id", TYPE_STRING_NAME]],
 	&"online_party_told": [["told", TYPE_OBJECT]],
+	&"online_rejoin_requested": [["player", TYPE_INT]],
+	&"online_alone_requested": [["player", TYPE_INT]],
+	&"online_way_back_asked": [],
+	&"online_way_back_told": [["possible", TYPE_BOOL]],
 	&"online_party_acted": [["machine", TYPE_INT], ["local", TYPE_INT], ["what", TYPE_INT], ["wizard", TYPE_INT]],
 	&"online_party_shown": [["told", TYPE_OBJECT]],
 	&"online_party_act_requested": [["spot", TYPE_INT], ["what", TYPE_INT], ["wizard", TYPE_INT]],
@@ -446,7 +451,7 @@ const NOT_PER_PLAYER: Array[StringName] = [
 	&"floor_breaks_shown", &"isle_shown", &"isle_gifts_due", &"isle_bridged", &"item_place_requested",
 	&"guide_near_changed", &"awakening_pulsed", &"awakening_level", &"hub_dark_shown",
 	&"hit_room_asked", &"hit_damage_asked",
-	&"loading_started", &"loading_progressed", &"loading_finished", &"view_settling_changed", &"view_settle_progressed", &"world_waiting_changed", &"run_restored", &"online_coming_in_changed", &"online_party_told", &"online_party_acted", &"online_party_shown", &"online_party_act_requested", &"journey_opened", &"journey_closed",
+	&"loading_started", &"loading_progressed", &"loading_finished", &"view_settling_changed", &"view_settle_progressed", &"world_waiting_changed", &"run_restored", &"online_coming_in_changed", &"online_party_told", &"online_party_acted", &"online_party_shown", &"online_party_act_requested", &"online_way_back_asked", &"online_way_back_told", &"journey_opened", &"journey_closed",
 	&"run_runedust_taken", &"play_load_requested", &"online_changed", &"online_room_changed", &"online_line_changed", &"effect_slots_changed", &"screen_shake_changed", &"screen_flash_changed", &"split_screen_changed", &"text_size_changed", &"frame_cap_changed", &"hud_corners_changed", &"damage_numbers_changed", &"projectile_cap_changed", &"mote_cap_changed", &"mote_density_changed", &"floor_marks_changed", &"enemy_telegraphs_changed", &"boss_telegraphs_changed", &"dark_halls_dim_changed", &"hit_stop_changed", &"sim_rate_changed", &"spell_light_changed", &"shadows_changed", &"ambient_particles_changed", &"fog_changed", &"effects_changed", &"effects_row_changed", &"environment_interaction_changed", &"ambience_volume_changed", &"music_volume_changed", &"sound_volume_changed", &"ui_volume_changed", &"ui_sound_requested", &"tailless_motes_changed", &"difficulty_changed", &"unlock_gained", &"currency_changed", &"deed_done", &"meta_told",
 ]
 

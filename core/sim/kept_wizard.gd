@@ -7,6 +7,8 @@ extends RefCounted
 
 ## A saved run keeps (`RunKeep`): all of it.
 const SAVED: Array[StringName] = [&"stack_bags", &"stack_ids", &"stack_counts", &"stack_levels", &"staffs", &"hands", &"worn", &"worn_said", &"quick_bags", &"quick_ids", &"starter", &"recharge_bags", &"recharge_ids", &"recharge_left", &"recharge_whole", &"health", &"max_health", &"down"]
+## A continued run starts without it: whom a wizard was kept for is not known then, so it is anybody's.
+const ANEW: Array[StringName] = [&"is_kept"]
 
 ## What it holds that is counted (cards, relics, potions, coins...), a row each, in its bags' order.
 var stack_bags: Array[StringName] = []
@@ -34,6 +36,8 @@ var recharge_whole: PackedFloat64Array = PackedFloat64Array()
 var health: float = 0.0
 var max_health: float = 0.0
 var down: bool = false
+## It waits for its own player, whose machine was lost, and nobody else may pick it (Flow's `WizardJoins`).
+var is_kept: bool = false
 
 
 ## A wizard holding `loadout`, its staffs' `mana` by number and its `recharges` ([bag, id, left, whole]

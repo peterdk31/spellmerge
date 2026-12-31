@@ -106,11 +106,16 @@ func _listen(heard: bool) -> void:
 		_heard = true
 		_silent_ms = 0.0
 		return
-	if not _heard or problem != "" or not link.is_open():
+	if not _heard or not _should_be_heard() or problem != "" or not link.is_open():
 		return
 	_silent_ms += passed
 	if _silent_ms >= float(SILENT_MS):
 		_refuse("nothing was heard from the other machine for %d seconds" % (SILENT_MS / 1000), OnlineWhy.SILENT)
+
+
+## False while the other machine may well say nothing for long and still be there.
+func _should_be_heard() -> bool:
+	return true
 
 
 func _now_ms() -> float:
@@ -158,6 +163,12 @@ func _part(tick: int, differing: PackedStringArray, after: int) -> void:
 func _send(bytes: PackedByteArray) -> void:
 	link.send(bytes)
 	stats.count_sent(bytes.size())
+
+
+## This machine leaves by choice: the other need not wait for it.
+func say_bye() -> void:
+	if problem == "" and link.is_open():
+		_send(NetMessage.of_bye())
 
 
 ## Close the link for `why` (`named`: the same as a name of `OnlineWhy`; what the other machine

@@ -35,6 +35,9 @@ const SLIDE: float = SIZE.x
 const TILE: float = 20.0
 const TILE_GAP: float = 4.0
 const DOWN_TEXT: String = "DOWN"
+## Said of one kept for its own player (`KeptWizard.is_kept`), and how strongly the rest of it shows meanwhile.
+const KEPT_TEXT: String = "Waiting for its player"
+const KEPT_DIM: float = 0.5
 
 ## Finds the staffs' looks by id (null: empty tiles).
 var registry: RegistryScript = null
@@ -47,6 +50,8 @@ var _way: int = 1
 var _slide: float = 1.0
 ## How far the arrows are shown.
 var _arrows: float = 0.0
+## By seat, how far a wizard is shown as kept for its own player.
+var _kept: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 
 
 func _init() -> void:
@@ -59,6 +64,7 @@ func _init() -> void:
 ## It opens anew: nothing of the last choice is left.
 func forget() -> void:
 	_wizards = []
+	_kept.fill(0.0)
 	_at = NONE
 	_was = null
 	_slide = 1.0
@@ -71,6 +77,12 @@ func offer(wizards: Array[KeptWizard], first: int = NONE) -> void:
 	_wizards = wizards
 	if shown() == null:
 		var next: int = first if _is_free(first) else _next(was, 1)
+		if next != NONE and _wizards[next].is_kept:
+			# One that may be picked first.
+			for at in _wizards.size():
+				if _is_free(at) and not _wizards[at].is_kept:
+					next = at
+					break
 		if was != NONE and next != NONE:
 			_slide_to(next, 1, held)
 		else:
@@ -86,6 +98,11 @@ func shown() -> KeptWizard:
 ## Its seat (NONE: none to be had).
 func choice() -> int:
 	return _at if _is_free(_at) else NONE
+
+
+## Whether the one shown may be picked: not one kept for its own player.
+func may_pick() -> bool:
+	return shown() != null and not shown().is_kept
 
 
 ## How many may be had, and which of them is shown (from 1).
@@ -119,6 +136,11 @@ func advance(delta: float) -> void:
 	if arrows != _arrows:
 		_arrows = arrows
 		queue_redraw()
+	for seat in mini(_kept.size(), _wizards.size()):
+		var kept: float = move_toward(_kept[seat], 1.0 if _wizards[seat] != null and _wizards[seat].is_kept else 0.0, delta / SLIDE_SECONDS)
+		if kept != _kept[seat]:
+			_kept[seat] = kept
+			queue_redraw()
 	if _slide < 1.0:
 		_slide = minf(1.0, _slide + delta / SLIDE_SECONDS)
 		queue_redraw()
@@ -167,7 +189,9 @@ func _draw() -> void:
 
 
 ## `wizard` of seat `seat`, `across` pixels off its place, at `alpha`.
-func _draw_wizard(wizard: KeptWizard, seat: int, across: float, alpha: float) -> void:
+func _draw_wizard(wizard: KeptWizard, seat: int, across: float, whole: float) -> void:
+	var kept: float = _kept[seat]
+	var alpha: float = whole * lerpf(1.0, KEPT_DIM, kept)
 	draw_set_transform(Vector2(across, 0.0))
 	var ramp: PackedColorArray = HudArt.player_ramp(seat)
 	draw_rect(Rect2(WORDS, 0.0, size.x - SIDE - WORDS, HudArt.ACCENT), Color(ramp[HudArt.LIGHT], alpha))
@@ -189,6 +213,8 @@ func _draw_wizard(wizard: KeptWizard, seat: int, across: float, alpha: float) ->
 	var line := Rect2(WORDS, size.y - 9.0, size.x - SIDE - WORDS - 46.0, 5.0)
 	HudArt.meter(self, line, 0.0 if wizard.down else wizard.health / most, Color(MeterLineScript.HEALTH_COLOR, alpha), Color(MeterLineScript.HEALTH_SHADE, alpha), Color(HudArt.OUTLINE, alpha))
 	_say(DOWN_TEXT if wizard.down else "%d/%d" % [ceili(wizard.health), ceili(most)], Vector2(size.x - SIDE - 42.0, size.y - 3.0), word, Color(HudArt.TEXT, alpha), HORIZONTAL_ALIGNMENT_RIGHT, 42.0)
+	if kept > 0.0:
+		_say(KEPT_TEXT, Vector2(WORDS, 53.0), word, Color(HudArt.TEXT, whole * kept), HORIZONTAL_ALIGNMENT_LEFT)
 	draw_set_transform(Vector2.ZERO)
 
 

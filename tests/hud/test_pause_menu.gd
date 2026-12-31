@@ -36,6 +36,7 @@ const InputManagerScript := preload("res://core/input/input_manager.gd")
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 ## Loaded when needed, not preloaded: this scene is also the "Hud" autoload (see test_radial_builder.gd).
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
+const LostLinkScript := preload("res://hud/panels/online/lost_link.gd")
 const RunKeeperScript := preload("res://hud/panels/run_keeper.gd")
 const HudScript := preload("res://hud/panels/panels.gd")
 const RoomCodeScript := preload("res://hud/widgets/room_code.gd")
@@ -2744,3 +2745,38 @@ func test_a_guest_cannot_give_the_run_up() -> void:
 	_menu().is_host = func() -> bool: return false
 	_open()
 	check_equal(_names(), ["Resume", "Settings", "MainMenu"], "its host's to do, and so is Online")
+
+
+## docs/milestones/online-runs.md, step 5.
+func test_a_lost_link_closes_the_menu_under_its_screen() -> void:
+	_setup(1)
+	_menu().open_menu(0)
+	check(_menu().is_open(), "the menu is open")
+	_bus.online_changed.emit(EventsScript.ONLINE_RETURNING, "", &"", {})
+	check(not _menu().is_open(), "it goes as the link is lost")
+	var screen: LostLinkScript = _hud.get_node("Root/LostLink") as LostLinkScript
+	var alone: Button = screen.get("_alone") as Button
+	check(screen.is_open, "and the screen that says so stands")
+	check(not alone.has_focus(), "what was pressed in the menu presses nothing here")
+	for i in ceili(LostLinkScript.QUIET_S * 60.0) + 1:
+		screen.step(1.0 / 60.0)
+	check(alone.has_focus(), "its first button has the focus once all is quiet")
+
+
+## The A that presses the lost link's button is not also the game's.
+func test_the_press_that_closes_the_lost_link_does_nothing_in_the_game() -> void:
+	_setup(1)
+	var took: Array[int] = []
+	_bus.run_requested.connect(func(player: int) -> void: took.append(player))
+	_hud._stone_lit = true
+	_bus.online_changed.emit(EventsScript.ONLINE_RETURNING, "", &"", {})
+	_frame()
+	_input.send_virtual(0, &"take", 1.0)
+	_bus.online_changed.emit(EventsScript.ONLINE_ENDED, "", &"", {})
+	_hud.poll()
+	check_equal(took, [] as Array[int], "the press was the screen's")
+	_input.send_virtual(0, &"take", 0.0)
+	_hud.poll()
+	_input.send_virtual(0, &"take", 1.0)
+	_hud.poll()
+	check_equal(took, [0] as Array[int], "the next is the game's")

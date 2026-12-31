@@ -126,8 +126,8 @@ func _init(frames_service: FramesScript, input_layer: InputManagerScript, state_
 ## for its first players, seated when the run starts. Returns its `NetGuest`, or null (and the
 ## link is left as it is) when there are GUESTS already, or `seats` are given in a run, name seat
 ## 0 (the host's) or a seat another guest was named.
-func add_guest(over: NetLink, seats: int = 0) -> NetGuest:
-	if guests.size() >= GUESTS:
+func add_guest(over: NetLink, seats: int = 0, most: int = GUESTS) -> NetGuest:
+	if guests.size() >= most:
 		return null
 	if seats != 0 and (replay != null or seats & ~0x0e != 0 or seats & guest_seats() != 0):
 		return null

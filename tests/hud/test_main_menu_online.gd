@@ -197,3 +197,30 @@ func test_the_friend_s_start_screen_takes_the_box_s_place() -> void:
 	party._unhandled_input(back)
 	check_equal([party.visible, _shown("Online"), _button("Play").is_visible_in_tree()], [false, false, true], "back: the menu")
 	check_equal(_sent, [[&"leave", 0]], "and the friend's game is left")
+
+
+## The game this machine was in last (docs/milestones/online-runs.md, step 5).
+func test_join_again_shows_only_while_it_can() -> void:
+	check(not _shown("Again"), "nothing to join again")
+	_bus.online_rejoin_requested.connect(func(player: int) -> void: _sent.append([&"rejoin", player]))
+	_bus.online_way_back_told.emit(true)
+	check(_shown("Again") and not _shown("Hint"), "offered, in the hint's place")
+	_button("Again").pressed.emit()
+	check_equal(_sent, [[&"rejoin", 0]], "asked")
+	_bus.online_changed.emit(&"making", "", &"", {})
+	check(_shown("Online") and not _shown("Again") and _status() == "Connecting...", "the online box says how it goes")
+	_bus.online_changed.emit(&"failed", "", OnlineWhy.CODE_RAN_OUT, {})
+	check(_shown("TheirsRow"), "and takes another code when that one is out")
+
+
+func test_the_menu_asks_whether_it_can() -> void:
+	var asked: Array[bool] = []
+	_bus.online_way_back_asked.connect(func() -> void:
+		asked.append(true)
+		_bus.online_way_back_told.emit(true))
+	var other: Control = own(MenuScene.instantiate()) as Control
+	other.set("events", _bus)
+	other.set("slots", SaveSlots.new(SLOTS))
+	root.add_child(other)
+	check_equal(asked, [true] as Array[bool], "once, as it comes up")
+	check((other.get_node("%Again") as Button).is_visible_in_tree(), "and shows it at once")

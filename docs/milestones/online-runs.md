@@ -136,10 +136,10 @@ If the host records nothing yet (it plays alone with its room open), its recordi
 
 ## 3. Coming back
 
-- **Whose wizard is whose.** The host gives each machine a random number as it joins, and the machine says it when it comes back. The host then gives its players the seats they had, if free, and the selector shows their own wizard first. If somebody else plays that wizard by now it stays theirs, and the returning player picks from those that wait.
+- **Whose wizard is whose.** The host gives each machine a random number as it joins, and the machine proves it when it comes back, without ever sending it. The host then gives its players the seats they had, if free, and the selector shows their own wizard first. If somebody else plays that wizard by now it stays theirs, and the returning player picks from those that wait.
 - **Kept for a minute.** While its player's link is being tried again, a wizard is theirs: for one minute the others see it in the selector marked as waiting for its player and can't pick it. After that it is free to all.
 - **A lost link.** The guest's screen says "Connection lost. Trying to get back in" and it tries by itself with the code it has, with a button to stop.
-- **After a crash or a closed tab.** The machine keeps the last code and its number in `user://` until the run is over, and the main menu has "Join again".
+- **After a crash or a closed tab.** The machine keeps the last code and its number in `user://` until the run is over, for 15 minutes at most, and the main menu has "Join again".
 - **The room is gone.** The screen says to ask the host for a new code, with the field to type it in. The machine's number still gives its players their own wizards first.
 - **What a guest does today when the link drops** (play on alone in its copy of the run) is offered as "Play on alone", since a try to come back throws that copy away.
 
@@ -187,7 +187,7 @@ Each is a PR of its own and useful by itself, in the order they are built (the o
 
      **Awkward moments, each tested:** in a fight, a passage, a boss's intro and his fight, while the game is paused, as the run is lost and as it is won, in a hub the party leaves for a run, two friends at once, and a friend who gives up on the way or is lost there. The party plays on each time and the ticks stay the same. No enemy gets stronger, as at one computer. A parting on a machine that came in this way leaves no replay file there, since it has no beginning to play from; the host's has it if it recorded from the start. Not measured: a player's machine with a graphics card, and a real network.
 7. **7: starting together on several machines** (RS8): the start screen's four spots, for a new game and a saved run. *Tests:* four spots over three machines, two picking one wizard at once, a machine lost while choosing. *Built, on `claude/starting-together`:* the host's start screen stays the one that decides; what it shows goes out as it changes (`PartyTold`: the wizards' staffs by id, their health, who stands where), and a friend's machine shows it and sends what its players do. Any of them starts, as at one computer. The friends' wizards stand there from the first tick, and each machine comes in as in step 4, onto the seat kept for it.
-8. **5: coming back by itself** (section 3). *Tests:* a link dropped in a fight, twice in a row, with the wizard's minute running out, across a renewed code, after a crash, and with the room gone.
+8. **5: coming back by itself** (section 3). *Tests:* a link dropped in a fight, twice in a row, with the wizard's minute running out, across a renewed code, after a crash, and with the room gone. *Built, on `claude/coming-back`:* net/README.md, "A lost link". Two real processes over WebRTC, the link cut in a run (`tools/online_room.sh 3500 1 0 0 1 1`): the friend was back by itself with its own wizards, and every check agreed. Three things as built: the copy of the run stands still while it tries, so nobody dies in it; the new code is typed in the main menu's box, one press away; a host that leaves by choice says so, and nobody tries to come back to it.
 
 Coming back and brand new players are the same work with (b), so step 4 brings both.
 

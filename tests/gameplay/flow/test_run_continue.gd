@@ -102,6 +102,34 @@ func test_who_was_down_or_away_is_there() -> void:
 	_ticks(2)
 
 
+## A run saved while a wizard is kept for a player whose machine was lost: gone on with, it is a wizard nobody plays,
+## offered on the start screen and to whoever comes in, and kept for nobody.
+func test_a_wizard_kept_for_a_lost_player_is_anybodys_in_a_continued_run() -> void:
+	_start(3)
+	root.get_node("PlayerInput").call(&"leave", 2)
+	_ticks(2)
+	events.wizard_keep_requested.emit(0, 2, FlowScript.KEPT_MOST)
+	_ticks(1)
+	_play_on(2)
+	check_equal(_told.size(), 1, "told for a save")
+	check(flow.joins.is_kept(2), "while it is kept")
+	var saved: PackedByteArray = _told[0]
+	_fresh()
+	var read := RunCheckpoint.new()
+	check_equal(read.decode(saved), "", "the save is read")
+	var wizards: Array[KeptWizard] = (flow.call(&"_kept_run", read) as KeptRun).wizards
+	check(wizards[2] != null and not wizards[2].is_kept, "the start screen offers it as any other")
+	_continue(saved, 2)
+	check(flow.left_players.has(2) and not flow.joins.is_kept(2), "it waits, and for nobody")
+	# Somebody else comes in, on another seat.
+	root.get_node("PlayerInput").call(&"add_virtual_device", 3)
+	_ticks(2)
+	check(flow.joins.is_choosing(3), "who comes in has a wizard to pick")
+	events.wizard_pick_requested.emit(3, 2)
+	_ticks(5)
+	check(_wizard(2) != null and _wizard(3) == null and not flow.left_players.has(2), "and plays it")
+
+
 ## A continued run is recorded and played back: its header carries the save.
 func test_a_continued_run_replays() -> void:
 	_start(1)

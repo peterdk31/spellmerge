@@ -177,3 +177,23 @@ func test_none_stays_over_the_main_menu() -> void:
 	check(_selectors.is_open(1) and _input.is_captured(1), "open")
 	_selectors.close_all()
 	check(not _selectors.is_open(1) and _selectors.shown_of(1) == 0.0 and not _input.is_captured(1), "closed, its presses the game's again")
+
+
+## One kept for its own player is shown so, after those to be had, and cannot be picked.
+func test_a_kept_wizard_is_shown_and_not_picked() -> void:
+	var wizards: Array[KeptWizard] = _wizards([1, 2])
+	wizards[1].is_kept = true
+	_bus.wizard_choice_told.emit(1, wizards)
+	_frames(20)
+	check_equal(_selectors.picker_of(1).choice(), 2, "the one to be had comes first, though the seat's own waits")
+	_press(1, &"move_right")
+	check_equal([_selectors.picker_of(1).choice(), _selectors.picker_of(1).may_pick()], [1, false], "the kept one is there to see")
+	_press(1, &"accept")
+	check_equal(_picks, [], "not to pick")
+	wizards[1] = _wizards([1])[1]
+	_bus.wizard_choice_told.emit(1, wizards)
+	_frames(1)
+	var kept: float = _selectors.picker_of(1)._kept[1]
+	check(kept > 0.0 and kept < 1.0, "free again, it brightens and does not jump")
+	_press(1, &"accept")
+	check_equal(_picks, [[1, 1]], "and may be picked")

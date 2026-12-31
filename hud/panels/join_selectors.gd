@@ -150,6 +150,8 @@ func _poll(selector: Selector, delta: float) -> void:
 	selector.leaves = leaves
 	if leave and _events != null:
 		_events.seat_leave_requested.emit(seat)
+	elif pick and _events != null and selector.picker.shown() != null and not selector.picker.may_pick():
+		UiSoundsScript.send(_events, UiSoundsScript.DENY)
 	elif pick and _events != null and selector.picker.choice() != PickerScript.NONE:
 		_events.wizard_pick_requested.emit(seat, selector.picker.choice())
 		UiSoundsScript.send(_events, UiSoundsScript.CHOOSE)

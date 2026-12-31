@@ -2,6 +2,11 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-12-31: Spiral on a Whip sends waves down its lash (owner decision)
+
+- **The owner,** shown a new Whip whose held rope rolls in waves: "I like B. BUT that is just how the whip should work with the spiral card". So the plain Whip stays as it is, and only Spiral brings the waves; Spiral did nothing on a Whip before.
+- **Decided in the build:** the rope is five tiles long, against the plain lash's three; each cast is one wave, which strikes everyone it passes once and throws them to its side in place of the pull; held, one wave begins where the last ends. A foe's Whip stays the plain one, so the Fishing Rod is no harder.
+
 ## 2026-12-31: the Javelin stabs everything from the player to its point (owner decision)
 
 - **The owner,** shown two new moves for it (a pike that stays out; throw it and call it back): "Today's. But more like a stab, that stabs everything from the player to the top point."

@@ -58,6 +58,7 @@ func test_a_foes_whip_is_the_plain_one_and_spiral_does_nothing_on_it() -> void:
 	for member: StringName in [&"carrier", &"ray_length", &"damage", &"lifetime", &"wind_up", &"staff_form", &"staff_pose", &"mana_cost", &"wind_down", &"radius"]:
 		check_equal(with_it.get(member), plain.get(member), "a foe's %s is the same" % member)
 	check_equal(with_it.hit.knockback, plain.hit.knockback, "and it pulls as hard")
+	check(not with_it.hit.runs_through and _spell(arena, ["spiral", "whip"]).hit.runs_through, "only a wizard's waves do not stop their caster")
 	check_equal(String(with_it.carrier), "whip", "it is the lash")
 	arena.free_all()
 

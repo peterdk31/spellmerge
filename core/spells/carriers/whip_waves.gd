@@ -161,6 +161,11 @@ func hit_kind() -> StringName:
 	return &"swing"
 
 
+## The hand shakes on as its waves strike one body after another.
+func runs_through() -> bool:
+	return true
+
+
 func reach_of(spell: CompiledSpell) -> float:
 	return spell.ray_length
 

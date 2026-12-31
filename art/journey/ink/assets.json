@@ -1,0 +1,40 @@
+{
+	"assets": [
+		{
+			"path": "art/journey/ink/parts.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/journey_art/ink, drawn from its own strokes)",
+			"prompt": "What lies on the map or lives on it: a violet quill and its shadow, a candle, an inkpot, bosses as blots of ink with eyes, the same beaten and drawn in pen with plasters on, lost things on ledges, a rope bridge, red dashes, stars and a moth. Pen and ink with bright washes on old brown paper, crisp pixels, one a picture's pixel."
+		},
+		{
+			"path": "art/journey/ink/pencil.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/journey_art/ink, drawn from its own strokes)",
+			"prompt": "The same map with every place only sketched in pencil, the shaft, the hub and the margins inked. Pen and ink with bright washes on old brown paper, crisp pixels, one a picture's pixel."
+		},
+		{
+			"path": "art/journey/ink/places.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/journey_art/ink, drawn from its own strokes)",
+			"prompt": "Which place each pixel of the map belongs to, as flat greys (data). Pen and ink with bright washes on old brown paper, crisp pixels, one a picture's pixel."
+		},
+		{
+			"path": "art/journey/ink/sheet.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/journey_art/ink, drawn from its own strokes)",
+			"prompt": "The whole map finished: a graveyard hill under a full moon, vaults in the ground cut open under it, a lost shore, castle gardens and the wizard's castle, a shaft down to a small green hub, with scribbles, blots and a tea ring in the margins. Pen and ink with bright washes on old brown paper, crisp pixels, one a picture's pixel."
+		}
+	]
+}

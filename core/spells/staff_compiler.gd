@@ -93,6 +93,8 @@ var _spares_own: bool = false
 var _own_harm: bool = false
 ## Its hits cut what can be cut (`StaffBase.cuts`).
 var _cuts: bool = false
+## It is compiled for a foe's body (`compile`).
+var _foe: bool = false
 ## Its hammers strike along their length (`StaffBase.strikes_along`).
 var _strikes_along: bool = false
 ## What they strike goes back over its hand (`StaffBase.flings_over`).
@@ -118,9 +120,11 @@ func _init(lookup: Callable) -> void:
 ## `staff.slots` (or `slots`, when 0 or more: an elite's staff has one more) are ignored; an unknown id
 ## is wasted. `levels`: the cards' levels by slot (run loop RL6a, `CardLevels`: each card read at its
 ## level, its numbers scaled; empty, or a slot past it, the first level). `relics`: its holder's relics
-## (run loop RL7a: their grafts and card changes; see the class doc).
-func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = []) -> CompiledStaff:
+## (run loop RL7a: their grafts and card changes; see the class doc). `foe`: its body is not on the wizards' side, so
+## its weapons have no `CarrierCard.wizard_reach` and `wizard_stagger`.
+func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = [], foe: bool = false) -> CompiledStaff:
 	_spell_scale = spell_scale if spell_scale > 0.0 else 1.0
+	_foe = foe
 	_damage_mult = staff.damage_mult if staff != null else 1.0
 	_breaks_own = staff != null and staff.breaks_own
 	_spares_own = staff != null and staff.spares_own
@@ -756,7 +760,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.carrier_card_id = carrier_card.id
 	spell.carrier_card_name = _name(carrier_card)
 	spell.lifetime = carrier_card.lifetime
-	spell.ray_length = carrier_card.ray_length
+	spell.ray_length = carrier_card.ray_length * (1.0 if _foe else carrier_card.wizard_reach)
 	spell.arc = carrier_card.arc
 	spell.wind_up = maxf(carrier_card.wind_up, 0.0)
 	spell.pose_wind_up = spell.wind_up
@@ -802,7 +806,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	# Every `wind_down_add`, added after every `wind_down_mult`.
 	var wind_down_add: float = 0.0
 	# Every `stagger_mult`, multiplied: the hit's share of its damage on the stagger meter (Jolt).
-	var stagger: float = 1.0
+	var stagger: float = 1.0 if _foe else carrier_card.wizard_stagger
 	# Every `mana_add`, added after every `mana_mult` (a totem's own cost).
 	var mana_add: float = 0.0
 	# A totem on it (core/spells/totem.gd): each shot a card adds is one more totem, not a shot.

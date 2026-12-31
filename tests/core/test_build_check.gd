@@ -16,7 +16,7 @@ func _numbers(mana: float = 200.0, regen: float = 30.0, damage: float = 1.0) -> 
 
 func _problems(cards: Array[StringName], numbers: StaffNumbers = _numbers()) -> Array[StringName]:
 	var stack: ItemStack = ItemStack.of_rolled(_registry.call("get_resource", &"wizard", &"curl") as StaffBase, numbers, [])
-	return BuildCheck.problems(StaffCompiler.new(func(id: StringName) -> SpellComponent: return _registry.call("get_resource", &"spells", id)).compile(cards, stack.as_staff()), numbers)
+	return BuildCheck.problems(StaffCompiler.new(func(id: StringName) -> SpellComponent: return _registry.call("get_resource", &"spells", id)).compile(cards, stack.as_staff(), 1.0, -1, PackedInt32Array(), [] as Array[RelicBase], true), numbers)
 
 
 func test_a_build_that_works_has_no_problem() -> void:

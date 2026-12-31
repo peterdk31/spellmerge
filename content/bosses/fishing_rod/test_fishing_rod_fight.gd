@@ -7,6 +7,7 @@ extends "res://tests/support/suite.gd"
 ## This test is the Fishing Rod's own: deleting its folder deletes it (decision 28).
 # unit-test-heavy
 
+const StaffKit := preload("res://tests/support/staff_kit.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const AIFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
@@ -201,7 +202,7 @@ func test_every_pattern_leaves_a_way_through() -> void:
 			var words := PackedStringArray()
 			for at: int in plan.staffs:
 				var entry: StaffCards = staffs[at]
-				compiled.append(fx.spells.compile_staff(entry.cards, entry.staff, data.stats.spell_scale))
+				compiled.append(StaffKit.foes_staff(fx.spells, entry.cards, entry.staff, data.stats.spell_scale))
 				waits.append(entry.staff.cooldown + (0.0 if entry.staff.pours else entry.staff.wind_up))
 				words.append(entry.staff.display_name)
 			way.play(compiled, waits, plan.seconds + 3.0, plan.gap)

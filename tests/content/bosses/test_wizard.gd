@@ -4,6 +4,7 @@ extends "res://tests/support/suite.gd"
 ## shot of no more than his page says, his patterns made from the same place along the same line, and going on there under
 ## his blows.
 
+const StaffKit := preload("res://tests/support/staff_kit.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
@@ -523,7 +524,7 @@ func test_no_one_shot_costs_more_than_his_page_says() -> void:
 	for told in sets:
 		var stats: ActorStats = told[1]
 		for entry: StaffCards in told[0]:
-			for spell: CompiledSpell in spells.compile_staff(entry.cards, entry.staff, stats.spell_scale).nodes:
+			for spell: CompiledSpell in StaffKit.foes_staff(spells, entry.cards, entry.staff, stats.spell_scale).nodes:
 				if spell.hit == null or spell.hit.kind != &"shot" or not spell.has_trait(CarrierTraits.HIT):
 					continue
 				seen += 1

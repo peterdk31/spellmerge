@@ -157,8 +157,11 @@ func hold(ticks: int) -> void:
 const WORLD_SHOWN: StringName = &"world_shown"
 ## The reason the run's ending stands the game still (Flow's `EndingHold`): the ending is the picture.
 const ENDING: StringName = &"ending"
+## The reason the party's way to the next place stands the game still (Flow's `JourneyHold`): the new place's
+## first looks are drawn behind it.
+const JOURNEY: StringName = &"journey"
 ## The stops whose picture runs on (`stops_picture`).
-const PICTURE_RUNS_ON: Array[StringName] = [WORLD_SHOWN, ENDING]
+const PICTURE_RUNS_ON: Array[StringName] = [WORLD_SHOWN, ENDING, JOURNEY]
 
 
 ## The game stops for `reason` until `go(reason)`; stopping twice for one reason is once.

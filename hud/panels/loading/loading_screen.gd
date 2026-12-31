@@ -70,6 +70,12 @@ var _settling: bool = false
 var _view_settling: bool = false
 var _world_waiting: bool = false
 var _told_shown: bool = false
+## Whether the world, drawn and waiting, may show itself now: asked every frame until it may (none: at once). The
+## journey over it says so (hud/panels/journey/).
+var may_show: Callable = Callable()
+## Whether it is to stay though nothing loads any more, asked every frame it shows (none: no): what draws itself over it is
+## not there yet (hud/panels/journey/).
+var stays: Callable = Callable()
 ## How far the load is and how far the world's looks are (0 to 1 each), and how far the bar is drawn.
 var _load_part: float = 0.0
 var _settle_part: float = 0.0
@@ -243,7 +249,7 @@ func _on_black(black: bool) -> void:
 ## True while a load wants the screen, or a departure's next world is built behind the black (it may
 ## still be on its way down or up).
 func is_up() -> bool:
-	return _loading or _coming_in or (_departing and _black) or _settling or _world_waiting
+	return _loading or _coming_in or (_departing and _black) or _settling or _world_waiting or (visible and stays.is_valid() and bool(stays.call()))
 
 
 ## True while it moves over the black alone (a departure's, no load).
@@ -258,7 +264,7 @@ func advance(delta: float = STEP_SECONDS) -> void:
 	var steps: int = maxi(1, roundi(delta / STEP_SECONDS)) * (OVER_BLACK if _over_black() else 1)
 	_frame = clampi(_frame + (steps if is_up() else -steps), 0, COVER_FRAMES)
 	_place()
-	if _world_waiting and not _told_shown and not _view_settling and not _loading and is_down():
+	if _world_waiting and not _told_shown and not _view_settling and not _loading and is_down() and (not may_show.is_valid() or bool(may_show.call())):
 		_tell_shown()
 	if _frame == 0 and not is_up():
 		visible = false

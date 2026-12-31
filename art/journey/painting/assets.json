@@ -1,0 +1,40 @@
+{
+	"assets": [
+		{
+			"path": "art/journey/painting/lamps.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/journey_art, drawn from its own shapes)",
+			"prompt": "What the lamps, candles, fires and windows of the journey's picture add to it. Drawn in code for a dark pixel game: candle gold and cold moonlight on near black, hard edges, flat shades."
+		},
+		{
+			"path": "art/journey/painting/parts.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/journey_art, drawn from its own shapes)",
+			"prompt": "What moves in the journey's picture: who waits on the road (dark with lit eyes, eyes shut, beaten with a plaster on), the road's stones, a rope bridge, lost things that fall, a wizard's shadow, gulls, pennants, a leaf, a moth. Drawn in code for a dark pixel game: candle gold and cold moonlight on near black, hard edges, flat shades."
+		},
+		{
+			"path": "art/journey/painting/places.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/journey_art, drawn from its own shapes)",
+			"prompt": "Whose place each point of the journey's picture is, softly, as six weights in two pictures. Drawn in code for a dark pixel game: candle gold and cold moonlight on near black, hard edges, flat shades."
+		},
+		{
+			"path": "art/journey/painting/world.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/journey_art, drawn from its own shapes)",
+			"prompt": "A whole journey in one picture by night: a wizard's castle on a crag with a hat on its great tower, a shaft from its hall down to a floating isle, vaults and a graveyard on its left, a beach under a walled garden on its right. Drawn in code for a dark pixel game: candle gold and cold moonlight on near black, hard edges, flat shades."
+		}
+	]
+}

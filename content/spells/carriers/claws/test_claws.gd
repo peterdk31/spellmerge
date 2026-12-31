@@ -88,7 +88,7 @@ func test_one_body_in_reach_is_struck_by_each_rake() -> void:
 
 func test_nothing_is_hit_in_the_wind_up_and_the_later_rakes_reach_further() -> void:
 	var arena := ArenaScript.new(root)
-	var reach: float = _card().ray_length
+	var reach: float = _card().ray_length * _card().wizard_reach
 	var hits: Array = []
 	arena.bus.projectile_hit.connect(func(_caster: int, target: Node, _at: Vector2, _tag: int, _shot: int) -> void: hits.append(target))
 	var near: Node2D = arena.add_imp(Vector2(26.0, 0.0))
@@ -312,7 +312,7 @@ func test_each_rake_is_a_trail_of_its_own() -> void:
 		check_equal(view.rows, 1, "a row: the rake it is on")
 		var rake: int = _rake_now(claws)
 		seen[view.born[0]] = rake
-		check(is_equal_approx(view.reach(0), CarrierClaws.rake_reach(_card().ray_length, rake)), "rake %d at its own reach" % rake)
+		check(is_equal_approx(view.reach(0), CarrierClaws.rake_reach((_card().ray_length * _card().wizard_reach), rake)), "rake %d at its own reach" % rake)
 		var at: int = 0
 		for row in claws.rake_slots():
 			if claws.rake_on(row):

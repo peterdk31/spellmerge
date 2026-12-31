@@ -94,7 +94,7 @@ func _ready() -> void:
 		audio.registry = sounds
 		add_child(audio)
 	_names = SoundNames.new()
-	_names.read(registry, SoundNames.feel_names(PRESET, FeelScript.CAST_SOUND), UiSounds.IDS)
+	_names.read(registry, SoundNames.feel_names(PRESET, FeelScript.CAST_SOUND), UiSounds.all())
 	_list()
 	_build()
 	print("SOUND ROOM: %d named, %d missing, %d unnamed, %d fixtures" % [_names.kinds.size(), count_of(State.MISSING), count_of(State.UNNAMED), count_of(State.FIXTURE)])

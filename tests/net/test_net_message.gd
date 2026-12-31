@@ -279,14 +279,14 @@ func test_numbers_out_of_range_are_refused() -> void:
 	named = NetMessage.of_parted(1, PackedStringArray(["ab"]))
 	named[NetMessage.HEAD_BYTES + 4] = NetMessage.MAX_PARTED + 1
 	check(_message.decode(named) != "", "too many areas parted")
+	named = NetMessage.of_parted(1, PackedStringArray(["ab"]))
+	named[NetMessage.HEAD_BYTES + 8] = 255
+	check(_message.decode(named) != "", "a tick out of range")
 	check_equal(_message.decode(NetMessage.of_party_act(1, PartyTold.Act.LEAVE)), "", "a player leaves its spot")
 	check(_message.decode(NetMessage.of_party_act(1, PartyTold.Act.GONE)) != "", "that a machine is gone is no player's to say")
 	var act: PackedByteArray = NetMessage.of_party_act(1, PartyTold.Act.PICK)
 	act[NetMessage.HEAD_BYTES + 2] = PartyTold.SPOTS
 	check(_message.decode(act) != "", "a wizard past the last")
-	named = NetMessage.of_parted(1, PackedStringArray(["ab"]))
-	named[NetMessage.HEAD_BYTES + 8] = 255
-	check(_message.decode(named) != "", "a tick out of range")
 
 
 ## Random bytes, and valid messages with bytes changed: the decoder answers every one (a problem,

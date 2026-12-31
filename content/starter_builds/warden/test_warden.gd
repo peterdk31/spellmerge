@@ -21,7 +21,7 @@ func test_its_staffs_are_a_dash_and_a_staff_its_souls_cast() -> void:
 	check(dash.sigils.is_empty(), "and no sigil")
 	var souls: StaffItem = BUILD.staffs[1]
 	check_equal(souls.staff.slots, 6, "RT: a staff of six slots")
-	check_equal(souls.cards, [&"bolt"] as Array[StringName], "with a bolt")
+	check_equal(souls.cards, [&"fire", &"bolt"] as Array[StringName], "with a burning bolt")
 	check_equal(souls.sigil_ids(), [&"staff_souls"] as Array[StringName], "carrying the Staff Souls sigil")
 	check(souls.sigils[0].summons(), "a sigil that summons")
 	check(BUILD.bag.is_empty(), "nothing in the bag")

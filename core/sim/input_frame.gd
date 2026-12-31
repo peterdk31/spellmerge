@@ -57,9 +57,10 @@ extends RefCounted
 ## `card_give_requested` added, a card given to the Magician, docs/milestones/magician.md; 27:
 ## `ending_skip_requested`, and `waking_told_requested`, a guest whose own save has woken the last foe,
 ## docs/milestones/wizard-boss.md; 28: `wizard_pick_requested`, a player joining a run that is going picks its
-## wizard, docs/milestones/run-saves.md; 29: `run_give_up_requested`, the same;
-## 30: `wizard_keep_requested`, a wizard kept for its lost player, docs/milestones/online-runs.md).
-const VERSION: int = 30
+## wizard, docs/milestones/run-saves.md; 29: `run_give_up_requested`, the same; 30:
+## `journey_walked_requested`, the way to the next place seen, docs/milestones/journey-map.md; 31:
+## `wizard_keep_requested`, a wizard kept for its lost player, docs/milestones/online-runs.md).
+const VERSION: int = 31
 const SEATS: int = 4
 const STAFFS: int = 4
 ## A move axis of 1.0 is this byte.
@@ -123,6 +124,7 @@ const COMMAND_NAMES: Array[StringName] = [
 	&"waking_told_requested",
 	&"wizard_pick_requested",
 	&"run_give_up_requested",
+	&"journey_walked_requested",
 	&"wizard_keep_requested",
 ]
 const COMMAND_SHAPES: PackedStringArray = [
@@ -158,6 +160,7 @@ const COMMAND_SHAPES: PackedStringArray = [
 	"", "",
 	"i",
 	"",
+	"i",
 	"ii",
 ]
 ## The commands only the host's seats may send (the developer menu's, the owner's of 2026-12-09: "In

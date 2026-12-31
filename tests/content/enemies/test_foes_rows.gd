@@ -37,7 +37,7 @@ func _cast(entry: StaffCards, team: int, off: Vector2) -> Vector2i:
 	var mgr := fx.projectiles as ProjectilesScript
 	mgr.grid().add_wall(Rect2(-900.0, -off.x - 32.0, 1800.0, 32.0))
 	mgr.grid().add_wall(Rect2(-900.0, off.y, 1800.0, 32.0))
-	fx.spells.install_staff(caster, 0, fx.spells.compile_staff(entry.cards, entry.staff, 1.0))
+	fx.spells.install_staff(caster, 0, StaffKit.foes_staff(fx.spells, entry.cards, entry.staff))
 	check(fx.spells.cast_staff(caster, 0, Vector2.ZERO, Vector2.RIGHT, MANA) != SpellRuntime.REFUSED, "%s: cast" % entry.staff.display_name)
 	var worst: int = 0
 	var seen: Dictionary[int, bool] = {}
@@ -73,7 +73,7 @@ func test_a_warning_shows_each_way_once() -> void:
 	mgr.grid().add_wall(Rect2(-900.0, -62.0, 1800.0, 32.0))
 	mgr.grid().add_wall(Rect2(-900.0, 100.0, 1800.0, 32.0))
 	var caster: int = fx.actors.open(ActorsScript.TEAM_ENEMIES, ActorsScript.RAMP_ENEMY)
-	fx.spells.install_staff(caster, 0, fx.spells.compile_staff([&"broadside", &"plus_three", &"plus_three", &"bolt"] as Array[StringName], StaffKit.plain_staff(16), 1.0))
+	fx.spells.install_staff(caster, 0, StaffKit.foes_staff(fx.spells, [&"broadside", &"plus_three", &"plus_three", &"bolt"] as Array[StringName], StaffKit.plain_staff(16), 1.0))
 	fx.spells.cast_staff(caster, 0, Vector2.ZERO, Vector2.RIGHT, MANA)
 	var starts: Dictionary[float, bool] = {}
 	var flying: int = 0

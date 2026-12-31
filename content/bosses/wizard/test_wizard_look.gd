@@ -6,6 +6,7 @@ extends "res://tests/support/suite.gd"
 ## This test is the wizard's own: deleting its folder deletes it.
 
 const WIZARD: EnemyBase = preload("res://content/bosses/wizard/wizard.tres")
+const StaffKit := preload("res://tests/support/staff_kit.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 const STEP: float = 1.0 / 60.0
 const Hammer := preload("res://core/spells/carriers/hammer.gd")
@@ -113,7 +114,7 @@ func test_the_light_on_the_floor_is_where_it_hurts() -> void:
 			if one == null or one.hurts.y <= 0.0:
 				continue
 			seen += 1
-			var nodes: Array[CompiledSpell] = spells.compile_staff(entry.cards, entry.staff).nodes
+			var nodes: Array[CompiledSpell] = StaffKit.foes_staff(spells, entry.cards, entry.staff).nodes
 			var spell: CompiledSpell = nodes[0]
 			# From his hand, and a wizard's hurt circle is as far from it as it is wide.
 			var least: float = 0.0

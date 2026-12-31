@@ -199,7 +199,7 @@ func test_its_staff_becomes_a_flail_whirls_and_goes_back() -> void:
 	check(is_equal_approx(poses.staff_form(0), 1.0), "a whole flail as it whirls")
 	var flails: CarrierFlail = CarrierFlail.of(arena.spells)
 	var head: Vector2 = poses.staff_land_point(0)
-	check(head.is_finite() and absf(head.length() - _card().ray_length) < 0.5, "its look strikes where its head is, out on its chain: %s" % head)
+	check(head.is_finite() and absf(head.length() - (_card().ray_length * _card().wizard_reach)) < 0.5, "its look strikes where its head is, out on its chain: %s" % head)
 	var turned: float = poses.staff_pose(0).x
 	var way: Vector2 = Vector2.RIGHT.rotated(turned)
 	check(way.dot(head.normalized()) > 0.99, "the staff turned to point at its head: %s, %s" % [way, head])
@@ -251,7 +251,7 @@ func test_the_flail_form_draws_its_head_out_on_its_chain() -> void:
 ## in its ring is struck as many times a whirl as by a slow one.
 func test_whirled_as_fast_as_it_can_each_whirl_goes_all_the_way_round() -> void:
 	var arena := ArenaScript.new(root)
-	var imp: Node2D = arena.add_imp(Vector2(0.0, -_card().ray_length))
+	var imp: Node2D = arena.add_imp(Vector2(0.0, -(_card().ray_length * _card().wizard_reach)))
 	arena.install_cards(0, 0, ["faster_casting", "flail"], 0.15)
 	var poses: StaffPoses = arena.spells.poses()
 	var flails: CarrierFlail = CarrierFlail.of(arena.spells)

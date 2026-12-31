@@ -11,6 +11,7 @@ extends "res://tests/support/suite.gd"
 ## protected, its payoff told once as the last falls and the room cleared only then.
 ##
 ## This test is the Bound Three's own: deleting its folder deletes it (decision 28).
+const StaffKit := preload("res://tests/support/staff_kit.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
@@ -213,7 +214,7 @@ func test_the_strands_leave_a_way_through() -> void:
 			# (With nobody in it: a cast that winds up leaves from the body of its actor, if there is one.)
 			var fx := AIFixture.new(root, 0)
 			var way := WayThrough.new(fx.spells, fx.projectiles)
-			way.play([fx.spells.compile_staff(cards, entry.staff, data.stats.spell_scale)] as Array[CompiledStaff], PackedFloat32Array([entry.staff.wind_up]), 14.0, 0.0)
+			way.play([StaffKit.foes_staff(fx.spells, cards, entry.staff, data.stats.spell_scale)] as Array[CompiledStaff], PackedFloat32Array([entry.staff.wind_up]), 14.0, 0.0)
 			check(way.struck and way.most >= 24, "%s: its ring was thrown (%d shots at once)" % [entry.staff.display_name, way.most])
 			check(way.lost().is_empty(), "%s: no way out from %s" % [entry.staff.display_name, way.lost()])
 			fx.free_all()
@@ -265,7 +266,7 @@ func _shots_walking(data: EnemyBase, staff: StaffBase, cards: Array[StringName],
 	var shots: Array[int] = [0]
 	# What one of its shots takes: all that strike in one tick are told as one hit.
 	var ring_cards: Array[StringName] = cards.slice(maxi(cards.rfind(&"dash"), cards.rfind(&"leap")) + 1)
-	var worth: float = fx.spells.compile_staff(ring_cards, staff, data.stats.spell_scale).casts[0].group.spells[0].damage * data.stats.power
+	var worth: float = StaffKit.foes_staff(fx.spells, ring_cards, staff, data.stats.spell_scale).casts[0].group.spells[0].damage * data.stats.power
 	fx.bus.cast_winding.connect(func(caster: int, _s: int, _c: StringName, _o: Vector2, aim: Vector2, _t: float, _i: Color, _l: int, _g: int, _q: StringName, _k: Array[StringName], _w: PackedFloat32Array) -> void:
 		if caster != body.id:
 			return

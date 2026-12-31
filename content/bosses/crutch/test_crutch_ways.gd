@@ -21,7 +21,7 @@ func _compiled(data: EnemyBase, entry: StaffCards, aim_lock: float, cards: Array
 	var staff := entry.staff.duplicate() as StaffBase
 	staff.first_wait = 0.0
 	staff.wind_up = minf(staff.wind_up, aim_lock)
-	return _spells.compile_staff(cards, staff, data.stats.spell_scale)
+	return StaffKit.foes_staff(_spells, cards, staff, data.stats.spell_scale)
 
 
 func _check_way(name: String, staffs: Array[CompiledStaff], waits: PackedFloat32Array, from: PackedFloat32Array = FROM, places: Array[Transform2D] = [], gap: float = 0.8) -> void:

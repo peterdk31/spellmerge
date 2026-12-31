@@ -29,6 +29,7 @@ spread = 0.0
 carrier = &"whip"
 pierce = 0
 ray_length = 96.0
+wizard_stagger = 3.0
 wind_up = 0.26
 knockback = 440.0
 staff_form = &"whip"

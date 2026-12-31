@@ -879,8 +879,8 @@ func card_works(card_id: StringName, carrier: StringName) -> bool:
 ## levels by slot (run loop RL6a, `CardLevels`: a level 2 bolt does ×1.3 damage; empty: all at the first).
 ## `relics`: its holder's relics (run loop RL7a: their grafts and card changes, `relics_of`; none: the
 ## cards alone). Pure: a function of what it is handed.
-func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = []) -> CompiledStaff:
-	return _job_views.compile_staff(cards, staff, spell_scale, slots, levels, relics)
+func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = [], foe: bool = false) -> CompiledStaff:
+	return _job_views.compile_staff(cards, staff, spell_scale, slots, levels, relics, foe)
 
 
 ## Caster `actor` holds `relics` now (run loop RL7a; its Caster tells it on every change of its relics bag

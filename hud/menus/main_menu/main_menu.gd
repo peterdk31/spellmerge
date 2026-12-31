@@ -47,6 +47,7 @@ extends Control
 const EventsScript := preload("res://core/events/events.gd")
 const OnlineWords := preload("res://hud/widgets/online_words.gd")
 const OnlineLineScript := preload("res://hud/widgets/online_line.gd")
+const LostLinkScript := preload("res://hud/panels/online/lost_link.gd")
 const PickerScript := preload("res://hud/menus/save_picker/save_picker.gd")
 const PartyScript := preload("res://hud/menus/party/party_screen.gd")
 const SavedRunsScript := preload("res://hud/panels/saved_runs.gd")
@@ -58,6 +59,7 @@ const BackdropScript := preload("res://hud/menus/main_menu/picture/menu_backdrop
 ## Layout pixels from the left edge to the menu's lines and prompts (the picker's too), and from the top
 ## of what a 16:9 window shows to the name.
 const LEFT: float = PickerScript.LEFT
+const JOIN_GROUP: StringName = LostLinkScript.JOIN_GROUP
 const TOP: float = 10.0
 ## Kept free under the lines, for the row of prompts.
 const PROMPT_ROOM: float = 26.0
@@ -189,6 +191,7 @@ var display: Node = null
 @onready var _benchmark: Button = %Benchmark
 @onready var _hint: Label = %Hint
 @onready var _join: Button = %Join
+@onready var _again: Button = %Again
 @onready var _online: Control = %Online
 @onready var _online_status: Label = %OnlineStatus
 @onready var _theirs_row: Control = %TheirsRow
@@ -203,6 +206,8 @@ var clipboard_reader: Callable = DisplayServer.clipboard_get
 var clipboard_is_late: bool = OS.has_feature("web")
 ## Clipboard reads still to make after a paste, and the seconds to the next.
 var _paste_checks: int = 0
+## Whether the game this machine was in last can be joined again.
+var _may_come_back: bool = false
 var _paste_wait: float = 0.0
 
 
@@ -222,7 +227,7 @@ func _ready() -> void:
 	if events == null:
 		events = EventBus.of(self)
 	# The sounds first, so a press is marked before its handler moves the focus.
-	for chosen: Button in [_play, _unlocked, _fullscreen, _benchmark, _join, _licences, _paste, _connect]:
+	for chosen: Button in [_play, _unlocked, _fullscreen, _benchmark, _join, _again, _licences, _paste, _connect]:
 		chosen.pressed.connect(_chose.bind(UiSounds.CHOOSE))
 	_cancel.pressed.connect(_chose.bind(UiSounds.BACK))
 	_play.pressed.connect(_on_play_pressed)
@@ -237,6 +242,7 @@ func _ready() -> void:
 		_show_fullscreen()
 	_licences.pressed.connect(_on_licences_pressed)
 	_join.pressed.connect(_on_join_pressed)
+	_again.pressed.connect(_on_again_pressed)
 	_paste.pressed.connect(_on_paste_pressed)
 	_connect.pressed.connect(_on_connect_pressed)
 	_theirs.text_submitted.connect(func(_text: String) -> void: _on_connect_pressed())
@@ -254,6 +260,9 @@ func _ready() -> void:
 	if events != null:
 		ViewLater.hear(events.online_changed, _on_online_changed)
 		events.online_party_shown.connect(_on_party_shown)
+		events.online_way_back_told.connect(_on_way_back_told)
+		events.online_way_back_asked.emit()
+	add_to_group(JOIN_GROUP)
 	_play.grab_focus()
 	print("Spellmerge %s: main menu ready" % BuildInfo.describe())
 	var args: PackedStringArray = _cmdline_arguments()
@@ -294,7 +303,7 @@ func _on_focus_changed(control: Control) -> void:
 
 ## The menu's buttons as the pad steps them: a row each, Licences last.
 func _menu_rows() -> Array[Array]:
-	return [[_play], [_unlocked], [_fullscreen], [_benchmark], [_join], [_licences]]
+	return [[_play], [_unlocked], [_fullscreen], [_benchmark], [_join], [_again], [_licences]]
 
 
 ## The online box's buttons: Paste and Connect, and Cancel.
@@ -614,6 +623,25 @@ func _show_lines() -> void:
 	_pad.open(_menu_rows())
 
 
+## The game this machine was in last can be joined again, by itself (`online_way_back_told`), or not.
+func _on_way_back_told(possible: bool) -> void:
+	_may_come_back = possible
+	_again.visible = possible and not _online.visible
+
+
+## Join again: the online box says how it goes, as for a code typed.
+func _on_again_pressed() -> void:
+	events.save_slot_chosen.emit(SaveSlots.NONE)
+	_open_online()
+	_cancel.grab_focus()
+	events.online_rejoin_requested.emit(MENU_PLAYER)
+
+
+## The box for a friend's code opens (the screen of a lost link asks for it).
+func open_join() -> void:
+	_on_join_pressed()
+
+
 ## Back from the picker: the menu's buttons, the focus where it was.
 func _on_picker_closed() -> void:
 	_show_lines()
@@ -675,6 +703,7 @@ func _set_online_open(open: bool) -> void:
 	_show_prompts()
 	for button: Control in [_play, _unlocked, _fullscreen, _benchmark, _licences, _join, _hint, %Tagline as Control]:
 		button.visible = not open
+	_again.visible = not open and _may_come_back
 	if not open:
 		_fullscreen.visible = display != null
 

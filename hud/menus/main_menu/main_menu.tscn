@@ -70,6 +70,13 @@ layout_mode = 2
 text = "Join online"
 alignment = 0
 
+[node name="Again" type="Button" parent="Lines"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "Join your friend's game again"
+alignment = 0
+
 [node name="Online" type="VBoxContainer" parent="Lines"]
 unique_name_in_owner = true
 visible = false

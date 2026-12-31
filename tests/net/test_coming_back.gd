@@ -107,6 +107,9 @@ func test_a_lost_link_is_found_again_twice_in_a_row() -> void:
 func test_back_before_the_host_noticed() -> void:
 	_party()
 	var friend: Machine = _machines[1]
+	# What the host sends goes nowhere from here on, and it hears nothing.
+	var nowhere := NetLoopback.new()
+	((_machines[0].play.session as NetHost).guests[0].link as NetLoopback)._peer = weakref(nowhere)
 	(friend.play.session.link as NetLoopback)._peer = null
 	friend.play.session.link.close()
 	_until(func() -> bool: return friend.play.phase == NetPlayScript.RETURNING, "the lost link")

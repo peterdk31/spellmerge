@@ -326,9 +326,13 @@ func _on_join_requested(_player: int, typed: String) -> void:
 
 ## The game this machine was in last is joined again, from the main menu.
 func _on_rejoin_requested(_player: int) -> void:
-	if (phase == OFF or phase == FAILED) and way_home.is_possible():
-		way_back.close()
-		_begin(false, false, _handshake_for(THROUGH_ROOM), way_home.code)
+	if phase != OFF and phase != FAILED:
+		return
+	if not way_home.is_possible():
+		_show(FAILED, NetWhy.new(OnlineWhy.CODE_RAN_OUT, "the code it knows is too old"))
+		return
+	way_back.close()
+	_begin(false, false, _handshake_for(THROUGH_ROOM), way_home.code)
 
 
 func _on_way_back_asked() -> void:
@@ -848,6 +852,8 @@ func _step_run() -> void:
 		# seats leave. The others play on.
 		for guest: NetGuest in _host.guests.duplicate():
 			if guest.admitted and not guest.hears():
+				# Its last words may say that it left by choice.
+				guest.pump()
 				_last_why = _why_closed(guest)
 				_host.remove_guest(guest)
 				_wait_for(guest)

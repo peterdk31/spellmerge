@@ -195,6 +195,7 @@ const VignetteScript := preload("res://hud/panels/vignette/vignette.gd")
 const NEWER_SAVE_WORDS: String = "A newer version of the game saved in this slot. This run is not saved: start the game again."
 const RunMovedLineScript := preload("res://hud/panels/run_moved_line.gd")
 const LoadingScript := preload("res://hud/panels/loading/loading_screen.gd")
+const LostLinkScript := preload("res://hud/panels/online/lost_link.gd")
 const DepartureDarkScript := preload("res://hud/panels/loading/departure_dark.gd")
 const FpsCounterScript := preload("res://hud/widgets/fps_counter.gd")
 const OnlineLineScript := preload("res://hud/widgets/online_line.gd")
@@ -364,6 +365,7 @@ var _joined: Array[bool] = [false, false, false, false]
 var _in_room: bool = false
 var _vignette: VignetteScript = null
 var _loading: LoadingScript = null
+var _lost_link: LostLinkScript = null
 var _dark: DepartureDarkScript = null
 ## The frame rate readout (see the top).
 var _fps: FpsCounterScript = null
@@ -508,6 +510,9 @@ func _ready() -> void:
 	_loading.events = events
 	_loading.follow(_dark)
 	root_control.add_child(_loading)
+	_lost_link = LostLinkScript.new()
+	root_control.add_child(_lost_link)
+	root_control.move_child(_lost_link, _dark.get_index())
 	if input != null:
 		for player in PLAYER_COUNT:
 			_seen_pause[player] = input.get_press_count(player, PAUSE_ACTION)
@@ -729,6 +734,7 @@ func _ready() -> void:
 		ViewLater.hear(events.hub_changed, _on_hub_changed)
 		ViewLater.hear(events.run_departure_changed, _on_run_departure_changed)
 		ViewLater.hear(events.online_changed, _on_online_changed)
+		_lost_link.bind(events, input, _loading)
 		ViewLater.hear(events.staff_changed, _on_staff_changed)
 		ViewLater.hear(events.inventory_announced, _on_inventory_announced)
 		ViewLater.hear(events.relics_changed, _on_relics_changed)
@@ -1002,6 +1008,10 @@ func poll(delta: float = 1.0 / 60.0) -> void:
 		var map_now: bool = map_count > _seen_map[player]
 		_seen_map[player] = map_count
 		var dpad: int = _dpad_pressed(player)
+		if _lost_link.is_open:
+			# Its buttons alone are pressed.
+			_end_poll(player)
+			continue
 		if _join_selectors.is_open(player):
 			# It chooses its wizard: its presses are the selector's alone.
 			_end_poll(player)

@@ -69,6 +69,11 @@ wait "$join" || status=1
 grep -h '^ONLINE' "$LOG/host.txt" "$LOG/join.txt"
 grep -q '^ONLINE host OK' "$LOG/host.txt" || status=1
 grep -q '^ONLINE join OK' "$LOG/join.txt" || status=1
+# An error in either game is a failure, whether or not the two have parted by the end: a map that was never laid again
+# was one long before anything differed.
+if grep -hE '^(SCRIPT ERROR|ERROR):' "$LOG/host.txt" "$LOG/join.txt" | sort | uniq -c | cut -c1-300 | grep .; then
+  status=1
+fi
 PARTED="$(find "$LOG/data" -name parted_host.txt | head -1)"
 if [[ -n "$PARTED" && -f "${PARTED%host.txt}client.txt" ]]; then
   echo "online_room: the state where the two parted, the first values that differ (< the host, > the friend):"

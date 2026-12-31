@@ -46,6 +46,29 @@ func test_into_a_world_with_players_far_apart() -> void:
 	await _comes_in()
 
 
+## One that was in a run itself and left it in the very frame it comes in (its link lost, and back): its old world is
+## still to be freed then, and the map laid into that one went with it, so no room was laid there ever again.
+func test_as_its_own_world_goes() -> void:
+	_run.seat(2)
+	EventBus.of(root).play_requested.emit(0)
+	_run.play(60)
+	_run.offer_run(120)
+	check_equal(_run.problems, PackedStringArray(), "the host's run")
+	var came: String = await _run.come_in(_check_laid_here, 11, func() -> void:
+		_run.seat(2)
+		EventBus.of(root).play_requested.emit(0)
+		for i in 30:
+			_run.step()
+		EventBus.of(root).main_menu_requested.emit(0))
+	check_equal(came, "", "every tick is the host's")
+
+
+func _check_laid_here() -> void:
+	var flow: Node = _run.node("Flow")
+	var layout: Node = (flow.get(&"biome") as BiomeWorld).room_layout(0)
+	check(layout != null and layout.get_parent() == flow.get(&"world"), "the rooms stand in the world shown")
+
+
 ## The run set off for is dealt by the host's game: its seed must come out the same there.
 func test_into_a_hub_the_party_then_leaves() -> void:
 	_run.seat(2)

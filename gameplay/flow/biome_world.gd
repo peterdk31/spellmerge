@@ -192,7 +192,9 @@ func lay_next(restored: bool = false) -> bool:
 	return false
 
 
-## Take the biome's pieces out of the world and forget its map (the grid is the next room's to lay).
+## Take the biome's pieces out of the world and forget its map (the grid is the next room's to lay), and that world:
+## it goes too, and a restore before it is freed laid the map into it (`rebuild_derived` is called here before Flow
+## says which world stands now, `attach`), so the layouts were freed with it and no piece was ever laid again.
 func clear() -> void:
 	if TreeLater.held():
 		push_error("BiomeWorld: cleared in the tick's steps outside Flow._swap_world (perf plan change 4).")
@@ -211,6 +213,7 @@ func clear() -> void:
 	_reaches.clear()
 	_laid = null
 	map = null
+	_into = null
 
 
 ## Lay into `into` from now on, with these services and telling `on_built` each piece (Flow's, as a

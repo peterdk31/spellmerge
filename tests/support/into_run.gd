@@ -153,15 +153,18 @@ func _hash() -> Dictionary[String, int]:
 	return SimHash.areas((node("Tick") as TickScript).state_areas(), walk)
 
 
-## A fresh game takes it in and plays the ticks since. `at_there` is called as the state is in its place. Returns the
-## first tick hashed that is not the host's, and the areas; "" when each was, and at least `least` were hashed.
-func come_in(at_there: Callable = Callable(), least: int = 11) -> String:
+## A fresh game takes it in and plays the ticks since. `at_there` is called as the state is in its place, `before` as its game
+## stands and the state is still to come. Returns the first tick hashed that is not the
+## host's, and the areas; "" when each was, and at least `least` were hashed.
+func come_in(at_there: Callable = Callable(), least: int = 11, before: Callable = Callable()) -> String:
 	var header: PackedByteArray = _replay.header_bytes()
 	var point := JoinPoint.new()
 	if point.decode(offer.point.encode()) != "":
 		return "the join point does not come across"
 	await fresh()
 	listen()
+	if before.is_valid():
+		before.call()
 	var areas: Dictionary = (node("Tick") as TickScript).state_areas()
 	var reader := StateReader.new(offer.bytes, areas, false)
 	var steps: int = 0

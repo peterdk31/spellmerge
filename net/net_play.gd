@@ -560,7 +560,7 @@ func _step_choosing(guest: NetGuest) -> void:
 func _on_party_told(told: PartyTold) -> void:
 	if told == null:
 		_party_told = null
-		if _hosting and _party and not in_game and phase != OFF:
+		if _hosting and _party and not in_game and (phase != OFF or _host != null):
 			_let_go()
 			_show(OFF)
 		return

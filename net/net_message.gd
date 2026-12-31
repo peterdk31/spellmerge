@@ -16,6 +16,8 @@ extends RefCounted
 ## | RUN | client | it plays the host's next recording from here: which one (the headers it has taken, a byte: 0 to 255, then round again), so what it sent before is known to be of the one before |
 ## | JOIN | host | the run is under way: where its recording stood (`JoinPoint`) as its state was copied, and that state's length; first of all, and never where a run is joined from its start |
 ## | STATE | host | the next part of that state (`StateWriter`'s bytes), in order; the header follows the last |
+## | PARTY | host | its start screen as it stands (`PartyTold`), to a machine that came before the run, as it changes |
+## | PARTY_ACT | client | what one of its players does there: which of its players, what (`PartyTold.Act`), and with which wizard |
 ## | LOBBY | host | how many asks it has answered, and for each of the four seats which of that client's players holds it (NOBODY: none of them) |
 ##
 ## The decoder is strict, as the frame's and the replay's are: every size is checked against the
@@ -41,6 +43,8 @@ const LOBBY: int = 9
 const RUN: int = 10
 const JOIN: int = 11
 const STATE: int = 12
+const PARTY: int = 13
+const PARTY_ACT: int = 14
 ## LOBBY: a seat that is none of this client's.
 const NOBODY: int = 255
 ## A machine's players are 0 to this.
@@ -81,7 +85,11 @@ var size: int = 0
 var hashes: Dictionary[String, int] = {}
 ## PARTED: the areas that differ.
 var names: PackedStringArray = PackedStringArray()
-## SEAT_ASK: which of the client's players asks (0 to MAX_LOCAL).
+## PARTY: the start screen's.
+## PARTY_ACT: what the player does (`PartyTold.Act`), and with which wizard (0 where it names none).
+var act: int = 0
+var wizard: int = 0
+## SEAT_ASK, PARTY_ACT: which of the client's players asks (0 to MAX_LOCAL).
 var local: int = 0
 ## RUN: which of the host's recordings the client plays from here (0 to 255, then round again).
 var run: int = 0
@@ -158,6 +166,22 @@ static func of_pong(with_stamp: int) -> PackedByteArray:
 static func of_seat_ask(player: int) -> PackedByteArray:
 	var out: PackedByteArray = _start(SEAT_ASK, 1)
 	out.append(clampi(player, 0, MAX_LOCAL))
+	return out
+
+
+## The host's start screen, as bytes (`PartyTold.encode`).
+static func of_party(told: PackedByteArray) -> PackedByteArray:
+	var out: PackedByteArray = _start(PARTY, told.size())
+	out.append_array(told)
+	return out
+
+
+## The client's player `player` does `what` (`PartyTold.Act`) on the host's start screen, with wizard `with`.
+static func of_party_act(player: int, what: int, with: int = 0) -> PackedByteArray:
+	var out: PackedByteArray = _start(PARTY_ACT, 3)
+	out.append(clampi(player, 0, MAX_LOCAL))
+	out.append(what & 0xff)
+	out.append(clampi(with, 0, PartyTold.SPOTS - 1))
 	return out
 
 
@@ -249,6 +273,8 @@ func _clear() -> void:
 	hashes = {}
 	names = PackedStringArray()
 	local = 0
+	act = 0
+	wizard = 0
 	run = 0
 	answered = 0
 	holders = PackedByteArray()
@@ -298,6 +324,16 @@ func _decode(bytes: PackedByteArray) -> String:
 			if length != 1 or bytes[HEAD_BYTES] > MAX_LOCAL:
 				return "a seat asked for by no player"
 			local = bytes[HEAD_BYTES]
+		PARTY:
+			if length < 1 or length > PartyTold.MAX_BYTES:
+				return "a start screen of %d bytes" % length
+			body = bytes.slice(HEAD_BYTES)
+		PARTY_ACT:
+			if length != 3 or bytes[HEAD_BYTES] > MAX_LOCAL or bytes[HEAD_BYTES + 1] >= PartyTold.Act.GONE or bytes[HEAD_BYTES + 2] >= PartyTold.SPOTS:
+				return "nothing a player does on a start screen"
+			local = bytes[HEAD_BYTES]
+			act = bytes[HEAD_BYTES + 1]
+			wizard = bytes[HEAD_BYTES + 2]
 		RUN:
 			if length != 1:
 				return "a recording named in %d bytes" % length

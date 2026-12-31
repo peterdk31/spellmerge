@@ -20,12 +20,16 @@ const EMPTY_TEXT: String = "Press A or Enter to join"
 const NEW_TEXT: String = "New wizard"
 const NEW_WORDS: String = "Starts with a basic staff"
 const TITLES: Dictionary[int, String] = {Shows.CHOOSING: "Choose your wizard", Shows.PICKED: "Ready", Shows.NEW: "Ready"}
+## The title over a player who chooses on another machine.
+const CHOOSES_THERE: String = "Choosing a wizard"
 
 ## The staff a new wizard is drawn as: the first it starts with (flow's STARTER_HEADS; a test compares them).
 const NEW_STAFF: StringName = &"curl"
 const NO_SEAT: int = -1
 
 var shows: Shows = Shows.EMPTY
+## Whether its player is at this machine.
+var is_here: bool = true
 ## The seat whose wizard a new one here is, shown by its colour; NO_SEAT: only that it is new.
 var _stands_for: int = NO_SEAT
 var _new_head: Texture2D = null
@@ -101,7 +105,8 @@ func _draw() -> void:
 	var word: int = UiText.size_of(UiText.Role.BODY)
 	for look: int in TITLES:
 		if _shown[look] > 0.0:
-			_say(TITLES[look], MARGIN + 7.0, word, Color(HudArt.TEXT, _shown[look]), HORIZONTAL_ALIGNMENT_LEFT)
+			var title: String = TITLES[look] if is_here or look != Shows.CHOOSING else CHOOSES_THERE
+			_say(title, MARGIN + 7.0, word, Color(HudArt.TEXT, _shown[look]), HORIZONTAL_ALIGNMENT_LEFT)
 	var middle: float = floorf(size.y * 0.5)
 	if _shown[Shows.EMPTY] > 0.0:
 		_say(EMPTY_TEXT, middle + 3.0, word, Color(HudArt.TEXT_MUTED, HudArt.TEXT_MUTED.a * _shown[Shows.EMPTY]), HORIZONTAL_ALIGNMENT_CENTER)

@@ -148,9 +148,10 @@ func _step_portals() -> void:
 	feel._portal_look.step(seen.portals() if seen != null else null, feel._actor_table(), feel._spectacle.pool if feel._spectacle.motes_on() else null, feel._clock, _rooms_seen())
 
 
-## A run restored over what this machine showed: a world laid anew.
+## A run restored over what this machine showed: a world laid anew. Its walls were read as the whole map stood in the
+## grid (`_on_rooms_seen`, `again`); by now only the pieces near are in it.
 func _on_run_restored(_run_id: StringName, room_id: StringName) -> void:
-	_on_room_entered(room_id, EventsScript.FIRST_ROOM)
+	_new_world(room_id)
 
 
 ## A run starts (`room_entered`): no reaction was heard and no hit was juiced, so the first ones
@@ -160,6 +161,11 @@ func _on_room_entered(room_id: StringName, number: int) -> void:
 	if number != EventsScript.FIRST_ROOM:
 		return
 	_read_laid()
+	_new_world(room_id)
+
+
+## Nothing of the last world is left, and the looks are those of room `room_id`.
+func _new_world(room_id: StringName) -> void:
 	party_camera.room_entered()
 	if feel.split_screen != null:
 		feel.split_screen.camera.reset()

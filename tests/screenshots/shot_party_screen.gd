@@ -1,7 +1,8 @@
 extends "res://tests/support/screenshot.gd"
 ## The party screen of a saved run (run saves RS6): `party_alone`, one player, one saved wizard, picked already;
 ## `party_joining`, of three saved wizards one picked, one player scrolling, a spot empty; `party_new`, all picked, a
-## third player with a new wizard; `party_new_game`, no run in the save, one player; `party_new_game_full`, four.
+## third player with a new wizard; `party_new_game`, no run in the save, one player; `party_new_game_full`, four;
+## `party_friends`, the spots shared with friends' machines on the host's, and `party_friends_there` the same on a friend's.
 
 const MenuScript := preload("res://hud/menus/main_menu/main_menu.gd")
 const PartyScript := preload("res://hud/menus/party/party_screen.gd")
@@ -69,3 +70,25 @@ func take() -> void:
 		input.call("add_virtual_device", seat)
 	await settle(30)
 	await shot("party_new_game_full")
+	for seat in 4:
+		input.call("leave", seat)
+	var bus: EventBus = EventBus.of(root)
+	var told: Array[PartyTold] = []
+	bus.connect("online_party_told", func(now: PartyTold) -> void: told.append(now))
+	party.open(_saved([0, 1, 2]), int(input.call("virtual_device_id", 0)))
+	bus.emit_signal("online_party_acted", 1, 0, PartyTold.Act.JOIN, 0)
+	bus.emit_signal("online_party_acted", 1, 0, PartyTold.Act.LOOK, 2)
+	bus.emit_signal("online_party_acted", 1, 0, PartyTold.Act.PICK, 2)
+	bus.emit_signal("online_party_acted", 2, 0, PartyTold.Act.JOIN, 0)
+	bus.emit_signal("online_room_changed", &"open", "K7RMX", 840, &"")
+	party._room_asked = true
+	await settle(30)
+	await shot("party_friends")
+	var there := PartyTold.new()
+	told.back().hold_for(1)
+	if there.decode(told.back().encode(), told.back().build, told.back().content) != "":
+		push_error("shot_party_screen: the start screen does not come across")
+	party._leave()
+	bus.emit_signal("online_party_shown", there)
+	await settle(30)
+	await shot("party_friends_there")

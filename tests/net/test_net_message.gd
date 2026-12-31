@@ -36,6 +36,8 @@ func _valid() -> Array[PackedByteArray]:
 		NetMessage.of_run(2),
 		NetMessage.of_join(JoinPoint.new(), 90000),
 		NetMessage.of_state(PackedByteArray([4, 5, 6])),
+		NetMessage.of_party(PartyTold.new().encode()),
+		NetMessage.of_party_act(3, PartyTold.Act.PICK, 2),
 		NetMessage.of_lobby(7, PackedByteArray([NetMessage.NOBODY, 0, NetMessage.NOBODY, 3])),
 	]
 
@@ -155,7 +157,8 @@ func test_bytes_left_over_are_refused() -> void:
 		check(_message.decode(more) != "", "kind %d with a byte after it" % bytes[0])
 		# The same with the length saying so: the kind's own bytes must use it all.
 		more.encode_u32(1, more.size() - NetMessage.HEAD_BYTES)
-		if bytes[0] != NetMessage.HEADER and bytes[0] != NetMessage.TICK and bytes[0] != NetMessage.FRAME and bytes[0] != NetMessage.STATE:
+		# (Those whose rest another reader takes, and refuses: `Replay`, `InputFrame`, `NetArrival`, `PartyTold`.)
+		if not [NetMessage.HEADER, NetMessage.TICK, NetMessage.FRAME, NetMessage.STATE, NetMessage.PARTY].has(bytes[0]):
 			check(_message.decode(more) != "", "kind %d with a byte too many inside" % bytes[0])
 
 
@@ -263,6 +266,11 @@ func test_numbers_out_of_range_are_refused() -> void:
 	named = NetMessage.of_parted(1, PackedStringArray(["ab"]))
 	named[NetMessage.HEAD_BYTES + 4] = NetMessage.MAX_PARTED + 1
 	check(_message.decode(named) != "", "too many areas parted")
+	check_equal(_message.decode(NetMessage.of_party_act(1, PartyTold.Act.LEAVE)), "", "a player leaves its spot")
+	check(_message.decode(NetMessage.of_party_act(1, PartyTold.Act.GONE)) != "", "that a machine is gone is no player's to say")
+	var act: PackedByteArray = NetMessage.of_party_act(1, PartyTold.Act.PICK)
+	act[NetMessage.HEAD_BYTES + 2] = PartyTold.SPOTS
+	check(_message.decode(act) != "", "a wizard past the last")
 
 
 ## Random bytes, and valid messages with bytes changed: the decoder answers every one (a problem,
@@ -294,7 +302,7 @@ func test_random_bytes_are_refused_or_read_whole() -> void:
 			check_equal(_message.kind, 0, "a refused message is left empty")
 			continue
 		taken += 1
-		check(_message.kind >= NetMessage.HEADER and _message.kind <= NetMessage.STATE, "a known kind")
+		check(_message.kind >= NetMessage.HEADER and _message.kind <= NetMessage.PARTY_ACT, "a known kind")
 		check(_message.tick >= 0 and _message.tick <= NetMessage.MAX_TICK, "a tick in range")
 		check(_message.hashes.size() <= NetMessage.MAX_AREAS and _message.names.size() <= NetMessage.MAX_PARTED, "within its limits")
 		for name: String in _message.hashes:

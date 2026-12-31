@@ -396,9 +396,9 @@ func change_places(a: int, b: int) -> bool:
 	return true
 
 
-## The real devices of the seats change places at once: the one of seat `at` plays `to[at]` from now on (NO_PLAYER:
-## it stays). For a menu, before a run: each leaves its seat and joins the other. False, and nothing changes, when
-## two would get one seat, or one is virtual or waits for its gamepad.
+## The devices of the seats change places at once: the one of seat `at` plays `to[at]` from now on (NO_PLAYER:
+## it stays; a virtual one becomes that seat's own). For a menu, before a run: each leaves its seat and joins the other.
+## False, and nothing changes, when two would get one seat, or one waits for its gamepad.
 func take_seats(to: PackedInt32Array) -> bool:
 	var devices := PackedInt32Array()
 	devices.resize(MAX_PLAYERS)
@@ -407,16 +407,19 @@ func take_seats(to: PackedInt32Array) -> bool:
 		if not is_joined(seat):
 			continue
 		var new_seat: int = to[seat] if seat < to.size() and to[seat] != NO_PLAYER else seat
-		if not _valid(new_seat) or devices[new_seat] != NO_DEVICE or (new_seat != seat and (is_virtual(_devices[seat]) or is_waiting(seat))):
+		if not _valid(new_seat) or devices[new_seat] != NO_DEVICE or (new_seat != seat and is_waiting(seat)):
 			return false
-		devices[new_seat] = _devices[seat]
+		devices[new_seat] = virtual_device_id(new_seat) if is_virtual(_devices[seat]) else _devices[seat]
 	var from: Array[int] = _devices.duplicate()
 	for seat in MAX_PLAYERS:
 		if from[seat] != NO_DEVICE and devices[seat] != from[seat]:
 			leave(seat)
 	for seat in MAX_PLAYERS:
 		if devices[seat] != NO_DEVICE and devices[seat] != from[seat]:
-			join_as(devices[seat], seat)
+			if is_virtual(devices[seat]):
+				add_virtual_device(seat)
+			else:
+				join_as(devices[seat], seat)
 	return true
 
 

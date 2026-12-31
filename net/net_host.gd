@@ -85,6 +85,8 @@ var replay: Replay = null
 var guests: Array[NetGuest] = []
 ## How many guest machines were joined to the run so far, gone ones too.
 var joined: int = 0
+## How many came at all.
+var _came: int = 0
 ## The first check of any guest that failed (the guests', in their order): its tick (-1: none) and
 ## the areas that differed.
 var parted_tick: int:
@@ -130,6 +132,8 @@ func add_guest(over: NetLink, seats: int = 0) -> NetGuest:
 	if seats != 0 and (replay != null or seats & ~0x0e != 0 or seats & guest_seats() != 0):
 		return null
 	var guest := NetGuest.new(frames, input, over, seats, areas)
+	_came += 1
+	guest.number = _came
 	guest.checks = checks
 	guest.kept = _kept
 	guest.clock = clock
@@ -148,6 +152,14 @@ func remove_guest(guest: NetGuest) -> void:
 	guests.erase(guest)
 
 
+## Players of machine `number` chose on the start screen: its player `local` plays seat `seat`, which its virtual
+## device sits on already, and is stood in for until the machine is there.
+func keep_seat(number: int, local: int, seat: int) -> void:
+	for guest in guests:
+		if guest.number == number and seat >= 0 and seat < Replay.SEATS and not guest.owns(seat):
+			guest.hold(seat, local)
+
+
 ## The seats the guests play (a bit each).
 func guest_seats() -> int:
 	var mask: int = 0
@@ -156,13 +168,12 @@ func guest_seats() -> int:
 	return mask
 
 
-## Read what the guests not joined to the run yet sent (their pings, their asks for seats), and
-## answer their asks. Whoever holds the host calls it every physics step, between ticks.
+## Read what the guests not joined to the run yet sent (their pings, their asks for seats). An ask is answered once its
+## machine is in the run (`after_tick`): nobody has a seat by the code alone. Whoever holds the host calls it every physics step, between ticks.
 func pump() -> void:
 	for guest in guests:
 		if not guest.admitted:
 			guest.pump()
-			guest.answer_asks()
 
 
 ## Start the run by `start_by` (one of `Replay.STARTS`) for seat `starter`, recorded, with every
@@ -280,29 +291,49 @@ func admit(guest: NetGuest) -> bool:
 func bring_in(guest: NetGuest) -> bool:
 	if replay == null or guest.admitted or guest.offer != null or not guests.has(guest) or not guest.hears():
 		return false
-	guest.offer = StateOffer.new(areas, world)
+	guest.offer = _next_offer()
+	if guest.offer == null:
+		guest.offer = StateOffer.new(areas, world)
 	return true
 
 
-## The state made ready on, after a tick, for the first guest that waits for one; done, that guest is in the run.
+## Whether a guest brought in now shares the copy that is being made ready for another.
+func shares_copy() -> bool:
+	return _next_offer() != null
+
+
+## The state on its way to be copied for a guest that waits, or null.
+func _next_offer() -> StateOffer:
+	for guest in guests:
+		if guest.offer != null and guest.offer.point == null and guest.problem == "":
+			return guest.offer
+	return null
+
+
+## The state made ready on, after a tick, for the first guest that waits for one; done, whoever waits for it is in the run.
 func _step_offers() -> void:
+	var done: StateOffer = null
 	for guest in guests:
 		if guest.offer == null or guest.problem != "":
 			continue
-		if not guest.offer.step(frames, OFFER_USEC):
-			return
-		if guest.offer.problem != "":
-			guest.problem = "the run's state cannot be sent: %s" % guest.offer.problem
+		if done == null:
+			if not guest.offer.step(frames, OFFER_USEC):
+				return
+			done = guest.offer
+		elif guest.offer != done:
+			continue
+		if done.problem != "":
+			guest.problem = "the run's state cannot be sent: %s" % done.problem
 			guest.reason = OnlineWhy.NOT_BROUGHT_IN
-			return
+			continue
 		guest.replay = replay
 		guest.checks = checks
 		guest.check_from = maxi(_check_from, ceili(float(guest.offer.point.tick) / checks.every) * checks.every)
 		guest.admitted = true
 		joined += 1
-		guest.send_lobby()
+		# Its seats after the word that a state comes: seats kept for it are not to be sat on before it is there.
 		guest.send_offer()
-		return
+		guest.send_lobby()
 
 
 ## The run began anew (the party back in its hub): `run` is the recording it goes into now. Every
@@ -314,10 +345,12 @@ func rebegin(run: Replay) -> bool:
 	# The recording before goes out whole first: a guest still catching up on it gets the rest
 	# now (it must play it to its end, to be where the new one starts). One too far behind for
 	# its link to take that at once is let go; it may join again.
+	var offer: StateOffer = null
 	for guest: NetGuest in guests.duplicate():
 		if not guest.admitted:
 			if guest.offer != null:
-				guest.offer = StateOffer.new(areas, world)
+				offer = StateOffer.new(areas, world) if offer == null else offer
+				guest.offer = offer
 			continue
 		guest.send_state(true)
 		if replay.tick_count() - guest.sent_ticks > MAX_FLUSH:
@@ -393,11 +426,11 @@ func after_tick() -> void:
 			continue
 		# Nothing asked it for a frame this tick (it has no seat): its link is read here.
 		guest.read_for(count - 1)
-		# Between ticks: the asks read while the tick's frames were built.
-		guest.answer_asks()
 		if guest.is_sent_state():
 			guest.send_state()
 			continue
+		# Between ticks: the asks read while the tick's frames were built, once its run is all on its way.
+		guest.answer_asks()
 		var until: int = mini(count, guest.sent_ticks + SEND_A_TICK)
 		while guest.sent_ticks < until and guest.hears():
 			guest.send_tick(_tick_message(guest.sent_ticks))

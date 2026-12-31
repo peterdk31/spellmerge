@@ -8,9 +8,9 @@ extends RefCounted
 
 const SEATS: int = 4
 ## What a seat has picked, when no saved wizard (0 to 3).
-const AWAY: int = -1
-const CHOOSING: int = -2
-const NEW: int = -3
+const AWAY: int = PartyTold.AWAY
+const CHOOSING: int = PartyTold.CHOOSING
+const NEW: int = PartyTold.NEW
 
 ## The saved wizards, by their seat (null: none).
 var wizards: Array[KeptWizard] = []
@@ -45,12 +45,14 @@ func pick(seat: int, wizard: int) -> bool:
 
 ## Seat `seat` goes back a step: from its pick to choosing, from choosing (or a new wizard with none to be had) away.
 func back(seat: int) -> void:
-	var was: int = picked[seat]
-	if was == AWAY:
+	if picked[seat] == AWAY:
 		return
-	picked[seat] = CHOOSING
-	if was == CHOOSING or (was == NEW and not _any_free()):
-		picked[seat] = AWAY
+	picked[seat] = AWAY if leaves_by_back(seat) else CHOOSING
+
+
+## Whether going back a step takes seat `seat` off its spot.
+func leaves_by_back(seat: int) -> bool:
+	return picked[seat] == CHOOSING or (picked[seat] == NEW and not _any_free())
 
 
 ## The wizards nobody has picked, by seat (null: not to be had).
@@ -73,8 +75,14 @@ func is_anybody_in() -> bool:
 	return picked.count(AWAY) < SEATS
 
 
-func can_start() -> bool:
-	return is_anybody_in() and picked.count(CHOOSING) == 0
+## `without`: the seats (a bit each) that may be left behind when they still choose.
+func can_start(without: int = 0) -> bool:
+	var ready: bool = false
+	for seat in SEATS:
+		if picked[seat] == CHOOSING and without & (1 << seat) == 0:
+			return false
+		ready = ready or has_picked(seat)
+	return ready
 
 
 ## By seat, the seat its player plays from: its wizard's; a new wizard's is one no saved wizard has, its own where it

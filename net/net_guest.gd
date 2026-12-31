@@ -58,7 +58,15 @@ const FRAME_ROOM: int = InputFrame.MAX_BYTES - 64
 ## The most asks for a seat that wait to be answered (they are answered between ticks).
 const MAX_ASKS_WAITING: int = 16
 const NOBODY: int = NetMessage.NOBODY
+## The most of what its players do on the start screen that waits to be heard (it is heard each step).
+const MAX_ACTS: int = 32
 
+## Its number among the machines that came to this host, from 1.
+var number: int = 0
+## What its players did on the start screen since that was last heard: which of them, what (`PartyTold.Act`), with which wizard.
+var acts: Array[Vector3i] = []
+## Whether it was sent the start screen.
+var party_sent: bool = false
 var input: InputManagerScript
 ## The seats the host gave this machine (a bit each). Read only: `give` and `take_back` set it.
 var seats: int = 0
@@ -442,6 +450,13 @@ func send_lobby() -> void:
 		_send(NetMessage.of_lobby(_answered, holders))
 
 
+## The host's start screen goes out as `told` has it, with this machine's own players named.
+func send_party(told: PartyTold) -> void:
+	party_sent = true
+	told.hold_for(number)
+	send(NetMessage.of_party(told.encode()))
+
+
 ## The run's next tick goes out (its TICK message, made once by the host for every guest).
 func send_tick(message: PackedByteArray) -> void:
 	if not hears():
@@ -474,6 +489,13 @@ func _take(message: NetMessage) -> String:
 			if message.run != (plays_run + 1) & 0xff or plays_run + 1 > headers_sent:
 				return "it says it plays recording %d after %d of %d" % [message.run, plays_run, headers_sent]
 			plays_run += 1
+			return ""
+		NetMessage.PARTY_ACT:
+			# One on its way as the party started is late, and nothing more.
+			if party_sent and offer == null and not admitted:
+				if acts.size() >= MAX_ACTS:
+					return "%d presses on the start screen waiting" % acts.size()
+				acts.append(Vector3i(message.local, message.act, message.wizard))
 			return ""
 		NetMessage.SEAT_ASK:
 			if _asks.size() >= MAX_ASKS_WAITING:

@@ -1,0 +1,173 @@
+diff --git a/hud/panels/journey/journey_screen.gd b/hud/panels/journey/journey_screen.gd
+index f9c02abd1..5ed9b8cf1 100644
+--- a/hud/panels/journey/journey_screen.gd
++++ b/hud/panels/journey/journey_screen.gd
+@@ -70,6 +70,9 @@ var _world_is_ready: bool = false
+ ## Whether a run's world waits for its screens.
+ var _world_waits: bool = false
+ var _closed: bool = false
++## Whether this machine is on its way into another's run, and whether a journey it does not show is open there.
++var _coming_in: bool = false
++var _unseen: bool = false
+ 
+ 
+ func _init() -> void:
+@@ -105,6 +108,7 @@ func bind(bus: EventsScript, registry: RegistryScript) -> void:
+ 	ViewLater.hear(events.journey_opened, _on_opened)
+ 	ViewLater.hear(events.journey_closed, _on_closed)
+ 	ViewLater.hear(events.world_waiting_changed, _on_world_waiting_changed)
++	ViewLater.hear(events.online_coming_in_changed, _on_coming_in_changed)
+ 	ViewLater.hear(events.view_settling_changed, _on_settling_changed)
+ 	ViewLater.hear(events.run_ended, func(_won: bool) -> void: clear())
+ 
+@@ -195,6 +199,10 @@ func _draw_curtain(delta: float) -> bool:
+ 
+ 
+ func _on_opened(places: Array[StringName], from: int, to: int, fresh: bool, staffs: Array[StringName]) -> void:
++	if _coming_in:
++		# The others' way, begun before this machine was there, or only caught up on: the loading screen stays over it.
++		_unseen = from >= 0 and from != to
++		return
+ 	if is_showing() and not _is_preview:
+ 		# Told again after a snapshot.
+ 		return
+@@ -321,6 +329,26 @@ func _drop_picture() -> void:
+ 
+ func _on_closed() -> void:
+ 	_closed = true
++	_unseen = false
++
++
++## On the way into another's run the loading screen has the screen, and nothing of a journey shows. In while the others
++## still walk: it is dark until they are done, and says nothing, so it comes in after them and holds nobody.
++func _on_coming_in_changed(coming: bool, _share: float) -> void:
++	if coming == _coming_in:
++		return
++	_coming_in = coming
++	if coming:
++		_hide()
++	elif _unseen:
++		_unseen = false
++		_closed = false
++		_waited = 0.0
++		_curtain.color = LoadingScript.BACKING
++		_frame.visible = false
++		visible = true
++		phase = Phase.DARK
++		opened.emit()
+ 
+ 
+ ## A run's world let go while its first steps are still shown: by another machine that was done sooner.
+diff --git a/tests/core/test_into_a_run.gd b/tests/core/test_into_a_run.gd
+index 8d82c8b74..df58d4eee 100644
+--- a/tests/core/test_into_a_run.gd
++++ b/tests/core/test_into_a_run.gd
+@@ -200,3 +200,80 @@ func test_while_a_run_s_world_waits_for_its_screens() -> void:
+ 	_run.more(120)
+ 	check(not (flow.get(&"screen_wait") as ScreenWait).waiting, "then goes")
+ 	await _comes_in(func() -> void: check((_run.node("Flow").get(&"screen_wait") as ScreenWait).waiting, "it waits there too"))
++
++
++## A chamber run with its first place won, the party of two standing at its last door (they press nothing).
++func _to_a_places_end() -> bool:
++	SessionRules.machine().screen_waits = 1
++	SessionRules.machine().boss_intros = 0
++	_run.seat(2)
++	var flow: Node = _run.node("Flow")
++	flow.set(&"run_id_to_play", &"chambers")
++	# The HUD would say at once that it has shown the way: nobody looks here.
++	for screen: Node in root.find_children("Journey", "Control", true, false):
++		screen.set(&"seats_here", func() -> int: return 0)
++	for seat in 2:
++		_run.node("Frames").call(&"set_source", seat, null)
++	# The run's seed is the engine's next roll: the same run every time.
++	seed(4)
++	EventBus.of(root).play_requested.emit(0)
++	_run.play(30)
++	EventBus.of(root).world_shown_requested.emit(0)
++	_run.play(30)
++	var map: BiomeMap = (flow.get(&"biome") as BiomeWorld).map
++	var last: int = map.first_room(1) - 1
++	var doors: ChamberDoors = flow.get(&"chamber_doors")
++	var life: RoomLife = flow.get(&"life")
++	for at in 6000:
++		for seat in 2:
++			(flow.call(&"get_wizard", seat) as Actor).health.invincible = true
++		if life.has(doors.room, RoomLife.CLEARED):
++			for seat in 2:
++				(flow.call(&"get_wizard", seat) as Actor).set_place(doors.zone_of(doors.doors_here()[0]).get_center())
++			if doors.room == last:
++				return true
++		else:
++			flow.call(&"stand_all_now")
++			for foe: Node in (flow.get(&"_enemies") as Array).duplicate():
++				if is_instance_valid(foe):
++					(foe as Actor).die(-1)
++		_run.step()
++	check(false, "the party came to the last door of its first place")
++	return false
++
++
++func _journey() -> JourneyHold:
++	return _run.node("Flow").get(&"journey") as JourneyHold
++
++
++## The party on its way to the next place as the friend comes in: it stands there too, and goes on with them.
++func test_while_the_party_is_on_its_way_to_the_next_place() -> void:
++	if not _to_a_places_end() or not _run.play_until(func() -> bool: return _journey().opened, "the journey"):
++		return
++	_run.play(5)
++	_run.offer_run(30)
++	check(_journey().opened, "it is still on its way")
++	EventBus.of(root).journey_walked_requested.emit(0, 1)
++	_run.more(60)
++	check(not _journey().opened, "then there")
++	await _comes_in(func() -> void: check(_journey().opened, "on its way there too"))
++	check(not _journey().opened, "and there with the party")
++
++
++## A whole journey in what was played since the state was copied: caught up on tick by tick, waited for by nobody.
++func test_a_journey_since_the_state_was_copied_is_caught_up_on() -> void:
++	if not _to_a_places_end():
++		return
++	_run.offer_run(1, 1000000)
++	check(not _journey().opened, "the state is of before it")
++	for at in 600:
++		if _journey().opened:
++			break
++		_run.more(1)
++	check(_journey().opened, "the journey comes")
++	_run.more(200)
++	EventBus.of(root).journey_walked_requested.emit(1, 1)
++	_run.more(60)
++	check(not _journey().opened, "and is over")
++	await _comes_in(func() -> void: check(not _journey().opened, "not yet, there"))
++	check(not _journey().opened, "and over there as well")
+diff --git a/tests/hud/test_journey.gd b/tests/hud/test_journey.gd
+index 85574e69e..5bca83fcd 100644
+--- a/tests/hud/test_journey.gd
++++ b/tests/hud/test_journey.gd
+@@ -308,6 +308,23 @@ func test_a_run_let_go_by_another_machine_does_not_stay_under_the_picture() -> v
+ 	check(frames < 60, "gone at once (%d frames)" % frames)
+ 
+ 
++func test_a_machine_on_its_way_in_sees_no_journey_and_comes_in_after_it() -> void:
++	_made()
++	_bus.online_coming_in_changed.emit(true, 0.4)
++	_bus.journey_opened.emit(_run_places(), 0, 1, true, [] as Array[StringName])
++	_bus.journey_closed.emit()
++	check(not _screen.is_showing(), "one caught up on is not shown")
++	_bus.journey_opened.emit(_run_places(), 1, 2, false, [] as Array[StringName])
++	check(not _screen.is_showing(), "nor one under way, while the loading screen stands")
++	_bus.online_coming_in_changed.emit(false, 0.0)
++	for frame in 60:
++		_screen.step(FRAME)
++	check_equal(_screen.phase, JourneyScreen.Phase.DARK, "there while the others walk: dark")
++	_bus.journey_closed.emit()
++	_step_until(_in_phase(JourneyScreen.Phase.HIDDEN))
++	check(_walked.is_empty(), "and in with them, with no word said for anybody")
++
++
+ func test_a_picture_that_cannot_be_had_is_asked_for_once() -> void:
+ 	var without := own(NoArt.new()) as NoArt
+ 	var pictures := JourneyPictures.new()

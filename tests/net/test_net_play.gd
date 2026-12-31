@@ -637,7 +637,7 @@ func _until(there: Callable) -> bool:
 
 func test_a_machine_lost_on_its_way_into_a_run_changes_nothing_for_the_host() -> void:
 	var guests: Callable = func() -> Array[NetGuest]:
-		return (_host.play.session as NetHost).guests if _host.play.session != null else [] as Array[NetGuest]
+		return (_host.play.session as NetHost).guests if _host.play.session != null else ([] as Array[NetGuest])
 	var client: Callable = func() -> NetClient: return _client.play.session as NetClient
 	var ways: Dictionary[String, Callable] = {
 		"while its state is made ready": func() -> bool: return not guests.call().is_empty() and guests.call()[0].offer != null,
@@ -1156,7 +1156,7 @@ func test_a_machine_that_comes_and_goes_gets_no_copy_each_time() -> void:
 		if _client.play.session == null:
 			_client.fight.fight.bus.online_join_requested.emit(0, _host.play.code)
 		_steps(1)
-		var guests: Array[NetGuest] = (_host.play.session as NetHost).guests if _host.play.session != null else [] as Array[NetGuest]
+		var guests: Array[NetGuest] = (_host.play.session as NetHost).guests if _host.play.session != null else ([] as Array[NetGuest])
 		if not guests.is_empty() and guests[0].offer != null and not copies.has(guests[0].offer):
 			copies.append(guests[0].offer)
 			_client.fight.fight.bus.online_leave_requested.emit(0)
@@ -1180,9 +1180,10 @@ func test_two_machines_that_wait_share_one_copy() -> void:
 		check_equal(_parting(machine), -1, "the same at every tick")
 
 
-## Too slow to catch up, or its host gone before it has: nobody plays there yet, so it goes back to the menu, told why.
+## Too slow to catch up, or its host gone before any of its players had a seat: nobody plays there yet, so it goes back
+## to the menu, told why. One that still gains on the run goes on, for three minutes at most.
 func test_a_machine_that_never_catches_up_is_told_and_lets_go() -> void:
-	for lost: bool in [false, true]:
+	for way: String in ["no gain", "too long", "lost behind", "lost with no seat yet"]:
 		_open_room()
 		for i in 60:
 			_host.fight.physics_step()
@@ -1191,21 +1192,37 @@ func test_a_machine_that_never_catches_up_is_told_and_lets_go() -> void:
 		_client.fight.fight.bus.online_join_requested.emit(0, _host.play.code)
 		check(_until(func() -> bool: return _client.play.phase == NetPlayScript.PLAYING), "in the run")
 		var client: NetClient = _client.play.session as NetClient
-		client._here = false
+		client._was_in = false
+		client._here = way == "lost with no seat yet"
+		if client._here:
+			# Its ask is not answered yet.
+			var asks := NetClient.Player.new()
+			asks.device = 7
+			client._players = [asks, null, null, null] as Array[NetClient.Player]
 		var now: Array[float] = [client._now_ms()]
 		client.clock = func() -> float: return now[0]
 		# The host's ticks go on, and none is played here.
 		for i in NetClient.FAR + 60:
 			_host.step()
-		if lost:
+		client.max_read = 1000
+		if way.begins_with("lost"):
 			client.link.close()
+		elif way == "too long":
+			for ms: int in [NetClient.HERE_MS, NetClient.LATEST_MS - NetClient.GAIN_MS]:
+				now[0] = client._began_at + ms
+				client._behind_then = 100000
+				_client.step()
+				check_equal(_client.play.phase, NetPlayScript.PLAYING, "it still gains on the run after %d s" % (ms / 1000))
+				client._here = false
+				for i in NetClient.FAR + 60:
+					_host.step()
+			now[0] = client._began_at + NetClient.LATEST_MS
 		else:
 			now[0] = client._began_at + NetClient.HERE_MS
-		client.max_read = 1000
 		_client.step()
 		_client.step()
-		check_equal([_client.play.phase, _client.play.reason], [NetPlayScript.FAILED, OnlineWhy.TURNED_AWAY if lost else OnlineWhy.TOO_SLOW], "it says why")
-		check_equal(menus, [0] as Array[int], "back at the menu")
+		check_equal([_client.play.phase, _client.play.reason], [NetPlayScript.FAILED, OnlineWhy.TURNED_AWAY if way.begins_with("lost") else OnlineWhy.TOO_SLOW], "%s: it says why" % way)
+		check_equal(menus, [0] as Array[int], "%s: back at the menu" % way)
 		_steps(10)
 		check_equal(_host.play.room, EventsScript.ROOM_OPEN, "the host's room is open as before")
 		after_each()

@@ -124,13 +124,14 @@ func test_a_burst_is_one_blow_to_each_body() -> void:
 	_arena.bus.hit_landed.connect(func(_c: int, target: Node, _amount: float, _at: Vector2, kind: StringName, _s: int, _card: StringName) -> void:
 		if kind == &"cut":
 			hits[target] += 1)
-	_arena.bus.status_applied.connect(func(target: Node, _id: StringName, _a: Variant = null, _b: Variant = null, _c: Variant = null, _d: Variant = null) -> void:
+	_arena.bus.status_applied.connect(func(_caster: int, target: Node, _id: StringName) -> void:
 		if given.has(target):
 			given[target] += 1)
 	_arena.install_cards(0, 0, ["fire", "on_hit", "katana", "bolt"], 0.15)
 	_arena.cast(0, 0)
 	var bolts: Array = _arena.run_watching_shots(0.8)
 	check(hits[near] >= 3 and hits[other] >= 3, "several cuts land on each (%s)" % [hits.values()])
+	check_equal(given.values(), [1, 1], "each set on fire once")
 	check_equal(bolts.size(), 2, "one bolt from each body")
 
 
@@ -141,6 +142,23 @@ func test_every_whole_and_bare_hit_is_told_apart_by_the_compiler() -> void:
 	check(spell.bare_hit.knockback == 0.0 and spell.hit.knockback > 0.0, "and no push: a push fills the stagger meter too")
 	var bolt: CompiledSpell = _arena.install_cards(0, 0, ["bolt"]).nodes[0]
 	check(bolt.bare_hit == null, "what lands once has none")
+
+
+## A hit copied or scaled (an echo's, a zap's, a black hole's collapse) keeps its push: only a bare one has none.
+func test_only_a_bare_hit_loses_its_push() -> void:
+	var hit := HitProfile.new()
+	hit.damage = 2.0
+	hit.knockback = 140.0
+	hit.knock_reach = 30.0
+	check(hit.copy().knockback == 140.0 and hit.copy().knock_reach == 30.0, "a copy is the same hit")
+	check_equal(hit.scaled(0.5, 0.5).knockback, 70.0, "a scaled one pushes its share")
+	check_equal(hit.bared().knockback, 0.0, "a bare one does not push")
+
+
+## Its block is a parry, as the arc's (Shield on a Katana: Combat's stop and Feel's cue).
+func test_its_block_is_a_parry_as_a_swings_is() -> void:
+	for id: StringName in Carriers.ids():
+		check_equal(Carriers.of(id).parries(), id == &"swing" or id == &"flurry", "%s" % id)
 
 
 ## A foe with the card keeps the arc: the storm never starts.

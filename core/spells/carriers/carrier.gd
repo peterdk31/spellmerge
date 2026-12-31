@@ -583,6 +583,11 @@ func burst_hits() -> int:
 	return 1
 
 
+## Whether a shot it stops or turns is a parry (a blade's: Combat's stop, Feel's cue).
+func parries() -> bool:
+	return false
+
+
 ## Make `spell`'s size `factor` times what its cards made it, for a body of that spell scale (boss
 ## plan OB7, `Stats.spell_scale`, at compile time): its hit radius, how big it is drawn
 ## (`radius_scale`), as a `bigger` card's radius does, its blast's radius, and the rest of what its

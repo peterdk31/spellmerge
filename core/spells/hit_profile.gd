@@ -98,7 +98,8 @@ func scaled(share: float, knock_share: float) -> HitProfile:
 	made.pin = pin if share == 1.0 else roundi(float(pin) * share)
 	made.barrier = barrier if share == 1.0 else roundi(float(barrier) * share)
 	made.barrier_seconds = barrier_seconds
-	made.knockback = 0.0
+	made.knockback = knockback * knock_share
+	made.knock_reach = knock_reach
 	made.stagger = stagger
 	made.element_id = element_id
 	made.element_ids = element_ids.duplicate()
@@ -126,7 +127,6 @@ func scaled(share: float, knock_share: float) -> HitProfile:
 func bared() -> HitProfile:
 	var made: HitProfile = HitProfile.new()
 	made.damage = damage
-	made.knockback = 0.0
 	made.stagger = stagger
 	made.kind = kind
 	made.source_name = source_name

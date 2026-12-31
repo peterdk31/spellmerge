@@ -627,10 +627,10 @@ func _on_hit_damage_asked(tag: int, shot: int, answer: HitDamage) -> void:
 	answer.damage = profile.damage * _power_of(tag, profile.own_harm)
 
 
-## A swing's block (the projectile manager's `impact_carrier` while it is sent, no shot of its own)
+## A blade's block (`Carrier.parries`; the projectile manager's `impact_carrier` while it is sent, no shot of its own)
 ## is a parry: its stop.
 func _on_shot_blocked(caster: int, _position: Vector2, _tag: int, shot: int) -> void:
-	if shot < 0 and projectiles != null and projectiles.impact_carrier == &"swing":
+	if shot < 0 and projectiles != null and Carriers.of(projectiles.impact_carrier).parries():
 		hit_stop.parried(caster)
 
 

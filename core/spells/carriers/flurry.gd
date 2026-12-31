@@ -110,6 +110,10 @@ func numbers() -> int:
 	return CarrierNumbers.REACH | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD
 
 
+func parries() -> bool:
+	return true
+
+
 func shield_on_touch() -> bool:
 	return true
 
@@ -276,22 +280,20 @@ func _step_row(at: int, delta: float) -> void:
 	var into: float = _fr_age[at] - _fr_wind[at]
 	if into < 0.0:
 		return
-	var spell: CompiledSpell = _fr_spell[at]
-	var tag: int = _fr_tag[at]
+	var born: int = _fr_born[at]
 	var beat: float = _fr_life[at] / float(CUTS)
 	var due: int = mini(floori(into / beat), CUTS - 1)
 	while _fr_cut[at] < due:
 		_make_cut(at, _fr_cut[at] + 1)
-		if not _still(at, spell, tag):
+		if not _still(at, born):
 			return
 	if into >= _fr_life[at]:
 		_end(at, true)
 
 
-## True while row `at` is still the burst of `spell` with `tag` (a hit handler may have ended it, or
-## reused its row).
-func _still(at: int, spell: CompiledSpell, tag: int) -> bool:
-	return _fr_on[at] != 0 and _fr_spell[at] == spell and _fr_tag[at] == tag
+## True while row `at` is still the burst born `born` (a hit handler may have ended it, or reused its row).
+func _still(at: int, born: int) -> bool:
+	return _fr_on[at] != 0 and _fr_born[at] == born
 
 
 ## Burst `at` makes its cut `cut`: a line across the patch where that is now, short of a wall either
@@ -300,6 +302,7 @@ func _still(at: int, spell: CompiledSpell, tag: int) -> bool:
 func _make_cut(at: int, cut: int) -> void:
 	var spell: CompiledSpell = _fr_spell[at]
 	var tag: int = _fr_tag[at]
+	var born: int = _fr_born[at]
 	var radius: float = patch_radius(spell)
 	var along: Vector2 = DMath.rotated(_fr_dir[at], cut_angle(_fr_born[at], cut))
 	var aside: float = CUT_ASIDE[(cut + _fr_born[at]) % CUTS]
@@ -313,8 +316,9 @@ func _make_cut(at: int, cut: int) -> void:
 		# (The first of a staff's own is its cast, which has its own cue and sound.)
 		kit.events.carrier_shown.emit(_fr_actor[at], spell.carrier_card_id, _fr_from[at], along, 2.0 * half.length(), spell.tint, spell.look)
 	kit.pass_floor(spell, tag, _fr_actor[at], _fr_from[at], _fr_to[at])
-	_guard(at)
-	if _still(at, spell, tag):
+	if _still(at, born):
+		_guard(at)
+	if _still(at, born):
 		_strike(at)
 
 
@@ -374,6 +378,7 @@ func _strike(at: int) -> void:
 			nodes.append(node)
 			points.append(projectiles.sweep_points[i])
 			heads.append(projectiles.sweep_heads[i])
+	var born: int = _fr_born[at]
 	var echoed: bool = _fr_echo[at] != 0
 	var bare: HitProfile = spell.echo_bare_hit if echoed else spell.bare_hit
 	var chain: int = _fr_chain[at]
@@ -381,7 +386,7 @@ func _strike(at: int) -> void:
 	if not nodes.is_empty():
 		kit.strike_bodies(spell, tag, actor, nodes, points, heads, nodes.size(), struck, origin, chain, prev, spell.echo_hit if echoed else null)
 	# (A heal is the cast's one gift: its later cuts have nothing to give.)
-	if not again.is_empty() and bare != null and bare.damage > 0.0 and _still(at, spell, tag):
+	if not again.is_empty() and bare != null and bare.damage > 0.0 and _still(at, born):
 		kit.strike_bodies(spell, tag, actor, again, again_points, again_heads, again.size(), [], origin, chain, prev, bare)
 
 

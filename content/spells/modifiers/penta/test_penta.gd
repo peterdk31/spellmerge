@@ -296,7 +296,7 @@ func _strikes_out(cards: Array) -> int:
 	check(_arena.cast(0, 0), "cast %s" % str(cards))
 	var most: int = 0
 	for n in 60:
-		most = maxi(most, CarrierSwing.of(_arena.spells).swing_count() + CarrierHammer.of(_arena.spells).slam_count())
+		most = maxi(most, CarrierFlurry.of(_arena.spells).burst_count() + CarrierHammer.of(_arena.spells).slam_count())
 		_arena.run(1.0 / 60.0)
 	_arena.free_all()
 	_arena = null

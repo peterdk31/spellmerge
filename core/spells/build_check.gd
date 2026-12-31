@@ -151,6 +151,7 @@ static func _times(spell: CompiledSpell) -> int:
 		lands = 1
 	elif spell.homing_range <= 0.0:
 		lands = mini(lands, APART_LANDS)
+	lands *= Carriers.of(spell.carrier).burst_hits()
 	return lands * (TOTEM_LANDS if spell.behaviour(ModifierBase.Behaviour.TOTEM) > 0.0 else 1)
 
 

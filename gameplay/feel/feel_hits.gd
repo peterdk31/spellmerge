@@ -662,7 +662,7 @@ func _on_shot_blocked(caster: int, position: Vector2, _tag: int, shot: int, from
 		_job_cues.play_cue(FeelScript.SHIELD_BLOCK_CUE, caster, position, (position - from).normalized() if from.is_finite() and from != position else Vector2.ZERO)
 		feel._spectacle.shot_blocked(shot, position, seq, left)
 		return
-	if carrier != &"swing":
+	if not Carriers.of(carrier).parries():
 		return
 	_job_cues.play_cue(CueBase.PARRY_CUE, caster, position)
 

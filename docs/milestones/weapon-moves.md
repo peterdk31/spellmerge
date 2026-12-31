@@ -1,6 +1,6 @@
 # New moves for the Katana, the Whip, the Javelin and the Flail
 
-**Status (2026-12-31): the owner has chosen for all four. Built: the Javelin's stab (#1983, #1989) and Spiral on the Whip (#1986). Still to come: the Katana's storm and the Flail's overhead smash, one session each.** What the owner said is in quotes; the rest is Claude's proposal. All numbers are the mockups', not balance. The Flail, asked about later the same day, has its own section at the end.
+**Status (2026-12-31): the owner has chosen for all four. Built: the Katana's storm (#1987; docs/CARRIERS.md, "Flurry"), the Javelin's stab (#1983, #1989) and Spiral on the Whip (#1986). Still to come: the Flail's overhead smash.** What the owner said is in quotes; the rest is Claude's proposal. All numbers are the mockups', not balance. The Flail, asked about later the same day, has its own section at the end.
 
 ## The owner's answers (2026-12-31)
 
@@ -15,12 +15,13 @@
 - Katana: **"A: Storm of cuts".**
 - Javelin, neither of the two: **"Today's. But more like a stab, that stabs everything from the player to the top point."**
 - Whip: **"I like B. BUT that is just how the whip should work with the spiral card".** So the plain Whip stays as it is, and Spiral on a Whip makes the waves.
+- The Katana's storm as built, slower on crowds than the arc: **"Add it as it is"** ("It looks just like the animation. The Katana becomes better against single enemies, and the Scythe is the one for crowds."). Blast, more than twice as strong on it: **"Keep it strong"**.
 - Order: **"All three in a row"**, each into the game as soon as it is done.
 - Enemies and bosses keep today's strikes.
 
 ## What is built
 
-### Katana A: a storm of cuts (chosen)
+### Katana A: a storm of cuts (chosen; built, #1987)
 
 1. **What you do.** Hold the button and the blade is too fast to see: thin, straight cuts flash through a patch right in front of you, ten a second, each at another angle, and whoever stands in it is hit again and again. You walk at full speed all the while. Let go and it stops with the burst it is in, within half a second.
 2. **At a glance.** A scribble of straight white lines, two and a half cells wide, touching you. No arc anywhere. It never pauses.

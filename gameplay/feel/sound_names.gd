@@ -128,9 +128,10 @@ func read(registry: Node, feel: Array, ui: Array[StringName] = []) -> void:
 			if resource is CueBase:
 				_read_cue(resource as CueBase)
 			elif resource is CarrierCard:
-				note((resource as CarrierCard).cast_sound, Kind.ONE_SHOT, "carrier %s's cast" % (resource as CarrierCard).id)
-				note((resource as CarrierCard).hit_sound, Kind.ONE_SHOT, "carrier %s's hit" % (resource as CarrierCard).id)
-				note((resource as CarrierCard).held_sound, Kind.HELD, "carrier %s's held sound" % (resource as CarrierCard).id)
+				for move: CarrierCard in (resource as CarrierCard).moves():
+					note(move.cast_sound, Kind.ONE_SHOT, "carrier %s's cast" % move.id)
+					note(move.hit_sound, Kind.ONE_SHOT, "carrier %s's hit" % move.id)
+					note(move.held_sound, Kind.HELD, "carrier %s's held sound" % move.id)
 			elif resource is ElementBase:
 				note((resource as ElementBase).cast_hint, Kind.ONE_SHOT, "infusion %s's cast hint" % (resource as ElementBase).id)
 				note((resource as ElementBase).held_hint, Kind.HELD, "infusion %s's held hint" % (resource as ElementBase).id)

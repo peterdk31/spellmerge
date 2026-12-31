@@ -1,0 +1,64 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.12,
+	"vary": {
+		"pitch": 0.09,
+		"time": 0.06,
+		"seed": 832
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1500,
+				"to": 5200
+			},
+			"last": 0.0014,
+			"gain": -4
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 360,
+			"ring": 0.03,
+			"gain": -3
+		},
+		{
+			"name": "air",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					2100
+				],
+				[
+					0.03,
+					1400
+				]
+			],
+			"wide": 0.5,
+			"env": {
+				"attack": 0.001,
+				"decay": 0.04
+			}
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.08,
+		"mix": -20
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 100
+			}
+		]
+	},
+	"gain": -11,
+	"notes": "One small cut lands: the Katana's hit, shorter and lighter, since up to ten land a second."
+}

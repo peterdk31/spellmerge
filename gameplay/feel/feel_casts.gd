@@ -369,7 +369,7 @@ func _sound_cast(caster: int, staff: int, cast: CompiledCast, origin: Vector2) -
 	var team: int = table.team_of(caster) if table != null else ActorsScript.TEAM_WIZARDS
 	if team == ActorsScript.TEAM_WORLD:
 		return
-	feel._cast_sounds.play(cast, origin, FeelScript.ENEMY_CAST_VOLUME if team == ActorsScript.TEAM_ENEMIES else 0.0, caster * SpellLimits.STAFFS + staff, feel._clock)
+	feel._cast_sounds.play(cast, origin, FeelScript.ENEMY_CAST_VOLUME if team == ActorsScript.TEAM_ENEMIES else 0.0, caster * SpellLimits.STAFFS + staff, feel._clock, team == ActorsScript.TEAM_ENEMIES)
 
 
 ## A move ended (`caster_move_finished`): one a wall stopped (`walled`, boss plan OB12) plays its

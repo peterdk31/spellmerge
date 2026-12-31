@@ -52,14 +52,14 @@ func _init() -> void:
 ## Plays the cast `cast` (a `CompiledCast`) leaving from `at`, `volume` decibels on top of its
 ## sounds' own: its carriers' sounds, then its infusions' hints unless the staff `staff` (any key,
 ## one a caster's staff) sounded its hints less than HINT_EVERY before `now` (seconds, any clock).
-## Returns how many sounds it started.
-func play(cast: CompiledCast, at: Vector2, volume: float = 0.0, staff: int = -1, now: float = 0.0) -> int:
+## `foe`: a foe cast it, so a card sounds as a foe casts it. Returns how many sounds it started.
+func play(cast: CompiledCast, at: Vector2, volume: float = 0.0, staff: int = -1, now: float = 0.0, foe: bool = false) -> int:
 	if audio == null or cast == null:
 		return 0
 	_played_count = 0
 	var started: int = 0
 	for card: StringName in cast.carrier_cards:
-		if _play_once(carrier_sound(card), at, volume):
+		if _play_once(carrier_sound(card, foe), at, volume):
 			started += 1
 	if cast.carrier_cards.is_empty() and _play_once(FALLBACK, at, volume):
 		started += 1
@@ -79,9 +79,9 @@ func play(cast: CompiledCast, at: Vector2, volume: float = 0.0, staff: int = -1,
 	return started
 
 
-## The cast sound of the carrier card `card`: its own `cast_sound`, else FALLBACK.
-func carrier_sound(card: StringName) -> StringName:
-	var sound: StringName = cards.sound_of(card, CardSoundsScript.Use.CAST)
+## The cast sound of the carrier card `card` (`foe`: as a foe casts it): its own `cast_sound`, else FALLBACK.
+func carrier_sound(card: StringName, foe: bool = false) -> StringName:
+	var sound: StringName = cards.sound_of(card, CardSoundsScript.Use.CAST, foe)
 	return sound if sound != &"" else FALLBACK
 
 

@@ -88,6 +88,10 @@ static func _whole_turn(arc: float) -> bool:
 	return arc >= 360.0
 
 
+func parries() -> bool:
+	return true
+
+
 func shield_on_touch() -> bool:
 	return true
 

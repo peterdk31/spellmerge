@@ -50,7 +50,7 @@ extends Resource
 ## make, as frost's chill). The things on its body are each status's own look (content/statuses/).
 @export var status_order: Array[StringName] = [&"freeze", &"static", &"gust", &"burn", &"hex", &"chill", &"soak"]
 @export var deep_statuses: Dictionary = {&"freeze": &"chill"}
-## The default feel of each hit kind (`hit_landed`: `shot`, `ray`, `swing`, `burst`, `reaction`,
+## The default feel of each hit kind (`hit_landed`: `shot`, `ray`, `swing`, `cut`, `burst`, `reaction`,
 ## `status`), so a new card feels like something before it has its own sound: `shake` scales
 ## `hit_shake` (0 turns it off), `sound` is the id asked from the registry (silent until an `.ogg`
 ## exists). A kind not listed uses the shot's look. A swing's hit shakes the screen about 2 px (the
@@ -60,6 +60,7 @@ extends Resource
 	&"shot": {"shake": 1.0, "sound": &"hit"},
 	&"ray": {"shake": 0.5, "sound": &"hit_ray"},
 	&"swing": {"shake": 3.8, "sound": &"hit_swing"},
+	&"cut": {"shake": 0.6, "sound": &"hit_swing"},
 	&"burst": {"shake": 2.0, "sound": &"hit_burst"},
 	&"reaction": {"shake": 1.0, "sound": &"hit_reaction"},
 	&"status": {"shake": 0.0, "sound": &""},

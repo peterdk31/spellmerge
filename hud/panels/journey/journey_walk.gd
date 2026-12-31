@@ -22,6 +22,8 @@ const WALK_SPEED: float = 95.0
 const REST_TIME: float = 2.3
 const WAKE_TIME: float = 1.9
 const STAND_TIME: float = 1.8
+## The share of that in which the picture draws back a little.
+const SETTLE_BACK: float = 0.7
 ## How many times faster it goes once hurried.
 const HURRY: float = 5.0
 ## The waking begins as the first staff has gone this share of the way.
@@ -107,6 +109,16 @@ func length() -> float:
 
 func is_done() -> bool:
 	return _time >= length()
+
+
+## What of the picture moves now: the party on its way, all of it as it draws back, or but its small life.
+func picture() -> TreeLater.Picture:
+	if not _walks:
+		return TreeLater.Picture.SWEEPS if _time < SETTLE_BACK * STAND_TIME else TreeLater.Picture.STANDS
+	var after: float = _time - LOOK_TIME - _walk_time
+	if is_done() or after >= BACK_AFTER + BACK_TIME:
+		return TreeLater.Picture.STANDS
+	return TreeLater.Picture.SWEEPS if after >= BACK_AFTER else TreeLater.Picture.MOVES
 
 
 func is_hurried() -> bool:
@@ -242,7 +254,7 @@ func _wake(share: float, gone: float) -> void:
 func _look_at() -> void:
 	var whole: Vector2 = JourneyRoad.SIZE * 0.5
 	if not _walks or view.staffs.is_empty():
-		view.zoom = lerpf(1.12, 1.0, smoothstep(0.0, 0.7, _time / STAND_TIME))
+		view.zoom = lerpf(1.12, 1.0, smoothstep(0.0, SETTLE_BACK, _time / STAND_TIME))
 		view.middle = whole
 		return
 	var party: Vector2 = Vector2.ZERO

@@ -26,23 +26,23 @@ func after_each() -> void:
 	tick.begin_run()
 
 
-## The map of a crypt run of two players begun now.
-func _map_begun() -> String:
-	events.run_begun.emit(&"crypt", 2)
+## The map of a run of two players begun now.
+func _map_begun(run_id: StringName = &"crypt") -> String:
+	events.run_begun.emit(run_id, 2)
 	return var_to_str(WorldHashes._rows(run.get(&"map") as BiomeMap)).md5_text()
 
 
 func test_the_world_made_ahead_is_the_one_made_at_the_start() -> void:
 	if not WorldAhead.can():
 		return
-	for k in 2:
-		events.run_foreseen.emit(&"crypt", 2)
+	for run_id: StringName in [&"crypt", &"chambers"]:
+		events.run_foreseen.emit(run_id, 2)
 		var ahead: WorldAhead = run.get(&"_ahead")
 		check(ahead.is_kept(), "told the run ahead, its world is being made")
 		tick.begin_run()
-		var taken: String = _map_begun()
+		var taken: String = _map_begun(run_id)
 		check(not ahead.is_kept(), "the run took it")
-		check_equal(_map_begun(), taken, "and it is the world the run makes at its start")
+		check_equal(_map_begun(run_id), taken, "and it is the world the run makes at its start")
 
 
 ## The thread that makes a world may write nothing of the game's (gameplay/run/world_ahead.gd): a release
@@ -55,6 +55,10 @@ func test_making_a_world_reads_no_room_anew() -> void:
 	for room: RoomBase in content.rooms:
 		room.set(&"_places", null)
 	check(WorldGenerator.generate(crypt, content, shapes, SimApart.of_seed(3), 2).is_made(), "a world made")
+	var chambers := registry.call(&"get_resource", &"runs", &"chambers") as RunDefinition
+	var rooms := registry.call(&"run_shapes", chambers) as Dictionary
+	# As Run makes it: of a run played (`RunDefinition.for_sim`), its shapes gathered.
+	check(ChamberGenerator.generate(chambers, content, rooms, SimApart.of_seed(3), 2).is_made(), "a map of rooms made")
 	for room: RoomBase in content.rooms:
 		check(room.get(&"_places") == null, "%s: its scene is not built, nor its places kept" % room.id)
 
@@ -136,7 +140,9 @@ func test_each_change_told_makes_the_world_anew() -> void:
 	check(ahead.holds(&"crypt", _next_sim(), 2) and (ahead.get(&"_job") as WorldAhead.Job).sim.meta.equals(bare), "a purchase in the hub")
 	frames.hold_meta(null)
 	events.run_foreseen.emit(&"chambers", 2)
-	check(not ahead.is_kept(), "a run with no world: none")
+	check(ahead.holds(&"chambers", _next_sim(), 2), "a run of rooms: its map")
+	events.run_foreseen.emit(&"no_such_run", 2)
+	check(not ahead.is_kept(), "a run there is none of: none")
 	ahead.forget()
 	events.hub_meta_told.emit(bare)
 	events.run_begun.emit(&"crypt", 2)
@@ -160,7 +166,7 @@ func test_one_worker_at_the_most() -> void:
 	events.run_foreseen.emit(&"crypt", 3)
 	check(int(ahead.get(&"_task")) >= 0, "none at work: one is asked for")
 	events.run_foreseen.emit(&"crypt", 2)
-	var made: WorldMap = ahead.take(&"crypt", _next_sim(), 2)
+	var made: WorldMap = ahead.take(&"crypt", _next_sim(), 2).world
 	check(made != null and made.is_made(), "the last told is made whole")
 
 

@@ -44,6 +44,25 @@ func test_a_machine_on_its_way_into_a_run_sees_it_with_its_bar() -> void:
 	check(not _screen.visible, "up as it came")
 
 
+## The owner, 2026-12-31: "there was a loading bar for a second or so, before the map was shown".
+func test_before_a_journey_it_says_nothing_for_a_second() -> void:
+	_screen.is_quiet = func() -> bool: return true
+	_bus.loading_started.emit()
+	var quiet: int = floori(ScreenScript.QUIET_TIME / ScreenScript.STEP_SECONDS) - 1
+	_tops(quiet)
+	check(_screen.visible and _screen.is_down(), "its colour covers all")
+	check_equal(_screen._words.modulate.a, 0.0, "no words and no bar")
+	_tops(3)
+	check(_screen._words.modulate.a > 0.0 and _screen._words.modulate.a < 1.0, "kept longer, they fade in")
+	_tops(20)
+	check_equal(_screen._words.modulate.a, 1.0, "and stand")
+	_bus.loading_finished.emit()
+	_tops(ScreenScript.COVER_FRAMES)
+	_screen.is_quiet = func() -> bool: return false
+	_bus.loading_started.emit()
+	check_equal(_screen._words.modulate.a, 1.0, "any other load says so at once")
+
+
 func test_back_gives_up_the_way_into_a_run_and_nothing_else() -> void:
 	var left: Array[int] = []
 	_bus.main_menu_requested.connect(func(player: int) -> void: left.append(player))

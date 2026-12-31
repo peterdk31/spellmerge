@@ -158,8 +158,7 @@ func _notification(what: int) -> void:
 func lay(into: Node2D, new_map: BiomeMap) -> PackedStringArray:
 	var problems: PackedStringArray = begin_lay(into, new_map)
 	if problems.is_empty():
-		while lay_next():
-			pass
+		TreeLater.do_slices([lay_next])
 	return problems
 
 
@@ -181,11 +180,12 @@ func laid_count() -> int:
 	return _layouts.size()
 
 
-## The next piece laid, or after the last one the grid: true while there is more.
+## The next piece laid, or after the last one the grid: true while there is more. A slice (`TreeLater`): the piece is told,
+## what its listeners add (`TreeLater.add_slice`) reads its layout whole, and only then it is stripped and placed.
 func lay_next(restored: bool = false) -> bool:
 	var piece: int = _layouts.size()
 	if piece < places():
-		_layouts.append(_place_piece(piece, piece, true))
+		TreeLater.add_slice(_place_whole.bind(_tell_piece(piece, true)))
 		return true
 	_lay_grid(restored)
 	_laid = map.copy()
@@ -697,8 +697,7 @@ func biome_area(of_biome: int) -> Rect2:
 ## and the state it restored (see `_lay_grid`).
 func _lay_now(restored: bool) -> void:
 	_begin_whole()
-	while lay_next(restored):
-		pass
+	TreeLater.do_slices([lay_next.bind(restored)])
 
 
 ## A whole lay begins: the pieces laid before it go.
@@ -722,16 +721,16 @@ func _begin_whole() -> void:
 	_placed_pieces = _laid_pieces.duplicate()
 
 
-## Piece `piece`'s layout (a room's, else a bridge's after the rooms) at its place in the world, as
-## the `index`-th child; null when its template is missing (the map's problems name it). `whole`: a
-## whole lay (`_lay_now`): a room's places are read first (`room_places`) and the piece is told as
-## built (`built`); else it is laid again (`lay_pieces`) and told so (`relaid`).
-func _place_piece(piece: int, index: int, whole: bool) -> Node:
-	return _add_layout(_tell_piece(piece, whole), index)
+## The next piece of a whole lay, told and heard: its placements taken out of `layout` (null when its template is missing;
+## the map's problems name it), and it is placed in the world after those before it.
+func _place_whole(layout: Node) -> void:
+	if layout != null:
+		RoomPlaces.strip(layout)
+	_layouts.append(_add_layout(layout, _layouts.size()))
 
 
-## Piece `piece`'s layout made and told, off the tree, its placements taken out (`_tell`; null when its
-## template is missing): what `_add_layout` places.
+## Piece `piece`'s layout made and told, off the tree (`_tell`; null when its template is missing): what
+## `_add_layout` places.
 func _tell_piece(piece: int, whole: bool) -> Node:
 	if piece < map.rooms():
 		return _tell(ROOM_NODE % piece, map.room_templates[piece], map.room_places[piece], map.room_mirrors[piece], piece, whole)
@@ -750,7 +749,8 @@ func _add_layout(layout: Node, index: int) -> Node:
 ## One piece's layout, at `place` in the world, piece `number` of the biome (a room's, else a bridge's
 ## after the rooms), off the tree for `_add_layout` to place; null when its template is missing (the
 ## map's problems name it). On a whole lay a room's places are read first (`room_places`) and the piece
-## is told (`built`); laid again, it is told `relaid`. Its placements are taken out after the telling.
+## is told (`built`), its placements still in it (`_place_whole` takes them out); laid again, it is told `relaid`
+## and they are taken out.
 func _tell(named: String, template: StringName, place: Vector2, mirror: int, number: int, whole: bool = true) -> Node:
 	var layout: Node = null
 	if number == _ahead and is_instance_valid(_ahead_node):
@@ -785,7 +785,8 @@ func _tell(named: String, template: StringName, place: Vector2, mirror: int, num
 	var told: Callable = built if whole else relaid
 	if told.is_valid():
 		told.call(template, number, layout)
-	RoomPlaces.strip(layout)
+	if not whole:
+		RoomPlaces.strip(layout)
 	return layout
 
 

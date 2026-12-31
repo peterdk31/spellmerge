@@ -20,9 +20,14 @@ extends RefCounted
 ## the tail kinds by its id, as a shot does by its sequence (`ProjectileManager.tail_code`). What it
 ## keeps for that is each ring's radius as last drawn, by its id (`PulseView.id`); it allocates
 ## nothing once its lists are as long as the most rings seen.
+##
+## A ring's motes are rolled by `MoteKernel.pulse_ring` (native/src/pulse_looks.cpp) where the native module
+## is loaded, as `_ring` rolls them, to the bit; `_ring` stays the reference and the fallback
+## (`set_native`; tests/gameplay/feel/test_native_pulse_rings.gd).
 
 const BirthsScript := preload("res://gameplay/feel/births.gd")
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
+const NativeScript := preload("res://core/native/native.gd")
 
 ## Sparks a second for every 100 pixels of a ring's edge, and the share of them in its infusion's
 ## colour (the rest white-hot).
@@ -40,6 +45,39 @@ var _last_id: PackedInt64Array = PackedInt64Array()
 var _last_radius: PackedFloat32Array = PackedFloat32Array()
 var _next_id: PackedInt64Array = PackedInt64Array()
 var _next_radius: PackedFloat32Array = PackedFloat32Array()
+## The kernel (a `MoteKernel`), or null for the GDScript (`set_native`).
+var _kernel: Object = null
+
+
+func _init() -> void:
+	set_native(true)
+
+
+## Rolls the rings' motes in the native kernel when `on` and the module is loaded, else in GDScript. The
+## kernel is handed the numbers it needs and checks the members it reads.
+func set_native(on: bool) -> void:
+	_kernel = null
+	var kernel: Object = NativeScript.mote_kernel() if on else null
+	if kernel == null:
+		return
+	var wrong: PackedStringArray = kernel.call(&"check_pulse_fields", PulseView.new(), BirthsScript.new())
+	if not kernel.call(&"configure_pulses", native_numbers()):
+		wrong.append("its numbers")
+	if not wrong.is_empty():
+		push_error("PulseRings: the native MoteKernel does not match this script (%s); running the GDScript" % ", ".join(wrong))
+		return
+	_kernel = kernel
+
+
+## The numbers the native loop is handed (`MoteKernel.configure_pulses`).
+static func native_numbers() -> Dictionary:
+	var numbers: Dictionary = BirthsScript.native_numbers()
+	numbers.merge({
+		"SEGMENTS": PulseView.SEGMENTS, "EMITTING_MASK": ProjectilesScript.EMITTING_MASK,
+		"SPARKS_PER_100": SPARKS_PER_100, "INFUSED_SHARE": INFUSED_SHARE,
+		"PARTICLES_PER_100": PARTICLES_PER_100, "TRAIL_AREA": TRAIL_AREA,
+	})
+	return numbers
 
 
 ## Gives off this frame's motes (`delta` seconds of Feel's clock) of every ring in `view` into
@@ -57,7 +95,11 @@ func step(view: PulseView, delta: float, ramp_of: Callable, births: BirthsScript
 		_next_id[r] = view.id[r]
 		_next_radius[r] = radius
 		if room:
-			room = _ring(view, r, was, delta, int(ramp_of.call(view.caster[r])), births)
+			var ramp: int = int(ramp_of.call(view.caster[r]))
+			if _kernel != null:
+				room = _kernel.call(&"pulse_ring", view, r, was, delta, ramp, births)
+			else:
+				room = _ring(view, r, was, delta, ramp, births)
 	var id: PackedInt64Array = _last_id
 	var drawn: PackedFloat32Array = _last_radius
 	_last_id = _next_id

@@ -48,6 +48,8 @@ const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
 const HubVoidScript := preload("res://gameplay/feel/hub_void.gd")
 const HubLifeScript := preload("res://gameplay/feel/hub_life.gd")
 const HubSoundScript := preload("res://gameplay/feel/hub_sound.gd")
+const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
+const VEIL_SHADER: Shader = preload("res://gameplay/feel/hub_veil.gdshader")
 
 enum Mode { LIT, DARK, REVEAL }
 
@@ -64,14 +66,10 @@ const FLASH_Z: int = RenderingServer.CANVAS_ITEM_Z_MAX
 const FAR: float = 4096.0
 const VEIL := Color(0.0, 0.0, 0.0, 1.0)
 
-## The reveal's blocks (world units, on the world's grid), each block's veil the frames after the
-## front passed it (three light levels, then none), and how far ahead of the front blocks are drawn
-## whole black before the drawn edge of the far dark (more than a block's half diagonal and a chord's sag).
+## The reveal's blocks (world units, on the world's grid), and each block's veil the frames after the
+## front passed it (three light levels, then none).
 const BLOCK: float = 8.0
 const STEP_VEILS: PackedFloat32Array = [0.75, 0.5, 0.25]
-const BELT: float = 16.0
-const EDGE_IN: float = 7.0
-const SEGMENTS: int = 96
 ## The front past ring 3's end (into the void, px/s), and without a ring found within LOST_FRAMES
 ## frames of the pulse (the motes off, a ring cut short): about ring 3's own speed.
 const AFTER_SPEED: float = 700.0
@@ -170,21 +168,13 @@ var _kick_at: int = -1000
 var _shake_at: float = -1000.0
 var _blink_at: int = -1000
 var _next_blink: float = 0.0
-## The room's blocks (`_grid_at` their first corner, `_cols` by `_rows`): the frame the front passed
-## each (-1: not yet), and the blocks passed in the last frames, still stepping up.
-var _grid_at: Vector2 = Vector2.ZERO
-var _cols: int = 0
-var _rows: int = 0
-var _passed: PackedInt32Array = PackedInt32Array()
-var _fresh: PackedInt32Array = PackedInt32Array()
-var _fresh_count: int = 0
+## The front as it was one, two and three frames ago: how far each block's veil is lifted follows from these
+## (`veil_at`, hub_veil.gdshader).
+var _fronts: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0])
+var _veil: ShaderMaterial = ShaderMaterial.new()
 var _far_corner: float = 0.0
+var _far_block: float = 0.0
 var _bounds: Rect2 = Rect2()
-## A row's columns in an annulus: up to two runs, first and last column each.
-var _runs: PackedInt32Array = PackedInt32Array([0, -1, 0, -1])
-## The far dark's edge, a unit circle (SEGMENTS + 1 points) and one quad's points.
-var _circle: PackedVector2Array = PackedVector2Array()
-var _quad: PackedVector2Array = PackedVector2Array()
 ## The faces whose eyes are lifted over the dark (instance ids).
 var _faces: PackedInt64Array = PackedInt64Array()
 ## The guide's feet and its rune this frame (INF: none drawn).
@@ -193,6 +183,14 @@ var _rune: Vector2 = Vector2.INF
 var _rng: RandomNumberGenerator = FeelDice.made(0xDA4C)
 ## Whether the last frame drew anything (so the next clears it).
 var _drew: bool = false
+
+
+func _init() -> void:
+	ShaderWarmupScript.want(VEIL_SHADER, ShaderWarmupScript.RECT)
+	_veil.shader = VEIL_SHADER
+	_veil.set_shader_parameter(&"block", BLOCK)
+	_veil.set_shader_parameter(&"steps", Vector3(STEP_VEILS[0], STEP_VEILS[1], STEP_VEILS[2]))
+	material = _veil
 
 
 func _ready() -> void:
@@ -219,11 +217,6 @@ func _ready() -> void:
 	_sound.field = _field
 	_over = _layer("Eyes", EYES_Z, _paint_over)
 	_flash_layer = _layer("Flash", FLASH_Z, _paint_flash)
-	_circle.resize(SEGMENTS + 1)
-	for i in SEGMENTS + 1:
-		var angle: float = TAU * float(i) / float(SEGMENTS)
-		_circle[i] = Vector2(cos(angle), sin(angle))
-	_quad.resize(4)
 
 
 func _layer(layer_name: String, z: int, paint: Callable) -> Layer:
@@ -326,14 +319,19 @@ func _on_guide_placed(actor: int, _at: Vector2, _lines: GuideLines) -> void:
 
 
 func _begin_reveal() -> void:
-	front = 0.0
 	_reveal_frame = _frame
 	_ring_seen = false
 	_pulled = false
-	_fresh_count = 0
-	_passed.fill(-1)
 	_measure_far_corner()
+	_front_home()
 	_set_mode(Mode.REVEAL)
+
+
+## The front back at the origin: the veil whole.
+func _front_home() -> void:
+	front = 0.0
+	_fronts.fill(0.0)
+	_tell_veil()
 
 
 ## The farthest corner of the room from the reveal's origin: where the reveal is done.
@@ -342,6 +340,10 @@ func _measure_far_corner() -> void:
 	for k in 4:
 		var corner := Vector2(_bounds.end.x if k & 1 else _bounds.position.x, _bounds.end.y if k & 2 else _bounds.position.y)
 		_far_corner = maxf(_far_corner, corner.distance_to(origin))
+	# The same of the blocks' middles: past it every block is passed.
+	var first: Vector2 = (_bounds.position / BLOCK).floor() * BLOCK + Vector2.ONE * BLOCK * 0.5
+	var last: Vector2 = (_bounds.end / BLOCK).ceil() * BLOCK - Vector2.ONE * BLOCK * 0.5
+	_far_block = (origin - first).abs().max((origin - last).abs()).length()
 
 
 func _set_mode(to: Mode) -> void:
@@ -349,6 +351,7 @@ func _set_mode(to: Mode) -> void:
 	# The pull-out outlives the reveal (it holds its two seconds); a new dark ends it.
 	if to == Mode.DARK:
 		_pull_left = 0.0
+		_front_home()
 
 
 ## True while the hub is drawn dark, or not yet all revealed.
@@ -362,7 +365,7 @@ func is_dark() -> bool:
 func step(delta: float, table: ActorsScript, rings: PulseView, bounds: Rect2, flash_on: bool, shake_on: bool, pool: MotesScript, shots: ShotView = null) -> void:
 	_frame += 1
 	_clock += delta
-	_fit_grid(bounds)
+	_fit_room(bounds)
 	# The rings first: the reveal rides ring 3 as they read it this frame.
 	_rings.step(rings, delta, pool)
 	if mode == Mode.REVEAL:
@@ -392,31 +395,24 @@ func step(delta: float, table: ActorsScript, rings: PulseView, bounds: Rect2, fl
 	_drew = drawing
 
 
-func _fit_grid(bounds: Rect2) -> void:
+func _fit_room(bounds: Rect2) -> void:
 	if bounds == _bounds or not bounds.has_area():
 		return
 	_bounds = bounds
 	if mode == Mode.REVEAL:
-		# Another room under a reveal (none should be): the blocks passed are not this room's.
+		# Another room under a reveal (none should be): its front is not this room's.
 		_set_mode(Mode.LIT)
-	_grid_at = (bounds.position / BLOCK).floor() * BLOCK
-	_cols = ceili((bounds.end.x - _grid_at.x) / BLOCK)
-	_rows = ceili((bounds.end.y - _grid_at.y) / BLOCK)
-	_passed.resize(_cols * _rows)
-	_passed.fill(-1)
-	_fresh.resize(_cols * _rows)
-	_fresh_count = 0
 
 
 ## The reveal's front this frame: on ring 3's own live radius (`AwakeningRings`: never a wider ring 1
-## or 2 still going out, as three fast hits leave them), past its end on into the void; the blocks it
-## passed start their steps up, and the reveal ends with the room lit.
+## or 2 still going out, as three fast hits leave them), past its end on into the void; the reveal ends
+## with the room lit, its last block's steps done.
 func _ride(delta: float) -> void:
 	var ring: float = _rings.radii[3] if _guide != ActorsScript.NONE else 0.0
 	var centre: Vector2 = _rings.centres[3] if ring > 0.0 else origin
 	var to: float = front
 	if ring > 0.0:
-		if not _ring_seen and _fresh_count == 0 and front == 0.0:
+		if not _ring_seen and front == 0.0:
 			# The ring goes out from where it was cast (its caster's hand), not its feet.
 			origin = centre.snapped(Vector2.ONE * ART_PIXEL)
 			_measure_far_corner()
@@ -424,75 +420,23 @@ func _ride(delta: float) -> void:
 		to = snappedf(ring, ART_PIXEL)
 	elif _ring_seen or _frame - _reveal_frame >= LOST_FRAMES:
 		to = snappedf(front + (AFTER_SPEED if _ring_seen else LOST_SPEED) * clampf(delta, 0.0, 0.1), ART_PIXEL)
-	to = maxf(to, front)
-	if to > front:
-		_mark(front, to)
-	front = to
-	# The blocks done stepping are dropped.
-	var kept: int = 0
-	for i in _fresh_count:
-		var block: int = _fresh[i]
-		if _frame - _passed[block] < STEP_VEILS.size():
-			_fresh[kept] = block
-			kept += 1
-	_fresh_count = kept
+	for k in range(_fronts.size() - 1, 0, -1):
+		_fronts[k] = _fronts[k - 1]
+	_fronts[0] = front
+	front = maxf(to, front)
+	_tell_veil()
 	if front >= COAST and not _pulled:
 		_pulled = true
 		_pull_left = PULL_SECONDS
-	if front >= _far_corner + BLOCK and _fresh_count == 0:
+	# The oldest front past every block: none stands at a step any more.
+	if front >= _far_corner + BLOCK and _fronts[_fronts.size() - 1] > _far_block:
 		_set_mode(Mode.LIT)
 
 
-## Every block whose middle is from `inner` to `outer` from the origin, not passed before, passed now.
-func _mark(inner: float, outer: float) -> void:
-	for j in range(_row_first(outer), _row_last(outer)):
-		_annulus_runs(j, inner, outer)
-		for run in 2:
-			for c in range(_runs[run * 2], _runs[run * 2 + 1] + 1):
-				var block: int = j * _cols + c
-				if _passed[block] >= 0:
-					continue
-				var d: float = _block_middle(c, j).distance_to(origin)
-				if d >= inner and d < outer:
-					_passed[block] = _frame
-					_fresh[_fresh_count] = block
-					_fresh_count += 1
-
-
-## The block rows within `outer` of the origin: from the first to before the last.
-func _row_first(outer: float) -> int:
-	return clampi(floori((origin.y - outer - _grid_at.y) / BLOCK), 0, _rows)
-
-
-func _row_last(outer: float) -> int:
-	return clampi(ceili((origin.y + outer - _grid_at.y) / BLOCK), 0, _rows)
-
-
-func _block_middle(c: int, j: int) -> Vector2:
-	return _grid_at + Vector2((float(c) + 0.5) * BLOCK, (float(j) + 0.5) * BLOCK)
-
-
-## Row `j`'s columns whose middles may lie from `inner` to `outer` from the origin, into `_runs`.
-func _annulus_runs(j: int, inner: float, outer: float) -> void:
-	_runs[0] = 0
-	_runs[1] = -1
-	_runs[2] = 0
-	_runs[3] = -1
-	var dy: float = _grid_at.y + (float(j) + 0.5) * BLOCK - origin.y
-	if absf(dy) >= outer:
-		return
-	var out_x: float = sqrt(outer * outer - dy * dy)
-	if absf(dy) >= inner:
-		_set_run(0, origin.x - out_x, origin.x + out_x)
-		return
-	var in_x: float = sqrt(inner * inner - dy * dy)
-	_set_run(0, origin.x - out_x, origin.x - in_x)
-	_set_run(1, origin.x + in_x, origin.x + out_x)
-
-
-func _set_run(run: int, low: float, high: float) -> void:
-	_runs[run * 2] = clampi(floori((low - _grid_at.x) / BLOCK - 0.5), 0, _cols)
-	_runs[run * 2 + 1] = clampi(ceili((high - _grid_at.x) / BLOCK - 0.5), -1, _cols - 1)
+## The veil told where the front is and was.
+func _tell_veil() -> void:
+	_veil.set_shader_parameter(&"origin", origin)
+	_veil.set_shader_parameter(&"fronts", Vector4(front, _fronts[0], _fronts[1], _fronts[2]))
 
 
 ## The guide's feet in the world (INF: none drawn).
@@ -538,6 +482,9 @@ func _step_sound(delta: float, view: ActorsView, rings: PulseView) -> void:
 	var dark: bool = enabled and mode == Mode.DARK
 	_sound.hold(dark, dark or (enabled and mode == Mode.REVEAL and front < COAST))
 	_sound.step_blinks(view, dark)
+	if _guide_at.is_finite():
+		# From the first frame it stands: found before the first hit rings them.
+		_sound.find_first_runes(_guide_at + HubFieldScript.HAND)
 	if dark and _blink_at == _frame and _guide_at.is_finite():
 		_sound.guide_blinked(_guide_at)
 	_sound.step_rings(delta, rings)
@@ -601,15 +548,13 @@ func veil_at(at: Vector2) -> float:
 		return 0.0
 	if mode == Mode.DARK:
 		return 1.0
-	var c: int = floori((at.x - _grid_at.x) / BLOCK)
-	var j: int = floori((at.y - _grid_at.y) / BLOCK)
-	if c < 0 or j < 0 or c >= _cols or j >= _rows:
+	var away: float = ((at / BLOCK).floor() * BLOCK + Vector2.ONE * BLOCK * 0.5).distance_to(origin)
+	if away >= front:
 		return 1.0
-	var passed: int = _passed[j * _cols + c]
-	if passed < 0:
-		return 1.0
-	var age: int = _frame - passed
-	return STEP_VEILS[age] if age < STEP_VEILS.size() else 0.0
+	for k in _fronts.size():
+		if away >= _fronts[k]:
+			return STEP_VEILS[k]
+	return 0.0
 
 
 ## How many faces have their eyes over the dark now (for tests).
@@ -617,35 +562,11 @@ func lifted_faces() -> int:
 	return _faces.size()
 
 
-## The veil: the dark with the spell light off, or the reveal's dark beyond its front.
+## The veil, one rectangle its shader lifts block by block: the reveal's dark beyond its front, or the whole
+## dark with the spell light off (the front not yet out).
 func _draw() -> void:
-	if not is_dark():
-		return
-	if mode == Mode.DARK:
-		if _spectacle == null or _spectacle.light == null:
-			draw_rect(_bounds.grow(FAR), VEIL)
-		return
-	# Behind the front: each block passed in the last frames at its step's veil.
-	for i in _fresh_count:
-		var block: int = _fresh[i]
-		var age: int = _frame - _passed[block]
-		if age >= 0 and age < STEP_VEILS.size():
-			draw_rect(Rect2(_block_middle(block % _cols, block / _cols) - Vector2.ONE * BLOCK * 0.5, Vector2.ONE * BLOCK), Color(0.0, 0.0, 0.0, STEP_VEILS[age]))
-	# Ahead of it: whole blocks black for a belt, then the far dark drawn whole.
-	for j in range(_row_first(front + BELT), _row_last(front + BELT)):
-		_annulus_runs(j, front, front + BELT)
-		for run in 2:
-			for c in range(_runs[run * 2], _runs[run * 2 + 1] + 1):
-				if _passed[j * _cols + c] < 0:
-					draw_rect(Rect2(_block_middle(c, j) - Vector2.ONE * BLOCK * 0.5, Vector2.ONE * BLOCK), VEIL)
-	var near: float = maxf(front + BELT - EDGE_IN, 0.0)
-	var far: float = near + _far_corner + FAR
-	for i in SEGMENTS:
-		_quad[0] = origin + _circle[i] * near
-		_quad[1] = origin + _circle[i] * far
-		_quad[2] = origin + _circle[i + 1] * far
-		_quad[3] = origin + _circle[i + 1] * near
-		draw_colored_polygon(_quad, VEIL)
+	if is_dark() and (mode == Mode.REVEAL or _spectacle == null or _spectacle.light == null):
+		draw_rect(_bounds.grow(FAR), VEIL)
 
 
 ## The Runekeeper's eyes and its rune's breath over the dark.

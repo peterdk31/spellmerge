@@ -32,6 +32,21 @@ func _init(seed_value: int = 0x5eed) -> void:
 	_rng.seed = seed_value
 
 
+## The numbers a native loop that lays births is handed (`BirthLayout.take`, native/src/birth_rows.h).
+static func native_numbers() -> Dictionary:
+	return {
+		"BIRTH_STRIDE": STRIDE, "BIRTHS_MAX": MOST,
+		"SPARK_X": ProjectilesScript.SPARK_X, "SPARK_Y": ProjectilesScript.SPARK_Y,
+		"SPARK_BACK_X": ProjectilesScript.SPARK_BACK_X, "SPARK_BACK_Y": ProjectilesScript.SPARK_BACK_Y,
+		"SPARK_KIND": ProjectilesScript.SPARK_KIND, "SPARK_RAMP": ProjectilesScript.SPARK_RAMP,
+		"SPARK_LOOK": ProjectilesScript.SPARK_LOOK, "SPARK_CORE": ProjectilesScript.SPARK_CORE,
+		"SPARK_TAG": ProjectilesScript.SPARK_TAG, "SPARK_TAG_BITS": ProjectilesScript.SPARK_TAG_BITS,
+		"SPARK_FLAG_STEP": ProjectilesScript.SPARK_FLAG_STEP, "SPARK_FLAG_SHIFT": ProjectilesScript.SPARK_FLAG_SHIFT,
+		"SPARK_LAYER_MASK": ProjectilesScript.SPARK_LAYER_MASK, "SPARK_TAIL": ProjectilesScript.SPARK_TAIL,
+		"TAIL_KINDS": ProjectilesScript.TAIL_KINDS,
+	}
+
+
 ## Starts a new frame: the births handed out are forgotten.
 func clear() -> void:
 	count = 0

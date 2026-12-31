@@ -28,6 +28,7 @@ const BESIDE: Dictionary[String, Array] = {
 	"all that comes out of a boss as it dies, over the whole room and all that stands in it": ["soul_storm_eyes", "soul_storm_tails", "soul_storm_light"],
 	"the wizard's hand and the dark round the ending, over a room that stands still: nothing flies in it": ["hand_shadow", "iris"],
 	"the glow in the air round a flame, which lies over the lamp it is on and what stands by it": ["lamp_halo"],
+	"the dark over the whole hub and all that stands in it, until the reveal": ["hub_veil"],
 	"of the whole picture, or drawn into a buffer": ["light_apply", "light_factor", "split_cell", "mist", "mist_density", "warp_lens", "storm_rain"],
 }
 

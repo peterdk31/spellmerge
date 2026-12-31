@@ -10,6 +10,10 @@ A wizard no longer jumps in among the enemies as they stab: they stay where they
 
 The owner played it and saw the frames drop as the picture drew back, and a loading bar before it. The world was made in those very frames. It gives way to the picture now, and does nothing at all while the whole of it moves: 3 ms of work a frame there on the web, where it was 28 to 59. The pictures and the run's map are ready before the press, so nothing says "Loading" before them. The first room is there 2 to 3 seconds later on a slow machine, under the picture standing still.
 
+## 2026-12-31: The hub wakes without a stutter
+
+The hub lagged as it was struck awake, on every return from a run. Hitting the Runekeeper the first time held the picture for a tenth of a second in a browser, while the game looked up which rune should chime first; that is now looked up as the hub loads. And the second in which the light runs out over the island took 18 to 23 ms a frame; it takes 11 to 13 now: the dark is drawn as one shape instead of hundreds, and the sparks along the ring are thrown by native code, which every Pulse spell gains from too. The zoom itself was never the cost. The picture is the same to the pixel.
+
 ## 2026-12-31: Spiral makes waves of a Whip
 
 Spiral used to do nothing on a Whip. Now it makes its lash a long rope, and each cast sends a wave rolling down it that hits everyone it passes and throws them aside. Hold the button and the waves keep coming. The plain Whip, and every enemy's, is unchanged.

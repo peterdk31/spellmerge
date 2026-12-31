@@ -36,6 +36,7 @@ const InputManagerScript := preload("res://core/input/input_manager.gd")
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 ## Loaded when needed, not preloaded: this scene is also the "Hud" autoload (see test_radial_builder.gd).
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
+const LostLinkScript := preload("res://hud/panels/online/lost_link.gd")
 const RunKeeperScript := preload("res://hud/panels/run_keeper.gd")
 const HudScript := preload("res://hud/panels/panels.gd")
 const RoomCodeScript := preload("res://hud/widgets/room_code.gd")
@@ -2753,8 +2754,13 @@ func test_a_lost_link_closes_the_menu_under_its_screen() -> void:
 	check(_menu().is_open(), "the menu is open")
 	_bus.online_changed.emit(EventsScript.ONLINE_RETURNING, "", &"", {})
 	check(not _menu().is_open(), "it goes as the link is lost")
-	check(bool(_hud.get_node("Root/LostLink").get("is_open")), "and the screen that says so stands")
-	check((_hud.get_node("Root/LostLink").get("_alone") as Button).has_focus(), "with the focus")
+	var screen: LostLinkScript = _hud.get_node("Root/LostLink") as LostLinkScript
+	var alone: Button = screen.get("_alone") as Button
+	check(screen.is_open, "and the screen that says so stands")
+	check(not alone.has_focus(), "what was pressed in the menu presses nothing here")
+	for i in ceili(LostLinkScript.QUIET_S * 60.0) + 1:
+		screen.step(1.0 / 60.0)
+	check(alone.has_focus(), "its first button has the focus once all is quiet")
 
 
 ## The A that presses the lost link's button is not also the game's.

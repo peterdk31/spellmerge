@@ -1,6 +1,6 @@
 # New moves for the Katana, the Whip and the Javelin
 
-**Status (2026-12-31): the owner has chosen; three sessions are building, one a weapon.** What the owner said is in quotes; the rest is Claude's proposal. All numbers are the mockups', not balance.
+**Status (2026-12-31): the owner has chosen; three sessions are building, one a weapon.** The Katana's storm is in the game (docs/CARRIERS.md, "Flurry"). What the owner said is in quotes; the rest is Claude's proposal. All numbers are the mockups', not balance.
 
 ## The owner's answers (2026-12-31)
 

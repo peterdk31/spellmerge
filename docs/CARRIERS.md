@@ -1236,7 +1236,7 @@ stagger meter too). What a card makes of a hit's damage (a heal, a slam, a blast
 (`plus_two`) are patches side by side, a Nova's one on each of eight sides; Shield and Deflect guard the patch at each cut; `blast` and
 `on expire` happen in the middle of the patch as the burst ends; an echo keeps the first burst's way and goes with its caster.
 Its cuts are drawn by its card's `look_shader` (`storm.gdshader`), a row a cut in Feel's swing trails (`read_view`, through
-`SpellsView.cuts`); a cut's hit kind, `cut`, neither stops nor much shakes the game, since ten land a second.
+`SpellsView.cuts`); a cut's hit kind, `cut`, neither stops nor much shakes the game, since ten land a second, and what it sets off does not stop its caster (`runs_through`).
 
 ## Chakram: a ring blade thrown and caught
 

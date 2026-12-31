@@ -1,8 +1,9 @@
 extends "res://tests/support/suite.gd"
 ## The Javelin card and its kit (content/spells/carriers/javelin/, core/spells/carriers/javelin.gd;
-## the owner, 2026-12-16): a mana-free melee carrier. The staff draws back into a spear for its
-## wind-up, then lunges: one thrust pierces every body on a narrow line ahead at once, and the last of
-## them, the farthest, is driven back hard (a plain, stronger push). The caster's own body is
+## the owner, 2026-12-16 and 2026-12-31): a mana-free melee carrier. The staff draws back into a spear
+## for its wind-up, then stabs: its point runs out through every body in an even lane from the hand,
+## each struck as it comes to it, and the last of them, the farthest, is driven back hard (a plain,
+## stronger push). A foe's strikes its whole line at once. The caster's own body is
 ## spared, its blast and
 ## `on expire` happen at its point, and a shield or a deflect works on the shots on its line.
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
@@ -237,4 +238,118 @@ func test_sniper_steadies_its_thrusts() -> void:
 	check(StaffCompiler.card_works(load("res://content/spells/modifiers/sniper/sniper.tres") as SpellComponent, &"javelin"), "Sniper is not wasted on it")
 	var arena := ArenaScript.new(root)
 	check(arena.install_cards(0, 0, ["sniper", "javelin"]).wasted.is_empty(), "nor when it is built")
+	arena.free_all()
+
+
+## Whether a javelin cast by player 0 from (0, 0) along +x strikes an imp (radius 10) at `at`; `foe`:
+## compiled for a foe's body.
+func _strikes(at: Vector2, foe: bool) -> bool:
+	var arena := ArenaScript.new(root)
+	var imp: Node2D = arena.add_imp(at)
+	var staff: CompiledStaff = arena.install_cards(0, 0, ["javelin"])
+	staff.nodes[0].foe = foe
+	arena.cast(0, 0)
+	arena.run(1.0)
+	var struck: bool = arena.lost(imp) > 0
+	arena.free_all()
+	return struck
+
+
+## The owner, 2026-12-31: "a stab, that stabs everything from the player to the top point": the lane is as
+## wide beside the hand as at the point, where a foe's strike (what its warnings are made for) keeps
+## its wedge, narrow at the hand.
+func test_a_wizards_lane_is_as_wide_at_the_hand_as_at_the_point() -> void:
+	var beside: float = ArenaScript.IMP_RADIUS + _card().radius
+	for along: float in [6.0, 20.0, 40.0, 60.0]:
+		check(_strikes(Vector2(along, beside - 0.5), false), "%.0f px out, one that reaches into the lane is struck" % along)
+		check(not _strikes(Vector2(along, beside + 0.5), false), "%.0f px out, one just beside it is not" % along)
+	check(not _strikes(Vector2(6.0, beside - 0.5), true), "a foe's is narrow at its hand, as it was")
+	check(_strikes(Vector2(60.0, beside - 1.5), true), "and as wide at its point")
+	check(not _strikes(Vector2(-ArenaScript.IMP_RADIUS - 1.0, 0.0), false), "none behind the hand")
+
+
+func test_the_lane_is_no_narrower_than_the_spear_drawn() -> void:
+	# Half an art pixel of outline round the blade.
+	check(_card().radius >= StaffSpear.BLADE_HALF_WIDE + 0.5, "the blade is %.1f either side, the lane %.1f" % [StaffSpear.BLADE_HALF_WIDE, _card().radius])
+
+
+## The step each of three imps in a row (near, middle, at the point) is struck on, counted from the first.
+func _steps_struck(foe: bool) -> Array[int]:
+	var arena := ArenaScript.new(root)
+	var row: Array[Node2D] = [arena.add_imp(Vector2(15.0, 0.0)), arena.add_imp(Vector2(40.0, 0.0)), arena.add_imp(Vector2(64.0, 0.0))]
+	var staff: CompiledStaff = arena.install_cards(0, 0, ["javelin"])
+	staff.nodes[0].foe = foe
+	arena.cast(0, 0)
+	var on: Array[int] = [-1, -1, -1]
+	for step in 60:
+		arena.run(ArenaScript.STEP)
+		for i in row.size():
+			if on[i] < 0 and arena.lost(row[i]) > 0:
+				on[i] = step
+	for i in row.size():
+		check_equal(arena.lost(row[i]), _card().base_damage, "imp %d is struck, once" % i)
+	arena.free_all()
+	return [0, on[1] - on[0], on[2] - on[0]] as Array[int]
+
+
+func test_the_point_goes_through_a_row_near_to_far() -> void:
+	var on: Array[int] = _steps_struck(false)
+	check(on[1] > 0 and on[2] > on[1], "one after another: %s" % [on])
+	check(on[2] <= 5, "within a few steps: %s" % [on])
+	check_equal(_steps_struck(true), [0, 0, 0] as Array[int], "a foe's strikes them all at once, as it did")
+
+
+func test_the_point_only_goes_forward_and_ends_at_its_reach() -> void:
+	var arena := ArenaScript.new(root)
+	var spell: CompiledSpell = arena.install_cards(0, 0, ["javelin"]).nodes[0]
+	arena.cast(0, 0)
+	var thrusts: CarrierJavelin = CarrierJavelin.of(arena.spells)
+	var last: float = 0.0
+	var seen: int = 0
+	for step in 60:
+		arena.run(ArenaScript.STEP)
+		if thrusts.thrust_on(0) and thrusts.thrust_point(0).is_finite():
+			if seen == 0:
+				check(thrusts.thrust_point(0).x < spell.ray_length * 0.8, "it runs out, not there at once: %f" % thrusts.thrust_point(0).x)
+			check(thrusts.thrust_point(0).x >= last, "never back: %f after %f" % [thrusts.thrust_point(0).x, last])
+			last = thrusts.thrust_point(0).x
+			seen += 1
+	check(seen > 3, "seen on its way out (%d steps)" % seen)
+	check(is_equal_approx(last, spell.ray_length), "out to its reach: %f of %f" % [last, spell.ray_length])
+	arena.free_all()
+
+
+## The first body struck does not stop the wizard mid-stab, or the spear drawn would hang there while its
+## point goes on; a foe's blow stops it as ever.
+func test_a_stab_is_not_stopped_by_the_first_body_it_goes_through() -> void:
+	for foe: bool in [false, true]:
+		var arena := ArenaScript.new(root)
+		var near: Node2D = arena.add_imp(Vector2(15.0, 0.0))
+		var staff: CompiledStaff = arena.spells.compile_staff([&"javelin"] as Array[StringName], ArenaScript.plain_staff(1), 1.0, -1, PackedInt32Array(), [] as Array[RelicBase], foe)
+		check_equal(staff.nodes[0].hit.runs_through, not foe, "only a wizard's runs through")
+		arena.spells.install_staff(0, 0, staff)
+		arena.cast(0, 0)
+		while arena.lost(near) == 0 and arena.time < 1.0:
+			arena.run(ArenaScript.STEP)
+		check_equal(arena.projectiles.actors.held_left(0) > 0.0, foe, "its caster stopped as the near one is struck (foe %s)" % foe)
+		arena.free_all()
+
+
+## A stab no staff holds (a payload's) winds up on its own, and its stand-in's spear goes only forward
+## from that wind-up's blow through the stab: it aims where the stab begins, not at its reach.
+func test_a_stand_ins_spear_goes_only_forward() -> void:
+	var arena := ArenaScript.new(root)
+	arena.install_cards(0, 0, ["timer", "bolt", "javelin"])
+	arena.cast(0, 0)
+	var view := StandInView.new()
+	var last: float = 0.0
+	var seen: int = 0
+	for step in 120:
+		arena.run(ArenaScript.STEP)
+		arena.spells.read_stand_ins(view)
+		if view.count > 0:
+			check(view.land[0].length() >= last - 0.01, "never back: %f after %f" % [view.land[0].length(), last])
+			last = view.land[0].length()
+			seen += 1
+	check(seen > 3, "its stand-in is seen (%d steps)" % seen)
 	arena.free_all()

@@ -770,6 +770,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.look_shader = carrier_card.look_shader
 	spell.strikes_along = _strikes_along
 	spell.flings_over = _flings_over
+	spell.foe = _foe
 	spell.lands_itself = _lands_itself
 	if _snips and on.can_snip():
 		spell.snips = true
@@ -924,6 +925,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.hit.knockback = carrier_card.knockback if carrier_card.knockback > 0.0 else SpellLimits.KNOCKBACK
 	spell.hit.stagger = stagger
 	spell.hit.breaks_own = _breaks_own
+	spell.hit.runs_through = not _foe and carrier.runs_through()
 	spell.hit.spares_own = _spares_own
 	spell.hit.own_harm = _own_harm
 	spell.hit.cuts = _cuts

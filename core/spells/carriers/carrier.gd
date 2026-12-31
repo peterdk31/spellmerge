@@ -213,6 +213,12 @@ func hit_kind() -> StringName:
 	return &""
 
 
+## Whether its hits in a wizard's hands go on through what they strike, its caster not stopped by each
+## (`HitProfile.runs_through`): one that strikes one body after another on its way.
+func runs_through() -> bool:
+	return false
+
+
 ## What draws its look (LOOK_*): by default its shots, which fly (`spawn_row`).
 func look_drawer() -> int:
 	return LOOK_SHOT

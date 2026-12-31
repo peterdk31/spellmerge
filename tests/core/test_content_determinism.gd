@@ -144,7 +144,7 @@ func _check_biome(fight: BiomeFight, at: int) -> void:
 
 ## A whip that weaves is a carrier no card names (`CarrierWhipWaves`: Spiral on a Whip), so no card's own fight plays it.
 func test_a_whip_of_waves_plays_the_same_twice_and_through_a_snapshot() -> void:
-	var build := StaffBase.new()
+	var build := StaffItem.new()
 	build.id = &"whip_waves"
 	build.cards = [&"echo", &"spiral", &"whip"]
 	_check(ContentFight.CARD, build)

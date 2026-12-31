@@ -190,7 +190,7 @@ func _foes() -> Array[Actor]:
 
 
 ## Plays the fight to its end or the limit: its seconds, the damage a second its foes took, the health the wizard lost
-## and that a minute, the shares of time it stood near a foe and could not pay for a cast, and its casts.
+## and how much of it to its own spells, the shares of time it stood near a foe and could not pay for a cast, and its casts.
 func _fight(wizard: Actor) -> Dictionary:
 	_casts = 0
 	var ticks: int = 0
@@ -204,6 +204,12 @@ func _fight(wizard: Actor) -> Dictionary:
 		_far.wizard = wizard
 		_far.grid = wizard.projectiles.grid()
 		_far.floor_box = _far.grid.place_rect(_far.grid.place_at(wizard.place())).grow(-40.0)
+	var own: Array[float] = [0.0]
+	var hurt: Callable = func(caster: int, target: Node, amount: float, _at: Vector2) -> void:
+		if target == wizard and caster == wizard.id:
+			own[0] += amount
+	var bus: EventBus = EventBus.of(root)
+	bus.damage_dealt.connect(hurt)
 	while ticks < _limit * 60.0 and not foes.is_empty():
 		for foe in foes:
 			health[foe.get_instance_id()] = foe.health.health
@@ -221,9 +227,10 @@ func _fight(wizard: Actor) -> Dictionary:
 		health.clear()
 		near += int(close)
 		dry += int(wizard.caster.mana_of(Builds.HAND) < wizard.caster.next_cast_mana(Builds.HAND))
+	bus.damage_dealt.disconnect(hurt)
 	var seconds: float = ticks / 60.0
 	var lost: float = FOREVER - wizard.health.health
-	return {"seconds": seconds, "cleared": foes.is_empty(), "dps": dealt / maxf(seconds, 0.1), "lost": lost, "near": near / maxf(ticks, 1.0), "dry": dry / maxf(ticks, 1.0), "casts": _casts}
+	return {"seconds": seconds, "cleared": foes.is_empty(), "dps": dealt / maxf(seconds, 0.1), "lost": lost, "own": own[0], "near": near / maxf(ticks, 1.0), "dry": dry / maxf(ticks, 1.0), "casts": _casts}
 
 
 ## A row a build, stage and fight: each number's mean over the seeds, and the spread (standard deviation) of the two
@@ -237,10 +244,10 @@ func _tell_table() -> void:
 			rows[key] = rows.get(key, []) + [one]
 	var keys: Array = rows.keys()
 	keys.sort()
-	print("| Pilot | Fight | Stage | Build | Fights | Cleared | Seconds | Damage a second | Health lost | Near a foe | No mana |\n|---|---|---|---|---|---|---|---|---|---|---|")
+	print("| Pilot | Fight | Stage | Build | Fights | Cleared | Seconds | Damage a second | Health lost | Near a foe | No mana | Lost to its own spells |\n|---|---|---|---|---|---|---|---|---|---|---|---|")
 	for key: String in keys:
 		var of: Array = rows[key]
-		print("| %s | %d | %.0f %% | %.1f ± %.1f | %.1f | %.0f ± %.0f | %.0f %% | %.0f %% |" % [key, of.size(), 100.0 * _mean(of, "cleared"), _mean(of, "seconds"), _spread(of, "seconds"), _mean(of, "dps"), _mean(of, "lost"), _spread(of, "lost"), 100.0 * _mean(of, "near"), 100.0 * _mean(of, "dry")])
+		print("| %s | %d | %.0f %% | %.1f ± %.1f | %.1f | %.0f ± %.0f | %.0f %% | %.0f %% | %.0f |" % [key, of.size(), 100.0 * _mean(of, "cleared"), _mean(of, "seconds"), _spread(of, "seconds"), _mean(of, "dps"), _mean(of, "lost"), _spread(of, "lost"), 100.0 * _mean(of, "near"), 100.0 * _mean(of, "dry"), _mean(of, "own")])
 
 
 static func _mean(of: Array, what: String) -> float:

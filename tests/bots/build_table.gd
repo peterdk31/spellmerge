@@ -59,7 +59,7 @@ const GROWN: Dictionary[StringName, Dictionary] = {
 	]},
 }
 ## The starter builds that are played from far away.
-const FAR_STARTERS: Array[StringName] = [&"marksman"]
+const FAR_STARTERS: Array[StringName] = [&"marksman", &"stormcaller"]
 ## The hand it attacks with; the dash is on the first, as in every starter build.
 const HAND: int = 1
 

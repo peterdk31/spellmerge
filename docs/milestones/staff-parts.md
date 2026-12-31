@@ -32,7 +32,7 @@ A sigil is already an item put on a whole staff, so a part beside it would be a 
 Two limits keep the kinds apart:
 
 - A part never adds what a card adds (more shots, an element, damage).
-- A part names a button, a stick or a place on its card: hold, let go, walk, where you stood. The ten sigils are the one exception: they keep their rules as they are.
+- A part's sentence names something you do or a spot on the floor: hold, let go, walk, where you stood. The ten sigils are the one exception: they keep their rules as they are.
 
 ## 2. The places on a staff
 
@@ -64,7 +64,7 @@ Two limits keep the kinds apart:
 | --- | --- | --- |
 | Weight | Giant's Grip | Hold. The weapon rises and grows. Walk it into place. Let go. |
 | Speed and flow | Dancer's Grip | Tap, tap, tap, steering each dash with the stick. |
-| Timing | Duelist's Grip | Nothing, until the blow comes. Then press. |
+| Timing | Duelist's Grip | Mostly wait. Press as the blow lands. |
 | Unstoppable | Whirling Grip | Hold, and walk through everybody. |
 
 ### Five worked builds
@@ -75,13 +75,13 @@ The Katana is built twice, to show that the way comes from the build. All the ca
 You go in at once. Each tap dashes you one and a half cells the way you walk, through the enemies, cutting as you pass. Where each dash began, a pale ghost of you stays and sends out the pulse. After three you are out on the other side, take a breath and pick the next line. You are never where you were, and you never stand still.
 
 **2. Katana, timing.** *Duelist's Grip, Laden Band.* `jolt, katana`, and on another staff `overcharge, rocket`
-You walk up slowly and hold your nerve. Before the fight you load the rocket into the blade: hold the Katana, press the other staff. An enemy winds up; you press as it lands. The blow is turned aside, your cut answers by itself, and the rocket goes off with it. Press too early and you stand open. Same weapon, same three cells of floor, another game.
+You walk up slowly and hold your nerve. On the way you load the rocket into the blade: hold the Katana, which neither swings nor guards, and press the other staff. An enemy winds up; you press as it lands. The blow is turned aside, your cut answers by itself, and the rocket goes off with it. Nobody attacking? A press is a plain, slow swing. Press too early and you stand open. Same weapon, same three cells of floor, another game.
 
 **3. Javelin, weight.** *Giant's Grip, Leaping Foot.* `bigger, frost, blast, javelin`
 You circle the fight with a spear twice your size over your head, at half pace. A mark on the floor shows where it will land. You wait until four of them stand on it, let go, leap, and come down point first in a burst of frost. Then you need a moment to pull it out. Few blows in a fight, and everybody in the room sees each one.
 
 **4. Whip, unstoppable.** *Whirling Grip, Leash Band.* `lightning, reach, pierce, whip`, and on another staff `nova, bolt`
-You hold the button and the lash goes round you in a wide ring. It hits at the ring, not beside you, so you walk to keep the enemies on it. The last one hit stays tied to the lash: press the other staff and the nova opens **there**, three cells from you. You are the middle of a storm, steering it with your feet, until the mana runs out.
+You hold the button and the lash goes round you in a wide ring. It hits at the ring, not beside you, so you walk to keep the enemies on it. (While it whirls, the Whip does not pull: it would drag them inside the ring.) The last one hit stays tied to the lash: press the other staff and the nova opens **there**, three cells from you. You are the middle of a storm, steering it with your feet, until the mana runs out.
 
 **5. Bolt, ranged.** *Bow Grip, Anchor Foot.* `bounce, pierce, plus two, bolt`
 From behind a pillar you hold the button. A mark stays at your feet and shots gather on the string. You step out, line them up along the wall, let go: they all fly at once, and you are back behind the pillar.
@@ -104,13 +104,13 @@ From behind a pillar you hold the button. A mark stays at your feet and shots ga
 
 Thirteen, on purpose not more. "To the eye and hand" says how big the change is. Cost: M is about one PR, L two or three. **Bold** ones are the six to build first.
 
-| Part | On its card | Opens | Trade-off | The danger | To the eye and hand | Cost |
+| Part | What it says | Way of playing | Trade-off | The danger | To the eye and hand | Cost |
 | --- | --- | --- | --- | --- | --- | --- |
 | *Grips, melee* | | | | | | |
 | **Giant's Grip** | Hold: your weapon rises and grows. Let go: it falls. | weight | Half pace while it is up; a hit can stop you | One blow clears every room. It grows to twice its size, no more | Huge: a weapon as tall as a doorway, a new rhythm | L |
 | **Dancer's Grip** | Each swing is a dash the way you walk, through enemies. Three, then a breath. | flow | You can't swing and stay; you may land badly | Free travel. It stops at walls and edges, and the breath is long with no enemy near | Huge: you are never still | M |
-| **Duelist's Grip** | Press as a blow lands: your weapon turns it aside and strikes back. | timing | Pressed early, you stand open for half a second | Standing in a hail of shots. One press turns one blow or shot | Huge in the hand, medium to the eye | L |
-| **Whirling Grip** | Hold: your weapon goes round while you walk. Nothing pushes or stops you. | unstoppable | Costs mana, and hits you take cost more. At none you stand dizzy for a second | Never stopping. No mana comes back while it turns | Huge: a ring of steel that walks | L |
+| **Duelist's Grip** | Press as a blow lands to turn it aside and strike back. Any other press is a slow swing. | timing | A press at the wrong time leaves you open for half a second | Standing in a hail of shots. One press turns one blow or shot | Huge in the hand, medium to the eye | L |
+| **Whirling Grip** | Hold: your weapon goes round while you walk. Nothing pushes or stops you. | unstoppable | Uses mana while it turns, and each hit you take uses more. With none left you stop, dizzy, for a second | Never stopping. No mana comes back while it turns | Huge: a ring of steel that walks | L |
 | Thrower's Grip | Your weapon flies and stands where it lands. Press again and you fly to it. | flow, weight | Until you fetch it the staff has nothing to cast | Escaping for free. Eight cells at most, in sight, and back in the hand after 4 seconds | Huge: the weapon leaves you | L |
 | *Grips, ranged* | | | | | | |
 | **Bow Grip** | Hold: your shots wait on the string, up to five. Let go: they all fly. | ambush | Nothing flies while you draw | Five heavy shots at once. Each is paid for as it is drawn | Large: a fan of shots round your head | M |
@@ -157,8 +157,8 @@ If one of them still feels like the old idea, cut it: none needs another.
 
 By my estimate that is five to seven parts taken in a full run, enough for two staffs well fitted.
 
-- **The shop is the way to aim for one.** About 1000 coins go unspent today ([build-steering.md](build-steering.md)). A part costs more than any card, and the altar can be rerolled for coins.
-- **What is offered fits what you hold,** by the lean loot has already (`LootLean`): a melee grip only while someone in the party holds a melee card, and no part twice before you have had a choice of the others.
+- **The shop is the way to aim for one.** About 1000 coins go unspent today ([build-steering.md](build-steering.md)). A part costs more than a plain card and less than the dearest merged ones, and the altar can be rerolled for coins.
+- **What is offered fits what you hold,** as loot already leans toward your build (`LootLean`): a melee grip only while someone in the party holds a melee card, and no part twice before you have had a choice of the others.
 - **Fitting:** in the builder, with the staff itself drawn beside its cards (mockup 3), or straight from the chest: "Take and fit on RT". Equipment's three sigil sockets become the three places. Each player does it in their own panel. **The game never pauses and nobody waits.** At a shop first come, first served; a chest is each player's own.
 - **Lost with the run,** as cards and relics are. New parts are unlocked by blueprints as other things are; the four melee grips are open from the start.
 
@@ -174,7 +174,7 @@ Today, on the cards:
 | Javelin | 1.75 cells | 0.62 s | a line |
 | Whip | 3 cells | 0.68 s | a line, the first enemy on it |
 
-Three short jabs, a third of a second apart. From above they look alike, and you stand and walk the same with all three. The proposal changes their **body**, not their rules: size, pace, how it moves, what it does to your walk.
+Three quick hits, each over in less than 0.7 seconds. From above they feel alike, and you stand and walk the same with all three. The proposal changes their **body**, not their rules: size, pace, how it moves, what it does to your walk.
 
 | Weapon | Where it should start from | What changes | Cost |
 | --- | --- | --- | --- |
@@ -187,7 +187,7 @@ Three short jabs, a third of a second apart. From above they look alike, and you
 - **The Whip already pulls** the first enemy it hits. That stays. Whether it still fits a lash that hits several is to be tried in the step.
 - **Enemies hold these weapons too.** Their reach and pace must stay as they are now, or their warnings lie. #1972 gives a card a damage of its own for enemies; reach and pace need the same.
 - **After #1972.** It changes the same cards' damage, so this waits until it is merged.
-- **"Too fixed"?** These are starting points, like how heavy a thing is. A grip still overrules the pace and the walk: a Javelin with a Dancer's Grip does move.
+- **"Too fixed"?** This is the part of the plan nearest to what you refused: feet that stand still and a lash that misses whoever is close belong to one weapon, whatever you build. I propose them because they are shape and pace, not a bonus, and because a grip can overrule them: a Javelin with a Dancer's Grip does move, a Whip with a Giant's Grip falls along its whole length. It is yours to decide (question 5).
 
 If only one can be done, do the Javelin: it is cheap, and it shows at once whether body changes are worth it.
 
@@ -221,7 +221,7 @@ Searched on 2026-12-31. A link marks what a source says; *(m)* is from Claude's 
 
 ## 8. Balance and enemies
 
-- **Elites have no parts at first.** Their staffs drop with whatever part was rolled on them, unused. Later (step 9) an elite may use Giant's or Whirling, the two that warn by themselves. The dance and the turned blow are hard to answer fairly.
+- **Elites and bosses keep their sigils** (bands) as today. They use no grips or feet at first: one rolled on an elite's staff does nothing for the elite, and drops with the staff if it drops. Later (step 9) an elite may use Giant's or Whirling, the two that warn by themselves. The dance and the turned blow are hard to answer fairly.
 - **Bosses:** a turned blow is turned, but a boss does not stagger from it more than from any hit. Beams, pools and floors on fire can't be turned.
 - **Do the ways differ?** A test nobody has yet: from a recorded fight, count what the hands did (presses a second, share of time held, distance walked, distance to the nearest enemy). Two grips on the same weapon must differ clearly in at least two of the four. If they don't, the part is too small.
 - **Strength:** the bots of #1972 (`tests/bots/build_fights.gd`) learn to hold, let go and press in time, and play each grip in the same fights. A grip should land within 25% of the others in time to clear, and no melee grip should lose more health than the bare weapon.
@@ -250,7 +250,7 @@ Searched on 2026-12-31. A link marks what a source says; *(m)* is from Claude's 
 
 **B. One grip a staff, nothing else.** Eight or nine grips, each carrying the best of the feet inside it (the Giant leaps by itself). Sigils stay as they are. Simpler to learn, one thing to look at, each find is large. But nothing combines, in a game about combining, and sigils and grips are then two kinds of item that sit on a staff.
 
-I honestly doubt which is better: the owner's "too small" speaks for B, the game's first pillar for A. **They are the same until step 4,** so nothing is lost by building the grips first and choosing after playing them. My guess is A.
+I honestly doubt which is better: the owner's "too small" speaks for B, the game's first pillar for A. **Both need steps 1 to 3,** the four grips, so choose after playing those. With B the grips would then grow a little (the Giant would leap). My guess is A.
 
 ## 11. Build order
 
@@ -262,10 +262,10 @@ Each step is one PR unless it says otherwise.
 | 2a, 2b, 2c | **Giant's Grip**; **Whirling Grip**; **Duelist's Grip** (side by side; Giant's and Duelist's may take two) | The four ways, to be judged by the owner |
 | 3 | The Brawler picks a grip at its stand; the test of what the hands do | Every melee run has a way from the first minute |
 | | **The owner plays. A, B or stop?** | |
-| 4 | Finding: chests, mini boss, melee doors, the shop; fitting in the builder and in Equipment | A run where you build it |
+| 4a, 4b | Sigils become bands, one a staff (4a). Then finding parts in chests, at mini bosses, melee doors and shops, and fitting them in the builder and in Equipment (4b) | A run where you build it |
 | 5 | The Javelin's body, then the Katana's (two PRs) | Weapons further apart |
 | 6 | The foot's place with **Anchor Foot**; **Bow Grip** (two PRs) | Ranged has parts too |
-| 7 | Sigils become bands; Laden and Leash (two PRs) | All five worked builds but Whip's body and two feet |
+| 7 | Laden and Leash Band (two PRs) | Worked builds 2 and 5 whole; 4 but for the Whip's new body |
 | 8 | The Whip's body; Ghost, Leaping and Standing Foot; Thrower's and Guiding Grip (a PR each) | The whole list |
 | 9 | Elites with Giant's or Whirling | |
 
@@ -278,6 +278,7 @@ Not edited here; each waits for the owner's yes.
 | Line | Proposed |
 | --- | --- |
 | Build elements | A new row: "Parts: fitted to one staff, they change how it is used: a grip, a foot, a band" |
+| "Starting cards" and the unlocks, which name sigils | "sigils" becomes "bands" |
 | "there is no separate attack or dodge, only what the player puts in their staffs" | Stays true: "... only the cards and parts the player puts in their staffs" |
 
 ## Mockups
@@ -294,7 +295,7 @@ Drawn in the game with its own art, palette and font by a throwaway script. The 
 2. **Does the Brawler pick a grip before the run?** Recommended: yes, all four free from the start. The other way, finding the first one in the run, makes it more of a find but leaves the first rooms as they are today.
 3. **May sigils become bands, one a staff in place of three?** Recommended: yes, or the game has two kinds of item that sit on a staff. It takes away builds with two sigils on one staff.
 4. **Three places, or one grip only (section 10)?** Recommended: three, but answer it after step 3.
-5. **May the weapons' bodies change** (a planted, twice as long Javelin; a Whip that bends and misses whoever is close)? Recommended: yes, the Javelin first.
+5. **May the weapons' bodies change** (a planted, twice as long Javelin; a Whip that bends and misses whoever is close)? These are fixed traits of one weapon, so near to what you refused. Recommended: yes, the Javelin first, and stop there if it feels fixed.
 6. **Is Duelist's Grip all right,** though you refused the Katana that cuts shots? Recommended: yes, since any weapon can have it and the player does it.
 7. **Do kept staffs carry a part in place of a power,** if you take that plan up again? Recommended: yes.
 8. **Are parts lost with the run?** Recommended: yes, as cards are.

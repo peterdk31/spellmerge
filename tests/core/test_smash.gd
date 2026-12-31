@@ -455,6 +455,31 @@ func test_a_brain_with_it_keeps_its_distance() -> void:
 
 # --- What Feel reads --------------------------------------------------------------------------------
 
+## A view read again and again tells the same of its balls as one made now: nothing of a frame before is left in them (the
+## detached views' comparison, tests/support/views_now.gd).
+func test_a_view_used_again_holds_nothing_of_before() -> void:
+	_arena.add_wall(Rect2(20.0, 20.0, 60.0, 60.0))
+	_arena.install_cards(0, 0, ["plus_two", "flail"], SLOW)
+	_arena.cast(0, 0)
+	var used := SmashView.new()
+	var most: int = 0
+	var bent: int = 0
+	for n in 130:
+		if n > 45:
+			_walk_to(Vector2(0.0, minf(4.0 * (n - 45), 100.0)))
+		_arena.run(STEP)
+		_smash.read_view(used)
+		var made := SmashView.new()
+		_smash.read_view(made)
+		most = maxi(most, made.balls)
+		check_equal(made.id.size(), made.balls, "a new one is as long as its balls")
+		for r in made.balls:
+			bent = maxi(bent, made.bends[r])
+		check_equal(used.bend.slice(0, made.bend.size()), made.bend, "frame %d: the same corners" % n)
+		check_equal(used.at.slice(0, made.at.size()), made.at, "frame %d: the same places" % n)
+	check(most == 3 and bent > 0, "three balls, one round a corner (%d, %d)" % [most, bent])
+
+
 
 func test_its_view_is_the_balls_out() -> void:
 	_arena.install_cards(0, 0, ["plus_two", "flail"])

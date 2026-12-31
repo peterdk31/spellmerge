@@ -743,6 +743,11 @@ func add_stand_ins(view: StandInView) -> void:
 
 ## What a viewer may know of the balls out now, into `view` (Feel's `smash_looks.gd`, through `SpellsView.smashes`).
 func read_view(view: SmashView) -> void:
+	var out: int = 0
+	for at in _sm_on.size():
+		if _sm_on[at] != 0 and _sm_leg[at] != WINDING:
+			out += 1
+	view.hold(out)
 	view.balls = 0
 	for at in _sm_on.size():
 		if _sm_on[at] == 0 or _sm_leg[at] == WINDING:
@@ -751,7 +756,6 @@ func read_view(view: SmashView) -> void:
 		var x: float = clampf((_sm_age[at] - _sm_wind[at]) / _sm_life[at], 0.0, 1.0)
 		var r: int = view.balls
 		view.balls += 1
-		view.hold(view.balls)
 		view.id[r] = _sm_born[at]
 		view.caster[r] = _sm_actor[at]
 		view.held[r] = 0 if Carrier.stood_in(_sm_caster[at], _sm_actor[at]) else 1
@@ -769,9 +773,9 @@ func read_view(view: SmashView) -> void:
 		view.pit[r] = 1 if kit.projectiles.grid().is_hole(_sm_at[at]) else 0
 		var bends: PackedVector2Array = _sm_bends[at]
 		view.bends[r] = mini(bends.size(), SmashView.BENDS)
-		for n in view.bends[r]:
-			# (Past the most: its first ones, and its last, by the hand.)
-			view.bend[r * SmashView.BENDS + n] = bends[n if n < SmashView.BENDS - 1 else bends.size() - 1]
+		for n in SmashView.BENDS:
+			# (Past the most: its first ones, and its last, by the hand. Past its own: none, never one of a frame before.)
+			view.bend[r * SmashView.BENDS + n] = bends[n if n < SmashView.BENDS - 1 else bends.size() - 1] if n < view.bends[r] else Vector2.INF
 
 
 ## Live smashes over every caster; and of row `at`: whether it is on, the leg it is on, where its ball is, comes down, and the

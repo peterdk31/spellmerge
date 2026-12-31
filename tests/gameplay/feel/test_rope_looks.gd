@@ -52,8 +52,16 @@ func test_a_rope_shorter_than_its_staff_stays_at_the_tip() -> void:
 		check(point.is_finite() and point.distance_to(Vector2(14.0, 0.0)) < 2.0, "still at the tip: %s" % point)
 
 
-func test_ropes_come_and_go() -> void:
+func test_ropes_come_and_go_and_none_vanishes_at_once() -> void:
 	var look: RopeLooksScript = _look(Vector2(14.0, 0.0))
-	for ropes: int in [3, 1, 9, 0, 0, 2]:
-		look.step(_view(ropes, 160.0) if ropes > 0 else null, _ramp, null, FRAME)
-		check_equal(look.drawn(), ropes, "%d of them" % ropes)
+	look.step(_view(3, 160.0), _ramp, null, FRAME)
+	look.step(_view(9, 160.0), _ramp, null, FRAME)
+	check_equal(look.drawn(), 9, "nine out")
+	for n in 20:
+		look.step(_view(1, 160.0), _ramp, null, FRAME)
+		if n == 0:
+			check_equal(look.drawn(), 9, "those that ended still fade")
+	check_equal(look.drawn(), 1, "then only the one that is out")
+	for n in 20:
+		look.step(null, _ramp, null, FRAME)
+	check_equal(look.drawn(), 0, "none")

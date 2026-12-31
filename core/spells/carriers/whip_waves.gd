@@ -53,6 +53,9 @@ const JOIN: float = 0.38
 const JOIN_NEAR: float = 4.0
 ## Pixels along the rope between the places a body is measured at.
 const STRIDE: float = 3.0
+## The most two waves in a row come to together, as a share of one's height (0.5 of the first's going and the next's
+## coming are never both at a crest), with room to spare: what is looked for as near as this.
+const WAVES_HIGH: float = 1.5
 ## A body is struck from at least this far off its middle, so the push is the way meant.
 const PUSH_SIDE: float = 4.0
 ## Pieces of rope a shield or a deflect guards along.
@@ -69,12 +72,15 @@ const POSE: Array[Dictionary] = [
 
 ## The waves: for each, the hand it is held by, the rope's way now and that way's turn off its caster's aim (INF: it
 ## keeps its way), the heading it was cast along, which side it goes to first, how long it has run, its wind-up, the
-## hand's seconds over it, how much rope is clear of walls, its shield's charges, where it cracked (INF before), and
-## the rope it runs on (the birth of that rope's first wave).
+## hand's seconds over it, how much rope is clear of walls, its shield's charges, where it cracked (INF before), the
+## rope it runs on (the birth of that rope's first wave), and the rows of the waves before and after it on that rope
+## (-1 for none).
 var _ww_on: PackedByteArray = PackedByteArray()
 var _ww_born: PackedInt64Array = PackedInt64Array()
 var _ww_next_born: int = 0
 var _ww_rope: PackedInt64Array = PackedInt64Array()
+var _ww_before: PackedInt32Array = PackedInt32Array()
+var _ww_after: PackedInt32Array = PackedInt32Array()
 var _ww_spell: Array[CompiledSpell] = []
 var _ww_source: Array[Node] = []
 var _ww_tag: PackedInt64Array = PackedInt64Array()
@@ -224,39 +230,29 @@ func _wave_at(at: int, x: float, ago: float = 0.0) -> float:
 	return float(_ww_side[at]) * height(spell) * smoothstep(0.0, RISE * spell.ray_length, x) * swing(into, _ww_pace[at])
 
 
-## How far to the side the rope wave `at` runs on is, `x` pixels along, `ago` seconds ago: all its waves together.
-func offset(at: int, x: float, ago: float = 0.0) -> float:
+## The newest wave on wave `at`'s rope: the one that says which way it points and how much of it is clear.
+func _head_of(at: int) -> int:
+	while _ww_after[at] >= 0:
+		at = _ww_after[at]
+	return at
+
+
+## How far to the side the rope whose newest wave is `head` is, `x` pixels along, `ago` seconds ago: all its waves
+## together.
+func offset(head: int, x: float, ago: float = 0.0) -> float:
 	var sum: float = 0.0
-	for other in _ww_on.size():
-		if _ww_on[other] != 0 and _ww_rope[other] == _ww_rope[at]:
-			sum += _wave_at(other, x, ago)
+	var at: int = head
+	while at >= 0:
+		sum += _wave_at(at, x, ago)
+		at = _ww_before[at]
 	return sum
 
 
 ## Where that rope is, `x` pixels along it: beside its line, no further than a wall.
-func _point(at: int, x: float) -> Vector2:
-	var head: int = _head_of(at)
+func _point(head: int, x: float) -> Vector2:
 	var dir: Vector2 = _ww_dir[head]
 	var on_line: Vector2 = _ww_origin[head] + dir * x
-	return kit.projectiles.grid().clip_to_walls(on_line, on_line + dir.orthogonal() * -offset(at, x))
-
-
-## The newest wave on wave `at`'s rope: the one that says which way it points and how much of it is clear.
-func _head_of(at: int) -> int:
-	var head: int = at
-	for other in _ww_on.size():
-		if _ww_on[other] != 0 and _ww_rope[other] == _ww_rope[at] and _ww_born[other] > _ww_born[head]:
-			head = other
-	return head
-
-
-## The wave that follows on `at`'s, or -1.
-func _next_of(at: int) -> int:
-	var next: int = -1
-	for other in _ww_on.size():
-		if _ww_on[other] != 0 and _ww_rope[other] == _ww_rope[at] and _ww_born[other] > _ww_born[at] and (next < 0 or _ww_born[other] < _ww_born[next]):
-			next = other
-	return next
+	return kit.projectiles.grid().clip_to_walls(on_line, on_line + dir.orthogonal() * -offset(head, x))
 
 
 ## Seconds after it began that wave `at` has run off its rope's end.
@@ -272,20 +268,21 @@ func _out_of(at: int) -> float:
 	return out * (1.0 - smoothstep(0.0, REEL, into - _run_of(at)))
 
 
-## How long the rope wave `at` runs on is now, short of a wall.
-func length_of(at: int) -> float:
+## How long the rope whose newest wave is `head` is now, short of a wall.
+func length_of(head: int) -> float:
 	var out: float = 0.0
-	for other in _ww_on.size():
-		if _ww_on[other] != 0 and _ww_rope[other] == _ww_rope[at]:
-			out = maxf(out, _out_of(other))
-	return minf(out, _ww_clear[_head_of(at)])
+	var at: int = head
+	while at >= 0:
+		out = maxf(out, _out_of(at))
+		at = _ww_before[at]
+	return minf(out, _ww_clear[head])
 
 
 ## The stretch of its rope that is wave `at`'s (from x to y along it): from where the next one begins, or the hand, to
 ## its front. Every stretch that is drawn is some wave's.
 func _stretch_of(at: int) -> Vector2:
 	var to: float = minf(_out_of(at), _ww_clear[_head_of(at)])
-	var next: int = _next_of(at)
+	var next: int = _ww_after[at]
 	if next < 0:
 		return Vector2(0.0, to)
 	var ended: float = (_ww_age[at] - _ww_wind[at] - _ww_pace[at]) * speed_of(_ww_spell[at])
@@ -309,6 +306,8 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_ww_born[at] = _ww_next_born
 	_ww_next_born += 1
 	_ww_rope[at] = _ww_born[at]
+	_ww_before[at] = -1
+	_ww_after[at] = -1
 	_ww_spell[at] = spell
 	_ww_source[at] = source
 	_ww_tag[at] = tag
@@ -342,6 +341,8 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_ww_on[at] = 1
 	if joined >= 0:
 		_ww_rope[at] = _ww_rope[joined]
+		_ww_before[at] = joined
+		_ww_after[joined] = at
 		_ww_dir[at] = _ww_dir[joined]
 		_ww_side[at] = _ww_side[joined]
 		_ww_clear[at] = _ww_clear[joined]
@@ -387,7 +388,7 @@ func _rope_to_join(at: int) -> int:
 	var off: float = JOIN
 	var follows: bool = is_finite(_ww_lean[at])
 	for other in _ww_on.size():
-		if not _same_hand(other, at) or _ww_echoed[other] != _ww_echoed[at] or _ww_age[other] <= 0.0 or _next_of(other) >= 0 or is_finite(_ww_lean[other]) != follows:
+		if not _same_hand(other, at) or _ww_echoed[other] != _ww_echoed[at] or _ww_age[other] <= 0.0 or _ww_after[other] >= 0 or is_finite(_ww_lean[other]) != follows:
 			continue
 		# Ropes that follow no aim (a point's, a totem's) are told apart by where they are held and their ways.
 		if not follows and _ww_origin[other].distance_to(_ww_origin[at]) > JOIN_NEAR:
@@ -473,59 +474,77 @@ func _strike(at: int) -> void:
 	var head: int = _head_of(at)
 	var origin: Vector2 = _ww_origin[head]
 	var dir: Vector2 = _ww_dir[head]
-	var high: float = height(spell) * 2.0
-	var source: Node = kit.spared(spell, _ww_source[at] if is_instance_valid(_ww_source[at]) else null)
-	var found: int = kit.projectiles.sweep(_ww_actor[at], origin, dir, 1, -PI * 0.5, PI * 0.5, Vector2(stretch.y, high).length() + spell.radius, SpellRuntime.LOW_HITS, source, true, 0.0, false)
+	var thick: float = maxf(spell.radius, CarrierWhip.LINE_HALF_MIN)
+	# Every body as near as it may reach, walls or none (`_touches` sees to those).
+	var found: int = kit.projectiles.sweep(_ww_actor[at], origin, dir, 1, -PI * 0.5, PI * 0.5, Vector2(stretch.y, height(spell) * WAVES_HIGH).length() + thick, SpellRuntime.LOW_HITS, _spared(at), false, 0.0, false)
 	if found == 0:
 		return
 	# Copied first: what a strike sets off may sweep again.
+	var struck: Array = _ww_struck[at]
 	_near.clear()
 	for i in found:
-		if not _ww_struck[at].has(kit.projectiles.sweep_nodes[i]):
+		if not struck.has(kit.projectiles.sweep_nodes[i]):
 			_near.append(kit.projectiles.sweep_nodes[i])
-	var near: Array[Node] = _near
 	var born: int = _ww_born[at]
-	for i in near.size():
+	for i in _near.size():
 		# (A strike that casts another wave at once would have filled the list anew.)
-		if i >= near.size() or not is_instance_valid(near[i]):
+		if i >= _near.size() or not is_instance_valid(_near[i]):
 			continue
-		var x: float = _touches(at, near[i], stretch, origin, dir)
+		var x: float = _touches(at, _near[i], stretch, thick)
 		if x < 0.0:
 			continue
-		_strike_one(at, near[i], x, dir)
+		_strike_one(at, _near[i], x)
 		if not _still(at, born):
 			break
 	_near.clear()
 	_hit_nodes[0] = null
 
 
-## Where along its rope wave `at` touches the body `node` in its `stretch` (-1: nowhere), its hand at `origin` and its
-## line along `dir`.
-func _touches(at: int, node: Node, stretch: Vector2, origin: Vector2, dir: Vector2) -> float:
+## The body wave `at` is held by, which it never strikes (null for none).
+func _spared(at: int) -> Node:
+	return kit.spared(_ww_spell[at], _ww_source[at] if is_instance_valid(_ww_source[at]) else null)
+
+
+## Where along its rope (`thick` either side) wave `at` touches the body `node` in its `stretch`, with no wall between
+## them there; -1 for nowhere.
+func _touches(at: int, node: Node, stretch: Vector2, thick: float) -> float:
 	var middle: Vector2 = kit.projectiles.target_centre(node)
 	if not middle.is_finite():
 		return -1.0
+	var head: int = _head_of(at)
+	var dir: Vector2 = _ww_dir[head]
 	var half: Vector2 = kit.projectiles.target_half(node)
-	var near: float = kit.projectiles.target_round(node) + maxf(_ww_spell[at].radius, CarrierWhip.LINE_HALF_MIN)
+	var near: float = kit.projectiles.target_round(node) + thick
 	var wide: float = half.length() + near
-	var along: float = (middle - origin).dot(dir)
-	var from: float = maxf(along - wide, stretch.x)
-	var to: float = minf(along + wide, stretch.y)
-	var steps: int = ceili((to - from) / STRIDE)
-	if from > to:
+	var off: Vector2 = middle - _ww_origin[head]
+	var from: float = maxf(off.dot(dir) - wide, stretch.x)
+	var to: float = minf(off.dot(dir) + wide, stretch.y)
+	if from > to or absf(off.cross(dir)) > height(_ww_spell[at]) * WAVES_HIGH + wide:
 		return -1.0
-	for n in steps + 1:
+	for n in ceili((to - from) / STRIDE) + 1:
 		var x: float = minf(from + n * STRIDE, to)
-		if HitShape.gap(_point(at, x) - middle, half) <= near:
+		var point: Vector2 = _point(head, x)
+		if HitShape.gap(point - middle, half) <= near and _reaches(at, point, node, thick):
 			return x
 	return -1.0
 
 
+## Whether no wall is between `point` of wave `at`'s rope and the body `node` that lies on it.
+func _reaches(at: int, point: Vector2, node: Node, thick: float) -> bool:
+	var found: int = kit.projectiles.sweep(_ww_actor[at], point, Vector2.RIGHT, 1, -PI, PI, thick, SpellRuntime.LOW_HITS, _spared(at), true, 0.0, false)
+	for i in found:
+		if kit.projectiles.sweep_nodes[i] == node:
+			return true
+	return false
+
+
 ## Wave `at` strikes `node`, met `x` pixels along its rope, and throws it to the side the rope moves to there.
-func _strike_one(at: int, node: Node, x: float, dir: Vector2) -> void:
+func _strike_one(at: int, node: Node, x: float) -> void:
 	var spell: CompiledSpell = _ww_spell[at]
-	var here: float = offset(at, x)
-	var moves: float = here - offset(at, x, 0.02)
+	var head: int = _head_of(at)
+	var dir: Vector2 = _ww_dir[head]
+	var here: float = offset(head, x)
+	var moves: float = here - offset(head, x, 0.02)
 	var side: float = signf(moves) if absf(moves) > 0.01 else (signf(here) if here != 0.0 else float(_ww_side[at]))
 	var way: Vector2 = (dir.orthogonal() * -side + dir * OUTWARD).normalized()
 	# Combat pushes a body away from where it is struck: from its far side, back the way it is thrown.
@@ -541,9 +560,10 @@ func _strike_one(at: int, node: Node, x: float, dir: Vector2) -> void:
 func _crack(at: int, tag: int) -> void:
 	var spell: CompiledSpell = _ww_spell[at]
 	var actor: int = _ww_actor[at]
-	var dir: Vector2 = _ww_dir[_head_of(at)]
-	var length: float = length_of(at)
-	var point: Vector2 = _point(at, length)
+	var head: int = _head_of(at)
+	var dir: Vector2 = _ww_dir[head]
+	var length: float = length_of(head)
+	var point: Vector2 = _point(head, length)
 	_ww_point[at] = point
 	var wide: float = DMath.atan2(height(spell), maxf(length, 1.0))
 	kit.projectiles.sweep(actor, _ww_origin[at], dir, 1, -wide, wide, length, SpellRuntime.LOW_HITS, null)
@@ -563,9 +583,10 @@ func _guard(at: int) -> void:
 	var stretch: Vector2 = _stretch_of(at)
 	if stretch.y <= stretch.x:
 		return
-	var from: Vector2 = _point(at, stretch.x)
+	var head: int = _head_of(at)
+	var from: Vector2 = _point(head, stretch.x)
 	for n in range(1, GUARDED + 1):
-		var to: Vector2 = _point(at, lerpf(stretch.x, stretch.y, float(n) / GUARDED))
+		var to: Vector2 = _point(head, lerpf(stretch.x, stretch.y, float(n) / GUARDED))
 		var found: int = kit.projectiles.shots_on_segment(_ww_actor[at], from, to, maxf(spell.radius, CarrierWhip.LINE_HALF_MIN))
 		_ww_shield[at] = kit.guard(found, _ww_actor[at], _ww_tag[at], deflects, _ww_shield[at], from, to, id())
 		from = to
@@ -576,6 +597,10 @@ func _end(at: int) -> void:
 	if _ww_on[at] == 0:
 		return
 	_ww_on[at] = 0
+	if _ww_before[at] >= 0:
+		_ww_after[_ww_before[at]] = _ww_after[at]
+	if _ww_after[at] >= 0:
+		_ww_before[_ww_after[at]] = _ww_before[at]
 	_ww_spell[at] = null
 	_ww_source[at] = null
 	_ww_hit[at] = null
@@ -588,6 +613,8 @@ func _grow(size: int) -> void:
 	_ww_on.resize(size)
 	_ww_born.resize(size)
 	_ww_rope.resize(size)
+	_ww_before.resize(size)
+	_ww_after.resize(size)
 	_ww_spell.resize(size)
 	_ww_source.resize(size)
 	_ww_tag.resize(size)
@@ -651,7 +678,7 @@ func stand(rows: StandingRows) -> void:
 ## drawn itself.
 func add_stand_ins(view: StandInView) -> void:
 	for at in _ww_on.size():
-		if _ww_on[at] != 0 and Carrier.stood_in(_ww_caster[at], _ww_actor[at]) and _head_of(at) == at:
+		if _ww_on[at] != 0 and Carrier.stood_in(_ww_caster[at], _ww_actor[at]) and _ww_after[at] < 0:
 			view.fill(view.add(_ww_born[at]), poses, _ww_spell[at], _ww_age[at], _ww_wind[at], _ww_dir[at], _ww_side[at], _ww_actor[at], _ww_origin[at], Vector2.INF, SpellRuntime.body_of(_ww_caster[at], _ww_actor[at]))
 
 
@@ -659,7 +686,7 @@ func add_stand_ins(view: StandInView) -> void:
 func read_view(view: RopeView) -> void:
 	view.ropes = 0
 	for at in _ww_on.size():
-		if _ww_on[at] == 0 or _head_of(at) != at:
+		if _ww_on[at] == 0 or _ww_after[at] >= 0:
 			continue
 		var length: float = length_of(at)
 		if length <= 0.0:
@@ -703,3 +730,25 @@ func cracked_at(at: int) -> Vector2:
 ## A wave of its own along `heading`, cast by whoever casts this launch (`Spells._caster`).
 func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _direction: Vector2, heading: Vector2, _n: int, _count: int, source: Node, _lifetime: float, chain: int, prev: int) -> int:
 	return 1 if start(spell, tag, actor, origin, heading, chain, prev, source, kit.caster(), kit.caster_seq(), kit.is_echo(spell)) else 0
+
+
+## See `Carrier.state_problem`; and each wave's links are to waves on, each to a newer one after it and back (a ring of
+## them would be walked for ever).
+static func state_problem(state: Dictionary[StringName, Variant], now: Object) -> String:
+	var problem: String = Carrier.state_problem(state, now)
+	if problem != "":
+		return problem
+	var on: PackedByteArray = state[&"_ww_on"]
+	var born: PackedInt64Array = state[&"_ww_born"]
+	var before: PackedInt32Array = state[&"_ww_before"]
+	var after: PackedInt32Array = state[&"_ww_after"]
+	for at in on.size():
+		if on[at] == 0:
+			continue
+		var next: int = after[at]
+		if next != -1 and (next < 0 or next >= on.size() or on[next] == 0 or before[next] != at or born[next] <= born[at]):
+			return "the wave after wave %d is %d" % [at, next]
+		var last: int = before[at]
+		if last != -1 and (last < 0 or last >= on.size() or on[last] == 0 or after[last] != at):
+			return "the wave before wave %d is %d" % [at, last]
+	return ""

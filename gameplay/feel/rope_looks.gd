@@ -35,6 +35,8 @@ const HAND: float = 14.0
 const EASE_ON: float = 36.0
 ## How much of it an echo's shows.
 const ECHO_ALPHA: float = 0.6
+## Seconds a rope comes and goes over.
+const FADE: float = 0.12
 ## Motes a second along each rope.
 const MOTES: float = 26.0
 
@@ -42,15 +44,18 @@ const MOTES: float = 26.0
 var staff_tip: Callable = Callable()
 
 var _none: RopeView = RopeView.new()
-var _view: RopeView = _none
-## Each rope's points as drawn (POINTS each) and its ghosts' (GHOSTS.size() times as many), its colour; and the ropes
-## of last frame, whose ghosts go on.
+## The ropes drawn, a row each (-1 for a free one): its rope's id, whether it is out this frame, how much of it shows (0 to
+## 1), its colour, whether that is an element's, how thick it is, and its points (POINTS each) and its ghosts' (GHOSTS.size()
+## times as many) as drawn.
+var _id: PackedInt64Array = PackedInt64Array()
+var _out: PackedByteArray = PackedByteArray()
+var _shown: PackedFloat32Array = PackedFloat32Array()
+var _colour: PackedColorArray = PackedColorArray()
+var _tinted: PackedByteArray = PackedByteArray()
+var _echoed: PackedByteArray = PackedByteArray()
+var _size: PackedFloat32Array = PackedFloat32Array()
 var _points: PackedVector2Array = PackedVector2Array()
 var _ghosts: PackedVector2Array = PackedVector2Array()
-var _colour: PackedColorArray = PackedColorArray()
-var _last_id: PackedInt64Array = PackedInt64Array()
-var _last_ghosts: PackedVector2Array = PackedVector2Array()
-var _last_count: int = 0
 ## Scratch: one rope's line, a ghost's dashes, the bands.
 var _line: PackedVector2Array = PackedVector2Array()
 var _dashes: PackedVector2Array = PackedVector2Array()
@@ -68,103 +73,114 @@ func _init() -> void:
 
 
 ## Draws the ropes of `view` this frame, `real_delta` seconds after the last, in the ramp `ramp_of` gives a rope's
-## caster, their cards' motes into `births` (null: none).
+## caster, their cards' motes into `births` (null: none). One that is out no more (its caster fell) fades where it lay.
 func step(view: RopeView, ramp_of: Callable, births: BirthsScript, real_delta: float) -> void:
-	var had: bool = _view.ropes > 0 or _last_count > 0
-	_view = view if view != null else _none
-	if _view.ropes == 0 and not had:
-		return
-	_hold(_view.ropes)
-	for r in _view.ropes:
-		var ramp: int = int(ramp_of.call(_view.caster[r]))
-		_colour[r] = SawLooksScript.colour_of(_view.core[r], ramp)
-		_lay(r)
-		_haunt(r, real_delta)
+	if view == null:
+		view = _none
+	_out.fill(0)
+	for v in view.ropes:
+		var r: int = _id.find(view.id[v])
+		var is_new: bool = r < 0
+		if is_new:
+			r = _take(view.id[v])
+		_out[r] = 1
+		var ramp: int = int(ramp_of.call(view.caster[v]))
+		_colour[r] = SawLooksScript.colour_of(view.core[v], ramp)
+		_tinted[r] = 0 if view.core[v].is_equal_approx(Color.WHITE) else 1
+		_echoed[r] = view.echoed[v]
+		_size[r] = clampf(view.radius[v] / RADIUS, 0.75, 3.0)
+		_lay(r, view, v)
+		_haunt(r, is_new, real_delta)
 		if births != null:
 			for n in births.roll(MOTES * real_delta):
 				var at: Vector2 = _points[r * RopeView.POINTS + int(births.dice() * (RopeView.POINTS - 1))]
-				if not births.add(at, Vector2.ZERO, 0, ramp, _view.look[r], _colour[r], _view.tag[r]):
+				if not births.add(at, Vector2.ZERO, 0, ramp, view.look[v], _colour[r], view.tag[v]):
 					break
-	_last_count = _view.ropes
-	for r in _view.ropes:
-		_last_id[r] = _view.id[r]
-	var ghosts: PackedVector2Array = _last_ghosts
-	_last_ghosts = _ghosts
-	_ghosts = ghosts
-	queue_redraw()
+	var any: bool = false
+	for r in _id.size():
+		if _id[r] < 0:
+			continue
+		any = true
+		_shown[r] = move_toward(_shown[r], float(_out[r]), real_delta / FADE)
+		if _shown[r] <= 0.0 and _out[r] == 0:
+			_id[r] = -1
+	if any:
+		queue_redraw()
 
 
-## Room for `ropes` ropes (grown, never shrunk).
-func _hold(ropes: int) -> void:
-	if _colour.size() >= ropes:
-		return
-	var room: int = maxi(ropes, _colour.size() * 2)
-	_colour.resize(room)
-	_last_id.resize(room)
-	_points.resize(room * RopeView.POINTS)
-	_ghosts.resize(room * RopeView.POINTS * GHOSTS.size())
-	_last_ghosts.resize(room * RopeView.POINTS * GHOSTS.size())
+## A row for the rope `id`, new this frame.
+func _take(id: int) -> int:
+	var r: int = _id.find(-1)
+	if r < 0:
+		r = _id.size()
+		var room: int = maxi(4, r * 2)
+		_id.resize(room)
+		for free in range(r, room):
+			_id[free] = -1
+		_out.resize(room)
+		_shown.resize(room)
+		_colour.resize(room)
+		_tinted.resize(room)
+		_echoed.resize(room)
+		_size.resize(room)
+		_points.resize(room * RopeView.POINTS)
+		_ghosts.resize(room * RopeView.POINTS * GHOSTS.size())
+	_id[r] = id
+	_shown[r] = 0.0
+	return r
 
 
-## Rope `r`'s points as drawn: the view's, but for its first stretch, which comes from its staff's drawn tip onto them.
-func _lay(r: int) -> void:
-	var first: int = r * RopeView.POINTS
-	var hand: Vector2 = _view.points[first]
-	var length: float = _view.length[r]
+## Rope `r`'s points as drawn: those of rope `v` of `view`, but for its first stretch, which comes from its staff's drawn
+## tip onto them.
+func _lay(r: int, view: RopeView, v: int) -> void:
+	var first: int = v * RopeView.POINTS
+	var hand: Vector2 = view.points[first]
+	var length: float = view.length[v]
+	var step_long: float = maxf(length / (RopeView.POINTS - 1), 0.001)
 	var from: float = minf(HAND, length)
-	var step_long: float = length / (RopeView.POINTS - 1)
-	var way: Vector2 = _view.way[r]
-	var tip: Vector2 = hand + way * from
-	if _view.held[r] != 0 and staff_tip.is_valid():
-		tip = staff_tip.call(_view.caster[r], tip)
-		from = clampf((tip - hand).dot(way), 0.0, length)
-	var off: Vector2 = tip - _at(r, from / maxf(step_long, 0.001))
+	var tip: Vector2 = hand + view.way[v] * from
+	if view.held[v] != 0 and staff_tip.is_valid():
+		tip = staff_tip.call(view.caster[v], tip)
+		from = clampf((tip - hand).dot(view.way[v]), 0.0, length)
+	var off: Vector2 = tip - _between(view, first, from / step_long)
 	for n in RopeView.POINTS:
 		# Spread again from the tip to its end, so its bends stay smooth however near the end is.
 		var along: float = lerpf(from, length, float(n) / (RopeView.POINTS - 1))
-		_points[first + n] = _at(r, along / maxf(step_long, 0.001)) + off * (1.0 - smoothstep(0.0, EASE_ON, along - from))
+		_points[r * RopeView.POINTS + n] = _between(view, first, along / step_long) + off * (1.0 - smoothstep(0.0, EASE_ON, along - from))
 
 
-## The view's rope `r` at `place` (points along it, between two).
-func _at(r: int, place: float) -> Vector2:
+## The point `place` points along the rope of `view` whose first is `first` (between two of them).
+static func _between(view: RopeView, first: int, place: float) -> Vector2:
 	var n: int = clampi(int(place), 0, RopeView.POINTS - 2)
-	var first: int = r * RopeView.POINTS + n
-	return _view.points[first].lerp(_view.points[first + 1], clampf(place - n, 0.0, 1.0))
+	return view.points[first + n].lerp(view.points[first + n + 1], clampf(place - n, 0.0, 1.0))
 
 
-## Rope `r`'s ghosts `real_delta` seconds on: each after its points, from them for a rope new this frame.
-func _haunt(r: int, real_delta: float) -> void:
-	var was: int = -1
-	for other in _last_count:
-		if _last_id[other] == _view.id[r]:
-			was = other
-			break
+## Rope `r`'s ghosts `real_delta` seconds on: each after its points, on them for a rope new this frame.
+func _haunt(r: int, is_new: bool, real_delta: float) -> void:
 	for g in GHOSTS.size():
-		var share: float = 1.0 - exp(-GHOSTS[g] * real_delta)
+		var share: float = 1.0 if is_new else 1.0 - exp(-GHOSTS[g] * real_delta)
 		var to: int = (r * GHOSTS.size() + g) * RopeView.POINTS
-		var from: int = (was * GHOSTS.size() + g) * RopeView.POINTS
 		for n in RopeView.POINTS:
-			var point: Vector2 = _points[r * RopeView.POINTS + n]
-			_ghosts[to + n] = point if was < 0 else _last_ghosts[from + n].lerp(point, share)
+			_ghosts[to + n] = _ghosts[to + n].lerp(_points[r * RopeView.POINTS + n], share)
 
 
 func _draw() -> void:
-	for r in _view.ropes:
-		_draw_rope(r)
+	for r in _id.size():
+		if _id[r] >= 0:
+			_draw_rope(r)
 
 
 func _draw_rope(r: int) -> void:
 	var first: int = r * RopeView.POINTS
 	var colour: Color = _colour[r]
-	var alpha: float = ECHO_ALPHA if _view.echoed[r] != 0 else 1.0
-	var size: float = clampf(_view.radius[r] / RADIUS, 0.75, 3.0)
-	# (`step` handed this frame's ghosts to the last's list.)
+	var alpha: float = _shown[r] * (ECHO_ALPHA if _echoed[r] != 0 else 1.0)
+	var size: float = _size[r]
+	var pale: Color = colour.lerp(Palette.WHITE_HOT, PALE)
 	for g in GHOSTS.size():
 		var at: int = (r * GHOSTS.size() + g) * RopeView.POINTS
-		for n in (RopeView.POINTS - 1) / 2:
-			_dashes[n * 2] = _snapped(_last_ghosts[at + n * 2])
-			_dashes[n * 2 + 1] = _snapped(_last_ghosts[at + n * 2 + 1])
-		draw_multiline(_dashes, Color(colour.lerp(Palette.WHITE_HOT, PALE), GHOST_ALPHA[g] * alpha), 1.5 * size)
+		for n in _dashes.size():
+			_dashes[n] = _snapped(_ghosts[at + n])
+		draw_multiline(_dashes, Color(pale, GHOST_ALPHA[g] * alpha), 1.5 * size)
 	_bands.resize(0)
 	var run: float = 0.0
 	for n in RopeView.POINTS:
@@ -178,17 +194,15 @@ func _draw_rope(r: int) -> void:
 			var across: Vector2 = piece.normalized().orthogonal() * LEATHER * 0.5 * size
 			_bands.append(_line[n] - across)
 			_bands.append(_line[n] + across)
-	var own: bool = not _view.core[r].is_equal_approx(Color.WHITE)
-	var leather: Color = StaffWhip.LEATHER_LIGHT.lerp(colour, TINT) if own else StaffWhip.LEATHER_LIGHT
-	var dark: Color = StaffWhip.LEATHER.lerp(colour, TINT * 0.4) if own else StaffWhip.LEATHER
+	var tint: float = TINT if _tinted[r] != 0 else 0.0
 	draw_polyline(_line, Color(Palette.OUTLINE, alpha), OUTLINE * size, false)
-	draw_polyline(_line, Color(leather, alpha), LEATHER * size, false)
+	draw_polyline(_line, Color(StaffWhip.LEATHER_LIGHT.lerp(colour, tint), alpha), LEATHER * size, false)
 	if _bands.size() >= 2:
-		draw_multiline(_bands, Color(dark, alpha), 1.0 * size)
+		draw_multiline(_bands, Color(StaffWhip.LEATHER.lerp(colour, tint * 0.4), alpha), size)
 	var end: Vector2 = _line[RopeView.POINTS - 1]
 	draw_circle(end, (BALL + 1.0) * size, Color(Palette.OUTLINE, alpha))
 	draw_circle(end, BALL * size, Color(colour, alpha))
-	draw_circle(end + Vector2(-0.5, -0.5) * size, BALL * 0.45 * size, Color(Palette.WHITE_HOT, alpha))
+	draw_circle(end - Vector2(0.5, 0.5) * size, BALL * 0.45 * size, Color(Palette.WHITE_HOT, alpha))
 
 
 ## On the art's pixels (2 a world unit), crisp.
@@ -196,9 +210,9 @@ static func _snapped(at: Vector2) -> Vector2:
 	return (at * 2.0).round() * 0.5
 
 
-## How many ropes it drew this frame, and rope `r`'s points as drawn (tests).
+## How many ropes it draws, those fading out too; and row `r`'s points as drawn (tests).
 func drawn() -> int:
-	return _view.ropes
+	return _id.size() - _id.count(-1)
 
 
 func drawn_points(r: int) -> PackedVector2Array:

@@ -16,7 +16,7 @@ const WIZARD_BACK: float = 230.0
 const FOES: Array[Vector2] = [Vector2(92.0, -10.0), Vector2(104.0, -42.0), Vector2(118.0, 22.0), Vector2(142.0, -46.0), Vector2(150.0, 16.0), Vector2(160.0, -14.0)]
 ## The crop, half its size each way in the picture's pixels (two a world unit), and where it is from the wizard.
 const HALF: Vector2i = Vector2i(224, 124)
-const OFFSET: Vector2 = Vector2(84.0, -6.0)
+const OFFSET: Vector2 = Vector2(84.0, -22.0)
 
 var _wizard: Actor = null
 var _spells: Node = null

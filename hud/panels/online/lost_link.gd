@@ -7,6 +7,10 @@ extends Control
 ## Back in, the loading screen comes down over it and it is gone behind that. It pauses by the command every menu does
 ## (`pause_requested`), for the first seat played here. View only but for that and its three requests.
 ##
+## **It opens in the middle of a fight**, with buttons held and mashed that press a button here as well (a cast is Space,
+## a take A). So its buttons are dim and hear nothing until nothing was pressed for QUIET_S; and again whenever what
+## they do changes, or the loading screen came down over it.
+##
 ## **Smooth:** it fades in and out over FADE_SECONDS; its words change under a fade of their own, and the box grows for
 ## the button that comes with them, which has its place from the start, so nothing else moves.
 
@@ -20,6 +24,8 @@ const UiSoundsScript := preload("res://hud/widgets/ui_sounds.gd")
 
 const FADE_SECONDS: float = 0.2
 const SHADE: Color = Color(0.0, 0.0, 0.0, 0.6)
+const QUIET_S: float = 0.6
+const DIM: float = 0.45
 const PANEL: float = 260.0
 const EDGE: float = 14.0
 const TITLE: String = "Connection lost"
@@ -34,7 +40,7 @@ signal opened
 ## True from the moment it opens until it begins to go.
 var is_open: bool = false
 var _events: EventsScript = null
-var _input: InputManagerScript = null
+var _seats: InputManagerScript = null
 var _loading: LoadingScript = null
 var _box := VBoxContainer.new()
 var _words := Label.new()
@@ -50,6 +56,9 @@ var _grown: float = 0.0
 var _gone: bool = false
 ## Its own game was left for the host's: there is no copy to play on in, and nothing to pause.
 var _left: bool = false
+## Whether its buttons may be pressed, and how long nothing was.
+var _hears: bool = false
+var _quiet_s: float = 0.0
 
 
 func _init() -> void:
@@ -84,7 +93,7 @@ func _init() -> void:
 
 func bind(events: EventsScript, input: InputManagerScript, loading: LoadingScript) -> void:
 	_events = events
-	_input = input
+	_seats = input
 	_loading = loading
 	if events != null:
 		ViewLater.hear(events.online_changed, _on_online_changed)
@@ -117,6 +126,8 @@ func _open(words: String, gone: bool) -> void:
 		_words.text = words
 		_words.modulate.a = 1.0
 		_grown = 1.0 if gone else 0.0
+		_alone.modulate.a = DIM
+		_menu.modulate.a = DIM
 		# What it says, the line at the top need not say too.
 		get_tree().call_group(OnlineLineScript.GROUP, &"hush", true)
 		_seat = _seat_here()
@@ -128,9 +139,7 @@ func _open(words: String, gone: bool) -> void:
 	_code.focus_mode = Control.FOCUS_ALL if gone else Control.FOCUS_NONE
 	visible = true
 	set_process(true)
-	_pad.open([[_alone], [_menu], [_code]] as Array[Array])
-	_show_prompts()
-	(_code if gone else _alone).grab_focus()
+	_hush_buttons()
 
 
 func _close() -> void:
@@ -138,24 +147,54 @@ func _close() -> void:
 		return
 	is_open = false
 	get_tree().call_group(OnlineLineScript.GROUP, &"hush", false)
-	_pad.close()
-	_pad.show_prompts([] as Array[Dictionary])
-	var focused: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
-	if focused != null and is_ancestor_of(focused):
-		focused.release_focus()
+	_hush_buttons()
 	if _seat >= 0 and not _left:
 		_events.pause_requested.emit(_seat, 0)
 	_seat = -1
 
 
+## Its buttons hear nothing, until all was quiet for a while (`_hear_buttons`).
+func _hush_buttons() -> void:
+	_hears = false
+	_quiet_s = 0.0
+	_pad.close()
+	_pad.show_prompts([] as Array[Dictionary])
+	var focused: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	if focused != null:
+		focused.release_focus()
+	for button: Button in [_alone, _menu, _code]:
+		button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _hear_buttons() -> void:
+	_hears = true
+	for button: Button in [_alone, _menu, _code]:
+		button.mouse_filter = Control.MOUSE_FILTER_STOP
+	_pad.open([[_alone], [_menu], [_code]] as Array[Array])
+	_show_prompts()
+	(_code if _gone else _alone).grab_focus()
+
+
+## Any press starts the wait anew.
+func _input(event: InputEvent) -> void:
+	if is_open and not _hears and event.is_pressed():
+		_quiet_s = 0.0
+
+
+func _is_covered() -> bool:
+	return _loading != null and _loading.is_down()
+
+
 func _seat_here() -> int:
 	for seat in InputManagerScript.MAX_PLAYERS:
-		if _input != null and _input.is_joined(seat):
+		if _seats != null and _seats.is_joined(seat):
 			return seat
 	return -1
 
 
 func _show_prompts() -> void:
+	if not _hears:
+		return
 	_pad.show_prompts(_pad.prompts_for([[&"accept", "Choose", "Enter: Choose"]] as Array[Array]))
 
 
@@ -185,13 +224,22 @@ func _process(delta: float) -> void:
 ## A frame of it.
 func step(delta: float) -> void:
 	_box.position = ((size - _box.size) * 0.5).floor()
-	if is_open and _loading != null and _loading.is_down():
+	if is_open and _is_covered():
 		# On its way back in, behind the loading screen.
 		modulate.a = 0.0
+		if _hears:
+			_hush_buttons()
+		_quiet_s = 0.0
 	else:
 		modulate.a = move_toward(modulate.a, 1.0 if is_open else 0.0, delta / FADE_SECONDS)
+	if is_open and not _hears and not _is_covered():
+		_quiet_s = 0.0 if Input.is_anything_pressed() else _quiet_s + delta
+		if _quiet_s >= QUIET_S:
+			_hear_buttons()
+	for button: Button in [_alone, _menu]:
+		button.modulate.a = move_toward(button.modulate.a, 1.0 if _hears or not is_open else DIM, delta / FADE_SECONDS)
 	_grown = move_toward(_grown, 1.0 if _gone else 0.0, delta / FADE_SECONDS)
-	_code.modulate.a = _grown
+	_code.modulate.a = _grown * _alone.modulate.a
 	if _words.text != _wanted:
 		_words.modulate.a = move_toward(_words.modulate.a, 0.0, delta / FADE_SECONDS)
 		if _words.modulate.a == 0.0:

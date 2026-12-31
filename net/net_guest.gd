@@ -63,13 +63,15 @@ const MAX_ACTS: int = 32
 
 ## Its number among the machines that came to this host, from 1.
 var number: int = 0
-## The number it is known by when it comes back (`NetWayBack`; 0: none given yet), and the one it said it had here.
+## The number it is known by when it comes back (`NetWayBack`; 0: none given yet), and the proof it gave that it was here.
 var key: int = 0
 var again: int = 0
 ## Told its number from before as it says it; returns why it cannot come in ("": it may). Invalid: nobody asks.
 var knows_again: Callable = Callable()
 ## Whether it only came in by a room for machines that come back, and whether it left by choice.
 var only_back: bool = false
+## The code of the room it came through.
+var room_code: String = ""
 var said_bye: bool = false
 ## The code to come back by that it was told last.
 var told_code: String = ""

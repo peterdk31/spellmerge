@@ -173,6 +173,10 @@ var in_game: bool = false
 ## How friends' machines that were lost come back here (a host's), and how this one finds back to its host.
 var way_back: NetWayBack = NetWayBack.new(_handshake_for.bind(THROUGH_ROOM))
 var way_home: NetReturn = NetReturn.new()
+## The room code this machine came in by, or tries to.
+var _came_by: String = ""
+## The seats whose players still choose a wizard (a bit each).
+var _choosing: int = 0
 ## This machine's own copy of the run is being taken away for the host's.
 var _making_way: bool = false
 ## The devices of the session before, by player.
@@ -236,6 +240,7 @@ func _ready() -> void:
 	events.online_rejoin_requested.connect(_on_rejoin_requested)
 	events.online_alone_requested.connect(_on_alone_requested)
 	events.online_way_back_asked.connect(_on_way_back_asked)
+	events.wizard_choice_told.connect(_on_wizard_choice_told)
 	way_home.remember()
 	events.online_party_told.connect(_on_party_told)
 	events.online_party_act_requested.connect(_on_party_act_requested)
@@ -277,6 +282,7 @@ func step() -> void:
 	elif _client != null and phase == PLAYING:
 		if _client.back_code != "" and (_client.back_code != way_home.code or _steps % STILL_GOOD_STEPS == 0):
 			way_home.heard(_client.back_code, _client.back_key)
+		way_home.save()
 		_client.stay_heard()
 		_step_run()
 	_say_coming()
@@ -356,6 +362,7 @@ func _on_alone_requested(_player: int) -> void:
 		return
 	way_home.is_on = false
 	_let_go()
+	_say_line()
 	_show(ENDED)
 
 
@@ -367,6 +374,7 @@ func _try_back() -> void:
 	_waited = 0
 	_seated = false
 	_handshake = _handshake_for(THROUGH_ROOM)
+	_came_by = way_home.code
 	var why: NetWhy = _handshake.take(way_home.code)
 	if why != null:
 		_fail(why)
@@ -395,19 +403,21 @@ func _step_way_back() -> void:
 				guest.send_back(way_back.code)
 	var link: NetLink = way_back.next_link()
 	if link != null:
-		_take_in(link, true)
+		_take_in(link, way_back.came_by, true)
 
 
-## A guest machine says that it was here as `key`: its players get their seats, their wizards kept until then. Returns
-## why it cannot come in ("": it may; one nobody knows is new, where anybody new may come).
-func _on_again(guest: NetGuest, key: int) -> String:
-	if not way_back.knows(key):
-		return "nobody here was machine %d" % key if guest.only_back else ""
+## A guest machine proves that it was here (`NetReturn.proof`): its players get their seats, their wizards kept until
+## then. Returns why it cannot come in ("": it may; one nobody knows is new, where anybody new may come).
+func _on_again(guest: NetGuest, proof: int) -> String:
+	var key: int = way_back.key_of(proof, guest.room_code)
+	if key == 0:
+		return "a machine nobody here knows" if guest.only_back else ""
 	for old in _host.guests:
 		if old.key == key:
-			# Its old link is not known to be lost yet. It goes now, and the machine tries again.
+			# Its old link is not known to be lost yet. It is: the machine is here anew.
+			_lose(old)
+			old.key = 0
 			old.link.close()
-			return "its old link still stood"
 	guest.key = key
 	var had: PackedInt32Array = way_back.had_by(key)
 	guest.give_back(had)
@@ -435,11 +445,24 @@ func _wait_for(guest: NetGuest) -> void:
 	if guest.said_bye or not lost or (guest.told_code == "" and guest.again == 0):
 		way_back.left(guest.key)
 		return
+	_lose(guest)
+
+
+## Seat `player` chooses among `wizards`, or no more (none): until then it has no wizard.
+func _on_wizard_choice_told(player: int, wizards: Array[KeptWizard]) -> void:
+	_choosing = _choosing & ~(1 << player) if wizards.is_empty() else _choosing | (1 << player)
+
+
+## The link of the guest machine `guest` was lost: its players' seats and wizards wait for it.
+func _lose(guest: NetGuest) -> void:
 	var had: PackedInt32Array = guest.held_seats()
+	for local in had.size():
+		if had[local] >= 0 and _choosing & (1 << had[local]) != 0:
+			had[local] = -1
 	if had.count(-1) == had.size():
 		# Lost again before its players sat.
 		had = way_back.had_by(guest.key)
-	way_back.lost(guest.key, had)
+	way_back.lost(guest.key, had, guest.told_code if guest.told_code != "" else guest.room_code)
 	_keep_wizards(had, KEEP_TICKS)
 
 
@@ -499,8 +522,8 @@ func _open_room(player: int) -> void:
 
 ## The room is closed; the machines already in stay.
 func _shut_room() -> void:
-	if way_back.is_anybody_away() and code != "":
-		# A machine that was lost may know no other: for it alone the room goes on.
+	if code != "" and way_back.needs(code):
+		# A machine that was lost knows no other: for it alone the room goes on.
 		way_back.keep_room(_handshake, code)
 	else:
 		_handshake.close()
@@ -538,6 +561,7 @@ func _begin(hosting: bool, party: bool, handshake: NetHandshake, typed: String) 
 	_waited = 0
 	_replay = null
 	_handshake = handshake
+	_came_by = NetSignal.typed_room_code(typed)
 	var why: NetWhy = _handshake.offer() if hosting else _handshake.take(typed)
 	if why != null:
 		_fail(why)
@@ -632,12 +656,12 @@ func _step_handshake() -> void:
 		_left_s = left
 	var link: NetLink = _handshake.next_link()
 	if link != null:
-		_take_in(link)
+		_take_in(link, code)
 
 
-## The other machine on `link` is there: a guest of this host's (`only_back`: it must have been here before), or the
-## host.
-func _take_in(link: NetLink, only_back: bool = false) -> void:
+## The other machine on `link` is there: a guest of this host's, come by the room `room_code` (`only_back`: it must have
+## been here before), or the host.
+func _take_in(link: NetLink, room_code: String, only_back: bool = false) -> void:
 	if _hosting:
 		if _host == null:
 			_host = NetHost.new(frames, input, areas)
@@ -649,6 +673,7 @@ func _take_in(link: NetLink, only_back: bool = false) -> void:
 			link.close()
 			return
 		guest.only_back = only_back
+		guest.room_code = room_code
 		guest.knows_again = _on_again
 		if not _party:
 			# Two machines found each other: that handshake is done. A party's goes on, for the next.
@@ -657,7 +682,7 @@ func _take_in(link: NetLink, only_back: bool = false) -> void:
 		_handshake = null
 		_client = NetClient.new(frames, link, areas, 1 << NetHost.SEAT, 2, -1, input)
 		_client.restorer = restorer
-		_client.again = way_home.key
+		_client.again = way_home.proof_for(_came_by)
 		_client.make_way = _make_way
 		if way_home.is_on:
 			_client.number_as(_numbered)
@@ -1022,6 +1047,7 @@ func _end() -> void:
 			way_home.forget()
 		elif way_home.is_possible():
 			way_home.start()
+			_say_line()
 			_show(RETURNING)
 			return
 	# The counters of a run that is over say nothing true any more.

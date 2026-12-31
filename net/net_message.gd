@@ -19,7 +19,7 @@ extends RefCounted
 ## | PARTY | host | its start screen as it stands (`PartyTold`), to a machine that came before the run, as it changes |
 ## | PARTY_ACT | client | what one of its players does there: which of its players, what (`PartyTold.Act`), and with which wizard |
 ## | BACK | host | how a machine in the run comes back if its link is lost: its number, a room's code |
-## | AGAIN | client | it was here before: its number, first of all it says |
+## | AGAIN | client | it was here before: the proof of its number (`NetReturn.proof`), first of all it says |
 ## | BYE | both | it leaves by choice: nobody waits for it |
 ## | LOBBY | host | how many asks it has answered, and for each of the four seats which of that client's players holds it (NOBODY: none of them) |
 ##
@@ -92,7 +92,7 @@ var hashes: Dictionary[String, int] = {}
 ## PARTED: the areas that differ.
 var names: PackedStringArray = PackedStringArray()
 ## PARTY: the start screen's.
-## BACK, AGAIN: the machine's number, never 0; BACK: a room's code.
+## BACK: the machine's number, never 0, and a room's code. AGAIN: its proof.
 var key: int = 0
 var code: String = ""
 ## PARTY_ACT: what the player does (`PartyTold.Act`), and with which wizard (0 where it names none).
@@ -202,12 +202,12 @@ static func of_back(its_key: int, room_code: String) -> PackedByteArray:
 	return out
 
 
-## The client was here before, as machine `its_key`.
-static func of_again(its_key: int) -> PackedByteArray:
+## The client was here before: `proof` of its number.
+static func of_again(proof: int) -> PackedByteArray:
 	var out: PackedByteArray = _start(AGAIN, 8)
 	var at: int = out.size()
 	out.resize(at + 8)
-	out.encode_s64(at, its_key)
+	out.encode_s64(at, proof)
 	return out
 
 

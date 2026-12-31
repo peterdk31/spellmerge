@@ -136,10 +136,10 @@ If the host records nothing yet (it plays alone with its room open), its recordi
 
 ## 3. Coming back
 
-- **Whose wizard is whose.** The host gives each machine a random number as it joins, and the machine says it when it comes back. The host then gives its players the seats they had, if free, and the selector shows their own wizard first. If somebody else plays that wizard by now it stays theirs, and the returning player picks from those that wait.
+- **Whose wizard is whose.** The host gives each machine a random number as it joins, and the machine proves it when it comes back, without ever sending it. The host then gives its players the seats they had, if free, and the selector shows their own wizard first. If somebody else plays that wizard by now it stays theirs, and the returning player picks from those that wait.
 - **Kept for a minute.** While its player's link is being tried again, a wizard is theirs: for one minute the others see it in the selector marked as waiting for its player and can't pick it. After that it is free to all.
 - **A lost link.** The guest's screen says "Connection lost. Trying to get back in" and it tries by itself with the code it has, with a button to stop.
-- **After a crash or a closed tab.** The machine keeps the last code and its number in `user://` until the run is over, and the main menu has "Join again".
+- **After a crash or a closed tab.** The machine keeps the last code and its number in `user://` until the run is over, for 15 minutes at most, and the main menu has "Join again".
 - **The room is gone.** The screen says to ask the host for a new code, with the field to type it in. The machine's number still gives its players their own wizards first.
 - **What a guest does today when the link drops** (play on alone in its copy of the run) is offered as "Play on alone", since a try to come back throws that copy away.
 

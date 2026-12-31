@@ -5,6 +5,10 @@ extends RefCounted
 ## come back from the main menu ("Join again"). After a lost link it tries by itself every TRY_STEPS, as long as a code
 ## can work.
 ##
+## **The number is never sent** (`proof`): the machine says only what the number and the code it comes in by make
+## together. The host that gave the number knows it again by that; another host learns nothing it could use, not even
+## that it is the same machine as before.
+##
 ## The file is this machine's own, and read as strictly as the wire: four lines, the version, the code, the number, when.
 
 const VERSION: String = "1"
@@ -12,6 +16,8 @@ const VERSION: String = "1"
 const GOOD_S: int = 15 * 60
 ## Physics steps between two tries.
 const TRY_STEPS: int = 3 * 60
+## The file is written at most this often, in seconds: a host may tell new codes as fast as it likes.
+const WRITE_EVERY_S: int = 5
 ## A host that turned it away this many times in a row does not want it back.
 const TRIES: int = 5
 
@@ -25,6 +31,9 @@ var is_on: bool = false
 var clock: Callable = Callable()
 ## Whether the file is written and read (a test's own say).
 var keeps_file: bool = true
+## Whether the file is behind, and when it was written (unix seconds).
+var _unsaved: bool = false
+var _saved_at: int = 0
 var _wait: int = 0
 var _turned_away: int = 0
 
@@ -34,8 +43,16 @@ func heard(told_code: String, told_key: int) -> void:
 	code = told_code
 	key = told_key
 	heard_at = _now()
-	if not keeps_file:
+	_unsaved = true
+	save()
+
+
+## The file is written, if it is behind and was not written just now.
+func save() -> void:
+	if not _unsaved or not keeps_file or absi(_now() - _saved_at) < WRITE_EVERY_S:
 		return
+	_unsaved = false
+	_saved_at = _now()
 	var out: FileAccess = FileAccess.open("user://online_back.txt", FileAccess.WRITE)
 	if out != null:
 		out.store_string("%s\n%s\n%d\n%d\n" % [VERSION, code, key, heard_at])
@@ -54,6 +71,8 @@ func remember() -> void:
 	code = lines[1]
 	key = lines[2].to_int()
 	heard_at = lines[3].to_int()
+	if not is_possible():
+		forget()
 
 
 ## Whether the code may still work.
@@ -61,11 +80,27 @@ func is_possible() -> bool:
 	return code != "" and _now() - heard_at >= 0 and _now() - heard_at < GOOD_S
 
 
+## What this machine says of itself as it comes in by `room_code` (0: nothing, it was nowhere).
+func proof_for(room_code: String) -> int:
+	return proof(key, room_code) if key != 0 and is_possible() else 0
+
+
+## What machine number `its_key` says of itself as it comes in by `room_code`: never 0.
+static func proof(its_key: int, room_code: String) -> int:
+	var secret := PackedByteArray()
+	secret.resize(8)
+	secret.encode_s64(0, its_key)
+	var made: int = Crypto.new().hmac_digest(HashingContext.HASH_SHA256, secret, room_code.to_utf8_buffer()).decode_s64(0)
+	return made if made != 0 else 1
+
+
 ## Nothing to come back to: it left by choice, or the host did.
 func forget() -> void:
 	code = ""
 	key = 0
 	is_on = false
+	_unsaved = false
+	_saved_at = 0
 	if keeps_file and FileAccess.file_exists("user://online_back.txt"):
 		DirAccess.remove_absolute("user://online_back.txt")
 

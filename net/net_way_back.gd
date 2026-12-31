@@ -6,7 +6,8 @@ extends RefCounted
 ## left open until the server closes it. So a machine lost at any moment has a code that works for minutes more. The room
 ## the players see (their "Online") serves as well while it is young: then none is opened beside it.
 ##
-## Each machine has a number of its own (`new_key`), which it says when it comes back: what it had is remembered by it.
+## Each machine has a number of its own (`new_key`), which it proves when it comes back (`NetReturn.proof`): what it had
+## is remembered by it, for as long as a code it was told can work, and each seat until another machine's player has it.
 ## Whoever comes through a room of here must know such a number (`next_link`'s, `NetPlay`).
 ##
 ##     way_back.joined(guest.key)                  # a machine is in the run
@@ -18,6 +19,8 @@ extends RefCounted
 const RENEW_LEFT_S: int = 8 * 60
 ## Physics steps until another try after a room could not be opened.
 const AGAIN_STEPS: int = 30 * 60
+
+const TickScript := preload("res://core/sim/tick.gd")
 
 
 class Room:
@@ -31,6 +34,9 @@ class Machine:
 	var here: bool = true
 	## By player of the machine, the seat it had last (-1: none).
 	var had: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
+	## Away: the code it was told last, and the steps it is still waited for.
+	var told: String = ""
+	var waits: int = 0
 
 
 ## The code the friends' machines are to know ("": none yet).
@@ -40,6 +46,8 @@ var maker: Callable = Callable()
 var _rooms: Array[Room] = []
 var _machines: Dictionary[int, Machine] = {}
 var _wait: int = 0
+## The code of the room the last `next_link` came through.
+var came_by: String = ""
 
 
 func _init(room_maker: Callable) -> void:
@@ -58,16 +66,42 @@ func knows(key: int) -> bool:
 	return _machines.has(key)
 
 
+## The number of the machine that says `proof` as it comes in by `room_code` (0: nobody known).
+func key_of(proof: int, room_code: String) -> int:
+	for key in _machines:
+		if NetReturn.proof(key, room_code) == proof:
+			return key
+	return 0
+
+
 func joined(key: int) -> void:
 	var machine: Machine = _machines.get_or_add(key, Machine.new())
 	machine.here = true
 
 
-## Its link was lost; its players had the seats `had`. It may come back.
-func lost(key: int, had: PackedInt32Array) -> void:
+## Its link was lost; its players had the seats `had`, and `told` is the code it knows. It may come back.
+func lost(key: int, had: PackedInt32Array, told: String) -> void:
 	if _machines.has(key):
-		_machines[key].here = false
-		_machines[key].had = had.duplicate()
+		for seat in had:
+			_taken(seat)
+		var machine: Machine = _machines[key]
+		machine.here = false
+		machine.had = had.duplicate()
+		machine.told = told
+		machine.waits = TickScript.at_rate(NetReturn.GOOD_S * 60)
+
+
+## Another machine's player had seat `seat` since: whoever is away longer has no claim to it any more.
+func _taken(seat: int) -> void:
+	for machine: Machine in _machines.values():
+		var local: int = machine.had.find(seat) if not machine.here and seat >= 0 else -1
+		if local >= 0:
+			machine.had[local] = -1
+
+
+## Whether a machine that is away knows no other code than `room_code`.
+func needs(room_code: String) -> bool:
+	return _machines.values().any(func(machine: Machine) -> bool: return not machine.here and machine.told == room_code)
 
 
 ## It left by choice: nothing is kept for it.
@@ -104,6 +138,11 @@ func keep_room(handshake: NetHandshake, its_code: String) -> void:
 ## A physics step. `shown`: the room the players see (null: none).
 func step(shown: NetHandshake) -> void:
 	_wait = maxi(0, _wait - 1)
+	for key: int in _machines.keys():
+		if not _machines[key].here:
+			_machines[key].waits -= 1
+			if _machines[key].waits <= 0:
+				_machines.erase(key)
 	var left_s: int = -1
 	var making: bool = shown != null and shown.code() == ""
 	var best: String = ""
@@ -146,6 +185,7 @@ func next_link() -> NetLink:
 	for room in _rooms:
 		var link: NetLink = room.handshake.next_link()
 		if link != null:
+			came_by = room.code
 			return link
 	return null
 

@@ -160,7 +160,7 @@ var restorer: Callable = Callable()
 var left_over: bool = false
 ## Called as the run joined is about to take the place of what this machine plays (invalid: nothing is to be done).
 var make_way: Callable = Callable()
-## This machine's number at this host from before (0: it was never here), said first of all.
+## The proof of this machine's number at this host from before (`NetReturn.proof`; 0: it was never here), said first of all.
 var again: int = 0
 ## How it comes back when the link is lost, as the host said last: its number, a room's code ("": it said none).
 var back_key: int = 0

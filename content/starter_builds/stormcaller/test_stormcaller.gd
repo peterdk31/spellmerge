@@ -40,8 +40,9 @@ func test_a_new_save_starts_with_it_and_its_totem_rises_by_the_foe_and_strikes_i
 			totem = entities.call(&"body_of_kind", &"totem", wizard.id) as Actor
 			if totem != null:
 				check(totem.place().distance_to(dummy.place()) < totem.place().distance_to(wizard.place()), "it rises by the foe, not by its wizard")
+				hits[0] = 0
 	check(totem != null, "a totem rises where the bolt strikes")
-	check(hits[0] >= 3, "and strikes on by itself: %d hits of one press" % hits[0])
+	check(hits[0] >= 3, "and strikes on by itself: %d hits after the bolt's" % hits[0])
 	frames.call(&"set_source", 0, null)
 	frames.call(&"hold_meta", null)
 	flow.stop_run()

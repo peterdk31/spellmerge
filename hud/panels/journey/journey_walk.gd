@@ -109,6 +109,14 @@ func is_done() -> bool:
 	return _time >= length()
 
 
+## What of the picture moves now: the party on its way, all of it as it draws back, or but its small life.
+func picture() -> TreeLater.Picture:
+	var after: float = _time - LOOK_TIME - _walk_time
+	if is_done() or not _walks or after >= BACK_AFTER + BACK_TIME:
+		return TreeLater.Picture.STANDS
+	return TreeLater.Picture.SWEEPS if after >= BACK_AFTER else TreeLater.Picture.MOVES
+
+
 func is_hurried() -> bool:
 	return _rate > 1.0
 

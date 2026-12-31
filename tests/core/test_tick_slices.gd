@@ -72,6 +72,42 @@ func test_an_added_slice_comes_next() -> void:
 	check_equal(order, ["now"] as Array[String], "no slice under way: at once")
 
 
+## What a slice that is asked again adds comes before it is.
+func test_a_slice_asked_again_waits_for_what_it_added() -> void:
+	var order: Array[String] = []
+	var add: Callable = func(what: String) -> void: order.append(what)
+	var twice: Callable = func() -> bool:
+		order.append("asked")
+		TreeLater.add_slice(add.bind("added %d" % order.size()))
+		return order.size() < 3
+	TreeLater.do_slices([twice, add.bind("last")] as Array[Callable])
+	check_equal(order, ["asked", "added 1", "asked", "added 3", "last"] as Array[String], "in order")
+
+
+## A picture over the work (`TreeLater.Picture`): moving, it holds back what is heavy; all of it moving, everything;
+## and nothing where the work is waited for at once.
+func test_the_work_gives_way_to_the_picture_over_it() -> void:
+	var order: Array[String] = []
+	var say: Callable = func(what: String) -> void: order.append(what)
+	var work := TreeLater.Sliced.new()
+	work.slices = [say.bind("light"), TreeLater.heavy(say.bind("heavy")), say.bind("after")] as Array[Callable]
+	TreeLater.slice_over = func() -> bool: return false
+	TreeLater.picture = TreeLater.Picture.SWEEPS
+	check(not work.do_some(true) and order.is_empty(), "swept: nothing is done")
+	TreeLater.picture = TreeLater.Picture.MOVES
+	check(not work.do_some(true), "moving: not all")
+	check_equal(order, ["light"] as Array[String], "but what is light")
+	TreeLater.picture = TreeLater.Picture.STANDS
+	check(work.do_some(true), "standing: the rest")
+	check_equal(order, ["light", "heavy", "after"] as Array[String], "in order")
+	TreeLater.picture = TreeLater.Picture.SWEEPS
+	TreeLater.slice_over = Callable()
+	work.slices = [TreeLater.heavy(say.bind("at once"))] as Array[Callable]
+	work._at = 0
+	check(work.do_some(true) and order.back() == "at once", "waited for whole, it waits for no picture")
+	TreeLater.picture = TreeLater.Picture.STANDS
+
+
 const IN_ORDER: Array[String] = ["first", "again", "again", "added", "steps go on"]
 
 

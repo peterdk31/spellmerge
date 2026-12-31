@@ -556,6 +556,7 @@ func _saved_run_of(slot: int) -> SavedRun:
 		push_warning("Main menu: the saved run cannot go on: %s" % told.problem)
 		return null
 	_continuing = checkpoint
+	events.saved_run_foreseen.emit(told.run_id)
 	return told
 
 
@@ -584,7 +585,9 @@ func _on_party_closed() -> void:
 		_show_lines()
 		_on_cancel_pressed()
 		return
-	_continuing = null
+	if _continuing != null:
+		_continuing = null
+		events.saved_run_foreseen.emit(&"")
 	events.save_slot_chosen.emit(SaveSlots.NONE)
 	_open_picker(PICK_PLAY, PLAY_TITLE)
 

@@ -5,7 +5,7 @@ extends RefCounted
 ## screen, finds it made. Told anew whenever what the run will be changes, and as the party departs
 ## (`run_foreseen`, Flow's; the hub's meta, Progression's: gameplay/run/run.gd).
 ##
-## It changes no result: a world is a pure function of what it is made from (`WorldGenerator.generate`),
+## It changes no result: a world is a pure function of what it is made from (`WorldGenerator.generate`, `ChamberGenerator.generate`),
 ## and it is taken only for a run of the very same (`take`, `Job.is_for`: the run's id, seed, players,
 ## unlocks and meta); for any other, or where none was made ahead, Run makes it at the run's start as
 ## ever. So every machine, replay and snapshot plays the same world, made ahead there or not.
@@ -20,10 +20,11 @@ extends RefCounted
 const DERIVED: Array[StringName] = [&"_task", &"_job", &"_next", &"_working", &"_lock"]
 
 
-## A world to make: what it is made from (its sim: the seed, unlocks and meta), and the world made.
+## A run's map to make: what it is made from (its sim: the seed, unlocks and meta), and the world made, or a chamber
+## run's one map (docs/milestones/chamber-runs.md).
 class Job:
 	extends RefCounted
-	const DERIVED: Array[StringName] = [&"run_id", &"played", &"content", &"shapes", &"sim", &"players", &"made"]
+	const DERIVED: Array[StringName] = [&"run_id", &"played", &"content", &"shapes", &"sim", &"players", &"world", &"chambers"]
 
 	var run_id: StringName = &""
 	var played: RunDefinition = null
@@ -31,14 +32,18 @@ class Job:
 	var shapes: Dictionary = {}
 	var sim: SimApart = null
 	var players: int = 0
-	var made: WorldMap = null
+	var world: WorldMap = null
+	var chambers: ChamberMap = null
 
 	## Whether a run `id` of `of`'s seed, unlocks and meta for `count` players is what this one is made for.
 	func is_for(id: StringName, of: Sim, count: int) -> bool:
 		return id == run_id and count == players and of.run_seed == sim.run_seed and of.unlocks.equals(sim.unlocks) and of.meta.equals(sim.meta)
 
 	func make() -> void:
-		made = WorldGenerator.generate(played, content, shapes, sim, players)
+		if played.is_chambers():
+			chambers = ChamberGenerator.generate(played, content, shapes, sim, players)
+		else:
+			world = WorldGenerator.generate(played, content, shapes, sim, players)
 
 
 ## The worker's task (-1: none), and the world told last (null: none).
@@ -102,15 +107,15 @@ func _work() -> void:
 		job.make()
 
 
-## The world made ahead for run `run_id` of `sim` (its seed, unlocks and meta) for `players` players,
-## waited for if it is still being made; null when none was made of the same. Nothing is kept after it.
-func take(run_id: StringName, sim: Sim, players: int) -> WorldMap:
+## The job done ahead for run `run_id` of `sim` (its seed, unlocks and meta) for `players` players, its `world` or
+## `chambers` made, waited for if it is still being made; null when none was made of the same. Nothing is kept after it.
+func take(run_id: StringName, sim: Sim, players: int) -> Job:
 	if not holds(run_id, sim, players):
 		return null
 	_close()
-	var made: WorldMap = _job.made
+	var done: Job = _job
 	_job = null
-	return made
+	return done
 
 
 ## True while a world is made or being made for a run that has not begun (tests).

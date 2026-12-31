@@ -120,6 +120,8 @@ static var _engine_at_tuned: int = 0
 const PRIORITY: int = -1000
 ## How long the main thread goes on with work in slices before it draws a frame (`_settle_a_slice`).
 const SLICE_USEC: int = 20000
+## The same while a picture moves over that work (`TreeLater.Picture`): the frame is the picture's.
+const MOVING_SLICE_USEC: int = 3000
 ## The step of the actors' bodies, the Tick's own.
 const BODIES: StringName = &"bodies"
 ## The written order of the steps (`SimArea.steps`' keys): the services, the bodies, the ground
@@ -672,7 +674,7 @@ func _settle_a_slice() -> bool:
 
 
 func _slice_over() -> bool:
-	return Time.get_ticks_usec() - _slice_since >= SLICE_USEC
+	return Time.get_ticks_usec() - _slice_since >= (MOVING_SLICE_USEC if TreeLater.picture != TreeLater.Picture.STANDS else SLICE_USEC)
 
 
 ## The tree goes on as it was before the first slice, or as asked since (`pause_after_slices`).

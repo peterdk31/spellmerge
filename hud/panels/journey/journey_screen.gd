@@ -47,6 +47,10 @@ var style: JourneyStyle = null
 ## The style of this run (&"": no run's yet).
 var style_id: StringName = &""
 
+## The chamber run that comes next (&"": none, or a run without a journey), and whether it is a new one.
+var _coming_run: StringName = &""
+var _is_new_run: bool = true
+
 var _pictures: JourneyPictures = JourneyPictures.new()
 var _frame: Control = Control.new()
 var _curtain: ColorRect = ColorRect.new()
@@ -107,6 +111,8 @@ func bind(bus: EventsScript, registry: RegistryScript) -> void:
 		seats_here = _screen_seats
 	if events == null:
 		return
+	ViewLater.hear(events.run_foreseen, func(run_id: StringName, _players: int) -> void: _on_foreseen(run_id, true))
+	ViewLater.hear(events.saved_run_foreseen, _on_foreseen.bind(false))
 	ViewLater.hear(events.journey_opened, _on_opened)
 	ViewLater.hear(events.journey_closed, _on_closed)
 	ViewLater.hear(events.world_waiting_changed, _on_world_waiting_changed)
@@ -124,6 +130,24 @@ func is_showing() -> bool:
 func let_go() -> bool:
 	_world_is_ready = true
 	return not _is_start or phase in [Phase.HIDDEN, Phase.DARK, Phase.UP]
+
+
+## Whether a run begins whose journey is to be the first thing seen: the loading screen says nothing before it.
+func is_due() -> bool:
+	return enabled and _coming_run != &""
+
+
+## The pictures of the run that comes next, asked for while the party is still about in the hub or on the start screen, so
+## that they are there as it begins. None come: none are kept. In a run they are that run's.
+func prepare() -> void:
+	if style_id != &"":
+		return
+	if not is_due():
+		_pictures.let_go()
+		return
+	var next: JourneyStyle = JourneyStyles.made(JourneyStyles.coming(settings, _is_new_run))
+	_pictures.want(next.pictures())
+	next.free()
 
 
 ## Somebody pressed A: on with it.
@@ -147,8 +171,9 @@ func put_away() -> void:
 ## Everything away, at once.
 func clear() -> void:
 	_hide()
-	_pictures.let_go()
+	_coming_run = &""
 	style_id = &""
+	prepare()
 
 
 ## The developer menu's: the way from stretch `from` to stretch `to` with `count` staffs, whatever is played.
@@ -168,6 +193,11 @@ func preview(from: int, to: int, count: int) -> void:
 ## `delta` seconds on (the panels', every frame, the tree paused or not).
 func step(delta: float) -> void:
 	_pictures.step()
+	_step_phase(delta)
+	TreeLater.picture = _picture()
+
+
+func _step_phase(delta: float) -> void:
 	if phase == Phase.HIDDEN or bool(is_held.call()):
 		return
 	var gone: float = minf(delta, LONGEST_FRAME)
@@ -204,6 +234,15 @@ func step(delta: float) -> void:
 				_hide()
 
 
+## What moves on the screen as a run begins, so that the world made behind it gives way (`TreeLater.picture`).
+func _picture() -> TreeLater.Picture:
+	if not _is_start or bool(is_held.call()):
+		return TreeLater.Picture.STANDS
+	if phase == Phase.DOWN and _curtain.color.a < 1.0:
+		return TreeLater.Picture.MOVES
+	return walk.picture() if phase == Phase.SHOWN else TreeLater.Picture.STANDS
+
+
 ## The curtain `delta` seconds further down (below 0: up). True once it is there.
 func _draw_curtain(delta: float) -> bool:
 	var drawn: float = clampf(_curtain.color.a + delta / CURTAIN_TIME, 0.0, 1.0)
@@ -211,7 +250,16 @@ func _draw_curtain(delta: float) -> bool:
 	return drawn == (1.0 if delta >= 0.0 else 0.0)
 
 
+func _on_foreseen(run_id: StringName, fresh: bool) -> void:
+	var registry: RegistryScript = _pictures.registry
+	var run := registry.get_resource(&"runs", run_id) as RunDefinition if registry != null and run_id != &"" else null
+	_coming_run = run_id if run != null and run.is_chambers() else &""
+	_is_new_run = fresh
+	prepare()
+
+
 func _on_opened(places: Array[StringName], from: int, to: int, fresh: bool, staffs: Array[StringName]) -> void:
+	_coming_run = &""
 	if _coming_in:
 		# The others' way, begun before this machine was there, or only caught up on: the loading screen stays over it.
 		_unseen = from >= 0 and from != to
@@ -320,13 +368,14 @@ func _hide() -> void:
 	_is_start = false
 	_is_put_away = false
 	if _is_preview and not _was_in_run:
-		_pictures.let_go()
 		style_id = &""
+		prepare()
 	_is_preview = false
 
 
 func _exit_tree() -> void:
 	_drop_picture()
+	TreeLater.picture = TreeLater.Picture.STANDS
 
 
 func _drop_picture() -> void:

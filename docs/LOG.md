@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-31: The way to the next place no longer stutters at a run's start
+
+The owner played it and saw the frames drop as the picture drew back, and a loading bar before it. The world was made in those very frames. It gives way to the picture now, and does nothing at all while the whole of it moves: 3 ms of work a frame there on the web, where it was 28 to 59. The pictures and the run's map are ready before the press, so nothing says "Loading" before them. The first room is there 2 to 3 seconds later on a slow machine, under the picture standing still.
+
 ## 2026-12-29: Polymorph and the black hole keep to their thread
 
 The first time a body was turned into a sheep, the game added a part to it from the wrong thread; the engine refused, and a replay or an online session could part from the game it came from. A body taken under the ground for the first time went the same way. A black hole beside things it can swallow asked the wrong thread where they stand. All are put right. A new test found them: it plays 51 cards in three rooms, several ticks in a row, and compares each run with its recording.

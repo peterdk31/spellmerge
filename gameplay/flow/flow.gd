@@ -1052,7 +1052,8 @@ func _begin_showing(new_world: Node2D, room: RoomBase, parts: Array[Callable], e
 		parts.append(new_world.add_child.bind(children[at]))
 		if ended.is_valid() and at % CHILDREN_A_TELLING == 0:
 			parts.append(_tell_made.bind(at, children.size(), LAY_SHARE, 1.0))
-	parts.append(_begin_in_world.bind(new_world, room))
+	# From here on whole parts of a run's start are longer than a frame: they wait for a picture that moves over them.
+	parts.append(TreeLater.heavy(_begin_in_world.bind(new_world, room)))
 	if mode == MODE_RUN:
 		parts.append(_enter_start_room)
 		parts.append(_place_items)
@@ -1098,7 +1099,8 @@ func _lay_out(into: Node2D, room: RoomBase, sim: Sim) -> void:
 		push_warning("Flow: the room '%s': %s" % [room.id, problem])
 	# Told while its placements and zones are still in it (the cover's fields), before they go.
 	if events != null and layout != null:
-		events.room_built.emit(room.id, EventsScript.FIRST_ROOM, layout)
+		# With what its listeners add (`TreeLater.add_slice`), which reads it whole too.
+		TreeLater.do_slices([events.room_built.emit.bind(room.id, EventsScript.FIRST_ROOM, layout)])
 	RoomPlaces.strip(layout)
 	if projectiles != null:
 		projectiles.set_bounds(Rect2(Vector2.ZERO, _places.size).grow(PROJECTILE_MARGIN))

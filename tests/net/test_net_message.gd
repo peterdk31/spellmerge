@@ -157,7 +157,8 @@ func test_bytes_left_over_are_refused() -> void:
 		check(_message.decode(more) != "", "kind %d with a byte after it" % bytes[0])
 		# The same with the length saying so: the kind's own bytes must use it all.
 		more.encode_u32(1, more.size() - NetMessage.HEAD_BYTES)
-		if bytes[0] != NetMessage.HEADER and bytes[0] != NetMessage.TICK and bytes[0] != NetMessage.FRAME and bytes[0] != NetMessage.STATE:
+		# (Those whose rest another reader takes, and refuses: `Replay`, `InputFrame`, `NetArrival`, `PartyTold`.)
+		if not [NetMessage.HEADER, NetMessage.TICK, NetMessage.FRAME, NetMessage.STATE, NetMessage.PARTY].has(bytes[0]):
 			check(_message.decode(more) != "", "kind %d with a byte too many inside" % bytes[0])
 
 

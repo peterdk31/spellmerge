@@ -62,6 +62,8 @@ var _left: bool = false
 var _hears: bool = false
 var _quiet_s: float = 0.0
 var _unpressed_s: float = 0.0
+## The sticks' ways and triggers held (pad, axis).
+var _pushed: Dictionary[Vector2i, bool] = {}
 
 
 func _init() -> void:
@@ -179,9 +181,20 @@ func _hear_buttons() -> void:
 	(_code if _gone else _alone).grab_focus()
 
 
-## Any press starts the wait anew. (A stick or a trigger presses no button here.)
+## Any press starts the wait anew: a stick pushed or a trigger pulled too, once as it is.
 func _input(event: InputEvent) -> void:
-	if is_open and not _hears and event.is_pressed() and not event.is_echo() and not event is InputEventJoypadMotion:
+	if not is_open or _hears:
+		return
+	var is_new: bool = event.is_pressed() and not event.is_echo()
+	var pushed := event as InputEventJoypadMotion
+	if pushed != null:
+		var axis: Vector2i = Vector2i(pushed.device, pushed.axis)
+		is_new = is_new and not _pushed.has(axis)
+		if event.is_pressed():
+			_pushed[axis] = true
+		else:
+			_pushed.erase(axis)
+	if is_new:
 		_quiet_s = 0.0
 		_unpressed_s = 0.0
 

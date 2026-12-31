@@ -10,7 +10,7 @@ extends RefCounted
 ## | TICK | host | a tick's number and its bytes (`Replay.tick_bytes`), every tick, in order |
 ## | FRAME | client | the host's tick a frame is for, and the frame (`InputFrame` bytes) |
 ## | HASHES | client | a tick, and each area's hash by name (the check, `NetChecks`) |
-## | PARTED | host | a tick whose check failed, and the areas that differ (some of them) |
+## | PARTED | host | a tick whose check failed, a tick to come after which both write their state down, and the areas that differ (some of them) |
 ## | PING, PONG | client, host | a stamp, sent back as it came |
 ## | SEAT_ASK | client | one of its players wants a seat: which of its players (0 to 3), never a device |
 ## | RUN | client | it plays the host's next recording from here: which one (the headers it has taken, a byte: 0 to 255, then round again), so what it sent before is known to be of the one before |
@@ -89,7 +89,8 @@ var body: PackedByteArray = PackedByteArray()
 var size: int = 0
 ## HASHES: each area's hash, by name.
 var hashes: Dictionary[String, int] = {}
-## PARTED: the areas that differ.
+## PARTED: the tick both write their state down after, and the areas that differ.
+var written_after: int = 0
 var names: PackedStringArray = PackedStringArray()
 ## PARTY: the start screen's.
 ## BACK: the machine's number, never 0, and a room's code. AGAIN: its proof.
@@ -145,11 +146,13 @@ static func of_hashes(number: int, area_hashes: Dictionary[String, int]) -> Pack
 	return out
 
 
-## The check of tick `number` failed for `areas` (the first MAX_PARTED of them are named).
-static func of_parted(number: int, areas: PackedStringArray) -> PackedByteArray:
+## The check of tick `number` failed for `areas` (the first MAX_PARTED of them are named); both write their state down
+## after tick `after`.
+static func of_parted(number: int, areas: PackedStringArray, after: int = 0) -> PackedByteArray:
 	var out: PackedByteArray = _start(PARTED, 0)
-	out.resize(HEAD_BYTES + 5)
+	out.resize(HEAD_BYTES + 9)
 	out.encode_u32(HEAD_BYTES, number)
+	out.encode_u32(HEAD_BYTES + 5, after)
 	var count: int = 0
 	for name in areas:
 		if count >= MAX_PARTED:
@@ -448,7 +451,7 @@ func _read_hashes(bytes: PackedByteArray, length: int) -> String:
 
 
 func _read_parted(bytes: PackedByteArray, length: int) -> String:
-	if length < 5:
+	if length < 9:
 		return "a parting of %d bytes" % length
 	var problem: String = _read_tick(bytes)
 	if problem != "":
@@ -456,7 +459,10 @@ func _read_parted(bytes: PackedByteArray, length: int) -> String:
 	var count: int = bytes[HEAD_BYTES + 4]
 	if count > MAX_PARTED:
 		return "%d areas parted" % count
-	var at: int = HEAD_BYTES + 5
+	written_after = bytes.decode_u32(HEAD_BYTES + 5)
+	if written_after > MAX_TICK:
+		return "a state after tick %d" % written_after
+	var at: int = HEAD_BYTES + 9
 	for i in count:
 		var end: int = _name_end(bytes, at)
 		if end < 0:

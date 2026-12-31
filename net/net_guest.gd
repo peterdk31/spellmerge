@@ -57,6 +57,8 @@ const MAX_COMMANDS_WAITING: int = 64
 const FRAME_ROOM: int = InputFrame.MAX_BYTES - 64
 ## The most asks for a seat that wait to be answered (they are answered between ticks).
 const MAX_ASKS_WAITING: int = 16
+## The games parted: how many ticks to come until both write their state down. No machine was sent that tick yet.
+const WRITE_AFTER: int = 30
 const NOBODY: int = NetMessage.NOBODY
 ## The most of what its players do on the start screen that waits to be heard (it is heard each step).
 const MAX_ACTS: int = 32
@@ -70,6 +72,8 @@ var again: int = 0
 var knows_again: Callable = Callable()
 ## Whether it only came in by a room for machines that come back, and whether it left by choice.
 var only_back: bool = false
+## The host's steps it said nothing of that in.
+var unproved: int = 0
 ## The code of the room it came through.
 var room_code: String = ""
 var said_bye: bool = false
@@ -79,6 +83,8 @@ var told_code: String = ""
 var before_seats: Callable = Callable()
 ## By player of the machine, the seat it holds, as it was when the link was lost (-1: none, or left by choice).
 var _held: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
+## By player of the machine: 1 once it had a seat over this link.
+var _sat: PackedByteArray = PackedByteArray([0, 0, 0, 0])
 ## What its players did on the start screen since that was last heard: which of them, what (`PartyTold.Act`), with which wizard.
 var acts: Array[Vector3i] = []
 ## Whether it was sent the start screen.
@@ -376,6 +382,7 @@ func hold(seat: int, local: int) -> void:
 	holders[seat] = local
 	_had[local] = seat
 	_held[local] = seat
+	_sat[local] = 1
 	_moves[local] = 0
 	_freed_at[seat] = -1
 	if seat < sources.size():
@@ -435,6 +442,11 @@ func take_back(seat: int) -> void:
 ## By player of the machine, the seat it had when its link was lost (-1: none).
 func held_seats() -> PackedInt32Array:
 	return _held
+
+
+## Whether its player `local` had a seat over this link.
+func has_sat(local: int) -> bool:
+	return _sat[local] != 0
 
 
 ## It is back: its players get the seats `had` again where they are free.
@@ -645,6 +657,6 @@ func _take_check(message: NetMessage) -> String:
 		return ""
 	stats.mismatches += 1
 	if parted_tick < 0:
-		_part(message.tick, differing)
-		_send(NetMessage.of_parted(message.tick, differing))
+		_part(message.tick, differing, replay.tick_count() + WRITE_AFTER)
+		_send(NetMessage.of_parted(message.tick, differing, written_after))
 	return ""

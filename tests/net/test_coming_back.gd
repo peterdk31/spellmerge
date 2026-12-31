@@ -400,6 +400,36 @@ func test_lost_again_on_the_way_in_it_keeps_its_claim() -> void:
 	check_equal(back.had_by(5), PackedInt32Array([1, 2, -1, -1]), "both")
 
 
+## It came back, its player left by choice, and its link is lost: nothing is kept for it.
+func test_a_player_who_left_has_no_claim_from_before() -> void:
+	_party()
+	var friend: Machine = _machines[1]
+	_drop(friend)
+	_until(func() -> bool: return _is_in(friend), "back")
+	_steps(30)
+	var host: NetHost = _machines[0].play.session as NetHost
+	var guest: NetGuest = host.guests[0]
+	guest.take_back(1)
+	_steps(5)
+	_kept.clear()
+	friend.play.session.link.close()
+	_until(func() -> bool: return not host.guests.has(guest), "lost")
+	check(not _kept.has([1, NetPlayScript.KEEP_TICKS]), "no wizard is kept")
+
+
+## Back, and lost again as it still chooses: its own wizard is kept as before.
+func test_lost_as_it_chooses_again_it_keeps_its_wizard() -> void:
+	_party()
+	var friend: Machine = _machines[1]
+	_drop(friend)
+	_until(func() -> bool: return _is_in(friend), "back")
+	_machines[0].fight.fight.bus.wizard_choice_told.emit(1, [null, null] as Array[KeptWizard])
+	_kept.clear()
+	_drop(friend)
+	_until(func() -> bool: return not _kept.is_empty(), "lost")
+	check(_kept.has([1, NetPlayScript.KEEP_TICKS]), "its wizard from before is kept: %s" % [_kept])
+
+
 ## The game is open twice on one computer, with one file: the second is let in as the first, which stays out.
 func test_a_game_open_twice_does_not_throw_itself_out_for_ever() -> void:
 	_party()
@@ -412,6 +442,11 @@ func test_a_game_open_twice_does_not_throw_itself_out_for_ever() -> void:
 	_steps(300)
 	check(_is_in(second), "it stays")
 	check_equal(first.play.phase, NetPlayScript.ENDED, "and the first does not try again")
+	second.play.way_home.keeps_file = true
+	second.play.way_home._unsaved = false
+	second.play.way_home._saved_at = 0
+	_steps(2)
+	check(FileAccess.file_exists(FILE), "what the first forgot, the second writes down again")
 
 
 ## With as many machines as may be, one that crashed is let in while its old link seems to stand; a stranger is not.
@@ -425,6 +460,13 @@ func test_join_again_into_a_full_party() -> void:
 	stranger.fight.fight.bus.online_join_requested.emit(0, _machines[0].play.code)
 	_steps(120)
 	check(not stranger.play.phase == PLAYING and host.guests.size() == NetHost.GUESTS, "no room for another")
+	# One that says nothing at all holds the place for a few seconds only.
+	var silent: Array[NetLoopback] = NetLoopback.pair()
+	(_table[RoomHandshake.ROOM] as Array[NetLink]).append(silent[0])
+	_steps(60)
+	check_equal(host.guests.size(), NetHost.GUESTS + 1, "it may still say it was here")
+	_steps(NetPlayScript.PROVE_S * 60)
+	check_equal([host.guests.size(), silent[1].is_open()], [NetHost.GUESTS, false], "it said nothing")
 	_machines.erase(stranger)
 	stranger.free_all()
 	var friend: Machine = _machines[1]

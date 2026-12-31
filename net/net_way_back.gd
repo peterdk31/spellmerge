@@ -84,7 +84,7 @@ func lost(key: int, had: PackedInt32Array, told: String) -> void:
 	if _machines.has(key):
 		had = had.duplicate()
 		for seat in had:
-			_taken(seat)
+			_taken(seat, key)
 		var machine: Machine = _machines[key]
 		machine.here = false
 		machine.had = had
@@ -92,12 +92,12 @@ func lost(key: int, had: PackedInt32Array, told: String) -> void:
 		machine.waits = TickScript.at_rate(NetReturn.GOOD_S * 60)
 
 
-## Another machine's player had seat `seat` since: whoever is away longer has no claim to it any more.
-func _taken(seat: int) -> void:
-	for machine: Machine in _machines.values():
-		var local: int = machine.had.find(seat) if not machine.here and seat >= 0 else -1
+## A player of machine `by` had seat `seat` last: no other has a claim to it any more.
+func _taken(seat: int, by: int) -> void:
+	for key in _machines:
+		var local: int = _machines[key].had.find(seat) if key != by and seat >= 0 else -1
 		if local >= 0:
-			machine.had[local] = -1
+			_machines[key].had[local] = -1
 
 
 ## Whether a machine that is away knows no other code than `room_code`.

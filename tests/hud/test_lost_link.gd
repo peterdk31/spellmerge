@@ -176,6 +176,23 @@ func test_what_never_lets_go_keeps_nobody_here() -> void:
 	Input.flush_buffered_events()
 
 
+## One who fights on with the triggers alone.
+func test_a_trigger_pulled_on_and_on_is_a_fights() -> void:
+	var pull := InputEventJoypadMotion.new()
+	pull.device = 3
+	pull.axis = JOY_AXIS_TRIGGER_RIGHT
+	_says(EventsScript.ONLINE_RETURNING)
+	for i in 12:
+		for value: float in [0.9, 0.0]:
+			pull.axis_value = value
+			Input.parse_input_event(pull)
+			Input.flush_buffered_events()
+			_frames(15)
+	check(not _screen._alone.has_focus(), "six seconds of it: the buttons wait")
+	_quiet()
+	check(_screen._alone.has_focus(), "until it stops")
+
+
 ## Behind the loading screen it hears nothing, and nothing at once after.
 func test_nothing_is_pressed_under_the_loading_screen() -> void:
 	_says(EventsScript.ONLINE_RETURNING)

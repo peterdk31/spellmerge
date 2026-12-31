@@ -115,6 +115,8 @@ const LOG_EVERY: int = 600
 const READY_S: int = 90
 ## While its link stands, the code a friend's machine was told last is good; that is noted every so many physics steps.
 const STILL_GOOD_STEPS: int = 60 * 60
+## Seconds in which a machine that may only come back must have proved that it was here.
+const PROVE_S: int = 5
 ## A wizard is kept this long for its player whose machine was lost, in ticks at 60 a second.
 const KEEP_TICKS: int = 60 * 60
 ## The least seconds between two copies of the run for machines that come in.
@@ -195,9 +197,7 @@ var _coming: float = -1.0
 ## Physics steps of the run played.
 var _steps: int = 0
 var _parting_told: bool = false
-## The machines parted: the tick both write their state down after (-1: none). LEAVES_AFTER ticks after the parting, so
-## neither is past it when it hears.
-const LEAVES_AFTER: int = 240
+## The machines parted: the tick both write their state down after (-1: none, or it is written).
 var _leaves_at: int = -1
 ## Physics steps from one copy of the run for a machine that comes in to the next, whoever comes (tests set their own),
 ## and those still to go: the copy is felt by those who play, so a machine that comes and goes cannot ask for it again and again.
@@ -308,7 +308,7 @@ func after_tick() -> void:
 		if _leaves_at >= 0:
 			var tick_now: int = (_replay.tick_count() if _hosting else frames.play_tick()) - 1
 			if tick_now >= _leaves_at:
-				# Past it already (far apart): the two would show different ticks.
+				# Never past it, or the two would show different ticks.
 				if tick_now == _leaves_at:
 					NetLog.leaves(_hosting, tick_now, areas.call())
 				_leaves_at = -1
@@ -443,6 +443,11 @@ func _on_again(guest: NetGuest, proof: int) -> String:
 	return ""
 
 
+## Whether nobody plays wizard `seat`: a player of `guest`'s may sit there, but only to choose.
+func _is_free_of_others(seat: int, guest: NetGuest) -> bool:
+	return not input.is_joined(seat) or (_choosing & (1 << seat) != 0 and guest.held_seats().has(seat))
+
+
 ## The wizards of the seats `had` are their players' alone for `ticks` more (0: anybody's again).
 func _keep_wizards(had: PackedInt32Array, ticks: int) -> void:
 	# A command of a seat of this machine's: no guest's may send it.
@@ -477,13 +482,12 @@ func _on_wizard_choice_told(player: int, wizards: Array[KeptWizard]) -> void:
 
 ## The link of the guest machine `guest` was lost: its players' seats and wizards wait for it.
 func _lose(guest: NetGuest) -> void:
-	var had: PackedInt32Array = guest.held_seats()
+	var had: PackedInt32Array = guest.held_seats().duplicate()
+	var before: PackedInt32Array = way_back.had_by(guest.key)
 	for local in had.size():
-		if had[local] >= 0 and _choosing & (1 << had[local]) != 0:
-			had[local] = -1
-	if had.count(-1) == had.size():
-		# Lost again before its players sat.
-		had = way_back.had_by(guest.key)
+		if (had[local] >= 0 and _choosing & (1 << had[local]) != 0) or not guest.has_sat(local):
+			# Lost before it had its wizard: that is the one from before, unless somebody plays it by now.
+			had[local] = before[local] if before[local] >= 0 and _is_free_of_others(before[local], guest) else -1
 	way_back.lost(guest.key, had, guest.told_code if guest.told_code != "" else guest.room_code)
 	_keep_wizards(had, KEEP_TICKS)
 
@@ -728,10 +732,14 @@ func _step_host() -> void:
 		if _host == null or guest.admitted:
 			continue
 		guest.waited += 1
+		guest.unproved += 1 if guest.only_back and guest.again == 0 else 0
 		if guest.problem != "":
 			_turn_away(guest, _why_closed(guest))
 		elif not guest.link.is_open():
 			_turn_away(guest, NetWhy.new(OnlineWhy.LEFT, "the other player left"))
+		elif guest.unproved >= PROVE_S * 60:
+			# It would hold the place of one that was here.
+			_turn_away(guest, _not_ready("the other machine"))
 		elif _party and not in_game:
 			guest.waited = 0
 			_step_choosing(guest)
@@ -945,7 +953,7 @@ func _step_run() -> void:
 		return
 	if session.parted_at() >= 0 and not _parting_told:
 		_parting_told = true
-		_leaves_at = session.parted_at() + LEAVES_AFTER
+		_leaves_at = session.state_written_after()
 		_tell_parting()
 	var over: bool
 	if _hosting:

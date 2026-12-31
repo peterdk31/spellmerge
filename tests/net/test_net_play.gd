@@ -538,10 +538,10 @@ func test_a_failed_check_is_said_once_and_the_run_saved() -> void:
 		check(host_run.tick_count() > (_host.play.session as NetHost).parted_tick and client_run.tick_count() > 0, "with the ticks up to the parting (%d, %d)" % [host_run.tick_count(), client_run.tick_count()])
 		check_equal(client_run.run_seed, host_run.run_seed, "of the same run")
 	# Both write down the state as it stood after the same tick, so the first value that differs can be read off.
-	_steps(NetPlayScript.LEAVES_AFTER)
+	_steps(60)
 	var host_wrote: PackedStringArray = FileAccess.get_file_as_string("user://net/parted_host.txt").split("\n")
 	var client_wrote: PackedStringArray = FileAccess.get_file_as_string("user://net/parted_client.txt").split("\n")
-	check_equal([host_wrote[0], client_wrote[0]], ["tick %d" % (_host.play.session.parted_at() + NetPlayScript.LEAVES_AFTER), host_wrote[0]], "of one tick")
+	check_equal([host_wrote[0], client_wrote[0]], ["tick %d" % _host.play.session.state_written_after(), host_wrote[0]], "of one tick")
 	var differ: PackedStringArray = []
 	for i in mini(host_wrote.size(), client_wrote.size()):
 		if host_wrote[i] != client_wrote[i]:

@@ -58,8 +58,8 @@ func test_every_kind_comes_back_as_written() -> void:
 	check_equal(_message.decode(NetMessage.of_hashes(59, hashes)), "", "a check")
 	check_equal([_message.kind, _message.tick, _message.hashes], [NetMessage.HASHES, 59, hashes], "its tick and every area's hash")
 	check_equal(_message.decode(NetMessage.of_hashes(59, {} as Dictionary[String, int])), "", "a check of no areas")
-	check_equal(_message.decode(NetMessage.of_parted(59, PackedStringArray(["Combat", "actor 7"]))), "", "a parting")
-	check_equal([_message.kind, _message.tick, _message.names], [NetMessage.PARTED, 59, PackedStringArray(["Combat", "actor 7"])], "its tick and areas")
+	check_equal(_message.decode(NetMessage.of_parted(59, PackedStringArray(["Combat", "actor 7"]), 71)), "", "a parting")
+	check_equal([_message.kind, _message.tick, _message.names, _message.written_after], [NetMessage.PARTED, 59, PackedStringArray(["Combat", "actor 7"]), 71], "its tick and areas, and the tick to come")
 	check_equal(_message.decode(NetMessage.of_ping(0xfffffffe)), "", "a ping")
 	check_equal([_message.kind, _message.stamp], [NetMessage.PING, 0xfffffffe], "its stamp, 32 bits")
 	check_equal(_message.decode(NetMessage.of_pong(77)), "", "a pong")
@@ -274,7 +274,7 @@ func test_numbers_out_of_range_are_refused() -> void:
 	named[named.size() - 1] = 10
 	check(_message.decode(named) != "", "a name with a line break")
 	named = NetMessage.of_parted(1, PackedStringArray(["ab"]))
-	named[NetMessage.HEAD_BYTES + 5] = 0
+	named[NetMessage.HEAD_BYTES + 9] = 0
 	check(_message.decode(named) != "", "an empty name")
 	named = NetMessage.of_parted(1, PackedStringArray(["ab"]))
 	named[NetMessage.HEAD_BYTES + 4] = NetMessage.MAX_PARTED + 1
@@ -284,6 +284,9 @@ func test_numbers_out_of_range_are_refused() -> void:
 	var act: PackedByteArray = NetMessage.of_party_act(1, PartyTold.Act.PICK)
 	act[NetMessage.HEAD_BYTES + 2] = PartyTold.SPOTS
 	check(_message.decode(act) != "", "a wizard past the last")
+	named = NetMessage.of_parted(1, PackedStringArray(["ab"]))
+	named[NetMessage.HEAD_BYTES + 8] = 255
+	check(_message.decode(named) != "", "a tick out of range")
 
 
 ## Random bytes, and valid messages with bytes changed: the decoder answers every one (a problem,

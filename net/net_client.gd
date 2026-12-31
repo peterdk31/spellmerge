@@ -687,7 +687,7 @@ func _take(message: NetMessage) -> String:
 				_count_delay()
 			return ""
 		NetMessage.PARTED:
-			_part(message.tick, message.names)
+			_part(message.tick, message.names, message.written_after)
 			return ""
 		NetMessage.JOIN:
 			if replay != null or _arrival != null:

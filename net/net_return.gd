@@ -47,12 +47,14 @@ func heard(told_code: String, told_key: int) -> void:
 	write_down()
 
 
-## The file is written, if it is behind and was not written just now.
+## The file is written, if it is behind or gone (another game on this computer has the same) and was not looked at just now.
 func write_down() -> void:
-	if not _unsaved or not keeps_file or absi(_now() - _saved_at) < WRITE_EVERY_S:
+	if key == 0 or not keeps_file or absi(_now() - _saved_at) < WRITE_EVERY_S:
+		return
+	_saved_at = _now()
+	if not _unsaved and FileAccess.file_exists("user://online_back.txt"):
 		return
 	_unsaved = false
-	_saved_at = _now()
 	var out: FileAccess = FileAccess.open("user://online_back.txt", FileAccess.WRITE)
 	if out != null:
 		out.store_string("%s\n%s\n%d\n%d\n" % [VERSION, code, key, heard_at])

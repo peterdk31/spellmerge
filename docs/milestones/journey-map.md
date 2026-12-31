@@ -1,6 +1,6 @@
 # The journey map: the way back up to him
 
-**Status (2026-12-31): planned; its first picture goes to the owner before the screen is built.**
+**Status (2026-12-31): built, in two styles the owner tries before one is kept** ("I like 2 and 3. Can we try both out?", then: "Map and painting"). The layout is final: the loop round the shaft.
 
 The owner, 2026-12-31: "We need a "world map" that should display how far along on a chambers run we are. So it should render each biome beautifully on a very good looking map screen that shows when starting the run and after each biome ends. It should have a cool little animation for walking the staffs along to the next biome. The layout should make sense."
 
@@ -26,7 +26,7 @@ One painted world of 1280 x 720 art pixels, a piece of land floating in the void
 
 **From the hub into the Vaults** the party goes by the rune circle: it stands up as light, and lays stones of runes over the void to the lower hall's open arch, one lighting after the other under their hops.
 
-**What the picture settles** (docs/STORY.md leaves it open why the way home first leads down): it does not. The hub is lowest, the Vaults lie over it, and every place after is higher. STORY.md's canon 4 says the circle opens *down* into the crypt, and that the Graveyard is *below* the Vaults and the Shore past it; those lines have to be turned round with this map.
+**What the picture settles:** the hub is lowest, the Vaults lie over it, and every place after is higher. docs/STORY.md's canon 4 said the opposite of the Graveyard and the Shore and was turned round with it.
 
 **One light:** the moon, at the top left. What burns (candles, lanterns, lamps, the window) adds to it and comes alight with its place.
 
@@ -36,12 +36,18 @@ One painted world of 1280 x 720 art pixels, a piece of land floating in the void
 
 **Words:** the place's name as the party comes to it, and nothing else.
 
-## How it is drawn
+## Two styles, one journey
 
-- `tools/journey_art/` (numpy, as `tools/menu_art/`) paints it, with the game's own things redrawn small from their parts (`tools/sprite_rules.py`), so they are this game's.
-- Two pictures of the whole world: `world.png` as the moon has it, `lamps.png` what the lamps add; and `places.png`, quarter size, saying how much of each pixel is which place's, where water is and where mist lies. One shader over one rectangle makes every state of every place out of these three: no layers, no redraw.
-- What lives: the shader's (water, falls, flames' breath, mist, stars) and few sprites of one atlas (flag, gulls, his shadow, those who wait, the staffs).
-- The camera is the picture's place and size: it follows close at twice the size (whole art pixels) and draws back to the whole.
+**One of everything but the look.** The road, the places, who waits and where names stand are `hud/panels/journey/road.json` (`JourneyRoad`), written by `python3 tools/journey_art` from `plan.py`. The party's walk (`JourneyWalk`) moves a plain `JourneyView`: where each staff's foot is, how far each place has woken, how far the road is walked, what of the picture is seen. A **style** (`JourneyStyle`) draws that view and names its sounds. It decides nothing, and neither style knows of the other.
+
+- **The painting** (`painting/`): the world by moonlight, what the lamps add to it and whose each point is, as three pictures; one shader makes every state of every place out of them. The stones of the road turn gold under the staffs, moonlight turns to colour from the gate on, the lamps catch one after another. Alive in it: the sea, the falling things and ribbons in the shaft, his shadow going past the window, pennants, gulls, leaves, a moth.
+- **The wizard's map** (`ink/`): his own map on old paper by a candle. Places ahead are pencilled; as the party comes the quill inks the lines and the colour spreads after it with a wet edge; a red dashed line inks itself behind them.
+
+**Whose turn it is:** a new run takes the next style, a saved run gone on with keeps the last (`JourneyStyles.turn`). It is written in this machine's settings (`journey_style_last`), so two machines in one run may show two styles; nothing of the game reads it. The developer menu (Tools, "Journey") pins one, and shows any way of the run at once with one to four staffs.
+
+**Only the style that shows is loaded** (`JourneyPictures`), on the loader's threads, and let go as the run ends.
+
+**To drop one:** delete its line in `journey_styles.gd` (and its name there), then `hud/panels/journey/<id>/`, `art/journey/<id>/`, `audio/sfx/journey_<id>_*/` and `tools/journey_art/<id>/` with its name in `bake.py`'s STYLES. With one left the turn is always its.
 
 ## When it shows, and what waits for what
 
@@ -54,7 +60,3 @@ One painted world of 1280 x 720 art pixels, a piece of land floating in the void
 ## The walk
 
 Four to six seconds. The party's own staffs, head and colour as they look now, hop along the road from the place won to the next: each its own gait, one lags and hurries after, one looks round, they bump as they stop. As they come in the mist lifts, then the lamps light one after another along the road, then the name.
-
-## Steps
-
-1. This plan. 2. The picture, two states, to the owner. 3. The shader, the living parts and the still. 4. The walk and its sound. 5. When it shows: the loading screen's place, Flow's stop, the command. 6. Tests, measures (the web at 4K), docs, review, one PR.

@@ -15,6 +15,8 @@ var events: EventsScript
 var tick: TickScript
 var registry: Node
 ## What the view was told: [places, from, to, fresh] as it opened, [] as it closed.
+## By seat, the staffs it was last told with.
+var held: Array[StringName] = []
 var told: Array[Array] = []
 
 
@@ -41,7 +43,8 @@ func after_each() -> void:
 	tick.begin_run()
 
 
-func _on_opened(places: Array[StringName], from: int, to: int, fresh: bool) -> void:
+func _on_opened(places: Array[StringName], from: int, to: int, fresh: bool, staffs: Array[StringName]) -> void:
+	held = staffs
 	told.append([places, from, to, fresh])
 
 
@@ -65,6 +68,9 @@ func _start(screens: int = 1, seats: int = 1) -> void:
 		root.get_node("PlayerInput").call(&"add_virtual_device", seat)
 	var fights: Array[RoomFight] = [RoomFight.new(), RoomFight.new(), RoomFight.new()]
 	check(flow.start_biome(0, _map(), fights), "the run begins")
+	# A HUD an earlier run left would say at once that it has shown the way.
+	for screen: Node in root.find_children("Journey", "Control", true, false):
+		screen.set(&"seats_here", func() -> int: return 0)
 	flow.screen_wait.clear(tick.sim)
 	told.clear()
 	tick.run(DT)
@@ -98,6 +104,9 @@ func test_the_game_stops_on_the_way_to_the_next_place_and_any_seat_moves_it_on()
 	check(tick.sim.stopped_for(Sim.JOURNEY), "it stops")
 	check(not tick.sim.stops_picture(), "its picture runs on: the new place is drawn behind it")
 	check_equal(told, [[[&"crypt", &"graveyard"] as Array[StringName], 0, 1, true]] as Array[Array], "told once: from the first place to the second")
+	for seat in 2:
+		check(held[seat] != &"", "with the staff seat %d holds" % seat)
+	check_equal(held[2], &"", "and none where nobody plays")
 	_say(0, 0)
 	_say(3, 1)
 	check(flow.journey.opened, "a word about another place, or of a seat with no wizard, moves nothing")
@@ -172,3 +181,14 @@ func test_a_runs_start_is_told_and_only_with_screens() -> void:
 			check_equal([(opened[0][0] as Array).size(), opened[0][1], opened[0][2], opened[0][3]], [5, JourneyHold.NONE, 0, true], "five places, the first steps into the first")
 		flow.stop_run()
 	flow.run_id_to_play = FlowScript.DEFAULT_RUN_ID
+
+
+func test_each_seat_brings_the_first_staff_in_its_hands() -> void:
+	var brought := PlayerLoadout.new()
+	var bagged: int = 3
+	brought.add_staff(bagged, &"moon", [] as Array[StringName])
+	brought.add_staff(5, &"star", [] as Array[StringName])
+	check(brought.set_hands(PackedInt32Array([PlayerLoadout.NO_STAFF, 5])), "its hands")
+	var party := PartyLoadout.new()
+	party.put(1, brought)
+	check_equal(JourneyHold.staffs_of(party, 3, &"curl"), [&"curl", &"star", &"curl"] as Array[StringName], "the plain one where nothing is brought")

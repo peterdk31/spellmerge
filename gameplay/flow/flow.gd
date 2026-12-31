@@ -582,6 +582,7 @@ func _ready() -> void:
 	boss_intro.events = events
 	screen_wait.events = events
 	journey.events = events
+	journey.staffs_held = func() -> Array[StringName]: return JourneyHold.staffs_of(_party_of(), PLAYER_SLOTS, &"")
 	ending.events = events
 	fallen_boss.events = events
 	last_fight_door.events = events
@@ -973,7 +974,7 @@ func _begin_world(players: Array[int], party: PartyLoadout, parts: Array[Callabl
 			new_world.free()
 			_start_failed(ended)
 			return
-		_tell_journey_start()
+		_tell_journey_start(party)
 		parts.append(_lay_next.bind(ended.is_valid()))
 		parts.append(_begin_biome.bind(new_world))
 	else:
@@ -989,10 +990,12 @@ func _begin_world(players: Array[int], party: PartyLoadout, parts: Array[Callabl
 	parts.append(_begin_showing.bind(new_world, room, parts, ended))
 
 
-## The start's map is made: the view is told where on its journey the party stands, while the world is laid.
-func _tell_journey_start() -> void:
+## The start's map is made: the view is told where on its journey `party` stands, while the world is laid.
+func _tell_journey_start(party: PartyLoadout) -> void:
 	var kept: KeptRun = _kept_run(_resumes) if _resumes != null else null
-	journey.tell_start(biome.map, kept.place if kept != null else 0, kept == null, Sim.found(self))
+	var plain: Array[StaffBase] = staffs_for_mode()
+	var staffs: Array[StringName] = JourneyHold.staffs_of(party, PLAYER_SLOTS, plain[0].id if not plain.is_empty() else &"")
+	journey.tell_start(biome.map, kept.place if kept != null else 0, kept == null, staffs, Sim.found(self))
 
 
 ## The biome's next piece laid (`BiomeWorld.lay_next`), the loading bar told how far it is when `telling`.

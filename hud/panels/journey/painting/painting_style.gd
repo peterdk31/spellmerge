@@ -47,6 +47,8 @@ var _sheet: Texture2D = null
 var _stone_at: PackedVector2Array = PackedVector2Array()
 var _stone_along: PackedFloat32Array = PackedFloat32Array()
 var _stone_of: PackedByteArray = PackedByteArray()
+## How awake each place was shown last.
+var _awake: PackedFloat32Array = PackedFloat32Array()
 ## The stones gold already, and when the last one began to turn (the picture's clock).
 var _gold: int = 0
 var _turned: float = 0.0
@@ -87,6 +89,8 @@ func begin(view: JourneyView) -> void:
 	var world := Sprite2D.new()
 	world.centered = false
 	world.texture = held[WORLD]
+	# The shader keeps the art's pixels sharp itself.
+	world.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	world.material = _world
 	add_child(world)
 	_swirl.shader = RIBBONS
@@ -163,6 +167,9 @@ func show_view(view: JourneyView, _delta: float) -> void:
 
 
 func _show_awake(view: JourneyView) -> void:
+	if view.awake == _awake:
+		return
+	_awake = view.awake.duplicate()
 	var whole: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0])
 	var waking: PackedFloat32Array = whole.duplicate()
 	for at in 5:

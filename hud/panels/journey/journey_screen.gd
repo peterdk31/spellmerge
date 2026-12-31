@@ -25,9 +25,8 @@ const PATIENCE: float = 6.0
 const LONGEST_FRAME: float = 0.05
 const SEATS: int = 4
 
-## The seats that play, a seat's staff, whether the loading screen shows, and whether the pause menu holds it still.
+## The seats that play, whether the loading screen shows, and whether the pause menu holds it still.
 var party: Callable = func() -> Array[int]: return []
-var staff_of: Callable = func(_player: int) -> StaffBase: return null
 var loading_is_up: Callable = func() -> bool: return false
 var is_held: Callable = func() -> bool: return false
 ## The seats this machine's screen speaks for, a bit each (the frames service's; a test's own).
@@ -57,12 +56,16 @@ var _is_preview: bool = false
 ## Whether a run held its pictures as the developer menu asked: they stay then.
 var _was_in_run: bool = false
 var _staffs: Array[JourneyView.Staff] = []
+## By seat, the staff each was last told to hold (its content id).
+var _held: Array[StringName] = [&"", &"", &"", &""]
 var _presses: int = 0
 var _waited: float = 0.0
 ## Whether the new world's looks are still being drawn, and whether the game went on by another machine's word.
 var _settling: bool = false
 ## As a run begins: whether the loading screen has asked to let its world go.
 var _world_is_ready: bool = false
+## Whether a run's world waits for its screens.
+var _world_waits: bool = false
 var _closed: bool = false
 
 
@@ -98,6 +101,7 @@ func bind(bus: EventsScript, registry: RegistryScript) -> void:
 		return
 	ViewLater.hear(events.journey_opened, _on_opened)
 	ViewLater.hear(events.journey_closed, _on_closed)
+	ViewLater.hear(events.world_waiting_changed, _on_world_waiting_changed)
 	ViewLater.hear(events.view_settling_changed, _on_settling_changed)
 	ViewLater.hear(events.run_ended, func(_won: bool) -> void: clear())
 
@@ -135,7 +139,10 @@ func preview(from: int, to: int, count: int) -> void:
 	_was_in_run = style_id != &""
 	_take_style(false)
 	_is_preview = true
-	_staffs = _figures(count)
+	var seats: Array[int] = []
+	for seat in count:
+		seats.append(seat)
+	_staffs = _figures(seats)
 	_open(from, to)
 
 
@@ -148,9 +155,12 @@ func step(delta: float) -> void:
 	match phase:
 		Phase.DOWN:
 			_waited += delta
-			if _draw_curtain(gone) and _pictures.is_ready():
+			if _closed:
+				# The game goes on before anything was seen.
+				phase = Phase.UP
+			elif _draw_curtain(gone) and _pictures.is_ready():
 				_begin()
-			elif _waited > PATIENCE:
+			elif _pictures.has_failed() or _waited > PATIENCE:
 				push_warning("Journey: its pictures did not come.")
 				_leave()
 		Phase.SHOWN:
@@ -181,7 +191,7 @@ func _draw_curtain(delta: float) -> bool:
 	return drawn == (1.0 if delta >= 0.0 else 0.0)
 
 
-func _on_opened(places: Array[StringName], from: int, to: int, fresh: bool) -> void:
+func _on_opened(places: Array[StringName], from: int, to: int, fresh: bool, staffs: Array[StringName]) -> void:
 	if is_showing() and not _is_preview:
 		# Told again after a snapshot.
 		return
@@ -197,7 +207,10 @@ func _on_opened(places: Array[StringName], from: int, to: int, fresh: bool) -> v
 		_is_start = false
 		return
 	_take_style(from < 0)
-	_staffs = _party_figures()
+	for seat in mini(SEATS, staffs.size()):
+		if staffs[seat] != &"":
+			_held[seat] = staffs[seat]
+	_staffs = _figures(party.call())
 	var left: int = JourneyRoad.HUB if from < 0 else road.find(places[from])
 	# (Told late, it only shows where the party stands.)
 	_open(left if fresh and left != JourneyRoad.NONE else stretch, stretch)
@@ -306,6 +319,13 @@ func _on_closed() -> void:
 	_closed = true
 
 
+## A run's world let go while its first steps are still shown: by another machine that was done sooner.
+func _on_world_waiting_changed(waiting: bool) -> void:
+	if _world_waits and not waiting and _is_start:
+		_closed = true
+	_world_waits = waiting
+
+
 func _on_settling_changed(settling: bool) -> void:
 	_settling = settling
 
@@ -326,26 +346,16 @@ func _sound(moment: StringName) -> void:
 		events.ui_sound_requested.emit(id)
 
 
-func _party_figures() -> Array[JourneyView.Staff]:
+## Those of `seats`, each with the staff it holds as far as the screen was told (a plain one else).
+func _figures(seats: Array[int]) -> Array[JourneyView.Staff]:
 	var out: Array[JourneyView.Staff] = []
-	for seat: int in party.call():
-		out.append(_figure(seat, staff_of.call(seat) as StaffBase))
+	for seat: int in seats:
+		var staff := JourneyView.Staff.new()
+		staff.seat = seat
+		if _held[seat] != &"" and _pictures.registry != null:
+			staff.base = _pictures.registry.get_resource(&"wizard", _held[seat]) as StaffBase
+		out.append(staff)
 	return out
-
-
-## `count` staffs to try it with: the party's own, and plain ones for the seats nobody plays.
-func _figures(count: int) -> Array[JourneyView.Staff]:
-	var out: Array[JourneyView.Staff] = []
-	for seat in count:
-		out.append(_figure(seat, staff_of.call(seat) as StaffBase))
-	return out
-
-
-static func _figure(seat: int, base: StaffBase) -> JourneyView.Staff:
-	var staff := JourneyView.Staff.new()
-	staff.seat = seat
-	staff.base = base
-	return staff
 
 
 func _screen_seats() -> int:

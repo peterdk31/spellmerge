@@ -215,7 +215,7 @@ func test_every_style_draws_every_way() -> void:
 
 func test_between_two_places_it_shows_the_way_and_then_says_so() -> void:
 	_made()
-	_bus.journey_opened.emit(_run_places(), 1, 2, true)
+	_bus.journey_opened.emit(_run_places(), 1, 2, true, [] as Array[StringName])
 	check(_screen.is_showing(), "it shows")
 	_step_until(_in_phase(JourneyScreen.Phase.SHOWN))
 	check_equal(_screen.view.staffs.size(), 2, "the party's staffs, one a player")
@@ -232,7 +232,7 @@ func test_between_two_places_it_shows_the_way_and_then_says_so() -> void:
 
 func test_a_press_hurries_it_and_a_second_ends_it() -> void:
 	_made()
-	_bus.journey_opened.emit(_run_places(), 0, 1, true)
+	_bus.journey_opened.emit(_run_places(), 0, 1, true, [] as Array[StringName])
 	_screen.press()
 	_step_until(_in_phase(JourneyScreen.Phase.SHOWN))
 	_screen.press()
@@ -244,7 +244,7 @@ func test_a_press_hurries_it_and_a_second_ends_it() -> void:
 
 func test_another_machine_s_word_takes_it_away_unsaid() -> void:
 	_made()
-	_bus.journey_opened.emit(_run_places(), 0, 1, true)
+	_bus.journey_opened.emit(_run_places(), 0, 1, true, [] as Array[StringName])
 	_step_until(_in_phase(JourneyScreen.Phase.SHOWN))
 	_bus.journey_closed.emit()
 	_step_until(_in_phase(JourneyScreen.Phase.HIDDEN))
@@ -254,7 +254,7 @@ func test_another_machine_s_word_takes_it_away_unsaid() -> void:
 func test_a_run_s_world_waits_behind_the_first_walk() -> void:
 	_made()
 	_loading_up = true
-	_bus.journey_opened.emit(_run_places(), -1, 0, true)
+	_bus.journey_opened.emit(_run_places(), -1, 0, true, [] as Array[StringName])
 	_step_until(_in_phase(JourneyScreen.Phase.SHOWN))
 	check(not _screen.let_go(), "the world made, it waits for the walk")
 	_step_until(func() -> bool: return _screen.phase == JourneyScreen.Phase.DARK or _screen.let_go())
@@ -266,10 +266,49 @@ func test_a_run_s_world_waits_behind_the_first_walk() -> void:
 	_step_until(_in_phase(JourneyScreen.Phase.HIDDEN))
 
 
+func test_a_run_s_start_shows_the_staffs_the_party_brings() -> void:
+	_made()
+	_bus.journey_opened.emit(_run_places(), -1, 0, true, [&"star", &"", &"moon", &""] as Array[StringName])
+	_step_until(_in_phase(JourneyScreen.Phase.SHOWN))
+	var heads: Array[StringName] = []
+	for staff in _screen.view.staffs:
+		heads.append(staff.base.id if staff.base != null else &"")
+	check_equal(heads, [&"star", &"moon"] as Array[StringName], "each its own, though no wizard stands yet")
+
+
+func test_a_run_let_go_by_another_machine_does_not_stay_under_the_picture() -> void:
+	_made()
+	_loading_up = true
+	_bus.journey_opened.emit(_run_places(), -1, 0, true, [] as Array[StringName])
+	_bus.world_waiting_changed.emit(false)
+	_bus.world_waiting_changed.emit(true)
+	_step_until(_in_phase(JourneyScreen.Phase.SHOWN))
+	_screen.step(FRAME)
+	check_equal(_screen.phase, JourneyScreen.Phase.SHOWN, "it shows while the world waits")
+	_bus.world_waiting_changed.emit(false)
+	_loading_up = false
+	var frames: int = _step_until(_in_phase(JourneyScreen.Phase.HIDDEN))
+	check(frames < 60, "gone at once (%d frames)" % frames)
+
+
+func test_a_picture_that_cannot_be_had_is_asked_for_once() -> void:
+	var pictures := JourneyPictures.new()
+	pictures.registry = root.get_node("Registry") as RegistryScript
+	pictures.want(["res://art/journey/none.png"] as Array[String])
+	for frame in LONG:
+		pictures.step()
+		if pictures.has_failed():
+			break
+		OS.delay_msec(1)
+	check(pictures.has_failed() and not pictures.is_ready(), "it is known not to come")
+	pictures.step()
+	check(pictures.has_failed(), "and not asked for again")
+
+
 func test_the_picture_lives_on_while_a_run_s_world_is_made() -> void:
 	_made()
 	_loading_up = true
-	_bus.journey_opened.emit(_run_places(), -1, 0, true)
+	_bus.journey_opened.emit(_run_places(), -1, 0, true, [] as Array[StringName])
 	for frame in LONG:
 		_screen.step(FRAME)
 	check_equal(_screen.phase, JourneyScreen.Phase.SHOWN, "the walk done, the picture still stands")
@@ -299,7 +338,7 @@ func test_the_loading_screen_keeps_its_world_until_it_may_go() -> void:
 
 func test_a_place_the_picture_does_not_know_holds_nobody_up() -> void:
 	_made()
-	_bus.journey_opened.emit([&"crypt", &"moon"] as Array[StringName], 0, 1, true)
+	_bus.journey_opened.emit([&"crypt", &"moon"] as Array[StringName], 0, 1, true, [] as Array[StringName])
 	check(not _screen.is_showing(), "nothing shows")
 	check_equal(_walked.size(), 2, "and the game is told to go on")
 
@@ -307,9 +346,9 @@ func test_a_place_the_picture_does_not_know_holds_nobody_up() -> void:
 func test_where_nobody_looks_it_never_shows() -> void:
 	_made()
 	_screen.enabled = false
-	_bus.journey_opened.emit(_run_places(), -1, 0, true)
+	_bus.journey_opened.emit(_run_places(), -1, 0, true, [] as Array[StringName])
 	check(not _screen.is_showing() and _screen.let_go(), "a run's start is let go at once")
-	_bus.journey_opened.emit(_run_places(), 0, 1, true)
+	_bus.journey_opened.emit(_run_places(), 0, 1, true, [] as Array[StringName])
 	check(not _screen.is_showing(), "and so is the next place")
 	check_equal(_walked.size(), 2, "said at once")
 

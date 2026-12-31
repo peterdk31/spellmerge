@@ -6,10 +6,7 @@ extends "res://tests/support/screenshot.gd"
 const EventsScript := preload("res://core/events/events.gd")
 
 const PATH: String = "user://film_journey_settings.cfg"
-const HEADS: Array[StaffBase] = [
-	preload("res://content/wizard/staffs/curl/curl.tres"), preload("res://content/wizard/staffs/star/star.tres"),
-	preload("res://content/wizard/staffs/moon/moon.tres"), preload("res://content/wizard/staffs/crystal/crystal.tres"),
-]
+const HEADS: Array[StringName] = [&"curl", &"star", &"moon", &"crystal"]
 ## Frames of the dark before it and after it.
 const LEAD: int = 20
 
@@ -44,7 +41,6 @@ func take() -> void:
 	var party: Array[int] = []
 	party.assign(range(int(asked["party"])))
 	screen.party = func() -> Array[int]: return party
-	screen.staff_of = func(seat: int) -> StaffBase: return HEADS[seat]
 	layer.add_child(screen)
 	screen.bind(own, registry)
 	PictureGrid.keep_fitted(layer)
@@ -55,7 +51,7 @@ func take() -> void:
 		await process_frame
 	own.journey_walked_requested.connect(func(_seat: int, _place: int) -> void: own.journey_closed.emit())
 	screen.seats_here = func() -> int: return 1
-	own.journey_opened.emit(places, int(asked["from"]), int(asked["to"]), true)
+	own.journey_opened.emit(places, int(asked["from"]), int(asked["to"]), true, HEADS)
 	while screen.is_showing():
 		await process_frame
 		screen.step(1.0 / 60.0)

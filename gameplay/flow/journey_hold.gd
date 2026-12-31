@@ -22,10 +22,12 @@ const NONE: int = -1
 ## Ticks (at 60 a second; `Tick.at_rate`) it stands at most: twenty seconds, past any walk.
 const MOST: int = 1200
 
-## Not state: the bus (set by Flow).
-const DERIVED: Array[StringName] = [&"events"]
+## Not state: the bus and the question which staffs the party holds (set by Flow).
+const DERIVED: Array[StringName] = [&"events", &"staffs_held"]
 
 var events: EventsScript = null
+## The staffs in the party's hands now, as `staffs_of` gives them: for the view alone.
+var staffs_held: Callable = func() -> Array[StringName]: return []
 ## True while it is open (the game stands stopped for `Sim.JOURNEY`).
 var opened: bool = false
 ## The run's places in their order, by biome id, and the places the party left and came to.
@@ -59,10 +61,27 @@ func begin(map: BiomeMap, left: int, room: int, game: Sim) -> bool:
 	return true
 
 
-## A chamber run of `map` begins in place `place` (`fresh`: a new run, its first steps; else a saved one goes on).
-func tell_start(map: BiomeMap, place: int, fresh: bool, game: Sim) -> void:
+## A chamber run of `map` begins in place `place` (`fresh`: a new run, its first steps; else a saved one goes on), each
+## seat bringing the staff of `staffs` (`staffs_of`).
+func tell_start(map: BiomeMap, place: int, fresh: bool, staffs: Array[StringName], game: Sim) -> void:
 	if events != null and game != null and game.rules.screen_waits != 0 and map is ChamberMap:
-		events.journey_opened.emit(places_of(map), NONE if fresh else place, place, true)
+		events.journey_opened.emit(places_of(map), NONE if fresh else place, place, true, staffs)
+
+
+## By seat, the first staff in hand of its loadout in `party`, else `plain` (at a run's start, what a seat that brings
+## nothing is given).
+static func staffs_of(party: PartyLoadout, seats: int, plain: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for seat in seats:
+		var brought: PlayerLoadout = party.of(seat) if party != null else null
+		var staff: StringName = plain
+		if brought != null:
+			for number: int in brought.hands():
+				if number != PlayerLoadout.NO_STAFF:
+					staff = brought.staff_id(number)
+					break
+		out.append(staff)
+	return out
 
 
 ## Seat `seat`'s machine has shown the way to place `place` (`wizards`: the seats with one, a bit each). True
@@ -109,4 +128,4 @@ func rebuild_derived() -> void:
 
 func _tell(fresh: bool) -> void:
 	if events != null:
-		events.journey_opened.emit(places.duplicate(), from, to, fresh)
+		events.journey_opened.emit(places.duplicate(), from, to, fresh, staffs_held.call())

@@ -25,7 +25,10 @@ const FOOT: float = 2.0
 
 var staff: JourneyView.Staff = null
 
-var _drawn: Array = []
+## What it is drawn as now.
+var _base: StaffBase = null
+var _look: Vector2i = Vector2i.ZERO
+var _is_shut: bool = false
 
 
 ## Drawn as `of` stands now.
@@ -33,9 +36,11 @@ func wear(of: JourneyView.Staff) -> void:
 	staff = of
 	position = Vector2(of.foot.x, of.foot.y - of.lift).round()
 	transform = Transform2D(of.lean, Vector2(1.0 + of.squash * 0.5, 1.0 - of.squash), 0.0, position)
-	var now: Array = [of.base, of.look, of.lids > 0.5]
-	if now != _drawn:
-		_drawn = now
+	var shut: bool = of.lids > 0.5
+	if of.base != _base or of.look != _look or shut != _is_shut:
+		_base = of.base
+		_look = of.look
+		_is_shut = shut
 		queue_redraw()
 
 

@@ -275,8 +275,9 @@ signal world_waiting_changed(waiting: bool)
 ## Sender: flow (`JourneyHold`, docs/milestones/journey-map.md). A chamber run's party is on its way from place
 ## `from` to place `to` of `places` (the run's, by biome id, in order; -1 as `from`: a new run's first steps; the
 ## same as `to`: a saved run gone on with). `fresh` false: told again after a restore. Sent as the game stops for it,
-## and at a run's start, whose world waits for its screens anyway. Heard by hud (the journey). View only.
-signal journey_opened(places: Array[StringName], from: int, to: int, fresh: bool)
+## and at a run's start, whose world waits for its screens anyway. `staffs`: by seat, the staff each has in hand (its
+## content id; `&""`: none, or nobody there), at a run's start the one it brings. Heard by hud (the journey). View only.
+signal journey_opened(places: Array[StringName], from: int, to: int, fresh: bool, staffs: Array[StringName])
 ## Sender: flow (`JourneyHold`). The game goes on; sent after a restore too when none is open. Heard by hud. View only.
 signal journey_closed()
 ## Sender: hud. The "30 ticks a second (experimental)" switch in the pause menu (Settings, Gameplay; the owner's trial of 2026-12-14) flipped: whether the runs that start from now on play the simulation at 30 ticks a second in place of 60 (`SimRateSetting` in core/settings). Heard by core/sim (the frames service), which keeps it for the next runs (`SessionRules.machine().sim_rate`; the saved choice and `--sim-rate=N` are read at the game's start, `SessionRules.take_saved`). Never a run playing's: the rate changes only at a run's start.

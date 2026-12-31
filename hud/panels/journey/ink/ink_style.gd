@@ -58,6 +58,8 @@ var _quill: QuillScript = null
 var _shadows: Node2D = null
 var _motes: Node2D = null
 var _moth: Node2D = null
+## Those that move by the picture's clock.
+var _clocked: Array[ShaderMaterial] = []
 var _awake: PackedFloat32Array = PackedFloat32Array()
 
 
@@ -81,6 +83,7 @@ func ground() -> Color:
 
 func begin(view: JourneyView) -> void:
 	_view = view
+	_clocked = [_sheet, _light, _flame, _ribbons]
 	_parts = PartsScript.new(held[PARTS])
 	_lay_sheet()
 	_lay_shaft()
@@ -103,7 +106,7 @@ func begin(view: JourneyView) -> void:
 
 
 func show_view(view: JourneyView, delta: float) -> void:
-	for material_of: ShaderMaterial in [_sheet, _light, _flame, _ribbons]:
+	for material_of in _clocked:
 		material_of.set_shader_parameter(&"clock", view.time)
 	if view.awake != _awake:
 		_awake = view.awake.duplicate()

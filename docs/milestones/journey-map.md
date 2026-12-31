@@ -60,3 +60,19 @@ One painted world of 1280 x 720 art pixels, a piece of land floating in the void
 ## The walk
 
 Four to six seconds. The party's own staffs, head and colour as they look now, hop along the road from the place won to the next: each its own gait, one lags and hurries after, one looks round, they bump as they stop. As they come in the mist lifts, then the lamps light one after another along the road, then the name.
+
+## What it costs
+
+Measured on the web build in Chrome on a 4-core cloud machine without a GPU (2026-12-31, four staffs, the way from the shore to the gardens, two builds, two or three showings each after the first), the draws counted and not made, as `tools/web_budget.py` does:
+
+| | The painting | The wizard's map |
+| --- | --- | --- |
+| The main thread a frame, the engine with it (median, 95th percentile) | 5 to 7 ms, 6 to 10 ms | 5 to 6 ms, 5 to 8 ms |
+| Draw calls a frame | 36 | 45 |
+| Video memory while a run holds it | 8 MB | 11 MB |
+| Download: pictures, sounds | 0.5 MB, 0.13 MB | 0.75 MB, 0.13 MB |
+| Until its pictures are there, from asking (the first one of a session, then) | 0.35 s | 0.47 s |
+
+The game's picture is 1280 x 720 whatever the screen, so a 4K window costs these shaders no more. **Not measured:** the drawing itself on a real graphics card.
+
+Whose staffs are drawn: Flow says them with `journey_opened` (each seat's first in hand), so the picture shows the party's own at a run's start too, where no wizard stands yet.

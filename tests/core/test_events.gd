@@ -315,7 +315,7 @@ const EVENTS: Dictionary = {
 	&"view_settling_changed": [["settling", TYPE_BOOL]],
 	&"view_settle_progressed": [["done", TYPE_INT], ["total", TYPE_INT]],
 	&"world_waiting_changed": [["waiting", TYPE_BOOL]],
-	&"journey_opened": [["places", TYPE_ARRAY], ["from", TYPE_INT], ["to", TYPE_INT], ["fresh", TYPE_BOOL]],
+	&"journey_opened": [["places", TYPE_ARRAY], ["from", TYPE_INT], ["to", TYPE_INT], ["fresh", TYPE_BOOL], ["staffs", TYPE_ARRAY]],
 	&"journey_closed": [],
 	&"start_stone_changed": [["standing", TYPE_INT], ["wizards", TYPE_INT], ["lit", TYPE_BOOL]],
 	&"start_stone_placed": [["standing", TYPE_BOOL], ["at", TYPE_VECTOR2]],

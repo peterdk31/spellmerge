@@ -11,7 +11,7 @@ extends RefCounted
 ## - **The carriers a view draws**, each one typed thing: the beams' and the swings' rows
 ##   (`beams`, a `BeamView`; `swings`, a `SwingView`), the claws' rakes as swing trails (`rakes`, a
 ##   `SwingView` of their own, `CarrierClaws.read_view`), the Pulse's rings (`pulses`, a `PulseView`),
-##   the lobs in the air (`lobs`, a `LobView`), the thunderbolts (`bolts`, a `ThunderboltView`), the bells (`bells`, a `BellView`), the saw discs rolling (`saws`, a `SawView`),
+##   the lobs in the air (`lobs`, a `LobView`), the thunderbolts (`bolts`, a `ThunderboltView`), the bells (`bells`, a `BellView`), the saw discs rolling (`saws`, a `SawView`), the ropes a weaving whip has out (`ropes`, a `RopeView`),
 ##   the wisps (`wisps`, a `WispView`), the arcs between fenced shots (`fences`, a `FenceView`),
 ##   the open portals (`portals`, a `PortalView`) and the swings and slams no staff holds
 ##   (`stand_ins`, a `StandInView`).
@@ -102,6 +102,7 @@ var _lobs: LobView = LobView.new()
 var _bolts: ThunderboltView = ThunderboltView.new()
 var _bells: BellView = BellView.new()
 var _saws: SawView = SawView.new()
+var _ropes: RopeView = RopeView.new()
 var _wisps: WispView = WispView.new()
 var _fences: FenceView = FenceView.new()
 var _stand_ins: StandInView = StandInView.new()
@@ -124,6 +125,7 @@ var _lob_rows: CarrierLob = null
 var _bolt_rows: CarrierThunderbolt = null
 var _bell_rows: CarrierBell = null
 var _saw_rows: CarrierSaw = null
+var _rope_rows: CarrierWhipWaves = null
 var _wisp_rows: CarrierWisps = null
 ## The copy `poses` is while detached (made once).
 var _poses_seen: StaffPosesSeen = null
@@ -184,6 +186,7 @@ func link() -> void:
 	_bolt_rows = CarrierThunderbolt.of(_rt)
 	_bell_rows = CarrierBell.of(_rt)
 	_saw_rows = CarrierSaw.of(_rt)
+	_rope_rows = CarrierWhipWaves.of(_rt)
 	_wisp_rows = CarrierWisps.of(_rt)
 	# What the runtime holds may be other arrays and another dictionary now: the next hand-over
 	# copies the spells by tag whatever its count says, and the animations' lists whatever theirs.
@@ -272,6 +275,8 @@ func hand() -> void:
 		_bell_rows.read_view(_bells)
 	if _saw_rows != null:
 		_saw_rows.read_view(_saws)
+	if _rope_rows != null:
+		_rope_rows.read_view(_ropes)
 	if _wisp_rows != null:
 		_wisp_rows.read_view(_wisps)
 	_rt._fences.read_view(_fences)
@@ -391,6 +396,9 @@ func trade() -> void:
 	var saws: SawView = _saws
 	_saws = b._saws
 	b._saws = saws
+	var ropes_out: RopeView = _ropes
+	_ropes = b._ropes
+	b._ropes = ropes_out
 	var wisps: WispView = _wisps
 	_wisps = b._wisps
 	b._wisps = wisps
@@ -517,6 +525,13 @@ func saws() -> SawView:
 	if not detached and _saw_rows != null:
 		_saw_rows.read_view(_saws)
 	return _saws
+
+
+## The ropes a weaving whip has out: read now (attached), or as the last hand-over held them.
+func ropes() -> RopeView:
+	if not detached and _rope_rows != null:
+		_rope_rows.read_view(_ropes)
+	return _ropes
 ## The wisps: read now (attached), or as the last hand-over held them.
 func wisps() -> WispView:
 	if not detached and _wisp_rows != null:

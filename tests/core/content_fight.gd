@@ -199,7 +199,8 @@ func _init(root: Node, fight_kind: StringName, resource: Resource, wizards: int 
 	fight.bus.connect(&"body_fell", func(_actor: int) -> void: falls += 1)
 	var cards: Array[StringName] = [PLAIN]
 	if kind == CARD:
-		cards = staff_for(resource as SpellComponent)
+		# (A staff with cards of its own: a build whose cards make something new of each other.)
+		cards = (resource as StaffBase).cards if resource is StaffBase else staff_for(resource as SpellComponent)
 	for seat in clampi(wizards, 1, WIZARDS_AT.size()):
 		var source := Scripted.new()
 		source.seat = seat

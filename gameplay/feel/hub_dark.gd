@@ -423,7 +423,8 @@ func _ride(delta: float) -> void:
 	if front >= COAST and not _pulled:
 		_pulled = true
 		_pull_left = PULL_SECONDS
-	if _fronts[_fronts.size() - 1] >= _far_corner + BLOCK:
+	# The oldest front past every block: none stands at a step any more.
+	if front >= _far_corner + BLOCK and _fronts[_fronts.size() - 1] >= _far_corner:
 		_set_mode(Mode.LIT)
 
 

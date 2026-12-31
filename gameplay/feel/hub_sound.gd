@@ -197,9 +197,9 @@ func step_rings(delta: float, pulses: PulseView) -> void:
 ## from the field's mask; once for an origin and a floor, so once for every landing in the same hub (the
 ## guide never moves). Asked as the guide first stands (`hub_dark.gd`), behind the loading screen: the mask's
 ## picture is fetched back from the graphics card, some 80 ms in a browser. A place with no rune drawn chimes
-## nothing; with no field fitted yet nothing is looked for.
+## nothing; with the field not yet fitted to its room (a landing's first frame) nothing is looked for.
 func find_first_runes(origin: Vector2) -> void:
-	if field == null or field.detail <= 0:
+	if field == null or not field.is_fitted():
 		return
 	if origin.distance_to(_found_from) < SEARCH_STEP and field.floor_rect == _found_on and field.detail == _found_detail:
 		return

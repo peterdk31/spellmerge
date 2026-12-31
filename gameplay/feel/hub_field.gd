@@ -339,6 +339,11 @@ func fit_room(room: Rect2) -> void:
 		material.set_shader_parameter(&"clock", rings.clock)
 
 
+## Whether the mask lies on a room's floor (a landing's first frame has no room yet: its floor is nowhere).
+func is_fitted() -> bool:
+	return detail > 0 and _room.has_area()
+
+
 ## The mask at `at_detail` (1 or 2) on the sprite, at the floor's place and size (for tests too).
 func fit_detail(at_detail: int) -> void:
 	detail = at_detail

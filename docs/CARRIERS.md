@@ -1008,7 +1008,7 @@ Rocket, Swap and Polymorph keep their own looks at any size; an enemy's biggest 
 |---|---|---|---|
 | Katana, Scythe | staff form (`radius_scale`), swing trail at its reach | reach (`ray_length`) and radius | reach not scaled: drawn bigger, struck no further. Fixed: `scale_reach` |
 | Hammer | hammer (`radius_scale`), its handle as much longer as it strikes further out, its impact cue (`face_reach`) | impact `ray_length` out, its head's striking end (`CarrierHammer.face_reach`, `radius_scale`) | impact distance not scaled. Fixed: `scale_reach` (the whole blow grows round the hand); then the caster was moved out to it, now the handle grows (below) |
-| Javelin | spear (`radius_scale`) as much longer, its point on the strike point | thrust `ray_length`, line half-width `radius` | reach not scaled. Fixed: `scale_reach`; then the caster lunged out to it, now the spear grows (below) |
+| Javelin | spear (`radius_scale`) as much longer, its point on the strike point | stab `ray_length`, lane half-width `radius` | reach not scaled. Fixed: `scale_reach`; then the caster lunged out to it, now the spear grows (below) |
 | Whip | lash drawn out to its strike point (`ray_length`) | lash `ray_length`, line `radius` | reach not scaled (the lash grew no longer). Fixed: `scale_reach` |
 | Whip's waves | rope through the points it strikes at (`RopeView`), as thick as its `radius` | rope `ray_length`, its waves `CarrierWhipWaves.height`, all times `radius_scale` | new (2026-12-31): drawn as it hits from the start |
 | Flail | ball on its chain out to its reach | whirl reach `ray_length` + `radius` | reach not scaled. Fixed: `scale_reach` |
@@ -1043,7 +1043,7 @@ reaches itself, and turned the little it takes to point there (`StaffForms.weapo
 `drawn_tip`, for the wizard's look, a soul's and the stand-ins and echoes alike). The haft's pixels
 and the head's detail are drawn as they are, only longer, and it grows as the staff lands (Smooth).
 Against a wall, where a grown head reaches past the point, the haft is never shorter than the staff
-and the body is moved back for the rest. Hits are unchanged: the thrust's line is the spear drawn. A hammer of any size strikes as a real hammer does, with the middle of one END of its head (a block
+and the body is moved back for the rest. Hits are unchanged: the stab's lane is the spear drawn. A hammer of any size strikes as a real hammer does, with the middle of one END of its head (a block
 across the handle): the end its swing brings down, the bottom one on screen (`StaffHammer.end_side`:
 the side `StaffPoses.up_side` turns it down on), which lands on the point it strikes and stays
 there as the head smushes (the owner, 2026-12-18: "the center of the bottom head. Like what a real
@@ -1074,17 +1074,31 @@ Split's three weaker shots): each added shot has the spell's whole damage and co
 carrier's shots do (`CarrierNumbers.SHOTS`, `SPREAD`). On a beam each is a beam of its own from the caster, with all
 the beam's cards and the usual rules for its hits (the owner, 2026-11-27, on #977: no shared stem).
 
-## Javelin: a spear's thrust
+## Javelin: a spear's stab
 
 The **Javelin** card (`content/spells/carriers/javelin/`, `javelin.gd`, `CarrierJavelin`; the owner,
 2026-12-16: "The staff becomes a spear: a quick lunge forward that pierces a narrow line and knocks
-back the last body hit, pinning it on a wall") is a melee carrier in the Hammer's style: a `HIT`, a
+back the last body hit, pinning it on a wall"; 2026-12-31: "Today's. But more like a stab, that stabs
+everything from the player to the top point") is a melee carrier in the Hammer's style: a `HIT`, a
 `GUARD` whose shield stops what touches its line, `ATTACHED`, over at once. It winds up (its staff
-draws back and becomes a spear: its card's `staff_form` "spear", the pose's `form` channel), then
-lunges: its line, `ray_length` ahead short of a wall and its card's `radius` across at the end,
-strikes every body on it at once; the last of them, the farthest, is driven back
-`CarrierJavelin.LAST_KNOCK` times as hard (a plain push: the owner left the wall pin out,
-2026-12-16, as it would need a mechanic of its own). Its `blast` and `on expire` happen at its point; it uses `reach`, `shots` and `spread`
+draws back and becomes a spear: its card's `staff_form` "spear", the pose's `form` channel), then:
+
+- **In a wizard's hands** (their souls' and copies' too) it stabs (`_stab`). Its point runs out from
+  `STAB_FROM` of its `ray_length` to all of it (short of a wall) in `STAB_SECONDS`, the spear drawn with
+  it (`StaffPoses.land_at` each step; `strike_point` has the wind-up's blow end where it sets off), and
+  holds there for the rest of its strike. It strikes every body in its **lane** once, as its point comes
+  to its middle, so near to far a few steps apart. The lane (`_find_lane`) is the card's `radius` either
+  side **all along**, from the hand to the point, its corners round, and never narrower than the blade
+  drawn. Its card's `shown_cue` draws that lane as it sets off, its `impact_cue` a flash and sparks out
+  along the stab at each body, its `end_cue` its point all the way out. A body struck stops, its caster
+  does not (`Carrier.runs_through`, `HitProfile.runs_through`), or the spear drawn would hang at the first:
+  its caster's stop is its end cue's.
+- **A foe's** (`CompiledSpell.foe`; the Castaway, the Wizard) lunges as it did (`_lunge`), so its
+  warnings stay true: all of its line at once, a wedge from the hand to its `radius` either side at the end.
+
+Either way the last body, the farthest, is driven back `CarrierJavelin.LAST_KNOCK` times as hard (a
+plain push: the owner left the wall pin out, 2026-12-16, as it would need a mechanic of its own). Its
+`blast` and `on expire` happen at its point; it uses `reach`, `shots` and `spread`
 (each thrust is scattered off its line by the staff's spread, which Sniper narrows). Its numbers are its own, in its script.
 
 ## Whip: a lash's crack

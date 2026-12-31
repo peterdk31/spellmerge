@@ -23,10 +23,10 @@ func after_each() -> void:
 	_run.node("Tick").set_physics_process(true)
 
 
-func _comes_in(at_there: Callable = Callable(), least: int = 11) -> void:
+func _comes_in(at_there: Callable = Callable(), least: int = 11, before: Callable = Callable()) -> void:
 	check_equal(_run.problems, PackedStringArray(), "the host's run")
 	if _run.problems.is_empty():
-		check_equal(await _run.come_in(at_there, least), "", "every tick is the host's")
+		check_equal(await _run.come_in(at_there, least, before), "", "every tick is the host's")
 
 
 func test_into_a_world_with_players_far_apart() -> void:
@@ -53,20 +53,22 @@ func test_as_its_own_world_goes() -> void:
 	EventBus.of(root).play_requested.emit(0)
 	_run.play(60)
 	_run.offer_run(120)
-	check_equal(_run.problems, PackedStringArray(), "the host's run")
-	var came: String = await _run.come_in(_check_laid_here, 11, func() -> void:
-		_run.seat(2)
-		EventBus.of(root).play_requested.emit(0)
-		for i in 30:
-			_run.step()
-		EventBus.of(root).main_menu_requested.emit(0))
-	check_equal(came, "", "every tick is the host's")
+	await _comes_in(_check_laid_here, 11, _leave_an_own_run)
+
+
+func _leave_an_own_run() -> void:
+	_run.seat(2)
+	EventBus.of(root).play_requested.emit(0)
+	for i in 30:
+		_run.step()
+	EventBus.of(root).main_menu_requested.emit(0)
 
 
 func _check_laid_here() -> void:
 	var flow: Node = _run.node("Flow")
-	var layout: Node = (flow.get(&"biome") as BiomeWorld).room_layout(0)
-	check(layout != null and layout.get_parent() == flow.get(&"world"), "the rooms stand in the world shown")
+	var layout: Node = (flow.get(&"biome") as BiomeWorld).room_layout((flow.call(&"get_wizard", 0) as Actor).room)
+	check(layout != null, "the room the party stands in is laid")
+	check(layout == null or layout.get_parent() == flow.get(&"world"), "in the world shown")
 
 
 ## The run set off for is dealt by the host's game: its seed must come out the same there.
@@ -269,7 +271,8 @@ func _journey() -> JourneyHold:
 	return _run.node("Flow").get(&"journey") as JourneyHold
 
 
-## The party on its way to the next place as the friend comes in: it stands there too, and goes on with them.
+## The party through the last door and on its way to the next place as the friend comes in, just out of a run of its own:
+## it stands there too, and goes on with them.
 func test_while_the_party_is_on_its_way_to_the_next_place() -> void:
 	if not _to_a_places_end() or not _run.play_until(func() -> bool: return _journey().opened, "the journey"):
 		return
@@ -279,7 +282,9 @@ func test_while_the_party_is_on_its_way_to_the_next_place() -> void:
 	EventBus.of(root).journey_walked_requested.emit(0, 1)
 	_run.more(60)
 	check(not _journey().opened, "then there")
-	await _comes_in(func() -> void: check(_journey().opened, "on its way there too"))
+	await _comes_in(func() -> void:
+		_check_laid_here()
+		check(_journey().opened, "on its way there too"), 11, _leave_an_own_run)
 	check(not _journey().opened, "and there with the party")
 
 

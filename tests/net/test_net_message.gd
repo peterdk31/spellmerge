@@ -34,6 +34,8 @@ func _valid() -> Array[PackedByteArray]:
 		NetMessage.of_pong(1234),
 		NetMessage.of_seat_ask(2),
 		NetMessage.of_run(2),
+		NetMessage.of_join(JoinPoint.new(), 90000),
+		NetMessage.of_state(PackedByteArray([4, 5, 6])),
 		NetMessage.of_lobby(7, PackedByteArray([NetMessage.NOBODY, 0, NetMessage.NOBODY, 3])),
 	]
 
@@ -62,6 +64,38 @@ func test_every_kind_comes_back_as_written() -> void:
 	var holders := PackedByteArray([NetMessage.NOBODY, 1, 0, NetMessage.NOBODY])
 	check_equal(_message.decode(NetMessage.of_lobby(300, holders)), "", "a lobby")
 	check_equal([_message.kind, _message.answered, _message.holders], [NetMessage.LOBBY, 300 & 0xff, holders], "the asks answered (a byte) and each seat's holder")
+
+
+func test_a_state_comes_back_as_written_and_only_within_its_limits() -> void:
+	var point := JoinPoint.new()
+	point.tick = 700
+	point.runs = 2
+	point.seats = 5
+	point.carried = PackedInt32Array([1, 0, 15, 8])
+	check_equal(_message.decode(NetMessage.of_join(point, 90000)), "", "where a run is joined")
+	check_equal([_message.kind, _message.size], [NetMessage.JOIN, 90000], "its state's length")
+	var read := JoinPoint.new()
+	check_equal(read.decode(_message.body), "", "the point is sound")
+	check_equal([read.tick, read.runs, read.seats, read.carried], [700, 2, 5, point.carried], "as it was")
+	check_equal(_message.decode(NetMessage.of_state(PackedByteArray([4, 5, 6]))), "", "a part")
+	check_equal([_message.kind, _message.body], [NetMessage.STATE, PackedByteArray([4, 5, 6])], "its bytes")
+	check(_message.decode(NetMessage.of_join(point, 0)) != "", "no state")
+	check(_message.decode(NetMessage.of_join(point, NetMessage.MAX_STATE + 1)) != "", "one past what is read")
+	check(_message.decode(NetMessage.of_state(PackedByteArray())) != "", "an empty part")
+	var long := PackedByteArray()
+	long.resize(NetMessage.MAX_PART + 1)
+	check(_message.decode(NetMessage.of_state(long)) != "", "a part too long")
+	check(NetMessage.HEAD_BYTES + NetMessage.MAX_PART <= NetRtcLink.CHUNK, "a part is one packet")
+	for wrong: Array in [[0, Replay.MAX_TICKS, 4], [4, JoinPoint.MOST_RUNS + 1, 2], [6, 16, 1], [7, 16, 2]]:
+		var bytes: PackedByteArray = point.encode()
+		if wrong[2] == 4:
+			bytes.encode_u32(wrong[0], wrong[1])
+		elif wrong[2] == 2:
+			bytes.encode_u16(wrong[0], wrong[1])
+		else:
+			bytes[wrong[0]] = wrong[1]
+		check(JoinPoint.new().decode(bytes) != "", "%d at byte %d" % [wrong[1], wrong[0]])
+	check(JoinPoint.new().decode(point.encode().slice(1)) != "", "one cut short")
 
 
 func test_the_recording_a_client_plays_is_said_by_its_number() -> void:
@@ -121,7 +155,7 @@ func test_bytes_left_over_are_refused() -> void:
 		check(_message.decode(more) != "", "kind %d with a byte after it" % bytes[0])
 		# The same with the length saying so: the kind's own bytes must use it all.
 		more.encode_u32(1, more.size() - NetMessage.HEAD_BYTES)
-		if bytes[0] != NetMessage.HEADER and bytes[0] != NetMessage.TICK and bytes[0] != NetMessage.FRAME:
+		if bytes[0] != NetMessage.HEADER and bytes[0] != NetMessage.TICK and bytes[0] != NetMessage.FRAME and bytes[0] != NetMessage.STATE:
 			check(_message.decode(more) != "", "kind %d with a byte too many inside" % bytes[0])
 
 
@@ -260,7 +294,7 @@ func test_random_bytes_are_refused_or_read_whole() -> void:
 			check_equal(_message.kind, 0, "a refused message is left empty")
 			continue
 		taken += 1
-		check(_message.kind >= NetMessage.HEADER and _message.kind <= NetMessage.RUN, "a known kind")
+		check(_message.kind >= NetMessage.HEADER and _message.kind <= NetMessage.STATE, "a known kind")
 		check(_message.tick >= 0 and _message.tick <= NetMessage.MAX_TICK, "a tick in range")
 		check(_message.hashes.size() <= NetMessage.MAX_AREAS and _message.names.size() <= NetMessage.MAX_PARTED, "within its limits")
 		for name: String in _message.hashes:

@@ -15,6 +15,9 @@ extends RefCounted
 ##     var reader := StateReader.new(bytes, Tick.state_areas())
 ##     if reader.problem == "":
 ##         reader.snapshot.restore(Tick.state_areas(), get_tree().root)
+##
+## A big one takes seconds on a slow machine: `StateReader.new(bytes, areas, false)`, then `step(budget)` each frame
+## until it says it is done.
 
 const Actors := preload("res://core/actors/actors.gd")
 
@@ -50,18 +53,52 @@ var _deepest: int = 0
 var _now: Object = null
 ## Every ObjectRef, with the class or script it is declared to be: [link, name, script]. Its object may come after it.
 var _links: Array[Array] = []
-## The member being read, for a problem.
+## What is being read, for a problem: the area or the body, and the member of a script within it (null: none). Put into
+## words only for a problem: there are over a hundred thousand members.
 var _member: String = "the head"
+var _within: Script = null
+var _name: StringName = &""
+## Read a piece at a time (`step`): the bodies, the areas' names once the bodies are read, how many bodies and areas
+## there are, and how many are read.
+var _bodies: Dictionary[int, Snapshot.Body] = {}
+var _services: PackedStringArray = PackedStringArray()
+var _body_count: int = -1
+var _area_count: int = -1
+var _areas_read: int = 0
+var _done: bool = false
 
 
-## Reads `bytes` for the world whose areas are `into` (`Tick.state_areas()`).
-func _init(bytes: PackedByteArray, into: Dictionary) -> void:
+## Reads `bytes` for the world whose areas are `into` (`Tick.state_areas()`): at once, or, with `at_once` false, as
+## `step` is called.
+func _init(bytes: PackedByteArray, into: Dictionary, at_once: bool = true) -> void:
 	_into = into
 	if _unpack(bytes):
-		_all()
-	if problem == "":
-		snapshot = _made
-	_in = PackedByteArray()
+		_head()
+	if problem != "" or at_once:
+		step(0)
+
+
+## Reads on for about `budget_usec` (0: to the end), whole bodies and areas at a time. True when it is done: `snapshot`
+## is there, or `problem` says why not.
+func step(budget_usec: int) -> bool:
+	var until: int = Time.get_ticks_usec() + budget_usec
+	while not _done:
+		if problem == "" and _next():
+			if budget_usec > 0 and Time.get_ticks_usec() >= until:
+				break
+			continue
+		if problem == "":
+			_end()
+		if problem == "":
+			snapshot = _made
+		_in = PackedByteArray()
+		_done = true
+	return _done
+
+
+## How much of it is read (0 to 1).
+func share() -> float:
+	return 1.0 if _done or _in.is_empty() else float(_at) / float(_in.size())
 
 
 ## How much was read, to hold beside `StateForm`'s limits (tests/benchmark/snapshot_cost.gd).
@@ -105,7 +142,7 @@ static func _is_frame(bytes: PackedByteArray, length: int) -> bool:
 ## Says what is wrong (the first thing only) and stops the reading: every step after gives nothing.
 func _wrong(what: String) -> bool:
 	if problem == "":
-		problem = "%s: %s" % [_member, what]
+		problem = "%s: %s" % [_member if _within == null else "%s.%s" % [_file_of(_within), _name], what]
 		_at = _in.size()
 	return false
 
@@ -235,34 +272,45 @@ func _node_name() -> StringName:
 # --- Bodies and areas --------------------------------------------------------
 
 
-func _all() -> void:
+func _head() -> void:
 	if not _left(8):
 		return
 	_at = 8
 	if _in.decode_s64(0) != GameFiles.stamp():
 		_wrong("written by a game with other files")
 		return
-	var bodies: Dictionary[int, Snapshot.Body] = {}
-	var count: int = _u16()
-	if count > StateForm.MAX_BODIES:
-		_wrong("%d bodies" % count)
-	for i in count:
-		_member = "body %d" % i
+	_body_count = _u16()
+	if _body_count > StateForm.MAX_BODIES:
+		_wrong("%d bodies" % _body_count)
+
+
+## Reads the next body or area. False when there is none left.
+func _next() -> bool:
+	if _bodies.size() < _body_count:
+		_member = "body %d" % _bodies.size()
 		var body: Snapshot.Body = _body()
-		if problem != "" or bodies.has(body.id):
+		if problem != "" or _bodies.has(body.id):
 			_wrong("there twice")
-			return
-		bodies[body.id] = body
+			return true
+		_bodies[body.id] = body
 		_made.bodies.append(body)
-	_member = "the areas"
-	var services: PackedStringArray = StateWriter.services_of(_into)
-	count = _u16()
-	if count != services.size() + bodies.size():
-		_wrong("%d areas, not %d" % [count, services.size() + bodies.size()])
-	for i in count:
-		_area(services, bodies)
-		if problem != "":
-			return
+		return true
+	if _area_count < 0:
+		_member = "the areas"
+		_services = StateWriter.services_of(_into)
+		_area_count = _u16()
+		if _area_count != _services.size() + _bodies.size():
+			_wrong("%d areas, not %d" % [_area_count, _services.size() + _bodies.size()])
+		return true
+	if _areas_read < _area_count:
+		_areas_read += 1
+		_area(_services, _bodies)
+		return true
+	return false
+
+
+## Every area is read: nothing is left over, and every link points at an object of its type.
+func _end() -> void:
 	if _at != _in.size():
 		_wrong("%d bytes too many" % (_in.size() - _at))
 	for entry in _links:
@@ -434,10 +482,12 @@ func _object(depth: int) -> Snapshot.Obj:
 	var names: Array = StateWalk.plan(record.of)[0]
 	var declared: Array = StateForm.declared(record.of)
 	var hows: Array = StateWalk.plan(record.of)[1]
-	var outer: String = _member
+	var outer: Script = _within
+	var outer_name: StringName = _name
 	var outer_how: int = _how
 	for i in names.size():
-		_member = "%s.%s" % [_file_of(record.of), names[i]]
+		_within = record.of
+		_name = names[i]
 		_how = hows[i]
 		var value: Variant = _value(depth + 1)
 		if problem != "":
@@ -446,7 +496,8 @@ func _object(depth: int) -> Snapshot.Obj:
 			_wrong("holds something else than it is declared to")
 			return record
 		record.values.append(value)
-	_member = outer
+	_within = outer
+	_name = outer_name
 	_how = outer_how
 	if flags & StateForm.HAS_ADDED:
 		var added: int = _u16()
@@ -465,6 +516,7 @@ func _object(depth: int) -> Snapshot.Obj:
 			state[names[i]] = record.values[i]
 		var found: String = record.of.call(StateForm.STATE_PROBLEM, state, _now if depth == 0 else null)
 		if found != "":
+			_within = null
 			_member = _file_of(record.of)
 			_wrong(found)
 	return record
@@ -821,9 +873,11 @@ func _live_object(mark: int, depth: int) -> Object:
 	var names: Array = StateWalk.plan(script)[0]
 	var declared: Array = StateForm.declared(script)
 	var state: Dictionary[StringName, Variant] = {}
-	var outer: String = _member
+	var outer: Script = _within
+	var outer_name: StringName = _name
 	for i in names.size():
-		_member = "%s.%s" % [_file_of(script), names[i]]
+		_within = script
+		_name = names[i]
 		var value: Variant = _live(depth + 1)
 		if problem != "":
 			return null
@@ -832,10 +886,12 @@ func _live_object(mark: int, depth: int) -> Object:
 			return null
 		object.set(names[i], value)
 		state[names[i]] = value
-	_member = outer
+	_within = outer
+	_name = outer_name
 	if StateForm.looks_through(script):
 		var found: String = script.call(StateForm.STATE_PROBLEM, state, null)
 		if found != "":
+			_within = null
 			_member = _file_of(script)
 			_wrong(found)
 	_nested -= 1

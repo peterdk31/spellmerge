@@ -34,7 +34,7 @@ const LEFT: float = 24.0
 const GAP: float = 6.0
 const TITLE: String = "Who plays?"
 ## Under the spots: the code others join by, once a player asked for it (`hud/widgets/room_code.gd`).
-const ONLINE_NOTE: String = "They can join once you are in the hub."
+const ONLINE_NOTE: String = "They come in once you start."
 ## Said in the place of which run it is, with none in the save.
 const NO_RUN: String = "You start in the hub"
 const PICK: StringName = &"accept"

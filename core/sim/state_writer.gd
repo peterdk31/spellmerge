@@ -15,6 +15,21 @@ extends RefCounted
 ## A body's area is "actor 7" (`Tick.state_areas`).
 const BODY_AREA: String = "actor "
 
+
+## The bytes being packed: apart from the writer, which may be let go meanwhile (`_left`).
+class Packing:
+	extends RefCounted
+	var raw: PackedByteArray
+	var packed: PackedByteArray = PackedByteArray()
+	var task: int = -1
+
+	func _init(of: PackedByteArray) -> void:
+		raw = of
+
+	func pack() -> void:
+		packed = raw.compress(FileAccess.COMPRESSION_ZSTD)
+
+
 ## The packed bytes, once `step` says it is done.
 var bytes: PackedByteArray = PackedByteArray()
 ## Why the snapshot cannot be written ("": it can).
@@ -28,6 +43,11 @@ var _out := StreamPeerBuffer.new()
 var _names: Array[String] = []
 var _at: int = -1
 var _done: bool = false
+## The packing under way, on another thread, or null.
+var _packing: Packing = null
+## Packings whose writer was let go before they were done (the machine they were for is gone): kept until they are,
+## since a thread still works on them.
+static var _left: Array[Packing] = []
 ## Text to its number.
 var _texts: Dictionary[String, int] = {}
 ## How many objects were written: the next one's number.
@@ -40,8 +60,10 @@ var _slots: int = 0
 var _frozen: Dictionary[int, int] = {}
 ## Script to its number, asked once.
 var _numbers: Dictionary[Script, int] = {}
-## The member being written, for a problem.
+## What is being written, for a problem: the area, and the member of a script within it (null: none).
 var _member: String = ""
+var _within: Script = null
+var _name: StringName = &""
 ## False only in the tests, which send a reader what no game would: more than it takes, out of order, not a number.
 var strict: bool = true
 
@@ -52,6 +74,19 @@ func _init(snapshot: Snapshot, services: PackedStringArray) -> void:
 		_services[services[i]] = i
 	_names.assign(snapshot.areas.keys())
 	_out.big_endian = false
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _packing != null and _packing.task >= 0:
+		_left.append(_packing)
+
+
+## The packings left that are done are let go.
+static func _clear_left() -> void:
+	for at in range(_left.size() - 1, -1, -1):
+		if WorkerThreadPool.is_task_completed(_left[at].task):
+			WorkerThreadPool.wait_for_task_completion(_left[at].task)
+			_left.remove_at(at)
 
 
 ## The areas that are no bodies, in the order both machines number them.
@@ -82,7 +117,9 @@ func step(budget_usec: int = 0) -> bool:
 		elif _at < _names.size():
 			_area(_names[_at])
 		else:
-			_finish()
+			_finish(budget_usec)
+			if not _done and problem == "":
+				break
 		_at += 1
 		if problem != "":
 			_done = true
@@ -102,10 +139,23 @@ func _start() -> void:
 	_out.put_u16(_names.size())
 
 
-func _finish() -> void:
-	var raw: PackedByteArray = _out.data_array
-	length = raw.size()
-	var packed: PackedByteArray = raw.compress(FileAccess.COMPRESSION_ZSTD)
+## Packs what was written; false in `_done` while that goes on beside the game.
+func _finish(budget_usec: int) -> void:
+	if _packing == null:
+		_clear_left()
+		_packing = Packing.new(_out.data_array)
+		length = _packing.raw.size()
+		if budget_usec > 0:
+			# 40 ms and more: beside the game.
+			_packing.task = WorkerThreadPool.add_task(_packing.pack)
+		else:
+			_packing.pack()
+	if _packing.task >= 0:
+		if budget_usec > 0 and not WorkerThreadPool.is_task_completed(_packing.task):
+			return
+		WorkerThreadPool.wait_for_task_completion(_packing.task)
+	var packed: PackedByteArray = _packing.packed
+	_packing = null
 	if length > StateForm.MAX_BYTES or packed.size() > StateForm.MAX_PACKED_BYTES:
 		_wrong("%d bytes (%d packed) are more than a reader takes; raise StateForm's limits" % [length, packed.size()])
 		return
@@ -118,6 +168,7 @@ func _finish() -> void:
 
 func _body(body: Snapshot.Body) -> void:
 	_member = body.area
+	_within = null
 	if body.area != BODY_AREA + str(body.id):
 		_wrong("a body's area is not named by its id")
 	_out.put_u16(body.id)
@@ -137,6 +188,7 @@ func _body(body: Snapshot.Body) -> void:
 
 func _area(name: String) -> void:
 	_member = name
+	_within = null
 	var service: int = _services.get(name, -1)
 	if service < 0 and not name.begins_with(BODY_AREA):
 		_wrong("an area that is no service and no body")
@@ -154,7 +206,7 @@ func _over(why: String) -> bool:
 
 func _wrong(why: String) -> void:
 	if problem == "":
-		problem = "%s: %s" % [_member, why]
+		problem = "%s: %s" % [_member if _within == null else "%s.%s" % [_within.resource_path, _name], why]
 
 
 func _script(script: Script) -> void:
@@ -267,7 +319,8 @@ func _object(record: Snapshot.Obj, depth: int) -> void:
 		_out.put_float(record.position.y)
 	var names: Array = StateWalk.plan(record.of)[0]
 	for i in record.values.size():
-		_member = "%s.%s" % [record.of.resource_path, names[i]]
+		_within = record.of
+		_name = names[i]
 		_value(record.values[i], depth + 1)
 	if not record.added.is_empty():
 		_out.put_u16(record.added.size())

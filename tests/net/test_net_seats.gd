@@ -139,14 +139,15 @@ func test_devices_that_sat_in_the_menu_are_asked_for_by_number_and_seated_where_
 	check_equal([_input.device_of(0), _input.device_of(1)], [PAD, PAD + 1], "in the menu they sit as they joined")
 	_client.seat_devices()
 	check_equal(_input.joined_count(), 0, "the host seats them: they leave their seats")
-	check_equal(_sent()["asks"], [0, 1] as Array[int], "and each is asked for by a number of this machine's, never its device")
+	check_equal(_sent()["asks"], [] as Array[int], "nobody is asked for while this machine is not in the run")
+	_start_run()
+	check_equal(_sent()["asks"], [0, 1] as Array[int], "then each is asked for by a number of this machine's, never its device")
 	check_equal(_client.feed.local_seats, 0, "no seat is this machine's yet")
 	_lobby(2, [NOBODY, NOBODY, 1, 0])
 	_step()
 	check_equal([_input.device_of(3), _input.device_of(2)], [PAD, PAD + 1], "each is seated where the host said: the first pad on P4, the second on P3")
 	check_equal(_client.feed.local_seats, 0b1100, "and those seats are this machine's")
 	check_equal(_client.seats, 0b1100, "as the session says")
-	_start_run()
 	_host_ticks(3)
 	_step()
 	var sent: Dictionary = _sent()
@@ -156,6 +157,7 @@ func test_devices_that_sat_in_the_menu_are_asked_for_by_number_and_seated_where_
 
 func test_with_nobody_seated_the_keyboard_is_asked_for() -> void:
 	_client.seat_devices()
+	_start_run()
 	check_equal(_sent()["asks"], [0] as Array[int], "one ask")
 	_lobby(1, [NOBODY, 0, NOBODY, NOBODY])
 	_step()
@@ -166,6 +168,7 @@ func test_with_nobody_seated_the_keyboard_is_asked_for() -> void:
 
 func test_a_device_that_joins_later_is_asked_for_and_one_given_no_seat_may_ask_again() -> void:
 	_client.seat_devices()
+	_start_run()
 	_lobby(1, [NOBODY, 0, NOBODY, NOBODY])
 	_step()
 	_sent()
@@ -245,7 +248,7 @@ func test_the_session_over_devices_seat_themselves_again() -> void:
 	check_equal(_input.device_of(0), KEYBOARD, "no run came of it: the keyboard sits where it sat")
 	_pad_joins()
 	check_equal(_input.device_of(1), PAD, "and a pad seats itself, as ever")
-	check_equal(_sent()["asks"], [0] as Array[int], "only the first was ever asked for")
+	check_equal(_sent()["asks"], [] as Array[int], "nobody was ever asked for")
 
 
 func test_a_link_refused_leaves_the_seating_to_be_given_back_by_its_holder() -> void:

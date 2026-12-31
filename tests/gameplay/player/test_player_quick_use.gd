@@ -143,9 +143,8 @@ func test_the_slots_are_announced_with_the_body() -> void:
 	check_equal(wizard.inventory.quick_id(0), &"", "moved off up")
 	_bound.clear()
 	var controller: PlayerController = Fixture.controller(wizard)
+	# As after a snapshot, also with the same body shown as before.
 	controller.rebuild_derived()
-	controller._watched = null
-	controller._show_anew()
 	check_equal(_bound, [[0, 0, &"", &""], [0, 1, POTIONS, &"max_health"], [0, 2, &"", &""], [0, 3, &"", &""]], "every slot, after the announcement")
 
 

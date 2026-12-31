@@ -98,6 +98,7 @@ func bind(bus: EventsScript, frames_service: FramesScript, registry_service: Obj
 	ViewLater.hear_at(events.enemy_died, _on_enemy_died, _foe_moment)
 	ViewLater.hear_at(events.combo_cast, _on_combo_cast, _combo_moment)
 	ViewLater.hear(events.run_begun, _on_run_begun)
+	ViewLater.hear(events.run_restored, func(run_id: StringName, _room_id: StringName) -> void: _on_run_begun(run_id, 0))
 	ViewLater.hear(events.run_ended, _on_run_ended)
 	ViewLater.hear(events.hub_changed, _on_hub_changed)
 	ViewLater.hear(events.dev_run_marked, _on_dev_run_marked)

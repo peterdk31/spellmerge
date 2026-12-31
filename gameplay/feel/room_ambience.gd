@@ -59,6 +59,7 @@ func _ready() -> void:
 	_next_at.fill(INF)
 	if events != null and not ViewLater.hears(events.room_entered, _on_room_entered):
 		ViewLater.hear(events.room_entered, _on_room_entered)
+		ViewLater.hear(events.run_restored, func(_run_id: StringName, room_id: StringName) -> void: _on_room_entered(room_id, EventsScript.FIRST_ROOM))
 		ViewLater.hear(events.main_menu_requested, _on_main_menu_requested)
 
 

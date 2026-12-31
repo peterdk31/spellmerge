@@ -10,7 +10,7 @@ extends ColorRect
 ##   under it until it has gone (`follow`).
 ## Smooth (docs/STYLE.md): it comes down from above in COVER_FRAMES steps of STEP_SECONDS (0.1 s,
 ## by real time: drawing may use it) and goes back up the same way, by whole pixels, and turns
-## round where it is if it is wanted again on the way. It takes no input and holds nobody up: the
+## round where it is if it is wanted again on the way. It takes no input (but for the way into another's run, below) and holds nobody up: the
 ## next world starts the moment its work is done.
 ## A new world's first looks (its near pieces' ground, art and mists, its first draws: Feel's
 ## `world_settle.gd`, `view_settling_changed`) are drawn behind it (the owner, 2026-12-14: "add the work
@@ -22,6 +22,9 @@ extends ColorRect
 ## once it is down and this machine's view has settled, it sends `world_shown_requested` for each seat
 ## its screen speaks for (`Frames.screen_seats`: the seats played here, its bots' when no device plays
 ## one), and it goes up when the world goes (`world_waiting_changed` false).
+## This machine on its way into another machine's run (`online_coming_in_changed`) holds it down too, the bar filling with
+## the way. That can take long, and nobody here plays yet: Back leaves for the main menu (`main_menu_requested`), and a
+## line under the bar says so.
 ## **The bar** fills as one: its first LOAD_SHARE from the load's units (`loading_progressed`: a
 ## load's, or how much of a departure's world is made, which Flow tells), its last part as the waiting looks drain
 ## (`view_settle_progressed`), the bar drawn easing toward that (FILL_SPEED), never jumping.
@@ -46,14 +49,19 @@ const LOAD_SHARE: float = 0.75
 ## it fades in or out (alpha a second).
 const FILL_SPEED: float = 1.5
 const BAR_FADE: float = 6.0
+const LEAVE_TEXT: String = "Joining your friend's game. They are playing already.\nPress Esc or B to leave"
 
 var events: EventsScript = null
 var _label: Label = null
 var _bar: ProgressBar = null
+## How to give up on the way into another's run; its place is kept, so nothing moves as it comes.
+var _leave: Label = null
 ## Whether a load wants it, a departure's cover is wanted, and the departure's darkening is black.
 var _loading: bool = false
 var _departing: bool = false
 var _black: bool = false
+## Whether this machine is on its way into another's run.
+var _coming_in: bool = false
 ## Whether a new world's first looks are being drawn behind it, whether the run's world waits for its
 ## screens, and whether this machine said it has drawn it.
 var _settling: bool = false
@@ -105,6 +113,12 @@ func _init() -> void:
 	_bar.add_theme_stylebox_override("background", back)
 	_bar.add_theme_stylebox_override("fill", fill)
 	column.add_child(_bar)
+	_leave = Label.new()
+	_leave.text = LEAVE_TEXT
+	_leave.theme_type_variation = &"MenuPrompt"
+	_leave.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_leave.modulate.a = 0.0
+	column.add_child(_leave)
 	set_process(false)
 
 
@@ -116,6 +130,7 @@ func _ready() -> void:
 		ViewLater.hear(events.loading_progressed, _on_progressed)
 		ViewLater.hear(events.loading_finished, _on_finished)
 		ViewLater.hear(events.run_departure_changed, _on_departure_changed)
+		ViewLater.hear(events.online_coming_in_changed, _on_coming_in_changed)
 		ViewLater.hear(events.view_settling_changed, _on_settling_changed)
 		ViewLater.hear(events.view_settle_progressed, _on_settle_progressed)
 		ViewLater.hear(events.world_waiting_changed, _on_world_waiting_changed)
@@ -125,6 +140,14 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	advance(delta)
+
+
+## Back, on the way into another's run: whoever waits here gives it up.
+func _input(event: InputEvent) -> void:
+	if not _coming_in or events == null or not is_down() or not event.is_action_pressed(&"ui_cancel"):
+		return
+	get_viewport().set_input_as_handled()
+	events.main_menu_requested.emit(0)
 
 
 func _on_started() -> void:
@@ -145,6 +168,17 @@ func _on_progressed(done: int, total: int) -> void:
 func _on_finished() -> void:
 	_loading = false
 	_load_part = 1.0
+	_want_changed()
+
+
+func _on_coming_in_changed(coming: bool, share: float) -> void:
+	if coming and not _coming_in:
+		_load_part = 0.0
+		_settle_part = 0.0
+		if not visible:
+			_filled = 0.0
+	_coming_in = coming
+	_load_part = maxf(_load_part, share) if coming else 1.0
 	_want_changed()
 
 
@@ -208,12 +242,12 @@ func _on_black(black: bool) -> void:
 ## True while a load wants the screen, or a departure's next world is built behind the black (it may
 ## still be on its way down or up).
 func is_up() -> bool:
-	return _loading or (_departing and _black) or _settling or _world_waiting
+	return _loading or _coming_in or (_departing and _black) or _settling or _world_waiting
 
 
 ## True while it moves over the black alone (a departure's, no load).
 func _over_black() -> bool:
-	return _black and not _loading
+	return _black and not _loading and not _coming_in
 
 
 ## One frame of `delta` seconds of the screen's way down or up: as many steps as it holds, at least
@@ -229,6 +263,7 @@ func advance(delta: float = STEP_SECONDS) -> void:
 		visible = false
 		_bar.visible = false
 		_bar.modulate.a = 0.0
+		_leave.modulate.a = 0.0
 		set_process(false)
 
 
@@ -250,7 +285,7 @@ func filled() -> float:
 ## True while the bar is wanted: a load, or a new world being made or its looks drawn behind it (a
 ## departure whose world is not begun has nothing to count yet).
 func bar_wanted() -> bool:
-	return _loading or _settling or _world_waiting or (_bar.visible and visible and _load_part > 0.0)
+	return _loading or _coming_in or _settling or _world_waiting or (_bar.visible and visible and _load_part > 0.0)
 
 
 func _want_changed() -> void:
@@ -269,6 +304,7 @@ func _want_changed() -> void:
 func _draw_bar(delta: float) -> void:
 	_filled = move_toward(_filled, maxf(_filled, progress()), FILL_SPEED * delta)
 	_bar.value = _filled
+	_leave.modulate.a = move_toward(_leave.modulate.a, 1.0 if _coming_in else 0.0, BAR_FADE * delta)
 	if _bar.visible:
 		_bar.modulate.a = move_toward(_bar.modulate.a, 1.0, BAR_FADE * delta)
 

@@ -34,6 +34,34 @@ const TEST_FILE: String = "test_"
 
 static var _paths: Array[PackedStringArray] = []
 static var _numbers: Array[Dictionary] = []
+static var _stamp: int = 0
+## The listing under way on another thread (`list_beside`), or null, and its task.
+static var _listing: Listing = null
+static var _task: int = -1
+
+
+## The lists being made, apart from everything else: another thread may make them.
+class Listing:
+	extends RefCounted
+	var paths: Array[PackedStringArray] = []
+	var numbers: Array[Dictionary] = []
+	var stamp: int = 0
+
+	func make() -> void:
+		var scripts := PackedStringArray(SCRIPT_FILES)
+		for folder in SCRIPT_FOLDERS:
+			GameFiles._collect(folder, PackedStringArray(["gd"]), StateWalk.VIEW_FOLDERS, scripts)
+		var content := PackedStringArray()
+		for folder in CONTENT_FOLDERS:
+			GameFiles._collect(folder, CONTENT_TYPES, [], content)
+		for found: PackedStringArray in [scripts, content]:
+			found.sort()
+			var places: Dictionary[String, int] = {}
+			for i in found.size():
+				places[found[i]] = i
+			paths.append(found)
+			numbers.append(places)
+		stamp = "\n".join(paths[SCRIPTS] + paths[CONTENT]).md5_text().left(15).hex_to_int()
 
 
 ## How many files of `kind` there are.
@@ -63,25 +91,35 @@ static func load_at(kind: int, number: int) -> Resource:
 ## Both lists as one number, to compare with another machine's.
 static func stamp() -> int:
 	_list()
-	return "\n".join(_paths[SCRIPTS] + _paths[CONTENT]).md5_text().left(15).hex_to_int()
+	return _stamp
+
+
+## Has the lists made on another thread (some 50 ms of work), so whoever asks first need not wait for them. True once
+## they are there; call it again until then.
+static func list_beside() -> bool:
+	if not _paths.is_empty():
+		return true
+	if _listing == null:
+		_listing = Listing.new()
+		_task = WorkerThreadPool.add_task(_listing.make)
+	if not WorkerThreadPool.is_task_completed(_task):
+		return false
+	_list()
+	return true
 
 
 static func _list() -> void:
 	if not _paths.is_empty():
 		return
-	var scripts := PackedStringArray(SCRIPT_FILES)
-	for folder in SCRIPT_FOLDERS:
-		_collect(folder, PackedStringArray(["gd"]), StateWalk.VIEW_FOLDERS, scripts)
-	var content := PackedStringArray()
-	for folder in CONTENT_FOLDERS:
-		_collect(folder, CONTENT_TYPES, [], content)
-	for found: PackedStringArray in [scripts, content]:
-		found.sort()
-		var numbers: Dictionary[String, int] = {}
-		for i in found.size():
-			numbers[found[i]] = i
-		_paths.append(found)
-		_numbers.append(numbers)
+	if _listing == null:
+		_listing = Listing.new()
+		_listing.make()
+	else:
+		WorkerThreadPool.wait_for_task_completion(_task)
+	_paths = _listing.paths
+	_numbers = _listing.numbers
+	_stamp = _listing.stamp
+	_listing = null
 
 
 ## Every file below `folder` with one of `extensions`, but below one of `skipped`, into `found`.

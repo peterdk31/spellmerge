@@ -204,7 +204,12 @@ func test_the_rooms_mists_parted_a_room_a_thread_are_the_same() -> void:
 ## way at the most: with the workers the low ones take, one is left for a frame's groups (feel_jobs.gd, "Who may
 ## take a worker").
 ## `FeelJobs.start` has one for all its callers.
-const POOL_USERS: Dictionary[String, int] = {"res://gameplay/feel/feel_jobs.gd": 1, "res://gameplay/run/world_ahead.gd": 1}
+## The two in core/ are of low priority and nobody waits for them: a friend's machine comes in, and its list of the
+## game's files and the packing of the state go beside the frames (core/sim/README.md, "The state on the wire").
+const POOL_USERS: Dictionary[String, int] = {
+	"res://core/registry/game_files.gd": 0, "res://core/sim/state_writer.gd": 0,
+	"res://gameplay/feel/feel_jobs.gd": 1, "res://gameplay/run/world_ahead.gd": 1,
+}
 
 
 func test_only_these_put_work_on_the_pool() -> void:

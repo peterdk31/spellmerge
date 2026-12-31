@@ -82,8 +82,12 @@ var plays_run: int = 1
 ## The host's own checks by tick (the host's dictionary, shared), and the tick of this guest's last.
 var kept: Dictionary[int, Dictionary] = {}
 var checked_to: int = -1
-## Ticks sent to this guest.
+## The next of the recording's ticks to send this guest.
 var sent_ticks: int = 0
+## The run's state being made ready for it (null: not asked for, or on its way), and what of that is still to send.
+var offer: StateOffer = null
+var _state: PackedByteArray = PackedByteArray()
+var _state_sent: int = 0
 
 ## Per seat: the frames that wait for their tick, in the order they came, and each one's tick.
 var _queued: Array[Array] = [[], [], [], []]
@@ -293,6 +297,33 @@ func rebegin(run: Replay) -> void:
 		if left and owns(seat):
 			_commands[seat].append([InputFrame.LEAVE])
 	send_header()
+
+
+## The state made ready (`offer`) starts on its way: where the recording stood goes out now, a part each tick
+## (`send_state`), then the header; its ticks go on from there.
+func send_offer() -> void:
+	_state = offer.bytes
+	_state_sent = 0
+	sent_ticks = offer.point.tick
+	send(NetMessage.of_join(offer.point, _state.size()))
+	offer = null
+
+
+## Whether some of the run's state is still to send.
+func is_sent_state() -> bool:
+	return not _state.is_empty()
+
+
+## The next part of the state goes out (`all`: every one left), the header after the last.
+func send_state(all: bool = false) -> void:
+	while is_sent_state() and hears():
+		send(NetMessage.of_state(_state.slice(_state_sent, _state_sent + NetMessage.MAX_PART)))
+		_state_sent += NetMessage.MAX_PART
+		if _state_sent >= _state.size():
+			_state = PackedByteArray()
+			send_header()
+		if not all:
+			return
 
 
 ## The run's header goes out: one more recording this guest is joined to.

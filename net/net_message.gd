@@ -14,6 +14,8 @@ extends RefCounted
 ## | PING, PONG | client, host | a stamp, sent back as it came |
 ## | SEAT_ASK | client | one of its players wants a seat: which of its players (0 to 3), never a device |
 ## | RUN | client | it plays the host's next recording from here: which one (the headers it has taken, a byte: 0 to 255, then round again), so what it sent before is known to be of the one before |
+## | JOIN | host | the run is under way: where its recording stood (`JoinPoint`) as its state was copied, and that state's length; first of all, and never where a run is joined from its start |
+## | STATE | host | the next part of that state (`StateWriter`'s bytes), in order; the header follows the last |
 ## | LOBBY | host | how many asks it has answered, and for each of the four seats which of that client's players holds it (NOBODY: none of them) |
 ##
 ## The decoder is strict, as the frame's and the replay's are: every size is checked against the
@@ -37,6 +39,8 @@ const PONG: int = 7
 const SEAT_ASK: int = 8
 const LOBBY: int = 9
 const RUN: int = 10
+const JOIN: int = 11
+const STATE: int = 12
 ## LOBBY: a seat that is none of this client's.
 const NOBODY: int = 255
 ## A machine's players are 0 to this.
@@ -50,6 +54,9 @@ const MAX_TICK: int = Replay.MAX_TICKS + 3600
 ## A replay's header at its most (with every seat's staffs full, the ground and the unlocks at their
 ## most, about 85 kB; a few hundred bytes as played).
 const MAX_HEADER: int = Replay.MAX_HEADER_BYTES
+## The state of a run joined: its length, and a part's (one packet of a link's: `NetRtcLink.CHUNK`).
+const MAX_STATE: int = StateForm.HEAD_BYTES + StateForm.MAX_PACKED_BYTES
+const MAX_PART: int = 15000
 const MAX_TICK_BYTES: int = 1 + Replay.SEATS * (2 + InputFrame.MAX_BYTES)
 const MAX_NAME: int = 64
 ## A check's areas: every actor's body and its part of the one area kept by actor id (Spells'
@@ -66,7 +73,10 @@ var tick: int = 0
 ## PING, PONG: the stamp (32 bits).
 var stamp: int = 0
 ## HEADER: the header's bytes. TICK: the tick's. FRAME: the frame's.
+## JOIN: the join point's. STATE: the part's.
 var body: PackedByteArray = PackedByteArray()
+## JOIN: the state's length.
+var size: int = 0
 ## HASHES: each area's hash, by name.
 var hashes: Dictionary[String, int] = {}
 ## PARTED: the areas that differ.
@@ -169,6 +179,18 @@ static func of_run(number: int) -> PackedByteArray:
 	return out
 
 
+## The run is under way: `point` is where its recording stood as its state, `size` bytes, was copied.
+static func of_join(point: JoinPoint, size: int) -> PackedByteArray:
+	return _numbered(JOIN, size, point.encode())
+
+
+## A part of the state: at most MAX_PART bytes.
+static func of_state(part: PackedByteArray) -> PackedByteArray:
+	var out: PackedByteArray = _start(STATE, part.size())
+	out.append_array(part)
+	return out
+
+
 static func _start(of_kind: int, length: int) -> PackedByteArray:
 	var out := PackedByteArray()
 	out.resize(HEAD_BYTES)
@@ -221,6 +243,7 @@ func decode(bytes: PackedByteArray) -> String:
 func _clear() -> void:
 	kind = 0
 	tick = 0
+	size = 0
 	stamp = 0
 	body = PackedByteArray()
 	hashes = {}
@@ -279,6 +302,17 @@ func _decode(bytes: PackedByteArray) -> String:
 			if length != 1:
 				return "a recording named in %d bytes" % length
 			run = bytes[HEAD_BYTES]
+		JOIN:
+			if length != 4 + JoinPoint.BYTES:
+				return "a join of %d bytes" % length
+			size = bytes.decode_u32(HEAD_BYTES)
+			if size < 1 or size > MAX_STATE:
+				return "a state of %d bytes" % size
+			body = bytes.slice(HEAD_BYTES + 4)
+		STATE:
+			if length < 1 or length > MAX_PART:
+				return "a part of %d bytes" % length
+			body = bytes.slice(HEAD_BYTES)
 		LOBBY:
 			if length != 1 + Replay.SEATS:
 				return "a lobby of %d bytes" % length

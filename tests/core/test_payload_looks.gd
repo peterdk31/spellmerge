@@ -31,7 +31,7 @@ const SECONDS: float = 2.5
 ## The parts a player sees, by name (`_parts`).
 const STAFF: String = "staff animation"
 const SHOTS: String = "shots"
-const VIEWS: Array[String] = ["beams", "swings", "pulses", "portals", "lobs", "saws", "wisps"]
+const VIEWS: Array[String] = ["beams", "swings", "cuts", "pulses", "portals", "lobs", "saws", "wisps"]
 
 var _registry: Node = null
 var _carriers: Array[CarrierCard] = []
@@ -48,7 +48,8 @@ func _discover() -> void:
 	_registry.call("scan")
 	for card: Resource in _registry.call("get_all", &"spells"):
 		if card is CarrierCard:
-			_carriers.append(card as CarrierCard)
+			# (As the wizard who casts it holds it: `CarrierCard.wizard_move`.)
+			_carriers.append((card as CarrierCard).in_hands(false))
 	_carriers.sort_custom(func(a: CarrierCard, b: CarrierCard) -> bool: return String(a.id) < String(b.id))
 
 
@@ -64,7 +65,7 @@ func _parts(arena: ArenaScript, carrier: StringName, poses_itself: bool) -> Dict
 		if spell != null and spell.carrier == carrier:
 			shots.append([arena.projectiles.get_position_of(slot), arena.projectiles.get_radius_of(slot)])
 	parts[SHOTS] = hash(shots) if not shots.is_empty() else 0
-	var seen: Array = [view.beams(), view.swings(), view.pulses(), view.portals(), view.lobs(), view.saws(), view.wisps()]
+	var seen: Array = [view.beams(), view.swings(), view.cuts(), view.pulses(), view.portals(), view.lobs(), view.saws(), view.wisps()]
 	for n in VIEWS.size():
 		parts[VIEWS[n]] = _hash_of(seen[n] as Object)
 	var staff: Array = []

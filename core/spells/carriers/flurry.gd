@@ -312,11 +312,18 @@ func _make_cut(at: int, cut: int) -> void:
 	var along: Vector2 = DMath.rotated(_fr_dir[at], cut_angle(_fr_born[at], cut))
 	var aside: float = CUT_ASIDE[(cut + _fr_born[at]) % CUTS]
 	var grid: RoomGrid = kit.projectiles.grid()
-	var middle: Vector2 = grid.clip_to_walls(_fr_origin[at], _fr_origin[at] + _fr_dir[at] * patch_ahead(spell) + along.orthogonal() * (aside * radius))
+	var hand: Vector2 = _fr_origin[at]
+	var middle: Vector2 = hand + _fr_dir[at] * patch_ahead(spell) + along.orthogonal() * (aside * radius)
 	var half: Vector2 = along * (radius * sqrt(1.0 - aside * aside))
 	_fr_cut[at] = cut
-	_fr_from[at] = grid.clip_to_walls(middle, middle - half)
-	_fr_to[at] = grid.clip_to_walls(middle, middle + half)
+	if grid.clip_to_walls(hand, hand + _fr_dir[at]) == hand:
+		# Cast by a wall (a Wall card's timer): it cuts out of it, seen whole. Whom it reaches the sweep says.
+		_fr_from[at] = middle - half
+		_fr_to[at] = middle + half
+	else:
+		middle = grid.clip_to_walls(hand, middle)
+		_fr_from[at] = grid.clip_to_walls(middle, middle - half)
+		_fr_to[at] = grid.clip_to_walls(middle, middle + half)
 	if kit.events != null and (cut > 0 or Carrier.stood_in(_fr_caster[at], _fr_actor[at])):
 		# (The first of a staff's own is its cast, which has its own cue and sound.)
 		kit.events.carrier_shown.emit(_fr_actor[at], spell.carrier_card_id, _fr_from[at], along, 2.0 * half.length(), spell.tint, spell.look)

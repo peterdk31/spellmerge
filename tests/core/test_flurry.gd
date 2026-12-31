@@ -200,3 +200,45 @@ func test_a_wall_stops_its_cuts() -> void:
 	_arena.install_cards(0, 0, ["katana"], 0.15)
 	_held(1.0)
 	check_equal(_arena.lost(behind), 0, "none behind the wall is cut")
+
+
+## A point on the face of a wall to the right or below is in the wall: every cut clipped there was nothing at all.
+func test_a_wall_close_by_leaves_its_cuts_on_every_side() -> void:
+	for side: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]:
+		var size: Vector2 = Vector2(64.0, 320.0) if side.y == 0.0 else Vector2(320.0, 64.0)
+		_arena.add_wall(Rect2(side * 48.0 - size * 0.5, size))
+		var beside: Array[Node2D] = [_arena.add_imp(side * 8.0 + side.orthogonal() * 16.0, 1000), _arena.add_imp(side * 8.0 - side.orthogonal() * 16.0, 1000)]
+		_arena.install_cards(0, 0, ["katana"], 0.15)
+		var longest: Dictionary = {}
+		for _n in 60:
+			_arena.spells.set_aim(0, Vector2.ZERO, side, Vector2.ZERO)
+			_arena.cast(0, 0)
+			_arena.run(ArenaScript.STEP)
+			for at in _flurry.burst_slots():
+				if _flurry.burst_on(at) and _flurry.cut_of(at) >= 0:
+					var cut: int = _flurry.cut_of(at)
+					longest[cut] = maxf(longest.get(cut, 0.0), _flurry.cut_from(at).distance_to(_flurry.cut_to(at)))
+		check_equal(longest.size(), CarrierFlurry.CUTS, "wall %s: every cut is made" % side)
+		for cut: int in longest:
+			check(longest[cut] > 20.0, "wall %s: cut %d is a line (%.1f)" % [side, cut, longest[cut]])
+		for imp in beside:
+			check(_arena.lost(imp) > 0, "wall %s: a foe before it is struck" % side)
+		after_each()
+		before_each()
+
+
+## A wizard close under a wall has its hand in the wall (it is held above the feet).
+func test_a_hand_in_a_wall_still_cuts_the_foe_beside_it() -> void:
+	_arena.add_wall(Rect2(-160.0, -48.0, 320.0, 48.0))
+	var beside: Node2D = _arena.add_imp(Vector2(30.0, 8.0), 1000)
+	var behind: Node2D = _arena.add_imp(Vector2(30.0, -60.0), 1000)
+	var hand: Vector2 = Vector2(0.0, -6.0)
+	var way: Vector2 = Vector2(1.0, 0.45).normalized()
+	_arena.place_caster(0, hand)
+	_arena.install_cards(0, 0, ["katana"], 0.15)
+	for _n in 60:
+		_arena.spells.set_aim(0, Vector2(6.0, 1.0), way, hand)
+		_arena.cast(0, 0)
+		_arena.run(ArenaScript.STEP)
+	check(_arena.lost(beside) > 0, "the foe beside is struck")
+	check_equal(_arena.lost(behind), 0, "and none past the wall")

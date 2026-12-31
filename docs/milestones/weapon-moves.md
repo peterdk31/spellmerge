@@ -1,6 +1,6 @@
-# New moves for the Katana, the Whip and the Javelin
+# New moves for the Katana, the Whip, the Javelin and the Flail
 
-**Status (2026-12-31): the owner has chosen; three sessions are building, one a weapon.** The Katana's storm is in the game (docs/CARRIERS.md, "Flurry"). What the owner said is in quotes; the rest is Claude's proposal. All numbers are the mockups', not balance. The Flail, asked about later the same day, has its own section at the end.
+**Status (2026-12-31): the owner has chosen for all four. Built: the Katana's storm (#1987; docs/CARRIERS.md, "Flurry"), the Javelin's stab (#1983, #1989) Spiral on the Whip (#1986) and the Flail's overhead smash (docs/CARRIERS.md, "Smash").** What the owner said is in quotes; the rest is Claude's proposal. All numbers are the mockups', not balance. The Flail, asked about later the same day, has its own section at the end.
 
 ## The owner's answers (2026-12-31)
 
@@ -15,12 +15,13 @@
 - Katana: **"A: Storm of cuts".**
 - Javelin, neither of the two: **"Today's. But more like a stab, that stabs everything from the player to the top point."**
 - Whip: **"I like B. BUT that is just how the whip should work with the spiral card".** So the plain Whip stays as it is, and Spiral on a Whip makes the waves.
+- The Katana's storm as built, slower on crowds than the arc: **"Add it as it is"** ("It looks just like the animation. The Katana becomes better against single enemies, and the Scythe is the one for crowds."). Blast, more than twice as strong on it: **"Keep it strong"**.
 - Order: **"All three in a row"**, each into the game as soon as it is done.
 - Enemies and bosses keep today's strikes.
 
 ## What is built
 
-### Katana A: a storm of cuts (chosen)
+### Katana A: a storm of cuts (chosen; built, #1987)
 
 1. **What you do.** Hold the button and the blade is too fast to see: thin, straight cuts flash through a patch right in front of you, ten a second, each at another angle, and whoever stands in it is hit again and again. You walk at full speed all the while. Let go and it stops with the burst it is in, within half a second.
 2. **At a glance.** A scribble of straight white lines, two and a half cells wide, touching you. No arc anywhere. It never pauses.
@@ -29,11 +30,13 @@
 5. **Risk of its own.** The Claws are the nearest weapon (three quick rakes a cast). They sweep outward in arcs and stop; this crosses itself and doesn't stop. If the two still feel alike in play, the Claws must change next.
 6. **Cost: S to M, 1 to 2 PRs.** A strike along a line exists already (the Javelin's). New: the row of cuts in one cast, a counter for the angle in the state and snapshots, the cuts' look. No new native kernel.
 
-### Javelin: today's, as a stab (the owner's own)
+### Javelin: today's, as a stab (the owner's own; built, #1983 and #1989)
 
-Today's Javelin stays: its size, its reach and its pace are the starting point. It becomes more of a stab, and it hits everything from the player to the spear's point.
+Today's Javelin stays: its size, its reach and its pace are the starting point. It becomes more of a stab, and it hits everything from the player to the spear's point. The spear is drawn as long as it reaches, and its wizard stays where they are.
 
-### Spiral on a Whip: waves down a rope (chosen)
+### Spiral on a Whip: waves down a rope (chosen; built, #1986)
+
+The points below are the mockup's; as built, the rope is five cells long and each cast is one wave (docs/DECISIONS.md, 2026-12-31).
 
 1. **What you do.** Hold the button and a thick rope lies out in front of you, six cells long. Your hand shakes it, and wave after wave runs from you to its end. Whoever a wave passes is hit and thrown to the side.
 2. **At a glance.** A big, rolling snake, two cells from side to side. Everything about it curves and nothing is still.
@@ -42,7 +45,7 @@ Today's Javelin stays: its size, its reach and its pace are the starting point. 
 5. **Risk of its own.** It fills the screen when four play.
 6. **Cost: L.** New: a hit along a moving curve every tick, which may need a native kernel and its GDScript twin, checked to the bit; and the rule that Spiral works on a Whip.
 
-The points above were written for a Whip that always does this. Now the plain Whip stays as it is, and only the Spiral card brings the waves. What a held button and the other cards do on it is for the building session to settle.
+The points above were written for a Whip that always does this. Now the plain Whip stays as it is, and only the Spiral card brings the waves.
 
 ## Enemies and bosses
 
@@ -78,59 +81,31 @@ The throwaway script that drew them is there too, in `script/`, for the curves a
 
 ## The Flail
 
-**Status (2026-12-31): the owner chose B, "Overhead smash": "The ball flies over your head, slams down almost four tiles away and is hauled back through enemies." It is in the game (docs/CARRIERS.md, "Smash").** What follows is the plan it was chosen from; its numbers are the mockups', not balance.
+**The owner chose by the mockups (2026-12-31, question selector): "B: Overhead smash": "The ball flies over your head, slams down almost four tiles away and is hauled back through enemies."** It is in the game (docs/CARRIERS.md, "Smash"). The numbers here are the mockup's, not balance.
 
-The owner: "The flail also feels kinda underwhelming. Any way to spice that one up? Or should it just be removed?" Then, told that today's ball circles by itself and hits the same area as the Scythe: **"Mock up both moves"**: **A,** "a heavy ball drags behind you, and you swing it by moving and turning", and **B,** "the ball smashes down far away and is dragged back". Removing the card stays possible.
+The owner: "The flail also feels kinda underwhelming. Any way to spice that one up? Or should it just be removed?" Then, told that today's ball circles by itself and hits the same area as the Scythe: **"Mock up both moves"**: **A,** "a heavy ball drags behind you, and you swing it by moving and turning", and **B,** "the ball smashes down far away and is dragged back".
 
-### A: wrecking ball (recommended)
-
-1. **What you do.** Hold the button: the ball drops to the floor on a chain a little over two cells long and stays out. By itself it does nothing. Walk and it scrapes along behind you, through whoever follows you. Turn sharply and it shoots past you to the other side, swings wide on its chain, slows and lies still. Let go and it is hauled in.
-2. **On a gamepad: both sticks, by one rule.** The chain hangs from the tip of your staff, and only that tip pulls the ball. Walking moves the tip slowly (dragging); turning your aim from one side to the other jerks it (the swing). Walking alone would feel like towing a cart: the ball was hardly ever faster than you. The mouse aims the same way.
-3. **The first five seconds.** Press: the ball thuds down a cell in front of you and hits who stands there. Walk off: it scrapes after you, throwing sparks, and the enemies behind you get hit. Turn to look at them: it flies past you into them. That is the whole weapon.
-4. **At a glance.** A big spiked ball on a loose chain, a furrow behind it, and a long hook when it swings. With the rule below it goes round once at most, never on and on.
-5. **Damage: one number, however fast.** The ball hits while it glows and throws sparks; dull and dark, it does nothing. Plain walking is already enough to make it glow. Turning wins by hitting more enemies, not by hitting harder. Each enemy at most about twice a second.
-6. **When to choose it.** When they chase you: running away is how you attack. The Scythe wants you in the middle of them; this wants you to keep moving. It is weak when you stand still.
-7. **Cards.** +2 shots: two more balls on their own chains, a little longer and shorter, so they spread as they swing. Reach: a longer chain. Bigger: a bigger ball and a longer chain. Hold: the ball stays out while you use another staff, whose aim then swings it. Echo: a pale ball follows the same path a moment later, at half damage. Nova: eight balls dropped round you and dragged as a bunch; probably too much to read. Elements: the ball glows in their colour and sets who it hits alight, freezes them and so on. On hit: casts from the enemy that was hit.
-
-**Does it turn into "whirling while walking", which was refused?** As filmed, it can. In a small model of the ball, someone who keeps turning the stick can make it circle without end, even standing still, and the loose floor that allows the big swing also allows this. More friction stops the circling but kills the swing. What does work in the model is one rule: **after once round you the ball digs into the floor**, goes dark and only drags until it has come to rest; then the next swing can start. So a swing goes round about once at most, and walking in a wide circle only drags it. The film has no such rule yet; its one swing is itself about once round. If the rule feels made up in the hand, that is a reason to drop A.
-
-### B: overhead smash
+### Flail B: overhead smash (chosen)
 
 1. **What you do.** Hold the button: the ball is heaved up behind you, flies over your head and slams down almost four cells ahead, hitting all round it. It lies there a moment. Then you haul it back along the floor in under a second, and it shoves aside whoever is in the way. Step sideways meanwhile and its path bends. Then again, about every 1.8 seconds.
 2. **At a glance.** A high arc, a crash, a furrow back to you.
 3. **When to choose it.** When a group stands a few cells away and you want to stay out of their reach.
-4. **Is it something of its own?** As a picture, yes: no other weapon goes over your head. As parts, less so. The slam is the Hammer's, further out, and the Chakram also hits out and back and also comes back to where you now stand. What is left is the weight: the Chakram is light and thin, this is wide, scrapes the floor and pushes. It also comes close to "raise and drop a huge weapon", refused as a general way of fighting; here it is one weapon's own move. And aimed straight up or down the screen, the arc will be hard to see (not mocked up): it shows as little more than the ball growing and its shadow.
+4. **Risk of its own.** It must not feel like the Hammer or the Chakram. As a picture it doesn't: no other weapon goes over your head. As parts, less so. The slam is the Hammer's, further out, and the Chakram also hits out and back and also comes back to where you now stand. What is left is the weight: the Chakram is light and thin, this is wide, scrapes the floor and pushes. It also comes close to "raise and drop a huge weapon", refused as a general way of fighting; here it is one weapon's own move. And aimed straight up or down the screen, the arc will be hard to see (not mocked up): it shows as little more than the ball growing and its shadow.
 5. **Damage: two fixed numbers,** the slam's and a smaller one for the haul.
 6. **Cards.** +2 shots: three slams in a fan. Reach: further out. Bigger: a bigger ball and crash. Hold: smash after smash by itself. Echo: a second smash on the same spot a beat later, at half damage. Nova: a ring of eight slams, hauled in together. Elements: on the slam and the haul. On hit: casts from the enemy that was hit.
+7. **Cost: M, 2 PRs.** The strike and the haul; then its look, its sound and the cards on it. New state: which part of the smash it is in, where it landed, where the ball is and who it struck lately; snapshots have them. No native kernel.
 
-### Removing it
+What it needs:
 
-Small: 1 to 2 PRs (S), and no other card depends on it. But the Favourite (its Loose End) and the Fishing Rod (its Whirl) strike with this very card, so the card, its look and its sounds must stay for them; players only stop finding it. I found no setting that keeps a card for enemies alone, so that would be new. It would touch the three staff recipes that list it (Fine Weapon, Honed Blade, Two Step: each has other weapons in the same slot), its blueprint, its two combos, the tests and bot builds that name it, and saves and runs in which a player already has it. Today's Scythe then covers "all round me" alone.
+- **Enemies and bosses keep today's whirl** (the owner's rule above): the Favourite's Loose End and the Fishing Rod's Whirl are this very card. So today's code, look and sounds stay beside the new move; the game can already tell a player's staff from an enemy's (`CompiledSpell.foe`, made for the Javelin).
+- **The ball cannot go through walls or over pits:** it lands short of a wall, and a ball hauled into a corner must not get stuck there.
+- **The same on every machine:** the ball moves once a tick, by a fixed step, and any angle goes through `DMath`. Online play needs nothing new: it all follows from the player's steps and aim.
 
-### What both need
+### Not chosen for the Flail
 
-- **Enemies and bosses keep today's whirl** (the owner's rule above), and so does a Flail that no staff holds: one cast by another spell's hit has no one to drag it. So today's code stays beside the new move; the game can already tell a player's staff from an enemy's (`CompiledSpell.foe`, made for the Javelin).
-- **The ball cannot go through walls or over pits.** In A the chain may catch on a corner: when it is pulled much too long, the ball hops to you instead of getting stuck.
-- **Online play needs nothing new:** where the ball goes follows from the player's steps and aim, which are the inputs already sent. Seen from a client it is as late as the player's own body.
-- **The same on every machine:** the ball moves once a tick, by a fixed step, with plus, times and square roots; the staff's angle goes through `DMath`. Its place, its speed, how far round it has gone, the staff's angle and who it struck lately are state, so snapshots have them. The loose chain is only drawn.
+- **A, the wrecking ball:** it lay on its chain and dragged behind you, and turning swung it. As filmed, someone who kept turning the stick could make it circle without end, which is close to the refused whirl.
+- **Removing the card:** not needed now. The Favourite and the Fishing Rod strike with it, so it could only have been hidden from players.
 
-| | A: wrecking ball | B: overhead smash |
-|---|---|---|
-| Size | M to L, 2 to 3 PRs: the ball and its walls; its look and sound; the cards on it | M, 2 PRs: the strike and the haul; its look, sound and the cards on it |
-| State | place, speed, staff angle, how far round it has gone, last struck; it lasts as long as the button is held | the phase, where it landed, place, last struck |
-| Native kernel | none: one ball a player, a few with cards | none |
-| Biggest risk | how it feels: it stands or falls with friction, chain length and the digging in, and has to be tried with a gamepad in hand | that it still feels like the Hammer and the Chakram |
+### Flail mockups
 
-### Recommendation
-
-**A.** It is the only weapon where your feet do the hitting, and it answers "I take too many hits": you deal damage by getting away. B is safer to build and looks good, but its parts exist already. Build A's ball first with its digging in but no cards on it, let the owner play it, and only then do the rest. If it doesn't convince in the hand, B can use the same ball and chain; if neither does, remove the player's card.
-
-### Open questions for the owner (answered: B)
-
-1. A, B, or remove it?
-2. If A: should the ball dig in after once round (proposed), or may a player who works for it keep it circling?
-3. If A: should letting go haul the ball in at once (proposed), or should it stay lying there until you press again?
-
-### Mockups
-
-On the branch `shots/claude/flail-mockups`: `flail_a_wrecking_ball` and `flail_b_overhead_smash`, each a `.gif` (today's Flail above, held as a player holds it, the new move below) and a `_strip.png`; and `flail_side_by_side.png` (A, B, today's Flail, the Scythe, the Hammer and the Chakram at one scale, and as shadows). In B's fight the player keeps their distance, so today's Flail hardly reaches anyone there. A's GIF starts with the ball already out; the drop at the first press is not shown. The new balls are drawn bigger than today's on purpose. The throwaway script is in `script/`: the ball's motion is `_move_a` in `mock_flail.gd`, without the digging in. It is not game code: it uses the engine's own trigonometry and has no walls.
+On the branch `shots/claude/flail-mockups`: `flail_a_wrecking_ball` and `flail_b_overhead_smash`, each a `.gif` (today's Flail above, held as a player holds it, the new move below) and a `_strip.png`; and `flail_side_by_side.png` (A, B, today's Flail, the Scythe, the Hammer and the Chakram at one scale, and as shadows). In B's fight the player keeps their distance, so today's Flail hardly reaches anyone there. A's GIF starts with the ball already out; the drop at the first press is not shown. The new balls are drawn bigger than today's on purpose. The throwaway script is in `script/`: B's motion is `_move_b` in `mock_flail.gd`, its drawing `mock_flail_arms.gd`. It is not game code: it uses the engine's own trigonometry and has no walls.

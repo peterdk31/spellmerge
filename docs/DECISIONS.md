@@ -2,6 +2,12 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-12-31: the Javelin stabs everything from the player to its point (owner decision)
+
+- **The owner,** shown two new moves for it (a pike that stays out; throw it and call it back): "Today's. But more like a stab, that stabs everything from the player to the top point."
+- **What was wrong:** its line did strike every body on it, but as a wedge that narrowed to nothing at the hand, all of them on one step, while the wizard was drawn jumped forward to the far end in one frame, the near enemies behind them.
+- **Decided in the build:** the lane is as wide at the hand as at the point, the point runs out through it in three steps, and the wizard is not stopped by the first body it goes through. Reach, damage and the last one's push are as they were. A foe's Javelin strikes as before, so its warnings stay true.
+
 ## 2026-12-28: Electric Fence is Fence, of any element (owner decision)
 
 - **The owner:** "Can we rework the "electric fence" to just be a "fence"? It then becomes electric if the shots are lightning infused? But it can also become a fire fence and a frost fence etc."

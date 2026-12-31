@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/javelin/sounds/javelin_hit/javelin_hit.sound.json",
-			"recipe_hash": "sha256:1370068ee30e186deced3083b2685a7dd66b61112e79a09b360fae74d983f680",
-			"audio_hash": "sha256:c5a83b5d1265e373f46442e947d9bd651127c210e137624cee8d3c9f04216165",
+			"recipe_hash": "sha256:8756d826c38a33333bc9757751f67257c9be43462cb133fd0d7d4dab4a5917a3",
+			"audio_hash": "sha256:fcec84d154d6f3a2953291063d3157934d51b550955ebe8aba220daffd5c4048",
 			"loudness": -32.0,
-			"peak": -8.1
+			"peak": -6.3
 		},
 		{
 			"path": "content/spells/carriers/javelin/sounds/javelin_hit/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/javelin/sounds/javelin_hit/javelin_hit.sound.json",
-			"recipe_hash": "sha256:1370068ee30e186deced3083b2685a7dd66b61112e79a09b360fae74d983f680",
-			"audio_hash": "sha256:73fbcf88d98ab8e773819fee1334ee139f7c87982a950cc13cbc062dd3a55f97",
+			"recipe_hash": "sha256:8756d826c38a33333bc9757751f67257c9be43462cb133fd0d7d4dab4a5917a3",
+			"audio_hash": "sha256:fd5a62e20d0ac1322bdc6c45cc3b904f7eb6b923dd4dede1706c140499b643bb",
 			"loudness": -32.0,
-			"peak": -7.3
+			"peak": -6.0
 		},
 		{
 			"path": "content/spells/carriers/javelin/sounds/javelin_hit/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/javelin/sounds/javelin_hit/javelin_hit.sound.json",
-			"recipe_hash": "sha256:1370068ee30e186deced3083b2685a7dd66b61112e79a09b360fae74d983f680",
-			"audio_hash": "sha256:64aaa2830909f5a897d00a040b38a8080ea33d033f27b32275ababa11fb65c2c",
+			"recipe_hash": "sha256:8756d826c38a33333bc9757751f67257c9be43462cb133fd0d7d4dab4a5917a3",
+			"audio_hash": "sha256:9e08b1808dc1d769e44ba04b9382e0adc497a0fed6c4f592630100a37c4461eb",
 			"loudness": -32.0,
-			"peak": -7.5
+			"peak": -6.4
 		},
 		{
 			"path": "content/spells/carriers/javelin/sounds/javelin_hit/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/javelin/sounds/javelin_hit/javelin_hit.sound.json",
-			"recipe_hash": "sha256:1370068ee30e186deced3083b2685a7dd66b61112e79a09b360fae74d983f680",
-			"audio_hash": "sha256:6be9531fd9fa2368c29f10cdd3fb0dc1f0e05a600379377710a801fa569e52c2",
+			"recipe_hash": "sha256:8756d826c38a33333bc9757751f67257c9be43462cb133fd0d7d4dab4a5917a3",
+			"audio_hash": "sha256:c3677aa5df92ca791446676ab9aeeeb31fb2c01c67ad7b014aa0b5343e131c66",
 			"loudness": -32.0,
-			"peak": -7.4
+			"peak": -5.4
 		}
 	]
 }

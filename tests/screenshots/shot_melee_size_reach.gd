@@ -200,8 +200,8 @@ static func _side_by_side(images: Array[Image], scale: float = 1.0) -> Image:
 	return row
 
 
-## What `spell` hits, struck `point` from `hand`: a slam's footprint under its head's end, a thrust's line
-## (its card's `radius` across at its end, at least `CarrierJavelin.LINE_HALF_MIN`).
+## What `spell` hits, struck `point` from `hand`: a slam's footprint under its head's end, a wizard's
+## thrust's lane (its card's `radius` either side all along, at least `CarrierJavelin.LINE_HALF_MIN`).
 static func _outline(marks: Marks, hand: Vector2, point: Vector2, spell: CompiledSpell) -> void:
 	var end: Vector2 = hand + point
 	marks.struck = end
@@ -211,7 +211,7 @@ static func _outline(marks: Marks, hand: Vector2, point: Vector2, spell: Compile
 	else:
 		var half: float = maxf(spell.radius, CarrierJavelin.LINE_HALF_MIN)
 		var side: Vector2 = point.normalized().orthogonal() * half
-		marks.lines.append_array([hand, end + side, hand, end - side])
+		marks.lines.append_array([hand + side, end + side, hand - side, end - side])
 	marks.queue_redraw()
 
 

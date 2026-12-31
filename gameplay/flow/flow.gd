@@ -144,6 +144,11 @@ extends Node
 ## view has drawn the world; any seat's machine, the owner's of 2026-12-16), or a step through its stop
 ## finds no wizard left or QUIET_MOST ticks passed.
 ##
+## The party's way to a chamber run's next place (`journey`, `JourneyHold`; docs/milestones/journey-map.md): as
+## `ChamberDoors` moves it into a later place, the game stops (`Sim.JOURNEY`, its picture drawn on) until any seat
+## sends `journey_walked_requested`, or its limit in ticks. At a run's start only the view is told
+## (`journey_opened`): the world waits for its screens.
+##
 ## Modes: `mode` says which run this is: MODE_RUN (a run in a biome, below) or MODE_HUB (above).
 ##
 ## A biome (connected biomes CB3, docs/milestones/connected-biomes.md, "Room life"): a run is one
@@ -410,6 +415,8 @@ var last_fight_door: LastFightDoor = LastFightDoor.new()
 var entrances: BossEntrances = BossEntrances.new()
 ## A run's new world waits for its screens (`ScreenWait`; the owner, 2026-12-15).
 var screen_wait: ScreenWait = ScreenWait.new()
+## The party's way from one place of a chamber run to the next, seen (docs/milestones/journey-map.md, `JourneyHold`).
+var journey: JourneyHold = JourneyHold.new()
 ## A biome's world (connected biomes CB3; its map is the state), its rooms' life, and what the
 ## run in progress was started with (its map and fights: the run area's, or a test's own,
 ## `_biome_given`).
@@ -541,7 +548,7 @@ var _parked: int = 0
 func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
 	# Its intro's watch runs through the intro's own stop, when nothing else of Flow steps.
-	SimArea.join(self, &"Flow").steps(&"Flow", step).steps(&"Flow", _watch_boss_intro, [BossIntroHold.STOP]).steps(&"Flow", _watch_screen_wait, [Sim.WORLD_SHOWN]).steps(&"Flow", _step_ending, [EndingHold.STOP]).fresh_because(FRESH_BECAUSE)
+	SimArea.join(self, &"Flow").steps(&"Flow", step).steps(&"Flow", _watch_boss_intro, [BossIntroHold.STOP]).steps(&"Flow", _watch_screen_wait, [Sim.WORLD_SHOWN]).steps(&"Flow", _watch_journey, [Sim.JOURNEY]).steps(&"Flow", _step_ending, [EndingHold.STOP]).fresh_because(FRESH_BECAUSE)
 	if slots == null:
 		slots = SaveSlots.new()
 	# Read from its file now: a step that keeps the run asks it (`_tell_checkpoint`).
@@ -574,6 +581,7 @@ func _ready() -> void:
 		frames.set_run_source(_run_kind_now)
 	boss_intro.events = events
 	screen_wait.events = events
+	journey.events = events
 	ending.events = events
 	fallen_boss.events = events
 	last_fight_door.events = events
@@ -613,6 +621,7 @@ func _ready() -> void:
 	events.listen(&"boss_intro_next_requested", _on_boss_intro_next_requested)
 	events.listen(&"ending_skip_requested", _on_ending_skip_requested)
 	events.listen(&"world_shown_requested", _on_world_shown_requested)
+	events.listen(&"journey_walked_requested", _on_journey_walked_requested)
 	events.listen(&"all_cards_requested", _on_all_cards_requested)
 	events.listen(&"map_teleport_requested", _on_map_teleport_requested)
 	events.listen(&"boss_join_requested", _on_boss_join_requested)
@@ -964,6 +973,7 @@ func _begin_world(players: Array[int], party: PartyLoadout, parts: Array[Callabl
 			new_world.free()
 			_start_failed(ended)
 			return
+		_tell_journey_start()
 		parts.append(_lay_next.bind(ended.is_valid()))
 		parts.append(_begin_biome.bind(new_world))
 	else:
@@ -977,6 +987,12 @@ func _begin_world(players: Array[int], party: PartyLoadout, parts: Array[Callabl
 		for other in range(1, biome.map.rooms()):
 			parts.append(_stand_room.bind(new_world, other))
 	parts.append(_begin_showing.bind(new_world, room, parts, ended))
+
+
+## The start's map is made: the view is told where on its journey the party stands, while the world is laid.
+func _tell_journey_start() -> void:
+	var kept: KeptRun = _kept_run(_resumes) if _resumes != null else null
+	journey.tell_start(biome.map, kept.place if kept != null else 0, kept == null, Sim.found(self))
 
 
 ## The biome's next piece laid (`BiomeWorld.lay_next`), the loading bar told how far it is when `telling`.
@@ -1098,6 +1114,7 @@ func rebuild_derived() -> void:
 	_tell_departure()
 	# So is a world waiting for its screens.
 	screen_wait.rebuild_derived()
+	journey.rebuild_derived()
 	# And the run's ending, wherever it is.
 	ending.rebuild_derived()
 	# The Armory's stands, reach and picks are told again at the next count.
@@ -1293,6 +1310,12 @@ func _on_world_shown_requested(player: int) -> void:
 		_drop_stood_presses()
 
 
+## A seat's machine has shown the way to place `place` (a command, at the tick's start): the game goes on.
+func _on_journey_walked_requested(player: int, place: int) -> void:
+	if journey.walked(player, place, _wizard_bits(), Sim.found(self)):
+		_drop_stood_presses()
+
+
 ## A seat skips the run's ending (a command, at the tick's start): it is over for everyone.
 func _on_ending_skip_requested(player: int) -> void:
 	if ending.opened and get_wizard(player) != null:
@@ -1328,6 +1351,12 @@ func _end_ending() -> void:
 ## Flow's step through the screens' stop: every wizard gone, or no word for QUIET_MOST ticks, lets it go.
 func _watch_screen_wait(_delta: float) -> void:
 	if screen_wait.watch(_wizard_bits(), Sim.found(self)):
+		_drop_stood_presses()
+
+
+## Flow's step through the journey's stop: every wizard gone, or nobody's word for long, closes it.
+func _watch_journey(_delta: float) -> void:
+	if journey.watch(_wizard_bits(), Sim.found(self)):
 		_drop_stood_presses()
 
 
@@ -2452,7 +2481,7 @@ func _on_player_left(player: int) -> void:
 	_count_stone()
 	_foresee_from_hub()
 	# Nobody is left to press A, and Flow does not step while the intro stops the game.
-	if _wizards.is_empty() and boss_intro.close(Sim.found(self)):
+	if _wizards.is_empty() and (boss_intro.close(Sim.found(self)) or journey.clear(Sim.found(self))):
 		_drop_stood_presses()
 	if _can_be_lost() and _restart_left < 0.0 and _all_down() and not _stands_up_by_itself():
 		_restart_left = restart_delay()
@@ -2522,6 +2551,7 @@ func _on_run_give_up_requested(_player: int) -> void:
 	_restart_left = -1.0
 	if boss_intro.close(Sim.found(self)):
 		_drop_stood_presses()
+	journey.clear(Sim.found(self))
 	_depart_for_hub(false)
 
 
@@ -3534,6 +3564,7 @@ func _crumble_orphans() -> void:
 ## they leave the tree) and the old world is freed.
 func _clear_run() -> void:
 	screen_wait.clear(Sim.found(self))
+	journey.clear(Sim.found(self))
 	islets.clear()
 	if combat != null:
 		for wizard: Node2D in _wizards:
@@ -4588,7 +4619,10 @@ func _step_chamber_doors(delta: float) -> void:
 			laying.hold(_held_pieces())
 		if not _ready_to_move_all(spots):
 			return
+		var left: int = chamber_doors.room
 		chamber_doors.go(door, _wizards, spots, biome, spells, actors, _on_ground)
+		if journey.begin(biome.map, left, chamber_doors.room, Sim.found(self)):
+			_drop_stood_presses()
 		# The room left goes now, behind the dark (`ChamberDoors.held_pieces`).
 		if laying.hold(_held_pieces()):
 			TreeLater.lay(_lay_pieces)

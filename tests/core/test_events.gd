@@ -110,6 +110,7 @@ const EVENTS: Dictionary = {
 	&"item_take_requested": [["player", TYPE_INT], ["item", TYPE_INT]],
 	&"shelf_buy_requested": [["player", TYPE_INT], ["item", TYPE_INT]],
 	&"boss_intro_next_requested": [["player", TYPE_INT], ["page", TYPE_INT]],
+	&"journey_walked_requested": [["player", TYPE_INT], ["place", TYPE_INT]],
 	&"all_cards_requested": [["player", TYPE_INT]],
 	&"dev_give_requested": [["player", TYPE_INT], ["kind", TYPE_STRING_NAME], ["id", TYPE_STRING_NAME], ["level", TYPE_INT]],
 	&"dev_spawn_requested": [["player", TYPE_INT], ["id", TYPE_STRING_NAME]],
@@ -314,6 +315,8 @@ const EVENTS: Dictionary = {
 	&"view_settling_changed": [["settling", TYPE_BOOL]],
 	&"view_settle_progressed": [["done", TYPE_INT], ["total", TYPE_INT]],
 	&"world_waiting_changed": [["waiting", TYPE_BOOL]],
+	&"journey_opened": [["places", TYPE_ARRAY], ["from", TYPE_INT], ["to", TYPE_INT], ["fresh", TYPE_BOOL]],
+	&"journey_closed": [],
 	&"start_stone_changed": [["standing", TYPE_INT], ["wizards", TYPE_INT], ["lit", TYPE_BOOL]],
 	&"start_stone_placed": [["standing", TYPE_BOOL], ["at", TYPE_VECTOR2]],
 	&"run_switch_changed": [["standing", TYPE_BOOL], ["at", TYPE_VECTOR2], ["run", TYPE_STRING_NAME], ["next", TYPE_STRING_NAME]],
@@ -437,7 +440,7 @@ const NOT_PER_PLAYER: Array[StringName] = [
 	&"floor_breaks_shown", &"isle_shown", &"isle_gifts_due", &"isle_bridged", &"item_place_requested",
 	&"guide_near_changed", &"awakening_pulsed", &"awakening_level", &"hub_dark_shown",
 	&"hit_room_asked", &"hit_damage_asked",
-	&"loading_started", &"loading_progressed", &"loading_finished", &"view_settling_changed", &"view_settle_progressed", &"world_waiting_changed",
+	&"loading_started", &"loading_progressed", &"loading_finished", &"view_settling_changed", &"view_settle_progressed", &"world_waiting_changed", &"journey_opened", &"journey_closed",
 	&"run_runedust_taken", &"play_load_requested", &"online_changed", &"online_room_changed", &"online_line_changed", &"effect_slots_changed", &"screen_shake_changed", &"screen_flash_changed", &"split_screen_changed", &"text_size_changed", &"frame_cap_changed", &"hud_corners_changed", &"damage_numbers_changed", &"projectile_cap_changed", &"mote_cap_changed", &"mote_density_changed", &"floor_marks_changed", &"enemy_telegraphs_changed", &"boss_telegraphs_changed", &"dark_halls_dim_changed", &"hit_stop_changed", &"sim_rate_changed", &"spell_light_changed", &"shadows_changed", &"ambient_particles_changed", &"fog_changed", &"effects_changed", &"effects_row_changed", &"environment_interaction_changed", &"ambience_volume_changed", &"music_volume_changed", &"sound_volume_changed", &"ui_volume_changed", &"ui_sound_requested", &"tailless_motes_changed", &"difficulty_changed", &"unlock_gained", &"currency_changed", &"deed_done", &"meta_told",
 ]
 

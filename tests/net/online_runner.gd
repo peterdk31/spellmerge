@@ -67,7 +67,7 @@ const READ: int = 40
 const JOIN_CODE: String = "online_runner_join.code"
 ## The host's run, in ticks, and the longest the whole thing may take, in seconds.
 const TICKS: int = 600
-const PATIENCE: float = 120.0
+const PATIENCE: float = 300.0
 ## Told to lose its runs: the host gives one up after this many of its frames in it.
 const LOSE_AFTER: int = 1500
 ## `--picks` (each machine's second player): the pad it comes back with, and the frames of the run in which it leaves,

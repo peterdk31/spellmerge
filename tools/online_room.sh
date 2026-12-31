@@ -67,6 +67,11 @@ wait "$join" || status=1
 grep -h '^ONLINE' "$LOG/host.txt" "$LOG/join.txt"
 grep -q '^ONLINE host OK' "$LOG/host.txt" || status=1
 grep -q '^ONLINE join OK' "$LOG/join.txt" || status=1
+PARTED="$(find "$LOG/data" -name parted_host.txt | head -1)"
+if [[ -n "$PARTED" && -f "${PARTED%host.txt}client.txt" ]]; then
+  echo "online_room: the state where the two parted, the first values that differ (< the host, > the friend):"
+  diff "$PARTED" "${PARTED%host.txt}client.txt" | cut -c1-300 | head -20 || true
+fi
 if [[ "$status" != 0 ]]; then
   echo "online_room: FAILED (see $LOG)" >&2
 fi

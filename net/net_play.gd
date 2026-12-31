@@ -171,6 +171,10 @@ var _coming: float = -1.0
 ## Physics steps of the run played.
 var _steps: int = 0
 var _parting_told: bool = false
+## The machines parted: the tick both write their state down after (-1: none). LEAVES_AFTER ticks after the parting, so
+## neither is past it when it hears.
+const LEAVES_AFTER: int = 240
+var _leaves_at: int = -1
 ## Physics steps from one copy of the run for a machine that comes in to the next, whoever comes (tests set their own),
 ## and those still to go: the copy is felt by those who play, so a machine that comes and goes cannot ask for it again and again.
 var copy_steps: int = COPY_S * 60
@@ -264,6 +268,13 @@ func _say_coming() -> void:
 func after_tick() -> void:
 	if phase == PLAYING and session != null:
 		session.after_tick()
+		if _leaves_at >= 0:
+			var tick_now: int = (_replay.tick_count() if _hosting else frames.play_tick()) - 1
+			if tick_now >= _leaves_at:
+				# Past it already (far apart): the two would show different ticks.
+				if tick_now == _leaves_at:
+					NetLog.leaves(_hosting, tick_now, areas.call())
+				_leaves_at = -1
 
 
 ## Whether a session is on, or being set up: the game is then followed tick by tick (`Tick.follow`).
@@ -564,6 +575,7 @@ func _admit(guest: NetGuest) -> void:
 	if phase != PLAYING:
 		_steps = 0
 		_parting_told = false
+		_leaves_at = -1
 		_log.open(true)
 		_show(PLAYING)
 
@@ -617,6 +629,7 @@ func _step_client_before_run() -> void:
 		return
 	_steps = 0
 	_parting_told = false
+	_leaves_at = -1
 	_log.open(false)
 	_show(PLAYING)
 
@@ -633,6 +646,7 @@ func _step_run() -> void:
 		return
 	if session.parted_at() >= 0 and not _parting_told:
 		_parting_told = true
+		_leaves_at = session.parted_at() + LEAVES_AFTER
 		_tell_parting()
 	var over: bool
 	if _hosting:

@@ -564,6 +564,21 @@ static func plain_point(spell: CompiledSpell, point: Vector2) -> Vector2:
 	return point.limit_length(spell.ray_length / maxf(spell.radius_scale, 1.0))
 
 
+## Where `actor`'s staff keeps its grip while it lands, from the hand (`grip_point` of
+## `staff_land_point`): INF for one whose body goes with its weapon, or that lands nowhere.
+func staff_land_grip(actor: int) -> Vector2:
+	var point: Vector2 = staff_land_point(actor)
+	return grip_point(_pose_spell[actor], point) if point.is_finite() else point
+
+
+## Where a cast of `spell` striking `point` from the hand keeps its staff's grip (`Carrier.grip_at`).
+## Static, as `plain_point`.
+static func grip_point(spell: CompiledSpell, point: Vector2) -> Vector2:
+	if spell == null or not point.is_finite():
+		return Vector2.INF
+	return Carriers.of(spell.carrier).grip_at(spell, point)
+
+
 ## The mood `actor`'s staff animation shows on its face now (`CarrierCard.POSE_MOODS`), or empty.
 func staff_mood(actor: int) -> StringName:
 	if not _pose_now(actor) or _pose_out_mood <= 0:

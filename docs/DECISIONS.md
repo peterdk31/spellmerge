@@ -2,6 +2,11 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-12-31: a wizard's spear is drawn as long as it reaches, and they stay where they are (owner decision)
+
+- **The owner,** asked whether the spear, drawn about half as long as its reach with the wizard lunging in among the enemies to make up the rest, should be full length: "Yes, full length": "You stay where you are and the spear shoots out from you to its point. The stab is easier to see and looks less like the other weapons."
+- **Decided in the build:** the wizard's drawn body leans 4 px into the stab, from 9 px drawn back, and the shaft is drawn longer to the point, whatever its cards. Drawing only: hits, timing and damage are as they were. A foe's Javelin still lunges, since its warnings and places are built on it.
+
 ## 2026-12-31: the Javelin stabs everything from the player to its point (owner decision)
 
 - **The owner,** shown two new moves for it (a pike that stays out; throw it and call it back): "Today's. But more like a stab, that stabs everything from the player to the top point."

@@ -439,6 +439,57 @@ func test_a_bigger_hammer_and_javelin_leave_their_caster_where_a_plain_one_does(
 			check((plain[2] as Vector2).distance_to(plain[1]) <= 1.5, "%s plain: its point on the point it strikes" % [card])
 
 
+## The owner, 2026-12-31: "Yes, full length": "You stay where you are and the spear shoots out from you to
+## its point." With and without the cards that lengthen it, every step a wizard's spear is landed its
+## drawn point is where its stab has come to, out to its lane's end, its shaft reaching there from a
+## body never drawn further forward than its lean. A foe's spear is its staff's length and its body
+## goes to the point with it, as its warnings were made for.
+func test_a_wizards_spear_reaches_its_lanes_end_while_they_stay() -> void:
+	for cards: Array in [[&"javelin"], [&"reach", &"javelin"], [&"bigger", &"javelin"], [&"lumber", &"javelin"], [&"reach", &"bigger", &"javelin"]]:
+		for aim: Vector2 in [Vector2.RIGHT, Vector2(1.0, 1.0).normalized(), Vector2(-0.3, -1.0).normalized()]:
+			var what: String = "%s aiming %s" % [cards, aim]
+			var stab: Dictionary = _spear_cast(cards, aim, false)
+			check(is_equal_approx(stab["out"], stab["reach"]), "%s: its point runs out to its lane's end (%.1f of %.1f)" % [what, stab["out"], stab["reach"]])
+			check(stab["off"] <= 1.0, "%s: its drawn point is where the stab has come to (%.2f px off)" % [what, stab["off"]])
+			check(stab["body"] <= CarrierJavelin.GRIP_LEAN + 1.0, "%s: its body stays (%.1f px forward)" % [what, stab["body"]])
+			check(stab["back"] >= -CarrierJavelin.GRIP_BACK - 4.0, "%s: nor is it thrown back (%.1f px)" % [what, stab["back"]])
+	var foe: Dictionary = _spear_cast([&"javelin"], Vector2.RIGHT, true)
+	check(foe["body"] > 10.0, "a foe's body still lunges with its spear (%.1f px forward)" % foe["body"])
+	check(foe["off"] <= 1.0, "to the point it strikes (%.2f px off)" % foe["off"])
+
+
+## A wizard, far from any wall, casting `cards` (a spear) along `aim`, their spell a `foe`'s or not: over the steps
+## it is landed, how far `out` its point came and its spell's `reach`, the furthest its drawn point was
+## `off` it, and how far forward (`body`) and least far (`back`) along the aim its grip was drawn.
+func _spear_cast(cards: Array, aim: Vector2, foe: bool) -> Dictionary:
+	var world := WizardFixture.new(root)
+	var body: Actor = world.wizard(0, Vector2(600.0, 600.0), [cards, [], [], []], ArenaScript.plain_staff(cards.size()))
+	var typed: Array[StringName] = []
+	typed.assign(cards)
+	var staff: CompiledStaff = world.spells.compile_staff(typed, ArenaScript.plain_staff(cards.size()), 1.0, -1, PackedInt32Array(), [] as Array[RelicBase], foe)
+	world.spells.install_staff(body.id, 0, staff)
+	var look: StaffLook = WizardFixture.look(body)
+	var poses: StaffPoses = world.spells.poses()
+	var found: Dictionary = {"out": 0.0, "reach": staff.nodes[0].ray_length, "off": 0.0, "body": -INF, "back": INF}
+	world.input.send_virtual_aim(0, aim)
+	world.run(2, false)
+	world.spells.cast_staff(body.id, 0, body.aim_pivot(), aim, 100.0)
+	for n in LAND_STEPS:
+		var land: float = poses.staff_land(body.id)
+		var point: Vector2 = poses.staff_land_point(body.id)
+		var hand: Vector2 = body.aim_pivot()
+		world.run(1, false)
+		if land < 0.999 or not point.is_finite():
+			continue
+		var grip: float = ((body.get_node(^"Sprite") as Sprite2D).position - body.hand_offset).dot(aim)
+		found["out"] = maxf(found["out"], point.length())
+		found["off"] = maxf(found["off"], look.contact_position().distance_to(hand + point))
+		found["body"] = maxf(found["body"], grip)
+		found["back"] = minf(found["back"], grip)
+	world.free_all()
+	return found
+
+
 ## A wizard of `card` (with four Bigger when `sized`), far from any wall, casting it along `aim`:
 ## at the first fully landed step its strike point is furthest out (a stab's runs out), its body (its sprite's place from the hand), the point it strikes
 ## and its drawn point that strikes, both from the hand. Empty when it never lands.

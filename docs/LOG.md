@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-31: The Javelin's spear is as long as it reaches
+
+A wizard no longer jumps in among the enemies as they stab: they stay where they are and the spear shoots out from them, its shaft as long as its reach, and draws back. With Reach or Bigger it is as much longer. What it hits, when and how hard is as it was, and enemies with a Javelin still lunge.
+
 ## 2026-12-31: The Javelin is a stab
 
 A wizard's spear now runs out through everything between them and its point, one enemy after another, holds there a moment and comes back. It used to strike the whole line in one instant, with the wizard drawn jumped to its far end. An enemy close beside the wizard is caught as easily as one at the point; it does the same damage. The Castaway's and the Wizard's own strikes are unchanged.

@@ -362,6 +362,10 @@ func _drive_staff(at: int) -> void:
 	if _fl_drives[at] == 0 or poses.started_at(_fl_actor[at]) != _fl_posed_at[at]:
 		return
 	var turned: float = _fl_turned[at] * float(_fl_side[at])
+	if _fl_lean[at].is_zero_approx():
+		kit.turn_staff(_fl_actor[at], turned)
+		poses.land_at(_fl_tag[at], DMath.rotated(_fl_dir[at], turned) * _fl_reach[at])
+		return
 	var head: Vector2 = head_of(at) - _fl_origin[at]
 	# A leaning ring's head stands off the way it has turned: the staff points at the head.
 	kit.turn_staff(_fl_actor[at], turned + DMath.angle_to(DMath.rotated(_fl_dir[at], turned), head))

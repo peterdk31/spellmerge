@@ -275,7 +275,7 @@ func _lunge(at: int) -> void:
 	_line_points[last] = _line_points[found - 1]
 	_line_heads[last] = _line_heads[found - 1]
 	var with: HitProfile = _jv_hit[at]
-	# Every body on the line, nearest first: what the thrust goes on from (`Blow`).
+	# Every body on the line, the farthest last: what the thrust goes on from (`Blow`).
 	var struck: Array = _in_line(found, last_node) if Blow.has_more(spell, self) else []
 	if found > 1:
 		kit.strike_bodies(spell, tag, actor, _line_nodes, _line_points, _line_heads, found - 1, _struck, origin, _jv_chain[at], _jv_prev[at], with)

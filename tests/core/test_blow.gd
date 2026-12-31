@@ -105,6 +105,10 @@ func test_pierce_goes_through_to_the_one_behind() -> void:
 		check(bare[0] > 0 and bare[1] == 0, "a bare %s strikes the front one: %s" % [weapon, bare])
 		check(pierced[1] > 0, "Pierce on a %s goes on to the one behind: %s" % [weapon, pierced])
 		check_equal(pierced[0], bare[0], "the front one is struck no more (%s)" % weapon)
+		# Two the weapon strikes by itself are each struck as often as without it.
+		var near: Vector2 = _in_reach(weapon)
+		var both: Array[Vector2] = [near - Vector2(6.0, 0.0), near + Vector2(4.0, 0.0)]
+		check_equal(_play([&"pierce", weapon], both), _play([weapon], both), "no more for two both in reach (%s)" % weapon)
 		# Not Reach: with nobody in front it goes no further.
 		check_equal(_play([&"pierce", weapon], [first + Vector2(42.0, 0.0)])[0], 0, "alone out there it is out of reach (%s)" % weapon)
 
@@ -118,6 +122,45 @@ func test_a_whirl_leans_and_any_other_blow_turns_with_homing() -> void:
 			at = Vector2(0.0, _reach(weapon) + 18.0)
 		check_equal(_play([weapon], [at])[0], 0, "a bare %s misses a foe at %s" % [weapon, at])
 		check(_play([&"homing", weapon], [at])[0] > 0, "Homing brings a %s to it" % weapon)
+
+
+func test_bounce_goes_on_where_a_wall_stops_the_chain() -> void:
+	# The one Chain would jump to stands behind a wall below; Bounce still comes back off the wall ahead.
+	var places: Array[Vector2] = [Vector2(40.0, 0.0), Vector2(40.0, 70.0)]
+	var walls: Array[Rect2] = [Rect2(-100.0, 36.0, 400.0, 8.0), Rect2(100.0, -200.0, 32.0, 230.0)]
+	check_equal(_play([&"chain", &"bounce", &"katana"], places, walls), PackedInt32Array([2, 0]), "back to the first, and not through the wall")
+
+
+## The caster is hurt by their own bounce as by any (docs/CARRIERS.md, `ATTACHED`): back off a wall with the foe
+## it struck gone.
+func test_a_bounce_may_come_back_to_its_caster() -> void:
+	for foe_health: float in [0.5, ArenaScript.IMP_HEALTH]:
+		var arena := ArenaScript.new(root)
+		var guard: Node2D = arena.add_guard(0, Vector2.ZERO)
+		var hits: Array[Node] = []
+		arena.bus.hit_landed.connect(func(_caster: int, target: Node, _amount: int, _at: Vector2, _kind: StringName, _shot: int, _card: StringName) -> void: hits.append(target))
+		arena.add_wall(Rect2(100.0, -200.0, 32.0, 400.0))
+		arena.add_imp(Vector2(40.0, 0.0), foe_health)
+		arena.install_cards(0, 0, [&"bounce", &"katana"])
+		arena.cast(0, 0)
+		arena.run(0.6)
+		check_equal(hits.has(guard), foe_health < 1.0, "it hits its caster only with nobody left between (foe's health %s)" % foe_health)
+		arena.free_all()
+
+
+func test_homing_looks_without_striking_a_bell() -> void:
+	var arena := ArenaScript.new(root)
+	arena.install_cards(0, 1, [&"bell"])
+	arena.cast(0, 1)
+	arena.run(1.0)
+	var bells: CarrierBell = CarrierBell.of(arena.spells)
+	# Beside the katana's own sweep, within what Homing looks over.
+	arena.place_caster(0, Vector2(-10.0, 84.0))
+	arena.install_cards(0, 0, [&"homing", &"katana"])
+	check(arena.cast(0, 0), "it swings")
+	arena.run(0.6)
+	check_equal(bells.bell_strength(0), SpellLimits.BELL_STRENGTH, "a bell only looked past is not rung")
+	arena.free_all()
 
 
 func test_homing_goes_for_foes_only() -> void:

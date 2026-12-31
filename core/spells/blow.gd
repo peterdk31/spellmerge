@@ -58,7 +58,7 @@ static func aimed(kit: CarrierKit, carrier: Carrier, spell: CompiledSpell, actor
 		return direction
 	var most: float = minf(deg_to_rad(spell.homing_angle) * TURN, PI)
 	var hand: Vector2 = _hand(kit, actor, origin)
-	var found: int = kit.projectiles.sweep(actor, hand, direction, 1, -most, most, carrier.reach_of(spell) + LOOK, SpellRuntime.LOW_HITS, source)
+	var found: int = kit.projectiles.sweep(actor, hand, direction, 1, -most, most, carrier.reach_of(spell) + LOOK, SpellRuntime.LOW_HITS, source, true, 0.0, false)
 	var best: float = INF
 	var way: Vector2 = Vector2.ZERO
 	for i in found:
@@ -121,7 +121,7 @@ static func goes_on(kit: CarrierKit, carrier: Carrier, spell: CompiledSpell, tag
 		var reached: Vector2 = _stopped(kit, spell, tag, actor, from, goal, with)
 		_streak(kit, spell, tag, actor, from, reached)
 		if not reached.is_equal_approx(goal):
-			return
+			break
 		before = kit.key_of(last) if is_instance_valid(last) else 0
 		way = from.direction_to(goal)
 		_strike(kit, spell, tag, actor, next, from, goal, with)
@@ -131,23 +131,23 @@ static func goes_on(kit: CarrierKit, carrier: Carrier, spell: CompiledSpell, tag
 		_fly(kit, spell, tag, actor, from, way, last, with, spare)
 
 
-## Pierce: from each of `bodies`, outward from `hand`, on to the nearest `count` bodies behind it, each
-## body once a blow this way.
+## Pierce: from each of `bodies`, outward from `hand`, on to the nearest `count` bodies behind it that the
+## blow has not struck yet: each body once a blow.
 static func _pass(kit: CarrierKit, spell: CompiledSpell, tag: int, actor: int, hand: Vector2, bodies: Array, count: int, hit: HitProfile, spare: Node) -> void:
-	var passed: Array = []
+	var passed: Array = bodies.duplicate()
 	for body: Variant in bodies:
 		var from: Vector2 = _place(kit, body)
 		if not from.is_finite() or from.is_equal_approx(hand):
 			continue
 		var way: Vector2 = hand.direction_to(from)
 		var half: float = DMath.atan2(PASS_HALF, PASS_REACH)
-		var found: int = kit.projectiles.sweep(actor, from, way, 1, -half, half, PASS_REACH, SpellRuntime.LOW_HITS, spare)
+		var found: int = kit.projectiles.sweep(actor, from, way, 1, -half, half, PASS_REACH, SpellRuntime.LOW_HITS, spare, true, 0.0, false)
 		var behind: Array[Node2D] = []
 		var along: PackedFloat32Array = PackedFloat32Array()
 		for i in found:
 			var node: Node2D = kit.projectiles.sweep_nodes[i] as Node2D
 			var far: float = (kit.projectiles.target_centre(node) - from).dot(way)
-			if node == body or passed.has(node) or far <= 0.0:
+			if passed.has(node) or far <= 0.0:
 				continue
 			var k: int = along.size()
 			while k > 0 and along[k - 1] > far:
@@ -170,7 +170,8 @@ static func _pass(kit: CarrierKit, spell: CompiledSpell, tag: int, actor: int, h
 
 ## Bounce: from the body `last` at `from` straight on along `way`, turning at walls as a beam does, until
 ## it meets a body (one more for each pierce). It starts past the body it leaves, or, with a wall right
-## behind that, at the wall, so it comes straight back.
+## behind that, at the wall, so it comes straight back. Once it has turned at a wall it may hit its caster,
+## as anything that bounces does.
 static func _fly(kit: CarrierKit, spell: CompiledSpell, tag: int, actor: int, from: Vector2, way: Vector2, last: Node2D, hit: HitProfile, spare: Node) -> void:
 	var past: float = 2.0
 	if is_instance_valid(last):

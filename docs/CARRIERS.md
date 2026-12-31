@@ -166,7 +166,7 @@ crack, a thrust, a slam, a chakram as it turns back) and which bodies it struck.
   whirl (`Carrier.whirls`: a Scythe, a Flail) has no aim to turn: its whole ring leans up to half its reach toward
   that foe (`Blow.leaned`), so it reaches farther on that side and less on the other.
 - **Pierce** goes through each body struck and on to the nearest one right behind it, at most `PASS_REACH` (56 px)
-  on (one more for each pierce; each body once a blow). With nobody in front it adds no reach, so it is not
+  on (one more for each pierce; each body once a blow, one the weapon itself struck is not struck again). With nobody in front it adds no reach, so it is not
   Reach. The number field is `CarrierNumbers.PASSES`. A Whip's lash stops at its first body, so its own `PIERCE` does it.
 - **Chain** jumps from the last body struck to the nearest other foe in `SpellLimits.CHAIN_RANGE`, as often as
   the card says, never back to the one before; a wall between stops it. A chakram's ring flies on itself instead.
@@ -174,8 +174,8 @@ crack, a thrust, a slam, a chakram as it turns back) and which bodies it struck.
   may turn at, until it meets a body: after a wall maybe the same one again. So Chain aims and needs another foe
   near; Bounce aims at nobody and needs a wall, or a body in its way.
 
-What goes on hits as the blow did (its elements, `on hit`, an echo's half), spares the caster as the weapon does,
-throws with the push of the carrier's blast (a Whip's pull would fling them), stops at a front held up at it, and shows as a ray's
+What goes on hits as the blow did (its elements, `on hit`, an echo's half), spares the caster as the weapon does (but
+for a Bounce once it has turned at a wall: it may hit its caster, as anything that bounces may), throws with the push of the carrier's blast (a Whip's pull would fling them), stops at a front held up at it, and shows as a ray's
 streak. **Foes' weapons have none of it** (`Carrier.only_as_blow`, the compiler's `foe`): the cards are wasted there,
 so elites' rolled staffs, which hold no wasted card, are as they were. `tests/core/test_blow.gd`.
 

@@ -493,6 +493,8 @@ func _take(message: NetMessage) -> String:
 		NetMessage.PARTY_ACT:
 			# One on its way as the party started is late, and nothing more.
 			if party_sent and offer == null and not admitted:
+				if message.act == PartyTold.Act.LOOK and _look_again(message):
+					return ""
 				if acts.size() >= MAX_ACTS:
 					return "%d presses on the start screen waiting" % acts.size()
 				acts.append(Vector3i(message.local, message.act, message.wizard))
@@ -504,6 +506,18 @@ func _take(message: NetMessage) -> String:
 			_heard_move(message.local)
 			return ""
 	return "kind %d is not a guest's to send" % message.kind
+
+
+## Whether the last thing its player did that still waits is a look at a wizard: then it looks at this one instead (a
+## held stick says many, and a host that stood for a while reads them all at once).
+func _look_again(message: NetMessage) -> bool:
+	for at in range(acts.size() - 1, -1, -1):
+		if acts[at].x == message.local:
+			if acts[at].y != PartyTold.Act.LOOK:
+				return false
+			acts[at].z = message.wizard
+			return true
+	return false
 
 
 func _take_frame(message: NetMessage) -> String:

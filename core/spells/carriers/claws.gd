@@ -91,13 +91,13 @@ static func of(spells: SpellRuntime) -> CarrierClaws:
 
 
 func traits() -> int:
-	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.REPEATING | CarrierTraits.GUARD | CarrierTraits.ATTACHED
+	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.REPEATING | CarrierTraits.GUARD | CarrierTraits.ATTACHED | CarrierTraits.BLOW
 
 
 ## Its reach, its shots and their spread, as a swing's; never a speed (its rakes' pace is its
 ## `lifetime`).
 func numbers() -> int:
-	return CarrierNumbers.REACH | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD
+	return CarrierNumbers.REACH | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.PASSES
 
 
 func shield_on_touch() -> bool:
@@ -266,16 +266,26 @@ func _step_row(at: int, delta: float) -> void:
 			_rake_to(at, 1.0, delta)
 			if not _still(at, spell, tag):
 				return
+			_rake_done(at)
+			if not _still(at, spell, tag):
+				return
 		_begin_rake(at, _cl_rake[at] + 1)
 	_rake_to(at, clampf((into - float(now) * per) / per, 0.0, 1.0), delta)
 	if into >= _cl_life[at] and _still(at, spell, tag):
-		_end(at, true)
+		_rake_done(at)
+		if _still(at, spell, tag):
+			_end(at, true)
 
 
 ## True while row `at` is still the cast of `spell` with `tag` (a hit handler may have ended it, or
 ## reused its row).
 func _still(at: int, spell: CompiledSpell, tag: int) -> bool:
 	return _cl_on[at] != 0 and _cl_spell[at] == spell and _cl_tag[at] == tag
+
+
+## Cast `at`'s rake is over: its cards send that blow on from who it struck (`Blow`).
+func _rake_done(at: int) -> void:
+	Blow.goes_on(kit, self, _cl_spell[at], _cl_tag[at], _cl_actor[at], _cl_origin[at], _cl_struck[at], _cl_hit[at], _cl_source[at] if is_instance_valid(_cl_source[at]) else null)
 
 
 ## Cast `at` begins its rake `rake`: leaned back past its arc's start, a new struck list (each rake

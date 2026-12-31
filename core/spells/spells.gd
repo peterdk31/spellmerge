@@ -67,7 +67,8 @@ extends Node
 ## wisp, a lob) turns or is thrown on by its carrier (`CarrierKit.chain_target`). It may miss (the
 ## target moved, a wall): then it carries on as one with no chain. A beam jumps with another beam
 ## that pierces nothing (it skips only the one just hit, so it may stop at the one before if that
-## stands in its way), as do its zaps; a flying shot's zap does not jump. Chain does nothing on a carrier with nothing that flies
+## stands in its way), as do its zaps; a flying shot's zap does not jump. A melee weapon's blow jumps on from who it struck
+## (`Blow`). Chain does nothing on a carrier with nothing that flies on
 ## (`ModifierBase.RULES`). A chain makes every jump its cards give it: there is no per-step count
 ## (owner, 2026-10-29).
 ##

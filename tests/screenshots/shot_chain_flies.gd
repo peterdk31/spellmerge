@@ -6,9 +6,8 @@ extends "res://tests/support/screenshot.gd"
 ## a crop round the wizard and the husks taken every few frames (`FRAME_STEPS`) into a strip of its own, left to right then
 ## the next row: the chakram's ring cuts the first husk, flies on to the second and third and comes
 ## back to the hand (`chain_chakram`); the bolt turns from husk to husk (`chain_bolt`); the lob bursts
-## on the first and is thrown on (`chain_lob`); the swing hits what it sweeps and nothing goes on
-## (`chain_swing`). Then the wizard's corner panel, 3x (`chain_swing_wasted`): on the fourth staff the
-## Chain card is struck through, wasted on a swing.
+## on the first and is thrown on (`chain_lob`); the swing's blow jumps on from
+## the husk it sweeps (`chain_swing`, `Blow`).
 
 const DevHub := preload("res://tests/support/dev_hub.gd")
 const DUMMY := preload("res://content/enemies/bone_husk/bone_husk.tres")
@@ -35,9 +34,6 @@ const ROW: int = 8
 ## World units round the wizard and the husks that each crop takes in; a body is drawn above its place.
 const MARGIN: Vector2 = Vector2(24.0, 24.0)
 const LIFT: float = 10.0
-## The wizard's corner panel's centre on the 640x360 screen, and half the crop round it.
-const CORNER: Vector2 = Vector2(64, 52)
-const CORNER_HALF := Vector2i(64, 52)
 
 
 func take() -> void:
@@ -99,7 +95,5 @@ func take() -> void:
 			if is_instance_valid(husk):
 				husk.queue_free()
 		await settle(30)
-	var panel: Image = await grab()
-	save_crop(panel, CORNER, "chain_swing_wasted", CORNER_HALF, 3)
 	flow.call("stop_run")
 	await create_timer(0.3).timeout

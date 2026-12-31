@@ -96,5 +96,10 @@ const SHUTS: int = 1 << 22
 ## (`TriggerBase.NEEDS`), nor while it digs itself in, though it can be hurt then.
 const UNDER: int = 1 << 21
 
+## It strikes a blow from the hand that holds it (a sweep, a rake, a flail's whirl, a crack, a thrust, a slam, a
+## chakram's throw). Nothing of a blow flies on, so a card that steers or sends a shot on does the like with the
+## blow itself (`core/spells/blow.gd`): Homing turns it, Chain and Bounce send it on from who it struck.
+const BLOW: int = 1 << 23
+
 ## Every tag.
-const ALL: int = (1 << 23) - 1
+const ALL: int = (1 << 24) - 1

@@ -107,11 +107,11 @@ func test_a_staff_s_own_card_stays_apart_from_a_graft_of_it() -> void:
 
 
 func test_a_graft_is_wasted_where_its_card_is() -> void:
-	# Homing does nothing on a swing: grafted there, it is simply not there.
-	var relics: Array[RelicBase] = [_graft_relic(&"homing")]
-	check(not StaffCompiler.card_works(load("res://content/spells/modifiers/homing/homing.tres") as SpellComponent, &"swing"), "homing is wasted on a swing")
+	# Return does nothing on a swing: grafted there, it is simply not there.
+	var relics: Array[RelicBase] = [_graft_relic(&"return")]
+	check(not StaffCompiler.card_works(load("res://content/spells/modifiers/return/return.tres") as SpellComponent, &"swing"), "return is wasted on a swing")
 	check(_first([&"katana"], relics).grafts.is_empty(), "so its graft is too")
-	check_equal(_first([&"bolt"], relics).grafts, [&"homing"] as Array[StringName], "and kept on a bolt")
+	check_equal(_first([&"bolt"], relics).grafts, [&"return"] as Array[StringName], "and kept on a bolt")
 
 
 func test_where_parts_a_cast_s_carriers_from_a_payload_s() -> void:

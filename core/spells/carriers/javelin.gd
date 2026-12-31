@@ -91,13 +91,13 @@ static func of(spells: SpellRuntime) -> CarrierJavelin:
 
 
 func traits() -> int:
-	return CarrierTraits.HIT | CarrierTraits.GUARD | CarrierTraits.ATTACHED
+	return CarrierTraits.HIT | CarrierTraits.GUARD | CarrierTraits.ATTACHED | CarrierTraits.BLOW
 
 
 ## Its reach, its thrusts and their spread: each thrust is scattered off its line by the staff's
 ## spread, so a card that narrows it (Sniper) steadies them.
 func numbers() -> int:
-	return CarrierNumbers.REACH | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD
+	return CarrierNumbers.REACH | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.PASSES
 
 
 func shield_on_touch() -> bool:
@@ -275,6 +275,8 @@ func _lunge(at: int) -> void:
 	_line_points[last] = _line_points[found - 1]
 	_line_heads[last] = _line_heads[found - 1]
 	var with: HitProfile = _jv_hit[at]
+	# Every body on the line, nearest first: what the thrust goes on from (`Blow`).
+	var struck: Array = _in_line(found, last_node) if Blow.has_more(spell, self) else []
 	if found > 1:
 		kit.strike_bodies(spell, tag, actor, _line_nodes, _line_points, _line_heads, found - 1, _struck, origin, _jv_chain[at], _jv_prev[at], with)
 	if _jv_on[at] == 0 or _jv_spell[at] != spell or _jv_tag[at] != tag:
@@ -288,6 +290,16 @@ func _lunge(at: int) -> void:
 	_last_heads[0] = last_head
 	kit.strike_bodies(spell, tag, actor, _last_nodes, _last_points, _last_heads, 1, _struck, origin, _jv_chain[at], _jv_prev[at], _driving(spell, with))
 	_clear_line(found)
+	if _jv_on[at] != 0 and _jv_spell[at] == spell and _jv_tag[at] == tag:
+		Blow.goes_on(kit, self, spell, tag, actor, origin, struck, with, _jv_source[at] if is_instance_valid(_jv_source[at]) else null)
+
+
+## The first `found` bodies of the line's scratch, `last` (the farthest) the last of them.
+func _in_line(found: int, last: Node) -> Array:
+	var out: Array = []
+	out.assign(_line_nodes.slice(0, found - 1))
+	out.append(last)
+	return out
 
 
 ## The bodies on thrust `at`'s line, `length` pixels from its hand: a narrow wedge round the aim

@@ -74,11 +74,11 @@ static func of(spells: SpellRuntime) -> CarrierHammer:
 
 
 func traits() -> int:
-	return CarrierTraits.HIT | CarrierTraits.GUARD | CarrierTraits.ATTACHED
+	return CarrierTraits.HIT | CarrierTraits.GUARD | CarrierTraits.ATTACHED | CarrierTraits.BLOW
 
 
 func numbers() -> int:
-	return CarrierNumbers.REACH | CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD
+	return CarrierNumbers.REACH | CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.PASSES
 
 
 func shield_on_touch() -> bool:
@@ -283,14 +283,21 @@ func _end_slam(at: int, finished: bool) -> void:
 	var tag: int = _sl_tag[at]
 	var actor: int = _sl_actor[at]
 	var impact: Vector2 = _sl_impact[at]
+	# Kept now: what its blow sets off may start another slam in this row.
+	var hand: Vector2 = _sl_origin[at]
+	var dir: Vector2 = _sl_dir[at]
+	var struck: Array = _sl_struck[at].duplicate() if finished and Blow.has_more(spell, self) else []
+	var hit: HitProfile = _sl_hit[at]
+	var source: Node = _sl_source[at] if is_instance_valid(_sl_source[at]) else null
 	_sl_spell[at] = null
 	_sl_source[at] = null
 	_sl_hit[at] = null
 	_sl_struck[at].clear()
 	if finished and spell != null and impact.is_finite():
+		Blow.goes_on(kit, self, spell, tag, actor, hand, struck, hit, source)
 		kit.land(spell, tag, actor, impact)
 		if spell.fires_on(TriggerBase.Event.EXPIRE):
-			kit.fire_payloads(spell, TriggerBase.Event.EXPIRE, tag, actor, impact, _sl_dir[at], null)
+			kit.fire_payloads(spell, TriggerBase.Event.EXPIRE, tag, actor, impact, dir, null)
 	kit.shot_ended(tag)
 
 

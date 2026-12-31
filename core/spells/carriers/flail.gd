@@ -19,7 +19,7 @@ extends Carrier
 
 
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
-const REFS: Array[StringName] = [&"_fl_source", &"_fl_struck"]
+const REFS: Array[StringName] = [&"_fl_source", &"_fl_struck", &"_fl_blow"]
 
 ## The rows it starts with; more when every one is on (no whirl ends another).
 const ROWS_START: int = 4
@@ -79,6 +79,12 @@ var _fl_drives: PackedByteArray = PackedByteArray()
 var _fl_posed_at: PackedFloat64Array = PackedFloat64Array()
 var _fl_struck: Array[Array] = []
 var _fl_struck_at: Array[Array] = []
+## The bodies whirl `at` struck in the half turn it is in, first struck first: its cards send that blow on
+## from them as the half turn ends (`Blow`), so it goes on twice a turn, soon after it struck.
+var _fl_blow: Array[Array] = []
+## How far whirl `at`'s ring leans from the hand toward the nearest foe with its chain paid out (Homing,
+## `Blow.leaned`): its head turns round `_middle_of`. ZERO without.
+var _fl_lean: PackedVector2Array = PackedVector2Array()
 
 ## The staff animations its carrier plays on the caster's body.
 var poses: StaffPoses = null
@@ -100,13 +106,13 @@ static func of(spells: SpellRuntime) -> CarrierFlail:
 
 
 func traits() -> int:
-	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.REPEATING | CarrierTraits.GUARD | CarrierTraits.ATTACHED
+	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.REPEATING | CarrierTraits.GUARD | CarrierTraits.ATTACHED | CarrierTraits.BLOW
 
 
 ## Its reach and its heads, never a spread: it whirls from the true aim (the owner, 2026-12-17), so
 ## a card that narrows the spread (Sniper) does nothing on it (`shoot`).
 func numbers() -> int:
-	return CarrierNumbers.REACH | CarrierNumbers.SHOTS
+	return CarrierNumbers.REACH | CarrierNumbers.SHOTS | CarrierNumbers.PASSES
 
 
 func shield_on_touch() -> bool:
@@ -199,6 +205,8 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_fl_posed_at[at] = -INF
 	_fl_struck[at].clear()
 	_fl_struck_at[at].clear()
+	_fl_blow[at] = []
+	_fl_lean[at] = Vector2.ZERO
 	var mine: bool = actor >= 0 and actor < SpellRuntime.ACTORS
 	var holder: int = SpellRuntime.body_of(caster, actor)
 	if holder >= 0 and mine and kit.aim_pivot(holder).is_finite():
@@ -219,6 +227,7 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 			poses.start(actor, spell, tag, _fl_wind[at], _fl_life[at], dir, _fl_side[at], true, rates.y)
 			_fl_drives[at] = 1
 			_fl_posed_at[at] = poses.started_at(actor)
+	_fl_lean[at] = Blow.leaned(kit, self, spell, actor, _fl_origin[at])
 	kit.shot_started(tag)
 	_step_row(at, 0.0)
 	if _fl_on[at] != 0:
@@ -284,8 +293,36 @@ func _step_row(at: int, delta: float) -> void:
 	# Nothing is struck on the step it breaks off: the head is still on the staff.
 	if into > 0.0:
 		_strike_path(at, was)
+	if _fl_on[at] == 0 or _fl_spell[at] != spell or _fl_tag[at] != tag:
+		return
+	if into >= life or floori(was / PI) != floori(_fl_turned[at] / PI):
+		_half_done(at)
 	if into >= life and _fl_on[at] != 0 and _fl_spell[at] == spell and _fl_tag[at] == tag:
 		_end(at, true)
+
+
+## A half turn of whirl `at` is over: its cards send the blow on from who it struck in it (`Blow`).
+func _half_done(at: int) -> void:
+	var struck: Array = _fl_blow[at]
+	if struck.is_empty():
+		return
+	_fl_blow[at] = []
+	Blow.goes_on(kit, self, _fl_spell[at], _fl_tag[at], _fl_actor[at], _fl_origin[at], struck, _fl_hit[at], _fl_source[at] if is_instance_valid(_fl_source[at]) else null)
+
+
+## A whirl has no aim to turn: its whole ring leans (`_middle_of`).
+func whirls(_spell: CompiledSpell) -> bool:
+	return true
+
+
+## What whirl `at`'s head turns round: the hand, leaning out toward a foe as its chain pays out (short of a
+## wall) and back into the hand as it is hauled in.
+func _middle_of(at: int) -> Vector2:
+	var spell: CompiledSpell = _fl_spell[at]
+	if spell == null or _fl_lean[at].is_zero_approx():
+		return _fl_origin[at]
+	var out: float = clampf((_fl_reach[at] - HEAD_START) / maxf(spell.ray_length - HEAD_START, 1.0), 0.0, 1.0)
+	return kit.projectiles.grid().clip_to_walls(_fl_origin[at], _fl_origin[at] + _fl_lean[at] * out)
 
 
 ## Puts whirl `at` where its caster holds it now: the hand of its body (one with no aim any more,
@@ -325,8 +362,10 @@ func _drive_staff(at: int) -> void:
 	if _fl_drives[at] == 0 or poses.started_at(_fl_actor[at]) != _fl_posed_at[at]:
 		return
 	var turned: float = _fl_turned[at] * float(_fl_side[at])
-	kit.turn_staff(_fl_actor[at], turned)
-	poses.land_at(_fl_tag[at], DMath.rotated(_fl_dir[at], turned) * _fl_reach[at])
+	var head: Vector2 = head_of(at) - _fl_origin[at]
+	# A leaning ring's head stands off the way it has turned: the staff points at the head.
+	kit.turn_staff(_fl_actor[at], turned + DMath.angle_to(DMath.rotated(_fl_dir[at], turned), head))
+	poses.land_at(_fl_tag[at], head)
 
 
 ## Whirl `at` turned from `from` radians to where it is now: it strikes each body in the wedge its
@@ -339,7 +378,7 @@ func _strike_path(at: int, from: float) -> void:
 	var pad: float = DMath.atan2(spell.radius, maxf(_fl_reach[at], 1.0))
 	var base: Vector2 = DMath.rotated(_fl_dir[at], from * float(_fl_side[at]))
 	var source: Node = kit.spared(spell, _fl_source[at] if is_instance_valid(_fl_source[at]) else null)
-	var found: int = kit.projectiles.sweep(_fl_actor[at], _fl_origin[at], base, _fl_side[at], -pad, _fl_turned[at] - from + pad, reach, SpellRuntime.LOW_HITS, source)
+	var found: int = kit.projectiles.sweep(_fl_actor[at], _middle_of(at), base, _fl_side[at], -pad, _fl_turned[at] - from + pad, reach, SpellRuntime.LOW_HITS, source)
 	if found == 0:
 		return
 	var struck: Array = _fl_struck[at]
@@ -348,8 +387,11 @@ func _strike_path(at: int, from: float) -> void:
 	# A hit handler may have ended this whirl (a rebuild) or reused its row.
 	if _fl_on[at] == 0 or _fl_spell[at] != spell or _fl_tag[at] != tag:
 		return
+	var goes_on: bool = Blow.has_more(spell, self)
 	for i in range(before, struck.size()):
 		_fl_struck_at[at].append(_fl_age[at])
+		if goes_on:
+			_fl_blow[at].append(struck[i])
 
 
 ## The shots of other teams in the wedge whirl `at` swept since `from` (and `ahead` seconds of each
@@ -360,7 +402,7 @@ func _guard(at: int, from: float, ahead: float) -> void:
 	var deflects: bool = spell.behaviour(ModifierBase.Behaviour.DEFLECT) > 0.0
 	if not deflects and _fl_shield[at] <= 0:
 		return
-	var origin: Vector2 = _fl_origin[at]
+	var origin: Vector2 = _middle_of(at)
 	var pad: float = DMath.atan2(spell.radius, maxf(_fl_reach[at], 1.0))
 	var base: Vector2 = DMath.rotated(_fl_dir[at], from * float(_fl_side[at]))
 	var found: int = kit.projectiles.shots_in_wedge(_fl_actor[at], origin, base, _fl_side[at], -pad, _fl_turned[at] - from + pad, _fl_reach[at] + spell.radius, ahead)
@@ -386,6 +428,7 @@ func _end(at: int, finished: bool) -> void:
 	# another whirl in this row) still holds the old one, and its late additions go there.
 	_fl_struck[at] = []
 	_fl_struck_at[at] = []
+	_fl_blow[at] = []
 	# The staff keeps where it points, wound back into one turn, so nothing unwinds as it settles
 	# (round whole turns at a finished end: on the aim).
 	if _fl_drives[at] != 0 and poses.started_at(actor) == _fl_posed_at[at]:
@@ -406,7 +449,7 @@ func _end(at: int, finished: bool) -> void:
 ## Where the head of whirl `at` is now: round its hand as far as it has turned, as far out as its
 ## chain is.
 func head_of(at: int) -> Vector2:
-	return _fl_origin[at] + DMath.rotated(_fl_dir[at], _fl_turned[at] * float(_fl_side[at])) * _fl_reach[at]
+	return _middle_of(at) + DMath.rotated(_fl_dir[at], _fl_turned[at] * float(_fl_side[at])) * _fl_reach[at]
 
 
 ## Where the head of row `at` is now, while it is the whirl born `born` (a live carrier's place, for
@@ -448,9 +491,11 @@ func _grow(size: int) -> void:
 	_fl_shield.resize(size)
 	_fl_drives.resize(size)
 	_fl_posed_at.resize(size)
+	_fl_lean.resize(size)
 	for i in range(old, size):
 		_fl_struck.append([])
 		_fl_struck_at.append([])
+		_fl_blow.append([])
 
 
 ## Ends the whirls of `tag` quietly (a revoked build, a hold switched off).
@@ -469,6 +514,7 @@ func clear() -> void:
 	for at in _fl_struck.size():
 		_fl_struck[at].clear()
 		_fl_struck_at[at].clear()
+		_fl_blow[at] = []
 
 
 ## The whirls of `actor` end quietly (its caster closed).

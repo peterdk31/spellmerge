@@ -41,6 +41,7 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `FLIES` | What it hits with flies through the world on its own and can turn to fly at another body: Chain flies it on to the next foe (the owner, 2026-12-18: "Chain should always chain the current projectile"). Not a black hole (a well that stays), nor what strikes from the hand (a javelin's lunge, a spray's jet). | bolt/atom, swap, rocket, saw, wisps, chakram, lob |
 | `SKY` | It comes down from above onto a spot: it meets no wall and flies nowhere, but Chain strikes again from the sky on the next foe (docs/milestones/thunderbolt.md; the owner, 2026-12-20). It has no aim: it comes down on its caster, or where a card says (`CarrierSky`). | thunderbolt, bell |
 | `SHUTS` | It shuts a place in where it fell, and neither moves nor grows once it stands: orbit and growth do nothing on it. | bell |
+| `BLOW` | It strikes a blow from the hand. Nothing of a blow flies on, so Homing turns the blow itself, and Chain and Bounce send it on from who it struck ("A blow goes on", below). A wizard's only: on a foe's weapon those cards do nothing. | swing, claws, flail, whip, javelin, hammer, chakram |
 
 Two other things a carrier says are not tags, because no card's need names them:
 
@@ -64,12 +65,13 @@ are `CarrierTraits`), as a support card names what it supports:
 
 ```gdscript
 B.RETURN: {"any": PROJECTILE | WAVE | GRANTS},
-B.BOUNCE: {"any": PROJECTILE | RAY | GRANTS | ARC},
+B.HOMING: {"any": STEERABLE | GRANTS | BLOW},
+B.BOUNCE: {"any": PROJECTILE | RAY | GRANTS | ARC | BLOW},
 B.REEL:   {"any": HIT},
 B.CURL:   {"any": PROJECTILE | RAY | GRANTS},
 B.SECOND_LOOK: {"any": PROJECTILE | GRANTS},
 B.BROADSIDE: {"not": ATTACHED | WELL, "fanned": true},
-B.CHAIN:  {"any": FLIES | RAY | SKY},
+B.CHAIN:  {"any": FLIES | RAY | SKY | BLOW},
 B.HOLD:   {"any": DURATION | REPEATING, "not": MOVEMENT, "or_cards": [B.TOTEM]},
 B.HEAVY:  {"any": HIT, "or_cards": [B.BLAST]},
 B.SECOND_CHANCE: {"any": HIT, "or_cards": [B.BLAST]},
@@ -145,10 +147,37 @@ passes no chain (which would jump with a ray instead):
 - **A thunderbolt** (`SKY`) strikes again from the sky on the next foe, the next step, when its
   strike caught one (`CarrierThunderbolt._chain_on`; the owner, 2026-12-20: no special timing).
 - **A bell** (`SKY`) that lands on a foe drops another on the next (`CarrierBell._chain_on`).
-- **Everything else** (swing, slam, claws, whip, flail, scythe, javelin, spray, pulse, pool, field,
-  rune, wall, black hole, portal, dash, teleport, leap, burrow): nothing of it flies, so Chain does nothing and
-  the builder lists it as wasted (`ModifierBase.RULES`: it needs `FLIES`, `RAY` or `SKY`). Nor does a blast's
+- **A blow** (`BLOW`: katana, scythe, claws, flail, whip, javelin, hammer): the blow jumps on from the last
+  body it struck (the next section).
+- **Everything else** (spray, pulse, pool, field, rune, wall, black hole, portal, dash, teleport, leap, burrow):
+  nothing of it flies, so Chain does nothing and the builder lists it as wasted (`ModifierBase.RULES`: it needs
+  `FLIES`, `RAY`, `SKY` or `BLOW`). Nor does a blast's
   hit chain (`SpellStrikes._blast`), nor anything a strike all round hits (`_strike_round`).
+
+## A blow goes on: Homing, Pierce, Chain and Bounce on a weapon
+
+Nothing of a melee weapon's blow flies, so the four cards that steer a shot or send it on do it with the blow
+(`core/spells/blow.gd`, `Blow`), on every carrier with the tag `BLOW`. No card and no weapon names the other: a
+weapon says when a blow is over (`Blow.goes_on`: a sweep, each of the claws' rakes, each half turn of a flail, a
+crack, a thrust, a slam, a chakram as it turns back) and which bodies it struck.
+
+- **Homing** turns the aim, as the blow leaves, toward the nearest foe within its reach and `LOOK` (32 px), up to
+  twice a beam's bend (86° for one card), never through a wall (`Blow.aimed`, asked once by `Carrier.launch`). A
+  whirl (`Carrier.whirls`: a Scythe, a Flail) has no aim to turn: its whole ring leans up to half its reach toward
+  that foe (`Blow.leaned`), so it reaches farther on that side and less on the other.
+- **Pierce** goes through each body struck and on to the nearest one right behind it, at most `PASS_REACH` (56 px)
+  on (one more for each pierce; each body once a blow). With nobody in front it adds no reach, so it is not
+  Reach. The number field is `CarrierNumbers.PASSES`. A Whip's lash stops at its first body, so its own `PIERCE` does it.
+- **Chain** jumps from the last body struck to the nearest other foe in `SpellLimits.CHAIN_RANGE`, as often as
+  the card says, never back to the one before; a wall between stops it. A chakram's ring flies on itself instead.
+- **Bounce** flies straight on past the last body struck, `FLY_REACH` (96 px) and as far again for each wall it
+  may turn at, until it meets a body: after a wall maybe the same one again. So Chain aims and needs another foe
+  near; Bounce aims at nobody and needs a wall, or a body in its way.
+
+What goes on hits as the blow did (its elements, `on hit`, an echo's half), spares the caster as the weapon does,
+throws with the push of the carrier's blast (a Whip's pull would fling them), stops at a front held up at it, and shows as a ray's
+streak. **Foes' weapons have none of it** (`Carrier.only_as_blow`, the compiler's `foe`): the cards are wasted there,
+so elites' rolled staffs, which hold no wasted card, are as they were. `tests/core/test_blow.gd`.
 
 ## Totem and Taunt: a carrier cast by a post, and what stays behind drawing foes
 
@@ -1221,7 +1250,7 @@ caster all the while (`ATTACHED`): it never hits its caster, even as it is caugh
 card's `lifetime` is timed for its card's `speed` (`CarrierChakram.SPEED_AT`, 100), and a faster spell
 flies its whole throw, out, hanging and back, in as much less time (`flight_life`; the owner,
 2026-12-17: "Faster speeds the throw"); a Reach card throws it further (`ray_length`), never longer.
-Return (it comes back of itself), Bounce and Homing are wasted on it. Thrown faster than its animation (Faster Casting), it flies out and back that
+Return is wasted on it (it comes back of itself); Homing, Bounce and Pierce do what they do on any blow (above). Thrown faster than its animation (Faster Casting), it flies out and back that
 much faster (`StaffPoses.leave_rates`), so each ring is caught before the next winds up (#1406).
 **Chain** (`FLIES`) flies the ring itself on to the next foe from each body it hits on its way out
 (`CarrierChakram._chain_on`), at its mean speed out (`chase_speed`), its flight's clock and its staff's

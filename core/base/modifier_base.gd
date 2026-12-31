@@ -9,10 +9,12 @@ enum Behaviour {
 	## Numbers only.
 	NONE,
 	## Shots turn toward the nearest target by `behaviour_strength` radians per second;
-	## a ray aims at the nearest target near its aim instead (`core/projectiles`).
+	## a ray aims at the nearest target near its aim instead (`core/projectiles`), and a wizard's blow turns to it
+	## as it leaves (`Blow`).
 	HOMING,
 	## What hit flies on to the nearest other target itself, `behaviour_strength` times in all
-	## (`core/spells`): a shot turns to it, a beam bends on to it. Only on a carrier whose hit flies.
+	## (`core/spells`): a shot turns to it, a beam bends on to it, a wizard's blow jumps on to
+	## it (`Blow`). Nothing on a carrier whose hit goes nowhere.
 	CHAIN,
 	# Staffs (A3, docs/milestones/M2-staffs.md). `behaviour_strength` is what the comment says;
 	# where it means nothing, set it to 1. Each is run by the kit named.
@@ -24,7 +26,7 @@ enum Behaviour {
 	HOLD,
 	## Pushes the caster back `behaviour_strength` pixels when cast (B2, B4).
 	RECOIL,
-	## Bounces off walls, `behaviour_strength` times (B1).
+	## Bounces off walls, `behaviour_strength` times (B1); a wizard's blow flies on past who it struck to do so (`Blow`).
 	BOUNCE,
 	## Fires the carrier again `behaviour_strength` seconds later at half damage (B2).
 	ECHO,
@@ -188,13 +190,15 @@ enum Stack { ADD, MULTIPLY, CHANCE }
 ## renumbers a card. `tests/core/test_behaviour_table.gd` checks every row.
 const RULES: Dictionary = {
 	Behaviour.NONE: {},
-	Behaviour.HOMING: {"needs": {"any": CarrierTraits.STEERABLE | CarrierTraits.GRANTS}},
+	# A blow turns toward the nearest foe as it leaves the hand (`Blow.aimed`).
+	Behaviour.HOMING: {"needs": {"any": CarrierTraits.STEERABLE | CarrierTraits.GRANTS | CarrierTraits.BLOW}},
 	# The thing that hit flies on to the next foe itself (the owner, 2026-12-18): only on a carrier
 	# whose hit flies (`CarrierTraits.FLIES`), or a beam, which bends on to it. Nothing flies of a
-	# swing, a pulse, a rune or a dash, nor of a blast: it does nothing there. A strike from the sky
+	# pulse, a rune or a dash, nor of a blast: it does nothing there. A blow of a weapon jumps on from
+	# the last body it struck (`CarrierTraits.BLOW`, `Blow`). A strike from the sky
 	# (`CarrierTraits.SKY`, a thunderbolt) strikes again from the sky on the next foe (the owner,
 	# 2026-12-20, docs/milestones/thunderbolt.md).
-	Behaviour.CHAIN: {"needs": {"any": CarrierTraits.FLIES | CarrierTraits.RAY | CarrierTraits.SKY}},
+	Behaviour.CHAIN: {"needs": {"any": CarrierTraits.FLIES | CarrierTraits.RAY | CarrierTraits.SKY | CarrierTraits.BLOW}},
 	Behaviour.SHIELD: {"needs": {"any": CarrierTraits.GUARD | CarrierTraits.GRANTS}},
 	Behaviour.BLAST: {},
 	# Kept on: a carrier that lasts, or one cast anew while held (a spray pours on; the owner,
@@ -204,7 +208,8 @@ const RULES: Dictionary = {
 	Behaviour.HOLD: {"needs": {"any": CarrierTraits.DURATION | CarrierTraits.REPEATING, "not": CarrierTraits.MOVEMENT, "or_cards": [Behaviour.TOTEM]}},
 	# It pushes what casts the carrier back: a body or a shot (at runtime; a point has nothing to push).
 	Behaviour.RECOIL: {},
-	Behaviour.BOUNCE: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.RAY | CarrierTraits.GRANTS | CarrierTraits.ARC}},
+	# A blow flies straight on past the last body it struck, and back off walls (`Blow`).
+	Behaviour.BOUNCE: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.RAY | CarrierTraits.GRANTS | CarrierTraits.ARC | CarrierTraits.BLOW}},
 	Behaviour.ECHO: {},
 	Behaviour.LINGER: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.GRANTS}},
 	Behaviour.HEAVY: {"needs": {"any": CarrierTraits.HIT, "or_cards": [Behaviour.BLAST]}, "stacks": Stack.MULTIPLY},

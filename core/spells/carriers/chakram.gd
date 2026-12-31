@@ -106,14 +106,14 @@ static func of(spells: SpellRuntime) -> CarrierChakram:
 
 
 func traits() -> int:
-	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.REPEATING | CarrierTraits.GUARD | CarrierTraits.ATTACHED | CarrierTraits.FLIES
+	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.REPEATING | CarrierTraits.GUARD | CarrierTraits.ATTACHED | CarrierTraits.BLOW | CarrierTraits.FLIES
 
 
 ## Its reach, its rings, its spread and its speed: it is thrown along an aim, which the staff's spread
 ## scatters and Sniper steadies, and a speed card makes the whole throw quicker (`flight_life`; the
 ## owner, 2026-12-17: "Faster speeds the throw").
 func numbers() -> int:
-	return CarrierNumbers.REACH | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.SPEED
+	return CarrierNumbers.REACH | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.SPEED | CarrierNumbers.PASSES
 
 
 ## Its reach stretches how far it is thrown (its `ray_length`), never how long it flies.
@@ -370,11 +370,17 @@ func _cross(at: int, from: Vector2) -> CompiledSpell:
 ## what it struck on its way out may be struck again on its way back.
 func _turn_back(at: int) -> void:
 	_ck_back[at] = 1
+	var struck: Array = _ck_struck[at]
 	# New lists, not cleared ones: a strike under way still holds the old one.
 	_ck_struck[at] = []
 	var spell: CompiledSpell = _ck_spell[at]
 	var point: Vector2 = _ck_far[at]
-	kit.land(spell, _ck_tag[at], _ck_actor[at], point)
+	var tag: int = _ck_tag[at]
+	# Its cards send the blow on from who it struck on its way out (`Blow`; its chain is the ring's own).
+	Blow.goes_on(kit, self, spell, tag, _ck_actor[at], _ck_origin[at], struck, _ck_hit[at], _ck_source[at] if is_instance_valid(_ck_source[at]) else null)
+	if _ck_on[at] == 0 or _ck_spell[at] != spell or _ck_tag[at] != tag:
+		return
+	kit.land(spell, tag, _ck_actor[at], point)
 	if _ck_on[at] != 0 and _ck_spell[at] == spell and spell.fires_on(TriggerBase.Event.EXPIRE):
 		kit.fire_payloads(spell, TriggerBase.Event.EXPIRE, _ck_tag[at], _ck_actor[at], point, _ck_dir[at], null)
 

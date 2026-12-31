@@ -22,5 +22,9 @@ const REACH: int = 1 << 4
 ## swarms"). Its spell's `swarm_shots` is a swarm's count.
 const SWARMS: int = 1 << 5
 
+## Its blow goes through each body it strikes and on to one more behind it for each `pierce` (`Blow`): a
+## weapon that strikes all in its reach at once, so no hit spends its pierce.
+const PASSES: int = 1 << 6
+
 ## Every number field.
-const ALL: int = (1 << 6) - 1
+const ALL: int = (1 << 7) - 1

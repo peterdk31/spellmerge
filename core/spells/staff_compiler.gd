@@ -317,7 +317,7 @@ func _read_group(want: int, payload: bool, wind_up: float = 0.0) -> CompiledGrou
 						with_grafts.append(graft.card as ModifierBase)
 			# An infusion that counts there (a blast's carries one too): what a spill needs.
 			var infused: bool = not _elements_on(on, elements, with_grafts).is_empty()
-			var kept_modifiers: Array[ModifierBase] = _modifiers_on(on, with_grafts, payload, carrier_card.wind_up, infused, on.numbers_of(carrier_card), carrier_card.shots)
+			var kept_modifiers: Array[ModifierBase] = _modifiers_on(on, with_grafts, payload, carrier_card.wind_up, infused, on.numbers_of(carrier_card), carrier_card.shots, _foe)
 			var kept_elements: Array[ElementBase] = _elements_on(on, elements, kept_modifiers)
 			var spell: CompiledSpell = _build(carrier_card, on, kept_elements, kept_modifiers, grafts)
 			spell.slot = slot if _graft_depth == 0 else -1
@@ -538,9 +538,12 @@ func _read_cards(cards: Array[SpellComponent], wind_up: float) -> CompiledGroup:
 ## charge kept on it the carrier winds up too, so a shorter wind-up counts there. `infused`: an
 ## infusion counts on it (what a spill needs, `Carrier.works`). `numbers`: the number fields its
 ## carrier card uses (`Carrier.numbers_of`; -1 for its carrier's `numbers`). `shots`: the carrier
-## card's own (what a card for more than one shot counts with, `_fans`).
-static func _modifiers_on(on: Carrier, modifiers: Array[ModifierBase], payload: bool, wind_up: float = 0.0, infused: bool = false, numbers: int = -1, shots: int = 1) -> Array[ModifierBase]:
+## card's own (what a card for more than one shot counts with, `_fans`). `foe`: its body is not on the wizards'
+## side, so the cards that send a weapon's blow on do nothing (`Carrier.only_as_blow`, `CarrierNumbers.PASSES`).
+static func _modifiers_on(on: Carrier, modifiers: Array[ModifierBase], payload: bool, wind_up: float = 0.0, infused: bool = false, numbers: int = -1, shots: int = 1, foe: bool = false) -> Array[ModifierBase]:
 	var used: int = on.numbers() if numbers < 0 else numbers
+	if foe:
+		used &= ~CarrierNumbers.PASSES
 	var deflects: bool = false
 	var blasts: bool = false
 	var totems: bool = false
@@ -569,7 +572,7 @@ static func _modifiers_on(on: Carrier, modifiers: Array[ModifierBase], payload: 
 	var out: Array[ModifierBase] = []
 	for modifier in modifiers:
 		# A deflect turns every shot that touches it first, so a shield with it never blocks.
-		var works: bool = not (deflects and _shield_outrun(modifier, on)) and on.works(modifier.behaviour, blasts, infused, totems, fanned) and _numbers_count(modifier, on, used, blasts, payload, winds_up, held)
+		var works: bool = not (deflects and _shield_outrun(modifier, on)) and on.works(modifier.behaviour, blasts, infused, totems, fanned) and _numbers_count(modifier, on, used, blasts, payload, winds_up, held) and not (foe and on.only_as_blow(modifier.behaviour))
 		if works or keep_wasted:
 			out.append(modifier)
 	return out
@@ -719,7 +722,7 @@ static func _numbers_count(modifier: ModifierBase, on: Carrier, used: int, blast
 	if modifier.extra_pierce != 0:
 		any = true
 		# A wall stands through every hit (rules R4 F6).
-		if used & CarrierNumbers.PIERCE != 0:
+		if used & (CarrierNumbers.PIERCE | CarrierNumbers.PASSES) != 0:
 			return true
 	return not any
 

@@ -68,11 +68,12 @@ func test_a_bolt_runs_every_behaviour() -> void:
 
 func test_chain_is_wasted_where_nothing_flies() -> void:
 	# The owner, 2026-12-18: Chain flies on the thing that hit; a carrier with nothing that flies (and
-	# a blast, whose hits fly nowhere) has nothing to chain, and the builder says so.
-	for carrier: String in ["katana", "hammer", "claws", "whip", "flail", "scythe", "javelin", "spray", "pulse", "pool", "field", "rune", "wall", "black_hole", "portal", "dash", "teleport", "leap", "burrow"]:
+	# a blast, whose hits fly nowhere) has nothing to chain, and the builder says so. A weapon's blow
+	# jumps on from who it struck (tests/core/test_blow.gd).
+	for carrier: String in ["spray", "pulse", "pool", "field", "rune", "wall", "black_hole", "portal", "dash", "teleport", "leap", "burrow"]:
 		check(_staff(["chain", carrier]).wasted.has(0), "chain on a %s is listed as wasted" % carrier)
 	check(_staff(["chain", "blast", "field"]).wasted.has(0), "and on a field with a blast")
-	for carrier: String in ["bolt", "atom", "swap", "rocket", "saw", "wisps", "chakram", "lob", "beam"]:
+	for carrier: String in ["bolt", "atom", "swap", "rocket", "saw", "wisps", "chakram", "lob", "beam", "katana", "hammer", "claws", "whip", "flail", "scythe", "javelin"]:
 		check(not _staff(["chain", carrier]).wasted.has(0), "chain counts on a %s" % carrier)
 
 
@@ -133,9 +134,9 @@ func test_a_wasted_card_changes_nothing_else() -> void:
 
 func test_infusions_and_numbers_that_mean_nothing_are_listed() -> void:
 	# Found by tests/core/test_card_rules.gd: silent on main before R2.
-	for cards: Array in [["pierce", "dash"], ["plus_two", "dash"], ["slow", "teleport"], ["pierce", "katana"]]:
+	for cards: Array in [["pierce", "dash"], ["plus_two", "dash"], ["slow", "teleport"]]:
 		var staff: CompiledStaff = _staff(cards)
 		check(staff.wasted.has(0), "%s is listed as wasted: %s" % [cards, staff.wasted])
-	for cards: Array in [["fire", "blast", "dash"], ["overcharge", "blast", "teleport"], ["fire", "dash"], ["overcharge", "teleport"], ["mend", "teleport"], ["sniper", "bolt"], ["pierce", "rune"], ["timer", "bolt", "nova", "bolt"], ["zap", "bolt"], ["slow", "bolt"], ["timer", "swap", "nova", "bolt"], ["zap", "nova", "bolt"]]:
+	for cards: Array in [["fire", "blast", "dash"], ["overcharge", "blast", "teleport"], ["fire", "dash"], ["overcharge", "teleport"], ["mend", "teleport"], ["sniper", "bolt"], ["pierce", "rune"], ["pierce", "katana"], ["timer", "bolt", "nova", "bolt"], ["zap", "bolt"], ["slow", "bolt"], ["timer", "swap", "nova", "bolt"], ["zap", "nova", "bolt"]]:
 		var staff: CompiledStaff = _staff(cards)
 		check(not staff.wasted.has(0), "%s counts: %s" % [cards, staff.wasted])

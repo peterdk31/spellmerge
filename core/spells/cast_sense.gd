@@ -272,7 +272,8 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 			_ward_caster(spell)
 	if circles or ways > 1 or spell.behaviour(ModifierBase.Behaviour.RETURN) > 0.0:
 		_ward_caster(spell)
-	if spell.homing_range > 0.0:
+	# A homing blow turns in its caster's hand: it reaches no further than its weapon.
+	if spell.homing_range > 0.0 and not spell.has_trait(CarrierTraits.BLOW):
 		homing = true
 	# A strike from the sky comes down on its caster but for one that homes, on a foe in its reach.
 	var sky_reach: float = spell.homing_range * spell.reach_scale if spell.has_trait(CarrierTraits.SKY) and ways <= 1 else 0.0

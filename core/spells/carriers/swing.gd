@@ -43,6 +43,9 @@ var _sw_hit: Array[HitProfile] = []
 ## Shield charges swing `at` has left for shots its sweep touches (melee I3, `_swing_guard`).
 var _sw_shield: PackedInt32Array = PackedInt32Array()
 var _sw_struck: Array[Array] = []
+## How far the ring of swing `at` leans from the hand toward the nearest foe (Homing on a whole turn,
+## `Blow.leaned`): it turns round `_sw_origin`, the hand and this. ZERO for every other.
+var _sw_lean: PackedVector2Array = PackedVector2Array()
 ## actor -> which way its last swing turned (the next turns the other way).
 var _sw_last_side: PackedInt32Array = PackedInt32Array()
 ## actor -> when its last swing started: the swings of one cast (a split, a mirror) turn the same way.
@@ -69,18 +72,22 @@ static func of(spells: SpellRuntime) -> CarrierSwing:
 
 
 func traits() -> int:
-	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.REPEATING | CarrierTraits.GUARD | CarrierTraits.ATTACHED
+	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.REPEATING | CarrierTraits.GUARD | CarrierTraits.ATTACHED | CarrierTraits.BLOW
 
 
 ## Its reach, its shots and their spread; never a speed (its sweep's pace is its `lifetime`).
 func numbers() -> int:
-	return CarrierNumbers.REACH | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD
+	return CarrierNumbers.REACH | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.PASSES
 
 
 ## A whole turn (a Scythe's 360° arc) has no aim to spread: it starts on the aim (`shoot`), so a
 ## card that narrows the spread does nothing there.
 func numbers_of(card: CarrierCard) -> int:
 	return numbers() & ~CarrierNumbers.SPREAD if _whole_turn(card.arc) else numbers()
+
+
+func whirls(spell: CompiledSpell) -> bool:
+	return _whole_turn(spell.arc)
 
 
 ## True for an arc of a whole turn or more.
@@ -232,6 +239,7 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_sw_hit[at] = spell.echo_hit if echoed else null
 	_sw_shield[at] = roundi(spell.behaviour(ModifierBase.Behaviour.SHIELD))
 	_sw_struck[at].clear()
+	_sw_lean[at] = Vector2.ZERO
 	var holder: int = SpellRuntime.body_of(caster, actor)
 	if holder >= 0:
 		if mine and kit.aim_pivot(holder).is_finite():
@@ -245,6 +253,8 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 				poses.start(actor, spell, tag, wind, _sw_life[at], _sw_dir[at], side, true, rates.y)
 	elif kit.live_caster_shot(caster, caster_seq) < 0:
 		_sw_caster[at] = SpellRuntime.CASTER_POINT
+	_sw_lean[at] = Blow.leaned(kit, self, spell, actor, _sw_origin[at])
+	_sw_origin[at] = _leant(at, _sw_origin[at])
 	kit.shot_started(tag)
 	_swing_step(at, 0.0)
 	if _sw_on[at] != 0:
@@ -310,14 +320,29 @@ func _swing_follow(at: int) -> void:
 		if holder >= SpellRuntime.ACTORS:
 			return
 		if kit.aim_origin(holder).is_finite():
-			_sw_origin[at] = kit.aim_pivot(holder) if kit.aim_pivot(holder).is_finite() else kit.aim_origin(holder)
+			_sw_origin[at] = _leant(at, kit.aim_pivot(holder) if kit.aim_pivot(holder).is_finite() else kit.aim_origin(holder))
 		elif kit.aim_seen(holder):
 			_end_swing(at, false)
 	elif caster >= 0:
 		if kit.projectiles.is_alive(caster) and kit.projectiles.get_seq_of(caster) == _sw_caster_seq[at]:
-			_sw_origin[at] = kit.projectiles.get_position_of(caster)
+			_sw_origin[at] = _leant(at, kit.projectiles.get_position_of(caster))
 		else:
 			_sw_caster[at] = SpellRuntime.CASTER_POINT
+
+
+## Where swing `at` turns round, held by a hand at `hand`: there, leant toward a foe as far as walls let it.
+## A lean a wall cuts short stays so, so `_hand_of` finds the hand again.
+func _leant(at: int, hand: Vector2) -> Vector2:
+	if _sw_lean[at].is_zero_approx():
+		return hand
+	var round_at: Vector2 = kit.projectiles.grid().clip_to_walls(hand, hand + _sw_lean[at])
+	_sw_lean[at] = round_at - hand
+	return round_at
+
+
+## The hand that holds swing `at`: its blows go outward from it.
+func _hand_of(at: int) -> Vector2:
+	return _sw_origin[at] - _sw_lean[at]
 
 
 ## Swing `at` guards from `from` to `to` radians off its aim (and `ahead` seconds of each shot's
@@ -343,7 +368,7 @@ func _swing_cast(at: int, from: float, to: float) -> void:
 	var found: int = kit.projectiles.sweep(_sw_actor[at], _sw_origin[at], _sw_dir[at], _sw_side[at], from, to, spell.ray_length, SpellRuntime.LOW_HITS, source)
 	if found == 0:
 		return
-	kit.strike(spell, tag, _sw_actor[at], found, _sw_struck[at], _sw_origin[at], _sw_chain[at], _sw_prev[at], _sw_hit[at])
+	kit.strike(spell, tag, _sw_actor[at], found, _sw_struck[at], _hand_of(at), _sw_chain[at], _sw_prev[at], _sw_hit[at])
 
 
 ## Swing `at` is over. With `finished` (its sweep is done), its `blast` and `on expire` payload
@@ -356,20 +381,29 @@ func _end_swing(at: int, finished: bool) -> void:
 	var spell: CompiledSpell = _sw_spell[at]
 	var tag: int = _sw_tag[at]
 	var actor: int = _sw_actor[at]
+	# Kept now: what its blow sets off may start another swing in this row.
+	var origin: Vector2 = _sw_origin[at]
+	var dir: Vector2 = _sw_dir[at]
+	var side: int = _sw_side[at]
+	var struck: Array = _sw_struck[at].duplicate() if finished and Blow.has_more(spell, self) else []
+	var hand: Vector2 = _hand_of(at)
+	var hit: HitProfile = _sw_hit[at]
+	var source: Node = _sw_source[at] if is_instance_valid(_sw_source[at]) else null
 	_sw_spell[at] = null
 	_sw_source[at] = null
 	_sw_hit[at] = null
 	_sw_struck[at].clear()
 	if finished and spell != null:
-		var end: Vector2 = swing_end_point(_sw_origin[at], _sw_dir[at], _sw_side[at], spell.arc, spell.ray_length)
-		end = kit.projectiles.grid().clip_to_walls(_sw_origin[at], end)
+		Blow.goes_on(kit, self, spell, tag, actor, hand, struck, hit, source)
+		var end: Vector2 = swing_end_point(origin, dir, side, spell.arc, spell.ray_length)
+		end = kit.projectiles.grid().clip_to_walls(origin, end)
 		kit.land(spell, tag, actor, end)
 		if spell.fires_on(TriggerBase.Event.EXPIRE):
 			# A whole turn's goes outward from the hand through where it ended (behind its caster),
 			# a wedge's along its aim.
-			var way: Vector2 = _sw_dir[at]
-			if _whole_turn(spell.arc) and not end.is_equal_approx(_sw_origin[at]):
-				way = _sw_origin[at].direction_to(end)
+			var way: Vector2 = dir
+			if _whole_turn(spell.arc) and not end.is_equal_approx(origin):
+				way = origin.direction_to(end)
 			kit.fire_payloads(spell, TriggerBase.Event.EXPIRE, tag, actor, end, way, null)
 	kit.shot_ended(tag)
 
@@ -425,6 +459,7 @@ func _grow_swings(size: int) -> void:
 	_sw_prev.resize(size)
 	_sw_hit.resize(size)
 	_sw_shield.resize(size)
+	_sw_lean.resize(size)
 	for i in range(old, size):
 		_sw_struck.append([])
 

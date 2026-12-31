@@ -276,6 +276,20 @@ func works(behaviour: int, blasts: bool = false, infused: bool = true, totems: b
 	return _meets(need) or (blasts and instead.has(ModifierBase.Behaviour.BLAST)) or (totems and instead.has(ModifierBase.Behaviour.TOTEM))
 
 
+## True when `behaviour` does something on it only because it strikes a blow (`CarrierTraits.BLOW`: Homing on
+## a swing). Those do nothing on a foe's weapon, so foes' weapons, and the staffs elites are given, are as they
+## were before the cards worked there (`StaffCompiler._modifiers_on`).
+func only_as_blow(behaviour: int) -> bool:
+	var any: int = int(ModifierBase.needs(behaviour).get("any", 0))
+	return has(CarrierTraits.BLOW) and any & CarrierTraits.BLOW != 0 and traits() & any & ~CarrierTraits.BLOW == 0
+
+
+## True when a blow of `spell` goes all the way round its caster, so it has no aim to turn (a Scythe's
+## sweep, a Flail's whirl): Homing leans its whole ring instead (`Blow.leaned`).
+func whirls(_spell: CompiledSpell) -> bool:
+	return false
+
+
 ## True when a trigger of `event` can ever go off on it, given the cards it needs: its traits meet
 ## what the trigger needs (`TriggerBase.NEEDS`), or a card can stand in for them.
 func fires(event: int) -> bool:
@@ -340,7 +354,7 @@ func takes_element(_element: ElementBase, blasts: bool) -> bool:
 ## How far a homing one looks for its target, from its `ray_length` and its homing cards' `reach`
 ## (`CompiledSpell.homing_range`); 0 where homing cannot steer it.
 func homing_range(ray_length: float, reach: float) -> float:
-	if not has(CarrierTraits.STEERABLE | CarrierTraits.GRANTS):
+	if not has(CarrierTraits.STEERABLE | CarrierTraits.GRANTS | CarrierTraits.BLOW):
 		return 0.0
 	return maxf(reach, ray_length) if homes_at_once() else reach
 
@@ -379,6 +393,8 @@ var _slots: PackedInt32Array = PackedInt32Array()
 func launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direction: Vector2, source: Node, lifetime: float, chain: int, prev: int) -> int:
 	if id() == &"":
 		return 0
+	if has(CarrierTraits.BLOW):
+		direction = Blow.aimed(kit, self, spell, actor, origin, direction, source)
 	var count: int = kit.launch_count(spell, actor, origin, direction)
 	if count >= 2 and rows_only() and kit.projectiles != null and kit.projectiles.has_room_for(count):
 		if _slots.size() < count:

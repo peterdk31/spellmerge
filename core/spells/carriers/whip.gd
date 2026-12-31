@@ -105,7 +105,7 @@ static func of(spells: SpellRuntime) -> CarrierWhip:
 
 
 func traits() -> int:
-	return CarrierTraits.HIT | CarrierTraits.GUARD | CarrierTraits.ATTACHED
+	return CarrierTraits.HIT | CarrierTraits.GUARD | CarrierTraits.ATTACHED | CarrierTraits.BLOW
 
 
 ## Its reach, its shots and their spread: a thin lash must be aimed, so a card that narrows the
@@ -279,6 +279,8 @@ func _crack(at: int) -> void:
 		# Where it struck is where it ends for the looks: its card's crack cue, along its aim.
 		kit.events.carrier_ended.emit(actor, spell.carrier_card_id, point, dir, spell.radius, spell.tint, spell.look)
 	var first: Node = _line_nodes[0] if count > 0 else null
+	# Kept here: what a hit sets off may crack another whip, which uses the same scratch.
+	var struck: Array = _line_nodes.slice(0, count) if Blow.has_more(spell, self) else []
 	for k in count:
 		# (A crack never cracks another at once, but never read past what is left.)
 		if k >= _line_nodes.size():
@@ -300,6 +302,8 @@ func _crack(at: int) -> void:
 	_clear_hit()
 	if kit.events != null:
 		kit.events.lash_struck.emit(actor, first if is_instance_valid(first) else null, point)
+	if _wp_on[at] != 0 and _wp_spell[at] == spell and _wp_tag[at] == tag:
+		Blow.goes_on(kit, self, spell, tag, actor, origin, struck, _wp_hit[at], _wp_source[at] if is_instance_valid(_wp_source[at]) else null)
 
 
 ## Tells the staff animation lash `at` plays where its lash ends from its crack on: where it struck

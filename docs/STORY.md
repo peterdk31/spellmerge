@@ -8,7 +8,7 @@ The owner, 2026-12-24: "Go over every text line in the game. Right now, most of 
 
 **There are two kinds of text, and they never mix.**
 
-- **Text that explains** (cards, relics, sigils, potions, perks, pacts, upgrades, deeds, settings, menus, errors): only what it does. "The next shot steers toward the nearest enemy." Short, plain, the same words every time. No jokes.
+- **Text that explains** (cards, relics, sigils, potions, perks, pacts, upgrades, deeds, settings, menus, errors): only what it does. "The next spell turns toward the nearest enemy." Short, plain, the same words every time. No jokes.
 - **Text that somebody says or tells** (bosses, the Runekeeper, the folk, the intro, a boss's one-line story): this is where the humour and the story are. It is funny because of who says it, and the danger stays real.
 
 ## One word for each thing

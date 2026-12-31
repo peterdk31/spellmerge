@@ -380,7 +380,8 @@ static func behaviour_scenes(behaviour: int) -> Array[Dictionary]:
 			# A nova is a mirror with eight ways: one of them goes behind.
 			return [BACK]
 		ModifierBase.Behaviour.BOUNCE:
-			return [WALL]
+			# A blow comes back off the wall past who it struck (`Blow`).
+			return [WALL, WALL_PAST]
 		ModifierBase.Behaviour.GHOST:
 			return [WALL_TARGET, WALL_PAST]
 		ModifierBase.Behaviour.ORBIT:

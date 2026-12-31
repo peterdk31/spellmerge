@@ -57,7 +57,7 @@ func test_every_carrier_card_names_a_carrier_and_every_carrier_has_one() -> void
 ## would compile, so each carrier's answers stay inside their own set.
 func test_tags_and_numbers_are_their_own_flags() -> void:
 	# ALL is each field once: a field added past it (or a tag in its place) is caught here.
-	check_equal(CarrierNumbers.ALL, CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.PIERCE | CarrierNumbers.REACH | CarrierNumbers.SWARMS, "CarrierNumbers.ALL is every number field")
+	check_equal(CarrierNumbers.ALL, CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.PIERCE | CarrierNumbers.REACH | CarrierNumbers.SWARMS | CarrierNumbers.PASSES, "CarrierNumbers.ALL is every number field")
 	for carrier in _carriers():
 		check_equal(carrier.traits() & ~CarrierTraits.ALL, 0, "%s names only tags in traits()" % carrier.id())
 		check_equal(carrier.numbers() & ~CarrierNumbers.ALL, 0, "%s names only number fields in numbers()" % carrier.id())
@@ -69,14 +69,14 @@ func test_what_works_follows_the_traits() -> void:
 		check_equal(carrier.fires_with(EVENTS.HIT, {}, false), carrier.has(CarrierTraits.HIT), "on hit fires on a bare %s exactly when it hits" % name)
 		check(carrier.fires_with(EVENTS.HIT, {BEHAVIOURS.BLAST: true}, false), "and with a blast on a %s too: its strikes are its hits" % name)
 		check_equal(carrier.fires(EVENTS.TIMER), carrier.has(CarrierTraits.DURATION), "a timer ticks on a %s exactly when it lasts" % name)
-		check_equal(carrier.works(BEHAVIOURS.HOMING), carrier.has(CarrierTraits.STEERABLE) or carrier.has(CarrierTraits.GRANTS), "homing works on a %s exactly when it steers or gives it (a field)" % name)
+		check_equal(carrier.works(BEHAVIOURS.HOMING), carrier.has(CarrierTraits.STEERABLE | CarrierTraits.GRANTS | CarrierTraits.BLOW), "homing works on a %s exactly when it steers, gives it (a field) or strikes a blow" % name)
 		check_equal(carrier.works(BEHAVIOURS.RETURN), carrier.has(CarrierTraits.PROJECTILE) or carrier.has(CarrierTraits.WAVE) or carrier.has(CarrierTraits.ARC) or carrier.has(CarrierTraits.GRANTS), "return works on a %s exactly when it flies, goes out all round (a ring), is thrown in an arc (a lob) or gives it (a field)" % name)
 		for behaviour: int in [BEHAVIOURS.SIPHON, BEHAVIOURS.POSSESS, BEHAVIOURS.HEAVY]:
 			check_equal(carrier.works(behaviour), carrier.has(CarrierTraits.HIT), "%s works on a %s exactly when it hits" % [BEHAVIOURS.keys()[behaviour], name])
 		# The thing that hit flies on (the owner, 2026-12-18): what flies, or a beam that bends on; a
 		# strike from the sky strikes again from the sky (the owner, 2026-12-20).
 		check_equal(carrier.works(BEHAVIOURS.PULL), carrier.has(CarrierTraits.HIT) and not carrier.has(CarrierTraits.UNDER), "pull works on a %s exactly when it hits and does not come up out of the ground" % name)
-		check_equal(carrier.works(BEHAVIOURS.CHAIN), carrier.has(CarrierTraits.FLIES) or carrier.has(CarrierTraits.RAY) or carrier.has(CarrierTraits.SKY), "CHAIN works on a %s exactly when what hits flies, is a line or strikes from the sky" % name)
+		check_equal(carrier.works(BEHAVIOURS.CHAIN), carrier.has(CarrierTraits.FLIES) or carrier.has(CarrierTraits.RAY) or carrier.has(CarrierTraits.SKY) or carrier.has(CarrierTraits.BLOW), "CHAIN works on a %s exactly when what hits flies, is a line, strikes from the sky or is a blow" % name)
 		if carrier.has(CarrierTraits.FLIES):
 			check(carrier.has(CarrierTraits.HIT), "what flies of a %s hits" % name)
 		check_equal(carrier.works(BEHAVIOURS.PENTA), not carrier.has(CarrierTraits.MOVEMENT), "penta works on a %s exactly when it does not move its caster" % name)

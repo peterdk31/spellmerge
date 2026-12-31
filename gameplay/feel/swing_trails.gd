@@ -74,7 +74,7 @@ const VIEWS: int = 3
 const RAKE_SECONDS: float = 0.22
 ## Seconds a flurry's cut's trail stays after its beat (its line's life, which its shader counts from where
 ## the cut fell: LINE_LIFE in content/spells/carriers/katana/storm.gdshader).
-const CUT_SECONDS: float = 0.24
+const CUT_SECONDS: float = 0.36
 
 ## View as a whole: the state walk never enters it (core/sim/README.md).
 const VIEW_ONLY: bool = true

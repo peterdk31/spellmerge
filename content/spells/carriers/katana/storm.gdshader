@@ -10,7 +10,7 @@ render_mode blend_premul_alpha, world_vertex_coords;
 // reach how long it is; it has no arc.
 //
 // The blade is through in DRAWN seconds: the sliver runs out from its beginning to its end, white-hot;
-// then it thins to a hairline and fades by LINE_LIFE (docs/STYLE.md, "Smooth"), so three or four
+// then it thins to a hairline and fades by LINE_LIFE (docs/STYLE.md, "Smooth"), so four or so
 // cross at a time while the storm lasts. Its edge is the colour of its infusion, else of its player;
 // an infused cut keeps its player's colour in its outermost pixel, so it reads as whose. Under it a soft glow
 // that goes sooner (an effect's softness). Its thickness is a share of its length, so a bigger storm
@@ -28,7 +28,7 @@ const float M_LIGHT = 0.0;
 const float M_LINE = 1.0;
 // Seconds the blade takes from end to end, a cut stays from its beginning on, and its light.
 const float DRAWN = 0.035;
-const float LINE_LIFE = 0.24;
+const float LINE_LIFE = 0.36;
 const float LIGHT_LIFE = 0.16;
 // Half its thickness at its middle, fresh: a share of its length.
 const float HALF_THICK = 0.032;

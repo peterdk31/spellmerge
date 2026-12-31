@@ -1,6 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## A machine comes into a run under way (docs/milestones/online-runs.md, step 4), on the real game
-## (tests/support/into_run.gd): in a fight with players far apart, in a passage, while a boss is introduced and fought, while the game is paused, as the run is lost, while a run's world waits
+## (tests/support/into_run.gd): in a fight with players far apart, in a passage, while a boss is introduced and fought, while the game is paused, as the run is lost
+## and as it is won, while a run's world waits
 ## for its screens, and in a hub the party then leaves for a run. Whatever stands on the host stands there too, every
 ## tick after is the host's, and the HUD was told the same things.
 # unit-test-heavy

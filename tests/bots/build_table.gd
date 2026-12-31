@@ -35,6 +35,17 @@ const GROWN: Dictionary[StringName, Dictionary] = {
 		[&"faster_casting", &"overcharge", &"fire", &"plus_two", &"scythe"],
 		[&"faster_casting", &"overcharge", &"overcharge", &"fire", &"plus_two", &"scythe"],
 	]},
+	&"whip": {"close": true, "steps": [
+		[&"faster_casting", &"overcharge", &"plus_two", &"whip"],
+		[&"faster_casting", &"overcharge", &"fire", &"plus_two", &"whip"],
+		[&"faster_casting", &"overcharge", &"overcharge", &"fire", &"plus_two", &"whip"],
+	]},
+	# The same with Spiral for its +2: waves down its lash.
+	&"whip_waves": {"close": true, "steps": [
+		[&"faster_casting", &"overcharge", &"spiral", &"whip"],
+		[&"faster_casting", &"overcharge", &"fire", &"spiral", &"whip"],
+		[&"faster_casting", &"overcharge", &"overcharge", &"fire", &"spiral", &"whip"],
+	]},
 	# The combo the owner named, its first bolt a swing.
 	&"katana_burst": {"close": true, "steps": [
 		[&"on_hit", &"katana", &"nova", &"bolt"],

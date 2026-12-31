@@ -142,6 +142,14 @@ func _check_biome(fight: BiomeFight, at: int) -> void:
 		check(false, "the biome restored from tick %d parts %d ticks after: %s" % [at, tick + 1, Desync.compare(kept, again)])
 
 
+## A whip that weaves is a carrier no card names (`CarrierWhipWaves`: Spiral on a Whip), so no card's own fight plays it.
+func test_a_whip_of_waves_plays_the_same_twice_and_through_a_snapshot() -> void:
+	var build := StaffItem.new()
+	build.id = &"whip_waves"
+	build.cards = [&"echo", &"spiral", &"whip"]
+	_check(ContentFight.CARD, build)
+
+
 func _card(id: StringName) -> Resource:
 	for card in _cards():
 		if card.id == id:

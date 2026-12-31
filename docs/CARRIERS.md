@@ -1042,8 +1042,8 @@ reaches itself, and turned the little it takes to point there (`StaffForms.weapo
 `drawn_tip`, for the wizard's look, a soul's and the stand-ins and echoes alike). The haft's pixels
 and the head's detail are drawn as they are, only longer, and it grows as the staff lands (Smooth).
 Against a wall, where a grown head reaches past the point, the haft is never shorter than the staff
-and the body is moved back for the rest. A wizard's spear reaches all the way from the hand, plain or
-grown ("Javelin", below). Hits are unchanged: the stab's lane is the spear drawn. A hammer of any size strikes as a real hammer does, with the middle of one END of its head (a block
+and the body is moved back for the rest. All this is the Hammer's and a foe's Javelin's: a wizard's body stays
+at the hand, its spear, plain or grown, reaching all the way from there ("Javelin", below). Hits are unchanged: the stab's lane is the spear drawn. A hammer of any size strikes as a real hammer does, with the middle of one END of its head (a block
 across the handle): the end its swing brings down, the bottom one on screen (`StaffHammer.end_side`:
 the side `StaffPoses.up_side` turns it down on), which lands on the point it strikes and stays
 there as the head smushes (the owner, 2026-12-18: "the center of the bottom head. Like what a real
@@ -1101,7 +1101,7 @@ draws back and becomes a spear: its card's `staff_form` "spear", the pose's `for
   stand-ins and the echoes. Against a wall nearer than its shortest spear the body is drawn as far back as that needs.
 - **A foe's** (`CompiledSpell.foe`; the Castaway, the Wizard) lunges as it did (`_lunge`), so its
   warnings stay true: all of its line at once, a wedge from the hand to its `radius` either side at the end.
-  Its body goes to the point with a spear of its staff's length, as it did.
+  Its body goes to the point with its spear, drawn as it was.
 
 Either way the last body, the farthest, is driven back `CarrierJavelin.LAST_KNOCK` times as hard (a
 plain push: the owner left the wall pin out, 2026-12-16, as it would need a mechanic of its own). Its

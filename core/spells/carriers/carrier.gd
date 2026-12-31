@@ -762,8 +762,8 @@ func strike_point(spell: CompiledSpell, aim: Vector2) -> Vector2:
 
 ## Where the grip of the staff that strikes `point` (from the hand, as `strike_point`) with a cast of
 ## `spell` is drawn, from the hand: its caster's body stays there and its weapon is drawn out from it to
-## the point (`StaffForms.weapon_tip`). INF for a carrier whose staff's body goes to the point with a
-## weapon of its own length. Drawing only.
+## the point (`StaffForms.weapon_tip`). INF for a carrier whose staff's body goes toward the point with
+## its weapon. Drawing only.
 func grip_at(_spell: CompiledSpell, _point: Vector2) -> Vector2:
 	return Vector2.INF
 

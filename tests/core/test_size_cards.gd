@@ -442,8 +442,7 @@ func test_a_bigger_hammer_and_javelin_leave_their_caster_where_a_plain_one_does(
 ## The owner, 2026-12-31: "Yes, full length": "You stay where you are and the spear shoots out from you to
 ## its point." With and without the cards that lengthen it, every step a wizard's spear is landed its
 ## drawn point is where its stab has come to, out to its lane's end, its shaft reaching there from a
-## body never drawn further forward than its lean. A foe's spear is its staff's length and its body
-## goes to the point with it, as its warnings were made for.
+## body never drawn further forward than its lean. A foe's body goes to the point with its spear, as its warnings were made for.
 func test_a_wizards_spear_reaches_its_lanes_end_while_they_stay() -> void:
 	for cards: Array in [[&"javelin"], [&"reach", &"javelin"], [&"bigger", &"javelin"], [&"lumber", &"javelin"], [&"reach", &"bigger", &"javelin"]]:
 		for aim: Vector2 in [Vector2.RIGHT, Vector2(1.0, 1.0).normalized(), Vector2(-0.3, -1.0).normalized()]:

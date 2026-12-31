@@ -56,7 +56,7 @@ var actor: PackedInt32Array = PackedInt32Array()
 var hand: PackedVector2Array = PackedVector2Array()
 var land: PackedVector2Array = PackedVector2Array()
 ## Where it would strike were its spell not grown (`StaffPoses.plain_point`; INF for no point): where
-## its body lands, its weapon drawn longer to `land` (`StaffForms.landed_at`, `longer`).
+## its body lands, its weapon drawn longer to `land` (`StaffForms.landed_at`, `longer`), unless its `grip` stays.
 var plain: PackedVector2Array = PackedVector2Array()
 ## Where its grip stays while it lands, from that hand (`StaffPoses.grip_point`; INF: its body goes with its weapon).
 var grip: PackedVector2Array = PackedVector2Array()

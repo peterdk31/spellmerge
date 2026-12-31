@@ -39,8 +39,8 @@ const SQUARE_TIP: float = 24.0
 ## The forms drawn longer to reach a grown strike point (`weapon_tip`): the ones whose animations land
 ## (a slam's hammer, a javelin's spear); every other keeps its length.
 const LONGER_FORMS: Array[StringName] = [&"hammer", &"spear"]
-## The shortest haft (world units, grip to tip) of a weapon whose caster stays (`kept_grip`): about a
-## staff's own.
+## The shortest haft (world units, grip to tip) a weapon whose caster stays needs (`least_kept`), however
+## far its staff is stretched: a little longer than the longest staff at rest.
 const KEPT_LEAST: float = 24.0
 
 ## The forms made so far, by name, and the one on show (null for none).
@@ -145,8 +145,8 @@ static func weapon_tip(point: Vector2, plain: Vector2, form: StringName, tip: Ve
 	var least: float = tip.length()
 	var want: Vector2 = Vector2.ZERO
 	if grip.is_finite():
-		want = point - kept_grip(grip, point, form, made)
-		least = KEPT_LEAST
+		want = point - kept_grip(grip, point, form, tip, made)
+		least = least_kept(tip)
 	else:
 		var placed: Vector2 = anchor(form, tip, made.x)
 		if made.y <= 1.0 and placed == contact(form, tip, Vector2(made.x, 1.0)):
@@ -168,12 +168,18 @@ static func weapon_tip(point: Vector2, plain: Vector2, form: StringName, tip: Ve
 
 
 ## Where the grip of a weapon whose caster stays is drawn (from the hand): at `grip`, on the line to
-## the point it strikes, `point`, or as far back along it as its shortest haft (KEPT_LEAST) and its head
-## need (against a wall). `made` as for `contact`.
-static func kept_grip(grip: Vector2, point: Vector2, form: StringName, made: Vector2) -> Vector2:
+## the point it strikes, `point`, or as far back along it as its shortest haft (`least_kept`) and its head
+## need (against a wall). `tip` and `made` as for `contact`.
+static func kept_grip(grip: Vector2, point: Vector2, form: StringName, tip: Vector2, made: Vector2) -> Vector2:
 	var way: Vector2 = point.normalized()
-	var least: float = contact(form, way * KEPT_LEAST, made).dot(way)
+	var least: float = contact(form, way * least_kept(tip), made).dot(way)
 	return grip - way * maxf(least - (point - grip).dot(way), 0.0)
+
+
+## The shortest haft of a weapon whose caster stays, on a staff whose drawn tip is `tip`: its staff's
+## own, KEPT_LEAST at most.
+static func least_kept(tip: Vector2) -> float:
+	return minf(tip.length(), KEPT_LEAST)
 
 
 ## The drawn point (from the grip) a staff `made` of the way into the form `form` is landed from: where
@@ -212,7 +218,7 @@ static func landed_at(at: Vector2, hand: Vector2, land: float, point: Vector2, f
 	if land <= 0.0 or not point.is_finite():
 		return at
 	if grip.is_finite():
-		return at.lerp(hand + kept_grip(grip, point, form, made), land).round()
+		return at.lerp(hand + kept_grip(grip, point, form, tip, made), land).round()
 	return at.lerp(hand + point - weapon_contact(form, tip, weapon, made), land).round()
 
 

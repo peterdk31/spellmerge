@@ -9,6 +9,7 @@ const EventsScript := preload("res://core/events/events.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 const PickerScript := preload("res://hud/menus/save_picker/save_picker.gd")
+const ResultsScript := preload("res://bench/results_screen.gd")
 const SLOTS: String = "user://test_menus_by_gamepad_slot_"
 const PAD: int = 2
 
@@ -125,6 +126,19 @@ func test_the_licences_page() -> void:
 		return
 	_press(JOY_BUTTON_B)
 	check(not bool(page.call("is_open")) and _focused() == "Licences", "B closes it")
+
+
+## The benchmark, which the main menu starts, ends on a screen with one button.
+func test_the_benchmarks_results() -> void:
+	for button: JoyButton in [JOY_BUTTON_A, JOY_BUTTON_B]:
+		var left: Array[int] = []
+		var screen := ResultsScript.new(PackedStringArray(), PackedStringArray(["a"]), [] as Array[PackedStringArray], PackedStringArray(), func() -> void: left.append(1))
+		root.add_child(screen)
+		_press(button)
+		check_equal(left, [1] as Array[int], "%s goes back to the main menu" % ("A" if button == JOY_BUTTON_A else "B"))
+		if left.is_empty():
+			screen.queue_free()
+		await process_frame
 
 
 ## What moved the focus and held to delete always did, by the same real presses.

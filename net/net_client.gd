@@ -125,8 +125,6 @@ class Player:
 	var sat: bool = false
 	## Its device left while the host moved it to another seat: it only has to leave that one too.
 	var left: bool = false
-	## Its gamepad was unplugged as it was moved: it waits for it on its new seat.
-	var waits: bool = false
 	## Which ask it was (0 to 255, then round again).
 	var asked: int = 0
 	## The spot of the host's start screen it stands on (-1: none), its device on that seat meanwhile.
@@ -801,7 +799,6 @@ func _move(movers: Array[Player], holders: PackedByteArray) -> void:
 			feed.local_seats &= ~(1 << player.seat)
 			_kept_presses[player.seat] = 0
 			player.left = input.device_of(player.seat) != player.device
-			player.waits = not player.left and input.is_waiting(player.seat)
 			if player.left:
 				_say_left(player.seat)
 			else:
@@ -870,9 +867,6 @@ func _seat_players() -> void:
 			feed.local_seats &= ~bit
 			continue
 		player.sat = true
-		if player.waits:
-			player.waits = false
-			input.wait_for_pad(player.seat)
 
 
 ## The delay's numbers into the counters.

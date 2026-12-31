@@ -245,6 +245,16 @@ func test_a_list_of_bodies_is_one_leaf_of_ids() -> void:
 	walk.walk("a", freed, func(path: String, value: Variant) -> void: leaves[path] = value)
 	var ids: Variant = leaves.get("a.due.ids")
 	check(ids is PackedInt64Array and (ids as PackedInt64Array)[1] < 0, "a freed body is an entry of the leaf, no id: %s" % [leaves])
+	# A snapshot saves nobody there, so whoever comes in by one has an empty entry: the same hash.
+	var restored := Pointer.new()
+	restored.due = [three, null]
+	check_equal(SimHash.of(freed), SimHash.of(restored), "a freed body hashes as an empty entry")
+	var last := Body.new()
+	freed.due = [last, null]
+	last.free()
+	restored.due = [null, null]
+	check(freed.due.count(null) < 2, "with nobody left the array still holds the freed one")
+	check_equal(SimHash.of(freed), SimHash.of(restored), "and hashes as an empty one")
 	# An object that is no node, even with an id: entry by entry.
 	var other := Pointer.new()
 	other.due = [three]

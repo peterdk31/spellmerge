@@ -2744,3 +2744,14 @@ func test_a_guest_cannot_give_the_run_up() -> void:
 	_menu().is_host = func() -> bool: return false
 	_open()
 	check_equal(_names(), ["Resume", "Settings", "MainMenu"], "its host's to do, and so is Online")
+
+
+## docs/milestones/online-runs.md, step 5.
+func test_a_lost_link_closes_the_menu_under_its_screen() -> void:
+	_setup(1)
+	_menu().open_menu(0)
+	check(_menu().is_open(), "the menu is open")
+	_bus.online_changed.emit(EventsScript.ONLINE_RETURNING, "", &"", {})
+	check(not _menu().is_open(), "it goes as the link is lost")
+	check(bool(_hud.get_node("Root/LostLink").get("is_open")), "and the screen that says so stands")
+	check((_hud.get_node("Root/LostLink").get("_alone") as Button).has_focus(), "with the focus")

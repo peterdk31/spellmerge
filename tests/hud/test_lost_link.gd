@@ -88,3 +88,13 @@ func test_the_way_back_gone() -> void:
 	check_equal(_sent.back(), [&"menu", 2], "to the main menu, where a code is typed")
 	_says(EventsScript.ONLINE_OFF)
 	check(not _sent.has([&"pause", 2, 0]), "no pause to end: that game is gone")
+
+
+func test_a_gamepad_presses_its_buttons() -> void:
+	_says(EventsScript.ONLINE_RETURNING)
+	var press := InputEventJoypadButton.new()
+	press.device = 3
+	press.button_index = JOY_BUTTON_A
+	press.pressed = true
+	root.push_input(press)
+	check_equal(_sent.back(), [&"alone", 2], "A on Play on alone")

@@ -136,3 +136,27 @@ func test_the_focus_is_never_left_nowhere_and_a_text_box_keeps_its_arrows() -> v
 	_pad().advance(0.016)
 	Input.action_release(&"ui_left")
 	check(box.has_focus(), "an arrow in the text box does not step the focus (%s, %s)" % [_focused_name(), box.is_visible_in_tree()])
+
+
+## Godot's own menu actions have no gamepad button for A and B: the menus read them themselves.
+func test_a_gamepads_a_presses_and_b_goes_back() -> void:
+	_button("Join").grab_focus()
+	_pad_press(JOY_BUTTON_A)
+	check((_menu.get_node("%Online") as Control).visible, "A on Join online opens its box")
+	_pad_press(JOY_BUTTON_B)
+	check(not (_menu.get_node("%Online") as Control).visible, "B closes it")
+	_button("Unlocked").grab_focus()
+	_pad_press(JOY_BUTTON_A)
+	var picker: Control = _menu.get("picker") as Control
+	check(picker.visible, "A opens the picker")
+	_pad_press(JOY_BUTTON_B)
+	check_equal(_focused_name(), "Unlocked", "B leaves it")
+
+
+func _pad_press(button: JoyButton) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.device = 2
+		event.button_index = button
+		event.pressed = down
+		root.push_input(event)

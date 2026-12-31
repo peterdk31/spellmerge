@@ -180,11 +180,12 @@ func test_the_runes_are_found_before_the_first_hit_and_kept() -> void:
 	events.emit_signal("guide_placed", keeper.id, Vector2.ZERO, null)
 	_frames(2)
 	check_equal(sound._reach[0], -5.0, "nor at the next landing in the same hub")
-	# A landing's first frame has no room yet (its box is empty): the floor is nowhere.
+	# A landing's first frame has no room yet (its box a margin round nothing): the floor is elsewhere.
 	var field: Object = dark.field()
-	field.call(&"fit_room", Rect2())
+	field.call(&"fit_room", Rect2().grow(64.0))
 	sound.find_first_runes(origin)
 	check_equal(sound._reach[0], -5.0, "nor on a floor not yet laid")
+	check(not bool(field.call(&"is_fitted")), "which the field knows")
 	field.call(&"fit_room", dark._bounds)
 	sound.find_first_runes(origin)
 	check_equal(sound._reach[0], -5.0, "nor once it is laid as it was")

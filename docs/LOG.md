@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-31: The hub wakes without a stutter
+
+The hub lagged as it was struck awake, on every return from a run. Hitting the Runekeeper the first time held the picture for a tenth of a second in a browser, while the game looked up which rune should chime first; that is now looked up as the hub loads. And the second in which the light runs out over the island took 18 to 23 ms a frame; it takes 11 to 13 now: the dark is drawn as one shape instead of hundreds, and the sparks along the ring are thrown by native code, which every Pulse spell gains from too. The zoom itself was never the cost. The picture is the same to the pixel.
+
 ## 2026-12-31: The Javelin is a stab
 
 A wizard's spear now runs out through everything between them and its point, one enemy after another, holds there a moment and comes back. It used to strike the whole line in one instant, with the wizard drawn jumped to its far end. An enemy close beside the wizard is caught as easily as one at the point; it does the same damage. The Castaway's and the Wizard's own strikes are unchanged.

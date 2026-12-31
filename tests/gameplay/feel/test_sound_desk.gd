@@ -38,7 +38,7 @@ func _steps(count: int) -> void:
 
 
 func _open() -> DeskScript:
-	_events.sounds_requested.emit(0, UiSounds.IDS)
+	_events.sounds_requested.emit(0, UiSounds.all())
 	return _feel.get("_sound_desk") as DeskScript
 
 
@@ -57,7 +57,7 @@ func test_it_is_made_as_it_is_asked_for_and_lists_every_sound() -> void:
 	for id: StringName in DeskScript.NEW_SOUNDS + DeskScript.MENDED:
 		check(all.has(id), "%s, said to be new, is there" % id)
 	check_equal(_rows[0]["id"], DeskScript.NEW_SOUNDS[0], "the new ones first")
-	_events.sounds_requested.emit(0, UiSounds.IDS)
+	_events.sounds_requested.emit(0, UiSounds.all())
 	check(_feel.get("_sound_desk") == desk, "made once")
 
 
@@ -103,7 +103,7 @@ func test_beds_held_sounds_and_one_shots() -> void:
 
 func test_two_seats_share_it_until_the_last_one_leaves() -> void:
 	var desk: DeskScript = _open()
-	_events.sounds_requested.emit(1, UiSounds.IDS)
+	_events.sounds_requested.emit(1, UiSounds.all())
 	_events.sound_try_requested.emit(0, &"castle_rooms")
 	_events.sound_try_requested.emit(1, &"")
 	check(desk.has_music and desk.trying == &"castle_rooms", "one leaves: the other's plays on")

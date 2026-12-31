@@ -1,0 +1,49 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.22,
+	"variants": 5,
+	"vary": {
+		"pitch": 0.12,
+		"time": 0.05,
+		"seed": 9110
+	},
+	"layers": [
+		{
+			"name": "edge",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1500,
+				"to": 6500
+			},
+			"last": 0.003,
+			"gain": -5
+		},
+		{
+			"name": "toe",
+			"source": "sharp_tap",
+			"pitch": 470,
+			"ring": 0.07,
+			"gain": 0
+		},
+		{
+			"name": "stone",
+			"source": "sharp_tap",
+			"pitch": 1320,
+			"ring": 0.05,
+			"gain": -7
+		}
+	],
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 150
+			}
+		],
+		"limit": 10
+	},
+	"gain": -8,
+	"notes": "A staff's wooden foot comes down on a stone of the road, far off: a dry tock. Ten a second with four staffs, so it is small, and no two alike."
+}

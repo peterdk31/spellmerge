@@ -1,0 +1,84 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.5,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.06,
+  "time": 0.1,
+  "seed": 9220
+ },
+ "layers": [
+  {
+   "name": "edge",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1500,
+    "to": 5200
+   },
+   "last": 0.003,
+   "gain": -4,
+   "start": 0
+  },
+  {
+   "name": "first",
+   "source": "sharp_tap",
+   "pitch": 520,
+   "ring": 0.06,
+   "gain": 0,
+   "start": 0
+  },
+  {
+   "name": "next",
+   "source": "sharp_tap",
+   "pitch": 610,
+   "ring": 0.055,
+   "gain": -3,
+   "start": 0.085
+  },
+  {
+   "name": "next_edge",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1700,
+    "to": 5200
+   },
+   "last": 0.003,
+   "gain": -9,
+   "start": 0.085
+  },
+  {
+   "name": "last",
+   "source": "sharp_tap",
+   "pitch": 560,
+   "ring": 0.05,
+   "gain": -7,
+   "start": 0.18
+  },
+  {
+   "name": "crumple",
+   "source": "breaks",
+   "pitch": {
+    "from": 1300,
+    "to": 4200
+   },
+   "count": 14,
+   "over": 0.12,
+   "bunch": 1.6,
+   "gain": -12,
+   "start": 0.03
+  }
+ ],
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 140
+   }
+  ],
+  "limit": 10
+ },
+ "gain": -7,
+ "notes": "Small sticks knock together on paper, tock, tock, tock down the row, and the paper crumples a little under them."
+}

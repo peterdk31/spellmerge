@@ -34,7 +34,7 @@ const InputManagerScript := preload("res://core/input/input_manager.gd")
 const CHOOSE: StringName = &"ui_choose"
 const BACK: StringName = &"ui_back"
 const DENY: StringName = &"ui_deny"
-## Every id the HUD sends (each has its recipe in `audio/sfx/<id>/`).
+## Every id the menus send (each has its recipe in `audio/sfx/<id>/`).
 const IDS: Array[StringName] = [CHOOSE, BACK, DENY]
 ## A menu whose focused control is in this group makes no sound here (the radial builder).
 const SILENT_GROUP: StringName = &"ui_silent"
@@ -50,7 +50,12 @@ var _acted: int = 0
 var _silent: int = 0
 
 
-## Send the sound `id` (one of IDS) on `events` (none with no bus).
+## Every id the HUD sends: the menus' and the journey's.
+static func all() -> Array[StringName]:
+	return IDS + JourneyStyles.sounds()
+
+
+## Send the sound `id` on `events` (none with no bus).
 static func send(events: EventsScript, id: StringName) -> void:
 	if events != null:
 		events.ui_sound_requested.emit(id)

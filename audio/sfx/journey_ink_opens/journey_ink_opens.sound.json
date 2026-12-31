@@ -1,0 +1,219 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 1.2,
+ "variants": 1,
+ "vary": {
+  "pitch": 0,
+  "time": 0,
+  "seed": 9240
+ },
+ "layers": [
+  {
+   "name": "lets_go",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1200,
+    "to": 4800
+   },
+   "last": 0.003,
+   "gain": -2,
+   "start": 0
+  },
+  {
+   "name": "crackle0",
+   "source": "breaks",
+   "pitch": {
+    "from": 900,
+    "to": 3600
+   },
+   "count": 26,
+   "over": 0.16,
+   "bunch": 1.2,
+   "even": 1.7,
+   "gain": 1,
+   "start": 0
+  },
+  {
+   "name": "slide0",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     1000
+    ],
+    [
+     0.08,
+     1900
+    ],
+    [
+     0.16,
+     900
+    ]
+   ],
+   "wide": 1.2,
+   "env": {
+    "attack": 0.03,
+    "decay": 0.16
+   },
+   "gain": -6.0,
+   "start": 0
+  },
+  {
+   "name": "crackle1",
+   "source": "breaks",
+   "pitch": {
+    "from": 900,
+    "to": 3600
+   },
+   "count": 22,
+   "over": 0.2,
+   "bunch": 1.2,
+   "even": 1.7,
+   "gain": -4.5,
+   "start": 0.14
+  },
+  {
+   "name": "slide1",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     1120
+    ],
+    [
+     0.1,
+     1750
+    ],
+    [
+     0.2,
+     900
+    ]
+   ],
+   "wide": 1.2,
+   "env": {
+    "attack": 0.03,
+    "decay": 0.2
+   },
+   "gain": -7.5,
+   "start": 0.14
+  },
+  {
+   "name": "crackle2",
+   "source": "breaks",
+   "pitch": {
+    "from": 900,
+    "to": 3600
+   },
+   "count": 18,
+   "over": 0.24,
+   "bunch": 1.2,
+   "even": 1.7,
+   "gain": -6.0,
+   "start": 0.33
+  },
+  {
+   "name": "slide2",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     1240
+    ],
+    [
+     0.12,
+     1600
+    ],
+    [
+     0.24,
+     900
+    ]
+   ],
+   "wide": 1.2,
+   "env": {
+    "attack": 0.03,
+    "decay": 0.24
+   },
+   "gain": -9.0,
+   "start": 0.33
+  },
+  {
+   "name": "crackle3",
+   "source": "breaks",
+   "pitch": {
+    "from": 900,
+    "to": 3600
+   },
+   "count": 14,
+   "over": 0.2,
+   "bunch": 1.2,
+   "even": 1.7,
+   "gain": -7.5,
+   "start": 0.58
+  },
+  {
+   "name": "slide3",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     1360
+    ],
+    [
+     0.1,
+     1450
+    ],
+    [
+     0.2,
+     900
+    ]
+   ],
+   "wide": 1.2,
+   "env": {
+    "attack": 0.03,
+    "decay": 0.2
+   },
+   "gain": -10.5,
+   "start": 0.58
+  },
+  {
+   "name": "flat",
+   "source": "push",
+   "from": 170,
+   "to": 95,
+   "fall": 0.03,
+   "ring": 0.1,
+   "rough": 0.4,
+   "gain": -15,
+   "start": 0.8
+  },
+  {
+   "name": "weight",
+   "source": "sharp_tap",
+   "pitch": 330,
+   "ring": 0.05,
+   "gain": -17,
+   "start": 0.8
+  }
+ ],
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 110
+   },
+   {
+    "type": "low",
+    "hz": 4200
+   },
+   {
+    "type": "low",
+    "hz": 6000
+   }
+  ],
+  "limit": 10
+ },
+ "gain": -5,
+ "notes": "A big old sheet unrolled over a table in four pulls, crackling where it was folded, then a palm lays it flat."
+}

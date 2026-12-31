@@ -1,0 +1,69 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/journey_ink_step/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/journey_ink_step/journey_ink_step.sound.json",
+			"recipe_hash": "sha256:eebaf0b021d53a6511deb6bec8e7b9af6b5fbfa1830052bd9b4039e4d84c1376",
+			"audio_hash": "sha256:e8ec6450417f7fa5790f81463f46ba70c7a93d2f316208b7ad39b70e7ccac928",
+			"loudness": -36.0,
+			"peak": -11.7
+		},
+		{
+			"path": "audio/sfx/journey_ink_step/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/journey_ink_step/journey_ink_step.sound.json",
+			"recipe_hash": "sha256:eebaf0b021d53a6511deb6bec8e7b9af6b5fbfa1830052bd9b4039e4d84c1376",
+			"audio_hash": "sha256:2c06fb8da9d6c900831eeb9bda34d468f67d347a30b82364fffa2c1fa255cb22",
+			"loudness": -36.0,
+			"peak": -11.7
+		},
+		{
+			"path": "audio/sfx/journey_ink_step/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/journey_ink_step/journey_ink_step.sound.json",
+			"recipe_hash": "sha256:eebaf0b021d53a6511deb6bec8e7b9af6b5fbfa1830052bd9b4039e4d84c1376",
+			"audio_hash": "sha256:14f96a539b4b8ffdebaf4060ca06dfe9cf8ffd3b9d0e8324b8d8213e46285a7d",
+			"loudness": -36.0,
+			"peak": -11.4
+		},
+		{
+			"path": "audio/sfx/journey_ink_step/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/journey_ink_step/journey_ink_step.sound.json",
+			"recipe_hash": "sha256:eebaf0b021d53a6511deb6bec8e7b9af6b5fbfa1830052bd9b4039e4d84c1376",
+			"audio_hash": "sha256:a7a0a4a45ddc309abe6d336f31c2498db66580f0156eb9e4c4eb88649dc9e06f",
+			"loudness": -36.0,
+			"peak": -11.3
+		},
+		{
+			"path": "audio/sfx/journey_ink_step/variants/5.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/journey_ink_step/journey_ink_step.sound.json",
+			"recipe_hash": "sha256:eebaf0b021d53a6511deb6bec8e7b9af6b5fbfa1830052bd9b4039e4d84c1376",
+			"audio_hash": "sha256:287b35a6770dd5e83b9cc6962f5a247a95d30a58c48ec1fa55c73125bcb3c76f",
+			"loudness": -36.0,
+			"peak": -12.0
+		}
+	]
+}

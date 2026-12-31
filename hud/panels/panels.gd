@@ -28,8 +28,8 @@ extends CanvasLayer
 ## (`inventory_announced`: the body shown changed, or its wizard was made again) its builder and
 ## inventory close, so neither sends a request about a staff of the body shown before.
 ##
-## The loading screen (`loading/`, node Root/Loading, over everything but the pause menu, the pad
-## line and the frame rate readout)
+## The loading screen (`loading/`, node Root/Loading, over everything but the journey, the pause
+## menu, the pad line and the frame rate readout)
 ## shows from `loading_started` to `loading_finished`, while flow compiles the shaders before the
 ## first room, and over the black while a departure's next world is built. The departure's darkening
 ## (`loading/departure_dark.gd`, node Root/DepartureDark, just under it) darkens the screen to black
@@ -365,6 +365,8 @@ var _in_room: bool = false
 var _vignette: VignetteScript = null
 var _loading: LoadingScript = null
 var _dark: DepartureDarkScript = null
+## The way to the next place of a chamber run (hud/panels/journey/), over the loading screen.
+var _journey: JourneyScreen = null
 ## The frame rate readout (see the top).
 var _fps: FpsCounterScript = null
 var _online_line: OnlineLineScript = null
@@ -508,6 +510,8 @@ func _ready() -> void:
 	_loading.events = events
 	_loading.follow(_dark)
 	root_control.add_child(_loading)
+	_journey = JourneyScreen.new()
+	root_control.add_child(_journey)
 	if input != null:
 		for player in PLAYER_COUNT:
 			_seen_pause[player] = input.get_press_count(player, PAUSE_ACTION)
@@ -715,6 +719,8 @@ func _ready() -> void:
 	# freeze it covers is what that counts).
 	root_control.move_child(_dark, -1)
 	root_control.move_child(_loading, -1)
+	root_control.move_child(_journey, -1)
+	_bind_journey()
 	for over: Control in [_pause_menu, _pad_line, _fps]:
 		root_control.move_child(over, -1)
 	if events != null:
@@ -757,6 +763,7 @@ func _process(delta: float) -> void:
 	_vignette.step(delta)
 	# The intro plays while the tree is paused for it; a boss it held back shows once it is over.
 	_boss_intro.step(delta)
+	_journey.step(delta)
 	var ending_was: bool = _ending.is_showing()
 	_ending.step(0.0 if get_tree().paused else delta)
 	if _ending.is_showing() and not ending_was:
@@ -1028,7 +1035,11 @@ func poll(delta: float = 1.0 / 60.0) -> void:
 				if dpad & (1 << slot) != 0:
 					events.quick_use_requested.emit(player, slot)
 		if input.is_joined(player):
-			if _boss_intro.is_showing():
+			if _journey.is_showing():
+				# A hurries the party on, whoever's it is.
+				if start_now and not _pause_menu.is_open():
+					_journey.press()
+			elif _boss_intro.is_showing():
 				# A is the intro's while it shows, its leaving too (it asks whether the pause menu is open), so
 				# an A mashed through it takes nothing and opens nothing as it goes.
 				if start_now and _boss_intro.is_open() and not had_menu and not _has_menu(player):
@@ -1229,7 +1240,28 @@ func _may_open_menu(player: int, had_menu: bool) -> bool:
 
 ## A picture holds the screen and its presses: a boss's intro or the run's ending.
 func _picture_held() -> bool:
-	return _boss_intro.is_showing() or _ending.is_showing()
+	return _journey.is_showing() or _boss_intro.is_showing() or _ending.is_showing()
+
+
+## The journey's screen over the loading screen: what it needs of the party, and the loading screen's word.
+func _bind_journey() -> void:
+	_journey.party = _party
+	_journey.opened.connect(_close_play_menus)
+	_journey.loading_is_up = func() -> bool: return _loading.visible
+	_journey.is_held = _pause_menu.is_open
+	_journey.settings = settings if settings != null else SettingsFile.new()
+	_journey.enabled = not CommandLine.automated()
+	_journey.bind(events, get_node_or_null(^"/root/Registry") as RegistryScript)
+	_loading.may_show = _journey.let_go
+
+
+## The seats that play now.
+func _party() -> Array[int]:
+	var out: Array[int] = []
+	for player in PLAYER_COUNT:
+		if _joined[player]:
+			out.append(player)
+	return out
 
 
 ## Whether seat `player` may open its large map now: as it may open a menu (`_may_open_menu`), and
@@ -1777,6 +1809,7 @@ func _reset_all() -> void:
 	_boss_bar.clear()
 	_boss_banner.clear()
 	_boss_intro.clear()
+	_journey.clear()
 	_ending.clear()
 	_intro_wait.clear()
 	_pause_menu.close_menu()

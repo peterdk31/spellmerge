@@ -1,0 +1,289 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 2.0,
+ "variants": 2,
+ "vary": {
+  "pitch": 0.03,
+  "time": 0.0,
+  "seed": 9230
+ },
+ "layers": [
+  {
+   "name": "nib",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 2200,
+    "to": 6500
+   },
+   "last": 0.002,
+   "gain": -6,
+   "start": 0
+  },
+  {
+   "name": "catch0",
+   "source": "breaks",
+   "pitch": {
+    "from": 1500,
+    "to": 3900
+   },
+   "count": 29,
+   "over": 0.13,
+   "bunch": 1.05,
+   "even": 2.4,
+   "gain": -1.0,
+   "start": 0
+  },
+  {
+   "name": "drag0",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     2300
+    ],
+    [
+     0.13,
+     3300
+    ]
+   ],
+   "wide": 0.7,
+   "env": {
+    "attack": 0.012,
+    "decay": 0.143
+   },
+   "gain": -10.0,
+   "start": 0
+  },
+  {
+   "name": "catch1",
+   "source": "breaks",
+   "pitch": {
+    "from": 1100,
+    "to": 2900
+   },
+   "count": 20,
+   "over": 0.09,
+   "bunch": 1.05,
+   "even": 2.4,
+   "gain": -1.4,
+   "start": 0.17
+  },
+  {
+   "name": "catch2",
+   "source": "breaks",
+   "pitch": {
+    "from": 1500,
+    "to": 3900
+   },
+   "count": 39,
+   "over": 0.17,
+   "bunch": 1.05,
+   "even": 2.4,
+   "gain": -1.7,
+   "start": 0.3
+  },
+  {
+   "name": "drag2",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     2300
+    ],
+    [
+     0.17,
+     3300
+    ]
+   ],
+   "wide": 0.7,
+   "env": {
+    "attack": 0.012,
+    "decay": 0.187
+   },
+   "gain": -10.7,
+   "start": 0.3
+  },
+  {
+   "name": "catch3",
+   "source": "breaks",
+   "pitch": {
+    "from": 1100,
+    "to": 2900
+   },
+   "count": 18,
+   "over": 0.08,
+   "bunch": 1.05,
+   "even": 2.4,
+   "gain": -2.0,
+   "start": 0.52
+  },
+  {
+   "name": "catch4",
+   "source": "breaks",
+   "pitch": {
+    "from": 1500,
+    "to": 3900
+   },
+   "count": 18,
+   "over": 0.08,
+   "bunch": 1.05,
+   "even": 2.4,
+   "gain": -2.4,
+   "start": 0.63
+  },
+  {
+   "name": "catch5",
+   "source": "breaks",
+   "pitch": {
+    "from": 1100,
+    "to": 2900
+   },
+   "count": 34,
+   "over": 0.15,
+   "bunch": 1.05,
+   "even": 2.4,
+   "gain": -2.8,
+   "start": 0.75
+  },
+  {
+   "name": "drag5",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     3000
+    ],
+    [
+     0.15,
+     2100
+    ]
+   ],
+   "wide": 0.7,
+   "env": {
+    "attack": 0.012,
+    "decay": 0.165
+   },
+   "gain": -11.8,
+   "start": 0.75
+  },
+  {
+   "name": "catch6",
+   "source": "breaks",
+   "pitch": {
+    "from": 1500,
+    "to": 3900
+   },
+   "count": 23,
+   "over": 0.1,
+   "bunch": 1.05,
+   "even": 2.4,
+   "gain": -3.1,
+   "start": 0.95
+  },
+  {
+   "name": "catch7",
+   "source": "breaks",
+   "pitch": {
+    "from": 1100,
+    "to": 2900
+   },
+   "count": 27,
+   "over": 0.12,
+   "bunch": 1.05,
+   "even": 2.4,
+   "gain": -3.4,
+   "start": 1.08
+  },
+  {
+   "name": "drag7",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     3000
+    ],
+    [
+     0.12,
+     2100
+    ]
+   ],
+   "wide": 0.7,
+   "env": {
+    "attack": 0.012,
+    "decay": 0.132
+   },
+   "gain": -12.4,
+   "start": 1.08
+  },
+  {
+   "name": "catch8",
+   "source": "breaks",
+   "pitch": {
+    "from": 1500,
+    "to": 3900
+   },
+   "count": 16,
+   "over": 0.07,
+   "bunch": 1.05,
+   "even": 2.4,
+   "gain": -3.8,
+   "start": 1.27
+  },
+  {
+   "name": "catch9",
+   "source": "breaks",
+   "pitch": {
+    "from": 1100,
+    "to": 2900
+   },
+   "count": 34,
+   "over": 0.15,
+   "bunch": 1.05,
+   "even": 2.4,
+   "gain": -4.2,
+   "start": 1.55
+  },
+  {
+   "name": "drag9",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     3000
+    ],
+    [
+     0.15,
+     2100
+    ]
+   ],
+   "wide": 0.7,
+   "env": {
+    "attack": 0.012,
+    "decay": 0.165
+   },
+   "gain": -13.2,
+   "start": 1.55
+  }
+ ],
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 420
+   },
+   {
+    "type": "low",
+    "hz": 3400
+   },
+   {
+    "type": "low",
+    "hz": 5200
+   }
+  ],
+  "limit": 10
+ },
+ "gain": -7,
+ "notes": "The quill draws the place: quick strokes to and fro, long and short, the nib catching on the paper's grain, a breath between two of them."
+}

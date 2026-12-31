@@ -7,12 +7,14 @@ extends Control
 ## Back in, the loading screen comes down over it and it is gone behind that. It pauses by the command every menu does
 ## (`pause_requested`), for the first seat played here. View only but for that and its three requests.
 ##
-## **Smooth:** it fades in and out over FADE_SECONDS; its words change under a fade of their own.
+## **Smooth:** it fades in and out over FADE_SECONDS; its words change under a fade of their own, and the box grows for
+## the button that comes with them, which has its place from the start, so nothing else moves.
 
 const EventsScript := preload("res://core/events/events.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
 const MenuPadScript := preload("res://hud/menus/pad_menu/menu_pad.gd")
+const OnlineLineScript := preload("res://hud/widgets/online_line.gd")
 const LoadingScript := preload("res://hud/panels/loading/loading_screen.gd")
 const UiSoundsScript := preload("res://hud/widgets/ui_sounds.gd")
 
@@ -40,6 +42,9 @@ var _menu := Button.new()
 var _pad: MenuPadScript = MenuPadScript.new()
 ## The seat it pauses the game for (-1: none).
 var _seat: int = -1
+## How far the box has grown for the button of a new code, and whether it is to.
+var _grown: float = 0.0
+var _gone: bool = false
 ## Its own game was left for the host's: there is no copy to play on in, and nothing to pause.
 var _left: bool = false
 
@@ -64,7 +69,7 @@ func _init() -> void:
 	_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_words.custom_minimum_size = Vector2(PANEL, 34.0)
 	_box.add_child(_words)
-	for made: Array in [[_code, "Type a new code", _on_code], [_alone, "Play on alone", _on_alone], [_menu, "Main menu", _on_menu]]:
+	for made: Array in [[_alone, "Play on alone", _on_alone], [_menu, "Main menu", _on_menu], [_code, "Type a new code", _on_code]]:
 		var button: Button = made[0]
 		button.text = made[1]
 		button.pressed.connect(made[2])
@@ -107,14 +112,19 @@ func _open(words: String, gone: bool) -> void:
 		_left = false
 		_words.text = words
 		_words.modulate.a = 1.0
+		_grown = 1.0 if gone else 0.0
+		# What it says, the line at the top need not say too.
+		get_tree().call_group(OnlineLineScript.GROUP, &"hush", true)
 		_seat = _seat_here()
 		if _seat >= 0:
 			_events.pause_requested.emit(_seat, 1)
 	_wanted = words
-	_code.visible = gone
+	_gone = gone
+	_code.disabled = not gone
+	_code.focus_mode = Control.FOCUS_ALL if gone else Control.FOCUS_NONE
 	visible = true
 	set_process(true)
-	_pad.open([[_code], [_alone], [_menu]] as Array[Array])
+	_pad.open([[_alone], [_menu], [_code]] as Array[Array])
 	_show_prompts()
 	(_code if gone else _alone).grab_focus()
 
@@ -123,6 +133,7 @@ func _close() -> void:
 	if not is_open:
 		return
 	is_open = false
+	get_tree().call_group(OnlineLineScript.GROUP, &"hush", false)
 	_pad.close()
 	_pad.show_prompts([] as Array[Dictionary])
 	var focused: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
@@ -175,6 +186,8 @@ func step(delta: float) -> void:
 		modulate.a = 0.0
 	else:
 		modulate.a = move_toward(modulate.a, 1.0 if is_open else 0.0, delta / FADE_SECONDS)
+	_grown = move_toward(_grown, 1.0 if _gone else 0.0, delta / FADE_SECONDS)
+	_code.modulate.a = _grown
 	if _words.text != _wanted:
 		_words.modulate.a = move_toward(_words.modulate.a, 0.0, delta / FADE_SECONDS)
 		if _words.modulate.a == 0.0:
@@ -189,4 +202,5 @@ func step(delta: float) -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), SHADE)
-	HudArt.glass(self, Rect2(_box.position, _box.size).grow(EDGE), HudArt.GLASS_MENU)
+	var tall: float = lerpf(_menu.position.y + _menu.size.y, _box.size.y, _grown)
+	HudArt.glass(self, Rect2(_box.position, Vector2(_box.size.x, tall)).grow(EDGE), HudArt.GLASS_MENU)

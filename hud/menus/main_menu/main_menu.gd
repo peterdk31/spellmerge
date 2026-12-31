@@ -467,6 +467,10 @@ func _runner_script(node_name: String) -> GDScript:
 
 ## Only one runner is ever added with a name, even if the menu is entered again.
 func _add_runner(runner: Node) -> void:
+	if not is_inside_tree():
+		# The menu came and went within a frame (a friend's machine on its way back in).
+		runner.free()
+		return
 	var root: Node = get_tree().root
 	if root.has_node(NodePath(runner.name)):
 		runner.free()
@@ -627,6 +631,8 @@ func _show_lines() -> void:
 func _on_way_back_told(possible: bool) -> void:
 	_may_come_back = possible
 	_again.visible = possible and not _online.visible
+	# Its line has the hint's room.
+	_hint.visible = not possible and not _online.visible
 
 
 ## Join again: the online box says how it goes, as for a code typed.
@@ -704,6 +710,7 @@ func _set_online_open(open: bool) -> void:
 	for button: Control in [_play, _unlocked, _fullscreen, _benchmark, _licences, _join, _hint, %Tagline as Control]:
 		button.visible = not open
 	_again.visible = not open and _may_come_back
+	_hint.visible = not open and not _may_come_back
 	if not open:
 		_fullscreen.visible = display != null
 

@@ -24,6 +24,7 @@ extends Control
 ##
 ## Real time, drawing and menus only, outside the simulation.
 
+const PadSourceScript := preload("res://hud/menus/pad_menu/pad_source.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -518,7 +519,7 @@ func _entries(seat: int) -> Array[Dictionary]:
 ## Escape is the keyboard's Back, as in every menu. A friend's machine leaves the game by it once none of
 ## its players stands on a spot: nobody takes the others along.
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible or input == null or not event.is_action_pressed(&"ui_cancel"):
+	if not visible or input == null or not PadSourceScript.is_back(event):
 		return
 	var is_key: bool = event is InputEventKey
 	var seat: int = input.player_of(InputManagerScript.KEYBOARD if is_key else event.device)

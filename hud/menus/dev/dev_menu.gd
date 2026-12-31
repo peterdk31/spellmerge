@@ -60,6 +60,7 @@ const CLOSE_VERB: String = "Close"
 const SENT: String = "Sent: %s"
 const TOGGLE_VERB: String = "Switch"
 const START_VERB: String = "Start"
+const SHOW_VERB: String = "Show"
 const SWITCHED: String = "%s: %s"
 const NOT_HERE: String = "Not available here"
 const MEASURING: String = "Measuring: close this, stand still"
@@ -457,6 +458,15 @@ func send_picked() -> void:
 		# The party leaves: the menu goes with the hub.
 		close_menu()
 		return
+	if StringName(row["kind"]) == Rows.JOURNEY:
+		var journey: Node = _journey()
+		UiSounds.send(_events, UiSounds.CHOOSE)
+		if journey != null and bool(journey.call(&"pick", StringName(row["id"]))):
+			# It shows now, over everything.
+			close_menu()
+		else:
+			_after_focus()
+		return
 	if _tab == Rows.TOOLS:
 		_switch_tool(row)
 		return
@@ -508,6 +518,11 @@ func _perf_overlay() -> Node:
 	if not is_inside_tree():
 		return null
 	return get_tree().get_first_node_in_group(PerfOverlayScript.GROUP)
+
+
+## What tries the journey (`JourneyTry`), found by its group; null with none here.
+func _journey() -> Node:
+	return get_tree().get_first_node_in_group(JourneyTry.GROUP) if is_inside_tree() else null
 
 
 func _next_tab() -> int:
@@ -682,7 +697,8 @@ func _perf_is_on() -> bool:
 func _rows_for(section: StringName) -> Array[Dictionary]:
 	if _tab == Rows.TOOLS:
 		# What a tool shows changes as it is switched (here or by its own key): made each time.
-		return Rows.rows(_tab, section, registry, _spells, _level, {Rows.PERF_TOOL: _perf_is_on()})
+		var journey: Node = _journey() if section == Rows.JOURNEY_SECTION else null
+		return Rows.rows(_tab, section, registry, _spells, _level, {Rows.PERF_TOOL: _perf_is_on(), Rows.JOURNEY_SECTION: journey.call(&"rows") if journey != null else []})
 	if _tab == Rows.SOUNDS:
 		return Rows.sound_rows(section, _sounds, _trying)
 	var key: String = "%d/%s/%d" % [_tab, section, _level]
@@ -832,6 +848,8 @@ func _verb() -> String:
 	if _tab == Rows.SOUNDS:
 		return STOP_VERB if _trying != &"" and StringName(picked().get("id", &"")) == _trying else PLAY_VERB
 	if _tab == Rows.TOOLS:
+		if focused_section() == Rows.JOURNEY_SECTION:
+			return SHOW_VERB if String(picked().get("tag", "")) == "" else TOGGLE_VERB
 		return START_VERB if focused_section() == Rows.TRIALS_SECTION else TOGGLE_VERB
 	return SPAWN_VERB if _tab == Rows.SPAWN else GIVE_VERB
 

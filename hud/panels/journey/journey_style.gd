@@ -18,6 +18,11 @@ const WAKES: StringName = &"wakes"
 var held: Dictionary[String, Texture2D] = {}
 
 
+## Its shaders asked for (`ShaderWarmup`), so that they are compiled behind the first loading screen.
+static func warm() -> void:
+	pass
+
+
 ## The paths of the pictures it draws with.
 func pictures() -> Array[String]:
 	return []

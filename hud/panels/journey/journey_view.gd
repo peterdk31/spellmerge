@@ -37,3 +37,8 @@ var staffs: Array[Staff] = []
 ## What of the picture is seen: its middle, and how many times larger than whole it is.
 var middle: Vector2 = JourneyRoad.SIZE * 0.5
 var zoom: float = 1.0
+
+
+## Where the picture's own pixels lie on the screen's, as it is looked at now.
+func framing() -> Transform2D:
+	return Transform2D(0.0, Vector2.ONE * zoom, 0.0, JourneyRoad.SIZE * 0.5 - middle * zoom)

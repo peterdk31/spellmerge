@@ -48,7 +48,7 @@ func _show(id: StringName, from: int, to: int, party: int, film: bool) -> void:
 		walk.step(1.0 / 60.0)
 		clock += 1.0 / 60.0
 		style.show_view(view, 1.0 / 60.0)
-		style.transform = Transform2D(0.0, Vector2.ONE * view.zoom, 0.0, JourneyRoad.SIZE * 0.5 - view.middle * view.zoom)
+		style.transform = view.framing()
 		if film and frame % 2 == 0:
 			await _grab_to("user://film/%s_%d_%d" % [id, from, to], "%04d.png" % (frame / 2))
 		elif not film and (clock >= MOMENTS[next] or walk.is_done()):

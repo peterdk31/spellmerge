@@ -1,0 +1,353 @@
+class_name JourneyScreen
+extends Control
+## The way to a chamber run's next place, seen (docs/milestones/journey-map.md): the whole run as one picture, the party's
+## own staffs hopping along its road. It shows as a run begins, between two places, and for a moment as a saved run goes
+## on. View only: which style draws it is `JourneyStyles`' turn, how the party goes is `JourneyWalk`'s.
+##
+## A curtain in the loading screen's colour comes down before it and after it. **As a run begins** the picture stands in
+## the loading screen's place: the world is made and drawn behind it, and only once the walk is done and the curtain is
+## down does it let that world go (`let_go`, the loading screen's `may_show`). **Between two places** the game stands
+## (Flow's `JourneyHold`) until a machine says it has shown the walk (`journey_walked_requested`, for its seats).
+## Nobody waits for another: any player's A hurries it, a second one ends it.
+
+const EventsScript := preload("res://core/events/events.gd")
+const LoadingScript := preload("res://hud/panels/loading/loading_screen.gd")
+const RegistryScript := preload("res://core/registry/registry.gd")
+
+## HIDDEN; the curtain on its way DOWN before the picture (its pictures still loading, maybe); the picture SHOWN; the
+## curtain on its way down again (LEAVING); DARK until the next place can be seen; the curtain on its way UP from it.
+enum Phase { HIDDEN, DOWN, SHOWN, LEAVING, DARK, UP }
+
+## Seconds the curtain takes, and the longest wait for the pictures and in the dark before it gives up.
+const CURTAIN_TIME: float = 0.35
+const PATIENCE: float = 6.0
+## A frame longer than this moves the picture no further, so that a hitch skips nothing of the walk.
+const LONGEST_FRAME: float = 0.05
+const SEATS: int = 4
+
+## The seats that play, a seat's staff, whether the loading screen shows, and whether the pause menu holds it still.
+var party: Callable = func() -> Array[int]: return []
+var staff_of: Callable = func(_player: int) -> StaffBase: return null
+var loading_is_up: Callable = func() -> bool: return false
+var is_held: Callable = func() -> bool: return false
+## The seats this machine's screen speaks for, a bit each (the frames service's; a test's own).
+var seats_here: Callable = Callable()
+## This machine's settings, where the styles' turn is kept.
+var settings: SettingsFile = null
+## False where nobody looks (tests, bots): it never shows and holds nothing.
+var enabled: bool = true
+
+var events: EventsScript = null
+var phase: Phase = Phase.HIDDEN
+var view: JourneyView = null
+var walk: JourneyWalk = null
+var style: JourneyStyle = null
+## The style of this run (&"": no run's yet).
+var style_id: StringName = &""
+
+var _pictures: JourneyPictures = JourneyPictures.new()
+var _frame: Control = Control.new()
+var _curtain: ColorRect = ColorRect.new()
+var _from: int = 0
+var _to: int = 0
+## The place as Flow numbers it, and what the screen was opened for.
+var _place: int = 0
+var _is_start: bool = false
+var _is_preview: bool = false
+## Whether a run held its pictures as the developer menu asked: they stay then.
+var _was_in_run: bool = false
+var _staffs: Array[JourneyView.Staff] = []
+var _presses: int = 0
+var _waited: float = 0.0
+## Whether the new world's looks are still being drawn, and whether the game went on by another machine's word.
+var _settling: bool = false
+## As a run begins: whether the loading screen has asked to let its world go.
+var _world_is_ready: bool = false
+var _closed: bool = false
+
+
+func _init() -> void:
+	name = "Journey"
+	visible = false
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	_frame.name = "Picture"
+	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_frame.clip_contents = true
+	_frame.size = JourneyRoad.SIZE
+	add_child(_frame)
+	_curtain.name = "Curtain"
+	_curtain.color = LoadingScript.BACKING
+	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_curtain)
+	var tries := JourneyTry.new()
+	tries.name = "Try"
+	tries.screen = self
+	add_child(tries)
+
+
+func bind(bus: EventsScript, registry: RegistryScript) -> void:
+	events = bus
+	_pictures.registry = registry
+	JourneyStyles.warm()
+	if not seats_here.is_valid():
+		seats_here = _screen_seats
+	if events == null:
+		return
+	ViewLater.hear(events.journey_opened, _on_opened)
+	ViewLater.hear(events.journey_closed, _on_closed)
+	ViewLater.hear(events.view_settling_changed, _on_settling_changed)
+	ViewLater.hear(events.run_ended, func(_won: bool) -> void: clear())
+
+
+func is_showing() -> bool:
+	return phase != Phase.HIDDEN
+
+
+## The loading screen's question, asked each frame once the world behind it is drawn: may it go? Not while a run's first
+## steps are still being walked over it.
+func let_go() -> bool:
+	_world_is_ready = true
+	return not _is_start or phase in [Phase.HIDDEN, Phase.DARK, Phase.UP]
+
+
+## Somebody pressed A: on with it.
+func press() -> void:
+	if phase != Phase.SHOWN:
+		return
+	_presses += 1
+	walk.hurry()
+
+
+## Everything away, at once.
+func clear() -> void:
+	_hide()
+	_pictures.let_go()
+	style_id = &""
+
+
+## The developer menu's: the way from stretch `from` to stretch `to` with `count` staffs, whatever is played.
+func preview(from: int, to: int, count: int) -> void:
+	if is_showing():
+		return
+	_was_in_run = style_id != &""
+	_take_style(false)
+	_is_preview = true
+	_staffs = _figures(count)
+	_open(from, to)
+
+
+## `delta` seconds on (the panels', every frame, the tree paused or not).
+func step(delta: float) -> void:
+	_pictures.step()
+	if phase == Phase.HIDDEN or bool(is_held.call()):
+		return
+	var gone: float = minf(delta, LONGEST_FRAME)
+	match phase:
+		Phase.DOWN:
+			_waited += delta
+			if _draw_curtain(gone) and _pictures.is_ready():
+				_begin()
+			elif _waited > PATIENCE:
+				push_warning("Journey: its pictures did not come.")
+				_leave()
+		Phase.SHOWN:
+			_draw_curtain(-gone)
+			walk.step(gone)
+			_show(gone)
+			if _closed or ((walk.is_done() or _presses > 1) and _next_is_ready()):
+				_leave()
+		Phase.LEAVING:
+			if walk != null:
+				walk.step(gone)
+				_show(gone)
+			if _draw_curtain(gone):
+				_go_dark()
+		Phase.DARK:
+			_waited += delta
+			if _next_shows() or _waited > PATIENCE:
+				phase = Phase.UP
+		Phase.UP:
+			if _draw_curtain(-gone):
+				_hide()
+
+
+## The curtain `delta` seconds further down (below 0: up). True once it is there.
+func _draw_curtain(delta: float) -> bool:
+	var drawn: float = clampf(_curtain.color.a + delta / CURTAIN_TIME, 0.0, 1.0)
+	_curtain.color.a = drawn
+	return drawn == (1.0 if delta >= 0.0 else 0.0)
+
+
+func _on_opened(places: Array[StringName], from: int, to: int, fresh: bool) -> void:
+	if is_showing() and not _is_preview:
+		# Told again after a snapshot.
+		return
+	_hide()
+	_is_start = from < 0 or from == to
+	_place = to
+	var road: JourneyRoad = JourneyRoad.shared()
+	var stretch: int = road.find(places[to]) if to >= 0 and to < places.size() else JourneyRoad.NONE
+	if not enabled or stretch == JourneyRoad.NONE:
+		# A place the picture does not know, or nobody to look: the game goes on.
+		if not _is_start:
+			_tell_walked()
+		_is_start = false
+		return
+	_take_style(from < 0)
+	_staffs = _party_figures()
+	var left: int = JourneyRoad.HUB if from < 0 else road.find(places[from])
+	# (Told late, it only shows where the party stands.)
+	_open(left if fresh and left != JourneyRoad.NONE else stretch, stretch)
+
+
+func _take_style(fresh: bool) -> void:
+	style_id = JourneyStyles.turn(settings, fresh)
+	style = JourneyStyles.made(style_id)
+	_pictures.want(style.pictures())
+
+
+func _open(from: int, to: int) -> void:
+	_from = from
+	_to = to
+	_presses = 0
+	_waited = 0.0
+	_closed = false
+	_world_is_ready = false
+	_curtain.color = Color(LoadingScript.BACKING, 0.0)
+	_frame.visible = false
+	visible = true
+	phase = Phase.DOWN
+
+
+## The curtain is down and the pictures are here: the picture is set up behind it.
+func _begin() -> void:
+	view = JourneyView.new()
+	view.road = JourneyRoad.shared()
+	view.staffs = _staffs
+	walk = JourneyWalk.new(view, _from, _to)
+	walk.stepped.connect(func(_index: int) -> void: _sound(JourneyStyle.STEP))
+	walk.bumped.connect(func() -> void: _sound(JourneyStyle.BUMP))
+	walk.woke.connect(func() -> void: _sound(JourneyStyle.WAKES))
+	style.held = _pictures.held
+	style.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_frame.add_child(style)
+	style.begin(view)
+	# The picture is drawn in its own pixels, whatever the HUD's are.
+	_frame.scale = Vector2.ONE * PictureGrid.layout_of(get_viewport() if is_inside_tree() else null).x / JourneyRoad.SIZE.x
+	_frame.visible = true
+	_show(0.0)
+	phase = Phase.SHOWN
+	_sound(JourneyStyle.OPENS)
+
+
+func _show(delta: float) -> void:
+	style.show_view(view, delta)
+	style.transform = view.framing()
+
+
+func _leave() -> void:
+	phase = Phase.LEAVING
+
+
+## The curtain is down over the picture: it is put away, and the game may go on.
+func _go_dark() -> void:
+	_drop_picture()
+	_waited = 0.0
+	phase = Phase.DARK
+	if not _is_start and not _is_preview and not _closed:
+		_tell_walked()
+
+
+## Whether what is behind is ready to be seen. As a run begins the loading screen knows (`let_go`), so the picture lives
+## on for as long as the world takes to be made.
+func _next_is_ready() -> bool:
+	if _is_start:
+		return _world_is_ready or not bool(loading_is_up.call())
+	return _is_preview or not _settling
+
+
+func _next_shows() -> bool:
+	if _is_preview:
+		return true
+	return not bool(loading_is_up.call()) if _is_start else _closed
+
+
+func _hide() -> void:
+	_drop_picture()
+	phase = Phase.HIDDEN
+	visible = false
+	_is_start = false
+	if _is_preview and not _was_in_run:
+		_pictures.let_go()
+		style_id = &""
+	_is_preview = false
+
+
+func _exit_tree() -> void:
+	_drop_picture()
+
+
+func _drop_picture() -> void:
+	_frame.visible = false
+	walk = null
+	view = null
+	if style != null:
+		if style.is_inside_tree():
+			style.queue_free()
+		else:
+			style.free()
+		style = null
+
+
+func _on_closed() -> void:
+	_closed = true
+
+
+func _on_settling_changed(settling: bool) -> void:
+	_settling = settling
+
+
+## This machine has shown the way: said for each seat it plays.
+func _tell_walked() -> void:
+	if events == null:
+		return
+	var mask: int = int(seats_here.call()) if seats_here.is_valid() else 0
+	for seat in SEATS:
+		if mask & (1 << seat) != 0:
+			events.journey_walked_requested.emit(seat, _place)
+
+
+func _sound(moment: StringName) -> void:
+	var id: StringName = style.sound_of(moment) if style != null else &""
+	if events != null and id != &"":
+		events.ui_sound_requested.emit(id)
+
+
+func _party_figures() -> Array[JourneyView.Staff]:
+	var out: Array[JourneyView.Staff] = []
+	for seat: int in party.call():
+		out.append(_figure(seat, staff_of.call(seat) as StaffBase))
+	return out
+
+
+## `count` staffs to try it with: the party's own, and plain ones for the seats nobody plays.
+func _figures(count: int) -> Array[JourneyView.Staff]:
+	var out: Array[JourneyView.Staff] = []
+	for seat in count:
+		out.append(_figure(seat, staff_of.call(seat) as StaffBase))
+	return out
+
+
+static func _figure(seat: int, base: StaffBase) -> JourneyView.Staff:
+	var staff := JourneyView.Staff.new()
+	staff.seat = seat
+	staff.base = base
+	return staff
+
+
+func _screen_seats() -> int:
+	var frames: Node = get_node_or_null(^"/root/Frames") if is_inside_tree() else null
+	return int(frames.call(&"screen_seats")) if frames != null and frames.has_method(&"screen_seats") else 0

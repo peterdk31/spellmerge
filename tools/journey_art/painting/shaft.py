@@ -16,7 +16,6 @@ from ..plan import GRAVEYARD, HUB, HUB_AT, SHAFT, SHAFT_FOOT, SHAFT_HALF, SHAFT_
 
 WELL = ramp("#0e0b1c", "#191430", "#282046", "#3a2f60", "#55467f", "#7a68a6", "#a894cc")
 RIM = ramp("#1a1630", "#322c4c", "#50486e", "#7a7198", "#aaa2c4")
-SWIRL = ("#e0592f", "#4fd6dc", "#9be04a", "#a44fd0")
 
 
 def _sides() -> tuple[np.ndarray, np.ndarray]:
@@ -57,7 +56,6 @@ def paint(canvas: Canvas) -> None:
     canvas.lay(hole & ((np.mod(bent, 11) < 1.1) | (np.mod(turn, 1) < 0.13)), WELL[0])
     canvas.lay(hole & ((X < left + 1.5) | (X > right - 1.5)), INK)
     _light(canvas, hole)
-    _swirl(canvas, hole)
     _lost(canvas, left, right)
     _draught(canvas)
 
@@ -71,20 +69,6 @@ def _light(canvas: Canvas, hole: np.ndarray) -> None:
     much = np.floor(soft * 4 + 0.7) / 4 * np.clip(0.42 - down / 1150, 0.10, 1)
     canvas.day += np.where((hole | under)[..., None], much[..., None] * rgb("#ffd9a0"), 0) * 0.62
     canvas.lit(SHAFT, SHAFT_TOP + 2, 74, "#ffb45e", 1.0, 1.0, within=hole, halo=0.10)
-
-
-def _swirl(canvas: Canvas, hole: np.ndarray) -> None:
-    """What carried them down: four ribbons of magic, winding round and round in it, dimmer where they go behind."""
-    for i, colour in enumerate(SWIRL):
-        at = (Y - SHAFT_TOP) / 27 + i * math.tau / 4
-        x = SHAFT + np.sin(at) * (SHAFT_HALF - 6)
-        front = np.cos(at) > -0.15
-        thick = 1.4 + 2.6 * np.clip(np.cos(at), 0, 1) * (0.35 + 1.1 * layered_noise(Y / 13, Y * 0 + i, 236 + i, 2))
-        gap = layered_noise(Y / 40, Y * 0 + i, 240 + i, 2) > 0.27
-        ribbon = hole & gap & (np.abs(X - x) < thick) & (Y > SHAFT_TOP + 14)
-        canvas.lay(ribbon, rgb(colour), np.where(front, 0.88, 0.32) * (1 - 0.45 * (Y - SHAFT_TOP) / 350))
-        core = ribbon & front & (np.abs(X - x + 0.8) < thick - 2.4)
-        canvas.lay(core, rgb("#fff3d8"), 0.55)
 
 
 def _lost(canvas: Canvas, left: np.ndarray, right: np.ndarray) -> None:
@@ -109,9 +93,7 @@ def _lost(canvas: Canvas, left: np.ndarray, right: np.ndarray) -> None:
 
 
 def _draught(canvas: Canvas) -> None:
-    """Under it: something is always on its way down."""
-    chair = small(hub_art.lost(2), 24, 24, 0.62, 0.6)
-    canvas.stand(chair, SHAFT + 2, 638)
+    """Under it: streaks of what goes by. (What falls, and the ribbons of magic it falls in, move: painting_style.gd.)"""
     for x, y, long in ((SHAFT - 12, 612, 12), (SHAFT - 2, 606, 16), (SHAFT + 11, 618, 14)):
         canvas.lay((np.abs(X - x) < 0.6) & (Y > y) & (Y < y + long), rgb("#ffe6c0"), 0.5)
 

@@ -12,8 +12,8 @@ import numpy as np
 import prop_art as pa
 import sprite_rules as sr
 
-from ..paint import INK, X, Y, Canvas, dither, edge, hash2, layered_noise, ramp, rgb, rock, shade, small
-from ..plan import HUB, HUB_AT, ROAD, curve
+from ..paint import INK, X, Y, Canvas, curve, dither, edge, hash2, layered_noise, ramp, rgb, rock, shade, small
+from ..plan import HUB, HUB_AT, ROAD
 
 GREEN = ramp("#152c2c", "#1f4438", "#2e5f44", "#4a7f50", "#7fa863", "#b4d27c")
 ROCK = ramp("#100e1d", "#1c1931", "#2f2a4b", "#463f69", "#6b6296")

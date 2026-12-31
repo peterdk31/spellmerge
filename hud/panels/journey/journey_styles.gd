@@ -45,6 +45,12 @@ static func pin_next(settings: SettingsFile) -> StringName:
 	return pin
 
 
+## Every style's shaders asked for, as the HUD is made: either may show in this session.
+static func warm() -> void:
+	for id: StringName in ALL:
+		ALL[id].call(&"warm")
+
+
 static func made(id: StringName) -> JourneyStyle:
 	return ALL[id].new() as JourneyStyle
 

@@ -17,6 +17,9 @@ BONE = PALETTE["Bone"]
 WOOD = dict(material="Wood", surface="grain")
 # The whites of their eyes, a hair off the palette's Bone, Ice and Spark: `dark` knows them by it.
 WHITE, COLD, GLOW = "#f4f1eb", "#c4f6f3", "#fff3a7"
+# One not yet met: the darkest it is, and the light of its eyes.
+DARK = (0.07, 0.06, 0.15)
+EYE_LIGHT = (1.0, 0.87, 0.45)
 
 
 def eyes(at: list[tuple[float, float]], r: float, lid: float, shut: bool, white: str = "", brow: str = "") -> list[Part]:
@@ -110,6 +113,6 @@ def dark(sprite: np.ndarray) -> np.ndarray:
     out = sprite.copy()
     bright = np.any([np.all(np.abs(sprite[..., :3] - rgb(c)) < 0.001, -1) for c in (WHITE, COLD, GLOW)], axis=0)
     grey = sprite[..., :3].mean(-1, keepdims=True)
-    out[..., :3] = np.array([0.07, 0.06, 0.15]) + grey * np.array([0.16, 0.16, 0.30])
-    out[..., :3][bright] = np.array([1.0, 0.87, 0.45])
+    out[..., :3] = np.array(DARK) + grey * np.array([0.16, 0.16, 0.30])
+    out[..., :3][bright] = np.array(EYE_LIGHT)
     return out

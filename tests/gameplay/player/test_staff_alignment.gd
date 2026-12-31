@@ -21,9 +21,10 @@ var _shown: Array[Vector2] = []
 func before_each() -> void:
 	_world = WizardFixture.new(root)
 	_shown.clear()
-	_world.bus.carrier_shown.connect(func(caster: int, _carrier_card: StringName, at: Vector2, _dir: Vector2, _length: float, _tint: Color, _look: int) -> void:
+	_world.bus.carrier_shown.connect(func(caster: int, carrier_card: StringName, at: Vector2, dir: Vector2, length: float, _tint: Color, _look: int) -> void:
 		if caster == 0:
-			_shown.append(at))
+			# A stab's look is its lane, told from the hand: it ends where its tip lands.
+			_shown.append(at + dir * length if carrier_card == &"javelin" else at))
 
 
 func after_each() -> void:

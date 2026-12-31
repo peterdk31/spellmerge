@@ -38,12 +38,11 @@ const LAST_KNOCK: float = 2.0
 ## The line's half-width at its end never narrower than this (pixels): a body's hit shape reaches
 ## into it too, so a thrust aimed at a body's edge still finds it.
 const LINE_HALF_MIN: float = 2.0
-## How long a wizard's stab takes to run out (seconds; at most STAB_MOST of its strike, when a staff
-## casts too fast for that; the rest it holds, its point out), and the share of its reach its point is at
-## as it leaves: a little ahead of where the spear drawn back has it, so its wind-up's blow
-## (`strike_point`) and the stab go only forward.
-const STAB_SECONDS: float = 0.067
-const STAB_MOST: float = 0.7
+## How long a wizard's stab takes to run out (seconds): the shortest strike any staff plays, so it is
+## the same however fast its staff casts, and the rest of its strike it holds, its point out.
+const STAB_SECONDS: float = StaffPoses.STRIKE_LEAST
+## The share of its reach its point is at as it leaves, and never nearer: a little ahead of where the
+## spear drawn back has it, so its wind-up's blow (`strike_point`) and the stab go only forward.
 const STAB_FROM: float = 0.4
 ## The scratch's first size (grown when a line finds more).
 const LINE_START: int = 8
@@ -286,7 +285,7 @@ func _stab(at: int) -> void:
 	var end: Vector2 = kit.projectiles.grid().clip_to_walls(origin, origin + dir * spell.ray_length)
 	var length: float = origin.distance_to(end)
 	var share: float = _stab_share(at)
-	var reached: float = minf(spell.ray_length * lerpf(STAB_FROM, 1.0, share), length)
+	var reached: float = minf(spell.ray_length * maxf(share, STAB_FROM), length)
 	var begins: bool = not _jv_point[at].is_finite()
 	_jv_point[at] = origin + dir * reached if reached < length else end
 	if SpellRuntime.body_of(_jv_caster[at], _jv_actor[at]) == _jv_actor[at]:
@@ -307,9 +306,8 @@ func _stab(at: int) -> void:
 
 ## How far thrust `at`'s point has run out, 0 as it leaves to 1 all the way.
 func _stab_share(at: int) -> float:
-	var over: float = minf(STAB_SECONDS, _jv_life[at] * STAB_MOST)
 	var into: float = _jv_age[at] - _jv_wind[at]
-	return 1.0 if into >= over - 0.001 else maxf(into / over, 0.0)
+	return 1.0 if into >= STAB_SECONDS - 0.001 else maxf(into / STAB_SECONDS, 0.0)
 
 
 ## Tells the looks where thrust `at`'s point is, all the way out: its card's end cue, along its aim.

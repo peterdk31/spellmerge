@@ -7,6 +7,7 @@ extends "res://tests/support/suite.gd"
 ## This test is the boss's own: deleting its folder deletes it.
 # unit-test-heavy
 
+const StaffKit := preload("res://tests/support/staff_kit.gd")
 const AIFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const WayThrough := preload("res://tests/support/way_through.gd")
 const StepAway := preload("res://tests/support/step_away.gd")
@@ -67,7 +68,7 @@ func test_who_keeps_walking_is_out_of_the_crackle() -> void:
 func _compiled(fx: AIFixture, entry: StaffCards) -> CompiledStaff:
 	var staff := entry.staff.duplicate() as StaffBase
 	staff.first_wait = 0.0
-	return fx.spells.compile_staff(entry.cards, staff, ROD.stats.spell_scale)
+	return StaffKit.foes_staff(fx.spells, entry.cards, staff, ROD.stats.spell_scale)
 
 
 func _ways(profile: AIProfile, staffs: Array[StaffCards]) -> void:
@@ -139,7 +140,7 @@ func _shown(entry: StaffCards) -> void:
 	var staff := entry.staff.duplicate() as StaffBase
 	staff.first_wait = 0.0
 	staff.wind_up = 0.0
-	fx.spells.install_staff(caster.id, 0, fx.spells.compile_staff(entry.cards, staff, ROD.stats.spell_scale))
+	fx.spells.install_staff(caster.id, 0, StaffKit.foes_staff(fx.spells, entry.cards, staff, ROD.stats.spell_scale))
 	var struck: Array[Vector2] = []
 	fx.bus.carrier_ended.connect(func(_actor: int, card: StringName, at: Vector2, _way: Vector2, _wide: float, _tint: Color, _look: int) -> void:
 		if card == &"thunderbolt":

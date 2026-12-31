@@ -7,6 +7,7 @@ extends "res://tests/support/suite.gd"
 ## This test is the boss's own: deleting its folder deletes it.
 # unit-test-heavy
 
+const StaffKit := preload("res://tests/support/staff_kit.gd")
 const AIFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const WayThrough := preload("res://tests/support/way_through.gd")
 const KING: EnemyBase = preload("res://content/bosses/favourite/favourite.tres")
@@ -36,7 +37,7 @@ func test_every_pattern_of_the_last_phase_leaves_a_way_through() -> void:
 func _compiled(fx: AIFixture, entry: StaffCards) -> CompiledStaff:
 	var staff := entry.staff.duplicate() as StaffBase
 	staff.first_wait = 0.0
-	return fx.spells.compile_staff(entry.cards, staff, KING.stats.spell_scale)
+	return StaffKit.foes_staff(fx.spells, entry.cards, staff, KING.stats.spell_scale)
 
 
 func _ways(profile: AIProfile, staffs: Array[StaffCards]) -> void:

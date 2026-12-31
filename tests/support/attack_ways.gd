@@ -14,6 +14,7 @@ extends RefCounted
 ## The aim is one for the whole attack (along +x): this shows that a cast can be got out of, and that what an attack's staffs
 ## fill the hall with leaves room, not that whoever is aimed at anew by each cast gets out of every one.
 
+const StaffKit := preload("res://tests/support/staff_kit.gd")
 const AIFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const WayThrough := preload("res://tests/support/way_through.gd")
 ## A boss's hall round it, half its size (the least: 768x384, the boss near its middle).
@@ -85,7 +86,7 @@ func _way(profile: AIProfile, plan: AttackPlan, played: Array[StaffCards], dash:
 	for entry in played:
 		var staff := entry.staff.duplicate() as StaffBase
 		staff.wind_up = _late(profile, plan, entry.staff)
-		compiled.append(fx.spells.compile_staff(entry.cards, staff, _scale))
+		compiled.append(StaffKit.foes_staff(fx.spells, entry.cards, staff, _scale))
 		# (One a plan casts once comes again only with the next attack.)
 		waits.append(entry.staff.wind_up + entry.staff.cooldown if not plan.casts_once() else plan.seconds)
 	way.play(compiled, waits, plan.seconds + 3.0, plan.gap)

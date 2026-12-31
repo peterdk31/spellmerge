@@ -83,8 +83,8 @@ func test_its_hit_carries_the_factor_on_every_hitting_carrier() -> void:
 		check(plain != null and jolted != null, "%s compiles" % carrier)
 		if plain == null or jolted == null:
 			continue
-		check_equal(plain.hit.stagger, 1.0, "a plain %s staggers by its damage" % carrier)
-		check_equal(jolted.hit.stagger, 4.0, "a jolted %s by four times it" % carrier)
+		check_equal(plain.hit.stagger, 3.0 if carrier == &"katana" else 1.0, "a plain %s staggers by its damage, a weapon in a wizard's hands by three times it" % carrier)
+		check_equal(jolted.hit.stagger, plain.hit.stagger * 4.0, "a jolted %s by four times it" % carrier)
 		check_equal(jolted.hit.damage, plain.hit.damage, "a jolted %s hurts as much" % carrier)
 		# A swing costs nothing, so nothing more either.
 		check(jolted.mana_cost > plain.mana_cost or plain.mana_cost == 0.0, "a jolted %s costs a little more" % carrier)
@@ -109,8 +109,9 @@ func test_a_jolted_hit_fills_the_meter_four_times_its_damage() -> void:
 		check(plain[0] > 0.0, "a plain %s hits (%s)" % [carrier, plain[0]])
 		check(jolted[0] > 0.0, "a jolted %s hits (%s)" % [carrier, jolted[0]])
 		check_equal(jolted[0], plain[0], "a jolted %s deals its plain damage" % carrier)
-		# The same shove fills both; the jolt adds three more times the damage.
-		check(is_equal_approx(jolted[1] - plain[1], 3.0 * plain[0]), "a jolted %s's meter fills 3 x %s more: %s vs %s" % [carrier, plain[0], jolted[1], plain[1]])
+		# The same shove fills both; the jolt adds three more times what the damage fills (a weapon's three times itself).
+		var share: float = 3.0 if carrier == &"katana" else 1.0
+		check(is_equal_approx(jolted[1] - plain[1], 3.0 * share * plain[0]), "a jolted %s's meter fills 3 x %s more: %s vs %s" % [carrier, plain[0], jolted[1], plain[1]])
 
 
 func test_levels_raise_the_factor() -> void:

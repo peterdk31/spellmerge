@@ -41,6 +41,11 @@ static func compile(spells: Node, cards: Array[StringName]) -> CompiledStaff:
 	return spells.call("compile_staff", cards, plain_staff(cards.size())) as CompiledStaff
 
 
+## `cards` compiled as a foe holds them: without a wizard's reach and stagger (`CarrierCard.wizard_reach`).
+static func foes_staff(spells: Node, cards: Array[StringName], staff: StaffBase, scale: float = 1.0) -> CompiledStaff:
+	return spells.call("compile_staff", cards, staff, scale, -1, PackedInt32Array(), [] as Array[RelicBase], true) as CompiledStaff
+
+
 ## The first carrier of the first cast of `cards` (what an old recipe's spell was), or null.
 static func first(spells: Node, cards: Array[StringName]) -> CompiledSpell:
 	var staff: CompiledStaff = compile(spells, cards)

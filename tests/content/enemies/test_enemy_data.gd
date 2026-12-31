@@ -2,6 +2,7 @@ extends "res://tests/support/suite.gd"
 ## Enemy data (enemy AI AI4, docs/milestones/M2-enemy-ai.md): 1-4 staffs of cards, a profile and a
 ## boss's phases on `EnemyBase`, checked by `problems()`. Every enemy and boss in the registry is sound, and
 ## an actor holds every staff its data names.
+const StaffKit := preload("res://tests/support/staff_kit.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const ImpData: EnemyBase = preload("res://content/enemies/ember_imp/ember_imp.tres")
@@ -68,7 +69,7 @@ func test_every_enemy_can_pay_for_its_casts() -> void:
 			for adds: EnemyAdds in phase.adds:
 				entries.append_array(adds.staffs)
 		for entry: StaffCards in entries:
-			for cast: CompiledCast in world.spells.compile_staff(entry.cards, entry.staff).casts:
+			for cast: CompiledCast in StaffKit.foes_staff(world.spells, entry.cards, entry.staff).casts:
 				check(cast.mana <= entry.staff.max_mana, "%s, %s: a cast costs %.2f of its %.2f mana" % [data.id, entry.staff.display_name, cast.mana, entry.staff.max_mana])
 	world.free_all()
 
@@ -83,7 +84,7 @@ func test_the_new_card_prices_left_every_enemys_pace_as_it_was() -> void:
 	var waits: Dictionary[StringName, float] = {&"fallen_fire": 2.0, &"fallen_frost": 2.0, &"fallen_storm": 2.0, &"shooting_dummy": 2.5, &"tomb_cudgel": 47.5 / 8.0}
 	for id: StringName in waits:
 		var entry: StaffCards = by_id[id].staffs[0]
-		var cast: CompiledCast = world.spells.compile_staff(entry.cards, entry.staff).casts[0]
+		var cast: CompiledCast = StaffKit.foes_staff(world.spells, entry.cards, entry.staff).casts[0]
 		check(is_equal_approx(cast.mana / entry.staff.mana_regen, waits[id]), "%s: %.3f s of mana a cast, as before (%.3f)" % [id, cast.mana / entry.staff.mana_regen, waits[id]])
 	# The Old Broom's Sweeps, by name: the wait after a cast, wind-down and cooldown, in seconds.
 	var broom: EnemyBase = by_id[&"old_broom"]
@@ -96,7 +97,7 @@ func test_the_new_card_prices_left_every_enemys_pace_as_it_was() -> void:
 		if not entry.cards.has(&"lumber"):
 			continue
 		seen += 1
-		var delay: float = world.spells.compile_staff(entry.cards, entry.staff).casts[0].delay
+		var delay: float = StaffKit.foes_staff(world.spells, entry.cards, entry.staff).casts[0].delay
 		var kept: bool = false
 		for was: float in after.get(entry.staff.display_name, []):
 			kept = kept or absf(delay - was) < 0.01

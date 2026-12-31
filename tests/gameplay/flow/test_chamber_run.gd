@@ -2,6 +2,8 @@ extends "res://tests/support/suite.gd"
 ## A chamber run on the real autoloads (docs/milestones/chamber-runs.md, CH1a and CH1b), before it has
 ## doors: Flow begins and lays it, only the party's room is laid, and only the next once it went there; the map is state that comes back through a snapshot; its foes drop no cards; and every
 ## level's boss down earns nothing.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
@@ -129,6 +131,25 @@ func test_flow_lays_the_run_and_only_the_partys_room() -> void:
 	check_equal(_laid(), PackedInt32Array([to]), "moved on, only the room it came to")
 
 
+## Each level is a place of its own (`RunScaling.per_place`): as its rooms are entered, their foes hit by its row.
+func test_each_levels_foes_hit_by_its_place() -> void:
+	if not _start():
+		return
+	var map: ChamberMap = _map()
+	var scaling: RunScaling = (root.get_node("Registry").call("get_resource", &"runs", ChamberMaps.RUN) as RunDefinition).scaling
+	check_equal(map.biome_count(), scaling.per_place.size(), "a row a level")
+	var level: int = 0
+	for room in map.rooms():
+		if map.biome_of(room) != level:
+			continue
+		flow.world_scaling.fix(level, level, map)
+		flow._scale_for(room)
+		var told: Vector3 = root.get_node("Difficulty").get(&"place_harm")
+		check_equal(told, Vector3(scaling.per_place[level].bosses, scaling.per_place[level].elites, scaling.per_place[level].others), "level %d" % level)
+		level += 1
+	check_equal(level, 5, "every level")
+
+
 func test_an_elites_staffs_go_by_its_row_in_the_level() -> void:
 	if not _start():
 		return
@@ -198,6 +219,11 @@ func test_the_castle_is_walked_to_the_run_s_own_ending() -> void:
 	check(flow.start_run(0), "the castle starts")
 	tick.run(DT)
 	var walked: Array[StringName] = []
+	var picks: Array[StringName] = []
+	var on_pick: Callable = func(room: int, spots: PackedVector2Array) -> void:
+		picks.append(_map().room_kinds[room])
+		check_equal(spots.size(), 4, "a spot a seat")
+	events.room_staffs_due.connect(on_pick)
 	while true:
 		var here: int = flow.chamber_doors.room
 		walked.append(_map().room_kinds[here])
@@ -211,11 +237,13 @@ func test_the_castle_is_walked_to_the_run_s_own_ending() -> void:
 		check(not flow.chamber_doors.doors_here().is_empty() and flow.gates.portal_room == GatherDoors.NONE, "%s leads on, and nobody home" % _map().room_templates[here])
 		_go(_map().leads_to(here)[0])
 	SessionRules.machine().boss_intros = intros
+	events.room_staffs_due.disconnect(on_pick)
 	registry.call(&"remove", &"runs", CASTLE)
 	check_equal(walked.size(), 11, "its eleven rows")
 	if walked.size() < 11:
 		return
 	check_equal([walked[1], walked[6], walked[8], walked[-1]], [&"boss_first", &"chamber_mini_boss", &"boss_second", &"boss"], "its bosses on the way")
+	check_equal(picks, [&"boss_first", &"boss_second"] as Array[StringName], "each leaves the players a pick of staffs, but the last: the run ends there")
 	check(flow.ending.opened, "the ending opens")
 	check_equal(flow.gates.portal_room, GatherDoors.NONE, "and no portal home")
 

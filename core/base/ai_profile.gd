@@ -83,6 +83,9 @@ extends Resource
 ## without this a big body stands on whom it fights. Keep it under its attacks' `within`.
 @export_range(0.0, 400.0) var stands_off: float = 0.0
 
+## Seconds it lets its partners go by after a big attack of its own (`AttackPlan.takes_turn`) before it takes the next turn
+## too: one that presses while the others hold the floor waits less.
+@export_range(0.0, 30.0) var turn_patience: float = 7.0
 ## It goes for another player than its body's partners do (`Actor.partners`), while there is one.
 @export var parts_targets: bool = false
 
@@ -108,7 +111,7 @@ extends Resource
 @export var drives_in: bool = false
 ## Its resting place, as shares of its room from the north-west corner, the walls counted (below 0:
 ## none): where it goes to make its attacks that are made there (`AttackPlan.at_rest`), in time for each,
-## and stays till each is over.
+## and stays till each is over. The half of a body in two (`Actor.half_of`) has it across the room, from the east.
 @export var rest_at: Vector2 = Vector2(-1.0, -1.0)
 ## It stays at its resting place whatever it casts.
 @export var rests: bool = false
@@ -222,6 +225,9 @@ func attack_plan_problems(staffs: Array[StaffCards], hands: int, circle: int = 0
 	if not (attack_first >= 0.0 and attack_first <= 10.0):
 		found.append("attack_first is %s; 0 to 10." % attack_first)
 	found.append_array(_order_problems())
+	for count in range(1, 5 if not attack_plans.is_empty() else 1):
+		if attack_plans.all(func(plan: AttackPlan) -> bool: return plan != null and not plan.is_for(count)):
+			found.append("no attack plan is for %d in play (players_least, players_most)." % count)
 	for at in range(hands, staffs.size() if not attack_plans.is_empty() else 0):
 		if planned_staffs() & (1 << at) == 0:
 			found.append("staff %d is past its %d hands and no attack plan has it." % [at, hands])

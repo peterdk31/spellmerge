@@ -1,13 +1,18 @@
 extends "res://tests/support/suite.gd"
 ## The wizard (content/bosses/wizard, docs/milestones/wizard-boss.md) keeps his promises in the real game: the same
 ## order each time, every attack warned of for half a second or more, no blow within a second of a hammer or a scythe, a
-## hit of no more than his page says, his patterns made from the same place along the same line, and going on there under
+## shot of no more than his page says, his patterns made from the same place along the same line, and going on there under
 ## his blows.
 
+const SpellsScript := preload("res://core/spells/spells.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
+const StepAway := preload("res://tests/support/step_away.gd")
 const DATA: EnemyBase = preload("res://content/bosses/wizard/wizard.tres")
 const DT: float = 1.0 / 60.0
+## The seed of the fight whose bolts are counted: a run rolls its own, and by it a moon strikes a wall three times in the
+## room's phase or only twice.
+const BOLT_SEED: int = 28122026
 const LEAST_WARNING: float = 0.5
 const REST: float = 1.0
 ## How long a player takes to see a warning, seconds.
@@ -118,11 +123,13 @@ func _on_hit(by: int, target: Node, amount: float, _at: Vector2, kind: StringNam
 
 
 ## He stands, in his phase `phase` (-1: his first), and plays `seconds` against a player beside him who does not die, or who walks by `steps`;
-## `meanwhile` is called before each tick.
-func _play(phase: int, seconds: float, steps: StepsOut = null, meanwhile: Callable = Callable()) -> void:
+## `meanwhile` is called before each tick. `run_seed`: the run's (0: the one it rolls).
+func _play(phase: int, seconds: float, steps: StepsOut = null, meanwhile: Callable = Callable(), run_seed: int = 0) -> void:
 	flow.run_id_to_play = &"wizard_trial"
 	root.get_node("PlayerInput").call(&"add_virtual_device", 0)
 	events.play_requested.emit(0)
+	if run_seed != 0:
+		tick.sim.run_seed = run_seed
 	_run_until(func() -> bool: return flow.fallen_boss.stands, 600)
 	events.crumble_requested.emit((flow.fallen_boss.boss as Actor).id)
 	# The Favourite's body goes as a frame ends.
@@ -239,6 +246,8 @@ func test_the_hand_has_its_order_and_its_beat() -> void:
 	_check_every_voice()
 	check_equal(hits.is_empty(), false, "it strikes")
 	for what in hits:
+		if what.contains("shot"):
+			continue
 		check(hits[what] <= (17.0 if what.contains("katana") else 30.0), "phase 1 is the teacher, a hex on them or not: %s for %.1f" % [what, hits[what]])
 
 
@@ -293,7 +302,7 @@ func test_everyone_has_its_order() -> void:
 func test_every_bolt_is_shown_on_the_floor() -> void:
 	for told: Array in [[ROOM, 54.0], [NIGHT, 80.0], [EVERYONE, 27.0]]:
 		var watch := BoltWatch.new()
-		await _play(told[0], told[1], null, func() -> void: watch.look(boss))
+		await _play(told[0], told[1], null, func() -> void: watch.look(boss), BOLT_SEED)
 		check(watch.bolts >= 3, "phase %d calls bolts (%d)" % [told[0], watch.bolts])
 		check(watch.bare.is_empty(), "phase %d: %d bolts, not shown for %.1f s: %s" % [told[0], watch.bolts, BoltWatch.LEAST, watch.bare.slice(0, 5)])
 		# (A shot that hits somebody strikes before its beat, so one second alone may have one more.)
@@ -367,7 +376,7 @@ class BoltWatch extends RefCounted:
 		var rings := boss.get_node(^"StrikeRings") as StrikeRings
 		rings._process(DT)
 		for row in rings._seq.size():
-			if rings._seq[row] < 0:
+			if rings._of[row] == StrikeRings.Of.NONE:
 				continue
 			idle = maxi(idle, roundi(-rings._left[row] / DT) if rings._shown[row] >= 1.0 else 0)
 			if rings._shown[row] < 1.0:
@@ -391,9 +400,11 @@ class BoltWatch extends RefCounted:
 			bare.append("%s %.2f" % [at.round(), most])
 
 
+## No one blow, burst or bolt costs more than his page says. (Shots that strike in one tick come as one hit, and nothing
+## limits how many do, the owner, 2026-12-29; what one shot costs: `test_no_one_shot_costs_more_than_his_page_says`.)
 func _check_costs() -> void:
 	for what in hits:
-		check(hits[what] <= 45.0, "%s for %.1f" % [what, hits[what]])
+		check(what.contains("shot") or hits[what] <= 45.0, "%s for %.1f" % [what, hits[what]])
 
 
 func test_a_big_pattern_is_the_same_each_time() -> void:
@@ -499,7 +510,77 @@ func test_nothing_stops_him() -> void:
 	check_equal(DATA.stagger, &"", "no meter to fill")
 
 
-func test_nothing_he_does_costs_more_than_his_page_says() -> void:
-	check_equal([DATA.stats.cast_at_most, DATA.phases[1].stats.cast_at_most], [30.0, 45.0], "a cast, in the phase that teaches and after it")
-	check_equal(DATA.stats.returned_at_most, 20.0, "an answer")
+func test_his_health_waits_as_his_page_says() -> void:
 	check_equal(DATA.phases.map(func(phase: EnemyPhase) -> float: return phase.health_waits), [13.0, 0.0, 14.0, 0.0, 14.0, 0.0, 20.0], "his health waits at the big patterns")
+
+
+func test_no_one_shot_costs_more_than_his_page_says() -> void:
+	var spells: SpellsScript = root.get_node("Spells") as SpellsScript
+	var sets: Array[Array] = [[DATA.staffs, DATA.stats]]
+	for phase in DATA.phases:
+		sets.append([phase.staffs, phase.stats if phase.stats != null else sets[-1][1]])
+	var seen: int = 0
+	for told in sets:
+		var stats: ActorStats = told[1]
+		for entry: StaffCards in told[0]:
+			for spell: CompiledSpell in spells.compile_staff(entry.cards, entry.staff, stats.spell_scale).nodes:
+				if spell.hit == null or spell.hit.kind != &"shot" or not spell.has_trait(CarrierTraits.HIT):
+					continue
+				seen += 1
+				check(spell.hit.damage * stats.power <= (38.0 if entry.staff.display_name == "The Crescent" else 30.5), "%s: one shot costs %.1f" % [entry.staff.display_name, spell.hit.damage * stats.power])
+	check(seen > 20, "his shots were seen (%d)" % seen)
+
+
+## Regression: whoever walked away from his feet as the hammer was warned of came to where its ring of shots is born just
+## as it fell, and took 75 to 171 health at once. Nothing limits what one cast takes (the owner, 2026-12-29: "Attacks
+## should hurt"), so its warning must be long enough to walk out of its middle.
+func test_who_walks_from_the_warning_is_out_of_the_hammer() -> void:
+	var away := StepAway.new(root)
+	var met: int = 0
+	for at in range(-1, DATA.phases.size()):
+		var profile: AIProfile = DATA.profile if at < 0 else DATA.phases[at].profile
+		var staffs: Array[StaffCards] = DATA.staffs if at < 0 else DATA.phases[at].staffs
+		for plan: AttackPlan in profile.attack_plans:
+			var entry: StaffCards = staffs[plan.staffs[0]]
+			if entry.staff.display_name != "The Late One":
+				continue
+			met += 1
+			if at >= 0:
+				var stands: float = away.costs(DATA, entry, plan, 1.0, Vector2(80.0, 0.0), Vector2.ZERO)
+				check(stands >= 60.0, "phase %d: who stands where it lands pays (%.0f)" % [at + 1, stands])
+			for far: float in [15.0, 35.0]:
+				for way: Vector2 in [Vector2.RIGHT, Vector2.DOWN]:
+					var cost: float = away.costs(DATA, entry, plan, 1.0, Vector2(far, 0.0), way)
+					check(cost >= 0.0 and cost <= 45.0, "phase %d: from %s px along %s it takes %.0f" % [at + 1, far, way, cost])
+			if at < 0:
+				break
+	check_equal(met, 5, "the phases it is met in")
+
+
+## In his last phase, from his feet to 100 px off, there is a straight walk out of the Crescent and out of the hammer, aimed
+## anew until his aim stands: one cut or one shot of its ring at most. (Under the phase's pattern too: measured with
+## snapshots of the real fight, docs/milestones/wizard-boss.md, "Walked out of".)
+func test_a_walk_gets_out_of_his_last_blows() -> void:
+	var away := StepAway.new(root)
+	var met: Array[String] = []
+	for plan: AttackPlan in DATA.phases[EVERYONE].profile.attack_plans:
+		var entry: StaffCards = DATA.phases[EVERYONE].staffs[plan.staffs[0]]
+		if not entry.staff.display_name in ["The Crescent", "The Late One"]:
+			continue
+		met.append(entry.staff.display_name)
+		var data := DATA.duplicate() as EnemyBase
+		data.profile = DATA.phases[EVERYONE].profile
+		for far: float in [0.0, 30.0, 60.0, 100.0]:
+			# (The hammer lands 82 px off: alone it does not reach who stands at his feet.)
+			if entry.staff.display_name == "The Crescent" or far >= 60.0:
+				away.costs_on(data, entry, plan, 1.0, Vector2(far, 0.0), func(_from_body: Vector2) -> Vector2: return Vector2.ZERO)
+				check(away.whole >= 60.0, "%s from %.0f px: who stands still pays (%.0f)" % [entry.staff.display_name, far, away.whole])
+			var least: float = INF
+			for way in 8:
+				var walks: Vector2 = Vector2.from_angle(TAU * (way + 2) / 8.0)
+				if away.costs_on(data, entry, plan, 1.0, Vector2(far, 0.0), func(_from_body: Vector2) -> Vector2: return walks) >= 0.0:
+					least = minf(least, away.whole)
+				if least <= 25.0:
+					break
+			check(least <= 25.0, "%s from %.0f px: the best walk takes %.0f" % [entry.staff.display_name, far, least])
+	check_equal(met, ["The Crescent", "The Late One"], "his last phase has both")

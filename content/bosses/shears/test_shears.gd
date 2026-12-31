@@ -7,6 +7,7 @@ extends "res://tests/support/suite.gd"
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const SHEARS: EnemyBase = preload("res://content/bosses/shears/shears.tres")
 const HALF: EnemyBase = preload("res://content/bosses/shears/right_half/shears_right.tres")
+const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const TWO: int = 0
 const LAST: int = 1
 
@@ -39,14 +40,15 @@ func test_its_right_half_is_cut_from_it() -> void:
 	check(SHEARS.phases[LAST].look.brought == &"HalfRight", "and are brought back")
 
 
-func test_every_blade_of_it_cuts_and_nothing_it_throws_does() -> void:
+## A cut throws its edge on across the hall, and that cuts what the blade would; the rest it throws cuts nothing.
+func test_every_blade_of_it_and_its_edge_cuts_and_nothing_else_does() -> void:
 	for data: EnemyBase in [SHEARS, HALF]:
 		var sets: Array = [data.staffs]
 		for phase in data.phases:
 			sets.append(phase.staffs)
 		for staffs: Array in sets:
 			for entry: StaffCards in staffs:
-				var blade: bool = [&"katana", &"scythe"].has(entry.cards[-1])
+				var blade: bool = [&"katana", &"scythe"].has(entry.cards[-1]) or ["Edge", "Throw"].has(entry.staff.display_name)
 				check_equal(entry.staff.cuts, blade, "%s: %s" % [data.id, entry.staff.display_name])
 
 
@@ -60,7 +62,33 @@ func test_every_cast_and_change_has_a_gesture() -> void:
 			staffs.append_array(phase.staffs)
 			check(cues.has(phase.look.change), "%s: its change %s" % [data.id, phase.look.change])
 		for entry in staffs:
-			check(cues.has(entry.staff.wind_cue), "%s: %s" % [data.id, entry.staff.wind_cue])
+			# (An edge comes off the blade that swings before it.)
+			check(cues.has(entry.staff.wind_cue) or entry.staff.display_name == "Edge", "%s: %s" % [data.id, entry.staff.wind_cue])
+
+
+## In two, both halves play the same attacks by one profile, each from its own end of the hall.
+func test_its_halves_fight_alike() -> void:
+	check_equal(HALF.staffs, SHEARS.phases[TWO].staffs, "the same staffs")
+	check(HALF.profile == SHEARS.phases[TWO].profile, "by the same profile")
+	check(HALF.profile.rests and HALF.profile.rest_at.x < 0.5, "from a place at one end")
+
+
+## No attack of it leaves a far wizard alone: each throws something, and that flies far.
+func test_every_attack_reaches_across_the_hall() -> void:
+	var fx := Fixture.new(root)
+	var sets: Array = [[SHEARS.profile, SHEARS.staffs]]
+	for phase in SHEARS.phases:
+		sets.append([phase.profile, phase.staffs])
+	for one: Array in sets:
+		for plan: AttackPlan in (one[0] as AIProfile).attack_plans:
+			var farthest: float = 0.0
+			for at: int in plan.staffs:
+				var entry: StaffCards = (one[1] as Array)[at]
+				if [&"bolt", &"chakram"].has(entry.cards[-1]):
+					var sense: CastSense = fx.spells.compile_staff(entry.cards, entry.staff, SHEARS.stats.spell_scale).casts[0].sense
+					farthest = maxf(farthest, maxf(sense.reach, sense.close_reach))
+			check(farthest > 300.0, "%s reaches %.0f px" % [plan.staffs, farthest])
+	fx.free_all()
 
 
 func test_the_half_is_not_drawn_while_it_stands_beside_it() -> void:
@@ -93,3 +121,20 @@ func _shown(parts: Array[BodyPart]) -> bool:
 		if part.comes_off:
 			shown = shown and part.visible
 	return shown
+
+
+## A leaf is drawn as wide as it hits: its narrow way, the dark rim counted, reaches past its hit circle and little more
+## (the shader's body and LEAF_SPAN, shot_head.gdshaderinc and shot_orb.gdshaderinc: art pixels, two to a world unit).
+func test_a_leaf_hits_no_wider_than_it_is_drawn() -> void:
+	var code: String = (load("res://core/projectiles/shot_orb.gdshaderinc") as ShaderInclude).code
+	var at: int = code.find("const vec2 LEAF_SPAN = vec2(")
+	check(at >= 0, "the shader says how wide a leaf is")
+	var wide: float = code.substr(at + 28, code.find(")", at + 28) - at - 28).split_floats(",")[1]
+	var fx := Fixture.new(root)
+	for entry: StaffCards in [SHEARS.staffs[1], SHEARS.staffs[3], HALF.staffs[0], HALF.staffs[1], SHEARS.phases[LAST].staffs[0], SHEARS.phases[LAST].staffs[3], SHEARS.phases[LAST].staffs[6]]:
+		check(entry.staff.throws_leaves, "%s throws leaves" % entry.staff.display_name)
+		var leaf: CompiledSpell = fx.spells.compile_staff(entry.cards, entry.staff, SHEARS.stats.spell_scale).casts[0].group.spells[0]
+		var body: float = maxf(8.5, 8.0 * ProjectilesScript.look_zoom(leaf.radius) + 1.5)
+		var narrow: float = (body * wide + 2.0) / 2.0
+		check(leaf.radius <= narrow and leaf.radius > narrow * 0.7, "%s hits %.1f px wide, drawn %.1f" % [entry.staff.display_name, leaf.radius, narrow])
+	fx.free_all()

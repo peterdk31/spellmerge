@@ -9,15 +9,16 @@ Plays the rows of BUDGETS (of the shipped benchmark's web rows, bench/README.md;
 --web` makes build/web) in a real Chrome: the hub, a run's first room, a large room with nobody to fight,
 the common fight (12 foes), four players apart, each in a fight, four together at each of two mini bosses, four together on the beach, four together in the castle gardens and against the gardens' own foes, four on the castle's roof with the Lightning Rod, four with the Shears in two, four
 in the wizard's room with the Favourite undone, and four in the castle's Corridor, Kitchen, Wax Room, Post Room and Library and under its table, four fighting
-round burning oil, and four at the wizard himself in his night and at the end of it, and at the Snuffer in its round. It says, a row, each beside its budget:
+round burning oil, and four at the wizard himself in his night and at the end of it, at the Old Broom in its last phase, and at the Snuffer in its round. It says, a row, each beside its budget:
 
 - the main thread's time a frame, the median and the 95th percentile of the page's whole frame callback
   (the engine and GDScript, without the benchmark's own bots, whose share is named beside it; the
   simulation runs on a thread of its own beside it, and is in it only as far as the frame waits for it);
 - the same time's mean over the row's worst second (SECOND_FRAMES in a row): a boss's blow, say, which the
   median never shows (only the Spade's and the Rake's rows have a budget for it);
-- the simulation's time a tick, on whichever thread: a late frame carries two or three ticks and waits for
-  all but the last, which this benchmark, one tick a frame, never does (bench/README.md);
+- the simulation's time a tick, on whichever thread, with the copies it writes the views at its end: a late
+  frame carries two or three ticks and waits for all but the last, which this benchmark, one tick a frame,
+  never does (bench/README.md);
 - the WebGL draw calls a frame.
 
 The exit code is 1 when a row is over, was not measured, or the game wrote an error while it played. A
@@ -84,8 +85,8 @@ SECOND_FRAMES: int = 60
 
 @dataclass(frozen=True)
 class Cost:
-    """A frame's cost: the main thread's median and 95th percentile (ms), a tick's (ms), its draw calls, and
-    the main thread's mean over the worst second (ms; a budget may leave it out)."""
+    """A frame's cost: the main thread's median and 95th percentile (ms), a tick's (ms; its steps and the views'
+    copies), its draw calls, and the main thread's mean over the worst second (ms; a budget may leave it out)."""
 
     median_ms: float
     p95_ms: float
@@ -136,30 +137,43 @@ class Cost:
 ## Since 2026-12-28 a boss's row plays him at his full pace, past his change into the phase (bench/boss_stand.gd): chilled
 ## and frozen by the four, most had stood through half of it or more. No limit was changed for it. Over its limit since
 ## then: the Spade, 120 draws of 117 (116 as it was before; 125 before the ghosts, the clods and his shaft were joined).
+## Since 2026-12-29 the wizards of every row are hit as in play, and only lose no health by it: before, each was protected
+## and wore the ring of that all the time. The draws were set anew where they came down, 10% over what a row takes (the
+## Shears in two 20%, as they were), and none went up. Most came down by the ring and by what was joined since the row was
+## set; the oil's and the gardens' foes' (138 of 265 the same hour, 216 of 272) because the four, hit, keep together and
+## the views seldom stand apart. The times are as they were. The Spade then took 123 of its 117 with what hits show;
+## 117 since the reactions' names and the damage numbers' sizes share their calls.
+## The Old Broom in its last phase ("4p broom web", set that night): 16.0 / 21.4 ms, 4.8 a tick, 124 draws at the most in
+## three runs, the king 16.3 / 20.6, 4.9 beside them on a machine then fast. So its times are the king's, and its draws
+## 10% over its own.
+## No limit yet: "4p shears last web" and the two Castaway rows, whose fights are being made anew; they are set with that.
 BUDGETS: dict[str, Cost] = {
-    "1p hub web": Cost(10.7, 13.5, 3.1, 84),
-    "1p start web": Cost(13.5, 20.0, 3.7, 57),
-    "1p near web": Cost(17.6, 27.0, 5.5, 53),
+    "1p hub web": Cost(10.7, 13.5, 3.1, 68),
+    "1p start web": Cost(13.5, 20.0, 3.7, 53),
+    "1p near web": Cost(17.6, 27.0, 5.5, 50),
     "1p far web": Cost(24.0, 37.8, 9.2, 99),
-    "4p apart equal web": Cost(55.2, 79.2, 25.5, 314),
+    "4p apart equal web": Cost(55.2, 79.2, 25.5, 288),
     "4p spade web": Cost(27.0, 40.4, 8.9, 117, 30.8),
     "4p rake web": Cost(27.0, 40.4, 8.9, 123, 30.8),
+    # Its draws stand one under their limit (247, measured 2026-12-29): the next two things drawn on the beach take it
+    # over, whatever they are; find a draw to save there, not only in the change at hand.
     "4p beach web": Cost(32.9, 50.0, 12.7, 248),
-    "4p gardens web": Cost(30.0, 48.4, 11.3, 178),
-    "4p roof web": Cost(29.0, 44.0, 7.7, 133),
-    "4p garden foes web": Cost(58.7, 87.9, 25.6, 373),
-    "4p shears halves web": Cost(26.0, 38.5, 7.9, 145),
-    "4p king web": Cost(23.0, 35.0, 7.2, 145),
+    "4p gardens web": Cost(30.0, 48.4, 11.3, 169),
+    "4p roof web": Cost(29.0, 44.0, 7.7, 124),
+    "4p garden foes web": Cost(58.7, 87.9, 25.6, 238),
+    "4p shears halves web": Cost(26.0, 38.5, 7.9, 136),
+    "4p king web": Cost(23.0, 35.0, 7.2, 125),
     "4p wizard night web": Cost(25.0, 37.0, 8.5, 126),
     "4p wizard everyone web": Cost(25.0, 37.0, 8.5, 126),
-    "4p corridor web": Cost(37.0, 54.0, 15.2, 195),
-    "4p kitchen web": Cost(38.0, 57.0, 15.0, 206),
-    "4p wax web": Cost(37.0, 54.0, 15.2, 188),
-    "4p post web": Cost(37.0, 54.0, 15.2, 193),
-    "4p table web": Cost(37.0, 56.0, 14.5, 196),
-    "4p library web": Cost(35.0, 53.0, 14.5, 180),
-    "4p snuffer web": Cost(25.1, 37.4, 7.4, 139),
-    "4p oil fire web": Cost(49.0, 71.0, 15.3, 261),
+    "4p corridor web": Cost(37.0, 54.0, 15.2, 169),
+    "4p kitchen web": Cost(38.0, 57.0, 15.0, 194),
+    "4p wax web": Cost(37.0, 54.0, 15.2, 176),
+    "4p post web": Cost(37.0, 54.0, 15.2, 187),
+    "4p table web": Cost(37.0, 56.0, 14.5, 173),
+    "4p library web": Cost(35.0, 53.0, 14.5, 159),
+    "4p snuffer web": Cost(25.1, 37.4, 7.4, 132),
+    "4p broom web": Cost(23.0, 35.0, 7.2, 137),
+    "4p oil fire web": Cost(49.0, 71.0, 15.3, 152),
 }
 
 ## Run in the page before the game's own scripts: every frame callback timed and the draw calls

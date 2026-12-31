@@ -40,6 +40,12 @@ extends Node
 ## the tree is taken down (`end_thread`: the window's close, and whoever quits by code first). `run`
 ## (a test's, a tool's) is always the one-thread path.
 ##
+## **Ticks in a row** (`TickRow`, core/sim/tick_row.gd; core/sim/README.md, "Ticks in a row"): a late frame's
+## further physics steps ask the tick's thread for one more tick each, which it runs after the first beside
+## the drawing (`_step_row`), so the main thread waits for none of them. The same ticks in the same order,
+## each tick's input frames the first's held on (`Frames.repeat_tick`); a tick that needs the main thread at
+## its end stops the row (`_row_goes_on`) and the rest run first in the next drawn frame.
+##
 ## **The views detached** (`detach_views`, perf plan T4-11h; the threaded mode's, and a test's mode of
 ## the game on one thread): every view reads copies of its own, filled by the hand-overs above and
 ## nothing else, as a frame drawn beside the tick's own thread does. Rule R3 (core/sim/README.md, "The
@@ -260,6 +266,24 @@ var _due_left: int = 0
 var _sliced: bool = false
 var _paused_before: bool = false
 var _steps_waited: bool = true
+## The ticks in a row (the class doc): their count, the drawn frame whose physics steps may ask for more, the
+## bodies' places at the end of the row's last tick but one (`_turn_row`), and what a tick of it began with
+## (`_row_goes_on`).
+var row: TickRow = TickRow.new()
+var _row_frame: int = -1
+## The drawn frame that opened a tick last and the ticks it opened or asked of a row: never more than the
+## physics steps the engine gives a frame (`_ask_row`).
+var _count_frame: int = -1
+var _frame_ticks: int = 0
+var _row_places: PackedVector2Array = PackedVector2Array()
+var _row_openings: int = 0
+var _row_asks: int = 0
+## A test's: every threaded tick opened asks for this many more at once, with no late frame needed. Such a row is
+## waited for to its end and none joins it, so how fast the thread is decides nothing: which ticks hold on the
+## input of the one before is the same each time the test is played.
+var row_ahead: int = 0
+## Who hears `ticked`, and what says whether it follows the game tick by tick now (`follow`).
+var _followers: Dictionary[Callable, Callable] = {}
 ## Drawn frames whose scripts began while a tick's steps ran beside them (`_process`): the threaded
 ## mode's overlap, counted since the game began. Tests and benchmarks read it; the game never does.
 var frames_beside: int = 0
@@ -399,12 +423,15 @@ func _put_drawn() -> void:
 ##
 ## In the threaded mode (the class doc) the tick whose steps ran beside the last drawn frame is waited
 ## for and closed first (`settle`), and the last due tick's steps are handed to the tick's own
-## thread and left to run while the frame is drawn; a catch-up's earlier ticks are each opened,
-## waited for and closed in turn. So the close runs only here (or in `settle`), never inside a
+## thread and left to run while the frame is drawn. A late frame's further steps ask that thread for one more
+## tick each (`_ask_row`, the class doc, "Ticks in a row"); where no row may be, a catch-up's earlier ticks are
+## each opened, waited for and closed in turn. So the close runs only here (or in `settle`), never inside a
 ## frame's passes, and a frame with no new tick draws the same views again.
 func step_physics() -> int:
 	if not _thread_decided:
 		_decide_thread()
+	if _ask_row():
+		return 1
 	if not _settle_a_slice():
 		return 0
 	# The run's rate, where its rules came another way than a run's start (a snapshot restored).
@@ -423,7 +450,10 @@ func step_physics() -> int:
 		if left:
 			_due_left = due
 		return 0
+	due += _row_left(due)
 	for i in due:
+		if i > 0 and _ask_row():
+			continue
 		if not _settle_a_slice():
 			_due_left = due - i
 			return i
@@ -495,7 +525,96 @@ func _open_beside(delta: float) -> void:
 	_steps_begin()
 	_close_owed = true
 	_steps_waited = false
-	thread.hand(_step_areas.bind(delta))
+	_begin_row()
+	thread.hand(_step_row.bind(delta))
+
+
+## `ticked` heard by `listener`, which follows the game tick by tick only while `now` says so (the netcode's
+## sessions, while one plays). Meanwhile, and while anything else hears `ticked`, no ticks are run in a row:
+## a row is closed once, after its last tick.
+func follow(listener: Callable, now: Callable) -> void:
+	ticked.connect(listener)
+	_followers[listener] = now
+
+
+func _is_followed() -> bool:
+	for connection: Dictionary in ticked.get_connections():
+		var now: Callable = _followers.get(connection[&"callable"], Callable())
+		if not now.is_valid() or bool(now.call()):
+			return true
+	return false
+
+
+## Whether the tick just opened may be the first of a row: what only the main thread can say, and what
+## stands still for the length of a row. (A node a command of the open freed goes at the close: it must not
+## step on in the row's further ticks.)
+func _may_row() -> bool:
+	return TickRow.on and not _stopped and (_in_physics or row_ahead > 0) and frames != null and frames.may_repeat() and not get_tree().paused and not TreeLater.owes() and not _is_followed()
+
+
+func _begin_row() -> void:
+	var may: bool = _may_row()
+	var frame: int = Engine.get_process_frames()
+	_frame_ticks = _frame_ticks + 1 if _count_frame == frame else 1
+	_count_frame = frame
+	_row_frame = frame if may else -1
+	_row_openings = actors.openings if actors != null else 0
+	_row_asks = TreeLater.on_main_calls
+	row.begin(row_ahead if may else 0)
+
+
+## A late frame's further physics step: its tick asked of the row begun in the same drawn frame. False where
+## there is none, or its last tick is done already: this step then waits, closes and opens as ever. Past the
+## ticks a frame may run (the last row's, left to this one, were first) it is dropped, as the engine drops the
+## steps past `max_physics_steps_per_frame`: the game runs slower, and no debt piles up.
+func _ask_row() -> bool:
+	if row_ahead > 0:
+		# (A test's: a tick the last row left opens its own, whether or not the thread is still at the one under way.)
+		return false
+	if not _close_owed or _steps_waited or _sliced or not _in_physics or _row_frame != Engine.get_process_frames() or _steps_seen != _steps_known():
+		return false
+	if _frame_ticks >= Engine.max_physics_steps_per_frame:
+		return true
+	if not row.ask():
+		return false
+	_frame_ticks += 1
+	return true
+
+
+## The ticks the last frame's row left, run before this frame's own (`due`), as many as a frame may run (none
+## into a replay, whose ticks are its own).
+func _row_left(due: int) -> int:
+	var most: int = Engine.max_physics_steps_per_frame - due
+	return row.take_left(most if frames != null and not frames.is_playing() else 0)
+
+
+## The tick's thread: the steps of the tick handed to it, then of each further tick of its row, with what
+## lies between two ticks that no view and no node is asked for (the close's clock, the open's input frames).
+func _step_row(delta: float) -> void:
+	_step_areas(delta)
+	while row.goes_on(_row_goes_on()):
+		_keep_row_places()
+		sim.tick += 1
+		opened += 1
+		frames.repeat_tick(delta)
+		_step_areas(delta)
+	_write_back_rows()
+
+
+## Whether the next tick may begin without the main thread, asked at a tick's end on the tick's thread: not
+## where the close has the tree to change or a laying to make, a body came into play, the steps asked the
+## main thread for work (a world swapped), the game stops or holds, the run's rate changed, or a staff button
+## is held through a stop (`Frames.may_go_on`).
+func _row_goes_on() -> bool:
+	return TreeLater.waiting() == 0 and not TreeLater.layings_waiting() and TreeLater.on_main_calls == _row_asks and (actors == null or actors.openings == _row_openings) and sim.hold_left <= 0 and not sim.is_stopped() and sim.rules.sim_rate == rate and frames != null and frames.may_go_on()
+
+
+## The bodies' places as the tick just stepped left them, kept for the drawing between it and the next. A
+## copy of the numbers: the native steps write the table's own array where it lies.
+func _keep_row_places() -> void:
+	if actors != null:
+		_row_places.clear()
+		_row_places.append_array(actors.places)
 
 
 ## The main thread's one wait for the threaded mode's open steps: the tick whose steps run on the
@@ -580,6 +699,14 @@ func _may_wait() -> bool:
 	return not TickThread.in_steps() and not (thread != null and thread.is_waiting())
 
 
+## The row under way begins no further tick: those not begun are the next frame's.
+func _take_back_row() -> void:
+	var back: int = row.take_back()
+	if _count_frame == Engine.get_process_frames():
+		# Counted again as they open.
+		_frame_ticks = maxi(_frame_ticks - back, 0)
+
+
 ## The open steps waited for and their flags given back (`settle`'s first half; `_join_thread`'s,
 ## where no close may follow): false when the wait was given up (`TickThread.give_up`). The caller
 ## asks `_may_wait` first.
@@ -587,6 +714,9 @@ func _may_wait() -> bool:
 func _wait_steps(may_leave: bool = false) -> bool:
 	if _steps_waited:
 		return true
+	# A tick of the row not begun is the next frame's: the wait is for the one that runs.
+	if row_ahead == 0:
+		_take_back_row()
 	if not may_leave:
 		_end_slices()
 	var since: int = _profile_now()
@@ -594,6 +724,8 @@ func _wait_steps(may_leave: bool = false) -> bool:
 	wait_usec += _profile_now() - since
 	if not done and thread.is_half_done():
 		return false
+	if row_ahead > 0:
+		_take_back_row()
 	_steps_waited = true
 	_steps_end()
 	_flags_for(ViewLater.ANYONE)
@@ -740,11 +872,12 @@ func _open(delta: float) -> bool:
 func steps(delta: float) -> void:
 	_steps_begin()
 	_step_areas(delta)
+	_write_back_rows()
 	_steps_end()
 
 
 ## The views' back buffers (the areas' that have them, `SimArea.hands_back`) and the bodies' back
-## rows, written at the end of the steps' loop (`_step_areas`: on the tick's thread in
+## rows, written after the steps' loop (`_step_row`, once a row, or `steps`: on the tick's thread in
 ## the threaded mode) once every area stepped (perf plan T4-11l, `Actor.write_back_views`): the close then swaps them in
 ## (`_hand_views`) instead of copying them on the main thread. Only with `rows_on_steps`.
 func _write_back_rows() -> void:
@@ -807,7 +940,6 @@ func _step_areas(delta: float) -> void:
 			step.call.call(delta)
 		if timed and i < step_profile.size():
 			step_profile[i] += int(profile_clock.call()) - since
-	_write_back_rows()
 
 
 ## The steps' flags hold for the thread `thread` alone (`ViewLater.ANYONE`: for whoever asks, as on
@@ -871,6 +1003,7 @@ func close() -> void:
 
 ## The steps' end as the views and the tree see it, in this order.
 func _show_steps() -> void:
+	_turn_row()
 	_hand_views()
 	_turn_drawn()
 	var openings: int = actors.openings if actors != null else 0
@@ -888,6 +1021,17 @@ func _show_steps() -> void:
 		# The bodies' places are the body table's (perf plan C6): each node, their view, set from its
 		# row after the steps.
 		places_moved_past += Actor.show_places(actors, _ids, actors.open_ids(_ids))
+
+
+## Before the hand-over: the bodies' drawn places turn to the row's last tick but one, so that they are drawn
+## between its last two ticks (`_turn_drawn` turns to the last). Every body is the last hand-over's: a tick a
+## body came into play in ends its row.
+func _turn_row() -> void:
+	if row.ran == 0 or actors == null or actors.view == null:
+		return
+	var seen: ActorsView = actors.view
+	seen.drawn.turn_to(seen, _view_ids, seen.open_ids(_view_ids), _row_places)
+	row.ran = 0
 
 
 ## Once a tick, after the hand-over and before the views hear what it told: each body's drawn place
@@ -1177,7 +1321,9 @@ func _show_stop() -> void:
 ## takes the rules, then a fresh game's state (its `begin_run`, core/sim/sim_fresh.gd) in
 ## RUN_ORDER, and the actor table last. So a run plays the same whatever ran before it in this
 ## game, and a replay recorded in any run plays the same in any other.
-func begin_run() -> void:
+## `resumes`: the saved run this one goes on from (`RunCheckpoint`, run saves; null: a new run). Its seed,
+## unlocks and meta are that one's (`RunStart`), its rules this start's.
+func begin_run(resumes: RunCheckpoint = null) -> void:
 	assert(not SimDoors.watched or SimDoors.called(&"Tick.begin_run"))
 	sim.tick = 0
 	# The last run's stops and hold end with it (a new run starts with the game going).
@@ -1194,6 +1340,10 @@ func begin_run() -> void:
 		sim.rules = SessionRules.machine().copy()
 		sim.unlocks = RunUnlocks.new()
 		sim.meta = RunMeta.everything()
+	sim.resumes = resumes
+	var kept: RunStart = RunStart.in_checkpoint(resumes)
+	if kept != null:
+		kept.apply_to(sim)
 	# What the meta rules for the run (`Sim.meta_ruling`, derived): before any area's start, which
 	# takes its section.
 	sim.meta_content = registry

@@ -379,7 +379,7 @@ var _slots: PackedInt32Array = PackedInt32Array()
 func launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direction: Vector2, source: Node, lifetime: float, chain: int, prev: int) -> int:
 	if id() == &"":
 		return 0
-	var count: int = spell.shots
+	var count: int = kit.launch_count(spell, actor, origin, direction)
 	if count >= 2 and rows_only() and kit.projectiles != null and kit.projectiles.has_room_for(count):
 		if _slots.size() < count:
 			_slots.resize(count)
@@ -712,6 +712,13 @@ func place_reach(_spell: CompiledSpell) -> float:
 	return 0.0
 
 
+## What one blow of `spell` strikes on the floor once it is set off apart from its caster (at a shot's end, by a timer), for the mark
+## that warns of it (`EndStrike`): how wide (px; 0: nothing a mark shows), how far ahead of there the middle of it is, and
+## how much of the round to either side of its way (rad; `PI`: all of it).
+func strike_round(spell: CompiledSpell) -> Vector3:
+	return Vector3(spell.radius, 0.0, PI) if has(CarrierTraits.SKY) else Vector3.ZERO
+
+
 ## True when what stops feet stops it too, a pond and a low wall as a pillar (a saw disc on the floor, a
 ## wisp drifting over it: `ProjectileManager.circle_blocked`). Any other shot passes over what no hit lands
 ## on. An AI's line of fire asks (`CastSense.keeps_low`).
@@ -758,3 +765,25 @@ func stops_at(grid: RoomGrid, from: Vector2, to: Vector2) -> Vector2:
 ## it has ended. Only a carrier with rows of its own (a beam, a swing) lists one.
 func tip_of(_row: int, _born: int) -> Vector2:
 	return Vector2.INF
+
+
+## What is wrong with this state another machine sent, before it is taken (`StateReader`; core/sim/README.md, "The state on
+## the wire"). A carrier's rows need nothing of their own: every table named as its `_xx_on` has a whole number of places
+## for each of that one's rows, and `_xx_actor` names actors. One whose places for a row are a member of its own, or whose
+## numbers are places in a table, adds to this (the Saw, the Portal).
+static func state_problem(state: Dictionary[StringName, Variant], _now: Object) -> String:
+	for on: StringName in state:
+		var rows: String = String(on).trim_suffix("on")
+		if not (rows.begins_with("_") and rows.length() > 2 and rows.ends_with("_") and typeof(state[on]) == TYPE_PACKED_BYTE_ARRAY):
+			continue
+		var count: int = state[on].size()
+		if count > 0 and state[&"kit"] == null:
+			return "it has rows and no kit"
+		for name: StringName in state:
+			var size: int = StateForm.size_of(state[name])
+			if size >= 0 and String(name).begins_with(rows) and (size % count != 0 or size == 0 if count > 0 else size != 0):
+				return "%s has %d places, %s has %d rows" % [name, size, on, count]
+		for actor: int in state.get(StringName(rows + "actor"), PackedInt32Array()):
+			if actor < -1 or actor >= SpellRuntime.ACTORS:
+				return "%sactor is %d" % [rows, actor]
+	return ""

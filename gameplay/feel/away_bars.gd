@@ -13,7 +13,7 @@ extends Node2D
 
 const ActorsScript := preload("res://core/actors/actors.gd")
 
-## Over the damage numbers, as the altar's code.
+## Over the damage numbers.
 const Z: int = 22
 ## The bar's lower edge above the feet: just over a 32 px character (`PossessedLook.TOP`), and how
 ## much higher it sits over a possession's timer ring.

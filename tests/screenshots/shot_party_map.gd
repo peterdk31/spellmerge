@@ -2,10 +2,10 @@ extends "res://tests/support/screenshot.gd"
 ## Screenshots of the party's map (connected biomes CB9): the split test map (the nave the start room,
 ## the antechamber west, the ossuary court east; tests/support/biome_maps.gd), played by the keyboard.
 ##
-## Shots: the wizard by the nave's east mouth, the court's kind symbol risen on the bridge beyond it
+## Shots: the wizard by the nave's east mouth, the court's icon risen on the bridge beyond it
 ## (party_map_symbol, with a 4x crop); the wizard in the antechamber holding M (Y on a pad), the map
 ## open over the view: the nave and the antechamber entered, the bridges from them, the court's
-## symbol at the end of its bridge, the wizard's dot (party_map_open).
+## icon at the end of its bridge, the wizard's dot (party_map_open).
 
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 const KEYBOARD: int = -2

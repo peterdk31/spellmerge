@@ -5,7 +5,8 @@ extends ActorLook
 ## - **As it winds up** the staff whose `wind_cue` is `combs`, one runs out along every way its shots will fly
 ##   (`SpellRuntime.carrier_ways`, read as the wind-up begins: side by side, by Broadside), from the share `from` of it
 ##   on: the warning. Its aim must stand still meanwhile (an attack plan's does, unless it `follows`).
-## - **As it casts them**, a wave of turf runs along each with its shot (`Furrows.surge`).
+## - **As it casts them**, a wave of turf runs along each with its shot (`Furrows.surge`), those of one cast after
+##   another at once. A cast that is broken off lets its furrows go (`Furrows.spend`).
 ## - **As its blow lands** (`Ambush.Stage.WHIPS`) the lawn dents where its head was (`dents_at`).
 ## - **As it drags itself along the floor** (`LieInWait.creeps`) one behind each of its `tines`.
 ##
@@ -34,6 +35,17 @@ const LONGEST: float = 40.0
 @export var bed_cue: StringName = &""
 @export var turf_every: float = 44.0
 
+## The waves of one cast: the furrows they run along, which way, how its shots fly, how long they have run with them, and
+## how far each threw up turf last.
+class Surge extends RefCounted:
+	var rows: PackedInt32Array
+	var way: Vector2
+	var pace: Vector4
+	var ease_power: float
+	var runs: float = -BEHIND
+	var thrown: PackedFloat32Array = PackedFloat32Array()
+
+
 ## The wave sets off so long after its shots (s): the lawn rises where they have passed.
 const BEHIND: float = 0.07
 
@@ -43,15 +55,12 @@ var _tag: int = 0
 var _staff: int = -1
 var _ways: PackedVector2Array = PackedVector2Array()
 var _rows: PackedInt32Array = PackedInt32Array()
-## How its shots fly (`SpellRuntime.carrier_pace`, `carrier_ease`); how long the wave has run with them; and whether
-## these furrows still wait for it.
+## How its shots fly (`SpellRuntime.carrier_pace`, `carrier_ease`), and whether these furrows still wait for them.
 var _pace: Vector4 = Vector4.ZERO
 var _ease: float = 1.0
-var _runs: float = 0.0
 var _waits: bool = false
-## The furrows a wave runs along, and how far each wave threw up turf last.
-var _surging: PackedInt32Array = PackedInt32Array()
-var _thrown: PackedFloat32Array = PackedFloat32Array()
+## The casts whose waves still run, the oldest first.
+var _surges: Array[Surge] = []
 var _stage: int = Ambush.Stage.NONE
 ## The furrow behind each tine (-1: none).
 var _dragged: PackedInt32Array = PackedInt32Array()
@@ -123,6 +132,7 @@ func _on_cast_winding(_caster: int, staff: int, _card: StringName, _origin: Vect
 	_know(beds)
 	if cue != combs or combs == &"":
 		return
+	_let_go()
 	_tag = tag
 	_staff = staff
 	_ways = ways
@@ -138,6 +148,7 @@ func _comb() -> void:
 	var view: SpellsView = SpellsView.of(actor.spells)
 	if view == null or not view.is_winding(actor.id, _staff) or not seen.is_telegraphing():
 		_tag = 0
+		_let_go()
 		return
 	var share: float = smoothstep(from, to, seen.telegraph_progress())
 	if share <= 0.0:
@@ -150,6 +161,14 @@ func _comb() -> void:
 		_furrows.grow(_rows[n], _ways[n * 2].lerp(_ways[n * 2 + 1], share))
 
 
+## The furrows of a cast that is over and never left: no shot comes along them any more. (One that is only told of late
+## has them back as its wave sets off.)
+func _let_go() -> void:
+	if _waits:
+		for row in _rows:
+			_furrows.spend(row)
+
+
 ## A cast that was broken off never leaves, and no wave runs.
 func _on_cast_left(caster: int, staff: int) -> void:
 	if actor != null and caster == actor.id and staff == _staff and _waits and _furrows != null:
@@ -159,36 +178,47 @@ func _on_cast_left(caster: int, staff: int) -> void:
 
 ## Its shots are off: a wave runs along each furrow under its own.
 func _surge() -> void:
-	_surging = _rows.duplicate()
-	_thrown.resize(_surging.size())
-	_thrown.fill(0.0)
-	for row in _surging:
+	if _rows.is_empty():
+		return
+	var surge := Surge.new()
+	surge.rows = _rows.duplicate()
+	surge.way = _ways[1] - _ways[0]
+	surge.pace = _pace
+	surge.ease_power = _ease
+	surge.thrown.resize(surge.rows.size())
+	_surges.append(surge)
+	for row in surge.rows:
 		_furrows.surge(row)
-	_runs = -BEHIND
 
 
 func _throw(delta: float) -> void:
-	if _surging.is_empty():
-		return
-	_runs += delta
-	if _runs < 0.0:
-		return
-	var far_on: float = _pace.x * ProjectileMoves.speed_factor(_pace.y, _pace.z, _ease, clampf(1.0 - _runs / maxf(_pace.w, 0.01), 0.0, 1.0)) * delta
+	for n in range(_surges.size() - 1, -1, -1):
+		if not _run_on(_surges[n], delta):
+			_surges.remove_at(n)
+
+
+## The waves of `surge` run on: whether any still does.
+func _run_on(surge: Surge, delta: float) -> bool:
+	surge.runs += delta
+	if surge.runs < 0.0:
+		return true
+	var pace: Vector4 = surge.pace
+	var far_on: float = pace.x * ProjectileMoves.speed_factor(pace.y, pace.z, surge.ease_power, clampf(1.0 - surge.runs / maxf(pace.w, 0.01), 0.0, 1.0)) * delta
 	var runs: bool = false
-	for n in _surging.size():
-		if not _furrows.is_surging(_surging[n]):
+	for n in surge.rows.size():
+		var row: int = surge.rows[n]
+		if not _furrows.is_surging(row):
 			continue
 		runs = true
-		_furrows.run_on(_surging[n], far_on)
-		var at: Vector2 = _furrows.front_of(_surging[n])
+		_furrows.run_on(row, far_on)
+		var at: Vector2 = _furrows.front_of(row)
 		if at == Vector2.INF:
 			continue
-		var far: float = at.distance_to(_furrows.start_of(_surging[n]))
-		if far - _thrown[n] >= turf_every * (0.7 + 0.1 * float(n % 4)):
-			_thrown[n] = far
-			LookCues.ask(bed_cue if _furrows.is_over_bed(_surging[n]) else turf_cue, actor.id, at, _ways[1] - _ways[0])
-	if not runs:
-		_surging.clear()
+		var far: float = at.distance_to(_furrows.start_of(row))
+		if far - surge.thrown[n] >= turf_every * (0.7 + 0.1 * float(n % 4)):
+			surge.thrown[n] = far
+			LookCues.ask(bed_cue if _furrows.is_over_bed(row) else turf_cue, actor.id, at, surge.way)
+	return runs
 
 
 func _dent() -> void:

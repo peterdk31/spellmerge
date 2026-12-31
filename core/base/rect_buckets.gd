@@ -4,10 +4,13 @@ extends RefCounted
 ## (dormant pieces, the owner, 2026-12-13: "Far away rooms should not impact performance"): the ground
 ## cover's touches (gameplay/cover), the places near the views (gameplay/feel/near_places.gd). Derived:
 ## worked out again from the rectangles whenever they change (`build`). Plain arithmetic on the
-## rectangles, so every machine finds the same ones. Allocates nothing once sized but in `build`.
+## rectangles, so every machine finds the same ones. What a span of squares holds is kept once found (the views
+## and the bodies ask about the same squares frame after frame); a span asked before allocates nothing.
 
 ## The side of a square, in world pixels.
 const BUCKET: float = 1024.0
+## The most spans kept (all let go past it: a run walks through a world, and never needs many at once).
+const SPANS_MOST: int = 256
 
 var _origin: Vector2 = Vector2.ZERO
 var _columns: int = 0
@@ -16,11 +19,14 @@ var _rows: int = 0
 var _buckets: Array[PackedInt32Array] = []
 ## By rectangle: 1 while `find` has listed it (scratch).
 var _listed: PackedByteArray = PackedByteArray()
+## By span of squares: the rectangles meeting one of them, lowest first.
+var _spans: Dictionary[Rect2i, PackedInt32Array] = {}
 
 
 ## The squares worked out from `rects`, by number (an empty rectangle: none there).
 func build(rects: Array[Rect2]) -> void:
 	_buckets.clear()
+	_spans.clear()
 	_columns = 0
 	_rows = 0
 	_listed.resize(rects.size())
@@ -56,20 +62,30 @@ func find(reach: Rect2, out: PackedInt32Array) -> int:
 		return 0
 	if out.size() < _listed.size():
 		out.resize(_listed.size())
-	var count: int = 0
-	var cells: Rect2i = _cells_of(reach)
+	var found: PackedInt32Array = _of_span(_cells_of(reach))
+	for n in found.size():
+		out[n] = found[n]
+	return found.size()
+
+
+## The rectangles meeting a square of `cells`, lowest first. Read only.
+func _of_span(cells: Rect2i) -> PackedInt32Array:
+	if _spans.has(cells):
+		return _spans[cells]
+	var found := PackedInt32Array()
 	for y in range(cells.position.y, cells.end.y):
 		for x in range(cells.position.x, cells.end.x):
 			for number: int in _buckets[y * _columns + x]:
 				if _listed[number] == 0:
 					_listed[number] = 1
-					out[count] = number
-					count += 1
-	for n in count:
-		_listed[out[n]] = 0
-	if count > 1:
-		sort_first(out, count)
-	return count
+					found.append(number)
+	for number: int in found:
+		_listed[number] = 0
+	found.sort()
+	if _spans.size() >= SPANS_MOST:
+		_spans.clear()
+	_spans[cells] = found
+	return found
 
 
 ## The squares `rect` touches, clamped to the grid (end exclusive).

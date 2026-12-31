@@ -7,7 +7,7 @@ extends NetSession
 ##
 ## - **Its seats are the host's to give** (online lobby L2): it asks for one for each of its
 ##   players (SEAT_ASK, naming the player by a number of its own, never a device) and is given
-##   the lowest seat nobody holds: a virtual device joins it through the input layer, as a pad
+##   the seat it had before, else the lowest nobody holds: a virtual device joins it through the input layer, as a pad
 ##   would (so the frames service seats it and the recording says so at one tick for every
 ##   machine), and the seat's frames come from here. Every ask is answered with the LOBBY: which
 ##   of its players holds which seat; with no seat free the answer gives none. **A seat is only
@@ -104,6 +104,12 @@ var _gone: bool = false
 ## Per seat: the tick it was last given back at (-1: never), so its last frames on the way are
 ## dropped, not refused.
 var _freed_at: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
+## Per player of this machine: the moves to another seat it has not said yet that it heard of (`hold_moved`).
+var _moves: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+## Per seat: the player who was moved away from it and may still send for it, or NOBODY.
+var _was: PackedByteArray = PackedByteArray([NetMessage.NOBODY, NetMessage.NOBODY, NetMessage.NOBODY, NetMessage.NOBODY])
+## Per player of this machine: the seat it held last (-1: none yet), which it is given again when it comes back.
+var _had: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 ## The asks answered (0 to 255, then round again), and those read but not answered yet: each
 ## one's player, in the order they came.
 var _answered: int = 0
@@ -276,9 +282,7 @@ func rebegin(run: Replay) -> void:
 	_waiting = 0
 	for seat in Replay.SEATS:
 		# A player who left just before: that is no input of the recording before, and still holds.
-		var left: bool = _commands[seat].has([InputFrame.LEAVE])
-		for frame: InputFrame in _queued[seat]:
-			left = left or frame.commands.has([InputFrame.LEAVE])
+		var left: bool = is_leaving(seat)
 		_queued[seat].clear()
 		_queued_for[seat].clear()
 		_newest_for[seat] = 0
@@ -306,20 +310,46 @@ func give(seat: int, local: int) -> bool:
 	seat_one(seat, true)
 	if not input.is_joined(seat):
 		return false
-	seats |= 1 << seat
-	holders[seat] = local
-	_freed_at[seat] = -1
-	if seat < sources.size():
-		frames.set_source(seat, sources[seat])
+	hold(seat, local)
 	return true
 
 
-## Seat `seat` is given back (its player left, or the guest is gone): its virtual device leaves,
-## nothing sent for it is used, and the guest is told. Inside a tick only for the seat whose
-## frame is being built (its LEAVE is then in that frame); any seat between ticks.
-func take_back(seat: int) -> void:
-	if not owns(seat):
-		return
+## Seat `seat` is this machine's player `local`'s from now on, its frames from here. Its device is the caller's to
+## seat (`give`, or `NetHost.move_seat`, which moves one that sits already).
+func hold(seat: int, local: int) -> void:
+	seats |= 1 << seat
+	holders[seat] = local
+	_had[local] = seat
+	_moves[local] = 0
+	_freed_at[seat] = -1
+	if seat < sources.size():
+		frames.set_source(seat, sources[seat])
+
+
+## As `hold`, for a player moved here from seat `from` (`leaves`: it was leaving that one). What the machine sent
+## before it heard of the move is not used: it may be another player's, who sat here. It asks for the player's seat
+## once more as it has moved the device, and its frames count from there. Only a LEAVE sent for `from` still holds.
+func hold_moved(seat: int, local: int, from: int, leaves: bool) -> void:
+	var moves: int = _moves[local]
+	hold(seat, local)
+	_moves[local] = moves + 1
+	_was[from] = local
+	if leaves:
+		_commands[seat].append([InputFrame.LEAVE])
+
+
+## Whether seat `seat`'s player is leaving: a LEAVE of its waits to be used.
+func is_leaving(seat: int) -> bool:
+	if _commands[seat].has([InputFrame.LEAVE]):
+		return true
+	for frame: InputFrame in _queued[seat]:
+		if frame.commands.has([InputFrame.LEAVE]):
+			return true
+	return false
+
+
+## Seat `seat` is this machine's no more, and nothing sent for it is used. Its device is the caller's to take away.
+func let_go_of(seat: int) -> void:
 	seats &= ~(1 << seat)
 	holders[seat] = NOBODY
 	_freed_at[seat] = replay.tick_count() if replay != null else 0
@@ -331,6 +361,15 @@ func take_back(seat: int) -> void:
 	_commands[seat].clear()
 	if seat < sources.size() and frames.source_of(seat) == sources[seat]:
 		frames.set_source(seat, null)
+
+
+## Seat `seat` is given back (its player left, or the guest is gone): its virtual device leaves,
+## nothing sent for it is used, and the guest is told. Inside a tick only for the seat whose
+## frame is being built (its LEAVE is then in that frame); any seat between ticks.
+func take_back(seat: int) -> void:
+	if not owns(seat):
+		return
+	let_go_of(seat)
 	seat_one(seat, false)
 	send_lobby()
 
@@ -340,8 +379,8 @@ func seat_of(local: int) -> int:
 	return holders.find(local) if local != NOBODY else -1
 
 
-## The asks read are answered, in order: each player the lowest seat that nobody holds, if it has
-## none yet, and the lobby, given a seat or not. The host calls it between ticks, never while a
+## The asks read are answered, in order: each player the seat it had before, else the lowest that nobody holds, if it
+## has none yet, and the lobby, given a seat or not. The host calls it between ticks, never while a
 ## tick's frames are built.
 func answer_asks() -> void:
 	if _asks.is_empty():
@@ -353,9 +392,10 @@ func answer_asks() -> void:
 		_answered = (_answered + 1) & 0xff
 		var held: int = seat_of(local)
 		if held < 0:
-			for seat in Replay.SEATS:
-				if give(seat, local):
-					break
+			if not give(_had[local], local):
+				for seat in Replay.SEATS:
+					if give(seat, local):
+						break
 		elif not input.is_joined(held):
 			# Its seat was named beforehand and the run began without seating it: seated now.
 			seat_one(held, true)
@@ -408,6 +448,7 @@ func _take(message: NetMessage) -> String:
 			if _asks.size() >= MAX_ASKS_WAITING:
 				return "%d asks for a seat waiting" % _asks.size()
 			_asks.append(message.local)
+			_heard_move(message.local)
 			return ""
 	return "kind %d is not a guest's to send" % message.kind
 
@@ -420,6 +461,14 @@ func _take_frame(message: NetMessage) -> String:
 	if why != "":
 		return "a frame: " + why
 	var seat: int = frame.seat
+	if _was[seat] != NOBODY and frame.commands.has([InputFrame.LEAVE]):
+		var mover: int = seat_of(_was[seat])
+		if mover >= 0 and _moves[_was[seat]] > 0:
+			if not _commands[mover].has([InputFrame.LEAVE]):
+				_commands[mover].append([InputFrame.LEAVE])
+			return ""
+	if owns(seat) and _moves[holders[seat]] > 0:
+		return ""
 	# Of the recording before (the run began anew since): on its way, or sent before the guest
 	# played that far. Dropped, but for its player's leave, which is no input of that recording:
 	# the seat is given back when its frame is next built.
@@ -444,6 +493,17 @@ func _take_frame(message: NetMessage) -> String:
 	_queued[seat].append(frame)
 	_queued_for[seat].append(message.tick)
 	return ""
+
+
+## The machine asked for the seat of its player `local`, which has one: it heard of a move of that player's.
+func _heard_move(local: int) -> void:
+	if seat_of(local) < 0 or _moves[local] == 0:
+		return
+	_moves[local] -= 1
+	if _moves[local] == 0:
+		for seat in Replay.SEATS:
+			if _was[seat] == local:
+				_was[seat] = NOBODY
 
 
 ## The guest's check of a tick: one per window, in order, of a tick the host has played.

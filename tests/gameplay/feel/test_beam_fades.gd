@@ -86,6 +86,13 @@ func test_a_beam_ended_early_dies_out_over_frames_where_it_was() -> void:
 		check(now < last and last - now < 0.1, "a little less each frame: %s after %s" % [now, last])
 		last = now
 	check(absf(frames * FRAME - BeamFades.DIE_SECONDS) <= 2.0 * FRAME, "gone after DIE_SECONDS: %d frames" % frames)
+	check(not _fades.at_rest(), "the other beam still shines")
+	_view.on[1] = 0
+	_frame()
+	check(not _fades.at_rest(), "it dies out too")
+	_frame(BeamFades.DIE_SECONDS)
+	_frame()
+	check(_fades.at_rest(), "nothing of a beam left")
 
 
 func test_one_whose_life_ran_out_is_not_drawn_again() -> void:

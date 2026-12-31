@@ -56,6 +56,10 @@ const SEATS: int = 4
 ## No spot (the view's).
 const NO_SPOT: Vector2 = Vector2.INF
 
+## A saved run keeps (`RunKeep`, by `KeptWorld`) each board as it stands, solved or not.
+const SAVED: Array[StringName] = [&"pieces", &"ways", &"starts", &"goals", &"solved"]
+const ANEW: Array[StringName] = [&"rests", &"standing", &"strike_at", &"strike_radii"]
+
 var events: EventsScript = null
 ## By cell (every puzzle's cells, one after another): its beam piece (`PuzzleLook`; nothing on a rune
 ## grid), its mirror's way or its rune lit now (1), a rune's start and goal, a mirror's rest left.
@@ -82,6 +86,14 @@ var _firsts: PackedInt32Array = PackedInt32Array()
 ## By puzzle, three each: its tablet, its reset stone and its altar (world pixels; NO_SPOT for none).
 var _spots: PackedVector2Array = PackedVector2Array()
 var _points: PackedVector2Array = PackedVector2Array()
+
+
+## What is wrong with what a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	for piece: int in pieces:
+		if piece > PuzzleLook.FIXED:
+			return "a puzzle's piece that is none"
+	return RunKeep.uneven(self, [[&"pieces", &"ways", &"starts", &"goals"]])
 
 
 ## A new biome's puzzles: `rooms` (each of a puzzle kind, with its kind's `rules`) laid from `world`

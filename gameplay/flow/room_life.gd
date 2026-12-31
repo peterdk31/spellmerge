@@ -90,6 +90,13 @@ func begin(rooms: int, places: int, room_fights: Array[RoomFight]) -> void:
 	forget_found()
 
 
+## Room `room`, not entered yet, has the fight `fight` in place of its own.
+func refill(room: int, fight: RoomFight) -> void:
+	if room >= 0 and room < fights.size() and not has(room, ENTERED):
+		fight.level = fights[room].level
+		fights[room] = fight
+
+
 ## Nothing: no biome.
 func clear() -> void:
 	flags.resize(0)

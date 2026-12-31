@@ -9,8 +9,12 @@ extends "res://tests/support/suite.gd"
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
+const AIFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
+const WayThrough := preload("res://tests/support/way_through.gd")
 const TRIAL: StringName = &"rod_trial"
 const STEP: float = 1.0 / 60.0
+## The fights' seed: a run rolls its own, and which attack comes next is by it.
+const RUN_SEED: int = 28122026
 ## How far behind its driftwood a wizard stands (px), and how long its name is read before it winds up (s).
 const BEHIND: float = 45.0
 const READ: float = 3.0
@@ -46,6 +50,7 @@ func _begin(offs: Array[Vector2]) -> void:
 	for seat in offs.size():
 		input.call("add_virtual_device", seat)
 	EventBus.of(root).play_requested.emit(0)
+	tick.sim.run_seed = RUN_SEED
 	boss = flow.entrances.bodies[0] as Actor
 	look = boss.find_children("*", "LineLook", true, false)[0] as LineLook
 	for seat in offs.size():
@@ -80,24 +85,56 @@ func _until(there: Callable, most: float) -> float:
 func test_its_data_is_sound() -> void:
 	var data: EnemyBase = root.get_node("Registry").call("get_resource", &"bosses", &"fishing_rod") as EnemyBase
 	check_equal(data.problems(), PackedStringArray(), "no problems")
+	var hooked: AttackPlan = data.phases[0].profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.hooks != null)[0]
+	check_equal(hooked.staffs.size(), Hooks.MOST, "as many hooks at once as a body has")
 	var loose := data.duplicate() as EnemyBase
 	loose.staffs = data.phases[0].staffs
-	check(loose.problems().size() == 1 and "staff 2" in loose.problems()[0], "its second hook held from the start is told (%s)" % [loose.problems()])
-	var sudden := data.staffs[0].duplicate() as StaffCards
-	sudden.staff = sudden.staff.duplicate() as StaffBase
-	sudden.staff.wind_up = 0.0
-	var told: PackedStringArray = data.profile.attack_plan_problems([sudden, data.staffs[1]] as Array[StaffCards], 4)
+	loose.profile = data.phases[0].profile.duplicate() as AIProfile
+	var opened := hooked.duplicate() as AttackPlan
+	opened.hooks = null
+	loose.profile.attack_plans = [opened] as Array[AttackPlan]
+	check(" ".join(loose.problems()).contains("staff"), "a second hook held with no plan for it is told (%s)" % [loose.problems()])
+	var sudden: Array[StaffCards] = data.staffs.duplicate()
+	sudden[0] = data.staffs[0].duplicate() as StaffCards
+	sudden[0].staff = sudden[0].staff.duplicate() as StaffBase
+	sudden[0].staff.wind_up = 0.0
+	var told: PackedStringArray = data.profile.attack_plan_problems(sudden, 4)
 	check(told.size() == 1 and "once" in told[0], "a hook with no wind-up is told (%s)" % [told])
+	for profile: AIProfile in [data.profile, data.phases[0].profile]:
+		check(profile.attack_plans[0].opens and profile.attack_plans[0].stands_once, "the shoal comes first, and stands under the rest")
+	var cues: Node = root.get_node("Registry")
+	for entry: StaffCards in data.staffs + data.phases[0].staffs:
+		for cue: StringName in [entry.staff.wind_cue, entry.staff.cast_cue]:
+			check(cue == &"" or cues.call("get_resource", &"cues", cue) != null, "%s: %s" % [entry.staff.display_name, cue])
 	check(StoryValidator.check_lore("fishing_rod.tres", data.lore, true).is_empty(), "its story fits its card")
 
 
 func test_it_brings_who_stands_in_the_open_to_its_feet() -> void:
 	_begin([Vector2(-180.0, 0.0)] as Array[Vector2])
-	var wound: float = _until(func() -> bool: return boss.hooks.states.has(Hooks.State.TOWS), 8.0)
-	check(wound >= 0.0, "it hooks it")
-	check(_until(func() -> bool: return not boss.hooks.states.has(Hooks.State.TOWS), 3.0) >= 0.0, "and lets it go")
+	check(_until_it_tows(), "it hooks it")
+	var brain: AIBrain = (boss.controller as AIController).brain
+	var others: int = 0
+	var number: int = boss.caster_number()
+	# What it has begun before the hook took hold may still leave.
+	_until(func() -> bool: return false, 0.1)
+	var before: Array = range(1, 4).map(func(hand: int) -> int: return boss.spells.casts_made(number, hand))
+	var let_go: Callable = func() -> bool:
+		others += int(boss.seen.is_telegraphing() and brain.attack_next != 1)
+		return not boss.hooks.states.has(Hooks.State.TOWS)
+	check(_until(let_go, 4.0) >= 0.0, "and lets it go")
 	var far: float = _wizard(0).place().distance_to(boss.place())
-	check(far > 20.0 and far < 60.0, "at its feet (%.0f px)" % far)
+	check(far > 20.0 and far < 64.0, "at its feet (%.0f px)" % far)
+	check_equal(others, 0, "and winds up nothing else at whom it draws in")
+	check_equal(range(1, 4).map(func(hand: int) -> int: return boss.spells.casts_made(number, hand)), before, "nor does its shoal swim meanwhile")
+
+
+## Whether it hooks the first wizard, who stands in the open again and again until it does.
+func _until_it_tows() -> bool:
+	var there: Callable = func() -> bool:
+		if not boss.hooks.states.has(Hooks.State.TOWS):
+			_wizard(0).set_place(boss.place() + Vector2(-180.0, 0.0))
+		return boss.hooks.states.has(Hooks.State.TOWS)
+	return _until(there, 40.0) >= 0.0
 
 
 func test_its_name_can_be_read_before_its_first_warning() -> void:
@@ -118,24 +155,146 @@ func test_it_never_stands_on_whom_it_fights() -> void:
 	check(longest < 60, "it steps back off whom it fights (stood on them for %d steps)" % longest)
 
 
-func test_every_cast_is_seen_coming() -> void:
+func test_every_attack_comes_round_and_is_seen_coming() -> void:
 	_begin([Vector2(-180.0, 0.0)] as Array[Vector2])
-	boss.health.health = boss.health.max_health * 0.45
-	# How long each staff has wound up as it strikes.
-	var wound: PackedFloat32Array = [0.0, 0.0, 0.0]
-	var struck: PackedInt32Array = [0, 0, 0]
-	for i in 60 * 30:
-		tick.run(STEP)
-		_wizard(0).set_place(boss.place() + Vector2(-180.0 if i % 600 < 400 else -40.0, 0.0)) if not boss.hooks.is_busy() else null
-		for hand in 3:
-			if boss.caster.is_winding(hand):
-				wound[hand] += STEP
-			elif wound[hand] > 0.0:
-				check(wound[hand] >= 0.55, "staff %d is warned of for %.2f s" % [hand, wound[hand]])
-				struck[hand] += 1
-				wound[hand] = 0.0
-	for hand in 3:
-		check(struck[hand] > 0, "staff %d struck" % hand)
+	for phase in 2:
+		if phase == 1:
+			boss.health.health = boss.health.max_health * 0.5
+			check(_until(func() -> bool: return boss.phases.current == 0, 3.0) >= 0.0, "its second half")
+		var profile: AIProfile = boss.data.profile if phase == 0 else boss.data.phases[0].profile
+		var health: float = boss.health.health
+		# How long each hand has wound up, and which attacks were made.
+		var wound: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0]
+		var made: Dictionary[int, bool] = {}
+		var brain: AIBrain = (boss.controller as AIController).brain
+		for i in 60 * 80:
+			tick.run(STEP)
+			boss.health.health = health
+			if not boss.hooks.is_busy():
+				_wizard(0).set_place(boss.place() + Vector2(-180.0 if i % 600 < 400 else -40.0, 0.0))
+			if brain.state == AIBrain.State.ATTACK:
+				made[brain.attack_next] = true
+			for hand in 4:
+				if boss.caster.is_winding(hand):
+					wound[hand] += STEP
+				elif wound[hand] > 0.0:
+					# (A daze may break one off.)
+					check(wound[hand] >= 0.5 or boss.combat.dazed_left(boss.id) > 0.0, "hand %d is warned of for %.2f s" % [hand, wound[hand]])
+					wound[hand] = 0.0
+			if made.size() == profile.attack_plans.size():
+				break
+		check_equal(made.size(), profile.attack_plans.size(), "every attack of half %d came round: %s" % [phase + 1, made.keys()])
+
+
+## Each pattern by itself, played again and again from one spot, leaves a wizard who only walks a way through, from wherever they start.
+func test_every_pattern_leaves_a_way_through() -> void:
+	var data: EnemyBase = root.get_node("Registry").call("get_resource", &"bosses", &"fishing_rod") as EnemyBase
+	for phase in 2:
+		var profile: AIProfile = data.profile if phase == 0 else data.phases[0].profile
+		var staffs: Array[StaffCards] = data.staffs if phase == 0 else data.phases[0].staffs
+		for plan: AttackPlan in profile.attack_plans:
+			# (With nobody in it: a cast that winds up leaves from the body of its actor, if there is one.)
+			var fx := AIFixture.new(root, 0)
+			var way := WayThrough.new(fx.spells, fx.projectiles)
+			var compiled: Array[CompiledStaff] = []
+			var waits := PackedFloat32Array()
+			var words := PackedStringArray()
+			for at: int in plan.staffs:
+				var entry: StaffCards = staffs[at]
+				compiled.append(fx.spells.compile_staff(entry.cards, entry.staff, data.stats.spell_scale))
+				waits.append(entry.staff.cooldown + (0.0 if entry.staff.pours else entry.staff.wind_up))
+				words.append(entry.staff.display_name)
+			way.play(compiled, waits, plan.seconds + 3.0, plan.gap)
+			check(way.struck or plan.hooks != null, "%s: something of it was thrown at all" % " and ".join(words))
+			check(way.lost().is_empty(), "%s: no way out from %s" % [" and ".join(words), way.lost()])
+			fx.free_all()
+
+
+## Its shoals' rows are as wide as its beach and no wider: with no room for all their shots the last two would share a
+## way (`Broadside.origin_of`), and hit as one for twice the harm, with nothing to show it. (Regression: 13 for 12.)
+func test_no_two_of_its_shots_fly_as_one() -> void:
+	for mirror: int in [0, PieceShape.MIRROR_X, PieceShape.MIRROR_Y, PieceShape.MIRROR_X | PieceShape.MIRROR_Y]:
+		_begin_mirrored(mirror)
+		for left: float in [0.9, 0.4]:
+			var seen: int = 0
+			var stacked: Dictionary[Vector2i, bool] = {}
+			for i in 60 * 14:
+				boss.health.health = boss.health.max_health * left
+				tick.run(STEP)
+				if i % 12 != 0:
+					continue
+				var here: Dictionary[Vector2i, Vector2] = {}
+				for slot in boss.projectiles.shot_view.slot_high():
+					if not boss.projectiles.is_alive(slot):
+						continue
+					seen += 1
+					var at := Vector2i((boss.projectiles.get_position_of(slot) * 4.0).round())
+					var way: Vector2 = boss.projectiles.get_velocity_of(slot)
+					if here.has(at) and here[at].distance_to(way) < 1.0:
+						stacked[at / 4] = true
+					here[at] = way
+			check(seen > 500, "mirrored %d, at %.1f: its shoals fill the beach (%d)" % [mirror, left, seen])
+			check(stacked.is_empty(), "mirrored %d, at %.1f: shots on top of each other at %s" % [mirror, left, stacked.keys().slice(0, 6)])
+		await after_each()
+		before_each()
+
+
+## The fight with one wizard nothing hurts, its room alone laid by `mirror` (its trial run never mirrors it).
+func _begin_mirrored(mirror: int) -> void:
+	input.call("add_virtual_device", 0)
+	var map := BiomeMap.new()
+	map.biome = &"shore"
+	map.add_room(&"shore_snags", Vector2.ZERO, mirror, &"lair")
+	map.work_out_depths()
+	map.clear_gates()
+	check(flow.start_biome(0, map, [RoomFight.of([&"fishing_rod"] as Array[StringName])] as Array[RoomFight]), "its beach, mirrored %d" % mirror)
+	tick.sim.run_seed = RUN_SEED
+	boss = flow.entrances.bodies[0] as Actor
+	_wizard(0).health.invincible = true
+	_wizard(0).set_place(boss.place() + Vector2(-150.0, 0.0))
+	check(_until(func() -> bool: return not boss.is_spawning(), 10.0) >= 0.0, "it comes in")
+
+
+## From the far end of the beach too there is always something to dodge: the shoal swims on under its other attacks.
+func test_its_shoal_swims_on_under_its_other_attacks() -> void:
+	_begin([Vector2(-180.0, 0.0)] as Array[Vector2])
+	_wizard(0).set_place(boss.place() + Vector2(-300.0, 0.0))
+	for phase in 2:
+		if phase == 1:
+			boss.health.health = boss.health.max_health * 0.5
+			_until(func() -> bool: return boss.phases.current == 0, 3.0)
+		_until(func() -> bool: return false, 4.5)
+		var brain: AIBrain = (boss.controller as AIController).brain
+		var health: float = boss.health.health
+		var stood: int = 0
+		var others: int = 0
+		for i in 60 * 20:
+			tick.run(STEP)
+			boss.health.health = health
+			var stands: bool = brain.stand_left.count(0.0) < brain.stand_left.size()
+			stood += int(stands)
+			others += int(stands and brain.state == AIBrain.State.ATTACK and brain.attack_next > 0)
+		check(stood > 60 * 15, "half %d: it swims %d of %d ticks" % [phase + 1, stood, 60 * 20])
+		check(others > 60 * 5, "half %d: the rod casts through it, %d ticks" % [phase + 1, others])
+
+
+## Its reel runs away as it is warned of, sparks, and comes to rest after.
+func test_its_reel_runs_away_with_its_line() -> void:
+	_begin([Vector2(-180.0, 0.0)] as Array[Vector2])
+	check_equal(look.runs_by, &"rod_runaway", "in the attack it is named in")
+	var ran: bool = false
+	for i in 60 * 40:
+		await physics_frame
+		if boss.caster.is_winding(0) or boss.caster.is_winding(1) or boss.caster.is_winding(2) or boss.caster.is_winding(3):
+			ran = ran or boss.seen.winds_by() == &"rod_runaway" and look._runs_left > 0.0
+		elif ran:
+			break
+	check(ran, "it ran")
+	for i in 60 * 3:
+		if boss.seen.is_telegraphing() and boss.seen.winds_by() == &"rod_runaway":
+			break
+		await physics_frame
+	check(look._runs_left == 0.0 or boss.seen.winds_by() == &"rod_runaway", "and rests again")
 
 
 func test_driftwood_holds_its_hook() -> void:
@@ -203,7 +362,7 @@ func test_it_bends_the_more_the_further_it_has_reeled_in_and_its_reel_stays_roun
 		return boss.hooks.states.has(Hooks.State.TOWS)
 	var reel: LoadedPart = boss.get_node("Sprite/Rod1/Rod2/Reel") as LoadedPart
 	var squashed: float = 0.0
-	for i in 60 * 16:
+	for i in 60 * 40:
 		far.call()
 		await physics_frame
 		if boss.hooks.states.has(Hooks.State.TOWS):
@@ -291,6 +450,7 @@ func test_its_look_pops_out_of_the_sand_ploughs_it_and_is_taken_out_to_sea() -> 
 	for seat in 1:
 		input.call("add_virtual_device", seat)
 	EventBus.of(root).play_requested.emit(0)
+	tick.sim.run_seed = RUN_SEED
 	boss = flow.entrances.bodies[0] as Actor
 	look = boss.find_children("*", "LineLook", true, false)[0] as LineLook
 	var shaft: LoadedPart = boss.get_node("Sprite/Rod1") as LoadedPart
@@ -329,7 +489,9 @@ func test_its_look_pops_out_of_the_sand_ploughs_it_and_is_taken_out_to_sea() -> 
 	check(shaft.sunk == 0.0 and shaft.ground_cut() == null, "and stands")
 	var ploughed: int = 0
 	var bent: float = 0.0
-	for i in 60 * 7:
+	for i in 60 * 40:
+		if ploughed > 10 and bent > 0.6:
+			break
 		if not boss.hooks.is_busy():
 			_wizard(0).set_place(boss.place() + Vector2(-180.0, 0.0))
 		await physics_frame

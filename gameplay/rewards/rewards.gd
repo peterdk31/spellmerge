@@ -145,6 +145,9 @@ const COIN_RADIUS: float = 2.0
 const KEY_DROP_PURPOSE: StringName = &"key_drop"
 ## The same for each relic it may lay (`EnemyBase.relic_drops`), counted by `_relic_drops`.
 const RELIC_DROP_PURPOSE: StringName = &"relic_drop"
+## What a dying elite gives (`EliteSpoils`), and its chance's purpose, keyed as the coins' and counted by `_spoils`.
+const SPOILS: EliteSpoils = preload("res://gameplay/rewards/elite_spoils.tres")
+const SPOILS_PURPOSE: StringName = &"elite_spoils"
 ## How far below a seat's chest each of its bonus chests lies (world pixels; MP14's Lucky Start).
 const BONUS_STEP: Vector2 = Vector2(0.0, 28.0)
 ## Where a world's start heals lie from the first wizard standing in it, the first, then each next a
@@ -186,6 +189,15 @@ const PILE_TEXT: String = "Spend it in the hub. You keep it even if you lose the
 
 ## Not state: services, set up again, and what this machine's looks were told (core/sim/README.md).
 const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"sim", &"_said_coins", &"_said_items", &"_said_rewards", &"_said_more", &"_said_pairs", &"_said_hat", &"_taker_at", &"_takers", &"_said_piles", &"_said_shrines", &"_said_sheets"]
+
+## A saved run keeps (`RunKeep`, the record `RECORD`) what lies, what is owed and every roll's count, so what comes next is
+## what would have. ANEW is what a run's start works out again, what is within reach, and what goes with a
+## fight or a trick under way.
+const RECORD: StringName = &"rewards"
+const SAVED: Array[StringName] = [&"loot", &"altars", &"merger", &"dev_gifts", &"dust", &"sheets", &"shrines", &"finds", &"isle_gifts", &"_sigil_given", &"_offers", &"_next_offer", &"_due_rooms", &"_due_tables", &"_due_seats", &"_due_spots", &"_pool_rooms", &"_pool_areas", &"_pool_left", &"_pool_most", &"_rolls", &"_rerolls", &"_staff_rolls", &"_staff_rerolls", &"_funded", &"_drops", &"_key_drops", &"_spoils", &"_relic_drops", &"_bonus_tables", &"_heals_due", &"_coin_numbers", &"_coin_at", &"_next_coin"]
+## What still holds in a new map (`RunCheckpoint.moved`): what the run paid and laid once, and how often it rolled.
+const MOVES: Array[StringName] = [&"loot", &"dev_gifts", &"dust", &"sheets", &"finds", &"_sigil_given", &"_next_offer", &"_rolls", &"_rerolls", &"_staff_rolls", &"_staff_rerolls", &"_funded", &"_drops", &"_key_drops", &"_spoils", &"_relic_drops", &"_bonus_tables", &"_next_coin"]
+const ANEW: Array[StringName] = [&"card_hat", &"handed_to", &"_run_changes", &"_shelf_near", &"_reward_near", &"_merger_near", &"_stats_ruled", &"_burst_lines", &"_burst_coins"]
 
 ## The services. Only tests set these, before adding the node; otherwise the autoloads.
 var events: EventsScript = null
@@ -267,6 +279,8 @@ var _funded: int = 0
 var _drops: int = 0
 ## How many key drop rolls were made (`KEY_DROP_PURPOSE`'s counter): state.
 var _key_drops: int = 0
+## How many rolls the elites' spoils took (`SPOILS_PURPOSE`'s counter): state.
+var _spoils: int = 0
 ## How many relic drop rolls were made (`RELIC_DROP_PURPOSE`'s counter): state.
 var _relic_drops: int = 0
 ## The reward tables whose run's first clear was rolled (meta progression MP14: a table's `first_bonus`
@@ -316,6 +330,25 @@ var _taker_at: PackedVector2Array = PackedVector2Array()
 var _takers: int = 0
 
 
+## An offer for a saved run to read into (`RunKeep`).
+func saved_blank(_member: StringName) -> Object:
+	return RewardOffer.new()
+
+
+## What is wrong with the lists a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	for by_seat: PackedInt32Array in [_rolls, _rerolls, _staff_rolls, _staff_rerolls]:
+		if by_seat.size() != SEATS:
+			return "not one for each player"
+	if _offers.has(null) or _due_spots.size() != _due_rooms.size() * SEATS:
+		return "an offer that is none, or a clear's spots not one for each player"
+	return RunKeep.uneven(self, [
+		[&"_due_rooms", &"_due_tables", &"_due_seats"],
+		[&"_pool_rooms", &"_pool_areas", &"_pool_left", &"_pool_most"],
+		[&"_coin_numbers", &"_coin_at"],
+	])
+
+
 func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
 	SimArea.join(self, &"Rewards").steps(&"Rewards", step).renewed_by(begin_run)
@@ -339,6 +372,8 @@ func _ready() -> void:
 	events.pocket_closed.connect(_on_pocket_closed)
 	events.chamber_left.connect(_on_chamber_left)
 	events.isle_gifts_due.connect(_on_isle_gifts_due)
+	events.run_place_told.connect(_on_run_place_told)
+	events.room_staffs_due.connect(_on_room_staffs_due)
 	events.lodger_gift_due.connect(_on_lodger_gift_due)
 	events.isle_bridged.connect(_on_isle_bridged)
 	events.special_room_opened.connect(_on_special_room_opened)
@@ -346,6 +381,9 @@ func _ready() -> void:
 	events.enemy_died.connect(_on_enemy_died)
 	events.burst_paid.connect(_on_burst_paid)
 	events.run_stats_ruled.connect(_on_run_stats_ruled)
+	events.run_checkpoint_asked.connect(_on_run_checkpoint_asked)
+	events.run_checkpoint_given.connect(_on_run_checkpoint_given)
+	events.run_checkpoint_tried.connect(_on_run_checkpoint_tried)
 	events.run_room_filled.connect(_on_run_room_filled)
 	events.room_fight_begun.connect(_on_room_fight_begun)
 	events.room_foes_changed.connect(_on_room_foes_changed)
@@ -399,7 +437,11 @@ func step(delta: float) -> void:
 		_due_seats.clear()
 		_due_spots.clear()
 		for at in rooms.size():
-			_roll_clear(rooms[at], tables[at], spots.slice(at * SEATS, at * SEATS + SEATS), seats[at])
+			var lie: PackedVector2Array = spots.slice(at * SEATS, at * SEATS + SEATS)
+			if tables[at] == BossStaffs.TABLE:
+				_roll_boss_staffs(rooms[at], lie)
+			else:
+				_roll_clear(rooms[at], tables[at], lie, seats[at])
 		_say_rewards_left(false)
 	for seat in SEATS:
 		if _funded & (1 << seat) == 0 and actors.home_of_seat(seat) != ActorsScript.NONE:
@@ -624,6 +666,27 @@ func rebuild_derived() -> void:
 
 # --- Heard ------------------------------------------------------------------------------
 
+## A new room is entered: what lies and what is owed, for a save.
+func _on_run_checkpoint_asked(checkpoint: RunCheckpoint) -> void:
+	checkpoint.take(RECORD, self)
+
+
+## Whether a saved run's record can be read, before it is started.
+func _on_run_checkpoint_tried(checkpoint: RunCheckpoint) -> void:
+	checkpoint.try_on(RECORD, self)
+
+
+## A saved run goes on: what lay and what was owed is back, and everything is said again.
+func _on_run_checkpoint_given(checkpoint: RunCheckpoint) -> void:
+	checkpoint.give_back(RECORD, self)
+	# What this build has no more of is offered and sold no more.
+	for at in range(_offers.size() - 1, -1, -1):
+		if not _offers[at].settle(registry):
+			_offers.remove_at(at)
+	altars.settle(registry)
+	rebuild_derived()
+
+
 ## The room `room` was cleared and its kind rewards it from `table`, each seat's reward item to lie
 ## at its spot of `spots` (by seat): rolled for at the next step.
 func _on_room_rewards_due(room: int, table: StringName, spots: PackedVector2Array) -> void:
@@ -639,9 +702,20 @@ func _on_trick_rewards_due(room: int, table: StringName, seats: int, coins: Pack
 		_add_coins(seat, coins[seat])
 
 
-## Room `room`'s clear is rolled at the next step from `table`, for the seats of `seats` (a bit each).
+## A boss fell in room `room` (Flow's `room_staffs_due`): each player's pick of staffs (`BossStaffs`) is rolled at the
+## next step, beside its chest.
+func _on_room_staffs_due(room: int, spots: PackedVector2Array) -> void:
+	_owe(room, BossStaffs.TABLE, spots, ALL_SEATS)
+
+
+## Room `room` is of the run's `place`th place (Flow's): the staffs found in it are rolled as that place's.
+func _on_run_place_told(room: int, place: int) -> void:
+	loot.set_place(room, place)
+
+
+## Room `room`'s clear is rolled at the next step from `table`, for the seats of `seats` (a bit each); once a table.
 func _owe(room: int, table: StringName, spots: PackedVector2Array, seats: int) -> void:
-	if not _due_rooms.has(room):
+	if not range(_due_rooms.size()).any(func(at: int) -> bool: return _due_rooms[at] == room and _due_tables[at] == table):
 		_due_rooms.append(room)
 		_due_tables.append(table)
 		_due_seats.append(seats)
@@ -709,7 +783,7 @@ func _roll_clear(room: int, table_id: StringName, spots: PackedVector2Array, sea
 			odds.relic_lean = _ward_lean(1 << seat)
 			RewardRoll.fill(offer, table, _choices_of(seat, table), _sim(), seat, _rolls[seat], cards, RewardRoll.PURPOSE, RewardRoll.CARD_PURPOSE, [], odds, first)
 			_rolls[seat] += 1
-			_staff_rolls[seat] = StaffLines.roll_into(offer, 0, registry, _sim(), StaffLines.CHEST_PURPOSE, seat, _staff_rolls[seat])
+			_staff_rolls[seat] = StaffLines.roll_into(offer, 0, registry, _sim(), StaffLines.CHEST_PURPOSE, seat, _staff_rolls[seat], loot.place_of(room))
 			if not offer.shrine:
 				_put_find(offer)
 			if pile > 0:
@@ -734,6 +808,22 @@ func _roll_clear(room: int, table_id: StringName, spots: PackedVector2Array, sea
 			_say_waiting(seat)
 	if shrines.index_of(room) >= 0:
 		_say_shrine(room)
+
+
+## Room `room`'s boss left every seat with a wizard its own pick of staffs (`BossStaffs`), lying at its spot of `spots`;
+## one whose wizard is elsewhere finds it waiting, as its chest.
+func _roll_boss_staffs(room: int, spots: PackedVector2Array) -> void:
+	for seat in SEATS:
+		var body: Actor = _wizard_of(seat)
+		if body == null:
+			continue
+		var offer: RewardOffer = _offer_at(seat, room, spots[seat], BossStaffs.TABLE)
+		offer.here = body.room == room or body.room == RoomGrid.NO_PLACE
+		offer.lying = offer.here and spots[seat].is_finite()
+		if not offer.lying:
+			offer.at = Vector2.ZERO
+		BossStaffs.roll_into(offer, _sim(), seat, room, loot.place_of(room), registry)
+		_lay_offer(offer)
 
 
 ## Seat `player` picked choice `choice` of its offer `offer` (a command): into its wizard's
@@ -812,30 +902,15 @@ func _on_reward_reroll_requested(player: int, offer: int) -> void:
 	if row == null or not _may_open(row):
 		return
 	var body: Actor = _wizard_of(player)
-	var table: RewardTable = _table(row.table) if row.table != &"" else null
+	var table: RewardTable = _table(row.table) if row.table != &"" and row.table != BossStaffs.TABLE else null
 	var held: int = body.inventory.count_of(COIN_BAG, RerollBase.REWARD) if body != null and body.inventory != null else 0
-	if held <= 0 or table == null:
+	if held <= 0 or (table == null and row.table != BossStaffs.TABLE):
 		_refuse_reroll(player, offer)
 		return
-	var fresh := RewardOffer.new()
-	var cards: RewardCards = _cards()
-	var odds: ChestOdds = _chest_odds(cards, ChestOdds.REROLL_TIER_PURPOSE, row.room, table.richer)
-	odds.relic_lean = _ward_lean(1 << player)
-	# A shrine's pile of Runedust (MP5c) is no roll: it stays, in its slot among the choices rolled anew.
-	var pile: int = row.pile_choice()
-	RewardRoll.fill(fresh, table, row.size() - (1 if pile >= 0 else 0), _sim(), player, _rerolls[player], cards, REROLL_PURPOSE, REROLL_CARD_PURPOSE, [], odds, row.first_kind)
-	_rerolls[player] += 1
+	var fresh: RewardOffer = _rolled_anew(row, table)
 	if fresh.size() == 0 or not body.inventory.take(COIN_BAG, RerollBase.REWARD):
 		_refuse_reroll(player, offer)
 		return
-	# Its staff choices rolled anew (RL5b), under the reroll's own purpose: a chest's counter moved on
-	# here would shift the seat's next chest's staffs.
-	_staff_rerolls[player] = StaffLines.roll_into(fresh, 0, registry, _sim(), StaffLines.REROLL_PURPOSE, player, _staff_rerolls[player])
-	if not row.shrine:
-		fresh.seat = player
-		_put_find(fresh)
-	if pile >= 0:
-		fresh.insert(pile, MetaRules.PILE_KIND, MetaRules.PILE_KIND, row.counts[pile])
 	row.kinds = fresh.kinds
 	row.ids = fresh.ids
 	row.counts = fresh.counts
@@ -850,9 +925,37 @@ func _on_reward_reroll_requested(player: int, offer: int) -> void:
 	_say_waiting(player)
 
 
+## Offer `row`'s choices rolled again from its `table` (null: a boss's staffs), as many as it offered.
+func _rolled_anew(row: RewardOffer, table: RewardTable) -> RewardOffer:
+	var player: int = row.seat
+	var fresh := RewardOffer.new()
+	fresh.seat = player
+	var roll: int = _rerolls[player]
+	_rerolls[player] += 1
+	if row.table == BossStaffs.TABLE:
+		BossStaffs.roll_into(fresh, _sim(), player, roll, loot.place_of(row.room), registry, BossStaffs.REROLL_PURPOSE)
+		return fresh
+	var cards: RewardCards = _cards()
+	var odds: ChestOdds = _chest_odds(cards, ChestOdds.REROLL_TIER_PURPOSE, row.room, table.richer)
+	odds.relic_lean = _ward_lean(1 << player)
+	# A shrine's pile of Runedust (MP5c) is no roll: it stays, in its slot among the choices rolled anew.
+	var pile: int = row.pile_choice()
+	RewardRoll.fill(fresh, table, row.size() - (1 if pile >= 0 else 0), _sim(), player, roll, cards, REROLL_PURPOSE, REROLL_CARD_PURPOSE, [], odds, row.first_kind)
+	if fresh.size() == 0:
+		return fresh
+	# Its staff choices rolled anew (RL5b), under the reroll's own purpose: a chest's counter moved on
+	# here would shift the seat's next chest's staffs.
+	_staff_rerolls[player] = StaffLines.roll_into(fresh, 0, registry, _sim(), StaffLines.REROLL_PURPOSE, player, _staff_rerolls[player], loot.place_of(row.room))
+	if not row.shrine:
+		_put_find(fresh)
+	if pile >= 0:
+		fresh.insert(pile, MetaRules.PILE_KIND, MetaRules.PILE_KIND, row.counts[pile])
+	return fresh
+
+
 ## A staff behind a deed lies in the chest `offer`, if one falls to it (`StaffFinds`).
 func _put_find(offer: RewardOffer) -> void:
-	var found: StringName = finds.put_into(offer, offer.seat, _pool(), _sim(), registry, spells)
+	var found: StringName = finds.put_into(offer, offer.seat, _pool(), _sim())
 	if found != &"" and events != null:
 		events.find_laid.emit(found)
 
@@ -971,7 +1074,7 @@ func _on_altar_reroll_requested(player: int, altar: int) -> void:
 		_refuse_altar_reroll(player, Altars.REFUSED_NO_REROLL)
 		return
 	var gone: Array[int] = _items_of_altar(number)
-	if not altars.reroll_altar(at, _table(altars.altar_tables[at]), _sim(), _cards(), _shop_lean(), registry, _ward_lean(ALL_SEATS)):
+	if not altars.reroll_altar(at, _table(altars.altar_tables[at]), _sim(), _cards(), _shop_lean(), registry, _ward_lean(ALL_SEATS), loot.place_of(altars.altar_rooms[at])):
 		_refuse_altar_reroll(player, Altars.REFUSED_NOTHING)
 		return
 	body.inventory.take(COIN_BAG, RerollBase.REWARD, 1)
@@ -989,7 +1092,7 @@ func _on_dev_give_requested(player: int, kind: StringName, id: StringName, level
 	var body: Actor = _wizard_of(player) if player >= 0 and player < SEATS else null
 	if body == null or body.inventory == null:
 		return
-	var stack: ItemStack = dev_gifts.stack_for(player, kind, id, level, registry, _sim())
+	var stack: ItemStack = dev_gifts.stack_for(player, kind, id, level, registry, _sim(), loot.place_of(body.room))
 	if stack != null:
 		body.inventory.give_or_drop(stack)
 
@@ -1146,7 +1249,7 @@ func _on_enemy_died(_killer: int, enemy: Node, position: Vector2, _shot: int) ->
 		# never lost; only what it came carrying follows the shared rule below.
 		body.inventory.drop_taken(ItemKinds.COIN)
 		_drop_keys(body)
-		_drop_rolled_staffs(body)
+		_drop_staffs(body, position)
 	if body.data == null or body.is_add:
 		# An add (a boss's waves, boss plan OB13) drops no coins: waves without end would fill coin stacks.
 		return
@@ -1503,14 +1606,51 @@ func _on_burst_paid(caller: int, data: EnemyBase, _killer: int, position: Vector
 		lay_coin(_coin_spot(position, i))
 
 
-## The dying foe `body`'s rolled staffs (an elite's, docs/milestones/run-loop.md, RL5b; or one it took
-## while possessed) drop where it fell as it held them, its cards and sigils on them (`Inventory.drop_staff`, `item_drop_requested`,
-## laid by Items): shared, first come. A boss's staffs never drop.
-func _drop_rolled_staffs(body: Actor) -> void:
+## The staffs of the dying foe `body` at `position`. A boss's never drop. A foe's that is no elite, and those an
+## elite took (while possessed), lie where it fell as it held them, their cards and sigils on them
+## (`Inventory.drop_staff`, `item_drop_requested`, laid by Items): shared, first come. An elite's own fall rarely
+## (`_drop_spoils`, the first few of a room: `Loot.elite_pays`), but the cards and sigils a player put on them always do (`EliteDrops.added`).
+func _drop_staffs(body: Actor, position: Vector2) -> void:
 	if body.data != null and body.data.boss:
 		return
-	for number in body.inventory.rolled_staffs():
+	if not body.is_elite():
+		for number in body.inventory.rolled_staffs():
+			body.inventory.drop_staff(number)
+		return
+	for number in EliteDrops.taken(body):
 		body.inventory.drop_staff(number)
+	var falling: int = Inventory.NO_STAFF
+	if not body.is_add and loot.elite_pays(body.home_room, SPOILS.most_a_room):
+		falling = _drop_spoils(body, position)
+	var added: Array[ItemStack] = EliteDrops.added(body, falling)
+	if falling != Inventory.NO_STAFF:
+		body.inventory.drop_staff(falling)
+	if events != null:
+		for stack: ItemStack in added:
+			for _copy in stack.count:
+				var one: ItemStack = stack.copy()
+				one.count = 1
+				events.item_drop_requested.emit(body.id, one)
+
+
+## What the dying elite `body` gives beside what it carries (`EliteSpoils`; the owner, 2026-12-29): by its chance
+## one of the staffs it fought with, whole, its cards and sigils on it; else one of their cards, a rarer one
+## more likely, and a pile of coins. Returns the staff that is to fall (`Inventory.NO_STAFF`: none does). Two rolls an elite that gives (SPOILS_PURPOSE), whatever comes of them.
+func _drop_spoils(body: Actor, position: Vector2) -> int:
+	var dice := PackedFloat64Array()
+	for _die in 2:
+		dice.append(_sim().chance(SPOILS_PURPOSE, _key_of(body), _spoils))
+		_spoils += 1
+	var staffs: Array[int] = EliteDrops.own(body).keys()
+	if not staffs.is_empty() and SPOILS.leaves_staff(dice[0]):
+		return staffs[mini(floori(dice[1] * float(staffs.size())), staffs.size() - 1)]
+	var tier_of: Callable = func(card: StringName) -> int: return spells.component_tier(card) if spells != null else LootTier.COMMON
+	var card: StringName = EliteDrops.drawn(EliteDrops.fought_with(body), SPOILS, tier_of, dice[1])
+	if card != &"" and events != null:
+		events.loot_drop_requested.emit(ItemStack.card(card), position, body.home_room)
+	for i in SPOILS.pile(_party_stat(&"coin_drop_scale")):
+		lay_coin(_coin_spot(position, i))
+	return Inventory.NO_STAFF
 
 
 ## The dying foe `body` (no add) draws on its home room's card budget (`Loot.draw`) and each card it
@@ -1851,7 +1991,7 @@ func _stock_shelf(room: int, table_id: StringName, spots: PackedVector2Array, bo
 		push_warning("Rewards: no shelf table '%s' (content/rewards), so the shop stands empty." % table_id)
 		return
 	var items: int = altars.item_numbers.size()
-	altars.stock(room, table_id, table, spots, board, _sim(), _cards(), _shop_lean(), registry, _ward_lean(ALL_SEATS))
+	altars.stock(room, table_id, table, spots, board, _sim(), _cards(), _shop_lean(), registry, _ward_lean(ALL_SEATS), loot.place_of(room))
 	for at in range(items, altars.item_numbers.size()):
 		_say_item(at, true)
 	_say_sign(altars.sign_numbers.size() - 1, true)
@@ -1905,7 +2045,7 @@ func _reroll_shelf(player: int, board: int, body: Actor) -> void:
 	for at in altars.item_numbers.size():
 		if altars.item_rooms[at] == room:
 			gone.append(altars.item_numbers[at])
-	if _coins_in(body) < price or not altars.reroll_shelf(board, _table(altars.sign_tables[board]), _sim(), _cards(), _shop_lean(), registry, _ward_lean(ALL_SEATS)):
+	if _coins_in(body) < price or not altars.reroll_shelf(board, _table(altars.sign_tables[board]), _sim(), _cards(), _shop_lean(), registry, _ward_lean(ALL_SEATS), loot.place_of(altars.sign_rooms[board])):
 		if events != null:
 			events.shelf_refused.emit(player, altars.sign_numbers[board])
 		return
@@ -2098,10 +2238,10 @@ func _unlay_rewards(area: Rect2 = Rect2()) -> void:
 ## runs.md, CH1e): every offer still lying there waits on its seat's corner panel instead (rule 4), and a
 ## clear there not yet rolled will. An island's chest nobody could reach on foot (`across`) is lost.
 func _on_chamber_left(room: int) -> void:
-	var due: int = _due_rooms.find(room)
-	if due >= 0:
-		for seat in SEATS:
-			_due_spots[due * SEATS + seat] = Vector2.INF
+	for due in _due_rooms.size():
+		if _due_rooms[due] == room:
+			for seat in SEATS:
+				_due_spots[due * SEATS + seat] = Vector2.INF
 	var changed: int = 0
 	var lost: Array[RewardOffer] = []
 	for offer: RewardOffer in _offers:
@@ -2137,7 +2277,7 @@ func _on_isle_gifts_due(room: int, holds: StringName, table_id: StringName, spot
 	if holds == IsleKind.HOLDS_CHEST:
 		_lay_isle_chests(room, table_id, table, spots)
 	elif holds == IsleKind.HOLDS_PEDESTAL and open:
-		var gifts: RewardOffer = IsleGifts.roll_pedestals(table, _sim(), room, _cards(), registry)
+		var gifts: RewardOffer = IsleGifts.roll_pedestals(table, _sim(), room, _cards(), registry, loot.place_of(room))
 		for at in mini(gifts.size(), spots.size()):
 			var stack: ItemStack = gifts.stack_of(at) if gifts.stack_of(at) != null else _stack_of(gifts.kinds[at], gifts.ids[at], gifts.counts[at])
 			if stack != null and events != null:
@@ -2155,7 +2295,7 @@ func _lay_isle_chests(room: int, table_id: StringName, table: RewardTable, spots
 		odds.relic_lean = _ward_lean(1 << seat)
 		var offer: RewardOffer = _offer_at(seat, room, spots[seat], table_id)
 		offer.across = true
-		IsleGifts.roll_chest(offer, table, _choices_of(seat, table), _sim(), seat, room, cards, odds, registry)
+		IsleGifts.roll_chest(offer, table, _choices_of(seat, table), _sim(), seat, room, cards, odds, registry, loot.place_of(room))
 		if offer.size() > 0:
 			_put_find(offer)
 		laid = _lay_offer(offer) or laid
@@ -2200,8 +2340,9 @@ func _lay_offer(offer: RewardOffer) -> bool:
 	if events != null:
 		var choices: Array[Dictionary] = []
 		choices.assign(_offer_view(offer)["choices"])
-		events.reward_rolled.emit(offer.seat, offer.number, choices, true)
-	_say_reward_item(offer, true)
+		events.reward_rolled.emit(offer.seat, offer.number, choices, offer.here)
+	if offer.lying:
+		_say_reward_item(offer, true)
 	_say_waiting(offer.seat)
 	return true
 
@@ -2355,21 +2496,28 @@ func _item_view(at: int) -> Dictionary:
 ## The plain view of the rolled staff `stack` (RL5b), as a choice's: its kind and head's id, its name
 ## (its roll's: "Quick Curl staff"), its head (the look Feel and the HUD draw it by, as Items' view of a
 ## lying staff), its numbers, cards and sigils, its numbers in words for the description
-## (`StaffNumbers.lines`, then what is on it) and its tier (`LootTier.of`: its worth, a sigil one up).
+## (`StaffNumbers.lines`, then what is on it), the same told in parts for a card that leads with what it is best
+## at (`strong`, then the `rest`, of which `comes_with` is what is on it), and its tier (`LootTier.of`: its worth, a
+## sigil one up).
 func _staff_view(stack: ItemStack) -> Dictionary:
 	var numbers: StaffNumbers = stack.numbers()
+	var strongest: StringName = StaffLines.strongest(numbers, registry)
 	var words := PackedStringArray(numbers.lines())
+	var rest := PackedStringArray(numbers.lines(strongest))
 	var on := PackedStringArray()
 	for id: StringName in stack.cards:
 		if id != &"":
 			on.append(String(ItemLooks.of(ItemKinds.CARD, id, registry, spells)["name"]))
 	for id: StringName in stack.sigils:
 		on.append(String(ItemLooks.of(ItemKinds.SIGIL, id, registry, spells)["name"]))
-	if not on.is_empty():
-		words.append("Comes with %s" % ", ".join(on))
+	var comes_with: String = "Comes with %s" % ", ".join(on) if not on.is_empty() else ""
+	if comes_with != "":
+		words.append(comes_with)
+		rest.append(comes_with)
 	return {
 		"kind": ItemKinds.STAFF, "id": stack.id, "count": 1, "name": stack.shown_name(), "icon": null,
 		"head": stack.staff.still_head(), "description": ". ".join(words), "tier": LootTier.of(stack, registry, spells),
+		"strong": numbers.words_of(strongest), "rest": ". ".join(rest), "comes_with": comes_with,
 		"slots": numbers.slots, "cooldown": numbers.cooldown, "max_mana": numbers.max_mana, "mana_regen": numbers.mana_regen,
 		"damage_mult": numbers.damage_mult, "spread": numbers.spread, "cards": stack.cards.duplicate(), "sigils": stack.sigils.duplicate(),
 	}

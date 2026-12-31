@@ -6,6 +6,8 @@ extends "res://tests/support/suite.gd"
 const LooksScript := preload("res://gameplay/feel/chamber_door_looks.gd")
 const FrameScript := preload("res://gameplay/feel/chamber_door_frame.gd")
 const SignsScript := preload("res://gameplay/feel/chamber_door_signs.gd")
+const KindIconScript := preload("res://gameplay/feel/kind_icon.gd")
+const RegistryScript := preload("res://core/registry/registry.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const FRAME: float = 1.0 / 60.0
 const SCREEN: Vector2 = Vector2(640.0, 360.0)
@@ -172,11 +174,27 @@ func test_a_split_and_a_merge_move_and_fold_the_signs_never_at_once() -> void:
 	check_equal(_signs.signs(), 1, "one again")
 
 
-## Regression (review): rising, the symbol stood out over the top of its board.
-func test_a_symbol_never_stands_over_its_board() -> void:
+## Regression (review): rising, the symbol stood out over the top of its board. So must neither the icon nor the mark.
+func test_an_icon_never_stands_over_its_board() -> void:
+	var under: float = SignsScript.BOARD - SignsScript.MARK_IN - KindIconScript.MARK
 	for tall in int(SignsScript.BOARD) + 1:
-		check(SignsScript.rows_of(float(tall)) * SignsScript.SYMBOL_SCALE + SignsScript.PAD <= maxf(float(tall), SignsScript.PAD), "a board %d high" % tall)
-	check_equal(SignsScript.rows_of(SignsScript.BOARD), RoomKind.SYMBOL_SIDE, "a whole board, the whole symbol")
+		var icon: float = SignsScript.shown_of(float(tall), KindIconScript.SIDE, SignsScript.PAD)
+		var mark: float = SignsScript.shown_of(float(tall), KindIconScript.MARK, under)
+		check(icon == 0.0 or icon + SignsScript.PAD <= float(tall), "a board %d high" % tall)
+		check(mark == 0.0 or mark + under <= float(tall), "its mark, a board %d high" % tall)
+	check_equal(SignsScript.shown_of(SignsScript.BOARD, KindIconScript.SIDE, SignsScript.PAD), KindIconScript.SIDE, "a whole board, the whole icon")
+	check_equal(SignsScript.shown_of(SignsScript.BOARD, KindIconScript.MARK, under), KindIconScript.MARK, "and the whole mark")
+
+
+## The mark of a fight first: where there is one the icon does not show itself, and nowhere else.
+func test_a_sign_wears_the_fight_mark_where_the_icon_does_not_say_it() -> void:
+	var worn: Dictionary[StringName, bool] = {&"chamber_cards": true, &"chamber_coins": true, &"rune_hollow": true, &"boss": false, &"chamber_mini_boss": false, &"challenge": false, &"shop": false, &"rest": false, &"magician": false}
+	_looks.registry = root.get_node("Registry") as RegistryScript
+	for kind: StringName in worn:
+		_bus.chamber_door_shown.emit(-1, Rect2(), Vector2.ZERO, &"", false, 0)
+		_bus.chamber_door_shown.emit(0, Rect2(100.0, 100.0, 40.0, 64.0), Vector2.RIGHT, kind, true, 0)
+		check_equal(_looks.find_door(0).fight_first, worn[kind], "%s's sign" % kind)
+		check(_looks.find_door(0).icon.has_area(), "%s's icon" % kind)
 
 
 ## A camera going over the door: the sign follows the doorway or slides, never a jump.
@@ -257,43 +275,6 @@ func test_a_folding_sign_stays_where_it_stood() -> void:
 	for _frame in 5:
 		_step()
 		check_equal(_signs.place_of(0, 3), stood, "where it stood")
-
-
-## Told apart by shape alone, whatever the colours: of any two kinds a chamber run's doors can show, the
-## silhouettes share at most four pixels in five, laid over each other a pixel any way.
-func test_the_door_symbols_differ_in_shape() -> void:
-	var kinds: Array[StringName] = [&"chamber_cards", &"chamber_coins", &"chamber_elements", &"chamber_fire", &"chamber_melee", &"chamber_relic", &"chamber_staff", &"chamber_triggers", &"shop", &"spellmerger", &"rest", &"challenge", &"rune_hollow", &"chamber_mini_boss", &"boss"]
-	for n in kinds.size():
-		for other in n:
-			var share: float = _shared(_symbol(kinds[n]), _symbol(kinds[other]))
-			check(share <= 0.8, "%s and %s share %.2f" % [kinds[n], kinds[other], share])
-
-
-func _symbol(kind: StringName) -> PackedByteArray:
-	var pixels: PackedByteArray = (root.get_node("Registry").call(&"get_resource", &"room_kinds", kind) as RoomKind).symbol_pixels()
-	check_equal(pixels.size(), RoomKind.SYMBOL_SIDE * RoomKind.SYMBOL_SIDE, "%s has a symbol" % kind)
-	return pixels
-
-
-func _shared(a: PackedByteArray, b: PackedByteArray) -> float:
-	var side: int = RoomKind.SYMBOL_SIDE
-	var most: float = 0.0
-	for shift in 9:
-		var both: int = 0
-		var all: int = 0
-		for y in range(-1, side + 1):
-			for x in range(-1, side + 1):
-				var from := Vector2i(x + shift % 3 - 1, y + shift / 3 - 1)
-				var in_a: bool = _drawn(a, Vector2i(x, y))
-				var in_b: bool = _drawn(b, from)
-				both += int(in_a and in_b)
-				all += int(in_a or in_b)
-		most = maxf(most, float(both) / float(maxi(all, 1)))
-	return most
-
-
-func _drawn(pixels: PackedByteArray, at: Vector2i) -> bool:
-	return Rect2i(Vector2i.ZERO, Vector2i.ONE * RoomKind.SYMBOL_SIDE).has_point(at) and pixels[at.y * RoomKind.SYMBOL_SIDE + at.x] != RoomKind.SYMBOL_NONE
 
 
 func test_forgotten_doors_leave_no_sign() -> void:

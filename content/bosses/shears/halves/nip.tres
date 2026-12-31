@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="StaffCards" format=3]
+
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="entry"]
+
+[sub_resource type="Resource" id="Staff"]
+script = ExtResource("staff")
+id = &"halves"
+display_name = "Nip"
+slots = 3
+draw = 1
+wind_up = 0.7
+wind_cue = &"shears_nip_wind"
+cast_cue = &"shears_nips"
+cast_cue_ahead = 158.0
+snips = true
+cuts = true
+cooldown = 0.35
+damage_mult = 1.65
+spread = 0.0
+max_mana = 4000.0
+mana_regen = 2000.0
+
+[resource]
+script = ExtResource("entry")
+staff = SubResource("Staff")
+cards = Array[StringName]([&"bigger", &"reach", &"katana"])

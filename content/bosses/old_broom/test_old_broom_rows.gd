@@ -14,6 +14,8 @@ const PinnedRun := preload("res://bench/pinned_run.gd")
 const HALL: RoomBase = preload("res://content/rooms/crypt/boss_broom/boss_broom.tres")
 const LAIR: StringName = &"test_broom_rows_lair"
 const STEP: float = 1.0 / 60.0
+## The fights' seed: a run rolls its own, and which attack comes next is by it.
+const RUN_SEED: int = 28122026
 const ROWS: StringName = &"Swept Rows"
 const CUE: StringName = &"broom_rows"
 ## The least room a wizard has to spare between two shots, past its own width (px).
@@ -63,6 +65,7 @@ func before_each() -> void:
 	input.call("add_virtual_device", 0)
 	var events: EventBus = EventBus.of(root)
 	events.play_requested.emit(0)
+	tick.sim.run_seed = RUN_SEED
 	boss = flow.entrances.bodies[0] as Actor
 	var wizard := flow.get_wizard(0) as Actor
 	wizard.health.invincible = true
@@ -149,6 +152,24 @@ func test_it_opens_with_its_rows_alone() -> void:
 	check_equal(told[-1].card, &"Sweep", "then its Sweep")
 	check(flow.get(&"_enemies").all(func(one: Node) -> bool: return not is_instance_valid(one) or one == boss), "no mite is awake")
 	check(from.distance_to(boss.place()) < 60.0, "it stands while they fly (%.0f px)" % from.distance_to(boss.place()))
+
+
+## Its rows keep their beat when they take the hand of the dust that settles under them: that hand is let go of, so the
+## second row does not wind up with the first. (Regression: what stood there was held down still.)
+func test_its_rows_keep_their_beat_over_the_dust() -> void:
+	var brain: AIBrain = (boss.controller as AIController).brain
+	check(_until(func() -> bool: return told.any(func(one: Told) -> bool: return one.card == &"Settling Dust"), 40.0) >= 0.0, "dust settles")
+	var rows: int = 0
+	for plan: AttackPlan in broom.profile.attack_plans:
+		if plan.staffs.size() == 2:
+			rows = broom.profile.attack_plans.find(plan)
+	told.clear()
+	var drawn: Callable = func() -> bool:
+		if brain.state != AIBrain.State.ATTACK:
+			brain.attack_next = rows
+		return _rows().size() >= 2
+	check(_until(drawn, 40.0) >= 0.0, "then its rows")
+	check(_rows().size() >= 2 and _rows()[1].at - _rows()[0].at > broom.profile.attack_plans[rows].gap - 0.1, "one after the other (%s)" % [_rows().map(func(one: Told) -> float: return one.at)])
 
 
 ## However hard it is hit, the lesson is seen: nothing breaks its first rows (`AttackPlan.takes_stagger`), and they hurt it

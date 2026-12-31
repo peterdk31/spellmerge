@@ -156,6 +156,8 @@ const JOIN: StringName = &"join"
 
 ## The kind of device of `player` changed: the glyphs for that player must be drawn again.
 signal glyph_kind_changed(player: int)
+## The seat of `was`, an unplugged gamepad it waited for, is played on by `now`.
+signal device_replaced(was: int, now: int)
 
 ## The Events bus. Only tests set this, before adding the node, to use their own
 ## bus; otherwise the "Events" autoload is used.
@@ -244,6 +246,7 @@ func _ready() -> void:
 		# Heard before Flow (the autoloads' order), so the run starts with the keyboard in.
 		events.play_requested.connect(_on_run_requested)
 		events.hub_requested.connect(_on_run_requested)
+		events.run_continue_requested.connect(_on_run_requested)
 		events.seat_leave_requested.connect(_on_seat_leave_requested)
 		# Heard as a view hears (after the tick's steps, on the main thread: `ViewLater`): it is no
 		# part of the simulation, and what it asks is a command, the next tick's (perf plan T4-11e).
@@ -308,6 +311,16 @@ func joined_count() -> int:
 	return count
 
 
+## How many of the seats joined are this machine's own players': its real devices, never a virtual one (a bot's, or
+## online another machine's player).
+func own_joined_count() -> int:
+	var count: int = 0
+	for device in _devices:
+		if device != NO_DEVICE and not is_virtual(device):
+			count += 1
+	return count
+
+
 ## Join a real device (the keyboard or a gamepad). Returns the player index, or
 ## NO_PLAYER if the device already joined, is not allowed that slot, or the game
 ## is full. With `provisional`, a keyboard holds P1 only until a gamepad wants it (see the top).
@@ -334,19 +347,91 @@ func join(device: int, provisional: bool = false) -> int:
 
 ## Seat the real device `device` on `player`, whatever this machine's own seats are: the answer
 ## to `join_asker`. Returns `player`, or NO_PLAYER (and nothing changes) when the device has
-## joined already, is no real device, or the seat is taken.
-func join_as(device: int, player: int) -> int:
+## joined already, is no real device, or the seat is taken. With `provisional` the keyboard holds it only
+## until it is used, and a gamepad may take it over (`take_provisional`).
+func join_as(device: int, player: int, provisional: bool = false) -> int:
 	if device == NO_DEVICE or is_virtual(device) or player_of(device) != NO_PLAYER or not _valid(player) or _devices[player] != NO_DEVICE:
 		return NO_PLAYER
 	if device == KEYBOARD:
-		_keyboard_provisional = false
+		_keyboard_provisional = provisional
 	_assign(player, device)
 	return player
+
+
+## The device of seat `from` plays seat `to` from now on, whatever this machine's own seats are (its player
+## picked that wizard); a keyboard's stays provisional. Two seats with a device each change places: neither
+## leaves. A virtual device is its seat's own, so seat `to` gets its own and the two never change. False, and
+## nothing changes, for a seat with none, or while either waits for its unplugged gamepad (the wait is the seat's).
+func move_seat(from: int, to: int) -> bool:
+	if not is_joined(from) or not _valid(to) or from == to or is_waiting(from) or is_waiting(to):
+		return false
+	var device: int = _devices[from]
+	if is_joined(to):
+		return not is_virtual(device) and not is_virtual(_devices[to]) and change_places(from, to)
+	var provisional: bool = is_keyboard_provisional() and device == KEYBOARD
+	leave(from)
+	if is_virtual(device):
+		return add_virtual_device(to) != NO_DEVICE
+	var moved: bool = join_as(device, to) == to
+	if provisional and moved:
+		_keyboard_provisional = true
+	return moved
+
+
+## The devices of seats `a` and `b` change places; both seats stay joined, so nobody leaves or joins. A virtual device
+## is its seat's own, so it becomes the other seat's (whoever sends its presses goes on at that seat). False, and
+## nothing changes, when either is free or waits for its gamepad.
+func change_places(a: int, b: int) -> bool:
+	if a == b or not is_joined(a) or not is_joined(b) or is_waiting(a) or is_waiting(b):
+		return false
+	var device: int = _devices[a]
+	var kind: int = _pad_kind[a]
+	_devices[a] = virtual_device_id(a) if is_virtual(_devices[b]) else _devices[b]
+	_devices[b] = virtual_device_id(b) if is_virtual(device) else device
+	_pad_kind[a] = _pad_kind[b]
+	_pad_kind[b] = kind
+	for seat: int in [a, b]:
+		_clear_state(seat)
+		glyph_kind_changed.emit(seat)
+	return true
+
+
+## The real devices of the seats change places at once: the one of seat `at` plays `to[at]` from now on (NO_PLAYER:
+## it stays). For a menu, before a run: each leaves its seat and joins the other. False, and nothing changes, when
+## two would get one seat, or one is virtual or waits for its gamepad.
+func take_seats(to: PackedInt32Array) -> bool:
+	var devices := PackedInt32Array()
+	devices.resize(MAX_PLAYERS)
+	devices.fill(NO_DEVICE)
+	for seat in MAX_PLAYERS:
+		if not is_joined(seat):
+			continue
+		var new_seat: int = to[seat] if seat < to.size() and to[seat] != NO_PLAYER else seat
+		if not _valid(new_seat) or devices[new_seat] != NO_DEVICE or (new_seat != seat and (is_virtual(_devices[seat]) or is_waiting(seat))):
+			return false
+		devices[new_seat] = _devices[seat]
+	var from: Array[int] = _devices.duplicate()
+	for seat in MAX_PLAYERS:
+		if from[seat] != NO_DEVICE and devices[seat] != from[seat]:
+			leave(seat)
+	for seat in MAX_PLAYERS:
+		if devices[seat] != NO_DEVICE and devices[seat] != from[seat]:
+			join_as(devices[seat], seat)
+	return true
 
 
 ## True while the keyboard holds its seat (P1, or this machine's first) provisionally.
 func is_keyboard_provisional() -> bool:
 	return _keyboard_provisional and player_of(KEYBOARD) != NO_PLAYER
+
+
+## Gamepad `device` takes the provisional keyboard's seat over (whoever seats devices as `join_asker` decides so).
+## The seat it plays then, or NO_PLAYER, and nothing changes, when the keyboard is in use or absent.
+func take_provisional(device: int) -> int:
+	if not _is_gamepad(device) or player_of(device) != NO_PLAYER or not is_keyboard_provisional():
+		return NO_PLAYER
+	_hand_over(device)
+	return player_of(device)
 
 
 ## A gamepad takes the provisional keyboard's seat over: the wizard stays, its input is the pad's.
@@ -451,7 +536,7 @@ func send_virtual(player: int, action: StringName, strength: float = 1.0) -> voi
 
 ## Route one input event: join, leave, or update the state of its owner.
 func handle_event(event: InputEvent) -> void:
-	var device: int = _device_of_event(event)
+	var device: int = device_of_event(event)
 	if device == NO_DEVICE or event.is_echo():
 		return
 	var player: int = player_of(device)
@@ -715,7 +800,7 @@ func _set_mouse_aiming(player: int, aiming: bool) -> void:
 
 ## Which device an event came from. Keys and mouse are one device; a virtual
 ## device is an action event with a virtual id; other events have no device.
-func _device_of_event(event: InputEvent) -> int:
+func device_of_event(event: InputEvent) -> int:
 	if event is InputEventKey or event is InputEventMouseButton or event is InputEventMouseMotion:
 		return KEYBOARD
 	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
@@ -823,6 +908,12 @@ static func _is_sign_of_life(event: InputEvent) -> bool:
 	return event.is_pressed()
 
 
+## Seat `player` was given a gamepad that is unplugged (it waited on the seat it came from): it waits here.
+func wait_for_pad(player: int) -> void:
+	if is_joined(player) and _is_gamepad(_devices[player]):
+		_wait(player)
+
+
 ## Seat `player`'s gamepad is gone: the seat stays, lets go of everything it held, and the game is
 ## asked to stop until it is back.
 func _wait(player: int) -> void:
@@ -837,7 +928,10 @@ func _wait(player: int) -> void:
 ## place, or the keyboard): the game is asked to go on.
 func _take_back(player: int, device: int) -> void:
 	_waiting[player] = false
+	var was: int = _devices[player]
 	_devices[player] = device
+	if was != device:
+		device_replaced.emit(was, device)
 	if device == KEYBOARD:
 		_keyboard_provisional = false
 		_pad_kind[player] = GlyphsScript.Kind.GAMEPAD

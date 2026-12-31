@@ -7,6 +7,7 @@ extends "res://tests/support/suite.gd"
 ## Each scene takes seconds: the runner plays them in processes of their own (tests/support/suite.gd):
 # unit-test-shards: 2
 
+const SnapshotSame := preload("res://tests/support/snapshot_same.gd")
 const SimScenes := preload("res://tests/core/sim_scenes.gd")
 const ContentFight := preload("res://tests/core/content_fight.gd")
 const EntitiesScript := preload("res://gameplay/ai/entities.gd")
@@ -37,6 +38,10 @@ const AFTER: int = 80
 const TOTEM_AFTER: int = 240
 ## Between the storm's casts (at 0, 0.2 and 0.5 s).
 const STORM_EARLY: int = 20
+## Where a body is marked, for so many steps of so long (`_mark_body`).
+const MARK_AT: Vector2 = Vector2(300.0, 200.0)
+const MARK_STEPS: int = 6
+const MARK_STEP: float = 1.0 / 60.0
 
 
 func test_a_staffed_fight_restored_plays_on_the_same() -> void:
@@ -69,7 +74,7 @@ func test_a_leap_restored_in_the_air_with_casts_waiting_plays_on_the_same() -> v
 	for launch: SpellRuntime.PendingLaunch in played._fight.spells._pending:
 		payloads += int(launch.landing)
 	check(payloads > 0, "and its timer's payload")
-	var snapshot := Snapshot.take(played.areas(), played.world())
+	var snapshot := SnapshotSame.take(played.areas(), played.world())
 	var restored := SimScenes.new(root, &"leap")
 	_check_problems(&"leap", restored.restore(snapshot, played))
 	var again: Actor = restored._fight.players[0]
@@ -228,7 +233,7 @@ func test_a_possessed_fight_restored_plays_on_the_same() -> void:
 	var played := SimScenes.new(root, &"possessed")
 	for i in BEFORE:
 		played.step()
-	var snapshot := Snapshot.take(played.areas(), played.world())
+	var snapshot := SnapshotSame.take(played.areas(), played.world())
 	var restored := SimScenes.new(root, &"fight")
 	_check_problems(&"possessed", restored.restore(snapshot, played))
 	var areas: Dictionary = restored.areas()
@@ -332,7 +337,7 @@ func _check_rolled_back(scene: StringName, before: int = BEFORE) -> void:
 	var played := SimScenes.new(root, scene)
 	for i in before:
 		played.step()
-	var snapshot := Snapshot.take(played.areas(), played.world())
+	var snapshot := SnapshotSame.take(played.areas(), played.world())
 	_check_problems(scene, snapshot.problems)
 	var input := _input_of(played)
 	var first := Desync.new()
@@ -380,7 +385,7 @@ func _parting(scene: StringName, before: int, keep: int, fresh_as: StringName = 
 	var played := SimScenes.new(root, scene)
 	for i in before:
 		played.step()
-	var snapshot := Snapshot.take(played.areas(), played.world())
+	var snapshot := SnapshotSame.take(played.areas(), played.world())
 	if keep == -1:
 		_check_problems(scene, snapshot.problems)
 	var restored := SimScenes.new(root, fresh_as if fresh_as != &"" else scene)
@@ -419,7 +424,7 @@ func test_a_totem_restored_is_made_again_by_entities() -> void:
 			at = i
 			break
 	check(at >= 0, "the totem card made a totem")
-	var snapshot := Snapshot.take(played.areas(), played.world)
+	var snapshot := SnapshotSame.take(played.areas(), played.world)
 	_check_problems(&"totem", snapshot.problems)
 	played.free_all()
 	var restored := ContentFight.new(root, ContentFight.CARD, TotemCard)
@@ -454,7 +459,7 @@ func test_a_totem_fight_rolled_back_plays_on_the_same() -> void:
 			at = i
 			break
 	check(at >= 0, "the totem card made a totem")
-	var snapshot := Snapshot.take(fight.areas(), fight.world)
+	var snapshot := SnapshotSame.take(fight.areas(), fight.world)
 	_check_problems(&"totem", snapshot.problems)
 	var first := Desync.new()
 	for i in TOTEM_AFTER:
@@ -486,7 +491,7 @@ func test_a_rolled_back_totem_is_its_rows_though_its_id_was_taken() -> void:
 		return
 	var own_name: StringName = own.name
 	var own_id: int = own.id
-	var snapshot := Snapshot.take(fight.areas(), fight.world)
+	var snapshot := SnapshotSame.take(fight.areas(), fight.world)
 	bus.emit_signal(&"entity_end_requested", wizard.id, 1)
 	bus.emit_signal(&"entity_spawn_requested", enemy.id, EntitiesScript.TOTEM, Vector2(150.0, 40.0), 6.0, 2)
 	var other: Actor = fight.entities.body_of_kind(&"totem", enemy.id)
@@ -497,6 +502,55 @@ func test_a_rolled_back_totem_is_its_rows_though_its_id_was_taken() -> void:
 	check(fight.entities.body_of_kind(&"totem", enemy.id) == null, "the enemy's totem is gone")
 	check_equal(fight.entities.count(EntitiesScript.TOTEM), 1, "one totem")
 	fight.free_all()
+
+
+## Regression (2026-12-30): a run's start set the stamps of the shots' hit memory (`_mark_stamp`,
+## state) back to 0 but left the last run's marks (`_target_mark`, DERIVED). As the new run's stamps
+## came to an old mark, a shot took a body it had never hit as already hit and passed it by, where
+## the same run in a fresh game, or restored from a snapshot, hit it.
+func test_a_run_after_another_hits_as_a_fresh_games() -> void:
+	for native: bool in [true, false] as Array[bool]:
+		var fresh: ProjectileManagerScript = _marking_manager(native)
+		var used: ProjectileManagerScript = _marking_manager(native)
+		# A piercing shot on a body for some steps marks it at each.
+		_mark_body(used)
+		check(used.spawn(0, MARK_AT, Vector2.ZERO, 1.0, 4.0, ProjectileManagerScript.LAYER_ENEMY, 3) >= 0, "a shot stands on the body")
+		for i in MARK_STEPS:
+			used.step(MARK_STEP)
+		check(used._mark_stamp >= MARK_STEPS, "it was marked at each step")
+		# The run ends: its body leaves (`begin_run` drops the row).
+		used._target_layer[0] = 0
+		used.begin_run()
+		var as_fresh: Array[bool] = _spent_of(fresh)
+		check(not as_fresh.has(false), "native %s: in a fresh game each shot is spent as it touches the body" % native)
+		check_equal(_spent_of(used), as_fresh, "native %s: and in a run after another" % native)
+
+
+## A projectile manager of no game, with `native` loops or GDScript's.
+func _marking_manager(native: bool) -> ProjectileManagerScript:
+	var manager := own(ProjectileManagerScript.new()) as ProjectileManagerScript
+	manager.native = native
+	manager.set_bounds(Rect2(0.0, 0.0, 640.0, 360.0))
+	return manager
+
+
+## A body registered with `manager` at MARK_AT, its first row.
+func _mark_body(manager: ProjectileManagerScript) -> void:
+	var body := own(Node2D.new()) as Node2D
+	root.add_child(body)
+	body.global_position = MARK_AT
+	manager.add_target(body, 10.0)
+
+
+## Whether each of 2 x MARK_STEPS shots, one a step on a new body in `manager`, was spent on it that step.
+func _spent_of(manager: ProjectileManagerScript) -> Array[bool]:
+	_mark_body(manager)
+	var spent: Array[bool] = []
+	for i in MARK_STEPS * 2:
+		var slot: int = manager.spawn(0, MARK_AT, Vector2.ZERO, 1.0)
+		manager.step(MARK_STEP)
+		spent.append(not manager.is_alive(slot))
+	return spent
 
 
 ## A shot restored draws as its card's body again (online-ready N12): which batch draws a card's
@@ -513,7 +567,7 @@ func test_a_shot_restored_draws_as_its_card() -> void:
 			at = i
 			break
 	check(at >= 0, "a pool shot draws as its card's shader")
-	var snapshot := Snapshot.take(played.areas(), played.world)
+	var snapshot := SnapshotSame.take(played.areas(), played.world)
 	played.free_all()
 	var restored := ContentFight.new(root, ContentFight.CARD, PoolCard)
 	_check_problems(&"pool", restored.restore(snapshot, at))
@@ -542,7 +596,7 @@ func test_a_restore_mid_possession_tells_the_seat_its_bodys_numbers() -> void:
 	var wizard: Actor = areas["actor 0"]
 	var enemy: Actor = areas["actor 2"]
 	var seat: PlayerController = wizard.home_controller as PlayerController
-	var snapshot := Snapshot.take(areas, played.world())
+	var snapshot := SnapshotSame.take(areas, played.world())
 	_check_problems(&"fight", snapshot.problems)
 	check(Possession.begin(wizard, enemy, 30.0) != null, "seat 0 possesses the enemy")
 	played.step()
@@ -572,7 +626,7 @@ func test_a_body_s_changed_stats_are_restored() -> void:
 	enemy.stats.resist[Stats.POSSESS] = 0.5
 	for i in BEFORE:
 		played.step()
-	var snapshot := Snapshot.take(played.areas(), played.world())
+	var snapshot := SnapshotSame.take(played.areas(), played.world())
 	var restored := SimScenes.new(root, &"fight")
 	_check_problems(&"stats", restored.restore(snapshot, played))
 	var again: Actor = restored.areas()["actor 2"]
@@ -619,7 +673,7 @@ func test_cards_moved_by_equip_and_a_swap_are_restored() -> void:
 	var cards: Array = _all_cards(inventory)
 	for i in 3:
 		played.step()
-	var snapshot := Snapshot.take(played.areas(), played.world())
+	var snapshot := SnapshotSame.take(played.areas(), played.world())
 	var restored := SimScenes.new(root, &"fight")
 	_check_problems(&"moved cards", restored.restore(snapshot, played))
 	var again: Inventory = _seat_zero(restored).inventory
@@ -677,7 +731,7 @@ func test_a_twelve_room_biome_costs_the_snapshot_its_map() -> void:
 	var hashes: Dictionary = SimHash.areas(areas, walk)
 	var laid: PackedByteArray = var_to_bytes([grid._wall_cells, grid._walk_cells, grid._bounds])
 	var started: int = Time.get_ticks_usec()
-	var snapshot := Snapshot.take(areas)
+	var snapshot := SnapshotSame.take(areas)
 	var take_ms: float = float(Time.get_ticks_usec() - started) / 1000.0
 	check_equal(snapshot.problems, PackedStringArray(), "taken without problems")
 	var held: int = BiomeMaps.state_bytes(areas) - empty

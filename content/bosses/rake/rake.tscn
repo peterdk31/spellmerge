@@ -72,6 +72,19 @@ swings = true
 points_round = Vector2(0, -4)
 jolt = 1.5
 
+[sub_resource type="Resource" id="Gesture_swirls"]
+script = ExtResource("gesture")
+cue = &"rake_swirls"
+back = 0.0
+strike = 30.0
+lift = -4.0
+bends = 22.0
+quiver = 0.4
+follows = 0.35
+swings = true
+points_round = Vector2(0, -4)
+jolt = 1.5
+
 [sub_resource type="Resource" id="Gesture_wakes"]
 script = ExtResource("gesture")
 cue = &"rake_wakes"
@@ -115,7 +128,7 @@ script = ExtResource("8_look")
 sprite = NodePath("../Sprite")
 manner = ExtResource("12_manner")
 steady = true
-gestures = Array[ExtResource("gesture")]([SubResource("Gesture_comb"), SubResource("Gesture_drags"), SubResource("Gesture_wakes")])
+gestures = Array[ExtResource("gesture")]([SubResource("Gesture_comb"), SubResource("Gesture_drags"), SubResource("Gesture_swirls"), SubResource("Gesture_wakes")])
 
 [node name="FurrowLook" type="Node2D" parent="." node_paths=PackedStringArray("tines")]
 script = ExtResource("furrows")

@@ -749,6 +749,29 @@ func test_a_staff_that_throws_clods_marks_its_shots() -> void:
 	check_equal(clod.damage, plain.damage, "and hurts as much")
 
 
+## The Shears' leaves: orbs with a flag of their own; an infused one is an orb.
+func test_a_staff_that_throws_leaves_marks_its_orbs() -> void:
+	_staff.throws_leaves = true
+	check(_compile("bolt").casts[0].group.spells[0].look & ProjectilesScript.LOOK_LEAF == 0, "no leaves without orbs")
+	_staff.throws_orbs = true
+	var leaf: CompiledSpell = _compile("bolt").casts[0].group.spells[0]
+	check(leaf.look == ProjectilesScript.LOOK_LEAF and leaf.tint == ProjectilesScript.LEAF_TINT, "a leaf, in the leaves' colour")
+	check(_compile("fire bolt").casts[0].group.spells[0].look & ProjectilesScript.LOOK_LEAF & ~ProjectilesScript.LOOK_ORB == 0, "fire's is an orb of fire")
+
+
+## The Fishing Rod's fish: a leaf's flag with a drip, and with a ripple too a coral one; an infused one is an orb.
+func test_a_staff_that_throws_fish_marks_its_orbs() -> void:
+	_staff.throws_fish = 1
+	check(_compile("bolt").casts[0].group.spells[0].look & ProjectilesScript.LOOK_LEAF == 0, "no fish without orbs")
+	_staff.throws_orbs = true
+	var fish: CompiledSpell = _compile("bolt").casts[0].group.spells[0]
+	check(fish.look == ProjectilesScript.LOOK_FISH and fish.tint == ProjectilesScript.FISH_TINT, "a silver one")
+	_staff.throws_fish = 2
+	fish = _compile("bolt").casts[0].group.spells[0]
+	check(fish.look == ProjectilesScript.LOOK_FISH_CORAL and fish.tint == ProjectilesScript.FISH_CORAL_TINT, "a coral one")
+	check(_compile("fire bolt").casts[0].group.spells[0].look & ProjectilesScript.LOOK_LEAF_FLAG == 0, "fire's is an orb of fire")
+
+
 ## What a pattern that goes on for long throws may spare its holder and the props (`Combat._apply_hit`).
 func test_a_staff_that_spares_its_own_marks_its_hits() -> void:
 	check(not _compile("bolt").casts[0].group.spells[0].hit.spares_own, "a staff's hits spare nobody")
@@ -771,6 +794,14 @@ func test_a_staff_that_snips_narrows_its_swings_and_warns_of_them() -> void:
 	var lane: float = Carriers.of(&"swing").lane_radius(snip)
 	check(absf(rad_to_deg(atan(lane / snip.ray_length)) * 2.0 - snip.arc) < 0.5, "its lane is as wide at its reach (%.0f px)" % lane)
 	check(not _compile("bolt").casts[0].group.spells[0].snips, "a bolt is a bolt")
+
+
+## A staff whose hits are its own wherever its holder stands (`StaffBase.own_harm`): each says so.
+func test_a_staff_of_its_own_harm_says_so_on_its_hits() -> void:
+	check(not _compile("bolt").casts[0].group.spells[0].hit.own_harm, "a staff's hits go by their caster's place")
+	_staff.own_harm = true
+	var hit: HitProfile = _compile("bolt").casts[0].group.spells[0].hit
+	check(hit.own_harm and hit.copy().own_harm, "one that does not says so, a copy of it too")
 
 
 ## A blade that cuts (the garden shears): its hits say so, and only its own.

@@ -50,8 +50,10 @@ extends RefCounted
 ## A problem (a member that cannot be saved, a reference to a node nothing names, a body missing)
 ## is named with its path and the fix, as the walker names them.
 ##
-## It runs in tests, tools, replays and later the netcode, never in a normal build's tick. The
-## bytes a join sends are the netcode's (a strict decoder; scripts and content checked by path).
+## **Its cost:** one pause of the game that is copied, so the copy is made natively where the module is (`Taker`).
+##
+## It runs in tests, tools, replays and later the netcode, never in a normal build's tick. As bytes for
+## another machine it is `StateWriter`'s and `StateReader`'s.
 
 const ActorsScript := preload("res://core/actors/actors.gd")
 
@@ -146,6 +148,10 @@ class Body:
 	var added: Array = []
 
 
+## Whether every copy is made in GDScript, for the tests that compare the native one with it. (Not `reference`, as
+## the walk's: a script has a method of that name, and `Snapshot.reference` is read as it.)
+static var by_gdscript: bool = false
+
 ## Each area's state by name, in the order taken (an `Obj`).
 var areas: Dictionary[String, Variant] = {}
 ## How to make each body again, in the order taken.
@@ -155,12 +161,18 @@ var problems: PackedStringArray = PackedStringArray()
 
 
 ## The state of `areas` (name to object: `Tick.state_areas()`, or a test world's). `world` is the
-## node the bodies' parents are named under (the tree's root in the game).
-static func take(of_areas: Dictionary, world: Node = null) -> Snapshot:
+## node the bodies' parents are named under (the tree's root in the game); `ahead` holds what was made ready in the
+## ticks before (`SnapshotAhead`), which makes it quicker and nothing else.
+static func take(of_areas: Dictionary, world: Node = null, ahead: SnapshotAhead = null) -> Snapshot:
 	assert(not SimDoors.watched or SimDoors.called(&"Snapshot.take"))
 	var snapshot := Snapshot.new()
-	var taker := Taker.new(snapshot, of_areas, world)
-	taker.take_all()
+	Taker.new(snapshot, of_areas, world).take_all(ahead)
+	if not snapshot.problems.is_empty():
+		# Something cannot be saved: taken once more, with the path of each.
+		snapshot = Snapshot.new()
+		var naming := Taker.new(snapshot, of_areas, world)
+		naming.with_paths = true
+		naming.take_all()
 	return snapshot
 
 
@@ -206,6 +218,14 @@ static func _problem(into: PackedStringArray, path: String, what: String, fix: S
 ## Takes a snapshot: walks each area once, by the walker's plan.
 class Taker:
 	extends RefCounted
+	## Whether a problem is named by its whole path. Off for the first take: making them cost more than the copy.
+	var with_paths: bool = false
+	## What the native copy is told an object of a script is (`_kernel_for`): FROZEN, kept as itself; OWNED, a node
+	## with no place of its own (a component), walked where its holder owns it.
+	const FROZEN: int = 1
+	const OWNED: int = 2
+	## Script to what the native copy was told of it, 0 for nothing (one kernel for the whole game).
+	static var _kinds: Dictionary[Script, int] = {}
 	var _snapshot: Snapshot
 	var _areas: Dictionary
 	var _world: Node
@@ -231,13 +251,18 @@ class Taker:
 				if node != null:
 					_ids[node.get_instance_id()] = open[i]
 
-	func take_all() -> void:
+	func take_all(ahead: SnapshotAhead = null) -> void:
 		for name: Variant in _areas:
 			var area: Object = _areas[name]
 			if area == null or not is_instance_valid(area):
 				continue
+			var made: SnapshotAhead.Ready = ahead.take(String(name), area as Node, _numbers) if ahead != null and area is Node else null
+			if made != null:
+				_snapshot.bodies.append(made.body)
+				_snapshot.areas[String(name)] = made.record
+				continue
 			if Snapshot.is_body(area, _table):
-				_body(String(name), area as Node)
+				_snapshot.bodies.append(body_of(String(name), area as Node))
 			_snapshot.areas[String(name)] = _object(String(name), area, null, true)
 		for link in _object_refs:
 			if _numbers.has(link.instance):
@@ -246,7 +271,7 @@ class Taker:
 				Snapshot._problem(_snapshot.problems, "a reference", "points at an object of a script the snapshot holds nowhere", "keep that object in a state member, or add the reference to DERIVED")
 
 	## How to make the body `node` (the area `area`) again.
-	func _body(area: String, node: Node) -> void:
+	func body_of(area: String, node: Node) -> Body:
 		var body := Body.new()
 		body.area = area
 		body.id = int(node.get(&"id"))
@@ -264,7 +289,25 @@ class Taker:
 			body.parent = _world.get_path_to(parent)
 		for added: Node in StateWalk.added_in_play(node):
 			body.added.append([node.get_path_to(added.get_parent()), added.name, added.get_script()])
-		_snapshot.bodies.append(body)
+		return body
+
+	## From here on, what it takes is numbered as if nothing was taken before (`SnapshotAhead`).
+	func alone() -> void:
+		_numbers.clear()
+		_object_refs.clear()
+		_snapshot.problems.clear()
+
+	## Whether what was taken since `alone` is whole and names no object outside it.
+	func is_alone() -> bool:
+		return _snapshot.problems.is_empty() and _object_refs.is_empty()
+
+	## The number of each object taken, in their order.
+	func numbers() -> Dictionary[int, int]:
+		return _numbers
+
+	## The record of one area.
+	func area(name: String, object: Object) -> Variant:
+		return _object(name, object, null, true)
 
 	## A value of a state member of `holder`.
 	func _value(path: String, value: Variant, holder: Object) -> Variant:
@@ -278,13 +321,20 @@ class Taker:
 					# A typed array of plain values: copied whole.
 					return items.duplicate(true)
 				var list := _list_of(items)
+				var into: Array = list.items
+				# Empty slots (most of a carrier's rows) are null in the copy as it is made.
+				into.resize(items.size())
+				if _all_empty(items):
+					return list
 				for i in items.size():
-					list.items.append(_value("%s[%d]" % [path, i], items[i], holder))
+					var item: Variant = items[i]
+					if item != null:
+						into[i] = _value("%s[%d]" % [path, i] if with_paths else path, item, holder)
 				return list
 			TYPE_DICTIONARY:
 				var table := _table_of(value as Dictionary)
 				for key: Variant in table.keys:
-					table.values.append(_value("%s[%s]" % [path, str(key)], (value as Dictionary)[key], holder))
+					table.values.append(_value("%s[%s]" % [path, str(key)] if with_paths else path, (value as Dictionary)[key], holder))
 				return table
 			TYPE_CALLABLE, TYPE_SIGNAL, TYPE_RID:
 				Snapshot._problem(_snapshot.problems, path, "holds a %s" % type_string(typeof(value)), "add it to DERIVED, it is set up again, not saved")
@@ -312,13 +362,19 @@ class Taker:
 			TYPE_ARRAY:
 				var items: Array = value
 				var list := _list_of(items)
+				var into: Array = list.items
+				into.resize(items.size())
+				if _all_empty(items):
+					return list
 				for i in items.size():
-					list.items.append(_ref("%s[%d]" % [path, i], items[i]))
+					var item: Variant = items[i]
+					if item != null:
+						into[i] = _ref("%s[%d]" % [path, i] if with_paths else path, item)
 				return list
 			TYPE_DICTIONARY:
 				var table := _table_of(value as Dictionary)
 				for key: Variant in table.keys:
-					table.values.append(_ref("%s[%s]" % [path, str(key)], (value as Dictionary)[key]))
+					table.values.append(_ref("%s[%s]" % [path, str(key)] if with_paths else path, (value as Dictionary)[key]))
 				return table
 		return _value(path, value, null)
 
@@ -359,11 +415,14 @@ class Taker:
 			Snapshot._problem(_snapshot.problems, path, "holds a %s" % object.get_class(), "add it to DERIVED (or VIEW if only the drawing reads it)")
 			return null
 		if node == null and StateWalk.is_frozen(script):
+			_kernel_for(object, script, FROZEN)
 			var keep := Keep.new()
 			keep.object = object
 			return keep
 		var number: int = _numbers.size()
 		_numbers[id] = number
+		# Told before it may be idle: most of a carrier's rows are, and the native copy makes the next ones itself.
+		var kernel: Object = _kernel_for(object, script, OWNED if node != null and not root and not node is Node2D else 0)
 		if StateWalk.says_idle(script) and bool(object.call(&"idle")):
 			var idle := Idle.new()
 			idle.of = script
@@ -378,29 +437,55 @@ class Taker:
 				record.path = (holder as Node).get_path_to(node)
 			if node is Node2D:
 				record.position = StateWalk.position_of(node as Node2D, script)
+		_members_into(record.values, path, object, script, kernel)
+		if root and StateWalk.is_body(object):
+			for added: Node in StateWalk.added_in_play(node):
+				if not _numbers.has(added.get_instance_id()):
+					record.added.append(_object("%s/%s" % [path, node.get_path_to(added)] if with_paths else path, added, node))
+		return record
+
+	## The native copy, told of `object`'s script and what it is (`kind`), or null where this copy is GDScript's.
+	func _kernel_for(object: Object, script: Script, kind: int) -> Object:
+		if with_paths or Snapshot.by_gdscript:
+			return null
+		var kernel: Object = StateWalk.kernel_for(object, script)
+		if kernel != null and _kinds.get(script, -1) < kind:
+			if _kinds.is_empty():
+				kernel.call(&"state_forms", Obj, List, Table, Idle, Seen, Keep)
+			_kinds[script] = kind
+			kernel.call(&"state_kind", script, kind)
+		return kernel
+
+	## The state members of `object` (of `script`), each as the snapshot keeps it, into `values`. Natively with
+	## `kernel` (`StateCopier`, native/src/state_copy.cpp: change one and you change the other), which hands back
+	## what is not plain data.
+	func _members_into(values: Array, path: String, object: Object, script: Script, kernel: Object) -> void:
+		if kernel != null and kernel.call(&"state_copy", self, object, script, values, _numbers):
+			return
 		var plan: Array = StateWalk.plan(script)
 		var names: Array = plan[0]
 		var how: PackedByteArray = plan[1]
 		for i in names.size():
 			var name: StringName = names[i]
 			var member: Variant = object.get(name)
-			var at: String = "%s.%s" % [path, name]
+			var at: String = "%s.%s" % [path, name] if with_paths else path
 			match how[i]:
 				StateWalk.REF:
-					record.values.append(_ref(at, member))
+					values.append(_ref(at, member))
 				StateWalk.SPARE:
 					var spares := _list_of(member as Array)
 					spares.spares = (member as Array).size()
-					record.values.append(spares)
+					values.append(spares)
 				StateWalk.PLAIN, StateWalk.PACKED:
-					record.values.append(_copy(member))
+					values.append(_copy(member))
 				_:
-					record.values.append(_value(at, member, object))
-		if root and StateWalk.is_body(object):
-			for added: Node in StateWalk.added_in_play(node):
-				if not _numbers.has(added.get_instance_id()):
-					record.added.append(_object("%s/%s" % [path, node.get_path_to(added)], added, node))
-		return record
+					values.append(_value(at, member, object))
+
+	## Whether `items` holds nothing but empty slots (a typed array of values has none).
+	static func _all_empty(items: Array) -> bool:
+		if items.is_typed() and items.get_typed_builtin() != TYPE_OBJECT:
+			return items.is_empty()
+		return items.count(null) == items.size()
 
 	## A value as the snapshot keeps it: a packed array in a buffer of its own.
 	static func _copy(value: Variant) -> Variant:
@@ -677,6 +762,9 @@ class Restorer:
 					return null
 			elif _reusable(now, record.of):
 				target = now
+			elif not StateForm.may_make(record.of):
+				Snapshot._problem(problems, record.of.resource_path, "takes arguments and is not there in the world", "make the world of the same kind before restoring")
+				return null
 			else:
 				target = record.of.new()
 			_write(record, target)
@@ -727,10 +815,22 @@ class Restorer:
 			Snapshot._problem(problems, "actor %d/%s" % [ref.id, ref.path], "is pointed at but is not in the restored world", "add nodes in play under the body (Snapshot's bodies)")
 		return at
 
-	static func _set_at(container: Variant, key: Variant, value: Variant) -> void:
+	func _set_at(container: Variant, key: Variant, value: Variant) -> void:
+		if not container is Object and not _may_hold(container, value):
+			Snapshot._problem(problems, str(value), "is pointed at by a list or a table of another type", "point at what the list is declared to hold")
+			return
 		if container is Object:
 			(container as Object).set(key, value)
 		elif typeof(container) == TYPE_ARRAY:
 			(container as Array)[key] = value
 		elif typeof(container) == TYPE_DICTIONARY:
 			(container as Dictionary)[key] = value
+
+	## Whether a typed list, or a table of typed values, takes the object `value`.
+	static func _may_hold(container: Variant, value: Variant) -> bool:
+		var is_list: bool = typeof(container) == TYPE_ARRAY
+		var native: StringName = container.get_typed_class_name() if is_list else container.get_typed_value_class_name()
+		var of: Variant = container.get_typed_script() if is_list else container.get_typed_value_script()
+		if value == null or native == &"":
+			return true
+		return is_instance_of(value, of) if of != null else (value as Object).is_class(native)

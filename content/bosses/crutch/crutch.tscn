@@ -1,4 +1,4 @@
-[gd_scene load_steps=42 format=3]
+[gd_scene load_steps=43 format=3]
 
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="look"]
 [ext_resource type="Script" path="res://core/base/face_art.gd" id="face_art"]
 [ext_resource type="Resource" path="res://content/enemies/manners/heavy.tres" id="manner"]
+[ext_resource type="Script" path="res://gameplay/actor/strike_rings.gd" id="strike_rings"]
 [ext_resource type="Texture2D" path="res://content/bosses/crutch/frame@2x.png" id="art_frame"]
 [ext_resource type="Texture2D" path="res://content/bosses/crutch/tail@2x.png" id="art_tail"]
 [ext_resource type="Texture2D" path="res://content/bosses/crutch/tuft@2x.png" id="art_tuft"]
@@ -84,25 +85,6 @@ strike_cue = &"crutch_stamp"
 blow = 0.14
 jolt = 2.5
 
-[sub_resource type="Resource" id="Gesture_crutch_kick"]
-script = ExtResource("body_gesture")
-cue = &"crutch_kick"
-back = -30.0
-strike = -64.0
-draw = 12.0
-thrust = 20.0
-lift = 5.0
-quiver = 0.6
-gathers = 0.14
-slams = -0.08
-follows = 0.45
-strike_cue = &"crutch_kicks"
-strikes_at = 40.0
-blow = 0.13
-jolt = 2.0
-foot_first = true
-points_round = Vector2(0, -38)
-
 [sub_resource type="Resource" id="Gesture_crutch_swing"]
 script = ExtResource("body_gesture")
 cue = &"crutch_swing"
@@ -133,6 +115,53 @@ gathers = 0.2
 slams = -0.2
 lift = 0.0
 follows = 0.5
+
+[sub_resource type="Resource" id="Gesture_crutch_vault"]
+script = ExtResource("body_gesture")
+cue = &"crutch_vault"
+back = -14.0
+strike = 30.0
+draw = 10.0
+thrust = 16.0
+quiver = 1.2
+gathers = 0.34
+slams = -0.24
+holds = 0.14
+follows = 0.45
+strike_cue = &"crutch_springs"
+jolt = 1.5
+
+[sub_resource type="Resource" id="Gesture_crutch_stomp"]
+script = ExtResource("body_gesture")
+cue = &"crutch_stomp"
+back = 6.0
+strike = 10.0
+lift = 26.0
+quiver = 0.8
+gathers = -0.14
+slams = 0.34
+holds = 0.16
+blow = 0.12
+jolt = 3.5
+follows = 0.45
+strike_cue = &"crutch_stamp"
+gusts = 150.0
+
+[sub_resource type="Resource" id="Gesture_crutch_binds_ice"]
+script = ExtResource("body_gesture")
+cue = &"crutch_binds_ice"
+strike = 0.0
+lift = 20.0
+twirls = 1.0
+twirl_at = 38.0
+twirl_in = Vector2(0.05, 0.8)
+gathers = -0.08
+slams = 0.32
+blow = 0.12
+jolt = 3.0
+follows = 0.45
+strike_cue = &"crutch_frosts"
+gusts = 130.0
 
 [sub_resource type="Resource" id="Act_opening"]
 script = ExtResource("body_gesture")
@@ -235,10 +264,15 @@ script = ExtResource("look")
 sprite = NodePath("../Sprite")
 manner = ExtResource("manner")
 steady = true
-gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_crutch_shove"), SubResource("Gesture_crutch_sweep"), SubResource("Gesture_crutch_hobble"), SubResource("Gesture_crutch_kick"), SubResource("Gesture_crutch_swing"), SubResource("Gesture_crutch_binds")])
+gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_crutch_shove"), SubResource("Gesture_crutch_sweep"), SubResource("Gesture_crutch_hobble"), SubResource("Gesture_crutch_swing"), SubResource("Gesture_crutch_binds"), SubResource("Gesture_crutch_vault"), SubResource("Gesture_crutch_stomp"), SubResource("Gesture_crutch_binds_ice")])
 acts = SubResource("Acts")
 hurt_cue = &"crutch_stuffing"
 hurt_from = NodePath("../Sprite/Frame/Pad")
+
+[node name="StrikeRings" type="Node2D" parent="."]
+script = ExtResource("strike_rings")
+ramp_base = Color(0.878, 0.349, 0.184, 1)
+ramp_light = Color(1, 0.635, 0.235, 1)
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1

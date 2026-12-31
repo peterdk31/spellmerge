@@ -161,6 +161,7 @@ const LootLooksScript := preload("res://gameplay/feel/loot_looks.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const FramesScript := preload("res://core/sim/frames.gd")
 const DamageNumberDrawerScript := preload("res://gameplay/feel/damage_number_drawer.gd")
+const RisingWordsScript := preload("res://gameplay/feel/rising_words.gd")
 const TeammateMarkersScript := preload("res://gameplay/feel/teammate_markers.gd")
 const SplitScreenScript := preload("res://gameplay/feel/split_screen.gd")
 const EffectsAutoScript := preload("res://gameplay/feel/effects_auto.gd")
@@ -168,8 +169,6 @@ const SplitBudgetScript := preload("res://gameplay/feel/split_budget.gd")
 const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
 const ScreenViewsScript := preload("res://core/display/screen_views.gd")
 const SeatSpotsScript := preload("res://core/display/seat_spots.gd")
-const AltarCodeScript := preload("res://gameplay/feel/altar_code.gd")
-const AltarSeatsScript := preload("res://gameplay/feel/altar_seats.gd")
 const GatherDoorLooksScript := preload("res://gameplay/feel/gather_door_looks.gd")
 const ChamberDoorLooksScript := preload("res://gameplay/feel/chamber_door_looks.gd")
 const ChamberDoorSignsScript := preload("res://gameplay/feel/chamber_door_signs.gd")
@@ -214,7 +213,7 @@ const PartyMapViewScript := preload("res://gameplay/feel/party_map_view.gd")
 const GateMarksScript := preload("res://gameplay/feel/gate_marks.gd")
 const HomeMarkScript := preload("res://gameplay/feel/home_mark.gd")
 const GateWorldMarksScript := preload("res://gameplay/feel/gate_world_marks.gd")
-const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
+const KindIconScript := preload("res://gameplay/feel/kind_icon.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const GroundItemsScript := preload("res://gameplay/feel/ground_items.gd")
 const CoinsScript := preload("res://gameplay/feel/coins.gd")
@@ -313,20 +312,14 @@ const BEAM_FADE_FLOOR: float = -24.0
 ## 2026-10-31: no limit on interactions), and the room doubles when a crowd needs more, up to the
 ## largest crowd seen, and is kept.
 const REACT_START: int = 64
-## Reaction names (labels) rising at once.
-const REACTION_SLOTS: int = 4
 ## Characters that show a status at once (a flash that follows each), and how often the
 ## statuses are read in seconds.
 const STATUS_SLOTS: int = 16
 const STATUS_POLL: float = 0.1
-## How far a reaction's name rises while it shows, in pixels.
-const REACTION_RISE: float = 10.0
-## A reaction's name is not shown again while the first still rises within `REACTION_LABEL_NEAR`
-## pixels; its sound and shake come at most every `CueBase.REACTION_REPEAT` seconds (the game's
-## hit-stop counts the same).
-## How long a reaction's name rises, in seconds.
+## How long a reaction's name rises, in seconds. It is not shown again while the first still rises near
+## (`RisingWords.NEAR`); its sound and shake come at most every `CueBase.REACTION_REPEAT` seconds (the
+## game's hit-stop counts the same).
 const REACTION_NAME_SECONDS: float = 0.75
-const REACTION_LABEL_NEAR: float = 40.0
 ## The damage a hit spray is sized for (the fire bolt's); more is a bigger spray, less a smaller one.
 const SPRAY_REF_DAMAGE: int = 5
 const SPRAY_MIN_SIZE: float = 0.7
@@ -829,10 +822,6 @@ var _layout_views: ScreenViewsScript = ScreenViewsScript.new()
 ## the root viewport while Feel is in the tree, written every frame by `FeelView._write_seat_spots`).
 var _seat_spots: SeatSpotsScript = SeatSpotsScript.new()
 var _marker_layer: CanvasLayer = null
-## The open room's code over the hub's altar (`altar_code.gd`).
-var _altar_code: AltarCodeScript = null
-## The seats' lamps on the hub's altar (`altar_seats.gd`, hub awakening HA6).
-var _altar_seats: AltarSeatsScript = null
 ## A biome's gather doors, its gate and the portal home (connected biomes CB7, `gather_door_looks.gd`).
 var _gather_doors: GatherDoorLooksScript = null
 ## A chamber run's doors, and the sign of each on every view (CH3, `chamber_door_looks.gd`,
@@ -991,13 +980,8 @@ var _shown_beam_look: PackedInt32Array = PackedInt32Array()
 var _shown_beam_tint: PackedColorArray = PackedColorArray()
 var _shown_beam_tag: PackedInt64Array = PackedInt64Array()
 var _next_shown_beam: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
-## Reaction names: one label per reaction flash slot, with where it starts and seconds left.
-var _labels: Array[Label] = []
-var _label_left: PackedFloat32Array = PackedFloat32Array()
-## The seconds a label was given (0: a reaction name's own REACTION_NAME_SECONDS).
-var _label_total: PackedFloat32Array = PackedFloat32Array()
-var _label_start: PackedVector2Array = PackedVector2Array()
-var _next_reaction: int = 0
+## The reactions' names and the notes over the downed, rising (rising_words.gd).
+var _words: RisingWordsScript = null
 ## Statuses shown, per character (parallel arrays): its instance id, the effect slot that
 ## shows it (-1 for none), real seconds shown, the status it shows and when to read the
 ## statuses next.
@@ -1143,8 +1127,6 @@ var _table_floor: PackedByteArray = PackedByteArray()
 ## `set_effect_slots`). Read only.
 var effect_slots: int = EffectSlots.DEFAULT
 var _reaction_heard: Dictionary = {}
-## The reaction id each name label shows.
-var _label_id: Array[StringName] = []
 ## Where, along which way and in whom the latest shot on a character struck, from
 ## `projectile_impact` (sent just before the damage), so the damage can aim its spray.
 var _impact_target: int = 0
@@ -1551,14 +1533,6 @@ func _ready() -> void:
 	_markers = TeammateMarkersScript.new()
 	_markers.name = "TeammateMarkers"
 	marker_layer.add_child(_markers)
-	_altar_code = AltarCodeScript.new()
-	_altar_code.name = "AltarCode"
-	add_child(_altar_code)
-	_altar_code.bind(events)
-	_altar_seats = AltarSeatsScript.new()
-	_altar_seats.name = "AltarSeats"
-	add_child(_altar_seats)
-	_altar_seats.bind(events)
 	_gather_doors = GatherDoorLooksScript.new()
 	_gather_doors.name = "GatherDoors"
 	add_child(_gather_doors)
@@ -1822,21 +1796,9 @@ func _ready() -> void:
 	_shown_beam_look.resize(SHOWN_BEAM_SLOTS)
 	_shown_beam_tint.resize(SHOWN_BEAM_SLOTS)
 	_shown_beam_tag.resize(SHOWN_BEAM_SLOTS)
-	for i in REACTION_SLOTS:
-		var label := Label.new()
-		label.top_level = true
-		label.visible = false
-		label.z_index = 22
-		label.add_theme_font_size_override("font_size", 8)
-		label.add_theme_color_override("font_outline_color", Color.BLACK)
-		label.add_theme_constant_override("outline_size", 3)
-		label.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		add_child(label)
-		_labels.append(label)
-		_label_id.append(&"")
-	_label_left.resize(REACTION_SLOTS)
-	_label_total.resize(REACTION_SLOTS)
-	_label_start.resize(REACTION_SLOTS)
+	_words = RisingWordsScript.new()
+	_words.name = "RisingWords"
+	add_child(_words)
 	if events == null:
 		push_warning("Feel: the Events autoload is missing, so there is no juice.")
 		return
@@ -2030,6 +1992,8 @@ func step(real_delta: float) -> void:
 		split_screen.camera.one = party_camera.staged.has_area()
 		split_screen.camera.followed = party_camera.followed
 		split_screen.step(real_delta, _actor_table(), seats_here, world_camera)
+		if _world_settle.may_rehearse() and split_screen.rehearse():
+			_world_settle.rehearsed()
 		_spectacle.set_void_blank(split_screen.void_rect(), split_screen.void_view())
 		_job_view._tell_hud_corners()
 		_spectacle.set_split(split_screen.views(), split_screen.mote_share(), split_screen.light_downscale())
@@ -2214,7 +2178,7 @@ func step(real_delta: float) -> void:
 	_spectacle.step(_clock, _actor_table())
 	shade_field.step(real_delta, _lit_shades, _actor_view(), _near_bodies, _spectacle.view_boxes(), _spectacle.glow.bodies if _spectacle.glow != null else null, _spectacle.shadows, _spectacle.quality.shade_bodies, _spectacle.jobs)
 	_profile_mark(4)
-	_dark_halls.step(real_delta, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _actor_view(), _spectacle.light != null, _spectacle.blockers if _spectacle.shadows != null else null)
+	_dark_halls.step(real_delta, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _actor_view(), _spectacle.light != null, _spectacle.blockers if _spectacle.shadows != null else null, _near_bodies)
 	if _lanes != null:
 		_lanes.spells = spells
 		_lanes.step(real_delta)
@@ -2230,7 +2194,7 @@ func step(real_delta: float) -> void:
 	if _ambience != null:
 		_ambience.step(real_delta, focus)
 	_profile_mark(5)
-	_job_statuses._step_labels(real_delta)
+	_words.step(real_delta)
 	if _ending != null:
 		# Before the remnants' own step: what it takes of them is not stepped there again.
 		_ending.step(real_delta, _actor_table(), party_camera.visible_rect())
@@ -2317,7 +2281,7 @@ func live_statuses() -> int:
 
 ## Reaction names showing right now (for tests).
 func live_labels() -> int:
-	return _job_statuses.live_labels()
+	return _words.live()
 
 
 ## Play the cue `id` (a `CueBase`, `content/cues/<id>.tres`; `cue_shown` calls this) at `at`, set
@@ -2724,22 +2688,13 @@ func gate_world_marks() -> GateWorldMarksScript:
 ## True when room `room`'s way is hidden behind its rock: its kind is entered by a secret (a secret
 ## room, a lair; `LockDoors.RULE_SECRET`), not a treasure room's rock in its own mouth.
 func _way_hidden(room: int) -> bool:
-	return KindSymbolScript.hidden_until_opened(_hearing.kind_of(room))
+	return KindIconScript.hidden_until_opened(_hearing.kind_of(room))
 
 
 ## True when room `room` is a secret not found yet (its kind hidden until opened, not opened): its
 ## rock shows no need mark (the owner, 2026-12-10: secrets stay secret).
 func _secret_unfound(room: int) -> bool:
-	return KindSymbolScript.hidden_until_opened(_hearing.kind_of(room)) and not _hearing.is_opened(room)
-
-
-## The room's code over the altar (for tests).
-func altar_code() -> AltarCodeScript:
-	return _altar_code
-
-
-func altar_seats() -> AltarSeatsScript:
-	return _altar_seats
+	return KindIconScript.hidden_until_opened(_hearing.kind_of(room)) and not _hearing.is_opened(room)
 
 
 ## The health bars over wizards whose seat is away (for tests).

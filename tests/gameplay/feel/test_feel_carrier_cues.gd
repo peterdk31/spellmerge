@@ -291,3 +291,14 @@ func test_a_ball_of_smoke_breaks_as_smoke() -> void:
 	feel.step(0.01)
 	check(posmod(feel.motes().next_row() - before, feel.motes().cap()) > plain, "it throws up its own motes")
 	check(registry.get_resource(&"cues", &"smoke_breaks") != null, "by its own cue")
+
+
+## A clod with fire in it is a candle's flame, and goes out as one; with void in it too it is smoke.
+func test_a_candles_flame_breaks_as_a_flame() -> void:
+	var manager := FeelScript.ProjectileManagerScript
+	var fire: int = manager.LOOK_CLOD | 1 << (manager.LOOK_EMBERS - 1)
+	check(manager.is_flame(fire), "a clod's look and fire's")
+	check(not manager.is_flame(manager.LOOK_CLOD) and not manager.is_flame(fire & ~manager.LOOK_CLOD), "neither alone")
+	check(not manager.is_flame(fire | FeelScript.SmokeRingsScript.SMOKE), "smoke puts it out")
+	check_equal(FeelCues._clod_cue(fire), &"flame_breaks", "by its own cue")
+	check(registry.get_resource(&"cues", &"flame_breaks") != null, "which there is")

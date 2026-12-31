@@ -131,6 +131,11 @@ var _local: Array[LocalInput] = []
 var _sources: Array[FrameSource] = [null, null, null, null]
 ## Per seat: the commands sent since the last tick's start, each `[name, args...]`.
 var _pending: Array[Array] = [[], [], [], []]
+## The seats whose devices move as the next tick starts (`seat_move_requested`): from x to y.
+var _moves: Array[Vector2i] = []
+## Moves the player of one seat to another where another machine plays either (`seat_mover`: from, to), or
+## invalid: nobody moves. Whoever fills those seats' frames knows whose they are (net/'s host).
+var seat_mover: Callable = Callable()
 ## The replay being recorded or played, or null.
 var _tape: ReplayTape = null
 ## While a replay plays: the seats whose virtual device it added (a bit each), to give back.
@@ -144,6 +149,8 @@ var _carried: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## A run's start the game asked for (`restart`), sent at the next step's start: the start and
 ## the seat it is for (empty: none).
 var _restart: Array = []
+## The seats joined as the last tick recorded was built (a bit each), for the ticks that hold it on.
+var _seats_held: int = 0
 ## Says what a run that starts now takes along (`set_party_source`: returns a PartyLoadout), or invalid:
 ## nothing.
 var _party_source: Callable = Callable()
@@ -156,6 +163,8 @@ var _unlocks_source: Callable = Callable()
 ## Says what meta progression the save holds now (`set_meta_source`: returns a RunMeta), or invalid:
 ## `RunMeta.everything()`.
 var _meta_source: Callable = Callable()
+## The saved run chosen to go on (`run_checkpoint_chosen`), until its start takes it; null: none.
+var _checkpoint: RunCheckpoint = null
 ## The meta the hub's owner holds now (`hold_meta`), which the next run takes first; null: none held.
 var _held_meta: RunMeta = null
 ## The random seed dealt already for the run that starts next (`seed_ahead`); -1: none.
@@ -197,6 +206,8 @@ func _ready() -> void:
 	events.hit_stop_changed.connect(_on_machine_hit_stop)
 	events.sim_rate_changed.connect(_on_machine_sim_rate)
 	events.main_menu_requested.connect(_on_main_menu_requested)
+	events.run_checkpoint_chosen.connect(_on_run_checkpoint_chosen)
+	events.seat_move_requested.connect(_on_seat_move_requested)
 
 
 func _exit_tree() -> void:
@@ -224,6 +235,23 @@ func source_of(seat: int) -> FrameSource:
 func set_aim_pivot(seat: int, pivot: Callable) -> void:
 	if seat >= 0 and seat < SEATS:
 		_pivots[seat] = pivot
+
+
+## The saved run that the start under way (`Replay.CONTINUES`) goes on from: the replay's on the deck (its
+## header), else the one chosen, given once. Null: none.
+func take_run_checkpoint() -> RunCheckpoint:
+	var chosen: RunCheckpoint = _checkpoint
+	_checkpoint = null
+	if _tape == null:
+		return chosen
+	if _tape.replay.checkpoint_bytes.is_empty():
+		return null
+	var read := RunCheckpoint.new()
+	return read if read.decode(_tape.replay.checkpoint_bytes) == "" else null
+
+
+func _on_run_checkpoint_chosen(checkpoint: RunCheckpoint) -> void:
+	_checkpoint = checkpoint
 
 
 ## The seed of the run that starts next (the Tick's `begin_run`): the replay's on the deck, else
@@ -393,15 +421,51 @@ func tick(delta: float) -> void:
 	if is_playing():
 		_read_replay(delta)
 	else:
+		_move_seats()
 		_build(delta)
 		if _tape != null:
 			_tape.record_tick(_frames, _recorded_seats())
+			_seats_held = _device_seats()
 		_apply()
 	for seat in SEATS:
 		if _carried[seat] != 0:
 			_frames[seat].pressed_bits |= _carried[seat]
 			_carried[seat] = 0
 	_mask_held_through()
+
+
+## Whether a late frame's further ticks may hold on the frames of its first (`repeat_tick`): not while a
+## replay plays (its frames say all), a run waits to begin, the frames are ticked by hand, or a seat's source
+## is asked at each tick (`FrameSource.repeats`). The main thread's, between ticks.
+func may_repeat() -> bool:
+	if not auto_tick or is_playing() or not _restart.is_empty():
+		return false
+	for source: FrameSource in _sources:
+		if source != null and not source.repeats():
+			return false
+	return true
+
+
+## Whether the frames as they stand are the ones to hold on: not while a staff button is held through a stop
+## (`_mask_held_through` took it out of them).
+func may_go_on() -> bool:
+	return Sim.found(self).held_through.count(0) == SEATS
+
+
+## A further tick of a late frame (the Tick's row, on the tick's thread): the devices were last read as the
+## frame began, so each seat's frame is the tick's before, held on: its walk, aim and held buttons, no press
+## (it was the first tick's) and no command. A press or a command since is the next `tick`'s. Recorded as any
+## tick, so a replay plays it as it was.
+func repeat_tick(delta: float) -> void:
+	ticks += 1
+	for seat in SEATS:
+		var frame: InputFrame = _frames[seat]
+		frame.pressed_bits = 0
+		if not frame.commands.is_empty():
+			frame.commands.clear()
+		_local[seat].held_on(delta)
+	if _tape != null:
+		_tape.record_tick(_frames, _seats_held)
 
 
 ## A physics step starts (the Tick, before any of its ticks; `delta` is a step's length): returns
@@ -441,6 +505,7 @@ func begin_step(delta: float) -> int:
 ## commands still waiting are kept: the pause menu's own closing is one, and the game must not stay
 ## stopped under the menu.
 func _on_main_menu_requested(_player: int) -> void:
+	_checkpoint = null
 	# Before the owed tick's close, nothing of the run may stop (`after_tick`'s listeners read it).
 	_settle()
 	_restart = []
@@ -544,6 +609,9 @@ func record(start: StringName, starter: int, run_seed: int = 0) -> Replay:
 		push_error("Frames: the save's meta does not fit a replay's header (%s), so the recording plays by none." % problem)
 		replay.write_meta(RunMeta.new(), PackedStringArray())
 	_held_meta = null
+	if start == Replay.CONTINUES and _checkpoint != null:
+		replay.checkpoint_bytes = _checkpoint.encode()
+	_checkpoint = null
 	_tape = ReplayTape.recording(replay)
 	_carried.fill(0)
 	_send_start(start, starter)
@@ -573,6 +641,8 @@ func recorded() -> Replay:
 ## `user://replays/<name>.replay` (`Replay.save`: `name` of letters, digits and `_`). ERR_UNAVAILABLE
 ## with no run on the deck.
 func save_run(name: String) -> Error:
+	# The steps beside the frame may add a tick to it (`repeat_tick`).
+	_settle()
 	if _tape == null:
 		return ERR_UNAVAILABLE
 	return _tape.replay.save(name)
@@ -673,6 +743,7 @@ func _play(tape: ReplayTape) -> bool:
 	for seat in SEATS:
 		if kept & (1 << seat) == 0:
 			_pending[seat].clear()
+	_moves.clear()
 	_seat_changes(seated_before, tape.seated)
 	_send_start(replay.start, replay.starter)
 	return true
@@ -908,6 +979,42 @@ func _on_device_left(player: int, _device: int) -> void:
 		events.seat_left.emit(player)
 
 
+## A player picked the wizard of another seat (`seat_move_requested`, sent as a tick's commands apply): its device
+## moves as the next tick starts, before its frames, so the seats' LEAVE and JOIN are that tick's and a replay
+## seats them at the same one. A seat another machine plays is moved by whoever seated it (`seat_mover`); never a
+## bot's, nor while a recording plays (its frames say who sits where).
+func _on_seat_move_requested(from: int, to: int) -> void:
+	if not is_playing() and from >= 0 and from < SEATS and (_sources[from] == null or _is_remote(from)):
+		_moves.append(Vector2i(from, to))
+
+
+func _is_remote(seat: int) -> bool:
+	var source: FrameSource = source_of(seat)
+	return source != null and source.is_remote()
+
+
+func _move_seats() -> void:
+	if _moves.is_empty():
+		return
+	for move: Vector2i in _moves:
+		if _is_remote(move.x) or _is_remote(move.y):
+			if seat_mover.is_valid():
+				seat_mover.call(move.x, move.y)
+		elif input != null:
+			input.move_seat(move.x, move.y)
+		_forget_presses(1 << move.x | 1 << move.y)
+	_moves.clear()
+
+
+## Presses made on the seats `seats` (a bit each) and in no frame yet are dropped: another player sits there now.
+func _forget_presses(seats: int) -> void:
+	if input == null:
+		return
+	for seat in SEATS:
+		if seats & (1 << seat) != 0:
+			_local[seat].forget_presses(input, seat)
+
+
 ## The seats `from` became `to` (a bit each): each seat left, then each joined, sent.
 func _seat_changes(from: int, to: int) -> void:
 	if events == null or from == to:
@@ -954,6 +1061,24 @@ func _mirror_devices(seats: int) -> void:
 		elif seats & bit == 0 and _mirrored & bit != 0:
 			input.leave(seat)
 			_mirrored &= ~bit
+
+
+## A live replay's local seats have moved (the host seated a player of this machine elsewhere): the seats that are no
+## longer this machine's get the replay's virtual devices, and those of `coming` (a bit each: about to be this
+## machine's) lose theirs, so its own can sit there. Call it before `coming` are the feed's `local_seats`.
+func mirror_seats(coming: int) -> void:
+	if not is_live() or input == null:
+		return
+	_settle()
+	for seat in SEATS:
+		if coming & _mirrored & (1 << seat) != 0 and not _tape.is_local(seat):
+			input.leave(seat)
+			_mirrored &= ~(1 << seat)
+		# What its last player here still had to send was for that seat, not for the one who comes.
+		if not _tape.is_local(seat):
+			_pending[seat].clear()
+	_mirror_devices(_tape.seated & ~coming)
+	_forget_presses(coming)
 
 
 ## The virtual devices the replay played was given leave (while it still plays, so they seat and

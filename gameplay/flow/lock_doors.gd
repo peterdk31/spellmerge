@@ -45,7 +45,7 @@ extends RefCounted
 ## - **The view** is told each key door (`key_door_shown`), each rock (`secret_rock_shown`, with its
 ##   element), each with its room and each key lying (`key_shown`) as it changes; -1 when every one is forgotten (the biome
 ##   left, a restore: told again by `tell_all`), and the rooms opened (`rooms_opened`: as one opens,
-##   empty as the biome goes, `again` after a restore; a secret room's symbol shows once found). The HUD is told, by seat, the shut key door its body
+##   empty as the biome goes, `again` after a restore; a secret room's icon shows once found). The HUD is told, by seat, the shut key door its body
 ##   stands at with no key (`key_needed_shown`), and reads a body's keys from its bag (`bag_changed`).
 ##   Never read back by the simulation.
 
@@ -82,6 +82,10 @@ const TOUCH_REACH: float = 8.0
 ## Not state: the bus (set by Flow), each door's mouth and rock in the world (laid from the map, `lay`) and,
 ## by seat, the door its hint was last told (`key_needed_shown`: view only, told again after a restore).
 const DERIVED: Array[StringName] = [&"events", &"_mouths", &"_rocks", &"_needed"]
+
+## A saved run keeps (`RunKeep`, by `KeptWorld`) which doors opened, and each key; the doors are the map's.
+const SAVED: Array[StringName] = [&"opened", &"key_drops", &"key_states", &"key_at"]
+const ANEW: Array[StringName] = [&"rules", &"elements", &"door_rooms", &"door_bridges", &"door_ends", &"touch_elements", &"touch_at", &"touch_radii"]
 
 var events: EventsScript = null
 ## Each room's rule (RULE_*), by its number; 1 in `opened` once it opened; a secret room's element.
@@ -160,6 +164,14 @@ func begin(map: BiomeMap, room_rules: PackedByteArray, room_elements: Array[Stri
 	key_states.fill(KEY_WAITING)
 	key_at.resize(key_drops.size())
 	key_at.fill(Vector2.ZERO)
+
+
+## What is wrong with what a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	for key in key_drops.size():
+		if key_drops[key] < 0 or key_drops[key] >= opened.size() or key_states.size() <= key or key_states[key] > KEY_TAKEN:
+			return "a key of no room, or in no state"
+	return RunKeep.uneven(self, [[&"key_drops", &"key_states", &"key_at"]])
 
 
 ## The rooms of `map` the party reaches from its start room (0) without passing a locked door (a

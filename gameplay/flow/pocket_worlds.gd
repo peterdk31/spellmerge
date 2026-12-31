@@ -44,6 +44,10 @@ const STEP_OUT: Vector2 = Vector2(0.0, 30.0)
 ## Scratch for `tell` (kept, so a tick makes no new array).
 const DERIVED: Array[StringName] = [&"events", &"_told", &"_told_ready", &"_sources", &"_places", &"_ends", &"_readies"]
 
+## A saved run keeps (`RunKeep`, by `KeptWorld`) each pocket and its portals, not who stands in one.
+const SAVED: Array[StringName] = [&"states", &"entries", &"host_rooms", &"exits", &"last_rooms"]
+const ANEW: Array[StringName] = [&"first_room", &"standing_in", &"wanted", &"ask_actors", &"ask_places", &"ask_kinds", &"ask_ids"]
+
 var events: EventBus = null
 ## By pocket: SHUT, OPEN or GONE; its entrance's middle (world-local; zero while shut); the room its
 ## entrance stands in (NONE: on no room).
@@ -88,6 +92,14 @@ func begin(map: BiomeMap) -> void:
 	last_rooms.fill(NONE)
 	first_room = map.first_room(map.pocket_first)
 	exits.resize(map.rooms() - first_room)
+
+
+## What is wrong with what a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	for pocket in states.size():
+		if states[pocket] > GONE:
+			return "a pocket in no state"
+	return RunKeep.uneven(self, [[&"states", &"entries", &"host_rooms", &"last_rooms"]])
 
 
 ## No world: no pockets.

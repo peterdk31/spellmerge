@@ -184,3 +184,69 @@ func test_a_teammates_shot_is_never_deflected() -> void:
 	arena.run(0.3)
 	check_equal(deflected.size(), 0, "a shot of the same team passes")
 	check_equal(arena.projectiles.get_actor_of(mate_shot), 1, "and stays its caster's")
+
+
+## (Its timer struck on for who cast it, beside whoever had turned the shot back.)
+func test_a_turned_shots_timer_fires_for_its_turner() -> void:
+	var by: Array[int] = []
+	arena.bus.carrier_ended.connect(func(actor: int, card: StringName, _at: Vector2, _way: Vector2, _wide: float, _tint: Color, _look: int) -> void:
+		if card == &"thunderbolt":
+			by.append(actor))
+	_cast(["timer", "slow", "bolt", "thunderbolt"])
+	arena.run(0.9)
+	check_equal(by, [0] as Array[int], "the caster's own at first")
+	for slot in 512:
+		if arena.projectiles.is_alive(slot):
+			arena.projectiles.deflect_shot(slot, enemy, Vector2.LEFT, 0)
+			break
+	arena.run(1.0)
+	check(by.size() >= 2, "it strikes on: %s" % [by])
+	check(by.slice(1).all(func(actor: int) -> bool: return actor == enemy), "for who turned it: %s" % [by])
+
+
+## A shot an enemy turned still seeks the enemies' foes once that enemy fell, and not its friends.
+func test_a_turned_shot_keeps_its_turners_side_when_the_turner_falls() -> void:
+	for falls: bool in [false, true]:
+		after_each()
+		before_each()
+		var fired: Array[int] = [0]
+		arena.bus.carrier_ended.connect(func(_actor: int, card: StringName, _at: Vector2, _way: Vector2, _wide: float, _tint: Color, _look: int) -> void:
+			fired[0] += int(card == &"thunderbolt"))
+		_cast(["on_near", "slow", "bolt", "thunderbolt"])
+		arena.run(0.5)
+		for slot in 512:
+			if arena.projectiles.is_alive(slot):
+				arena.projectiles.deflect_shot(slot, enemy, Vector2.RIGHT, 0)
+				arena.add_imp(arena.projectiles.get_position_of(slot) + Vector2(30.0, 30.0))
+				break
+		if falls:
+			arena.projectiles.actors.close(enemy)
+		arena.run(0.5)
+		check_equal(fired[0], 0, "it leaves the enemies' own alone (turner fell: %s)" % falls)
+
+
+## A deflected shot is its new owner's in the lists of shots by budget too: it stayed in the old one's, and as it
+## ended both lists were broken (2026-12-30), so with no slot free another shot than the oldest was dropped.
+func test_a_deflected_shot_changes_the_list_of_its_owner() -> void:
+	var pm: ManagerScript = arena.projectiles
+	var shots := PackedInt32Array()
+	for n in 3:
+		shots.append(_enemy_shot(Vector2(100.0 + n * 20.0, 0.0), Vector2(-10.0, 0.0)))
+	var own: int = pm.spawn(0, Vector2(0.0, 60.0), Vector2(1.0, 0.0), 3.0, 3.0, ManagerScript.LAYER_ENEMY)
+	pm.deflect_shot(shots[0], 0, Vector2.RIGHT, 0)
+	check_equal(_listed(pm, 0), PackedInt32Array([own, shots[0]]), "the wizard's shots, the oldest first")
+	check_equal(_listed(pm, ManagerScript.ActorsScript.SHARED), PackedInt32Array([shots[1], shots[2]]), "the enemies'")
+	pm._kill(shots[0])
+	pm._kill(shots[1])
+	check_equal(_listed(pm, 0), PackedInt32Array([own]), "the wizard's once it ended")
+	check_equal(_listed(pm, ManagerScript.ActorsScript.SHARED), PackedInt32Array([shots[2]]), "the enemies' once one ended")
+
+
+## The shots of `budget` by its list, as it is dropped from.
+static func _listed(pm: ManagerScript, budget: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var slot: int = pm._own_head[budget]
+	while slot >= 0 and out.size() < 16:
+		out.append(slot)
+		slot = pm._own_next[slot]
+	return out

@@ -8,6 +8,7 @@ const MenuScene: PackedScene = preload("res://hud/menus/main_menu/main_menu.tscn
 const EventsScript := preload("res://core/events/events.gd")
 const BackdropScript := preload("res://hud/menus/main_menu/picture/menu_backdrop.gd")
 const PictureScript := preload("res://hud/menus/main_menu/picture/menu_picture.gd")
+const StartScreen := preload("res://tests/support/start_screen.gd")
 const SLOTS: String = "user://test_main_menu_picture_slot_"
 ## The most frames waited for the picture to load.
 const LOAD_FRAMES: int = 600
@@ -60,6 +61,7 @@ func _open_living() -> PictureScript:
 func _choose_a_slot() -> void:
 	(_menu.get_node("%Play") as Button).pressed.emit()
 	((_menu.get("picker") as Control).call("cards")[0] as Button).pressed.emit()
+	check(StartScreen.start(_menu), "started on the start screen")
 
 
 func test_the_still_shows_what_the_living_picture_does() -> void:

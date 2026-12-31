@@ -529,7 +529,7 @@ func _rolled(at: int, spell: CompiledSpell, from: Vector2, stage: int) -> void:
 		if _sd_on[at] == 0 or _sd_spell[at] != spell:
 			return
 	if stage <= HAND_GRIND:
-		var stopped: Vector2 = kit.front_stop(_sd_actor[at], from, _sd_at[at], spell.radius)
+		var stopped: Vector2 = kit.front_stop(_sd_actor[at], from, _sd_at[at], spell.radius, _sd_tag[at], _sd_hit[at])
 		if stopped.is_finite():
 			# A front held up at it (`ShotFronts`) breaks it, as a shield does a shot.
 			_sd_at[at] = stopped
@@ -819,3 +819,11 @@ func disc_side(at: int) -> int:
 
 func disc_grinds(at: int) -> bool:
 	return _sd_grind[at] != 0
+
+
+## What is wrong with this state another machine sent, before it is taken (`StateReader`; core/sim/README.md, "The state on the wire").
+static func state_problem(state: Dictionary[StringName, Variant], now: Object) -> String:
+	var found: String = super(state, now)
+	if found == "":
+		found = StateForm.rows_problem(state, &"_sd_ages", state[&"_sd_on"].size(), &"_sd_age_room")
+	return found if found != "" else StateForm.within_problem(state, &"_sd_age_n", 0, state[&"_sd_age_room"])

@@ -112,6 +112,9 @@ const LAYOUT_META: StringName = &"room_kind"
 ## RL3b): a treasure room's `treasure`, the boss's `boss`, ... Empty: its clear rewards nobody (the
 ## start room, a shop, an ordinary fight, whose foes' drops are its reward).
 @export var rewards: StringName = &""
+## True where each player picks a staff beside that chest (the owner, 2026-12-29, of a boss: "Everyone picks 1 of
+## 3, empty"; `BossStaffs`), but where the run ends in the room.
+@export var staff_pick: bool = false
 ## The Runedust a cleared room of the kind offers each seat at its rune shrine, beside two power
 ## rewards from its `rewards` table (meta progression MP5c, docs/milestones/meta-progression.md, "Where
 ## it comes from", 1: the Rune Hollow's 20), in the first biome of the world: grown by
@@ -165,20 +168,15 @@ const LAYOUT_META: StringName = &"room_kind"
 ## template's (`RoomBase.air`), given off over that room alone (`gameplay/feel/kind_air.gd`), as a
 ## room's air is (its `rate` for every `RoomBase.AIR_AREA` of the room in view). Null: none.
 @export var air_motes: MoteSource = null
-## Its symbol (connected biomes CB9): what a bridge's mouth into a room of the kind tells of what lies
-## behind it, and what the held map shows on the room. A picture of SYMBOL_SIDE rows of SYMBOL_SIDE
-## pixels as text, a row a line: `#` its light's lit shade, `+` its base shade, `.` none (drawn with a
-## dark edge round its pixels). Empty: nothing is told (a room meant to be found, a secret one).
-@export_multiline var symbol: String = ""
+## Its icon: what a chamber run's door or a world run's bridge into a room of the kind shows, and either's
+## Y map: a picture on the icons' sheet (tools/kind_icon_art.py). Every kind has one
+## (`tests/content/room_kinds/test_kind_icons.gd`); null: nothing is told.
+@export var icon: Texture2D = null
+## Its icon says itself that there is a fight (a boss's skull): its door's sign wears no mark of one.
+@export var icon_shows_fight: bool = false
 
 ## The most `light_tint` may be: a room keeps its own colours under its kind's light.
 const LIGHT_TINT_MOST: float = 0.5
-## A symbol's side, in pixels.
-const SYMBOL_SIDE: int = 7
-## A symbol pixel's values (`symbol_pixels`).
-const SYMBOL_NONE: int = 0
-const SYMBOL_BASE: int = 1
-const SYMBOL_LIT: int = 2
 
 
 ## True when a room of the kind is filled with enemies, elites or not (a fight, a challenge room).
@@ -213,38 +211,6 @@ func shown_name() -> String:
 	return display_name if display_name != "" else String(id).capitalize()
 
 
-## The symbol's pixels, row by row (SYMBOL_SIDE × SYMBOL_SIDE of SYMBOL_NONE, SYMBOL_BASE, SYMBOL_LIT),
-## or empty when it has none or it is not a whole picture (`problems` says why).
-func symbol_pixels() -> PackedByteArray:
-	var out := PackedByteArray()
-	if symbol_problem() != "" or symbol.strip_edges() == "":
-		return out
-	for line in symbol.strip_edges().split("\n"):
-		for at in SYMBOL_SIDE:
-			var pixel: String = line.strip_edges()[at]
-			out.append(SYMBOL_LIT if pixel == "#" else (SYMBOL_BASE if pixel == "+" else SYMBOL_NONE))
-	return out
-
-
-## What is wrong with the symbol (empty: nothing, or no symbol): not SYMBOL_SIDE rows of SYMBOL_SIDE
-## pixels, or a pixel none of `#`, `+` and `.`.
-func symbol_problem() -> String:
-	var text: String = symbol.strip_edges()
-	if text == "":
-		return ""
-	var lines: PackedStringArray = text.split("\n")
-	if lines.size() != SYMBOL_SIDE:
-		return "%s: its symbol has %d rows, not %d." % [id, lines.size(), SYMBOL_SIDE]
-	for line in lines:
-		var row: String = line.strip_edges()
-		if row.length() != SYMBOL_SIDE:
-			return "%s: a row of its symbol is %d pixels, not %d." % [id, row.length(), SYMBOL_SIDE]
-		for pixel in row:
-			if pixel != "#" and pixel != "+" and pixel != ".":
-				return "%s: its symbol has '%s', none of #, + and ." % [id, pixel]
-	return ""
-
-
 ## What is wrong with the kind, one line each (empty when it is fine): no id, a fill or an end the
 ## game does not know.
 func problems() -> PackedStringArray:
@@ -270,6 +236,8 @@ func problems() -> PackedStringArray:
 		found.append("%s: dust %d is below 0." % [id, dust])
 	elif dust > 0 and rewards == &"":
 		found.append("%s: a shrine of dust names no rewards table for its power picks (rewards)." % id)
+	if staff_pick and rewards == &"":
+		found.append("%s: a staff pick lies beside a chest, but it names no rewards table (rewards)." % id)
 	if has_special(FILL_SHOP) and shelf == &"":
 		found.append("%s: a shop names no shelf table (shelf)." % id)
 	if (fill == FILL_PUZZLE) != (ends == END_SOLVED):
@@ -292,6 +260,4 @@ func problems() -> PackedStringArray:
 		found.append("%s's air motes: %s" % [id, problem])
 	if music != null:
 		found.append_array(music.problems(String(id)))
-	if symbol_problem() != "":
-		found.append(symbol_problem())
 	return found

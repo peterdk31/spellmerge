@@ -47,6 +47,12 @@ func code() -> String:
 	return ""
 
 
+## The seconds its code still works, by this machine's clock; -1: it has no end, or none was made yet. More than
+## before: it was renewed (a room's by every machine that joins).
+func left_s() -> int:
+	return -1
+
+
 ## Move on: called every physics step by whoever holds it.
 func poll() -> void:
 	pass

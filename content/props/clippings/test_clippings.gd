@@ -36,6 +36,47 @@ func test_it_smokes_before_it_burns_and_burns_out() -> void:
 		check(not state.blocks, "'%s' is walked over" % state.state_id)
 
 
+## It is low: no shot ends on it, the Shears' own rings no more than a wizard's, or it could stand by one and be mute.
+func test_every_shot_flies_over_it() -> void:
+	for state in HEAP.states.list:
+		check(not state.hittable, "nothing hits it while it is '%s'" % state.state_id)
+
+
+## A real fire shot over it: it lights, and the shot flies on; a plain one, or fire far beside it, does nothing.
+func test_a_fire_shot_lights_it_and_flies_on() -> void:
+	for row: Array in [[[&"fire", &"bolt"], 0.0, true], [[&"bolt"], 0.0, false], [[&"fire", &"bolt"], 60.0, false]]:
+		after_each()
+		before_each()
+		var heap: Actor = _world.add(PropBody.make(HEAP), AT)
+		_world.bus.prop_state_requested.emit(heap.id, &"lying")
+		var spells: SpellRuntime = _world.spells
+		var cards: Array[StringName] = []
+		cards.assign(row[0])
+		var staff := StaffBase.new()
+		staff.slots = 2
+		spells.install_staff(0, 0, spells.compile_staff(cards, staff))
+		check(spells.cast_staff(0, 0, AT + Vector2(-60.0, row[1] as float), Vector2.RIGHT, 1000.0) >= 0, "it casts")
+		var farthest: float = 0.0
+		for tick in 60:
+			_world.projectiles.step(1.0 / 60.0)
+			spells.step(1.0 / 60.0)
+			for slot in _world.projectiles.shot_view.slot_high():
+				if _world.projectiles.is_alive(slot):
+					farthest = maxf(farthest, _world.projectiles.get_position_of(slot).x - AT.x)
+		check(farthest > 40.0, "%s flies on (%.0f px past it)" % [row[0], farthest])
+		check_equal(heap.state_triggers.state_id(), &"smokes" if row[2] else &"lying", "%s, %.0f px beside it" % [row[0], row[1]])
+
+
+func test_a_burn_asked_of_it_lights_it() -> void:
+	var heap: Actor = _world.add(PropBody.make(HEAP), AT)
+	_world.bus.prop_state_requested.emit(heap.id, &"lying")
+	heap.tick_step(1.0 / 60.0)
+	check_equal(heap.state_triggers.state_id(), &"lying", "it lies there")
+	_world.bus.status_requested.emit(-1, heap, &"burn", 1.0, 1.0)
+	heap.tick_step(1.0 / 60.0)
+	check_equal(heap.state_triggers.state_id(), &"smokes", "a burn asked of it lights it")
+
+
 func test_only_a_burning_one_hurts_and_only_who_steps_in_it() -> void:
 	for state in HEAP.states.list:
 		for row in state.triggers:

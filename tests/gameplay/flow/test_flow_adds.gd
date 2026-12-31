@@ -276,8 +276,8 @@ func test_health_follows_the_players_in_play_keeping_its_share() -> void:
 	input.add_virtual_device(2)
 	await commands_applied()
 	check(flow.get_wizard(2) != null, "a third wizard joins")
-	check(is_equal_approx(boss.health.max_health, 200.0), "three players: twice, got %s" % boss.health.max_health)
-	check(is_equal_approx(boss.health.health, 100.0), "its share kept: half, got %s" % boss.health.health)
+	check(is_equal_approx(boss.health.max_health, 150.0), "it stays as it was laid, for two (the owner, 2026-12-30), got %s" % boss.health.max_health)
+	check(is_equal_approx(boss.health.health, 75.0), "as hurt as it was, got %s" % boss.health.health)
 	input.leave(2)
 	input.leave(1)
 	await commands_applied()
@@ -599,3 +599,12 @@ func test_room_adds_keep_their_lists_in_step() -> void:
 	check(room.stays.is_empty() and room.adds.is_empty(), "cleared")
 	for body: Node in [bodies[0], bodies[1], bodies[3], bodies[4], caller, other]:
 		body.free()
+
+
+func test_an_add_hits_as_hard_as_its_boss_s_place_says() -> void:
+	_start(1)
+	_boss().harm = 1.7
+	combat.call("hit", 0, _boss(), 60.0)
+	_boss().phases.step(0.0)
+	check(not _imps().is_empty(), "it called its adds")
+	check(_imps().all(func(imp: Actor) -> bool: return imp.harm == 1.7), "each with its boss's harm: %s" % [_imps().map(func(imp: Actor) -> float: return imp.harm)])

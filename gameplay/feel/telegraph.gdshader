@@ -23,6 +23,7 @@ shader_type canvas_item;
 render_mode blend_premul_alpha;
 
 #include "res://core/projectiles/ground_glare.gdshaderinc"
+#include "res://core/projectiles/full_hue.gdshaderinc"
 
 // The material's base and light shades (Fire for the imp).
 uniform vec4 ramp_base : source_color = vec4(0.878, 0.349, 0.184, 1.0);

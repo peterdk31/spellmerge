@@ -31,7 +31,7 @@ extends RefCounted
 ##     ASKED     what Feel asks of single shots, by the manager's names for them (`guarded_count`,
 ##               `guarded_slot`, `is_alive`, `get_shield_of`, `get_seq_of`, `get_tag_of`,
 ##               `get_actor_of`, `get_position_of`, `get_radius_of`, `get_solid_half_of`,
-##               `get_look_of`, `get_core_of`, `time_left`, `way_left`, `time_to`, `heading_of`; a caster's anchor, `get_anchor`; the room's bounds,
+##               `get_look_of`, `get_core_of`, `time_left`, `way_left`, `time_to`, `end_of`, `age_of`, `span_of`, `heading_of`; a caster's anchor, `get_anchor`; the room's bounds,
 ##               `bounds`; how many slots there are, `slot_count`, and one past the highest in use,
 ##               `slot_high`; perf plan T4-10f; the hub's magic field's trails, hub awakening HA-R): the shields' shells, a stream's and a cue's caster,
 ##               the void round the room. Each answers as the manager does, from the arrays here.
@@ -68,7 +68,7 @@ const BatchesScript := preload("res://core/projectiles/batches.gd")
 const SLOTS: Array[StringName] = [&"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_ramp", &"_tag", &"_motion", &"_flags", &"_alive",
 		&"_seq", &"_core", &"_look", &"_born", &"_orbit_centre", &"_body", &"_group",
 		# What only the questions about single shots read (ASKED in the class doc).
-		&"_shield", &"_actor", &"_span", &"_kinds", &"_linger", &"_hold", &"_stop_at", &"_curve_from", &"_curve_to", &"_curve_ease", &"_curve_speed"]
+		&"_shield", &"_actor", &"_span", &"_kinds", &"_linger", &"_hold", &"_stop_at", &"_curve_from", &"_curve_to", &"_curve_ease", &"_curve_speed", &"_curl"]
 const WHOLE: Array[StringName] = [&"_body_meshes", &"_body_exact", &"_group_count", &"_groups", &"_group_at", &"_anchors"]
 const SIM: Array[StringName] = SLOTS + WHOLE
 ## The drawing's own arrays the native draw asks for (see the class doc), by the manager's names.
@@ -113,6 +113,7 @@ var _curve_from: PackedFloat32Array
 var _curve_to: PackedFloat32Array
 var _curve_ease: PackedFloat32Array
 var _curve_speed: PackedFloat32Array
+var _curl: PackedFloat32Array
 var _anchors: PackedVector2Array
 ## The guarded shots' slots (`guarded_slot`) and how many, as the last copy held them: read only
 ## detached (attached, the manager's own list is asked).
@@ -441,6 +442,50 @@ func time_to(slot: int, far: float) -> float:
 	if _hold[slot] < 0.0 and low <= _span[slot] * _stop_at[slot]:
 		stops = _linger[slot]
 	return flies - low + stops
+
+
+## Into how many straight pieces a curling shot's way is cut to be reckoned (`end_of`).
+const CURL_PIECES: int = 16
+
+
+## Where the shot in `slot` will end between `walls`: x, y, its way there (rad), and the seconds until then. Its curl is
+## reckoned, no other bend.
+func end_of(slot: int, walls: RoomGridView) -> Vector4:
+	if slot < 0 or slot >= _alive.size() or _alive[slot] == 0:
+		return Vector4.ZERO
+	var at: Vector2 = _pos[slot]
+	var turn: float = _vel[slot].angle()
+	var flies: float = _life[slot] - maxf(_hold[slot], 0.0)
+	var pieces: int = CURL_PIECES if _curl[slot] != 0.0 else 1
+	var gone: float = 0.0
+	for n in pieces:
+		var turns: float = _curl[slot] * flies / pieces
+		var far: float = _way_until(slot, flies * (pieces - 1 - n) / pieces) - gone
+		var to: Vector2 = at + Vector2.from_angle(turn + turns * 0.5) * far
+		var end: Vector2 = walls.clip_to_room(at, to)
+		turn += turns
+		if end.distance_to(to) > 0.01:
+			return Vector4(end.x, end.y, turn, time_to(slot, gone + at.distance_to(end)))
+		at = to
+		gone += far
+	return Vector4(at.x, at.y, turn, time_left(slot))
+
+
+## How long the shot in `slot` flies in all (s), a stop on its way not counted.
+func span_of(slot: int) -> float:
+	return _span[slot] if slot >= 0 and slot < _alive.size() and _alive[slot] != 0 else 0.0
+
+
+## How long ago the shot in `slot` left (s), a stop on its way counted.
+func age_of(slot: int) -> float:
+	return span_of(slot) + _linger[slot] - time_left(slot) if slot >= 0 and slot < _alive.size() and _alive[slot] != 0 else 0.0
+
+
+## How far the shot in `slot` flies in the next `seconds` (px, reckoned as `way_left` is), all of its way when it lasts no longer.
+func way_in(slot: int, seconds: float) -> float:
+	if slot < 0 or slot >= _alive.size() or _alive[slot] == 0:
+		return 0.0
+	return _way_until(slot, maxf(_life[slot] - maxf(_hold[slot], 0.0) - seconds, 0.0))
 
 
 ## How far the shot in `slot` flies until `until` seconds of its life are left.

@@ -22,6 +22,9 @@ extends Resource
 @export var at_rest: bool = false
 ## Its aim goes with its target all through; else it holds the line it began with.
 @export var follows: bool = false
+## With `follows`: the most its aim turns after its target, degrees a second, from the line it began with (0: it is on
+## them at once), and it never leads: a stream that is dragged after whoever walks round it, and that they outwalk.
+@export_range(0.0, 360.0) var drags: float = 0.0
 ## Its body stands with its feet planted all through, a blow with its whole weight in it: its place in its room
 ## (`AIProfile.most_below`, `stays_in`) walks it on only once it is over. What would hurt it still moves it.
 @export var rooted: bool = false
@@ -51,12 +54,19 @@ extends Resource
 ## stays where it is); its staffs and `seconds` begin as it is up. It walks to the nearest door for it, and is drawn
 ## only while there is one.
 @export var burrows: BurrowMove = null
-## It lies flat first and waits to be trodden on (`LieInWait`; null: it does not): its one staff winds up as a foe's foot
-## is on it, along the way it lies, and its `seconds` run from there. With nobody's it ends uncast.
+## It lies flat first and waits to be trodden on (`LieInWait`; null: it does not): its first staff winds up as a foe's
+## foot is on it, along the way it lies, and its `seconds` run from there. With nobody's it ends uncast. Any staffs after
+## the first are cast as it lies, again and again from where its head lies, at one player after another: what it does to
+## whoever stays away (`AIStands.lie`).
 @export var lies: LieInWait = null
 ## It puts out a light of its room (`LightSnuff`; null: none). It walks to the nearest for it, is drawn only while one
-## shines, and is over as its cap is back on. It casts nothing meanwhile, so it has no staffs.
+## shines, and is over as its cap is back on. What was light comes back as something thrown: it may have two staffs at
+## most, each casting from the light's foot. The first pours while the cap is down, wound up so that it begins as the
+## light goes out; the second is cast once, as the cap is lifted off. With none it casts nothing meanwhile.
 @export var snuffs: LightSnuff = null
+## Its body goes on with its round meanwhile: it walks to the light its profile would put out next (`snuffs`), and with
+## none to go to it comes after its target (as near as `AIProfile.stands_off`).
+@export var walks: bool = false
 
 ## Once it is over the body turns to the next player, by seat, and stays on that one until an attack that says so again
 ## (a profile with a fixed order, `AIProfile.attack_order`): each has a set of its blows, always in the same turn.
@@ -72,6 +82,12 @@ extends Resource
 ## a pattern of a fixed number, whatever shifts its beats. `stays` is then only the longest it may take. Counted from
 ## the attack's start, but heeded only once the attack is over: keep its `seconds` shorter than they take.
 @export var stays_casts: PackedInt32Array = PackedInt32Array()
+## Drawn only while none of its staffs stands yet. With `stays` and `urgent` it is planted anew as soon as the last one is
+## over: a pattern that is always there under the body's other attacks.
+@export var stands_once: bool = false
+## Drawn only while nothing its body planted still casts: a blow that what flies of a pattern would spoil (a bell, which
+## rings at every shot that strikes it).
+@export var after_stands: bool = false
 
 @export_group("Cast by its circle")
 ## The adds that circle the body (`EnemyAdds.circle_radius`) cast it, not the body: `staffs` are places in
@@ -95,6 +111,11 @@ extends Resource
 @export_range(-1.0, 1.0) var far_lean: float = 0.0
 ## Drawn, and begun, only with its target within so many px (0: from anywhere).
 @export_range(0.0, 1000.0) var within: float = 0.0
+## Drawn only with so many players or more in play: with `each_another`, one with something of its own for each of a party,
+## who would else share one aim.
+@export_range(1, 4) var players_least: int = 1
+## Drawn only with so many players or fewer in play: at 1, a lone player's own, in place of one that asks more than one can dodge.
+@export_range(1, 4) var players_most: int = 4
 ## Begun only with nothing in the way to its target; till then the body walks to where that is so. For a body that shares
 ## its room with pillars, whose shots or runs would end in them.
 @export var sees: bool = false
@@ -105,6 +126,13 @@ extends Resource
 @export var covers: bool = false
 ## With so many players or more it waits for no turn: they make it at once (0: always in turn).
 @export_range(0, 4) var no_turns_from: int = 0
+## Two partners make it together (`AIJoint`): the place in its partner's list of the part the partner makes, begun as this
+## one is, or -1. The partner's own attack ends first.
+@export_range(-1, 30) var calls: int = -1
+## It is such a part: made only when a partner calls it to it, never drawn.
+@export var called: bool = false
+## With `calls`: the partner first comes this near it, px (0: each begins from where it stands).
+@export_range(0.0, 400.0) var meets: float = 0.0
 ## The two halves of one body (`EnemyAdds.halves`) make it together: they walk to two sides of its target, so many
 ## pixels from it, and wind up at once, each aiming at the other. Both their profiles have such a plan, and the
 ## whole's calls the half's (0: it is no such attack).
@@ -139,6 +167,9 @@ extends Resource
 ## nothing breaks it or dazes the body before it is seen). A hit hurts as ever. Not for a body with a `FrontGuard`, which
 ## has a rate of its own.
 @export_range(0.0, 10.0) var takes_stagger: float = 1.0
+## It is done with what its body carries before it (`FrontGuard`): drawn only while that is whole, and over at once as it
+## breaks.
+@export var needs_front: bool = false
 ## Drawn only while no adds circle the body: what it does itself until they come again.
 @export var alone: bool = false
 
@@ -165,6 +196,8 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 	if opening != null:
 		for line: String in opening.problems():
 			found.append("opening: %s" % line)
+	if drags > 0.0 and (not follows or staffs.is_empty() or by_circle or each_another or plants != null or shuts > 0.0 or on_wave > 0.0 or burrows != null):
+		found.append("drags the aim of its staffs after one target, so it needs follows and staffs, and no aim of another kind (by_circle, each_another, plants, shuts, on_wave, burrows).")
 	if by_circle and (hooks != null or each_another):
 		found.append("its circle casts it (by_circle), so it hooks nothing and takes no other aim.")
 	if each_another and (staffs.size() < 2 or not (gap > 0.0)):
@@ -180,15 +213,17 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 	if lies != null:
 		for line: String in lies.problems():
 			found.append("lies: %s" % line)
-		if staffs.size() != 1 or not once:
-			found.append("it lies in wait, so it has one staff, cast once.")
+		if staffs.is_empty() or not once:
+			found.append("it lies in wait, so its first staff is its blow, cast once.")
 		if by_circle or at_rest or follows or each_another or burrows != null or on_wave > 0.0:
 			found.append("it lies in wait where it stands and strikes the way it lies: no circle, resting place, burrow, wave or other aim.")
 	if snuffs != null:
 		for line: String in snuffs.problems():
 			found.append("snuffs: %s" % line)
-		if not staffs.is_empty() or by_circle or at_rest or takes_turn or covers or shuts > 0.0 or on_wave > 0.0 or digs != null or burrows != null or lies != null or opening != null:
-			found.append("it puts a light out (snuffs), and nothing else.")
+		if staffs.size() > LightSnuff.STAFFS or gap > 0.0 or by_circle or at_rest or takes_turn or covers or shuts > 0.0 or on_wave > 0.0 or digs != null or burrows != null or lies != null or opening != null:
+			found.append("it puts a light out (snuffs), with %d staffs at most, no gap between them (its cap says when each casts) and nothing else." % LightSnuff.STAFFS)
+	if walks and (at_rest or rooted or by_circle or snuffs != null or burrows != null or lies != null or shuts > 0.0 or on_wave > 0.0):
+		found.append("its body walks on meanwhile (walks), so nothing else says where it stands.")
 	if plants != null:
 		for line: String in plants.problems():
 			found.append("plants: %s" % line)
@@ -214,6 +249,12 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 		found.append("turns %d with no beat to share." % turns)
 	if shuts > 0.0 and (at_rest or takes_turn or covers or by_circle or burrows != null or digs != null or on_wave > 0.0 or each_another):
 		found.append("two halves make it together (shuts), so nothing else says where, when or at whom.")
+	if called and (calls >= 0 or takes_turn or covers or opens or urgent or every > 0.0 or by_circle or shuts > 0.0 or burrows != null or snuffs != null):
+		found.append("a partner calls it to this part (called), so nothing else says when or where.")
+	if calls >= 0 and (by_circle or shuts > 0.0 or burrows != null or snuffs != null or covers):
+		found.append("it calls a partner (calls), so its circle, its other half, a door or a light has no say in it.")
+	if not is_finite(meets) or meets < 0.0 or (meets > 0.0 and calls < 0):
+		found.append("meets %s; 0 or more, and only where it calls a partner (calls)." % meets)
 	if no_turns_from > 0 and not takes_turn:
 		found.append("no_turns_from %d, but it takes no turn." % no_turns_from)
 	if not is_finite(stuck) or stuck < 0.0 or not (stuck_takes >= 1.0):
@@ -232,6 +273,8 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 		found.append("on_wave %s; 0 or more." % on_wave)
 	elif on_wave > 0.0 and (follows or by_circle):
 		found.append("it rides a wave (on_wave), so it neither follows its target nor is its circle's.")
+	if players_least < 1 or players_most > 4 or players_least > players_most:
+		found.append("players_least %d, players_most %d; 1 to 4, the least no more than the most." % [players_least, players_most])
 	if raises < 0:
 		found.append("raises %d; 0 or more." % raises)
 	if at_rest and not has_rest:
@@ -241,10 +284,15 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 	return found
 
 
+## Whether it is one for `players` in play (`players_least`, `players_most`).
+func is_for(players: int) -> bool:
+	return players_least <= players and players <= players_most
+
+
 ## Whether it may be made only when something else than its body and its target allows it, so it cannot have a place in
 ## a fixed order (`AIProfile.attack_order`).
 func is_drawn_by_state() -> bool:
-	return by_circle or alone or takes_turn or covers or shuts > 0.0 or on_wave > 0.0 or burrows != null or lies != null or snuffs != null or digs != null or instead_of >= 0 or urgent or every > 0.0 or charge_least > 0 or charge_most >= 0 or lights_least > 0 or lights_most >= 0
+	return by_circle or alone or called or calls >= 0 or takes_turn or covers or shuts > 0.0 or on_wave > 0.0 or burrows != null or lies != null or snuffs != null or digs != null or needs_front or stands_once or after_stands or instead_of >= 0 or urgent or every > 0.0 or charge_least > 0 or charge_most >= 0 or lights_least > 0 or lights_most >= 0 or players_least > 1 or players_most < 4
 
 
 ## Whether each of its staffs casts one time at most.

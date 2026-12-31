@@ -117,7 +117,7 @@ extends CanvasLayer
 ##   (the owner, 2026-11-19): a present seat's reward lies as an item in the cleared room, and A at
 ##   it (the item hints' `reward_of`) opens that offer; a seat with an offer lying nowhere (rolled
 ##   while away) opens its oldest such on `take` with no menu open and nothing
-##   else for A (no lit stone, no item in reach, no altar; `take_owner`), "Open reward" said over its
+##   else for A (no lit stone, no item in reach; `take_owner`), "Open reward" said over its
 ##   wizard meanwhile (`BossJoinPrompts.set_note`). A refused pick opens it again on that
 ##   offer once the seat may open a menu (`RewardMenu.wants_open`). Its pick is the command
 ##   `reward_pick_requested`; `back`, `pause` and a boss's intro close it, the offer left unspent.
@@ -131,7 +131,7 @@ extends CanvasLayer
 ## - The speech box (`speech_box.gd`, node Root/SpeechBox, made here; hub awakening HA-N): what the
 ##   hub's guide (the Runekeeper) says, one box for the party over it. Any seat's A (`take`) moves it on,
 ##   last of all: only when nothing above wants that seat's A (the lit stone, an item, a shop's item, a
-##   reward, the merge stone, the Armory's stands, the altar, an offer lying nowhere) and the box is
+##   reward, the merge stone, the Armory's stands, an offer lying nowhere) and the box is
 ##   open or the seat stands beside the awake guide (`SpeechBox.wants_accept`).
 ##   It pauses nothing and is off while the game is automated (`CommandLine.automated()`).
 ## - The item hints (`item_hints.gd`, node Root/ItemHints, made here; items I6): over the item in
@@ -141,7 +141,7 @@ extends CanvasLayer
 ##   (`item_take_requested`). With no ground item in reach, a shop's item where the wizard stands
 ##   (`shelf_near_changed`) is shown the same way, "Buy" and its price, and `take` buys it
 ##   (`shelf_buy_requested`; connected biomes CB11's follow-up): what the wizard stands at decides
-##   what A does. The altar's A and a waiting reward's come after. At a shop's altar
+##   what A does. A waiting reward's comes after. At a shop's altar
 ##   (docs/milestones/run-loop.md, RL4) Y (`extra`, R on the keyboard, no menu open) steps what A does
 ##   there (`ItemHints.step_action`): buy, reroll the altar with a reward reroll
 ##   (`altar_reroll_requested`), sell a card held (`card_sell_requested`); on a pad Y is the map's
@@ -192,6 +192,8 @@ const RingKindsScript := preload("res://hud/builder/rings/ring_kinds.gd")
 const PlayerPanelScript := preload("res://hud/panels/player_panel/player_panel.gd")
 const StaffRowScript := preload("res://hud/panels/player_panel/staff_row.gd")
 const VignetteScript := preload("res://hud/panels/vignette/vignette.gd")
+const NEWER_SAVE_WORDS: String = "A newer version of the game saved in this slot. This run is not saved: start the game again."
+const RunMovedLineScript := preload("res://hud/panels/run_moved_line.gd")
 const LoadingScript := preload("res://hud/panels/loading/loading_screen.gd")
 const DepartureDarkScript := preload("res://hud/panels/loading/departure_dark.gd")
 const FpsCounterScript := preload("res://hud/widgets/fps_counter.gd")
@@ -202,11 +204,13 @@ const StonePromptsScript := preload("res://hud/panels/stone_prompts.gd")
 const PactLineScript := preload("res://hud/panels/pact_line.gd")
 const LastDoorLineScript := preload("res://hud/panels/last_door_line.gd")
 const RunSwitchSignScript := preload("res://hud/panels/run_switch_sign.gd")
+const JoinSelectorsScript := preload("res://hud/panels/join_selectors.gd")
 const BossJoinPromptsScript := preload("res://hud/panels/boss_join_prompts.gd")
 ## How far under a seat's corner panel its boss's invitation prompt stands (Root's pixels).
 const UNDER_PANEL: float = 48.0
 ## How far over a bottom panel its prompt's lower edge stands (its draining bar fits between).
 const OVER_PANEL: float = 8.0
+const RefusalNotesScript := preload("res://hud/panels/refusal_notes.gd")
 const SpeechBoxScript := preload("res://hud/panels/speech_box.gd")
 const MapPickerScript := preload("res://hud/panels/map_picker.gd")
 const MapLegendScript := preload("res://hud/panels/map_legend.gd")
@@ -250,13 +254,11 @@ const EXTRA_ACTION: StringName = &"extra"
 ## The map's button (Y; M): held the peek (Feel's), tapped the large map (`map_full.gd`).
 const MAP_ACTION: StringName = &"map"
 ## What a seat's A does in play (`take_owner`), first to last.
-enum Take { NONE, STONE, BOSS_JOIN, ITEM, SHELF, REWARD, MERGER, HAT, ARMORY, PLACE, ALTAR, AWAY, SPEECH }
+enum Take { NONE, STONE, BOSS_JOIN, ITEM, SHELF, REWARD, MERGER, HAT, ARMORY, PLACE, AWAY, SPEECH }
 ## The words of A's prompt over a seat's wizard where A does something lying nowhere in the world: an
-## offer rolled while away, the online altar (`BossJoinPrompts.set_note`).
+## offer rolled while away (`BossJoinPrompts.set_note`).
 const AWAY_VERB: String = "Open"
 const AWAY_NAME: String = "reward"
-const ALTAR_VERB: String = "Play"
-const ALTAR_NAME: String = "online"
 ## Space between the screen edge and a panel.
 const EDGE_MARGIN: float = 4.0
 ## How far below the top the pad line sits: under the online line and the boss bar.
@@ -328,6 +330,8 @@ var _shut_whole: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _signs_told: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _unspent: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var _pause_menu: PauseMenuScript = null
+## Said once a saved run went on in a new map, or is not saved over a newer version's.
+var _moved_line: RunMovedLineScript = null
 ## Per player: the `pause` and `back` press counts at the last poll, and whether a menu of
 ## theirs was open then.
 var _seen_pause: Array[int] = [0, 0, 0, 0]
@@ -349,8 +353,6 @@ var poll_every_frame: bool = false
 var polls_skipped: int = 0
 ## True while the hub's teleporter stone is lit (`start_stone_changed`).
 var _stone_lit: bool = false
-## The seats whose wizards stand on the hub's multiplayer altar (`altar_changed`), a bit each.
-var _altar_seats: int = 0
 ## Whether this machine plays with others now (`online_changed`): only then is a seat marked.
 var _online: bool = false
 var _had_menu: Array[bool] = [false, false, false, false]
@@ -379,8 +381,12 @@ var _pact_line: PactLineScript = null
 var _last_door_line: LastDoorLineScript = null
 ## The run switch's sign in the hub (chamber runs CH1c, for the trial).
 var _run_switch_sign: RunSwitchSignScript = null
+## The selectors of the seats that join a run that is going (`join_selectors.gd`, node Root/JoinSelectors).
+var _join_selectors: JoinSelectorsScript = null
 ## The boss's invitation prompts (open-world OW12, `boss_join_prompts.gd`, node Root/BossJoinPrompts).
 var _boss_join_prompts: BossJoinPromptsScript = null
+## Why a press in play did nothing, by each seat's corner panel (`refusal_notes.gd`, node Root/RefusalNotes).
+var _refusal_notes: RefusalNotesScript = null
 ## By seat, under its corner panel (`_under_panels`).
 var _under_panel: PackedVector2Array = PackedVector2Array()
 var _speech: SpeechBoxScript = null
@@ -524,6 +530,7 @@ func _ready() -> void:
 	add_child(_save_keeper)
 	_save_keeper.bind(events, get_node_or_null(^"/root/Frames") as SaveKeeperScript.FramesScript, get_node_or_null(^"/root/Registry") as RegistryScript, slots)
 	# The hub's Runedust counter (MP5d) at the bottom middle, told the save's balance by the keeper.
+	_save_keeper.run.refused_newer.connect(func() -> void: _moved_line.say(NEWER_SAVE_WORDS))
 	_runedust = RunedustCountScript.new()
 	_runedust.name = "RunedustCount"
 	root_control.add_child(_runedust)
@@ -550,6 +557,13 @@ func _ready() -> void:
 			ViewLater.hear(events.effects_row_changed, func(row: int) -> void: overlay.effects_row = row)
 		DevView.main().add_part(&"hud", "HUD panels", _show_panels)
 	_pause_menu.settings = settings
+	_pause_menu.run_standing = _save_keeper.run.standing
+	_pause_menu.is_host = _dev.is_host
+	_moved_line = RunMovedLineScript.new()
+	_moved_line.name = "RunMovedLine"
+	root_control.add_child(_moved_line)
+	root_control.move_child(_moved_line, _dark.get_index())
+	_moved_line.bind(events, get_node_or_null(^"/root/Registry") as RegistryScript, _loading.is_up)
 	_pause_menu.bind(events, ui_focus, input)
 	for end in _ends:
 		end.bind(input)
@@ -669,6 +683,17 @@ func _ready() -> void:
 	root_control.move_child(_boss_join_prompts, _stone_prompts.get_index() + 1)
 	_boss_join_prompts.bind(events, input)
 	_boss_join_prompts.covers = _map_covers
+	_join_selectors = JoinSelectorsScript.new()
+	_join_selectors.name = "JoinSelectors"
+	_join_selectors.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root_control.add_child(_join_selectors)
+	root_control.move_child(_join_selectors, _panels[0].get_index())
+	_join_selectors.bind(events, input, get_node_or_null(^"/root/Registry") as RegistryScript)
+	_refusal_notes = RefusalNotesScript.new()
+	_refusal_notes.name = "RefusalNotes"
+	root_control.add_child(_refusal_notes)
+	root_control.move_child(_refusal_notes, _boss_join_prompts.get_index() + 1)
+	_refusal_notes.bind(events, _panels)
 	# The speech box: in the world's picture with the hints, over them.
 	_speech = SpeechBoxScript.new()
 	_speech.name = "SpeechBox"
@@ -696,7 +721,6 @@ func _ready() -> void:
 		ViewLater.hear(events.pad_wait_changed, _on_pad_wait_changed)
 		ViewLater.hear(events.player_joined, _on_player_joined)
 		ViewLater.hear(events.player_left, _on_player_left)
-		ViewLater.hear(events.join_held, _on_join_held)
 		ViewLater.hear(events.player_stats_changed, _on_stats_changed)
 		ViewLater.hear(events.room_entered, _on_room_entered)
 		ViewLater.hear(events.start_stone_changed, _on_start_stone_changed)
@@ -704,7 +728,6 @@ func _ready() -> void:
 		ViewLater.hear(events.run_summary_told, _on_run_summary_told)
 		ViewLater.hear(events.hub_changed, _on_hub_changed)
 		ViewLater.hear(events.run_departure_changed, _on_run_departure_changed)
-		ViewLater.hear(events.altar_changed, _on_altar_changed)
 		ViewLater.hear(events.online_changed, _on_online_changed)
 		ViewLater.hear(events.staff_changed, _on_staff_changed)
 		ViewLater.hear(events.inventory_announced, _on_inventory_announced)
@@ -748,6 +771,7 @@ func _process(delta: float) -> void:
 		_boss_banner.step(delta)
 	step_staffs()
 	step_corners()
+	_join_selectors.step(delta, _corners.spots)
 	for reward in _rewards:
 		reward.step()
 	for merge in _merges:
@@ -817,29 +841,36 @@ func step_hints(delta: float) -> void:
 		menus[player] = not _in_room or _has_menu(player) or (_pause_menu != null and _pause_menu.is_open())
 	var viewport: Viewport = get_viewport()
 	var to_screen: Transform2D = viewport.get_canvas_transform() if viewport != null else Transform2D.IDENTITY
-	_map_covers.step(delta, transform.affine_inverse())
+	# The layer's own way back from the screen, the world's way onto it, and the views: once for all below.
+	var layer: Transform2D = transform.affine_inverse()
+	var from_world: Transform2D = layer * to_screen
+	var views: ScreenViews = ScreenViews.on(viewport)
+	_map_covers.step(delta, layer)
 	# The invitation first: whether it wants a seat's A hides that seat's item hint, which A would not take.
-	_boss_join_prompts.step(delta, menus, ScreenViews.on(viewport), transform.affine_inverse(), _under_panels(), is_inside_tree() and get_tree().paused, SeatSpots.on(viewport))
+	_boss_join_prompts.step(delta, menus, views, layer, _under_panels(), is_inside_tree() and get_tree().paused, SeatSpots.on(viewport))
 	var hidden: Array[bool] = _hints_hidden
+	var invited: int = 0
+	var equipped: int = 0
 	for player in PLAYER_COUNT:
 		# A before the item hints' (`take_owner`): the lit stone's or the invitation's, never two prompts for one A.
 		hidden[player] = menus[player] or _stone_lit or _boss_join_prompts.wants(player)
+		invited |= int(_boss_join_prompts.wants(player)) << player
+		equipped |= int(_equipments[player].is_open()) << player
+	_refusal_notes.step(delta, menus, equipped, invited)
 	# While the screen is split (connected biomes CB6) each hint follows its player's own view.
-	_item_hints.step(delta, hidden, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
-	_stone_prompts.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
-	_last_door_line.step(delta, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
-	_pact_line.step(delta, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
-	_run_switch_sign.step(delta, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
+	_item_hints.step(delta, hidden, from_world, views, layer)
+	_stone_prompts.step(delta, menus, from_world, views, layer)
+	_last_door_line.step(delta, from_world, views, layer)
+	_pact_line.step(delta, from_world, views, layer)
+	_run_switch_sign.step(delta, from_world, views, layer)
 	for player in PLAYER_COUNT:
 		# A that does something lying nowhere in the world is said over the seat's wizard.
 		var does: Take = take_owner(player) if not menus[player] else Take.NONE
 		if does == Take.AWAY:
 			_boss_join_prompts.set_note(player, AWAY_VERB, AWAY_NAME)
-		elif does == Take.ALTAR:
-			_boss_join_prompts.set_note(player, ALTAR_VERB, ALTAR_NAME)
 		else:
 			_boss_join_prompts.set_note(player, "", "")
-	_speech.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
+	_speech.step(delta, menus, from_world, views, layer)
 	var picking: int = 0
 	var full: int = 0
 	var tap_spent: int = 0
@@ -850,7 +881,7 @@ func step_hints(delta: float) -> void:
 			full |= 1 << player
 		if _map_tap_spent(player):
 			tap_spent |= 1 << player
-	_map_legend.step(delta, full, picking, transform.affine_inverse(), tap_spent)
+	_map_legend.step(delta, full, picking, layer, tap_spent)
 
 
 ## True when a tap of seat `player`'s map button does something else now, so the peek shows no hint
@@ -911,8 +942,18 @@ func _under_panels() -> PackedVector2Array:
 	return _under_panel
 
 
+## The selectors of the seats that join (for tests and screenshots).
+func get_join_selectors() -> JoinSelectorsScript:
+	return _join_selectors
+
+
 func get_boss_join_prompts() -> BossJoinPromptsScript:
 	return _boss_join_prompts
+
+
+## Why a press in play did nothing, by each seat (for tests and screenshots).
+func get_refusal_notes() -> RefusalNotesScript:
+	return _refusal_notes
 
 
 ## The menus' focus sounds (for tests).
@@ -961,6 +1002,10 @@ func poll(delta: float = 1.0 / 60.0) -> void:
 		var map_now: bool = map_count > _seen_map[player]
 		_seen_map[player] = map_count
 		var dpad: int = _dpad_pressed(player)
+		if _join_selectors.is_open(player):
+			# It chooses its wizard: its presses are the selector's alone.
+			_end_poll(player)
+			continue
 		var had_menu: bool = _had_menu[player]
 		# Back and Start on a gamepad act as let go where they would open a menu, so holding both for the
 		# developer menu opens neither (`menus/dev/dev_combo.gd`).
@@ -1068,7 +1113,7 @@ func _poll_full_map(player: int, take_now: bool, close_now: bool, map_now: bool,
 
 ## What seat `player`'s A does in play now (`Take`), first to last: the lit stone starts the run, the
 ## boss's invitation, the item hints' thing in reach (a ground item, a shop's, the seat's own reward
-## item, a Spellmerger's stone, the Magician's hat, an Armory stand, a hub place), the online altar, an offer lying
+## item, a Spellmerger's stone, the Magician's hat, an Armory stand, a hub place), an offer lying
 ## nowhere, the guide's speech box. One answer for the press (`poll`) and for what the prompts show
 ## (`step_hints`), so A always does what the screen says. `accept_too`: the press is also `accept` (a
 ## pad's A, Enter), which reads the guide's line on first while it talks, before a hub place's menu.
@@ -1092,8 +1137,6 @@ func take_owner(player: int, accept_too: bool = false) -> Take:
 		return Take.ARMORY
 	if _item_hints.place_of(player) != &"" and not (accept_too and _speech.is_talking()):
 		return Take.PLACE
-	if _altar_seats & (1 << player) != 0:
-		return Take.ALTAR
 	if _rewards[player].waiting_away() > 0 and _in_room and not downed:
 		return Take.AWAY
 	if _speech.wants_accept(player):
@@ -1130,8 +1173,6 @@ func _take(player: int, does: Take) -> void:
 		Take.PLACE:
 			# A hub place (meta progression MP6: the Runekeeper): the seat's own menu of it.
 			_open_place(player)
-		Take.ALTAR:
-			events.online_open_requested.emit(player)
 		Take.AWAY:
 			# An offer lying nowhere (rolled while away): A anywhere opens it.
 			_open_reward(player)
@@ -1512,7 +1553,7 @@ func _refresh(player: int) -> void:
 
 ## `_refresh` on a view of `view` pixels (`step_corners` has it at hand).
 func _refresh_in(player: int, view: Vector2) -> void:
-	_panels[player].visible = _in_room and _joined[player] and not _covered(player, view)
+	_panels[player].visible = _in_room and _joined[player] and not _covered(player, view) and not _join_selectors.is_open(player)
 
 
 ## True while seat `player`'s open builder, inventory or reward menu lies over its corner panel, on
@@ -1560,20 +1601,15 @@ func _on_player_joined(player: int) -> void:
 	if player < 0 or player >= PLAYER_COUNT:
 		return
 	_joined[player] = true
+	_pause_menu.refresh()
 	_refresh(player)
-
-
-## Seat `player` waits to join (the party left the biome's start room) or no more (`join_held`): its
-## corner panel says so, and until when (`next_room`: the party's next room).
-func _on_join_held(player: int, held: bool, next_room: bool) -> void:
-	if player >= 0 and player < PLAYER_COUNT:
-		_panels[player].set_join_held(held, next_room)
 
 
 func _on_player_left(player: int) -> void:
 	if player < 0 or player >= PLAYER_COUNT:
 		return
 	_joined[player] = false
+	_pause_menu.refresh()
 	_panels[player].reset()
 	_panels[player].clear_staffs()
 	_ends[player].close_panel()
@@ -1704,6 +1740,7 @@ func _on_run_ended(_victory: bool) -> void:
 	_reset_all()
 	_item_hints.clear()
 	_quick_slots.clear()
+	_refusal_notes.clear()
 	for panel in _panels:
 		panel.clear_staffs()
 
@@ -1719,6 +1756,7 @@ func _on_main_menu_requested(_player: int) -> void:
 	# The run's stops went with it (Flow); a seat still waiting says so again in the next room.
 	_pad_line.show_seats(0)
 	_pause_menu.set_waiting_seats(0)
+	_join_selectors.close_all()
 	var tree: SceneTree = get_tree()
 	if tree == null:
 		return
@@ -1937,8 +1975,3 @@ func close_ends() -> void:
 ## The end panel of seat `player` (for tests and screenshots).
 func get_end_panel(player: int) -> EndPanelScript:
 	return _ends[player]
-
-
-## Which seats stand on the altar now (`altar_changed`, a bit a seat).
-func _on_altar_changed(seats: int) -> void:
-	_altar_seats = seats

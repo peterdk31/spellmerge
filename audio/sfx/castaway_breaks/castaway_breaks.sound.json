@@ -1,0 +1,113 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 1.4,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.05,
+  "seed": 952
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1000,
+    "to": 8000
+   },
+   "last": 0.008,
+   "gain": -2
+  },
+  {
+   "name": "blow",
+   "source": "sharp_tap",
+   "pitch": 120,
+   "ring": 0.22,
+   "gain": 1
+  },
+  {
+   "name": "rip2",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     900
+    ],
+    [
+     0.45,
+     5000
+    ]
+   ],
+   "wide": 0.9,
+   "start": 0.02,
+   "env": {
+    "attack": 0.01,
+    "decay": 0.45
+   },
+   "gain": -1
+  },
+  {
+   "name": "ribs",
+   "source": "knocks",
+   "pitch": 240,
+   "snaps": [
+    [
+     0.05,
+     1
+    ],
+    [
+     0.14,
+     0.8
+    ],
+    [
+     0.26,
+     0.7
+    ],
+    [
+     0.45,
+     0.5
+    ],
+    [
+     0.7,
+     0.35
+    ],
+    [
+     0.95,
+     0.2
+    ]
+   ],
+   "ring": 0.12,
+   "edge": -2,
+   "gain": -3
+  },
+  {
+   "name": "cloth",
+   "source": "flaps",
+   "pitch": 380,
+   "rate": {
+    "from": 20,
+    "to": 6
+   },
+   "over": 1.1,
+   "gain": -7
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.9,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 50
+   }
+  ],
+  "drive": 7,
+  "limit": 12
+ },
+ "gain": -4,
+ "notes": "The parasol breaks: its ribs snap one after another, its cloth rips off and flutters down."
+}

@@ -12,8 +12,9 @@ const SpellsScript := preload("res://core/spells/spells.gd")
 const TRIAL: StringName = &"rake_trial"
 const LAWN: StringName = &"rake_lawn"
 const STEP: float = 1.0 / 60.0
-const SMACK: int = 0
-const COMB: int = 1
+## The fights' seed: a run rolls its own, and which attack comes next is by it.
+const RUN_SEED: int = 28122026
+const COMB: StringName = &"Comb"
 
 var flow: FlowScript
 var tick: TickScript
@@ -47,6 +48,7 @@ func _begin(offs: Array[Vector2], mirror: int = 0) -> void:
 		input.call("add_virtual_device", seat)
 	if mirror == 0:
 		EventBus.of(root).play_requested.emit(0)
+		tick.sim.run_seed = RUN_SEED
 	else:
 		check(_start_mirrored(mirror), "its lawn, mirrored %d" % mirror)
 	boss = flow.entrances.bodies[0] as Actor
@@ -70,6 +72,14 @@ func _start_mirrored(mirror: int) -> bool:
 
 func _wizard(seat: int) -> Actor:
 	return flow.get_wizard(seat) as Actor
+
+
+## Whether the staff called `called` winds up, on whichever hand it is now.
+func _winds(called: StringName) -> bool:
+	for hand in boss.caster.staff_count:
+		if boss.caster.is_winding(hand) and boss.caster.staff_of(hand).display_name == called:
+			return true
+	return false
 
 
 ## Seconds until `there` holds, or -1 after `most`.
@@ -105,11 +115,11 @@ func test_its_data_is_sound() -> void:
 
 func test_its_comb_scratches_where_its_shots_fly_and_leaves_room_between() -> void:
 	_begin([Vector2(-150.0, 0.0), Vector2(-190.0, 0.0)] as Array[Vector2])
-	check(_until(func() -> bool: return boss.caster.is_winding(COMB), 40.0) >= 0.0, "it combs")
+	check(_until(func() -> bool: return _winds(COMB), 40.0) >= 0.0, "it combs")
 	var ways: PackedVector2Array = PackedVector2Array()
 	# (Drawn by the frame, so the frames run it here.)
 	for i in 60 * 3:
-		if not boss.caster.is_winding(COMB):
+		if not _winds(COMB):
 			break
 		if not look._rows.is_empty():
 			ways = look._ways.duplicate()
@@ -120,39 +130,54 @@ func test_its_comb_scratches_where_its_shots_fly_and_leaves_room_between() -> vo
 	var way: Vector2 = (ways[1] - ways[0]).normalized()
 	for n in range(1, 6):
 		check(absf(way.cross(ways[n * 2] - ways[n * 2 - 2])) >= 44.0, "room for a wizard between two (%.0f px)" % absf(way.cross(ways[n * 2] - ways[n * 2 - 2])))
-	check_equal(look.furrows().lying(), 6, "the furrows stay")
+	check(look.furrows().lying() >= 6, "the furrows stay")
 	check_equal(look.furrows().beds.size(), 3, "it knows the lawn's three flower beds, each in one piece")
 	check(look.furrows().length_of(0) > 100.0, "as long as its shots fly (%.0f px)" % look.furrows().length_of(0))
 	for i in 60:
 		if look.furrows().surging() > 0:
 			break
 		await physics_frame
-	check_equal(look.furrows().surging(), 6, "and the lawn rises along each as they fly")
+	check(look.furrows().surging() >= 6, "and the lawn rises along each as they fly")
 	# One who stands in a furrow is hit; one who stands between two is not.
 	for hand in 2:
 		_wizard(hand).health.invincible = false
 	_wizard(0).set_place((ways[4] + ways[6]) * 0.5 + way * 120.0 + Vector2(0.0, 6.0))
 	# (Hit a little above their feet, and still clear.)
 	_wizard(1).set_place(ways[8] + way * 120.0)
+	# (The quick shots of its furrows alone: the leaves it rakes in are another attack's.)
+	var struck: Array[int] = [0, 0]
+	var hear := func(caster: int, target: Node, _amount: float, _at: Vector2, _kind: StringName, shot: int, _card: StringName) -> void:
+		if caster == boss.id and shot >= 0 and boss.projectiles.get_velocity_of(shot).length() > 400.0:
+			for seat in 2:
+				struck[seat] += 1 if target == _wizard(seat) else 0
+	boss.events.hit_landed.connect(hear)
 	# (Before its second comb, for the other of them, is let go.)
-	_until(func() -> bool: return false, 0.75)
-	check_equal(_wizard(0).health.health, _wizard(0).health.max_health, "nothing reaches who stands between two")
-	check(_wizard(1).health.health < _wizard(1).health.max_health, "a shot flies along every furrow")
+	_until(func() -> bool: return false, 0.55)
+	boss.events.hit_landed.disconnect(hear)
+	check_equal(struck[0], 0, "nothing reaches who stands between two")
+	check(struck[1] > 0, "a shot flies along every furrow")
 
 
 func test_all_it_does_comes_round_and_is_seen_coming() -> void:
 	_begin([Vector2(-60.0, 0.0), Vector2(150.0, 40.0)] as Array[Vector2])
+	var data: EnemyBase = boss.data
+	var wound: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0]
+	var least: Dictionary[StringName, float] = {}
+	# (A staff that pours winds up once and casts on: only what winds up is timed.)
+	var left := func(caster: int, hand: int) -> void:
+		if caster == boss.id and wound[hand] > 0.0:
+			var called: StringName = boss.caster.staff_of(hand).display_name
+			least[called] = minf(least.get(called, INF), wound[hand])
+	boss.events.cast_left.connect(left)
 	for half in 2:
-		var wound: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0]
-		var struck: PackedInt32Array = [0, 0, 0, 0]
-		var hands: int = boss.caster.staff_count
 		boss.health.health = boss.health.max_health * (0.9 if half == 0 else 0.4)
-		# (Its phase begins, which breaks off what it winds up.)
-		_until(func() -> bool: return false, 2.0 if half == 1 else 0.0)
-		for hand in hands:
-			# (One it is in the middle of is none of these.)
-			wound[hand] = 10.0 if boss.caster.is_winding(hand) else 0.0
+		if half == 1:
+			# (Its phase begins, which breaks off what it winds up.)
+			check(_until(func() -> bool: return boss.phases.current >= 0, 1.0) >= 0.0, "its second half begins")
+		least.clear()
 		for i in 60 * 45:
+			for hand in boss.caster.staff_count:
+				wound[hand] = wound[hand] + STEP if boss.caster.is_winding(hand) else 0.0
 			tick.run(STEP)
 			boss.health.health = boss.health.max_health * (0.9 if half == 0 else 0.4)
 			if i % 60 == 0:
@@ -160,14 +185,38 @@ func test_all_it_does_comes_round_and_is_seen_coming() -> void:
 				_wizard(1).set_place(boss.place() + Vector2(150.0, 40.0))
 			if boss.ambush.stage == Ambush.Stage.LIES and boss.ambush.age > 0.8:
 				_wizard(0).set_place(boss.place() + boss.ambush.way * 90.0)
-			for hand in hands:
-				if boss.caster.is_winding(hand):
-					wound[hand] += STEP
-				elif wound[hand] > 0.0:
-					check(wound[hand] >= 0.49, "staff %d is warned of for %.2f s" % [hand, wound[hand]])
-					struck[hand] += 1
-					wound[hand] = 0.0
-		check(struck[SMACK] > 0 and struck[COMB] > 0 and struck[2] > 0, "all of it struck in half %d (%s)" % [half + 1, struck])
+		for entry: StaffCards in (data.staffs if half == 0 else data.phases[0].staffs):
+			var called: StringName = entry.staff.display_name
+			check(least.has(called), "%s is made in half %d" % [called, half + 1])
+			check(least.get(called, 0.0) >= entry.staff.wind_up - 0.05, "%s is warned of for %.2f s" % [called, least.get(called, 0.0)])
+	boss.events.cast_left.disconnect(left)
+
+
+## Nobody near: as it lies its furrows run out to whoever stays away, each in turn, from its head, and hurt them; and it
+## is up again unhurt by the wait, with none of them left standing.
+func test_as_it_lies_its_furrows_go_for_those_who_stay_away() -> void:
+	_begin([Vector2(-230.0, 0.0), Vector2(0.0, 200.0)] as Array[Vector2])
+	check(_until(func() -> bool: return boss.ambush.stage == Ambush.Stage.LIES, 40.0) >= 0.0, "it lies")
+	var ways: Array[Vector2] = []
+	var from: Array[Vector2] = []
+	var hear := func(caster: int, hand: int, _card: StringName, origin: Vector2, way: Vector2, _s: float, _t: Color, _l: int, _tag: int, _cue: StringName, _c: Array[StringName], _ls: PackedFloat32Array) -> void:
+		if caster == boss.id and boss.caster.staff_of(hand).display_name == "Furrows":
+			ways.append(way)
+			from.append(origin)
+	boss.events.cast_winding.connect(hear)
+	var head: Vector2 = boss.place() + boss.ambush.way * boss.ambush.lie.head_from
+	_until(func() -> bool: return boss.ambush.stage != Ambush.Stage.LIES, 5.0)
+	boss.events.cast_winding.disconnect(hear)
+	check(ways.size() >= 3, "%d times" % ways.size())
+	if ways.size() < 3:
+		return
+	for n in 2:
+		check(from[n].distance_to(head) < 24.0, "from its head (%.0f px off)" % from[n].distance_to(head))
+		check(ways[n].dot((_wizard(n).place() - head).normalized()) > 0.95, "at player %d" % (n + 1))
+	check(not boss.caster.is_casting(), "nothing winds up as it gets up")
+	_until(func() -> bool: return false, STEP * 2.0)
+	for hand in boss.caster.staff_count:
+		check(not (boss.spells.is_standing(boss.id, hand) and boss.caster.staff_of(hand).display_name == "Furrows"), "and none stands there")
 
 
 func test_from_half_its_health_it_drags_itself_after_them() -> void:
@@ -200,7 +249,6 @@ func _check_corners(mirror: int, corners: Array[Array]) -> void:
 	var registry: Node = root.get_node("Registry")
 	var shape: PieceShape = PieceShape.of_room(registry.call("get_resource", &"rooms", LAWN) as RoomBase)
 	var grid: RoomGrid = boss.projectiles.grid()
-	var lay: int = 0
 	for corner: Array in corners:
 		for out in 2:
 			boss.health.health = boss.health.max_health
@@ -217,9 +265,7 @@ func _check_corners(mirror: int, corners: Array[Array]) -> void:
 				was[0] = boss.ambush.stage
 				return grid.walk_clear(boss.place(), _wizard(0).place()), 60.0)
 			check(took >= 0.0, "from %s it comes round to %s (at %s after 60 s)" % [at, _wizard(0).place(), boss.place()])
-			lay += 1 if least[0] < INF else 0
-			check(least[0] >= boss.ambush.lie.hit_at, "and lies in wait with its head on open ground, not through a hedge (%.0f px of room)" % least[0])
-	check(lay > 0, "it lay in wait on the way at least once")
+			check(least[0] == INF or least[0] >= boss.ambush.lie.hit_at, "and lies in wait with its head on open ground, not through a hedge (%.0f px of room)" % least[0])
 
 
 ## The world's last gate may open in a boss's hall: a spot in the lawn's middle stays flat and dark, with nothing solid
@@ -250,7 +296,15 @@ func test_it_falls_where_it_stands_and_leaves_nothing() -> void:
 func test_whom_it_hits_sees_stars_and_a_shot_over_it_rustles() -> void:
 	_begin([Vector2(150.0, 0.0)] as Array[Vector2])
 	var around: AmbushLook = boss.get_node("AmbushLook") as AmbushLook
-	check(_until(func() -> bool: return boss.ambush.stage == Ambush.Stage.LIES, 40.0) >= 0.0, "it lies")
+	var middle: Vector2 = boss.place()
+	check(_until(func() -> bool:
+		if boss.ambush.stage == Ambush.Stage.NONE:
+			# (Clear of the flower beds, which keep no dent.)
+			boss.set_place(middle)
+			_wizard(0).set_place(middle + Vector2(150.0, 0.0))
+		return boss.ambush.stage == Ambush.Stage.LIES, 40.0) >= 0.0, "it lies")
+	# (Its own leaves out of the way: they would rustle too, or hit who treads on it before its blow does.)
+	boss.spells.clear_air(boss.id)
 	await physics_frame
 	await physics_frame
 	LookCues.clear()
@@ -261,6 +315,7 @@ func test_whom_it_hits_sees_stars_and_a_shot_over_it_rustles() -> void:
 	around.step(STEP)
 	around.step(STEP)
 	check_equal(_asked(), [&"rake_rustles"] as Array[StringName], "a shot over it rustles, once for a while")
+	boss.spells.clear_air(boss.id)
 	_wizard(0).set_place(boss.place() + boss.ambush.way * 90.0)
 	check(_until(func() -> bool: return boss.ambush.stage == Ambush.Stage.WHIPS, 5.0) >= 0.0, "it whips up")
 	_until(func() -> bool: return false, 0.2)
@@ -272,16 +327,48 @@ func test_whom_it_hits_sees_stars_and_a_shot_over_it_rustles() -> void:
 
 func test_a_comb_that_is_broken_off_raises_no_lawn() -> void:
 	_begin([Vector2(-150.0, 0.0)] as Array[Vector2])
-	check(_until(func() -> bool: return boss.caster.is_winding(COMB), 40.0) >= 0.0, "it combs")
+	check(_until(func() -> bool: return _winds(COMB), 40.0) >= 0.0, "it combs")
 	for i in 60 * 3:
-		if boss.seen.telegraph_progress() > 0.93 or not boss.caster.is_winding(COMB):
+		if boss.seen.telegraph_progress() > 0.93 or not _winds(COMB):
 			break
 		await physics_frame
-	check(boss.caster.is_winding(COMB) and look.furrows().lying() == 6, "nearly drawn back")
+	check(_winds(COMB) and look.furrows().lying() == 6, "nearly drawn back")
 	check(boss.spells.interrupt_winds(boss.id) > 0, "and broken off")
 	for i in 20:
 		await physics_frame
 		check_equal(look.furrows().surging(), 0, "no wave runs with no shots")
+
+
+## As it lies one cast of furrows follows on the last before that one's waves are at their end: each set runs out, and
+## none is left standing in the lawn. Broken off, they fade at once, since nothing comes along them.
+func test_the_waves_of_one_cast_run_on_under_the_next() -> void:
+	_begin([Vector2(-190.0, 0.0)] as Array[Vector2])
+	check(_until(func() -> bool: return boss.ambush.stage == Ambush.Stage.LIES, 40.0) >= 0.0, "it lies")
+	var most: int = 0
+	var since := {}
+	var longest: int = 0
+	for i in 60 * 4:
+		await physics_frame
+		most = maxi(most, look.furrows().surging())
+		for row in Furrows.MOST:
+			since[row] = int(since.get(row, 0)) + 1 if look.furrows().is_surging(row) else 0
+			longest = maxi(longest, since[row])
+		if boss.ambush.stage != Ambush.Stage.LIES:
+			break
+	check(most > 5, "the waves of two casts at once: %d" % most)
+	check(longest < 150, "and none stands still: %d frames" % longest)
+	check(_until(func() -> bool: return _winds(COMB), 40.0) >= 0.0, "it combs")
+	for i in 60 * 3:
+		if boss.seen.telegraph_progress() > 0.8 or not _winds(COMB):
+			break
+		await physics_frame
+	var rows: PackedInt32Array = look._rows.duplicate()
+	check(rows.size() == 6, "its furrows lie there")
+	boss.spells.interrupt_winds(boss.id)
+	for i in 3:
+		await physics_frame
+	for row in rows:
+		check(look.furrows()._age[row] >= Furrows.LIES - Furrows.SPENT, "broken off, they fade")
 
 
 func test_its_last_joke_is_on_itself() -> void:

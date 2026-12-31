@@ -13,6 +13,8 @@ const SpellsScript := preload("res://core/spells/spells.gd")
 const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
 const LAIR: StringName = &"test_spade_lair"
 const STEP: float = 1.0 / 60.0
+## The fights' seed: a run rolls its own, and which attack comes next is by it.
+const RUN_SEED: int = 28122026
 ## The machine's chance as a fight begins, which deals its run's seed (`SimSeed.fresh`): every run of this file plays the
 ## same fights.
 const CHANCE: int = 0x5bade
@@ -65,6 +67,7 @@ func _begin(count: int, off: Vector2 = Vector2(0.0, 150.0)) -> void:
 		input.call("add_virtual_device", seat)
 	seed(CHANCE)
 	EventBus.of(root).play_requested.emit(0)
+	tick.sim.run_seed = RUN_SEED
 	boss = flow.entrances.bodies[0] as Actor
 	for seat in count:
 		var wizard := flow.get_wizard(seat) as Actor
@@ -80,6 +83,19 @@ func _until(there: Callable, most: float) -> float:
 			return i * STEP
 		tick.run(STEP)
 	return -1.0
+
+
+## The hand the staff called `called` is on now, or -1: with more staffs than hands they change hands.
+func _hand(called: String) -> int:
+	for hand in boss.caster.staff_count:
+		if boss.caster.staff_of(hand).display_name == called:
+			return hand
+	return -1
+
+
+func _winds(called: String) -> bool:
+	var hand: int = _hand(called)
+	return hand >= 0 and boss.caster.is_winding(hand)
 
 
 ## The graves it dug that are in one of `states`.
@@ -110,6 +126,14 @@ func test_its_data_is_sound() -> void:
 
 
 ## Every sound of its fight and its music is its own: none is another boss's, and each is there to be played.
+## From half its health the light of its graves seeps from its blade (its motes named a kind there is not, and a line of
+## no length, so nothing ever did).
+func test_the_light_of_its_graves_seeps_from_its_blade() -> void:
+	var motes: MoteSource = spade.phases[0].look.motes
+	check(root.get_node("Registry").call("get_resource", &"motes", motes.kind) != null, "'%s' is a mote" % motes.kind)
+	check(motes.from == MoteSource.From.AREA and motes.size.x > 0.0, "from all along its blade")
+
+
 func test_its_sounds_are_its_own() -> void:
 	var registry: Node = root.get_node("Registry")
 	var ids: Array[StringName] = [spade.death_sound]
@@ -204,7 +228,7 @@ func test_the_earth_heaves_where_it_comes_up() -> void:
 
 func test_it_opens_with_a_grave_and_comes_up_out_of_another() -> void:
 	_begin(1)
-	check(_until(func() -> bool: return _graves([&"digging"] as Array[StringName]).size() == 1, 3.0) >= 0.0, "it digs first")
+	check(_until(func() -> bool: return _graves([&"digging"] as Array[StringName]).size() == 1, 5.0) >= 0.0, "it digs, as soon as its sods fly")
 	check(_until(func() -> bool: return _open().size() == 2, 20.0) >= 0.0, "two graves stand open")
 	check(_until(func() -> bool: return boss.fade.is_gone(), 20.0) >= 0.0, "it goes under")
 	var from: Vector2 = boss.place()
@@ -214,7 +238,62 @@ func test_it_opens_with_a_grave_and_comes_up_out_of_another() -> void:
 	var warned: float = _until(func() -> bool: return not boss.fade.is_gone(), 3.0)
 	check(warned >= 0.85, "it shakes there first: %.2f s" % warned)
 	check(boss.place().distance_to(from) > 20.0, "it comes up elsewhere")
-	check(_until(func() -> bool: return boss.caster.is_winding(2), 2.0) >= 0.0, "and its ring winds up")
+	check(_until(func() -> bool: return _winds("Up"), 2.0) >= 0.0, "and its ring winds up")
+
+
+## Whoever keeps away from it is come to: of the graves it may come up by, the nearest to them.
+func test_it_comes_up_by_whoever_is_far_away() -> void:
+	_begin(1)
+	boss.health.health = boss.health.max_health * 0.45
+	var wizard := flow.get_wizard(0) as Actor
+	var move: BurrowMove = null
+	for plan: AttackPlan in spade.profile.attack_plans:
+		if plan.burrows != null:
+			move = plan.burrows
+	check(_until(func() -> bool: return _open().size() >= 3 and not boss.fade.is_fading(), 40.0) >= 0.0, "three graves stand open")
+	for grave in _open():
+		# (Of the others: it never comes up where it went down.)
+		var but: int = _open()[0].id if grave != _open()[0] else _open()[1].id
+		wizard.set_place(grave.place() + Vector2(0.0, 30.0))
+		check_equal(boss.digs.draw(move, but), grave.id, "it comes up by them")
+
+
+## What it digs up flies: nobody has a dig to themselves.
+func test_clods_fly_as_it_digs() -> void:
+	_begin(1)
+	check(_until(func() -> bool: return _winds("Spoil"), 6.0) >= 0.0, "it winds up its dig")
+	check(_graves([&"digging"] as Array[StringName]).size() == 1, "at a grave of its own")
+	# (Its rows fly straight across the lawn; what it digs up flies at them, down it.)
+	var down: int = 0
+	for i in 60:
+		tick.run(STEP)
+		for slot in boss.projectiles.shot_view.slot_high():
+			down += int(boss.projectiles.is_alive(slot) and boss.projectiles.get_velocity_of(slot).y > 50.0)
+	check(down > 0, "and flings it")
+
+
+## Its rows fit its lawn: with no room for all their shots the last would share a lane, and hit as one for as many times
+## the harm, with nothing to show it.
+func test_no_two_of_its_shots_fly_as_one() -> void:
+	_begin(1)
+	var stacked: Dictionary[Vector2i, bool] = {}
+	var seen: int = 0
+	for i in 60 * 24:
+		boss.health.health = boss.health.max_health * (0.9 if i < 60 * 12 else 0.4)
+		tick.run(STEP)
+		if i % 12 != 0:
+			continue
+		var here: Dictionary[Vector2i, Vector2] = {}
+		for slot in boss.projectiles.shot_view.slot_high():
+			if not boss.projectiles.is_alive(slot):
+				continue
+			seen += 1
+			var at := Vector2i((boss.projectiles.get_position_of(slot) * 4.0).round())
+			if here.has(at) and here[at].distance_to(boss.projectiles.get_velocity_of(slot)) < 1.0:
+				stacked[at / 4] = true
+			here[at] = boss.projectiles.get_velocity_of(slot)
+	check(seen > 500, "it fills the lawn: %d" % seen)
+	check(stacked.is_empty(), "shots on top of each other at %s" % [stacked.keys().slice(0, 6)])
 
 
 func test_never_more_graves_than_may_be() -> void:
@@ -223,7 +302,7 @@ func test_never_more_graves_than_may_be() -> void:
 	for i in 60 * 25:
 		tick.run(STEP)
 		most = maxi(most, _graves([&"digging", &"open"] as Array[StringName]).size())
-	check_equal(most, 2, "two in its first half")
+	check_equal(most, 3, "three in its first half with two players")
 	boss.health.health = boss.health.max_health * 0.45
 	most = 0
 	for i in 60 * 40:
@@ -355,7 +434,7 @@ func test_standing_close_it_smacks() -> void:
 		if card == &"hammer":
 			struck.append(at)
 	EventBus.of(root).carrier_shown.connect(hear)
-	check(_until(func() -> bool: return boss.caster.is_winding(3), 25.0) >= 0.0, "it winds up its smack")
+	check(_until(func() -> bool: return _winds("Smack"), 25.0) >= 0.0, "it winds up its smack")
 	for i in 90:
 		tick.run(STEP)
 	check(struck.size() == 1, "it strikes once, not %d times" % struck.size())
@@ -369,7 +448,10 @@ func _smacked(off: float, aside: float = 0.0) -> float:
 	wizard.health.invincible = false
 	var from: Vector2 = boss.place()
 	wizard.set_place(from + Vector2(off, 0.0))
+	# (Nothing it would do of its own takes the hand away.)
+	boss.drive(null)
 	tick.run(STEP)
+	boss.aim = Vector2.RIGHT
 	check(boss.spells.cast_staff(boss.id, 3, from, Vector2.RIGHT, 1000.0) >= 0.0, "it winds up")
 	for i in 100:
 		boss.set_place(from)
@@ -398,11 +480,17 @@ func _stepped_aside(off: Vector2) -> float:
 	_begin(1, off)
 	var wizard := flow.get_wizard(0) as Actor
 	var stands: Callable = func() -> bool:
-		if boss.caster.is_winding(3):
+		if _winds("Smack"):
 			return true
 		wizard.set_place(boss.place() + off)
 		return false
 	check(_until(stands, 25.0) >= 0.0, "it winds up its smack")
+	var took: Array[float] = [0.0]
+	# (Its smack alone: what flies across the room meanwhile is another attack's.)
+	var hear := func(caster: int, target: Node, amount: float, _at: Vector2, _kind: StringName, shot: int, _card: StringName) -> void:
+		if caster == boss.id and target == wizard and shot < 0:
+			took[0] += amount
+	boss.events.hit_landed.connect(hear)
 	wizard.health.invincible = false
 	# Off the lane, which is not always the way from its feet to theirs: it aims from its blade.
 	var lane: Vector2 = boss.aim
@@ -410,10 +498,11 @@ func _stepped_aside(off: Vector2) -> float:
 	for i in 100:
 		if i > 20:
 			wizard.set_place(to)
-		if boss.caster.is_winding(3):
+		if _winds("Smack"):
 			check(boss.aim.is_equal_approx(lane), "its lane stays where it was warned of")
 		tick.run(STEP)
-	return wizard.health.max_health - wizard.health.health
+	boss.events.hit_landed.disconnect(hear)
+	return took[0]
 
 
 func test_its_smack_misses_who_steps_off_its_lane() -> void:
@@ -433,15 +522,22 @@ func test_only_its_smack_breaks_its_own_heap() -> void:
 	var at: Vector2 = heap.place() + heap.hurtbox.offset
 	var whole: float = heap.health.health
 	var wizard := flow.get_wizard(0) as Actor
+	# (Nobody drives it, and its first four staffs are in its hands.)
+	boss.drive(null)
+	for hand in 4:
+		boss.inventory.take_up(spade.staffs[hand], hand)
 	for staff: int in [0, 3]:
 		# It aims at the wizard, who hides behind the heap; the blade lands 76 px ahead of it (its staff's
 		# `cast_cue_ahead`).
 		boss.set_place(at + Vector2(-76.0, 0.0))
 		wizard.set_place(at + Vector2(40.0, 0.0))
 		tick.run(STEP)
-		boss.spells.cast_staff(boss.id, staff, boss.place(), Vector2.RIGHT, 1000.0)
+		# (Its last one may still cool down.)
+		var cast := func() -> bool: return boss.spells.cast_staff(boss.id, staff, boss.place(), Vector2.RIGHT, 1000.0) >= 0.0
+		check(_until(cast, 6.0) >= 0.0, "it casts staff %d" % staff)
 		for i in 90:
 			boss.set_place(at + Vector2(-76.0, 0.0))
+			boss.aim = Vector2.RIGHT
 			wizard.set_place(at + Vector2(40.0, 0.0))
 			tick.run(STEP)
 		var left: float = heap.health.health if is_instance_valid(heap) and heap.health != null else 0.0
@@ -449,3 +545,55 @@ func test_only_its_smack_breaks_its_own_heap() -> void:
 			check_equal(left, whole, "a throw takes nothing from it")
 		else:
 			check(left < whole, "a smack does (%.0f of %.0f left)" % [left, whole])
+
+
+# --- What its graves give back ------------------------------------------------------------------
+
+func _gives(called: String) -> Vector2:
+	var hand: int = _hand(called)
+	return boss.spells.cast_origin_of(boss.id, hand) if hand >= 0 and boss.caster.is_winding(hand) else Vector2.INF
+
+
+## Its open graves throw in turn, in the order they were dug, each from its own middle; and one that is filled in throws
+## no more.
+func test_its_graves_give_back_in_the_order_they_were_dug() -> void:
+	_begin(1, Vector2(-190.0, 60.0))
+	check(_until(func() -> bool: return _open().size() >= 2, 60.0) >= 0.0, "two are open")
+	var graves: Array[Actor] = _open()
+	var from := PackedVector2Array()
+	_until(func() -> bool:
+		if _open().size() != 2 or _open()[0] != graves[0] or _open()[1] != graves[1]:
+			return true
+		var at: Vector2 = _gives("Given back")
+		if at.is_finite() and (from.is_empty() or from[-1] != at):
+			from.append(at)
+		return from.size() >= 3, 12.0)
+	check(from.size() >= 2, "it throws from more than one: %s" % from)
+	var first: int = 0 if from[0].distance_to(graves[0].place()) < 1.0 else 1
+	for n in from.size():
+		check(from[n].distance_to(graves[(first + n) % 2].place()) < 1.0, "from each grave's middle in its turn: %s" % from)
+	for grave: Actor in _open():
+		_shut(grave)
+	tick.run(STEP)
+	tick.run(STEP)
+	for i in 60:
+		if not _open().is_empty():
+			break
+		check(not _gives("Given back").is_finite() and not _gives("Grave lights").is_finite(), "with every grave shut nothing comes")
+		tick.run(STEP)
+
+
+## With the only grave shut as the attack that plants them begins, they cast nothing at all: not from the Spade itself
+## (review finding).
+func test_with_its_grave_gone_it_does_not_cast_from_itself() -> void:
+	_begin(1, Vector2(-190.0, 60.0))
+	check(_until(func() -> bool: return _gives("Given back").is_finite(), 20.0) >= 0.0, "it throws")
+	var brain: AIBrain = (boss.controller as AIController).brain
+	check(AIAttackPlans.current(brain).plants != null, "as its attack is under way")
+	for grave: Actor in _open():
+		_shut(grave)
+	tick.run(STEP)
+	tick.run(STEP)
+	for i in 60:
+		tick.run(STEP)
+		check(not _gives("Given back").is_finite() and not _gives("Grave lights").is_finite(), "nothing winds up")

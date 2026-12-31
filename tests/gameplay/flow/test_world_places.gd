@@ -10,6 +10,8 @@ extends "res://tests/support/suite.gd"
 ##   who comes once somebody has left it waits for the run's end;
 ## - four wizards spread over the four places play on the same after a snapshot (what a machine joining
 ##   online is sent), and each stands on a piece that is laid.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const DT: float = 1.0 / 60.0
@@ -111,16 +113,26 @@ func test_the_last_gate_opens_with_the_last_boss() -> void:
 	flow.run_id_to_play = FlowScript.DEFAULT_RUN_ID
 	registry.call(&"remove", &"runs", run.id)
 	check_equal(flow.biome.map.last_place, -1, "it has no last place")
+	var told: Dictionary[int, int] = {}
+	var picks := PackedInt32Array()
+	var on_place: Callable = func(room: int, place: int) -> void: told[room] = place
+	var on_pick: Callable = func(room: int, _spots: PackedVector2Array) -> void: picks.append(room)
+	EventBus.of(root).run_place_told.connect(on_place)
+	EventBus.of(root).room_staffs_due.connect(on_pick)
 	for place in PLACES.size():
 		check(flow.gates.portal_room == GatherDoors.NONE, "%d bosses down: no last gate" % place)
 		var hall: int = _room(place, &"boss")
 		flow.life.fights[hall] = RoomFight.new()
 		flow.call(&"_enter_biome_room", hall)
 		check(flow.life.has(hall, RoomLife.CLEARED), "the boss of place %d is down" % place)
+		check_equal(told.get(hall, 0), place + 1, "its room told as of the run's place %d" % (place + 1))
+	EventBus.of(root).run_place_told.disconnect(on_place)
+	EventBus.of(root).room_staffs_due.disconnect(on_pick)
+	check_equal(picks, PackedInt32Array([_room(0, &"boss"), _room(1, &"boss"), _room(2, &"boss")]), "each boss leaves a pick of staffs, but the last: the run ends there")
 	check(flow.gates.portal_room == _room(PLACES.size() - 1, &"boss"), "the last boss down opens it, where it fell")
 
 
-func test_three_more_players_join_and_one_too_late_waits() -> void:
+func test_three_more_players_join_wherever_the_party_is() -> void:
 	check(flow.start_run(0), "the run starts")
 	_ticks(20)
 	for seat: int in [1, 2]:
@@ -133,7 +145,7 @@ func test_three_more_players_join_and_one_too_late_waits() -> void:
 	_ticks(20)
 	input.add_virtual_device(3)
 	_ticks(20)
-	check(_wizard(3) == null and flow.joins.is_held(3), "seat 3, come once somebody left the start room, waits for the run's end")
+	check(_wizard(3) != null and _wizard(3).room == _wizard(0).room, "seat 3 comes in beside the first, far from the start room")
 
 
 func test_four_players_in_four_places_play_on_the_same_after_a_snapshot() -> void:

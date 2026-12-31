@@ -10,6 +10,9 @@ extends RefCounted
 const RegistryScript := preload("res://core/registry/registry.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 
+## A saved run keeps (`RunKeep`): all of it.
+const SAVED: Array[StringName] = [&"number", &"seat", &"room", &"here", &"lying", &"at", &"shrine", &"across", &"table", &"first_kind", &"kinds", &"ids", &"counts", &"stacks"]
+
 ## Its number (`reward_rolled`, `reward_pick_requested` name it).
 var number: int = -1
 ## The seat it is for.
@@ -42,6 +45,42 @@ var counts: PackedInt32Array = PackedInt32Array()
 ## By the same index: a rolled staff's stack (docs/milestones/run-loop.md, RL5b: a line naming a roll
 ## tier, `StaffLines`), null for any other choice.
 var stacks: Array[ItemStack] = []
+
+
+## How many players there may be.
+const SEATS: int = 4
+
+
+## A stack for a saved run to read into (`RunKeep`).
+func saved_blank(_member: StringName) -> Object:
+	return ItemStack.new()
+
+
+## What is wrong with the lists a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	if seat < 0 or seat >= SEATS:
+		return "an offer to no player"
+	return RunKeep.uneven(self, [[&"kinds", &"ids", &"counts", &"stacks"]])
+
+
+## Its choices as this build has them (`KnownItems`), one that is gone left out. False when none is left.
+func settle(registry: RegistryScript) -> bool:
+	for at in range(kinds.size() - 1, -1, -1):
+		if stacks[at] != null:
+			if KnownItems.settle(stacks[at], registry):
+				continue
+		elif not ItemKinds.has(kinds[at]) or ids[at] == &"":
+			# A pile of Runedust, coins: nothing to look up.
+			continue
+		else:
+			ids[at] = KnownItems.id_of(kinds[at], ids[at], registry)
+			if ids[at] != &"":
+				continue
+		kinds.remove_at(at)
+		ids.remove_at(at)
+		counts.remove_at(at)
+		stacks.remove_at(at)
+	return size() > 0
 
 
 ## How many choices it offers.

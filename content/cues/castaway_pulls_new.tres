@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"castaway_pulls_new"
+sound = &"castaway_dig"
+shake = 0.2
+parts = Array[Dictionary]([{"part": &"plume", "kind": &"beach_sand", "seconds": 0.7, "radius": 26.0}, {"part": &"motes", "kind": &"sand_grain", "color": Color(0.553, 0.4, 0.235, 1), "count": 18, "radius": 50.0, "spread": 360.0, "up": 1.5}, {"part": &"motes", "kind": &"sand_grain", "color": Color(1, 0.957, 0.839, 1), "count": 10, "radius": 50.0, "spread": 360.0, "up": 1.5}])

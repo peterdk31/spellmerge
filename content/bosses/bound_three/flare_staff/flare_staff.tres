@@ -12,11 +12,11 @@
 script = ExtResource("3_staff")
 id = &"flare_staff"
 display_name = "Cinder rush"
-slots = 6
+slots = 15
 draw = 1
 wind_up = 0.75
 wind_cue = &"bound_flare_wind"
-cooldown = 2.2
+cooldown = 5.0
 spread = 24.0
 max_mana = 100.0
 mana_regen = 30.0
@@ -24,7 +24,7 @@ mana_regen = 30.0
 [sub_resource type="Resource" id="Resource_spell"]
 script = ExtResource("4_entry")
 staff = SubResource("Resource_spell_staff")
-cards = Array[StringName]([&"on_expire", &"fire", &"dash", &"plus_two", &"fire", &"bolt"])
+cards = Array[StringName]([&"on_expire", &"fire", &"dash", &"plus_two", &"fire", &"bolt", &"on_expire", &"fire", &"dash", &"fire", &"plus_two", &"nova", &"slow", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Resource_profile"]
 script = ExtResource("5_profile")
@@ -55,7 +55,7 @@ display_name = "Flare Staff"
 lore = "The wizard lit a pipe with it, then dropped it still lit."
 death_sound = &"bound_clatter"
 max_health = 19.0
-health_per_player = 0.5
+health_per_player = 1.1
 move_speed = 95.0
 contact_damage = 0
 scene = ExtResource("2_scene")

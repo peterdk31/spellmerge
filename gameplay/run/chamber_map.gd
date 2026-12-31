@@ -26,6 +26,9 @@ const DOOR_FIELDS: int = 3
 ## No door, room or socket.
 const NONE: int = -1
 
+## A saved run keeps (`RunKeep`) these with a biome map's own.
+const SAVED_CHAMBER: Array[StringName] = [&"door_ends", &"room_entrances"]
+
 ## Its doors, DOOR_FIELDS numbers a door.
 var door_ends: PackedInt32Array = PackedInt32Array()
 ## Each room's entrance: the socket a party arrives at (NONE: the run's first room, which no door leads to).

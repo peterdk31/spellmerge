@@ -18,13 +18,13 @@
     "to": 6000
    },
    "last": 0.004,
-   "gain": -16
+   "gain": -22
   },
   {
    "name": "skin",
    "source": "sharp_tap",
    "pitch": 150,
-   "ring": 0.14,
+   "ring": 0.2,
    "gain": 0
   },
   {
@@ -60,9 +60,9 @@
     "hz": 70
    }
   ],
-  "drive": 6,
-  "limit": 14
+  "drive": 9,
+  "limit": 12
  },
- "gain": -8,
- "notes": "A shot stopped by the parasol: a tight cloth drummed on."
+ "gain": -6,
+ "notes": "A shot stopped by the parasol: a tight cloth drummed on, dull and loud (the owner, 2026-12-29: it can't be missed)."
 }

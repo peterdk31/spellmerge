@@ -85,6 +85,10 @@ const REFUSED_NOTHING: StringName = &"nothing"
 ## An altar of no row (`altar_rows`): a table with no altars, one altar of any line.
 const NO_ROW: int = -1
 
+## A saved run keeps (`RunKeep`): all but this tick's rerolls.
+const SAVED: Array[StringName] = [&"item_numbers", &"item_rooms", &"item_at", &"item_kinds", &"item_ids", &"item_counts", &"item_prices", &"item_altars", &"item_stacks", &"altar_numbers", &"altar_rooms", &"altar_tables", &"altar_rows", &"altar_elements", &"spot_at", &"spot_altars", &"sign_numbers", &"sign_rooms", &"sign_at", &"sign_tables", &"sign_uses", &"next_number", &"shop_rolls", &"shop_element_rolls", &"shop_staff_rolls"]
+const ANEW: Array[StringName] = [&"_rerolled"]
+
 ## The items on the altars: each one's number, room, place, what it is (an item: kind, id, count; a
 ## rolled staff or a card of a higher level also its stack, `item_stacks`),
 ## price (before a buyer's `price_scale`) and altar (its number), by the same index, in the order
@@ -129,6 +133,24 @@ var shop_staff_rolls: PackedInt32Array = PackedInt32Array()
 var _rerolled: PackedInt32Array = PackedInt32Array()
 
 
+## What is wrong with the lists a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	for altar: int in item_altars + spot_altars:
+		if not altar_numbers.has(altar):
+			return "an item or a spot of an altar that is none"
+	return RunKeep.uneven(self, [
+		[&"item_numbers", &"item_rooms", &"item_at", &"item_kinds", &"item_ids", &"item_counts", &"item_prices", &"item_altars", &"item_stacks"],
+		[&"altar_numbers", &"altar_rooms", &"altar_tables", &"altar_rows", &"altar_elements"],
+		[&"spot_at", &"spot_altars"],
+		[&"sign_numbers", &"sign_rooms", &"sign_at", &"sign_tables", &"sign_uses", &"shop_rolls", &"shop_element_rolls", &"shop_staff_rolls"],
+	])
+
+
+## A stack for a saved run to read into (`RunKeep`).
+func saved_blank(_member: StringName) -> Object:
+	return ItemStack.new()
+
+
 ## Everything gone (the world went, a run's start); the area says each gone before.
 func clear() -> void:
 	item_numbers.clear()
@@ -171,8 +193,9 @@ func shop_of(room: int) -> int:
 ## Room `room`'s shop stocked from `table` (its id `table_id`): its spots `spots` dealt to its altars
 ## in order, each altar's items rolled with `sim` among `cards`, a card by `lean` (`LootLean.weigh`'s
 ## weights by the cards' index; empty: even), and its reroll sign at `board`. A line naming a roll tier
-## gives a staff rolled by `registry`'s rules of it (`StaffLines`, RL5b).
-func stock(room: int, table_id: StringName, table: RewardTable, spots: PackedVector2Array, board: Vector2, sim: Sim, cards: RewardCards, lean: PackedFloat64Array, registry: RegistryScript = null, relic_lean: Dictionary[StringName, float] = {}) -> void:
+## gives a staff rolled by `registry`'s rules of it (`StaffLines`, RL5b),
+## its numbers as the run's `place`th place gives them.
+func stock(room: int, table_id: StringName, table: RewardTable, spots: PackedVector2Array, board: Vector2, sim: Sim, cards: RewardCards, lean: PackedFloat64Array, registry: RegistryScript = null, relic_lean: Dictionary[StringName, float] = {}, place: int = StaffGrowth.FIRST) -> void:
 	# Its sign's row first (its number given last, after its altars', as always), so its counters are
 	# there to count on.
 	var shop: int = sign_rooms.size()
@@ -207,7 +230,7 @@ func stock(room: int, table_id: StringName, table: RewardTable, spots: PackedVec
 		var lines: Array[RewardEntry] = []
 		_fill(at, table, held, count, sim, cards, lean, shop_rolls[shop], SHOP_PURPOSE, SHOP_CARD_PURPOSE, lines, true, relic_lean)
 		shop_rolls[shop] += 1
-		shop_staff_rolls[shop] = StaffLines.roll_into(held, 0, registry, sim, StaffLines.SHOP_PURPOSE, room, shop_staff_rolls[shop])
+		shop_staff_rolls[shop] = StaffLines.roll_into(held, 0, registry, sim, StaffLines.SHOP_PURPOSE, room, shop_staff_rolls[shop], place)
 		_put(at, held, lines, cards, table.price_share)
 	sign_numbers[shop] = next_number
 	next_number += 1
@@ -216,11 +239,11 @@ func stock(room: int, table_id: StringName, table: RewardTable, spots: PackedVec
 ## Altar `at` (its index) stocked anew from `table` (a reward reroll, the owner's answer N): every spot,
 ## with items it did not hold while its lines have them (SHOP_PURPOSE, counted on), the rest from all
 ## its lines (FILL_PURPOSE). False, and nothing changes, when the roll finds nothing.
-func reroll_altar(at: int, table: RewardTable, sim: Sim, cards: RewardCards, lean: PackedFloat64Array, registry: RegistryScript = null, relic_lean: Dictionary[StringName, float] = {}) -> bool:
+func reroll_altar(at: int, table: RewardTable, sim: Sim, cards: RewardCards, lean: PackedFloat64Array, registry: RegistryScript = null, relic_lean: Dictionary[StringName, float] = {}, place: int = StaffGrowth.FIRST) -> bool:
 	var shop: int = shop_of(altar_rooms[at])
 	if shop < 0:
 		return false
-	var done: bool = _restock(at, table, sim, cards, lean, shop_rolls[shop], SHOP_PURPOSE, SHOP_CARD_PURPOSE, FILL_PURPOSE, FILL_CARD_PURPOSE, registry, relic_lean)
+	var done: bool = _restock(at, table, sim, cards, lean, shop_rolls[shop], SHOP_PURPOSE, SHOP_CARD_PURPOSE, FILL_PURPOSE, FILL_CARD_PURPOSE, registry, relic_lean, place)
 	if done:
 		# A refused reroll changes nothing, the count of rolls neither.
 		shop_rolls[shop] += 1
@@ -230,19 +253,34 @@ func reroll_altar(at: int, table: RewardTable, sim: Sim, cards: RewardCards, lea
 ## Reroll sign `board`'s (its index) shop stocked anew from `table`: every altar of it, as
 ## `reroll_altar`, under the sign's purposes; its uses rise. False, and nothing changes, when no altar's
 ## roll finds anything.
-func reroll_shelf(board: int, table: RewardTable, sim: Sim, cards: RewardCards, lean: PackedFloat64Array, registry: RegistryScript = null, relic_lean: Dictionary[StringName, float] = {}) -> bool:
+func reroll_shelf(board: int, table: RewardTable, sim: Sim, cards: RewardCards, lean: PackedFloat64Array, registry: RegistryScript = null, relic_lean: Dictionary[StringName, float] = {}, place: int = StaffGrowth.FIRST) -> bool:
 	var done: bool = false
-	var place: int = 0
+	var which: int = 0
 	for at in altar_numbers.size():
 		if altar_rooms[at] != sign_rooms[board]:
 			continue
-		var roll: int = sign_uses[board] * MOST_A_SHOP + place
-		place += 1
-		if _restock(at, table, sim, cards, lean, roll, SIGN_PURPOSE, SIGN_CARD_PURPOSE, SIGN_FILL_PURPOSE, SIGN_FILL_CARD_PURPOSE, registry, relic_lean):
+		var roll: int = sign_uses[board] * MOST_A_SHOP + which
+		which += 1
+		if _restock(at, table, sim, cards, lean, roll, SIGN_PURPOSE, SIGN_CARD_PURPOSE, SIGN_FILL_PURPOSE, SIGN_FILL_CARD_PURPOSE, registry, relic_lean, place):
 			done = true
 	if done:
 		sign_uses[board] += 1
 	return done
+
+
+## A saved run's shelves as this build has them (`KnownItems`): a thing that is gone is sold no more.
+func settle(registry: RegistryScript) -> void:
+	for at in range(item_ids.size() - 1, -1, -1):
+		if not ItemKinds.has(item_kinds[at]) or item_ids[at] == &"":
+			continue
+		if item_stacks[at] != null:
+			# A rolled staff's id here is its roll tier.
+			if not KnownItems.settle(item_stacks[at], registry):
+				item_ids[at] = &""
+		else:
+			item_ids[at] = KnownItems.id_of(item_kinds[at], item_ids[at], registry)
+		if item_ids[at] == &"":
+			remove_item(at)
 
 
 ## Item `at` (its index) gone from the lists (bought, or rerolled away).
@@ -401,7 +439,7 @@ static func sign_price(uses: int) -> int:
 ## `roll`), apart from what it held; once its lines have too few new, the rest under `fill_purpose`,
 ## apart from the new ones. False, and nothing changes, when nothing is rolled. A staff line's staff is
 ## rolled anew (`StaffLines.SHOP_PURPOSE`, counted on).
-func _restock(at: int, table: RewardTable, sim: Sim, cards: RewardCards, lean: PackedFloat64Array, roll: int, purpose: StringName, card_purpose: StringName, fill_purpose: StringName, fill_card_purpose: StringName, registry: RegistryScript = null, relic_lean: Dictionary[StringName, float] = {}) -> bool:
+func _restock(at: int, table: RewardTable, sim: Sim, cards: RewardCards, lean: PackedFloat64Array, roll: int, purpose: StringName, card_purpose: StringName, fill_purpose: StringName, fill_card_purpose: StringName, registry: RegistryScript = null, relic_lean: Dictionary[StringName, float] = {}, place: int = StaffGrowth.FIRST) -> bool:
 	var shop: int = shop_of(altar_rooms[at])
 	if table == null or sim == null or shop < 0:
 		return false
@@ -428,7 +466,7 @@ func _restock(at: int, table: RewardTable, sim: Sim, cards: RewardCards, lean: P
 		_fill(at, table, fresh, count - fresh.size(), sim, cards, lean, roll, fill_purpose, fill_card_purpose, lines, false, relic_lean)
 	if fresh.size() == 0:
 		return false
-	shop_staff_rolls[shop] = StaffLines.roll_into(fresh, 0, registry, sim, StaffLines.SHOP_PURPOSE, altar_rooms[at], shop_staff_rolls[shop])
+	shop_staff_rolls[shop] = StaffLines.roll_into(fresh, 0, registry, sim, StaffLines.SHOP_PURPOSE, altar_rooms[at], shop_staff_rolls[shop], place)
 	var item: int = 0
 	while item < item_numbers.size():
 		if item_altars[item] == number:

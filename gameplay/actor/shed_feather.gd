@@ -251,12 +251,20 @@ func _process(delta: float) -> void:
 	step(_hand(seen), seen, delta)
 
 
-## The first hand whose staff stands apart from its body (-1: none).
+## The first hand whose staff stands apart from its body, a feather for it (-1: none).
 func _hand(seen: SpellsView) -> int:
 	for hand in SpellLimits.STAFFS:
-		if seen.is_standing(_actor.id, hand):
+		if _stands_for(seen, hand):
 			return hand
 	return -1
+
+
+## Whether the staff of `hand` stands apart as lightning: what only rains (`StaffBase.rains`) has no feather.
+func _stands_for(seen: SpellsView, hand: int) -> bool:
+	if not seen.is_standing(_actor.id, hand):
+		return false
+	var staff: StaffBase = seen.staff_of(_actor.id, hand)
+	return staff == null or not staff.rains
 
 
 ## Lightning jumps from `from` to `to`: out of what stands here, it is put out.
@@ -350,7 +358,7 @@ func _wake() -> void:
 func _shiver(seen: SpellsView, delta: float) -> void:
 	var waits: float = 0.0
 	for hand in SpellLimits.STAFFS:
-		if seen.is_standing(_actor.id, hand):
+		if _stands_for(seen, hand):
 			waits = maxf(waits, seen.cooldown_left(_actor.id, hand))
 	if _does == Does.STANDS and waits > _waits + 0.001:
 		_shakes += SHIVERS.x

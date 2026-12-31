@@ -250,8 +250,6 @@ var hit_stop: HitStop = HitStop.new()
 var stagger: CombatStagger = CombatStagger.new()
 ## The bodies the Reel card draws in to its casters (`reels.gd`).
 var reels: CombatReels = CombatReels.new()
-## What one cast of a body, and what it turned back, took from another (`harm_caps.gd`; `ActorStats.cast_at_most`).
-var caps: HarmCaps = HarmCaps.new()
 ## The actor table. Null uses the projectile manager's, else the `Actors` autoload, else one
 ## of Combat's own (a scene with neither).
 var actors: ActorsScript = null
@@ -550,6 +548,9 @@ func setup() -> void:
 		events.room_entered.connect(_on_room_entered)
 	if not events.run_stats_ruled.is_connected(_on_run_stats_ruled):
 		events.run_stats_ruled.connect(_on_run_stats_ruled)
+		events.run_checkpoint_asked.connect(_on_run_checkpoint_asked)
+		events.run_checkpoint_given.connect(_on_run_checkpoint_given)
+		events.run_checkpoint_tried.connect(_on_run_checkpoint_tried)
 	# The moments of other areas that hold bodies (online-ready N4, `hit_stop.gd`).
 	if not events.shot_blocked.is_connected(_on_shot_blocked):
 		events.shot_blocked.connect(_on_shot_blocked)
@@ -621,7 +622,7 @@ func _on_hit_damage_asked(tag: int, shot: int, answer: HitDamage) -> void:
 	var profile: HitProfile = spells.hit_profile(tag, shot)
 	if profile == null or profile.heal > 0:
 		return
-	answer.damage = profile.damage * _power_of(tag)
+	answer.damage = profile.damage * _power_of(tag, profile.own_harm)
 
 
 ## A swing's block (the projectile manager's `impact_carrier` while it is sent, no shot of its own)
@@ -1335,10 +1336,6 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 	kept *= times
 	if by >= 0 and not (profile != null and profile.breaks_own) and _spares(row, by):
 		kept = 0.0
-	if kept > 0.0 and by >= 0 and by < _body.size() and by != row and _body[by] == BODY_ACTOR:
-		var stats: Stats = (_nodes[by] as Actor).stats
-		if stats != null and (stats.cast_at_most > 0.0 or stats.returned_at_most > 0.0):
-			kept = caps.left_of(stats, by, row, _tag, kept)
 	if strength > 0.0:
 		_knock[row] = direction * strength / _mass(row)
 	_last_by[row] = by
@@ -1747,6 +1744,37 @@ func _on_run_stats_ruled(changes: Array[StatChange]) -> void:
 	_start_barrier = RunStats.whole_of(&"start_barrier", meta + changes)
 
 
+## A new room is entered: each wizard's barrier, for a save (`KeptShields`).
+func _on_run_checkpoint_asked(checkpoint: RunCheckpoint) -> void:
+	var kept := KeptShields.new()
+	for seat in KeptShields.SEATS:
+		var row: int = _seat_row_of(seat)
+		if row != ActorsScript.NONE and _shield_left[row] > 0.0:
+			kept.hits[seat] = _shield[row]
+			kept.left[seat] = _shield_left[row]
+	checkpoint.take(KeptShields.RECORD, kept)
+
+
+## Whether a saved run's record can be read, before it is started.
+func _on_run_checkpoint_tried(checkpoint: RunCheckpoint) -> void:
+	checkpoint.try_on(KeptShields.RECORD, KeptShields.new())
+
+
+## A saved run goes on: each wizard has the barrier it had, and its start barrier not again.
+func _on_run_checkpoint_given(checkpoint: RunCheckpoint) -> void:
+	var kept := KeptShields.new()
+	if not checkpoint.has(KeptShields.RECORD) or checkpoint.give_back(KeptShields.RECORD, kept) != "":
+		return
+	_barrier_due = 0
+	for seat in KeptShields.SEATS:
+		var row: int = _seat_row_of(seat)
+		if row != ActorsScript.NONE and kept.hits[seat] > 0:
+			# (Set, not given: it still materializes, and `give_shield` passes over a body that does.)
+			_shield[row] = kept.hits[seat]
+			_shield_left[row] = kept.left[seat]
+			_send_barrier(row, Vector2.ZERO)
+
+
 ## Each seat still due its start barrier whose wizard stands now is given it (`give_shield`, its own:
 ## it blocks every hit), once a world (MP14's Warded Start).
 func _give_start_barriers(table: ActorsScript) -> void:
@@ -1882,7 +1910,7 @@ func _strike(by: int, row: int, position: Vector2, profile: HitProfile, kind: St
 	# The actor table, found once for the caster's power and the target's team (perf plan H3b).
 	var table: ActorsScript = _table()
 	# The caster's power (boss plan OB7), read now from its body: its hit, its slam and its burn.
-	var power: float = _power_in(table, _tag) if _caster_open(_tag) else 1.0
+	var power: float = _power_in(table, _tag, profile.own_harm) if _caster_open(_tag) else 1.0
 	if power <= 0.0:
 		_powerless_touch(by, node, profile)
 		return
@@ -1995,12 +2023,13 @@ static func _slam_of(profile: HitProfile, damage: float, gust: float, power: flo
 	return maxi(roundi(damage * GUST_SLAM_SHARE), 1) if gust > 0.0 else 0
 
 
-## The power of the caster of the spell `tag` (boss plan OB7: its body's `Stats.power`), read at
+## The power of the caster of the spell `tag` (boss plan OB7: `Actor.hits_with`, its body's `Stats.power` × its
+## place's `Actor.harm`), read at
 ## the hit, so compiled spells stay shared between bodies and a change counts at once. 1 when the
 ## caster is gone or its id is another body's now (`Spells.cast_by_open`), when it has no stats, or
-## for no spell (a plain hit).
-func _power_of(tag: int) -> float:
-	return _power_in(_table(), tag) if _caster_open(tag) else 1.0
+## for no spell (a plain hit). With `own_harm` (`HitProfile.own_harm`) its place has no part in it.
+func _power_of(tag: int, own_harm: bool) -> float:
+	return _power_in(_table(), tag, own_harm) if _caster_open(tag) else 1.0
 
 
 ## Whether the spell `tag`'s caster is still the one that cast it (`Spells.cast_by_open`): false for
@@ -2011,9 +2040,9 @@ func _caster_open(tag: int) -> bool:
 
 ## `_power_of` with the actor table already found (`_table()`), for a spell whose caster is open
 ## (`_caster_open`).
-func _power_in(table: ActorsScript, tag: int) -> float:
+func _power_in(table: ActorsScript, tag: int, own_harm: bool) -> float:
 	var body: Actor = table.node_of(SpellTag.caster_of(tag)) as Actor if table != null else null
-	return body.stats.power if body != null and body.stats != null else 1.0
+	return body.hits_with(own_harm) if body != null else 1.0
 
 
 ## The row's body's share resisted of the status `st` (its `Stats`, boss plan OB7), 0 for a plain
@@ -2459,7 +2488,6 @@ func step(delta: float) -> void:
 	_steps += 1
 	_bind_hit_stop()
 	hit_stop.step()
-	caps.step(delta)
 	var table: ActorsScript = _table()
 	_follow_dormancy(table)
 	if _barrier_due != 0:
@@ -2972,7 +3000,6 @@ func _free_row(row: int) -> void:
 	_node_id[row] = 0
 	_clear_state(row)
 	stagger.clear(row)
-	caps.forget(row)
 	# Nobody is drawn on to a body that takes the id next.
 	if reels.count > 0:
 		for other: int in _live:

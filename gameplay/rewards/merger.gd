@@ -35,9 +35,17 @@ const MERGED: StringName = &""
 ## `places_of`'s staff number for a copy in the card bag.
 const IN_BAG: int = -1
 
+## A saved run keeps (`RunKeep`): all of it.
+const SAVED: Array[StringName] = [&"stone_rooms", &"stone_at"]
+
 ## The stones: each one's room and place (world pixels), by the same index, in the order set.
 var stone_rooms: PackedInt32Array = PackedInt32Array()
 var stone_at: PackedVector2Array = PackedVector2Array()
+
+
+## What is wrong with the lists a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	return RunKeep.uneven(self, [[&"stone_rooms", &"stone_at"]])
 
 
 ## Every stone gone (the world went, a run's start); the area says it before.

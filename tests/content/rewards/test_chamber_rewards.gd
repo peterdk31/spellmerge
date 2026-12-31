@@ -2,7 +2,7 @@ extends "res://tests/support/suite.gd"
 ## The rewards behind a chamber run's doors (docs/milestones/chamber-runs.md, CH2): each `chamber_*` kind
 ## is a fight with a chest of its own for every player, a themed chest gives only cards of its theme and
 ## three different ones, a chest that promises a thing always has it, a save that cannot fill a chest gets
-## no such door, and the doors' symbols read apart.
+## no such door.
 const Fixture := preload("res://tests/gameplay/player/wizard_fixture.gd")
 const RewardsScript := preload("res://gameplay/rewards/rewards.gd")
 
@@ -14,10 +14,8 @@ const THEME_OF: Dictionary[StringName, StringName] = {&"chamber_fire": &"fire", 
 ## What a chest's first choice always is, by item kind.
 const OPENS_WITH: Dictionary[StringName, StringName] = {&"chamber_staff": ItemKinds.STAFF, &"chamber_coins": ItemKinds.COIN, &"chamber_relic": ItemKinds.RELIC}
 const MINI_BOSS: StringName = &"chamber_mini_boss"
-## The kinds of its own a chamber run's door may lead to.
+## The kinds of its own a chamber run's door may lead to, which a world run has too.
 const OWN_ROOMS: Array[StringName] = [&"shop", &"spellmerger", &"rest", &"challenge", &"rune_hollow", &"boss"]
-## How many of a symbol's 49 pixels two doors' must differ in at least.
-const SYMBOLS_APART: int = 10
 
 var _world: Fixture
 var _rewards: RewardsScript
@@ -79,8 +77,9 @@ func test_every_chamber_kind_is_a_fight_with_a_chest() -> void:
 		check(_table(kind.rewards) != null, "%s's table %s is there" % [kind.id, kind.rewards])
 
 
-## Better than a fight's chest and less than a boss's: every choice a relic or a staff, no staff as
-## common as a staff fight's least and none as rare as the boss's best.
+## Better than a fight's chest and less than what a boss leaves: every choice a relic or a staff, no staff as
+## common as a staff fight's least and no fabled one. A boss's lie beside its chest
+## (`BossStaffs`; the owner, 2026-12-29), so the chest itself holds none.
 func test_the_mini_boss_chest_stands_between_a_fights_and_a_boss_s() -> void:
 	var tiers := {}
 	for table: StringName in [&"chamber_staff", MINI_BOSS, &"boss"]:
@@ -91,7 +90,8 @@ func test_the_mini_boss_chest_stands_between_a_fights_and_a_boss_s() -> void:
 			if table == MINI_BOSS:
 				check(entry.kind == ItemKinds.STAFF or entry.kind == ItemKinds.RELIC, "a %s line is a relic or a staff" % entry.kind)
 	check(tiers[&"chamber_staff"].has(&"uncommon") and not tiers[MINI_BOSS].has(&"uncommon"), "no uncommon staff, as a staff fight has")
-	check(tiers[&"boss"].has(&"fabled") and not tiers[MINI_BOSS].has(&"fabled"), "a fabled staff is the boss's alone")
+	check(tiers[&"boss"].is_empty(), "no staff in the boss's chest")
+	check(not tiers[MINI_BOSS].has(&"fabled"), "no fabled one in a mini boss's")
 
 
 func test_every_player_gets_three_different_choices_from_every_kind() -> void:
@@ -186,21 +186,6 @@ func _kinds_for(content: RunContent, pool: ContentPool) -> Array[StringName]:
 		out.append(line.kind)
 	check_equal(level.rules.kinds.size(), named, "the definition itself is not changed")
 	return out
-
-
-func test_the_doors_symbols_read_apart() -> void:
-	var doors: Array[RoomKind] = _chamber_kinds()
-	for id: StringName in OWN_ROOMS:
-		doors.append(_world.registry.get_resource(&"room_kinds", id) as RoomKind)
-	for at in doors.size():
-		var mine: PackedByteArray = doors[at].symbol_pixels()
-		check_equal(mine.size(), RoomKind.SYMBOL_SIDE * RoomKind.SYMBOL_SIDE, "%s has a symbol" % doors[at].id)
-		for other in at:
-			var theirs: PackedByteArray = doors[other].symbol_pixels()
-			var apart: int = 0
-			for pixel in mine.size():
-				apart += 1 if (mine[pixel] == RoomKind.SYMBOL_NONE) != (theirs[pixel] == RoomKind.SYMBOL_NONE) else 0
-			check(apart >= SYMBOLS_APART, "%s and %s differ in %d pixels" % [doors[at].id, doors[other].id, apart])
 
 
 ## The chambers run as its save fills it: every map made, its breathers where their rows put them, a

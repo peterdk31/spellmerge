@@ -26,14 +26,14 @@ const EXTRA: String = "×·•–—…∞°"
 const LIGATURES: String = "fi fl ff ffi ffl ft fj"
 ## The default font's sizes the game draws (font size, outline size): the labels (8 to 16 px and
 ## the theme's outline 2; the panels' 3 and 4), the damage numbers (8 px, outline 3), the frame
-## rate's readout (10 px, outline 3), the altar's code (16 px, outline 4) and 40 px (the main menu's title
+## rate's readout (10 px, outline 3), an online room's code (16 and 24 px) and 40 px (the main menu's title
 ## until 2026-11-27, now in the title type; kept for any large text). Measured on a whole biome's play (seed 11, two players) and the menus; a size drawn
 ## and not listed is named by `drawn_since_warm` (`tests/core/test_glyph_warmup.gd` shows the
 ## menu and the HUD's widgets). About 10 ms a pair for a font that rasterizes (none for the pixel font, which has them all).
 const GAME_SIZES: Array[Vector2i] = [
 	Vector2i(8, 0), Vector2i(10, 0), Vector2i(12, 0), Vector2i(14, 0), Vector2i(16, 0),
 	Vector2i(8, 2), Vector2i(10, 2), Vector2i(12, 2), Vector2i(14, 2), Vector2i(16, 2),
-	Vector2i(8, 3), Vector2i(10, 3), Vector2i(8, 4), Vector2i(16, 4),
+	Vector2i(8, 3), Vector2i(10, 3), Vector2i(8, 4), Vector2i(16, 4), Vector2i(24, 0),
 	Vector2i(40, 0), Vector2i(40, 2),
 ]
 ## The HUD's thin face's sizes the game draws (HUD redesign H1): every text role's face at Normal and

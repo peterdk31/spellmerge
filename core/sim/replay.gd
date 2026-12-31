@@ -76,22 +76,30 @@ const MAGIC: PackedByteArray = [0x53, 0x4d, 0x52, 0x50]
 ## run's kind, chamber runs CH1c, docs/milestones/chamber-runs.md; 34: the frames' commands with
 ## `dev_run_requested`, `InputFrame.VERSION` 25, BJ1, docs/milestones/third-place.md; 35:
 ## the meta's set of staffs found, docs/milestones/wizard-boss.md; 36:
-## the seats that woke the last foe (`RunMeta.waking`) and `waking_told_requested`, `InputFrame.VERSION` 27).
+## the seats that woke the last foe (`RunMeta.waking`) and `waking_told_requested`, `InputFrame.VERSION` 27; 37:
+## no bytes changed, but a relic is on a d-pad arm only while worn, the owner's bug of 2026-12-29, so an older
+## recording's presses would use other things; 38: `run_continue_requested` among STARTS, and the saved run it
+## goes on from after the meta (its length and its bytes, `RunCheckpoint`; none for any other start), run saves,
+## docs/milestones/run-saves.md; 39: the frames' commands with `wizard_pick_requested`, `InputFrame.VERSION` 28;
+## 40: with `run_give_up_requested`, `InputFrame.VERSION` 29).
 ## A replay of another format is refused.
-const FORMAT: int = 36
+const FORMAT: int = 40
 const FOLDER: String = "user://replays/"
 const EXTENSION: String = ".replay"
 ## The requests a run starts by (core/events): a run of rooms, the hub (online-lobby L1; the main
 ## menu's Play). A new one goes at the end, so the replays made before keep their start.
-const STARTS: Array[StringName] = [&"play_requested", &"hub_requested"]
+const STARTS: Array[StringName] = [&"play_requested", &"hub_requested", &"run_continue_requested"]
+## The start that goes on from a saved run (`checkpoint_bytes`).
+const CONTINUES: StringName = &"run_continue_requested"
 const SEATS: int = 4
 ## Limits: four hours at 60 ticks a second (eight at 30, `SessionRules.sim_rate`), and the file's bytes.
 const MAX_TICKS: int = 60 * 60 * 60 * 4
 const MAX_BYTES: int = 64 * 1024 * 1024
 const MAX_BUILD: int = 64
 ## The most bytes a header takes (`header_bytes`): magic, format, the build, content and seed, start,
-## starter and seats, the rules, what is carried at its most, the unlocks, the meta, the tick count.
-const MAX_HEADER_BYTES: int = 4 + 1 + 1 + MAX_BUILD + 16 + 3 + SessionRules.BYTES + PartyLoadout.MAX_BYTES + GroundLoadout.MAX_BYTES + RunUnlocks.MAX_BYTES + RunMeta.MAX_BYTES + 4
+## starter and seats, the rules, what is carried at its most, the unlocks, the meta, the saved
+## run's length and the tick count. A saved run's own bytes are not counted: `net/` sends no such header yet.
+const MAX_HEADER_BYTES: int = 4 + 1 + 1 + MAX_BUILD + 16 + 3 + SessionRules.BYTES + PartyLoadout.MAX_BYTES + GroundLoadout.MAX_BYTES + RunUnlocks.MAX_BYTES + RunMeta.MAX_BYTES + 4 + 4
 
 var build: String = ""
 var content: int = 0
@@ -119,6 +127,8 @@ var _meta_bytes: PackedByteArray = _everything_bytes()
 ## The meta `_meta_bytes` hold, once read or set (null: not read yet).
 var _meta: RunMeta = RunMeta.everything()
 var _data: PackedByteArray = PackedByteArray()
+## The saved run it goes on from (`RunCheckpoint.encode`), only for the start CONTINUES; empty for any other.
+var checkpoint_bytes: PackedByteArray = PackedByteArray()
 ## Where each tick starts in `_data`.
 var _offsets: PackedInt32Array = PackedInt32Array()
 ## Where the last tick `_check_tick` read ends in the bytes it read (scratch).
@@ -282,6 +292,10 @@ func _encode(ticks: bool) -> PackedByteArray:
 	out.append_array(_meta_bytes)
 	at = out.size()
 	out.resize(at + 4)
+	out.encode_u32(at, checkpoint_bytes.size())
+	out.append_array(checkpoint_bytes)
+	at = out.size()
+	out.resize(at + 4)
 	out.encode_u32(at, _offsets.size() if ticks else 0)
 	if ticks:
 		out.append_array(_data)
@@ -310,6 +324,7 @@ func decode(bytes: PackedByteArray) -> String:
 		unlocks = RunUnlocks.new()
 		_meta_bytes = _everything_bytes()
 		_meta = RunMeta.everything()
+		checkpoint_bytes = PackedByteArray()
 		_data = PackedByteArray()
 		_offsets = PackedInt32Array()
 	return problem
@@ -378,6 +393,20 @@ func _decode(bytes: PackedByteArray) -> String:
 	_meta_bytes = bytes.slice(at, read_meta.read_to)
 	_meta = null
 	at = read_meta.read_to
+	if at + 4 > bytes.size():
+		return "the header is cut short"
+	var length: int = bytes.decode_u32(at)
+	at += 4
+	if at + length > bytes.size() or length > RunCheckpoint.MAX_BYTES:
+		return "a saved run of %d bytes" % length
+	if (length > 0) != (start == CONTINUES):
+		return "a saved run with a start that is none's, or a start with none"
+	checkpoint_bytes = bytes.slice(at, at + length)
+	if length > 0:
+		var run_problem: String = RunCheckpoint.new().decode(checkpoint_bytes)
+		if run_problem != "":
+			return run_problem
+	at += length
 	if at + 4 > bytes.size():
 		return "the header is cut short"
 	var ticks: int = bytes.decode_u32(at)

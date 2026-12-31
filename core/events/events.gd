@@ -107,6 +107,13 @@ signal map_teleport_requested(player: int, room: int)
 ## seat is offered (before the seal) and teleports its wizard into the boss's room once that room is
 ## laid round its spot (`wizard_teleported`); after the seal, or for a seat not offered, nothing happens.
 signal boss_join_requested(player: int)
+## Sender: hud (a command). Seat `player`, choosing its wizard as it joins a run that is going
+## (`wizard_choice_told`), picks the one of seat `wizard`. Heard by flow; refused when it waits no more.
+signal wizard_pick_requested(player: int, wizard: int)
+## Sender: hud (a command). Seat `player` gave the run up in the pause menu, asked first (the owner, 2026-12-30: "It
+## counts as a lost run, and you keep what you've earned for the hub, just like when you die"). Heard by flow: the
+## party goes home, the run lost; refused out of a run and once it is won.
+signal run_give_up_requested(player: int)
 ## Sender: hud (the large map's pick, the owner's of 2026-11-19 and 2026-12-08). The room seat
 ## `player` has picked on its large map to teleport to (`room`; -1: none, the map shut) and the room
 ## each d-pad arm would step the pick to (`ways`, in `InputManager.QUICK_ACTIONS`' order: up, right,
@@ -298,11 +305,43 @@ signal tailless_motes_changed(pool: int)
 ## flow, which starts it, and core/input, which joins the keyboard first. A run's start, as
 ## `play_requested` is (`Replay.STARTS`), not a command.
 signal hub_requested(player: int)
-## Sender: hud (the save picker, after Play or Host; the main menu's Join with `SaveSlots.NONE`). This
+## Sender: hud (the save picker, the main menu). What does the saved run `checkpoint` show, and can it go on?
+## Flow fills in `told` before the sending is over, and touches nothing else. Not in a run.
+signal saved_run_asked(checkpoint: RunCheckpoint, told: SavedRun)
+## Sender: whoever continues a saved run, just before `run_continue_requested`: the run as it was saved
+## (`RunCheckpoint`, core/sim; run saves, docs/milestones/run-saves.md), read whole already. This machine's
+## own, never a command. Heard by the frames service, which gives it to the start (a recording's header
+## carries it), and by flow (the run's kind).
+signal run_checkpoint_chosen(checkpoint: RunCheckpoint)
+## Sender: as `run_checkpoint_chosen`'s. The saved run goes on at the start of the room it was saved in,
+## without the hub. A run's start, as `hub_requested` is (`Replay.STARTS`), not a command. Heard by flow,
+## which starts it, and core/input, which joins the keyboard first.
+signal run_continue_requested(player: int)
+## Sender: flow, as the party is about to enter a new room of a run of rooms, only while somebody listens
+## to `run_checkpoint_told`. Every area with something of the run keeps its record in `checkpoint`
+## (`RunCheckpoint.keep`) and changes nothing. In the tick's steps.
+signal run_checkpoint_asked(checkpoint: RunCheckpoint)
+## Sender: flow, right after `run_checkpoint_asked`: the run as it can be saved now (`problem` not empty:
+## it cannot). For the view only, which writes it after the steps, never in them.
+signal run_checkpoint_told(checkpoint: RunCheckpoint)
+## Sender: flow, before a saved run's start touches anything: every area tries its record
+## (`RunCheckpoint.try_on`) and changes nothing. With a `problem` after, the run does not go on.
+signal run_checkpoint_tried(checkpoint: RunCheckpoint)
+## Sender: flow. A saved run goes on: its rooms are laid and its wizards stand in the room it was saved in.
+## Every area takes its record back (`RunCheckpoint.give_back`) and tells its views.
+signal run_checkpoint_given(checkpoint: RunCheckpoint)
+## Sender: flow, as the party is about to enter room `room` of the run for the first time, `players` playing.
+## Heard by run, which fills it again when it was filled for another number (a player joined or left, a saved
+## run gone on by others) or with a foe this build has no more of, and answers with its `run_room_filled`.
+signal run_refill_requested(room: int, players: int)
+## Sender: flow. A saved run went on in a new map, since an update took rooms of its own away: the party
+## stands in the first room of `place` (a biome's id). For the view, which says so.
+signal run_moved_on(place: StringName)
+## Sender: hud (the save picker, after Play; the main menu's Join with `SaveSlots.NONE`). This
 ## machine plays on save slot `slot` (`SaveSlots`, core/save; NONE: no save, a player joining
 ## another's game) from now on, until another is chosen. Heard by flow (the intro seen) and run (the
 ## unlocks at a run's start, the stats at its end), which each open the slot's save. Sent before the
-## `hub_requested` or `online_host_requested` it goes with. This machine's own, never a command: no
+## `hub_requested` it goes with. This machine's own, never a command: no
 ## run hears it (a run's unlocks travel in its replay's header).
 signal save_slot_chosen(slot: int)
 ## Sender: hud. `player` picked "Main menu" in the pause menu: this machine leaves what it plays and
@@ -331,7 +370,7 @@ signal run_requested(player: int)
 signal item_take_requested(player: int, item: int)
 ## Sender: hud. `player` pressed A (`take`, as `item_take_requested`) with no menu open while shop
 ## item `item` lay in reach of their own wizard (`shelf_near_changed`; a ground item in reach comes
-## first, the altar and a waiting reward after): buy it (connected biomes CB11, the owner's answer of
+## first, a waiting reward after): buy it (connected biomes CB11, the owner's answer of
 ## 2026-11-19). A command: heard by rewards at the next tick's start, which sells it to the first seat
 ## (seat order) that still stands at it, can pay and has room; a refused buy says `shelf_refused`, an
 ## item gone meanwhile or out of reach by then says nothing.
@@ -391,18 +430,29 @@ signal sound_tried(id: StringName)
 signal pause_requested(player: int, on: int)
 
 # --- Playing online (netcode spike S4, docs/milestones/netcode-spike.md) --------
-# The main menu's Host and Join. The HUD knows no network: it sends what its player asked and
+# Online in the pause menu and on the start screen, and the main menu's Join online. The HUD knows no network: it sends what its player asked and
 # shows what comes back. None is a command (no run plays yet; the run they start is a replay's
 # start, as Play's is).
 
-## Sender: hud. `player` pressed Host: this machine makes a code for the other player. Heard by net.
+## Sender: the tools and tests that link two machines by hand (no menu asks): this machine makes a code for the other player. Heard by net.
 signal online_host_requested(player: int)
 ## Sender: hud. `player` pressed Join and gave the host's code `code` (pasted text: untrusted, checked by net before anything uses it). Heard by net, which answers with this machine's own code.
 signal online_join_requested(player: int, code: String)
-## Sender: hud. The host's `player` gave the code `code` the joining player sent back (pasted text, as above). Heard by net.
+## Sender: the tools and tests, as `online_host_requested`. The host's `player` gave the code `code` the joining player sent back (pasted text, as above). Heard by net.
 signal online_answer_requested(player: int, code: String)
-## Sender: hud. `player` pressed A (`accept`) with no menu open while their wizard stood on the hub's multiplayer altar (`altar_changed`): open this party to other machines (online-lobby L2). Not a command: the simulation never knows a network exists. Heard by net, which opens a room and says its code (`online_changed`); nothing connects anywhere before this.
+## Sender: hud. `player` opened Online (the pause menu's, or the start screen's): open this party to other machines. Not a command: the simulation never knows a network exists. Heard by net, which opens a room (asked again while one is open, it is told again) and says how it stands (`online_room_changed`); nothing connects anywhere before this.
 signal online_open_requested(player: int)
+## Sender: hud. `player` wants a new code: the room is closed and another opened. Whoever is in stays in. Heard by net.
+signal online_code_requested(player: int)
+## Sender: hud. `player` closed the room: nobody else joins, whoever is in stays in. Heard by net.
+signal online_close_requested(player: int)
+## The states of `online_room_changed`, by name.
+const ROOM_SHUT: StringName = &"shut"
+const ROOM_MAKING: StringName = &"making"
+const ROOM_OPEN: StringName = &"open"
+const ROOM_GONE: StringName = &"gone"
+## Sender: net. How this party's room stands: `state` is `&"shut"` (none), `&"making"` (its code is on the way), `&"open"` (others join by `code`, which works for `left_s` more seconds from now; -1: no end) or `&"gone"` (it closed by itself, or could not be opened: `reason`, one of `OnlineWhy`'s names). Said as it changes, and when a machine that joins renews the code. Heard by hud.
+signal online_room_changed(state: StringName, code: String, left_s: int, reason: StringName)
 ## Sender: hud. `player` gave up hosting or joining before the run began. Heard by net.
 signal online_leave_requested(player: int)
 ## Sender: net. A run will start soon that cannot wait at its start: do the work that must be ready before a room now (behind the loading screen, `loading_started` to `loading_finished`), so the run starts on the tick it is asked for. Two machines that start one run together must: a load takes each its own time. Heard by flow (its `play_tasks`); with nothing to load, nothing happens.
@@ -416,9 +466,9 @@ const ONLINE_LINKED: StringName = &"linked"
 const ONLINE_PLAYING: StringName = &"playing"
 const ONLINE_ENDED: StringName = &"ended"
 const ONLINE_FAILED: StringName = &"failed"
-## Sender: net. Where Host or Join stands: `phase` is `&"off"` (nothing asked, or given up), `&"making"` (this machine's code is being made), `&"code"` (`code` is this machine's code, for the other player), `&"linking"` (both codes given, the machines look for each other), `&"linked"` (they found each other; the run starts in a moment), `&"playing"` (the run plays), `&"ended"` (the other machine left a run that played) or `&"failed"`. `reason` says why, as one of `OnlineWhy`'s names (`core/events/online_why.gd`; `&""`: nothing to say), with its few `facts` (numbers, yes or no, names, a room's code): why it failed, why a code was refused, who left. Never a sentence: net names it and the HUD alone words it (online-lobby L5b), so another way to link machines says the same names. Heard by hud (the main menu, the online line).
+## Sender: net. Where hosting or joining stands: `phase` is `&"off"` (nothing asked, or given up), `&"making"` (this machine's code is being made), `&"code"` (`code` is this machine's code, for the other player), `&"linking"` (both codes given, the machines look for each other), `&"linked"` (they found each other; the run starts in a moment), `&"playing"` (the run plays), `&"ended"` (the other machine left a run that played) or `&"failed"`. `reason` says why, as one of `OnlineWhy`'s names (`core/events/online_why.gd`; `&""`: nothing to say), with its few `facts` (numbers, yes or no, names, a room's code): why it failed, why a code was refused, who left. Never a sentence: net names it and the HUD alone words it (online-lobby L5b), so another way to link machines says the same names. Heard by hud (the main menu, the online line).
 signal online_changed(phase: StringName, code: String, reason: StringName, facts: Dictionary)
-## Sender: net. The line about the run played online, about once a second while it plays: `facts` say what stands (`OnlineWhy`'s `LINE_` keys: an open room's code and the machines in it, catching up, the machines' games parted), worded by the HUD; `counters` is the run's counters in a developer's shorthand, shown as it is. Both empty clears the line. Heard by hud, and by feel (the open room's code, drawn over the hub's altar).
+## Sender: net. The line about the run played online, about once a second while it plays: `facts` say what stands (`OnlineWhy`'s `LINE_` keys: an open room's code and the machines in it, catching up, the machines' games parted), worded by the HUD; `counters` is the run's counters in a developer's shorthand, shown as it is. Both empty clears the line. Heard by hud.
 signal online_line_changed(facts: Dictionary, counters: String)
 
 # --- Devices (sender: core/input) -------------------------------------------
@@ -484,7 +534,7 @@ signal carrier_spell_ended(caster: int, tag: int)
 signal cue_shown(caster: int, cue: StringName, at: Vector2, direction: Vector2, size: float, tint: Color, look: int)
 ## Sender: player. A build change asked for by `player` was refused; `reason` says why in plain words.
 signal build_refused(player: int, reason: String)
-## Sender: player. A request of `player`'s inventory menu (`staff_hand_requested`, `bag_drop_requested`; items I7) was refused; `reason` says why in plain words. Heard by hud (the inventory's note).
+## Sender: player. A request of `player`'s inventory menu (`staff_hand_requested`, `bag_drop_requested`; items I7) or a d-pad arm's use (`quick_use_requested`) was refused, or a relic was taken with every relic slot full (carried, not worn); `reason` says why in plain words. Heard by hud (the Equipment panel's own line while it is open, else a note by the seat's corner panel, `refusal_notes.gd`).
 signal inventory_refused(player: int, reason: String)
 ## Sender: player. Everything the body `player`'s HUD shows holds is said anew right after (every bag, every staff it owns, its hands; items I7): what was said of an earlier body of that seat (a possession began or ended, items I8; a run ended, the hub begun again) is gone, so a staff only it owned is forgotten. `body` is that body's key (`Actor.key`), which the menus send back with their requests. Sent each time the body the seat's HUD shows changes. Heard by hud (the builder, the inventory, the panels).
 signal inventory_announced(player: int, body: int)
@@ -503,7 +553,7 @@ signal quick_bound(player: int, slot: int, bag: StringName, id: StringName)
 signal relics_worn_changed(player: int, worn: Array[StringName])
 ## Sender: player (the owner, 2026-11-20). `id` of `bag` of the body `player` shows recharges after a
 ## use (an active relic's cooldown, `ItemUse.cooldown`): `left` seconds of its `whole` cooldown, as it
-## starts, at each sixteenth of it (`ItemStack.RECHARGE_STEPS`), after `inventory_announced`, and 0 as
+## starts, at each sixteenth of it and each whole second (`ItemStack.step_recharge`), after `inventory_announced`, and 0 as
 ## it is ready again. Heard by the HUD (the corner panel's cross and the inventory's ring show it as
 ## told, never counting on a clock of their own, so a pause or a hit-stop holds it as it holds the
 ## simulation).
@@ -817,12 +867,13 @@ signal run_foreseen(run_id: StringName, players: int)
 ## `elite_staffs` (docs/milestones/run-loop.md, RL5b), by the same index: each elite's rolled staffs, an
 ## Array of plain values (`StaffRow`s: head, numbers, name, cards and sigils; `EliteStaffs`, by the room's
 ## depth, under `staff_roll_elite`, keyed by the room, counted by the elite staffs filled), an empty
-## Array for one that is no elite; it fights with exactly those staffs and drops them as they were.
+## Array for one that is no elite; it fights with exactly those staffs and now and then drops one of them as it was.
 ## `loot_scale` (open-world OW2, decision 10): how much richer its drops are, a plain number, 1 for
 ## most rooms, the biome's `MapRules.off_way_loot` for a fight off the way to the boss (its card
 ## budget times it, its cards' tiers a step richer above 1), 0 for a room whose foes drop no cards (a
 ## chamber run's, docs/milestones/chamber-runs.md).
-## Sent for every room before `run_biome_chosen`. Heard by flow (the room's `RoomFight`) and rewards
+## Sent for every room before `run_biome_chosen`, and again for a room filled anew (`run_refill_requested`).
+## Heard by flow (the room's `RoomFight`) and rewards
 ## (the drops' budget).
 signal run_room_filled(room: int, enemies: Array[StringName], scale: float, group: int, refill_at: int, stagger: float, elites: Array[StringName], elite_staffs: Array, loot_scale: float)
 ## Sender: run, in answer to `run_begun`, after the rooms' `run_room_filled` and before
@@ -851,6 +902,14 @@ signal run_room_scaled(scale: float)
 ## scale with one player, by its depth only; the owner, 2026-11-19), sent with `run_room_scaled`.
 ## Heard by difficulty, which keeps it on each enemy (`Actor.room_level`) for its aim (`AimTuning`).
 signal run_room_leveled(level: float)
+## Sender: flow. The world's room `room`, just entered for the first time (after its `room_entered`), is of the
+## run's `place`th place, from 1 in the order the party enters them (a chamber run's level, a world's biome; a
+## pocket world is no further place: of the last one entered). Heard by rewards: the staffs found there grow with it (`StaffGrowth`).
+signal run_place_told(room: int, place: int)
+## Sender: flow. How much harder the foes of the place the room lies in hit (`RunScaling.per_place`): its bosses, its
+## elites and the others, sent with `run_room_scaled`. Heard by difficulty, which puts it on each that stands
+## (`Actor.harm`).
+signal run_place_harmed(bosses: float, elites: float, others: float)
 ## Sender: run (connected biomes CB10, "Run stats"). The run's own changes of the run stats
 ## (`RunStats`: its definition's rule changes of the `RUN_STAT` target whose flags the run's
 ## unlocks hold, in order; empty for none), as a run begins (`run_begun`), before its rooms' fights
@@ -1060,6 +1119,10 @@ signal room_cleared(room_id: StringName, room: int)
 ## pixels, on clear ground apart from the room's things; the owner's ask of 2026-11-19: a reward is
 ## an item in the room, opened with A at it). Heard by rewards.
 signal room_rewards_due(room: int, table: StringName, spots: PackedVector2Array)
+## Sender: flow, right after a boss room's `room_rewards_due` (`RoomKind.staff_pick`; the owner, 2026-12-29: "Everyone
+## picks 1 of 3, empty"), but where the run ends in it: each player's own pick of staffs is due in room `room`, lying
+## at each seat's spot of `spots` (by seat, world pixels). Heard by rewards (`BossStaffs`).
+signal room_staffs_due(room: int, spots: PackedVector2Array)
 ## Sender: flow (meta progression MP5c, the Rune Hollow). The biome's room `room`, just cleared, is of
 ## a kind whose rune shrine offers each seat a pile of Runedust beside its power rewards: `dust` its
 ## kind's pile (`RoomKind.dust`), `deeper` how many biomes deeper in the world its biome is than the
@@ -1085,14 +1148,14 @@ signal rooms_seen(seen: PackedByteArray, again: bool)
 ## Sender: flow (the owner, 2026-11-20, #883). The biome's rooms cleared: `cleared[room]` 1 for each
 ## room by its number whose fight is over or that had none (`RoomLife.CLEARED`, Flow's state, read
 ## here and never kept again), a copy. Sent as a room is cleared; empty as the biome goes; `again`
-## after a restore (drawn as it stands, not played in). For the view only. Heard by feel (the
-## doorway signs' and the held Y map's done look, `room_hearing.gd`).
+## after a restore (drawn as it stands, not played in). For the view (feel: the
+## doorway signs' and the held Y map's done look, `room_hearing.gd`), and `again` for run (the world's unlock).
 signal rooms_cleared(cleared: PackedByteArray, again: bool)
 ## Sender: flow (the owner, 2026-11-20, after #884). The biome's locked rooms opened:
 ## `opened[room]` 1 for each room by its number whose key door or secret rock opened
 ## (`LockDoors.opened`, Flow's state, read here and never kept again), a copy. Sent as a room opens;
 ## empty as the biome goes; `again` after a restore (drawn as it stands). For the view only. Heard by
-## feel (a secret room's symbol, shown on its doorway signs and the held Y map only once it is
+## feel (a secret room's icon, shown on its doorway signs and the held Y map only once it is
 ## found, the owner's answer on #888; `room_hearing.gd`).
 signal rooms_opened(opened: PackedByteArray, again: bool)
 ## Sender: flow (open-world OW4, `Gates`). The biome's gates by rule: by room number, `gates[room]` the
@@ -1190,10 +1253,6 @@ signal start_stone_changed(standing: int, wizards: int, lit: bool)
 signal run_departure_changed(departing: bool)
 ## Sender: flow. The party entered the hub (`in_hub` true: a run in the hub room began) or left it (a run from the stone, the game stopped). Sent when it changes. Heard by net (a machine may join a party only while it is in the hub); the simulation never reads it back.
 signal hub_changed(in_hub: bool)
-## Sender: flow. In the hub (online-lobby L2): the seats whose wizards stand on the multiplayer altar (a prop of the role `party_altar`, where its area is), a bit each; 0 when the hub is left. Sent whenever it changes. Heard by hud (A on the altar asks to open the room, `online_open_requested`).
-signal altar_changed(seats: int)
-## Sender: flow. In the hub: whether a multiplayer altar stands (`standing`), and `at`, the top middle of the first one's area in room pixels (where something drawn over it sits). Sent as it changes; (false, zero) when the hub is left. For the view only. Heard by feel (the room's code drawn over the altar, online-lobby L5c).
-signal altar_placed(standing: bool, at: Vector2)
 ## Sender: flow. In the hub: whether a teleporter stone stands (`standing`, a prop of the role `run_start`), and `at`, the top middle of the first one's area in room pixels (where something drawn over it sits). Sent as it changes; (false, zero) when the hub is left. For the view only. Heard by hud (the "to begin" prompts over the lit stone, `hud/panels/stone_prompts.gd`).
 signal start_stone_placed(standing: bool, at: Vector2)
 ## Sender: flow (chamber runs CH1c, `RunSwitch`; for the trial, deleted after it). In the hub: whether
@@ -1304,12 +1363,16 @@ signal view_fade_told(player: int, darkness: float)
 ## again. For the view only. Heard by hud (the boss's invitation prompt; its take sends
 ## `boss_join_requested`).
 signal boss_join_offered(player: int, room: int, seconds: float)
-## Sender: flow (the owner, 2026-11-19). Seat `player` joined while the run cannot be joined (`held`:
-## a player has left the biome's start room), so it has no wizard until the run ends, or, with
-## `next_room`, until the party's next move (a chamber run, docs/milestones/chamber-runs.md, CH1e); or no
-## more (it got one, or it left). Sent as it changes; false for every seat as a run ends, and as it
-## stands after a snapshot is restored. For the view only. Heard by hud (its corner panel says why).
-signal join_held(player: int, held: bool, next_room: bool)
+## Sender: flow (the owner, 2026-12-30). Seat `player` joined a run that is going and chooses its wizard:
+## `wizards`, by seat, those of the run that wait for a player, a copy (null: none waits there); empty: it does
+## not choose, or no more. Sent for every seat as it changes (another player picked one, or left) and after a
+## snapshot is restored. For the view only. Heard by hud (the selector in that seat's corner, whose pick is
+## `wizard_pick_requested`).
+signal wizard_choice_told(player: int, wizards: Array[KeptWizard])
+## Sender: flow. `player` picked the wizard of seat `to` (`WizardJoins`): its device moves
+## there, between two ticks; where a player who still chooses sits there, the two change places. Heard by the
+## frames service, on the machine whose device it is.
+signal seat_move_requested(player: int, to: int)
 ## Sender: flow. The room `room_id` a run is in was stood (items I6): the items its scene places
 ## (`ItemStandIn`'s data, each a `StaffItem` or anything `ItemKinds.stack_of` makes a stack of) and
 ## where each lies, in the scene's order. Sent for every room as a world is made, at the run's start.
@@ -1454,6 +1517,11 @@ signal unlock_gained(unlock_id: StringName)
 ## total (a pile taken's plus, a payment's minus; MP5b on). Heard by the HUD's save keeper, which adds
 ## it to the slot in play after the steps (never while a replay plays).
 signal currency_changed(currency_id: StringName, amount: int)
+## Sender: progression. A pile of Runedust was taken in the run of seed `run_seed` (`Sim.run_seed`), which took
+## `total` of it so far: a saved run started again from its room says the same total again, so nothing is paid
+## twice (run saves RS5). In the tick's steps. Heard by the HUD's save keeper, which pays the slot in play what
+## it was not paid yet (never while a replay plays).
+signal run_runedust_taken(run_seed: int, total: int)
 ## Sender: progression (meta progression MP6, "The hub's places"). The hub entry `entry_id` (a
 ## `MetaEntry`) was built to `rank` at its place (a purchase applied, its Runedust told apart by
 ## `currency_changed`). In the tick's steps. Heard by the HUD's save keeper, which raises the slot's

@@ -10,7 +10,7 @@ extends RefCounted
 ## **Perceiving and deciding** run on the profile's `reaction` timer (staggered per brain), and at
 ## once when an attack is over or the target was lost, never every step. Targeting is as before:
 ## the nearest actor of another team that can be hit now (`Projectiles.nearest_target`; a totem
-## is one, chased when it is the nearest), a teammate that hurt it for GRUDGE_TIME (infighting).
+## is one, chased when it is the nearest), a teammate that hurt it for GRUDGE_TIME (infighting; never one's it fights beside, `Actor.fights_beside`).
 ##
 ## **The steps of the executor** (`state`): CHASE (walk as planned, aim at the target, wind up the
 ## planned staff once it is ready), WINDUP (it presses the staff at once and stands while the
@@ -398,6 +398,13 @@ var stand_turns: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
 var stand_veers: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
 var stand_age: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
 var stand_casts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+## And of those that go round the lights (`LightRound`): which of the profile's attacks each is of (-1: it stands still),
+## its place in that attack's staffs, and the cast (from 0) it is at the light for (-1: at none yet),
+## and that light (an actor id).
+var stand_plan: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
+var stand_number: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+var stand_cast: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
+var stand_light: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 
 var _chosen_sense: CastSense = null
 ## The intent `think` wrote last (the actor's own, or a bot's spare one), for letting go of holds.
@@ -555,7 +562,7 @@ func think(delta: float, intent: ActorIntent) -> void:
 	hurt_left = maxf(hurt_left - delta, 0.0)
 	if _grudge_left > 0.0:
 		_grudge_left -= delta
-		if _grudge_left <= 0.0 or not _is_valid_target(grudge):
+		if _grudge_left <= 0.0 or not _is_valid_target(grudge) or _spares(grudge):
 			_drop_grudge()
 	_track_target()
 	_look_hazards()
@@ -921,9 +928,10 @@ func hurt_by(caster: int) -> void:
 	carry_grudge(attacker, GRUDGE_TIME)
 
 
-## Chase `attacker` for `seconds`, as if hurt by it just now.
+## Chase `attacker` for `seconds`, as if hurt by it just now. Never one it fights beside (`Actor.fights_beside`): those
+## hit each other now and then, and go on at the players.
 func carry_grudge(attacker: Node2D, seconds: float) -> void:
-	if seconds <= 0.0 or not _is_valid_target(attacker):
+	if seconds <= 0.0 or not _is_valid_target(attacker) or _spares(attacker):
 		return
 	grudge = attacker
 	_grudge_left = seconds
@@ -1439,7 +1447,8 @@ func _track_target() -> void:
 	var lost: bool = false
 	if _target_id != 0:
 		if _target_actor != null:
-			lost = TreeLater.is_gone(_target_actor) or _target_actor.is_down() or _target_actor.is_dying() or _target_actor.is_hidden()
+			# (Lost too: one it fights beside, that a player possessed until now.)
+			lost = TreeLater.is_gone(_target_actor) or _target_actor.is_down() or _target_actor.is_dying() or _target_actor.is_hidden() or _spares(_target_actor)
 		else:
 			lost = not _is_valid_target(target)
 	if _retarget_left <= 0.0 or lost or not _looked:
@@ -2036,15 +2045,16 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 		_locked_aim = actor.place().direction_to(actor.snuffing.at)
 		intent.aim = _locked_aim
 		if actor.snuffing.is_busy():
+			AIAttackPlans.hold(self, _state_left, intent)
 			return
 		_state_left = 0.0
 	_state_left -= delta * _pace()
-	if AIAttackPlans.has_stuck(self):
+	if AIAttackPlans.has_stuck(self) or AIAttackPlans.has_lost_front(self):
 		_state_left = 0.0
 	if _state_left <= 0.0 or not casts_now() or (plan.by_circle and actor.circled_by == 0):
 		AIStands.leave(self, plan)
 		_let_go()
-		if casts_now() and _sees_out(intent):
+		if casts_now() and _sees_out(delta, intent):
 			return
 		AIStands.lift(self)
 		AIAttackPlans.unbrace(self)
@@ -2073,7 +2083,7 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 	if plan.each_another and attack_aimed.size() < plan.staffs.size() and attack_since() >= plan.gap * attack_aimed.size() and _leaves_none():
 		_aim_at_another()
 	if plan.follows and target != null and not _attack_locked() and not AIAttackPlans.has_set_off(self):
-		_aim_attack()
+		_aim_attack(delta)
 	intent.aim = _locked_aim
 	AIAttackPlans.hold(self, _state_left, intent)
 
@@ -2088,13 +2098,14 @@ func _turn_by_seat() -> void:
 	_retarget_left = 0.0
 
 
-## An attack that lies in wait (`AttackPlan.lies`): its body falls, lies and creeps with nothing cast, and is up again
-## as its blow leaves (`Ambush`). Returns true while there is nothing to wind up; one nobody trod on is over at once.
+## An attack that lies in wait (`AttackPlan.lies`): its body falls, lies and creeps, casting only what its plan has for
+## those who stay away (`AIStands.lie`), and is up again as its blow leaves (`Ambush`). Returns true while there is nothing to wind up; one nobody trod on is over at once.
 func _lies_there(intent: ActorIntent) -> bool:
 	var ambush: Ambush = actor.ambush
 	_locked_aim = ambush.way
 	intent.aim = _locked_aim
 	intent.move = ambush.creep()
+	AIStands.lie(self, AIAttackPlans.current(self), intent)
 	if ambush.holds():
 		return true
 	if ambush.gave_up:
@@ -2138,7 +2149,7 @@ func _aim_at_another() -> void:
 
 ## Its time over, an attack whose profile locks its aim sees a wind-up already begun out before it ends: walking
 ## off, its brain would turn the aim, and the lane, after its target to the last.
-func _sees_out(intent: ActorIntent) -> bool:
+func _sees_out(delta: float, intent: ActorIntent) -> bool:
 	if AIAttackPlans.current(self).plants != null and AIAttackPlans.winding(self) >= 0:
 		# What still winds up leaves from where its staff stands, with it.
 		intent.move = Vector2.ZERO
@@ -2147,7 +2158,7 @@ func _sees_out(intent: ActorIntent) -> bool:
 	if profile.aim_lock <= 0.0 or AIAttackPlans.winding(self) < 0:
 		return false
 	if AIAttackPlans.current(self).follows and target != null and not _attack_locked():
-		_aim_attack()
+		_aim_attack(delta)
 	intent.move = Vector2.ZERO
 	intent.aim = _locked_aim
 	return true
@@ -2169,8 +2180,9 @@ func attack_since() -> float:
 	return AIAttackPlans.current(self).seconds - _state_left if state == State.ATTACK else -1.0
 
 
-## Aims the attack under way at its target, by its first staff's cast.
-func _aim_attack() -> void:
+## Aims the attack under way at its target, by its first staff's cast: at once, or, one that drags its aim
+## (`AttackPlan.drags`), so far as it turns in `delta` seconds (0: it begins).
+func _aim_attack(delta: float = 0.0) -> void:
 	if AIAttackPlans.current(self).plants != null:
 		_locked_aim = AIAttackPlans.current(self).plants.way()
 		return
@@ -2184,7 +2196,18 @@ func _aim_attack() -> void:
 	elif AIAttackPlans.current(self).by_circle or AIAttackPlans.current(self).staffs.is_empty():
 		_locked_aim = now.normalized()
 	else:
-		_locked_aim = _aim_for(actor.caster.next_cast_sense(maxi(AIAttackPlans.hand_of(self, AIAttackPlans.current(self).staffs[0]), 0)), now, _attack_lead)
+		var drags: float = AIAttackPlans.current(self).drags
+		var way: Vector2 = _aim_for(actor.caster.next_cast_sense(maxi(AIAttackPlans.hand_of(self, AIAttackPlans.current(self).staffs[0]), 0)), now, _attack_lead if drags <= 0.0 else 0.0)
+		if drags > 0.0 and delta > 0.0:
+			var most: float = deg_to_rad(drags) * delta * _pace()
+			way = DMath.rotated(_locked_aim, clampf(DMath.angle_to(_locked_aim, way), -most, most))
+		_locked_aim = way
+
+
+## Lets go of the staff on hand `hand`.
+func let_go_of(hand: int) -> void:
+	if _last_intent != null:
+		_last_intent.hold(hand, false)
 
 
 ## Lets go of every staff it holds down.
@@ -2732,7 +2755,7 @@ func _find_target() -> Node2D:
 	if grudge != null and _grudge_left > 0.0:
 		return grudge
 	if _turn_to != null:
-		if can_target(_turn_to):
+		if can_target(_turn_to) and not _spares(_turn_to):
 			return _turn_to
 		_turn_to = null
 	if _target_actor != null and can_target(_target_actor) and _target_actor.is_gone():
@@ -2748,8 +2771,8 @@ func _parted(found: Node2D) -> Node2D:
 	var body := found as Actor
 	if body != null and body.target_rank == Actor.RANK_TAUNTS:
 		return found
-	for partner: Actor in actor.partners:
-		var mind := partner.controller as AIController
+	for partner: Node2D in actor.partners:
+		var mind: AIController = (partner as Actor).controller as AIController if is_instance_valid(partner) else null
 		if mind == null or mind.brain == null or mind.brain.target != found:
 			continue
 		var other: Node2D = _nearest_in(actor, actor.place() + actor.body_offset, SIGHT, found)
@@ -2817,6 +2840,11 @@ static func can_target(node: Variant) -> bool:
 
 func _is_valid_target(node: Variant) -> bool:
 	return can_target(node)
+
+
+## Whether `node` is a body it fights beside, which it never goes for.
+func _spares(node: Node2D) -> bool:
+	return node is Actor and actor.fights_beside(node as Actor)
 
 
 func _drop_grudge() -> void:

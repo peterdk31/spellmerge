@@ -12,8 +12,12 @@ The bots that play headless runs for the smoke tests, the seed sweep and the pla
 - `staff_fuzzer.gd`: seeded random staffs (`build_random`, the spell fuzz test).
 - `bot_spend.gd` and its strategy `bot_spend.tres` (bench/bots): how the long bench spends the save's Runedust at the hub between runs (below); `meta_bench.gd` (here): the long bench's tally and its `BENCH` lines.
 - `playtest.gd`: a whole crypt world played by 1-4 fighters, with a report; won once every biome's boss is down (open-world OW11b). `--direct` plays the direct way: the bots' goals are the bosses still standing alone (`bot.direct`), the fights on the way fought as walked into; without it they clear every fight they can reach. `--biomes=N` holds N of the run's listed biomes (`WorldRules.biomes_held`). A join between biomes still sealed or hidden is no way for a bot (`WorldJoins.passable`). `--pocket` (open-world OW13) has P1 use a rift shard in the first calm, cleared room past the start: the bots take an open pocket world's portals as ways (its entrance from its host room, each way out back to it), clear it and come out, and its opening and close are logged with the game time; a pocket not open is neither a goal nor a fight left. `--run=<id>` plays that run definition (`--run=chambers`: to the last boss's portal home, with each level's seconds and how many were fights). A bot out of a fight that stands still is told as `stuck`, and again each minute it stays (`still stuck`), and `STANDSTILL` tells, each minute no bot got anywhere, where each is and what it wants (`standstill.gd`), so a run standing still does not read as one that hung. Each boss's fight is told in numbers (`boss_tally.gd`: its health, the damage a second) beside what each wizard was given before it.
+- `run_finds.gd`: what one run's party found, by the place of the run and by source (staffs, the cards on them, single cards, coins, bought cards): `playtest.gd --measure` prints it as `PLAYTEST finds:` after each cleared room.
 - `run_measures.gd` and `run_measures_report.gd`: one run's measures (`playtest.gd --measure`) and the table of many (below).
 - The wizard's fight (docs/milestones/wizard-boss.md), from his trial run: `wizard_perfect.gd` searches for a walk through a phase in which nobody is hit (it plays ahead, plans with `tests/support/way_planner.gd`, goes back to a snapshot) and plays it again; `wizard_bots.gd` plays all of it with fighters; `wizard_fight.gd` prints attacks, casts and hits with their time; `wizard_patterns.gd` tries one pattern alone. `--film=every,from,to --into=<folder>` saves pictures of the fight (with `--rendering-method gl_compatibility`, much the fastest here). With `--king`, `wizard_perfect.gd` and `wizard_fight.gd` play the Favourite in his own trial instead (`--phase=1` the copying, `2` undone; the walkers of `wizard_perfect.gd` cast nothing, so there it has a spell to copy only with `--casts`). `broom_perfect.gd` is the same search in the Old Broom's hall (`--phase=0` to `2`).
+- `far_fights.gd`: every boss against players who keep far away with a strong staff (below), with `far_bot.gd` (the player), `strong_builds.gd` (what it holds), `far_tally.gd` (the counts and the tables) and `tests/support/threat_reader.gd` (what threatens it, a `pattern_reader.gd` that keeps far); `test_far_fights.gd`.
+- `hit_sizes.gd`: how hard one hit of every boss's attack is, next to the elites and the common foes of the same place (below).
+- `build_odds.gd`: how easy it is to steer a chamber run into a build (below), with `build_targets.gd` (the builds), `build_player.gd` (how a player chooses), `build_run.gd` (one run), `build_maps.gd` (its map, and what its foes leave), `build_world.gd` (the game's Rewards area round it), `build_variants.gd` and `build_door_lean.gd` (the what-ifs), `build_bench.gd` (many runs) and `build_tally.gd` (the figures); test `test_build_odds.gd`.
 - `cleared_air_film.gd`: a room won, or a boss fallen, with the air full of what the foes shot (`ClearedAir`, gameplay/flow/README.md), for films; its head says the arguments.
 - Tests: `test_run_measures.gd` (the measures and their table on a made-up run), `test_bot.gd` (its seat, its brain, a teammate downed rooms away, a boss's invitation taken), `test_bot_chambers.gd` (a party votes and plays a chamber run to the portal home), `test_bot_chamber_run.gd` (heavy tier: the whole two-level run of content/runs/chambers.tres, with the cage, the unlock and the summary; the wizards' health held, the foes weakened), `test_bot_builds.gd`, `test_bot_spend.gd` (the long bench's spending, its count of everything Runedust buys, a farmer's pick), `test_bot_hub.gd`, `test_bot_shop.gd` (the shopping's decisions), `test_bot_shop_run.gd` (the shopping played in a game: a buy, a merge, a take, never racing a nearer wizard, a sale, the same run twice), `test_bot_travel.gd` (every kind of walkway, shut doors, a shut door left to help a teammate in a fight, a wall's corner passed on a slant), `test_bot_sleeper.gd`, `test_standstill.gd` (when a standstill is told), `test_wounds.gd`, `test_room_toll.gd` and `test_boss_tally.gd` (what the wizards lose, by who took it, a room and a boss's phase), `test_bot_reward.gd` (a bot beats a chest room's foe and takes its chest, as a player would: the walk and the pick end to end, since no fight room offers one now), `test_room_balance.gd`, `test_spell_fuzz.gd`.
 
@@ -79,6 +83,7 @@ Chamber runs CH0 and CH5 ([docs/milestones/chamber-runs.md](../../docs/milestone
 - **The same for every kind of run:** `run_measures.gd` hears events and reads the map only as every `BiomeMap` has it (kind, `biome_of`, depth, foes); the outcome is the run's tally's. What each measure counts is written at its top. A line `PLAYTEST measures differ from the run's tally` is a fault in one of the two.
 - **Game time only,** so runs may be played side by side: a busy machine measures the same.
 - **Two sets:** the bots as they are say how hard a run is; with `--sturdy` (healed every half second) they reach the end, which says how long it is. With `--sturdy=1000 --sturdy-until=castle` they are healed only up to a place (its biome's id) and have their own health from there: how hard a late place is, which the bots as they are seldom reach.
+- **One place alone:** `--run=chambers --place=4 --grown` plays only the fourth place, as hard as it is in the whole run, with the builds grown for it: the bots as they are seldom live to see it. Its first two rows lack the foes with a `min_depth`, and its elites' staffs are rolled as at the run's start.
 - **What a room cost:** `PLAYTEST ... toll of room` at the end of every run (`room_toll.gd`): the health each wizard really lost in it (`wounds.gd`: read from its Health, burns too, whose ticks Combat tells nobody of), who went down, and the foes that took the most. A wizard's own spells, a teammate's, a prop's and nobody's (a pit) are told apart.
 - **What a boss cost, by phase:** `PLAYTEST ... boss phase N` after each boss's fight (`boss_tally.gd`): its seconds, the health the wizards lost to the boss and to the rest (its helpers, its room), and each a minute, all wizards together. The Shears' two halves are one boss; of the hall's pair the Crutch is the boss and the Cane the rest. The wizard himself is not told apart (he has no boss's stagger): his blows count as the rest's; his own bench is `wizard_fight.gd`.
 - **Teammates' spells out of the way:** with `--braided` each wizard wears a Kindred Braid from the start, so their spells pass through each other and what a run costs is the foes' doing. A mender's heals pass through too, so a braided group mends nobody. Without it four bots in a narrow room mostly fell to each other.
@@ -88,6 +93,73 @@ Chamber runs CH0 and CH5 ([docs/milestones/chamber-runs.md](../../docs/milestone
 printf '%s\n' {1,2}" "{11..15} | flock -w 1200 /tmp/spellmerge-bench.lock xargs -P 4 -L 1 sh -c 'timeout -k 10 3300 godot --headless --fixed-fps 60 --path . --script res://tests/bots/playtest.gd -- --run=crypt --measure --players=$0 --seed=$1 --limit=3600'
 godot --headless --path . --script res://tests/bots/run_measures_report.gd
 ```
+
+## A boss from far away
+
+The owner, 2026-12-29: some late bosses were far too easy for a player who keeps away and shoots. `far_fights.gd` measures how much of a fight asks nothing of one. It changes no boss and nothing of the simulation.
+
+- **The player** (`far_bot.gd`) keeps about 235 px from the boss, beside it rather than under it so that it stays in the picture, strafes one way then the other, keeps 120 px from the other players, walks out of what it sees (`threat_reader.gd`) and never stops shooting. It dashes only from something about to strike, and only to a place nothing threatens (a fighter's own dash looked nowhere, and took most of its hits); `--no-dash` holds the dash back, for a boss that seems hard because of the bot's feet. It cannot fall: what it loses is counted and given back.
+- **The boss** stands in its own room with the health, aim and adds of its row in a chamber run, for the number of players, and hits as hard as the foes of its place do (`RunScaling.per_place`).
+- **The builds** (`strong_builds.gd`): two ranged ones, as they are at each of the five places.
+- **Quiet** is time in which nothing the boss does would hurt the player where it stands within the next second: no shot on its way that would pass within two body widths before its life ends, and no mark, blow, beam, wave or lane as near. A shot that passes farther off is quiet. What adds and the room send counts as a threat, but as no attack of the boss.
+- **By phase:** the quiet share and its longest stretch, the gap from the end of one attack to the next wind-up, the wind-ups' lengths, attacks a minute and the share of them that reached the player, health lost a minute and over a whole fight (in full bars of 100, a player), and where the player's shots ended: in the boss (`hit`), in a boss that takes nothing (`shut`), in a front (`front`: a parasol), in others, in a wall, or nowhere. They are events: a shot that pierces (`lance` from the fourth place on) is told at every body it strikes and again at its end.
+- **What struck:** a third table names each attack that hit a player, with the hit's kind and card, how often, and what a hit took. A shot is told by the attack it left in; a hit of no shot by its caster's attack under way, or its last, so one that lingers may be told under the next attack.
+- **Its limits:** the bot sees a threat at once and never tires, so health lost is less than a person's; compare bosses with each other (the wizard is the yardstick for very hard). A line `not read: ...` names a hit nobody saw coming: `threat_reader.gd` lacks that attack's kind; a hit from something unread while something else was near is not told, so a fight without such a line does not prove that everything is read. Reactions of the elements and falls into a pit are told so too. A phase longer than `--phase` seconds is ended, so a fight's length is only the player's own doing where the table says no phase was pushed on.
+- **It says nothing of a player who stands close:** a ring whose shots all start in the boss's body asks little from afar and may strike somebody beside it with many shots at once.
+- **Kept fights are lost to a test run beside them:** `tests/support/run.gd` clears `user://` after each file, so give the fights (or the tests) a data folder of their own, `XDG_DATA_HOME=<an absolute folder>`.
+- One boss (8 fights) takes a few minutes in four parts at a time; the table is made of what was kept:
+
+```sh
+seq 4 | flock -w 1200 /tmp/spellmerge-bench.lock xargs -P 4 -I{} timeout -k 10 1700 godot --headless --fixed-fps 60 --path . --script res://tests/bots/far_fights.gd -- --boss=castaway --part={}/4
+godot --headless --path . --script res://tests/bots/far_fights.gd -- --boss=castaway --table
+```
+
+### The figures to compare with
+
+Played 2026-12-29 with #1912 as it was at 1ed0037d and #1914 at aa97e443 joined, both builds; "bars" are full bars of 100 health each player lost in a whole fight, with the standard error of the mean. **Four players' figures from before that day do not compare with these** (they stood in a heap then, and one blow struck all four); one player's do.
+
+| Boss | Players | Fights | Quiet | Longest quiet | Pause | Fight | Bars lost each |
+|---|---|---|---|---|---|---|---|
+| bound_three | 1 | 16 | 81 % | 9.1 s | 1.2 s | 23 s | 0.0 |
+| bound_three | 4 | 16 | 92 % | 17.8 s | 1.2 s | 25 s | 0.0 |
+| old_broom | 1 | 8 | 56 % | 10.0 s | 1.1 s | 113 s | 0.6 ± 0.2 |
+| old_broom | 4 | 8 | 66 % | 17.1 s | 1.0 s | 125 s | 0.2 ± 0.03 |
+| castaway | 1 | 8 | 31 % | 6.6 s | 0.35 s | 108 s | 0.9 ± 0.2 |
+| castaway | 4 | 8 | 30 % | 5.1 s | 0.38 s | 96 s | 1.4 ± 0.2 |
+| shears | 1 | 16 | 34 % | 4.2 s | 0.18 s | 64 s | 2.1 ± 0.3 |
+| shears | 4 | 16 | 47 % | 7.3 s | 0.17 s | 55 s | 0.9 ± 0.1 |
+| crutch | 1 | 16 | 37 % | 4.6 s | 0.18 s | 76 s | 2.0 ± 0.4 |
+| crutch | 4 | 16 | 45 % | 20.3 s | 0.22 s | 77 s | 0.6 ± 0.1 |
+
+The Bound Three had 200 health for one player then, 140 since (the same for four), and the Shears' branch was not in main yet: play a boss again where its data has changed.
+
+## How hard a hit is
+
+The owner, 2026-12-29: bosses should hit harder. `hit_sizes.gd` reads from the content, with no fight played, what share of a wizard's health (100, with nothing bought or drunk) one hit of each attack takes, by kind (small shot, big shot, beam, melee, burst, touch), and beside it the staffs that elites of the same place are rolled and the common foes' own.
+
+- A hit is the spell's damage times its caster's `ActorStats.power` in that phase; the room's depth changes a foe's health and aim, never what it deals (gameplay/difficulty).
+- It is one hit. A fan whose shots strike together, a beam stood in, a burn and a slam into a wall take more.
+- A boss's partner is counted with it; its adds are not, nor the bodies it bursts into.
+
+```sh
+godot --headless --fixed-fps 60 --path . --script res://tests/bots/hit_sizes.gd -- --boss=castaway,shears
+```
+
+## Steering a run into a build
+
+The owner, 2026-12-30: "I think we need a way to 'measure' how easy/difficult it is to get a good run going." `build_odds.gd` plays only the choices of chamber runs (doors, chests, shops, rerolls, merges), no fights, for a player who wants one of nine builds: once steering by the doors, once through any door. It prints how many runs get their build and by when, how many chests hold something for it, how often a given card is offered, and where the build's cards came from. The figures, what it takes for granted and the what-ifs: [docs/milestones/build-steering.md](../../docs/milestones/build-steering.md).
+
+- **The game's own rolls:** the map is `ChamberGenerator`'s, the chests, shops, rerolls and merges the real Rewards area's, asked by a player's commands. No odds are copied.
+- **A build** (`build_targets.gd`) is a core (one card of each group), supports and keys to merge up. **On its way** holds the core, **good** three supports too, **great** two keys at level 2 as well. The test compiles each.
+- **The player** (`build_player.gd`) sees what a player sees: the next doors' signs, its chest, the shop, its bag.
+- **A what-if** (`build_variants.gd`) changes the run in memory only; add one there and in its `TITLES`.
+
+```sh
+godot --headless --fixed-fps 60 --path . --script res://tests/bots/build_odds.gd -- --runs=40                          # the game as it is, about 5 minutes
+godot --headless --fixed-fps 60 --path . --script res://tests/bots/build_odds.gd -- --runs=40 --short --variants=today,lean,doors+modifiers
+```
+
+`--runs=N` seeds, `--seed=N` the first, `--players=N`, `--builds=a,b`, `--pool=new` (a new save's content), `--coins=N` (the percent of the coins picked up). The same arguments give the same figures.
 
 ## Starting builds
 

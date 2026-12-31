@@ -8,6 +8,8 @@ extends "res://tests/support/suite.gd"
 ## - a few take or give an id a tick, all at once where a body is near; a table nearly full leaves the rest out;
 ## - a snapshot brings them back, over the same world and over another, also between two turns, and a rejoin in a world
 ##   of three places plays on as the host does.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")

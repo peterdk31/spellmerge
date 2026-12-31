@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://gameplay/actor/strike_rings.gd" id="strike_rings"]
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
 [ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="hurtbox"]
@@ -26,13 +27,15 @@
 [sub_resource type="Resource" id="G_shears_throw_wind"]
 script = ExtResource("gesture")
 cue = &"shears_throw_wind"
-back = 30.0
-strike = 34.0
+back = 40.0
+strike = 44.0
 lift = -6.0
-gathers = 0.12
-slams = -0.1
+gathers = 0.14
+slams = -0.12
 quiver = 1.0
 follows = 0.45
+blow = 0.1
+jolt = 2.5
 
 [sub_resource type="Resource" id="L_shears_throw_wind_blade_right"]
 script = ExtResource("lean")
@@ -59,20 +62,21 @@ script = ExtResource("gesture")
 cue = &"shears_nip_wind"
 points = true
 points_round = Vector2(11, -62)
-draw = 12.0
-thrust = 58.0
+draw = 18.0
+thrust = 70.0
 quiver = 0.8
-gathers = 0.04
-slams = -0.05
+gathers = 0.08
+slams = -0.09
 follows = 0.4
 blow = 0.12
-jolt = 2.5
+jolt = 4.0
+holds = 0.12
 
 [sub_resource type="Resource" id="L_shears_nip_wind_blade_right"]
 script = ExtResource("lean")
 cue = &"shears_nip_wind"
 own = true
-wind = Vector2(24.0, 24.0)
+wind = Vector2(30.0, 30.0)
 strike = Vector2(-6.0, -6.0)
 shakes = 1.6
 shaken = 5.0
@@ -82,7 +86,7 @@ strikes_in = 0.05
 script = ExtResource("lean")
 cue = &"shears_nip_wind"
 own = true
-wind = Vector2(-12.0, -12.0)
+wind = Vector2(-15.0, -15.0)
 strike = Vector2(3.0, 3.0)
 shakes = 1.6
 shaken = 5.0
@@ -93,25 +97,25 @@ script = ExtResource("gesture")
 cue = &"shears_shut_wind"
 points = true
 points_round = Vector2(11, -62)
-draw = 26.0
+draw = 32.0
 thrust = 20.0
 quiver = 2.2
 holds = 0.12
-gathers = 0.08
-slams = -0.1
+gathers = 0.12
+slams = -0.13
 works_cue = &"shears_scrapes"
 works = 3
 follows = 0.9
 tugs = 2
 free_cue = &"shears_pulls_free"
 blow = 0.12
-jolt = 2.5
+jolt = 5.0
 
 [sub_resource type="Resource" id="L_shears_shut_wind_blade_right"]
 script = ExtResource("lean")
 cue = &"shears_shut_wind"
 own = true
-wind = Vector2(26.0, 26.0)
+wind = Vector2(31.2, 31.2)
 strike = Vector2(-6.0, -6.0)
 shakes = 1.6
 shaken = 5.0
@@ -121,8 +125,41 @@ strikes_in = 0.05
 script = ExtResource("lean")
 cue = &"shears_shut_wind"
 own = true
-wind = Vector2(-13.0, -13.0)
+wind = Vector2(-15.6, -15.6)
 strike = Vector2(3.0, 3.0)
+shakes = 1.6
+shaken = 5.0
+strikes_in = 0.05
+
+[sub_resource type="Resource" id="G_shears_leaves_wind"]
+script = ExtResource("gesture")
+cue = &"shears_leaves_wind"
+rock = 11.0
+rocks = 4.0
+lift = 8.0
+quiver = 1.4
+works_cue = &"shears_shakes"
+works = 4
+works_from = 0.1
+strike = 14.0
+follows = 0.4
+
+[sub_resource type="Resource" id="L_shears_leaves_wind_blade_right"]
+script = ExtResource("lean")
+cue = &"shears_leaves_wind"
+own = true
+wind = Vector2(12.0, 12.0)
+strike = Vector2(20.0, 20.0)
+shakes = 1.6
+shaken = 5.0
+strikes_in = 0.05
+
+[sub_resource type="Resource" id="L_shears_leaves_wind_handle_right"]
+script = ExtResource("lean")
+cue = &"shears_leaves_wind"
+own = true
+wind = Vector2(-6.0, -6.0)
+strike = Vector2(-10.0, -10.0)
 shakes = 1.6
 shaken = 5.0
 strikes_in = 0.05
@@ -159,9 +196,14 @@ script = ExtResource("ai")
 [node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
 script = ExtResource("look")
 sprite = NodePath("../Sprite")
-gestures = Array[ExtResource("gesture")]([SubResource("G_shears_throw_wind"), SubResource("G_shears_nip_wind"), SubResource("G_shears_shut_wind")])
+gestures = Array[ExtResource("gesture")]([SubResource("G_shears_throw_wind"), SubResource("G_shears_nip_wind"), SubResource("G_shears_shut_wind"), SubResource("G_shears_leaves_wind")])
 steady = true
 full_speed = 120.0
+
+[node name="StrikeRings" type="Node2D" parent="."]
+script = ExtResource("strike_rings")
+ramp_base = Color(0.878, 0.349, 0.184, 1)
+ramp_light = Color(1, 0.635, 0.235, 1)
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1
@@ -193,7 +235,7 @@ position = Vector2(0, 0)
 texture = ExtResource("t_handle_right")
 offset = Vector2(-5, 79)
 script = ExtResource("limb")
-leans = Array[ExtResource("lean")]([SubResource("L_shears_throw_wind_handle_right"), SubResource("L_shears_nip_wind_handle_right"), SubResource("L_shears_shut_wind_handle_right")])
+leans = Array[ExtResource("lean")]([SubResource("L_shears_throw_wind_handle_right"), SubResource("L_shears_nip_wind_handle_right"), SubResource("L_shears_shut_wind_handle_right"), SubResource("L_shears_leaves_wind_handle_right")])
 swish = 2.0
 fling = 1.8
 wide = -14.0
@@ -207,7 +249,7 @@ position = Vector2(0, 0)
 texture = ExtResource("t_blade_right")
 offset = Vector2(11, -64)
 script = ExtResource("limb")
-leans = Array[ExtResource("lean")]([SubResource("L_shears_throw_wind_blade_right"), SubResource("L_shears_nip_wind_blade_right"), SubResource("L_shears_shut_wind_blade_right")])
+leans = Array[ExtResource("lean")]([SubResource("L_shears_throw_wind_blade_right"), SubResource("L_shears_nip_wind_blade_right"), SubResource("L_shears_shut_wind_blade_right"), SubResource("L_shears_leaves_wind_blade_right")])
 sway = 0.8
 sway_rate = 0.7
 phase = 0.0

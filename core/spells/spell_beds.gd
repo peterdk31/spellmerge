@@ -221,7 +221,11 @@ func lend_shot(slot: int, tag: int, element: StringName) -> bool:
 	if card != null:
 		if base.element_id == &"":
 			projectiles.set_core(slot, card.tint)
-		projectiles.set_look(slot, projectiles.get_look_of(slot) | Runtime.ProjectilesScript.pack_look(PackedInt32Array([card.look_layer])))
+		# (A leaf or a fish that takes one is an orb of it: `ProjectileManager.LOOK_LEAF`, which no card infuses.)
+		var look: int = projectiles.get_look_of(slot)
+		if look & Runtime.ProjectilesScript.LOOK_LEAF_FLAG != 0:
+			look = Runtime.ProjectilesScript.LOOK_ORB
+		projectiles.set_look(slot, look | Runtime.ProjectilesScript.pack_look(PackedInt32Array([card.look_layer])))
 	rt._set_own_hit(slot, hit)
 	if spell.zap_hit != null:
 		rt._rec_zap[slot] = StaffCompiler.zap_hit(hit)

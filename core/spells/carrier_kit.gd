@@ -250,6 +250,16 @@ func shot_origin(n: int, count: int, spell: CompiledSpell, origin: Vector2, dire
 	return Broadside.origin_of(self, n, count, spell, origin, direction)
 
 
+## How many shots a launch of `spell` by `actor` makes: all of them, but for an enemy's row with more than its room has
+## ways for (`Broadside.fits`): there the rest stay out, since two shots on one way hit as one for twice the harm, with
+## nothing to show it. A player's are theirs, however narrow the room. (Whole swarms and a portal's exits launch by
+## themselves and do not ask: no enemy has a row of them.)
+func launch_count(spell: CompiledSpell, actor: int, origin: Vector2, direction: Vector2) -> int:
+	if spell.abreast <= 0.0 or spell.shots < 2 or team(actor) != SpellRuntime.ActorsScript.TEAM_ENEMIES:
+		return spell.shots
+	return Broadside.fits(self, spell.shots, spell, origin, direction)
+
+
 ## Radians a shot of `spell` (cast as `tag`) leaves off its line from its staff's spread.
 func staff_spread(tag: int, spell: CompiledSpell) -> float:
 	return _rt._staff_spread(tag, spell)
@@ -427,20 +437,20 @@ func fronts_up() -> bool:
 
 ## Where such a front stops what `actor` shot, `width` px either side, between `from` and `to` (INF: it does
 ## not); its body shows it. See `SpellStrikes._front_stop`.
-func front_stop(actor: int, from: Vector2, to: Vector2, width: float) -> Vector2:
-	return _rt._job_strikes._front_stop(actor, from, to, width)
+func front_stop(actor: int, from: Vector2, to: Vector2, width: float, tag: int, hit: HitProfile = null) -> Vector2:
+	return _rt._job_strikes._front_stop(actor, from, to, width, tag, hit)
 
 
 ## Whether `body` holds such a front up at what `actor` strikes with from `from`; it shows it then. See
 ## `SpellStrikes._behind_front`.
-func behind_front(actor: int, from: Vector2, body: Node) -> bool:
-	return _rt._job_strikes._behind_front(actor, from, body, false)
+func behind_front(actor: int, from: Vector2, body: Node, tag: int, hit: HitProfile = null) -> bool:
+	return _rt._job_strikes._behind_front(actor, from, body, false, tag, hit)
 
 
 ## Adds to `struck` the bodies of the last sweep (its first `found`) that hold a front up toward `from`: a
 ## strike from there does not reach them. See `SpellStrikes._spare_fronts`.
-func spare_fronts(actor: int, from: Vector2, found: int, struck: Array) -> void:
-	_rt._job_strikes._spare_fronts(actor, from, found, struck, false)
+func spare_fronts(actor: int, from: Vector2, found: int, struck: Array, tag: int, hit: HitProfile = null) -> void:
+	_rt._job_strikes._spare_fronts(actor, from, found, struck, false, tag, hit)
 
 
 ## The body a chain flies on to from `at`, where it hit `struck` (null: none yet): the nearest other

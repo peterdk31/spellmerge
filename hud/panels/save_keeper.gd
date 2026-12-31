@@ -11,7 +11,7 @@ extends Node
 ##   slot chosen, the game closing, and every FLUSH_EVERY seconds of play, never every frame.
 ## - **A run's stats** are written from `run_summary_told`, heard after the steps (`ViewLater`): one run
 ##   more, won or not, the most rooms a seat cleared and the run's name (its definition's
-##   `shown_name`). Not by a machine playing a replay (a joiner, whose save is none anyway; a replay
+##   `shown_name`), once a run (its seed: `SaveFile.record_run`). Not by a machine playing a replay (a joiner, whose save is none anyway; a replay
 ##   watched).
 ## - **A run's unlock** is written from `unlock_gained` (the Run area's, open-world OW12:
 ##   `WorldRules.bosses_unlock`, once every boss of its world is down; no run has one today), heard after the steps:
@@ -25,7 +25,10 @@ extends Node
 ##   kept (`blueprint_kept`, MP9: at once, whatever the run's end) to its blueprints, and a change of Runedust (`currency_changed`
 ##   of `&"runedust"`) added to its balance. Always **as a change, never a total**
 ##   (`SaveFile.add_meta_id`, `raise_meta_rank`, `add_runedust`), so nothing written meanwhile is overwritten. Not by a
-##   machine playing a replay, as the stats: an online guest's own save gains nothing (answer 9).
+##   machine playing a replay, as the stats: an online guest's own save gains nothing (answer 9). Runedust taken
+##   in a run comes as the run's total (`run_runedust_taken`), and the slot is paid what it was not paid of it.
+## - **The run in play** (run saves RS5): its keeper (`run_keeper.gd`, made here, beside it) writes it at each
+##   new room and takes it away at its end.
 ## - **The codex** (MP12, docs/milestones/meta-progression.md, "The codex"): its keeper (`codex_keeper.gd`,
 ##   made here, beside it) is handed the slot's seen ids and milestones as a slot is chosen, and hands
 ##   back each entry first seen (`entry_seen`: added to the slot's `[meta]` codex set) and each
@@ -47,6 +50,7 @@ const EventsScript := preload("res://core/events/events.gd")
 const FramesScript := preload("res://core/sim/frames.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const CodexKeeperScript := preload("res://hud/panels/codex_keeper.gd")
+const RunKeeperScript := preload("res://hud/panels/run_keeper.gd")
 
 ## The most one frame adds to the playtime, and the seconds of play written at the latest.
 const MAX_FRAME: float = 0.25
@@ -74,6 +78,8 @@ var _hub_meta: RunMeta = null
 var slots: SaveSlots = null
 ## The codex's keeper (made in `bind`, its child).
 var codex: CodexKeeperScript = null
+## The keeper of the run in play (made in `bind`, its child).
+var run: RunKeeperScript = null
 
 ## The slot in play (SaveSlots.NONE: none), the seconds counted and not yet written, and whether the
 ## window has the focus.
@@ -92,6 +98,11 @@ func bind(bus: EventsScript, frames_service: FramesScript, registry_service: Reg
 	registry = registry_service
 	slots = catalogue if catalogue != null else SaveSlots.new()
 	_bind_codex()
+	if run == null:
+		run = RunKeeperScript.new()
+		run.name = "RunKeeper"
+		add_child(run)
+	run.bind(events, frames, slots, registry)
 	if events == null:
 		return
 	# Sent by the HUD itself, outside the steps: heard at once.
@@ -107,6 +118,7 @@ func bind(bus: EventsScript, frames_service: FramesScript, registry_service: Reg
 	ViewLater.hear(events.blueprint_kept, _on_blueprint_kept)
 	ViewLater.hear(events.find_kept, _on_find_kept)
 	ViewLater.hear(events.currency_changed, _on_currency_changed)
+	ViewLater.hear(events.run_runedust_taken, _on_run_runedust_taken)
 	ViewLater.hear(events.main_menu_requested, _on_main_menu_requested)
 	ViewLater.hear(events.hub_meta_told, _on_hub_meta_told)
 	ViewLater.hear(events.seat_joined, _on_seat_joined)
@@ -210,6 +222,7 @@ func _notification(what: int) -> void:
 func _on_save_slot_chosen(chosen: int) -> void:
 	flush()
 	slot = chosen if SaveSlots.is_slot(chosen) else SaveSlots.NONE
+	run.play_in(slot)
 	_hand_codex()
 	runedust_told.emit(runedust())
 
@@ -218,6 +231,7 @@ func _on_save_slot_chosen(chosen: int) -> void:
 func _on_main_menu_requested(_player: int) -> void:
 	flush()
 	slot = SaveSlots.NONE
+	run.play_in(slot)
 	_hand_codex()
 
 
@@ -231,7 +245,10 @@ func _on_run_summary_told(rows: Array[Dictionary]) -> void:
 	var run_id: StringName = StringName(rows[0].get("run", &""))
 	var definition: RunDefinition = registry.get_resource(RUN_FOLDER, run_id) as RunDefinition if registry != null else null
 	var place: String = definition.shown_name() if definition != null else String(run_id).capitalize()
-	slots.open(slot).record_run(place, rooms, bool(rows[0].get("victory", false)))
+	var run_seed: int = int(rows[0].get("seed", 0))
+	slots.open(slot).record_run(place, rooms, bool(rows[0].get("victory", false)), run_seed)
+	# After it is counted: a stop between the two leaves a saved run that is known to be over.
+	run.forget(run_seed)
 
 
 ## A run earned save flag `flag` (`unlock_gained`): set on the slot in play, once (a flag set already
@@ -308,6 +325,12 @@ func _on_find_kept(staff: StringName) -> void:
 func _on_currency_changed(currency: StringName, amount: int) -> void:
 	if currency == RUNEDUST and amount != 0 and _writes():
 		slots.open(slot).add_runedust(amount)
+		runedust_told.emit(runedust())
+
+
+## The run of seed `run_seed` took `total` Runedust so far (`run_runedust_taken`).
+func _on_run_runedust_taken(run_seed: int, total: int) -> void:
+	if _writes() and slots.open(slot).pay_run(run_seed, total):
 		runedust_told.emit(runedust())
 
 

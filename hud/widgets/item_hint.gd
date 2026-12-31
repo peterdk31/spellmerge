@@ -109,8 +109,9 @@ var _input: InputManagerScript = null
 var _spells: SpellsScript = null
 ## Its row of what the buttons do.
 var _row: ActionRowScript = null
-## The popover under its row, inline (shown by `show_card`).
+## The popover under its row, inline (shown by `show_card`), and the width it was last given (`set_compact`).
 var _card: PopoverScript = null
+var _card_width: float = CARD_WIDTH
 var _player: int = 0
 ## The item shown (-1: none) and its view (`ground_item_changed`'s).
 var _item: int = -1
@@ -149,7 +150,7 @@ func _init() -> void:
 	_card.inline = true
 	# The rule over it spans the hint's whole box (`_draw`), not just the popover's width.
 	_card.own_rule = false
-	_card.fit_width(CARD_WIDTH)
+	_card.fit_width(_card_width)
 	add_child(_card)
 
 
@@ -280,7 +281,9 @@ func card() -> PopoverScript:
 ## The popover narrower in a quarter of a split screen (`CARD_WIDTH_COMPACT`), else CARD_WIDTH.
 func set_compact(compact: bool) -> void:
 	var width: float = CARD_WIDTH_COMPACT if compact else CARD_WIDTH
-	if _card.popover_width() != width:
+	# Asked every frame: the width it was given, never the card's own (0 until it shows something).
+	if _card_width != width:
+		_card_width = width
 		_card.fit_width(width)
 		_lay_out()
 		queue_redraw()

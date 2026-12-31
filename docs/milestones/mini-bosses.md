@@ -93,16 +93,37 @@ It came along on the same holiday as the Castaway. The wizard fished for a week,
 
 | Attack | Cards | Warning | What it is | How to dodge |
 | --- | --- | --- | --- | --- |
-| **Cast** (opens, main) | `reel reach bigger whip` | 0.9 s, a line on the sand that stops where the hook will | hooks the first one on the line and pulls them all the way in | step off the line, or stand behind driftwood |
-| **Whirl** | `reach bigger flail` | 0.6 s, a ring | the lead weight goes round it, once | do not be close. That is why it pulls you |
+| **The Shoal** (opens; always there) | rows of `bolt` with two Broadsides, `StaffBase.throws_fish` | 1 s, a pool opens where they come from | rows of fish leap out of the sea and swim over the whole beach, every second row half a gap aside | stand between two of them, then step over for the next row; driftwood stops them |
+| **Cast** (main) | `reel reach reach bigger whip` | 0.65 s, a line on the sand that stops where the hook will | hooks the first one on the line, some 390 px off, and pulls them all the way in. It casts nothing else meanwhile | step off the line, or stand behind driftwood |
+| **Flies** | `plus_two slow faster faster reach return void bolt` | 0.55 s, the line whirrs | three barbed lures fly out in a fan and are reeled in again | twice: going out and coming back |
+| **Runaway Reel** | `nova slow faster reach bolt` | 0.6 s, the reel spins, sparks and screams | brass sparks off the reel in a turning wheel, out to the walls | walk round with an arm of it |
+| **Whirl** | `bigger flail` | 0.55 s, a ring | the lead weight goes round it, once | do not be close. That is why it pulls you |
+| **The Big One** (second half) | `timer bigger bigger bigger slow faster faster reach bolt nova slow reach bolt` | 0.8 s, a lane; it strains | slings a great fish over the beach, which spills a ring of small fry every half second | well aside of the lane, and watch the small fry |
 
 - **The room:** wet sand, four pieces of driftwood, two palms. The sea is on one side, and the rod stands on the dry side.
 - **The tide helps it.** The wave comes every 20 s or so, as in every beach room, and pushes everyone a few steps up the beach, towards the rod. You may have to find your driftwood again.
-- **The change, at half health: two hooks,** `reel reach bigger whip` twice, one half a second after the other. Each takes its own aim, and each has its own line on the sand.
+- **The change, at 55 % health:** the reel runs wild. **Two hooks,** each with its own aim and its own line on the sand, the second 0.8 s after the first. **The shoal comes from both sides,** silver out of the sea and coral back to it, half a gap apart. The reel throws two wheels that turn against each other, and the Big One is slung.
 - **Your opening:** a stuck hook holds it for 2.5 s. In the second half, one stuck hook is enough.
 - **Alone:** both hooks are for you, so stay behind your driftwood until the second has landed. **With two or more:** they go for two different players, so two must find cover.
 - **It is never stuck for good:** hooks come loose by themselves. Driftwood does not break, so there is always an answer.
 - **Its end:** it gets a bite. The line goes tight, out to sea. Its eyes go very wide. Something large pulls it off the beach, and it looks delighted.
+
+### Harder, from afar too (2026-12-29)
+
+> "I guess for a ranged character they are too easy" and "Also I think bosses should hit harder" (the owner, 2026-12-29); chosen: "Clearly harder"
+
+A player who kept away and shot had nothing to do for 82 % of the fight and won in 8 s, without a scratch. Since then the Shoal, the Flies, the Runaway Reel and the Big One are there, the hook reaches half as far again, the pause between two attacks is about 0.3 s (0.9), and it has 560 health (145). Measured with a player who keeps away (`far_fights.gd`, a change of its own; four fights each, a strong ranged staff of the third place):
+
+| Players | | Quiet | Longest quiet | Between attacks | Lost, in bars of 100 | Fight |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | before | 82 % | 3.9 s | 1.1 s | 0 | 8 s |
+| 1 | now | 46 % | 5.2 s | 0.3 s | 0.4 | 30 s |
+| 4 | before | 88 % | 5.3 s | 1.2 s | 0 | 13 s |
+| 4 | now | 46 % | 4.5 s | 0.3 s | 0.5 | 39 s |
+
+The longest quiet is the first seconds, in which its name is read; after them a player alone has nothing to do for about a third of the fight. Who dodges by walking alone, with no dash, loses 0.3 (four players: 0.2). A search (`wizard_perfect.gd`'s) finds a walk unhit through 10 s of each half. As felt at the third place a fish, a lure or a spark takes about 9 of 100 health, the hook 18, the Whirl 16, the Big One 22.
+
+**A shot may be a fish** (`StaffBase.throws_fish`, silver or coral): it swims the way it flies, back up, and drips. **Whoever is on the hook is cast at by nothing else** until they are in, for they can dodge nothing: no new attack begins (`AIAttackPlans.draws_in`), and the shoal holds still (`AIStands`).
 
 **How it differs.** The Castaway keeps its place behind a parasol, and you go round it. The Rod wants you close, and you want something between you. No other foe pulls you to it (the Rime Crook's Pull drags itself to you). **The pull is the Reel card,** which a player can have too (docs/CARRIERS.md, "Reel"); being held by driftwood is the Rod's own.
 
@@ -146,17 +167,21 @@ A foe's health grows with how deep its room is and with the players. Two players
 
 | | Where it stands | Grows there, for two | Health to start from | In the room, for two |
 | --- | --- | --- | --- | --- |
-| the Bound Three | halfway through the first place | 1.40 | 138 in all, measured (first guess: 295) | 300, 29 to 34 s |
+| the Bound Three | halfway through the first place | 1.40 | 138 in all, measured (first guess: 295); 196 since 2026-12-29 | 300, 29 to 34 s |
 | **the Spade** | halfway through the second | 2.12 | **180** | 610, 41 s |
-| **the Fishing Rod** | the third place or later | 2.83 | **145**, measured (first 150, then 165) | 595, 45 to 52 s |
+| **the Fishing Rod** | the third place or later | 2.83 | **145**, measured (first 150, then 165); 560 since 2026-12-29, for strong staffs | 595, 45 to 52 s |
 | **the Rake** | the third place or later | 2.48 | **130** (it can be hit only when it is up) | 515, 34 s of hitting |
-| the Snuffer | the castle | 2.48 | 150 (built: 280, 65% more a player) | 595, 40 s |
+| the Snuffer | the castle | 2.48 | 150 (built: 280, 65% more a player; 760 since 2026-12-29, when every late boss was made harder) | 595, 40 s |
 
 - **Each extra player adds 60%,** as for the bosses. It is in the last column.
 - **How it grows** is the chamber run's own rule (`content/runs/chambers.tres`): from 1 at the start to 2.9 at row 35 (2.25 at row 23, as before the third place), on by the same line to 3.55 at row 47, the gardens' end, and 1.1 for a second player. So halfway through the third place it is 2.83 for two, not the 2.48 of the table: the Fishing Rod has 595 there. Two bots with the cards of one level take 45 to 52 s for that (four fights in `shore_chambers`, its health raised to match; 50 to 59 s with the 165 it had). In the full run itself it is not measured: bots do not get past the second boss.
 - **15 a second is a guess.** Two bots did about 10 at the end of the first place ([chamber-runs.md](chamber-runs.md), "The bosses there, measured"). They never use the cards they find, so people should do more, and more still in later places. At the bots' 10 the Spade lasts 62 s.
 
 **The Bound Three, measured (2026-12-24):** two bots do about 10 damage a second there, not 15. With 140 for the bound staff, which comes apart at half, and 19, 21 and 28 for the three let loose (138 to deal in all, 630 before) the fight takes them 29 to 34 s in the Vaults and 34 to 49 s in the Graveyard, where the Bound Three stand in until the Spade is there. The numbers are in [chamber-runs.md](chamber-runs.md), "The mini boss halfway".
+
+**A little more health, and a longer arm (2026-12-29):** a strong staff from far away had it down in 18 s, untouched. It has 200 now (27, 30 and 39 for the three let loose), so 25 s against that staff, alone and with four; weaker ones take longer in proportion. The Rime Mark's bolt ends after 264 px (422), so the frost lies down round a far player's feet and no more at the wall behind them (of ten casts none reached; now a quarter alone, and all with four), and the free Rime Staff throws its far Ice Wall first, where its own near one stood in its way. It stays gentle: nothing hits harder or comes faster.
+
+**The rope unwinds (the owner, 2026-12-29: "One slow pattern. A slow, sparse row or ring of shots now and then crosses the room, with big gaps. It's easy to dodge, but teaches you to keep moving from the very first boss"):** a player who kept away still had nothing to dodge for 83 % of the fight (90 with four). Now the three share a fourth staff, **Three strands**: a thin ring of frost, one of stone and one of ember drift out from the knot one after another, each a third of a gap on from the last, so they braid as they open. It comes 4.4 s into the fight (one player alone may break the knot after 7), frost first, which burns nobody, and then with 8 s of rest; before each the rope strains for 1.1 s, a ring of gold light closing in on the knot from as far as the shots leave dense (`bound_unwind`). Cut loose, each staff keeps its own strand, in every second or third cast: the Flare Staff's embers open where its second rush ends, the Cairn Staff's stones where its second leap lands, the Rime Staff's frost after two needles. (From the hand a ring would make the chaser and the bruiser keep off as far as it flies.) A ring leaves from one point, so who stands against it as it opens takes most of it and pays for that (the owner, the same day: "Don't add custom limits. Attacks should hurt, and if a player is not positioner correctly they shall pay"); who walks off as the warning starts, straight away or out of the way of a rush or a leap, is struck by two shots at the most, and it is tested so. A shot takes 3 to 8 of 100 health, and what an ember burns; the gaps are about 75 px where a far player stands. A strong staff from afar has nothing to dodge for 73 % of the fight alone (16 s) and 62 % with four.
 
 **The Spade, measured (2026-12-25):** alone in its room at the health its place gives it, with builds picked by the seed and bots that dodge, six fights each: one bot takes 56 s (31 to 110), two take 75 s (51 to 105), and nobody goes down. It has 200 to start from. Its `body_offset`, where bots aim, is 24 px over its feet and not its box's middle (42): from there the gravestones hide it from bots more often, and they hold their fire (74 and 84 s). People aim for themselves, so its health is not set by that. The Bound Three measured the same way in the Vaults: 15 s for one bot, 22 s for two, the three let loose counted, shorter than in a run, where bots have the hub's cards.
 
@@ -266,6 +291,29 @@ Its health is 200, and 30% more for each extra player. The healer of a pair hard
 
 **On the web** (`tools/web_budget.py`, row `4p spade web`: four players together, its second half, cloud machine, three runs each in turn): 25.2 ms a frame against 24.4 before the smack, the worst second 28.7 against 28.2, 106 draw calls against 111. The second from the smack's blow takes 21 to 26 ms a frame, no more than the rest of the fight.
 
+**Clearly harder, also from far away** (the owner, 2026-12-29: the bosses "are simply not very difficult", with "too much of a delay between attacks", and "should hit harder"). It is the second place's, so milder than the later ones:
+
+- **Every grave it dug gives something back up** (`LightRound.dug`, its own pattern; no rows from the room's sides, which other bosses have): one after another, in the order they were dug, the earth over an open grave shakes for a second and eight sheaves of three clods come slowly out of it, the next time turned a little. A second round goes from grave to grave a place ahead of the first: pale lights, one sheaf of them straight at a player, the next one each time. So the field fills as the fight goes on, and where it digs matters. Two graves throw at once at the most.
+- **What to do about it:** the ways between the sheaves widen as they go out. A heap shot down shuts its grave for good (110 health, 24 before: four players' stray shots shut every grave as it opened), and with none open nothing comes. **Who stands in a grave as it shakes and does not walk off pays:** the whole ring comes up under them. The second of shaking is as long as it takes to walk out from its very middle (test_spade_ways.gd). All of it holds its breath while the Spade is under the ground.
+- **It flings as it digs** (Spoil: sheaves of clods all round, one at its target). A dig was a second of free time.
+- **It comes up by whoever stays away** (`BurrowMove.seeks`), out of the grave nearest a player drawn by lot, with a ring of clods round its pulse. It is under for about 1 s, not 1.5; the earth still shakes for 0.9 s first.
+- **It digs to the side** of the line to its target (`PropDig.aside`). On the line itself every shot fired at the Spade shut its graves, and it hardly ever went under.
+- Pauses of 0.1 to 0.6 s (0.4 to 1.2 before), 430 health (200 before) and 45% more for each extra player (30% before), a little faster on its foot. As felt there: a shot takes 6 to 8 of 100 health, its smack 15.
+- **The light on its blade shows now:** its motes named a kind there is not.
+
+**Measured** (`tests/bots/far_fights.gd`: a player who keeps 235 px away with a strong staff, eight fights, at its place):
+
+| | Quiet | Longest quiet | Between attacks | It lives | It costs, of 100 health |
+| --- | --- | --- | --- | --- | --- |
+| One player, before | 84% | 7.4 s | 2.8 s | 14 s | nothing |
+| One player | 36% | 4.1 s | 0.35 s | 35 s | 0.1 bar |
+| Four players, before | 92% | 6.6 s | 3.5 s | 9 s | nothing |
+| Four players | 55% | 4.3 s | 0.25 s | 26 s | 0.5 bar each (one stood in a grave) |
+
+`tests/bots/spade_perfect.gd` finds a walk of 20 s in each half in which nobody is hit, with no dash. The stress row draws 116 calls (122 before), its simulation takes 5.9 ms a tick (6.5 before).
+
+The bots' table above and what follows are from before this.
+
 In thirty fights at the health before this (180, and 40% more) a way was worked out that is never hit, at a walk and without a dash, from the first moment to the last. The smack came after that, and is in none of those thirty.
 
 ## The Rake, as built
@@ -276,11 +324,11 @@ In thirty fights at the health before this (180, and 40% more) a way was worked 
 
 - **Shots fly over it, but not everything does.** What strikes along the floor or comes down on it reaches it as it lies: a sword, a hammer, a pool, a rune, a lob. So a melee player is not shut out.
 - **Any weight on its tines springs it:** a foot, a summoned thing, one of its own side, a hammer's blow, a bell. The smack goes where the lane shows.
-- **It lies at most 3 s** (not 5), then gets up, cross.
+- **It lies at most 2.6 s** (not 5; 3 until 2026-12-29), then gets up, cross.
 - **It falls toward the player who has trodden on it least,** so the joke goes round.
 - **The smack is the `hammer` card,** along the whole shaft (`StaffBase.strikes_along`), and it throws you back over its foot (`flings_over`). When it lands, the Rake laughs for a second. When it does not, it trembles for two, with a ring round it.
-- **The Comb is Broadside** (`broadside broadside broadside plus_three plus_two bolt`), a card made after the plan: six rows straight ahead, about 50 px apart, room to stand in. The tines scratch six furrows into the ground as it winds up, and the shots fly along them. The furrows stay a while, and are the only warning: no lane is drawn. A flower bed's border breaks them off. As the shots leave, the lawn itself rises along each furrow with its shot, clods and turf in one line, like a comb.
-- **The second half:** it is torn, two tines gone and the bar broken. It combs twice, each time at another player (alone: once). Trodden on, it is up in 0.55 s, not 0.7. Lying, it drags itself after whom it wants, tines first, leaving furrows. Whoever stands close is raked (`bigger bigger claws`).
+- **The Comb is Broadside** (`broadside broadside broadside plus_three plus_two faster reach bolt`), a card made after the plan: six rows straight ahead, about 50 px apart, room to stand in. The tines scratch six furrows into the ground as it winds up, and the shots fly along them. The furrows stay a while, and are the only warning: no lane is drawn. A flower bed's border breaks them off. As the shots leave, the lawn itself rises along each furrow with its shot, clods and turf in one line, like a comb.
+- **The second half:** it is torn, two tines gone and the bar broken. Trodden on, it is up in 0.55 s, not 0.7. Lying, it drags itself after whom it wants, tines first, leaving furrows. Whoever stands close is raked (`bigger bigger claws`).
 - **It lies shut-eyed,** long grass over its shaft, its tines a little in the turf. One eye opens when somebody comes near its head; both fly open when it is trodden on. A shot that passes over it makes the grass rustle, so that one sees it did not hit.
 - **The blow** dents the lawn where its head was, its head leaves a swish behind it, and its tines ring with small glints. Whoever it hit sees stars for a moment: a look only, nothing is taken from the player.
 - **Its last joke is on itself.** It staggers, one fan of its tines drops off beside its foot, it treads on that, and at 1.25 s it is hit in the face. It stands a moment and falls to the side with no flower bed, flat at 2.6 s. There the rest of its tines spring off one by one, and its two leaves drift down.
@@ -300,7 +348,34 @@ The bots of that table held no ready-made staff, and its healers no attack. Sinc
 
 That was at 200 health, and 25% more for each extra player. **Since the gardens are the chamber runs' fourth level its health is 400, and 55% more for each extra player** (2026-12-25): a wizard who comes there after three bosses has a better staff than those bots had, and felled it in 10 to 20 s. With staffs as grown as that (`tests/screenshots/shot_boss_fight.gd --grown=4`, four fights each): one 25 to 45 s, two 29 to 39 s, four 33 to 40 s. Bots that never step aside take nearly every smack: a lone one is often down after 35 to 60 s, a team is not.
 
-**On the web** (`tools/web_budget.py`, row `4p rake web`: four players together, its second half, three runs): 18.1 ms a frame, the worst second 21.2, 116 draw calls. (Before the lawn rose with its Comb: 17.4, 21.3 and 110; the Spade in that hour: 18.3, 21.1 and 106.)
+### Harder, also from far away (2026-12-29)
+
+The owner, on the late bosses: "simply not very difficult. And their attacks are very slow and has too much of a delay between attacks. ... I guess for a ranged character they are too easy", and "bosses should hit harder". The Rake was the clearest case: its joke needs a foot, and a player with a strong staff never comes near. So the joke stays as it was for whoever treads on it, and everybody else is **raked**:
+
+- **It rakes the leaves in, all fight long** (`StaffPlant.beyond`; no rows from the room's sides, which other bosses have): the lawn stirs behind somebody, at its far edge or this side of a hedge, the tines' tracks run from there to the Rake, and the leaves are drawn in along them, past whoever stands between. They are aimed anew each time, at one player after another, so the tracks turn with it and with them, and the gaps wander. A hedge close behind one is cover.
+- **What it raked together goes out again:** a ring of violet blossom stars bursts from the Rake between the rows, wherever it is. So the question is always both: what comes from behind, and what comes from it.
+- **It rakes from where it lies:** as it waits, five furrows at a time run out from its head to each player in turn, every 0.65 s. It waits 2.6 s. A foot on it breaks them off, and they never spring it.
+- **The Comb has a second half:** the quick rows down the furrows, then slow rows down the gaps between them, each time at another player. So the place that was safe is where one may not stay.
+- **The Heap** (new): it tosses three leaf heaps where one stands, and each bursts in a ring of leaves.
+- **The Swirl** (new, from half its health): rings of leaves that curl round it, one after another, with furrows through them.
+- **Its Smack and its Scratch** are as they were, and hit harder.
+- **Its health** is 650 (400 before), 55% more for each extra player. Its small shots take 9 to 13 of 100 health at the fourth place, the Smack 31 (19 before).
+- **There is a way through all of it at once:** `tests/bots/rake_perfect.gd` finds a walk of 20 s in each half in which a wizard is never hit, with no dash, shield or healing.
+
+**Measured** (the far player's measure, `far_fights.gd`, a change of its own): a player who keeps 235 px away with a strong staff, eight fights, hits as at the fourth place.
+
+| | Alone, before | Alone, now | Four, before | Four, now |
+| --- | --- | --- | --- | --- |
+| A fight | 21 s | 30 s | 19 s | 26 s |
+| Nothing to dodge (quiet) | 86% | 37% | 94% | 37% |
+| The longest quiet | 7.4 s | 2.7 s | 8.5 s | 4.6 s |
+| From one attack to the next | 2.9 s | 0.2 s | 3.2 s | 0.2 s |
+| Wind-ups | 1.15 s | 0.8 s | 1.15 s | 0.8 s |
+| Health each lost a fight, of 100 | 0 | 50 to 80 | 0 | 40 |
+
+That bot sees every shot and dashes only where the place is free. With four fights a cell the health lost swings by about half a bar. The longest quiet is the change to its second half.
+
+**On the web** (`tools/web_budget.py`, row `4p rake web`: four players together, its second half, three runs): 18.1 ms a frame, the worst second 21.2, 116 draw calls. (Before the lawn rose with its Comb: 17.4, 21.3 and 110; the Spade in that hour: 18.3, 21.1 and 106.) Harder, raking its leaves in (2026-12-29, the same row played by a desktop build, before and after): 119 and 113 draw calls, the simulation 5.37 and 5.85 ms a tick.
 
 ## Decided, and still open
 

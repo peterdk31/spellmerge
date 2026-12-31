@@ -100,6 +100,16 @@ func is_made() -> bool:
 	return biomes() > 0 and not_made.is_empty()
 
 
+## By biome: the place of the run it is counted as before anybody walked there, from 1 for the start biome: one
+## more a main join from it, and the world's last place `last` (-1: none) the last, since every other comes first.
+## The order the party truly takes them in is Flow's (`WorldScaling.place_of`), known only as it goes.
+func places_ahead(last: int) -> PackedInt32Array:
+	var places: PackedInt32Array = GraphBuilder.depths(joined(), 0)
+	for biome in places.size():
+		places[biome] = biomes() if biome == last else maxi(places[biome], 0) + 1
+	return places
+
+
 ## The start biome's map (null for a world not made).
 func start_biome() -> BiomeMap:
 	return biome_maps[0] if biomes() > 0 else null
@@ -224,6 +234,55 @@ func combined() -> BiomeMap:
 		out.pocket_hosts = pocket_hosts.duplicate()
 		out.pocket_lifts = pocket_lifts.duplicate()
 	out.work_out_depths()
+	return out
+
+
+## The world `map` is the combined map of (`combined` turned back): each biome's and pocket's own map, its
+## rooms numbered from 0 and standing where they stand in the world, their depths their own again, and the
+## joins between them. For a saved run, whose map alone is kept. Null when the rows are no world's.
+static func apart(map: BiomeMap) -> WorldMap:
+	var out := WorldMap.new()
+	out.style = map.style
+	if map.room_biomes.is_empty():
+		out.add_biome(map.biome, map.copy(), Vector2.ZERO)
+		return out
+	var count: int = map.biome_count()
+	if not map.is_world_shaped():
+		return null
+	var maps: Array[BiomeMap] = []
+	var firsts := PackedInt32Array()
+	for biome in count:
+		var own := BiomeMap.new()
+		own.biome = map.biome_ids[biome]
+		own.style = map.style
+		firsts.append(map.first_room(biome))
+		maps.append(own)
+	for room in map.rooms():
+		var own: BiomeMap = maps[map.biome_of(room)]
+		var local: int = own.add_room(map.room_templates[room], map.room_places[room], map.room_mirrors[room], map.room_kinds[room])
+		if not map.room_scales.is_empty():
+			own.fill_room(local, map.room_scales[room], map.enemies_of(room), map.elites_of(room), map.level_of(room))
+	if map.has_gates():
+		for room in map.rooms():
+			var own: BiomeMap = maps[map.biome_of(room)]
+			own.set_gate(room - firsts[map.biome_of(room)], map.gate_of(room), map.need_of(room))
+	for rune in map.runes():
+		var biome: int = map.biome_of(map.rune_room(rune, 0))
+		maps[biome].add_rune(map.rune_room(rune, 0) - firsts[biome], map.rune_room(rune, 1) - firsts[biome])
+	for bridge in map.bridges():
+		var a: int = map.biome_of(map.end_room(bridge, 0))
+		var b: int = map.biome_of(map.end_room(bridge, 1))
+		if map.join_of(bridge) == BiomeMap.JOIN_NONE:
+			maps[a].add_bridge(map.bridge_templates[bridge], map.bridge_places[bridge], map.bridge_mirrors[bridge], map.end_room(bridge, 0) - firsts[a], map.end_socket(bridge, 0), map.end_room(bridge, 1) - firsts[a], map.end_socket(bridge, 1))
+		else:
+			out.add_join(map.bridge_templates[bridge], map.bridge_places[bridge], map.bridge_mirrors[bridge], a, map.end_room(bridge, 0) - firsts[a], map.end_socket(bridge, 0), b, map.end_room(bridge, 1) - firsts[b], map.end_socket(bridge, 1), map.join_of(bridge) == BiomeMap.JOIN_HIDDEN)
+	for biome in count:
+		maps[biome].work_out_depths()
+		if biome < map.world_biomes():
+			out.add_biome(maps[biome].biome, maps[biome], Vector2.ZERO)
+		else:
+			var pocket: int = biome - map.world_biomes()
+			out.add_pocket(maps[biome], Vector2.ZERO, map.pocket_sources[pocket], map.pocket_hosts[pocket], map.pocket_lift(pocket))
 	return out
 
 

@@ -12,6 +12,9 @@ extends Resource
 ## `PropStates` of their own: what fires when, `PropState`, `PropTrigger`).
 
 ## Unique name of the prop, also its folder name.
+## No element asked for (`put_out_by`).
+const ANY_ELEMENT: Array[StringName] = []
+
 @export var id: StringName = &""
 ## Its name for people; empty: its id in words.
 @export var display_name: String = ""
@@ -24,7 +27,7 @@ extends Resource
 ## What it is to the game's rules (props W8c; self-contained: a thing says what it is, a room only
 ## places it): empty for a prop the rules know nothing of (most; every one of them stands in the
 ## hub's prop yard), else a name the rules read (`run_start`: the teleporter stone the hub's rules
-## light and start a run from; `party_altar`: where a seat opens the party to other machines).
+## light and start a run from).
 ## A prop with a role never stands in the yard, so a new role is added with the rule that reads it.
 ## `guide` (ROLE_GUIDE): the hub's Runekeeper, whose pulses wake the island and who talks
 ## (docs/milestones/hub-awakening.md).
@@ -143,6 +146,26 @@ func put_out_state(now: PropState, elements: Array[StringName]) -> StringName:
 		if row != null and row.when == PropTrigger.When.ELEMENT_HIT and row.then != &"" and (elements.is_empty() or elements.has(row.element)) and not _shines(row.then):
 			return row.then
 	return &""
+
+
+## Whether it is a light that can be put out, burning now or not.
+func is_light() -> bool:
+	return _burning() != null
+
+
+## Where its flame is while it burns, from its foot (no light: the foot).
+func flame_at() -> Vector2:
+	var look: PropStateLook = _burning()
+	return look.light_at if look != null else Vector2.ZERO
+
+
+## Its look while it burns, for one that can be put out (else null).
+func _burning() -> PropStateLook:
+	if states != null:
+		for state in states.list:
+			if put_out_by(state, ANY_ELEMENT):
+				return look_of(state.state_id)
+	return null
 
 
 func _shines(state_id: StringName) -> bool:

@@ -719,27 +719,56 @@ func carrier_goal(tag: int, actor: int) -> Vector3:
 	return Vector3(goal.x, goal.y, wide) if goal.is_finite() else Vector3.ZERO
 
 
-## The behaviours with which a shot does not end where its way now points.
-const BENDS: Array[int] = [ModifierBase.Behaviour.CURL, ModifierBase.Behaviour.SPIRAL, ModifierBase.Behaviour.RETURN, ModifierBase.Behaviour.SECOND_LOOK, ModifierBase.Behaviour.BOUNCE, ModifierBase.Behaviour.GHOST, ModifierBase.Behaviour.ORBIT]
+## The behaviours with which nothing tells where a shot will end (a curl is reckoned: `ShotView.end_of`).
+const BENDS: Array[int] = [ModifierBase.Behaviour.SPIRAL, ModifierBase.Behaviour.RETURN, ModifierBase.Behaviour.SECOND_LOOK, ModifierBase.Behaviour.BOUNCE, ModifierBase.Behaviour.GHOST, ModifierBase.Behaviour.ORBIT]
+## What `end_strike` answers with.
+var _end_strike: EndStrike = EndStrike.new()
 
 
-## How wide a strike from the sky is that the shot of `tag` calls where it ends (its `on expire` spell, and its `on wall`
-## one if it ends on a wall, `walled`; 0: none, or it bends on its way), and how long after that it strikes (its own wind-up,
-## s): what a ring on the floor asks (`StrikeRings`).
-func strike_at_end(tag: int, walled: bool) -> Vector2:
+## What the spell of `tag` sets off strikes on the floor, for the mark that warns of it (`StrikeRings`): at each beat of
+## its timer, else where its shot or its caster's run ends (its `on expire` spell, and its `on wall` one if it ends on a
+## wall, `walled`). Of the compiled spell alone. The one answer is filled anew at each call.
+func end_strike(tag: int, walled: bool) -> EndStrike:
+	_end_strike.clear()
 	var spell: CompiledSpell = _profiles.get(tag)
-	if spell == null or spell.triggers.is_empty() or spell.homing_range > 0.0:
-		return Vector2.ZERO
-	for bend in BENDS:
-		if spell.behaviour(bend) != 0.0:
-			return Vector2.ZERO
-	var strike := Vector2.ZERO
+	if spell == null or spell.triggers.is_empty() or _rt == null:
+		return _end_strike
+	var moves: bool = spell.has_trait(CarrierTraits.MOVEMENT)
+	if not moves:
+		for trigger in spell.triggers:
+			if trigger.event == TriggerBase.Event.TIMER and trigger.payload != null:
+				# (The tick was its payload's wind-up: only what its blow winds up on its own is left.)
+				for held in trigger.payload.spells:
+					_end_strike.widen(held, _rt._carrier_of(held), StaffPoses.stand_in_wind(held))
+				if _end_strike.wide > 0.0:
+					_end_strike.every = trigger.interval
+					_end_strike.falls = _end_strike.from_sky and _goes_straight(spell)
+					return _end_strike
+	if _bends(spell):
+		return _end_strike
 	for trigger in spell.triggers:
 		if trigger.payload != null and (trigger.event == TriggerBase.Event.EXPIRE or (walled and trigger.event == TriggerBase.Event.WALL)):
 			for held in trigger.payload.spells:
-				if held.has_trait(CarrierTraits.SKY) and held.radius > strike.x:
-					strike = Vector2(held.radius, trigger.payload.wind_up)
-	return strike
+				_end_strike.widen(held, _rt._carrier_of(held), trigger.payload.wind_up)
+	if moves and _end_strike.wide > 0.0:
+		_end_strike.run = _rt._carrier_of(spell).pass_length(spell)
+		_end_strike.run_takes = CasterMoves.move_seconds(spell.ray_length, spell.speed, spell.lifetime)
+	return _end_strike
+
+
+## Whether nothing tells where a shot of `spell` will end (`BENDS`, or it homes).
+static func _bends(spell: CompiledSpell) -> bool:
+	if spell.homing_range > 0.0:
+		return true
+	for bend in BENDS:
+		if spell.behaviour(bend) != 0.0:
+			return true
+	return false
+
+
+## Whether a shot of `spell` flies the way it points, with no stop: where it is at any time is known before.
+static func _goes_straight(spell: CompiledSpell) -> bool:
+	return not _bends(spell) and spell.behaviour(ModifierBase.Behaviour.CURL) == 0.0 and spell.behaviour(ModifierBase.Behaviour.LINGER) == 0.0
 
 
 ## How wide the cast `tag` strikes where it sets `actor`'s body down (`Carrier.landing_radius`), 0

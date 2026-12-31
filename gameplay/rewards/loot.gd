@@ -50,6 +50,10 @@ const BLUEPRINT_PICK_PURPOSE: StringName = &"blueprint_pick"
 ## No fight begun in a room (`_due`).
 const NOT_BEGUN: int = -1
 
+## A saved run keeps (`RunKeep`): all of it, so what drops next is what would have.
+const MOVES: Array[StringName] = [&"_fights", &"_drop_rolls", &"_tier_rolls", &"_card_rolls", &"_coin_more_rolls", &"_heal_rolls", &"_blueprint_rolls", &"_blueprint_picks"]
+const SAVED: Array[StringName] = [&"_filled", &"_scale", &"_due", &"_left", &"_depth", &"_paid", &"_places", &"_fights", &"_drop_rolls", &"_tier_rolls", &"_card_rolls", &"_coin_more_rolls", &"_heal_rolls", &"_blueprint_rolls", &"_blueprint_picks"]
+
 ## By room: the foes that drop as the run filled it (`filled`), and its loot scale (1: as any room).
 var _filled: PackedInt32Array = PackedInt32Array()
 var _scale: PackedFloat32Array = PackedFloat32Array()
@@ -58,6 +62,10 @@ var _scale: PackedFloat32Array = PackedFloat32Array()
 var _due: PackedInt32Array = PackedInt32Array()
 var _left: PackedInt32Array = PackedInt32Array()
 var _depth: PackedInt32Array = PackedInt32Array()
+## By room: how many of its elites gave their spoils (`elite_pays`), and the place of the run it is of
+## (`set_place`; `StaffGrowth.FIRST` until told).
+var _paid: PackedInt32Array = PackedInt32Array()
+var _places: PackedInt32Array = PackedInt32Array()
 ## The fights begun this run.
 var _fights: int = 0
 ## The rolls made under each purpose this run (its counter).
@@ -68,6 +76,15 @@ var _coin_more_rolls: int = 0
 var _heal_rolls: int = 0
 var _blueprint_rolls: int = 0
 var _blueprint_picks: int = 0
+
+
+## What is wrong with the drops a saved run gave (`RunKeep`): a row for each room in every list. (A list
+## added later is filled here to `_filled`'s length first, or every older save is refused.)
+func saved_problem() -> String:
+	for rows: int in [_scale.size(), _due.size(), _left.size(), _depth.size(), _paid.size(), _places.size()]:
+		if rows != _filled.size():
+			return "rooms whose drops do not match"
+	return ""
 
 
 ## How many coins a foe keyed `key` drops of the `count` it carried, times `scale`
@@ -101,16 +118,38 @@ func heals(chance: float, key: int, sim: Sim) -> bool:
 
 ## Room `room` was filled with `foes` foes that drop (bosses and adds left out), its drops `scale`
 ## times richer (`run_room_filled`'s loot scale; 0: they drop no cards, a chamber run's; between 0 and
-## 1 counts as 1). A room filled again (a new
-## biome's) starts over.
+## 1 counts as 1). A room filled again (for another number of players) gives by its new foes, but no card
+## twice: a fight begun before, and begun anew in a run gone on, still owes what it owed.
 func filled(room: int, foes: int, scale: float = 1.0) -> void:
 	if room < 0:
 		return
 	_grow(room)
 	_filled[room] = maxi(foes, 0)
 	_scale[room] = maxf(scale, 1.0) if scale > 0.0 else 0.0
-	_due[room] = NOT_BEGUN
-	_left[room] = 0
+
+
+## Whether an elite of home room `room`, dying now, gives its spoils (`EliteSpoils`): the first `most` of a room do.
+## One of no room always does.
+func elite_pays(room: int, most: int) -> bool:
+	if room < 0:
+		return true
+	_grow(room)
+	if _paid[room] >= most:
+		return false
+	_paid[room] += 1
+	return true
+
+
+## Room `room` is of the run's `place`th place (`run_place_told`, Flow's).
+func set_place(room: int, place: int) -> void:
+	if room >= 0:
+		_grow(room)
+		_places[room] = place
+
+
+## The place of the run room `room` is of, which the staffs found in it grow with (`StaffGrowth`); the first for no room.
+func place_of(room: int) -> int:
+	return _places[room] if room >= 0 and room < _places.size() else StaffGrowth.FIRST
 
 
 ## Room `room` has `foes` foes that drop, not what it was filled with (`room_foes_changed`), before its fight begins.
@@ -225,6 +264,8 @@ func _grow(room: int) -> void:
 		_due.append(NOT_BEGUN)
 		_left.append(0)
 		_depth.append(0)
+		_paid.append(0)
+		_places.append(StaffGrowth.FIRST)
 
 
 ## Whether a foe's blueprints come, at `chance` (1: always, no roll), keyed by `key` (MP9).

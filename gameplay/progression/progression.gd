@@ -12,8 +12,8 @@ extends Node
 ##   `reaction_triggered`, `player_downed`, `actor_hurt`), and the Runedust it took (`dust_taken`, MP5b).
 ##
 ## **A dev run** (the owner's answer 18; the orchestrator's decision of 2026-12-16): any dev command
-## since the hub's landing (`DEV_COMMANDS`: the developer menu's gifts and spawns, the hub's cheat code,
-## a teleport from the Y map; heard as the commands they are, at their tick) marks the next run of rooms
+## since the hub's landing (`DEV_COMMANDS`: the developer menu's gifts and spawns, the hub's cheat code;
+## never a teleport from the Y map, which is every player's; heard as the commands they are, at their tick) marks the next run of rooms
 ## a dev run, and one in a run marks that run. `dev_landing` keeps the mark through the run's start
 ## from the circle (`RUN_KEEPS`) and a run's start (`hub_requested`, `play_requested`: a new
 ## recording, the hub's landing) ends it, so a replay starts as its recording did. Progression alone
@@ -21,7 +21,7 @@ extends Node
 ## Rewards hears and offers no Runedust; a dev run does no deeds and counts no Runedust.
 ##
 ## **Runedust** (MP5b): a pile a seat took in a run (`dust_taken`, Rewards') is the save's at once: told
-## to the save keeper as a change (`currency_changed(&"runedust", amount)`), so a run lost or quit keeps
+## to the save keeper as the run's total (`run_runedust_taken(run_seed, total)`), so a run lost or quit keeps
 ## it (the owner's answers 17, 27); counted for the run's line. Never in a dev run.
 ##
 ## **A blueprint kept** (MP9, "Blueprints"): a blueprint a seat took off the floor in a run of rooms
@@ -96,10 +96,11 @@ const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"actors"
 ## run from the circle takes; a run's start event (`STARTS`) ends it.
 const RUN_KEEPS: Array[StringName] = [&"dev_landing", &"picks"]
 ## The commands that make a run a dev run (the owner's answer 18; the orchestrator's decision of
-## 2026-12-16: the hub's cheats and the Y map's teleport too).
-const DEV_COMMANDS: Array[StringName] = [&"dev_give_requested", &"dev_spawn_requested", &"dev_run_requested", &"all_cards_requested", &"map_teleport_requested"]
+## 2026-12-16: the hub's cheats too). Not `map_teleport_requested`: the map's teleport is every player's (the owner,
+## 2026-11-19), and a run in which somebody teleports pays and does its deeds as any other.
+const DEV_COMMANDS: Array[StringName] = [&"dev_give_requested", &"dev_spawn_requested", &"dev_run_requested", &"all_cards_requested"]
 ## The events that start a run (a new recording: the hub's landing; `Replay.STARTS`).
-const STARTS: Array[StringName] = [&"hub_requested", &"play_requested"]
+const STARTS: Array[StringName] = [&"hub_requested", &"play_requested", &"run_continue_requested"]
 ## The hub's currency a pile of Runedust adds to (`currency_changed`).
 const RUNEDUST: StringName = &"runedust"
 
@@ -111,6 +112,12 @@ var actors: ActorsScript = null
 ## Every deed the content has, in id order (from the registry's `meta` folder as it joins; a test
 ## sets its own).
 var deeds: Array[DeedRule] = []
+
+## A saved run keeps (`RunKeep`, the record `RECORD`) its facts and the builds picked. The hub's own is no
+## run's.
+const RECORD: StringName = &"progression"
+const SAVED: Array[StringName] = [&"facts", &"picks"]
+const ANEW: Array[StringName] = [&"ledger", &"dev_landing"]
 
 ## The hub's ledger.
 var ledger: MetaLedger = MetaLedger.new()
@@ -158,6 +165,9 @@ func _ready() -> void:
 	events.blueprint_taken.connect(_on_blueprint_taken)
 	events.find_laid.connect(_on_find_laid)
 	events.starter_picked.connect(_on_starter_picked)
+	events.run_checkpoint_asked.connect(_on_run_checkpoint_asked)
+	events.run_checkpoint_given.connect(_on_run_checkpoint_given)
+	events.run_checkpoint_tried.connect(_on_run_checkpoint_tried)
 	for start: StringName in STARTS:
 		events.connect(start, _on_run_start)
 	for command: StringName in DEV_COMMANDS:
@@ -329,6 +339,30 @@ func _on_run_begun(_run_id: StringName, players: int) -> void:
 		_mark_dev()
 
 
+## A new room is entered: the run's facts, for a save.
+func _on_run_checkpoint_asked(checkpoint: RunCheckpoint) -> void:
+	checkpoint.take(RECORD, self)
+
+
+## Whether a saved run's record can be read, before it is started.
+func _on_run_checkpoint_tried(checkpoint: RunCheckpoint) -> void:
+	checkpoint.try_on(RECORD, self)
+
+
+## A saved run goes on with the facts it had (a dev run stays one).
+func _on_run_checkpoint_given(checkpoint: RunCheckpoint) -> void:
+	checkpoint.give_back(RECORD, self)
+	if checkpoint.moved:
+		facts.leave_map()
+	if facts.dev:
+		events.dev_run_marked.emit()
+
+
+## What is wrong with what a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	return "" if picks.size() == 4 else "not a pick for each player"
+
+
 ## The run is over (`run_ended`, once a run): its facts end, the deeds it did are told, then its line.
 func _on_run_ended(victory: bool) -> void:
 	if not facts.counting():
@@ -421,13 +455,13 @@ func _on_run_start(_player: int) -> void:
 	dev_landing = false
 
 
-## Seat `seat` took a pile of `amount` Runedust in the run: the save's at once (a change for the save
-## keeper), counted for the run's line; nothing out of a run of rooms or in a dev run.
+## Seat `seat` took a pile of `amount` Runedust in the run: the save's at once (the run's total for the
+## save keeper), counted for the run's line; nothing out of a run of rooms or in a dev run.
 func _on_dust_taken(_seat: int, amount: int) -> void:
 	if amount <= 0 or not facts.begun or facts.dev:
 		return
 	facts.take_dust(amount)
-	events.currency_changed.emit(RUNEDUST, amount)
+	events.run_runedust_taken.emit(Sim.found(self).run_seed, facts.runedust)
 
 
 ## A folk freed from its cage in a run (`folk_freed`, MP8): kept at once (`folk_rescued`), never in a

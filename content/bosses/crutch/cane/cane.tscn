@@ -1,4 +1,4 @@
-[gd_scene load_steps=41 format=3]
+[gd_scene load_steps=42 format=3]
 
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="look"]
 [ext_resource type="Script" path="res://core/base/face_art.gd" id="face_art"]
 [ext_resource type="Resource" path="res://content/enemies/manners/light.tres" id="manner"]
+[ext_resource type="Script" path="res://gameplay/actor/strike_rings.gd" id="strike_rings"]
 [ext_resource type="Texture2D" path="res://content/bosses/crutch/cane/shaft@2x.png" id="art_shaft"]
 [ext_resource type="Texture2D" path="res://content/bosses/crutch/cane/tail@2x.png" id="art_tail"]
 [ext_resource type="Texture2D" path="res://content/bosses/crutch/cane/crook@2x.png" id="art_crook"]
@@ -122,6 +123,22 @@ slams = -0.22
 lift = 0.0
 follows = 0.5
 
+[sub_resource type="Resource" id="Gesture_cane_thrown"]
+script = ExtResource("body_gesture")
+cue = &"cane_thrown"
+back = 44.0
+strike = 96.0
+draw = 14.0
+thrust = 16.0
+lift = 4.0
+quiver = 0.9
+gathers = 0.2
+slams = -0.22
+holds = 0.14
+follows = 0.45
+strike_cue = &"cane_vaults"
+jolt = 1.5
+
 [sub_resource type="Resource" id="Act_opening"]
 script = ExtResource("body_gesture")
 begins_wound = true
@@ -226,10 +243,15 @@ script = ExtResource("look")
 sprite = NodePath("../Sprite")
 manner = ExtResource("manner")
 steady = true
-gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_cane_tap"), SubResource("Gesture_cane_ice"), SubResource("Gesture_cane_point"), SubResource("Gesture_cane_crook"), SubResource("Gesture_cane_after"), SubResource("Gesture_crutch_binds")])
+gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_cane_tap"), SubResource("Gesture_cane_ice"), SubResource("Gesture_cane_point"), SubResource("Gesture_cane_crook"), SubResource("Gesture_cane_after"), SubResource("Gesture_crutch_binds"), SubResource("Gesture_cane_thrown")])
 acts = SubResource("Acts")
 hurt_cue = &"cane_chips"
 hurt_from = NodePath("../Sprite/Shaft/Crook")
+
+[node name="StrikeRings" type="Node2D" parent="."]
+script = ExtResource("strike_rings")
+ramp_base = Color(0.878, 0.349, 0.184, 1)
+ramp_light = Color(1, 0.635, 0.235, 1)
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1

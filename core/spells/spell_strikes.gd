@@ -120,8 +120,9 @@ func _strike_listed(spell: CompiledSpell, tag: int, actor: int, first: int, cent
 
 ## Where the front a body of another team holds up (`ShotFronts`) stops what `actor` shot, `width` px either
 ## side, on its way from `from` to `to`; INF for none. For a carrier's own flying thing that is no shot of the
-## manager's (a saw disc, a wisp, a chakram's ring, a jet): its body is told, as of a ray.
-func _front_stop(actor: int, from: Vector2, to: Vector2, width: float) -> Vector2:
+## manager's (a saw disc, a wisp, a chakram's ring, a jet): its body is told, as of a ray, and what it would have done:
+## a hit of the spell `tag`, with `hit` when not its spell's own.
+func _front_stop(actor: int, from: Vector2, to: Vector2, width: float, tag: int, hit: HitProfile = null) -> Vector2:
 	var fronts: ShotFronts = rt.projectiles.fronts if rt.projectiles != null else null
 	if fronts == null or fronts.live == 0:
 		return Vector2.INF
@@ -129,31 +130,42 @@ func _front_stop(actor: int, from: Vector2, to: Vector2, width: float) -> Vector
 	if along < 0.0:
 		return Vector2.INF
 	var at: Vector2 = from.lerp(to, along)
-	fronts.strike(fronts.found, at)
+	var row: int = fronts.found
+	fronts.strike(row, at, _stopped_damage(tag, hit))
 	return at
 
 
+## What a hit of the spell `tag` that a front stopped would have done (0: `tag` is 0).
+func _stopped_damage(tag: int, hit: HitProfile) -> float:
+	if tag == 0:
+		return 0.0
+	_ray_begin(tag, Vector2.RIGHT, 0, 0, hit, -1)
+	var damage: float = rt.projectiles.damage_of(tag)
+	_ray_end()
+	return damage
+
+
 ## Whether `body` holds a front up at what `actor` strikes with from `from` (`ShotFronts.covers`, `beyond` as
-## there); it is told then, as of a ray.
-func _behind_front(actor: int, from: Vector2, body: Node, beyond: bool) -> bool:
+## there); it is told then, as of a ray (`_front_stop`; `tag` 0: with no damage, it was told of that already).
+func _behind_front(actor: int, from: Vector2, body: Node, beyond: bool, tag: int, hit: HitProfile = null) -> bool:
 	var fronts: ShotFronts = rt.projectiles.fronts
 	for row in fronts.live:
 		if rt.projectiles.actor_table().node_of(fronts.actor_at(row)) == body:
 			if not fronts.covers(row, rt._team(actor), from, beyond):
 				return false
-			fronts.strike(row, fronts.edge(row, from))
+			fronts.strike(row, fronts.edge(row, from), _stopped_damage(tag, hit))
 			return true
 	return false
 
 
 ## Adds to `struck` those of the first `found` bodies of the last sweep behind a front toward `from`
 ## (`_behind_front`), so the strike from there passes over them.
-func _spare_fronts(actor: int, from: Vector2, found: int, struck: Array, beyond: bool) -> void:
+func _spare_fronts(actor: int, from: Vector2, found: int, struck: Array, beyond: bool, tag: int, hit: HitProfile = null) -> void:
 	if rt.projectiles.fronts.live == 0:
 		return
 	for i in found:
 		var body: Node = rt.projectiles.sweep_nodes[i]
-		if not struck.has(body) and _behind_front(actor, from, body, beyond):
+		if not struck.has(body) and _behind_front(actor, from, body, beyond, tag, hit):
 			struck.append(body)
 
 
@@ -167,7 +179,7 @@ func _strike_round(spell: CompiledSpell, tag: int, actor: int, at: Vector2, way:
 	if found > 0:
 		var struck: Array = []
 		if fronts:
-			_spare_fronts(actor, at, found, struck, true)
+			_spare_fronts(actor, at, found, struck, true, tag, hit)
 		# Nothing of a strike all round flies on: its hits never chain (a lob that chains flies on
 		# itself, `CarrierLob._chain_on`).
 		_strike(spell, tag, actor, found, struck, at, 0, 0, hit)

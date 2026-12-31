@@ -2,16 +2,18 @@ extends "res://tests/support/suite.gd"
 ## The Crutch and the Cane (docs/milestones/boss-duo.md): the Crutch, heavy and up close, and the Cane, quick
 ## and from range, who fight as one; when one falls the other takes it up and joins their spells. Their data
 ## is sound and found by the registry; every staff casts, wastes no card, winds up long enough to read, has its
-## gesture and never hurts its own caster in the open; only one makes a big attack at a time, and each is
-## followed by an opening; on the real autoloads each of the two, left alone, comes to its last form, holds
+## gesture and never hurts its own caster in the open; they press in turn, leave nobody out of reach and make two
+## attacks together; on the real autoloads each of the two, left alone, comes to its last form, holds
 ## its last staffs and wears what it took, brought to it from where the other fell; as it falls too, they go
 ## down together, and only then is the boss downed.
 ##
 ## This test is the two's own: deleting its folder deletes it.
 const SpellsScript := preload("res://core/spells/spells.gd")
+const TickScript := preload("res://core/sim/tick.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
 const Spawning := preload("res://tests/support/spawning.gd")
+const StepAway := preload("res://tests/support/step_away.gd")
 const CardWorld := preload("res://tests/support/card_rules_world.gd")
 const CRUTCH: EnemyBase = preload("res://content/bosses/crutch/crutch.tres")
 const CANE: EnemyBase = preload("res://content/bosses/crutch/cane/cane.tres")
@@ -29,7 +31,8 @@ func _all_staffs() -> Array[StaffCards]:
 	var entries: Array[StaffCards] = []
 	for data: EnemyBase in _both():
 		entries.append_array(data.staffs)
-		entries.append_array(data.phases[0].staffs)
+		for phase: EnemyPhase in data.phases:
+			entries.append_array(phase.staffs)
 	return entries
 
 
@@ -151,38 +154,101 @@ func test_its_copy_is_all_of_it() -> void:
 		check(used.size.x < used.size.y, "%s: nor lies its partner across it (%s)" % [data.id, used.size])
 
 
-func test_one_big_attack_at_a_time_and_an_opening_after_each() -> void:
+func _shown(data: EnemyBase, plan: AttackPlan, staffs: Array[StaffCards]) -> String:
+	return "%s: %s" % [data.id, staffs[plan.staffs[0]].staff.display_name]
+
+
+## They press in turn, each big attack with its opening, and one of them always has something for whoever stays far off.
+func test_they_press_in_turn_and_leave_nobody_out_of_reach() -> void:
 	for data: EnemyBase in _both():
 		var big: int = 0
+		var far: int = 0
 		for plan: AttackPlan in data.profile.attack_plans:
-			check(plan.takes_turn != plan.covers, "%s: every attack is big or covers" % data.id)
-			check(plan.within > 0.0 and plan.within <= 300.0, "%s: none starts from off the screen" % data.id)
 			big += int(plan.takes_turn)
-			check(not plan.takes_turn or plan.pause >= 1.8, "%s: an opening of %s s" % [data.id, plan.pause])
-		check(big >= 3, "%s: %d big ones" % [data.id, big])
+			far += int(not plan.called and plan.within == 0.0)
+			check(not plan.takes_turn or plan.pause >= 0.35, "%s: an opening of %s s" % [_shown(data, plan, data.staffs), plan.pause])
+		check(big >= (3 if data == CRUTCH else 1), "%s: %d big ones" % [data.id, big])
+		check(data == CRUTCH or far >= 2, "%s: %d for whoever keeps away" % [data.id, far])
 		check(data.profile.parts_targets, "%s goes for another player than its partner" % data.id)
-		for plan: AttackPlan in data.phases[0].profile.attack_plans:
-			check(plan.pause >= 1.6 and plan.within > 0.0 and plan.within <= 300.0, "%s, alone: an opening, and within reach" % data.id)
-	var opening: float = INF
-	for plan: AttackPlan in CRUTCH.profile.attack_plans:
-		opening = minf(opening, plan.pause)
 	var covers: Array[AttackPlan] = CANE.profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.covers)
 	check_equal(covers.size(), 1, "the Cane covers the Crutch")
-	check(covers[0].seconds + 0.5 < opening, "and leaves a moment to strike")
-	check(covers[0].seconds + 0.2 < opening * CRUTCH.profile.attack_pause_least, "and still fits, badly hurt")
+	var fits: int = CRUTCH.profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.takes_turn and covers[0].seconds + 0.05 < plan.pause * CRUTCH.profile.attack_pause_least).size()
+	check(fits >= 2, "within the opening of %d of its big ones, badly hurt as well" % fits)
 
 
-func test_the_last_form_is_both_spells_joined() -> void:
+## Alone it lets nobody breathe for long, wherever they stand.
+func test_the_one_left_alone_presses_harder() -> void:
+	for data: EnemyBase in _both():
+		var before: float = 0.0
+		var after: float = 0.0
+		var far: int = 0
+		for plan: AttackPlan in data.profile.attack_plans:
+			before += plan.pause / float(data.profile.attack_plans.size())
+		var last: EnemyPhase = data.phases[0]
+		for plan: AttackPlan in last.profile.attack_plans:
+			after += plan.pause / float(last.profile.attack_plans.size())
+			far += int(plan.within == 0.0)
+		check(after <= before * 0.65, "%s: a pause of %.2f s, of %.2f s" % [data.id, after, before])
+		check(far >= 1, "%s: something for whoever keeps away" % data.id)
+
+
+## Each attack they make together names the other's part, and each part is one its partner calls.
+func test_what_they_do_together_is_made_by_both() -> void:
+	for data: EnemyBase in _both():
+		var other: EnemyBase = CANE if data == CRUTCH else CRUTCH
+		var called: int = 0
+		for plan: AttackPlan in data.profile.attack_plans:
+			if plan.calls < 0:
+				continue
+			called += 1
+			check(plan.calls < other.profile.attack_plans.size() and other.profile.attack_plans[plan.calls].called, "%s: %s has a part to it" % [_shown(data, plan, data.staffs), other.id])
+		check_equal(called, 1, "%s calls the other to one of them" % data.id)
+		check_equal(other.profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.called).size(), 1, "which is the %s's one part" % other.id)
+		check(not data.phases[0].profile.attack_plans.any(func(plan: AttackPlan) -> bool: return plan.called or plan.calls >= 0), "%s: and alone it calls nobody" % data.id)
+
+
+## Nothing limits what a shot turned back takes (the owner, 2026-12-29), so neither turns any: it would down the other.
+func test_neither_turns_shots_back() -> void:
+	for entry in _all_staffs():
+		check(not entry.cards.has(&"deflect"), "%s turns none" % entry.staff.display_name)
+
+
+## Nothing limits what one cast takes (the owner, 2026-12-29: "Attacks should hurt"), so there is a way out of the ring
+## born where the charge ends: a step aside as it is warned of (who runs on along its line is caught up with). And who
+## walks away from Fetch is struck by less than half of its three hooks' blows out and back.
+func test_who_walks_from_the_warning_pays_little() -> void:
+	var phase: EnemyPhase = CRUTCH.phases[0]
+	var harm: float = (load("res://content/runs/chambers.tres") as RunDefinition).scaling.per_place[4].bosses
+	var away := StepAway.new(root)
+	var met: int = 0
+	for plan: AttackPlan in phase.profile.attack_plans:
+		var entry: StaffCards = phase.staffs[plan.staffs[0]]
+		if entry.staff.display_name == "Fetch":
+			met += 1
+			var stands: float = away.costs(CRUTCH, entry, plan, harm, Vector2(30.0, 0.0), Vector2.ZERO)
+			var walks: float = away.costs(CRUTCH, entry, plan, harm, Vector2(30.0, 0.0), Vector2.RIGHT)
+			check(stands >= 100.0 and walks >= 0.0 and walks <= 45.0, "Fetch: who stands loses %.0f, who walks %.0f" % [stands, walks])
+		if entry.staff.display_name != "Slip and Slide":
+			continue
+		met += 1
+		for far: float in [20.0, 50.0, 80.0]:
+			var cost: float = away.costs(CRUTCH, entry, plan, harm, Vector2(far, 0.0), Vector2.DOWN)
+			check(cost >= 0.0 and cost <= 45.0, "from %s px it takes %.0f" % [far, cost])
+	check_equal(met, 2, "both were met")
+
+
+func test_the_last_form_has_both_their_ways() -> void:
 	for data: EnemyBase in _both():
 		check_equal(data.phases.size(), 1, "%s: one phase" % data.id)
 		var phase: EnemyPhase = data.phases[0]
 		check(phase.partner_falls and phase.heals_to >= 0.7, "%s: as the other falls, healed" % data.id)
 		check(phase.transition >= 2.0 and phase.done_cue != &"" and phase.look.cue != &"", "%s: a scene" % data.id)
 		check(phase.look.parts.has(phase.look.brought), "%s: what it takes is brought to it" % data.id)
-		for plan: AttackPlan in phase.profile.attack_plans:
-			var cards: Array[StringName] = phase.staffs[plan.staffs[0]].cards
-			var blow: bool = [&"scythe", &"flail", &"hammer", &"dash"].any(func(id: StringName) -> bool: return cards.has(id))
-			check(blow and cards.has(&"bolt"), "%s: %s has a blow and a shot in one spell" % [data.id, phase.staffs[plan.staffs[0]].staff.display_name])
+		var joined: int = 0
+		for entry: StaffCards in phase.staffs:
+			var blow: bool = [&"scythe", &"hammer", &"dash", &"leap"].any(func(id: StringName) -> bool: return entry.cards.has(id))
+			joined += int(blow and entry.cards.has(&"bolt"))
+		check(joined >= 3, "%s: %d of its staffs strike and shoot at once" % [data.id, joined])
 
 
 func test_each_left_alone_takes_up_the_others_staff() -> void:
@@ -259,3 +325,104 @@ func test_each_left_alone_takes_up_the_others_staff() -> void:
 		flow.run_id_to_play = was_run
 		input.leave(0)
 		await commands_applied()
+
+
+## Regression: the last of the lone Cane's three rows had not wound up as its attack ended, so it never flew.
+func test_each_planted_staff_has_wound_up_before_its_attack_ends() -> void:
+	for data: EnemyBase in [CRUTCH, CANE]:
+		_check_planted(data.staffs, data.profile)
+		for phase: EnemyPhase in data.phases:
+			_check_planted(phase.staffs, phase.profile)
+
+
+func _check_planted(entries: Array[StaffCards], profile: AIProfile) -> void:
+	for plan: AttackPlan in profile.attack_plans:
+		if plan.plants == null:
+			continue
+		for n in plan.staffs.size():
+			var staff: StaffBase = entries[plan.staffs[n]].staff
+			check(plan.gap * n + staff.wind_up < plan.seconds, "%s is up in time, number %d" % [staff.display_name, n])
+		# Regression: two plants of one id, and the lone Cane's third row stood on the first in place of coming from the north.
+		if plan.staffs.size() > 1:
+			check_equal(plan.plants.marks.size(), plan.staffs.size(), "a mark of its own for each staff of \"%s\"" % entries[plan.staffs[0]].staff.display_name)
+
+
+## The Cane has one attack for a party, both beside the Crutch and alone: a throw of its own for each, and never for one player.
+func test_the_cane_has_something_for_each_of_a_party() -> void:
+	for held: Array in [[CANE.profile, CANE.staffs], [CANE.phases[-1].profile, CANE.phases[-1].staffs]]:
+		var profile: AIProfile = held[0]
+		var staffs: Array[StaffCards] = held[1]
+		var shared: Array = profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.players_least > 1)
+		check_equal(shared.size(), 1, "one for a party")
+		check(shared[0].each_another and shared[0].players_least == 2, "a throw for each of two or more")
+		for at: int in shared[0].staffs:
+			check(staffs[at].cards.has(&"chakram"), "hooks")
+	for phase: Array in [[CRUTCH.profile], [CRUTCH.phases[-1].profile]]:
+		check((phase[0] as AIProfile).attack_plans.all(func(plan: AttackPlan) -> bool: return plan.players_least == 1), "the Crutch has none")
+
+
+## Regression: played, only two of its three throws left before the attack was over (the next winds up only once the last
+## has left), and each has to go at somebody else. With both standing, and the Cane alone.
+func test_it_really_throws_at_each_of_a_party() -> void:
+	var flow := root.get_node("Flow") as FlowScript
+	var tick := root.get_node("Tick") as TickScript
+	var input: Node = root.get_node("PlayerInput")
+	var events: EventBus = EventBus.of(root)
+	var registry: Node = root.get_node("Registry")
+	if registry.call("get_resource", &"bosses", COPY_ID) == null:
+		var copy: EnemyBase = CRUTCH.duplicate() as EnemyBase
+		copy.id = COPY_ID
+		copy.biomes = [LAIR] as Array[StringName]
+		registry.call("add", &"bosses", copy)
+	var was_run: StringName = flow.run_id_to_play
+	for alone: bool in [false, true]:
+		flow.world_parent = own(Node.new()) as Node
+		root.add_child(flow.world_parent)
+		flow.run_id_to_play = PinnedRun.pin(registry, ARENA, LAIR, RoomKind.FILL_BOSS)
+		for seat in 4:
+			input.call("add_virtual_device", seat)
+		events.play_requested.emit(0)
+		Spawning.land(flow)
+		var both: Array = flow._enemies.duplicate()
+		var cane: Actor = both.filter(func(body: Actor) -> bool: return body.data.id == CANE.id)[0]
+		var crutch: Actor = both.filter(func(body: Actor) -> bool: return body.data.id == COPY_ID)[0]
+		for seat in 4:
+			var wizard := flow.get_wizard(seat) as Actor
+			wizard.health.invincible = true
+			wizard.set_place(cane.place() + Vector2(80.0 - 50.0 * seat, 90.0))
+		if alone:
+			root.get_node("Combat").call("hit", -1, crutch, 100000.0)
+		var brain: AIBrain = (cane.controller as AIController).brain
+		# At whom each throw goes as it leaves its hand.
+		var thrown: Array[int] = []
+		var hear := func(caster: int, hand: int) -> void:
+			if caster == cane.id and cane.caster.staff_of(hand).display_name == "One Each, Dears":
+				thrown.append(brain._target_id)
+		events.cast_left.connect(hear)
+		var over: bool = false
+		for i in 60 * 40:
+			tick.run(1.0 / 60.0)
+			cane.health.health = cane.health.max_health * (0.4 if alone else 1.0)
+			if not thrown.is_empty() and (brain.state != AIBrain.State.ATTACK or not AIAttackPlans.current(brain).each_another):
+				over = true
+				break
+		events.cast_left.disconnect(hear)
+		check(over, "alone %s: it throws, and is done" % alone)
+		check_equal(thrown.size(), 3, "alone %s: all three left: %s" % [alone, thrown])
+		var each: Dictionary[int, bool] = {}
+		for key in thrown:
+			each[key] = true
+		check_equal(each.size(), thrown.size(), "alone %s: nobody twice: %s" % [alone, thrown])
+		flow.stop_run()
+		flow.world_parent = null
+		flow.run_id_to_play = was_run
+		for seat in 4:
+			input.call("leave", seat)
+		await commands_applied()
+
+
+## Regression: a blade at a shot's or a run's end struck all round it with nothing on the floor before (`StrikeRings`).
+func test_both_mark_where_what_they_set_off_will_strike() -> void:
+	for data: EnemyBase in [CRUTCH, CANE]:
+		var body: Node = own(data.scene.instantiate())
+		check(body.get_node_or_null(^"StrikeRings") is StrikeRings, "%s has its rings" % data.id)

@@ -23,7 +23,7 @@ extends Node
 ##
 ## **A room** (online lobby L2, docs/milestones/online-lobby.md; `tools/online_room.sh`): with
 ## `--signal=<the room server's address>` the two go the players' other way. The host presses
-## Play (the hub, two players of its own), opens the room at the altar and hands over the room's
+## Play (the hub, two players of its own), opens the room in the pause menu (Online) and hands over the room's
 ## code; the joining process, with two players of its own, joins by it through the room server
 ## and is put into the host's hub. The four walk onto the teleporter stone, the host's first
 ## player starts the run with A, and they fight it; back in the hub they do it again. The host
@@ -35,11 +35,16 @@ extends Node
 ## and once the main menu shows joins the same room again; the host keeps its room open and starts
 ## no run until the machine is back. The joining process passes only when it played twice.
 ##
+## **Leaving a run and coming back** (`--picks`, both processes): each machine's second player leaves the run under way,
+## presses to join again on a pad and picks the wizard it had, which is another seat's by then. Each process passes
+## only when that player plays that wizard.
+##
 ##     godot --headless --path . -- --online --online-role=host --signal=ws://127.0.0.1:8787/room --ticks=1500
 ##     godot --headless --path . -- --online --online-role=join --signal=ws://127.0.0.1:8787/room
 
 const NetPlayScript := preload("res://net/net_play.gd")
 const EventsScript := preload("res://core/events/events.gd")
+const PauseMenuScript := preload("res://hud/menus/pause/pause_menu.gd")
 const FramesScript := preload("res://core/sim/frames.gd")
 
 const HANDOFF: String = "user://net/"
@@ -48,13 +53,21 @@ const ROOM_CODE: String = "online_runner_room.code"
 ## A room: the players each machine brings unless told (`--players=`).
 const OWN_PLAYERS: int = 2
 const HUB_ROOM: String = "res://content/rooms/hub/hub.tres"
+## Frames from the hub to the Online page and a moment on it.
+const READ: int = 40
 const JOIN_CODE: String = "online_runner_join.code"
 ## The host's run, in ticks, and the longest the whole thing may take, in seconds.
 const TICKS: int = 600
 const PATIENCE: float = 120.0
-## Told to lose its runs: how far apart the seats' spots are set, beside the spread of the room's
-## spawns, in pixels: far past a revive's reach (Coop's REVIVE_RANGE, 48).
-const LOSING_SPREAD: float = 96.0
+## Told to lose its runs: the host gives one up after this many of its frames in it.
+const LOSE_AFTER: int = 1500
+## `--picks` (each machine's second player): the pad it comes back with, and the frames of the run in which it leaves,
+## presses to join again and picks its wizard.
+const PICKER_PAD: int = 9
+const PICKS_LEAVE: int = 200
+const PICKS_JOIN: int = 400
+const PICKS_PICK: int = 700
+const PICK_FAILED: String = "the second player left the run, came back and did not get the wizard it picked"
 ## `--rejoin`: the joining machine's physics frames in the hub before it goes back to the menu, and
 ## the menu it must be shown.
 const REJOIN_AFTER: int = 120
@@ -83,35 +96,17 @@ class Walker:
 	var runner: Node = null
 	var seat: int = 0
 	var steps: int = 0
-	## Told to lose its runs: the spot it holds in the run (INF until the run's first frame), its
-	## seat's own, apart from the others' (`LOSING_SPREAD`).
-	var post: Vector2 = Vector2.INF
 
 	func fill_frame(frame: InputFrame, _delta: float) -> void:
 		steps += 1
 		frame.aim = posmod(steps * 300 + seat * 2000, InputFrame.AIM_STEPS)
 		var wizard: Node2D = runner.call(&"wizard_of", seat) as Node2D
-		if bool(runner.get(&"in_hub")):
-			post = Vector2.INF
 		if bool(runner.get(&"in_hub")) and wizard != null:
 			var to: Vector2 = (runner.get(&"stone") as Vector2) + Vector2(-24.0 + 16.0 * seat, 8.0) - wizard.position
 			if to.length() > 6.0:
 				frame.set_move(to.normalized())
 			if steps % 120 == 30 + seat * 11:
 				frame.press(1)
-			return
-		# Told to lose its runs (`--runs`): it casts nothing and holds a spot of its own, far from
-		# the others', so the party is soon back in the hub. Standing still, the enemies' hits
-		# would herd the party together, and a teammate in reach revives each one that goes down
-		# (Coop's REVIVE_RANGE): the run would never end.
-		if bool(runner.get(&"loses_runs")):
-			if wizard == null:
-				return
-			if post == Vector2.INF:
-				post = wizard.position + Vector2((seat - 1.5) * LOSING_SPREAD, 0.0)
-			var back: Vector2 = post - wizard.position
-			if back.length() > 6.0:
-				frame.set_move(back.normalized())
 			return
 		frame.set_move([Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP][(steps / 30) % 4] * 0.5)
 		if steps % 40 == 5:
@@ -122,7 +117,7 @@ class Walker:
 ## A room: true while the party is in the hub, and its stone's middle.
 var in_hub: bool = false
 var stone: Vector2 = Vector2.ZERO
-## A room: true when the party is to lose its runs, so it comes back to the hub and starts the
+## A room: true when the host gives its runs up, so the party comes back to the hub and starts the
 ## next (`--runs=N`: the host passes only with N runs started from the stone, each after the
 ## first in a recording begun anew).
 var loses_runs: bool = false
@@ -135,6 +130,8 @@ var _input: Node = null
 var _flow: Node = null
 var _opened: bool = false
 var _handed_room: bool = false
+## The host's frames through the pause menu to the code (`_step_menu`).
+var _reading: int = 0
 ## A room: the runs started from the stone, the most seats the joining machine held at once, and
 ## the wizards last counted in the hub.
 var _runs: int = 0
@@ -156,6 +153,10 @@ var _playing_frames: int = 0
 var _plays: int = 0
 var _guest_left: bool = false
 var _guest_back: bool = false
+## `--picks`: asked, this machine's frames in the run, and whether its second player plays its own wizard again.
+var _picks: bool = false
+var _run_frames: int = 0
+var _picked_own: bool = false
 var _play: NetPlayScript
 var _events: EventsScript
 var _frames: FramesScript
@@ -184,6 +185,8 @@ func _ready() -> void:
 			_party = clampi(arg.trim_prefix("--party=").to_int(), 2, Replay.SEATS)
 		elif arg == "--rejoin":
 			_rejoin = true
+		elif arg == "--picks":
+			_picks = true
 	if _party == 0:
 		_party = mini(_players * 2, Replay.SEATS)
 	_play = get_node_or_null(^"/root/NetPlay") as NetPlayScript
@@ -229,11 +232,35 @@ func _ready_room() -> void:
 		_events.hub_requested.emit.call_deferred(0)
 
 
-## The host is in its hub: a wizard of its opens the room at the altar (once).
+## The host is in its hub: its first player opens the room (once), the players' way (`_step_menu`).
 func _on_room_entered(_room_id: StringName, _room: int) -> void:
-	if not _opened:
-		_opened = true
-		_events.online_open_requested.emit.call_deferred(0)
+	_opened = true
+
+
+## The host's first player, once in the hub: Start, the pause menu's Online, and there they stay, reading the code
+## aloud, until the first machine is in; then back to the game with B.
+func _step_menu() -> void:
+	if not _opened or _reading > READ:
+		return
+	var menu := get_node(^"/root/Hud").call(&"get_pause_menu") as PauseMenuScript
+	if _reading == 0:
+		_tap(&"pause")
+	elif _reading == 20:
+		get_node(^"/root/UIFocus").call(&"focus", 0, menu.button("Online"))
+		_tap(&"accept")
+	if _reading < READ:
+		_reading += 1
+	elif _play.phase == NetPlayScript.PLAYING:
+		_reading += 1
+		print("ONLINE host MENU %s" % ("open" if menu.is_open() else "shut"))
+		if menu.is_open():
+			_tap(&"back")
+			_tap(&"pause")
+
+
+func _tap(action: StringName) -> void:
+	_input.call(&"send_virtual", 0, action, 1.0)
+	_input.call(&"send_virtual", 0, action, 0.0)
 
 
 ## Where the party is; and with all four on the lit stone, the host's first player presses A.
@@ -266,7 +293,7 @@ func _seat_walkers() -> void:
 			held += 1 if mine & (1 << seat) != 0 else 0
 		_most_seats = maxi(_most_seats, held)
 	for seat in Replay.SEATS:
-		if mine & (1 << seat) != 0 and _walkers[seat] == null:
+		if mine & (1 << seat) != 0 and _walkers[seat] == null and _input.call(&"device_of", seat) != PICKER_PAD:
 			_walkers[seat] = Walker.new()
 			_walkers[seat].runner = self
 			_walkers[seat].seat = seat
@@ -301,6 +328,9 @@ func _process_room() -> void:
 	_seat_walkers()
 	if _play.phase == NetPlayScript.PLAYING:
 		_playing_frames += 1
+	_step_in_run()
+	if _hosting and _signal != "":
+		_step_menu()
 	if not _hosting and _rejoin and _rejoin_state == 0 and _play.phase == NetPlayScript.PLAYING and in_hub and _playing_frames >= REJOIN_AFTER:
 		# As the pause menu's "Main menu" sends it.
 		_rejoin_state = 1
@@ -322,6 +352,35 @@ func _process_room() -> void:
 		for seat in Replay.SEATS:
 			_most_seats += 1 if theirs & (1 << seat) != 0 else 0
 		_host_leaves()
+
+
+## A room's run under way, this machine's part in it: with `--runs` the host gives it up after a while; with `--picks`
+## the second player leaves, presses to join again on a pad and picks the wizard it had.
+func _step_in_run() -> void:
+	if in_hub or _play.phase != NetPlayScript.PLAYING or wizard_of(0) == null:
+		_run_frames = 0
+		return
+	_run_frames += 1
+	if _hosting and loses_runs and _runs < _runs_wanted and _run_frames == LOSE_AFTER:
+		_events.run_give_up_requested.emit(0)
+	if not _picks:
+		return
+	var had: int = _players - 1 if _hosting else _party - 1
+	match _run_frames:
+		PICKS_LEAVE:
+			_frames.set_source(had, null)
+			_walkers[had] = null
+			_input.call(&"leave", had)
+		PICKS_JOIN:
+			var press := InputEventJoypadButton.new()
+			press.device = PICKER_PAD
+			press.button_index = JOY_BUTTON_A
+			press.pressed = true
+			_input.call(&"handle_event", press)
+		PICKS_PICK:
+			_events.wizard_pick_requested.emit(int(_input.call(&"player_of", PICKER_PAD)), had)
+	if _run_frames > PICKS_PICK:
+		_picked_own = _input.call(&"player_of", PICKER_PAD) == had and wizard_of(had) != null
 
 
 ## A room's host is done: its ticks are played (counted through every recording), and with
@@ -375,11 +434,13 @@ func _host_leaves() -> void:
 	var stats: NetStats = host.totals()
 	print("ONLINE host ROW %s" % JSON.stringify(stats.row()))
 	var why: String = ""
+	# Told to lose its runs, each run is two recordings (the hub, the run), and each ends within a check's window.
+	var lost: int = 2 * _runs_wanted if loses_runs else 0
 	if host.parted_tick >= 0:
 		why = "the two parted at tick %d in %s" % [host.parted_tick, ", ".join(host.parted_areas)]
-	elif stats.checks < _ticks / NetChecks.EVERY - 2:
+	elif stats.checks < _ticks / NetChecks.EVERY - 2 - lost:
 		why = "only %d hash checks came back in %d ticks" % [stats.checks, _ticks]
-	elif stats.read_bytes == 0 or stats.stood_in >= stats.ticks:
+	elif stats.read_bytes == 0 or (not loses_runs and stats.stood_in >= stats.ticks):  # With `--runs` the ticks are the last recording's alone.
 		why = "the client's frames never arrived"
 	elif _signal != "" and _most_seats != _party - _players:
 		why = "the joining machines hold %d seats, not %d" % [_most_seats, _party - _players]
@@ -387,6 +448,8 @@ func _host_leaves() -> void:
 		why = "the joining machine never came back after it left for the main menu"
 	elif _signal != "" and _runs < _runs_wanted:
 		why = "%d run(s) started from the stone, not %d (%d wizards in the hub)" % [_runs, _runs_wanted, _hub_wizards]
+	elif _picks and not _picked_own:
+		why = PICK_FAILED
 	if _signal != "":
 		print("ONLINE host ROOM %d run(s) from the stone, %d seats on %d joining machine(s)" % [_runs, _most_seats, host.guests.size()])
 	for guest in host.guests:
@@ -404,6 +467,8 @@ func _finish(why: String) -> void:
 			why = "the client's game never ran"
 		elif _signal != "" and _most_seats != _players:
 			why = "this machine held %d seats, not %d" % [_most_seats, _players]
+		elif _picks and not _picked_own:
+			why = PICK_FAILED
 		elif _rejoin and (_rejoin_state < 2 or _plays < 2):
 			why = "it did not play again after the main menu (step %d, played %d time(s))" % [_rejoin_state, _plays]
 	print("ONLINE %s LINE %s" % [_role(), _last_line])

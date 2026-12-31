@@ -71,6 +71,8 @@ var turned_seconds: float = 0.0
 var breaks_own: bool = false
 ## It hurts neither its caster nor a prop (`StaffBase.spares_own`).
 var spares_own: bool = false
+## Its caster's place makes it no harder (`StaffBase.own_harm`).
+var own_harm: bool = false
 ## It cuts a prop that can be cut (`StaffBase.cuts`).
 var cuts: bool = false
 
@@ -111,5 +113,6 @@ func scaled(share: float, knock_share: float) -> HitProfile:
 	made.turned_seconds = turned_seconds
 	made.breaks_own = breaks_own
 	made.spares_own = spares_own
+	made.own_harm = own_harm
 	made.cuts = cuts
 	return made

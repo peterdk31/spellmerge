@@ -2,6 +2,90 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-29: Polymorph and the black hole keep to their thread
+
+The first time a body was turned into a sheep, the game added a part to it from the wrong thread; the engine refused, and a replay or an online session could part from the game it came from. A body taken under the ground for the first time went the same way. A black hole beside things it can swallow asked the wrong thread where they stand. All are put right. A new test found them: it plays 51 cards in three rooms, several ticks in a row, and compares each run with its recording.
+
+## 2026-12-29: A crowd of sounds costs the browser less
+
+In a browser every effect that plays told the page where it was, some 350 times a second, and the game never asked. It no longer does. In a big fight with about 40 sounds at once that is 1 to 3 ms less a frame; in an ordinary one it is too little to measure. Nothing sounds different.
+
+## 2026-12-30: The doorways are read less in a run
+
+While the picture moved, every doorway near it had worked out every frame what its shimmer, its seal and its sign should show, though nothing about it had changed. Now that is worked out only for a doorway something changed for: about 0.2 ms less of the 25 a frame takes in a run through a world, on the web. The picture is the same.
+
+## 2026-12-29: The mists wait for no threads with nothing to do
+
+With four or more rooms' mists near, they were handed to the worker threads each frame, and the frame waited for them, though only a mist with somebody walking in it has any work. Now only that many busy ones are worth it: 0.15 ms less a frame in the open world on the web, the picture the same.
+
+## 2026-12-29: Many shots cost the picture a little less
+
+Every frame looked through up to 256 of the shots in the air for ball lightning, slowly, in every fight. It takes a sixth of the time now with hundreds of shots in the air; the balls are found as before.
+
+## 2026-12-29: The Favourite reaches who stands far off
+
+The owner found the late bosses too easy for a ranged player, and slow. The last boss before the wizard was the plainest case: nothing in his first phase came near a far player for 89 % of the time, and the whole fight cost a fifth of a health bar. Two files of guards, gold and violet, march across the hall all through the first phase now, and you keep to the avenue between them, which bends and drifts; he pauses 0.4 s and not 1.4; and a figure's coin takes 7 to 14 of 100 health and not 2. A far player alone has something to dodge two thirds of the time and loses a little over two bars. On the way: the tests of a pattern's way through (`WayThrough`) cast from a wizard's own place where the test had seated one, a thousand pixels off, and so tested nothing for a staff that winds up; his ask that the pattern strikes at all.
+
+## 2026-12-29: The Lightning Rod is a fight from afar too
+
+A far player had nothing to dodge for 69 % of it, and a strong staff ended it in 30 s. A squall blows across the roof now under everything else, rows of hail with room to stand between; Rolling Thunder, which the owner asked for, sends parallel bolts over the slates with a thunderbolt coming down where each one is, every 0.65 s, a ring on the spot before it (and a shot a player turns back now calls its timer's spells for that player, as its hits already were); the Fork throws four bolts and not three, a stream of sparks fills what were pauses, and it has 1950 health. It lasts 63 s, two fifths of it quiet, and costs a health bar and a bit. The 32-point hits on that roof came from no attack at all: a chimney the storm had charged threw the player's own next shot at whoever stood near. Brick holds no charge any more.
+
+## 2026-12-29: A still room costs a little less
+
+What every frame paid for nothing: the four seats' hints were laid out anew though hidden, and the beams' drawing was worked out with no beam anywhere. Both now rest. About 2 % of a still chamber's script time on the web; the picture is the same.
+
+## 2026-12-29: F3 says which side is slow
+
+The performance overlay (F3) and the report it copies (F7) say in one plain line whether the graphics or the game's own work holds the frame rate back, on the web too.
+
+## 2026-12-29: The Spade's graves give back what it threw in them
+
+A player who kept away from the graveyard's mini boss had little to dodge. Each open grave now throws in its turn, in the order dug: sheaves of clods, and a second round of pale lights with one sheaf at a player, at most two graves at once. Shooting a heap down shuts its grave. The grave shakes for a second first, long enough to walk out of it from its middle; who stays in it is hit by all of it. A walk of 20 s without a hit or a dash exists in both halves.
+
+## 2026-12-29: The Rake rakes the leaves in from behind you
+
+It did nothing to a player who stays away. Now it pulls its tines through the lawn where it lies, and leaves come in along the tracks from behind its target, tine by tine; its heap throws them out again. It lasts half a minute, and there is something to dodge two thirds of it. Its joke stays: step on it, and it hits you. (`StaffBeyond`, `AttackPlan.lies`; docs/milestones/mini-bosses.md.)
+
+## 2026-12-29: A run through a world costs the picture about 1 ms less a frame
+
+Some of the drawing walked every body of the whole world, or asked the same question about the same ground, every frame: the bosses' night, the last foe's look, the eyes over a dark hall, the ground near the views, a puzzle's resting board. They now go through the few bodies that matter and keep what they found. The picture is the same.
+
+## 2026-12-29: A late frame no longer makes itself later
+
+The owner saw about 50 fps in a chamber and 20 with many bullets. On a slowed web build the same fight ran at 16 to 18 fps and under full game speed, half of it because a late frame carries up to three ticks and the main thread waited for all but the last. Those ticks now run one after the other on the simulation's thread while the frame is drawn: 31 to 35 fps at full speed in the same fight. The same ticks in the same order, with recordings that play back to the bit.
+
+## 2026-12-29: The Snuffer throws back the light it takes
+
+The castle's mini boss was dead in nine seconds, and a wizard who kept far off had nothing to dodge for 95 % of them. It attacks as it walks its round now, and the candle it covers leaks rings of flames and bursts as its hood lifts. When it puts all twelve out the dead candles throw by themselves, one after another round the dial: a wick glows, its flames go across to the candle opposite and light it, and smoke comes the other way round. Under them it hunts, and strikes the hours. More health, harder hits; a far player has something to dodge more than two thirds of the time, and one at arm's length can walk out of each ring of smoke, which it breathes in for. A plan that snuffs may have staffs now, cast from the light, any plan may let its body walk on (`walks`), and planted staffs may go round a room's lights (`LightRound`); a clod with fire in it is drawn as a candle's flame.
+
+## 2026-12-29: A split screen no longer makes its views' pictures anew in most frames
+
+Each view of a split draws only the part of the screen its cell needs, and that part was given a new size as soon as the line between two views had moved 16 pixels. A new size is a new render target for the view and one for its light, and the browser holds the frame until the GPU has said each is whole. It happened in 43% of the frames while two wizards circle each other and in up to 80% of a fight where they split and meet; not in an equal split, whose panes stand still. A view's part now keeps its size and slides, with some room, and is fitted again only when it is too small or has had much to spare for half a second, and exactly once the line stands still: 19 frames in 60 make one at the worst, where 56 did. And what the first split of a run makes is made behind the loading screen now, when two or more play on the machine.
+
+## 2026-12-29: The words and numbers a hit shows take three draw calls, however many there are
+
+Since the benchmark's wizards are hit, the Spade's web row was 6 draw calls over its limit (123 of 117). Five were the reactions' names: each was a Label, and a Label with an outline takes two calls. They are drawn from one place now, all the outlines and then all the letters. One was the damage numbers' sizes: a plain, a weak and a resisted hit each had a sheet, and they share a page now. The row is at 117. Every word and number is the same picture to the pixel; only where two words cross, an outline no longer covers the other's letters.
+
+## 2026-12-29: The web budget's tick has the views' copies in it
+
+On the web a tick ends with the copies it writes for the views, on the simulation's own thread. No step was timed with them, so the budget's "a tick" was too low by them: 1.6 to 1.9 ms, a quarter of the tick, until that was found. The tick parts name them now ("view copies") and count them in the total the budget reads. The limits are as they were.
+
+## 2026-12-29: Props that stand there are not copied for the views each tick
+
+The second part of what the web's tick pays for the views' copies: every body's row was written anew each tick, and at the Splinter King 24 of the 30 bodies are props nothing touches. A still prop is passed over now until it is hit, moved or marked, as a sleeping one already was.
+
+## 2026-12-29: A cleared rift no longer tells the map anew every tick, and Flow asks once who drives what
+
+From the first room cleared in a pocket world to the run's end, the rooms each seat may teleport to were listed and told again at every tick: what was told leaves the pocket's rooms out, the check of whether it still holds did not. Both leave them out now. And Flow's step asked eight times a tick which body each seat drives, and the map's teleport twice whether a wizard may go; now each is asked once.
+
+## 2026-12-29: The staffs' animations are copied without asking the whole actor table
+
+On the web the simulation runs on a thread of its own, and at each tick's end it writes the views a copy of all they read. A quarter of the tick was that, and half of it one loop: where each staff's blow lands was asked of all 1024 slots of the actor table, for the few staffs that move. The staff animations keep a list of who began one now, and the copy (and a stopped time) walks that. Nothing a player sees or the simulation answers is changed.
+
+## 2026-12-29: The benchmark's wizards are hit as in play
+
+They were kept alive by the protection a wizard has for a moment after it is brought back, so in every row four wizards wore its ring all through, which play never shows, and nothing hit them, so what a hit shows and moves was not measured. Now hits land and only take no health. The first thing it told was the panel drawn anew at each drain of the stagger line (the entry below). The web rows' draw limits came down where a row takes less, none went up, and the Old Broom's row has limits. The Spade is still 6 draw calls over its limit.
+
 ## 2026-12-29: A hit wizard's panel is no longer drawn anew every frame
 
 A corner panel is drawn into a picture of its own and shown as that until something on it changes. The stagger line under the health does change, a little every frame while the meter drains after a hit, and so the whole panel was drawn again each of those frames: about 12 draw calls a player on the web, near 50 with four in a fight. The benchmark never told, for its wizards could not be hurt. Both lines are drawn over the picture by the panel's live layer now, as the staffs' mana lines are.
@@ -479,6 +563,7 @@ Measured, headless, native on 3 threads, this 4-core container, medians of 3 tak
 | the light grid (test_light_grid's scene, 6 kinds of rows and a beam), 8 px / 16 px cells | 1.36 / 0.58 | 1.43 / 0.57 | - |
 
 So the hit pass's kernel is about 13 to 16% faster and the draw writing about 12% at 100k shots. The motes and the common pass are unchanged within the noise, and the light grid at 8 px read 5% slower (1.36 → 1.43; best runs 1.23 → 1.28), likely noise. The play frames (xvfb, llvmpipe, the fixed clock, desktop load, medians of 3 taken in turn, frame / sim / Feel ms, main → this): 1p near 26.9 / 1.31 / 2.86 → 26.5 / 1.17 / 2.78; 1p far 36.7 / 2.65 / 3.79 → 32.0 / 2.30 / 3.58; 4p apart Equal 95.3 / 8.25 / 8.13 → 87.6 / 8.09 / 7.79. At a run's load the kernels are a small part of a frame, so read these as no worse, not as the change's size. The Windows DLL was cross-built here with MinGW (LTO, v2, no runtime DLLs, no FMA) but not run.
+
 ## 2026-11-22: LightKernel
 
 Grid lighting's native methods (`check_light_grid`, `light_grid_rows`, `light_grid_beam`, `light_grid_bake`) moved off `MoteKernel` into a class of their own, `LightKernel` (`native/src/light_kernel.h`, `light_grid.cpp`; `NativeScript.light_kernel()`), by the owner's permission for its `NATIVE_CLASSES` line in `ci/smbot/rules.py`. The maths is unchanged, compared byte for byte as before; `test_the_grid_runs_in_its_own_kernel`. `ci/tests/test_rules.py` does not list the new class yet (owner-only).
@@ -716,6 +801,7 @@ A step the owner added to the connected biomes plan (docs/milestones/connected-b
 ## 2026-11-19: Connected biomes CB11: special rooms
 
 The eleventh step of the connected biomes plan (docs/milestones/connected-biomes.md, "CB11 done"): the crypt's biome now has its special rooms, each a room kind of its own with its template. A reward room rewards each wizard as the party steps in; the shop's shelf (one of each item, rolled once) sells to the first wizard who steps onto an item with its price in their own wallet (`price_scale` read for the first time); a fountain's pool of healing is shared by every hurt wizard standing in it (`fountain_pool`); a treasure room's key door opens for all once its key, dropped in the room on the way to it, is taken and brought; a secret room's cracked rock breaks to the one element rolled for it; a challenge room behind its gather door is a fight of elites. Elites (more health, a card more in front of their staff's own, an outline) stand in about one fight room in four from three bridges deep. Every kind rolls from its own reward table (the boss's too), and a fight's clear rewards however its foes left it (the owner's answer). Decision 1's fixed kinds and its 8 to 12 rooms are back, the scale depth 8: the generator fills rooms with fights only while a fight template is left, and two north-south bridges let a map branch at all (the crypt's bridges ran west to east only). Tests for each kind's fill, the elites, the crypt made with every fixed kind, and a shop bought from and a fountain drawn on played twice and through a snapshot.
+
 ## 2026-11-19: Connected biomes CB9: the map
 
 The ninth step of the connected biomes plan (docs/milestones/connected-biomes.md, "CB9 done"). The rooms the party has seen are Flow's state now (`PartyMap`: unseen, shown or entered), hashed and snapshotted, so every machine and one that joins mid-run share the map; the run stat `map_reveal` shows the rooms that many bridges past a room entered. Flow tells the view with a new event, `rooms_seen`, again after a restore, and the dark over the unvisited rooms follows it, which fixes CB12's leftover: a joining machine drew the rooms entered before it came dark. Each bridge mouth now tells what lies behind it: its room's kind symbol (`RoomKind.symbol`, a 7 × 7 picture as data; fight, boss and start have one) rises in by rows on the bridge as a wizard comes near (`mouth_symbols.gd`). Holding Y (M on the keyboard; a new input action, `map`) opens the party's map over that player's own view, inside its cell of the split screen, opening from its middle over frames (`party_map_view.gd`); the hold is read in Feel and never reaches the simulation, so nobody else stops. Tests: `test_party_map.gd`, `test_party_map_view.gd`, the dark's test in `test_biome_sound_and_look.gd`; screenshots `shot_party_map.gd`.
@@ -949,6 +1035,7 @@ General AI pieces, for every enemy (boss plan OB14). **The aim lock** (decision 
 Reviewed by a fresh session; changed after it: a target standing on its own ground (a body with no Mover, a training dummy) is no longer hidden by it (the ground is checked up to its edge), a walk round a pillar ends only once its line is clear of ground too (it chose a new way every step), the run-up gives up after 6 s and casts from where it stands, a turn comes only as an attack ends (not as a phase's stand ends), and the turn memory is sized from its constant; a regression test for each.
 
 Tests: `tests/gameplay/ai/test_ai_run_up.gd` (a pillar's ground in the line and the walk, an enemy walking round a pillar, a staffed one flanking it, a long dash run up to a wall's foot first, a short dash and a teleport not), `test_ai_aim_lock.gd` (no lock, the last quarter second, a lock at the wind-up's start, a chill moving it, the lane's beat, turns round two players and none without), `test_ai_phases.gd` (a phase's staffs ready, a staff's first wait), the broom's own (the Big Sweep, its locks and turns, phase 2 opening with a run-up and the Big Sweep in an arena-sized room), `test_events.gd`. READMEs: core, gameplay (the event table), gameplay/ai, gameplay/actor, gameplay/feel, content/bosses. OB15 (held sounds; music with intensity; every sound id of the sheet in its cue) is next.
+
 ## 2026-11-16: Ground cover GC6, what it costs
 
 Ground cover is measured (ground cover plan GC6). A new benchmark, `tests/benchmark/cover_cost.gd`, plays the largest room (the boss's arena, 1,243 cells) under a stand-in grass over every open cell with 100 bodies moving in it: no cover, at rest, all of it burning at once, and a fire's front with a fixed seed. It asked for two changes to the cover area, both in how it reads, not in what it does (the front burns the same as on main, roll for roll): the kinds' moves are now tables worked out with the room (`gameplay/cover/cover_moves.gd`), read directly by the loops that may cover the whole room, so a room all burning costs the area 1.8 ms a tick instead of 9.2; and the bodies are looked at only while something can harm one, so a covered room at rest costs the area 0.01 ms instead of 0.22. A spread no longer rolls for a neighbour its element would leave in its own state (none in content had one). Feel keeps each tuft's roll when it lays the room. No native kernel was needed. The numbers are in docs/DECISIONS.md and the choices in the plan's "Built (GC6)".
@@ -1046,6 +1133,7 @@ Where they count: **power** is read by Combat at the hit from the caster's body,
 Tests: `tests/gameplay/actor/test_actor_stats.gd` (the defaults change nothing; data to the body's copy; power at the hit, not on a plain hit; a gone caster's shot and a reused id at 1, a mutation of `cast_by_open` fails it; the burn and the slam; mass on a hit and a pull; resist on a burn, a hex resisted whole, chills and the freeze; a possession; spell scale on a bolt's radius and a swing's reach, and `rebuild`), `tests/gameplay/ai/test_ai_phases.gd` (a phase's stats, the staffs built at their size, null keeps; a phase waits for a possession to end), `tests/core/test_snapshot.gd` (changed stats restored into a fresh world, playing on the same), the broom's own test. READMEs: core, gameplay/actor, gameplay/combat, gameplay/difficulty, content/bosses, content/enemies, content/props.
 
 Reviewed by a fresh session; changed after it: a reaction that adds to a status (lightning or void on a chill freezes) was not resisted, now it is (with a regression test); a pulse's ring and a blast grow with spell scale too (a flight's or a beam's reach stays its cards', decision 16); one resist share for a chill and a freeze; a closed caster's ring mark set again; docs in step. **For the owner:** a phase held back by a possession holds back its transition's protection too, so a possessed boss can be hurt past a phase (short on the broom, possess 0.7); and a static discharge follows the caster's power, being a share of its hit. OB8 is next.
+
 ## 2026-11-15: Run generation RG8, the map on screen
 
 The pause menu has a Map page in a run of rooms: the run's map, its rows top to bottom from the first room, a line for each link, each room's kind as a letter ("F Fight  B Boss" under it) and "Room 3 of 6"; the party's room is framed in gold, and the rooms it can no longer reach (behind it, another branch) are dim. View only, Back or B to leave. It is opened from the pause menu only: the gamepad has no free button (Select opens the inventory, Start the pause menu).
@@ -1089,6 +1177,7 @@ Tests: `tests/core/test_actors.gd` (the boxes, the overlap, closing), `tests/gam
 ## 2026-11-15: Boss OB4, Lumber
 
 A new modifier card for everyone, `content/spells/modifiers/lumber/`: numbers only, the next carrier 0.85× as fast, three times its reach (`reach_mult`: a flying shot's life, so about 2.5× as far at its speed, any other carrier's `ray_length`) and three times as hard, for 2.75× the mana and 1.3× the wind-down, priced above Overcharge's doubling (complexity 3, the `weight` motes it shares with Heavy and Sticky). A dash with it is a 240 px charge that hits three times as hard; its lurch and drag, a speed curve on a dash's move, wait for OB10. The Old Broom's Sweeps take it in place of Reach, which stood in for it in OB3: `bigger · lumber · dash`, and phase 2's two `timer · bigger · lumber · dash · slow · fire · pool`, whose longer charges (about 1.1 s against 0.6) should lay more burning pools; the double Sweep's staff holds 200 mana for its two dearer casts. A fresh-context review priced it up (it first cost 1.75×, cheaper than Overcharge for more), made its line true for flying shots and took a fire burn out of a combo's margin. Tests: the card's own (`test_lumber.gd`: its numbers and price, on a dash and a bolt, four players at once), its two combos (a fire beam burning an imp 500 px away, a bolt hitting for 15) held with and without it by the combo test, the card-rules test playing it on every carrier, and the broom's test checking both phases' Sweeps lumber and every staff affords its cycle. The combo arena moves no caster, so a Lumber dash's longer hit is checked on its compiled numbers only. OB5 (the cracked pillar and the dust heap) is next.
+
 ## 2026-11-15: Run generation RG5, scaling by depth and players
 
 Every room of a run is now harder by one scale, from its depth and the number of players: the run definition's `scaling` (`RunScaling`, core/base), a curve per depth (from the first row to the deepest the rules allow) times one per extra player (from one to four), each a `ScaleCurve` (start, end, easing, as a card's speed curve). The generator stores each room's scale (`RunNode.scale`) and spends its enemy budget at it; the players are the seats joined at the run's start (`run_begun(run_id, players)`), so every machine and replay agrees, and a wizard joining later plays the run as it was made. A new area, `Difficulty` (gameplay/difficulty), hears the scale as the party enters the room (`run_room_scaled`) and sets every enemy and boss Flow is about to stand to it (`enemy_standing`, `Actor.stat_scale` on its data's health), so the hub and the sandbox scale nothing. The crypt: 1.5 times by its deepest row, 1.3 times with four players. Two fresh-context reviews: the first found `difficulty_changed` was planned for the enemies' skill (AI10), so the room's scale no longer goes out on it, and docs out of step; the second found two tests proving less than they said; all fixed. The full suite's 4-bot smoke failed at a first four-player factor of 1.75 (three of its four seats fight); the smoke now plays the run unscaled, and measured here main passes it 20 of 22 times, the branch unscaled 18 of 22. Power, spell size and adds wait for the boss plan's OB7 and OB13. RG6 (meta progression's hook) is next.

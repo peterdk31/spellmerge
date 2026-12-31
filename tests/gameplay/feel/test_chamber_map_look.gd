@@ -121,8 +121,8 @@ func test_a_boss_ends_a_line_of_the_way() -> void:
 	check_equal(cells, [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0)] as Array[Vector2i], "a level's chambers on one line, its boss the last")
 
 
-## Each door's symbol stands outside its wall and inside the map.
-func test_the_doors_symbols_lie_round_the_room() -> void:
+## Each door's icon stands outside its wall and inside the map.
+func test_the_doors_icons_lie_round_the_room() -> void:
 	_start_chambers()
 	var doors: Array[DoorLooksScript.Door] = (_feel.call(&"chamber_doors") as DoorLooksScript).all()
 	check_equal(doors.size(), 2, "both doors told")
@@ -131,7 +131,7 @@ func test_the_doors_symbols_lie_round_the_room() -> void:
 	for door: DoorLooksScript.Door in doors:
 		var at: Vector2 = _map.chambers().door_point(door, PartyMapViewScript.MAP_CELL)
 		check((at - door.area.get_center()).dot(door.way) > door.area.size.dot(door.way.abs()) * 0.5, "out past the lip")
-		check(area.encloses(Rect2(at, Vector2.ZERO).grow(RoomKind.SYMBOL_SIDE * 0.5 * PartyMapViewScript.MAP_CELL)), "whole on the map: %s in %s, the room %s" % [at, area, room])
+		check(area.encloses(Rect2(at, Vector2.ZERO).grow(_map.chambers().SIDE * 0.5 * PartyMapViewScript.MAP_CELL)), "whole on the map: %s in %s, the room %s" % [at, area, room])
 
 
 ## Feel itself runs them: the start room's doors, lit from the first, have their signs, and their sounds a
@@ -145,3 +145,11 @@ func test_feel_steps_the_signs_and_plays_the_sounds() -> void:
 	check_equal(int((_feel.call(&"chamber_signs") as Node).call(&"signs")), 2, "a sign a door")
 	check(looks.wizard_of(0).is_finite(), "where the wizard stands is told, for the signs to keep off")
 	check_equal(looks.sound, Callable(_feel, &"_play"), "Feel plays their sounds")
+
+
+## Regression (review): the line from a chamber to the next lay hidden under the icon before it.
+func test_the_ways_line_lies_between_two_icons() -> void:
+	var look: Object = _map.chambers()
+	var line: Rect2 = look.step_line()
+	var half: float = look.SIDE * 0.5
+	check(line.position.x >= half - look.STEP and line.end.x <= -half and line.size.x >= 1.0, "%s, icons %s a side, %s apart" % [line, look.SIDE, look.STEP])

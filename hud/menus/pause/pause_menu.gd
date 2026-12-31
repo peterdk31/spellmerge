@@ -5,14 +5,23 @@ extends PanelContainer
 ## (node Root/PauseMenu); it sits in the middle of the view.
 ##
 ## Pages, one list of buttons each:
-## - **Main:** Resume, Settings, Leave
+## - **Main:** Resume, Settings, Online, Leave
 ##   game (`seat_leave_requested`: the seat that opened the menu lets its device go and its wizard
 ##   leaves, at its tick on every machine; the others play on; items I2, in place of the `leave`
-##   action; the menu closes first), "Leave game: P2 (no controller)" (only while a seat of this
+##   action; the menu closes first; only where several play here, naming who leaves), "Leave game: P2 (no controller)" (only while a seat of this
 ##   machine waits for its unplugged gamepad, `set_waiting_seats`; the lowest such seat: it leaves
 ##   by the same `seat_leave_requested`, the game goes on once no seat waits, and the menu stays
 ##   open), Main menu (`main_menu_requested`: this machine leaves the run,
-##   online too, and the main menu shows again; the menu closes first).
+##   online too, and the main menu shows again; the menu closes first), and in a run what becomes of it then
+##   under that row ("Your run is saved...", `run_standing`; run saves RS7, docs/milestones/run-saves.md). In a run
+##   of this machine's own (never a guest's) also Give up run.
+## - **Give up run** (the owner, 2026-12-30): a question with its cost, Keep playing focused; Give up run there ends
+##   the run as lost (the command `run_give_up_requested`; the menu closes first).
+## - **Online** (the owner, 2026-12-30: "a player can pause the game in run, and select "online" which then shows the
+##   code"; not on a guest's machine): opening the page opens this party to others (`online_open_requested`, when no room
+##   is open) and shows the code large, how long it works and who is there (`hud/widgets/room_code.gd`), with New code
+##   (`online_code_requested`; also once the code has run out) and Close the room (`online_close_requested`; whoever is in stays).
+##   Leaving the page or the menu leaves the room open.
 ## - **Settings** (the owner, 2026-11-18: "move the different settings groups ... into tabs instead
 ##   of fold out entries. Tabs can be moved through with RB, LB"): one page with a row of tabs across
 ##   its top (`hud/widgets/menu_tabs.gd`), "Graphics", "Performance", "Audio", "Interface", "Gameplay", named as
@@ -161,14 +170,16 @@ const EventsScript := preload("res://core/events/events.gd")
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 const FramesScript := preload("res://core/sim/frames.gd")
 const MenuTabsScript := preload("res://hud/widgets/menu_tabs.gd")
+const RunKeeperScript := preload("res://hud/panels/run_keeper.gd")
 const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
+const RoomCodeScript := preload("res://hud/widgets/room_code.gd")
 const RailRowScript := preload("res://hud/widgets/rail_row.gd")
 const InputGlyphsScript := preload("res://core/input/input_glyphs.gd")
 
 const PLAYER_COUNT: int = 4
-enum Page { MAIN, SETTINGS }
+enum Page { MAIN, SETTINGS, GIVE_UP, ONLINE }
 ## The Settings page's tabs, left to right.
 enum Tab { GRAPHICS, PERFORMANCE, AUDIO, INTERFACE, GAMEPLAY }
 ## The name each tab shows.
@@ -178,8 +189,8 @@ const TAB_NAMES: Array[String] = ["Graphics", "Performance", "Audio", "Interface
 ## so a row stepping in is never cut.
 const ROW_SHIFT: float = 6.0
 ## The words beside the `accept` and the `back` glyphs under the rows, by Page.
-const ACCEPT_HINTS: Array[String] = ["Choose", "Change"]
-const BACK_HINTS: Array[String] = ["Resume", "Back"]
+const ACCEPT_HINTS: Array[String] = ["Choose", "Change", "Choose", "Choose"]
+const BACK_HINTS: Array[String] = ["Resume", "Back", "Back", "Back"]
 ## The words of the left and right prompt, shown on a row that adjusts.
 const ADJUST_HINT: String = "Adjust"
 ## The room between a prompt's glyph and its words, and between two prompts.
@@ -190,7 +201,18 @@ const HINTS_GAP: int = 10
 enum Ring { EVERY_CARD, ONE_KIND, ZOOM, KINDS_HOLD, KINDS_DEPTH }
 ## The title of each page, and the small label over Settings' (written in capitals; the main page
 ## has none: the owner, 2026-12-07, "just Paused").
-const TITLES: Dictionary = {Page.MAIN: "Paused", Page.SETTINGS: "Settings"}
+const TITLES: Dictionary = {Page.MAIN: "Paused", Page.SETTINGS: "Settings", Page.GIVE_UP: "Give up this run?", Page.ONLINE: "Online"}
+## What giving up costs, and what becomes of the run at the main menu, by how it stands with its slot.
+const GIVE_UP_COST: String = "It counts as a lost run.\nYou keep what you've earned for the hub."
+const STANDING_WORDS: Dictionary[int, String] = {
+	RunKeeperScript.Standing.NONE: "",
+	RunKeeperScript.Standing.NOT_YET: "Your run is saved from the next room on.",
+	RunKeeperScript.Standing.SAVED: "Your run is saved.\nYou'll continue from the start of this room.",
+	RunKeeperScript.Standing.NEWER: "A newer version of the game saved in this slot.\nThis run is not saved.",
+	RunKeeperScript.Standing.FAILED: "The last save went wrong.\nThis room may be lost.",
+}
+## Said under the code in a run: others come in in the hub only.
+const ONLINE_IN_RUN: String = "They can join when you are back in the hub."
 const OVERLINE: String = "PAUSED"
 ## How long the card takes to ease to a new page's height (Smooth), and the most a frame moves it on:
 ## a slow frame still shows at least 3 frames of it.
@@ -218,6 +240,9 @@ const RING_TEXT: String = "Ring: %s"
 const RING_WORDS: Array[String] = ["Every card", "One kind", "Zoom", "Kinds: hold", "Kinds: depth"]
 const PUT_TEXT: String = "Full slot: %s"
 const RELOAD_TEXT: String = "Reload: %s"
+## The row that lets the menu's owner go; in a run its wizard waits there for whoever picks it.
+const LEAVE_TEXT: String = "Player %d leaves"
+const LEAVE_KEPT_TEXT: String = "Player %d leaves, the wizard stays"
 const LEAVE_WAITING_TEXT: String = "Leave game: P%d (controller off)"
 const FULLSCREEN_TEXT: String = "Fullscreen: %s"
 const EFFECT_SLOTS_TEXT: String = "Max effects: %d"
@@ -387,6 +412,14 @@ var sim_thread_shown: bool = SimThreadSetting.shown()
 ## The words after the switch's while it is not the game's (NEXT_START, AFTER_RELOAD on the web; a
 ## test sets it before the menu is ready).
 var sim_thread_later: String = AFTER_RELOAD if OS.has_feature("web") else NEXT_START
+## How the run in play stands with its save slot (a `RunKeeper.Standing`), and whether this machine plays the run
+## itself, not a guest or a replay; `panels.gd` gives both.
+var run_standing: Callable = Callable()
+var is_host: Callable = Callable()
+## True until it is known whether anybody plays on after a seat was let go.
+var _going_home: bool = false
+## True from a run's beginning until the hub or the main menu.
+var _in_run: bool = false
 ## The machine's settings file (core/save, shared by every save slot); made when the menu is bound,
 ## unless a test set its own first.
 var settings: SettingsFile = null
@@ -398,9 +431,20 @@ var display: Node = null
 @onready var _rows: VBoxContainer = %Rows
 @onready var _resume: Button = _add(Page.MAIN, "Resume", "Resume")
 @onready var _settings: Button = _add(Page.MAIN, "Settings", "Settings")
-@onready var _leave: Button = _add(Page.MAIN, "LeaveGame", "Leave game")
+@onready var _online: Button = _add(Page.MAIN, "Online", "Online")
+@onready var _leave: Button = _add(Page.MAIN, "LeaveGame", LEAVE_TEXT % 1)
 @onready var _leave_waiting: Button = _add(Page.MAIN, "LeaveWaiting", LEAVE_WAITING_TEXT % 1)
+@onready var _give_up: Button = _add(Page.MAIN, "GiveUp", "Give up run")
 @onready var _main_menu: Button = _add(Page.MAIN, "MainMenu", "Main menu")
+@onready var _standing: Label = _add_words("Standing")
+## The Give up page: what it costs, and the two answers.
+@onready var _give_up_cost: Label = _add_words("GiveUpCost", GIVE_UP_COST)
+@onready var _keep_playing: Button = _add(Page.GIVE_UP, "KeepPlaying", "Keep playing")
+@onready var _give_up_now: Button = _add(Page.GIVE_UP, "GiveUpNow", "Give up run")
+## The Online page: the code others join by, and what to do with it.
+@onready var _room: RoomCodeScript = _add_room()
+@onready var _new_code: Button = _add(Page.ONLINE, "NewCode", "New code")
+@onready var _close_room: Button = _add(Page.ONLINE, "CloseRoom", "Close the room")
 ## The Settings page: its tabs, the box the tab's rows stand in (clipped as they step in), the rows
 ## and the hint under them.
 @onready var _tabs: MenuTabsScript = _add_tabs()
@@ -625,6 +669,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 	_ui_focus = ui_focus
 	_input = input
 	_tabs.bind(input)
+	_room.bind(events, input)
 	_hint_glyph.bind(input)
 	_accept_glyph.bind(input)
 	_adjust_glyph.bind(input)
@@ -638,6 +683,12 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 		ViewLater.hear(_events.effects_row_changed, _on_effects_row_changed)
 		ViewLater.hear(_events.run_started, _on_run_started)
 		ViewLater.hear(_events.run_ended, _on_run_ended)
+		ViewLater.hear(_events.run_begun, _on_run_begun)
+		ViewLater.hear(_events.run_outcome_decided, _on_run_outcome_decided)
+		ViewLater.hear(_events.ending_opened, _on_ending_opened)
+		ViewLater.hear(_events.hub_changed, _on_hub_changed)
+		ViewLater.hear(_events.main_menu_requested, _on_main_menu_requested)
+		ViewLater.hear(_events.seat_leave_requested, _on_seat_leave_requested)
 	_load_effects()
 	_load_frame_cap()
 	_load_numbers()
@@ -768,7 +819,7 @@ func _add(on_page: Page, node_name: String, text: String, parent: Control = null
 	made.name = node_name
 	made.set_meta(BASE_TEXT_META, text)
 	made.show_words(text)
-	if on_page == Page.MAIN:
+	if on_page != Page.SETTINGS:
 		made.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	(parent if parent != null else _rows).add_child(made)
 	_controls.append(made)
@@ -776,6 +827,26 @@ func _add(on_page: Page, node_name: String, text: String, parent: Control = null
 	if not _pages.has(on_page):
 		_pages[on_page] = []
 	(_pages[on_page] as Array).append(made)
+	return made
+
+
+## Words on a page of its own, in the middle, that take no focus (hidden until `_show_page` shows them).
+func _add_words(node_name: String, words: String = "") -> Label:
+	var made := Label.new()
+	made.name = node_name
+	made.text = words
+	made.theme_type_variation = &"MenuPrompt"
+	made.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rows.add_child(made)
+	return made
+
+
+func _add_room() -> RoomCodeScript:
+	var made := RoomCodeScript.new(RoomCodeScript.Lay.TALL)
+	made.name = "Room"
+	made.state_changed.connect(_on_room_changed)
+	_rows.add_child(made)
 	return made
 
 
@@ -946,10 +1017,40 @@ func _show_page(next: Page) -> void:
 	if next == Page.SETTINGS:
 		# How the game runs is the Tick's, decided after the menu was made.
 		_show_sim_thread()
+	_show_run(next)
 	_leave_waiting.visible = next == Page.MAIN and _waiting_seats != 0
 	_leave_waiting.set_meta(BASE_TEXT_META, LEAVE_WAITING_TEXT % (waiting_seat() + 1))
 	_mark_focus()
 	_ease_height(true)
+
+
+## What the page `next` says of the run in play.
+func _show_run(next: Page) -> void:
+	var host: bool = not is_host.is_valid() or bool(is_host.call())
+	_give_up.visible = next == Page.MAIN and _in_run and host
+	var standing: int = int(run_standing.call()) if _in_run and run_standing.is_valid() else int(RunKeeperScript.Standing.NONE)
+	_standing.text = STANDING_WORDS[standing]
+	_standing.visible = next == Page.MAIN and _standing.text != ""
+	_give_up_cost.visible = next == Page.GIVE_UP
+	# Another machine's game is not this one's to open.
+	_online.visible = next == Page.MAIN and host
+	_room.visible = next == Page.ONLINE
+	_room.note = ONLINE_IN_RUN if _in_run else ""
+	_close_room.visible = next == Page.ONLINE and _room.is_open()
+	# One alone has Main menu: "Leave game" would read as the way to stop for today (the run is kept there).
+	_leave.visible = next == Page.MAIN and _players_here() > 1
+	_leave.set_meta(BASE_TEXT_META, (LEAVE_KEPT_TEXT if _in_run else LEAVE_TEXT) % (maxi(owner_player, 0) + 1))
+
+
+## The room stands otherwise now (net's word): its page follows.
+func _on_room_changed() -> void:
+	if page == Page.ONLINE:
+		refresh()
+
+
+## How many play on this machine (online, not those on another's).
+func _players_here() -> int:
+	return _input.own_joined_count() if _input != null else 0
 
 
 ## The card's height eased (Smooth) to what the page shown needs, from the height drawn now
@@ -962,6 +1063,7 @@ func _ease_height(smooth: bool) -> void:
 		return
 	_spacer.custom_minimum_size.y = 0.0
 	_body.custom_minimum_size.y = _body_full
+	_room.custom_minimum_size.y = _room.full_size().y
 	var target: float = get_combined_minimum_size().y
 	if smooth and _height_t < 1.0 and target == _height_to:
 		# Already on its way there (a tab paged mid-ease): it goes on as it was.
@@ -969,7 +1071,7 @@ func _ease_height(smooth: bool) -> void:
 		return
 	_height_to = target
 	# The main page can only keep room, never clip: a taller main page is shown at once.
-	var can_ease: bool = smooth and is_open() and _shown_height > 0.0 and (page == Page.SETTINGS or _shown_height >= _height_to)
+	var can_ease: bool = smooth and is_open() and _shown_height > 0.0 and (page == Page.SETTINGS or page == Page.ONLINE or _shown_height >= _height_to)
 	if can_ease and _shown_height != _height_to:
 		_height_from = _shown_height
 		_height_t = 0.0
@@ -987,6 +1089,7 @@ func _show_height(shown: float) -> void:
 	var short: float = _height_to - shown
 	_spacer.custom_minimum_size.y = maxf(0.0, -short)
 	_body.custom_minimum_size.y = maxf(0.0, _body_full - maxf(0.0, short))
+	_room.custom_minimum_size.y = maxf(0.0, _room.full_size().y - maxf(0.0, short))
 
 
 ## Move the card's height on by `delta` seconds (`_process` calls it; tests call it directly).
@@ -1057,6 +1160,65 @@ func _on_run_started(_player_count: int) -> void:
 
 func _on_run_ended(_victory: bool) -> void:
 	forget_places()
+	_in_run = false
+
+
+func _on_run_begun(_run_id: StringName, _players: int) -> void:
+	_in_run = true
+
+
+## Won or lost already: nothing to save or give up any more.
+func _on_run_outcome_decided(_victory: bool) -> void:
+	_leave_run()
+
+
+## The last boss fell: the run is as good as won (Main menu counts it so), though what lies there may still be taken.
+func _on_ending_opened(_seat: int, _fell_at: Vector2, _ticks: int, _fresh: bool, _farewell: bool) -> void:
+	_leave_run()
+
+
+## There is no run any more to give up or to go on with; a menu open shows it.
+func _leave_run() -> void:
+	_in_run = false
+	if is_open():
+		if page == Page.GIVE_UP:
+			_go(Page.MAIN)
+		else:
+			refresh()
+
+
+## The last player here was let go (its gamepad gone, or one who still chose a wizard): the machine goes to the
+## main menu, and the run stays saved (the owner, 2026-12-30: it can be left and come back to). Asked once
+## the input layer has let the seat go, whoever hears the request first.
+func _on_seat_leave_requested(player: int) -> void:
+	if not _going_home:
+		_going_home = true
+		_go_home_if_empty.call_deferred(player)
+
+
+func _go_home_if_empty(player: int) -> void:
+	_going_home = false
+	refresh()
+	if _input != null and _players_here() == 0:
+		_events.main_menu_requested.emit(player)
+
+
+## The page open laid out again: who plays or what the run is changed under it.
+func refresh() -> void:
+	if not is_open():
+		return
+	_show_page(page)
+	if _focused != null and not _focused.visible:
+		_focus_first()
+
+
+func _on_hub_changed(in_hub: bool) -> void:
+	if in_hub:
+		_in_run = false
+
+
+func _on_main_menu_requested(_player: int) -> void:
+	_in_run = false
 
 
 ## The rows follow the tabs' box: `left` of the slide to go (eased, 1 to 0), by whole pixels.
@@ -1197,6 +1359,27 @@ func _on_activated(player: int, control: Control) -> void:
 			# Gone from the row at once, so a second press never asks again before co-op says so.
 			set_waiting_seats(_waiting_seats & ~(1 << seat))
 			_events.seat_leave_requested.emit(seat)
+	elif control == _give_up:
+		_go(Page.GIVE_UP)
+	elif control == _online:
+		_go(Page.ONLINE)
+		_room.show_at_once()
+		if _events != null and not _room.is_open():
+			_events.online_open_requested.emit(player)
+	elif control == _new_code:
+		if _events != null:
+			_events.online_code_requested.emit(player)
+	elif control == _close_room:
+		_go(Page.MAIN, _online)
+		if _events != null:
+			_events.online_close_requested.emit(player)
+	elif control == _keep_playing:
+		_go(Page.MAIN, _give_up)
+	elif control == _give_up_now:
+		# Closed first, so the game is let go before the run ends.
+		close_menu()
+		if _events != null:
+			_events.run_give_up_requested.emit(player)
 	elif control == _main_menu:
 		# Closed first, so the game is let go before this machine leaves it.
 		close_menu()
@@ -1230,6 +1413,10 @@ func _on_cancelled(player: int) -> void:
 		Page.SETTINGS:
 			# Up to the main page on its Settings row (no Back row: `back` is the way up).
 			_go(Page.MAIN, _settings)
+		Page.GIVE_UP:
+			_go(Page.MAIN, _give_up)
+		Page.ONLINE:
+			_go(Page.MAIN, _online)
 
 
 ## Read the saved choice and show it; feel is told only when it is off (on is feel's own default).

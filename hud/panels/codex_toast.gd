@@ -26,6 +26,10 @@ const DUST_GAP: float = 2.0
 ## The most lines waiting (older ones are dropped past it).
 const MOST_WAITING: int = 6
 
+## The line's top edge.
+var top: float = TOP
+## How long a line stays (a line of its own kind may stay longer).
+var hold_seconds: float = HOLD_SECONDS
 ## The line showing ("" for none), its Runedust (0: none) and its age in seconds.
 var _words: String = ""
 var _dust: int = 0
@@ -60,6 +64,14 @@ func waiting() -> int:
 	return _waiting.size()
 
 
+## Nothing shows or waits any more.
+func drop() -> void:
+	_waiting.clear()
+	_waiting_dust.clear()
+	_words = ""
+	visible = false
+
+
 ## True while a line shows and is still coming in (for screenshots: wait until it has landed).
 func is_moving() -> bool:
 	return _words != "" and _age < IN_SECONDS
@@ -70,7 +82,7 @@ func step(delta: float) -> void:
 	if _words == "":
 		return
 	_age += delta
-	if _age >= IN_SECONDS + HOLD_SECONDS + OUT_SECONDS:
+	if _age >= IN_SECONDS + hold_seconds + OUT_SECONDS:
 		if _waiting.is_empty():
 			_words = ""
 			visible = false
@@ -97,7 +109,7 @@ func _show(words: String, runedust: int) -> void:
 func _shown() -> float:
 	if _age < IN_SECONDS:
 		return ease(_age / IN_SECONDS, 0.4)
-	var out: float = _age - IN_SECONDS - HOLD_SECONDS
+	var out: float = _age - IN_SECONDS - hold_seconds
 	return 1.0 - clampf(out / OUT_SECONDS, 0.0, 1.0) if out > 0.0 else 1.0
 
 
@@ -116,8 +128,8 @@ func _lay() -> void:
 	var view: Vector2 = PictureGrid.layout_of(get_viewport() if is_inside_tree() else null)
 	var shown: float = _shown()
 	# Slides in from above; while fading out it stays where it landed.
-	var drop: float = RISE * (1.0 - shown) if _age < IN_SECONDS else 0.0
-	position = Vector2(roundf((view.x - size.x) * 0.5), roundf(TOP - drop))
+	var rise: float = RISE * (1.0 - shown) if _age < IN_SECONDS else 0.0
+	position = Vector2(roundf((view.x - size.x) * 0.5), roundf(top - rise))
 	modulate.a = shown
 
 

@@ -400,6 +400,49 @@ func test_join_as_refuses_outside_the_four_a_virtual_device_or_none() -> void:
 	check_equal(manager.join_as(NO_DEVICE, 0), NO_PLAYER, "not no device")
 
 
+# --- A device that moves to the seat of the wizard its player picked (the owner, 2026-12-30) ---
+
+
+func test_a_device_moves_to_a_free_seat() -> void:
+	_join_keyboard()
+	_press_join(4)
+	joins.clear()
+	manager.handle_event(_button(4, JOY_BUTTON_RIGHT_SHOULDER))
+	check(manager.move_seat(1, 3), "the pad moves")
+	check_equal(joins, [["left", 1, 4], ["joined", 3, 4]], "it leaves its seat and takes the other")
+	check_equal([manager.device_of(0), manager.device_of(1), manager.device_of(3)], [KEYBOARD, NO_DEVICE, 4], "alone")
+	manager.handle_event(_axis(4, JOY_AXIS_LEFT_X, 1.0))
+	check(manager.get_move(3).x > 0.5, "and moves that seat")
+
+
+func test_the_keyboard_moves_to_any_seat_provisional_or_not() -> void:
+	manager.join(KEYBOARD, true)
+	var provisional: bool = manager.is_keyboard_provisional()
+	check(provisional and manager.move_seat(0, 2), "a provisional keyboard moves")
+	check(manager.is_keyboard_provisional() and manager.device_of(2) == KEYBOARD, "and stays provisional")
+	_press_join(5)
+	check_equal(manager.device_of(2), 5, "so a gamepad takes that seat over")
+
+
+func test_two_seats_change_places_and_neither_leaves() -> void:
+	_join_keyboard()
+	_press_join(4)
+	joins.clear()
+	check(manager.move_seat(1, 0), "they change places")
+	check_equal([manager.device_of(0), manager.device_of(1)], [4, KEYBOARD], "each on the other's")
+	check(joins.is_empty(), "nobody left or joined: %s" % [joins])
+
+
+func test_a_seat_that_cannot_move_stays() -> void:
+	_join_pads(3)
+	manager._on_joy_connection_changed(2, false)
+	joins.clear()
+	check(not manager.move_seat(3, 2), "nobody to move")
+	check(not manager.move_seat(1, 1) and not manager.move_seat(1, 4), "nowhere to go")
+	check(not manager.move_seat(1, 2) and not manager.move_seat(2, 3), "nor while it waits for its gamepad")
+	check(joins.is_empty() and manager.is_waiting(2) and manager.device_of(1) == 1, "nothing changed")
+
+
 func test_the_keyboard_moves_the_seat_it_was_given() -> void:
 	_ask_for_seats()
 	manager.join_as(KEYBOARD, 3)
@@ -460,6 +503,13 @@ func test_the_keyboard_moves_the_machines_seat() -> void:
 	_join_keyboard()
 	manager.handle_event(_key(KEY_W))
 	check(manager.get_move(1).y < -0.5 and manager.get_move(0) == Vector2.ZERO, "the keyboard moves P2")
+
+
+func test_only_real_devices_are_this_machines_own_players() -> void:
+	manager.join_as(0, 0)
+	manager.add_virtual_device(1)
+	check_equal(manager.joined_count(), 2, "two seats are taken")
+	check_equal(manager.own_joined_count(), 1, "one of them by this machine's own player")
 
 
 func test_a_virtual_device_takes_another_machines_seat() -> void:
@@ -1435,3 +1485,18 @@ func test_a_seat_outside_the_four_has_nothing() -> void:
 		check(not manager.is_action_pressed(player, &"staff_2"), "player %d has no cast" % player)
 		check(not manager.is_action_just_pressed(player, &"staff_2"), "player %d has no just-pressed cast" % player)
 		check(not manager.leave(player), "player %d cannot leave" % player)
+
+
+## The devices of a menu's players change places all at once (`take_seats`): round in a ring, or onto free seats.
+func test_take_seats_moves_every_device_at_once() -> void:
+	manager.join_as(InputManagerScript.KEYBOARD, 0)
+	manager.join_as(3, 1)
+	manager.join_as(4, 2)
+	check(manager.take_seats(PackedInt32Array([1, 2, 0, -1])), "round")
+	check_equal([manager.device_of(0), manager.device_of(1), manager.device_of(2)], [4, InputManagerScript.KEYBOARD, 3], "each on the next")
+	check(not manager.take_seats(PackedInt32Array([1, -1, -1, -1])), "two on one seat: no")
+	check_equal(manager.device_of(0), 4, "and nothing changed")
+	check(manager.take_seats(PackedInt32Array([3, -1, -1, -1])), "a free one")
+	check_equal([manager.device_of(0), manager.device_of(3)], [InputManagerScript.NO_DEVICE, 4], "moved")
+	manager.add_virtual_device(0)
+	check(not manager.take_seats(PackedInt32Array([2, -1, 0, -1])), "a virtual device stays its seat's")

@@ -5,7 +5,6 @@ extends "res://tests/support/screenshot.gd"
 ##
 ## - `pad_routing_reward` (and `_crop`, 3x): one player on a pad in the hub with an offer rolled while
 ##   away: "A Open reward" over its wizard, where nothing in the world says what A does;
-## - `pad_routing_altar` (and `_crop`, 3x): the same player on the online altar: "A Play online" over it;
 ## - `pad_routing_split`: two players on pads parted on the split test map, the screen in equal halves,
 ##   each with an offer rolled while away: each one's note over its own wizard, in its own view;
 ## - `pad_routing_pad_line`: the pad line while P2's pad is unplugged, how to go on in glyphs (the pad's
@@ -17,9 +16,6 @@ const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 ## apart that one picture cannot hold them).
 const FAR: float = 300.0
 
-var _altar: Vector2 = Vector2.INF
-var _at_altar: int = 0
-
 
 func take() -> void:
 	if not need(["PlayerInput", "Hud", "Flow", "Feel", "Events", "Registry"]):
@@ -28,8 +24,6 @@ func take() -> void:
 	var flow: Node = root.get_node("Flow")
 	var feel: Node = root.get_node("Feel")
 	var events: EventBus = EventBus.of(root)
-	events.connect("altar_placed", func(stands: bool, at: Vector2) -> void: _altar = at if stands else Vector2.INF)
-	events.connect("altar_changed", func(seats: int) -> void: _at_altar = seats)
 	input.call("add_virtual_device", 0)
 	events.emit_signal("hub_requested", 0)
 	if not await wait_for(func() -> bool: return flow.get("mode") == &"hub" and flow.call("get_wizard", 0) != null):
@@ -45,18 +39,6 @@ func take() -> void:
 	save_crop(image, on_screen(Actor.place_of(wizard)) * _scale(image) + Vector2(0.0, -30.0), "pad_routing_reward_crop", Vector2i(90, 60), 3)
 	events.emit_signal("rewards_waiting_changed", 0, [] as Array[Dictionary])
 	await settle(20)
-	# On the online altar: A plays online.
-	if _altar == Vector2.INF:
-		fail("the hub has no altar")
-		return
-	Actor.set_place_of(wizard, _altar + Vector2(0.0, 14.0))
-	if not await wait_for(func() -> bool: return _at_altar & 1 != 0, 90):
-		fail("the wizard is not on the altar")
-		return
-	await settle(30)
-	image = await grab()
-	save(image, "pad_routing_altar")
-	save_crop(image, on_screen(Actor.place_of(wizard)) * _scale(image) + Vector2(0.0, -30.0), "pad_routing_altar_crop", Vector2i(90, 60), 3)
 	await _pad_line()
 	await _split(input, flow, feel, events)
 

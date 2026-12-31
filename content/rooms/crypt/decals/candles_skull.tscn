@@ -70,3 +70,4 @@ offset = Vector2(-8, -18)
 position = Vector2(16, 14)
 metadata/light_tint = Color(1, 0.635, 0.235, 1)
 metadata/light_reach = 84
+metadata/light_foot = Vector2(0, 14)

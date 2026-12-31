@@ -44,7 +44,7 @@
 		{"name": "armory", "at": [592, 566], "inner": 92},
 		{"name": "training", "at": [1010, 560], "inner": 66},
 		{"name": "campfire", "at": [640, 690], "inner": 34},
-		{"name": "altar", "at": [930, 674], "inner": 52}
+		{"name": "heap", "at": [930, 674], "inner": 52}
 	],
 	"dressing": {
 		"about": "tools/ground_dressing.py: `paths` make the area of that name (run it on this file after changing them); `things` lie on the floor; `lights` are the fire's, the lanterns' and the light down the shaft.",

@@ -463,6 +463,67 @@ func test_one_for_its_charges() -> void:
 	check(starts.any(func(start: Vector2) -> bool: return int(start.x) == 2), "at once with them: %s" % [starts])
 
 
+## One for a party (`AttackPlan.players_least`) never comes to one who plays alone.
+func test_one_for_a_party_comes_only_to_one() -> void:
+	for count in [1, 2, 4]:
+		after_each()
+		before_each()
+		var shared: AttackPlan = _plan([2], 0.5, 0.25)
+		shared.players_least = 2
+		var body: Actor = _enemy(3, [_plan([0], 0.5, 0.25), _plan([1], 0.5, 0.25), shared] as Array[AttackPlan])
+		body.players = count
+		check_equal(_starts(body, 8.0).any(func(start: Vector2) -> bool: return int(start.x) == 2), count >= 2, "with %d players" % count)
+
+
+## One for a lone player (`AttackPlan.players_most`) never comes to a party.
+func test_one_for_a_lone_player_comes_to_no_party() -> void:
+	for count in [1, 2, 4]:
+		after_each()
+		before_each()
+		var own_one: AttackPlan = _plan([2], 0.5, 0.25)
+		own_one.players_most = 1
+		var body: Actor = _enemy(3, [_plan([0], 0.5, 0.25), _plan([1], 0.5, 0.25), own_one] as Array[AttackPlan])
+		body.players = count
+		check_equal(_starts(body, 8.0).any(func(start: Vector2) -> bool: return int(start.x) == 2), count == 1, "with %d players" % count)
+
+
+## What never comes to as many as play does not put off what has waited too long.
+func test_one_for_others_does_not_count_for_what_is_overdue() -> void:
+	var plans: Array[AttackPlan] = [_plan([0], 0.5, 0.25), _plan([1], 0.5, 0.25)]
+	for more in 4:
+		var other: AttackPlan = _plan([2], 0.5, 0.25)
+		other.players_least = 2
+		plans.append(other)
+	plans[0].weight = 100.0
+	plans[1].weight = 0.01
+	var brain: AIBrain = (_enemy(3, plans).controller as AIController).brain
+	AIAttackPlans.restart(brain)
+	brain.attack_waits[1] = 3
+	AIAttackPlans.draw(brain)
+	check_equal(brain.attack_next, 1, "two there are: three draws are enough")
+
+
+## Data that would leave a lone player unattacked, or wait for a party in a fixed order, says so.
+func test_one_for_a_party_cannot_be_all_there_is() -> void:
+	var staffs: Array[StaffCards] = [Fixture.staff_entry([&"bolt"]), Fixture.staff_entry([&"bolt"])]
+	var shared: AttackPlan = _plan([0], 0.5, 0.25)
+	var plain: AttackPlan = _plan([1], 0.5, 0.25)
+	var profile := AIProfile.new()
+	profile.attack_plans = [shared, plain] as Array[AttackPlan]
+	shared.players_least = 2
+	check_equal(profile.attack_plan_problems(staffs, 4), PackedStringArray(), "one of two is sound")
+	check(shared.is_drawn_by_state(), "it has no place in a fixed order")
+	plain.players_least = 2
+	check_equal(profile.attack_plan_problems(staffs, 4).size(), 1, "but not both")
+	plain.players_least = 1
+	plain.players_most = 1
+	check_equal(profile.attack_plan_problems(staffs, 4), PackedStringArray(), "one for one, one for a party")
+	shared.players_least = 3
+	check_equal(profile.attack_plan_problems(staffs, 4).size(), 1, "nothing for two")
+	shared.players_least = 5
+	check(not shared.problems(2, false).is_empty(), "nor for more than there can be")
+
+
 ## A wave already on the body when it comes to begin (BJ7): too late to ride, so it makes another.
 func test_it_lets_a_wave_go_by_that_it_would_miss() -> void:
 	fx.bus.tide_looked.connect(func(_actor: int, _at: Vector2, look: TideLook) -> void: look.note(0.1, Vector2.LEFT))
@@ -603,3 +664,23 @@ func test_one_may_not_be_broken() -> void:
 	check(not brain.braced, "over, it is as it was")
 	fx.combat.hit(0, body, health * 0.3)
 	check(fx.combat.stagger_of(body).x > 0.0, "and its meter fills")
+
+
+## An attack done with what the body carries before it (`AttackPlan.needs_front`) is passed over while that is broken.
+func test_one_done_with_its_front_waits_until_it_has_one() -> void:
+	var plans: Array[AttackPlan] = [_plan([0], 0.3, 0.1), _plan([1], 0.3, 0.1)]
+	plans[1].needs_front = true
+	var body: Actor = _enemy(2, plans)
+	var brain: AIBrain = Fixture.ai(body).brain
+	AIAttackPlans.finish(brain)
+	check_equal(brain.attack_next, 0, "with no front at all it is never made")
+	var guard := FrontGuard.new()
+	guard.wears = FrontWear.new()
+	body.add_child(guard)
+	body.front_guard = guard
+	AIAttackPlans.finish(brain)
+	check_equal(brain.attack_next, 1, "with one it is")
+	guard.broken = true
+	AIAttackPlans.finish(brain)
+	AIAttackPlans.finish(brain)
+	check_equal(brain.attack_next, 0, "broken, it waits")

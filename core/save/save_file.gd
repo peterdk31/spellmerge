@@ -17,6 +17,12 @@ extends RefCounted
 
 const SECTION: String = "flags"
 const STATS_SECTION: String = "stats"
+## What is counted once of a run that may be saved and gone on with (run saves RS5): the seed of the run paid
+## last and the Runedust it was paid in all, and the seed of the run whose end was counted last.
+const RUN_SECTION: String = "run"
+const PAID_RUN: String = "paid_run"
+const PAID: String = "paid"
+const COUNTED_RUN: String = "counted_run"
 ## The stats' keys.
 const RUNS: String = "runs"
 const WINS: String = "wins"
@@ -85,6 +91,30 @@ func add_runedust(amount: int) -> bool:
 	_reload()
 	SaveMeta.add_runedust(_config, amount)
 	return _write()
+
+
+## The run of seed `run_seed` took `total` Runedust so far: what it was not paid yet is added, in one write with
+## the note of it, so a room played again from a saved run pays nothing twice. Returns false when nothing was to
+## pay, or it could not be written.
+func pay_run(run_seed: int, total: int) -> bool:
+	_reload()
+	var paid: int = int(_config.get_value(RUN_SECTION, PAID, 0)) if _is_run(PAID_RUN, run_seed) else 0
+	if total <= paid:
+		return false
+	SaveMeta.add_runedust(_config, total - paid)
+	_config.set_value(RUN_SECTION, PAID_RUN, run_seed)
+	_config.set_value(RUN_SECTION, PAID, total)
+	return _write()
+
+
+## Whether the end of the run of seed `run_seed` was counted (`record_run`): a saved run of it is over.
+func is_run_counted(run_seed: int) -> bool:
+	_reload()
+	return _is_run(COUNTED_RUN, run_seed)
+
+
+func _is_run(key: String, run_seed: int) -> bool:
+	return run_seed != 0 and _config.has_section_key(RUN_SECTION, key) and int(_config.get_value(RUN_SECTION, key)) == run_seed
 
 
 ## The hub entry `id` built to `rank` (never lowered), written at once. Returns false if it could not
@@ -159,10 +189,14 @@ func add_playtime(seconds: float) -> bool:
 
 
 ## A run on this save ended (the HUD's save keeper, on `run_summary_told`): `place` its name for people, `rooms`
-## the rooms it cleared, `victory` whether it was won. Counts it, keeps the best and marks the save
-## played now. Returns false if it could not be written.
-func record_run(place: String, rooms: int, victory: bool) -> bool:
+## the rooms it cleared, `victory` whether it was won, `run_seed` its seed (0: not known). Counts it, keeps the best and marks
+## the save played now; a run counted already (its saved run gone on with after a stop at its end) is not
+## counted again. Returns false if it was not counted, or could not be written.
+func record_run(place: String, rooms: int, victory: bool, run_seed: int = 0) -> bool:
 	_reload()
+	if _is_run(COUNTED_RUN, run_seed):
+		return false
+	_config.set_value(RUN_SECTION, COUNTED_RUN, run_seed)
 	_config.set_value(STATS_SECTION, RUNS, runs() + 1)
 	if victory:
 		_config.set_value(STATS_SECTION, WINS, wins() + 1)

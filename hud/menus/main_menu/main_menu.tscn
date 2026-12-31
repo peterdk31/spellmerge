@@ -64,21 +64,11 @@ layout_mode = 2
 text = "Benchmark"
 alignment = 0
 
-[node name="OnlineButtons" type="HBoxContainer" parent="Lines"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Host" type="Button" parent="Lines/OnlineButtons"]
+[node name="Join" type="Button" parent="Lines"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
-text = "Host by code"
-
-[node name="Join" type="Button" parent="Lines/OnlineButtons"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
 text = "Join online"
+alignment = 0
 
 [node name="Online" type="VBoxContainer" parent="Lines"]
 unique_name_in_owner = true
@@ -95,23 +85,6 @@ theme_type_variation = &"ThinSub"
 text = "Online"
 autowrap_mode = 3
 
-[node name="MineRow" type="HBoxContainer" parent="Lines/Online"]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="Mine" type="LineEdit" parent="Lines/Online/MineRow"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-placeholder_text = "Your code"
-editable = false
-
-[node name="Copy" type="Button" parent="Lines/Online/MineRow"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Copy"
-
 [node name="TheirsRow" type="VBoxContainer" parent="Lines/Online"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -121,7 +94,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 12
-placeholder_text = "The other player's code"
+placeholder_text = "Your friend's code"
 
 [node name="TheirsButtons" type="HBoxContainer" parent="Lines/Online/TheirsRow"]
 layout_mode = 2

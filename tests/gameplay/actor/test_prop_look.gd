@@ -856,6 +856,21 @@ func test_a_stones_shade_comes_and_goes_with_it() -> void:
 	check_equal(last, 0.0, "and is gone")
 
 
+## A prop with several drawings throws the shape of the one it shows (`PropStateLook.casts_others`).
+func test_each_drawing_throws_its_own_shape() -> void:
+	var palm: PropBase = load("res://content/props/palm/palm.tres") as PropBase
+	var first: Texture2D = palm.looks[0].casts_art
+	var other: Texture2D = palm.looks[0].casts_others[0]
+	var seen: Dictionary[Texture2D, bool] = {}
+	for n in 12:
+		var body: Actor = _barrel(palm, Vector2(100 + 32 * n, 200))
+		var shade := _in_group(body, CastShade.GROUP)[0] as CastShade
+		var shows_first: bool = _body_art(body) == palm.looks[0].layers[0].texture.resource_path
+		check_equal(shade.art, first if shows_first else other, "at %s: its drawing's own" % body.global_position)
+		seen[shade.art] = true
+	check_equal(seen.size(), 2, "both are met")
+
+
 ## A passage between two states (`PropStateLook.passages`) leaves the shade as it was; the state's look eases it.
 func test_a_passage_leaves_the_shade_as_it_was() -> void:
 	var hedge: PropBase = (load("res://content/props/hedge/hedge.tres") as PropBase).duplicate()

@@ -7,22 +7,30 @@
 // The core is drawn at the art's detail (ART_DETAIL art pixels a world unit: ArtDetail.DETAIL, 64 px
 // a 32-unit cell; docs/STYLE.md, "The picture and the art's detail"; ART2), a shaded bead lit from the
 // top-left: white-hot over its upper-left half (it is a light: shots outshine the floor, docs/STYLE.md
-// "Readability"), its body in the light shade, its rim on the lower right in the base shade (and, from
-// zoom 2, a one-pixel shadow-shade edge outside that: the shadow shade as an effect's outline,
-// docs/STYLE.md "Outline"), and rays out of it a pixel wide. Its shape
+// "Readability"), its body in the light shade, its rim on the lower right in the base shade, rays
+// out of it a pixel wide, and a thin dark edge round it all (`EDGE_WIDE`; docs/STYLE.md "Outline"). Its shape
 // (`q` an art pixel's place from the middle pixel, `a` = abs(q)): HEAD_BODY(q) its distance from the
 // middle by the body's own measure (the plain head's is round), HEAD_RAY(a, r, reach) a pixel of its
-// rays past the body's radius `r` out to `reach` (the plain head's are a `+`). A card's own head may
-// define all three before it includes this (the bolt's faceted diamond and `x`).
+// rays past the body's radius `r` out to `reach` (the plain head's are a `+`),
+// HEAD_RAY_EDGE(a, reach) a pixel of the dark edge round those rays. A card's own head may define all four before it
+// includes this (the bolt's faceted diamond and `x`).
 #ifndef HEAD_BODY
 #define HEAD_BODY(q) length(q)
 #define HEAD_RAY(a, r, reach) ((a.x == 0.0 || a.y == 0.0) && a.x + a.y > r && a.x + a.y <= reach)
+#define HEAD_RAY_EDGE(a, reach) (min(a.x, a.y) <= 1.0 && a.x + a.y <= reach + 1.0)
 #endif
+// Round every core, on every ground, a thin dark edge (the owner, 2026-12-29: "Thin dark edge everywhere"): added
+// light is not seen on bright sand, the edge is. How far past the body it reaches by the body's own measure, in art
+// pixels (its shade: `EDGE_DEEP`).
+const float EDGE_WIDE = 2.0;
+// How much of its reach a shot's light is drawn to (past it nobody sees it, and a crowd's lights are most of its pixels).
+const float LIGHT_SEEN = 0.92;
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
 #include "res://core/projectiles/shot_orb.gdshaderinc"
 #include "res://core/projectiles/shot_big.gdshaderinc"
+#include "res://core/projectiles/shot_flame.gdshaderinc"
 #include "res://core/projectiles/shot_giants.gdshaderinc"
 #include "res://core/projectiles/prop_tops.gdshaderinc"
 
@@ -69,8 +77,9 @@ void vertex() {
 	bool lightning = bit_set(b, L_SPARKS);
 	bool pull = bit_set(b, L_PULL);
 	bool orb = bit_set(b, CLOD) && bit_set(b, L_WEAVE);
+	bool flame = bit_set(b, CLOD) && !orb && !pull && bit_set(b, L_EMBERS);
 	// The light: lightning flickers, void's is dimmer, and a clod hardly gives any.
-	float flicker = (lightning ? 0.55 + 0.9 * hash_seeded(floor(sim_time * 20.0), 0.0, 21.0, L.seed) : 1.0) * (pull ? 0.6 : 1.0) * (bit_set(b, CLOD) && !pull && !orb ? 0.35 : 1.0);
+	float flicker = (lightning ? 0.55 + 0.9 * hash_seeded(floor(sim_time * 20.0), 0.0, 21.0, L.seed) : 1.0) * (pull ? 0.6 : 1.0) * (bit_set(b, CLOD) && !pull && !orb && !flame ? 0.35 : 1.0);
 	vec3 hue = L.glow;
 	// Its exact hit radius (`_write_head`): from BIG_FROM on a player's shot is a big one (shot_big.gdshaderinc).
 	float hits = MODEL_MATRIX[0].x;
@@ -103,13 +112,16 @@ void vertex() {
 			m = M_GLOW;
 			// A speck's light is a smaller one.
 			float reach = speck ? 6.0 : big ? mix(8.0 + 2.0 * z, 1.7 * hits, smoothstep(BIG_FROM, BIG_WHOLE, hits)) : 8.0 + 2.0 * z;
-			q_lo = mid_world - reach;
-			q_hi = mid_world + reach;
+			// Its quad ends where its light is under a level of the picture's 255; over a giant its comet needs it whole.
+			float giant = giant_glare(head);
+			float seen = giant > 0.0 ? reach : reach * LIGHT_SEEN;
+			q_lo = mid_world - seen;
+			q_hi = mid_world + seen;
 			a0 = vec4(mid_world, pull ? 0.45 : 0.0, 6.0);
 			a1 = vec4((speck ? 0.6 : 0.8) * flicker, speck ? 2.0 : 3.0 + z, 0.35 * flicker, reach);
-			// Its alpha: how much the ground under it glares.
-			k0 = vec4(hue, shot_glare(head));
-			// On ground that glares it is a comet in its ramp (`glare_ball`): the way it flies beside it.
+			// Its alpha: how bright a giant under it is.
+			k0 = vec4(hue, giant);
+			// Over one it is a comet in its ramp (`glare_ball`): the way it flies beside it.
 			k1 = vec4(pull ? VOID_LIGHT : L.hi, fly.x);
 			k2 = vec4(pull ? VOID_BASE : L.mid, fly.y);
 			k3 = vec4(pull ? OUTLINE : L.lo, speck ? 1.6 : (2.6 + 0.9 * z) * (lightning ? min(0.7 + 0.3 * flicker, 1.0) : 1.0));
@@ -123,7 +135,7 @@ void vertex() {
 			// from its middle.
 			float r = speck ? 0.0 : 0.6 + 0.9 * z;
 			float reach = speck ? 0.0 : 2.0 * z + 0.5;
-			float half_size = (reach + 2.0) / ART_DETAIL;
+			float half_size = (max(reach, r + EDGE_WIDE) + 1.0) / ART_DETAIL;
 			q_lo = mid_world - half_size;
 			q_hi = mid_world + half_size;
 			a0 = vec4(px, speck ? -1.0 : r, reach);
@@ -141,13 +153,18 @@ void vertex() {
 				// An orb (c3's alpha a fifth; shot_orb.gdshaderinc): its body as big as it hits (a zoom step is four world
 				// units of hit radius, `LOOK_CELL_PER_RADIUS`), its dark rim just past that.
 				float body = max(8.5, 2.0 * ART_DETAIL * 2.0 * z + 1.5);
-				float form = orb_form(z, pull);
+				bool leaf = bit_set(b, LEAF);
+				// (A leaf is never infused, so a drip on one says it is a fish, a ripple beside that a coral one.)
+				bool fish = leaf && bit_set(b, L_DROPS);
+				float form = fish ? (bit_set(b, L_RIPPLE) ? ORB_FISH_CORAL : ORB_FISH) : leaf ? ORB_LEAF : orb_form(z, pull);
 				a0 = vec4(px, body, form);
-				float spin = sim_time * (z >= ORB_HUGE ? 0.2 : 0.9) + L.seed;
+				// (A leaf turns from the way it flies, so a ring of them turns as one figure.)
+				float spin = leaf ? sim_time * 3.5 + atan(fly.y, fly.x) : sim_time * (z >= ORB_HUGE ? 0.2 : 0.9) + L.seed;
 				// (An eye blinks, and shuts for a moment as it does.)
 				float beat = form == ORB_EYE ? clamp(abs(fract(sim_time / 2.6 + L.seed) - 0.5) * 16.0 - 0.6, 0.0, 1.0) : 0.5 + 0.5 * sin(sim_time * 3.0 + L.seed);
-				a1 = vec4(form == ORB_EYE ? fly : vec2(cos(spin), sin(spin)), beat, 0.0);
-				float wide = (form == ORB_STAR || form == ORB_STAR_ARCS ? body * 1.35 : body) + 5.5;
+				beat = fish ? fract(sim_time * 2.4 + L.seed) : beat;
+				a1 = vec4(form == ORB_EYE || fish ? fly : vec2(cos(spin), sin(spin)), beat, 0.0);
+				float wide = (fish ? body * FISH_REACH : form == ORB_STAR || form == ORB_STAR_ARCS || leaf ? body * 1.36 : body) + 5.5;
 				q_lo = min(q_lo, mid_world - wide / ART_DETAIL);
 				q_hi = max(q_hi, mid_world + wide / ART_DETAIL);
 				k0 = vec4(pull ? VOID_LIGHT : L.hi, 1.0);
@@ -179,6 +196,15 @@ void vertex() {
 					q_lo = min(q_lo, mid_world - (r + 10.5) / ART_DETAIL);
 					q_hi = max(q_hi, mid_world + (r + 10.5) / ART_DETAIL);
 					k3 = vec4(L.hot, 0.125);
+				} else if (flame) {
+					// With fire in it the flame of a candle (c3's alpha three tenths), its tip streaming out behind it.
+					float body = r + FLAME_WIDER;
+					a0.z = body;
+					a1 = vec4(fly, sim_time + L.seed, 0.0);
+					vec2 tip = mid_world - fly * body * FLAME_LONG / ART_DETAIL;
+					q_lo = min(mid_world, tip) - (body + 4.0) / ART_DETAIL;
+					q_hi = max(mid_world, tip) + (body + 4.0) / ART_DETAIL;
+					k3 = vec4(OUTLINE.rgb, 0.3);
 				}
 			}
 		}
@@ -246,6 +272,8 @@ void fragment() {
 		bool speck = v0.z < 0.0;
 		if (c3.a > 0.35 && c3.a < 0.45) {
 			colour = big_colour(q, d, v0.z, c0.a, v1.z, v0.w, v1.xy, c1.a, BigRamp(c0.rgb, c1.rgb, c2.rgb, c3.rgb, P_LIGHT[int(v1.w)], P_BASE[int(v1.w)]));
+		} else if (c3.a > 0.27 && c3.a < 0.33) {
+			colour = flame_colour(q, v0.z, v1.xy, v1.z, c0, c1, c2, vec4(c3.rgb, 1.0));
 		} else if (c3.a > 0.15 && c3.a < 0.25) {
 			// An orb (shot_orb.gdshaderinc): v0.w its form, v1 its inside's turn and beat.
 			colour = orb_colour(q, v0.z, v0.w, v1.xy, v1.z, c0, c1, c2, c3);
@@ -254,10 +282,8 @@ void fragment() {
 			float lumps = min(length(q), min(length(q - vec2(2.5, -1.5)), length(q + vec2(2.0, -2.5))) + 1.5);
 			if (length(q) < 2.6) {
 				colour = length(q) < 1.6 ? vec4(c3.rgb, 1.0) : c1;
-			} else if (lumps <= v0.z) {
-				colour = lumps > v0.z - 1.6 ? (lit < 0.0 ? c1 : c2) : c0;
 			} else if (lumps <= v0.z + 1.0) {
-				colour = c0;
+				colour = lumps <= v0.z && lumps > v0.z - 1.6 ? (lit < 0.0 ? c1 : c2) : c0;
 			}
 		} else if (c3.a < 0.25) {
 			// A clod: a lump, its lit edge up and left, a dark one round it, grass standing on its top.
@@ -282,11 +308,10 @@ void fragment() {
 			// A ray: light, its tip in the base.
 			colour = HEAD_RAY((a + step(vec2(0.5), a)), v0.z, v0.w) ? c1 : c2;
 		} else if (v1.x < 1.0e6 && on_line(A + 0.5, v1.xy, v1.zw, along)) {
-			// Pierce's line (a speck's too), over the shadow edge.
+			// Pierce's line (a speck's too), over the dark edge.
 			colour = c1;
-		} else if (!speck && d <= v0.z + 1.0 && lit >= 1.0 && v0.z >= 3.0) {
-			// A big bead's shadow edge, on the lower right, outside its body.
-			colour = vec4(c3.rgb, 1.0);
+		} else if (speck ? q.x >= -1.0 && q.y >= -1.0 && q.x <= 2.0 && q.y <= 2.0 : d <= v0.z + EDGE_WIDE || HEAD_RAY_EDGE(a, v0.w)) {
+			colour = vec4(c3.rgb * EDGE_DEEP, 1.0);
 		}
 	}
 	// Only the box's pixels: the rest of the triangle is outside the quad.

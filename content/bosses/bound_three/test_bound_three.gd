@@ -16,6 +16,7 @@ const FlowScript := preload("res://gameplay/flow/flow.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
 const Spawning := preload("res://tests/support/spawning.gd")
 const CardWorld := preload("res://tests/support/card_rules_world.gd")
+const WayThrough := preload("res://tests/support/way_through.gd")
 const AIFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const BOUND: EnemyBase = preload("res://content/bosses/bound_three/bound_three.tres")
 const FLARE: EnemyBase = preload("res://content/bosses/bound_three/flare_staff/flare_staff.tres")
@@ -136,7 +137,7 @@ func test_no_spell_hurts_its_caster() -> void:
 ## Rime Staff keeps away, needling a foe and lobbing a bolt that calls hail down on whom it hits, the
 ## Cairn Staff is the slow heavy one that leaps in and swats.
 func test_each_head_and_free_staff_has_its_role() -> void:
-	check_equal(BOUND.staffs.size(), 3, "three heads, three staffs: they take turns")
+	check_equal(BOUND.staffs.size(), 4, "three heads, three staffs that take turns, and the rope they share")
 	var flare: StaffCards = BOUND.staffs[0]
 	var rime: StaffCards = BOUND.staffs[1]
 	var cairn: StaffCards = BOUND.staffs[2]
@@ -150,13 +151,14 @@ func test_each_head_and_free_staff_has_its_role() -> void:
 	check(RIME.staffs[2].cards.has(&"rune") and RIME.staffs[2].cards.has(&"homing"), "and a homing rune creeping at its foe")
 	check(RIME.staffs[3].cards.has(&"wall"), "and a wall of ice between them")
 	# The owner, 2026-12-12: both ways. An enemy holds at most four staffs, so the rune's and the
-	# wall's staffs each cast the direct one, then one carried to range as a bolt's payload where it
+	# wall's staffs each cast the direct one, and one carried to range as a bolt's payload where it
 	# ends, in turn (gameplay/ai/README.md, "Placing"). A staff's cooldown comes after its cycle, so
 	# with two casts in it, twice the cooldown keeps them as often as before (6 s and 7 s for one).
 	for at: int in [2, 3]:
 		var cards: Array[StringName] = RIME.staffs[at].cards
 		var second: int = cards.find(&"on_expire")
-		check(second > 0 and cards.find(&"bolt") > second and cards.rfind(&"frost") > cards.find(&"bolt"), "%s: then a bolt that carries its frost payload to where it ends" % RIME.staffs[at].staff.display_name)
+		# (The wall's carried one flies first: the direct one stood in its way.)
+		check((second > 0) == (at == 2) and cards.find(&"bolt") > second and cards.rfind(&"frost") > cards.find(&"bolt"), "%s: a bolt that carries its frost payload to where it ends" % RIME.staffs[at].staff.display_name)
 	check(RIME.staffs[2].cards.rfind(&"rune") > RIME.staffs[2].cards.find(&"skyfall") and RIME.staffs[2].cards.find(&"skyfall") > RIME.staffs[2].cards.find(&"bolt"), "the carried rune falls where the bolt ends (its hole a telegraph)")
 	check(not RIME.staffs[3].cards.has(&"skyfall"), "the carried wall rises across the bolt's way (a falling one would lie flat across the screen)")
 	check(is_equal_approx(RIME.staffs[2].staff.cooldown, 12.0) and is_equal_approx(RIME.staffs[3].staff.cooldown, 14.0), "a rune every 6 s and a wall every 7 s, as before")
@@ -173,6 +175,148 @@ func test_each_head_and_free_staff_has_its_role() -> void:
 	for at in BOUND.staffs.size():
 		for data: EnemyBase in _free():
 			check(data.staffs[0].cards != BOUND.staffs[at].cards, "%s is no copy of a head" % data.id)
+
+
+## The owner, 2026-12-29: "One slow pattern". The rope unwinds: three thin, slow rings from the knot, one of each head's
+## element, never before each head has shown its own spell; cut loose, each staff keeps its own strand.
+func test_the_rope_unwinds_in_its_three_elements() -> void:
+	var rope: StaffCards = BOUND.staffs[3]
+	for element: StringName in [&"fire", &"frost", &"heavy"]:
+		check_equal(rope.cards.count(element), 1, "a strand of %s" % element)
+	check_equal(rope.cards.count(&"slow"), 3, "each of them slow")
+	for head: int in 3:
+		check(rope.staff.first_wait >= BOUND.staffs[head].staff.first_wait + 1.0, "it comes after %s" % BOUND.staffs[head].staff.display_name)
+	check_equal(rope.cards[0], &"frost", "the first one burns nobody: one player may see no other")
+	for data: EnemyBase in _free():
+		var own_ones: Array[StaffCards] = data.staffs.filter(func(entry: StaffCards) -> bool: return entry.cards.has(&"nova") and entry.cards.has(&"slow"))
+		check_equal(own_ones.size(), 1, "%s keeps a strand" % data.id)
+	# The chaser's and the bruiser's open where their rush and their leap end: a ring from the hand is a far one's spell, and
+	# they would keep off as far as it flies.
+	var fx := AIFixture.new(root, 1)
+	for data: EnemyBase in [FLARE, CAIRN]:
+		var body: Actor = fx.enemy(data.scene, data, Vector2(900.0, 0.0))
+		fx.run_all(40)
+		var brain: AIBrain = (body.controller as AIController).brain
+		check(brain.target != null, "%s has seen its foe" % data.id)
+		check(brain.band_max < 60.0, "%s still closes in (stays within %.0f px)" % [data.id, brain.band_max])
+	fx.free_all()
+
+
+## Each strand, and the rope, leaves a wizard who only walks a way through, from wherever they start.
+func test_the_strands_leave_a_way_through() -> void:
+	for data: EnemyBase in [BOUND, FLARE, RIME, CAIRN]:
+		for entry: StaffCards in data.staffs:
+			if not entry.cards.has(&"slow"):
+				continue
+			# The ring alone: what a rush or a leap throws where it ends.
+			var cards: Array[StringName] = entry.cards.slice(maxi(entry.cards.rfind(&"dash"), entry.cards.rfind(&"leap")) + 1)
+			# (With nobody in it: a cast that winds up leaves from the body of its actor, if there is one.)
+			var fx := AIFixture.new(root, 0)
+			var way := WayThrough.new(fx.spells, fx.projectiles)
+			way.play([fx.spells.compile_staff(cards, entry.staff, data.stats.spell_scale)] as Array[CompiledStaff], PackedFloat32Array([entry.staff.wind_up]), 14.0, 0.0)
+			check(way.struck and way.most >= 24, "%s: its ring was thrown (%d shots at once)" % [entry.staff.display_name, way.most])
+			check(way.lost().is_empty(), "%s: no way out from %s" % [entry.staff.display_name, way.lost()])
+			fx.free_all()
+
+
+## Who stands against a body as its ring opens pays for it (the owner, 2026-12-29: "Attacks should hurt, and if a player is
+## not positioner correctly they shall pay"); who walks off as its warning starts has two shots of it to fear at most:
+## straight away from it, or out of the way of one that comes after them (a rush, a leap).
+func test_who_walks_off_at_the_warning_is_out_of_the_dense_part() -> void:
+	for data: EnemyBase in [BOUND, FLARE, RIME, CAIRN]:
+		for entry: StaffCards in data.staffs:
+			for ring: int in entry.cards.size():
+				if entry.cards[ring] != &"nova" or not entry.cards.has(&"slow"):
+					continue
+				var moved: int = maxi(entry.cards.rfind(&"dash", ring), entry.cards.rfind(&"leap", ring))
+				var last: int = entry.cards.rfind(&"bolt", ring)
+				# The one cast with that ring in it, its rush or leap and all.
+				if moved > last:
+					last = maxi(entry.cards.rfind(&"bolt", moved), entry.cards.rfind(&"leap", moved - 1))
+				var cards: Array[StringName] = entry.cards.slice(last + 1, entry.cards.find(&"bolt", ring) + 1)
+				var what: String = "%s, %s" % [data.id, cards[cards.find(&"nova") - 2]]
+				for around: int in 8:
+					var shots: int = _shots_walking(data, entry.staff, cards, TAU * around / 8.0, 90.0, moved >= 0 and cards.has(entry.cards[moved]))
+					check(_most_in_air >= 20, "%s: its ring opened (%d shots)" % [what, _most_in_air])
+					check(shots <= 2, "%s: %d shots strike who walks off from %d eighths round it" % [what, shots, around])
+				if moved <= last:
+					# (At its heads, where it leaves.)
+					check(_shots_walking(data, entry.staff, cards, -PI / 2.0, 0.0, false) > 2, "%s: and who stays pays" % what)
+
+
+## The most shots in the air at once in the last `_shots_walking`.
+var _most_in_air: int = 0
+
+
+## The shots of the ring in one cast of `cards` by `data`'s body, playing by itself, that strike a wizard who stands against it, at `angle`
+## round it, until its warning starts, and walks from then on at `speed`: straight away, or `aside`, across its aim.
+func _shots_walking(data: EnemyBase, staff: StaffBase, cards: Array[StringName], angle: float, speed: float, aside: bool) -> int:
+	var fx := AIFixture.new(root, 1)
+	fx.projectiles.set_bounds(Rect2(-320.0, -200.0, 640.0, 400.0))
+	var alone := data.duplicate() as EnemyBase
+	alone.staffs = [StaffCards.make(staff, cards)] as Array[StaffCards]
+	alone.phases = [] as Array[EnemyPhase]
+	var body: Actor = fx.enemy(data.scene, alone, Vector2.ZERO, _with_its_mind)
+	var wizard: Actor = fx.players[0]
+	wizard.health.max_health = 10000.0
+	wizard.health.health = 10000.0
+	var way: Array[Vector2] = [Vector2.ZERO]
+	var casts: Array[int] = [0]
+	var shots: Array[int] = [0]
+	# What one of its shots takes: all that strike in one tick are told as one hit.
+	var ring_cards: Array[StringName] = cards.slice(maxi(cards.rfind(&"dash"), cards.rfind(&"leap")) + 1)
+	var worth: float = fx.spells.compile_staff(ring_cards, staff, data.stats.spell_scale).casts[0].group.spells[0].damage * data.stats.power
+	fx.bus.cast_winding.connect(func(caster: int, _s: int, _c: StringName, _o: Vector2, aim: Vector2, _t: float, _i: Color, _l: int, _g: int, _q: StringName, _k: Array[StringName], _w: PackedFloat32Array) -> void:
+		if caster != body.id:
+			return
+		casts[0] += 1
+		if casts[0] == 1:
+			var off: Vector2 = body.place().direction_to(wizard.place())
+			way[0] = aim.orthogonal() if aside else off)
+	fx.bus.hit_landed.connect(func(caster: int, target: Node, amount: float, _p: Vector2, _k: StringName, _s: int, card: StringName) -> void:
+		if caster == body.id and target == wizard and card == &"bolt":
+			shots[0] += roundi(amount / worth))
+	_most_in_air = 0
+	var dt: float = 1.0 / 60.0
+	for tick in 60 * 12:
+		if casts[0] == 0:
+			wizard.set_local_place(body.place() + Vector2.from_angle(angle) * 26.0)
+		elif casts[0] > 1:
+			break
+		else:
+			wizard.set_local_place((wizard.place() + way[0] * speed * dt).clamp(Vector2(-310.0, -190.0), Vector2(310.0, 190.0)))
+		body.step(dt)
+		body.set_local_place(body.position + body.velocity * dt)
+		fx.combat.step(dt)
+		fx.projectiles.step(dt)
+		fx.spells.step(dt)
+		fx.board.step(dt)
+		_most_in_air = maxi(_most_in_air, fx.projectiles.get_count())
+	fx.free_all()
+	check(casts[0] >= 1, "%s: cast" % data.id)
+	return shots[0]
+
+
+## It plays by its own profile (a fixture's bodies aim exactly, and never stop following).
+func _with_its_mind(body: Actor) -> void:
+	AIFixture.ai(body).profile = body.data.profile
+
+
+## One player alone breaks the knot after 7 seconds: the first strand is in the air before that.
+func test_one_player_alone_sees_the_first_strand() -> void:
+	var fx := AIFixture.new(root, 1)
+	fx.projectiles.set_bounds(Rect2(-320.0, -200.0, 640.0, 400.0))
+	fx.enemy(BOUND.scene, BOUND, Vector2.ZERO, _with_its_mind)
+	fx.players[0].set_place(Vector2(200.0, 0.0))
+	fx.players[0].health.invincible = true
+	var most: int = 0
+	var ticks: int = 0
+	while most < 20 and float(ticks) * AIFixture.STEP < 7.0:
+		fx.run_all(1)
+		ticks += 1
+		most = maxi(most, fx.projectiles.get_count())
+	check(most >= 20, "a ring of it within 7 s (%.1f s, %d shots at once)" % [float(ticks) * AIFixture.STEP, most])
+	fx.free_all()
 
 
 ## The owner, 2026-12-12: the free Rime Staff casts a homing rune and an ice wall again, now that
@@ -406,6 +550,11 @@ func test_it_snaps_into_three_and_the_room_ends_when_all_fall() -> void:
 		Spawning.land(flow)
 		flow.step(0.01)
 		check_equal(flow.enemies_left(), 3, "they fight on as the room's own")
+		for body in free:
+			for other in free:
+				if other != body:
+					combat.call("hit", other.id, body, 1.0)
+			check((body.controller as AIController).brain.grudge == null, "%s goes for none of the other two" % body.data.id)
 		for at in free.size():
 			check_equal(cleared[0], 0, "not cleared with %d down" % at)
 			check(paid.is_empty(), "no payoff with %d down" % at)

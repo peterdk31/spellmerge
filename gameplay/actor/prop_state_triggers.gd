@@ -28,7 +28,9 @@ extends ActorComponent
 ##   `step`: a state with such a row keeps time too);
 ## - a prop of its kind near it coming into a state (`neighbour`, BJ1; `Events.prop_state_changed`,
 ##   heard only by a prop with such a row);
-## - a hit that cuts landing on it (`cut`; `Events.prop_cut`, heard only by a prop with such a row).
+## - a hit that cuts landing on it (`cut`; `Events.prop_cut`, heard only by a prop with such a row);
+## - an element going over the floor at it, or touching it there (`passed`; `Events.floor_passed`, `floor_touched`, heard
+##   only by a prop with such a row).
 ##
 ## **While it cannot be hit** Combat holds no row for it, so no status is put on it; one asked of it
 ## then (`Events.status_requested`: the wet floor under burnt thicket) is heard as put on it by its
@@ -162,6 +164,9 @@ func attach() -> void:
 		actor.events.prop_state_changed.connect(_on_prop_state_changed)
 	if _hears_cuts() and not actor.events.prop_cut.is_connected(_on_cut):
 		actor.events.prop_cut.connect(_on_cut)
+	if _hears_passing() and not actor.events.floor_passed.is_connected(_on_floor_passed):
+		actor.events.floor_passed.connect(_on_floor_passed)
+		actor.events.floor_touched.connect(_on_floor_touched)
 	if _hears_asked_statuses() and not actor.events.status_requested.is_connected(_on_status_requested):
 		actor.events.status_requested.connect(_on_status_requested)
 	_lay_touch()
@@ -186,6 +191,9 @@ func detach() -> void:
 		actor.events.status_requested.disconnect(_on_status_requested)
 	if actor.events != null and is_instance_valid(actor.events) and actor.events.prop_cut.is_connected(_on_cut):
 		actor.events.prop_cut.disconnect(_on_cut)
+	if actor.events != null and is_instance_valid(actor.events) and actor.events.floor_passed.is_connected(_on_floor_passed):
+		actor.events.floor_passed.disconnect(_on_floor_passed)
+		actor.events.floor_touched.disconnect(_on_floor_touched)
 
 
 ## In the state it starts in, its health as told (props W2: a fresh prop rests), its clock at 0.
@@ -196,6 +204,11 @@ func at_rest() -> bool:
 ## In the state `state_id` it was started in (`start_in`), as fresh as it was then.
 func is_as_started(state_id: StringName) -> bool:
 	return state == _start_of(state_id) and _is_fresh()
+
+
+## True when it is in `state_id` (or, for one it has not, its first).
+func is_in(state_id: StringName) -> bool:
+	return state == _start_of(state_id)
 
 
 func _is_fresh() -> bool:
@@ -302,7 +315,7 @@ func _on_well_engulfed(caster: int, position: Vector2, reach: float, tag: int, s
 	var now: PropState = current()
 	if now == null or not now.hittable:
 		return
-	var middle: Vector2 = actor.state_position() + actor.body_offset
+	var middle: Vector2 = actor.place() + actor.body_offset
 	if middle.distance_squared_to(position) > reach * reach:
 		return
 	var most: float = actor.health.max_health if actor.health != null else 0.0
@@ -328,6 +341,10 @@ func _hears_neighbours() -> bool:
 
 func _hears_cuts() -> bool:
 	return actor.events != null and states != null and states.listens(PropTrigger.When.CUT)
+
+
+func _hears_passing() -> bool:
+	return actor.events != null and states != null and states.listens(PropTrigger.When.PASSED)
 
 
 ## Whether a state it cannot be hit in listens for a status.
@@ -377,6 +394,24 @@ func _on_prop_state_changed(other_id: int, entered_state: StringName) -> void:
 func _on_cut(_by: int, cut: int, _direction: Vector2) -> void:
 	if cut == actor.id:
 		_moment(PropTrigger.When.CUT, &"", 0.0)
+
+
+func _on_floor_passed(_casters: PackedInt32Array, _tags: PackedInt64Array, elements: Array[StringName], at: PackedVector2Array) -> void:
+	var now: PropState = current()
+	if now == null or not now.listens(PropTrigger.When.PASSED):
+		return
+	for n in elements.size():
+		_element_at(elements[n], at[n], 0.0)
+
+
+func _on_floor_touched(_by: int, element: StringName, at: Vector2, radius: float, _tag: int) -> void:
+	_element_at(element, at, radius)
+
+
+func _element_at(element: StringName, at: Vector2, radius: float) -> void:
+	var now: PropState = current()
+	if now != null and now.listens(PropTrigger.When.PASSED):
+		_moment(PropTrigger.When.PASSED, element, maxf(actor.place().distance_to(at) - radius, 0.0))
 
 
 func _on_reacted(_by: int, reaction: StringName) -> void:

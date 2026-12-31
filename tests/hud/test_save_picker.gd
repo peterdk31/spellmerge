@@ -4,7 +4,7 @@ extends "res://tests/support/suite.gd"
 ## Back, Back (and B / Esc) brings the menu back; an empty slot says "New game" and choosing it makes
 ## the save, a used one says what it holds; a hold of X or Delete fills the card's bar and deletes the
 ## slot when full (the card cross-fades into "New game"), letting go early cancels and the bar eases
-## back; Host opens the same picker and then asks for the code; Join picks no slot. Unlocked save
+## back; Join picks no slot. Unlocked save
 ## (meta progression MP4b, answer 29) opens it too: an empty slot gets a fully unlocked save and the
 ## game starts on it; a used one asks first (Keep it, the default, and B / Esc keep it; Overwrite
 ## overwrites it); the slot's card says "Unlocked".
@@ -13,6 +13,8 @@ const MenuScene: PackedScene = preload("res://hud/menus/main_menu/main_menu.tscn
 const EventsScript := preload("res://core/events/events.gd")
 const PickerScript := preload("res://hud/menus/save_picker/save_picker.gd")
 const CardScript := preload("res://hud/menus/save_picker/save_slot_card.gd")
+const RegistryScript := preload("res://core/registry/registry.gd")
+const StartScreen := preload("res://tests/support/start_screen.gd")
 const SLOTS: String = "user://test_save_picker_slot_"
 const STEP: float = 0.05
 
@@ -30,7 +32,6 @@ func before_each() -> void:
 	_bus = own(EventsScript.new()) as EventsScript
 	_bus.save_slot_chosen.connect(func(slot: int) -> void: _sent.append([&"slot", slot]))
 	_bus.hub_requested.connect(func(player: int) -> void: _sent.append([&"hub", player]))
-	_bus.online_host_requested.connect(func(player: int) -> void: _sent.append([&"host", player]))
 	_menu = MenuScene.instantiate() as Control
 	_menu.set("events", _bus)
 	_menu.set("slots", _slots)
@@ -122,7 +123,7 @@ func test_play_opens_the_picker_with_the_focus_on_the_first_slot() -> void:
 	check(_picker().visible, "Play opens the picker")
 	check(not (_menu.get_node("Lines") as Control).visible, "in the menu's place")
 	check(_focused() == _card(0), "the focus on the first slot")
-	check(_card(0).text == "" and CardScript.words_of(_slots.summary(0)).begins_with("Slot 1\n1 run · best: The Crypt, 3 rooms · played "), "a used slot says what it holds")
+	check(_card(0).text == "" and CardScript.words_of(_slots.summary(0)).begins_with("Slot 1\n1 run · best: The Crypt, 3 rooms\nplayed "), "a used slot says what it holds")
 	check_equal(CardScript.words_of(_slots.summary(1)), "Slot 2\nNew game", "an empty one says New game")
 	_card(2).grab_focus()
 	_picker().pad().step_focus(Vector2i.DOWN, false)
@@ -149,13 +150,16 @@ func test_an_empty_slot_is_a_new_game_and_a_used_one_continues() -> void:
 	_card(1).pressed.emit()
 	check(_slots.is_used(1), "New game made the save")
 	check(_slots.open(1).is_new(), "a new save: the intro will play")
-	check_equal(_sent, [[&"slot", 1], [&"hub", 0]], "the slot is chosen, then everyone goes to the hub")
-	check(not _picker().visible, "and the picker closes")
+	check(not _picker().visible, "the picker closes")
+	check_equal(_sent, [[&"slot", 1]], "the slot is chosen, and nobody is in the hub yet")
+	check(StartScreen.start(_menu), "the start screen comes for a new game too")
+	check_equal(_sent, [[&"slot", 1], [&"hub", 0]], "then everyone goes to the hub")
 	_slots.open(1).set_flag(&"intro_seen")
 	_sent.clear()
 	_play()
 	_card(1).pressed.emit()
 	check(_slots.open(1).has_flag(&"intro_seen"), "a used slot continues (nothing is wiped)")
+	check(StartScreen.start(_menu), "the start screen every time")
 	check_equal(_sent, [[&"slot", 1], [&"hub", 0]], "and is chosen")
 
 
@@ -218,16 +222,7 @@ func test_an_empty_slot_has_nothing_to_delete() -> void:
 	check_equal(sounds, [UiSounds.DENY], "a refusal's sound")
 
 
-func test_the_host_picks_a_slot_and_a_joiner_none() -> void:
-	(_menu.get_node("%Host") as Button).pressed.emit()
-	check(_picker().visible, "Host opens the same picker")
-	check(_sent.is_empty(), "no code is asked for before a slot")
-	_card(2).pressed.emit()
-	check_equal(_sent, [[&"slot", 2], [&"host", 0]], "the host's slot is chosen, then the code asked for")
-	check(_slots.is_used(2), "the host's new game is made")
-	check((_menu.get_node("%Online") as Control).visible, "the online box opens")
-	(_menu.get_node("%Cancel") as Button).pressed.emit()
-	_sent.clear()
+func test_a_joiner_picks_no_slot() -> void:
 	(_menu.get_node("%Join") as Button).pressed.emit()
 	check_equal(_sent, [[&"slot", SaveSlots.NONE]], "Join picks no save: the joiner plays in the host's game")
 	check(not _picker().visible, "and shows no picker")
@@ -262,12 +257,14 @@ func test_unlocked_save_makes_an_empty_slot_fully_unlocked_and_starts_the_game()
 	var save: SaveFile = _slots.open(1)
 	check_equal([save.meta().runedust, save.meta().rank_of(&"full_purse")], [SaveMeta.UNLOCKED_RUNEDUST, 2], "a fully unlocked save of the registry")
 	check(save.has_flag(SaveSlots.INTRO_SEEN), "the intro seen")
+	check(StartScreen.start(_menu), "the start screen")
 	check_equal(_sent, [[&"slot", 1], [&"hub", 0]], "the slot is chosen, then the game starts")
 	check(CardScript.words_of(_slots.summary(1)).begins_with("Slot 2 · Unlocked\n"), "its card says so")
 	_sent.clear()
 	_play()
 	_card(1).pressed.emit()
 	check(_slots.open(1).has_flag(SaveSlots.UNLOCKED), "Play continues it as any save")
+	check(StartScreen.start(_menu), "the start screen")
 	check_equal(_sent, [[&"slot", 1], [&"hub", 0]], "chosen")
 
 
@@ -293,6 +290,7 @@ func test_a_used_slot_asks_before_it_is_overwritten() -> void:
 	(_picker().find_child("Overwrite", true, false) as Button).pressed.emit()
 	var save: SaveFile = _slots.open(0)
 	check_equal([save.runs(), save.meta().runedust], [0, SaveMeta.UNLOCKED_RUNEDUST], "Overwrite: a fully unlocked save in its place")
+	check(StartScreen.start(_menu), "the start screen")
 	check_equal(_sent, [[&"slot", 0], [&"hub", 0]], "and the game starts on it")
 
 
@@ -381,3 +379,105 @@ func test_the_question_is_stepped_left_and_right_and_wraps() -> void:
 	_picker().pad().step_focus(Vector2i.RIGHT, false)
 	check_equal(String(_focused().name), "Overwrite", "a fresh push right wraps to Overwrite")
 	check(not _picker().pad().step_focus(Vector2i.LEFT, true), "a held repeat left from the first stops")
+
+
+## A slot with a run in progress `file` in it, as the menu is told of it: `problem` why it cannot go on.
+func _save_with_run(slot: int, problem: String = "") -> void:
+	_slots.create(slot).record_run("The Crypt", 3, false)
+	var checkpoint := RunCheckpoint.new()
+	var start := RunStart.new()
+	start.run_id = &"crypt"
+	start.run_seed = 7
+	checkpoint.run = start.told_as()
+	checkpoint.keep(RunStart.RECORD, start)
+	check(_slots.run_of(slot).write(checkpoint.encode()), "a run in slot %d" % (slot + 1))
+	_bus.saved_run_asked.connect(func(_asked: RunCheckpoint, told: SavedRun) -> void:
+		told.problem = problem
+		told.place = "The Vaults"
+		told.rooms = 7
+		told.is_world = true
+		told.wizards[0] = KeptWizard.new()
+		told.wizards[2] = KeptWizard.new())
+
+
+func test_a_card_says_where_its_run_goes_on() -> void:
+	_save_with_run(0)
+	_play()
+	var words: String = CardScript.words_of(_card(0).summary, _card(0).saved)
+	check(words.begins_with("Slot 1 · Continue: The Vaults, room 7\nWorld run · 2 players · played "), words)
+	check(_card(1).saved == null, "the empty slot has none")
+	var prompts: Array[Dictionary] = _picker().prompts()
+	check(str(prompts).contains("Delete the save and its run"), "the hold says what goes: %s" % [prompts])
+
+
+func test_a_card_says_that_its_run_cannot_go_on() -> void:
+	_save_with_run(0, "no such run")
+	_play()
+	var words: String = CardScript.words_of(_card(0).summary, _card(0).saved)
+	check(words.begins_with("Slot 1 · Its run can't go on in this version\n1 run · ") and words.contains("\nplayed "), words)
+
+
+## The names people see of the runs and their places: the trials' (the developer menu's), or all others'.
+func _places(trials: bool) -> PackedStringArray:
+	var registry := own(RegistryScript.new()) as RegistryScript
+	registry.scan()
+	var out: PackedStringArray = []
+	for run: RunDefinition in registry.get_all(&"runs"):
+		if run.trial != trials:
+			continue
+		out.append(run.shown_name())
+		for level: MapRules in run.level_rules():
+			out.append(level.shown_name())
+	return out
+
+
+## The longest texts a card can have fit on their lines, at both text sizes. (A trial's longer name is cut short on
+## its line, and wraps no more than they do.)
+func test_the_longest_words_fit_their_card() -> void:
+	var trials: PackedStringArray = _places(true)
+	var places: PackedStringArray = _places(false)
+	check(places.has("The Wizard's Castle") and not trials.is_empty(), "the runs' places: %s" % [places])
+	var card := own(CardScript.new()) as CardScript
+	root.add_child(card)
+	for text_size: int in [TextSize.NORMAL, TextSize.LARGE]:
+		UiText.apply(text_size)
+		await process_frame
+		var room: Vector2 = card.custom_minimum_size - Vector2(CardScript.LEFT + CardScript.RIGHT, CardScript.ABOVE + CardScript.BAR_HEIGHT)
+		for place: String in places + trials:
+			for problem: String in ["none", "", "no such run"]:
+				var held := SaveSlotSummary.new()
+				held.slot = 2
+				held.used = true
+				held.unlocked = true
+				held.runs = 888
+				held.wins = 888
+				held.best_place = place
+				held.best_rooms = 88
+				held.playtime = 888.0 * 3600.0 + 58.0 * 60.0
+				held.played_at = 1787875200
+				var run: SavedRun = null
+				if problem != "none":
+					run = SavedRun.new()
+					run.problem = problem
+					run.place = place
+					run.rooms = 88
+					for seat in run.wizards.size():
+						run.wizards[seat] = KeptWizard.new()
+				var words: String = CardScript.words_of(held, run)
+				check(words.count("\n") < CardScript.LINES, "at most so many lines: %s" % words)
+				for line: String in words.split("\n"):
+					var wide: float = UiText.font().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.size_of(UiText.Role.SUB)).x
+					check(wide <= room.x or not places.has(place), "text size %d: %d wide of %d: %s" % [text_size, wide, room.x, line])
+				card.show_summary(held, run)
+				var label: Label = card._words
+				check(label.get_line_count() == words.count("\n") + 1 and label.get_minimum_size().y <= room.y, "text size %d: %s high of %s: %s" % [text_size, label.get_minimum_size().y, room.y, words])
+	UiText.apply(TextSize.DEFAULT)
+
+
+func test_overwriting_a_save_names_its_run() -> void:
+	_save_with_run(0)
+	_unlocked_save()
+	_card(0).pressed.emit()
+	check((_picker().find_child("Words", true, false) as Label).text.contains("a run in progress"), "said")
+	(_picker().find_child("Overwrite", true, false) as Button).pressed.emit()
+	check(not _slots.run_of(0).exists(), "and gone")

@@ -27,14 +27,14 @@ extends RefCounted
 ## from FIRST_ROOM) and a room's kind from the layout's `RoomKind.LAYOUT_META`, else the first kind its
 ## template hosts; and which rooms are cleared (`rooms_cleared`, Flow's state as told; the owner, 2026-11-20), for their done look;
 ## and (the owner, 2026-11-20, after #884) which are opened (`rooms_opened`, Flow's: a secret room's
-## symbol shows only then), which fountains are dry (`fountain_changed`, Rewards') and which rooms still hold a reward to take
+## icon shows only then), which fountains are dry (`fountain_changed`, Rewards') and which rooms still hold a reward to take
 ## (`rooms_rewards_left`, Rewards'), so a room is done (`is_done`) by its kind's rule
-## (`KindSymbol.done_by`).
+## (`KindIcon.done_by`).
 
 const EventsScript := preload("res://core/events/events.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const BiomeSoundScript := preload("res://gameplay/feel/biome_sound.gd")
-const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
+const KindIconScript := preload("res://gameplay/feel/kind_icon.gd")
 
 ## Where the rooms and kinds are in the registry.
 const ROOM_FOLDER: StringName = &"rooms"
@@ -152,15 +152,15 @@ func is_opened(room: int) -> bool:
 	return _has(_opened, room)
 
 
-## True when room `room` is done, by its kind's rule (`KindSymbol.done_by`): cleared, its fountain
+## True when room `room` is done, by its kind's rule (`KindIcon.done_by`): cleared, its fountain
 ## dry, or (a reward, treasure or secret room) entered with no reward left to take in it.
 func is_done(room: int) -> bool:
-	match KindSymbolScript.done_by(kind_of(room)):
-		KindSymbolScript.DONE_CLEARED:
+	match KindIconScript.done_by(kind_of(room)):
+		KindIconScript.DONE_CLEARED:
 			return _has(_cleared, room)
-		KindSymbolScript.DONE_DRY:
+		KindIconScript.DONE_DRY:
 			return _has(_dry, room)
-		KindSymbolScript.DONE_TAKEN:
+		KindIconScript.DONE_TAKEN:
 			return _has(_cleared, room) and not _has(_left, room)
 	return false
 
@@ -393,11 +393,11 @@ func end_at(place: int, end: int) -> Vector2:
 
 
 ## The secret room bridge `place` leads to (a room whose kind enters by a secret,
-## `KindSymbol.hidden_until_opened`), and the end of it that room is at; -1 for none.
+## `KindIcon.hidden_until_opened`), and the end of it that room is at; -1 for none.
 func secret_end(place: int) -> int:
 	for end in 2:
 		var room: int = end_room(place, end)
-		if room >= 0 and KindSymbolScript.hidden_until_opened(kind_of(room)):
+		if room >= 0 and KindIconScript.hidden_until_opened(kind_of(room)):
 			return end
 	return -1
 

@@ -90,7 +90,7 @@ func _row() -> ChamberMap:
 		[Vector2i(0, 1), Vector2i(1, 2), Vector2i(2, 3)] as Array[Vector2i])
 
 
-## CH1e: a bot joins in the first fight, comes in with the next move and plays the run to its end.
+## A bot joins in the first fight, comes in at once (the owner, 2026-12-30) and plays the run to its end.
 func test_a_bot_joining_midway_plays_the_run_to_its_end() -> void:
 	_party(1, _row())
 	_play_until(func() -> bool: return flow.life.has(1, RoomLife.STARTED))
@@ -98,7 +98,7 @@ func test_a_bot_joining_midway_plays_the_run_to_its_end() -> void:
 	check(late.join(1, BotScript.Mode.FIGHTER, input, flow), "a second bot joins")
 	bots.append(late)
 	tick.run(DT)
-	check(flow.joins.is_held(1), "it waits for the next move")
+	check(flow.get_wizard(1) != null and (flow.get_wizard(1) as Actor).room == 1, "it is in the fight")
 	_play_until(func() -> bool: return flow.chamber_doors.room == 2)
 	check(flow.get_wizard(1) != null and (flow.get_wizard(1) as Actor).room == 2, "it came with the party")
 	_play_until(func() -> bool: return not won.is_empty())

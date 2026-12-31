@@ -25,9 +25,17 @@ const PEDESTAL_STAFF_PURPOSE: StringName = &"isle_pedestal_staff"
 ## What the pedestals hold, in order.
 const PEDESTALS: Array[StringName] = [ItemKinds.RELIC, ItemKinds.STAFF]
 
+## A saved run keeps (`RunKeep`): all of it.
+const SAVED: Array[StringName] = [&"rooms", &"seats"]
+
 ## The rooms whose chests were given, and to which seats (a bit a seat), by the same index.
 var rooms: PackedInt32Array = PackedInt32Array()
 var seats: PackedInt32Array = PackedInt32Array()
+
+
+## What is wrong with the lists a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	return RunKeep.uneven(self, [[&"rooms", &"seats"]])
 
 
 func clear() -> void:
@@ -48,22 +56,23 @@ func mark(room: int, seat: int) -> bool:
 	return true
 
 
-## `offer` filled as seat `seat`'s chest of room `room`: `count` choices from `table` by `odds`.
-static func roll_chest(offer: RewardOffer, table: RewardTable, count: int, sim: Sim, seat: int, room: int, cards: RewardCards, odds: ChestOdds, registry: RegistryScript) -> void:
+## `offer` filled as seat `seat`'s chest of room `room`: `count` choices from `table` by `odds`,
+## its staffs the run's `place`th place's.
+static func roll_chest(offer: RewardOffer, table: RewardTable, count: int, sim: Sim, seat: int, room: int, cards: RewardCards, odds: ChestOdds, registry: RegistryScript, place: int) -> void:
 	RewardRoll.fill(offer, table, count, sim, seat, room, cards, CHEST_PURPOSE, CHEST_CARD_PURPOSE, [], odds)
-	StaffLines.roll_into(offer, 0, registry, sim, CHEST_STAFF_PURPOSE, seat, room * RewardRoll.MOST)
+	StaffLines.roll_into(offer, 0, registry, sim, CHEST_STAFF_PURPOSE, seat, room * RewardRoll.MOST, place)
 
 
 ## What room `room`'s pedestals hold, one choice each in PEDESTALS' order (fewer when `table` has no line
 ## of a kind).
-static func roll_pedestals(table: RewardTable, sim: Sim, room: int, cards: RewardCards, registry: RegistryScript) -> RewardOffer:
+static func roll_pedestals(table: RewardTable, sim: Sim, room: int, cards: RewardCards, registry: RegistryScript, place: int) -> RewardOffer:
 	var all := RewardOffer.new()
 	for at in PEDESTALS.size():
 		var one := RewardOffer.new()
 		RewardRoll.fill(one, table, 1, sim, room, at, cards, PEDESTAL_PURPOSE, PEDESTAL_CARD_PURPOSE, [], null, PEDESTALS[at])
 		if one.size() == 0 or one.kinds[0] != PEDESTALS[at]:
 			continue
-		StaffLines.roll_into(one, 0, registry, sim, PEDESTAL_STAFF_PURPOSE, room, at)
+		StaffLines.roll_into(one, 0, registry, sim, PEDESTAL_STAFF_PURPOSE, room, at, place)
 		all.add(one.kinds[0], one.ids[0], one.counts[0])
 		all.set_stack(all.size() - 1, one.stack_of(0))
 	return all

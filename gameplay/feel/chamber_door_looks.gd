@@ -2,7 +2,7 @@ extends Node2D
 ## A chamber run's doors in the world (docs/milestones/chamber-runs.md, CH1d and CH3). A door is a stone
 ## frame standing on the lip at its socket (`chamber_door_frame.gd`). Shut, its inside is dark. As its room is cleared the light of
 ## the kind of room behind it climbs from the threshold and falls out over the floor in front, the floor
-## a wizard votes on, whose edge it draws. The kind's symbol, the wizards' lamps and the count are on the
+## a wizard votes on, whose edge it draws. The kind's icon, the wizards' lamps and the count are on the
 ## door's sign (`chamber_door_signs.gd`, on every view), which hangs in the doorway; the floor's edge
 ## fills with the count too, for who stands on it.
 ##
@@ -25,7 +25,7 @@ const EventsScript := preload("res://core/events/events.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
-const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
+const KindIconScript := preload("res://gameplay/feel/kind_icon.gd")
 const FrameScript := preload("res://gameplay/feel/chamber_door_frame.gd")
 
 const ROOM_KIND_FOLDER: StringName = &"room_kinds"
@@ -51,7 +51,9 @@ class Door:
 	var area: Rect2 = Rect2()
 	var way: Vector2 = Vector2.ZERO
 	var shades: PackedColorArray = PackedColorArray()
-	var symbol: PackedByteArray = PackedByteArray()
+	## Its icon's place on the sheet, and whether its sign wears the fight mark.
+	var icon: Rect2 = Rect2()
+	var fight_first: bool = false
 	var lit: bool = false
 	var seats: int = 0
 	var light: float = 0.0
@@ -257,8 +259,9 @@ func _on_door_shown(number: int, area: Rect2, way: Vector2, kind: StringName, li
 		door.area = area
 		door.way = way
 		var shown: RoomKind = registry.get_resource(ROOM_KIND_FOLDER, kind) as RoomKind if registry != null else null
-		door.shades = KindSymbolScript.shades_of(shown)
-		door.symbol = shown.symbol_pixels() if shown != null else PackedByteArray()
+		door.shades = KindIconScript.shades_of(shown)
+		door.icon = KindIconScript.region_of(shown)
+		door.fight_first = KindIconScript.wears_mark(shown)
 		_doors.append(door)
 	_sound_of(door, lit, seats)
 	door.lit = lit

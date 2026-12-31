@@ -8,8 +8,7 @@ extends PanelContainer
 ##
 ## - **Health** as a big number (the thin face's title role) with its red line beside it, and under
 ##   the line the thin Gold stagger line (`set_stagger`, a `MeterLine`, so it eases). A word takes the
-##   number's place when the player is down ("DOWN"), has their overlay open ("MENU") or waits to join
-##   ("WAIT"), so the state is never told by colour alone. The number and the word share one fixed cell
+##   number's place when the player is down ("DOWN"), has their overlay open ("MENU"), so the state is never told by colour alone. The number and the word share one fixed cell
 ##   (as wide as the widest of them at the text size now), so neither reflows the line.
 ## - Under the stagger line the purse row, small: the shown body's keys (`set_keys`, `key_count.gd`),
 ##   its reward rerolls (`set_rerolls`), its wards (`set_wards`, `ward_icons.gd`) and the seat's coins
@@ -28,7 +27,7 @@ extends PanelContainer
 ## follows the Text size setting (Normal, Large) and grows cleanly with it.
 ##
 ## It only shows what it is told: `set_stats`, `set_menu_open`, `set_online` (a small "ONLINE" over the
-## health of a seat played on another machine), `set_join_held`, `set_purse`, `set_keys`,
+## health of a seat played on another machine), `set_purse`, `set_keys`,
 ## `set_rerolls`, `set_wards`, `set_quick`, `set_staff_plan`, `set_staff_mana`, `set_staff_timing` and
 ## the dev switch `set_reload_style` are called by `hud/panels/panels.gd`, which hears the events and
 ## reads the staffs' timing from Spells' view. The panel takes no input and listens to nothing itself,
@@ -78,12 +77,6 @@ const ONLINE_TEXT: String = "ONLINE"
 ## The purse line's words (`set_purse`): the coins, and the rewards waiting (A opens the oldest).
 const COINS_TEXT: String = "%d coins"
 const UNSPENT_TEXT: String = "%d to pick"
-## A seat that joined while the run could not be joined (`set_join_held`; the owner, 2026-11-19):
-## the word in the health number's place, and the line under it that says why.
-const WAIT_TEXT: String = "WAIT"
-const JOIN_HELD_TEXT: String = "Joins after this run:\nthe party left the start room"
-## The same line in a chamber run, where it comes in with the party's next move (CH1e).
-const JOIN_NEXT_ROOM_TEXT: String = "Joins in the next room"
 
 ## The player index 0-3. Set before adding the node to the tree.
 @export var index: int = 0
@@ -96,9 +89,6 @@ var _corner_fade: int = CORNER_FADE_FRAMES
 var _health: float = -1.0
 var _downed: bool = false
 var _menu_open: bool = false
-var _join_held: bool = false
-## The line that says why a seat waits to join (`set_join_held`), made in `_ready`.
-var _held_note: Label = null
 var _rows: Array[StaffRowScript] = []
 ## The purse line (`set_purse`), made in `_ready` under the health line, and what it shows.
 var _purse: Label = null
@@ -203,13 +193,6 @@ func _ready() -> void:
 	_quick.name = "QuickCross"
 	_quick.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_lower.add_child(_quick)
-	_held_note = Label.new()
-	_held_note.name = "JoinHeld"
-	_held_note.visible = false
-	_held_note.text = JOIN_HELD_TEXT
-	_held_note.theme_type_variation = UiText.variation_of(UiText.Role.BODY)
-	rows_box.add_child(_held_note)
-	rows_box.move_child(_held_note, _lower.get_index())
 	_live = Control.new()
 	_live.name = "Live"
 	_live.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -278,7 +261,7 @@ func _fit_word() -> void:
 	var number: int = UiText.size_of(UiText.Role.TITLE)
 	var word: int = UiText.size_of(UiText.Role.SUB)
 	var wide: float = font.get_string_size(WIDEST_NUMBER, HORIZONTAL_ALIGNMENT_LEFT, -1, number).x
-	for text: String in [DOWN_TEXT, MENU_TEXT, WAIT_TEXT]:
+	for text: String in [DOWN_TEXT, MENU_TEXT]:
 		wide = maxf(wide, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, word).x)
 	_word.custom_minimum_size = Vector2(ceilf(wide), ceilf(font.get_height(number)))
 	_fit_header()
@@ -375,22 +358,6 @@ func set_online(on: bool) -> void:
 	if _seat_row.visible != on:
 		_seat.text = ONLINE_TEXT
 		_seat_row.visible = on
-
-
-## The seat joined while the run could not be joined (`held`), or no more: "WAIT" in the health
-## number's place and the line that says why (the owner, 2026-11-19), or, with `next_room`, that it
-## comes in with the party's next move.
-func set_join_held(held: bool, next_room: bool = false) -> void:
-	_join_held = held
-	if held:
-		_held_note.text = JOIN_NEXT_ROOM_TEXT if next_room else JOIN_HELD_TEXT
-	_held_note.visible = held
-	_refresh_status()
-
-
-## True while the panel says its seat waits to join (for tests).
-func is_join_held() -> bool:
-	return _join_held
 
 
 ## Show the seat's coins and how many rewards wait to be picked (the unspent icon, DESIGN rule 4):
@@ -624,9 +591,7 @@ func _refresh_rows() -> void:
 
 
 func _refresh_status() -> void:
-	if _join_held:
-		_status.text = WAIT_TEXT
-	elif _downed:
+	if _downed:
 		_status.text = DOWN_TEXT
 	elif _menu_open:
 		_status.text = MENU_TEXT

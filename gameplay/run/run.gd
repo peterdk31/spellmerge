@@ -70,7 +70,7 @@ const RUN_FOLDER: StringName = &"runs"
 const CHAMBER_LOOT: float = 0.0
 
 ## Not state: services (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"save", &"slots", &"actors", &"_ahead", &"_foreseen_run", &"_foreseen_players"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"save", &"slots", &"actors", &"_ahead", &"_foreseen_run", &"_foreseen_players", &"_refill"]
 
 ## The services, and this machine's save: the save slot chosen last (`save_slot_chosen`, opened from
 ## `slots`; null: none). Only `unlocks_now` and `meta_now` read the save, for a run's start; Run writes nothing to
@@ -83,11 +83,20 @@ var save: SaveFile = null
 var slots: SaveSlots = null
 ## The actor table, which says whose seat an actor is (the tally's).
 var actors: ActorsScript = null
+## A saved run keeps (`RunKeep`, the record `RECORD`): what it counted, the world's unlock and the folk's
+## cage. The map is a record of its own (`MAP_RECORD`), read into the kind of map the run has.
+const RECORD: StringName = &"run"
+const MAP_RECORD: StringName = &"map"
+const SAVED: Array[StringName] = [&"tally", &"unlock_flag", &"unlock_bosses", &"cage_room", &"cage_folk", &"filled_for"]
+const ANEW: Array[StringName] = [&"map"]
+
 ## The next run's world, made while the party is in the hub, and the run and players it was last told
 ## (`run_foreseen`; empty: none since a run began).
 var _ahead: WorldAhead = WorldAhead.new()
 var _foreseen_run: StringName = &""
 var _foreseen_players: int = 0
+## What fills a room of this run again (null: none was yet).
+var _refill: RoomRefill = null
 
 ## The run's biome map (null out of a run).
 var map: BiomeMap = null
@@ -103,6 +112,8 @@ var unlock_bosses: PackedInt32Array = PackedInt32Array()
 ## until a seat's spell breaks it (empty once freed, or none).
 var cage_room: int = FolkCages.NONE
 var cage_folk: StringName = &""
+## By room, how many players it is filled for.
+var filled_for: PackedInt32Array = PackedInt32Array()
 
 
 func _ready() -> void:
@@ -141,6 +152,11 @@ func _ready() -> void:
 	events.room_cleared.connect(_on_room_cleared)
 	events.player_downed.connect(_on_player_downed)
 	events.hit_landed.connect(_on_hit_landed)
+	events.run_checkpoint_asked.connect(_on_run_checkpoint_asked)
+	events.run_checkpoint_given.connect(_on_run_checkpoint_given)
+	events.run_checkpoint_tried.connect(_on_run_checkpoint_tried)
+	events.run_refill_requested.connect(_on_run_refill_requested)
+	events.rooms_cleared.connect(_on_rooms_cleared)
 
 
 func _exit_tree() -> void:
@@ -234,11 +250,19 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	var chambers: bool = played.is_chambers()
 	# A chamber run's map is one map of rooms and doors; any other run's is its world, played whole as one
 	# map (`_made_world`).
-	var ahead: WorldMap = _ahead.take(run_id, sim, players) if not chambers else null
+	var resumed: BiomeMap = _resumed_map(sim.resumes, chambers, played, shapes)
+	var ahead: WorldMap = _ahead.take(run_id, sim, players) if not chambers and sim.resumes == null else null
 	# Another's, or none: what was made for a run that never came is wanted no more.
 	_ahead.give_up()
-	var world: WorldMap = _made_world(played, content, shapes, sim, players, ahead) if not chambers else null
-	var made: BiomeMap = ChamberGenerator.generate(played, content, shapes, sim, players) if chambers else world.combined()
+	if sim.resumes != null and resumed == null:
+		# Its map is no map of this build's: the run goes on in a new one of its seed.
+		sim.resumes.moved = true
+	var world: WorldMap = null
+	if not chambers:
+		world = _made_world(played, content, shapes, sim, players, ahead) if resumed == null else WorldMap.apart(resumed)
+	var made: BiomeMap = resumed
+	if made == null:
+		made = ChamberGenerator.generate(played, content, shapes, sim, players) if chambers else world.combined()
 	if made == null or not made.is_made():
 		push_warning("Run: no map for the run '%s': %s" % [run_id, "; ".join(world.not_made if world != null else made.not_made)])
 		return
@@ -249,6 +273,8 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 		# Its last place and how the run ends there (the wizard's castle CS8b): Flow's joins keep its door.
 		made.last_place = played.last_place()
 		made.last_ending = played.world.last_ending if made.last_place >= 0 else &""
+	if played.scaling != null:
+		made.place_harm = played.scaling.harm_table()
 	if played.ending == WorldRules.ENDING_OWN:
 		made.last_ending = played.ending
 	made.bosses_fall = played.bosses_fall
@@ -258,6 +284,12 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	map = made
 	_watch_unlock(played, content, sim.unlocks)
 	tally.begin(sim.run_seed, run_id, made.style, sim.tick)
+	filled_for.resize(made.rooms())
+	filled_for.fill(players)
+	var caged: bool = sim.resumes == null
+	if sim.resumes != null:
+		# Now for the cage, and again once the world stands (`run_checkpoint_given`): its first room counted.
+		caged = _takes_back(sim.resumes) and sim.resumes.moved
 	# The run's own changes of the run stats (connected biomes CB10, `RunStats`), before its rooms:
 	# the save flags', then the meta's rule changes' (MP3b).
 	events.run_stats_ruled.emit(definition.stat_changes_by(sim.unlocks) + ruled.stat_changes())
@@ -265,12 +297,118 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 		_fill_chambers(made, played, content, sim)
 	else:
 		_fill_rooms(world, played, content, sim)
-	TreeLater.add_slice(_tell_map.bind(made, played, sim))
+	TreeLater.add_slice(_tell_map.bind(made, played, sim, caged))
 
 
-## Every room told: the folk's cage, then the map.
-func _tell_map(made: BiomeMap, played: RunDefinition, sim: Sim) -> void:
-	_cage_folk(made, played, sim)
+## The map of the saved run `checkpoint` goes on from, as the party had it; null with none, or (a warning)
+## when this build's rooms do not fit it.
+func _resumed_map(checkpoint: RunCheckpoint, chambers: bool, played: RunDefinition, shapes: Dictionary) -> BiomeMap:
+	if checkpoint == null:
+		return null
+	var made: BiomeMap = ChamberMap.new() if chambers else BiomeMap.new()
+	if checkpoint.moved:
+		return null
+	var problem: String = checkpoint.give_back(MAP_RECORD, made)
+	var problems := PackedStringArray([problem] if problem != "" else [])
+	if problem == "":
+		problems = made.problems(shapes, false)
+	if problems.is_empty():
+		if made.room_scales.size() != made.rooms() or not (_has_levels(made, played) if chambers else _has_biomes(made, played)):
+			problems.append("rooms not filled, or a level or a biome the run has no rules for")
+	if problems.is_empty():
+		return made
+	push_warning("Run: the saved run's map cannot be played: %s" % "; ".join(problems))
+	return null
+
+
+static func _has_levels(made: BiomeMap, played: RunDefinition) -> bool:
+	return made.biome_count() <= played.level_rules().size()
+
+
+## Whether `played` has the rules of every biome and pocket of the world `made`.
+static func _has_biomes(made: BiomeMap, played: RunDefinition) -> bool:
+	var world: WorldMap = WorldMap.apart(made)
+	if world == null or world.biomes() > played.biomes.size():
+		return false
+	for host: int in world.pocket_hosts:
+		if played.biomes[host].pocket_rules == null:
+			return false
+	return true
+
+
+## A new room is entered: what the run is, for a save.
+func _on_run_checkpoint_asked(checkpoint: RunCheckpoint) -> void:
+	if map != null:
+		checkpoint.take(MAP_RECORD, map)
+		checkpoint.take(RECORD, self)
+
+
+## Whether a saved run's records can be read, before it is started.
+func _on_run_checkpoint_tried(checkpoint: RunCheckpoint) -> void:
+	var start: RunStart = RunStart.in_checkpoint(checkpoint)
+	var definition: RunDefinition = registry.get_resource(RUN_FOLDER, start.run_id) as RunDefinition if registry != null and start != null else null
+	checkpoint.try_on(MAP_RECORD, ChamberMap.new() if definition != null and definition.is_chambers() else BiomeMap.new())
+	checkpoint.try_on(RECORD, self)
+
+
+## A saved run goes on: what it had counted, its unlock and its cage.
+func _on_run_checkpoint_given(checkpoint: RunCheckpoint) -> void:
+	_takes_back(checkpoint)
+
+
+## What the saved run `checkpoint` had counted, its unlock and its cage; in a new map (`RunCheckpoint.moved`)
+## what it had counted alone, the rest being that map's. True while the folk of its cage were still in it.
+func _takes_back(checkpoint: RunCheckpoint) -> bool:
+	var of_map: Array = [unlock_flag, unlock_bosses, cage_room, cage_folk, filled_for]
+	if not checkpoint.has(RECORD) or checkpoint.give_back(RECORD, self) != "":
+		return false
+	tally.go_on(RunStart.in_checkpoint(checkpoint), Sim.found(self))
+	var caged: bool = cage_folk != &""
+	if checkpoint.moved or filled_for.size() != (of_map[4] as PackedInt32Array).size():
+		filled_for = of_map[4]
+	if checkpoint.moved:
+		unlock_flag = of_map[0]
+		unlock_bosses = of_map[1]
+		cage_room = of_map[2]
+		cage_folk = of_map[3]
+	return caged
+
+
+## Flow says again which rooms are cleared (a saved run in a new map: the places behind it): their bosses are
+## down for the world's unlock too.
+func _on_rooms_cleared(cleared: PackedByteArray, again: bool) -> void:
+	for at in range(unlock_bosses.size() - 1, -1, -1):
+		if again and unlock_bosses.size() > 1 and unlock_bosses[at] < cleared.size() and cleared[unlock_bosses[at]] != 0:
+			unlock_bosses.remove_at(at)
+
+
+## The party is about to enter `room`, `players` playing: it is filled again when it was filled for another
+## number, or holds a foe this build has no more of, and told (`run_room_filled`).
+func _on_run_refill_requested(room: int, players: int) -> void:
+	if map == null or registry == null or players < 1 or room < 0 or room >= filled_for.size() or (players == filled_for[room] and not RoomRefill.is_gone(map, room, registry)):
+		return
+	filled_for[room] = players
+	var definition: RunDefinition = registry.get_resource(RUN_FOLDER, tally.run_id) as RunDefinition
+	var sim: Sim = Sim.found(self)
+	if definition == null or sim == null:
+		return
+	if _refill == null or not _refill.is_of(map, sim):
+		var content: RunContent = _content_of(sim)
+		_refill = RoomRefill.new(map, _played_of(definition, content, sim), content, sim, _elite_rolls(content, sim))
+	_refill.begin(room, players)
+	if map is ChamberMap:
+		_fill_chambers(map as ChamberMap, _refill.definition, _refill.content, sim, _refill)
+	elif _refill.world != null:
+		_fill_rooms(_refill.world, _refill.definition, _refill.content, sim, _refill)
+
+
+## Every room told: the folk's cage (`caged`: in one now; a saved run's: where it was, while they are in
+## it), then the map.
+func _tell_map(made: BiomeMap, played: RunDefinition, sim: Sim, caged: bool) -> void:
+	if caged:
+		_cage_folk(made, played, sim)
+	elif cage_folk != &"":
+		events.run_prop_placed.emit(cage_room, FolkBase.CAGE_PROP)
 	# A copy: what hears it never holds the run's own map.
 	events.run_biome_chosen.emit(made.copy())
 
@@ -365,22 +503,35 @@ func _cage_folk(made: BiomeMap, played: RunDefinition, sim: Sim) -> void:
 	events.run_prop_placed.emit(room, FolkBase.CAGE_PROP)
 
 
+## What rolls the elites' staffs of a run of `content`.
+func _elite_rolls(content: RunContent, sim: Sim) -> EliteRolls:
+	return EliteRolls.new(elite_rules(registry), elite_builder(registry, content.cards), content.enemies, sim, sim.pool_of(registry))
+
+
 ## Each room of `world` told to Flow (`run_room_filled`), biome by biome, by its world-wide number:
 ## its enemies, scale, pace and elites as its own biome's rules (`played.biomes`, by the biome's
 ## number) and map made them, each elite's staffs rolled keyed by its world-wide room and its depth in
 ## its own biome, so a world's start biome rolls as a run of one biome always did and one biome's
 ## rooms never share a key with another's (open-world OW11b, "Pieces are numbered across the world").
 ## Then each pocket world's rooms (open-world OW13), after every biome's, as its host biome's pocket
-## rules made them, every one at the host's `MapRules.pocket_loot`.
-func _fill_rooms(world: WorldMap, played: RunDefinition, content: RunContent, sim: Sim) -> void:
-	var rolls := EliteRolls.new(elite_rules(registry), elite_builder(registry, content.cards), content.enemies, sim, sim.pool_of(registry))
+## rules made them, every one at the host's `MapRules.pocket_loot`. With `refill`, only its room, at once.
+func _fill_rooms(world: WorldMap, played: RunDefinition, content: RunContent, sim: Sim, refill: RoomRefill = null) -> void:
+	var rolls: EliteRolls = refill.rolls if refill != null else _elite_rolls(content, sim)
 	var firsts: PackedInt32Array = world.first_rooms()
+	var places: PackedInt32Array = world.places_ahead(played.last_place())
+	for host: int in world.pocket_hosts:
+		places.append(places[host])
 	for biome in world.biomes() + world.pockets():
-		TreeLater.add_slice(_fill_biome.bind(biome, firsts[biome], world, played, content, rolls))
+		if refill != null:
+			if biome == map.biome_of(refill.room):
+				_fill_biome(biome, firsts[biome], world, played, content, rolls, places[biome], refill)
+		else:
+			TreeLater.add_slice(_fill_biome.bind(biome, firsts[biome], world, played, content, rolls, places[biome]))
 
 
-## The rooms of biome (or, past them, pocket) `biome` of `world`, its first the run's room `first`.
-func _fill_biome(biome: int, first: int, world: WorldMap, played: RunDefinition, content: RunContent, rolls: EliteRolls) -> void:
+## The rooms of biome (or, past them, pocket) `biome` of `world`, its first the run's room `first`, counted as the
+## run's `place`th place.
+func _fill_biome(biome: int, first: int, world: WorldMap, played: RunDefinition, content: RunContent, rolls: EliteRolls, place: int, refill: RoomRefill = null) -> void:
 	var pocket: int = biome - world.biomes()
 	var own: BiomeMap = world.biome_maps[biome] if pocket < 0 else world.pocket_maps[pocket]
 	var rules: MapRules = played.biomes[biome] if pocket < 0 else played.biomes[world.pocket_hosts[pocket]].pocket_rules
@@ -389,28 +540,37 @@ func _fill_biome(biome: int, first: int, world: WorldMap, played: RunDefinition,
 		# A pocket's loot is richer (open-world OW13: its fights' cards and its chest a tier up).
 		loot_scales.fill(played.biomes[world.pocket_hosts[pocket]].pocket_loot)
 	for local in own.rooms():
-		_tell_room(first + local, own, local, own.depths[local] if local < own.depths.size() else 0, rules, loot_scales[local], rolls)
+		if refill != null:
+			if first + local != refill.room:
+				continue
+			refill.roll(own, local, rules)
+		_tell_room(first + local, own, local, own.depths[local] if local < own.depths.size() else 0, rules, loot_scales[local], rolls, place)
 
 
 ## Each room of a chamber run's map `made` told to Flow (`run_room_filled`), as its level's rules
 ## (`played.level_rules`, by the room's level) and the map made it, at CHAMBER_LOOT; its elites' staffs by
-## its row in its level, as a biome's are by its depth in it.
-func _fill_chambers(made: ChamberMap, played: RunDefinition, content: RunContent, sim: Sim) -> void:
-	var rolls := EliteRolls.new(elite_rules(registry), elite_builder(registry, content.cards), content.enemies, sim, sim.pool_of(registry))
+## its row in its level, as a biome's are by its depth in it. With `refill`, only its room.
+func _fill_chambers(made: ChamberMap, played: RunDefinition, content: RunContent, sim: Sim, refill: RoomRefill = null) -> void:
+	var rolls: EliteRolls = refill.rolls if refill != null else _elite_rolls(content, sim)
 	var levels: Array[MapRules] = played.level_rules()
 	for room in made.rooms():
-		_tell_room(room, made, room, made.row_of(room), levels[made.biome_of(room)], CHAMBER_LOOT, rolls)
+		if refill != null:
+			if room != refill.room:
+				continue
+			var level: int = made.biome_of(room)
+			refill.roll(made, room, levels[level], played.chambers[level].row_scale(made.row_of(room), refill.players))
+		_tell_room(room, made, room, made.row_of(room), levels[made.biome_of(room)], CHAMBER_LOOT, rolls, made.biome_of(room) + 1)
 
 
 ## Room `room` of the run told to Flow (`run_room_filled`): room `local` of `own`, the map it was filled
 ## in, by its `rules`, its foes' drops `loot_scale` as rich, its elites' staffs rolled by `rolls` as
-## `depth` deep.
-func _tell_room(room: int, own: BiomeMap, local: int, depth: int, rules: MapRules, loot_scale: float, rolls: EliteRolls) -> void:
+## `depth` deep in the run's `place`th place.
+func _tell_room(room: int, own: BiomeMap, local: int, depth: int, rules: MapRules, loot_scale: float, rolls: EliteRolls, place: int) -> void:
 	var enemies: Array[StringName] = own.enemies_of(local)
 	var scale: float = own.room_scales[local]
 	var pace: Array = RoomFill.pace(rules.spawning, RunScaling.scaled_budget(rules.room_budget, scale)) if not enemies.is_empty() else [0, 0, 0.0]
 	var elites: Array[StringName] = own.elites_of(local)
-	events.run_room_filled.emit(room, enemies, scale, pace[0], pace[1], pace[2], elites, rolls.staffs_of(enemies, elites, room, depth), loot_scale)
+	events.run_room_filled.emit(room, enemies, scale, pace[0], pace[1], pace[2], elites, rolls.staffs_of(enemies, elites, room, depth, place), loot_scale)
 
 
 # --- The world's unlock (OW12, decision 18) --------------------------------------------------

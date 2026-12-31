@@ -1,27 +1,27 @@
 extends Node2D
 ## What a bridge's mouth tells of what lies behind it (connected biomes CB9, "What the players see":
-## "A bridge mouth tells what lies behind it (a kind symbol)"): the symbol of the kind of the room the
-## mouth leads into (`RoomKind.symbol`, drawn by `kind_symbol.gd`), on the bridge just outside the
-## mouth, centred along it; on a short bridge beside it (`corner_beside`). A kind with no symbol tells nothing. View only: it reads Feel's mouths
+## "A bridge mouth tells what lies behind it (a kind symbol)"): the icon of the kind of the room the
+## mouth leads into (`RoomKind.icon`, drawn by `kind_icon.gd`: the same as on a chamber run's doors; the
+## owner, 2026-12-29: "Yes, the same icons"), on the bridge just outside the mouth, centred along it; on a
+## short bridge beside it (`corner_beside`). A kind with no icon tells nothing. View only: it reads Feel's mouths
 ## (`mouth_looks.gd`: each mouth's area and room), the rooms' kinds (Feel's room hearing) and where
 ## this machine's wizards stand; nothing in the game reads it.
 ##
 ## **Big and lit** (the owner, 2026-11-19: "room types must be much easier to see"): the sign is
-## drawn SCALE screen pixels a symbol pixel (a 7 px symbol is 21 px), whole pixels
-## with a dark edge as wide, and lit: a light spot of the kind's light stands on it (`LightSpot`, a
+## the icon as large as it is drawn (`KindIcon.SIDE`), the mark of a fight on its corner as on a door's sign
+## (`KindIcon.wears_mark`), and lit: a light spot of the kind's light stands on it (`LightSpot`, a
 ## marker a sign that tells; the spell light draws it while "Dynamic lighting" is on), so it reads in
-## a dark crypt from the far side of a room. It rises in by rows, a row a frame at FPS, while one of
+## a dark crypt from the far side of a room. It rises in by rows (`KindIcon.ROWS`), a row a frame at FPS, while one of
 ## this machine's wizards (`Frames.seats_here`, a seat's own body) is within SHOW_REACH of the mouth or
 ## on its bridge, but not from inside the room it leads into, and sinks out the same way once none is
 ## (the owner, 2026-11-19); its light dims and brightens with its rows.
 ##
 ## **Done** (the owner, 2026-11-20, #883 and #888): once the room a mouth leads into is done (Feel's
 ## room hearing, `is_done`: a fight's cleared, `rooms_cleared`; a fountain drawn dry; a reward,
-## treasure or secret room's rewards taken: `KindSymbol.done_by`; never a shop), its sign steps to
-## the calm done look (`kind_symbol.gd`: the symbol dimmed to its shadow, a check drawn across it along its
-## stroke), a stage a frame at FPS through `KindSymbol.DONE_STAGES`, and its light dims with it
+## treasure or secret room's rewards taken: `KindIcon.done_by`; never a shop), its sign steps to
+## the calm done look (`kind_icon.gd`: the icon dimmed, a tick drawn over it along its stroke), a stage a frame at FPS through `KindIcon.DONE_STAGES`, and its light dims with it
 ## (to DONE_LIGHT of its own); on every mouth into that room. A secret room's sign stays down until
-## the room is found, its rock broken (`KindSymbol.hidden_until_opened`, the room hearing's
+## the room is found, its rock broken (`KindIcon.hidden_until_opened`, the room hearing's
 ## `is_opened`), and then rises as any sign does.
 ##
 ## **Smooth** (docs/STYLE.md): a biome laid (a new one, a restore's) and the rooms done told again
@@ -40,18 +40,18 @@ extends Node2D
 const ActorsScript := preload("res://core/actors/actors.gd")
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const MouthLooksScript := preload("res://gameplay/feel/mouth_looks.gd")
-const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
+const KindIconScript := preload("res://gameplay/feel/kind_icon.gd")
 const NearPlacesScript := preload("res://gameplay/feel/near_places.gd")
 
 ## Over the mouths' looks (Feel adds it after them), under the bodies.
 const Z: int = 0
 ## Frames a second it rises and sinks at, a row a frame.
 const FPS: float = 12.0
-## Screen pixels a symbol pixel.
-const SCALE: int = 3
+## A sign's side, in world pixels.
+const SIDE: int = int(KindIconScript.SIDE)
 ## How near a mouth one of this machine's wizards must stand for its sign to rise in (pixels).
 const SHOW_REACH: float = 320.0
-## The gap between a mouth's edge and its symbol (pixels).
+## The gap between a mouth's edge and its sign (pixels).
 const GAP: int = 4
 ## A bridge shorter than this along its way puts its signs beside it, not on it (`corner_beside`).
 const SHORT_BRIDGE: float = 128.0
@@ -67,9 +67,10 @@ var mouths: MouthLooksScript = null
 ## The places near the views (Feel's, gathered a frame; null: every sign read every frame).
 var near_places: NearPlacesScript = null
 
-## By mouth: its symbol's pixels (empty: tells nothing), shades, box corner (world pixels), the
+## By mouth: its icon on the sheet (no area: tells nothing), whether it wears the mark of a fight, its light's shades, box corner (world pixels), the
 ## mouth's middle, and the rows shown now.
-var _pixels: Array[PackedByteArray] = []
+var _icons: Array[Rect2] = []
+var _marked: PackedByteArray = PackedByteArray()
 var _shades: Array[PackedColorArray] = []
 var _at: PackedVector2Array = PackedVector2Array()
 var _middle: PackedVector2Array = PackedVector2Array()
@@ -79,7 +80,7 @@ var _rows: PackedInt32Array = PackedInt32Array()
 ## By mouth: whether its room's kind shows the done look once done (1), and the done look's stage drawn.
 var _tells_done: PackedByteArray = PackedByteArray()
 ## By mouth: the secret room its sign waits for (-1: none): its own room's when that is a secret room
-## (`KindSymbol.hidden_until_opened`), else, on a secret room's bridge (hidden until found, the owner,
+## (`KindIcon.hidden_until_opened`), else, on a secret room's bridge (hidden until found, the owner,
 ## 2026-11-20), the secret room at the bridge's other end, so neither the sign nor its light shows
 ## over a doorway nobody can see.
 var _waits_on: PackedInt32Array = PackedInt32Array()
@@ -115,6 +116,10 @@ var _seen_told: int = -1
 var _seen_near: int = -1
 var _see_due: bool = true
 var _sees_left: int = 0
+## By mouth: the rooms told (`RoomHearing.told`) as what its sign wants was last worked out (UNREAD: never in this world). It
+## changes only with those and with whether a wizard is near, so a sign seen again with both the same wants what it did.
+var _wanted_for: PackedInt32Array = PackedInt32Array()
+const UNREAD: int = -2
 var asks_every_frame: bool = false
 ## The mouths read last: how many and the world they were found in (`RoomHearing.world`).
 var _read_mouths: int = -1
@@ -133,7 +138,7 @@ func _ready() -> void:
 	z_index = Z
 
 
-## How many mouths it knows, mouth `mouth`'s rows shown (0 ... SYMBOL_SIDE; -1: none) and its box's
+## How many mouths it knows, mouth `mouth`'s rows shown (0 ... `KindIcon.ROWS`; -1: none) and its box's
 ## corner (for tests).
 func count() -> int:
 	return _rows.size()
@@ -143,7 +148,7 @@ func rows_of(mouth: int) -> int:
 	return _rows[mouth] if mouth >= 0 and mouth < _rows.size() else -1
 
 
-## Mouth `mouth`'s done look's stage (0 none ... `KindSymbol.DONE_STAGES`; for tests).
+## Mouth `mouth`'s done look's stage (0 none ... `KindIcon.DONE_STAGES`; for tests).
 func done_of(mouth: int) -> int:
 	return _done[mouth] if mouth >= 0 and mouth < _done.size() else 0
 
@@ -152,14 +157,14 @@ func corner_of(mouth: int) -> Vector2:
 	return _at[mouth] if mouth >= 0 and mouth < _at.size() else Vector2.INF
 
 
-## True when mouth `mouth` has a symbol to tell.
+## True when mouth `mouth` has an icon to tell.
 func tells(mouth: int) -> bool:
-	return mouth >= 0 and mouth < _pixels.size() and not _pixels[mouth].is_empty()
+	return mouth >= 0 and mouth < _icons.size() and _icons[mouth].has_area()
 
 
 ## Once a frame, `delta` real seconds on: the mouths read again for a new biome (from `grid`), each
 ## mouth told whether one of this machine's wizards (`seats_here` of `table`) is near, and each
-## symbol stepped a row toward it at FPS.
+## sign stepped a row toward it at FPS.
 func step(delta: float, table: ActorsScript, seats_here: int, grid: RoomGrid) -> void:
 	var found: int = mouths.mouths() if mouths != null else 0
 	var world_now: int = pieces.world() if pieces != null else 0
@@ -185,7 +190,7 @@ func step(delta: float, table: ActorsScript, seats_here: int, grid: RoomGrid) ->
 		advance()
 
 
-## True while a symbol still rises or sinks (toward what it wanted when last read): of the signs
+## True while a sign still rises or sinks (toward what it wanted when last read): of the signs
 ## listed as moving; those come to rest are taken off the list.
 func is_moving() -> bool:
 	var kept: int = 0
@@ -228,9 +233,9 @@ func advance() -> void:
 
 
 func _wanted(mouth: int) -> int:
-	if _near[mouth] == 0 or _pixels[mouth].is_empty() or not _shown(mouth):
+	if _near[mouth] == 0 or not _icons[mouth].has_area() or not _shown(mouth):
 		return 0
-	return RoomKind.SYMBOL_SIDE
+	return KindIconScript.ROWS
 
 
 ## False while mouth `mouth`'s sign waits for a secret room not yet opened (`_waits_on`), and while
@@ -244,7 +249,7 @@ func _shown(mouth: int) -> bool:
 func _done_wanted(mouth: int) -> int:
 	if _tells_done[mouth] == 0 or pieces == null or not pieces.is_done(mouths.room_of(mouth)):
 		return 0
-	return KindSymbolScript.DONE_STAGES
+	return KindIconScript.DONE_STAGES
 
 
 ## Every mouth's done look as it stands (a restore's rooms done, told again), its light with it.
@@ -355,31 +360,39 @@ func _find_wizards(actor_table: ActorsScript, seats_here: int, grid: RoomGrid) -
 
 ## Mouth `mouth` read: whether a wizard is near it, and what it wants.
 func _see_mouth(mouth: int) -> void:
-	_near[mouth] = 0
+	var near: int = 0
 	for w in _wizards:
 		var on: int = _wizard_on[w]
 		if on != RoomGrid.NO_PLACE and on == mouths.room_of(mouth):
 			continue
 		if _wizard_at[w].distance_to(_middle[mouth]) <= SHOW_REACH or (on != RoomGrid.NO_PLACE and on == _walkway[mouth]):
-			_near[mouth] = 1
+			near = 1
 			break
+	var told_now: int = pieces.told() if pieces != null else 0
+	if near == _near[mouth] and _wanted_for[mouth] == told_now and not asks_every_frame:
+		return
+	_near[mouth] = near
+	_wanted_for[mouth] = told_now
 	_want_rows[mouth] = _wanted(mouth)
 	_want_done[mouth] = _done_wanted(mouth)
 	_note(mouth)
 
 
-## Every mouth's symbol from the mouths found (`mouths`), each on its bridge's side of its mouth; drawn
+## Every mouth's sign from the mouths found (`mouths`), each on its bridge's side of its mouth; drawn
 ## as it stands (a world laid is never played in).
 func _read(grid: RoomGrid, found: int, world_now: int, table: ActorsScript, seats_here: int) -> void:
 	_read_mouths = found
 	_read_world = world_now
-	_pixels.clear()
+	_icons.clear()
+	_marked.resize(found)
 	_shades.clear()
 	_at.resize(found)
 	_middle.resize(found)
 	_walkway.resize(found)
 	_rows.resize(found)
 	_near.resize(found)
+	_wanted_for.resize(found)
+	_wanted_for.fill(UNREAD)
 	_want_rows.resize(found)
 	_want_done.resize(found)
 	_tells_done.resize(found)
@@ -394,10 +407,11 @@ func _read(grid: RoomGrid, found: int, world_now: int, table: ActorsScript, seat
 	for mouth in found:
 		var room: int = mouths.room_of(mouth)
 		var kind: RoomKind = pieces.kind_of(room) if pieces != null else null
-		_pixels.append(kind.symbol_pixels() if kind != null else PackedByteArray())
-		_tells_done[mouth] = 1 if KindSymbolScript.shows_done(kind) else 0
-		_waits_on[mouth] = room if KindSymbolScript.hidden_until_opened(kind) else -1
-		_shades.append(KindSymbolScript.shades_of(kind))
+		_icons.append(KindIconScript.region_of(kind))
+		_marked[mouth] = 1 if KindIconScript.wears_mark(kind) else 0
+		_tells_done[mouth] = 1 if KindIconScript.shows_done(kind) else 0
+		_waits_on[mouth] = room if KindIconScript.hidden_until_opened(kind) else -1
+		_shades.append(KindIconScript.shades_of(kind))
 		var area: Rect2i = mouths.area_of(mouth)
 		var middle: Vector2 = Rect2(area).get_center()
 		_middle[mouth] = middle
@@ -432,11 +446,11 @@ func _light(mouth: int) -> void:
 	if _lights[mouth] != null:
 		_lights[mouth].queue_free()
 		_lights[mouth] = null
-	if _pixels[mouth].is_empty() or _rows[mouth] <= 0:
+	if not _icons[mouth].has_area() or _rows[mouth] <= 0:
 		return
 	var light := Marker2D.new()
 	light.name = "SignLight%d" % mouth
-	light.position = _at[mouth] + Vector2.ONE * (RoomKind.SYMBOL_SIDE * SCALE * 0.5)
+	light.position = _at[mouth] + Vector2.ONE * (SIDE * 0.5)
 	LightSpot.mark(light, LIGHT_REACH, light_strength(_rows[mouth], _done[mouth]), 0.0, _shades[mouth][1])
 	_lights[mouth] = light
 	add_child(light)
@@ -444,8 +458,8 @@ func _light(mouth: int) -> void:
 
 ## A sign's light's strength with `rows` of its rows shown and its done look at stage `done`.
 static func light_strength(rows: int, done: int) -> float:
-	var dim: float = lerpf(1.0, DONE_LIGHT, float(done) / float(KindSymbolScript.DONE_STAGES))
-	return LIGHT_STRENGTH * dim * float(rows) / float(RoomKind.SYMBOL_SIDE)
+	var dim: float = lerpf(1.0, DONE_LIGHT, float(done) / float(KindIconScript.DONE_STAGES))
+	return LIGHT_STRENGTH * dim * float(rows) / float(KindIconScript.ROWS)
 
 
 ## The light spot on mouth `mouth`'s sign (null: none; for tests).
@@ -453,7 +467,7 @@ func light_of(mouth: int) -> Marker2D:
 	return _lights[mouth] if mouth >= 0 and mouth < _lights.size() else null
 
 
-## The corner of a symbol's box beside a mouth of area `area` into a room of rect `room`: on the far
+## The corner of a sign's box beside a mouth of area `area` into a room of rect `room`: on the far
 ## side of the mouth from the room's middle (the bridge's), GAP from its edge and from the room's,
 ## centred along it, in whole pixels. On a short bridge (`walkway` shorter than SHORT_BRIDGE along
 ## its way: the crypt's 64 px necks, the owner 2026-12-08) the two signs of its two mouths would stand
@@ -461,7 +475,7 @@ func light_of(mouth: int) -> Marker2D:
 ## its mouth's side (a way in going south or west: the east or north side; north or east: the west or
 ## south), so the bridge's two signs stand on its two sides, each by the end it tells of.
 static func corner_beside(area: Rect2i, room: Rect2, walkway: Rect2 = Rect2()) -> Vector2:
-	var side: int = RoomKind.SYMBOL_SIDE * SCALE
+	var side: int = SIDE
 	var middle: Vector2i = area.position + area.size / 2
 	var towards: Vector2 = room.get_center() - Vector2(middle) if room.has_area() else Vector2.DOWN
 	# Clear of the room's own rectangle too (its dark covers it whole until it is entered).
@@ -484,4 +498,4 @@ static func corner_beside(area: Rect2i, room: Rect2, walkway: Rect2 = Rect2()) -
 func _draw() -> void:
 	for mouth in _rows.size():
 		if _rows[mouth] > 0:
-			KindSymbolScript.draw(self, _pixels[mouth], _shades[mouth], _at[mouth], _rows[mouth], SCALE, RoomKind.SYMBOL_SIDE, _done[mouth])
+			KindIconScript.draw_told(self, _icons[mouth], _at[mouth], SIDE, _rows[mouth], _done[mouth], _marked[mouth] != 0)

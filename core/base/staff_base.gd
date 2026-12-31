@@ -82,17 +82,29 @@ extends Resource
 @export_range(1.0, 10.0) var copies_for: float = 1.0
 ## Its shots are clods of earth (a spade's): brown, with grass on them, breaking as they land. A look only, and a card
 ## that infuses them still colours them; with void in them they are balls of black smoke, a violet rim round each and an
-## ember in it (a snuffer's).
+## ember in it (a snuffer's), with fire in them the flames of candles, streaming out behind (what the snuffer took).
 @export var throws_clods: bool = false
 ## Its shots are orbs (the Wizard's): a clear body as big as what it hits with, a bright core in it and a dark rim round
 ## it, so a room full of them is read at a glance; with void in them a star of four points. A look only: what its
 ## modifiers give off is left out, an element still colours them.
 @export var throws_orbs: bool = false
+## Its orbs are clipped leaves (the Shears'): a leaf that turns as it flies, across its narrow way as wide as an orb, a pale edge
+## and a dark rim round it so that it never passes for a hedge's own. With `throws_orbs`; an infused shot stays an orb.
+@export var throws_leaves: bool = false
+## Its orbs are fish (the Fishing Rod's), silver or coral: each swims the way it flies, its back up, a dark rim round it,
+## and drips. With `throws_orbs`, not with `throws_leaves`; an infused shot stays an orb.
+@export_enum("none", "silver", "coral") var throws_fish: int = 0
 ## Its hits hurt what its holder dug itself too (`Health.spared_by`), which the holder's others spare.
 @export var breaks_own: bool = false
 ## Its hits hurt neither its holder nor the props of the room: they end there and take nothing. For a pattern that goes
 ## on for long (`AttackPlan.stays`), which would else wear both down by itself.
 @export var spares_own: bool = false
+## What it casts is weather, not its holder's lightning: standing apart (`AttackPlan.stays`) by a body the storm charges
+## (`SkyCall`), no prop takes it, no feather stands for it (`ShedFeather`) and that body's fences go on.
+@export var rains: bool = false
+## Its hits are as its own numbers say wherever its holder is met: no place of a run makes them harder (`PlaceHarm`),
+## as `EnemyBase.own_harm` does for a body's every hit. For the one attack made as strong as it may be.
+@export var own_harm: bool = false
 ## Its hits cut what can be cut (`PropTrigger.When.CUT`: a garden hedge), whatever they hurt. Only a staff that says so
 ## does, so no card and no other body cuts anything.
 @export var cuts: bool = false

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="StaffGrowth" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/items/staff_growth.gd" id="1_growth"]
+
+[resource]
+script = ExtResource("1_growth")
+ranges = Dictionary[String, PackedVector2Array]({
+"damage_mult": PackedVector2Array(0.55, 2.1, 0.6, 2.2, 0.7, 2.4, 0.75, 2.6),
+"mana_regen": PackedVector2Array(6, 43, 7, 47, 8, 52, 10, 60),
+"max_mana": PackedVector2Array(60, 325, 75, 350, 90, 400, 100, 450),
+"slots": PackedVector2Array(2, 12, 3, 14, 4, 16, 4, 16)
+})

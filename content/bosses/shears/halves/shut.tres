@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="StaffCards" format=3]
+
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="entry"]
+
+[sub_resource type="Resource" id="Staff"]
+script = ExtResource("staff")
+id = &"halves"
+display_name = "Shut"
+slots = 8
+draw = 1
+wind_up = 0.7
+wind_cue = &"shears_shut_wind"
+cast_cue = &"shears_runs"
+cooldown = 0.5
+damage_mult = 2.5
+spread = 0.0
+max_mana = 4000.0
+mana_regen = 2000.0
+
+[resource]
+script = ExtResource("entry")
+staff = SubResource("Staff")
+cards = Array[StringName]([&"reach", &"reach", &"reach", &"plow", &"dash"])

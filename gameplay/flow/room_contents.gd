@@ -178,13 +178,14 @@ static func first_of_role(registry: RegistryScript, role: StringName) -> PropBas
 	return found
 
 
-## `count` wizards are in play now: every placed enemy standing counts them again, as do those still to come.
-func count_players(count: int) -> void:
+## `count` wizards are in play now: every placed enemy standing counts them again, as do those still to come; with
+## `as_laid` one standing never counts more than it was laid for.
+func count_players(count: int, as_laid: bool = false) -> void:
 	players = count
 	for body in bodies:
 		var actor := body as Actor if body != null and is_instance_valid(body) else null
 		if actor != null and actor.data != null:
-			actor.count_players(count)
+			actor.count_players(mini(count, actor.laid_for) if as_laid else count)
 
 
 ## The bodies standing whose data is of class `kind`, in order.
@@ -244,6 +245,23 @@ func forget(body: Node) -> void:
 func put(slot: int, body: Node) -> void:
 	bodies[slot] = body
 	_slots += 1
+
+
+## Slot `slot`, placement `number` of `places`, holds a body of its own in state `state` from now on, or none
+## with "" (a saved run's: `KeptProps`), as its world is swapped in: outside the tick's steps or on the main thread.
+func stand_changed(world: Node2D, places: RoomPlaces, number: int, slot: int, state: StringName) -> void:
+	if TreeLater.held():
+		push_error("RoomContents: a prop swapped in the tick's steps outside Flow._swap_world (perf plan change 4).")
+	if bodies[slot] != null and is_instance_valid(bodies[slot]):
+		var old: Node = bodies[slot]
+		if old.get_parent() != null:
+			old.get_parent().remove_child(old)
+		old.free()
+	var body: Node2D = make_placed(places, number) if state != &"" else null
+	put(slot, body)
+	if body != null:
+		PropBody.start_in(body as Actor, state)
+		_enter(world, body)
 
 
 ## The room slot `slot` is a placement of, by `starts`; a slot past a room's placements (a role's zone, a
@@ -326,7 +344,7 @@ func _stand(world: Node2D, places: RoomPlaces, i: int, services: ActorServices =
 	var body: Node2D = make_placed(places, i)
 	if body == null:
 		return null
-	(body as Actor).players = players
+	(body as Actor).lay_for(players)
 	_come_in(body as Actor, places.placed[i] as EnemyBase)
 	_enter(world, body, services)
 	_check_ground(body, places)

@@ -81,6 +81,11 @@ var spells: SpellsScript = null
 var registry: RegistryScript = null
 var frames: FramesScript = null
 
+## A saved run keeps (`RunKeep`, its record `RECORD`) what lies on the ground.
+const RECORD: StringName = &"ground"
+const SAVED: Array[StringName] = [&"_rows", &"_next_number", &"_loot"]
+const ANEW: Array[StringName] = [&"_room", &"_near"]
+
 ## The room the ground is (`room_items_placed`'s; `&""` before one).
 var _room: StringName = &""
 ## What lies on the ground, in the order it was laid (numbers rising).
@@ -123,6 +128,9 @@ func _ready() -> void:
 	events.room_items_placed.connect(_on_room_items_placed)
 	events.biome_areas_told.connect(_on_biome_areas_told)
 	events.pocket_closed.connect(_on_pocket_closed)
+	events.run_checkpoint_asked.connect(_on_run_checkpoint_asked)
+	events.run_checkpoint_tried.connect(_on_run_checkpoint_tried)
+	events.run_checkpoint_given.connect(_on_run_checkpoint_given)
 	events.item_drop_requested.connect(_on_item_drop_requested)
 	events.loot_drop_requested.connect(_on_loot_drop_requested)
 	events.item_place_requested.connect(_on_item_place_requested)
@@ -327,6 +335,46 @@ func rebuild_derived() -> void:
 			events.item_near_changed.emit(seat, item, _rows[at].at, view_of(_rows[at]))
 		else:
 			events.item_near_changed.emit(seat, NONE, Vector2.ZERO, {})
+
+
+# --- A saved run ------------------------------------------------------------------------
+
+func _on_run_checkpoint_asked(checkpoint: RunCheckpoint) -> void:
+	checkpoint.take(RECORD, self)
+
+
+func _on_run_checkpoint_tried(checkpoint: RunCheckpoint) -> void:
+	checkpoint.try_on(RECORD, self)
+
+
+## A saved run goes on: what lay on the ground lies there again, in place of what its rooms place. A thing
+## the content has no more is left out.
+func _on_run_checkpoint_given(checkpoint: RunCheckpoint) -> void:
+	# In a new map (`moved`) what lay in the old one's rooms stays behind.
+	if not checkpoint.has(RECORD) or checkpoint.moved:
+		return
+	clear()
+	checkpoint.give_back(RECORD, self)
+	for at in range(_rows.size() - 1, -1, -1):
+		if not KnownItems.settle(_rows[at].stack, registry):
+			_rows.remove_at(at)
+	for row: GroundItem in _rows:
+		_say_laid(row)
+
+
+## A thing on the ground for a saved run to read into (`RunKeep`).
+func saved_blank(_member: StringName) -> Object:
+	return GroundItem.new()
+
+
+## What is wrong with what a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	var last: int = NONE
+	for row: GroundItem in _rows:
+		if row == null or row.stack == null or row.number <= last or row.number >= _next_number or not row.at.is_finite():
+			return "a thing on the ground that is none"
+		last = row.number
+	return ""
 
 
 # --- Heard ------------------------------------------------------------------------------

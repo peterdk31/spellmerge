@@ -1,10 +1,10 @@
 extends Control
-## The save picker (save slots, the owner's request of 2026-12-04): after the main menu's Play (and
-## Host, online: the host picks, a joiner none), SaveSlots.COUNT cards, one a slot (`save_slot_card.gd`),
+## The save picker (save slots, the owner's request of 2026-12-04): after the main menu's Play
+## (a player who joins online picks none), SaveSlots.COUNT cards, one a slot (`save_slot_card.gd`),
 ## and Back. An empty slot says "New game": choosing it makes that save (`SaveSlots.create`), so the
 ## intro plays; a used one says what it holds and continues it (`SaveFile.touch`, marked played).
 ## Either way the picker sends the intent `save_slot_chosen(slot)` and then `picked(slot)`, on which
-## the main menu sends what Play or Host asks (`hub_requested`, `online_host_requested`). It names no
+## the main menu goes on. It names no
 ## other area: the save's files are core/save's (`SaveSlots`).
 ##
 ## **Delete by holding** (the owner, 2026-12-04): on a used slot, hold X (gamepad) or Delete
@@ -18,6 +18,9 @@ extends Control
 ## ("Overwrite" or "Keep it", the focus on Keep it; B / Esc keeps it), the question fading in over
 ## ASK_FADE in the cards' place. The picker knows nothing of what `fresh` writes.
 ##
+## **A slot with a run in progress** (run saves RS7, docs/milestones/run-saves.md) says so on its card, where it
+## goes on; the hold to delete says the run goes too, and so does the question before a save is overwritten.
+##
 ## Fully playable with a gamepad and with the keyboard: the focus starts on the first card and moves
 ## up and down through the cards and Back by the same stepper as every menu (`MenuPad`, hud/menus/pad_menu/:
 ## the stick, the d-pad and the arrow keys, a held push repeating, a fresh push wrapping round and a
@@ -28,6 +31,7 @@ extends Control
 const EventsScript := preload("res://core/events/events.gd")
 const CardScript := preload("res://hud/menus/save_picker/save_slot_card.gd")
 const PICTURE_THEME: Theme = preload("res://hud/theme/picture_theme.tres")
+const SavedRunsScript := preload("res://hud/panels/saved_runs.gd")
 const PadScript := preload("res://hud/menus/pad_menu/menu_pad.gd")
 
 ## Seconds a hold deletes a slot in, and the most one frame adds to it (a hitch never deletes a slot
@@ -162,7 +166,7 @@ func _make_ask(side: MarginContainer) -> void:
 	_keep.focus_entered.connect(_show_prompts.bind(_keep))
 
 
-## Show the picker, its cards read from the slots again, `title` above them (Play's or Host's); the
+## Show the picker, its cards read from the slots again, `title` above them; the
 ## focus on the first card. With `fresh` (a `func(slot: int) -> bool` that writes a new save in the
 ## slot), a chosen slot's save is made by it, a used slot asked about first.
 func open(title: String = "Choose a save", fresh: Callable = Callable()) -> void:
@@ -171,8 +175,9 @@ func open(title: String = "Choose a save", fresh: Callable = Callable()) -> void
 	_close_ask()
 	if slots == null:
 		slots = SaveSlots.new()
-	for card: Button in _cards:
-		(card as CardScript).show_summary(slots.summary(_cards.find(card)))
+	var runs := SavedRunsScript.new(events, slots)
+	for slot in _cards.size():
+		(_cards[slot] as CardScript).show_summary(slots.summary(slot), runs.shown(slot))
 	_holding = null
 	_held = 0.0
 	visible = true
@@ -203,7 +208,8 @@ func _show_prompts(focused: Control = null) -> void:
 		if focused == null and is_inside_tree():
 			focused = get_viewport().gui_get_focus_owner()
 		if focused is CardScript and slots != null and slots.is_used((focused as CardScript).slot):
-			pairs.append([&"alternate", "Hold: Delete", "Hold Delete: Delete"])
+			var what: String = "Delete" if (focused as CardScript).saved == null else "Delete the save and its run"
+			pairs.append([&"alternate", "Hold: %s" % what, "Hold Delete: %s" % what])
 	_pad.show_prompts(_pad.prompts_for(pairs))
 
 
@@ -233,10 +239,16 @@ func _on_card_pressed(card: Button) -> void:
 	var slot: int = (card as CardScript).slot
 	if _fresh.is_valid():
 		if slots.is_used(slot):
-			_open_ask(card)
+			var what: String = "a save" if (card as CardScript).saved == null else "a save with a run in progress"
+			_open_ask(card, "Slot %d holds %s. Overwrite it?" % [slot + 1, what], "Overwrite")
 		else:
 			_make_fresh(slot)
 		return
+	_play_on(slot)
+
+
+## `slot` played as it is, or with a new save where it was empty.
+func _play_on(slot: int) -> void:
 	if slots.is_used(slot):
 		slots.open(slot).touch()
 	elif slots.create(slot) == null:
@@ -258,11 +270,12 @@ func _refuse(slot: int) -> void:
 	push_warning("Save picker: slot %d could not be written." % (slot + 1))
 
 
-## Ask before `card`'s used slot is overwritten: the question in the cards' place, fading in, the
+## Ask `question` before `card`'s used slot, or its run, is overwritten (`yes`): in the cards' place, fading in, the
 ## focus on Keep it.
-func _open_ask(card: Button) -> void:
+func _open_ask(card: Button, question: String, yes: String) -> void:
 	_asking = card
-	_ask_words.text = "Slot %d holds a save. Overwrite it?" % ((card as CardScript).slot + 1)
+	_ask_words.text = question
+	_overwrite.text = yes
 	_lines.visible = false
 	_ask.visible = true
 	_stop_ask_fade()
@@ -407,5 +420,5 @@ func _process(delta: float) -> void:
 	slots.delete(card.slot)
 	UiSounds.send(events, UiSounds.CHOOSE)
 	card.set_fill(0.0)
-	card.show_summary(slots.summary(card.slot), true)
+	card.show_summary(slots.summary(card.slot), null, true)
 	_show_prompts()

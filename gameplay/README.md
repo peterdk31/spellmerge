@@ -79,11 +79,14 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `run_started`, `run_ended` | `run` | `run_started`: `difficulty`, `flow`; `run_ended`: `progression`, `ai` (Entities clear), `hud` |
 | `run_outcome_reached` | `flow` | `run` |
 | `run_summary_told` | `run` | `hud` |
+| `run_runedust_taken` | `progression` | `hud` (the save keeper) |
 | `coins_spent` | `rewards` | `run` |
 | `run_begun` | `flow` | `run`, `progression` |
 | `run_room_filled` | `run` | `flow`, `rewards` |
 | `run_biome_chosen` | `run` | `flow` |
 | `run_room_scaled` | `flow` | `difficulty` |
+| `run_room_leveled` | `flow` | `difficulty` |
+| `run_place_harmed` | `flow` | `difficulty` |
 | `enemy_standing` | `flow` | `difficulty` |
 | `adds_requested` | `actor` (`Phases`) | `flow` |
 | `tides_called` | `actor` (`Phases`: a phase that calls its room's waves) | `tide` |
@@ -108,6 +111,8 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `floor_strike_requested` | `cover` | `combat`, `core/spells` |
 | `room_cleared` | `flow` | `run`, `progression` |
 | `room_rewards_due` | `flow` | `rewards` |
+| `room_staffs_due` | `flow` | `rewards` (a boss's staffs to pick from) |
+| `run_place_told` | `flow` | `rewards` (the staffs found there grow with it) |
 | `chamber_left` | `flow` | `rewards` |
 | `room_dust_due` | `flow` | `rewards` (a rune shrine's pile, MP5c) |
 | `room_foes_changed` | `flow` | `rewards` |
@@ -159,6 +164,13 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `rune_shrine_changed` | `rewards` | `feel` |
 | `play_requested` | HUD | `flow`, `progression` (a run's start ends a dev mark) |
 | `hub_requested` | HUD | `flow`, `core/input`, `progression` (the hub's landing ends a dev mark) |
+| `run_continue_requested` | HUD (run saves; nothing sends it yet) | `flow`, `core/input`, `progression` |
+| `run_checkpoint_chosen` | HUD (before `run_continue_requested`) | the frames service, `flow` |
+| `run_checkpoint_asked`, `run_checkpoint_tried`, `run_checkpoint_given` | `flow` (a new room entered; before a saved run starts; it goes on) | `run`, `rewards`, `items`, `combat`, `progression` |
+| `run_refill_requested` | `flow` (a room about to be entered) | `run` |
+| `run_moved_on` | `flow` (a saved run went on in a new map) | `hud` (a line on the screen) |
+| `saved_run_asked` | `hud` | `flow` (fills in what it shows) |
+| `run_checkpoint_told` | `flow` | `hud` (the run keeper) |
 | `run_requested` | HUD (a command) | `flow` |
 | `start_stone_changed` | `flow` | `hud`, `feel` |
 | `run_switch_changed` | `flow` | `hud` |
@@ -178,7 +190,10 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `pocket_opened` | `flow` | (the bots' playtest) |
 | `pocket_closed` | `flow` | `items`, `rewards` |
 | `pocket_portals_shown` | `flow` (view only) | `feel` |
-| `join_held` | `flow` (view only) | `hud` |
+| `wizard_choice_told` | `flow` (view only) | `hud` |
+| `wizard_pick_requested` | HUD (a command) | `flow` |
+| `run_give_up_requested` | HUD (a command) | `flow` |
+| `seat_move_requested` | `flow` | `core/sim` (the frames service) |
 | `door_vote_requested` | HUD | `flow` |
 | `pause_requested` | HUD | `run` |
 | `pad_wait_requested` | `core/input` (a command) | `coop` |

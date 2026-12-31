@@ -30,6 +30,9 @@ const KIND_PURPOSE: StringName = &"isle_kind"
 ## How near the plate's middle a body's feet come to press it, in pixels.
 const PLATE_REACH: float = 12.0
 
+## A saved run keeps (`RunKeep`, by `KeptWorld`) every island.
+const SAVED: Array[StringName] = [&"kinds", &"stages"]
+
 var events: EventsScript = null
 ## By island (the rooms' order): its kind's id (empty: nothing, no kind there is) and its stage.
 var kinds: Array[StringName] = []
@@ -57,6 +60,14 @@ func begin(world: BiomeWorld, grid: RoomGrid, game: Sim, among: Array[IsleKind])
 		kinds.append(pick(among, game.chance(KIND_PURPOSE, room, 0) if game != null else 0.0))
 	relay(grid)
 	tell_all()
+
+
+## What is wrong with what a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	for stage: int in stages:
+		if stage > Stage.BRIDGED:
+			return "an island in no state"
+	return RunKeep.uneven(self, [[&"kinds", &"stages"]])
 
 
 ## The islands read again from `world` (after a restore), as the state says; their stones and bridges

@@ -72,6 +72,10 @@ const TOUCH_PULL: int = 3
 ## Wall-cell marks that stop the block (all but a mouth's: it slides through an open doorway).
 const BLOCK_STOPS: int = 255 & ~RoomGrid.MOUTH_CELL
 
+## A saved run keeps (`RunKeep`, by `KeptWorld`) how each stands.
+const SAVED: Array[StringName] = [&"states"]
+const ANEW: Array[StringName] = [&"touch_kinds", &"touch_at", &"touch_radii"]
+
 var events: EventsScript = null
 ## By band (the map's bridges' order, as laid): its state (the class doc).
 var states: PackedInt32Array = PackedInt32Array()
@@ -178,6 +182,14 @@ static func depth_of(gate: StringName) -> float:
 		GateRule.GATE_DARK:
 			return DARK_DEPTH
 	return BLOCK_DEPTH
+
+
+## What is wrong with what a saved run gave (`RunKeep`), or "".
+func saved_problem() -> String:
+	for state: int in states:
+		if absi(state) >= roundi(BAND_PAD):
+			return "a gate in no state"
+	return ""
 
 
 ## How many bands are laid.

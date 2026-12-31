@@ -71,13 +71,15 @@ func _world_of(definition: RunDefinition, seed_value: int, players: int = 1) -> 
 
 
 ## `world` played whole as the run area plays it: combined, with the world's scaling steps of
-## `definition` (open-world OW12) and its last place.
+## `definition` (open-world OW12), its last place and how hard its places' foes hit.
 func _played(world: WorldMap, definition: RunDefinition) -> BiomeMap:
 	var map: BiomeMap = world.combined()
 	if definition.world != null:
 		map.world_steps = PackedFloat32Array([definition.world.depth_step, definition.world.boss_step])
 		map.last_place = definition.last_place()
 		map.last_ending = definition.world.last_ending if map.last_place >= 0 else &""
+	if definition.scaling != null:
+		map.place_harm = definition.scaling.harm_table()
 	return map
 
 
@@ -136,6 +138,7 @@ func test_each_elite_s_staffs_are_rolled_as_its_room_is_filled_and_told_plainly(
 	check_equal(rules.size(), EliteStaffs.TIER_RULES.size(), "every tier's rules are there")
 	var builder: StaffBuilder = RunScript.elite_builder(_registry(), (_registry().call("run_content") as RunContent).cards)
 	var elites_seen: int = 0
+	var places: Dictionary[int, bool] = {}
 	for seed_value: int in [41, 42, 43, 44, 45, 46]:
 		tick.begin_run()
 		tick.sim.run_seed = seed_value
@@ -145,9 +148,10 @@ func test_each_elite_s_staffs_are_rolled_as_its_room_is_filled_and_told_plainly(
 		if map == null:
 			check(false, "seed %d: a map" % seed_value)
 			continue
-		var filled: int = 0
 		var made: WorldMap = _world_of(_crypt(), seed_value)
 		for room in map.rooms():
+			# Counted in its own room, so a room filled again changes no other (EliteRolls).
+			var filled: int = 0
 			var told: Array = filled_elites.get(room, [[], []])
 			var elite_cards: Array = told[0]
 			var staffs: Array = told[1]
@@ -162,10 +166,15 @@ func test_each_elite_s_staffs_are_rolled_as_its_room_is_filled_and_told_plainly(
 				var own: BiomeMap = made.biome_maps[map.biome_of(room)] if pocket < 0 else made.pocket_maps[pocket]
 				var depth: int = own.depths[room - map.first_room(map.biome_of(room))]
 				var style: StringName = EliteStaffs.style_of(_registry().call("get_resource", &"enemies", map.enemies_of(room)[at]) as EnemyBase)
-				var want: Array = EliteStaffs.rows_of(rules, builder, tick.sim, room, depth, filled, style)
+				# Its place by how far from the start its biome lies, the last place's the last.
+				var host: int = map.biome_of(room) if pocket < 0 else made.pocket_hosts[pocket]
+				var place: int = made.biomes() if host == map.last_place else GraphBuilder.depths(made.joined(), 0)[host] + 1
+				places[place] = true
+				var want: Array = EliteStaffs.rows_of(rules, builder, tick.sim, room, depth, filled, style, null, place)
 				filled += EliteStaffs.count_at(depth)
 				check_equal(staffs[at], want, "room %d: the elite's staffs by its depth %d, counted on" % [room, depth])
 				check_equal((staffs[at] as Array).size(), EliteStaffs.count_at(depth), "room %d: as many as its depth gives" % room)
+	check(places.has(1) and places.has(5), "in the first place and the last (%s)" % [places.keys()])
 	check(elites_seen > 0, "some seed's map holds elites (%d)" % elites_seen)
 
 

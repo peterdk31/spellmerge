@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/fishing_rod/sounds/rod_flies_whirr/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/fishing_rod/sounds/rod_flies_whirr/rod_flies_whirr.sound.json",
+			"recipe_hash": "sha256:8a0ff8344cee6a02624d799f0bbf7ead595fcbc6e5ba491ada750714b467c59f",
+			"audio_hash": "sha256:7d1f2b64c3eacbf463ccc3616118b487aa8efae4f301039d3dd18a88bee5ede7",
+			"loudness": -21.0,
+			"peak": -6.6
+		},
+		{
+			"path": "content/bosses/fishing_rod/sounds/rod_flies_whirr/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/fishing_rod/sounds/rod_flies_whirr/rod_flies_whirr.sound.json",
+			"recipe_hash": "sha256:8a0ff8344cee6a02624d799f0bbf7ead595fcbc6e5ba491ada750714b467c59f",
+			"audio_hash": "sha256:b5742149fe1b8fdf6a62165cb4924d6f63b8b94506c75176c9c45a2983561d37",
+			"loudness": -21.0,
+			"peak": -5.7
+		},
+		{
+			"path": "content/bosses/fishing_rod/sounds/rod_flies_whirr/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/fishing_rod/sounds/rod_flies_whirr/rod_flies_whirr.sound.json",
+			"recipe_hash": "sha256:8a0ff8344cee6a02624d799f0bbf7ead595fcbc6e5ba491ada750714b467c59f",
+			"audio_hash": "sha256:3bcfc9345a01a9746fe453e6a42840e84f20e3f8cbd3908087394907aaa24c3a",
+			"loudness": -21.0,
+			"peak": -5.5
+		}
+	]
+}

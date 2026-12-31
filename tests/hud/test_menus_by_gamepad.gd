@@ -130,6 +130,8 @@ func test_the_licences_page() -> void:
 
 ## The benchmark, which the main menu starts, ends on a screen with one button.
 func test_the_benchmarks_results() -> void:
+	# The benchmark left the main menu.
+	_menu.visible = false
 	for button: JoyButton in [JOY_BUTTON_A, JOY_BUTTON_B]:
 		var left: Array[int] = []
 		var screen := ResultsScript.new(PackedStringArray(), PackedStringArray(["a"]), [] as Array[PackedStringArray], PackedStringArray(), func() -> void: left.append(1))

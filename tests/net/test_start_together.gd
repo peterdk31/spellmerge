@@ -289,3 +289,35 @@ func test_a_flood_of_acts_is_told_once_a_step() -> void:
 		(one.machine.play.session as NetClient).act_on(spot, PartyTold.Act.LOOK, 1)
 	_steps(4)
 	check(guest.stats.sent - before <= 8, "not once an act (%d messages)" % (guest.stats.sent - before))
+
+
+## Whoever comes by the code and never chooses holds nobody up: the host starts, and it comes in after, choosing there.
+func test_the_host_starts_without_a_friend_who_does_not_choose() -> void:
+	var host: Table = _host([0, 1])
+	var one: Table = _friend(host, 3)
+	check_equal(host.shows()[1], SpotScript.Shows.CHOOSING, "the friend still chooses")
+	host.press(7, JOY_BUTTON_A)
+	check_equal(host.started, [] as Array[int], "the host picks first")
+	_steps(4)
+	host.press(7, JOY_BUTTON_A)
+	check_equal(host.started, [0] as Array[int], "and then starts")
+	check(not host.machine.fight.input.is_joined(1), "no idle player stands there")
+	_begin(host)
+	check(not one.party.visible, "the friend's screen goes")
+	check(host.machine.fight.input.is_joined(1) and one.machine.fight.input.device_of(1) == 3, "and it is in after, at its pad")
+
+
+## Friends start only a party that is ready; the host may send them away by closing the room.
+func test_a_friend_starts_nobody_unready_and_the_closed_room_sends_it_away() -> void:
+	var host: Table = _host([0, 1])
+	var one: Table = _friend(host, 3)
+	one.press(3, JOY_BUTTON_A)
+	_steps(4)
+	one.press(3, JOY_BUTTON_A)
+	_steps(4)
+	check_equal(host.started, [] as Array[int], "the host's player still chooses")
+	host.party.events.online_close_requested.emit(0)
+	_steps(10)
+	check_equal([host.shows()[1], host.machine.play.phase, host.machine.play.session], [SpotScript.Shows.EMPTY, NetPlayScript.OFF, null], "its spot is free, and nobody is linked")
+	check(not host.machine.fight.input.is_joined(1) and host.party.visible, "the party's screen stays")
+	check_equal([one.party.visible, one.machine.play.phase], [false, NetPlayScript.FAILED], "the friend is told")

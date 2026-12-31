@@ -117,6 +117,8 @@ const READY_S: int = 90
 const STILL_GOOD_STEPS: int = 60 * 60
 ## A wizard is kept this long for its player whose machine was lost, in ticks at 60 a second.
 const KEEP_TICKS: int = 60 * 60
+## The least seconds between two copies of the run for machines that come in.
+const COPY_S: int = 5
 
 ## The services. Only tests set these, before adding the node; otherwise the autoloads are used.
 var events: EventsScript = null
@@ -189,6 +191,10 @@ var _coming: float = -1.0
 ## Physics steps of the run played.
 var _steps: int = 0
 var _parting_told: bool = false
+## Physics steps from one copy of the run for a machine that comes in to the next, whoever comes (tests set their own),
+## and those still to go: the copy is felt by those who play, so a machine that comes and goes cannot ask for it again and again.
+var copy_steps: int = COPY_S * 60
+var _copy_wait: int = 0
 ## Why the last guest machine let go of was gone (null: its link just closed).
 var _last_why: NetWhy = null
 var _log: NetLog = NetLog.new()
@@ -258,6 +264,7 @@ func _physics_process(_delta: float) -> void:
 ## One physics step: the handshake moves on, the machines not in the run yet are heard until
 ## they are, and a run that plays is watched (see the top).
 func step() -> void:
+	_copy_wait = maxi(_copy_wait - 1, 0)
 	if _handshake != null:
 		_step_handshake()
 	elif way_home.is_on and _client == null and way_home.step():
@@ -455,7 +462,11 @@ func _on_close_requested(_player: int) -> void:
 	if not _has_room():
 		return
 	_shut_room()
-	if _host == null:
+	if _host != null and not in_game:
+		# The party still chooses: the friends' machines go with the room.
+		for guest: NetGuest in _host.guests.duplicate():
+			_turn_away(guest, NetWhy.new(OnlineWhy.ROOM_CLOSED, "the room was closed"))
+	if _host == null and phase != OFF:
 		_show(OFF)
 
 
@@ -680,7 +691,10 @@ func _step_host() -> void:
 			guest.waited = 0
 		elif guest.pings_heard >= READY_PINGS:
 			# Before the run a guest sends only pings and its asks for seats: it is loaded.
-			_admit(guest)
+			if _party and _copy_wait > 0 and not _host.shares_copy():
+				guest.waited = 0
+			else:
+				_admit(guest)
 		elif guest.waited >= ready_steps:
 			_turn_away(guest, _not_ready("the other machine"))
 	if _party_news and _party_told != null and _host != null:
@@ -789,6 +803,8 @@ func _admit(guest: NetGuest) -> void:
 			# What is played goes on, recorded from here.
 			_replay = frames.record_on(_starter)
 			_host.begin(_replay, false)
+		if not _host.shares_copy():
+			_copy_wait = copy_steps
 		if not _host.bring_in(guest):
 			_turn_away(guest, NetWhy.new(OnlineWhy.LEFT, "the other player left"))
 			return
@@ -857,11 +873,25 @@ func _step_client_before_run() -> void:
 	_steps = 0
 	_parting_told = false
 	_log.open(false)
+	_hide_party()
 	_show(PLAYING)
 
 
 func _step_run() -> void:
 	_steps += 1
+	if _client != null and not _client.is_here() and (_client.problem != "" or not _client.link.is_open()):
+		# Lost before it had caught up: nobody plays here, so there is no run to go on with. The main menu may
+		# offer to join again.
+		if not _is_lost_link():
+			way_home.forget()
+		var why: NetWhy = _why_closed(_client)
+		if why == null:
+			why = NetWhy.new(OnlineWhy.TURNED_AWAY, "the host left as this machine caught up")
+		_making_way = true
+		events.main_menu_requested.emit(0)
+		_making_way = false
+		_fail(why)
+		return
 	if session.parted_at() >= 0 and not _parting_told:
 		_parting_told = true
 		_tell_parting()
@@ -894,6 +924,12 @@ func _admitted() -> int:
 	for guest in _host.guests:
 		count += 1 if guest.admitted else 0
 	return count
+
+
+## Whether this machine's link to a host it was in with was lost, and neither of them left or refused the other.
+func _is_lost_link() -> bool:
+	var after: NetWhy = _why_closed(_client)
+	return _client.back_code != "" and not _client.host_left and (after == null or after.name == OnlineWhy.SILENT)
 
 
 ## Why `of` closed its link, from what the session says (null: it did not; the link just closed).
@@ -980,7 +1016,7 @@ func _end() -> void:
 		# Its devices stay on the seats they play on, and seat themselves again from now on.
 		_client.release_devices()
 		_numbered = _client.devices()
-		var lost: bool = _client.back_code != "" and not _client.host_left and (after == null or after.name == OnlineWhy.SILENT)
+		var lost: bool = _is_lost_link()
 		_client = null
 		if not lost:
 			way_home.forget()

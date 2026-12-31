@@ -307,7 +307,7 @@ func _poll(seat: int, delta: float) -> bool:
 		return _go_back(seat) or changed
 	if not pick:
 		return changed
-	if choice.has_picked(seat) and not choice.can_start():
+	if choice.has_picked(seat) and not _may_start(seat):
 		UiSounds.send(events, UiSounds.DENY)
 		return changed
 	UiSounds.send(events, UiSounds.CHOOSE)
@@ -328,7 +328,7 @@ func _do(seat: int, what: PartyTold.Act, wizard: int = 0) -> bool:
 		PartyTold.Act.PICK:
 			return choice.pick(seat, wizard)
 		PartyTold.Act.START:
-			if choice.has_picked(seat) and choice.can_start():
+			if choice.has_picked(seat) and _may_start(seat):
 				_start(seat)
 			return false
 		PartyTold.Act.BACK:
@@ -425,7 +425,20 @@ func _go_back(seat: int) -> bool:
 	return _do(seat, PartyTold.Act.BACK)
 
 
+## Whether seat `seat`'s player may start the party now. The host's own never wait for a friend's machine: who still
+## chooses there comes in after, as into any run.
+func _may_start(seat: int) -> bool:
+	var friends: int = 0
+	if not _guest and _is_here(seat):
+		for other in SEATS:
+			friends |= 0 if _is_here(other) else 1 << other
+	return choice.can_start(friends)
+
+
 func _start(seat: int) -> void:
+	for other in SEATS:
+		if choice.is_in(other) and not choice.has_picked(other):
+			_do(other, PartyTold.Act.LEAVE)
 	var to: PackedInt32Array = choice.seats()
 	if not input.take_seats(to):
 		UiSounds.send(events, UiSounds.DENY)
@@ -511,7 +524,7 @@ func _entries(seat: int) -> Array[Dictionary]:
 		return [ActionRowScript.entry(&"", ELSEWHERE)]
 	if not choice.has_picked(seat):
 		return [ActionRowScript.entry(PICK, "Pick"), ActionRowScript.entry(BACK, "Leave")]
-	if choice.can_start():
+	if _may_start(seat):
 		return [ActionRowScript.entry(PICK, "", ActionRowScript.Icon.NONE, &"", "Start", HudArt.GOLD), ActionRowScript.entry(BACK, "Back")]
 	return [ActionRowScript.entry(BACK, "Back"), ActionRowScript.entry(&"", "Waiting for the others")]
 

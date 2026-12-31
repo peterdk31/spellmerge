@@ -60,6 +60,8 @@ class Machine:
 		play.world = fight.world
 		# No Flow here says so.
 		play.in_game = true
+		# Its own test has the least time between two copies.
+		play.copy_steps = 0
 		play.restorer = func(snapshot: Snapshot, at: int) -> PackedStringArray:
 			first = at
 			return fight.restore(snapshot, at - 1)
@@ -1134,3 +1136,86 @@ func test_back_to_the_menu_while_the_room_is_being_made_gives_it_up() -> void:
 	check(not _table.has(RoomHandshake.ROOM), "the room it was making is closed")
 	_steps(4)
 	check_equal(_host.play.phase, NetPlayScript.OFF, "and stays off")
+
+
+## What a stranger with the code can do before it is in the run: nothing of the seats.
+func test_the_code_alone_gives_no_seat() -> void:
+	_open_room()
+	_host.play.in_game = false
+	_client.fight.fight.bus.online_join_requested.emit(0, _host.play.code)
+	check(_until(func() -> bool: return _client.play.session != null and _host.play.session != null), "linked")
+	_host.seats.clear()
+	var link: NetLink = _client.play.session.link
+	for player in 4:
+		link.send(NetMessage.of_seat_ask(player))
+	_steps(60)
+	check_equal([_host.fight.input.joined_count(), _host.seats], [1, [] as Array[int]], "the party chooses: nobody is seated beside it")
+	_host.play.in_game = true
+	check(_until(func() -> bool: return (_host.play.session as NetHost).guests[0].offer != null), "its state is made ready")
+	check_equal(_host.fight.input.joined_count(), 1, "in a run neither, until it is in it")
+
+
+## The copy of the run is felt by those who play: machines that come and go do not get one each.
+func test_a_machine_that_comes_and_goes_gets_no_copy_each_time() -> void:
+	_open_room()
+	_host.play.copy_steps = NetPlayScript.COPY_S * 60
+	var copies: Array[StateOffer] = []
+	for i in NetPlayScript.COPY_S * 60 - 30:
+		if _client.play.session == null:
+			_client.fight.fight.bus.online_join_requested.emit(0, _host.play.code)
+		_steps(1)
+		var guests: Array[NetGuest] = (_host.play.session as NetHost).guests if _host.play.session != null else [] as Array[NetGuest]
+		if not guests.is_empty() and guests[0].offer != null and not copies.has(guests[0].offer):
+			copies.append(guests[0].offer)
+			_client.fight.fight.bus.online_leave_requested.emit(0)
+	check_equal(copies.size(), 1, "one copy in all that time")
+	check(_until(func() -> bool: return _client.play.phase == NetPlayScript.PLAYING and (_client.play.session as NetClient).is_here()), "and then it comes in")
+
+
+func test_two_machines_that_wait_share_one_copy() -> void:
+	_open_room()
+	_host.play.copy_steps = 120
+	_host.play._copy_wait = 100
+	_third = Machine.new(root, _card, _table)
+	_client.fight.fight.bus.online_join_requested.emit(0, _host.play.code)
+	_third.fight.fight.bus.online_join_requested.emit(0, _host.play.code)
+	check(_until(func() -> bool: return _host.play.session != null and (_host.play.session as NetHost).guests.any(func(guest: NetGuest) -> bool: return guest.offer != null)), "a copy is begun")
+	var guests: Array[NetGuest] = (_host.play.session as NetHost).guests
+	check(guests.size() == 2 and guests[0].offer == guests[1].offer, "one for both")
+	_steps(300)
+	for machine: Machine in [_client, _third]:
+		check(machine.play.phase == NetPlayScript.PLAYING and machine.ticks > 100, "it plays (%d ticks)" % machine.ticks)
+		check_equal(_parting(machine), -1, "the same at every tick")
+
+
+## Too slow to catch up, or its host gone before it has: nobody plays there yet, so it goes back to the menu, told why.
+func test_a_machine_that_never_catches_up_is_told_and_lets_go() -> void:
+	for lost: bool in [false, true]:
+		_open_room()
+		for i in 60:
+			_host.fight.physics_step()
+		var menus: Array[int] = []
+		_client.fight.fight.bus.main_menu_requested.connect(func(player: int) -> void: menus.append(player))
+		_client.fight.fight.bus.online_join_requested.emit(0, _host.play.code)
+		check(_until(func() -> bool: return _client.play.phase == NetPlayScript.PLAYING), "in the run")
+		var client: NetClient = _client.play.session as NetClient
+		client._here = false
+		var now: Array[float] = [client._now_ms()]
+		client.clock = func() -> float: return now[0]
+		# The host's ticks go on, and none is played here.
+		for i in NetClient.FAR + 60:
+			_host.step()
+		if lost:
+			client.link.close()
+		else:
+			now[0] = client._began_at + NetClient.HERE_MS
+		client.max_read = 1000
+		_client.step()
+		_client.step()
+		check_equal([_client.play.phase, _client.play.reason], [NetPlayScript.FAILED, OnlineWhy.TURNED_AWAY if lost else OnlineWhy.TOO_SLOW], "it says why")
+		check_equal(menus, [0] as Array[int], "back at the menu")
+		check_equal(_client.play.way_home.is_possible(), lost, "it may join again only if its link was lost")
+		_steps(10)
+		check_equal(_host.play.room, EventsScript.ROOM_OPEN, "the host's room is open as before")
+		after_each()
+		before_each()

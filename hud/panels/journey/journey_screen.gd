@@ -134,7 +134,7 @@ func let_go() -> bool:
 
 ## Whether a run begins whose journey is to be the first thing seen: the loading screen says nothing before it.
 func is_due() -> bool:
-	return enabled and _coming_run != &""
+	return enabled and (_coming_run != &"" or (_is_start and phase == Phase.DOWN))
 
 
 ## The pictures of the run that comes next, asked for while the party is still about in the hub or on the start screen, so

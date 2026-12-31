@@ -95,6 +95,6 @@ The same machine and web build, one player, one start each (the drawing itself a
 | The loading bar before it | 0.36 s | none | 0.52 s | none |
 | From the press to the run's first tick | 9.5 s | 12.6 s | 8.6 s | 10.8 s |
 
-The last row is the price: what the walk no longer hides comes after it, under the picture standing whole, where single frames still take 100 to 350 ms. **Not measured:** a real graphics card. If the picture stutters on one as it draws back, the developer menu tells which it is (Tools, Journey, A run's start): that shows the same way with no world being made.
+The last row is the price: what the walk no longer hides comes after it, under the picture standing whole, where single frames still take 100 to 350 ms. **Not measured:** a real graphics card. If the picture stutters on one as it draws back, the developer menu tells which it is (Tools, Journey, A run's start): that shows the same way with no world being made. **A saved run gone on with** is not in the table: its world is laid in one piece before the picture shows (as before), in the dark; its first looks wait until the picture has drawn back a little.
 
 Whose staffs are drawn: Flow says them with `journey_opened` (each seat's first in hand), so the picture shows the party's own at a run's start too, where no wizard stands yet.

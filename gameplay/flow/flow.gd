@@ -1005,8 +1005,13 @@ func _tell_journey_start(party: PartyLoadout) -> void:
 func _lay_next(telling: bool) -> bool:
 	var more: bool = biome.lay_next()
 	if telling:
-		_tell_made(biome.laid_count(), biome.places(), 0.0, LAY_SHARE)
+		# Once the piece is placed, a slice of the laying's own.
+		TreeLater.add_slice(_tell_laid)
 	return more
+
+
+func _tell_laid() -> void:
+	_tell_made(biome.laid_count(), biome.places(), 0.0, LAY_SHARE)
 
 
 ## A departure's world is made as far as `done` of the `of` steps of the stage from `from` to `to` (0 to 1).

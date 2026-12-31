@@ -323,6 +323,30 @@ func test_its_pictures_are_there_before_the_run_begins() -> void:
 		_settings().set_setting(JourneyStyles.LAST_KEY, "ink")
 
 
+## A saved run goes on in one piece: its journey is told, and only then the loading screen comes.
+func test_a_saved_run_shows_no_loading_bar_first() -> void:
+	_made()
+	var loading := LoadingScript.new()
+	loading.events = _bus
+	loading.is_quiet = _screen.is_due
+	root.add_child(own(loading))
+	loading.set_process(false)
+	_bus.saved_run_foreseen.emit(&"chambers")
+	_bus.journey_opened.emit(_run_places(), 0, 0, true, [] as Array[StringName])
+	_bus.world_waiting_changed.emit(true)
+	check(loading.visible, "it is there")
+	check_equal(loading._words.modulate.a, 0.0, "and says nothing")
+	_loading_up = true
+	_step_until(_in_phase(JourneyScreen.Phase.SHOWN))
+	_screen.step(FRAME)
+	check_equal(TreeLater.picture, TreeLater.Picture.SWEEPS, "the picture draws back a little: the frame is its own")
+	var zoom: float = 0.0
+	while TreeLater.picture == TreeLater.Picture.SWEEPS:
+		_screen.step(FRAME)
+		zoom = _screen.view.zoom
+	check_equal(zoom, 1.0, "to its end")
+
+
 func test_a_run_without_a_journey_loads_none_and_none_stay_for_it() -> void:
 	_made()
 	_bus.run_foreseen.emit(&"chambers", 1)

@@ -14,6 +14,9 @@ const RUN_SEED: int = 11
 ## Ticks in the hub before the party leaves, and hashed after the run's first.
 const HUB_TICKS: int = 20
 const RUN_TICKS: int = 30
+## A picture moves over the start's first frames, as the journey does (`TreeLater.Picture`): these, and up to which all of it does then.
+const MOVING_FRAMES: int = 40
+const SWEPT_FRAMES: int = 50
 
 
 ## A stand-in area whose step, once armed, asks for work of PARTS slices, each longer than a frame's share.
@@ -254,6 +257,7 @@ func _start_game(threaded: bool, into: Desync) -> int:
 		await process_frame
 		if tick._sliced:
 			between += 1
+			TreeLater.picture = TreeLater.Picture.MOVES if between < MOVING_FRAMES else (TreeLater.Picture.SWEEPS if between < SWEPT_FRAMES else TreeLater.Picture.STANDS)
 			continue
 		if not left and tick.opened - from >= HUB_TICKS:
 			left = true
@@ -264,6 +268,7 @@ func _start_game(threaded: bool, into: Desync) -> int:
 			run_from = tick.opened
 		if run_from >= 0 and tick.opened - run_from >= RUN_TICKS:
 			break
+	TreeLater.picture = TreeLater.Picture.STANDS
 	tick.settle()
 	tick.ticked.disconnect(at_close)
 	one.free()

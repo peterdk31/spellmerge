@@ -80,7 +80,7 @@ func test_each_wave_strikes_everyone_it_passes_once_and_throws_them_to_its_side(
 	check(above.global_position.x > 100.0 and below.global_position.x > 100.0, "never pulled in")
 	check_equal(arena.lost(far), 0, "not one its rope never comes to")
 	check_equal(arena.lost(behind), 0, "nor one behind its caster")
-	check_equal(_waves(arena).count(), 0, "the wave is over")
+	check_equal(_waves(arena).wave_count(), 0, "the wave is over")
 	check_equal(_read(arena).ropes, 0, "and its rope is in")
 	arena.free_all()
 
@@ -224,7 +224,41 @@ func test_its_rope_ends_with_its_caster() -> void:
 	var arena := ArenaScript.new(root)
 	arena.install_cards(0, 0, ["spiral", "whip"])
 	_hold(arena, 1.0)
-	check(_waves(arena).count() > 0, "waves are out")
+	check(_waves(arena).wave_count() > 0, "waves are out")
 	_waves(arena).end_actor(0)
-	check_equal(_waves(arena).count(), 0, "all gone")
+	check_equal(_waves(arena).wave_count(), 0, "all gone")
+	arena.free_all()
+
+
+func test_waves_linked_in_a_ring_are_refused_from_the_wire() -> void:
+	var state: Dictionary[StringName, Variant] = {
+		&"kit": RefCounted.new(),
+		&"_ww_on": PackedByteArray([1, 1]),
+		&"_ww_born": PackedInt64Array([1, 2]),
+		&"_ww_before": PackedInt32Array([-1, 0]),
+		&"_ww_after": PackedInt32Array([1, -1]),
+	}
+	check_equal(CarrierWhipWaves.state_problem(state, null), "", "two waves on one rope")
+	state[&"_ww_after"] = PackedInt32Array([1, 0])
+	state[&"_ww_before"] = PackedInt32Array([1, 0])
+	check(CarrierWhipWaves.state_problem(state, null) != "", "a ring")
+	state[&"_ww_after"] = PackedInt32Array([5, -1])
+	state[&"_ww_before"] = PackedInt32Array([-1, -1])
+	check(CarrierWhipWaves.state_problem(state, null) != "", "a wave that is none")
+
+
+func test_the_rope_is_drawn_through_the_points_it_strikes_at() -> void:
+	var arena := ArenaScript.new(root)
+	arena.add_wall(Rect2(-200.0, 12.0, 400.0, 8.0))
+	arena.install_cards(0, 0, ["plus_two", "spiral", "whip"], 0.15)
+	var waves: CarrierWhipWaves = _waves(arena)
+	_hold(arena, 2.0, func() -> void:
+		_read(arena)
+		for r in _view.ropes:
+			var head: int = waves._ww_rope.rfind(_view.id[r])
+			while waves._ww_on[head] == 0 or waves._ww_after[head] >= 0:
+				head = waves._ww_rope.rfind(_view.id[r], head - 1)
+			for n in RopeView.POINTS:
+				check_equal(_view.points[r * RopeView.POINTS + n], waves._point(head, waves.length_of(head) * n / (RopeView.POINTS - 1)), "rope %d, point %d" % [r, n]))
+	check_equal(_view.ropes, 3, "three ropes")
 	arena.free_all()

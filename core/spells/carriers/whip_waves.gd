@@ -17,7 +17,7 @@ extends Carrier
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_ww_source", &"_ww_struck"]
 ## Not state: scratch a strike fills and empties at once, and `POSE` packed.
-const DERIVED: Array[StringName] = [&"_near", &"_hit_nodes", &"_hit_points", &"_hit_heads", &"_packed"]
+const DERIVED: Array[StringName] = [&"_near", &"_offsets", &"_hit_nodes", &"_hit_points", &"_hit_heads", &"_packed"]
 
 const ROWS_START: int = 4
 ## How many times as long as the plain lash its rope is (the card's 96 px: five tiles): a wave and a half fits on it.
@@ -109,6 +109,8 @@ var _ww_struck: Array[Array] = []
 var poses: StaffPoses = null
 
 var _near: Array[Node] = []
+## Scratch: how far to the side each point of the rope being laid is.
+var _offsets: PackedFloat64Array = PackedFloat64Array()
 var _hit_nodes: Array[Node] = [null]
 var _hit_points: PackedVector2Array = PackedVector2Array([Vector2.ZERO])
 var _hit_heads: PackedVector2Array = PackedVector2Array([Vector2.ZERO])
@@ -186,6 +188,7 @@ func settle(spell: CompiledSpell) -> void:
 func bind(runtime_kit: CarrierKit, staff_poses: StaffPoses) -> void:
 	super(runtime_kit, staff_poses)
 	poses = staff_poses
+	_offsets.resize(RopeView.POINTS)
 	_grow(ROWS_START)
 
 
@@ -253,6 +256,35 @@ func _point(head: int, x: float) -> Vector2:
 	var dir: Vector2 = _ww_dir[head]
 	var on_line: Vector2 = _ww_origin[head] + dir * x
 	return kit.projectiles.grid().clip_to_walls(on_line, on_line + dir.orthogonal() * -offset(head, x))
+
+
+## Lays the points of rope `r` of `view`, whose newest wave is `head`, over its `length`: each exactly `_point`'s (the
+## test compares them), but wave by wave, so what a wave is is looked up once and not at every point.
+func _lay(view: RopeView, r: int, head: int, length: float) -> void:
+	_offsets.fill(0.0)
+	var at: int = head
+	while at >= 0:
+		var spell: CompiledSpell = _ww_spell[at]
+		var runs: float = speed_of(spell)
+		var high: float = float(_ww_side[at]) * height(spell)
+		var rise: float = RISE * spell.ray_length
+		var pace: float = _ww_pace[at]
+		var began: float = _ww_age[at] - _ww_wind[at]
+		for n in RopeView.POINTS:
+			var x: float = length * n / (RopeView.POINTS - 1)
+			var into: float = began - x / runs
+			if into <= 0.0:
+				break
+			if into < pace * (1.0 + RAMP):
+				_offsets[n] += high * smoothstep(0.0, rise, x) * swing(into, pace)
+		at = _ww_before[at]
+	var grid: RoomGrid = kit.projectiles.grid()
+	var origin: Vector2 = _ww_origin[head]
+	var dir: Vector2 = _ww_dir[head]
+	var across: Vector2 = dir.orthogonal()
+	for n in RopeView.POINTS:
+		var on_line: Vector2 = origin + dir * (length * n / (RopeView.POINTS - 1))
+		view.points[r * RopeView.POINTS + n] = grid.clip_to_walls(on_line, on_line + across * -_offsets[n])
 
 
 ## Seconds after it began that wave `at` has run off its rope's end.
@@ -705,12 +737,11 @@ func read_view(view: RopeView) -> void:
 		view.radius[r] = spell.radius
 		view.way[r] = _ww_dir[at]
 		view.length[r] = length
-		for n in RopeView.POINTS:
-			view.points[r * RopeView.POINTS + n] = _point(at, length * n / (RopeView.POINTS - 1))
+		_lay(view, r, at, length)
 
 
 ## Live waves over every caster; whether row `at` is one; which rope it runs on; where it cracked (INF before). Tests.
-func count() -> int:
+func wave_count() -> int:
 	return _ww_on.count(1)
 
 
@@ -735,7 +766,7 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _directi
 ## See `Carrier.state_problem`; and each wave's links are to waves on, each to a newer one after it and back (a ring of
 ## them would be walked for ever).
 static func state_problem(state: Dictionary[StringName, Variant], now: Object) -> String:
-	var problem: String = Carrier.state_problem(state, now)
+	var problem: String = super(state, now)
 	if problem != "":
 		return problem
 	var on: PackedByteArray = state[&"_ww_on"]

@@ -23,7 +23,7 @@ const COUNT_OF: Dictionary[StringName, StringName] = {
 	&"beam": &"beam_count", &"black_hole": &"hole_count", &"chakram": &"throw_count", &"claws": &"rake_count", &"field": &"field_count", &"flail": &"whirl_count",
 	&"javelin": &"thrust_count", &"lob": &"lob_count", &"pool": &"pool_count", &"portal": &"portal_count",
 	&"pulse": &"pulse_count", &"saw": &"disc_count", &"hammer": &"slam_count", &"swing": &"swing_count",
-	&"whip": &"lash_count", &"thunderbolt": &"bolt_count",
+	&"whip": &"lash_count", &"thunderbolt": &"bolt_count", &"whip_waves": &"wave_count",
 }
 
 ## `--with=<card>`: each wizard's second staff casts this carrier card instead (two carriers in one
@@ -163,7 +163,8 @@ func _row_count() -> int:
 	if spells == null or _current < 0 or _current >= scenarios.size():
 		return -1
 	var card: StringName = rows[scenarios[_current]].get("carrier", &"")
-	var id: StringName = CARRIER_OF.get(card, card)
+	# A whip with Spiral is another carrier (`Carrier.with_cards`).
+	var id: StringName = &"whip_waves" if card == &"whip" and _infuse == &"spiral" else CARRIER_OF.get(card, card)
 	var count: StringName = COUNT_OF.get(id, &"")
 	var raw: Variant = spells.get(&"_carriers")
 	if count == &"" or not raw is Dictionary:

@@ -319,6 +319,22 @@ func test_sheep_rolled_back_play_on_the_same() -> void:
 	_check_rolled_back(&"sheep", 10)
 
 
+## Who came through a portal last is dead and gone when somebody joins: the game played on and the one restored are the
+## same game, and say so (two machines were told they had parted).
+func test_a_portals_last_guest_gone_at_the_snapshot_is_no_parting() -> void:
+	var played := SimScenes.new(root, &"fight")
+	for i in BEFORE:
+		played.step()
+	var gone := Node2D.new()
+	(played._fight.spells._carriers[&"portal"] as CarrierPortal)._rest(gone, 1000.0)
+	gone.free()
+	var restored := SimScenes.new(root, &"fight")
+	_check_problems(&"fight", restored.restore(SnapshotSame.take(played.areas(), played.world()), played))
+	check_equal(SimHash.areas(restored.areas()), SimHash.areas(played.areas()), "every area's hash")
+	played.free_all()
+	restored.free_all()
+
+
 ## The same world restored to an earlier tick (rollback, later) plays on as it did from there,
 ## twice from one snapshot; the fight after an enemy died since (made again from its scene) and an
 ## imp joined (freed).

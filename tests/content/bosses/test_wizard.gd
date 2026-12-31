@@ -147,12 +147,14 @@ func _play(phase: int, seconds: float, steps: StepsOut = null, meanwhile: Callab
 		boss.health.health = boss.health.max_health * DATA.phases[phase].health_below
 		boss.phases.begin(phase)
 	var player := flow.get_wizard(0) as Actor
+	# More than any one shot of his takes: a bolt on a hexed player takes over 100, and with them down he has nobody to fight.
+	player.health.max_health = 10000.0
 	if steps != null:
 		steps.boss = boss
 		steps.body = player
 		root.get_node("Frames").call("set_source", 0, steps)
 	for at in roundi(seconds / DT):
-		player.health.heal(1000.0)
+		player.health.heal(10000.0)
 		if steps == null and at % 30 == 0:
 			player.set_local_place(player.local_place() + (boss.place() + Vector2(-56.0, 0.0) - player.place()).limit_length(40.0))
 		if meanwhile.is_valid():

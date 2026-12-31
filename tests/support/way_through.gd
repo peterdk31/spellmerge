@@ -234,6 +234,10 @@ func _mark_blades() -> void:
 	for row in flails._fl_on.size():
 		if flails.whirl_on(row):
 			_shut_round(flails._fl_origin[row], flails.whirl_reach_of(row) + flails._fl_spell[row].radius + body)
+	var smashes: CarrierSmash = CarrierSmash.of(spells)
+	for row in smashes._sm_on.size():
+		if smashes.smash_on(row):
+			_shut_round(smashes.ball_of(row), CarrierSmash.slam_reach(smashes._sm_spell[row]) + body)
 	var slams: CarrierHammer = CarrierHammer.of(spells)
 	for row in slams.slam_slots():
 		if slams.slam_on(row):

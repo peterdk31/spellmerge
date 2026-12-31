@@ -1,0 +1,16 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.42,
+	"vary": {"pitch": 0.05, "time": 0.05, "seed": 2613},
+	"layers": [
+		{"name": "chink", "source": "sharp_crack", "pitch": {"from": 1600, "to": 7000}, "last": 0.004, "gain": -4},
+		{"name": "links", "source": "body", "material": "iron", "pitch": 700, "hardness": 0.7, "ring": 0.15, "gain": -8},
+		{"name": "over", "source": "sharp_rush", "path": [[0, 500], [0.12, 1500], [0.3, 600]], "wide": 0.8, "env": {"attack": 0.05, "decay": 0.3}, "gain": 0}
+	],
+	"room": {"kind": "close", "seconds": 0.1, "mix": -18},
+	"master": {"eq": [{"type": "high", "hz": 80}], "limit": 13},
+	"gain": -6,
+	"notes": "The ball is heaved off the floor: a chink as the links pull straight, and a round weight going by overhead."
+}

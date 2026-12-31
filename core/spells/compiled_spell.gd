@@ -140,6 +140,10 @@ var echo_hit: HitProfile = null
 ## (`HitProfile.bared`), so the cast's cards go off once a body. Null for every other.
 var bare_hit: HitProfile = null
 var echo_bare_hit: HitProfile = null
+## What the lesser second blow of a cast does, for a carrier that has one (`Carrier.later_share`: a smash's haul): `hit` and
+## `echo_hit` at that share. Null for every other.
+var later_hit: HitProfile = null
+var echo_later_hit: HitProfile = null
 ## What a `blast`'s strikes do: the carrier's hit (and its echo's), as `burst` (`StaffCompiler.blast_hit`),
 ## so an explosion feels like one whatever set it off. Null without a blast.
 var blast_hit: HitProfile = null

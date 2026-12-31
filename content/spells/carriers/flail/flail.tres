@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CarrierCard" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="CarrierCard" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://core/base/carrier_card.gd" id="1_base"]
 [ext_resource type="Texture2D" path="res://content/spells/carriers/flail/icon@2x.svg" id="2_icon_2x"]
@@ -8,11 +8,36 @@
 [sub_resource type="Resource" id="Resource_blueprint"]
 script = ExtResource("bp_rule")
 
+[sub_resource type="Resource" id="Resource_smash"]
+script = ExtResource("1_base")
+id = &"flail"
+display_name = "Flail"
+base_damage = 6
+mana_cost = 0.0
+wind_down = 1.19
+speed = 0.0
+lifetime = 1.24
+radius = 14.0
+shots = 1
+spread = 50.0
+carrier = &"smash"
+pierce = 0
+ray_length = 118.0
+wizard_stagger = 3.0
+wind_up = 0.26
+knockback = 160.0
+staff_form = &"wrecker"
+staff_pose = Array[Dictionary]([{"phase": "wind", "at": 0.35, "turn": -40, "lift": 3, "push": -2, "glow": 0.4, "form": 1.0, "ease": "out", "mood": "angry"}, {"phase": "wind", "at": 1.0, "turn": -155, "lift": 9, "push": -3, "glow": 0.8, "form": 1.0, "ease": "inout", "mood": "furious"}, {"phase": "strike", "at": 0.1, "turn": -115, "lift": 11, "push": 1, "stretch": 0.1, "glow": 1.0, "form": 1.0, "ease": "in"}, {"phase": "strike", "at": 0.22, "turn": 6, "lift": 1, "push": 6, "stretch": 0.18, "glow": 1.0, "form": 1.0}, {"phase": "strike", "at": 0.3, "push": 5, "stretch": -0.1, "glow": 0.6, "shake": 0.8, "form": 1.0, "ease": "out"}, {"phase": "strike", "at": 0.42, "push": 6, "glow": 0.4, "form": 1.0}, {"phase": "strike", "at": 0.6, "lift": 2, "push": -4, "stretch": 0.12, "glow": 0.5, "shake": 0.5, "form": 1.0, "ease": "out"}, {"phase": "strike", "at": 1.0, "lift": 2, "push": -2, "glow": 0.7, "form": 1.0, "ease": "inout"}, {"phase": "after", "at": 0.07, "push": -4, "glow": 1.0, "shake": 0.6, "stretch": -0.1, "form": 1.0, "ease": "out"}, {"phase": "after", "at": 0.3, "ease": "inout"}])
+cast_cue = &"cast_flail"
+end_cue = &"flail_snap"
+cast_sound = &"flail_heave"
+hit_sound = &"flail_hit"
+
 [resource]
 script = ExtResource("1_base")
 id = &"flail"
 display_name = "Flail"
-description = "Swings a spiked ball around you on a chain, hitting everything near you."
+description = "Smashes a spiked ball down far ahead, then drags it back through enemies."
 complexity = 2
 foes_copy = 1
 themes = Array[StringName]([&"melee"])
@@ -29,8 +54,6 @@ spread = 0.0
 carrier = &"flail"
 pierce = 0
 ray_length = 40.0
-wizard_reach = 1.25
-wizard_stagger = 3.0
 wind_up = 0.28
 knockback = 110.0
 staff_form = &"flail"
@@ -39,4 +62,5 @@ cast_cue = &"cast_flail"
 end_cue = &"flail_snap"
 cast_sound = &"flail_cast"
 hit_sound = &"flail_hit"
+wizard_move = SubResource("Resource_smash")
 blueprint = SubResource("Resource_blueprint")

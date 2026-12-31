@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/flail/sounds/flail_smash/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/flail/sounds/flail_smash/flail_smash.sound.json",
+			"recipe_hash": "sha256:6c43e1cc98b0637718a000cbf867b1c1b2911f33e5f6cf1c52b8a68b677706ec",
+			"audio_hash": "sha256:40078a3a81307fede7abdbb825d9c4900f9aef74d3198d30947f8c6a923a8b5c",
+			"loudness": -28.0,
+			"peak": -9.1
+		},
+		{
+			"path": "content/spells/carriers/flail/sounds/flail_smash/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/flail/sounds/flail_smash/flail_smash.sound.json",
+			"recipe_hash": "sha256:6c43e1cc98b0637718a000cbf867b1c1b2911f33e5f6cf1c52b8a68b677706ec",
+			"audio_hash": "sha256:eb29086af21f839459e512b8ca1fabcc926365f59a29e8b1d0fa95c42604f327",
+			"loudness": -28.0,
+			"peak": -8.6
+		},
+		{
+			"path": "content/spells/carriers/flail/sounds/flail_smash/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/flail/sounds/flail_smash/flail_smash.sound.json",
+			"recipe_hash": "sha256:6c43e1cc98b0637718a000cbf867b1c1b2911f33e5f6cf1c52b8a68b677706ec",
+			"audio_hash": "sha256:8d39343d325b8b0b75122c65e924d6dc1c593d5f167d41040eb803d88b00ebc4",
+			"loudness": -28.0,
+			"peak": -9.0
+		},
+		{
+			"path": "content/spells/carriers/flail/sounds/flail_smash/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/flail/sounds/flail_smash/flail_smash.sound.json",
+			"recipe_hash": "sha256:6c43e1cc98b0637718a000cbf867b1c1b2911f33e5f6cf1c52b8a68b677706ec",
+			"audio_hash": "sha256:93e8cd35e5d6e48b86d196817b51e52c5fc85a2b31fde5d62549f78ee7bc5bd9",
+			"loudness": -28.0,
+			"peak": -8.7
+		}
+	]
+}

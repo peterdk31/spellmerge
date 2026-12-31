@@ -602,6 +602,12 @@ func burst_hits() -> int:
 	return 1
 
 
+## What its cast's second, lesser blow does of its first's (a smash's haul after its slam): x its damage's share, y its push's
+## (`CompiledSpell.later_hit`, with every card, element and status of the first). ZERO for one whose blows are all alike.
+func later_share() -> Vector2:
+	return Vector2.ZERO
+
+
 ## Whether a shot it stops or turns is a parry (a blade's: Combat's stop, Feel's cue).
 func parries() -> bool:
 	return false
@@ -768,6 +774,12 @@ func reach_of(_spell: CompiledSpell) -> float:
 ## nearer. What an AI judges such a cast by (`CastSense.strikes_at`).
 func strikes_from(_spell: CompiledSpell) -> float:
 	return 0.0
+
+
+## How far off an AI that casts `spell` stands to land it, when that is further than it begins to strike: a cast with a
+## heavy blow far out and a lesser one all along its way (a smash's slam and haul). `strikes_from` for any other.
+func stands_from(spell: CompiledSpell) -> float:
+	return strikes_from(spell)
 
 
 ## How far past where it strikes, all round, what a cast of `spell` bursts into there strikes before anyone

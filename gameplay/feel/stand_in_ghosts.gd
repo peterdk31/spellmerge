@@ -19,7 +19,7 @@ const BatchesScript := preload("res://core/projectiles/batches.gd")
 const SHADER: Shader = preload("res://core/projectiles/staff_ghost.gdshader")
 
 ## The kinds of a batch's forms (GHOST_* in the shader): each shader form, and a whip's lash.
-const GHOST_KINDS: Dictionary = {&"hammer": 1, &"spear": 2, &"scythe": 3, &"flail": 4, &"bazooka": 6, &"claws": 7, &"chakram": 8, &"whip": 9, &"katana": 10}
+const GHOST_KINDS: Dictionary = {&"hammer": 1, &"spear": 2, &"scythe": 3, &"flail": 4, &"wrecker": 4, &"bazooka": 6, &"claws": 7, &"chakram": 8, &"whip": 9, &"katana": 10}
 const GHOST_LASH: int = 5
 ## Floats an instance: its transform (2D: x, y and origin in two rows of four), its colour and its
 ## custom data.

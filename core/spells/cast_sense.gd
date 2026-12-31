@@ -25,6 +25,9 @@ var reach: float = 0.0
 ## along its way; a blow that comes down on one spot (a slam) misses who stands nearer. An AI asks `strikes_at`.
 var strikes_from: float = 0.0
 var strikes_to: float = 0.0
+## How far off it is best cast from: `strikes_from`, but for a cast whose heavy blow comes down further out than its lesser
+## one begins to strike (`Carrier.stands_from`).
+var stands_from: float = 0.0
 ## How far along the aim such a blow comes down, when all it strikes with does; 0 for any other cast.
 var blow_at: float = 0.0
 ## How near the target must be for a cast that is not aimed to touch it (a nova's ring, an orbit's
@@ -177,6 +180,7 @@ func _read_group(group: CompiledGroup) -> void:
 	# its caster (`CarrierTraits.WAVE`) is not aimed.
 	var first_carrier: bool = true
 	var from: float = INF
+	var stand: float = INF
 	var blow: float = INF
 	for spell: CompiledSpell in group.spells:
 		_read_spell(spell, repeats, first_carrier)
@@ -184,8 +188,10 @@ func _read_group(group: CompiledGroup) -> void:
 			var carrier: Carrier = Carriers.of(spell.carrier)
 			var near: float = carrier.strikes_from(spell)
 			var past: float = carrier.burst_past(spell)
+			var off: float = carrier.stands_from(spell)
 			from = minf(from, maxf(near - past, 0.0))
-			blow = minf(blow, (near + carrier.reach_of(spell)) * 0.5 if near > 0.0 else 0.0)
+			stand = minf(stand, maxf(off - past, 0.0))
+			blow = minf(blow, (off + carrier.reach_of(spell)) * 0.5 if off > 0.0 else 0.0)
 			strikes_to = maxf(strikes_to, carrier.reach_of(spell) + past)
 		if not spell.has_trait(CarrierTraits.WAVE):
 			first_carrier = false
@@ -194,6 +200,7 @@ func _read_group(group: CompiledGroup) -> void:
 	# Cast every way at once, circling or falling, it is not aimed: judged by its `close_reach` alone.
 	if reach > 0.0 and is_finite(from):
 		strikes_from = from
+		stands_from = stand
 		blow_at = blow
 		strikes_to = maxf(strikes_to, reach)
 	else:

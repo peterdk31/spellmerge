@@ -78,7 +78,7 @@ The throwaway script that drew them is there too, in `script/`, for the curves a
 
 ## The Flail
 
-**Status (2026-12-31): two moves mocked up, waiting for the owner's choice. Nothing is built.** Its numbers are the mockups', not balance.
+**Status (2026-12-31): the owner chose B, "Overhead smash": "The ball flies over your head, slams down almost four tiles away and is hauled back through enemies." It is in the game (docs/CARRIERS.md, "Smash").** What follows is the plan it was chosen from; its numbers are the mockups', not balance.
 
 The owner: "The flail also feels kinda underwhelming. Any way to spice that one up? Or should it just be removed?" Then, told that today's ball circles by itself and hits the same area as the Scythe: **"Mock up both moves"**: **A,** "a heavy ball drags behind you, and you swing it by moving and turning", and **B,** "the ball smashes down far away and is dragged back". Removing the card stays possible.
 
@@ -125,7 +125,7 @@ Small: 1 to 2 PRs (S), and no other card depends on it. But the Favourite (its L
 
 **A.** It is the only weapon where your feet do the hitting, and it answers "I take too many hits": you deal damage by getting away. B is safer to build and looks good, but its parts exist already. Build A's ball first with its digging in but no cards on it, let the owner play it, and only then do the rest. If it doesn't convince in the hand, B can use the same ball and chain; if neither does, remove the player's card.
 
-### Open questions for the owner
+### Open questions for the owner (answered: B)
 
 1. A, B, or remove it?
 2. If A: should the ball dig in after once round (proposed), or may a player who works for it keep it circling?

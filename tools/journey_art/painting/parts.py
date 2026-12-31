@@ -13,6 +13,8 @@ from ..paint import HIGH, WIDE, Canvas, ramp, rgb, small, trimmed
 from . import shaft
 
 GREY = "#14121f"
+# The rim of a stone still asleep: the moon on it, so that the road is found in the dark.
+RIM = "#8d97da"
 # A stone of the road: walked, of the place the party is in, and of a place still asleep.
 STONES = {"stone_gold": ("#c98a1f", "#ffd766", "#fff3a6"), "stone_near": ("#565a86", "#8e93bd", "#b9bee0"), "stone_far": ("#4a4e7c", "#7f86b8", "#a9b0dc")}
 
@@ -20,7 +22,7 @@ STONES = {"stone_gold": ("#c98a1f", "#ffd766", "#fff3a6"), "stone_near": ("#565a
 def sprites() -> dict[str, np.ndarray]:
     out = {"bridge": _bridge(), "shadow": _wizard(), **{f"gull_{k}": _gull(k) for k in range(3)}, **{f"flag_{k}": _flag(k) for k in range(4)}}
     for name, colours in STONES.items():
-        out[name] = _stone(colours)
+        out[name] = _stone(colours, RIM if name == "stone_far" else GREY)
     for kind in range(4):
         out[f"lost_{kind}"] = small(hub_art.lost(kind), 24, 24, 0.62)
     for name in waiting.FIGURES:
@@ -42,10 +44,10 @@ def _dots(rows: list[str], colours: dict[str, str]) -> np.ndarray:
     return out
 
 
-def _stone(colours: tuple[str, str, str]) -> np.ndarray:
+def _stone(colours: tuple[str, str, str], rim: str) -> np.ndarray:
     """A round pebble set flat in the road, its top edge lit."""
     rows = ["..ggggggg..", ".ggOOOOogg.", "ggOOOooooug", "goooooooouug", "gguooouuugg", ".ggguuuggg.", "...ggggg..."]
-    return _dots([row.ljust(12, ".")[:12] for row in rows], {"g": GREY, "O": colours[2], "o": colours[1], "u": colours[0]})
+    return _dots([row.ljust(12, ".")[:12] for row in rows], {"g": rim, "O": colours[2], "o": colours[1], "u": colours[0]})
 
 
 def _shut(asleep: np.ndarray) -> np.ndarray:

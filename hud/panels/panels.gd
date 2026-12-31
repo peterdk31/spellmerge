@@ -1246,6 +1246,7 @@ func _picture_held() -> bool:
 ## The journey's screen over the loading screen: what it needs of the party, and the loading screen's word.
 func _bind_journey() -> void:
 	_journey.party = _party
+	_journey.opened.connect(_close_play_menus)
 	_journey.loading_is_up = func() -> bool: return _loading.visible
 	_journey.is_held = _pause_menu.is_open
 	_journey.settings = settings if settings != null else SettingsFile.new()

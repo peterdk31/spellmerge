@@ -10,6 +10,9 @@ extends Control
 ## (Flow's `JourneyHold`) until a machine says it has shown the walk (`journey_walked_requested`, for its seats).
 ## Nobody waits for another: any player's A hurries it, a second one ends it.
 
+## It takes the screen: whatever else is open over the game closes.
+signal opened()
+
 const EventsScript := preload("res://core/events/events.gd")
 const LoadingScript := preload("res://hud/panels/loading/loading_screen.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -233,6 +236,7 @@ func _open(from: int, to: int) -> void:
 	_frame.visible = false
 	visible = true
 	phase = Phase.DOWN
+	opened.emit()
 
 
 ## The curtain is down and the pictures are here: the picture is set up behind it.

@@ -31,6 +31,9 @@ const NAME_COLOUR: Color = Color(1.0, 0.953, 0.816)
 const NAME_DARK: Color = Color(0.043, 0.035, 0.082)
 const NAME_SIZE: int = 14
 const NAME_SCALE: float = 2.0
+## The dusk behind a name: its rows (of the name's own pixels), and px from its top to the name's foot.
+const NAME_DUSK: int = 17
+const NAME_RISE: float = 27.0
 
 var _world: ShaderMaterial = ShaderMaterial.new()
 var _swirl: ShaderMaterial = ShaderMaterial.new()
@@ -242,6 +245,12 @@ func _draw_name(place: JourneyRoad.Place, share: float, here: bool) -> void:
 	var font: Font = UiText.font()
 	var wide: float = font.get_string_size(place.name, HORIZONTAL_ALIGNMENT_LEFT, -1.0, NAME_SIZE).x
 	var corner: Vector2 = (place.label - Vector2(wide * NAME_SCALE * 0.5, 0.0)).round()
+	# A dusk behind it, so that it reads over whatever is painted there.
+	var dusk: float = smoothstep(0.0, 0.5, share) * (0.78 if here else 0.62)
+	for row in NAME_DUSK:
+		var thin: float = absf(float(row) + 0.5 - float(NAME_DUSK) * 0.5) / (float(NAME_DUSK) * 0.5)
+		var half: float = wide * NAME_SCALE * 0.5 + 20.0 - 14.0 * thin * thin
+		_names.draw_rect(Rect2(place.label.x - half, corner.y - NAME_RISE + float(row) * NAME_SCALE, half * 2.0, NAME_SCALE).abs(), Color(NAME_DARK, dusk * (1.0 - thin * thin * thin)))
 	var letters: int = place.name.length()
 	var along: float = 0.0
 	for index in letters:

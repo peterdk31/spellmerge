@@ -19,21 +19,22 @@ const LOOK_TIME: float = 0.5
 const WALK_LEAST: float = 2.2
 const WALK_MOST: float = 3.0
 const WALK_SPEED: float = 95.0
-const REST_TIME: float = 1.5
+const REST_TIME: float = 2.3
 const WAKE_TIME: float = 1.9
 const STAND_TIME: float = 1.8
 ## How many times faster it goes once hurried.
 const HURRY: float = 5.0
 ## The waking begins as the first staff has gone this share of the way.
 const WAKE_AT: float = 0.6
-const NAME_AT: float = 0.35
 const NAME_TIME: float = 0.6
 ## Px between two staffs on the road, and from the place's gate to the last of them as they stand there.
 const APART: float = 29.0
 const PAST_GATE: float = 18.0
-## How close the picture is at the first step, and what it draws back over at the end (shares of the walk).
+## How close the picture goes with them; and, in seconds after the last of them stopped, when it begins to draw back (their
+## arrival is seen from near) and how long that takes. The place's name is written as it does.
 const CLOSE: float = 1.7
-const BACK_FROM: float = 0.45
+const BACK_AFTER: float = 0.4
+const BACK_TIME: float = 1.2
 const BUMP_TIME: float = 0.45
 
 ## The four gaits, by a staff's place in the row from the front: how late it starts and how much earlier than the walk's
@@ -134,13 +135,13 @@ func _place(gone: float) -> void:
 	if not view.staffs.is_empty():
 		view.walked = maxf(view.walked, minf(_reached(0, into), _to[0]))
 	_wake(share, gone)
-	_look_at(share)
+	_look_at()
 	if not _has_bumped and into >= _walk_time:
 		_has_bumped = true
 		if view.staffs.size() > 1:
 			bumped.emit()
 	if _walks and road != null:
-		view.named = clampf((view.awake[view.here] - NAME_AT) / (NAME_TIME / WAKE_TIME), 0.0, 1.0)
+		view.named = clampf((into - _walk_time - BACK_AFTER - BACK_TIME * 0.4) / NAME_TIME, 0.0, 1.0)
 	else:
 		view.named = clampf(_time / NAME_TIME, 0.0, 1.0)
 
@@ -238,7 +239,7 @@ func _wake(share: float, gone: float) -> void:
 
 
 ## The picture close on the party, going with them, then drawn back to the whole of it.
-func _look_at(share: float) -> void:
+func _look_at() -> void:
 	var whole: Vector2 = JourneyRoad.SIZE * 0.5
 	if not _walks or view.staffs.is_empty():
 		view.zoom = lerpf(1.12, 1.0, smoothstep(0.0, 0.7, _time / STAND_TIME))
@@ -248,7 +249,7 @@ func _look_at(share: float) -> void:
 	for staff in view.staffs:
 		party += staff.foot
 	party = party / float(view.staffs.size()) - Vector2(0.0, 30.0)
-	var back: float = smoothstep(0.0, 1.0, clampf((_time - LOOK_TIME - _walk_time * BACK_FROM) / (_walk_time * (1.0 - BACK_FROM) + 0.5), 0.0, 1.0))
+	var back: float = smoothstep(0.0, 1.0, clampf((_time - LOOK_TIME - _walk_time - BACK_AFTER) / BACK_TIME, 0.0, 1.0))
 	view.zoom = lerpf(CLOSE, 1.0, back)
 	var room: Vector2 = JourneyRoad.SIZE * 0.5 / view.zoom
 	view.middle = party.lerp(whole, back).clamp(room, JourneyRoad.SIZE - room)

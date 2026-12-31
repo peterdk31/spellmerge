@@ -412,9 +412,16 @@ func _on_again(guest: NetGuest, proof: int) -> String:
 	var key: int = way_back.key_of(proof, guest.room_code)
 	if key == 0:
 		return "a machine nobody here knows" if guest.only_back else ""
+	var others: int = 0
+	for one in _host.guests:
+		others += 1 if one != guest and one.key != key else 0
+	if others >= NetHost.GUESTS:
+		return "as many machines are here as may be"
 	for old in _host.guests:
 		if old.key == key:
-			# Its old link is not known to be lost yet. It is: the machine is here anew.
+			# Its old link is not known to be lost yet. It is: the machine is here anew. Should somebody still play
+			# there (the game is open twice), it is over for them, and that one does not try to come back.
+			old.say_bye()
 			_lose(old)
 			old.key = 0
 			old.link.close()
@@ -448,9 +455,13 @@ func _wait_for(guest: NetGuest) -> void:
 	_lose(guest)
 
 
-## Seat `player` chooses among `wizards`, or no more (none): until then it has no wizard.
+## Seat `player` chooses among `wizards`, or no more (none): until then it has no wizard. A seat that left as it chose is
+## told of too, before its machine is known to be lost (`_lose`): it stays until `_step_run` has seen to that.
 func _on_wizard_choice_told(player: int, wizards: Array[KeptWizard]) -> void:
-	_choosing = _choosing & ~(1 << player) if wizards.is_empty() else _choosing | (1 << player)
+	if not wizards.is_empty():
+		_choosing |= 1 << player
+	elif input.is_joined(player):
+		_choosing &= ~(1 << player)
 
 
 ## The link of the guest machine `guest` was lost: its players' seats and wizards wait for it.
@@ -667,12 +678,14 @@ func _take_in(link: NetLink, room_code: String, only_back: bool = false) -> void
 			_host = NetHost.new(frames, input, areas)
 			_host.world = world
 		# By hand the other machine's first player has its seat beforehand; a party's are asked for.
-		var guest: NetGuest = _host.add_guest(link, 0 if _party else 1 << NetHost.SEAT)
+		# One more than there is room for may be a machine that is here already, its old link not known to be lost yet.
+		var is_full: bool = _host.guests.size() >= NetHost.GUESTS
+		var guest: NetGuest = _host.add_guest(link, 0 if _party else 1 << NetHost.SEAT, NetHost.GUESTS + 1)
 		if guest == null:
 			# As many machines as the host takes.
 			link.close()
 			return
-		guest.only_back = only_back
+		guest.only_back = only_back or is_full
 		guest.room_code = room_code
 		guest.knows_again = _on_again
 		if not _party:
@@ -931,6 +944,9 @@ func _step_run() -> void:
 				_last_why = _why_closed(guest)
 				_host.remove_guest(guest)
 				_wait_for(guest)
+		for seat in Replay.SEATS:
+			if not input.is_joined(seat):
+				_choosing &= ~(1 << seat)
 		# Not while a machine still waits to be joined: it is joined to this run when ready.
 		over = _host.guests.is_empty()
 	else:

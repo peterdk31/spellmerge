@@ -158,6 +158,24 @@ func _check_mashed(event: InputEvent) -> void:
 	check_equal(_count(&"alone"), 1, "it then presses the first")
 
 
+## A stick that drifts, or a trigger that hangs, is "held" for ever.
+func test_what_never_lets_go_keeps_nobody_here() -> void:
+	var drift := InputEventJoypadMotion.new()
+	drift.device = 3
+	drift.axis = JOY_AXIS_TRIGGER_RIGHT
+	drift.axis_value = 0.9
+	Input.parse_input_event(drift)
+	Input.flush_buffered_events()
+	_says(EventsScript.ONLINE_RETURNING)
+	_frames(120)
+	check(Input.is_anything_pressed() and not _screen._alone.has_focus(), "held: it waits")
+	_frames(90)
+	check(_screen._alone.has_focus(), "and then no longer")
+	drift.axis_value = 0.0
+	Input.parse_input_event(drift)
+	Input.flush_buffered_events()
+
+
 ## Behind the loading screen it hears nothing, and nothing at once after.
 func test_nothing_is_pressed_under_the_loading_screen() -> void:
 	_says(EventsScript.ONLINE_RETURNING)

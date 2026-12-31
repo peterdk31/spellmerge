@@ -365,14 +365,80 @@ func test_who_had_the_wizard_last_has_the_claim() -> void:
 	check_equal([back.had_by(5), back.had_by(6)], [PackedInt32Array([-1, 2, -1, -1]), PackedInt32Array([1, -1, -1, -1])], "X keeps only what nobody had since")
 
 
-## Whoever is lost while it still chooses had no wizard yet, whatever seat it chose on.
+## Whoever is lost while it still chooses had no wizard yet, whatever seat it chose on. The run tells that it chooses no
+## more as its seat leaves, inside the tick, before the host lets the machine go.
 func test_a_seat_that_chooses_is_no_claim() -> void:
 	_party()
 	var friend: Machine = _machines[1]
-	_machines[0].fight.fight.bus.wizard_choice_told.emit(1, [null, null] as Array[KeptWizard])
-	_drop(friend)
+	var bus: EventBus = _machines[0].fight.fight.bus
+	bus.player_left.connect(_choose_no_more)
+	bus.seat_left.connect(_choose_no_more)
+	bus.wizard_choice_told.emit(1, [null, null] as Array[KeptWizard])
+	var guest: NetGuest = (_machines[0].play.session as NetHost).guests[0]
+	(friend.play.session.link as NetLoopback)._peer = null
+	_machines.erase(friend)
+	friend.free_all()
+	# Silent for good, as the run's next tick finds it: its seat leaves there, before the host's own step.
+	guest.link.close()
+	_machines[0].fight.physics_step(_machines[0]._after_tick)
 	_until(func() -> bool: return not _machines[0].fight.input.is_joined(1), "the host knows")
+	_steps(5)
 	check(not _kept.has([1, NetPlayScript.KEEP_TICKS]), "no wizard is kept for it")
+	check_equal(_machines[0].play._choosing, 0, "and nothing is left of it")
+
+
+func _choose_no_more(player: int) -> void:
+	_machines[0].fight.fight.bus.wizard_choice_told.emit(player, [] as Array[KeptWizard])
+
+
+## Found again and lost once more before its players sat: it keeps what it had.
+func test_lost_again_on_the_way_in_it_keeps_its_claim() -> void:
+	var back := NetWayBack.new(Callable())
+	back.joined(5)
+	back.lost(5, PackedInt32Array([1, 2, -1, -1]), "KQ7RM")
+	back.lost(5, back.had_by(5), "KQ7RM")
+	check_equal(back.had_by(5), PackedInt32Array([1, 2, -1, -1]), "both")
+
+
+## The game is open twice on one computer, with one file: the second is let in as the first, which stays out.
+func test_a_game_open_twice_does_not_throw_itself_out_for_ever() -> void:
+	_party()
+	var first: Machine = _machines[1]
+	var second: Machine = _machine()
+	second.fight.input.add_virtual_device(1)
+	second.play.way_home.heard(first.play.way_home.code, first.play.way_home.key)
+	second.fight.fight.bus.online_rejoin_requested.emit(0)
+	_until(func() -> bool: return _is_in(second), "the second")
+	_steps(300)
+	check(_is_in(second), "it stays")
+	check_equal(first.play.phase, NetPlayScript.ENDED, "and the first does not try again")
+
+
+## With as many machines as may be, one that crashed is let in while its old link seems to stand; a stranger is not.
+func test_join_again_into_a_full_party() -> void:
+	_party()
+	_friend()
+	_friend()
+	var host: NetHost = _machines[0].play.session as NetHost
+	check_equal(host.guests.size(), NetHost.GUESTS, "full")
+	var stranger: Machine = _machine()
+	stranger.fight.fight.bus.online_join_requested.emit(0, _machines[0].play.code)
+	_steps(120)
+	check(not stranger.play.phase == PLAYING and host.guests.size() == NetHost.GUESTS, "no room for another")
+	_machines.erase(stranger)
+	stranger.free_all()
+	var friend: Machine = _machines[1]
+	var code: String = friend.play.way_home.code
+	var key: int = friend.play.way_home.key
+	(friend.play.session.link as NetLoopback)._peer = null
+	_machines.erase(friend)
+	friend.free_all()
+	var anew: Machine = _machine()
+	anew.fight.input.add_virtual_device(1)
+	anew.play.way_home.heard(code, key)
+	anew.fight.fight.bus.online_rejoin_requested.emit(0)
+	_until(func() -> bool: return _is_in(anew), "back", 400)
+	check_equal([_seats_of(anew), host.guests.size()], [0b0010, NetHost.GUESTS], "on its seat, and no more machines than before")
 
 
 ## A machine that never comes back: new codes park no room but the one it knows, and in the end none.

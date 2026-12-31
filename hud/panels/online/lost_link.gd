@@ -8,8 +8,9 @@ extends Control
 ## (`pause_requested`), for the first seat played here. View only but for that and its three requests.
 ##
 ## **It opens in the middle of a fight**, with buttons held and mashed that press a button here as well (a cast is Space,
-## a take A). So its buttons are dim and hear nothing until nothing was pressed for QUIET_S; and again whenever what
-## they do changes, or the loading screen came down over it.
+## a take A). So its buttons are dim and hear nothing until all is let go and nothing was pressed for QUIET_S; and again
+## whenever what they do changes, or the loading screen came down over it. What is held for HELD_S with nothing pressed
+## is no fight's (a stick that drifts, a trigger that hangs): it keeps nobody here.
 ##
 ## **Smooth:** it fades in and out over FADE_SECONDS; its words change under a fade of their own, and the box grows for
 ## the button that comes with them, which has its place from the start, so nothing else moves.
@@ -25,6 +26,7 @@ const UiSoundsScript := preload("res://hud/widgets/ui_sounds.gd")
 const FADE_SECONDS: float = 0.2
 const SHADE: Color = Color(0.0, 0.0, 0.0, 0.6)
 const QUIET_S: float = 0.6
+const HELD_S: float = 3.0
 const DIM: float = 0.45
 const PANEL: float = 260.0
 const EDGE: float = 14.0
@@ -59,6 +61,7 @@ var _left: bool = false
 ## Whether its buttons may be pressed, and how long nothing was.
 var _hears: bool = false
 var _quiet_s: float = 0.0
+var _unpressed_s: float = 0.0
 
 
 func _init() -> void:
@@ -157,6 +160,7 @@ func _close() -> void:
 func _hush_buttons() -> void:
 	_hears = false
 	_quiet_s = 0.0
+	_unpressed_s = 0.0
 	_pad.close()
 	_pad.show_prompts([] as Array[Dictionary])
 	var focused: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
@@ -175,10 +179,11 @@ func _hear_buttons() -> void:
 	(_code if _gone else _alone).grab_focus()
 
 
-## Any press starts the wait anew.
+## Any press starts the wait anew. (A stick or a trigger presses no button here.)
 func _input(event: InputEvent) -> void:
-	if is_open and not _hears and event.is_pressed():
+	if is_open and not _hears and event.is_pressed() and not event.is_echo() and not event is InputEventJoypadMotion:
 		_quiet_s = 0.0
+		_unpressed_s = 0.0
 
 
 func _is_covered() -> bool:
@@ -230,11 +235,13 @@ func step(delta: float) -> void:
 		if _hears:
 			_hush_buttons()
 		_quiet_s = 0.0
+		_unpressed_s = 0.0
 	else:
 		modulate.a = move_toward(modulate.a, 1.0 if is_open else 0.0, delta / FADE_SECONDS)
 	if is_open and not _hears and not _is_covered():
 		_quiet_s = 0.0 if Input.is_anything_pressed() else _quiet_s + delta
-		if _quiet_s >= QUIET_S:
+		_unpressed_s += delta
+		if _quiet_s >= QUIET_S or _unpressed_s >= HELD_S:
 			_hear_buttons()
 	for button: Button in [_alone, _menu]:
 		button.modulate.a = move_toward(button.modulate.a, 1.0 if _hears or not is_open else DIM, delta / FADE_SECONDS)

@@ -82,11 +82,12 @@ func joined(key: int) -> void:
 ## Its link was lost; its players had the seats `had`, and `told` is the code it knows. It may come back.
 func lost(key: int, had: PackedInt32Array, told: String) -> void:
 	if _machines.has(key):
+		had = had.duplicate()
 		for seat in had:
 			_taken(seat)
 		var machine: Machine = _machines[key]
 		machine.here = false
-		machine.had = had.duplicate()
+		machine.had = had
 		machine.told = told
 		machine.waits = TickScript.at_rate(NetReturn.GOOD_S * 60)
 

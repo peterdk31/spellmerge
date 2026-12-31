@@ -82,7 +82,7 @@ func is_possible() -> bool:
 
 ## What this machine says of itself as it comes in by `room_code` (0: nothing, it was nowhere).
 func proof_for(room_code: String) -> int:
-	return proof(key, room_code) if key != 0 and is_possible() else 0
+	return proof(key, room_code) if key != 0 and room_code != "" and is_possible() else 0
 
 
 ## What machine number `its_key` says of itself as it comes in by `room_code`: never 0.

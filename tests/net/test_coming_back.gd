@@ -9,7 +9,7 @@ const EventsScript := preload("res://core/events/events.gd")
 const Machine := NetPlaySuite.Machine
 const RoomHandshake := preload("res://tests/net/room_handshake.gd")
 const PLAYING: StringName = NetPlayScript.PLAYING
-const FILE: String = "user://test_coming_back.txt"
+const FILE: String = "user://online_back.txt"
 
 var _table: Dictionary = {}
 var _machines: Array[Machine] = []
@@ -156,7 +156,7 @@ func test_nobody_new_comes_by_a_room_for_those_who_were_here() -> void:
 func test_after_a_crash() -> void:
 	_party()
 	var friend: Machine = _machines[1]
-	friend.play.way_home.file = FILE
+	friend.play.way_home.keeps_file = true
 	friend.play.way_home.heard(friend.play.way_home.code, friend.play.way_home.key)
 	friend.play.session.link.close()
 	_machines.erase(friend)
@@ -165,7 +165,7 @@ func test_after_a_crash() -> void:
 	check_equal(_kept, [[1, NetPlayScript.KEEP_TICKS]], "the wizard is kept")
 	var anew: Machine = _machine()
 	anew.fight.input.add_virtual_device(1)
-	anew.play.way_home.file = FILE
+	anew.play.way_home.keeps_file = true
 	anew.play.way_home.remember()
 	var told: Array[bool] = []
 	anew.fight.fight.bus.online_way_back_told.connect(func(possible: bool) -> void: told.append(possible))
@@ -248,16 +248,13 @@ func test_a_file_out_of_form_is_nothing() -> void:
 		out.store_string(text)
 		out.close()
 		var back := NetReturn.new()
-		back.file = FILE
 		back.clock = func() -> int: return now[0]
 		back.remember()
 		check(not back.is_possible(), "not by %s" % text.c_escape())
 	var good := NetReturn.new()
-	good.file = FILE
 	good.clock = func() -> int: return now[0]
 	good.heard("KQ7RM", -5)
 	var again := NetReturn.new()
-	again.file = FILE
 	again.clock = good.clock
 	again.remember()
 	check_equal([again.is_possible(), again.code, again.key], [true, "KQ7RM", -5], "kept and read")

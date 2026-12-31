@@ -7,7 +7,6 @@ extends RefCounted
 ##
 ## The file is this machine's own, and read as strictly as the wire: four lines, the version, the code, the number, when.
 
-const FILE: String = "user://online_back.txt"
 const VERSION: String = "1"
 ## The room server closes a room after this long, in seconds: a code is no use after that.
 const GOOD_S: int = 15 * 60
@@ -24,8 +23,8 @@ var heard_at: int = 0
 var is_on: bool = false
 ## The clock in unix seconds (a test's own).
 var clock: Callable = Callable()
-## Where the file is (a test's own; "": nothing is kept).
-var file: String = FILE
+## Whether the file is written and read (a test's own say).
+var keeps_file: bool = true
 var _wait: int = 0
 var _turned_away: int = 0
 
@@ -35,18 +34,18 @@ func heard(told_code: String, told_key: int) -> void:
 	code = told_code
 	key = told_key
 	heard_at = _now()
-	if file == "":
+	if not keeps_file:
 		return
-	var out: FileAccess = FileAccess.open(file, FileAccess.WRITE)
+	var out: FileAccess = FileAccess.open("user://online_back.txt", FileAccess.WRITE)
 	if out != null:
 		out.store_string("%s\n%s\n%d\n%d\n" % [VERSION, code, key, heard_at])
 
 
 ## Read what the last game left; nothing is taken of a file out of form or too old.
 func remember() -> void:
-	if file == "" or not FileAccess.file_exists(file):
+	if not keeps_file or not FileAccess.file_exists("user://online_back.txt"):
 		return
-	var saved: FileAccess = FileAccess.open(file, FileAccess.READ)
+	var saved: FileAccess = FileAccess.open("user://online_back.txt", FileAccess.READ)
 	if saved == null or saved.get_length() > 256:
 		return
 	var lines: PackedStringArray = saved.get_as_text().split("\n")
@@ -67,8 +66,8 @@ func forget() -> void:
 	code = ""
 	key = 0
 	is_on = false
-	if file != "" and FileAccess.file_exists(file):
-		DirAccess.remove_absolute(file)
+	if keeps_file and FileAccess.file_exists("user://online_back.txt"):
+		DirAccess.remove_absolute("user://online_back.txt")
 
 
 ## The link was lost: the first try is at the next step.

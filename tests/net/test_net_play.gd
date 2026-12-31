@@ -69,7 +69,7 @@ class Machine:
 		play.room_handshake_maker = func() -> NetHandshake:
 			room = RoomHandshake.new(table)
 			return room
-		play.way_home.file = ""
+		play.way_home.keeps_file = false
 		root.add_child(play)
 		play.set_physics_process(false)
 		fight.fight.bus.online_changed.connect(_on_changed)

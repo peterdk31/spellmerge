@@ -25,6 +25,8 @@ extends ColorRect
 ## This machine on its way into another machine's run (`online_coming_in_changed`) holds it down too, the bar filling with
 ## the way. That can take long, and nobody here plays yet: Back leaves for the main menu (`main_menu_requested`), and a
 ## line under the bar says so.
+## Before a journey (`is_quiet`: a chamber run's start, hud/panels/journey/) it is the bare colour, so that the picture is the
+## first thing seen; its words and bar come only once that has kept them waiting for QUIET_TIME.
 ## **The bar** fills as one: its first LOAD_SHARE from the load's units (`loading_progressed`: a
 ## load's, or how much of a departure's world is made, which Flow tells), its last part as the waiting looks drain
 ## (`view_settle_progressed`), the bar drawn easing toward that (FILL_SPEED), never jumping.
@@ -50,6 +52,8 @@ const LOAD_SHARE: float = 0.75
 ## it fades in or out (alpha a second).
 const FILL_SPEED: float = 1.5
 const BAR_FADE: float = 6.0
+## Seconds it says nothing where something else is about to show.
+const QUIET_TIME: float = 1.0
 const LEAVE_TEXT: String = "Joining your friend's game. They are playing already.\nPress Esc or B to leave"
 
 var events: EventsScript = null
@@ -76,6 +80,11 @@ var may_show: Callable = Callable()
 ## Whether it is to stay though nothing loads any more, asked every frame it shows (none: no): what draws itself over it is
 ## not there yet (hud/panels/journey/).
 var stays: Callable = Callable()
+## Whether something shows over it in a moment, asked as it begins to come down (none: no).
+var is_quiet: Callable = Callable()
+var _words: VBoxContainer = null
+## Seconds it still says nothing.
+var _quiet_left: float = 0.0
 ## How far the load is and how far the world's looks are (0 to 1 each), and how far the bar is drawn.
 var _load_part: float = 0.0
 var _settle_part: float = 0.0
@@ -100,6 +109,7 @@ func _init() -> void:
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(column)
+	_words = column
 	_label = Label.new()
 	_label.text = "Loading"
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -269,6 +279,9 @@ func _over_black() -> bool:
 ## one (the screen calls it every frame while moving; tests call it by hand).
 func advance(delta: float = STEP_SECONDS) -> void:
 	_draw_bar(delta)
+	_quiet_left = 0.0 if _coming_in else maxf(_quiet_left - delta, 0.0)
+	if _quiet_left <= 0.0:
+		_words.modulate.a = move_toward(_words.modulate.a, 1.0, BAR_FADE * delta)
 	var steps: int = maxi(1, roundi(delta / STEP_SECONDS)) * (OVER_BLACK if _over_black() else 1)
 	_frame = clampi(_frame + (steps if is_up() else -steps), 0, COVER_FRAMES)
 	_place()
@@ -310,6 +323,9 @@ func _want_changed() -> void:
 		# With the screen coming, the bar comes with it; over a screen already shown it fades in.
 		_bar.modulate.a = 0.0 if visible else 1.0
 	if is_up():
+		if not visible:
+			_quiet_left = QUIET_TIME if is_quiet.is_valid() and bool(is_quiet.call()) else 0.0
+			_words.modulate.a = 0.0 if _quiet_left > 0.0 else 1.0
 		visible = true
 	_place()
 	set_process(visible)

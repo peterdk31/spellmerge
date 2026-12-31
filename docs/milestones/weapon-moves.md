@@ -83,6 +83,11 @@ The throwaway script that drew them is there too, in `script/`, for the curves a
 
 **The owner chose by the mockups (2026-12-31, question selector): "B: Overhead smash": "The ball flies over your head, slams down almost four tiles away and is hauled back through enemies."** It is in the game (docs/CARRIERS.md, "Smash"). The numbers here are the mockup's, not balance.
 
+**Built, and two answers on what was built (the owner, 2026-12-31, question selector):**
+
+- **Weaker than the old whirl right beside a single enemy, where only the haul hits: "No, keep it weaker"** ("That's the price of its reach: you want to keep your distance with the Flail and use another weapon up close.").
+- **Aimed at a pit with no floor within reach: "Slam in front of you."**
+
 The owner: "The flail also feels kinda underwhelming. Any way to spice that one up? Or should it just be removed?" Then, told that today's ball circles by itself and hits the same area as the Scythe: **"Mock up both moves"**: **A,** "a heavy ball drags behind you, and you swing it by moving and turning", and **B,** "the ball smashes down far away and is dragged back".
 
 ### Flail B: overhead smash (chosen)

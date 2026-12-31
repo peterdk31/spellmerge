@@ -44,6 +44,7 @@ extends Control
 ## `ui_back`), sent as `ui_sound_requested`; the focus moving makes no sound (owner, 2026-11-19), and
 ## no seat has joined here for a pad to rumble.
 
+const PadSourceScript := preload("res://hud/menus/pad_menu/pad_source.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const OnlineWords := preload("res://hud/widgets/online_words.gd")
 const OnlineLineScript := preload("res://hud/widgets/online_line.gd")
@@ -331,7 +332,7 @@ func _input(event: InputEvent) -> void:
 
 ## B (Esc) in the online box is Cancel.
 func _unhandled_input(event: InputEvent) -> void:
-	if _online.visible and not picker.visible and event.is_action_pressed(&"ui_cancel"):
+	if _online.visible and not picker.visible and PadSourceScript.is_back(event):
 		get_viewport().set_input_as_handled()
 		_cancel.pressed.emit()
 

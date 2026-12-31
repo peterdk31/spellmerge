@@ -28,6 +28,7 @@ extends Control
 ## prompts along the bottom says so in the glyphs of the pad in use (A Choose, B Back, hold X Delete; on
 ## the keyboard in words). It stands at the left, over the main menu's picture (LEFT). Drawing only, on real time (a menu, outside the simulation).
 
+const PadSourceScript := preload("res://hud/menus/pad_menu/pad_source.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const CardScript := preload("res://hud/menus/save_picker/save_slot_card.gd")
 const PICTURE_THEME: Theme = preload("res://hud/theme/picture_theme.tres")
@@ -358,7 +359,7 @@ func _on_joy_connection_changed(_device: int, connected: bool) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event.is_action_pressed(&"ui_cancel"):
+	if PadSourceScript.is_back(event):
 		get_viewport().set_input_as_handled()
 		if _asking != null:
 			_on_keep_pressed()

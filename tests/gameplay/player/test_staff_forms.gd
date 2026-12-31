@@ -226,6 +226,24 @@ func test_a_grown_hammer_and_spear_reach_out_while_their_grip_stays() -> void:
 	check_equal(half, Vector2(66.0, 0.0), "it grows as the staff lands, never in a jump")
 
 
+## A wizard's spear (a `grip` that stays) beside a wall: its point on the wall, its shaft no shorter than its
+## staff and its body only as far back as that needs, for a short staff, a long one and one stretched.
+func test_a_spear_whose_caster_stays_ends_at_a_wall_beside_them() -> void:
+	var made := Vector2(1.0, 1.0)
+	for long: float in [14.0, 20.0, 29.0]:
+		for out: float in [6.0, 20.0, 30.0, 60.0]:
+			var tip := Vector2(long, 0.0)
+			var point := Vector2(out, 0.0)
+			var keeps := Vector2(-3.0, 0.0)
+			var weapon: Vector2 = StaffForms.weapon_tip(point, point, &"spear", tip, made, keeps)
+			var grip: Vector2 = StaffForms.landed_at(Vector2.ZERO, Vector2.ZERO, 1.0, point, &"spear", tip, weapon, made, keeps)
+			var what: String = "a staff %.0f long, a wall %.0f away" % [long, out]
+			check((grip + StaffForms.weapon_contact(&"spear", tip, weapon, made)).distance_to(point) <= 1.0, "%s: its point is on it" % what)
+			var least: float = minf(long, StaffForms.KEPT_LEAST)
+			check(weapon.length() >= least - 0.001, "%s: its shaft is no shorter than its staff (%.1f)" % [what, weapon.length()])
+			check(absf(grip.x - minf(keeps.x, out - StaffSpear.BLADE_LONG - least)) <= 1.0, "%s: its body only as far back as it needs (%.1f)" % [what, grip.x])
+
+
 ## The owner, 2026-12-18: "the center of the bottom head. Like what a real hammer hits a nail with".
 ## A hammer of any size pointing any way strikes with the middle of one end of its head (a block
 ## across the staff, its middle along it): the end its swing brings down (`StaffPoses.up_side`), the

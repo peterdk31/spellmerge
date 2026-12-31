@@ -157,12 +157,36 @@ func test_the_reveal_rides_ring_3_by_blocks_in_three_steps() -> void:
 		check(is_equal_approx(fmod(dark.front, HubDarkScript.ART_PIXEL), 0.0), "by whole art pixels (%f)" % dark.front)
 		last_front = dark.front
 		veils.append(dark.veil_at(probe))
+		_check_veil_told()
 		check_equal(dark.veil_at(twin), dark.veil_at(probe), "a block is one: its corners alike")
 	check(rode, "the front is ring 3's live radius while it lasts")
 	var lit_from: int = veils.find(HubDarkScript.STEP_VEILS[0])
 	check(lit_from > 0, "dark until the front passes: %s" % [veils.slice(0, 40)])
 	if lit_from > 0:
 		check_equal(veils.slice(lit_from - 1, lit_from + 5), [1.0, 0.75, 0.5, 0.25, 0.0, 0.0], "then through three steps, a frame each (Smooth)")
+
+
+## The veil's shader is told what `veil_at` reads: the tests ask the one, the screen shows the other.
+func _check_veil_told() -> void:
+	var veil := dark.material as ShaderMaterial
+	check_equal(veil.get_shader_parameter(&"origin"), dark.origin, "the shader's origin")
+	check_equal(veil.get_shader_parameter(&"fronts"), Vector4(dark.front, dark._fronts[0], dark._fronts[1], dark._fronts[2]), "the shader's fronts")
+	check_equal(veil.get_shader_parameter(&"block"), HubDarkScript.BLOCK, "its blocks")
+	var steps: PackedFloat32Array = HubDarkScript.STEP_VEILS
+	check_equal(veil.get_shader_parameter(&"steps"), Vector3(steps[0], steps[1], steps[2]), "its steps")
+
+
+## A new dark is whole: nothing of the last reveal's front is left in the shader.
+func test_the_next_dark_is_whole_black() -> void:
+	var keeper: Actor = _start()
+	_to_pulse_3(keeper)
+	_frames(REVEAL_FRAMES)
+	check(dark.front > 0.0, "the reveal went out")
+	EventBus.of(root).emit_signal("hub_dark_shown", true)
+	_frames(1)
+	check_equal(dark.mode, HubDarkScript.Mode.DARK, "dark again")
+	check_equal(dark.front, 0.0, "the front home")
+	_check_veil_told()
 
 
 ## Regression (the owner's playtest, 2026-12-04: no cooldown): three fast hits, a few frames apart

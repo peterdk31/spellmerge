@@ -149,6 +149,12 @@ func begin() -> void:
 	_tell(true)
 
 
+## Whether this frame is left to a picture over the cover that moves as a whole (the journey's, `TreeLater.Picture`): the
+## looks wait for it, a second or so.
+func gives_way() -> bool:
+	return settling and covered and TreeLater.picture == TreeLater.Picture.SWEEPS
+
+
 ## Whether this frame may draw what the play will need later (the split screen's views): the picture is hidden whole,
 ## and the world has drawn a frame, so what draws in it is there. `rehearsed` tells that it did.
 func may_rehearse() -> bool:

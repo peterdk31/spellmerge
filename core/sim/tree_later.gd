@@ -46,6 +46,11 @@ static var after_main: Callable = Callable()
 ## Asked after a slice of `on_main_in_slices`' work: true when the frame's share is used up (set by the Tick
 ## alone, for a wait it may leave), or invalid: all of it at once.
 static var slice_over: Callable = Callable()
+## What the picture over the work done in slices does (the HUD's, a run's start: hud/panels/journey/). It STANDS: a frame is
+## the work's. It MOVES: a frame gives the work little (`Tick.MOVING_SLICE_USEC`), and what is `heavy` waits. All of it
+## moves (SWEEPS): the frame is the picture's alone. It says when work is done, never what: nothing of the game reads it.
+enum Picture { STANDS, MOVES, SWEEPS }
+static var picture: Picture = Picture.STANDS
 ## The work whose slice is being done now (`add_slice`), or null.
 static var _in_slice: Sliced = null
 ## Tells the steps' flags which thread they hold for, or invalid: the Tick's (`Tick._flags_for`),
@@ -123,14 +128,33 @@ static func do_slices(slices: Array[Callable]) -> void:
 
 
 ## A part of what a slice under way does, long enough to be one of its own (what hears its events: a run's
-## rooms filled, the map's floors read): done after that slice and before the next, those added by one slice
-## in the order they were. `part` as a slice is. Done here and now when no slice is under way.
+## rooms filled, the map's floors read): done after that slice and before the next (or before that slice is asked again), those
+## added by one slice in the order they were. `part` as a slice is. Done here and now when no slice is under way.
 static func add_slice(part: Callable) -> void:
 	if _in_slice != null:
 		_in_slice.add(part)
 		return
 	while is_same(part.call(), true):
 		pass
+
+
+## `part` as a slice too long for a moving picture's frame, however small its share: it, and what follows it, waits until
+## the `picture` STANDS. Only between two frames: work done at once waits for nothing.
+static func heavy(part: Callable) -> Callable:
+	var slice := HeavySlice.new()
+	slice.part = part
+	# Bound to itself, so the call keeps it.
+	return slice.do.bind(slice)
+
+
+class HeavySlice:
+	extends RefCounted
+	const DERIVED: Array[StringName] = [&"part"]
+
+	var part: Callable = Callable()
+
+	func do(_kept: HeavySlice) -> Variant:
+		return part.call()
 
 
 ## The work of one `on_main_in_slices`, inside `on_main`'s bracket from its first slice to its last.
@@ -161,21 +185,33 @@ class Sliced:
 	func do_some(may_leave: bool) -> bool:
 		var outer: Sliced = TreeLater._in_slice
 		while _at < slices.size():
+			var slice: Callable = slices[_at]
+			if may_leave and _gives_way(slice):
+				return false
+			_added = 0
 			TreeLater._in_slice = self
-			var again: bool = is_same(slices[_at].call(), true)
+			var again: bool = is_same(slice.call(), true)
 			TreeLater._in_slice = outer
-			if not again:
-				_at += 1
-				_added = 0
+			if again:
+				# Asked again, but what it added comes first.
+				slices.insert(_at + 1 + _added, slice)
+			_at += 1
 			if may_leave and _at < slices.size() and TreeLater.slice_over.is_valid() and TreeLater.slice_over.call():
 				return false
 		# A slice may be bound to this very list.
 		slices.clear()
 		return true
 
+	## Next after the slice under way, in the order added.
 	func add(part: Callable) -> void:
+		slices.insert(_at + 1 + _added, part)
 		_added += 1
-		slices.insert(_at + _added, part)
+
+	## Whether `slice` waits for the picture over it (a wait the Tick may leave: `slice_over`).
+	func _gives_way(slice: Callable) -> bool:
+		if TreeLater.picture == Picture.STANDS or not TreeLater.slice_over.is_valid():
+			return false
+		return TreeLater.picture == Picture.SWEEPS or slice.get_object() is HeavySlice
 
 
 ## `on_main`'s work as the main thread does it (and any caller on one thread).

@@ -892,8 +892,11 @@ signal run_begun(run_id: StringName, players: int)
 ## Sender: flow. The run that comes next: told as the hub stands, each time its run or its players change,
 ## and as the party departs. `run_begun` will come with the same `run_id` and `players`, unless one of them
 ## changes after it or the departure is called off. Heard by run, which makes
-## the run's world ahead (gameplay/run/world_ahead.gd); it changes nothing the simulation reads.
+## the run's world ahead (gameplay/run/world_ahead.gd), and by hud (the journey's pictures); it changes nothing the simulation reads.
 signal run_foreseen(run_id: StringName, players: int)
+## Sender: hud (the main menu). The party gathers to go on with a saved run of `run_id` (`&""`: no more). Heard by hud (the
+## journey, which has its pictures loaded meanwhile). View only.
+signal saved_run_foreseen(run_id: StringName)
 ## Sender: run, in answer to `run_begun` (connected biomes CB8). Room `room` of the run's biome map
 ## (by number, 0 the start room) holds the fight `enemies` (enemy and boss ids, one per body; none: no
 ## fight), `scale` times harder than the run's first room with one player (run generation RG5: its
@@ -977,7 +980,7 @@ signal run_restored(run_id: StringName, room_id: StringName)
 ## (the cover's fields). Sent whenever a room is laid out: a run's start, each room entered, and a
 ## snapshot restored into another room (`Flow.rebuild_derived`); a restore into the room shown sends
 ## nothing. Heard at once, before the placements and zones are taken out: a listener works out what it
-## needs from it then (`CoverLayout.of`) and keeps neither the node nor anything in it. It changes no
+## needs from it then, or in a slice it adds (`TreeLater.add_slice`) (`CoverLayout.of`) and keeps neither the node nor anything in it. It changes no
 ## state. Heard by the cover area and feel (GC3, GC5). One listener draws onto it: Feel's ground
 ## (connected biomes CB4, gameplay/feel/ground/ground_layout.gd) puts the ground drawn from a mirrored
 ## room's shape on its `Floor` (textures) and makes its rims' and drips' mote lines again (an unmirrored

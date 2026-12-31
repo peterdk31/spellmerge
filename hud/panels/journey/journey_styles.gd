@@ -16,8 +16,8 @@ const LAST_KEY: StringName = &"journey_style_last"
 const PIN_KEY: StringName = &"journey_style_pinned"
 
 
-## The style of a run that begins now (`fresh`), or goes on; a new run's turn is written down.
-static func turn(settings: SettingsFile, fresh: bool) -> StringName:
+## The style `turn` will give, nothing written down: what may be loaded before the run is there.
+static func coming(settings: SettingsFile, fresh: bool) -> StringName:
 	var pin: StringName = pinned(settings)
 	if pin != &"":
 		return pin
@@ -25,9 +25,15 @@ static func turn(settings: SettingsFile, fresh: bool) -> StringName:
 	var last: int = ids.find(StringName(settings.get_setting(LAST_KEY, "")))
 	if not fresh:
 		return ids[maxi(last, 0)]
-	var next: StringName = ids[(last + 1) % ids.size()]
-	settings.set_setting(LAST_KEY, String(next))
-	return next
+	return ids[(last + 1) % ids.size()]
+
+
+## The style of a run that begins now (`fresh`), or goes on; a new run's turn is written down.
+static func turn(settings: SettingsFile, fresh: bool) -> StringName:
+	var id: StringName = coming(settings, fresh)
+	if fresh and pinned(settings) == &"":
+		settings.set_setting(LAST_KEY, String(id))
+	return id
 
 
 ## The one always shown (&"": they take turns).

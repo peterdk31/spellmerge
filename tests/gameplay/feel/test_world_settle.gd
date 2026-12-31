@@ -86,6 +86,10 @@ func test_a_covered_start_spends_the_settling_budget() -> void:
 	settle.begin()
 	settle.step(looks, PICTURE)
 	check_equal(looks.budget_usec, SettleScript.SETTLE_BUDGET_USEC, "built as a load ends: the settling budget")
+	check(not settle.gives_way(), "nothing moves over it")
+	TreeLater.picture = TreeLater.Picture.SWEEPS
+	check(settle.gives_way(), "the journey's picture draws back over it: its looks wait")
+	TreeLater.picture = TreeLater.Picture.STANDS
 	settle.set(&"_cover_at", Time.get_ticks_msec() - SettleScript.COVER_MSEC - 1000)
 	settle.begin()
 	settle.step(looks, PICTURE)

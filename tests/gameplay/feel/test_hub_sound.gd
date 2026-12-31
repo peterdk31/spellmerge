@@ -10,6 +10,7 @@ const TickScript := preload("res://core/sim/tick.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const HubDarkScript := preload("res://gameplay/feel/hub_dark.gd")
 const HubSoundScript := preload("res://gameplay/feel/hub_sound.gd")
+const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const RuneChimesScript := preload("res://gameplay/feel/rune_chimes.gd")
 const AudioScript := preload("res://core/audio/audio.gd")
 const HUB_MUSIC: MusicTrack = preload("res://content/rooms/hub/hub_music.tres")
@@ -149,11 +150,8 @@ func test_the_first_runes_are_found_in_a_few_milliseconds() -> void:
 	_bolt(keeper)
 	_frames(AFTER_PULSE_1)
 	var origin: Vector2 = keeper.global_position + Vector2(0.0, -20.0)
-	sound.guide_placed(ActorsScript.NONE)
-	sound.guide_placed(keeper.id)
-	# The mask read afresh too (`fit_detail` lets its picture go), as on the first pulse.
-	var field: Object = dark.field()
-	field.call(&"fit_detail", int(field.get(&"detail")))
+	# From elsewhere first, so they are looked for again, the mask's picture read afresh.
+	sound.find_first_runes(origin + Vector2(64.0, 0.0))
 	var from: int = Time.get_ticks_usec()
 	sound.find_first_runes(origin)
 	var spent: float = float(Time.get_ticks_usec() - from) / 1000.0
@@ -161,6 +159,40 @@ func test_the_first_runes_are_found_in_a_few_milliseconds() -> void:
 	check(spent < 50.0, "a moment, once a hub: %.2f ms" % spent)
 	for p in sound.place_count():
 		check(sound.first_rune(p).z >= 0.0, "place %d found again" % p)
+
+
+## The mask is fetched back from the graphics card once, before anything is hit, and never again for the same hub
+## (the owner, 2026-12-31: the hub lagged as it was struck awake).
+func test_the_runes_are_found_before_the_first_hit_and_kept() -> void:
+	var keeper: Actor = _start()
+	_frames(2)
+	for p in sound.place_count():
+		check(sound.first_rune(p).z >= 0.0, "place %d's rune is found as the guide stands" % p)
+	var origin: Vector2 = sound._found_from
+	check((dark.field().get(&"_mask_bytes") as PackedByteArray).is_empty(), "the mask's picture is let go")
+	# A rune found again would overwrite this.
+	sound._reach[0] = -5.0
+	_bolt(keeper)
+	_frames(AFTER_PULSE_1)
+	check_equal(sound._found_from, origin, "the ring goes out from where they were looked for")
+	check_equal(sound._reach[0], -5.0, "nothing is looked for as the ring goes out")
+	events.emit_signal("guide_placed", ActorsScript.NONE, Vector2.ZERO, null)
+	_frames(1)
+	events.emit_signal("guide_placed", keeper.id, Vector2.ZERO, null)
+	_frames(2)
+	check_equal(sound._reach[0], -5.0, "nor at the next landing in the same hub")
+	# A landing's first frame may have no room yet, only the box a new projectile manager starts with: the floor
+	# would lie elsewhere (seen in the web build).
+	var field: Object = dark.field()
+	var fresh := ProjectilesScript.new()
+	field.call(&"fit_room", fresh._bounds)
+	fresh.free()
+	sound.find_first_runes(origin)
+	check_equal(sound._reach[0], -5.0, "nor on a floor not yet laid")
+	check(not bool(field.call(&"is_fitted")), "which the field knows")
+	field.call(&"fit_room", dark._bounds)
+	sound.find_first_runes(origin)
+	check_equal(sound._reach[0], -5.0, "nor once it is laid as it was")
 
 
 func test_the_music_plays_at_once_with_the_dark_off() -> void:

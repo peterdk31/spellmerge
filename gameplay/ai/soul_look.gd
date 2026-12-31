@@ -186,9 +186,10 @@ func _landed(at: Vector2, column: int, dir: Vector2) -> Vector2:
 	var point: Vector2 = shown_poses().staff_land_point(actor.id)
 	var tip: Vector2 = _tip(column)
 	var made: Vector2 = _form_now(dir)
-	var weapon: Vector2 = StaffForms.weapon_tip(point, shown_poses().staff_land_plain(actor.id), form, tip, made)
+	var grip: Vector2 = shown_poses().staff_land_grip(actor.id)
+	var weapon: Vector2 = StaffForms.weapon_tip(point, shown_poses().staff_land_plain(actor.id), form, tip, made, grip)
 	_longer = StaffForms.drawn_tip(tip, weapon, land) - tip
-	return StaffForms.landed_at(at, actor.hand_offset, land, point, form, tip, weapon, made)
+	return StaffForms.landed_at(at, actor.hand_offset, land, point, form, tip, weapon, made, grip)
 
 
 ## The form on its head while its animation turns it into one (as `StaffLook._place_form`), in its

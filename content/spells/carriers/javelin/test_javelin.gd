@@ -319,6 +319,15 @@ func test_the_point_only_goes_forward_and_ends_at_its_reach() -> void:
 	arena.free_all()
 
 
+func test_only_a_wizards_grip_stays() -> void:
+	var arena := ArenaScript.new(root)
+	for cards: Array[StringName] in [[&"javelin"] as Array[StringName], [&"bigger", &"javelin"] as Array[StringName]]:
+		for foe: bool in [false, true]:
+			var spell: CompiledSpell = arena.spells.compile_staff(cards, ArenaScript.plain_staff(2), 1.0, -1, PackedInt32Array(), [] as Array[RelicBase], foe).nodes[0]
+			check_equal(StaffPoses.grip_point(spell, Vector2.RIGHT * spell.ray_length).is_finite(), not foe, "%s (foe %s)" % [cards, foe])
+	arena.free_all()
+
+
 ## The first body struck does not stop the wizard mid-stab, or the spear drawn would hang there while its
 ## point goes on; a foe's blow stops it as ever.
 func test_a_stab_is_not_stopped_by_the_first_body_it_goes_through() -> void:
@@ -349,6 +358,7 @@ func test_a_stand_ins_spear_goes_only_forward() -> void:
 		arena.spells.read_stand_ins(view)
 		if view.count > 0:
 			check(view.land[0].length() >= last - 0.01, "never back: %f after %f" % [view.land[0].length(), last])
+			check(view.grip[0].length() <= maxf(CarrierJavelin.GRIP_BACK, CarrierJavelin.GRIP_LEAN) + 0.01, "its grip stays by its hand: %s" % view.grip[0])
 			last = view.land[0].length()
 			seen += 1
 	check(seen > 3, "its stand-in is seen (%d steps)" % seen)

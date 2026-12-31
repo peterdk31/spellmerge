@@ -109,6 +109,16 @@ public:
 	// frame), or `view.discs`; `from` when it cannot run (logged), and GDScript draws that disc.
 	int64_t saw_rows(Object *looks, Object *view, Object *births, int64_t from, double real_delta);
 
+	// The Pulses' rings' motes, in pulse_looks.cpp: `PulseRings._ring`.
+	// Its numbers (`PulseRings.native_numbers()`); false when one is missing.
+	bool configure_pulses(const Dictionary &config);
+	// One line for each member of the view and its births (null: not checked) that `pulse_ring`
+	// reads and is missing or of another type.
+	PackedStringArray check_pulse_fields(Object *view, Object *births) const;
+	// Ring `r` of `view`, its edge swept from `was` in `delta` seconds, its caster's ramp `ramp`: its
+	// motes into `births`. False once the frame's births are taken.
+	bool pulse_ring(Object *view, int64_t r, double was, double delta, int64_t ramp, Object *births);
+
 	// The portals' look (the owner, 2026-12-17), in portal_looks.cpp: `PortalLook.step`'s loop.
 	// Its numbers (`PortalLook.native_numbers()`); false when one is missing.
 	bool configure_portals(const Dictionary &config);
@@ -188,6 +198,9 @@ protected:
 	static void _bind_saw_methods();
 	static void _make_saw_names();
 	static void _free_saw_names();
+	static void _bind_pulse_methods();
+	static void _make_pulse_names();
+	static void _free_pulse_names();
 	static void _bind_portal_methods();
 	static void _make_portal_names();
 	static void _free_portal_names();
@@ -245,6 +258,11 @@ private:
 	double _s_spark_rate = 0.0, _s_trail_step = 0.0;
 	int64_t _s_stride = 0;
 	spellmerge::BirthLayout _s_births;
+	// pulse_looks.cpp's numbers.
+	bool _pulses_ready = false;
+	int64_t _r_segments = 0, _r_emitting_mask = 0;
+	double _r_sparks = 0.0, _r_infused = 0.0, _r_particles = 0.0, _r_trail_area = 0.0;
+	spellmerge::BirthLayout _r_births;
 	// portal_looks.cpp's numbers.
 	bool _portals_ready = false;
 	int64_t _p_stride = 0, _p_loose = 0, _p_mote_stride = 0, _p_quads = 0, _p_loose_motes = 0, _p_key_span = 0;

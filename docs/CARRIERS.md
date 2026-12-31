@@ -842,7 +842,8 @@ To give a carrier a fade, override `fade()`, and draw its look from `fade_left`.
 4. If its look strikes one point near the caster (a hammer's impact), answer true in `strikes_point()` and
    draw that look at `strike_point` (override it for a point off the aim; the runtime stops it at a
    wall; tell `StaffPoses.land_at` if the point moves before the strike). Its card's staff
-   animation can then `land` the staff's tip there, with no pixels to tune.
+   animation can then `land` the staff's tip there, with no pixels to tune. A caster whose body should
+   stay, its weapon drawn out to the point, answers where its grip is in `grip_at` (a wizard's Javelin).
 
 ### Lining a staff animation up with its look
 
@@ -1043,7 +1044,8 @@ reaches itself, and turned the little it takes to point there (`StaffForms.weapo
 `drawn_tip`, for the wizard's look, a soul's and the stand-ins and echoes alike). The haft's pixels
 and the head's detail are drawn as they are, only longer, and it grows as the staff lands (Smooth).
 Against a wall, where a grown head reaches past the point, the haft is never shorter than the staff
-and the body is moved back for the rest. Hits are unchanged: the stab's lane is the spear drawn. A hammer of any size strikes as a real hammer does, with the middle of one END of its head (a block
+and the body is moved back for the rest. All this is the Hammer's and a foe's Javelin's: a wizard's body stays
+at the hand, its spear, plain or grown, reaching all the way from there ("Javelin", below). Hits are unchanged: the stab's lane is the spear drawn. A hammer of any size strikes as a real hammer does, with the middle of one END of its head (a block
 across the handle): the end its swing brings down, the bottom one on screen (`StaffHammer.end_side`:
 the side `StaffPoses.up_side` turns it down on), which lands on the point it strikes and stays
 there as the head smushes (the owner, 2026-12-18: "the center of the bottom head. Like what a real
@@ -1093,8 +1095,15 @@ draws back and becomes a spear: its card's `staff_form` "spear", the pose's `for
   along the stab at each body, its `end_cue` its point all the way out. A body struck stops, its caster
   does not (`Carrier.runs_through`, `HitProfile.runs_through`), or the spear drawn would hang at the first:
   its caster's stop is its end cue's.
+  **The spear drawn is as long as it reaches** (the owner, 2026-12-31: "Yes, full length": "You stay
+  where you are and the spear shoots out from you to its point"): the wizard's grip is drawn from
+  `GRIP_BACK` behind the hand to `GRIP_LEAN` ahead of it as the point runs out (`Carrier.grip_at`,
+  `StaffPoses.grip_point`), and the shaft from there to the point, longer and never stretched
+  (`StaffForms.weapon_tip`, `kept_grip`), whatever its cards, for a wizard's look, a soul's, the
+  stand-ins and the echoes. Against a wall nearer than its shortest spear the body is drawn as far back as that needs.
 - **A foe's** (`CompiledSpell.foe`; the Castaway, the Wizard) lunges as it did (`_lunge`), so its
   warnings stay true: all of its line at once, a wedge from the hand to its `radius` either side at the end.
+  Its body goes to the point with its spear, drawn as it was.
 
 Either way the last body, the farthest, is driven back `CarrierJavelin.LAST_KNOCK` times as hard (a
 plain push: the owner left the wall pin out, 2026-12-16, as it would need a mechanic of its own). Its

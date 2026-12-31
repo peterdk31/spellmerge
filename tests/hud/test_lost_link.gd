@@ -86,6 +86,18 @@ func test_it_opens_over_the_game_that_stands() -> void:
 	check_equal(_sent.size(), 1, "tried again: nothing more is asked")
 
 
+## Lost while the journey's picture is over it: a press meant for that one presses nothing here.
+func test_it_waits_for_the_screen_over_it_to_go() -> void:
+	var over: Array[bool] = [true]
+	_screen.is_under = func() -> bool: return over[0]
+	_says(EventsScript.ONLINE_RETURNING)
+	_quiet()
+	check(not _screen._alone.has_focus() and _screen.modulate.a == 0.0, "not there yet, and hears nothing")
+	over[0] = false
+	_quiet()
+	check(_screen._alone.has_focus() and _screen.modulate.a == 1.0, "then it is")
+
+
 func test_play_on_alone() -> void:
 	_says(EventsScript.ONLINE_RETURNING)
 	_frames(20)

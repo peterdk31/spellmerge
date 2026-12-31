@@ -41,6 +41,8 @@ signal opened
 
 ## True from the moment it opens until it begins to go.
 var is_open: bool = false
+## Whether a screen over this one still shows, asked every frame (none: no): the journey, drawing itself away.
+var is_under: Callable = Callable()
 var _events: EventsScript = null
 var _seats: InputManagerScript = null
 var _loading: LoadingScript = null
@@ -200,7 +202,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _is_covered() -> bool:
-	return _loading != null and _loading.is_down()
+	return (_loading != null and _loading.is_down()) or (is_under.is_valid() and bool(is_under.call()))
 
 
 func _seat_here() -> int:
@@ -243,7 +245,7 @@ func _process(delta: float) -> void:
 func step(delta: float) -> void:
 	_box.position = ((size - _box.size) * 0.5).floor()
 	if is_open and _is_covered():
-		# On its way back in, behind the loading screen.
+		# On its way back in, behind the loading screen, or lost while the journey still shows.
 		modulate.a = 0.0
 		if _hears:
 			_hush_buttons()

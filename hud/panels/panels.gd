@@ -1269,6 +1269,7 @@ func _bind_journey() -> void:
 	_journey.bind(events, get_node_or_null(^"/root/Registry") as RegistryScript)
 	_loading.may_show = _journey.let_go
 	_loading.stays = _journey.is_covering
+	_lost_link.is_under = _journey.is_showing
 
 
 ## The seats that play now.
@@ -1567,6 +1568,7 @@ func _on_boss_intro_opened(_actor: int, _boss_name: String, _lore: String, _intr
 func _on_lost_link_opened() -> void:
 	_close_play_menus()
 	_pause_menu.close_menu()
+	_journey.put_away()
 
 
 ## Every seat's own menus close (a picture takes the screen).

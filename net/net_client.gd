@@ -166,6 +166,13 @@ var _came: float = 0.0
 var _began_at: float = 0.0
 ## How many ticks it had to go when last looked at for its gain, and when that was.
 var _behind_then: int = 0
+## How many ticks the host's recording had as its header was sent: they come after it, and until then it is behind by
+## them all the same.
+var _host_had: int = 0
+## A ping sent as its run began here was answered: whatever the host had sent by then, while this machine loaded and
+## read nothing, came before the answer (a link keeps the order), so it knows how far behind it is.
+var _knows_behind: bool = false
+var _asked_at: int = 0
 var _behind_at: float = 0.0
 ## Whether one of its players has sat in the run, or none of them could.
 var _was_in: bool = false
@@ -305,7 +312,8 @@ func _say_ask(number: int) -> void:
 
 ## How many ticks this step, with `ahead` there and `usual` what the feed would run: `usual`,
 ## but while this machine is far behind (it joined a run a while in) as many as fit a step's
-## time, found by doubling while the last step's ticks were done early and halving when late.
+## time, found by doubling while the last step's ticks were done early and halving when late, and never fewer than
+## `usual`: at the host's own speed it would stay as far behind for good.
 func pace(ahead: int, usual: int) -> int:
 	if ahead <= FAR:
 		_burst = 0
@@ -319,7 +327,7 @@ func pace(ahead: int, usual: int) -> int:
 		_burst = mini(_burst * 2, BURST_MOST)
 	elif _burst_took > usec * 2:
 		_burst = maxi(_burst / 2, 1)
-	var run: int = mini(_burst, ahead - feed.cushion)
+	var run: int = mini(maxi(_burst, usual), ahead - feed.cushion)
 	_burst_left = run
 	_burst_began = Time.get_ticks_usec()
 	return run
@@ -373,8 +381,9 @@ func told_to_wait() -> bool:
 func come_in_share() -> float:
 	if _arrival != null:
 		return _arrival.share() * 0.8
-	if not _here and replay != null and is_playing():
-		var left: float = float(replay.tick_count() - frames.play_tick()) / float(maxi(replay.tick_count() - replay.first, 1))
+	_came = maxf(_came, 0.8)
+	if not _here and _knows_behind and is_playing():
+		var left: float = float(_behind()) / float(maxi(maxi(replay.tick_count(), _host_had) - replay.first, 1))
 		_came = maxf(_came, 0.8 + 0.2 * (1.0 - left))
 	return _came if not _here else 1.0
 
@@ -403,8 +412,10 @@ func _step_arrival() -> void:
 func _begun() -> void:
 	_headers = 1
 	_began_at = _now_ms()
-	_behind_then = replay.tick_count() - frames.play_tick()
+	_behind_then = _behind()
 	_behind_at = _began_at
+	_asked_at = _now()
+	_send(NetMessage.of_ping(_asked_at))
 	_delay.start()
 	_count_delay()
 	_host_ticks()
@@ -415,14 +426,19 @@ func _begun() -> void:
 func _look_here() -> void:
 	if _here or not is_playing():
 		return
-	if _from_state and replay.tick_count() - frames.play_tick() > FAR:
-		if _is_too_slow(replay.tick_count() - frames.play_tick()):
-			_refuse("still %d ticks behind after %d seconds" % [replay.tick_count() - frames.play_tick(), roundi((_now_ms() - _began_at) / 1000.0)], OnlineWhy.TOO_SLOW)
+	if _from_state and (not _knows_behind or _behind() > FAR):
+		if _is_too_slow(_behind()):
+			_refuse("still %d ticks behind after %d seconds" % [_behind(), roundi((_now_ms() - _began_at) / 1000.0)], OnlineWhy.TOO_SLOW)
 		return
 	_here = true
 	for number in _players.size():
 		if _players[number] != null:
 			_say_ask(number)
+
+
+## How many ticks this machine has to go, those on their way too.
+func _behind() -> int:
+	return maxi(replay.tick_count(), _host_had) - frames.play_tick()
 
 
 ## Whether this machine, `behind` ticks behind, will not catch up in a bearable time.
@@ -533,6 +549,7 @@ func _take(message: NetMessage) -> String:
 			_host_ticks()
 			return into.add_tick_bytes(message.body)
 		NetMessage.PONG:
+			_knows_behind = _knows_behind or (started and ((message.stamp - _asked_at) & 0xffffffff) < 0x80000000)
 			var took: int = (_now() - message.stamp) & 0xffffffff
 			if took <= MAX_RTT_MS and not _host_stood(took):
 				stats.add_rtt(float(took))
@@ -587,6 +604,7 @@ func _take_header(message: NetMessage) -> String:
 			return "%d recordings waiting" % _nexts.size()
 		_nexts.append(run)
 		return ""
+	_host_had = message.tick
 	# The frames service refuses a run of another build or other content.
 	var plays: bool = frames.is_this_build(run)
 	if plays and _arrival != null:
@@ -621,6 +639,7 @@ func _play_next() -> void:
 		_refuse("the host's next run is not this game's (its build is %s)" % run.build, OnlineWhy.OTHER_BUILD)
 		return
 	replay = run
+	_host_had = 0
 	_headers += 1
 	checks = NetChecks.new(checks.every)
 	# The ticks are counted anew: the frames' tags and the presses timed start over.

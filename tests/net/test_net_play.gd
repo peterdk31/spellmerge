@@ -1227,3 +1227,41 @@ func test_a_machine_that_never_catches_up_is_told_and_lets_go() -> void:
 		check_equal(_host.play.room, EventsScript.ROOM_OPEN, "the host's room is open as before")
 		after_each()
 		before_each()
+
+
+## The ticks since the state was made come after the header, over a while: until they are played it is not there.
+func test_a_machine_is_there_only_with_the_ticks_still_on_their_way() -> void:
+	_open_room()
+	for i in 60:
+		_host.fight.physics_step()
+	_client.fight.fight.bus.online_join_requested.emit(0, _host.play.code)
+	check(_until(func() -> bool: return _client.play.session is NetClient and (_client.play.session as NetClient)._arrival != null), "its state comes")
+	var client: NetClient = _client.play.session as NetClient
+	# A slow machine or a thin link: the host goes on for ten seconds before the rest is read.
+	for i in 600:
+		_host.step()
+	client.max_read = 4
+	check(_until(func() -> bool: return client.started), "in the run")
+	check(client._behind() < NetClient.FAR and not client.is_here(), "with next to none of it read it does not say it is there")
+	_steps(20)
+	check(not client.is_here() and client.come_in_share() <= 0.8, "nor while it reads on, nor does its bar")
+	client.max_read = 40
+	check(_until(func() -> bool: return client.is_here()), "it comes there")
+	var had: int = (_host.play.session as NetHost).replay.tick_count()
+	check(had - _client.fight.frames.play_tick() <= NetClient.FAR + 60, "and is near the host then (%d behind)" % (had - _client.fight.frames.play_tick()))
+
+
+## Slow or not, a machine that is behind runs more ticks a step than the host does.
+func test_a_machine_behind_always_gains() -> void:
+	_link_up()
+	var client: NetClient = _client.play.session as NetClient
+	var usual: int = LiveFeed.CATCH_UP
+	client.pace(500, usual)
+	for i in 20:
+		client._burst_left = 0
+		client._burst_took = NetClient.BURST_USEC * 10
+		client.pace(500, usual)
+	client._burst_left = 0
+	# One tick takes longer than a step's time, and not twice as long: it was neither slowed nor sped up.
+	client._burst_took = NetClient.BURST_USEC * 3 / 2
+	check_equal(client.pace(500, usual), usual, "as many as when it is nearly there")

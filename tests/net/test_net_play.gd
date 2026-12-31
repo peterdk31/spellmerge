@@ -1259,7 +1259,7 @@ func test_a_machine_is_there_only_with_the_ticks_still_on_their_way() -> void:
 		_host.step()
 	client.max_read = 4
 	check(_until(func() -> bool: return client.started), "in the run")
-	check(client._behind() < NetClient.FAR and not client.is_here(), "with next to none of it read it does not say it is there")
+	check(client.behind() < NetClient.FAR and not client.is_here(), "with next to none of it read it does not say it is there")
 	_steps(20)
 	check(not client.is_here() and client.come_in_share() <= 0.8, "nor while it reads on, nor does its bar")
 	client.max_read = 40

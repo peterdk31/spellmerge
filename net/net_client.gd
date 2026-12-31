@@ -385,7 +385,7 @@ func come_in_share() -> float:
 		return _arrival.share() * 0.8
 	_came = maxf(_came, 0.8)
 	if not _here and _knows_behind and is_playing():
-		var left: float = float(_behind()) / float(maxi(_behind() + frames.play_tick() - replay.first, 1))
+		var left: float = float(behind()) / float(maxi(behind() + frames.play_tick() - replay.first, 1))
 		_came = maxf(_came, 0.8 + 0.2 * (1.0 - left))
 	return _came if not _here else 1.0
 
@@ -414,7 +414,7 @@ func _step_arrival() -> void:
 func _begun() -> void:
 	_headers = 1
 	_began_at = _now_ms()
-	_behind_then = _behind()
+	_behind_then = behind()
 	_behind_at = _began_at
 	_asked_at = _now()
 	_send(NetMessage.of_ping(_asked_at))
@@ -428,9 +428,9 @@ func _begun() -> void:
 func _look_here() -> void:
 	if _here or not is_playing():
 		return
-	if _from_state and (not _knows_behind or _behind() > FAR):
-		if _is_too_slow(_behind()):
-			_refuse("still %d ticks behind after %d seconds" % [_behind(), roundi((_now_ms() - _began_at) / 1000.0)], OnlineWhy.TOO_SLOW)
+	if _from_state and (not _knows_behind or behind() > FAR):
+		if _is_too_slow(behind()):
+			_refuse("still %d ticks behind after %d seconds" % [behind(), roundi((_now_ms() - _began_at) / 1000.0)], OnlineWhy.TOO_SLOW)
 		return
 	_here = true
 	for number in _players.size():
@@ -439,7 +439,7 @@ func _look_here() -> void:
 
 
 ## How many ticks this machine has to go, those on their way too, and those of the recordings that wait.
-func _behind() -> int:
+func behind() -> int:
 	var ticks: int = maxi(replay.tick_count(), _host_had) - frames.play_tick()
 	for i in _nexts.size():
 		ticks += maxi(_nexts[i].tick_count(), _nexts_had[i])

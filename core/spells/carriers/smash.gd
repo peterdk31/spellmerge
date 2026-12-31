@@ -250,20 +250,21 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	return true
 
 
-## Where on open floor smash `at`'s hand holds its chain: the hand, or its body's feet when that is over a wall (a hand is held
-## higher than its feet stand, so against a wall above it is in it), or where it last did.
+## Where on open floor smash `at`'s hand holds its chain: the hand, or its body's feet when that is over a wall or a pit (a hand is held
+## higher than its feet stand, so against a wall above it is in it), or where it last did when they are too.
 func _hold_at(at: int) -> Vector2:
 	var grid: RoomGrid = kit.projectiles.grid()
 	var hand: Vector2 = _sm_origin[at]
-	if grid.line_clear(hand, hand):
+	var clear: bool = grid.line_clear(hand, hand)
+	if clear and not grid.is_hole(hand):
 		return hand
 	var holder: int = SpellRuntime.body_of(_sm_caster[at], _sm_actor[at])
 	var body: Node2D = kit.projectiles.actor_table().node_of(holder) as Node2D if holder >= 0 and kit.projectiles.actor_table() != null else null
 	if body != null:
 		var feet: Vector2 = Actor.place_of(body)
-		if grid.line_clear(feet, feet):
+		if grid.line_clear(feet, feet) and not grid.is_hole(feet):
 			return feet
-	return _sm_hold[at]
+	return hand if clear else _sm_hold[at]
 
 
 ## Smash `at`'s ball leaves from behind its hand as that is now, and comes down as far as its reach ahead; an echo's where the
@@ -307,9 +308,8 @@ func _landing(hand: Vector2, dir: Vector2, spell: CompiledSpell) -> Vector2:
 		var back: float = far
 		while back > HEAD_START and grid.is_hole(hand + dir * back):
 			back -= FLOOR_STEP
-		# All pit between: it comes down over it all the same.
-		if back > HEAD_START:
-			far = back
+		# (All pit ahead: right before its caster, as by a wall.)
+		far = back if not grid.is_hole(hand + dir * back) else minf(far, HEAD_START * 0.5)
 	return hand + dir * far
 
 

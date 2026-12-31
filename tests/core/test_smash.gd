@@ -151,6 +151,58 @@ func test_against_a_wall_above_it_smashes_all_the_same() -> void:
 		_again()
 
 
+## Standing hard against a wall on each side, in each corner and beside a pit, aimed every way (with its hand above its feet, so
+## in the wall above it): the slam and the haul both strike the foe there, the ball is never in a wall, and it comes home.
+func test_hard_against_walls_corners_and_pits_it_strikes_every_way() -> void:
+	var sides: Array[Vector2] = [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]
+	var places: Array[Array] = [[Vector2.RIGHT], [Vector2.LEFT], [Vector2.DOWN], [Vector2.UP], [Vector2.RIGHT, Vector2.UP], [Vector2.RIGHT, Vector2.DOWN], [Vector2.LEFT, Vector2.UP], [Vector2.LEFT, Vector2.DOWN]]
+	for pits: bool in [false, true]:
+		for place: Array in places:
+			for way: Vector2 in sides:
+				_hard_against(place, way, pits)
+				_again()
+
+
+func _hard_against(place: Array, way: Vector2, pits: bool) -> void:
+	var said: String = "%s %s, aimed %s" % ["pit" if pits else "wall", place, way]
+	var rects: Array[Rect2] = []
+	for side: Vector2 in place:
+		# (Its near face on the cells' lines, 8 px off: a wizard's body is 6 wide.)
+		rects.append(Rect2(side * 72.0 - Vector2.ONE * 64.0, Vector2.ONE * 128.0).grow_individual(200.0 * absf(side.y), 200.0 * absf(side.x), 200.0 * absf(side.y), 200.0 * absf(side.x)))
+	if pits:
+		_arena.projectiles.set_holes(rects)
+	else:
+		for rect: Rect2 in rects:
+			_arena.add_wall(rect)
+	var grid: RoomGrid = _arena.projectiles.grid()
+	var hand := Vector2(0.0, -12.0)
+	_arena.add_guard(0, Vector2.ZERO)
+	var spell: CompiledSpell = _arena.install_cards(0, 0, ["flail"], SLOW).nodes[0]
+	var blocked: bool = place.has(way)
+	# On the open floor: by the wizard when it slams the wall before it, else where the ball comes down.
+	var open := Vector2.ZERO
+	for side: Vector2 in place:
+		open -= side
+	var foe: Node2D = _arena.add_imp(open.normalized() * 14.0 if blocked else way * 112.0)
+	var near: Node2D = _arena.add_imp(way * 50.0) if not blocked else null
+	_arena.spells.set_aim(0, Vector2.ZERO, way, hand)
+	_arena.spells.cast_staff(0, 0, Vector2.ZERO, way, 0.0)
+	check(_run_to(CarrierSmash.DOWN), "%s: it slams" % said)
+	check(_health_lost(foe) >= spell.hit.damage - 0.01, "%s: who is there is struck (%.1f)" % [said, _health_lost(foe)])
+	check(_run_to(CarrierSmash.HOME), "%s: and is hauled" % said)
+	var home: bool = false
+	for _n in 90:
+		if not _smash.smash_on(0):
+			break
+		var ball: Vector2 = _smash.ball_of(0)
+		check(pits or grid.line_clear(ball, ball), "%s: never in a wall (%s)" % [said, ball])
+		home = ball.distance_to(hand) < 28.0
+		_arena.run(STEP)
+	check(home and not _smash.smash_on(0), "%s: all the way home" % said)
+	if near != null:
+		check(_health_lost(near) >= spell.later_hit.damage - 0.01, "%s: the haul strikes who is in its way" % said)
+
+
 func test_it_comes_down_at_the_edge_of_a_pit_not_in_it() -> void:
 	_arena.projectiles.set_holes([Rect2(90.0, -60.0, 80.0, 120.0)] as Array[Rect2])
 	_arena.install_cards(0, 0, ["flail"])

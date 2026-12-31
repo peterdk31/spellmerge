@@ -114,6 +114,11 @@ func parries() -> bool:
 	return true
 
 
+## Its caster walks on into the crowd: nothing its cuts set off (a blast) stops it.
+func runs_through() -> bool:
+	return true
+
+
 func shield_on_touch() -> bool:
 	return true
 

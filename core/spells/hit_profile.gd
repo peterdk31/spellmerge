@@ -136,6 +136,7 @@ func bared() -> HitProfile:
 	made.source_name = source_name
 	made.card = card
 	made.breaks_own = breaks_own
+	made.runs_through = runs_through
 	made.spares_own = spares_own
 	made.own_harm = own_harm
 	made.cuts = cuts

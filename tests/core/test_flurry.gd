@@ -161,6 +161,20 @@ func test_its_block_is_a_parry_as_a_swings_is() -> void:
 		check_equal(Carriers.of(id).parries(), id == &"swing" or id == &"flurry", "%s" % id)
 
 
+## Its caster is never stopped by what its cuts strike or set off.
+func test_its_caster_walks_on_through_what_its_cuts_set_off() -> void:
+	_arena.add_imp(Vector2(40.0, 0.0), 100000)
+	_arena.install_cards(0, 0, ["blast", "katana"], 0.15)
+	var hit: HitProfile = _arena.spells.compile_staff([&"katana"] as Array[StringName], ArenaScript.plain_staff(1)).nodes[0].hit
+	check(hit.runs_through and hit.bared().runs_through, "every cut's hit runs through")
+	var held: float = 0.0
+	for _n in 60:
+		_arena.cast(0, 0)
+		_arena.run(ArenaScript.STEP)
+		held = maxf(held, _arena.projectiles.actors.held_left(0))
+	check_equal(held, 0.0, "its caster was never held")
+
+
 ## A foe with the card keeps the arc: the storm never starts.
 func test_a_foes_katana_is_no_storm() -> void:
 	_arena.install_cards(0, 0, ["katana"], 0.0, true)

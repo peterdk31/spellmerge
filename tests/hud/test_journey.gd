@@ -13,6 +13,23 @@ const PATH: String = "user://test_journey_settings.cfg"
 ## Frames any way is over in, its pictures loaded and the curtain drawn four times.
 const LONG: int = 900
 
+
+## A registry that has none of the art asked of it.
+class NoArt:
+	extends "res://core/registry/registry.gd"
+	var asked: int = 0
+
+	func art_request(_path: String) -> bool:
+		asked += 1
+		return true
+
+	func art_status(_path: String) -> ArtStatus:
+		return ArtStatus.FAILED
+
+	func art_take(_path: String) -> Texture2D:
+		return null
+
+
 var _bus: EventsScript = null
 var _screen: JourneyScreen = null
 var _loading_up: bool = false
@@ -292,17 +309,14 @@ func test_a_run_let_go_by_another_machine_does_not_stay_under_the_picture() -> v
 
 
 func test_a_picture_that_cannot_be_had_is_asked_for_once() -> void:
+	var without := own(NoArt.new()) as NoArt
 	var pictures := JourneyPictures.new()
-	pictures.registry = root.get_node("Registry") as RegistryScript
+	pictures.registry = without
 	pictures.want(["res://art/journey/none.png"] as Array[String])
-	for frame in LONG:
+	for frame in 10:
 		pictures.step()
-		if pictures.has_failed():
-			break
-		OS.delay_msec(1)
 	check(pictures.has_failed() and not pictures.is_ready(), "it is known not to come")
-	pictures.step()
-	check(pictures.has_failed(), "and not asked for again")
+	check_equal(without.asked, 1, "and asked for no more")
 
 
 func test_the_picture_lives_on_while_a_run_s_world_is_made() -> void:

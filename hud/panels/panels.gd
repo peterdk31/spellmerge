@@ -28,8 +28,8 @@ extends CanvasLayer
 ## (`inventory_announced`: the body shown changed, or its wizard was made again) its builder and
 ## inventory close, so neither sends a request about a staff of the body shown before.
 ##
-## The loading screen (`loading/`, node Root/Loading, over everything but the pause menu, the pad
-## line and the frame rate readout)
+## The loading screen (`loading/`, node Root/Loading, over everything but the journey, the pause
+## menu, the pad line and the frame rate readout)
 ## shows from `loading_started` to `loading_finished`, while flow compiles the shaders before the
 ## first room, and over the black while a departure's next world is built. The departure's darkening
 ## (`loading/departure_dark.gd`, node Root/DepartureDark, just under it) darkens the screen to black

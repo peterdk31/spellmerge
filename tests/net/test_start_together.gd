@@ -12,6 +12,7 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const DT: float = 1.0 / 60.0
 const NONE: int = InputManagerScript.NO_DEVICE
+const NONE_SEATED: int = InputManagerScript.NO_PLAYER
 const KEYBOARD: int = InputManagerScript.KEYBOARD
 
 
@@ -60,6 +61,14 @@ class Table:
 			event.pressed = down
 			machine.fight.input.handle_event(event)
 			step()
+
+	## Back pressed at a pad that stands on no spot: the screen's own, as the tree hands it on.
+	func back(device: int) -> void:
+		var event := InputEventJoypadButton.new()
+		event.device = device
+		event.button_index = JOY_BUTTON_B
+		event.pressed = true
+		party._unhandled_input(event)
 
 	func free_all() -> void:
 		party.free()
@@ -248,3 +257,35 @@ func test_the_host_going_back_lets_the_friends_go() -> void:
 	_steps(30)
 	check_equal([host.closed, one.party.visible, one.machine.play.phase], [1, false, NetPlayScript.FAILED], "they are told")
 	check_equal(one.machine.fight.input.device_of(0), 3, "and their pad is their own again")
+
+
+func test_back_never_takes_the_others_of_a_machine_along() -> void:
+	var host: Table = _host([0, 1])
+	var one: Table = _friend(host, 3)
+	one.press(4, JOY_BUTTON_A)
+	_steps(10)
+	var input: InputManagerScript = one.machine.fight.input
+	var spot: int = one.party._told.holders.find(1)
+	check(input.player_of(4) >= 0 and spot >= 0 and one.party.spot(spot).is_here, "two of them stand there")
+	one.press(4, JOY_BUTTON_B)
+	_steps(4)
+	check(input.player_of(4) == NONE_SEATED and input.player_of(3) >= 0, "one goes back off the spot")
+	check(one.shows()[spot] == SpotScript.Shows.EMPTY and one.party.spot(spot).is_here, "its words stay the same as they fade")
+	one.back(4)
+	check_equal(one.closed, 0, "its next Back leaves the game to the one still there")
+	one.press(3, JOY_BUTTON_B)
+	_steps(4)
+	one.back(4)
+	check_equal(one.closed, 1, "with nobody left on a spot it is out")
+
+
+func test_a_flood_of_acts_is_told_once_a_step() -> void:
+	var host: Table = _host([0, 1])
+	var one: Table = _friend(host, 3)
+	var guest: NetGuest = (host.machine.play.session as NetHost).guests[0]
+	var spot: int = one.party.choice.picked.find(PartyScript.PartyChoiceScript.CHOOSING)
+	var before: int = guest.stats.sent
+	for i in 16:
+		(one.machine.play.session as NetClient).act_on(spot, PartyTold.Act.LOOK, 1)
+	_steps(4)
+	check(guest.stats.sent - before <= 8, "not once an act (%d messages)" % (guest.stats.sent - before))

@@ -234,6 +234,8 @@ func test_a_full_rack_at_its_largest_leaves_room_in_the_header() -> void:
 		staff.wood.resize(StaffNumbers.MOST_BUILT_IN)
 		staff.wood.fill(&"bolt")
 		staff.numbers = staff.numbers.with_built_in(staff.wood)
+		for place in StaffNumbers.MOST_BUILT_IN:
+			staff.place_prices.append(KeptStaff.MAX_SPENT / StaffNumbers.MOST_BUILT_IN)
 		staff.rolls = KeptStaff.MAX_ROLLS
 		staff.burned = KeptStaff.MAX_SPENT
 		check(meta.hang(staff), "hung")
@@ -241,7 +243,7 @@ func test_a_full_rack_at_its_largest_leaves_room_in_the_header() -> void:
 	# An id's place may take two bytes in the game's content (here one): a staff, its three sigils and its
 	# built-in cards.
 	var size: int = meta.to_bytes(INDEX).size() + (4 + StaffNumbers.MOST_BUILT_IN) * RunMeta.MOST_RACK
-	check(size < RunMeta.MAX_BYTES - 512, "%d bytes of %d" % [size, RunMeta.MAX_BYTES])
+	check(size < RunMeta.MAX_BYTES - 1024, "%d bytes of %d" % [size, RunMeta.MAX_BYTES])
 
 
 func test_a_saved_run_starts_with_them_again() -> void:

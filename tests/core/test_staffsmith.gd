@@ -197,9 +197,33 @@ func test_it_is_in_the_save_and_in_a_run_s_start() -> void:
 	check(back.equals(meta) and RunMeta.new().check_at(bytes, 0) == "", "the same")
 
 
+## Regression: growing a staff wrote away the save's built-in card this build does not know.
+func test_growing_keeps_a_card_this_build_does_not_know() -> void:
+	var save := SaveFile.new(SAVE_PATH)
+	save.hang_staff(_staff().opened(&"gone_card", 40).opened(&"homing", 95))
+	save.beat_boss(5, &"old_broom", 1000, 1)
+	var known: RunMeta = RunMeta.new()
+	known.hang(save.meta().rack[0])
+	known = known.known_in(RunMeta.index_of(_registry))
+	check_equal(known.rack[0].numbers.built_in, [&"", &"homing"] as Array[StringName], "the hub has an empty place")
+	check(save.rehang_staff(known.rack[0].grown(&"slots", 5.0, 5)), "grown")
+	var hung: KeptStaff = save.meta().rack[0]
+	check_equal([hung.numbers.built_in, hung.wood, hung.numbers.slots], [[&"gone_card", &"homing"], [&"gone_card", &"homing"], 5], "the save's card stays")
+	check(save.rehang_staff(known.rack[0].redrawn(0, &"fire", 0)), "another drawn for it")
+	check_equal(save.meta().rack[0].numbers.built_in, [&"fire", &"homing"] as Array[StringName], "takes its place")
+
+
+## Regression: a place taken out gave back what one costs now, not what was paid.
+func test_a_place_gives_back_what_was_paid_for_it() -> void:
+	var staff: KeptStaff = _staff().opened(&"homing", 7).grown(&"slots", 5.0, 60)
+	var meta: RunMeta = _meta(staff, 0)
+	check_equal(_act(meta, ClosePlaceRow.ID), "", "taken out")
+	check_equal([meta.heartwood, meta.rack[PEG].spent, meta.rack[PEG].place_prices.size()], [7, 60, 0], "the 7 it cost then")
+
+
 func test_a_record_from_before_him_is_a_staff_without() -> void:
 	var record: Dictionary = _staff().to_record()
-	for member: String in ["wood", "rolls", "burned"]:
+	for member: String in ["wood", "place_prices", "rolls", "burned"]:
 		record.erase(member)
 	(record["numbers"] as Dictionary).erase("built_in")
 	var read: KeptStaff = KeptStaff.of_record(record, {} as Dictionary[StringName, StringName])

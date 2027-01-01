@@ -6,7 +6,7 @@ extends PlaceRows
 ## again. Each is a row of his place, done by the one place command (`place_act_requested`, its `arg` from `arg_of`).
 ##
 ## **The card is drawn by chance, and only once:** which one comes next follows from the staff itself and how many were
-## drawn for it (`drawn`), so no reload and no other order of doing things changes it, and the wood remembers a place's
+## drawn for it (`drawn`), so no reload changes it, and the wood remembers a place's
 ## card (`KeptStaff.wood`), so taking the place out and in again is no draw.
 
 const PLACE: StringName = &"staffsmith"

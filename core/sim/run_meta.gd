@@ -62,9 +62,9 @@ const MAX_RUNEDUST: int = (1 << 28) - 1
 ## (`KeptStaff.is_given`: the staffs with a `StaffBase.home_from`).
 const MOST_SENT: int = 12
 const MOST_RACK: int = MOST_SENT + 2
-## The most bytes in all: far past the content (about 150 meta ids in 2026-12, and a full rack's 3.1 KB at the very
+## The most bytes in all: far past the content (about 150 meta ids in 2026-12, and a full rack's 6 KB at the very
 ## most: `tests/core/test_kept_staff.gd`).
-const MAX_BYTES: int = 5120
+const MAX_BYTES: int = 8192
 ## The bytes of a meta of nothing: the flags, the seats, a Runedust of 0, a count of none for
 ## the things built and each set, a Heartwood of 0, no boss beaten and no staff.
 const EMPTY_BYTES: int = 3 + 2 + 2 * 9 + 1 + 2 + 1
@@ -488,6 +488,8 @@ func _read_staff(bytes: PackedByteArray, at: int, index: PackedStringArray, name
 		var read: Array = GroundLoadout.decode_rolled(bytes, at, bytes.size())
 		if read.is_empty():
 			return _refuse("a kept staff's numbers are cut short or not plain")
+		if read[0] != null and not (read[0] as StaffNumbers).built_in.is_empty():
+			return _refuse("a kept staff's built-in cards where its numbers are")
 		held.append(read[0])
 		at = read[1]
 	staff.numbers = held[0]
@@ -540,6 +542,12 @@ func _read_wood(bytes: PackedByteArray, at: int, index: PackedStringArray, named
 			staff.wood.append(&"")
 		else:
 			staff.wood.append(StringName(index[which.x - 1]) if named else StringName("card_%d" % which.x))
+	for i in open:
+		var price: Vector2i = _varint(bytes, at, KeptStaff.MAX_SPENT)
+		if price.y < 0:
+			return _refuse("what a kept staff's place cost is not a whole number of its bytes")
+		staff.place_prices.append(price.x)
+		at = price.y
 	var numbers: Array[int] = []
 	for most: int in [KeptStaff.MAX_ROLLS, KeptStaff.MAX_SPENT]:
 		var read: Vector2i = _varint(bytes, at, most)
@@ -563,7 +571,7 @@ func _refuse(why: String) -> int:
 ## byte of 0: it never grew), what was spent on it (a varint), its run's seed (eight bytes), its `twin`
 ## (a byte), its sigils (a byte of count, then each one's place), and what the Staffsmith did (docs/milestones/
 ## staffsmith.md): how many places are open (a byte), the cards the wood remembers (a byte of count, then each one's
-## place and 1, or 0 for none), how many were drawn and for how much (a varint each).
+## place and 1, or 0 for none), what each open place cost (a varint each), how many were drawn and for how much (a varint each).
 static func _put_staff(out: PackedByteArray, staff: KeptStaff, index: PackedStringArray) -> String:
 	var ids: Array[StringName] = [staff.id]
 	ids.append_array(staff.sigils)
@@ -586,6 +594,8 @@ static func _put_staff(out: PackedByteArray, staff: KeptStaff, index: PackedStri
 	out.append(staff.wood.size())
 	for id: StringName in staff.wood:
 		_put_varint(out, 0 if id == &"" else _index_of_id(index, id) + 1)
+	for price: int in staff.place_prices:
+		_put_varint(out, price)
 	_put_varint(out, staff.rolls)
 	_put_varint(out, staff.burned)
 	return ""

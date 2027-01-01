@@ -14,4 +14,4 @@ func _has(staff: KeptStaff, _at: int) -> bool:
 
 
 func _done(staff: KeptStaff, _at: int, _meta: RunMeta) -> KeptStaff:
-	return staff.closed(smith.price_of(staff.places() - 1))
+	return staff.closed()

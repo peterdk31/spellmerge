@@ -10,7 +10,7 @@ extends RefCounted
 ## Never changed after it is made (core/sim/README.md, "Made once, or waiting").
 const FROZEN: bool = true
 ## A saved run and the save keep (`RunKeep`): all of it.
-const SAVED: Array[StringName] = [&"id", &"numbers", &"found", &"spent", &"sigils", &"run_seed", &"twin", &"wood", &"rolls", &"burned"]
+const SAVED: Array[StringName] = [&"id", &"numbers", &"found", &"spent", &"sigils", &"run_seed", &"twin", &"wood", &"place_prices", &"rolls", &"burned"]
 ## The most that may have been spent on one.
 const MAX_SPENT: int = (1 << 28) - 1
 ## The most `twin` may be, a byte.
@@ -35,6 +35,8 @@ var twin: int = 0
 ## it, the open ones' first (`numbers.built_in`), then those of places taken out again. So a place built anew holds the
 ## card it held, and taking one out is no way to another card.
 var wood: Array[StringName] = []
+## What each open place cost, which taking it out gives back whatever it costs by then.
+var place_prices: PackedInt32Array = PackedInt32Array()
 ## How many cards were drawn for it: which draw of its own is the next (`Staffsmith.drawn`).
 var rolls: int = 0
 ## The Heartwood paid for other cards, which is never given back.
@@ -49,7 +51,9 @@ static func of(stack: ItemStack, from_run: int, twins: int = 0) -> KeptStaff:
 	var made := KeptStaff.new()
 	made.id = stack.staff.id
 	made.numbers = stack.numbers()
-	made.wood = made.numbers.built_in.duplicate()
+	if not made.numbers.built_in.is_empty():
+		# As it is found a staff has no place of the Staffsmith's: what another save paid for is not this one's.
+		made.numbers = made.numbers.with_built_in([])
 	made.sigils = stack.sigils.duplicate()
 	made.run_seed = from_run
 	made.twin = twins
@@ -88,6 +92,7 @@ func grown(field: StringName, value: float, price: int) -> KeptStaff:
 	made.numbers = numbers.with_value(field, value)
 	made.found = found_numbers()
 	made.spent = spent + price
+	made.place_prices = place_prices.duplicate()
 	return made
 
 
@@ -112,6 +117,8 @@ func opened(card: StringName, price: int) -> KeptStaff:
 	elif made.wood[at] != card:
 		made.wood[at] = card
 		made.rolls += 1
+	made.place_prices = place_prices.duplicate()
+	made.place_prices.append(price)
 	return _holding(made, at + 1, spent + price)
 
 
@@ -121,12 +128,15 @@ func redrawn(at: int, card: StringName, price: int) -> KeptStaff:
 	made.wood[at] = card
 	made.rolls += 1
 	made.burned += price
+	made.place_prices = place_prices.duplicate()
 	return _holding(made, places(), spent)
 
 
-## It with its last place taken out, `price` of what was spent given back: a new one.
-func closed(price: int) -> KeptStaff:
-	return _holding(_again(), places() - 1, maxi(spent - price, 0))
+## It with its last place taken out, and what that cost given back: a new one.
+func closed() -> KeptStaff:
+	var made: KeptStaff = _again()
+	made.place_prices = place_prices.slice(0, places() - 1)
+	return _holding(made, places() - 1, spent - place_prices[-1])
 
 
 ## `made`, this staff's next, with its first `open` places open and `now` spent on it.
@@ -149,14 +159,18 @@ func as_found() -> KeptStaff:
 	return made
 
 
-## It with what `staff`, the same one elsewhere, was grown to or undone: a new one that keeps its own sigils (a run's has
-## none its content does not know; the save's keeps them).
+## It with what `staff`, the same one elsewhere, was grown to or undone: a new one that keeps its own sigils and the
+## built-in cards `staff` has an empty place for (a run's has none its content does not know; the save's keeps them).
 func grown_as(staff: KeptStaff) -> KeptStaff:
 	var made: KeptStaff = _again()
-	made.numbers = staff.numbers
 	made.found = staff.found
 	made.spent = staff.spent
+	made.place_prices = staff.place_prices.duplicate()
 	made.wood = staff.wood.duplicate()
+	for at in mini(wood.size(), made.wood.size()):
+		if made.wood[at] == &"":
+			made.wood[at] = wood[at]
+	made.numbers = staff.numbers.with_built_in(made.wood.slice(0, staff.places()))
 	made.rolls = staff.rolls
 	made.burned = staff.burned
 	return made
@@ -170,6 +184,7 @@ func known(of_sigils: Array[StringName], of_wood: Array[StringName]) -> KeptStaf
 	made.numbers = numbers.with_built_in(of_wood.slice(0, places()))
 	made.found = found
 	made.spent = spent
+	made.place_prices = place_prices.duplicate()
 	return made
 
 
@@ -188,7 +203,7 @@ func _again() -> KeptStaff:
 
 func equals(other: KeptStaff) -> bool:
 	return is_from(other) and other.numbers.same_as(numbers) and other.spent == spent and other.sigils == sigils and \
-			other.wood == wood and other.rolls == rolls and other.burned == burned
+			other.wood == wood and other.place_prices == place_prices and other.rolls == rolls and other.burned == burned
 
 
 ## It as a run holds it, lent from peg `peg` of the rack, on the look `base` (its id's): exactly as it was left, its pool
@@ -241,6 +256,15 @@ func saved_problem() -> String:
 		return "%d cards drawn for %d" % [rolls, burned]
 	if wood.size() > StaffNumbers.MOST_BUILT_IN or wood.slice(0, places()) != numbers.built_in:
 		return "a card in a place the wood does not remember"
+	if not found_numbers().built_in.is_empty():
+		return "a staff found with a place of the Staffsmith's"
+	var placed: int = 0
+	for price: int in place_prices:
+		if price < 0 or price > MAX_SPENT:
+			return "a place for %d" % price
+		placed += price
+	if place_prices.size() != places() or placed > spent:
+		return "%d places for %d of %d spent" % [place_prices.size(), placed, spent]
 	if wood.any(func(card: StringName) -> bool: return card != &"" and not RunKeep.is_id(String(card))):
 		return "a built-in card that is none"
 	if sigils.size() > SigilBase.MOST_A_STAFF:

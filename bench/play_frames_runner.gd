@@ -38,6 +38,8 @@ extends "res://bench/biome_frames_runner.gd"
 ##  - **1p wellspring shots web** and **4p wellspring shots web**, and the same with **chains**: one or four wizards in the
 ##    gardens' trial room against forty foes ("4p garden foes web"), each with the Wellspring at its best roll and a full
 ##    row of cards, its own mana and no more; without the "web", at the desktop's limits; by name alone;
+##  - **4p late shots web** and **4p late chains web**: the same fight with a late place's best plain staff (14 slots),
+##    what the Wellspring's rows are told by; by name alone;
 ##  - **4p roof web**: four wizards at the Lightning Rod in its last phase, under the storm of its roof;
 ##  - **4p shears halves web** and **4p shears last web**: four wizards at the Shears in two, and whole again;
 ##  - **4p broom web**: four wizards at the Old Broom in its last phase, in its hall: the oldest boss, what the newer
@@ -316,6 +318,14 @@ static func _wellspring_rows(garden: Dictionary, desktop_cap: int) -> Array[Dict
 			desktop["shots"] = desktop_cap
 			desktop["motes"] = MoteCap.DEFAULT_DESKTOP
 			out.append(desktop)
+	for cards: String in ["shots", "chains"]:
+		var late: Dictionary = garden.duplicate()
+		late["label"] = "4p late %s web" % cards
+		late["staff"] = &"curl"
+		late["numbers"] = {&"slots": 14.0, &"max_mana": 400.0, &"mana_regen": 50.0, &"cooldown": 0.2} as Dictionary[StringName, float]
+		var held: Array = [&"faster_casting", &"faster_casting", &"faster_casting", &"plus_three", &"plus_three", &"plus_three", &"plus_three", &"plus_two", &"plus_two", &"plus_two", &"plus_two", &"overcharge", &"overcharge", &"bolt"] if cards == "shots" else CHAIN
+		late["chain"] = Array(held, TYPE_STRING_NAME, &"", null)
+		out.append(late)
 	return out
 
 

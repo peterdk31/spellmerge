@@ -70,7 +70,13 @@ func test_only_the_chest_rooms_hold_a_chest_and_their_tables_are_there() -> void
 		check(_registry.call(&"get_resource", RewardsScript.TABLES, gone) == null, "the %s table is gone (RL3b)" % gone)
 
 
+## Every sigil but those a boss leaves on a staff of its own (the owner, 2027-01-01), which are in no chest.
 func test_every_sigil_can_be_found_in_every_chest() -> void:
+	var on_a_staff: Array[StringName] = []
+	for rules: Resource in _registry.call(&"get_all", StaffRoll.FOLDER):
+		if rules is StaffRollRules and (rules as StaffRollRules).boss_of != &"":
+			on_a_staff.append_array((rules as StaffRollRules).sigils)
+	check(not on_a_staff.is_empty(), "some are on a boss's staff")
 	var sigils: Array[Resource] = _registry.call(&"get_all", ItemKinds.content_of(ItemKinds.SIGIL)[0])
 	check(sigils.size() >= 8, "the eight sigils (%d)" % sigils.size())
 	for id: StringName in CHESTS + ([MAGICIAN] as Array[StringName]):
@@ -80,7 +86,7 @@ func test_every_sigil_can_be_found_in_every_chest() -> void:
 			if entry.kind == ItemKinds.SIGIL:
 				named.append(entry.id)
 		for sigil: Resource in sigils:
-			check(named.has(StringName(str(sigil.get(&"id")))), "%s names the sigil %s" % [id, sigil.get(&"id")])
+			check(named.has(StringName(str(sigil.get(&"id")))) != on_a_staff.has(StringName(str(sigil.get(&"id")))), "%s names the sigil %s, or a boss's staff has it" % [id, sigil.get(&"id")])
 
 
 func test_a_third_of_every_chest_is_sigils() -> void:

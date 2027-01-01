@@ -63,15 +63,22 @@
 		},
 		{
 			"name": "takes",
-			"source": "sharp_flame",
+			"source": "burn_catch",
 			"pitch": 150,
-			"tilt": -1.5,
-			"rate": 16,
-			"env": {
-				"attack": 0.003,
-				"decay": 0.5
-			},
+			"tilt": -2.2,
+			"last": 0.55,
+			"sink": 1.22,
 			"gain": -1
+		},
+		{
+			"name": "whoomph",
+			"source": "push",
+			"from": 200,
+			"to": 88,
+			"fall": 0.06,
+			"ring": 0.2,
+			"rough": 0.3,
+			"gain": -4
 		},
 		{
 			"name": "body",
@@ -79,18 +86,6 @@
 			"pitch": 170,
 			"ring": 0.13,
 			"gain": -1
-		},
-		{
-			"name": "spark",
-			"source": "sharp_spark",
-			"start": 0.16,
-			"gain": -12
-		},
-		{
-			"name": "last",
-			"source": "sharp_spark",
-			"start": 0.29,
-			"gain": -16
 		}
 	],
 	"room": {
@@ -108,5 +103,5 @@
 		"limit": 10.5
 	},
 	"gain": -5,
-	"notes": "Fire and the Void: a snap, and fire flares out of the hole it left."
+	"notes": "Fire and the Void: a snap, and fire breathes out of the hole it left."
 }

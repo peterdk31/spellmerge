@@ -6,20 +6,21 @@
  "layers": [
   {
    "name": "smoke",
-   "source": "sharp_flame",
+   "source": "burn_breath",
    "pitch": 150,
-   "tilt": -1.8,
-   "rate": 9,
-   "licks": 2.4
+   "tilt": -2.8,
+   "rate": 2.0,
+   "depth": 8,
+   "hiss": 0
   },
   {
    "name": "hiss",
-   "source": "sharp_flame",
+   "source": "burn_breath",
    "pitch": 1900,
-   "tilt": -1.0,
-   "rate": 16,
-   "licks": 2.0,
-   "gain": -14
+   "tilt": -1.5,
+   "rate": 2.4,
+   "depth": 6,
+   "gain": -11
   }
  ],
  "room": {
@@ -37,5 +38,5 @@
   "limit": 8
  },
  "gain": -3,
- "notes": "Something under the hood smoulders."
+ "notes": "Something under the hood smoulders: a low, slow flame shut in, and a thin hiss of smoke that comes and goes by itself."
 }

@@ -68,7 +68,7 @@ func lay(laid: CoverLayout) -> void:
 	var made := ShaderMaterial.new()
 	made.shader = SHADER
 	var fire: PackedColorArray = Palette.shades_of(&"fire")
-	made.set_shader_parameter(&"shades", PackedColorArray([fire[0], fire[1], fire[2], Palette.shades_of(&"spark")[2]]))
+	made.set_shader_parameter(&"shades", PackedColorArray([fire[0], fire[1], fire[2]]))
 	made.set_shader_parameter(&"corner", position)
 	material = made
 	visible = false

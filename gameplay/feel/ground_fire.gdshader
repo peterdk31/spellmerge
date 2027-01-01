@@ -21,8 +21,8 @@ global uniform float cover_view_time;
 // The world point of the texture's corner.
 uniform vec2 corner = vec2(0.0);
 uniform bool shimmer = true;
-// Its shades: shadow, base, light and the palest.
-uniform vec4 shades[4];
+// Its shades: shadow, base and light.
+uniform vec4 shades[3];
 
 // How much of a cell that burns `high` is on fire: its edge.
 float edge(float high) {
@@ -47,7 +47,7 @@ void fragment() {
 	vec2 hearth = ground_hearth(at + vec2(0.0, off * FLAME_TALL), t);
 	float fed = textureLod(TEXTURE, (p + vec2(0.0, (off + hearth.y) * FLAME_TALL)) / size, 0.0).r;
 	float heat = max(hearth.x * edge(fed) - off, max(blaze(here), blaze(under) - UNDER));
-	vec4 drawn = ground_flame(at, heat, t, shades[0].rgb, shades[1].rgb, shades[2].rgb, shades[3].rgb);
+	vec4 drawn = ground_flame(at, heat, t, shades[0].rgb, shades[1].rgb, shades[2].rgb);
 	// Its light on the floor round it.
 	drawn.rgb += shades[1].rgb * 0.16 * near * near * (1.0 - drawn.a);
 	COLOR = drawn;

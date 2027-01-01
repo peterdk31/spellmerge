@@ -27,7 +27,7 @@ render_mode blend_premul_alpha;
 // Its liquid is one of the game's (liquid.gdshaderinc), worked out in world space so it runs on across merged pools,
 // each infusion told by how it lies and moves as well as by its colour: water with its bright rim, oil black and
 // heavy, fire that oil under its flames, what mends lit from below with bubbles rising; its other infusions run in its
-// light (`others_light`). It is spat out of the staff (its card's `shown_cue`, `pool_throw`: blobs of it and
+// light (`others_at`). It is spat out of the staff (its card's `shown_cue`, `pool_throw`: blobs of it and
 // its spell's motes flying out as far as it lies) and lies there once they land, ARRIVE seconds
 // on. It splashes in while it is new (it overshoots and settles; the drops it throws are
 // motes too, its card's `look_motes`, off its rim for its first moments) and dries out over its
@@ -104,6 +104,8 @@ const float DROP_BAND = 0.9;
 const float FIRE_FROM = 1.5;
 const float FIRE_FULL = 5.0;
 const float UNDER = 0.45;
+// The most green its light has, of its red.
+const float FIRE_GREEN = 0.72;
 // The palette's materials (`SHADES`) that lie as a liquid of their own kind.
 const int FIRE_POOL = 0;
 const int ICE_POOL = 2;
@@ -305,13 +307,13 @@ vec4 cover(vec3 colour, float amount) {
 	return vec4(colour * amount, amount);
 }
 
-// The light of its other infusions at `q`, in turn by a slow noise; `own` with none.
-vec3 others_light(vec2 q, vec3 own) {
+// The `shade` (0 to 2, its light) of its other infusions at `q`, in turn by a slow noise; `own` with none.
+vec3 others_at(vec2 q, int shade, vec3 own) {
 	float others = palette_count(pal) - 1.0;
 	if (others < 0.5) {
 		return own;
 	}
-	return palette_turn(pal, 1 + int(min(floor(water_noise(q * 0.05 + vec2(sim_time * 0.05, 7.0)) * others), others - 1.0)), 2, own);
+	return palette_turn(pal, 1 + int(min(floor(water_noise(q * 0.05 + vec2(sim_time * 0.05, 7.0)) * others), others - 1.0)), shade, own);
 }
 
 // Its liquid at `q` (world pixels), `depth` pixels in from its edge (it pulls back from the merged outline as it
@@ -323,7 +325,7 @@ vec4 liquid(vec2 q, float depth) {
 	vec3 shade = palette_turn(pal, 0, 0, lo);
 	int kind = int(pal.x);
 	float t = sim_time;
-	light = others_light(q, light);
+	light = others_at(q, 2, light);
 	vec2 out_from = q - me.xy;
 	float faces = dot(out_from, LIQUID_LIGHT) / max(length(out_from), 4.0);
 	if (kind == FIRE_POOL && mends < 0.5) {
@@ -384,8 +386,12 @@ vec4 pool_flames(vec2 q, float down, float recede) {
 		return vec4(0.0);
 	}
 	vec3 base = palette_turn(pal, 0, 1, mid);
-	// Its light is its other infusions', as the other liquids' is.
-	return ground_flame(q, heat, sim_time, palette_turn(pal, 0, 0, lo), base, others_light(q, palette_turn(pal, 0, 2, hi)), SPARK_LIGHT);
+	// Its light leans toward its other infusions', and never so far that its red is not well over its green: Lightning's
+	// would turn it khaki in a dim room.
+	vec3 light = palette_turn(pal, 0, 2, hi);
+	light = mix(light, others_at(q, 1, light), 0.3);
+	light = vec3(1.0, min(light.g / light.r, FIRE_GREEN), light.b / light.r);
+	return ground_flame(q, heat, sim_time, palette_turn(pal, 0, 0, lo), base, light);
 }
 
 // What lies at `q`, `m` pixels outside the merged outline (`field`'s, and `mine`): the liquid pulled back `recede` pixels from

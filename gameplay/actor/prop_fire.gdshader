@@ -23,8 +23,8 @@ global uniform float cover_view_time;
 // How high it burns (0 to 1): over 0.6 it is hot all over, not only on its hearths.
 uniform float burns = 0.6;
 uniform bool shimmer = true;
-// Its shades: shadow, base, light and the palest.
-uniform vec4 shades[4];
+// Its shades: shadow, base and light.
+uniform vec4 shades[3];
 
 varying vec2 world;
 // How much of the sprite is seen (its own and its parents' modulate).
@@ -63,5 +63,5 @@ void fragment() {
 	float fed = textureLod(TEXTURE, foot, 0.0).a * reached(foot);
 	float blaze = max(burns - 0.6, 0.0) * 2.5;
 	float heat = max(hearth.x * fed - off, max(blaze * here, blaze * under - UNDER));
-	COLOR = ground_flame(q, heat, t, shades[0].rgb, shades[1].rgb, shades[2].rgb, shades[3].rgb);
+	COLOR = ground_flame(q, heat, t, shades[0].rgb, shades[1].rgb, shades[2].rgb);
 }

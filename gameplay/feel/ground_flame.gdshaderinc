@@ -21,6 +21,9 @@ const float FLAME_BIG = 0.55;
 const float FLAME_ROUGH = 0.6;
 // It is its own light: what it holds up against a room's shade, its red the most, or a cold light turns it green.
 const vec3 FLAME_LIT = vec3(1.3, 1.0, 0.85);
+// Its hottest, a yellow well on the red's side: a dim room halves what is drawn here, and a pale yellow at half its light
+// is khaki. Nothing here is brighter than 1 once lit, or its red alone would be cut.
+const vec3 FLAME_HOT = vec3(0.769, 0.74, 0.28);
 
 // Where its hearths are, a texel a world px: how hot it is there, and how far under the place its hearth lies.
 global uniform sampler2D ground_fire_hearths : filter_linear, repeat_enable;
@@ -33,7 +36,7 @@ vec2 ground_hearth(vec2 at, float t) {
 }
 
 // The flame at the world point `at` where it is `heat` hot (0 to 1), premultiplied; alpha 0 for none.
-vec4 ground_flame(vec2 at, float heat, float t, vec3 shadow, vec3 base, vec3 light, vec3 spark) {
+vec4 ground_flame(vec2 at, float heat, float t, vec3 shadow, vec3 base, vec3 light) {
 	if (heat <= 0.0) {
 		return vec4(0.0);
 	}
@@ -46,7 +49,7 @@ vec4 ground_flame(vec2 at, float heat, float t, vec3 shadow, vec3 base, vec3 lig
 	if (flame <= 0.0) {
 		return vec4(0.0);
 	}
-	vec4 drawn = flame_shade(flame_heat(flame, heat) * FLAME_CALM, shadow, base, light, spark);
+	vec4 drawn = flame_shade(flame_heat(flame, heat) * FLAME_CALM, shadow, base, light, FLAME_HOT);
 	drawn.rgb *= FLAME_LIT;
 	return drawn;
 }

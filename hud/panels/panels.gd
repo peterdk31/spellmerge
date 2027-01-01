@@ -233,7 +233,9 @@ const ItemCardDataScript := preload("res://hud/widgets/item_card_data.gd")
 const MergeMenuScript := preload("res://hud/menus/merge/merge_menu.gd")
 const CardHatMenuScript := preload("res://hud/menus/card_hat/card_hat_menu.gd")
 const SendoffMenuScript := preload("res://hud/menus/sendoff/sendoff_menu.gd")
+const StaffsMenuScript := preload("res://hud/menus/rack/staffs_menu.gd")
 const RackMenuScript := preload("res://hud/menus/rack/rack_menu.gd")
+const SmithMenuScript := preload("res://hud/menus/smith/smith_menu.gd")
 const PlaceMenuScript := preload("res://hud/menus/place/place_menu.gd")
 const EndPanelScript := preload("res://hud/panels/end/end_panel.gd")
 const BossBarScript := preload("res://hud/panels/boss/boss_bar.gd")
@@ -306,6 +308,9 @@ var _merges: Array[MergeMenuScript] = []
 var _card_hats: Array[CardHatMenuScript] = []
 var _sendoffs: Array[SendoffMenuScript] = []
 var _racks: Array[RackMenuScript] = []
+var _smiths: Array[SmithMenuScript] = []
+## Each seat's two of them (`_staffs_menus`), an Array[StaffsMenuScript] a seat.
+var _over_staffs: Array[Array] = []
 ## Each seat's menu at a hub place (meta progression MP6: the Runekeeper's boons; `menus/place/`).
 var _places: Array[PlaceMenuScript] = []
 ## Each seat's end panel (run loop RL9), the summary heard last (`run_summary_told`, the view's only;
@@ -505,6 +510,12 @@ func _ready() -> void:
 		rack.index = player
 		root_control.add_child(rack)
 		_racks.append(rack)
+		var smith := SmithMenuScript.new()
+		smith.name = "Smith%d" % (player + 1)
+		smith.index = player
+		root_control.add_child(smith)
+		_smiths.append(smith)
+		_over_staffs.append([rack, smith] as Array[StaffsMenuScript])
 	for player in PLAYER_COUNT:
 		var place := PlaceMenuScript.new()
 		place.name = "Place%d" % (player + 1)
@@ -622,9 +633,10 @@ func _ready() -> void:
 	for sendoff in _sendoffs:
 		sendoff.registry = get_node_or_null(^"/root/Registry")
 		sendoff.bind(events, ui_focus)
-	for rack in _racks:
-		rack.registry = get_node_or_null(^"/root/Registry")
-		rack.bind(events, ui_focus)
+	for player in PLAYER_COUNT:
+		for menu in _staffs_menus(player):
+			menu.registry = get_node_or_null(^"/root/Registry")
+			menu.bind(events, ui_focus)
 	for place in _places:
 		place.bind(events, ui_focus, get_node_or_null(^"/root/Registry"))
 	_pause_menu.builder_options_changed.connect(_on_builder_options_changed)
@@ -827,8 +839,9 @@ func _process(delta: float) -> void:
 		hat.step()
 	for sendoff in _sendoffs:
 		sendoff.step()
-	for rack in _racks:
-		rack.step()
+	for player in PLAYER_COUNT:
+		for menu in _staffs_menus(player):
+			menu.step()
 	for place in _places:
 		place.step()
 	step_ends()
@@ -858,9 +871,10 @@ func step_corners() -> void:
 		var room: Rect2 = select_room_in(player, view)
 		_equipments[player].move_room(room)
 		_dev.move_room(player, room)
-		if _racks[player].visible:
-			# Also as another seat comes or goes under it.
-			_racks[player].move_room(_rack_room(player))
+		for menu in _staffs_menus(player):
+			if menu.visible:
+				# Also as another seat comes or goes under it.
+				menu.move_room(_rack_room(player))
 		_refresh_in(player, view)
 
 
@@ -1336,7 +1350,7 @@ func _may_open_map(player: int, had_menu: bool) -> bool:
 ## Whether `player` has a menu open: their builder, their inventory, their large map, or the pause
 ## menu they work.
 func _has_menu(player: int) -> bool:
-	return _map_full.is_open(player) or _radials[player].is_open() or _equipments[player].is_open() or _rewards[player].is_open() or _merges[player].is_open() or _card_hats[player].is_open() or _sendoffs[player].is_open() or _racks[player].is_open() or _places[player].is_open() or _dev.is_open(player) or _pause_menu.owner_player == player
+	return _map_full.is_open(player) or _radials[player].is_open() or _equipments[player].is_open() or _rewards[player].is_open() or _merges[player].is_open() or _card_hats[player].is_open() or _sendoffs[player].is_open() or _racks[player].is_open() or _smiths[player].is_open() or _places[player].is_open() or _dev.is_open(player) or _pause_menu.owner_player == player
 
 
 
@@ -1374,16 +1388,22 @@ func _open_sendoff(player: int) -> void:
 ## Open seat `player`'s menu at the hub place it stands at (meta progression MP6), in the room its
 ## reward menu would lie in.
 func _open_place(player: int) -> void:
-	if _item_hints.place_of(player) == RackMenuScript.PLACE:
-		_racks[player].room = _rack_room(player)
-		_racks[player].open_menu()
-		return
+	for menu in _staffs_menus(player):
+		if _item_hints.place_of(player) == menu.place_id():
+			menu.room = _rack_room(player)
+			menu.open_menu()
+			return
 	var place: PlaceMenuScript = _places[player]
 	place.room = reward_room(player)
 	place.open_menu()
 
 
-## The room seat `player`'s rack menu lies in: the lower half of its reward menu's side, below the rack, where no other seat
+## Seat `player`'s menus over the save's staffs: at the rack, and at the Staffsmith.
+func _staffs_menus(player: int) -> Array[StaffsMenuScript]:
+	return _over_staffs[player]
+
+
+## The room seat `player`'s menus over the save's staffs lie in: the lower half of its reward menu's side, below the rack, where no other seat
 ## in play has it; else its reward menu's.
 func _rack_room(player: int) -> Rect2:
 	var room: Rect2 = reward_room(player)
@@ -1404,6 +1424,11 @@ func get_place(player: int) -> PlaceMenuScript:
 ## The rack's menu of seat `player` (for tests and screenshots).
 func get_rack(player: int) -> RackMenuScript:
 	return _racks[player]
+
+
+## The Staffsmith's menu of seat `player` (for tests and screenshots).
+func get_smith(player: int) -> SmithMenuScript:
+	return _smiths[player]
 
 
 ## The Sendoff's menu of seat `player` (for tests and screenshots).
@@ -1504,6 +1529,8 @@ func _close_own_menu(player: int, select_menu: bool) -> bool:
 		_sendoffs[player].close_menu()
 	elif _racks[player].is_open():
 		_racks[player].close_menu()
+	elif _smiths[player].is_open():
+		_smiths[player].close_menu()
 	elif _places[player].is_open():
 		_places[player].close_menu()
 	elif _dev.is_open(player):
@@ -1667,6 +1694,7 @@ func _close_play_menus() -> void:
 		_card_hats[player].close_menu()
 		_sendoffs[player].close_menu()
 		_racks[player].close_menu()
+		_smiths[player].close_menu()
 		_places[player].close_menu()
 
 
@@ -1717,9 +1745,9 @@ func _covered(player: int, view: Vector2) -> bool:
 	var sendoff: SendoffMenuScript = _sendoffs[player]
 	if sendoff.visible and Rect2(sendoff.position, sendoff.size).intersects(at):
 		return true
-	var rack: RackMenuScript = _racks[player]
-	if rack.visible and Rect2(rack.position, rack.size).intersects(at):
-		return true
+	for menu in _staffs_menus(player):
+		if menu.visible and Rect2(menu.position, menu.size).intersects(at):
+			return true
 	var place: PlaceMenuScript = _places[player]
 	if place.visible and Rect2(place.position, place.size).intersects(at):
 		return true
@@ -1943,6 +1971,7 @@ func _reset_all() -> void:
 		_card_hats[player].close_menu()
 		_sendoffs[player].close_menu()
 		_racks[player].close_menu()
+		_smiths[player].close_menu()
 		_places[player].close_menu()
 		_panels[player].reset()
 		_refresh(player)

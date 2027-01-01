@@ -9,6 +9,13 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const WORDS: String = "Built in: %s"
 ## A trigger with what it fires.
 const FIRES: String = "%s (%s)"
+## A card's own words are of the next spell in its row; built in, it is on every spell (`about_of`). Each pair in turn:
+## what the words say, and what they say of it then.
+const EVERY: Array[Array] = [
+	["When the next spell", "When a spell"], ["hit of the next spell", "hit of a spell"],
+	["The next spell", "Every spell"], ["The next shot", "Every shot"],
+	["the next shots", "your shots"], ["the next spell", "each spell"], ["the next shot", "each shot"],
+]
 ## The sigils on a staff: one, and more.
 const SIGIL: String = "With the sigil %s"
 const SIGILS: String = "With the sigils %s"
@@ -44,6 +51,22 @@ static func words_of(staff: StaffBase, registry: RegistryScript) -> String:
 		if said != "":
 			names.append(said)
 	return "" if names.is_empty() else WORDS % ", ".join(names)
+
+
+## What `card` does built into a staff, in its own words.
+static func about_of(card: SpellComponent) -> String:
+	var said: String = card.description
+	for pair: Array in EVERY:
+		said = said.replace(pair[0], pair[1])
+	return said
+
+
+## What they do, each in its own words; empty for a staff without.
+static func lines_of(staff: StaffBase, registry: RegistryScript) -> String:
+	var lines := PackedStringArray()
+	for card: SpellComponent in cards_of(staff, registry):
+		lines.append(about_of(card).trim_suffix("."))
+	return ". ".join(lines)
 
 
 ## One of them by name, a trigger with what it fires.

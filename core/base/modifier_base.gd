@@ -194,6 +194,7 @@ enum Stack { ADD, MULTIPLY, CHANCE }
 ##   what touches the floor).
 ##   "fanned": true: it does something only where the spell sends more than one shot out in a fan.
 ## - "stacks": a `Stack` (ADD when missing).
+## - "once": true: a second card of it does no more than the first (`once`).
 ## A card names its behaviour by its name (`behaviour_id`), so a behaviour added or taken out never
 ## renumbers a card. `tests/core/test_behaviour_table.gd` checks every row.
 const RULES: Dictionary = {
@@ -211,7 +212,7 @@ const RULES: Dictionary = {
 	# 2026-11-16: "Hold should work like for a beam").
 	# With a totem, the totem is held: it stands until its staff is pressed again, whatever it casts
 	# (the owner, 2026-12-17: "Yes, stays until pressed"; core/spells/totem.gd).
-	Behaviour.HOLD: {"needs": {"any": CarrierTraits.DURATION | CarrierTraits.REPEATING, "not": CarrierTraits.MOVEMENT, "or_cards": [Behaviour.TOTEM]}},
+	Behaviour.HOLD: {"needs": {"any": CarrierTraits.DURATION | CarrierTraits.REPEATING, "not": CarrierTraits.MOVEMENT, "or_cards": [Behaviour.TOTEM]}, "once": true},
 	# It pushes what casts the carrier back: a body or a shot (at runtime; a point has nothing to push).
 	Behaviour.RECOIL: {},
 	Behaviour.BOUNCE: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.RAY | CarrierTraits.GRANTS | CarrierTraits.ARC}},
@@ -221,20 +222,20 @@ const RULES: Dictionary = {
 	Behaviour.SIPHON: {"needs": {"any": CarrierTraits.HIT, "or_cards": [Behaviour.BLAST]}},
 	Behaviour.STICKY: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.GRANTS}},
 	Behaviour.MAGNET: {"needs": {"any": CarrierTraits.OBJECT | CarrierTraits.RAY}},
-	Behaviour.GHOST: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.RAY | CarrierTraits.WAVE | CarrierTraits.GRANTS}},
+	Behaviour.GHOST: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.RAY | CarrierTraits.WAVE | CarrierTraits.GRANTS}, "once": true},
 	Behaviour.SPIRAL: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.RAY | CarrierTraits.GRANTS | CarrierTraits.SWAYS}},
 	# Another firing aimed the other way. On a ring (a Pulse) that is a second ring on the first
 	# (the owner, 2026-11-30: cards are not limited, the rings stack).
-	Behaviour.MIRROR: {},
+	Behaviour.MIRROR: {"once": true},
 	Behaviour.GROWTH: {"needs": {"any": CarrierTraits.OBJECT | CarrierTraits.RAY, "not": CarrierTraits.SHUTS}, "stacks": Stack.MULTIPLY},
 	# A shot flies home; a ring that grows from its cast point (a Pulse) shrinks back to it; a thing
 	# thrown in an arc (a Lob) is thrown back to its caster once it has landed.
 	Behaviour.RETURN: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.WAVE | CarrierTraits.GRANTS | CarrierTraits.ARC}},
 	Behaviour.ZAP: {"needs": {"any": CarrierTraits.OBJECT | CarrierTraits.RAY}, "stacks": Stack.CHANCE},
 	Behaviour.POSSESS: {"needs": {"any": CarrierTraits.HIT, "or_cards": [Behaviour.BLAST]}},
-	Behaviour.DEFLECT: {"needs": {"any": CarrierTraits.GUARD | CarrierTraits.GRANTS}},
+	Behaviour.DEFLECT: {"needs": {"any": CarrierTraits.GUARD | CarrierTraits.GRANTS}, "once": true},
 	# A blast's hits move nothing (rules R4 F2: a pull at every arrival would never end).
-	Behaviour.PULL: {"needs": {"any": CarrierTraits.HIT, "not": CarrierTraits.UNDER}},
+	Behaviour.PULL: {"needs": {"any": CarrierTraits.HIT, "not": CarrierTraits.UNDER}, "once": true},
 	# Pull's mirror: the hit body moves, not its caster.
 	Behaviour.REEL: {"needs": {"any": CarrierTraits.HIT}},
 	# A dash, teleport or leap moves its caster: nothing of it leaves from a point of a ring. A
@@ -256,15 +257,15 @@ const RULES: Dictionary = {
 	Behaviour.BARRIER: {"needs": {"any": CarrierTraits.HIT, "or_cards": [Behaviour.BLAST]}},
 	# Something that moves along a way carries what it hits: a shot that flies, or a dash's body
 	# (`CarrierTraits.TRAVEL`: not a teleport, over at once). A blast's hits move nothing (rules R4 F2).
-	Behaviour.PLOW: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.TRAVEL}},
+	Behaviour.PLOW: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.TRAVEL}, "once": true},
 	# Its elements touch the floor wider where it lands: a carrier that makes a body or a gate lands
 	# nothing of its own (a totem's, a portal's shots are their payloads' or others').
 	Behaviour.SPILL: {"needs": {"not": CarrierTraits.MINION | CarrierTraits.GATE | CarrierTraits.GRANTS, "infused": true}},
 	# Whatever the carrier, the totem casts it: a move moves the totem (the owner, 2026-12-17).
-	Behaviour.TOTEM: {},
+	Behaviour.TOTEM: {"once": true},
 	# What stays in the world apart from its caster (`CarrierTraits.STAYS`: a rune, a pool, a wall, a
 	# field, a portal, a black hole, a totem), or with a totem on the carrier, the totem.
-	Behaviour.TAUNT: {"needs": {"any": CarrierTraits.STAYS, "or_cards": [Behaviour.TOTEM]}},
+	Behaviour.TAUNT: {"needs": {"any": CarrierTraits.STAYS, "or_cards": [Behaviour.TOTEM]}, "once": true},
 	# A way that turns: a shot's as it flies, a beam's along its length.
 	Behaviour.CURL: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.RAY | CarrierTraits.GRANTS}},
 	# It stops in the air, as linger does, and goes on another way: only a shot that flies.
@@ -317,6 +318,11 @@ static func needs(behaviour: int) -> Dictionary:
 ## How cards of `behaviour` combine (`RULES` "stacks").
 static func stacks(behaviour: int) -> Stack:
 	return (RULES.get(behaviour, {}) as Dictionary).get("stacks", Stack.ADD)
+
+
+## Whether a second card of `behaviour` does no more than the first (`RULES` "once").
+static func once(behaviour: int) -> bool:
+	return (RULES.get(behaviour, {}) as Dictionary).get("once", false)
 
 
 @export var damage_mult: float = 1.0

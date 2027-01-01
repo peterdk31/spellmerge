@@ -2,7 +2,7 @@ class_name KeptStaff
 extends RefCounted
 ## A staff kept between runs (kept staffs KS1, docs/milestones/kept-staffs.md): what the save's rack holds of
 ## one that was sent home, and what a run is told of it (`RunMeta.rack`). Its look by id, its numbers as they
-## are now and as it was found, its sigils and what was spent on it; never its cards.
+## are now and as it was found, its sigils and what was spent on it; never the cards in its slots.
 ##
 ## **Made once:** every field is set as it is made (`of`, or read) and never changed after; a grown staff is a
 ## new one. The save keeps it as a record (`to_record`, `of_record`), a run's start as bytes (`RunMeta`).
@@ -10,11 +10,13 @@ extends RefCounted
 ## Never changed after it is made (core/sim/README.md, "Made once, or waiting").
 const FROZEN: bool = true
 ## A saved run and the save keep (`RunKeep`): all of it.
-const SAVED: Array[StringName] = [&"id", &"numbers", &"found", &"spent", &"sigils", &"run_seed", &"twin"]
+const SAVED: Array[StringName] = [&"id", &"numbers", &"found", &"spent", &"sigils", &"run_seed", &"twin", &"draws"]
 ## The most that may have been spent on one.
 const MAX_SPENT: int = (1 << 28) - 1
 ## The most `twin` may be, a byte.
 const MAX_TWIN: int = 255
+## The most cards that may have been drawn for a place.
+const MAX_DRAWS: int = (1 << 28) - 1
 
 ## Its staff's id (content: its look and how it casts).
 var id: StringName = &""
@@ -29,6 +31,9 @@ var sigils: Array[StringName] = []
 ## premade staff are alike in all else): with its look and found numbers, what tells it from any other (`is_from`).
 var run_seed: int = 0
 var twin: int = 0
+## How many cards were drawn for each of its places (docs/milestones/staffsmith.md; the cards: `numbers.built_in`): which
+## of the place's own row of cards comes next (`Staffsmith.drawn`).
+var draws: PackedInt32Array = PackedInt32Array()
 
 
 ## The staff `stack` sent home from the run of seed `from_run`, after `twins` just like it (`is_like`); null for what is
@@ -39,6 +44,9 @@ static func of(stack: ItemStack, from_run: int, twins: int = 0) -> KeptStaff:
 	var made := KeptStaff.new()
 	made.id = stack.staff.id
 	made.numbers = stack.numbers()
+	if not made.numbers.built_in.is_empty():
+		# As it is found a staff has no place of the Staffsmith's: what another save paid for is not this one's.
+		made.numbers = made.numbers.with_built_in([])
 	made.sigils = stack.sigils.duplicate()
 	made.run_seed = from_run
 	made.twin = twins
@@ -80,35 +88,83 @@ func grown(field: StringName, value: float, price: int) -> KeptStaff:
 	return made
 
 
-## It as it was found, nothing spent on it: a new one.
+## How many places for cards it has open.
+func places() -> int:
+	return numbers.built_in.size()
+
+
+## It with one more place, holding `card`, the first drawn for it, `price` more spent on it: a new one.
+func opened(card: StringName, price: int) -> KeptStaff:
+	var cards: Array[StringName] = numbers.built_in.duplicate()
+	cards.append(card)
+	var made: KeptStaff = _holding(cards, spent + price)
+	made.draws.append(1)
+	return made
+
+
+## It with `card`, the next drawn for place `at`, `price` more spent on it: a new one.
+func redrawn(at: int, card: StringName, price: int) -> KeptStaff:
+	var cards: Array[StringName] = numbers.built_in.duplicate()
+	cards[at] = card
+	var made: KeptStaff = _holding(cards, spent + price)
+	made.draws[at] += 1
+	return made
+
+
+## It with `cards` built in and `now` spent on it: a new one.
+func _holding(cards: Array[StringName], now: int) -> KeptStaff:
+	var made: KeptStaff = _again()
+	made.numbers = numbers.with_built_in(cards)
+	made.found = found_numbers()
+	made.spent = now
+	return made
+
+
+## It as it was found, nothing spent on it: a new one. Its places are gone too, and each one's row of cards
+## starts again: built in anew they are the same cards for the same Heartwood.
 func as_found() -> KeptStaff:
 	var made: KeptStaff = _again()
 	made.numbers = found_numbers()
+	made.draws = PackedInt32Array()
 	return made
 
 
-## It with what `staff`, the same one elsewhere, was grown to or undone: a new one that keeps its own sigils (a run's has
-## none its content does not know; the save's keeps them).
+## It with what `staff`, the same one elsewhere, was grown to or undone: a new one that keeps its own sigils and the
+## built-in cards `staff` has an empty place for (a run's has none its content does not know; the save's keeps them).
 func grown_as(staff: KeptStaff) -> KeptStaff:
 	var made: KeptStaff = _again()
-	made.numbers = staff.numbers
 	made.found = staff.found
 	made.spent = staff.spent
+	made.draws = staff.draws.duplicate()
+	var cards: Array[StringName] = staff.numbers.built_in.duplicate()
+	for at in mini(cards.size(), places()):
+		if cards[at] == &"" and staff.draws[at] == draws[at]:
+			cards[at] = numbers.built_in[at]
+	made.numbers = staff.numbers.with_built_in(cards)
 	return made
 
 
-## A new one of the same staff with the same sigils, its numbers not set.
+## It with only these of its sigils, and `cards` (as many) built in: a new one (`RunMeta.known_in`).
+func known(of_sigils: Array[StringName], cards: Array[StringName]) -> KeptStaff:
+	var made: KeptStaff = _holding(cards, spent)
+	made.sigils = of_sigils
+	made.found = found
+	return made
+
+
+## A new one of the same staff with the same sigils and draws, its numbers not set.
 func _again() -> KeptStaff:
 	var made := KeptStaff.new()
 	made.id = id
 	made.sigils = sigils.duplicate()
 	made.run_seed = run_seed
 	made.twin = twin
+	made.draws = draws.duplicate()
 	return made
 
 
 func equals(other: KeptStaff) -> bool:
-	return is_from(other) and other.numbers.same_as(numbers) and other.spent == spent and other.sigils == sigils
+	return is_from(other) and other.numbers.same_as(numbers) and other.spent == spent and other.sigils == sigils and other.draws == draws
 
 
 ## It as a run holds it, lent from peg `peg` of the rack, on the look `base` (its id's): exactly as it was left, its pool
@@ -133,6 +189,8 @@ static func of_record(record: Variant, renamed: Dictionary[StringName, StringNam
 	made.id = renamed.get(made.id, made.id)
 	for at in made.sigils.size():
 		made.sigils[at] = renamed.get(made.sigils[at], made.sigils[at])
+	for at in made.places():
+		made.numbers.built_in[at] = renamed.get(made.numbers.built_in[at], made.numbers.built_in[at])
 	return made
 
 
@@ -154,6 +212,13 @@ func saved_problem() -> String:
 		return "%d spent on it" % spent
 	if twin < 0 or twin > MAX_TWIN:
 		return "twin %d" % twin
+	if draws.size() != places():
+		return "%d places with cards drawn for %d" % [places(), draws.size()]
+	for drawn: int in draws:
+		if drawn < 1 or drawn > MAX_DRAWS:
+			return "%d cards drawn for a place" % drawn
+	if not found_numbers().built_in.is_empty():
+		return "a staff found with a place of the Staffsmith's"
 	if sigils.size() > SigilBase.MOST_A_STAFF:
 		return "%d sigils" % sigils.size()
 	for at in sigils.size():
@@ -163,4 +228,4 @@ func saved_problem() -> String:
 
 
 func _to_string() -> String:
-	return "KeptStaff(%s, %s, spent %d, sigils %s, run %d, twin %d)" % [id, numbers, spent, sigils, run_seed, twin]
+	return "KeptStaff(%s, %s, spent %d, sigils %s, run %d, twin %d, drawn %s)" % [id, numbers, spent, sigils, run_seed, twin, draws]

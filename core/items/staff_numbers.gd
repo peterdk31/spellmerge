@@ -23,9 +23,12 @@ const FROZEN: bool = true
 const FIELDS: Array[StringName] = [&"slots", &"max_mana", &"mana_regen", &"cooldown", &"wind_up", &"first_wait", &"spread", &"damage_mult"]
 ## The longest name a staff is given (a loadout's limit too): letters and spaces only (`is_name`).
 const MOST_NAME: int = 40
+## The most cards the Staffsmith's places hold, for what is read of a staff: the price of a place passes the most
+## Heartwood there can be long before it (`Staffsmith.price_of`), so it is no limit on a staff.
+const MOST_BUILT_IN: int = 32
 
 ## A saved run keeps (`RunKeep`): all of it.
-const SAVED: Array[StringName] = [&"slots", &"max_mana", &"mana_regen", &"cooldown", &"wind_up", &"first_wait", &"spread", &"damage_mult", &"name"]
+const SAVED: Array[StringName] = [&"slots", &"max_mana", &"mana_regen", &"cooldown", &"wind_up", &"first_wait", &"spread", &"damage_mult", &"name", &"built_in"]
 
 ## Card slots.
 var slots: int = 4
@@ -43,6 +46,9 @@ var damage_mult: float = 1.0
 ## Its name as shown ("Quick Curl staff"): the roll's words (`StaffRoll`); empty for a staff's own
 ## numbers (its `StaffBase`'s name is shown).
 var name: String = ""
+## The cards the Staffsmith built into it, by place, after those its `StaffBase` has of its own (docs/milestones/
+## staffsmith.md): ids; empty for a place whose card the game has no more.
+var built_in: Array[StringName] = []
 
 
 ## What is wrong with the numbers a saved run gave (`RunKeep`), or "".
@@ -78,7 +84,15 @@ func with_value(changed: StringName, value: float) -> StaffNumbers:
 	for field: StringName in FIELDS:
 		made.set(field, get(field))
 	made.name = name
+	made.built_in = built_in.duplicate()
 	made.set(changed, int(value) if changed == &"slots" else value)
+	return made
+
+
+## These numbers and name with `cards` for its built-in cards: a new one.
+func with_built_in(cards: Array[StringName]) -> StaffNumbers:
+	var made: StaffNumbers = with_damage(damage_mult)
+	made.built_in = cards.duplicate()
 	return made
 
 
@@ -93,8 +107,8 @@ func put_in(view: Dictionary) -> void:
 		view[String(field)] = get(field)
 
 
-## A copy of `base` with these numbers and, when it has one, this name: the staff a Caster casts and
-## the HUD shows (its look, cues and draw are `base`'s). A new resource each call: hold it, as
+## A copy of `base` with these numbers, its built-in cards (after `base`'s own) and, when it has one, this name: the
+## staff a Caster casts and the HUD shows (its look, cues and draw are `base`'s). A new resource each call: hold it, as
 ## `ItemStack.as_staff` does.
 func applied_to(base: StaffBase) -> StaffBase:
 	var made: StaffBase = base.duplicate() as StaffBase if base != null else StaffBase.new()
@@ -102,12 +116,18 @@ func applied_to(base: StaffBase) -> StaffBase:
 		made.set(field, get(field))
 	if name != "":
 		made.display_name = name
+	if not built_in.is_empty():
+		# A list of its own: `base` is shared content.
+		made.built_in = made.built_in.duplicate()
+		for card: StringName in built_in:
+			if card != &"":
+				made.built_in.append(CardGraft.every(card))
 	return made
 
 
-## Whether it holds the same numbers and name as `other`.
+## Whether it holds the same numbers, name and built-in cards as `other`.
 func same_as(other: StaffNumbers) -> bool:
-	if other == null or other.name != name:
+	if other == null or other.name != name or other.built_in != built_in:
 		return false
 	for field: StringName in FIELDS:
 		if other.value_of(field) != value_of(field):
@@ -127,6 +147,11 @@ func problems() -> PackedStringArray:
 			out.append("%s: %s is outside [%s, %s]" % [field, str(value), str(bounds.x), str(bounds.y)])
 	if name != "" and not is_name(name):
 		out.append("name: '%s' is not letters and spaces, at most %d" % [name, MOST_NAME])
+	if built_in.size() > MOST_BUILT_IN:
+		out.append("built_in: %d cards, at most %d" % [built_in.size(), MOST_BUILT_IN])
+	for card: StringName in built_in:
+		if card != &"" and not InputFrame.is_id(String(card)):
+			out.append("built_in: '%s' is no card's id" % card)
 	return out
 
 

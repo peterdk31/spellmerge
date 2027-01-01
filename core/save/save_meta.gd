@@ -195,6 +195,11 @@ func beaten() -> Dictionary[StringName, int]:
 	return _beaten.duplicate()
 
 
+## Whether the save ever had Heartwood: some now, or some in a staff on its rack.
+func knows_heartwood() -> bool:
+	return heartwood > 0 or rack.any(func(hung: KeptStaff) -> bool: return hung.spent > 0)
+
+
 ## True when `id` is in the set `kind` (one of `SETS`).
 func has(kind: StringName, id: StringName) -> bool:
 	return _sets.has(kind) and (_sets[kind] as Array).has(id)
@@ -237,8 +242,8 @@ static func add_beaten(config: ConfigFile, id: StringName, before: int = 0) -> b
 
 
 ## Hang `staff` last on the rack in `config`, or in the place of `instead`, which is taken down and gives back what was
-## spent on it. Returns false, changing nothing, for no staff, one that hangs there already (`KeptStaff.is_from`: a run
-## played again from before it was sent home), or an `instead` that does not. How many the rack may hold is asked where
+## spent on it; last when that one hangs there no more. Returns false, changing nothing, for no staff or one that hangs
+## there already (`KeptStaff.is_from`). How many the rack may hold is asked where
 ## a staff is sent (`RunMeta.MOST_RACK`): none is ever lost here.
 static func hang(config: ConfigFile, staff: KeptStaff, instead: KeptStaff = null) -> bool:
 	if staff == null or staff.saved_problem() != "":
@@ -255,9 +260,7 @@ static func hang(config: ConfigFile, staff: KeptStaff, instead: KeptStaff = null
 		if instead != null and hung.is_from(instead):
 			place = at
 			instead = hung
-	if instead != null:
-		if place == records.size():
-			return false
+	if place < records.size():
 		add_heartwood(config, instead.spent)
 		records[place] = staff.to_record()
 	else:
@@ -265,6 +268,28 @@ static func hang(config: ConfigFile, staff: KeptStaff, instead: KeptStaff = null
 	config.set_value(SECTION, RACK, records)
 	_stamp(config)
 	return true
+
+
+## The staff on the rack in `config` that `staff` is (`KeptStaff.is_from`) hangs there as `staff` from now on: grown, or as
+## it was found again. What is spent on it less or more is given back or paid in the same write. Returns false, changing
+## nothing, for one that hangs there no more or that the Heartwood does not pay.
+static func rehang(config: ConfigFile, staff: KeptStaff) -> bool:
+	if staff == null or staff.saved_problem() != "":
+		return false
+	var records: Array = _list_at(config, RACK)
+	for at in records.size():
+		var hung: KeptStaff = KeptStaff.of_record(records[at], RENAMED)
+		if hung == null or not hung.is_from(staff):
+			continue
+		var back: int = hung.spent - staff.spent
+		if _int_at(config, HEARTWOOD) + back < 0:
+			return false
+		add_heartwood(config, back)
+		records[at] = hung.grown_as(staff).to_record()
+		config.set_value(SECTION, RACK, records)
+		_stamp(config)
+		return true
+	return false
 
 
 ## Raise the entry `id` to `rank` in `config`; a rank is never lowered (a change heard twice, or late,

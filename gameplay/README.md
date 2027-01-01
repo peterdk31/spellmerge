@@ -163,6 +163,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `blueprint_kept` | `progression` | `hud` (the save keeper) |
 | `find_laid` | `rewards` | `progression` |
 | `find_kept` | `progression` | `hud` (the save keeper) |
+| `boss_beaten` | `progression` | `hud` (the save keeper, the codex's toast), `feel` (the Heartwood it leaves) |
 | `rune_shrine_changed` | `rewards` | `feel` |
 | `play_requested` | HUD | `flow`, `progression` (a run's start ends a dev mark) |
 | `hub_requested` | HUD | `flow`, `core/input`, `progression` (the hub's landing ends a dev mark) |

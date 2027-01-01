@@ -128,12 +128,17 @@ func test_a_kinds_prop_stands_at_the_middle_of_its_room() -> void:
 		return
 	flow.biome.map.room_kinds[room] = &"send_home"
 	check(_standing(sling).is_empty(), "nothing stands before its room is entered")
+	var opened: Array = []
+	var hear: Callable = func(at_room: int, fill: StringName, _table: StringName, _shelf: Rect2, _pools: PackedVector2Array, board: Vector2) -> void: opened.append([at_room, fill, board])
+	flow.events.special_room_opened.connect(hear)
 	flow.call(&"_enter_biome_room", room)
+	flow.events.special_room_opened.disconnect(hear)
 	var found: Array[Actor] = _standing(sling)
 	check_equal(found.size(), 1, "it stands as its room is entered")
 	if found.size() != 1:
 		return
 	var at: Vector2 = found[0].local_place()
+	check_equal(opened, [[room, RoomKind.FILL_SENDOFF, at]], "and the Rewards area is told where")
 	check(at.distance_to(flow.biome.room_rect(room).get_center()) <= RunProps.GROUND, "at its middle: %s" % at)
 	check_equal(flow.contents.problems, PackedStringArray(), "over no hole")
 	# A continued run's world comes without it, its room entered before.

@@ -27,6 +27,9 @@ enum Standing { NONE, NOT_YET, SAVED, FAILED, NEWER }
 
 ## The slot holds a newer version's run, so this one is not saved. Once for a slot in play.
 signal refused_newer()
+## The run as it is now is on its way to the slot's file, and it is in it.
+signal taken()
+signal kept()
 
 const RUNS: StringName = &"runs"
 ## Microseconds a drawn frame gives to a save's bytes (at least one piece is made).
@@ -118,6 +121,11 @@ func standing() -> Standing:
 	return Standing.SAVED if _writing != null or _kept_seed != 0 else Standing.NOT_YET
 
 
+## True when the slot's file holds the run in play, as it was at its last new room.
+func is_kept() -> bool:
+	return _kept_seed != 0
+
+
 ## True while a run is being made into bytes.
 func is_writing() -> bool:
 	return _writing != null
@@ -155,6 +163,7 @@ func flush() -> void:
 	if problem == "":
 		_holds_newer_now = false
 		_kept_seed = _writing_seed
+		kept.emit()
 	else:
 		push_warning("RunKeeper: the run is not saved: %s" % problem)
 
@@ -176,6 +185,7 @@ func _on_run_checkpoint_told(checkpoint: RunCheckpoint) -> void:
 		return
 	_writing = checkpoint
 	_writing_seed = _seed_of(checkpoint)
+	taken.emit()
 
 
 ## A saved run goes on: the slot's file is its.

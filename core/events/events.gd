@@ -1184,7 +1184,7 @@ signal room_staffs_due(room: int, spots: PackedVector2Array)
 ## Heard by rewards, which grows and scales the pile (`MetaRules`) and stands the shrine.
 signal room_dust_due(room: int, dust: int, deeper: int)
 ## Sender: flow (connected biomes CB11, decisions 19 and 20). The biome's room `room` of a special
-## fill (`RoomKind.FILL_SHOP`, `FILL_FOUNTAIN`, `FILL_MERGER`), or whose kind holds one (`RoomKind.holds`:
+## fill (`RoomKind.FILL_SHOP`, `FILL_FOUNTAIN`, `FILL_MERGER`, `FILL_SENDOFF`), or whose kind holds one (`RoomKind.holds`:
 ## the rest room's campfire, open-world OW11), was entered for the first time: `fill` which, `table` the shop's
 ## shelf table (`RoomKind.shelf`; empty for a fountain), `area` the fountain's pool in world pixels
 ## (its template's zone `fountain`, else round the room's middle), `spots` where a shop's items lie
@@ -1576,6 +1576,12 @@ signal currency_changed(currency_id: StringName, amount: int)
 ## twice (run saves RS5). In the tick's steps. Heard by the HUD's save keeper, which pays the slot in play what
 ## it was not paid yet (never while a replay plays).
 signal run_runedust_taken(run_seed: int, total: int)
+## Sender: progression (kept staffs KS5). The boss `boss` (an enemy id, a mini boss's too) fell for the first time in the
+## run of seed `run_seed`, at `at` (world pixels). The save had beaten it `before` times as the run began, and it left
+## `heartwood` (0: a first time, or a boss that leaves none). Once a boss a run, never in a dev run; told again in a saved
+## run gone on with from before it, which the save pays once. In the tick's steps. Heard by the HUD (the save keeper, the
+## codex's toast) and feel.
+signal boss_beaten(run_seed: int, boss: StringName, before: int, heartwood: int, at: Vector2)
 ## Sender: progression (meta progression MP6, "The hub's places"). The hub entry `entry_id` (a
 ## `MetaEntry`) was built to `rank` at its place (a purchase applied, its Runedust told apart by
 ## `currency_changed`). In the tick's steps. Heard by the HUD's save keeper, which raises the slot's
@@ -1605,11 +1611,11 @@ signal deed_done(deed_id: StringName)
 ## Sender: progression (meta progression MP5). The run's line for the run-end screen, told at
 ## `run_ended` right after its deeds and before `run_summary_told`: the Runedust the run took
 ## (`runedust`, MP5b), the deeds it did (`deeds`, ids) and what it found (`finds`, ids: the
-## blueprints and folk of later steps; empty until then). Also for a run left before its end (a quit
+## blueprints and folk of later steps; empty until then), and the Heartwood its bosses left (`heartwood`, kept staffs KS5). Also for a run left before its end (a quit
 ## to the main menu, MP5b: the owner's answer 17, a quit run pays what it earned): its Runedust, no
 ## deeds, as the next run's start renews it. For the view only. Heard by the HUD (the end panels' meta
 ## line).
-signal meta_told(runedust: int, deeds: Array[StringName], finds: Array[StringName])
+signal meta_told(runedust: int, deeds: Array[StringName], finds: Array[StringName], heartwood: int)
 ## Sender: rewards (meta progression MP5b, "The currency: Runedust, a choice"). Seat `player` took a pile
 ## of `amount` Runedust in the run: a pile lying (a boss's, a mini boss's or an elite's drop: first come,
 ## the party's) or its own pick at a rune shrine (MP5c, the Rune Hollow). In the tick's steps. Heard by progression, which counts it for the run and tells the save
@@ -1725,6 +1731,37 @@ signal merger_shown(room: int, at: Vector2, shown: bool)
 ## false, no pairs). Sent when it changes, at a run's start and after a snapshot is restored. Heard by
 ## hud (A at the stone opens the merge menu).
 signal merger_near_changed(player: int, near: bool, at: Vector2, pairs: Array[Dictionary])
+## Sender: hud (kept staffs KS3, docs/milestones/kept-staffs.md). `player` asked, at a Sendoff's slingshot, to send staff
+## `number` of the body it drives home; `instead`: the peg (`sendoff_near_changed`) of the staff that comes down for it from a full rack (-1: none).
+## A command: heard by rewards at the next tick's start, which sends it (`staff_sent_home`) or says `staff_send_refused`.
+signal staff_send_requested(player: int, number: int, instead: int)
+## Sender: rewards. `player`'s `staff` left the run for the rack from the slingshot standing at `at` (world pixels), in
+## the place of `instead` there (null: none came down). Heard by hud (the save keeper hangs it, its menu says it) and feel.
+signal staff_sent_home(player: int, staff: KeptStaff, instead: KeptStaff, at: Vector2)
+## Sender: progression (kept staffs KS6). The staff on peg `peg` of the hub's rack is `staff` from now on: a number of it was
+## grown with Heartwood, or all that was undone (`GrowRow`, `UngrowRow`). Heard by flow (the rack, and who takes it along)
+## and hud (the save keeper).
+signal staff_grown(peg: int, staff: KeptStaff)
+## Sender: rewards. `player`'s staff was not sent, nothing changed: `reason` one of gameplay/rewards/sendoffs.gd's.
+signal staff_send_refused(player: int, reason: StringName)
+## Sender: rewards. Seat `player`'s driven standing body is in reach of the slingshot standing at `at` (`near`) or of none.
+## `staffs`: what it may send there, a view each (`number`, `name`, `staff`, `numbers`), empty once it sent one
+## there. `rack`: when it is full, the staffs one of which comes down (`peg`, `name`, `staff`, `numbers`), else
+## empty. A staff lent from the rack has `home` true: it is refused (kept staffs KS4). Said again as it changes, at a run's start and after a snapshot is restored. Heard by hud.
+signal sendoff_near_changed(player: int, near: bool, at: Vector2, staffs: Array[Dictionary], rack: Array[Dictionary])
+## Sender: hud (kept staffs KS4). `player` asked, at the hub's rack, to take the staff of peg `peg` along into the next run
+## (the one it has, or -1: to hang its own back). A command: heard by flow at the next tick's start, which tells the rack
+## (`rack_told`) or says `rack_refused`.
+signal rack_take_requested(player: int, peg: int)
+## Sender: flow. The hub's rack stands at `at` (world pixels; `stands` false: there is none, as out of the hub), hung with
+## `staffs` by peg, and by seat `takes` is the peg of the staff it took along (-1: none). Said as it changes, as a hub or
+## a run begins and after a snapshot is restored. Heard by hud and feel.
+signal rack_told(stands: bool, at: Vector2, staffs: Array[KeptStaff], takes: PackedInt32Array)
+## Sender: hud, a look only (kept staffs KS6). `player` looks at the staff of peg `peg` in their rack menu (-1: at none).
+## Heard by feel, which lifts it on its hook.
+signal rack_looked(player: int, peg: int)
+## Sender: flow. What `player` asked of the rack was not done, nothing changed: `reason` one of gameplay/flow/staff_rack.gd's.
+signal rack_refused(player: int, reason: StringName)
 ## Sender: flow. The party rises (`rising` true: a departure for a run is under way and still in its
 ## Departure.RISE_TICKS, before the cover), or no longer does (the cover is wanted, or the departure
 ## was called off). Sent when it changes. Heard by feel (each wizard turned into a beam of light,

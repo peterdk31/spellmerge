@@ -321,3 +321,62 @@ func test_an_unreadable_run_stays_until_the_next_save() -> void:
 	_bus.run_checkpoint_told.emit(_run_in(2, SEED + 2))
 	_keeper.run.flush()
 	check_equal(_room(), 2, "the next run's save takes its place")
+
+
+func _staff(id: StringName) -> KeptStaff:
+	return KeptStaff.of(ItemStack.of_staff((root.get_node("Registry") as SaveKeeperScript.RegistryScript).get_resource(&"wizard", id) as StaffBase), SEED)
+
+
+func _rack() -> Array:
+	return _slots.open(0).meta().rack.map(func(hung: KeptStaff) -> StringName: return hung.id)
+
+
+## A staff sent home (kept staffs KS3) hangs on the rack only as the run's file no longer holds it: left and gone on with
+## from before, it is in its player's hand, and sent again it hangs there once.
+func test_a_staff_sent_home_hangs_as_the_next_room_is_written() -> void:
+	_bus.run_begun.emit(&"crypt", 1)
+	_bus.run_checkpoint_told.emit(_run_in(2))
+	_bus.staff_sent_home.emit(0, _staff(&"curl"), null, Vector2.ZERO)
+	_frames(200)
+	check_equal(_rack(), [], "the room was taken with it in hand")
+	_bus.main_menu_requested.emit(0)
+	check_equal(_rack(), [], "left: it is in hand as the run goes on")
+	_bus.save_slot_chosen.emit(0)
+	_bus.run_checkpoint_chosen.emit(_keeper.run.saved(0))
+	_bus.run_begun.emit(&"crypt", 1)
+	_bus.staff_sent_home.emit(0, _staff(&"curl"), null, Vector2.ZERO)
+	_bus.run_checkpoint_told.emit(_run_in(3))
+	_bus.staff_sent_home.emit(0, _staff(&"star"), null, Vector2.ZERO)
+	_frames(200)
+	check_equal(_rack(), [&"curl"], "sent again and the next room written: once")
+	_end()
+	check_equal(_rack(), [&"curl", &"star"], "the run over: the last one too")
+
+
+func test_a_run_with_no_file_hangs_its_staffs_as_it_is_left() -> void:
+	_bus.run_begun.emit(&"crypt", 1)
+	_bus.staff_sent_home.emit(0, _staff(&"curl"), null, Vector2.ZERO)
+	_bus.main_menu_requested.emit(0)
+	check_equal(_rack(), [&"curl"], "nobody can go on with it")
+
+
+## A save that could not be written keeps the staff waiting for the next write.
+class FullDisk extends SaveFile:
+	var full: bool = true
+	func hang_staff(staff: KeptStaff, instead: KeptStaff = null) -> bool:
+		return false if full else super(staff, instead)
+
+
+func test_a_staff_that_could_not_be_written_waits() -> void:
+	var save := FullDisk.new(_slots.path_of(0))
+	var sent := SaveKeeperScript.SentHomeScript.new()
+	sent.add(_staff(&"curl"), null)
+	sent.mark()
+	sent.add(_staff(&"star"), null)
+	sent.hang_on(save)
+	check_equal(_rack(), [], "not written")
+	save.full = false
+	sent.hang_on(save)
+	check(_rack() == [&"curl"] and not sent.is_empty(), "the next time, and the other still waits")
+	sent.hang_on(save, true)
+	check(_rack() == [&"curl", &"star"] and sent.is_empty(), "then all")

@@ -412,10 +412,11 @@ func _lay_placed(items: Array[Resource], at: PackedVector2Array) -> void:
 
 
 ## An actor's Inventory let `stack` go: it lands beside the actor (`drop_spot`), away from the item
-## it would take next. An actor with no body lays nothing.
+## it would take next. An actor with no body lays nothing; nor does a staff lent from the rack in the hub, where it hangs
+## again (Flow's rack hears this too).
 func _on_item_drop_requested(actor: int, stack: ItemStack) -> void:
 	var body := actors.node_of(actor) as Node2D if actors != null else null
-	if body == null or stack == null:
+	if body == null or stack == null or (stack.is_lent() and _room == RoomBase.HUB):
 		return
 	var feet: Vector2 = Actor.place_of(body)
 	if body is Actor and (body as Actor).is_dying() and projectiles != null:

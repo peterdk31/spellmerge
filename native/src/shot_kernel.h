@@ -88,8 +88,10 @@ public:
 	// a homing shot that waited for its search); false for one it doesn't run.
 	bool run_pass(Object *manager, int64_t kind, int64_t first, int64_t count, double delta);
 	// The drawing (`_count_batches`, then `update_draw`'s writing into the buffers the kernel holds).
-	void count_draw(Object *manager);
-	void draw_shots(Object *manager, double fraction);
+	// The solid shots' rows of stones are handed over (`ProjectileDraw._tell_solids`): each one's slot,
+	// its stones, and the way its quads turn, the step from stone to stone and half the row's length.
+	void count_draw(Object *manager, const PackedInt32Array &solid_slots, const PackedInt32Array &solid_stones, const PackedVector2Array &solid_ways);
+	void draw_shots(Object *manager, double fraction, const PackedInt32Array &solid_slots, const PackedInt32Array &solid_stones, const PackedVector2Array &solid_ways);
 	PackedFloat32Array buffer(int64_t batch) const;
 	// `threat`: its loop over every shot, the filling of its grid and an ask of the grid.
 	double threat_scan(Object *manager, const Vector2 &point, double radius, int64_t team, int64_t own, double horizon);

@@ -39,7 +39,7 @@ func _act(meta: RunMeta, row: StringName, peg: int = 0) -> String:
 func test_the_ladders_are_sound() -> void:
 	var upgrades: StaffUpgrades = StaffUpgrades.of(_registry)
 	check_equal(upgrades.problems(), PackedStringArray(), "the file")
-	check_equal(upgrades.ladders.map(func(ladder: StaffLadder) -> StringName: return ladder.field), GROWS, "these grow, damage does not")
+	check_equal(upgrades.ladders.map(func(ladder: StaffLadder) -> StringName: return ladder.field), GROWS + ([&"damage_mult"] as Array[StringName]), "these grow")
 	var limits: Dictionary = StaffBase.new().ranges()
 	for ladder in upgrades.ladders:
 		for rung in ladder.rungs:
@@ -56,10 +56,26 @@ func test_the_owner_s_wand_costs_what_the_plan_says() -> void:
 				check(false, "%s stopped at %s" % [row, meta.rack[0].numbers])
 				return
 	check_equal([meta.rack[0].spent, meta.heartwood], [1819, 5000 - 1819], "all of it")
-	check_equal(meta.rack[0].numbers.damage_mult, 2.4, "its damage as it was found")
+	check_equal(meta.rack[0].numbers.damage_mult, 2.4, "its damage untouched")
 	check_equal(_act(meta, UngrowRow.ID), "", "undone")
 	check(meta.rack[0].equals(_staff(&"moon", PLAIN)) and meta.heartwood == 5000, "as it was found, every bit given back")
 	check_equal(_act(meta, UngrowRow.ID), UngrowRow.NOTHING, "once")
+
+
+## The owner, 2027-01-01: damage too, "for a lot of Heartwood": any staff passes the best ever found (x2.6), and that alone
+## costs more than all the rest of the owner's wand.
+func test_damage_grows_past_the_best_found_for_a_lot() -> void:
+	var staff: KeptStaff = _staff(&"moon", PLAIN)
+	staff.numbers.damage_mult = 1.0
+	var meta: RunMeta = _meta(staff, 5000)
+	var costs: Dictionary = {}
+	while _act(meta, &"grow_damage_mult") == "":
+		costs[roundi(meta.rack[0].numbers.damage_mult * 100.0)] = meta.rack[0].spent
+	check_equal([costs[240], costs[260], costs[300]], [1505, 1920, 2950], "what the plan says")
+	check_equal(_act(meta, &"grow_damage_mult"), GrowRow.TOP, "and there it ends")
+	check_equal([meta.rack[0].numbers.slots, meta.rack[0].found_numbers().damage_mult], [6, 1.0], "nothing else of it")
+	check_equal(_act(meta, UngrowRow.ID), "", "undone")
+	check_equal([meta.rack[0].numbers.damage_mult, meta.heartwood], [1.0, 5000], "as it was found, every bit given back")
 
 
 ## Regression: a rolled staff's 0.30000000000000004 s is the rung 0.3, which cost 25 Heartwood and changed nothing.

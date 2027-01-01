@@ -6,6 +6,10 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 The lightning, the thrown balls, the loot arrows, the stagger bars and the dark halls' rings were drawn again every frame with nothing in them, and every torch and ember near the picture was looked at though few are in it. That is about a quarter of a millisecond a frame in a browser, gone; everything looks the same.
 
+## 2027-01-01: A Wall or a Bell no longer slows every shot's drawing
+
+While one Wall or Bell stood, every shot in the room was drawn by the slow path, and the picture's side of the game took about 3 ms longer each such frame in the busiest fight we measure in a browser. Native code draws their stones too now. The picture is the same to the bit.
+
 ## 2027-01-01: Long chains of spells run lighter
 
 A staff whose shots cast more shots as they end was the slowest thing in the game. With four players and such staffs, the game's own work each step is about a fifth less in a browser: the shots a spell sends out are made in one go by native code, a shot's end is too, and sparks on walls and ripples in water hear of a step's hits together instead of one at a time. Nothing about the spells changed: a recorded game plays back exactly as before.

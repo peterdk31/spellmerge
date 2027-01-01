@@ -263,8 +263,13 @@ func test_one_grown_is_grown_in_its_taker_s_hands() -> void:
 	var number: int = StaffRack.number_of(1, bag)
 	var cards: Array = _cards(0)
 	var row: Array[StringName] = bag.cards_of(number)
+	var poofs: Array = []
+	var poof: Callable = func(_actor: int, _body: Node, at: int) -> void: poofs.append(at)
+	events.staff_shown.connect(poof)
 	events.apply_command(&"place_act_requested", [1, StaffRack.PLACE, &"grow_slots", 1])
 	_tick()
+	events.staff_shown.disconnect(poof)
+	check_equal([poofs, bag.hand_of(number)], [[], 0], "no staff was swapped, and none is shown as swapped")
 	check_equal(bag.staff(number).slots(), 10, "another player grew it: one slot more")
 	check_equal(bag.cards_of(number).slice(0, 9), row, "its cards stay")
 	check_equal(bag.hand_of(number), 0, "on its hand")

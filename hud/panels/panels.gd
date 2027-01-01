@@ -848,13 +848,15 @@ func step_corners() -> void:
 			_merges[player].move_room(reward_room(player))
 			_card_hats[player].move_room(reward_room(player))
 			_sendoffs[player].move_room(reward_room(player))
-			_racks[player].move_room(_rack_room(player))
 			_places[player].move_room(reward_room(player))
 			_ends[player].move_room(reward_room(player))
 		# Each frame (each returns at once when unchanged): a seat joining makes the whole view a quarter.
 		var room: Rect2 = select_room_in(player, view)
 		_equipments[player].move_room(room)
 		_dev.move_room(player, room)
+		if _racks[player].visible:
+			# Also as another seat comes or goes under it.
+			_racks[player].move_room(_rack_room(player))
 		_refresh_in(player, view)
 
 

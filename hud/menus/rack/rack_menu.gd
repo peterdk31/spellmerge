@@ -32,6 +32,8 @@ const HEAD_ROLE: UiText.Role = UiText.Role.LABEL
 const HEAD_GAP: float = 3.0
 const WOOD_ICON: float = 10.0
 const NONE: int = -1
+## The share of its way to a new room it goes in a frame.
+const GLIDE: float = 0.25
 
 ## Finds a staff's look and what grows it (the HUD's registry).
 var registry: Node = null
@@ -45,6 +47,9 @@ var _peg: int = NONE
 var _asked: bool = false
 ## Whether what was sent and is not answered yet is a place act.
 var _acting: bool = false
+## Where its bottom middle stands now, and the peg this seat was last told to take (an answer to its own taking).
+var _foot: Vector2 = Vector2.ZERO
+var _mine: int = NONE
 ## The peg last told as looked at.
 var _looked: int = NONE
 
@@ -78,6 +83,10 @@ func sheet_of() -> int:
 
 func step() -> void:
 	super()
+	if visible and _foot != _stands_at():
+		var to: Vector2 = _stands_at()
+		_foot = to if _foot.distance_to(to) < 0.5 else _foot.lerp(to, GLIDE)
+		_apply_height()
 	for row in _rows:
 		(row as RowScript).step(FRAME)
 
@@ -94,9 +103,12 @@ func _on_rack_told(_stands: bool, _at: Vector2, staffs: Array[KeptStaff], takes:
 			"peg": peg, "name": staffs[peg].to_stack(base, peg).shown_name(), "staff": base, "numbers": staffs[peg].numbers, "taker": seat, "kept": staffs[peg],
 			"note": "" if seat == NONE else YOURS if seat == index else THEIRS % (seat + 1), "note_ramp": seat,
 		})
-	# A place act is answered by its own event: another player's change of the rack is no answer to it.
-	if not _acting:
-		_pending = false
+	# What another player changed is no answer to this seat: its place act has its own event, its taking shows in `takes`.
+	var mine: int = takes[index] if index < takes.size() else NONE
+	if mine != _mine:
+		_mine = mine
+		if not _acting:
+			_pending = false
 	_refresh()
 
 
@@ -158,12 +170,30 @@ func _on_closed(player: int) -> void:
 ## It stands on its room's bottom and unrolls upward: the rack is over its seat's body, and stays in sight.
 func _apply_height() -> void:
 	super()
-	position.y = maxf(_space().end.y - size.y, _space().position.y)
+	position = Vector2(roundf(_foot.x - size.x * 0.5), maxf(roundf(_foot.y) - size.y, 0.0))
 
 
 func _place() -> void:
-	super()
+	_foot = _stands_at()
 	_apply_height()
+
+
+## Where its bottom middle stands in its room.
+func _stands_at() -> Vector2:
+	var space: Rect2 = _space()
+	return Vector2(space.get_center().x, space.end.y)
+
+
+## Its room changed (its corner slides, a seat came or went): refitted, it glides there (`step`).
+func move_room(next: Rect2) -> void:
+	if next == room:
+		return
+	super(next)
+	_apply_height()
+
+
+func is_moving() -> bool:
+	return super() or (visible and _foot != _stands_at())
 
 
 func _is_fixed(staff: Dictionary) -> bool:

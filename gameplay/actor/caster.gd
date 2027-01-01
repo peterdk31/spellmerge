@@ -1389,12 +1389,6 @@ func _show(at: int, anew: bool = false) -> void:
 		actor.events.staff_shown.emit(actor.id, actor, at)
 
 
-## Put staff `at` on show again after its hand was emptied and filled (`Inventory.renumber`).
-func show_again(at: int) -> void:
-	if holds(at):
-		_show(at)
-
-
 ## The plain view of staff `at` for a builder (`Spells.staff_view`); empty without Spells and for
 ## an empty hand. A staff that copies is seen as the spell it holds (`copied` true; no card yet: none).
 func plan_of(at: int) -> Dictionary:
@@ -1496,6 +1490,20 @@ func fill_hand(at: int, base: StaffBase, cards: Array[StringName], mana: float, 
 		actor.spells.hold_staff(number, at, base.cooldown)
 	if none_held:
 		_show(at, true)
+	return true
+
+
+## Hand `at` holds the same staff with other numbers, `base` (kept staffs KS6: grown while held): its wind-up ends, its pool
+## is `mana`, and it waits its cooldown as one just picked up. What is on show stays. False for a hand that holds none.
+func renew_staff(at: int, base: StaffBase, cards: Array[StringName], mana: float, levels: PackedInt32Array = PackedInt32Array()) -> bool:
+	if base == null or not holds(at):
+		return false
+	cancel_wind(at)
+	staffs[at] = base
+	_mana[at] = clampf(mana, 0.0, base.max_mana)
+	set_staff(at, cards, levels)
+	if actor.spells != null and number >= 0:
+		actor.spells.hold_staff(number, at, base.cooldown)
 	return true
 
 

@@ -1090,18 +1090,12 @@ func renumber(number: int, numbers: StaffNumbers) -> Refusal:
 		if refusal != Refusal.NONE:
 			return refusal
 	var hand: int = hand_of(number)
-	var caster: Caster = actor.caster if actor != null else null
-	var shown: int = caster.current if caster != null else -1
-	if hand >= 0:
-		_off_hand(hand)
 	found.rolled = numbers
 	found.cards = found.fit(found.cards)
 	found.levels = found.fit_levels(found.levels)
 	found.mana = numbers.max_mana
-	if hand >= 0:
-		_on_hand(found, hand)
-		if caster != null:
-			caster.show_again(shown)
+	if hand >= 0 and actor != null and actor.caster != null:
+		actor.caster.renew_staff(hand, found.as_staff(), found.cards, found.mana, found.levels)
 	_say_staff(number)
 	return Refusal.NONE
 

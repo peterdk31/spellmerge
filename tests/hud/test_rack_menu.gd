@@ -103,6 +103,7 @@ func test_a_takes_one_along_and_hangs_it_back() -> void:
 	check_equal([menu.sheet_of(), menu._choose_word()], [1, "Hang back"], "it stays open, and A hangs it back now")
 	_press(0, &"accept")
 	check_equal(_asked, [[0, 1], [0, 1]], "by the same command")
+	_tell([&"moon", &"star"])
 	_tell([&"moon", &"star"], PackedInt32Array([1, -1, -1, -1]))
 	_press(0, &"back")
 	check(menu.is_open() and menu.focused_row() == 1, "B goes back to the staffs, on the same one")
@@ -213,3 +214,37 @@ func test_the_staff_looked_at_is_told() -> void:
 		_press(0, action)
 	check_equal(looked, [[0, 0], [0, 1], [0, -1]], "each once, its page too")
 	check_equal(_hud.get_rack(0).rows()[0].call(&"damage_words"), "Damage 100%", "its damage is said, always")
+
+
+## Regression: an open menu stayed where it was, or jumped, as its room changed.
+func test_it_glides_to_a_new_room_and_stands_on_its_bottom() -> void:
+	_tell([&"moon", &"star"])
+	_stand(0)
+	_press(0, &"take")
+	var menu: RackMenuScript = _hud.get_rack(0)
+	for frame in 20:
+		menu.step()
+	check_equal(menu.position.y + menu.size.y, menu.room.end.y, "on its room's bottom")
+	var was: Vector2 = menu.position
+	menu.move_room(Rect2(menu.room.position - Vector2(0.0, 60.0), menu.room.size - Vector2(80.0, 20.0)))
+	check_equal(menu.position, was, "it does not jump")
+	menu.step()
+	check(menu.position.y < was.y and menu.position.y > was.y - 40.0, "it glides")
+	for frame in 40:
+		menu.step()
+	check(not menu.is_moving(), "and comes to rest")
+	check_equal(menu.position.y + menu.size.y, menu.room.end.y, "on the new one's")
+
+
+## Regression: another player's taking re-armed A before this seat's own was answered.
+func test_another_s_taking_is_no_answer_to_this_seat_s() -> void:
+	_tell([&"moon", &"star"])
+	_stand(0)
+	for action: StringName in [&"take", &"accept", &"accept"]:
+		_press(0, action)
+	_tell([&"moon", &"star"], PackedInt32Array([-1, 1, -1, -1]))
+	_press(0, &"accept")
+	check_equal(_asked, [[0, 0]], "still waiting")
+	_tell([&"moon", &"star"], PackedInt32Array([0, 1, -1, -1]))
+	_press(0, &"accept")
+	check_equal(_asked, [[0, 0], [0, 0]], "answered: it can be hung back")

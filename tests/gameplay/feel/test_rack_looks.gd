@@ -81,3 +81,15 @@ func test_the_one_looked_at_is_lifted() -> void:
 	for frame in ceili(RackLooks.LIFTS / DT) + 1:
 		_looks.step(DT)
 	check_equal(_looks.lifted(1), 0.0, "and is put back")
+
+
+## Regression: with two players on one staff, the light kept the colour of the one who looked away.
+func test_its_light_is_of_who_still_looks() -> void:
+	_tell(true, PackedInt32Array([-1, -1, -1, -1]))
+	_looks._on_rack_looked(0, 1)
+	_looks._on_rack_looked(1, 1)
+	_looks.step(DT)
+	_looks._on_rack_looked(0, -1)
+	for frame in 120:
+		_looks.step(DT)
+	check(_looks.light_of(1).is_equal_approx(RackLooks.ArmoryLooks.SEAT_LIGHTS[1]), "the other's now")

@@ -54,9 +54,9 @@ var _on: PackedFloat32Array = PackedFloat32Array()
 ## By peg: the staff itself, and how much of its growing is still to show (1 to 0).
 var _kept: Array[KeptStaff] = []
 var _growing: PackedFloat32Array = PackedFloat32Array()
-## By peg: how far its staff is lifted (0 to 1) and the seat whose colour lights it; by seat, the peg it looks at (-1: none).
+## By peg: how far its staff is lifted (0 to 1) and the colour that lights it now (it eases to another seat's); by seat, the peg it looks at (-1: none).
 var _lifted: PackedFloat32Array = PackedFloat32Array()
-var _lit_by: PackedInt32Array = PackedInt32Array()
+var _lights: PackedColorArray = PackedColorArray()
 var _looks: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _pips: Node2D = Node2D.new()
 
@@ -70,7 +70,7 @@ func _init() -> void:
 	_kept.resize(PEGS)
 	_growing.resize(PEGS)
 	_lifted.resize(PEGS)
-	_lit_by.resize(PEGS)
+	_lights.resize(PEGS)
 
 
 func _ready() -> void:
@@ -103,6 +103,10 @@ func growing(peg: int) -> float:
 
 func lifted(peg: int) -> float:
 	return _lifted[peg]
+
+
+func light_of(peg: int) -> Color:
+	return _lights[peg]
 
 
 func _on_rack_looked(player: int, peg: int) -> void:
@@ -148,8 +152,11 @@ func step(delta: float) -> void:
 			moved = true
 		var seat: int = _looks.find(peg)
 		var up: float = 1.0 if seat >= 0 else 0.0
-		if seat >= 0 and _lifted[peg] == 0.0:
-			_lit_by[peg] = seat
+		if seat >= 0 and _lights[peg] != ArmoryLooks.SEAT_LIGHTS[seat]:
+			var light: Color = ArmoryLooks.SEAT_LIGHTS[seat]
+			var on: float = 1.0 if _lifted[peg] == 0.0 else maxf(delta, 0.0) / LIFTS
+			_lights[peg] = light if on >= 1.0 or _lights[peg].is_equal_approx(light) else _lights[peg].lerp(light, on)
+			moved = true
 		if _lifted[peg] != up:
 			_lifted[peg] = move_toward(_lifted[peg], up, maxf(delta, 0.0) / LIFTS)
 			moved = true
@@ -175,7 +182,7 @@ func _draw() -> void:
 		var detail: float = float(ArtDetail.of(head))
 		var foot: Vector2 = _at + Vector2(peg_x(peg), -FRAME_FOOT - RISE * (1.0 - on) - HOP * sin(PI * _growing[peg]) - LIFT * smoothstep(0.0, 1.0, _lifted[peg]))
 		if _lifted[peg] > 0.0:
-			var light: Color = ArmoryLooks.SEAT_LIGHTS[_lit_by[peg]]
+			var light: Color = _lights[peg]
 			for ring in 3:
 				draw_circle(foot - Vector2(0.0, HEAD_UP), LIGHT * (1.0 - 0.25 * ring), Color(light, LIGHT_ALPHA * on * _lifted[peg]))
 		draw_texture_rect_region(head, Rect2(foot - Vector2(FRAME * 0.5, FRAME), Vector2(FRAME, FRAME)), Rect2(Vector2(UP_COLUMN, 0) * FRAME * detail, Vector2(FRAME, FRAME) * detail), Color(1.0, 1.0, 1.0, on))

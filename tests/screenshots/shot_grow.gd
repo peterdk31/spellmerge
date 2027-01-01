@@ -18,7 +18,7 @@ func take() -> void:
 	slots.create(SLOT)
 	var save_file: SaveFile = slots.open(SLOT)
 	save_file.hang_staff(_staff(&"moon", "Mighty Moon staff", 16, 450.0, 60.0, 0.25, 2.4))
-	save_file.hang_staff(_staff(&"wellspring", "", 40, 400.0, 20.0, 0.5, 1.0))
+	save_file.hang_staff(_wellspring())
 	save_file.beat_boss(7, &"shears", HEARTWOOD, 1)
 	(root.get_node("Hud").get("_save_keeper") as Node).set("slots", slots)
 	root.get_node("Run").set("slots", slots)
@@ -74,3 +74,13 @@ func _press(action: StringName, seat: int = 0) -> void:
 	await settle(3)
 	root.get_node("PlayerInput").call("send_virtual", seat, action, 0.0)
 	await settle(6)
+
+
+## A Wellspring as the game rolls them, always the same one.
+func _wellspring() -> KeptStaff:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var dice := PackedFloat64Array()
+	for die in StaffRoll.DICE:
+		dice.append(rng.randf())
+	return KeptStaff.of(StaffRoll.roll(root.get_node("Registry").call("get_resource", StaffRoll.FOLDER, &"wellspring") as StaffRollRules, dice), 40)

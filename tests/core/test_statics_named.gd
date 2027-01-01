@@ -184,6 +184,7 @@ const STATICS: Dictionary[String, Array] = {
 	"res://gameplay/actor/caster.gd:_near": [TICK, "the foes near a copying staff (`_nearest_spell`'s scratch: in a step), emptied after"],
 	"res://gameplay/actor/caster.gd:_near_at": [TICK, "as `_near`"],
 	"res://gameplay/actor/caster.gd:_near_radii": [TICK, "as `_near`"],
+	"res://gameplay/actor/prop_fire.gd:_made": [FRAME, "a fire's material by its height, made as a prop's look is first dressed with it (`PropLook._draw_layer`): as the look is set up, drawn, or hears its state through `ViewLater`, on the main thread"],
 	"res://gameplay/actor/elite_look.gd:_rings": [FRAME, "a look's cache by texture frame, filled as the look steps: in the frame's looks pass, or a step by hand (no Tick's step steps a look, perf plan T4-11e)"],
 	"res://gameplay/actor/face.gd:_shared": [FRAME, "a look's shared sheets, made by the first face set up (on the main thread: a body entering play in a step has its looks set up at the close, `Actor._set_up_looks`, T4-11i)"],
 	"res://gameplay/actor/face.gd:_eyes_measured": [FRAME, "the eyes' boxes in a sheet, measured by the first drawn frame that asks (`eyes_box`, the status looks)"],

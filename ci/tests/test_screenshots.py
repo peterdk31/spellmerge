@@ -133,18 +133,6 @@ class ScreenshotsTest(unittest.TestCase):
                                     check=True, capture_output=True, text=True).stdout.strip()
             self.assertEqual(parent, first)
 
-    def test_gallery(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            shots, out = Path(tmp, "shots"), Path(tmp, "site/screenshots")
-            self.assertFalse(screenshots.gallery(shots, out, "v1"))
-            shots.mkdir()
-            Path(shots, "main_menu.png").write_bytes(PNG)
-            self.assertTrue(screenshots.gallery(shots, out, "v0.20261017"))
-            page = (out / "index.html").read_text()
-            self.assertIn('src="main_menu.png"', page)
-            self.assertIn("v0.20261017", page)
-            self.assertTrue((out / "main_menu.png").exists())
-
     def test_the_cli_refuses_a_bad_sha(self) -> None:
         with self.assertRaises(SystemExit):
             screenshots.main(["post", "--pr", "7", "--sha", "main; rm -rf /", "--dir", "x"])

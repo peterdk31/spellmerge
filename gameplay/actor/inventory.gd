@@ -1582,13 +1582,23 @@ func take_up(entry: StaffCards, hand: int) -> void:
 ## "Sigils should also drop with a staff. No special cases there either"): its cards and sigils stay
 ## on it, and whoever takes it up holds it as it was dropped.
 func drop_staff(number: int) -> Refusal:
+	var gone: ItemStack = give_up(number)
+	if gone == null:
+		return Refusal.NO_STAFF
+	_drop(gone)
+	return Refusal.NONE
+
+
+## Staff `number` taken from it whole, off its hand with the mana it had: the staff, of no number, or null (nothing
+## changed) when it has none of that number.
+func give_up(number: int) -> ItemStack:
 	var found: ItemStack = _staff(number)
 	if found == null:
-		return Refusal.NO_STAFF
+		return null
 	var hand: int = hand_of(number)
 	if hand >= 0:
 		if not _hand_in_step(hand):
-			return Refusal.NO_STAFF
+			return null
 		_off_hand(hand)
 		_say_hands()
 	else:
@@ -1596,10 +1606,9 @@ func drop_staff(number: int) -> Refusal:
 		_stacks(bag).erase(found)
 		_say_bag(bag)
 	_say_staff(number)
-	var lying: ItemStack = found.copy()
-	lying.number = NO_STAFF
-	_drop(lying)
-	return Refusal.NONE
+	var gone: ItemStack = found.copy()
+	gone.number = NO_STAFF
+	return gone
 
 
 ## The numbers of the rolled staffs it owns (run loop RL5b, `ItemStack.rolled`: an elite's), the

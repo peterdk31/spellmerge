@@ -33,6 +33,8 @@ const FILL_FOUNTAIN: StringName = &"fountain"
 ## RL6b, decision 4), where each wizard merges two copies of a card into one a level up, for coins
 ## (the Rewards area's). No foes.
 const FILL_MERGER: StringName = &"merger"
+## A slingshot by which a staff is sent home (kept staffs KS3).
+const FILL_SENDOFF: StringName = &"sendoff"
 ## How a room of the kind is filled: one mini boss of the biome's mini boss pool
 ## (`RunContent.mini_boss_pool`: the enemies whose `stagger` is `mini_boss`), scaled as a boss is (the
 ## owner, 2026-12-08: the mini boss lair). Its fight seals the room as any fight does, and ends when
@@ -48,7 +50,7 @@ const FILL_PUZZLE: StringName = &"puzzle"
 ## trick is over (`END_TRICK`), which pays each player by how they did (`trick_rewards_due`).
 const FILL_TRICK: StringName = &"trick"
 ## Every way of filling the game knows.
-const FILLS: Array[StringName] = [FILL_ENEMIES, FILL_BOSS, FILL_NONE, FILL_ELITES, FILL_SHOP, FILL_FOUNTAIN, FILL_MERGER, FILL_MINI_BOSS, FILL_PUZZLE, FILL_TRICK]
+const FILLS: Array[StringName] = [FILL_ENEMIES, FILL_BOSS, FILL_NONE, FILL_ELITES, FILL_SHOP, FILL_FOUNTAIN, FILL_MERGER, FILL_SENDOFF, FILL_MINI_BOSS, FILL_PUZZLE, FILL_TRICK]
 ## What ends a room of the kind: every enemy in it down.
 const END_ENEMIES_DOWN: StringName = &"enemies_down"
 ## What ends a room of the kind: its puzzle solved (`FILL_PUZZLE`).
@@ -57,7 +59,7 @@ const END_SOLVED: StringName = &"solved"
 const END_TRICK: StringName = &"trick"
 ## The fills a kind may hold besides its own (`holds`): a shop's shelf, a fountain's pool (the rest
 ## room's campfire) and a Spellmerger's stone, the fills a room is opened for as it is first entered.
-const SPECIAL_FILLS: Array[StringName] = [FILL_SHOP, FILL_FOUNTAIN, FILL_MERGER]
+const SPECIAL_FILLS: Array[StringName] = [FILL_SHOP, FILL_FOUNTAIN, FILL_MERGER, FILL_SENDOFF]
 ## Every way of ending the game knows.
 const ENDS: Array[StringName] = [END_ENEMIES_DOWN, END_SOLVED, END_TRICK]
 ## How a room of the kind is entered in a biome (connected biomes CB7, decisions 23 and 25): freely

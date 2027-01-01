@@ -82,9 +82,10 @@ const MAGIC: PackedByteArray = [0x53, 0x4d, 0x52, 0x50]
 ## goes on from after the meta (its length and its bytes, `RunCheckpoint`; none for any other start), run saves,
 ## docs/milestones/run-saves.md; 39: the frames' commands with `wizard_pick_requested`, `InputFrame.VERSION` 28;
 ## 40: with `run_give_up_requested`, `InputFrame.VERSION` 29; 41: with `journey_walked_requested`,
-## `InputFrame.VERSION` 30; 42: with `wizard_keep_requested`, 31; 43: with the meta's Heartwood, bosses beaten and rack).
+## `InputFrame.VERSION` 30; 42: with `wizard_keep_requested`, 31; 43: with the meta's Heartwood, bosses beaten and rack;
+## 44: the frames' commands with `staff_send_requested`, `InputFrame.VERSION` 32).
 ## A replay of another format is refused.
-const FORMAT: int = 43
+const FORMAT: int = 44
 const FOLDER: String = "user://replays/"
 const EXTENSION: String = ".replay"
 ## The requests a run starts by (core/events): a run of rooms, the hub (online-lobby L1; the main

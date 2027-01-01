@@ -1178,7 +1178,7 @@ signal room_staffs_due(room: int, spots: PackedVector2Array)
 ## Heard by rewards, which grows and scales the pile (`MetaRules`) and stands the shrine.
 signal room_dust_due(room: int, dust: int, deeper: int)
 ## Sender: flow (connected biomes CB11, decisions 19 and 20). The biome's room `room` of a special
-## fill (`RoomKind.FILL_SHOP`, `FILL_FOUNTAIN`, `FILL_MERGER`), or whose kind holds one (`RoomKind.holds`:
+## fill (`RoomKind.FILL_SHOP`, `FILL_FOUNTAIN`, `FILL_MERGER`, `FILL_SENDOFF`), or whose kind holds one (`RoomKind.holds`:
 ## the rest room's campfire, open-world OW11), was entered for the first time: `fill` which, `table` the shop's
 ## shelf table (`RoomKind.shelf`; empty for a fountain), `area` the fountain's pool in world pixels
 ## (its template's zone `fountain`, else round the room's middle), `spots` where a shop's items lie
@@ -1719,6 +1719,20 @@ signal merger_shown(room: int, at: Vector2, shown: bool)
 ## false, no pairs). Sent when it changes, at a run's start and after a snapshot is restored. Heard by
 ## hud (A at the stone opens the merge menu).
 signal merger_near_changed(player: int, near: bool, at: Vector2, pairs: Array[Dictionary])
+## Sender: hud (kept staffs KS3, docs/milestones/kept-staffs.md). `player` asked, at a Sendoff's slingshot, to send staff
+## `number` of the body it drives home; `instead`: the peg (`sendoff_near_changed`) of the staff that comes down for it from a full rack (-1: none).
+## A command: heard by rewards at the next tick's start, which sends it (`staff_sent_home`) or says `staff_send_refused`.
+signal staff_send_requested(player: int, number: int, instead: int)
+## Sender: rewards. `player`'s `staff` left the run for the rack from the slingshot standing at `at` (world pixels), in
+## the place of `instead` there (null: none came down). Heard by hud (the save keeper hangs it, its menu says it) and feel.
+signal staff_sent_home(player: int, staff: KeptStaff, instead: KeptStaff, at: Vector2)
+## Sender: rewards. `player`'s staff was not sent, nothing changed: `reason` one of gameplay/rewards/sendoffs.gd's.
+signal staff_send_refused(player: int, reason: StringName)
+## Sender: rewards. Seat `player`'s driven standing body is in reach of the slingshot standing at `at` (`near`) or of none.
+## `staffs`: what it may send there, a view each (`number`, `name`, `staff`, `numbers`), empty once it sent one
+## there. `rack`: when it is full, the staffs one of which comes down (`peg`, `name`, `staff`, `numbers`), else
+## empty. Said again as it changes, at a run's start and after a snapshot is restored. Heard by hud.
+signal sendoff_near_changed(player: int, near: bool, at: Vector2, staffs: Array[Dictionary], rack: Array[Dictionary])
 ## Sender: flow. The party rises (`rising` true: a departure for a run is under way and still in its
 ## Departure.RISE_TICKS, before the cover), or no longer does (the cover is wanted, or the departure
 ## was called off). Sent when it changes. Heard by feel (each wizard turned into a beam of light,

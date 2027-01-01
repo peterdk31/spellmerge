@@ -5126,6 +5126,9 @@ func _open_special_room(room: int) -> void:
 			spots = SpecialPlaces.shelf(places, middle)
 			# Its reroll sign (the owner's ask of 2026-11-19), on clear ground.
 			board = _on_ground(SpecialPlaces.sign_spot(places, middle), PORTAL_GROUND * 0.5)
+		elif fill == RoomKind.FILL_SENDOFF:
+			# Where its slingshot stands, the kind's own prop.
+			board = _kind_prop_spot(room)
 		elif fill == RoomKind.FILL_MERGER:
 			# The Spellmerger's stone, at the room's middle on clear ground (RL6b).
 			board = _on_ground(middle, PORTAL_GROUND * 0.5)
@@ -5161,8 +5164,12 @@ func _stand_run_props(room: int) -> void:
 func _stand_kind_prop(in_world: Node2D, room: int, services: ActorServices = null) -> void:
 	var kind: RoomKind = _kind_of(room)
 	if kind != null and kind.prop != &"":
-		var middle: Vector2 = biome.room_rect(room).get_center()
-		_stand_by_id(in_world, room, kind.prop, _ground_in(room, middle, middle), services)
+		_stand_by_id(in_world, room, kind.prop, _kind_prop_spot(room), services)
+
+
+func _kind_prop_spot(room: int) -> Vector2:
+	var middle: Vector2 = biome.room_rect(room).get_center()
+	return _ground_in(room, middle, middle)
 
 
 ## `spot` on clear ground of room `room`; `otherwise` where the nearest is another room's, as it may be for a room

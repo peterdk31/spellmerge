@@ -215,6 +215,28 @@ func test_a_blueprint_kept_is_written_after_the_steps() -> void:
 	check_equal(_slots.open(0).meta().rank_of(&"frost"), 0, "found, not built: built only at the table")
 
 
+## A staff sent home (kept staffs KS3, `staff_sent_home`) hangs on the slot's rack after the steps, once, and on a full
+## rack in the place of the one that comes down.
+func test_a_staff_sent_home_hangs_on_the_rack_after_the_steps() -> void:
+	_slots.create(0)
+	_bus.save_slot_chosen.emit(0)
+	var first: KeptStaff = KeptStaff.of(ItemStack.of_staff(load("res://content/wizard/staffs/curl/curl.tres") as StaffBase), 7)
+	var second: KeptStaff = KeptStaff.of(ItemStack.of_staff(load("res://content/wizard/staffs/star/star.tres") as StaffBase), 7)
+	_bus.staff_sent_home.emit(1, first, null, Vector2.ZERO)
+	check_equal(_slots.open(0).meta().rack.size(), 0, "nothing is kept of no run")
+	_bus.run_begun.emit(&"run", 2)
+	ViewLater.holding = true
+	_bus.staff_sent_home.emit(1, first, null, Vector2.ZERO)
+	check_equal(_slots.open(0).meta().rack.size(), 0, "told inside the steps, nothing is written yet")
+	ViewLater.run()
+	_bus.staff_sent_home.emit(1, first, null, Vector2.ZERO)
+	var hung: Array[KeptStaff] = _slots.open(0).meta().rack
+	check(hung.size() == 1 and hung[0].equals(first), "whoever's it was, it hangs there, once")
+	_bus.staff_sent_home.emit(0, second, first, Vector2.ZERO)
+	hung = _slots.open(0).meta().rack
+	check(hung.size() == 1 and hung[0].equals(second), "the other in the first's place")
+
+
 ## A staff behind a deed that lay in a chest (`find_kept`, Progression's) is the slot's finds after the steps, and what
 ## a run is started by has it: its first was sure, the next is not.
 func test_a_find_kept_is_written_after_the_steps() -> void:

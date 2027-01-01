@@ -99,6 +99,9 @@ var _merger_at: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.Z
 var _hat: Array[bool] = [false, false, false, false]
 var _hat_cards: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var _hat_at: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+## By player: whether its body is at a Sendoff's slingshot with a staff to send, and the slingshot's place.
+var _sendoff: Array[bool] = [false, false, false, false]
+var _sendoff_at: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 ## By player: true while its body is at a shut key door with no key, and the door's mouth.
 var _needs_key: Array[bool] = [false, false, false, false]
 ## By player: the build of the Armory stand its body is at (`&""`: none), the stand's place, and the
@@ -137,6 +140,7 @@ func bind(events: EventsScript, input: InputManagerScript, spells: SpellsScript)
 		ViewLater.hear(events.key_needed_shown, _on_key_needed_shown)
 		ViewLater.hear(events.merger_near_changed, _on_merger_near_changed)
 		ViewLater.hear(events.card_hat_near_changed, _on_card_hat_near_changed)
+		ViewLater.hear(events.sendoff_near_changed, _on_sendoff_near_changed)
 		ViewLater.hear(events.card_sell_refused, _on_altar_refused)
 		ViewLater.hear(events.altar_reroll_refused, _on_altar_refused)
 		ViewLater.hear(events.armory_near_changed, _on_armory_near_changed)
@@ -236,6 +240,14 @@ func card_hat_of(player: int) -> bool:
 	return _hat[player] and _hat_cards[player] > 0
 
 
+## True while `player`'s A opens its menu at a Sendoff's slingshot (shown with a staff to send, nothing else in reach
+## and no menu open).
+func sendoff_of(player: int) -> bool:
+	if player < 0 or player >= PLAYER_COUNT or not _hints[player].visible or _hints[player].item() != ItemHintScript.SENDOFF:
+		return false
+	return _sendoff[player]
+
+
 ## The starter build `player`'s A takes now at an Armory stand (shown, not yet its pick, nothing else in
 ## reach and no menu open), `&""` for none.
 func armory_of(player: int) -> StringName:
@@ -270,6 +282,7 @@ func clear() -> void:
 		_reward[player] = -1
 		_merger[player] = false
 		_hat[player] = false
+		_sendoff[player] = false
 		_armory[player] = &""
 		_place[player] = &""
 		_needs_key[player] = false
@@ -376,12 +389,27 @@ func _on_card_hat_near_changed(player: int, near: bool, at: Vector2, cards: Arra
 		_show(player)
 
 
+func _on_sendoff_near_changed(player: int, near: bool, at: Vector2, staffs: Array[Dictionary], _rack: Array[Dictionary]) -> void:
+	if player < 0 or player >= PLAYER_COUNT:
+		return
+	# Nothing to say of one it has sent its staff from: no hint lies over the staff flying off.
+	_sendoff[player] = near and not staffs.is_empty()
+	_sendoff_at[player] = at
+	if _ground[player] < 0 and _shelf[player] < 0 and _reward[player] < 0 and not _merger[player] and not _hat[player]:
+		_show(player)
+
+
+## Whether `player`'s body stands at a room's own thing with a menu: a Spellmerger's stone, the hat or a slingshot.
+func _at_stone(player: int) -> bool:
+	return _merger[player] or _hat[player] or _sendoff[player]
+
+
 func _on_armory_near_changed(player: int, build: StringName, at: Vector2) -> void:
 	if player < 0 or player >= PLAYER_COUNT:
 		return
 	_armory[player] = build
 	_armory_at[player] = at
-	if _ground[player] < 0 and _shelf[player] < 0 and _reward[player] < 0 and not _merger[player] and not _hat[player]:
+	if _ground[player] < 0 and _shelf[player] < 0 and _reward[player] < 0 and not _at_stone(player):
 		_show(player)
 
 
@@ -390,7 +418,7 @@ func _on_place_near_changed(player: int, place: StringName, at: Vector2) -> void
 		return
 	_place[player] = place
 	_place_at[player] = at
-	if _ground[player] < 0 and _shelf[player] < 0 and _reward[player] < 0 and not _merger[player] and not _hat[player]:
+	if _ground[player] < 0 and _shelf[player] < 0 and _reward[player] < 0 and not _at_stone(player):
 		_show(player)
 
 
@@ -398,7 +426,7 @@ func _on_starter_picked(player: int, build: StringName) -> void:
 	if player < 0 or player >= PLAYER_COUNT:
 		return
 	_picked[player] = build
-	if _armory[player] != &"" and _ground[player] < 0 and _shelf[player] < 0 and _reward[player] < 0 and not _merger[player] and not _hat[player]:
+	if _armory[player] != &"" and _ground[player] < 0 and _shelf[player] < 0 and _reward[player] < 0 and not _at_stone(player):
 		_show(player)
 
 
@@ -412,7 +440,7 @@ func _on_key_needed_shown(player: int, at: Vector2, needed: bool) -> void:
 
 
 ## Player `player`'s hint shows its ground item in reach, else its shop item (or reroll sign), else
-## its own reward item, else a Spellmerger's stone, else the Magician's hat, else a shut key door's "Needs a key", else
+## its own reward item, else a Spellmerger's stone, else the Magician's hat, else a Sendoff's slingshot, else a shut key door's "Needs a key", else
 ## nothing.
 func _show(player: int) -> void:
 	_subjects[player] = {}
@@ -439,6 +467,9 @@ func _show(player: int) -> void:
 			_hints[player].show_item(player, ItemHintScript.HAT, {"name": ItemHintScript.HAT_NAME}, ItemHintScript.GIVE)
 		else:
 			_hints[player].show_note(player, ItemHintScript.NO_CARD)
+	elif _sendoff[player]:
+		_at[player] = _sendoff_at[player]
+		_hints[player].show_item(player, ItemHintScript.SENDOFF, {"name": ItemHintScript.SENDOFF_NAME}, ItemHintScript.SEND)
 	elif _armory[player] != &"" and not (_picked[player] == _armory[player] and _place[player] != &""):
 		_at[player] = _armory_at[player]
 		_show_armory(player)

@@ -116,6 +116,7 @@ func bind(bus: EventsScript, frames_service: FramesScript, registry_service: Reg
 	ViewLater.hear(events.perk_turned, _on_perk_turned)
 	ViewLater.hear(events.folk_rescued, _on_folk_rescued)
 	ViewLater.hear(events.blueprint_kept, _on_blueprint_kept)
+	ViewLater.hear(events.staff_sent_home, _on_staff_sent_home)
 	ViewLater.hear(events.find_kept, _on_find_kept)
 	ViewLater.hear(events.currency_changed, _on_currency_changed)
 	ViewLater.hear(events.run_runedust_taken, _on_run_runedust_taken)
@@ -312,6 +313,13 @@ func _on_folk_rescued(_seat: int, folk: StringName) -> void:
 func _on_blueprint_kept(_seat: int, item: StringName) -> void:
 	if _writes():
 		slots.open(slot).add_meta_id(SaveMeta.BLUEPRINTS, item)
+
+
+## A staff was sent home (`staff_sent_home`, kept staffs KS3): hung on the slot's rack at once, whatever the run's end, in the
+## place of `instead`. A dev run keeps none, as the codex: the developer menu gives any staff.
+func _on_staff_sent_home(_seat: int, staff: KeptStaff, instead: KeptStaff, _at: Vector2) -> void:
+	if codex != null and codex.records() and _writes():
+		slots.open(slot).hang_staff(staff, instead)
 
 
 ## The staff `staff`, behind a deed, lay in a chest (`find_kept`): added to the slot's `[meta]` finds (once).

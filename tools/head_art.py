@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The staff heads drawn at 2x detail with real material (ART1: players and enemies; the owner,
 2026-11-26: "redraw with real detail"; docs/STYLE.md, "The living staffs"; art/README.md,
-"Redrawing a sprite at 64x64"). The curl is tools/staff_art.py's; this draws the other four:
+"Redrawing a sprite at 64x64"). The curl is tools/staff_art.py's; this draws the others:
 
 - `crystal`: a faceted bipyramid crystal in the player colour, its facets lit by the top-left
   light, a bright ridge and a white glint, held in a flared wooden collar; a straight shaft with a
@@ -14,6 +14,8 @@
   spark at its heart with a white glint; a crooked shaft with two knots and a gold wrap.
 - `dev`: an upright eight-tooth cog in the player colour, its rim and teeth bevelled, four holes
   and a ring groove in its face, a gold hub round a dark axle; a straight shaft, a gold butt cap.
+- `walking_stick`: a plain grandfather's stick (kept staffs KS3): a round handle across its top in the player
+  colour, a narrow gold ring under it, a straight shaft.
 
 Every shaft is Wood shaded as a round rod, with grain lines along it; gold is Spark, shaded as
 metal, with a glint. Shapes are worked out at each art pixel's middle in world units (the 48x48
@@ -295,11 +297,24 @@ def cog(frame: Frame, wx: float, wy: float) -> Hit | None:
     return (M_HEAD, (0.0, 0.0, 1.0), 47, None)
 
 
+def walking_stick(frame: Frame, wx: float, wy: float) -> Hit | None:
+    along, side = frame.local(wx, wy)
+    # The handle: a round bar across the staff, longer to one side, its ends rounded off.
+    top, half, low, high = 10.4, 1.9, -3.0, 5.0
+    past = side - max(low, min(high, side))
+    u = math.hypot(along - top, past) / half
+    if u <= 1.0:
+        z = math.sqrt(1.0 - u * u)
+        return (M_HEAD, frame.to_screen((along - top) / half, past / half, z + 0.35), 51, None)
+    return shaft(frame, along, side, end=9.0, bands=((6.4, 7.8),), seed=5)
+
+
 HEADS: dict[str, Callable[[Frame, float, float], Hit | None]] = {
     "crystal": crystal,
     "moon": moon,
     "star": star,
     "dev": cog,
+    "walking_stick": walking_stick,
 }
 
 

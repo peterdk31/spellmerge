@@ -71,6 +71,10 @@ const GIVE: String = "Give"
 const HAT_NAME: String = "a card"
 const NO_CARD: String = "No card in your bag"
 const HAT: int = PLACE + 1
+## At a Sendoff's slingshot (kept staffs KS3): A opens the seat's menu of its staffs. Shown as item SENDOFF.
+const SEND: String = "Send home"
+const SENDOFF_NAME: String = "a staff"
+const SENDOFF: int = HAT + 1
 ## The item number a note is shown as (it names no item: A does nothing for it; never a real
 ## item's, so no other hint stacks with it).
 const NOTE: int = -2

@@ -196,7 +196,7 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # The machines' screenshots as the one artifact the Pages gallery takes: each share has its own
+  # The machines' screenshots as the one artifact the Pages galleries take: each share has its own
   # shots.txt (which script made which picture), so they are joined, not laid over each other.
   gallery:
     name: put the screenshots together
@@ -217,5 +217,5 @@ jobs:
         with:
           name: screenshots
           path: screenshots
-          retention-days: 1
+          retention-days: 2 # the preview site shows them until the next daily run's (preview-pages.yml)
           if-no-files-found: error

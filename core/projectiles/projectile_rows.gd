@@ -10,7 +10,7 @@ const FLOAT32_STEP: float = 1.0 / 8388608.0
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_job_hits", &"_job_moves", &"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_actor", &"_team", &"_ramp", &"_layers", &"_pierce", &"_tag", &"_motion", &"_body", &"_carrier_card_ids", &"_orbit_centre", &"_turn", &"_home_at", &"_home_range", &"_home_target", &"_seq", &"_flags", &"_bounce", &"_shield", &"_deflect", &"_span", &"_radius0", &"_growth", &"_curve_from", &"_trail", &"_curve_to", &"_curve_ease", &"_curve_speed", &"_wave", &"_wave_age", &"_base", &"_linger", &"_hold", &"_stop_at", &"_second", &"_curl", &"_freeze", &"_stick", &"_stuck_to", &"_caster_slot", &"_caster_at", &"_state", &"_own_head", &"_own_next", &"_alive", &"_free_slots", &"_owned", &"_room_grid", &"_core", &"_look", &"_born", &"_skip_on", &"_skip_near"]
+const DERIVED: Array[StringName] = [&"pm", &"_job_hits", &"_job_moves", &"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_actor", &"_team", &"_ramp", &"_layers", &"_pierce", &"_tag", &"_motion", &"_body", &"_carrier_card_ids", &"_orbit_centre", &"_turn", &"_home_at", &"_home_range", &"_home_target", &"_seq", &"_flags", &"_bounce", &"_shield", &"_deflect", &"_span", &"_radius0", &"_growth", &"_curve_from", &"_trail", &"_trail_x", &"_trail_y", &"_curve_to", &"_curve_ease", &"_curve_speed", &"_wave", &"_wave_age", &"_base", &"_linger", &"_hold", &"_stop_at", &"_second", &"_curl", &"_freeze", &"_stick", &"_stuck_to", &"_caster_slot", &"_caster_seq", &"_caster_at", &"_state", &"_own_head", &"_own_next", &"_alive", &"_free_slots", &"_owned", &"_room_grid", &"_core", &"_look", &"_born", &"_skip_on", &"_skip_near"]
 
 var pm: Manager = null
 var _job_hits: ProjectileHits = null
@@ -45,6 +45,8 @@ var _radius0: PackedFloat32Array
 var _growth: PackedFloat32Array
 var _curve_from: PackedFloat32Array
 var _trail: PackedByteArray
+var _trail_x: PackedInt32Array
+var _trail_y: PackedInt32Array
 var _curve_to: PackedFloat32Array
 var _curve_ease: PackedFloat32Array
 var _curve_speed: PackedFloat32Array
@@ -60,6 +62,7 @@ var _freeze: PackedFloat32Array
 var _stick: PackedFloat32Array
 var _stuck_to: Array
 var _caster_slot: PackedInt32Array
+var _caster_seq: PackedInt64Array
 var _caster_at: PackedVector2Array
 var _state: PackedByteArray
 var _own_head: PackedInt32Array
@@ -117,16 +120,37 @@ func spawn_batch(caster: int, origin: Vector2, velocities: PackedVector2Array, l
 		team = table.team_of(caster)
 		ramp = table.ramp_of(caster)
 		budget = table.budget_of(caster)
-	for n in count:
+	# What they share, asked once: what they hit, their group and whether they cross the void.
+	var layers: int = pm.hits_of(caster, hit_layers)
+	var group: int = Manager.group_of(caster, tag)
+	var flags: int = _flags_of(caster, Manager.MOTION_STRAIGHT)
+	if pm._kernel_births:
+		pm.draw_log.make_room(count)
+		if pm._kernel.call(&"spawn_rows", pm, caster, origin, velocities, lifetime, radius, layers, pierce, tag, team, ramp, budget, group, flags, slots) == count:
+			return count
+	_gd_spawn_rows(caster, origin, velocities, lifetime, radius, layers, pierce, tag, team, ramp, budget, group, flags, slots)
+	return count
+
+
+## `spawn_batch`'s rows: a straight shot for each of `velocities`, its slot into `slots` (-1 for a
+## velocity that is not finite), the pool having a free slot for each. The native kernel's
+## `spawn_rows` (native/src/shot_births.cpp) is this with `_write_row`, to the bit
+## (tests/core/test_native_births.gd).
+func _gd_spawn_rows(caster: int, origin: Vector2, velocities: PackedVector2Array, lifetime: float, radius: float, layers: int, pierce: int, tag: int, team: int, ramp: int, budget: int, group: int, flags: int, slots: PackedInt32Array) -> void:
+	for n in velocities.size():
 		var velocity: Vector2 = velocities[n]
 		if not velocity.is_finite():
 			slots[n] = -1
 			continue
 		pm._free_count -= 1
 		var slot: int = _free_slots[pm._free_count]
-		_write_row(slot, caster, origin, velocity, lifetime, radius, hit_layers, pierce, tag, Manager.MOTION_STRAIGHT, team, ramp, budget)
+		_write_row(slot, caster, origin, velocity, lifetime, radius, layers, pierce, tag, Manager.MOTION_STRAIGHT, team, ramp, budget, group, flags)
 		slots[n] = slot
-	return count
+
+
+## The flags (`Manager.F_*`) a shot of the actor `caster` of this `motion` is born with.
+func _flags_of(caster: int, motion: int) -> int:
+	return (Manager.F_QUAD if motion == Manager.MOTION_STILL else 0) | (Manager.F_VOID if pm.crosses_void(caster) else 0)
 
 
 ## The birth kept for a shot born at the clock `now`: `now` as `_born` holds it (32 bits), rounded down,
@@ -140,8 +164,11 @@ static func born_at(now: float) -> float:
 
 
 ## Write a new shot into the free `slot` (taken off the free list by the caller), with the
-## caster's `team`, `ramp` and `budget` as the actor table gave them.
-func _write_row(slot: int, caster: int, origin: Vector2, velocity: Vector2, lifetime: float, radius: float, hit_layers: int, pierce: int, tag: int, motion: int, team: int, ramp: int, budget: int) -> void:
+## caster's `team`, `ramp` and `budget` as the actor table gave them, what it hits (`layers`, less
+## what its caster passes through: `Manager.hits_of`, run loop RL7c, kept with the shot as it was
+## cast), its `group` (`Manager.group_of`) and its `flags` (`_flags_of`). Change it and
+## the native `spawn_rows` changes with it (`_gd_spawn_rows`).
+func _write_row(slot: int, caster: int, origin: Vector2, velocity: Vector2, lifetime: float, radius: float, layers: int, pierce: int, tag: int, motion: int, team: int, ramp: int, budget: int, group: int, flags: int) -> void:
 	_pos[slot] = origin
 	_prev[slot] = origin
 	_vel[slot] = velocity if motion == Manager.MOTION_STRAIGHT else Vector2.ZERO
@@ -157,8 +184,7 @@ func _write_row(slot: int, caster: int, origin: Vector2, velocity: Vector2, life
 	_actor[slot] = caster
 	_team[slot] = team
 	_ramp[slot] = ramp
-	# Less what its caster passes through (run loop RL7c), kept with the shot as it was cast.
-	_layers[slot] = pm.hits_of(caster, hit_layers)
+	_layers[slot] = layers
 	_pierce[slot] = maxi(pierce, 0)
 	_tag[slot] = tag
 	_core[slot] = Color.WHITE
@@ -169,10 +195,10 @@ func _write_row(slot: int, caster: int, origin: Vector2, velocity: Vector2, life
 	# Its tail (with the tails off) starts where it does, from a phase of its own.
 	pm.draw_log.born(slot, origin, _seq[slot])
 	_trail[slot] = 0
-	pm._join_group(slot, Manager.group_of(caster, tag))
+	pm._join_group(slot, group)
 	_skip_on[slot] = 0.0
 	_skip_near[slot] = 0.0
-	_flags[slot] = (Manager.F_QUAD if motion == Manager.MOTION_STILL else 0) | (Manager.F_VOID if pm.crosses_void(caster) else 0)
+	_flags[slot] = flags
 	_facing[slot] = Vector2.ZERO
 	_bounce[slot] = 0
 	_shield[slot] = 0
@@ -209,6 +235,67 @@ func _write_row(slot: int, caster: int, origin: Vector2, velocity: Vector2, life
 		pm._high = slot + 1
 		if pm._high > pm._slots_used:
 			pm._slots_used = pm._high
+
+
+# --- What a launch's shots share -----------------------------------------------------------
+# A launch is set up row by row in one call each: a trigger's payloads make a hundred and fifty shots
+# a tick, and a call a shot for each of these was as much as making them. Each does what the
+# manager's setter for one shot does.
+
+## See `ProjectileManager.set_trails`.
+func set_trails(slots: PackedInt32Array, count: int) -> void:
+	for n in count:
+		var slot: int = slots[n]
+		if slot < 0 or _alive[slot] == 0:
+			continue
+		if _trail[slot] == 0:
+			_trail_x[slot] = Manager.TRAIL_NONE
+			_trail_y[slot] = Manager.TRAIL_NONE
+		_trail[slot] = 1
+
+
+## See `ProjectileManager.set_speed_curves`.
+func set_speed_curves(slots: PackedInt32Array, count: int, curve: Vector3) -> void:
+	if not curve.is_finite() or not (curve.x > 0.0) or not (curve.y >= 0.0) or not (curve.z > 0.0):
+		return
+	for n in count:
+		var slot: int = slots[n]
+		if slot < 0 or not pm._moves(slot):
+			continue
+		_curve_from[slot] = curve.x
+		_curve_to[slot] = curve.y
+		_curve_ease[slot] = curve.z
+		if _motion[slot] == Manager.MOTION_ORBIT:
+			# Its speed (`set_orbit`) stays; the orbit pass reads the curve.
+			continue
+		_curve_speed[slot] = _vel[slot].length()
+		_vel[slot] = _vel[slot] * _curve_from[slot]
+		_job_moves._join(slot, Manager.B_CURVE)
+
+
+## See `ProjectileManager.set_caster_shots`.
+func set_caster_shots(slots: PackedInt32Array, count: int, caster: int) -> void:
+	if caster < 0 or caster >= pm._cap or _alive[caster] == 0:
+		return
+	var seq: int = _seq[caster]
+	var at: Vector2 = _pos[caster]
+	for n in count:
+		var slot: int = slots[n]
+		if slot < 0 or _alive[slot] == 0 or slot == caster:
+			continue
+		_caster_slot[slot] = caster
+		_caster_seq[slot] = seq
+		_caster_at[slot] = at
+
+
+## See `ProjectileManager.set_caster_places`.
+func set_caster_places(slots: PackedInt32Array, count: int) -> void:
+	for n in count:
+		var slot: int = slots[n]
+		if slot < 0 or _alive[slot] == 0 or _caster_slot[slot] != Manager.CASTER_BODY:
+			continue
+		_caster_slot[slot] = Manager.CASTER_POINT
+		_caster_at[slot] = _pos[slot]
 
 
 ## Remove, quietly (no event, no `shot_ended`), every shot carrying `tag`. Returns how

@@ -86,6 +86,8 @@ const LOG_STEPS: Array[float] = [512.0, 256.0, 128.0, 64.0, 32.0, 16.0, 8.0, 4.0
 
 ## The native module's `DMathKernel`, or null (no module, or switched off by a test).
 static var _kernel: Object = NativeScript.dmath_kernel()
+## Whether the kernel has `fan_ways` (a library built before it runs the twin).
+static var _fan_kernel: bool = _kernel != null and _kernel.has_method(&"fan_ways")
 
 
 ## Whether these run the native module's maths (tests switch it off to time or compare the twin).
@@ -96,6 +98,7 @@ static func native_on() -> bool:
 ## Run the native module's maths (when it is loaded) or this file's twin.
 static func use_native(on: bool) -> void:
 	_kernel = NativeScript.dmath_kernel() if on else null
+	_fan_kernel = _kernel != null and _kernel.has_method(&"fan_ways")
 
 
 static func sin(x: float) -> float:
@@ -169,6 +172,18 @@ static func from_angle(angle: float) -> Vector2:
 	if _kernel != null:
 		return _kernel.from_angle(angle)
 	return gd_from_angle(angle)
+
+
+## The ways of a launch's shots, one for each of `ways` (sized by the caller, written in place), each
+## `length` long: along `base`, set apart by `spread` degrees as a fan (360 or more: an even ring; one
+## shot: none), and each turned up to `scatter` radians either way by its own roll: `roll` names the
+## first's (`Sim.roll_of`), the next counter each one after it (0: no roll is read). The numbers of
+## `SpellLaunches.fan_angle` and `_scattered`, for a whole launch at once.
+static func fan_ways(base: float, spread: float, scatter: float, roll: Vector4i, length: float, ways: PackedVector2Array) -> void:
+	if _fan_kernel:
+		_kernel.fan_ways(base, spread, scatter, roll, length, ways)
+		return
+	gd_fan_ways(base, spread, scatter, roll, length, ways)
 
 
 ## `v` turned by `angle` (in place of `Vector2.rotated`).
@@ -431,3 +446,14 @@ static func gd_angle_to(from: Vector2, to: Vector2) -> float:
 	var cross: float = from.x * to.y - from.y * to.x
 	var dot: float = from.x * to.x + from.y * to.y
 	return gd_atan2(cross, dot)
+
+
+static func gd_fan_ways(base: float, spread: float, scatter: float, roll: Vector4i, length: float, ways: PackedVector2Array) -> void:
+	var count: int = ways.size()
+	for n in count:
+		var turn: float = base
+		if count > 1:
+			turn += TAU * n / count if spread >= 360.0 else deg_to_rad(spread) * (float(n) / (count - 1) - 0.5)
+		if scatter > 0.0:
+			turn += scatter * (float(hash(Vector4i(roll.x, roll.y, roll.z, roll.w + n))) / Sim.SPAN * 2.0 - 1.0)
+		ways[n] = gd_from_angle(turn) * length

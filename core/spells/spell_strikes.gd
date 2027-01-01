@@ -11,6 +11,8 @@ const Runtime := preload("res://core/spells/spells.gd")
 ## Not state (core/sim/README.md): the runtime, the other jobs this one calls and the runtime's
 ## arrays it works on, each the runtime's own (shared, never a copy), linked by `link`.
 const DERIVED: Array[StringName] = [&"rt", &"_job_fires", &"_pass_casters", &"_pass_tags", &"_pass_elements", &"_pass_at", &"_rec_chain", &"_rec_prev", &"_rays", &"_strike_bodies", &"_strike_marks", &"_ray_guard_points"]
+## The floors that lend nothing now (`_trail_ways`).
+const NO_FLOORS: Array[FloorLends] = []
 
 var rt: Runtime = null
 var _job_fires: SpellFires = null
@@ -220,10 +222,26 @@ func _touch_floor(spell: CompiledSpell, actor: int, at: Vector2, radius: float, 
 	var wide: float = maxf(radius, 0.0) + spell.behaviour(ModifierBase.Behaviour.SPILL)
 	rt.events.floor_struck.emit(actor, at, wide, tag)
 	var own: HitProfile = rt._rec_own_hit[slot] if rt._beds.live and slot >= 0 and rt._same(slot) and rt.projectiles.get_tag_of(slot) == tag else null
-	for element: StringName in own.element_ids if own != null else spell.element_ids:
-		rt.events.floor_touched.emit(actor, element, at, wide, tag)
+	var elements: Array[StringName] = own.element_ids if own != null else spell.element_ids
+	if not elements.is_empty():
+		# The views hear of a tick's touches together (`_tell_floors`).
+		var outer: bool = ViewLater.apart
+		ViewLater.apart = true
+		for element: StringName in elements:
+			rt.events.floor_touched.emit(actor, element, at, wide, tag)
+			rt._floor_elements.append(element)
+			rt._floor_at.append(at)
+			rt._floor_radii.append(wide)
+			if rt._floor_at.size() == 1:
+				ViewLater.call_later(rt._tell_floors, [])
+		ViewLater.apart = outer
 	if shoves(spell):
 		rt.events.floor_shoved.emit(actor, at, maxf(radius, 0.0), spell.behaviour(ModifierBase.Behaviour.PULL) > 0.0, tag)
+
+
+## The behaviours `GateRule.PUSH_BEHAVIOURS` names (`test_floor_touched.gd` holds the two together):
+## asked where every shot ends.
+const PUSHES: Array[int] = [ModifierBase.Behaviour.BLAST, ModifierBase.Behaviour.RECOIL, ModifierBase.Behaviour.PULL, ModifierBase.Behaviour.HEAVY]
 
 
 ## True when `spell` shoves what it strikes hard enough to slide a heavy block (open-world OW5b): it
@@ -234,8 +252,10 @@ static func shoves(spell: CompiledSpell) -> bool:
 		return false
 	if spell.hit != null and spell.hit.knockback >= GateRule.PUSH_LEAST:
 		return true
-	for id: StringName in GateRule.PUSH_BEHAVIOURS:
-		if spell.behaviour(ModifierBase.behaviour_of(id)) > 0.0:
+	if spell.behaviours.is_empty():
+		return false
+	for behaviour: int in PUSHES:
+		if spell.behaviour(behaviour) > 0.0:
 			return true
 	return false
 
@@ -272,23 +292,66 @@ func _trail_shots() -> void:
 	var open: bool = beds.live and beds.any_open()
 	if open:
 		beds.begin_crossing()
-	for n in projectiles.trail_count():
-		var slot: int = projectiles.trail_slot(n)
-		if not projectiles.is_alive(slot):
-			continue
-		var tag: int = projectiles.get_tag_of(slot)
-		var from: Vector2 = projectiles.get_prev_of(slot)
-		var to: Vector2 = projectiles.get_position_of(slot)
-		if open:
-			beds.cross_shot(slot, tag, from, to)
-		if beds.live and rt._rec_own_hit[slot] == null:
-			# Most of what a world with beds hands back: a shot of no element, with nothing to leave.
-			var spell: CompiledSpell = rt._profiles.get(tag)
-			if spell == null or spell.element_ids.is_empty():
-				continue
-		var hit: HitProfile = rt.hit_profile(tag, slot)
-		if hit != null and not hit.element_ids.is_empty():
-			_add_way(projectiles.get_actor_of(slot), tag, hit.element_ids, from, to)
+	var count: int = projectiles.trail_count()
+	var n: int = 0
+	while n < count:
+		var next: int = _trail_ways(n, count, beds.floors() if open else NO_FLOORS)
+		if next >= count:
+			break
+		_trail_shot(projectiles.trail_slot(maxi(next, n)), open)
+		n = maxi(next, n) + 1
+
+
+## The most rows one call of the kernel is given room for: a shot it leaves costs no more than this to
+## ask again past, however many shots wait behind it.
+const WAYS_ROOM: int = 512
+
+
+## The ways of the trail pass's shots from the `from`th on, by the native kernel
+## (`ProjectileManager.trail_ways`): returns the number of the first `_trail_shot` must see to, which
+## the kernel leaves (one a bed of `floors` gives an element, or the first past WAYS_ROOM rows),
+## `count` for none, or -1 without the kernel.
+func _trail_ways(from: int, count: int, floors: Array[FloorLends]) -> int:
+	if not rt.projectiles.knows_trail_ways():
+		return -1
+	var used: int = _pass_at.size()
+	_size_passes(used + clampi((count - from) * 4, SpellLimits.PASS_MOST, WAYS_ROOM))
+	var got: int = rt.projectiles.trail_ways(from, rt._profiles, rt._rec_own_hit, rt._rec_seq, rt._ray.tag, floors, used, _pass_casters, _pass_tags, _pass_elements, _pass_at)
+	if got < 0:
+		_size_passes(used)
+		return -1
+	_size_passes(got & ((1 << Runtime.ProjectilesScript.WAYS_ROW_BITS) - 1))
+	return got >> Runtime.ProjectilesScript.WAYS_ROW_BITS
+
+
+func _size_passes(size: int) -> void:
+	_pass_casters.resize(size)
+	_pass_tags.resize(size)
+	_pass_elements.resize(size)
+	_pass_at.resize(size)
+
+
+## The shot in `slot`, handed back by the trail pass, takes what the beds on its step's way lend
+## (`open`: some flower is) and leaves its elements along it. The native `trail_ways`
+## (native/src/shot_asks.cpp) is this for a shot no bed gives an element, to the
+## bit (tests/core/test_native_trail_ways.gd).
+func _trail_shot(slot: int, open: bool) -> void:
+	var projectiles: Runtime.ProjectilesScript = rt.projectiles
+	if not projectiles.is_alive(slot):
+		return
+	var tag: int = projectiles.get_tag_of(slot)
+	var from: Vector2 = projectiles.get_prev_of(slot)
+	var to: Vector2 = projectiles.get_position_of(slot)
+	if open:
+		rt._beds.cross_shot(slot, tag, from, to)
+	if rt._rec_own_hit[slot] == null:
+		# Most of what a world with beds hands back: a shot of no element, with nothing to leave.
+		var spell: CompiledSpell = rt._profiles.get(tag)
+		if spell == null or spell.element_ids.is_empty():
+			return
+	var hit: HitProfile = rt.hit_profile(tag, slot)
+	if hit != null and not hit.element_ids.is_empty():
+		_add_way(projectiles.get_actor_of(slot), tag, hit.element_ids, from, to)
 
 
 ## Each element of `spell` passes over the floor along `from` to `to` (a dash's way, a swing's tip,
@@ -306,7 +369,7 @@ func _add_way(actor: int, tag: int, elements: Array[StringName], from: Vector2, 
 		return
 	if from.is_finite():
 		var way: Vector2 = to - from
-		var steps: int = mini(ceili(way.length() / Runtime.PASS_SPACING), Runtime.PASS_MOST)
+		var steps: int = mini(ceili(way.length() / SpellLimits.PASS_SPACING), SpellLimits.PASS_MOST)
 		for n in range(1, steps):
 			var at: Vector2 = from + way * (float(n) / float(steps))
 			for element: StringName in elements:

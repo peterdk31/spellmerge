@@ -9,7 +9,9 @@
 #define SPELLMERGE_DMATH_KERNEL_H
 
 #include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/vector2.hpp>
+#include <godot_cpp/variant/vector4i.hpp>
 
 namespace godot {
 
@@ -35,6 +37,8 @@ public:
 	Vector2 rotated(const Vector2 &v, double angle) const;
 	double angle(const Vector2 &v) const;
 	double angle_to(const Vector2 &from, const Vector2 &to) const;
+	// `DMath.fan_ways`: the ways of a launch's shots, written into `ways` (sized by the caller).
+	void fan_ways(double base, double spread, double scatter, const Vector4i &roll, double length, const PackedVector2Array &ways) const;
 };
 
 } // namespace godot

@@ -98,6 +98,7 @@ func _doors() -> Array[Array]:
 		[&"Tick.begin_run", func() -> void: _tick.begin_run()],
 		[&"SimArea.join", func() -> void: SimArea.join(_areas, &"NoArea")],
 		[&"Sim.bits", func() -> void: sim.chance(&"test", 1, 2)],
+		[&"Sim.roll_of", func() -> void: sim.roll_of(&"test", 1, 2)],
 		[&"Actors.open", func() -> void: opened.append(table.open(ActorsScript.TEAM_ENEMIES, 0))],
 		[&"Actors.close", func() -> void: table.close(opened.pop_back() as int)],
 		[&"ProjectileManager.spawn", func() -> void: shots.spawn(ActorsScript.NONE, Vector2(50.0, 50.0), Vector2(10.0, 0.0), 1.0)],

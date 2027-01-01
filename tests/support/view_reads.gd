@@ -13,7 +13,7 @@ extends RefCounted
 ## NAMED ALLOWANCES: a category (CATEGORIES: what it is and why it may stay), a file, a function
 ## and an exact count. More reads than allowed fail, fewer fail naming the new count, and so does
 ## an allowance with nothing left. A read no allowance names is a plain frame read: there are none.
-## A moment's function must be one a view hears with (`ViewLater.hear_at`) or a helper only moments
+## A moment's function must be one a view hears with (`ViewLater.hear_at`, `hear_sent`) or a helper only moments
 ## call (MOMENT_HELPERS), which `moment_problems` checks in the code.
 ##
 ## What no scan sees (each guard's header says its own gaps too): a member named through
@@ -278,11 +278,11 @@ static func _key_of(allowed: Dictionary, path: String, function: String) -> Stri
 	return ""
 
 
-## The functions the frame's scripts hear a moment with (`ViewLater.hear_at`'s third argument, with or without
+## The functions the frame's scripts hear a moment with (`ViewLater.hear_at`'s and `hear_sent`'s third argument, with or without
 ## values bound to it), by name.
 static func moment_functions() -> PackedStringArray:
 	var names := PackedStringArray()
-	var heard := RegEx.create_from_string("\\bhear_at\\([^,]+,[^,]+,\\s*(?:[A-Za-z_0-9.]+\\.)?([A-Za-z_0-9]+)(?:\\.bindv?\\((?:[^()]|\\([^()]*\\))*\\))?\\s*[,)]")
+	var heard := RegEx.create_from_string("\\bhear_(?:at|sent)\\([^,]+,[^,]+,\\s*(?:[A-Za-z_0-9.]+\\.)?([A-Za-z_0-9]+)(?:\\.bindv?\\((?:[^()]|\\([^()]*\\))*\\))?\\s*[,)]")
 	var frame: Dictionary[String, Array] = frame_scripts()
 	for path: String in frame:
 		for hit in heard.search_all(FileAccess.get_file_as_string(path)):

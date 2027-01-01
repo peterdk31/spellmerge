@@ -549,6 +549,8 @@ signal staff_shown(caster: int, actor: Node, staff: int)
 signal projectile_hit(caster: int, target: Node, position: Vector2, tag: int, shot: int)
 ## Sender: core/projectiles. Where and which way a projectile struck, for looks only (sparks, dust). `target` is the node it hit, sent just before `projectile_hit` for the same hit, or `null` when it ended on a wall or pillar. `caster` is the actor who fired it (NO_PLAYER for a shot of no actor), `position` the point it stopped at and `direction` the unit vector it was flying.
 signal projectile_impact(caster: int, target: Node, position: Vector2, direction: Vector2)
+## Sender: core/projectiles, once after a tick's steps in which a shot or a ray struck a wall (outside a tick at each), for looks only: where each struck (`projectile_impact` with no target), in order, and the simulation's time as it did (`times`). The arrays are the manager's own: read them while it is sent. Heard by Feel (the wall's own looks: a still shot's stream parts there, a mouth flares).
+signal walls_struck(points: PackedVector2Array, times: PackedFloat32Array)
 ## Sender: core/projectiles, while its hit pass merges a step's shot hits (hit batch A2). A shot
 ## hit `target`, and the pass has not asked of it since its last event: Combat fills `room` at once
 ## (`HitRoom`: whether hits take its health, how much it has, its hex, its barrier's charges and the
@@ -1064,6 +1066,10 @@ signal pocket_portals_shown(sources: PackedInt32Array, places: PackedVector2Arra
 ## spell's, 0 for none: the floor's first slice, docs/milestones/floor.md), and by the element locks
 ## and secret rocks (Flow) and their looks. Spells knows nothing of cover.
 signal floor_touched(caster: int, element: StringName, at: Vector2, radius: float, tag: int)
+## Sender: core/spells, once after a tick's steps in which an element touched the floor (outside a tick
+## at each), for looks only: every `floor_touched` of the tick, in order. The arrays are Spells' own:
+## read them while it is sent. Heard by Feel (the water's rings, a secret rock's glow).
+signal floors_touched(elements: Array[StringName], points: PackedVector2Array, radii: PackedFloat32Array)
 ## Sender: core/spells (the floor's first slice, docs/milestones/floor.md; the owner, 2026-11-25:
 ## everything touches the floor as it passes). What passed over the floor since the last, at the end
 ## of Spells' step when anything did (a beam or a swing launched later in a tick touches as it starts

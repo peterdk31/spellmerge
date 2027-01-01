@@ -103,7 +103,7 @@ static func of(id: StringName, registry: Node) -> Variant:
 			&"doors":
 				made.level_changes.append(_more_themed_doors)
 			&"modifiers":
-				made.content.append_array(_door(registry, MODIFIERS, [&"modifier", &"multicast"], &""))
+				made.content.append_array(_door(registry, MODIFIERS, [&"modifier", &"multicast", &"copy"], &""))
 				made.level_changes.append(_with_door.bind(MODIFIERS, 2.0, 2))
 			&"families":
 				for family: StringName in FAMILIES:

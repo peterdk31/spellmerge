@@ -27,7 +27,7 @@ class AtlasTest(unittest.TestCase):
     def test_every_kind_is_listed_and_grouped(self) -> None:
         kinds = [e["kind"] for e in self.entries()]
         # A card kind is listed once its folder has content (multicast cards come with staffs C).
-        present = {k for k, folder in atlas.KIND_FOLDERS.items() if any((self.tmp / atlas.SPELLS / folder).glob("*/*.tres"))}
+        present = {atlas.PIPELINE_KINDS.get(k, k) for k, folder in atlas.KIND_FOLDERS.items() if any((self.tmp / atlas.SPELLS / folder).glob("*/*.tres"))}
         self.assertEqual(set(kinds), present | {"combo", "reaction"})
         self.assertTrue(set(kinds) <= set(atlas.KIND_ORDER))
         self.assertEqual(kinds, sorted(kinds, key=atlas.KIND_ORDER.index))
@@ -159,7 +159,7 @@ class AtlasTest(unittest.TestCase):
         combos = list((REPO / atlas.SPELLS).glob(atlas.COMBO_GLOB))
         count = {k: sum(1 for e in entries if e["kind"] == k) for k in atlas.KIND_ORDER}
         paired = sum(1 for e in entries if e["kind"] == "reaction" and e["clips"])
-        components = sum(count[k] for k in atlas.KIND_FOLDERS)
+        components = sum(count[k] for k in atlas.KIND_FOLDERS if k in count)
         self.assertEqual(count["combo"], len(combos))
         self.assertEqual(len(ids), len(combos) + components + 2 * paired)
         for e in entries:

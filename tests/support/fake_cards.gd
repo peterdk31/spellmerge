@@ -10,13 +10,14 @@ extends RefCounted
 ##     FakeCards.announce_bag(events, 0, FakeCards.ids(300))
 
 ## The kinds in the order the cards take them: card 0 a carrier, card 1 a modifier, and so on.
-const KINDS: Array[StringName] = [&"carrier", &"modifier", &"element", &"trigger", &"multicast"]
+const KINDS: Array[StringName] = [&"carrier", &"modifier", &"element", &"trigger", &"multicast", &"copy"]
 const ICONS: Array[Texture2D] = [
 	preload("res://content/spells/carriers/bolt/icon.svg"),
 	preload("res://content/spells/modifiers/plus_two/icon.svg"),
 	preload("res://content/spells/elements/fire/icon.svg"),
 	preload("res://content/spells/triggers/on_hit/icon.svg"),
 	preload("res://content/spells/multicasts/double/icon.svg"),
+	preload("res://content/spells/copies/likewise/icon.svg"),
 ]
 
 
@@ -79,6 +80,8 @@ static func _card(kind: StringName, at: int) -> SpellComponent:
 			var trigger := TriggerBase.new()
 			trigger.event = TriggerBase.Event.HIT
 			return trigger
+		&"copy":
+			return CopyBase.new()
 	var multicast := MulticastBase.new()
 	multicast.extra_draws = 1
 	return multicast

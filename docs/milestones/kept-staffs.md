@@ -168,7 +168,7 @@ A unique staff is, as a rule, **a staff with cards built in**: modifiers, infusi
 | **The Last Word** | The Last Mourner; the second place on | A built-in On Kill: a foe it kills casts the whole spell again from where it fell, and so on from kill to kill until one kills nothing. 8 slots, 300 mana, 25 a second | In the game |
 | **The Broomstick** | Old Broom; the first place on | Built-in +2 and Broadside: a spell that shoots sends three side by side, like a broom's sweep; a swing, a slam or a wall comes three times, as with +2 in a slot; a Pulse or a move takes neither. Its extra shots cost mana, as +2's always do. 7 slots, 250 mana, 22 a second | In the game |
 | **Five more bosses' staffs** | The Castaway, the Lightning Rod, the Favourite, the Shears, the Wizard | Built-in Deflect and Shield; +2 and Fence; +2 and Orbit; Mirror and Snip; Echo and Faster Casting | KS10 |
-| **The Good Leg** | The Crutch | Each empty slot makes its spells 25% stronger. The one exception to "built-in cards", picked by name | KS11 |
+| **The Good Leg** | The Crutch | Each empty slot makes its spells 25% stronger. The one exception to "built-in cards", picked by name. 7 slots, 260 mana, 22 a second | In the game |
 
 **How you get one.** One of the three staffs a boss leaves a player is a unique with a chance of 20% (one roll for each offer a player gets, a reroll's too, not one a staff), so about every fifth pick there holds one. Which one: half the time the fallen boss's own, else any whose place in the run has come, each as likely (`content/staff_rolls/boss.tres`: `rare_chance`, `rare_own`; each unique's roll file: `boss_from`, `boss_of`).
 

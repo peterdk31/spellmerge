@@ -201,6 +201,9 @@ func test_the_boss_that_fell_is_known_to_its_pick_and_kept() -> void:
 	body.room = ROOM + 1
 	_rewards.call("_on_enemy_died", 0, body, Vector2.ZERO, -1)
 	check_equal(loot.call("boss_of", ROOM + 1), &"last_mourner", "noted as it falls")
+	body.data = _world.registry.get_resource(&"bosses", &"cane") as EnemyBase
+	_rewards.call("_on_enemy_died", 0, body, Vector2.ZERO, -1)
+	check_equal(loot.call("boss_of", ROOM + 1), &"last_mourner", "a boss's partner that falls after it is no boss")
 	# A save from before bosses were kept: filled, none known.
 	loot.set("_bosses", [] as Array[StringName])
 	check_equal(loot.call("saved_problem"), "", "an older save is taken")

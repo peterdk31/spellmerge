@@ -117,6 +117,7 @@ const ThunderboltLooksScript := preload("res://gameplay/feel/thunderbolt_looks.g
 const BellLooksScript := preload("res://gameplay/feel/bell_looks.gd")
 const SawLooksScript := preload("res://gameplay/feel/saw_looks.gd")
 const RopeLooksScript := preload("res://gameplay/feel/rope_looks.gd")
+const SmashLooksScript := preload("res://gameplay/feel/smash_looks.gd")
 const WispLooksScript := preload("res://gameplay/feel/wisp_looks.gd")
 const PortalLookScript := preload("res://gameplay/feel/portal_look.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
@@ -675,6 +676,8 @@ var _fence_sounds: FenceSoundsScript = FenceSoundsScript.new()
 var _saw_looks: SawLooksScript = null
 ## The ropes a weaving whip has out (`rope_looks.gd`, Spiral on a Whip).
 var _rope_looks: RopeLooksScript = null
+## The balls smashes have out on their chains (`smash_looks.gd`, a wizard's Flail).
+var _smash_looks: SmashLooksScript = null
 ## The wisps (`wisp_looks.gd`, the Wisp Swarm card): each a soft flickering mote that fades in and
 ## out, every frame, from one typed read of them (`SpellsView.wisps`, a `WispView`).
 var _wisp_looks: WispLooksScript = null
@@ -1311,6 +1314,8 @@ func _ready() -> void:
 	add_child(_saw_looks)
 	_rope_looks = RopeLooksScript.new()
 	add_child(_rope_looks)
+	_smash_looks = SmashLooksScript.new()
+	add_child(_smash_looks)
 	_wisp_looks = WispLooksScript.new()
 	add_child(_wisp_looks)
 	# First of the parts that hear `room_built`: a new world drops the last one's waiting looks first.
@@ -1406,6 +1411,7 @@ func _ready() -> void:
 	_wool_winds.z_index = MOTE_Z
 	_wool_winds.drawn_tip = _job_casts.drawn_tip
 	_rope_looks.staff_tip = _job_casts.staff_tip
+	_smash_looks.staff_tip = _job_casts.staff_tip
 	add_child(_wool_winds)
 	_ghost_look = GhostLookScript.new()
 	_ghost_look.name = "GhostLook"
@@ -2092,6 +2098,8 @@ func step(real_delta: float) -> void:
 		_saw_looks.step(seen.saws() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
 	if _rope_looks != null:
 		_rope_looks.step(seen.ropes() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
+	if _smash_looks != null:
+		_smash_looks.step(seen.smashes() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
 	if _wisp_looks != null:
 		_profile_mark(2)
 		_wisp_looks.step(seen.wisps() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null)

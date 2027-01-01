@@ -1,6 +1,8 @@
 extends "res://tests/support/suite.gd"
-## The Flail card and its kit (content/spells/carriers/flail/, core/spells/carriers/flail.gd; the
-## owner, 2026-12-16): a mana-free melee carrier. The staff's head swells into a spiked ball for its
+## The Flail card and its kit (content/spells/carriers/flail/): a mana-free melee carrier. In a wizard's hands it is an
+## overhead smash (its `wizard_move`, core/spells/carriers/smash.gd; the owner, 2026-12-31), tested in
+## `tests/core/test_smash.gd`; here its card, and the whirl it stays in a foe's hands (core/spells/carriers/flail.gd; the
+## owner, 2026-12-16; every cast here is a foe's build, `FOE`). The staff's head swells into a spiked ball for its
 ## wind-up, then breaks off on a chain and whirls round its caster for its lifetime, TURNS times,
 ## gathering speed; it strikes what its chain and head pass, a body again only after REHIT_GAP, goes
 ## with its caster's hand as it walks, and snaps back onto the staff at the end, where its blast and
@@ -17,6 +19,10 @@ const ActorSeats := preload("res://tests/support/actor_seats.gd")
 const SLOW: float = 2.0
 
 
+## The card as a foe holds it.
+const FOE: bool = true
+
+
 func _card() -> CarrierCard:
 	return load("res://content/spells/carriers/flail/flail.tres") as CarrierCard
 
@@ -30,6 +36,12 @@ func test_the_card_is_a_valid_carrier() -> void:
 	check_equal(card.carrier, &"flail", "it is a flail")
 	check_equal(card.staff_form, &"flail", "its staff becomes a flail")
 	check(card.range_problems().is_empty(), "inside every range: %s" % [card.range_problems()])
+	check_equal(card.in_hands(true), card, "and a foe's is that")
+	var move: CarrierCard = card.in_hands(false)
+	check_equal(move.carrier, &"smash", "a wizard's is an overhead smash")
+	check_equal(move.staff_form, &"wrecker", "his staff a flail whose ball leaves it")
+	check(card.move_problems().is_empty(), "the same card: %s" % [card.move_problems()])
+	check(move.range_problems().is_empty(), "inside every range too: %s" % [move.range_problems()])
 	var problems: Array[Dictionary] = SpellValidator._check_carrier(card)
 	check(problems.is_empty(), "valid: %s" % [problems])
 	check_equal(card.mana_cost, 0.0, "it costs no mana")
@@ -68,7 +80,7 @@ func test_nothing_is_hit_before_it_breaks_off_then_all_round_is() -> void:
 	var behind: Node2D = arena.add_imp(Vector2(-34.0, 0.0))
 	var below: Node2D = arena.add_imp(Vector2(0.0, 34.0))
 	var past: Node2D = arena.add_imp(Vector2(100.0, 0.0))
-	arena.install_cards(0, 0, ["flail"])
+	arena.install_cards(0, 0, ["flail"], 0.0, FOE)
 	check(arena.spells.cast_staff(0, 0, Vector2.ZERO, Vector2.RIGHT, 0.0) != SpellsScript.REFUSED, "no mana needed")
 	arena.run(_card().wind_up - 0.05)
 	check_equal(arena.lost(ahead), 0, "nothing during the wind-up")
@@ -88,7 +100,7 @@ func test_a_body_is_struck_each_time_the_head_comes_round_not_more() -> void:
 	var hits: Array = []
 	arena.bus.projectile_hit.connect(func(_caster: int, target: Node, _at: Vector2, _tag: int, _shot: int) -> void: hits.append(target))
 	var imp: Node2D = arena.add_imp(Vector2(0.0, -34.0))
-	arena.install_cards(0, 0, ["flail"])
+	arena.install_cards(0, 0, ["flail"], 0.0, FOE)
 	arena.cast(0, 0)
 	arena.run(_card().wind_up + _card().lifetime + 0.3)
 	var on_it: int = hits.count(imp)
@@ -100,7 +112,7 @@ func test_a_body_is_struck_each_time_the_head_comes_round_not_more() -> void:
 func test_it_goes_with_its_caster() -> void:
 	var arena := ArenaScript.new(root)
 	var far: Node2D = arena.add_imp(Vector2(120.0, 0.0))
-	arena.install_cards(0, 0, ["flail"])
+	arena.install_cards(0, 0, ["flail"], 0.0, FOE)
 	arena.cast(0, 0)
 	arena.run(_card().wind_up + 0.2)
 	check_equal(arena.lost(far), 0, "out of reach where it was cast")
@@ -118,7 +130,7 @@ func test_its_caster_is_skipped_and_a_teammate_is_hit() -> void:
 	arena.bus.projectile_hit.connect(func(_caster: int, target: Node, _at: Vector2, _tag: int, _shot: int) -> void: hits.append(target))
 	var own: Node2D = arena.add_guard(0, Vector2(6.0, 0.0))
 	var mate: Node2D = arena.add_mate(Vector2(0.0, 30.0), 1)
-	arena.install_cards(0, 0, ["flail"])
+	arena.install_cards(0, 0, ["flail"], 0.0, FOE)
 	arena.cast(0, 0)
 	arena.run(1.6)
 	check(not hits.has(own), "the caster's own body is not struck")
@@ -133,7 +145,7 @@ func test_its_blast_and_payload_go_off_as_it_snaps_back() -> void:
 		if card == &"flail":
 			shown.append(at))
 	var near: Node2D = arena.add_imp(Vector2(60.0, 40.0))
-	arena.install_cards(0, 0, ["on_expire", "flail", "frost", "nova", "bolt"])
+	arena.install_cards(0, 0, ["on_expire", "flail", "frost", "nova", "bolt"], 0.0, FOE)
 	arena.cast(0, 0)
 	arena.run(_card().wind_up + _card().lifetime + 0.6)
 	check_equal(shown.size(), 1, "its click is told once")
@@ -149,7 +161,7 @@ func test_a_shield_blocks_and_a_deflect_turns_the_shots_it_passes() -> void:
 	var blocked: Array = []
 	arena.bus.shot_blocked.connect(func(_actor: int, _at: Vector2, _tag: int, _shot: int) -> void: blocked.append(1))
 	# A staff slow enough that its whirl lasts its card's whole `lifetime` (`StaffPoses.leave_rates`).
-	arena.install_cards(0, 0, ["shield", "flail"], SLOW)
+	arena.install_cards(0, 0, ["shield", "flail"], SLOW, FOE)
 	arena.cast(0, 0)
 	arena.run(_card().wind_up + 0.2)
 	arena.projectiles.spawn(enemy, Vector2(-30.0, 90.0), Vector2(0.0, -120.0), 3.0, 3.0, ManagerScript.LAYER_PLAYER)
@@ -160,7 +172,7 @@ func test_a_shield_blocks_and_a_deflect_turns_the_shots_it_passes() -> void:
 	enemy = ActorSeats.enemy(arena.projectiles.actors)
 	var deflected: Array = []
 	arena.bus.shot_deflected.connect(func(actor: int, _at: Vector2, _tag: int, _shot: int) -> void: deflected.append(actor))
-	arena.install_cards(0, 0, ["deflect", "flail"], SLOW)
+	arena.install_cards(0, 0, ["deflect", "flail"], SLOW, FOE)
 	arena.cast(0, 0)
 	arena.run(_card().wind_up + 0.2)
 	arena.projectiles.spawn(enemy, Vector2(-30.0, 90.0), Vector2(0.0, -120.0), 3.0, 3.0, ManagerScript.LAYER_PLAYER)
@@ -176,7 +188,7 @@ func test_four_players_whirl_at_once() -> void:
 		var at := Vector2(0.0, 300.0 * player)
 		arena.place_caster(player, at)
 		imps.append(arena.add_imp(at + Vector2(-30.0, 0.0)))
-		arena.install_cards(player, 0, ["flail"])
+		arena.install_cards(player, 0, ["flail"], 0.0, FOE)
 	for player in 4:
 		check(arena.cast(player, 0), "player %d whirls" % player)
 	arena.run(1.6)
@@ -187,7 +199,7 @@ func test_four_players_whirl_at_once() -> void:
 
 func test_its_staff_becomes_a_flail_whirls_and_goes_back() -> void:
 	var arena := ArenaScript.new(root)
-	arena.install_cards(0, 0, ["flail"], SLOW)
+	arena.install_cards(0, 0, ["flail"], SLOW, FOE)
 	var poses: StaffPoses = arena.spells.poses()
 	check_equal(poses.staff_form(0), 0.0, "a staff before it whirls")
 	arena.cast(0, 0)
@@ -199,7 +211,7 @@ func test_its_staff_becomes_a_flail_whirls_and_goes_back() -> void:
 	check(is_equal_approx(poses.staff_form(0), 1.0), "a whole flail as it whirls")
 	var flails: CarrierFlail = CarrierFlail.of(arena.spells)
 	var head: Vector2 = poses.staff_land_point(0)
-	check(head.is_finite() and absf(head.length() - (_card().ray_length * _card().wizard_reach)) < 0.5, "its look strikes where its head is, out on its chain: %s" % head)
+	check(head.is_finite() and absf(head.length() - (_card().ray_length)) < 0.5, "its look strikes where its head is, out on its chain: %s" % head)
 	var turned: float = poses.staff_pose(0).x
 	var way: Vector2 = Vector2.RIGHT.rotated(turned)
 	check(way.dot(head.normalized()) > 0.99, "the staff turned to point at its head: %s, %s" % [way, head])
@@ -214,7 +226,7 @@ func test_its_staff_becomes_a_flail_whirls_and_goes_back() -> void:
 func test_clearing_the_runtime_ends_a_whirl() -> void:
 	var arena := ArenaScript.new(root)
 	var near: Node2D = arena.add_imp(Vector2(30.0, 0.0))
-	arena.install_cards(0, 0, ["on_expire", "flail", "frost", "nova", "bolt"])
+	arena.install_cards(0, 0, ["on_expire", "flail", "frost", "nova", "bolt"], 0.0, FOE)
 	arena.cast(0, 0)
 	arena.run(0.05)
 	arena.spells.clear()
@@ -225,11 +237,11 @@ func test_clearing_the_runtime_ends_a_whirl() -> void:
 
 
 func test_its_moments_have_their_cues_and_sounds() -> void:
-	for cue: StringName in [_card().cast_cue, _card().end_cue]:
+	for cue: StringName in [_card().cast_cue, _card().end_cue, CarrierSmash.SLAM_CUE, CarrierSmash.HAUL_CUE]:
 		check(ResourceLoader.exists("res://content/cues/%s.tres" % cue), "cue %s exists" % cue)
 	var snap: CueBase = load("res://content/cues/%s.tres" % _card().end_cue) as CueBase
 	check(snap != null and snap.sound == &"flail_snap", "it snaps back with its click")
-	for sound: String in ["flail_cast", "flail_hit", "flail_snap"]:
+	for sound: String in ["flail_cast", "flail_hit", "flail_snap", "flail_heave", "flail_smash", "flail_haul"]:
 		check(ResourceLoader.exists("res://content/spells/carriers/flail/sounds/%s/%s.tres" % [sound, sound]), "sound %s exists" % sound)
 
 
@@ -251,8 +263,8 @@ func test_the_flail_form_draws_its_head_out_on_its_chain() -> void:
 ## in its ring is struck as many times a whirl as by a slow one.
 func test_whirled_as_fast_as_it_can_each_whirl_goes_all_the_way_round() -> void:
 	var arena := ArenaScript.new(root)
-	var imp: Node2D = arena.add_imp(Vector2(0.0, -(_card().ray_length * _card().wizard_reach)))
-	arena.install_cards(0, 0, ["faster_casting", "flail"], 0.15)
+	var imp: Node2D = arena.add_imp(Vector2(0.0, -(_card().ray_length)))
+	arena.install_cards(0, 0, ["faster_casting", "flail"], 0.15, FOE)
 	var poses: StaffPoses = arena.spells.poses()
 	var flails: CarrierFlail = CarrierFlail.of(arena.spells)
 	var struck: Array[int] = []
@@ -289,7 +301,7 @@ func test_its_payloads_leave_outward_from_its_head() -> void:
 		var arena := ArenaScript.new(root)
 		arena.add_imp(Vector2(-30.0, 0.0))
 		arena.add_imp(Vector2(0.0, 36.0))
-		arena.install_cards(0, 0, [trigger, "flail", "bolt"])
+		arena.install_cards(0, 0, [trigger, "flail", "bolt"], 0.0, FOE)
 		arena.cast(0, 0)
 		var seen: Array = arena.run_watching_shots(_card().wind_up + _card().lifetime + 0.3)
 		check(not seen.is_empty(), "%s: its payload fires" % trigger)
@@ -304,6 +316,6 @@ func test_its_payloads_leave_outward_from_its_head() -> void:
 ## Sniper is wasted on it.
 func test_it_whirls_from_the_true_aim_and_sniper_is_wasted() -> void:
 	var arena := ArenaScript.new(root)
-	check_equal(arena.install_cards(0, 0, ["sniper", "flail"]).wasted.size(), 1, "Sniper is wasted on it")
+	check_equal(arena.install_cards(0, 0, ["sniper", "flail"], 0.0, FOE).wasted.size(), 1, "Sniper is wasted on it")
 	check(not StaffCompiler.card_works(load("res://content/spells/modifiers/sniper/sniper.tres") as SpellComponent, &"flail"), "and the builder says so")
 	arena.free_all()

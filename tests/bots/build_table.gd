@@ -35,6 +35,17 @@ const GROWN: Dictionary[StringName, Dictionary] = {
 		[&"faster_casting", &"overcharge", &"fire", &"plus_two", &"scythe"],
 		[&"faster_casting", &"overcharge", &"overcharge", &"fire", &"plus_two", &"scythe"],
 	]},
+	&"flail": {"close": true, "steps": [
+		[&"faster_casting", &"overcharge", &"plus_two", &"flail"],
+		[&"faster_casting", &"overcharge", &"fire", &"plus_two", &"flail"],
+		[&"faster_casting", &"overcharge", &"overcharge", &"fire", &"plus_two", &"flail"],
+	]},
+	# The same with nothing that makes it faster, stronger or more.
+	&"flail_plain": {"close": true, "steps": [
+		[&"flail"],
+		[&"flail"],
+		[&"flail"],
+	]},
 	&"whip": {"close": true, "steps": [
 		[&"faster_casting", &"overcharge", &"plus_two", &"whip"],
 		[&"faster_casting", &"overcharge", &"fire", &"plus_two", &"whip"],

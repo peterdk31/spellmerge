@@ -11,6 +11,8 @@ const float STAFF_DETAIL = 2.0;
 #endif
 // Spikes round the ball.
 const float FLAIL_SPIKES = 6.0;
+// A ball further off than this (art pixels) is off its staff (`StaffFlail.OFF`): neither it nor its chain is drawn.
+const float FLAIL_OFF = 32768.0;
 // The ball at size 1 (StaffFlail's HEAD_RADIUS, SPIKE_LONG, LINK_LONG: its shape lives there, so
 // where it strikes and what is drawn are one): its radius, its spikes' length and a link's length.
 uniform float head_radius = 4.0;
@@ -85,7 +87,7 @@ vec4 staff_flail_colour(vec2 f_at, float f_size, vec2 f_dir, float f_reach, vec2
 		}
 	}
 	float chain_end = span_len - radius;
-	if (!drawn && chain_end > 1.0) {
+	if (!drawn && chain_end > 1.0 && span_len < FLAIL_OFF) {
 		// The chain: links one after another along it, flat (a ring with its hole) and edge-on (a bar)
 		// by turns.
 		float s = dot(p - tip, chain_dir);

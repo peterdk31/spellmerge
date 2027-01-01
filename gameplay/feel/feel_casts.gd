@@ -353,9 +353,25 @@ func _cast_left_moment(args: Array) -> Array:
 	var own: StaffBase = spells.call(&"staff_of", caster, args[1] as int) as StaffBase
 	var origin: Vector2 = spells.call(&"cast_origin_of", caster, args[1]) if spells.has_method(&"cast_origin_of") else Vector2.INF
 	var way: Vector2 = spells.call(&"cast_way_of", caster, args[1]) if spells.has_method(&"cast_way_of") else Vector2.INF
+	if cast != null and spells.has_method(&"leaving_origin"):
+		# Where this one leaves from: a spot its body has left for some (`cast_from_spot`).
+		origin = spells.call(&"leaving_origin")
+		way = spells.call(&"leaving_aim")
 	var moment: Array = [cast, own, origin, way]
 	moment.append_array(_job_cues.body_moment(caster, caster))
 	return moment
+
+
+## A staff casts from a spot its body has left (`staff_left_behind`): a ghost of it stands there
+## (`stand_ins.gd`). The staff is as it was sent.
+func _on_staff_left_behind(caster: int, _staff: int, at: Vector2, aim: Vector2, seconds: float, own: StaffBase) -> void:
+	if feel._stand_ins != null:
+		feel._stand_ins.leave(caster, own, at, aim, seconds, feel._actor_table())
+
+
+func _left_behind_moment(args: Array) -> Array:
+	var spells: Node = feel.spells
+	return [spells.call(&"staff_of", args[0] as int, args[1] as int) as StaffBase if spells != null and spells.has_method(&"staff_of") else null]
 
 
 ## The sounds of the cast `cast` (`Spells.leaving_cast` as it left) of `caster` leaving, from

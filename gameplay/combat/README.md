@@ -58,6 +58,8 @@ Tests: `tests/gameplay/combat/test_combat_stagger.gd`; the looks, `tests/gamepla
 
 A spell hit of element B on a body with status A runs the row (A, B) of `content/spells/reactions.tres` instead of B's status, after the damage and only if the body lived. Effects, each implemented once: `BURST`, `CONSUME`, `EXTEND` (no cap), `SPREAD`, `REMOVE`, `FREEZE`, `CONDUCT`. `reaction_triggered` is sent first. Reaction damage sets off no more reactions; a body reacts at most once per `REACTION_WAIT`; players react from the same table (`_react_wizard`). A new element is new rows; `combat.gd` changes only for a new effect kind.
 
+**Outbreak** (`HitProfile.outbreak`, its reach; `_outbreak_to`, `_outbreak`): the reaction does the same to each of the caster's other foes within reach, once, whatever is on it. Never to friends, nor to a body that reacted within `REACTION_WAIT`; a barrier stops it. It sends no `reaction_landed` of its own, and none once the caster is gone.
+
 ### Events
 
 `core/events/events.gd` owns the definitions; this list matches it and the table in [gameplay/README.md](../README.md).

@@ -59,13 +59,14 @@ func _staff(id: StringName, named: String, slots: int, mana: float, regen: float
 	var kept := KeptStaff.new()
 	kept.id = id
 	kept.run_seed = slots
-	kept.numbers = StaffNumbers.new()
-	kept.numbers.name = named
-	kept.numbers.slots = slots
-	kept.numbers.max_mana = mana
-	kept.numbers.mana_regen = regen
-	kept.numbers.cooldown = cooldown
-	kept.numbers.damage_mult = damage
+	var numbers: StaffNumbers = StaffNumbers.new()
+	numbers.name = named
+	numbers.slots = slots
+	numbers.max_mana = mana
+	numbers.mana_regen = regen
+	numbers.cooldown = cooldown
+	numbers.damage_mult = damage
+	kept.numbers = numbers
 	return kept
 
 

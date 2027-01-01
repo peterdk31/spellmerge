@@ -377,7 +377,7 @@ func test_the_runekeeper_the_fire_pit_and_the_armory_stand_in_their_places() -> 
 		for other: Vector2 in stands:
 			check(point.distance_to(other) <= 128.0, "stands %s and %s together" % [point, other])
 	var walls: Array[Rect2] = _void_rects()
-	for id: StringName in [&"runekeeper", &"fire_pit", &"armory_stand", &"staff_rack"]:
+	for id: StringName in [&"runekeeper", &"fire_pit", &"armory_stand", &"staff_rack", &"staffsmith"]:
 		for i in places.of_kind(PropBase):
 			var prop := places.placed[i] as PropBase
 			if prop.id != id:

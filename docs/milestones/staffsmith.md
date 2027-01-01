@@ -1,6 +1,6 @@
 # The Staffsmith: cards built into a kept staff
 
-**Status (2027-01-01): being built** ("Steps"). He builds on the kept staffs ([kept-staffs.md](kept-staffs.md)): what he works on is a staff on the hub's rack, what he is paid in is Heartwood.
+**Status (2027-01-01): made** ("Steps"). He builds on the kept staffs ([kept-staffs.md](kept-staffs.md)): what he works on is a staff on the hub's rack, what he is paid in is Heartwood.
 
 ## What the owner said (2027-01-01, through the orchestrator)
 
@@ -80,6 +80,19 @@ Since everything comes back, draws that simply went on after an undo would be fr
 
 **The bosses' staffs and the Wellspring.** They are the ones that never grow, by the owner's decision ("unique staffs (that can't be upgraded), but with special abilities"), and "truly late game a good upgraded staffs built correctly outperforms all" only stays true if he leaves them alone. He says so in his own words: "Somebody already finished that one."
 
+## Who he is
+
+A living staff with a hammer's head for a forehead, the owner's pick of three ("He is the hammer"). He hits your staff with it himself, so there is a plaster on it, and he is a little proud of that. He has an anvil on an oak block, a low hearth of Heartwood, an apron and one glove, and stands in the hub between the Armory and the great circle.
+
+- **With nobody there** he breathes, blinks, and every few seconds rubs his plaster and winces.
+- **A staff looked at in his menu** lies down on his anvil; he bends over it and holds it. With several players it is the one looked at last.
+- **A new place is a hard blow:** he leans back, comes down with his whole forehead, eyes screwed up, stays there a moment, and rises dazed, his eyes each their own way and sparks going round his head. **Another card is a light knock.**
+- **Where he hit, the wood glows,** and out of the glow comes the icon of the card that went in; it fades back into the wood. The menu's running icons settle at the same moment.
+- **His sounds** are from code: a hollow knock with the anvil ringing under it and his ears ringing after, and a small woody knock. He mumbles as the Runekeeper does.
+- **His lines** (`content/story/staffsmith.tres`) come over his head: one as somebody steps up (not more often than every 20 seconds), one after every other hard blow, and one when there is not enough Heartwood.
+
+His shaft bends in one even curve from foot to neck, as a cane does, and every part of him sits on that curve, so the broad face of the hammer lies flat on the anvil at the end of it (`tools/staffsmith_art.py`).
+
 ## Together, online and in replays
 
 - As at the rack, any player may ask him, and it is the one save's Heartwood: the host's, online. It goes by the hub's place command, so every machine does the same, and a replay and a snapshot have it.
@@ -91,6 +104,7 @@ Since everything comes back, draws that simply went on after an undo would be fr
 - `StaffNumbers.built_in`: the cards, part of what a staff is, so they go where its numbers go (the ground, a loadout, a saved run; `StaffTail` writes them). `applied_to` adds them to the staff's own as grafts, and the compiler reads them by the rules it has.
 - `KeptStaff.draws`: how many cards were drawn for each place. What they cost is in `spent`.
 - `Staffsmith` (`content/meta/staffsmith.tres`): prices, how often what is drawn, and his two rows (`OpenPlaceRow`, `AnotherCardRow`). Progression, the rack and the save keeper needed no change: to them a staff has grown.
+- **Himself:** the prop `content/props/staffsmith` is his forge and his hub place. `SmithLooks` (gameplay/feel) hears what the rack and his place tell and says what he does; `SmithFigure` draws him among the bodies of the world. View only: nothing in the game reads either.
 
 ## Steps
 
@@ -98,4 +112,4 @@ Since everything comes back, draws that simply went on after an undo would be fr
 |---|---|---|
 | SM1 | The logic and the save | made |
 | SM2 | His menu: the staffs, the places, the draw shown as icons running past and settling | made |
-| SM3 | The man himself: his look, his hammering, his lines and sounds; the staff shows its new card | – |
+| SM3 | The man himself: his look, his hammering, his lines and sounds; the staff shows its new card | made |

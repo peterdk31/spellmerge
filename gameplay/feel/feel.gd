@@ -720,6 +720,8 @@ var _departure_rise: DepartureRise = null
 var _sendoff_flights: SendoffFlights = null
 ## The staffs on the hub's rack and who took one along (kept staffs KS4, `rack_looks.gd`).
 var _rack_looks: RackLooks = null
+## The Staffsmith at his anvil in the hub (`smith_looks.gd`).
+var _smith_looks: SmithLooks = null
 var _heartwood_rise: HeartwoodRise = null
 var _rise_motes: Callable = Callable()
 ## The hub's dark, the awakening's rings and the reveal (hub awakening HA5, `hub_dark.gd`), made in
@@ -1688,6 +1690,13 @@ func _ready() -> void:
 	_rack_looks.staff_of = _sendoff_flights.staff_of
 	add_child(_rack_looks)
 	_rack_looks.bind(events)
+	_smith_looks = SmithLooks.new()
+	_smith_looks.name = "SmithLooks"
+	_smith_looks.staff_of = _sendoff_flights.staff_of
+	_smith_looks.card_of = func(id: StringName) -> SpellComponent: return registry.get_resource(&"spells", id) as SpellComponent if registry != null else null
+	_smith_looks.play_cue = func(cue: StringName, at: Vector2) -> void: _play_look_cue(cue, ActorsScript.NONE, at, Vector2.UP, 8.0)
+	add_child(_smith_looks)
+	_smith_looks.bind(events)
 	_heartwood_rise = HeartwoodRise.new()
 	_heartwood_rise.name = "HeartwoodRise"
 	_heartwood_rise.throw = _throw_sendoff_motes
@@ -2157,6 +2166,7 @@ func step(real_delta: float) -> void:
 	if _sendoff_flights != null:
 		_sendoff_flights.step(real_delta)
 		_rack_looks.step(real_delta)
+		_smith_looks.step(_actor_table(), real_delta)
 	if _heartwood_rise != null:
 		_heartwood_rise.step(real_delta)
 	if _spawn_look != null:
@@ -2583,6 +2593,10 @@ func armory_looks() -> ArmoryLooksScript:
 ## The staffs on the hub's rack (for tests).
 func rack_looks() -> RackLooks:
 	return _rack_looks
+
+
+func smith_looks() -> SmithLooks:
+	return _smith_looks
 
 
 ## The staffs sent home in the air (for tests).

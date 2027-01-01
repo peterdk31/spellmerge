@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/staffsmith_blow/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/staffsmith_blow/staffsmith_blow.sound.json",
+			"recipe_hash": "sha256:152b8deb31e5ceb10a355667813f40d34a778f09c087d89d072fb6c46f388971",
+			"audio_hash": "sha256:76c319ccdd6af06fb220d71384fadccaec6b0434b5ea6d222e01d981fc75a4e8",
+			"loudness": -25.0,
+			"peak": -5.2
+		},
+		{
+			"path": "audio/sfx/staffsmith_blow/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/staffsmith_blow/staffsmith_blow.sound.json",
+			"recipe_hash": "sha256:152b8deb31e5ceb10a355667813f40d34a778f09c087d89d072fb6c46f388971",
+			"audio_hash": "sha256:593121b18396db0a3a09cc5f6419ff937134e233e91e0a4f7d541032525c4680",
+			"loudness": -25.0,
+			"peak": -6.0
+		},
+		{
+			"path": "audio/sfx/staffsmith_blow/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/staffsmith_blow/staffsmith_blow.sound.json",
+			"recipe_hash": "sha256:152b8deb31e5ceb10a355667813f40d34a778f09c087d89d072fb6c46f388971",
+			"audio_hash": "sha256:9c7e0d5d788f9e98a4bcf519cd39249749c6c5bc4b9ff7af8af9d325b3ece1ce",
+			"loudness": -25.0,
+			"peak": -5.9
+		}
+	]
+}

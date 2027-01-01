@@ -256,6 +256,14 @@ ground_glare_at={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+ground_fire_grain={
+"type": "sampler2D",
+"value": "res://gameplay/feel/ground_fire_grain.png"
+}
+ground_fire_hearths={
+"type": "sampler2D",
+"value": "res://gameplay/feel/ground_fire_hearths.png"
+}
 infusion_tints={
 "type": "sampler2D",
 "value": ""

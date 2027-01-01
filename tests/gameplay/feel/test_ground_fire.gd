@@ -110,7 +110,8 @@ func test_cells_outside_the_grid_are_no_cells() -> void:
 
 func test_a_flame_stands_inside_what_is_drawn() -> void:
 	var code: String = GroundFireScript.SHADER.code
-	var tall: RegExMatch = RegEx.create_from_string("const float TALL = ([0-9.]+);").search(code)
+	var flames: String = FileAccess.get_file_as_string("res://gameplay/feel/ground_flame.gdshaderinc")
+	var tall: RegExMatch = RegEx.create_from_string("const float FLAME_TALL = ([0-9.]+);").search(flames)
 	var cell: RegExMatch = RegEx.create_from_string("const float CELL = ([0-9.]+);").search(code)
 	check(tall != null and cell != null, "the shader says how high it stands")
 	check_equal(cell.get_string(1).to_float(), float(CoverLayout.CELL), "on the game's cells")

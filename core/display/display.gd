@@ -16,7 +16,7 @@ extends Node
 ## number fills less than FILL_LEAST of the window's width or height the picture is stretched by the
 ## largest factor that fits, its aspect kept and its pixels hard (nearest), so a 1920 x 1080 screen
 ## shows it 1.5 times, each picture pixel 1 or 2 screen pixels. A 2560 x 1440 or 3840 x 2160 screen
-## stays at 2 and 3. `stretch_for(window, picture)` decides, every time the window's size changes.
+## stays at 2 and 3. `stretch_for(window, picture)` decides, every time the window's size changes (`_process` watches it).
 ## View only: nothing in the game reads it. A screen whose picture goes on past 16:9 (the main menu's)
 ## asks for the whole window with `fill_window(true)`: the picture then grows to the window's own shape at
 ## the same factor, with no bars, until `fill_window(false)`.
@@ -46,6 +46,9 @@ var get_mode: Callable = DisplayServer.window_get_mode
 var set_mode: Callable = DisplayServer.window_set_mode
 ## How the window's title is set (`set_picture_enlarging`); tests swap it.
 var set_title: Callable = DisplayServer.window_set_title
+## Where the saved "Picture enlarged by" is read as the game starts (null off the web, which has no such
+## setting; a test gives its own before this is in the tree).
+var enlarging_settings: SettingsFile = SettingsFile.new() if PictureEnlarging.shown() else null
 ## Whether the picture fills the window now (`fill_window`), and the picture's size when it does not.
 var _filling: bool = false
 var _unfilled: Vector2i = Vector2i.ZERO
@@ -68,14 +71,14 @@ func _ready() -> void:
 		ViewLater.hear(events.text_size_changed, UiText.apply)
 		ViewLater.hear(events.frame_cap_changed, set_frame_cap)
 		ViewLater.hear(events.picture_enlarging_changed, set_picture_enlarging)
-	if PictureEnlarging.shown():
-		take_saved_picture_enlarging(SettingsFile.new())
+	if enlarging_settings != null:
+		# At the first frame: the engine titles its window itself once the autoloads are ready.
+		get_tree().process_frame.connect(take_saved_picture_enlarging.bind(enlarging_settings), CONNECT_ONE_SHOT)
 	if not CommandLine.automated():
 		take_saved_frame_cap(SettingsFile.new(), OS.has_feature("web"))
 	var window: Window = get_tree().root
 	window.size_changed.connect(_fit_stretch)
 	_fit_stretch()
-	set_process(_filling)
 
 
 ## Whole-number or fractional stretching for a window of `window` px showing a picture of `picture`
@@ -116,11 +119,11 @@ func fill_window(on: bool) -> void:
 	if not on:
 		window.content_scale_size = _unfilled
 	_fit_stretch()
-	set_process(on)
 
 
-## While the window is filled its size is watched: a window grown by less than a whole factor changes
-## nothing but the bars, and the engine sends no `size_changed` for those.
+## The window's size is watched: the engine sends no `size_changed` while the picture keeps its own size,
+## though the window may have grown or shrunk past where whole numbers still suit it (a page leaving
+## fullscreen, `PictureEnlarging` switched back to the game).
 func _process(_delta: float) -> void:
 	var window: Window = get_tree().root
 	if window.size != _fitted_to:

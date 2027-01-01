@@ -121,7 +121,20 @@ func test_a_filled_window_grown_a_little_stays_filled() -> void:
 	await process_frame
 	check_equal(root.content_scale_size, Vector2i(1366, 768), "the picture grew with it")
 	display.fill_window(false)
-	check(not display.is_processing(), "and nothing is watched once it is not filled")
+	root.size = was
+
+
+## The engine sends no `size_changed` while the picture keeps its size, so a window grown from 720p to 1080p
+## kept the picture at its own size in the middle, and one shrunk from 4K kept whole numbers.
+func test_a_window_grown_or_shrunk_is_fitted_again() -> void:
+	var display: DisplayScript = _display()
+	root.add_child(display)
+	var was: Vector2i = root.size
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(3840, 2160), Vector2i(3840, 2000), Vector2i(1280, 720)]:
+		root.size = size
+		await process_frame
+		await process_frame
+		check_equal(int(root.content_scale_stretch), int(DisplayScript.stretch_for(Vector2(size), Vector2(root.content_scale_size))), "%s" % size)
 	root.size = was
 
 
@@ -194,3 +207,21 @@ func test_the_page_is_told_who_enlarges_the_picture_by_the_title() -> void:
 			heads += 1
 			check(String(presets.get_value(section + ".options", "html/head_include", "")).contains("document.title.endsWith('%s')" % PictureEnlarging.TITLE_END), "%s: the page's script looks for the same words" % section)
 	check_equal(heads, 2, "the web's presets")
+
+
+## The saved choice is said once the engine has titled its window, which it does after every autoload is
+## ready: said before, the engine's title took its place and a reload of the page forgot the choice.
+func test_the_saved_picture_enlarging_is_said_after_the_engines_own_title() -> void:
+	var path: String = "user://test_display_enlarging_start.cfg"
+	SettingsFile.new(path).set_setting(PictureEnlarging.KEY, PictureEnlarging.BROWSER)
+	var display: DisplayScript = _display()
+	var titles: Array[String] = []
+	display.set_title = func(title: String) -> void: titles.append(title)
+	check(display.enlarging_settings == null, "off the web nothing is read")
+	display.enlarging_settings = SettingsFile.new(path)
+	root.add_child(display)
+	check_equal(titles.size(), 0, "not as the autoload starts")
+	await process_frame
+	await process_frame
+	check(titles.size() == 1 and titles[0].ends_with(PictureEnlarging.TITLE_END), "at the first frame, once: %s" % [titles])
+	DirAccess.remove_absolute(path)

@@ -93,3 +93,37 @@ func test_its_light_is_of_who_still_looks() -> void:
 	for frame in 120:
 		_looks.step(DT)
 	check(_looks.light_of(1).is_equal_approx(RackLooks.ArmoryLooks.SEAT_LIGHTS[1]), "the other's now")
+
+
+## Those that came home since the hub was last seen come down one after another; the others hang there from the start.
+func test_what_came_home_arrives_one_after_another() -> void:
+	var nobody := PackedInt32Array([-1, -1, -1, -1])
+	var two: Array[KeptStaff] = []
+	for id: StringName in [&"crown", &"old_hat"]:
+		two.append(KeptStaff.given(Inventory.staff_content(root.get_node("Registry"), id)))
+		_bus.staff_given.emit(two[-1])
+	ViewLater.run()
+	var hung: Array[KeptStaff] = [KeptStaff.given(Inventory.staff_content(root.get_node("Registry"), &"curl"))]
+	hung.append_array(two)
+	_bus.rack_told.emit(true, Vector2.ZERO, hung, nobody)
+	ViewLater.run()
+	check_equal([_looks.on_hook(0), _looks.on_hook(1), _looks.on_hook(2)], [1.0, 0.0, 0.0], "two are still to come")
+	for frame in 120:
+		_looks.step(DT)
+	check_equal([_looks.on_hook(1), _looks.on_hook(2)], [0.0, 0.0], "while nobody is there to see it")
+	_bus.place_near_changed.emit(1, RackLooks.PLACE, Vector2.ZERO)
+	ViewLater.run()
+	var landed: Array[float] = [0.0, 0.0]
+	var time: float = 0.0
+	while time < 4.0:
+		_looks.step(DT)
+		time += DT
+		for at in 2:
+			if landed[at] == 0.0 and _looks.on_hook(at + 1) >= 1.0:
+				landed[at] = time
+	check(landed[0] > 0.5 and landed[1] > landed[0] + 0.5, "the one, then the other (%s)" % [landed])
+	await process_frame
+	_bus.rack_told.emit(false, Vector2.ZERO, hung, nobody)
+	_bus.rack_told.emit(true, Vector2.ZERO, hung, nobody)
+	ViewLater.run()
+	check_equal([_looks.on_hook(1), _looks.on_hook(2)], [1.0, 1.0], "once: the next time they hang there")

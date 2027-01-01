@@ -834,7 +834,7 @@ func _roll_boss_staffs(room: int, spots: PackedVector2Array) -> void:
 		offer.lying = offer.here and spots[seat].is_finite()
 		if not offer.lying:
 			offer.at = Vector2.ZERO
-		BossStaffs.roll_into(offer, _sim(), seat, room, loot.place_of(room), registry, loot.boss_of(room), _pool())
+		BossStaffs.roll_into(offer, _sim(), seat, room, loot.place_of(room), registry, loot.boss_of(room))
 		_lay_offer(offer)
 
 
@@ -945,7 +945,7 @@ func _rolled_anew(row: RewardOffer, table: RewardTable) -> RewardOffer:
 	var roll: int = _rerolls[player]
 	_rerolls[player] += 1
 	if row.table == BossStaffs.TABLE:
-		BossStaffs.roll_into(fresh, _sim(), player, roll, loot.place_of(row.room), registry, loot.boss_of(row.room), _pool(), BossStaffs.REROLL_PURPOSE)
+		BossStaffs.roll_into(fresh, _sim(), player, roll, loot.place_of(row.room), registry, loot.boss_of(row.room), BossStaffs.REROLL_PURPOSE)
 		return fresh
 	var cards: RewardCards = _cards()
 	var odds: ChestOdds = _chest_odds(cards, ChestOdds.REROLL_TIER_PURPOSE, row.room, table.richer)
@@ -2166,9 +2166,10 @@ func _say_sendoff_near(seat: int) -> void:
 			var stack: ItemStack = body.inventory.staff(number)
 			staffs.append({"number": number, "name": stack.shown_name(), "staff": stack.staff, "numbers": stack.numbers(), "home": stack.is_lent()})
 		var rack: Dictionary[int, KeptStaff] = sendoffs.rack(_sim().meta)
-		if rack.size() >= RunMeta.MOST_RACK:
+		if Sendoffs.is_full(rack):
 			for peg: int in rack:
-				hung.append(_hung_view(peg, rack[peg]))
+				if not rack[peg].is_given():
+					hung.append(_hung_view(peg, rack[peg]))
 	events.sendoff_near_changed.emit(seat, true, sendoffs.sling_at[near], staffs, hung)
 
 

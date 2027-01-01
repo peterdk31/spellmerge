@@ -127,20 +127,12 @@ func test_a_later_boss_leaves_better_ones() -> void:
 		before = worth
 
 
-## The pool of a run of a save that did the deeds `deeds`.
-func _pool_of(deeds: Array[StringName]) -> ContentPool:
-	var meta: RunMeta = RunMeta.everything()
-	for deed in deeds:
-		meta.add(RunMeta.DEEDS, deed)
-	return ContentPool.of(_world.registry, meta)
-
-
-## How often each rare kind lay in 1200 picks of the `place`th place, left by `boss`, in a run of `pool`.
-func _rare_found(place: int, boss: StringName, pool: ContentPool = null) -> Dictionary[StringName, int]:
+## How often each rare kind lay in 1200 picks of the `place`th place, left by `boss`.
+func _rare_found(place: int, boss: StringName) -> Dictionary[StringName, int]:
 	var found: Dictionary[StringName, int] = {}
 	for room in 1200:
 		var offer := RewardOffer.new()
-		BossStaffs.roll_into(offer, _rewards._sim(), room % 4, room, place, _world.registry, boss, pool)
+		BossStaffs.roll_into(offer, _rewards._sim(), room % 4, room, place, _world.registry, boss)
 		check_equal(offer.size(), BossStaffs.COUNT, "three still")
 		var rare: Array[ItemStack] = offer.stacks.filter(func(stack: ItemStack) -> bool: return stack.staff.unique)
 		check(rare.size() <= 1, "one at the most")
@@ -156,9 +148,8 @@ func _total(found: Dictionary[StringName, int]) -> int:
 func test_a_unique_staff_lies_there_one_time_in_five_whatever_the_place() -> void:
 	_start(21)
 	var tier := _world.registry.get_resource(StaffRoll.FOLDER, BossStaffs.TIER) as StaffRollRules
-	var pool: ContentPool = _pool_of([&"favourite_downed", &"wizard_downed"])
 	for place in range(1, 6):
-		var found: Dictionary[StringName, int] = _rare_found(place, &"", pool)
+		var found: Dictionary[StringName, int] = _rare_found(place, &"")
 		check(absf(_total(found) / 1200.0 - tier.rare_chance) < 0.04, "place %d: %s of 1200, the one chance %s" % [place, found, tier.rare_chance])
 		for id: StringName in _world.registry.get_ids(StaffRoll.FOLDER):
 			var kind := _world.registry.get_resource(StaffRoll.FOLDER, id) as StaffRollRules
@@ -173,20 +164,6 @@ func test_a_boss_leaves_its_own_more_often_and_others_still() -> void:
 	# Half the time its own, and its share of the other half among the five whose place has come.
 	check(absf(own - 0.6) < 0.1, "its own %s of the time (%s)" % [own, found])
 	check(found.has(&"wellspring") and found.has(&"broomstick"), "the others too (%s)" % found)
-
-
-## The staffs of the run's last bosses, whose falls leave no pick, come from other bosses on a save that beat them.
-func test_a_staff_behind_a_deed_lies_only_where_it_is_done() -> void:
-	_start(25)
-	var before: Dictionary[StringName, int] = _rare_found(5, &"")
-	check(not before.has(&"crown") and not before.has(&"old_hat") and before.has(&"weathercock"), "nobody beaten: %s" % before)
-	var after: Dictionary[StringName, int] = _rare_found(5, &"", _pool_of([&"favourite_downed"]))
-	check(after.has(&"crown") and not after.has(&"old_hat"), "the Favourite beaten: %s" % after)
-	for id: StringName in _world.registry.get_ids(StaffRoll.FOLDER):
-		var kind := _world.registry.get_resource(StaffRoll.FOLDER, id) as StaffRollRules
-		if kind.boss_from > 0:
-			check(kind.boss_of == &"" or _world.registry.get_resource(&"bosses", kind.boss_of) != null, "%s: its boss is one" % id)
-			check(kind.boss_deed == &"" or _world.registry.get_resource(&"meta", kind.boss_deed) is DeedRule, "%s: its deed is one" % id)
 
 
 func test_the_boss_that_fell_is_known_to_its_pick_and_kept() -> void:

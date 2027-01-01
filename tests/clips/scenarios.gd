@@ -60,7 +60,8 @@ static func build(registry: Node, spells: Node, combos: Array, table: ReactionTa
 	for combo: Dictionary in combos:
 		out.append(_combo(combo))
 	for id: StringName in registry.call("get_ids", &"spells"):
-		out.append(_component(id, spells.call("component_kind", id) as StringName, spells.call("component_name", id) as String))
+		var infusions: Array = _reacting(table) if _needs_infusion(registry.call("get_resource", &"spells", id) as ModifierBase) else []
+		out.append(_component(id, spells.call("component_kind", id) as StringName, spells.call("component_name", id) as String, infusions))
 	out.append(_four_players(FOUR_PLAYER_CARDS, "combo_four_players", "Four players, one card"))
 	out.append(_four_players(CROWD_CARDS, "combo_spark_crowd", "Four players, a crowd of sparks"))
 	var rows: Dictionary = {}
@@ -134,11 +135,28 @@ static func _combo(combo: Dictionary) -> Dictionary:
 	return scenario
 
 
-static func _component(id: StringName, kind: StringName, title: String) -> Dictionary:
+## Whether `card` does something only with an infusion on its carrier (false for none).
+static func _needs_infusion(card: ModifierBase) -> bool:
+	var rule: Dictionary = ModifierBase.RULES.get(card.behaviour, {}) if card != null else {}
+	return bool((rule.get("needs", {}) as Dictionary).get("infused", false))
+
+
+## Two elements of `table` that react with each other, what a card that needs an infusion has on its bolt, so one that
+## does something with a reaction has one (none: no reaction goes both ways).
+static func _reacting(table: ReactionTable) -> Array:
+	for row: ReactionRow in table.rows:
+		for other: ReactionRow in table.rows:
+			if other != row and other.reaction_id == row.reaction_id:
+				return [other.element_id, row.element_id]
+	return []
+
+
+## `infusions`: the elements a card that needs one has on its bolt.
+static func _component(id: StringName, kind: StringName, title: String, infusions: Array = []) -> Dictionary:
 	# The card on a bolt: alone for a carrier, before the bolt for the others; a trigger fires a
 	# nova (with the card its event needs on the bolt: a shield to block, an infusion to react),
 	# a multicast pulls three bolts, a copy card copies the fire bolt before it.
-	var cards: Array = [id, &"bolt"]
+	var cards: Array = [id] + infusions + [&"bolt"]
 	match kind:
 		&"carrier":
 			cards = [id]

@@ -54,6 +54,7 @@ look_on_floor = true
 look_merges = true
 look_glow = &"fire"
 look_glow_strength = 0.4
+look_glow_from = 0.25
 staff_pose = Array[Dictionary]([{"phase": "after", "at": 0.08, "turn": 45, "lift": 2, "push": 3, "stretch": 0.1, "ease": "inout"}, {"phase": "after", "at": 0.2, "turn": 50, "lift": 2, "push": 3, "stretch": 0.1, "shake": 0.3}, {"phase": "after", "at": 0.3}])
 cast_cue = &"cast_rune"
 shown_cue = &"pool_throw"

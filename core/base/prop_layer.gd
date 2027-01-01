@@ -57,7 +57,12 @@ extends Resource
 ## Quiet water: its frames stand still while the effects' row holds the floor's calm liquids still (Low; `waters_move`).
 @export var calm: bool = false
 ## Whether the layers of quiet water play: the view's, set by Feel from the effects' row (`EffectsQuality.floor_shimmer`).
-static var waters_move: bool = true
+## Every fire on a prop (`burns`) hears it at once, as a global uniform (project.godot): dangerous, it plays on in slower
+## frames.
+static var waters_move: bool = true:
+	set(value):
+		waters_move = value
+		RenderingServer.global_shader_parameter_set(&"waters_move", value)
 
 ## True: it is part of the body's own picture (the first layer's; a pillar's roots), so it flashes and
 ## squashes with it as it is hit. It has no motion of its own and lies among the bodies.

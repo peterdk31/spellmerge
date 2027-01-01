@@ -6,8 +6,9 @@ extends RefCounted
 ## (`cover_lights.gd`), which the spectacle hands to the spell light (`SpellLight.light_ground`).
 ##
 ## - **Many pools are one fire:** the shots are gathered into patches of PATCH px, one light a patch at the middle of its
-##   shots, never brighter than one pool's; so a trail or a heap of pools lights the floor no brighter than a pool does.
-## - **Smooth** (docs/STYLE.md): a shot's share comes and goes with its look (`look_open`, `look_fade`), and a patch's
+##   shots, never brighter than one pool's, and lights that overlap share that strength by how much they do (`_shared`);
+##   so a trail or a heap of pools lights the floor no brighter than a pool does.
+## - **Smooth** (docs/STYLE.md): a shot's share comes from where it lies there (`look_glow_from`) and goes with its look (`look_open`, `look_fade`), and a patch's
 ##   strength, place and reach are eased to what its shots give, so one that ends early, or a shot that moves on to the
 ##   next patch, never makes the light jump.
 ##
@@ -32,8 +33,9 @@ const SAME_COLOUR: float = 0.03
 ## The rows (MOST of them, made once) and how many are written. Read only.
 var rows: PackedFloat32Array = PackedFloat32Array()
 var count: int = 0
-## Each watched card body's look: {body: CardLook}.
+## Each watched card body's look, and its light's shades: {body: CardLook}, {body: colours}.
 var _looks: Dictionary[int, CardLook] = {}
+var _shades: Dictionary[int, PackedColorArray] = {}
 ## The patches lit, each its slot: {patch: slot}; and by slot (`_used`: 1 for one taken) the patch, its light as shown, and the sums of its shots
 ## in the last drawing (place times share in x and y, reach times share in z, the shares in w) with their colour.
 var _slots: Dictionary[Vector2i, int] = {}
@@ -68,6 +70,7 @@ func _init() -> void:
 ## draws them). Again when the view's batches grow: a card whose body is not numbered yet is skipped until then.
 func attach(shots: ShotView, spells: SpellRuntime) -> void:
 	_looks.clear()
+	_shades.clear()
 	if shots == null or spells == null:
 		return
 	for carrier_card: StringName in spells.glow_cards():
@@ -75,6 +78,7 @@ func attach(shots: ShotView, spells: SpellRuntime) -> void:
 		var body: int = shots.body_of(look.shader, ProjectilesScript.MESH_QUAD) if look.shader != null else 0
 		if body != 0:
 			_looks[body] = look
+			_shades[body] = Palette.shades_of(look.glow)
 			shots.watch_body(body, true)
 
 
@@ -88,14 +92,14 @@ func see(view: StillShotView) -> void:
 		_seen = view.time
 		_seen_since = true
 		_forget()
-	var shades: PackedColorArray = Palette.shades_of(look.glow)
+	var shades: PackedColorArray = _shades[view.body]
 	var own := Vector3(shades[1].r, shades[1].g, shades[1].b)
 	for n in view.count:
 		var core: Color = view.core(n)
 		if Vector3(core.r, core.g, core.b).distance_to(own) > SAME_COLOUR:
 			continue
 		var clock: Vector2 = view.clock(n)
-		var share: float = StillMotesScript.strength(clock.x, clock.y, look.open, look.fade)
+		var share: float = StillMotesScript.strength(clock.x - look.glow_from, clock.y, look.open, look.fade)
 		if share <= 0.0:
 			continue
 		var at: Vector2 = view.at(n)
@@ -116,7 +120,6 @@ func step(delta: float, draws: int) -> void:
 	_draws = draws
 	_seen_since = false
 	var eased: float = clampf(delta / EASE_SECONDS, 0.0, 1.0)
-	count = 0
 	for slot in MOST:
 		if _used[slot] == 0:
 			continue
@@ -131,11 +134,27 @@ func step(delta: float, draws: int) -> void:
 			if sum.w <= 0.0:
 				_used[slot] = 0
 				_slots.erase(_patch[slot])
+	count = 0
+	for slot in MOST:
+		if _strength[slot] <= 0.0:
 			continue
 		# A seed of its patch's own: its flicker never changes as its shots do.
 		var seed: float = fposmod(_patch[slot].x * 0.377 + _patch[slot].y * 0.611, 1.0)
-		SpellLightScript.write_spot_row(rows, count, _place[slot], _reach[slot], _colour[slot], _strength[slot], FLICKER, seed)
+		SpellLightScript.write_spot_row(rows, count, _place[slot], _reach[slot], _colour[slot], _shared(slot), FLICKER, seed)
 		count += 1
+
+
+## The strength of `slot`'s light beside the others: its own, less by how much of each other's light lies on its middle
+## (the light grid's falloff, squared), so what they add up to there is one pool's.
+func _shared(slot: int) -> float:
+	var on_it: float = 1.0
+	for other in MOST:
+		if other == slot or _strength[other] <= 0.0:
+			continue
+		var near: float = 1.0 - _place[slot].distance_to(_place[other]) / _reach[other]
+		if near > 0.0:
+			on_it += near * near * _strength[other] / _most[other]
+	return _strength[slot] / on_it
 
 
 ## No light at all (another world laid).

@@ -361,12 +361,30 @@ float fed_at(float down) {
 	return smoothstep(FIRE_FROM, FIRE_FULL, down);
 }
 
-// How hot its own flame makes the place `q`, by its middle: a small pool may lie where the ground's fire has no hearth, and
-// burns all the same. Which side of its middle it stands on goes by where the pool lies.
-float own_flame(vec2 q) {
-	vec2 r = me.z * look_shape * life.x;
-	vec2 from = q - me.xy - r * vec2(0.9 * (noise(me.xy * 0.07) - 0.5), 0.35);
+// How hot the flame of the listed pool `at` makes the place `q` (below 0: not at all).
+float flame_of(vec2 q, vec4 at) {
+	vec2 r = at.z * look_shape * life_of(code_of(at.w)).x;
+	vec2 from = q - at.xy - vec2(0.0, 0.35 * r.y);
+	if (abs(from.x) >= 0.79 * r.x) {
+		return -1.0;
+	}
+	from.x -= 0.9 * r.x * (noise(at.xy * 0.07) - 0.5);
 	return 1.0 - length(from / vec2(0.34 * r.x, from.y > 0.0 ? 0.3 * r.y : min(FLAME_TALL, 1.1 * r.y)));
+}
+
+// How hot its own flame makes the place `q`, by its middle: a small pool may lie where the ground's fire has no hearth, and
+// burns all the same. Which side of its middle it stands on goes by where the pool lies. Of
+// whichever pool near it burns hottest there, so no flame is cut where one pool's pixels end.
+float own_flame(vec2 q) {
+	float hottest = flame_of(q, me);
+	for (int k = 0; k < NEAR_MOST; k++) {
+		int j = int(near[k]);
+		if (j < 0) {
+			break;
+		}
+		hottest = max(hottest, flame_of(q, merge_place[j]));
+	}
+	return hottest;
 }
 
 // The flames of a burning pool at `q`, `down` pixels in from its edge, the burning ground's own (`ground_flame`): alpha 0

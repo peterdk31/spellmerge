@@ -73,13 +73,13 @@ script = ExtResource("layer")
 texture = ExtResource("charred")
 others = Array[Texture2D]([ExtResource("charred_b"), ExtResource("charred_c")])
 
-[sub_resource type="Resource" id="fire_low"]
+[sub_resource type="Resource" id="fire"]
 script = ExtResource("layer")
 texture = ExtResource("charred")
 others = Array[Texture2D]([ExtResource("charred_b"), ExtResource("charred_c")])
 burns = 0.7
 
-[sub_resource type="Resource" id="fire_high"]
+[sub_resource type="Resource" id="fire_embers"]
 script = ExtResource("layer")
 texture = ExtResource("charred")
 others = Array[Texture2D]([ExtResource("charred_b"), ExtResource("charred_c")])
@@ -134,7 +134,7 @@ casts_below = 39.5
 [sub_resource type="Resource" id="catching_look"]
 script = ExtResource("look")
 state_id = &"catching"
-layers = Array[ExtResource("layer")]([SubResource("char_body"), SubResource("fire_low")])
+layers = Array[ExtResource("layer")]([SubResource("char_body"), SubResource("fire")])
 fade = 0.6
 light_reach = 48.0
 light_at = Vector2(0, -16)
@@ -149,7 +149,7 @@ casts_below = 39.5
 [sub_resource type="Resource" id="burning_look"]
 script = ExtResource("look")
 state_id = &"burning"
-layers = Array[ExtResource("layer")]([SubResource("char_body"), SubResource("fire_high")])
+layers = Array[ExtResource("layer")]([SubResource("char_body"), SubResource("fire_embers")])
 fade = 0.3
 light_reach = 72.0
 light_at = Vector2(0, -16)

@@ -89,6 +89,40 @@ func test_a_heap_of_them_lights_as_one() -> void:
 	check(absf(_strength(0) - POOL.look_glow_strength) < 0.001, "no brighter than one")
 
 
+## What the lights add up to on the floor at `at`, by the light grid's falloff.
+func _lit(at: Vector2) -> float:
+	var sum: float = 0.0
+	for row in glow.count:
+		var from: int = row * SpellLightScript.STRIDE
+		var middle := Vector2(glow.rows[from + SpellLightScript.ROW_X], glow.rows[from + 7])
+		sum += _strength(row) * pow(maxf(1.0 - at.distance_to(middle) / glow.rows[from], 0.0), 2.0)
+	return sum
+
+
+func test_a_trail_and_a_wide_heap_light_no_brighter_than_one() -> void:
+	# A trail over six patches, and a heap round a corner where four meet.
+	for n in 24:
+		_pour(Vector2(100.0 + 8.0 * n, 100.0), FIRE.tint)
+		_pour(Vector2(480.0 + 7.0 * (n % 5 - 2), 224.0 + 7.0 * (n / 5 - 2)), FIRE.tint)
+	_run(60)
+	check(glow.count > 6, "many lights (%d)" % glow.count)
+	var most: float = 0.0
+	for x in range(60, 560, 4):
+		for y in range(60, 280, 4):
+			most = maxf(most, _lit(Vector2(x, y)))
+	check(most <= POOL.look_glow_strength * 1.1, "no place brighter than one pool's middle (%.2f)" % most)
+	check(most > POOL.look_glow_strength * 0.6, "nor is a heap dim (%.2f)" % most)
+
+
+func test_it_lights_nothing_before_it_lands() -> void:
+	check_equal(POOL.look_glow_from, SpellLimits.POOL_LAND, "its card says when it lands")
+	_pour(Vector2(304.0, 112.0), FIRE.tint)
+	_run(int(SpellLimits.POOL_LAND * 60.0) - 2)
+	check_equal(glow.count, 0, "none while it is in the air")
+	_run(40)
+	check_equal(glow.count, 1, "and then it lights")
+
+
 func test_it_comes_and_goes_without_a_jump() -> void:
 	# A whole change takes EASE_SECONDS at least: this much a frame.
 	var most: float = POOL.look_glow_strength * FRAME / GroundGlowScript.EASE_SECONDS + 0.001

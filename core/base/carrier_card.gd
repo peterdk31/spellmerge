@@ -225,6 +225,8 @@ var _pose_packed: bool = false
 ## to the spells' light never lying on the floor as a disc (2026-12-26).
 @export var look_glow: StringName = &""
 @export_range(0.0, 1.0, 0.05) var look_glow_strength: float = 0.0
+## Seconds after it is placed from which it lights the floor (a pool's: thrown, it lands `SpellLimits.POOL_LAND` later).
+@export_range(0.0, 2.0, 0.05) var look_glow_from: float = 0.0
 ## The old names of renamed look fields this card was loaded with (`_set`), each still taken (a
 ## `shot_shader` is its `look_shader`), and named by `look_problems` so the card is fixed.
 var _renamed: PackedStringArray = PackedStringArray()

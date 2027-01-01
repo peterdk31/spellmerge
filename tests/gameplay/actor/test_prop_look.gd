@@ -725,7 +725,14 @@ func test_a_burning_layer_climbs_and_runs_on_without_a_jump() -> void:
 func test_fires_as_high_share_one_material() -> void:
 	check_equal(PropFireScript.material_of(0.7), PropFireScript.material_of(0.7), "so they join in one draw")
 	check(PropFireScript.material_of(0.7) != PropFireScript.material_of(0.4), "another height is another")
-	check_equal(PropFireScript.material_of(0.7).get_shader_parameter(&"shimmer"), PropLayer.waters_move, "slower at the effects' Low row")
+
+
+## The effects' row changed while a prop burns: its look stands still then, so nothing is dressed again, and its fire
+## hears it all the same, for its shader reads the global uniform `PropLayer.waters_move` sets (the game can't read one
+## back; `film_ground_fire.gd --low` shows it).
+func test_a_burning_prop_reads_the_effects_row_from_a_global() -> void:
+	check((PropFireScript.SHADER as Shader).code.contains("global uniform bool waters_move;"), "read by the fire")
+	check_equal((ProjectSettings.get_setting("shader_globals/waters_move", {}) as Dictionary).get("type"), "bool", "and named in project.godot")
 
 
 func test_the_problems_of_a_burning_layer() -> void:

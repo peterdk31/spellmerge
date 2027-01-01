@@ -9,9 +9,6 @@ extends Sprite2D
 ## drawn, and nothing while none does. View only; nothing is worked out or handed over while no cell changes.
 
 const SHADER: Shader = preload("res://gameplay/feel/ground_fire.gdshader")
-## What its flames are read from (tools/ground_fire_art.py).
-const HEARTHS: Texture2D = preload("res://gameplay/feel/ground_fire_hearths.png")
-const GRAIN: Texture2D = preload("res://gameplay/feel/ground_fire_grain.png")
 
 ## The seconds a cell takes from not burning to burning in full, and back.
 const RISE: float = 0.15

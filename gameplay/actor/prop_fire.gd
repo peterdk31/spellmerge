@@ -19,5 +19,4 @@ static func material_of(high: float) -> ShaderMaterial:
 		var fire: PackedColorArray = Palette.shades_of(&"fire")
 		made.set_shader_parameter(&"shades", PackedColorArray([fire[0], fire[1], fire[2]]))
 		_made[high] = made
-	_made[high].set_shader_parameter(&"shimmer", PropLayer.waters_move)
 	return _made[high]

@@ -20,9 +20,10 @@ const float FRONT = 0.35;
 const float LOW_FPS = 8.0;
 
 global uniform float cover_view_time;
+// Off at the effects' Low row (`PropLayer.waters_move`).
+global uniform bool waters_move;
 // How high it burns (0 to 1): over 0.6 it is hot all over, not only on its hearths.
 uniform float burns = 0.6;
-uniform bool shimmer = true;
 // Its shades: shadow, base and light.
 uniform vec4 shades[3];
 
@@ -48,7 +49,7 @@ float reached(vec2 uv) {
 }
 
 void fragment() {
-	float t = shimmer ? cover_view_time : floor(cover_view_time * LOW_FPS) / LOW_FPS;
+	float t = waters_move ? cover_view_time : floor(cover_view_time * LOW_FPS) / LOW_FPS;
 	// Its shapes are at the art's detail.
 	vec2 q = (floor(world * DETAIL) + 0.5) / DETAIL;
 	vec2 step_uv = DETAIL * TEXTURE_PIXEL_SIZE;

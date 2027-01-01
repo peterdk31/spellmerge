@@ -137,8 +137,7 @@ static func _combo(combo: Dictionary) -> Dictionary:
 
 ## Whether `card` does something only with an infusion on its carrier (false for none).
 static func _needs_infusion(card: ModifierBase) -> bool:
-	var rule: Dictionary = ModifierBase.RULES.get(card.behaviour, {}) if card != null else {}
-	return bool((rule.get("needs", {}) as Dictionary).get("infused", false))
+	return card != null and card.needs_infusion()
 
 
 ## Two elements of `table` that react with each other, what a card that needs an infusion has on its bolt, so one that

@@ -23,7 +23,7 @@ func _draw() -> void:
 	HudArt.flat_tile(self, Rect2(Vector2.ZERO, size))
 	var cell := Rect2(PAD * 2.0, floorf((size.y - CARD) * 0.5), CARD, CARD)
 	var card: SpellComponent = view.get("card") as SpellComponent
-	BuiltInTiles.draw_one(self, cell, IconDetail.fitting(card.icon, card.icon_small, CARD) if card != null and reel == null else null)
+	BuiltInTiles.draw_one(self, cell, BuiltInLook.icon_of(card, CARD) if reel == null else null)
 	if reel != null:
 		reel.draw(self, cell)
 	var font: Font = UiText.font()

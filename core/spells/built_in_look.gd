@@ -37,7 +37,27 @@ static func cards_of(staff: StaffBase, registry: RegistryScript) -> Array[SpellC
 static func icons_of(staff: StaffBase, registry: RegistryScript, side: float) -> Array[Texture2D]:
 	var out: Array[Texture2D] = []
 	for card: SpellComponent in cards_of(staff, registry):
-		out.append(IconDetail.fitting(card.icon, card.icon_small, side))
+		out.append(icon_of(card, side))
+	return out
+
+
+## `card`'s icon for a cell `side` layout pixels across (null for none).
+static func icon_of(card: SpellComponent, side: float) -> Texture2D:
+	return IconDetail.fitting(card.icon, card.icon_small, side) if card != null else null
+
+
+## `card`'s own name (empty for none).
+static func name_of(card: SpellComponent) -> String:
+	return card.display_name if card != null else ""
+
+
+## The icons of `cards` that are open to `meta`, in a mixed order that is always the same.
+static func open_icons(cards: Array[SpellComponent], meta: RunMeta, side: float) -> Array[Texture2D]:
+	var open: Array[SpellComponent] = cards.filter(func(card: SpellComponent) -> bool: return ContentPool.is_unlocked(card.id, card.blueprint, meta))
+	open.sort_custom(func(a: SpellComponent, b: SpellComponent) -> bool: return hash(String(a.id)) < hash(String(b.id)))
+	var out: Array[Texture2D] = []
+	for card: SpellComponent in open:
+		out.append(icon_of(card, side))
 	return out
 
 

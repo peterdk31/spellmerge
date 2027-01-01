@@ -37,7 +37,7 @@ static func _place_row(staff: KeptStaff, at: int, heartwood: int, smith: Staffsm
 	var card: SpellComponent = card_of(staff.numbers.built_in[at], registry)
 	var price: int = smith.another_price_of(staff, at)
 	return {
-		"key": StringName(PLACE_KEY % at), "at": at, "card": card, "title": card.display_name if card != null else EMPTY_TITLE,
+		"key": StringName(PLACE_KEY % at), "at": at, "card": card, "title": BuiltInLook.name_of(card) if card != null else EMPTY_TITLE,
 		"detail": "" if card != null else FILL_DETAIL, "price": price, "short": price > heartwood,
 		"word": ANOTHER_WORD if card != null else FILL_WORD, "about": BuiltInLook.about_of(card) if card != null else "",
 	}

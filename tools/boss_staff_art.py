@@ -269,9 +269,13 @@ def good_leg(player: str, side: float) -> list[Part]:
     parts.append(limb(at((7.0, -3.7), (7.4, 0.0), (7.0, 2.7)), [1.5, 1.6, 1.5], material=player))
     parts.append(ball(at((7.0, -4.2))[0], 1.4, 1.4, material=player))
     # The foot of brass: a collar at the ankle, the heel behind, the sole flat across the end, the toe long and rounded.
-    foot = at((15.0, -2.0), (17.6, -3.3), (20.6, -3.5), (21.2, -2.6), (21.0, 2.0), (21.3, 7.0), (20.9, 9.6), (19.2, 10.2), (17.7, 8.6), (17.0, 5.2), (15.4, 2.3))
-    parts.append(mass(foot, rim=1.8, wobble=0.0, material="Spark"))
-    parts.append(limb(at((15.0, -2.3), (15.0, 2.3)), [1.0, 1.0], smooth=False, material="Spark"))
+    foot = at((14.6, -1.9), (17.4, -2.9), (20.0, -3.6), (20.4, -1.0), (20.2, 3.0), (20.4, 8.0), (19.6, 11.6), (17.6, 12.5), (16.5, 11.0), (16.9, 7.5), (16.4, 4.4), (14.6, 2.1))
+    parts.append(mass(foot, rim=1.7, wobble=0.0, material="Spark"))
+    # Its heel, a dark sole's step under it, and the two collars of the ankle.
+    parts.append(mass(at((20.2, -3.7), (22.4, -3.5), (22.3, 0.2), (20.2, 0.6)), rim=0.8, smooth=False, wobble=0.0, material="Wood"))
+    parts.append(limb(at((20.9, 4.2), (20.9, 8.2), (20.0, 11.4)), [0.75, 0.8, 0.6], material="Wood"))
+    for x, wide in ((12.9, 1.7), (14.9, 2.3)):
+        parts.append(limb(at((x, -wide), (x, wide)), [0.85, 0.85], smooth=False, material="Spark"))
     return parts
 
 

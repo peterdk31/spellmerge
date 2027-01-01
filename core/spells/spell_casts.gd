@@ -273,7 +273,7 @@ func moves_body(group: CompiledGroup) -> bool:
 	for spell: CompiledSpell in group.spells:
 		if _job_launches._carrier_of(spell).moves_caster() or spell.behaviour(ModifierBase.Behaviour.PULL) > 0.0:
 			return true
-		for trigger: CompiledSpell.Trigger in spell.triggers:
+		for trigger: CompiledSpell.Trigger in spell.all_triggers():
 			if moves_body(trigger.payload):
 				return true
 	return false

@@ -1329,7 +1329,7 @@ func _spell_text(spell: CompiledSpell) -> String:
 	var modifiers: PackedStringArray = _modifier_names(spell)
 	if not modifiers.is_empty():
 		text += " (%s)" % ", ".join(modifiers)
-	for trigger in spell.triggers:
+	for trigger in spell.all_triggers():
 		var when: String = WHEN[trigger.event] if trigger.event < WHEN.size() else "then"
 		if trigger.event == TriggerBase.Event.TIMER:
 			when = when % _number(trigger.interval)

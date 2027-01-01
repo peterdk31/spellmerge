@@ -181,6 +181,54 @@ func test_its_infusions_and_triggers_go_along() -> void:
 	check_equal(made.casts[0].group.spells[0].edge.triggers.size(), 0, "an On Cast fires once, from the strike")
 
 
+func test_what_only_the_edge_fires_is_read_and_counted_as_any_payload() -> void:
+	var cards: Array[StringName] = [&"on_wall", &"javelin", &"bolt"]
+	var alone: CompiledSpell = _compile(cards, false, false).casts[0].group.spells[0]
+	check(alone.triggers.is_empty(), "a javelin alone fires nothing at a wall")
+	var staff: CompiledStaff = _compile(cards, false)
+	var spell: CompiledSpell = staff.casts[0].group.spells[0]
+	check(spell.triggers.is_empty() and spell.edge.triggers.size() == 1, "its edge does")
+	check_equal(spell.all_triggers().size(), 1, "and the spell tells so")
+	check_equal(ChainPrice.count(staff.casts[0].group), 1, "the bolt is one of the chain's spells")
+	check_equal(CopyRules.shots_of(staff.casts[0].group), 3, "the thrust, its edge and the bolt")
+	var rows: Array[Dictionary] = []
+	_arena.spells._job_views._tree_group(staff.casts[0].group, 0, -1, &"", rows)
+	check_equal(rows.size(), 2, "the builder's tree has the bolt's row")
+	check_equal(ChainPrice.count(_compile([&"on_hit", &"javelin", &"bolt"], false).casts[0].group), 2, "one both fire counts for both")
+
+
+func test_a_totem_that_ends_takes_no_strike_of_its_spell_along() -> void:
+	_arena.add_imp(Vector2(30.0, 0.0))
+	_install([&"claws"])
+	_arena.cast(0, 0)
+	var edges: StrikeEdges = _arena.spells._edges
+	for _tick in 60:
+		if edges.waiting() > 0:
+			break
+		_arena.run(0.02)
+	var tag: int = edges._ed_tag[edges._ed_on.find(StrikeEdges.WAITING)]
+	_arena.spells.shot_started(tag)
+	_arena.spells._kit.entity_ended(tag)
+	check_equal(edges.waiting(), 1, "the strike still has its edge to send")
+
+
+func test_a_mirrors_edge_curls_the_other_way() -> void:
+	_install([&"mirror", &"curl", &"javelin"])
+	_arena.cast(0, 0)
+	for _tick in 60:
+		if _arena.projectiles.get_count() >= 2:
+			break
+		_arena.run(0.02)
+	_arena.run(0.15)
+	var ways: Array[Vector2] = []
+	for slot in _arena.projectiles.get_cap():
+		if _arena.projectiles.is_alive(slot):
+			ways.append(_arena.projectiles.get_velocity_of(slot))
+	check_equal(ways.size(), 2, "one ahead and one behind")
+	if ways.size() == 2:
+		check(ways[0].x * ways[1].x < 0.0 and ways[0].y * ways[1].y > 0.0, "as in a mirror: %s" % [ways])
+
+
 func test_a_wall_near_keeps_it_on_this_side() -> void:
 	_arena.add_wall(Rect2(40.0, -100.0, 32.0, 200.0))
 	var behind: Node2D = _arena.add_imp(Vector2(110.0, 0.0))

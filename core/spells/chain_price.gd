@@ -53,10 +53,20 @@ static func count(group: CompiledGroup) -> int:
 		return 0
 	var many: int = 0
 	for spell: CompiledSpell in group.spells:
-		for trigger: CompiledSpell.Trigger in spell.triggers:
-			if trigger.relic == &"":
-				many = mini(many + _times(spell, trigger) * _let_go(trigger.payload), MOST)
+		many = mini(many + _fired(spell), MOST)
+		if spell.edge != null:
+			# A strike's flying edge fires for itself.
+			many = mini(many + _fired(spell.edge), MOST)
 	return mini(many * maxi(group.repeats, 1), MOST)
+
+
+## How many spells the triggers of one cast of `spell` let go.
+static func _fired(spell: CompiledSpell) -> int:
+	var many: int = 0
+	for trigger: CompiledSpell.Trigger in spell.triggers:
+		if trigger.relic == &"":
+			many = mini(many + _times(spell, trigger) * _let_go(trigger.payload), MOST)
+	return many
 
 
 ## `group`'s own spells and all that their triggers let go.

@@ -12,6 +12,9 @@ extends RefCounted
 ##   (`CarrierPulse.launch_ring`).
 ## - **Whom it spares:** everybody its own strike hit (`struck`), until a wall or a Return turns it back.
 ##
+## Strikes are told apart by their tag alone, all the weapons tell: of two launches of one spell at once (a payload set off
+## twice, a Mirror's two) the older one's blow is taken to fall first, and both spare whom either hit.
+##
 ## Its rows: a launch that waits (WAITING), one that has sent its edges and whose strikes are not all over (SENT), and each
 ## edge in the air with somebody to spare (FLYING). No weapon knows of them: the runtime hands over the launch, the struck
 ## bodies, the landing and the end.
@@ -34,7 +37,7 @@ var _ed_on: PackedByteArray = PackedByteArray()
 var _ed_born: PackedInt64Array = PackedInt64Array()
 var _ed_next_born: int = 0
 ## A launch: its strike's spell and tag, whose it is, who casts it, where from and along, how far that is turned off the
-## aim it goes with (INF: it does not), what it spares at its start, whether it is an echo's; its strikes not over yet
+## aim it goes with (INF: it does not), what it spares at its start, whether it is an echo's and a mirror's; its strikes not over yet
 ## and not landed yet, both -1 while it is being launched (how many there are is not known).
 var _ed_spell: Array[CompiledSpell] = []
 var _ed_source: Array[Node] = []
@@ -46,6 +49,7 @@ var _ed_origin: PackedVector2Array = PackedVector2Array()
 var _ed_dir: PackedVector2Array = PackedVector2Array()
 var _ed_turn: PackedFloat32Array = PackedFloat32Array()
 var _ed_echo: PackedByteArray = PackedByteArray()
+var _ed_mirrored: PackedByteArray = PackedByteArray()
 var _ed_made: PackedInt32Array = PackedInt32Array()
 var _ed_over: PackedInt32Array = PackedInt32Array()
 var _ed_landed: PackedInt32Array = PackedInt32Array()
@@ -84,6 +88,7 @@ func wait(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading: 
 		if not echoed and aim.is_finite() and not aim.is_zero_approx():
 			_ed_turn[at] = DMath.angle_to(aim, _ed_dir[at])
 	_ed_echo[at] = 1 if echoed else 0
+	_ed_mirrored[at] = 1 if kit.is_mirrored() else 0
 	_ed_made[at] = -1
 	return at
 
@@ -154,6 +159,7 @@ func _send(at: int, point: Vector2) -> void:
 	var born: int = _ed_born[at]
 	kit.cast_as(_ed_caster[at], _ed_caster_seq[at])
 	var was: CompiledSpell = kit.echo_of(edge if _ed_echo[at] != 0 else null)
+	var mirrored: bool = kit.mirror(_ed_mirrored[at] != 0)
 	var rings: CarrierPulse = kit.carrier_of(edge) as CarrierPulse
 	if rings != null:
 		# One a strike, as a Nova's rings on one another.
@@ -165,6 +171,7 @@ func _send(at: int, point: Vector2) -> void:
 			var way: Vector2 = DMath.from_angle(DMath.angle(dir) + kit.fan_angle(n, count, edge))
 			var from: Vector2 = kit.shot_origin(n, count, edge, base, dir)
 			_throw(born, edge, tag, actor, _ahead(edge, from, way * ahead), dir, way, n, count, source, spared)
+	kit.mirror(mirrored)
 	kit.echo_of(was)
 	kit.cast_done()
 
@@ -303,6 +310,7 @@ func _grow(size: int) -> void:
 	_ed_dir.resize(size)
 	_ed_turn.resize(size)
 	_ed_echo.resize(size)
+	_ed_mirrored.resize(size)
 	_ed_made.resize(size)
 	_ed_over.resize(size)
 	_ed_landed.resize(size)

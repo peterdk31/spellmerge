@@ -96,6 +96,12 @@ static func shots_of(group: CompiledGroup) -> int:
 		many += own
 		for trigger: CompiledSpell.Trigger in spell.triggers:
 			many += own * shots_of(trigger.payload)
+		if spell.edge != null:
+			# A strike's flying edges are shots too, and let go what they fire.
+			var edges: int = maxi(spell.edge.shots, 1) * spell.copies()
+			many += edges
+			for trigger: CompiledSpell.Trigger in spell.edge.triggers:
+				many += edges * shots_of(trigger.payload)
 	return many * maxi(group.repeats, 1)
 
 

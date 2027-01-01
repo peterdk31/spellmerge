@@ -188,6 +188,13 @@ func is_mirrored() -> bool:
 	return _rt._mirrored
 
 
+## From here on what is launched is a mirror's copy, or not. Returns what it was, to put back.
+func mirror(on: bool) -> bool:
+	var was: bool = _rt._mirrored
+	_rt._mirrored = on
+	return was
+
+
 ## See `SpellRuntime.curl_rate`.
 func curl_rate(spell: CompiledSpell) -> float:
 	return _rt.curl_rate(spell)
@@ -201,6 +208,12 @@ func shot_started(tag: int) -> void:
 
 func shot_ended(tag: int) -> void:
 	_rt._edges.ended(tag)
+	_rt.shot_ended(tag)
+
+
+## As `shot_ended`, for a body a spell put in the world (a totem): what it strikes with has the same tag, and is not over
+## with it.
+func entity_ended(tag: int) -> void:
 	_rt.shot_ended(tag)
 
 

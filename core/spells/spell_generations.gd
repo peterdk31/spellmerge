@@ -285,10 +285,12 @@ func _generation_with(actor: int, staff: int, compiled: CompiledStaff) -> int:
 ## True when the two spells are the same carrier with the same modifiers and triggers: only their
 ## infusions (and what comes of them) may differ. By value, so it is the same after a snapshot.
 static func _is_same_but_infused(a: CompiledSpell, b: CompiledSpell) -> bool:
-	if a.carrier_card_id != b.carrier_card_id or a.modifier_ids != b.modifier_ids or a.triggers.size() != b.triggers.size():
+	var fires_a: Array[CompiledSpell.Trigger] = a.all_triggers()
+	var fires_b: Array[CompiledSpell.Trigger] = b.all_triggers()
+	if a.carrier_card_id != b.carrier_card_id or a.modifier_ids != b.modifier_ids or (a.edge == null) != (b.edge == null) or fires_a.size() != fires_b.size():
 		return false
-	for t in a.triggers.size():
-		if a.triggers[t].id != b.triggers[t].id:
+	for t in fires_a.size():
+		if fires_a[t].id != fires_b[t].id:
 			return false
 	return true
 
@@ -369,9 +371,9 @@ func _group_has(group: CompiledGroup, node: int) -> bool:
 	if group == null:
 		return false
 	for spell in group.spells:
-		if spell.node == node:
+		if spell.node == node or (spell.edge != null and spell.edge.node == node):
 			return true
-		for trigger in spell.triggers:
+		for trigger in spell.all_triggers():
 			if _group_has(trigger.payload, node):
 				return true
 	return false

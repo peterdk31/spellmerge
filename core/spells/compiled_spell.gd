@@ -182,6 +182,22 @@ var move_end: float = 1.0
 var move_ease: float = 1.0
 
 
+## `triggers` and those only its flying edge fires (`edge`), in slot order, each once: every payload a cast of it may let
+## go. The list itself for a spell with no edge; read-only.
+func all_triggers() -> Array[Trigger]:
+	if edge == null:
+		return triggers
+	var all: Array[Trigger] = triggers.duplicate()
+	for trigger: Trigger in edge.triggers:
+		if triggers.has(trigger):
+			continue
+		var at: int = 0
+		while at < all.size() and all[at].slot <= trigger.slot:
+			at += 1
+		all.insert(at, trigger)
+	return all
+
+
 ## True when the spell's shots change speed over their life (every spell's, unless its cards
 ## cancel the default curve out).
 func has_speed_curve() -> bool:

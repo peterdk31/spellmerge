@@ -324,7 +324,7 @@ func _tree_group(group: CompiledGroup, depth: int, trigger: int, trigger_id: Str
 		# A trigger row's carrier keeps its own payloads one level further in; a grafted trigger's is
 		# its tile on this row.
 		var inner: int = depth + 1
-		for fires in spell.triggers:
+		for fires in spell.all_triggers():
 			if fires.payload != null and not fires.payload.is_empty() and fires.relic == &"":
 				_tree_group(fires.payload, inner, fires.slot, fires.id, rows, fires.copied)
 

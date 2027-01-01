@@ -115,6 +115,8 @@ var _hit_stop_requests: Array[Array] = []
 var _heard: Dictionary = {}
 ## The current scene before the test (the main menu's stand-in may take its place).
 var _scene_before: Node
+## Whether `_setup` makes the menu as on the web, with its "Picture enlarged by" row.
+var _enlarging_shown: bool = false
 
 
 func before_each() -> void:
@@ -135,10 +137,6 @@ func after_each() -> void:
 
 ## The HUD for `count` seats on virtual devices, in a room; it reads and writes the test's own save
 ## (empty unless a test wrote it).
-## Whether `_setup` makes the menu as on the web, with its "Picture enlarged by" row.
-var _enlarging_shown: bool = false
-
-
 func _setup(count: int, sim_thread_shown: bool = true, sim_thread_later: String = PauseMenuScript.NEXT_START) -> void:
 	_teardown()
 	_bus = EventsScript.new()

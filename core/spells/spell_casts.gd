@@ -175,7 +175,113 @@ func _pours(compiled: CompiledStaff, cast: CompiledCast) -> bool:
 ## the cycle moved on, `cast_left` sent first. False when no shot could start (every one inside a
 ## wall): then nothing changed but that it was told.
 func _leave(index: int, compiled: CompiledStaff, cast: CompiledCast, origin: Vector2, aim: Vector2) -> bool:
-	var _clock: float = rt._clock
+	var actor: int = floori(float(index) / SpellLimits.STAFFS)
+	var staff: int = index % SpellLimits.STAFFS
+	_tell_leaving(index, compiled, cast, origin, aim)
+	# The live carriers listed before this cast's own join: only they hear it (L3).
+	var heard: int = rt._lc_count
+	# Its staff may cast again `delay` on: a staff animation its carriers start plays faster to be
+	# over by then (`StaffPoses.leave_rates`).
+	var outer_gap: Vector3 = rt._poses.leaving(actor, cast.delay, cast.wind_up)
+	var launched: int = _job_launches._launch_group(cast.group, actor, staff, _current[index], origin, aim, null, true)
+	rt._poses.leaving(int(outer_gap.x), outer_gap.y, outer_gap.z)
+	if launched == 0:
+		return false
+	_pour_until[index] = rt._clock + cast.delay + Runtime.POUR_GRACE if _pours(compiled, cast) else -1.0
+	_has_left(index, compiled, cast, heard)
+	return true
+
+
+## Fires the next cast of this actor's staff from a spot its body has left (the sigil Left Behind,
+## `SigilBase.LEAVES`): cast by that point, as a payload whose shot is gone is, so it stays there
+## whatever its body does next, its wind-up too (a swing's or a slam's is its stand-in's,
+## `StaffPoses.stand_in_wind`). From `hand` when every carrier plays its own staff animation (a
+## stand-in holds it there), else from `tip`, the staff's own, along `direction`. What it pays, which
+## cast fires and what the staff waits after are `cast_staff`'s, and it fires with its body in the air.
+## None of its carriers is kept on: a sustained one lives its own life once, and it spares the actor's own
+## body as a cast of its own does (`PendingLaunch.from_spot`). A payload it fires later is as any payload.
+##
+## Refused (`REFUSED`), nothing paid and the staff left on that cast: a staff that is busy or holds something, no
+## cast its mana pays, and one that would move the body (`moves_body`: a point moves nothing, so a move
+## it casts is the body's).
+func cast_from_spot(actor: int, staff: int, hand: Vector2, tip: Vector2, direction: Vector2, mana: float) -> float:
+	if rt.projectiles == null or not _in_range(actor, staff) or not hand.is_finite() or not tip.is_finite():
+		return Runtime.REFUSED
+	if not direction.is_finite() or direction.is_zero_approx():
+		return Runtime.REFUSED
+	var index: int = actor * SpellLimits.STAFFS + staff
+	var compiled: CompiledStaff = _installed[index]
+	if compiled == null or compiled.is_empty() or _cooldown[index] > 0.0 or _wind_due[index] != INF or not _hold_tags[index].is_empty():
+		return Runtime.REFUSED
+	var firing: int = _firing_cast(index, mana)
+	if firing < 0:
+		return Runtime.REFUSED
+	var cast: CompiledCast = compiled.casts[firing]
+	if cast.group.is_empty():
+		# As `cast_staff`: a cast with nothing in it moves the staff on.
+		_cursor[index] = firing
+		_after_cast(index, compiled, cast)
+		return Runtime.REFUSED
+	if moves_body(cast.group):
+		return Runtime.REFUSED
+	_cursor[index] = firing
+	var aim: Vector2 = direction.normalized()
+	var stood: float = _job_fires._stood_wind(cast.group)
+	var posed: bool = _poses_itself(cast.group)
+	var origin: Vector2 = hand if posed else tip
+	rt._from_spot = true
+	_tell_leaving(index, compiled, cast, origin, aim)
+	rt._from_spot = false
+	var heard: int = rt._lc_count
+	var wait: float = maxf(cast.wind_up - stood, 0.0)
+	_job_launches._cast_as(Runtime.CASTER_POINT, 0)
+	var launch: Runtime.PendingLaunch = _job_fires._delay(wait, cast.group, null, actor, staff, _current[index], origin, aim, null, false)
+	launch.wound = true
+	launch.from_spot = true
+	_job_launches._cast_done()
+	_has_left(index, compiled, cast, heard)
+	# Its staff is as busy as the same cast from the hand: its wind-up, then its delay.
+	_cooldown[index] += cast.wind_up
+	if rt.events != null and not posed:
+		rt.events.staff_left_behind.emit(actor, staff, hand, aim, wait + _stays(cast.group))
+	return cast.mana
+
+
+## True when every carrier of `group` plays its own staff animation (`Carrier.poses_itself`).
+func _poses_itself(group: CompiledGroup) -> bool:
+	for spell: CompiledSpell in group.spells:
+		if not _job_launches._carrier_of(spell).poses_itself():
+			return false
+	return true
+
+
+## The longest (seconds) a carrier of `group` stays on what casts it (a beam, a spray); 0 for none.
+func _stays(group: CompiledGroup) -> float:
+	var most: float = 0.0
+	for spell: CompiledSpell in group.spells:
+		if spell.has_trait(CarrierTraits.ATTACHED):
+			most = maxf(most, spell.lifetime)
+	return most
+
+
+## True when `group` or a payload below it has a card that moves the body that casts it
+## (`Carrier.moves_caster`: a dash, a teleport, a leap, a burrow, a swap) or pulls it. Cast by a point
+## it would move the actor's own body (`CasterMoves.moved_by`).
+func moves_body(group: CompiledGroup) -> bool:
+	if group == null:
+		return false
+	for spell: CompiledSpell in group.spells:
+		if _job_launches._carrier_of(spell).moves_caster() or spell.behaviour(ModifierBase.Behaviour.PULL) > 0.0:
+			return true
+		for trigger: CompiledSpell.Trigger in spell.triggers:
+			if moves_body(trigger.payload):
+				return true
+	return false
+
+
+## The cast `cast` of staff `index` is leaving from `origin` along `aim`: `cast_left` is sent, then its
+## spread, its nova's turn and its orbit's way are set.
+func _tell_leaving(index: int, compiled: CompiledStaff, cast: CompiledCast, origin: Vector2, aim: Vector2) -> void:
 	var actor: int = floori(float(index) / SpellLimits.STAFFS)
 	var staff: int = index % SpellLimits.STAFFS
 	if rt.events != null:
@@ -197,27 +303,22 @@ func _leave(index: int, compiled: CompiledStaff, cast: CompiledCast, origin: Vec
 	_job_launches._scatter_from(hash(Vector3i(actor, staff, _cast_count[index])))
 	_cast_turn[index] = SpellLaunches.nova_share(_cast_count[index], compiled.staff.ring_turn if compiled.staff != null else SpellLimits.RING_STEP)
 	_cast_back[index] = 1 if Orbit.turns_back(compiled.staff, _cast_count[index]) else 0
-	# The live carriers listed before this cast's own join: only they hear it (L3).
-	var heard: int = rt._lc_count
-	# Its staff may cast again `delay` on: a staff animation its carriers start plays faster to be
-	# over by then (`StaffPoses.leave_rates`).
-	var outer_gap: Vector3 = rt._poses.leaving(actor, cast.delay, cast.wind_up)
-	var launched: int = _job_launches._launch_group(cast.group, actor, staff, _current[index], origin, aim, null, true)
-	rt._poses.leaving(int(outer_gap.x), outer_gap.y, outer_gap.z)
-	if launched == 0:
-		return false
+
+
+## The cast `cast` of staff `index` has left: the live carriers listed before it (`heard` of them) hear
+## it, the staff moves on, and its caster's last cast is this one.
+func _has_left(index: int, compiled: CompiledStaff, cast: CompiledCast, heard: int) -> void:
+	var actor: int = floori(float(index) / SpellLimits.STAFFS)
 	# `on any cast` (L3): a cast that left (one whose every shot started in a wall is no cast) sets
 	# off every live carrier of this caster with it, listed before it, so none hears the cast that made it.
 	_any_cast(actor, heard)
 	_cast_count[index] += 1
-	_pour_until[index] = _clock + cast.delay + Runtime.POUR_GRACE if _pours(compiled, cast) else -1.0
 	_after_cast(index, compiled, cast)
 	var first: CompiledSpell = cast.group.spells[0]
 	_last_carrier_card[index] = first.carrier_card_id
 	if not compiled.copied:
 		_last_cast[actor] = cast
 		rt._casts_told += 1
-	return true
 
 
 ## The staff's pose winds for a cast that winds up, from its press: the first carrier's keys, over

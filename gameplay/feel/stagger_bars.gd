@@ -95,6 +95,9 @@ func _ready() -> void:
 func step(delta: float) -> void:
 	var view: CombatView = combat.get(&"view") as CombatView if combat != null else null
 	var found: int = view.staggered(_found, true) if view != null else 0
+	if found == 0 and count == 0:
+		# Nothing shown: `_drop` of the last one had it drawn away.
+		return
 	var fade: float = minf(delta * FADE_RATE, 1.0)
 	var follow: float = minf(delta * FILL_RATE, 1.0)
 	for i in found:

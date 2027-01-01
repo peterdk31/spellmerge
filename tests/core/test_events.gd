@@ -213,6 +213,7 @@ const EVENTS: Dictionary = {
 	&"bar_shown": [["actor", TYPE_INT], ["bar_name", TYPE_STRING], ["marks", TYPE_PACKED_FLOAT32_ARRAY]],
 	&"boss_drawn": [["actor", TYPE_INT], ["box", TYPE_RECT2]],
 	&"cast_left": [["caster", TYPE_INT], ["staff", TYPE_INT]],
+	&"staff_left_behind": [["caster", TYPE_INT], ["staff", TYPE_INT], ["at", TYPE_VECTOR2], ["aim", TYPE_VECTOR2], ["seconds", TYPE_FLOAT]],
 	&"cast_interrupted": [["caster", TYPE_INT], ["staff", TYPE_INT], ["tag", TYPE_INT]],
 	&"mana_reserved": [["player", TYPE_INT], ["staff", TYPE_INT], ["amount", TYPE_FLOAT]],
 	&"shot_blocked": [["caster", TYPE_INT], ["position", TYPE_VECTOR2], ["tag", TYPE_INT], ["shot", TYPE_INT]],

@@ -61,6 +61,10 @@ const RETURN_MARGIN: float = 512.0
 ## the piece (RETURN_MARGIN), so one on that edge does not come and go either.
 const SHOWN_MARGIN: float = 384.0
 const RELEASE_MARGIN: float = 768.0
+## The pieces are asked in this many frames' turns while the picture moves less than PICTURE_STEP px from where all
+## were asked: far less than the margins, so each is asked long before it could show.
+const PIECE_TURNS: int = 8
+const PICTURE_STEP: float = 64.0
 ## A piece's bake: kept (laid or shown), let go, or coming back (its job handed to `later`).
 const PIECE_KEPT: int = 0
 const PIECE_LET_GO: int = 1
@@ -94,6 +98,9 @@ var _piece_rooms: Array[RoomBase] = []
 var _piece_boxes: Array[Rect2] = []
 var _piece_floors: Array[Rect2] = []
 var _piece_state: PackedByteArray = PackedByteArray()
+## The picture every piece was last asked for, and whose turn it is (`PIECE_TURNS`).
+var _asked_for: Rect2 = Rect2()
+var _turn: int = 0
 ## This world's mirrored pieces by drawing (`_key`): each piece's box in the world by its number, so a
 ## drawing is ranked by its nearest piece (`_rank_of`).
 var _pieces_of: Dictionary = {}
@@ -376,12 +383,19 @@ func _bake_drawn(room: RoomBase, root: Node, floor_only: bool = false) -> FloorT
 ## So a bake is made again exactly as it was first made, from the same drawing (the same pixels; its
 ## key's), and a view never sees the floor without it (`FloorBake.see`). No picture (none yet, or a
 ## test's): all kept.
-## Nothing is made a frame.
+## Nothing is made a frame. Every piece is asked as the picture has moved PICTURE_STEP (a jump among it), a share of
+## them a frame between (`PIECE_TURNS`: one just baked far off, one freed).
 func keep_near(picture: Rect2) -> void:
 	if not picture.has_area():
 		return
 	bake.see(picture)
+	_turn = (_turn + 1) % PIECE_TURNS
+	var all: bool = not _asked_for.has_area() or not _asked_for.grow(PICTURE_STEP).encloses(picture) or not picture.grow(PICTURE_STEP).encloses(_asked_for)
+	if all:
+		_asked_for = picture
 	for at in range(_pieces.size() - 1, -1, -1):
+		if not all and at % PIECE_TURNS != _turn:
+			continue
 		var root: Node = _pieces[at]
 		if not is_instance_valid(root):
 			_forget_piece(at)

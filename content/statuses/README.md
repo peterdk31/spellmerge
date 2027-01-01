@@ -17,7 +17,7 @@ Each status (`Combat.STATUSES`) is a thing on or round the body that has it (the
 
 | Status | What it does | Look | Runs out |
 |---|---|---|---|
-| `burn` | damage over time | fire along the body's outline, tongues rooted on it that lean away from where it goes, embers (its smoke: content/plumes, `burn_smoke`) | the flames sink |
+| `burn` | damage over time | one sheet of flame fed by all of the body: it streams up it, joins over its crown, tears off above and trails behind it as it moves; pale and hot near the body, red at its tips (the owner's pick of 2026-12-31; its grain and colours: `gameplay/feel/flame.gdshaderinc`, for anything that burns; its smoke: content/plumes, `burn_smoke`) | the flames sink |
 | `chill` | slows; three stacks freeze | ledges of snow with icicles, from the foot to the crown, more with each stack; cold breath; hoarfrost on the floor | the ledges shrink |
 | `freeze` | holds still | a rough block of ice frozen to the floor, with lumps at its foot, clouds and air in it and snow on it; the body seen through it | cracks spread; it bursts into shards |
 | `soak` | puts fire out, conducts, boosts heals | small drops that run down the body and fall, a wet shine, a puddle of the floor's own water with a ring in it | the puddle shrinks |

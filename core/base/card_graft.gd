@@ -1,7 +1,8 @@
 class_name CardGraft
 extends Resource
 ## A card a relic adds to every cast that matches (docs/milestones/run-loop.md, "Relics": RL7a), or that a staff
-## has built in (`StaffBase.built_in`, docs/milestones/kept-staffs.md, "Unique staffs"), as if
+## has built in (`StaffBase.built_in`, docs/milestones/kept-staffs.md, "Unique staffs"), or that a sigil on it adds
+## (`SigilBase.grafts`), as if
 ## it stood in the staff, free of mana: on which carriers (`on_traits`, `on_carriers`, `where`), which
 ## card (`card`: a modifier or an infusion rides on that carrier; a trigger rides on it with a payload after it,
 ## `payload` and a copy of the carrier, `copy_shots`). The compiler reads a graft by the ordinary rules

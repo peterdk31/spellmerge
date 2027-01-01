@@ -20,4 +20,3 @@ face_style = 3
 resting_mood = 2
 rarity = 4
 unique = true
-empty_slot_damage = 0.25

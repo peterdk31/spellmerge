@@ -229,8 +229,8 @@ func card_works(card_id: StringName, carrier: StringName) -> bool:
 ## the staff's own; an elite's first staff has one more, connected biomes CB11). `levels`: the cards'
 ## levels by slot (run loop RL6a, `CardLevels`; empty: all at the first).
 ## `relics`: its holder's (run loop RL7a: their grafts and card changes).
-func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = [], foe: bool = false) -> CompiledStaff:
-	return StaffCompiler.new(_component).compile(cards, staff, spell_scale, slots, levels, relics, foe)
+func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = [], foe: bool = false, shaping: StaffShaping = null) -> CompiledStaff:
+	return StaffCompiler.new(_component).compile(cards, staff, spell_scale, slots, levels, relics, foe, shaping)
 
 
 ## What the builder shows of a staff, as plain values so that nothing outside `core/spells`
@@ -241,18 +241,21 @@ func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: floa
 ## staff (cards that did nothing in any cast that read them); `copies` (a copy card's slot -> the ids of the cards it stands for, the one it became last) and `copies_topped` (those of them whose level adds nothing: what they copy is at the top level already); `name`, the staff's name shown (`StaffBase.display_name`, "" for none; items I3: the builder names a staff in the bag by it); and `staff`, the StaffBase given, only to hand back to `staff_view` for a preview of other cards
 ## (the radial builder shows what a card would change before it is put in).
 ## With `relics` (run loop RL7a) it is compiled with them: a row's `grafts`, `relic_icons` and `relics`
-## (`SpellRuntime.staff_view`).
-func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = [], slots: int = -1) -> Dictionary:
-	var shaping: Array[RelicBase] = []
+## (`SpellRuntime.staff_view`). `shaping` (what its sigils make of its spells) is compiled with and handed back as they are.
+func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = [], slots: int = -1, shaping: StaffShaping = null) -> Dictionary:
+	var shapers: Array[RelicBase] = []
 	var held: Array[RelicBase] = []
 	var relic_icons: Dictionary = {}
 	for relic: RelicBase in relics:
 		if relic != null:
 			held.append(relic)
 		if relic != null and relic.shapes_spells():
-			shaping.append(relic)
+			shapers.append(relic)
 			relic_icons[relic.id] = relic.icon_small if relic.icon_small != null else relic.icon
-	var compiled: CompiledStaff = rt.compile_staff(cards, staff, 1.0, slots, levels, shaping)
+	if shaping != null:
+		for sigil: SigilBase in shaping.sigils:
+			relic_icons[sigil.id] = sigil.icon_small if sigil.icon_small != null else sigil.icon
+	var compiled: CompiledStaff = rt.compile_staff(cards, staff, 1.0, slots, levels, shapers, false, shaping)
 	var casts: Array[Dictionary] = []
 	for cast in compiled.casts:
 		casts.append({
@@ -268,7 +271,7 @@ func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32A
 	var effects: RelicEffects = RelicEffects.of(held)
 	var row: Array[StringName] = []
 	row.assign(compiled.cards)
-	return {"empty": compiled.is_empty(), "cards": row, "levels": compiled.levels.duplicate(), "casts": casts, "wasted": compiled.wasted.duplicate(), "copies": compiled.copies.duplicate(), "copies_topped": compiled.copies_topped.duplicate(), "name": staff.display_name if staff != null else "", "staff": staff, "relics": held, "relic_icons": relic_icons, "wards": effects.wards, "passes": effects.passes}
+	return {"empty": compiled.is_empty(), "cards": row, "levels": compiled.levels.duplicate(), "casts": casts, "wasted": compiled.wasted.duplicate(), "copies": compiled.copies.duplicate(), "copies_topped": compiled.copies_topped.duplicate(), "name": staff.display_name if staff != null else "", "staff": staff, "relics": held, "relic_icons": relic_icons, "shaping": shaping, "wards": effects.wards, "passes": effects.passes}
 
 
 ## The rows of one cast as the builder's tree draws them (docs/milestones/M2-builder-tree.md,

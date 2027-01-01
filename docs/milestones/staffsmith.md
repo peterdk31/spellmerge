@@ -97,5 +97,5 @@ Since everything comes back, draws that simply went on after an undo would be fr
 | Step | What | State |
 |---|---|---|
 | SM1 | The logic and the save | made |
-| SM2 | His menu: the staffs, the places, the draw shown as icons running past and settling (any button skips it) | – |
+| SM2 | His menu: the staffs, the places, the draw shown as icons running past and settling | made |
 | SM3 | The man himself: his look, his hammering, his lines and sounds; the staff shows its new card | – |

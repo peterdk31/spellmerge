@@ -709,6 +709,21 @@ func forget_hits(slot: int) -> bool:
 	return true
 
 
+## The shot in `slot` counts as having hit `node` and not left it yet: it does not hit it while it touches it. Once they are
+## apart a step it has left it, so what spares somebody for longer asks each step. Nothing for an empty slot or a node that
+## is no target. Not to be called while the manager steps.
+func spare(slot: int, node: Node) -> void:
+	var t: int = pm._target_row(node)
+	if slot < 0 or slot >= pm._cap or _alive[slot] == 0 or t < 0:
+		return
+	var at: int = _mem_head[slot]
+	while at >= 0:
+		if _mem_id[at] == _target_key[t]:
+			return
+		at = _mem_next[at]
+	_remember(slot, t)
+
+
 ## The shot in `slot` hit target `t` this step: remember it until it leaves it.
 func _remember(slot: int, t: int) -> void:
 	if pm._mem_free < 0:

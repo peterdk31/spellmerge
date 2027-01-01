@@ -62,6 +62,11 @@ static func generation_of(tag: int) -> int:
 	return (tag >> GENERATION_SHIFT) & 7
 
 
+## The tag of the spell `node` of the same cast: its caster, staff and generation the same.
+static func with_node(tag: int, node: int) -> int:
+	return generation_key(tag) | ((node & NODE_MASK) << NODE_SHIFT)
+
+
 ## The tag with its node cleared: one key for every spell of one generation of one staff.
 static func generation_key(tag: int) -> int:
 	return tag & ~(NODE_MASK << NODE_SHIFT)

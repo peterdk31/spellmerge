@@ -5077,6 +5077,16 @@ func forget_hits(slot: int) -> bool:
 	return _job_hits.forget_hits(slot)
 
 
+## See `ProjectileHits.spare`.
+func spare(slot: int, node: Node) -> void:
+	_job_hits.spare(slot, node)
+
+
+## True once the shot in `slot` has turned for home (`set_return`).
+func is_returning(slot: int) -> bool:
+	return is_alive(slot) and _flags[slot] & F_TURNED != 0
+
+
 ## Tell listeners the shot in `slot` ended on a wall where it stands, flying along `velocity`.
 func _emit_wall_impact(slot: int, velocity: Vector2) -> void:
 	if events != null and not velocity.is_zero_approx():

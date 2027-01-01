@@ -176,6 +176,13 @@ func is_echo(spell: CompiledSpell) -> bool:
 	return _rt._echo_spell == spell
 
 
+## From here on `spell` is the one launched as an echo's (null: none). Returns the one that was, to put back.
+func echo_of(spell: CompiledSpell) -> CompiledSpell:
+	var was: CompiledSpell = _rt._echo_spell
+	_rt._echo_spell = spell
+	return was
+
+
 ## Whether what is being launched is a mirror's copy.
 func is_mirrored() -> bool:
 	return _rt._mirrored
@@ -193,6 +200,7 @@ func shot_started(tag: int) -> void:
 
 
 func shot_ended(tag: int) -> void:
+	_rt._edges.ended(tag)
 	_rt.shot_ended(tag)
 
 
@@ -549,8 +557,11 @@ func touch_floor(spell: CompiledSpell, actor: int, at: Vector2, radius: float, t
 ## A carrier of `spell` that touched no floor of its own where it ends landed at `at` (a dash's end,
 ## a teleport's arrival, a swing's tip, a slam's impact, a beam's end, a pulling shot's arrival): its
 ## `blast`, and with none, its elements touch the floor within `radius` (a pulling shot's own; 0 for
-## the others), wider by its Spill (nothing with neither; docs/milestones/oil-spill.md).
+## the others), wider by its Spill (nothing with neither; docs/milestones/oil-spill.md). A strike's edge leaves now
+## (`StrikeEdges`).
 func land(spell: CompiledSpell, tag: int, actor: int, at: Vector2, radius: float = 0.0) -> void:
+	if spell != null and spell.edge != null:
+		_rt._edges.landed(tag, at)
 	if spell != null and spell.behaviour(ModifierBase.Behaviour.BLAST) > 0.0:
 		_rt._blast(spell, tag, actor, at)
 	elif radius > 0.0:

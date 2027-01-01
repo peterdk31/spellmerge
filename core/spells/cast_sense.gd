@@ -21,7 +21,7 @@ const REACH_SURE: float = 0.95
 ## is not aimed (a nova, an orbit, a totem) or does nothing.
 var reach: float = 0.0
 ## Where along the aim it strikes, from the nearest to the farthest of its carriers that strike, each with what it
-## bursts into there (`Carrier.strikes_from`, `reach_of`, `burst_past`): 0 to its `reach` for a cast that strikes all
+## bursts into there (`Carrier.strikes_from`, `reach_of`, `burst_past`) and how far its edge flies on (`StrikeEdge`): 0 to its `reach` for a cast that strikes all
 ## along its way; a blow that comes down on one spot (a slam) misses who stands nearer. An AI asks `strikes_at`.
 var strikes_from: float = 0.0
 var strikes_to: float = 0.0
@@ -192,7 +192,7 @@ func _read_group(group: CompiledGroup) -> void:
 			from = minf(from, maxf(near - past, 0.0))
 			stand = minf(stand, maxf(off - past, 0.0))
 			blow = minf(blow, (off + carrier.reach_of(spell)) * 0.5 if off > 0.0 else 0.0)
-			strikes_to = maxf(strikes_to, carrier.reach_of(spell) + past)
+			strikes_to = maxf(strikes_to, maxf(carrier.reach_of(spell) + past, StrikeEdge.reach_of(carrier, spell)))
 		if not spell.has_trait(CarrierTraits.WAVE):
 			first_carrier = false
 	if close_reach <= 0.0:
@@ -277,7 +277,7 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 		if blast_of > 0.0 and (spell.has_trait(CarrierTraits.WAVE) or (spell.has_trait(CarrierTraits.SHUTS) and spell.homing_range <= 0.0) or (spell_reach > 0.0 and spell_reach < blast_of)):
 			blast_on_caster = true
 			_ward_caster(spell)
-	if circles or ways > 1 or spell.behaviour(ModifierBase.Behaviour.RETURN) > 0.0:
+	if circles or ways > 1 or spell.behaviour(ModifierBase.Behaviour.RETURN) > 0.0 or (spell.edge != null and spell.edge.behaviour(ModifierBase.Behaviour.RETURN) > 0.0):
 		_ward_caster(spell)
 	if spell.homing_range > 0.0:
 		homing = true

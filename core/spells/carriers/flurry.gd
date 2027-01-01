@@ -172,6 +172,10 @@ func scale_reach(spell: CompiledSpell, factor: float) -> void:
 	spell.ray_length *= factor
 
 
+func tracks_aim() -> bool:
+	return true
+
+
 ## A held flurry is switched off: it ends quietly.
 func switch_off(tag: int) -> void:
 	end_of(tag)

@@ -118,6 +118,8 @@ var _lands_itself: bool = false
 var _snips: bool = false
 ## The holder's relics' grafts (`Graft`, in the relics' order) and card changes (run loop RL7a).
 var _grafts: Array[Graft] = []
+## What the staff's strikes send flying (its sigils', `StaffShaping.edge`), null for nothing.
+var _edge: FlyingEdge = null
 var _changes: Array[CardChange] = []
 ## How many grafts' payloads deep the reading is (0: the staff's own cards). Inside one the cards have no
 ## slots, and only a trigger's graft of more copies than that depth grafts again (`_grafts_on`).
@@ -140,6 +142,7 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 	_spell_scale = spell_scale if spell_scale > 0.0 else 1.0
 	_foe = foe
 	var slots_held: int = slots if slots >= 0 else (staff.slots if staff != null else cards.size())
+	_edge = shaping.edge() if shaping != null else null
 	_damage_mult = (staff.damage_mult if staff != null else 1.0) * (shaping.damage(cards, slots_held) if shaping != null else 1.0)
 	_breaks_own = staff != null and staff.breaks_own
 	_spares_own = staff != null and staff.spares_own
@@ -384,7 +387,8 @@ func _read_group(want: int, payload: bool, wind_up: float = 0.0) -> CompiledGrou
 			var spell: CompiledSpell = _build(carrier_card, on, kept_elements, kept_modifiers, grafts)
 			spell.slot = _slot_of(slot)
 			_use(slot)
-			_land(spell, kept, kept_modifiers, kept_elements, slot)
+			var thrown: Thrown = _throw_edge(spell, on, carrier_card, with_grafts, infusions, grafts, payload)
+			_land(spell, kept, _with(kept_modifiers, thrown.modifiers), _with_elements(kept_elements, thrown.elements), slot)
 			_tell(spell, slot)
 			for graft: Graft in grafts:
 				if kept_elements.has(graft.card as ElementBase) if graft.card is ElementBase else kept_modifiers.has(graft.card as ModifierBase):
@@ -394,9 +398,12 @@ func _read_group(want: int, payload: bool, wind_up: float = 0.0) -> CompiledGrou
 					if _echoes(graft):
 						spell.echoes += graft.count - 1
 			for t in triggers.size():
-				_read_trigger(spell, slot, triggers[t], trigger_slots[t], carrier_card, kept_elements, kept_modifiers)
+				_read_trigger(spell, slot, triggers[t], trigger_slots[t], kept_elements, kept_modifiers, thrown)
 			for graft: Graft in _grafts_on(on, payload, true):
 				_read_graft(spell, graft, carrier_card, kept_elements, kept_modifiers)
+			if spell.edge != null:
+				for graft: Graft in _grafts_on(Carriers.of(spell.edge.carrier), payload, true):
+					_read_graft(spell.edge, graft, thrown.card, thrown.elements, thrown.modifiers)
 			group.spells.append(spell)
 			group.wind_up += spell.wind_up
 			# Its share of the wind-up's looks, in staff order (`CompiledGroup.wind_look_cards`).
@@ -460,8 +467,11 @@ func _take_multicasts(group: CompiledGroup, slots: PackedInt32Array, extra: int,
 ## cards after it are read in the same order whether it fires or not; the payload is then wasted
 ## with it (rules R2b). One with nothing to fire is wasted too. Every trigger of a carrier is read
 ## the same way, in slot order, so each takes the next group (owner, 2026-10-31).
-func _read_trigger(spell: CompiledSpell, carrier_place: int, trigger: TriggerBase, trigger_slot: int, carrier_card: CarrierCard, elements: Array[ElementBase], modifiers: Array[ModifierBase]) -> void:
-	var never: bool = not keep_wasted and not _trigger_fires(trigger, Carriers.of(spell.carrier), elements, modifiers)
+func _read_trigger(spell: CompiledSpell, carrier_place: int, trigger: TriggerBase, trigger_slot: int, elements: Array[ElementBase], modifiers: Array[ModifierBase], thrown: Thrown) -> void:
+	var on_strike: bool = keep_wasted or _trigger_fires(trigger, Carriers.of(spell.carrier), elements, modifiers)
+	# (`on cast` is the strike's: one cast sets it off once.)
+	var on_edge: bool = spell.edge != null and trigger.event != TriggerBase.Event.CAST and _trigger_fires(trigger, Carriers.of(spell.edge.carrier), thrown.elements, thrown.modifiers)
+	var never: bool = not on_strike and not on_edge
 	var first: int = _read.size()
 	var mana: float = _cast.mana
 	var wind_down: float = _cast.wind_down
@@ -500,7 +510,10 @@ func _read_trigger(spell: CompiledSpell, carrier_place: int, trigger: TriggerBas
 		fires.payload = held
 		fires.slot = _slot_of(trigger_slot)
 		fires.copied = _along(trigger_slot)
-		spell.triggers.append(fires)
+		if on_strike:
+			spell.triggers.append(fires)
+		if on_edge:
+			spell.edge.triggers.append(fires)
 
 
 ## The holder's grafts that go on the carrier `on`, in a payload (`payload`) or not: its triggers' when
@@ -675,6 +688,44 @@ static func _elements_on(on: Carrier, elements: Array[ElementBase], modifiers: A
 		if on.takes_element(element, blasts) or keep_wasted:
 			out.append(element)
 	return out
+
+
+## What of a strike's cards goes along on its edge, and the edge's card (`_throw_edge`).
+class Thrown:
+	extends RefCounted
+	var card: CarrierCard = null
+	var modifiers: Array[ModifierBase] = []
+	var elements: Array[ElementBase] = []
+
+
+## Gives the strike `spell` (of `carrier_card` on `on`) what its staff's sigil sends flying (`_edge`, `StrikeEdge`): a
+## spell of its own, built of the strike's `modifiers` and `infusions` by the rules of a shot, free of mana and of time.
+## Nothing for a carrier that throws none.
+func _throw_edge(spell: CompiledSpell, on: Carrier, carrier_card: CarrierCard, modifiers: Array[ModifierBase], infusions: Array[ElementBase], grafts: Array[Graft], payload: bool) -> Thrown:
+	var thrown := Thrown.new()
+	if _edge == null or not StrikeEdge.throws(on):
+		return thrown
+	thrown.card = StrikeEdge.card_of(_edge, on, spell, carrier_card, _spell_scale)
+	var flies: Carrier = Carriers.of(thrown.card.carrier)
+	var along: Array[ModifierBase] = StrikeEdge.cards_along(modifiers)
+	var infused: bool = not _elements_on(flies, infusions, along).is_empty()
+	thrown.modifiers = _modifiers_on(flies, along, payload, 0.0, infused, flies.numbers_of(thrown.card), thrown.card.shots)
+	thrown.elements = _elements_on(flies, infusions, thrown.modifiers)
+	var mana: float = _cast.mana
+	var wind_down: float = _cast.wind_down
+	spell.edge = _build(thrown.card, flies, thrown.elements, thrown.modifiers, grafts)
+	_cast.mana = mana
+	_cast.wind_down = wind_down
+	spell.edge.slot = spell.slot
+	return thrown
+
+
+static func _with(cards: Array[ModifierBase], more: Array[ModifierBase]) -> Array[ModifierBase]:
+	return cards if more.is_empty() else cards + more
+
+
+static func _with_elements(cards: Array[ElementBase], more: Array[ElementBase]) -> Array[ElementBase]:
+	return cards if more.is_empty() else cards + more
 
 
 ## Each card of `kept` (slots, in order) on `spell`: attached to `target` (its carrier's place) when

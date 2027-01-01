@@ -1,6 +1,6 @@
 # Kept staffs: send one home, grow it, and staffs with a trick of their own
 
-**Status (2027-01-01): being built**, a step at a time ("Steps"): KS1 to KS11, KS13 and the growing of damage are made; the owner has answered the plan's questions ("Owner decisions"); what Old Broom's staff has built in, the new cards and the other bosses' staffs are answered too. What the Staffsmith builds into a kept staff is [staffsmith.md](staffsmith.md). It builds on meta progression ([meta-progression.md](meta-progression.md)), chamber runs ([chamber-runs.md](chamber-runs.md)) and the world run. An earlier plan of the same idea (pull request #1969, 2026-12-30) was written before the owner's answers below; this one takes its place and keeps its best part, a unique's power said in one short sentence.
+**Status (2027-01-01): being built**, a step at a time ("Steps"): KS1 to KS13 and the growing of damage are made; the owner has answered the plan's questions ("Owner decisions"); what Old Broom's staff has built in, the new cards and the other bosses' staffs are answered too. What the Staffsmith builds into a kept staff is [staffsmith.md](staffsmith.md). It builds on meta progression ([meta-progression.md](meta-progression.md)), chamber runs ([chamber-runs.md](chamber-runs.md)) and the world run. An earlier plan of the same idea (pull request #1969, 2026-12-30) was written before the owner's answers below; this one takes its place and keeps its best part, a unique's power said in one short sentence.
 
 ## What the owner asked (2027-01-01)
 
@@ -190,7 +190,7 @@ A unique is known by `StaffBase.unique`, nothing else. It is never on the ladder
 
 **How they are made.** One mechanism for all built-in cards, no code asks which staff it is: the staff's data lists its built-in cards, and the compiler adds them to every spell as it adds a relic's graft (`StaffBase.built_in`, `CardGraft`; content/wizard/README.md). What a sigil makes of a staff's spells goes the same way, from the sigil's data (`SigilBase.grafts`, `empty_slot_damage`, `StaffShaping`; content/sigils/README.md).
 
-**Two ideas became sigils,** for any staff: one that casts as its holder dashes, from where the dash began (Left Behind, `content/sigils/left_behind/`), and one whose staff's swings send their edge flying. **Reactions that spread** become a card, Outbreak (KS9).
+**Two ideas became sigils,** for any staff: one that casts as its holder dashes, from where the dash began (Left Behind, `content/sigils/left_behind/`), and one whose staff's swings send their edge flying, with every shot card in the spell on it (Flying Edge, `content/sigils/flying_edge/`; [CARRIERS.md](../CARRIERS.md), "A strike's flying edge"). **Reactions that spread** become a card, Outbreak (KS9).
 
 **Why a grown staff wins in the end.** A unique's numbers stay what they are. A grown staff reaches 25 or more slots, 720 mana a second and x3.0, and a good row of 25 cards does more than one or two built in. Until about the third or fourth won run the unique is ahead for the build it fits. The Wellspring pays for its slots and mana with about a sixth of a found staff's damage.
 
@@ -263,7 +263,7 @@ One pull request each, each playable by itself. The save and the room hang on no
 | KS9 | **Outbreak,** a card: a reaction its hits set off also strikes every other foe within 96, 120 or 144 pixels (levels 1 to 3), each once | – |
 | KS10 | **Five more bosses' staffs** | KS7, KS8 |
 | KS11 | **The Good Leg** | KS7 |
-| KS12 | **Two sigils:** a cast from where a dash began (Left Behind, built); then a swing's edge that flies | The Hammer's work in `gameplay/melee` |
+| KS12 | **Two sigils:** a cast from where a dash began (Left Behind, built); then a swing's edge that flies (Flying Edge, built) | The Hammer's work in `gameplay/melee` |
 | KS13 | **One rule:** the Last Word's and the Good Leg's powers are sigils their bosses leave on them | KS11 |
 
 **How the parts stay apart:** the room only sends the event "this staff goes home". The save keeper is the one that writes. The rack is one more place in the hub's menus (`PlaceRow`), the ladders are a data file, and a unique is a folder. None of them knows another.

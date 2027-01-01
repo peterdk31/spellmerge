@@ -209,6 +209,7 @@ func _end_revoked() -> void:
 	for revoked in revoked_tags:
 		for carrier: Carrier in rt._carriers.values():
 			carrier.end_of(revoked)
+		rt._edges.end_of(revoked)
 
 
 ## What this actor's staff cast before and is still alive takes on `compiled`'s infusions at once,

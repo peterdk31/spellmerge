@@ -8,7 +8,7 @@ extends Carrier
 ##
 ## **In a wizard's hands it is a great one** (the card's `wizard_move`; the owner, 2027-01-01): `weapon_size` times as wide,
 ## it throws who it strikes on ahead (`_strike_round`), lies stuck where it struck while it strikes (`_slam_step`), lands on the nearest foe
-## of a longer reach (`lands_at`) and tells a hit from a miss (`CarrierCard.lands_cue`, `misses_cue`).
+## of a longer reach (`lands_within`) and tells a hit from a miss (`CarrierCard.lands_cue`, `misses_cue`).
 ##
 ## Its rows: the live slams, which it keeps itself (`bind` makes them), starts (`start`, from
 ## `shoot`), runs (`step`) and ends (`end_of`, `end_actor`, `clear`). Its strikes go through the runtime as rays
@@ -34,7 +34,7 @@ const HELD_AT: float = 11.4
 
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_sl_source", &"_sl_struck"]
-## Scratch: the foes near its way (`lands_at`).
+## Scratch: the foes near its way (`lands_within`).
 const DERIVED: Array[StringName] = [&"_near", &"_near_at", &"_near_wide"]
 
 ## The live slams (melee I8, see `start`): SLAM_ROWS_START rows at first, more when every
@@ -53,6 +53,8 @@ var _sl_caster_seq: PackedInt64Array = PackedInt64Array()
 var _sl_origin: PackedVector2Array = PackedVector2Array()
 var _sl_dir: PackedVector2Array = PackedVector2Array()
 var _sl_impact: PackedVector2Array = PackedVector2Array()
+## How far out it comes down at most, found at each step until it does (`lands_within`).
+var _sl_within: PackedFloat32Array = PackedFloat32Array()
 var _sl_age: PackedFloat32Array = PackedFloat32Array()
 var _sl_wind: PackedFloat32Array = PackedFloat32Array()
 ## Seconds its strike lasts: its `lifetime`, shorter when its staff casts again before its animation
@@ -116,12 +118,14 @@ func stops_at(grid: RoomGrid, from: Vector2, to: Vector2) -> Vector2:
 
 ## A great head (`CompiledSpell.weapon_size`) comes down on the nearest foe along its aim, no nearer than `nearest_of` and
 ## no farther than it reaches, so a longer handle never carries it past who stands close.
-func lands_at(spell: CompiledSpell, actor: int, from: Vector2, to: Vector2) -> Vector2:
-	var far: Vector2 = super(spell, actor, from, to)
+func lands_within(spell: CompiledSpell, actor: int, from: Vector2, to: Vector2) -> float:
+	if spell.weapon_size <= 1.0:
+		return INF
+	var far: Vector2 = stops_at(kit.projectiles.grid(), from, to)
 	var nearest: float = nearest_of(spell)
 	var length: float = from.distance_to(far)
-	if spell.weapon_size <= 1.0 or length <= nearest:
-		return far
+	if length <= nearest:
+		return INF
 	var way: Vector2 = from.direction_to(far)
 	var found: int = kit.projectiles.targets_near(from + way * nearest, face_reach(spell), SpellRuntime.LOW_HITS, kit.team(actor), _near, _near_at, _near_wide, far)
 	for i in found:
@@ -130,7 +134,7 @@ func lands_at(spell: CompiledSpell, actor: int, from: Vector2, to: Vector2) -> V
 		if along < length and kit.projectiles.grid().line_clear(from + way * along, _near_at[i]):
 			length = along
 	_near.clear()
-	return from + way * length
+	return length if length < from.distance_to(far) else INF
 
 
 ## How near to the hand a great head comes down at the nearest: its near edge as near as with no card on it (`card_length`), or as near
@@ -195,6 +199,7 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_sl_origin[at] = origin
 	_sl_dir[at] = heading.normalized()
 	_sl_impact[at] = Vector2.INF
+	_sl_within[at] = INF
 	_sl_age[at] = 0.0
 	# A staff's cast wound up before it left (docs/milestones/cast-timing.md): it strikes now. One no
 	# staff holds winds up here (below).
@@ -235,9 +240,13 @@ func _slam_step(at: int, delta: float) -> void:
 	var lands: bool = not _sl_impact[at].is_finite()
 	if lands:
 		_slam_follow(at)
-		if _sl_on[at] == 0 or _sl_age[at] < _sl_wind[at]:
+		if _sl_on[at] == 0:
 			return
-		var impact: Vector2 = lands_at(spell, _sl_actor[at], _sl_origin[at], _sl_origin[at] + _sl_dir[at] * spell.ray_length)
+		var end: Vector2 = _sl_origin[at] + _sl_dir[at] * spell.ray_length
+		_sl_within[at] = lands_within(spell, _sl_actor[at], _sl_origin[at], end)
+		if _sl_age[at] < _sl_wind[at]:
+			return
+		var impact: Vector2 = lands_at(_sl_origin[at], end, _sl_within[at])
 		_sl_impact[at] = impact
 		if SpellRuntime.body_of(_sl_caster[at], _sl_actor[at]) == _sl_actor[at]:
 			poses.land_at(tag, impact - _sl_origin[at], _sl_dir[at])
@@ -364,6 +373,7 @@ func _grow_slams(size: int) -> void:
 	_sl_origin.resize(size)
 	_sl_dir.resize(size)
 	_sl_impact.resize(size)
+	_sl_within.resize(size)
 	_sl_age.resize(size)
 	_sl_wind.resize(size)
 	_sl_life.resize(size)
@@ -431,7 +441,7 @@ func add_stand_ins(view: StandInView) -> void:
 		var hand: Vector2 = _sl_origin[at]
 		var impact: Vector2 = _sl_impact[at]
 		if not impact.is_finite():
-			impact = lands_at(spell, _sl_actor[at], hand, hand + _sl_dir[at] * spell.ray_length)
+			impact = lands_at(hand, hand + _sl_dir[at] * spell.ray_length, _sl_within[at])
 		var side: int = StaffPoses.up_side(_sl_dir[at])
 		if Carrier.stood_in(_sl_caster[at], _sl_actor[at]):
 			view.fill(view.add(_sl_born[at]), poses, spell, _sl_age[at], _sl_wind[at], _sl_dir[at], side, _sl_actor[at], hand, impact - hand, SpellRuntime.body_of(_sl_caster[at], _sl_actor[at]))

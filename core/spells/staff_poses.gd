@@ -34,6 +34,9 @@ var _pose_from: PackedFloat32Array = PackedFloat32Array()
 ## out to it ends (a lash, a flail's head: `StaffForm.reach`). For an animation that
 ## turns with the live aim (a cast winding up) it is worked out again along that aim when read.
 var _pose_land: PackedVector2Array = PackedVector2Array()
+## How far from the hand at most it strikes (`Carrier.lands_within`): found as it begins and, for one that turns with the live
+## aim, at each step (`step`), since a look may not ask it.
+var _pose_within: PackedFloat32Array = PackedFloat32Array()
 ## How far (radians) the carrier `actor` holds has turned its staff round the hand on top of its
 ## animation (`turn_staff`: a flail's whirl, a chakram's catch), until the next animation.
 var _pose_turned: PackedFloat32Array = PackedFloat32Array()
@@ -114,6 +117,7 @@ func _init(runtime_kit: CarrierKit) -> void:
 	_pose_lock.resize(SpellRuntime.ACTORS)
 	_pose_tint.resize(SpellRuntime.ACTORS)
 	_pose_land.resize(SpellRuntime.ACTORS)
+	_pose_within.resize(SpellRuntime.ACTORS)
 	_pose_spell.resize(SpellRuntime.ACTORS)
 	_pose_blow.resize(SpellRuntime.ACTORS)
 	_pose_lead.resize(SpellRuntime.ACTORS)
@@ -322,6 +326,7 @@ func start(actor: int, spell: CompiledSpell, tag: int, wind: float, strike: floa
 	_pose_tint[actor] = spell.tint
 	_pose_spell[actor] = spell
 	_pose_edits += 1
+	_pose_within[actor] = _within(actor, spell, dir)
 	_pose_land[actor] = _land_point(actor, spell, dir)
 	_time_wind(actor, spell, wind)
 
@@ -353,6 +358,26 @@ func _time_wind(actor: int, spell: CompiledSpell, wind: float) -> void:
 	_pose_lead[actor] = maxf(at_last * wind - blow, 0.0) / at_before
 
 
+## Finds how far out each animation that turns with the live aim strikes at most now (`Spells.step`, after its carriers).
+func step() -> void:
+	for actor: int in _begun:
+		if _pose_lock[actor] != 0 or not is_finite(_pose_start[actor]) or not _pose_land[actor].is_finite() or _pose_spell[actor] == null:
+			continue
+		var live: Vector2 = _aim(actor)
+		if live.is_finite() and not live.is_zero_approx():
+			_pose_within[actor] = _within(actor, _pose_spell[actor], live.normalized())
+
+
+## How far from `actor`'s hand at most `spell`'s carrier strikes along `dir` (`Carrier.lands_within`).
+func _within(actor: int, spell: CompiledSpell, dir: Vector2) -> float:
+	var carrier: Carrier = kit.carrier_of(spell)
+	var offset: Vector2 = carrier.strike_point(spell, dir)
+	var pivot: Vector2 = kit.aim_pivot(actor)
+	if not offset.is_finite() or not pivot.is_finite() or kit.projectiles == null:
+		return INF
+	return carrier.lands_within(spell, actor, pivot, pivot + offset)
+
+
 ## Where `spell`'s carrier strikes from `actor`'s hand along `dir` (`Carrier.strike_point`, `lands_at`), stopped
 ## at a wall, for the `land` keys of its animation and a form drawn out to it (a whip's lash); INF for
 ## a carrier that strikes no point (so no other cast looks for walls).
@@ -362,7 +387,7 @@ func _land_point(actor: int, spell: CompiledSpell, dir: Vector2) -> Vector2:
 	var pivot: Vector2 = kit.aim_pivot(actor)
 	if not offset.is_finite() or not pivot.is_finite() or kit.projectiles == null:
 		return offset
-	return carrier.lands_at(spell, actor, pivot, pivot + offset) - pivot
+	return carrier.lands_at(pivot, pivot + offset, _pose_within[actor]) - pivot
 
 
 ## The carrier with `tag` struck `offset` from the hand (a slam's impact, where its hand was then):
@@ -448,6 +473,7 @@ func settle(tag: int) -> void:
 	_pose_lead[actor] = 0.0
 	_pose_tag[actor] = -1
 	_pose_land[actor] = Vector2.INF
+	_pose_within[actor] = INF
 	_pose_keys[actor] = keys
 	_pose_edits += 1
 	_pose_out_actor = -1

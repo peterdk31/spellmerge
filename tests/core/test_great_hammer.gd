@@ -282,3 +282,24 @@ func test_one_already_held_is_shown_flat_at_once() -> void:
 	body.step(STEP)
 	check(body._hold_shown, "at its next step, still held")
 	world.free_all()
+
+
+## Where it will come down is found in the simulation's step: a look that asks (a drawn frame, as many as there are) leaves
+## the targets' grid as it is, or two machines drawing at other rates part (`Carrier.lands_within`).
+func test_a_look_that_asks_where_it_lands_changes_nothing() -> void:
+	_arena.add_imp(Vector2(16.0, 0.0))
+	for cards: Array in [["lumber", "hammer"], ["penta", "lumber", "hammer"]]:
+		_arena.install_cards(0, 0, cards)
+		_arena.spells.set_aim(0, Vector2.ZERO, Vector2.RIGHT, Vector2.ZERO)
+		_arena.cast(0, 0)
+		_arena.run(STEP * 4.0)
+		var found: Vector2 = _arena.spells.poses().staff_land_point(0)
+		check(found.length() < 31.0, "%s: winding up, it knows who stands close (%.0f px)" % [cards, found.length()])
+		# One comes after the step, so the grid is due a filling.
+		_arena.add_imp(Vector2(90.0, 90.0))
+		check(_arena.projectiles._grid_stale, "due a filling")
+		var fill: int = _arena.projectiles._grid_fill
+		_arena.spells.poses().staff_land_point(0)
+		_arena.spells.read_stand_ins(StandInView.new())
+		check_equal(_arena.projectiles._grid_fill, fill, "%s: no look fills it" % [cards])
+		_arena.run(1.0)

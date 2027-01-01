@@ -811,11 +811,18 @@ func stops_at(grid: RoomGrid, from: Vector2, to: Vector2) -> Vector2:
 	return grid.clip_to_walls(from, to)
 
 
-## Where `actor`'s cast of `spell` held at `from` comes down, `to` its reach's end: as `stops_at`, unless its carrier picks a
-## nearer spot (a great hammer: who stands nearest). What strikes, its staff's animation and its stand-in all ask this,
-## so they are one.
-func lands_at(_spell: CompiledSpell, _actor: int, from: Vector2, to: Vector2) -> Vector2:
-	return stops_at(kit.projectiles.grid(), from, to)
+## Where a cast held at `from` comes down, `to` its reach's end and `within` how far out at most (`lands_within`): as
+## `stops_at`, no further than that. What strikes, its staff's animation and its stand-in all ask this, so they are one.
+func lands_at(from: Vector2, to: Vector2, within: float) -> Vector2:
+	var far: Vector2 = stops_at(kit.projectiles.grid(), from, to)
+	return far if from.distance_to(far) <= within else from.move_toward(far, within)
+
+
+## How far from the hand at most `actor`'s cast of `spell` held at `from` comes down, `to` its reach's end: INF, unless its
+## carrier picks a nearer spot (a great hammer: who stands nearest). The simulation's alone, in its step: it asks the
+## targets' grid, which a question may fill. A look reads what the last step found.
+func lands_within(_spell: CompiledSpell, _actor: int, _from: Vector2, _to: Vector2) -> float:
+	return INF
 
 
 ## Where its row `row` is now while it is the row born `born` (`CarrierKit.live_join` with

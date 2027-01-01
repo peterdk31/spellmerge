@@ -756,7 +756,7 @@ to its carrier. Nothing in `spells.gd` asks which carrier a spell has or names o
 | `pass_radius` | 0 | dash (its pass's reach for the body that casts it): how wide a move strikes either side of its way when that is its body's width, for its telegraph lane (`Spells.carrier_pass`: as wide as the pass all along, and that much longer than its way) |
 | `pass_length` | 0 | dash and leap (their distance): how far a move takes its caster, its lane's length (`Spells.carrier_pass_length`) or how far off its landing ring is |
 | `landing_radius` | 0 | leap (its `radius`): how wide a move strikes round where it sets its caster down, when it strikes only there; its telegraph is a ring that wide on the floor at that point (`Spells.carrier_landing`) |
-| `lands_at` | `stops_at` (short of a wall) | hammer (a great head: on the nearest foe along the aim) |
+| `lands_within` | INF: its full reach, short of a wall | hammer (a great head: on the nearest foe along the aim). Asked in the simulation's step alone; looks read what it found (`lands_at`) |
 | `strikes_from` | 0 | hammer (its impact less `face_reach`, a great head's nearest one; 0 when its staff `strikes_along`): how far along the aim it begins to strike; who stands nearer is missed. What the AI judges it by (`CastSense.strikes_at`) |
 | `burst_past` | 0 | hammer (On expire with a Nova: how far past its head its burst is within `BURST_HEED` seconds; its telegraph's ring reads the same) |
 | `landing_strike` | 0 | leap and burrow (their `radius`), teleport (`SpellLimits.LAND_REACH`): how far round its landing a move strikes when it jumps its whole way and strikes only there; what the AI judges it by (`CastSense.lands`: its landing must be that near a target, gameplay/ai/README.md "Moves"). Not the ring a telegraph draws |
@@ -1320,7 +1320,7 @@ more impactful"; "B's weight at A's pace": "The harder crash and the longer flat
 damage per blow."). Foes keep the card itself: size, numbers, look and sounds. What is its own (`hammer.gd`, class doc):
 
 - **Twice the head** (`CarrierCard.weapon_size`), drawn and hit alike (`face_reach`): still only what is under its end.
-- **It lands on who stands nearest along the aim** (`Carrier.lands_at`), between `nearest_of` and its reach, and at its full reach
+- **It lands on who stands nearest along the aim** (`Carrier.lands_within`), between `nearest_of` and its reach, and at its full reach
   when nobody does: a longer handle (Reach, Lumber) never carries it past who stands close. Two or more Bigger can still miss a
   foe right beside the player: a head that big is held further out (`HELD_AT`), or its caster would be drawn back. The staff's look lands there with it,
   as a wind-up works its landing out each step (`StaffPoses._land_point`).

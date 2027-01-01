@@ -284,7 +284,7 @@ func set_staff_rolled(number: int, numbers: StaffNumbers) -> bool:
 	# As a rolled staff's stack holds them: no more cards than its slots.
 	if numbers.slots > MAX_CARDS or (_staff_cards[_numbers.find(number)] as Array).size() > numbers.slots:
 		return false
-	var more: int = 2 + _ROLLED_BYTES + numbers.name.length() + (_DAMAGE_BYTES if numbers.damage_mult != 1.0 else 0)
+	var more: int = 2 + _ROLLED_BYTES + StaffTail.bytes_of(numbers) + (_DAMAGE_BYTES if numbers.damage_mult != 1.0 else 0)
 	if _size + more > MAX_BYTES:
 		return false
 	_rolled_numbers.append(number)
@@ -560,7 +560,7 @@ func equals(other: PlayerLoadout) -> bool:
 ## - QUICK: the count of bound slots, then each one's slot, its bag's name and its item's id.
 ## - SIGILS: the count of staffs with sigils, then each one's number (16 bits), its sigil count and ids.
 ## - ROLLED: the count of rolled staffs, then each one's number (16 bits), its slots, its other numbers
-##   (`_ROLLED_FLOATS` in order, each a 64-bit float) and its name (its length and letters).
+##   (`_ROLLED_FLOATS` in order, each a 64-bit float), and its name and built-in cards (`StaffTail`).
 ## - LEVELS: the count of counted stacks above the first level (16 bits), then each one's bag (its place
 ##   among this loadout's bags, as BAGS writes them), its place in that bag (16 bits) and its level; then the count of staffs with a card
 ##   above the first level, then each one's number (16 bits), its level count and each level.
@@ -631,9 +631,7 @@ func encode_into(out: PackedByteArray) -> void:
 						var place: int = out.size()
 						out.resize(place + 8)
 						out.encode_double(place, numbers.value_of(field))
-					var text: PackedByteArray = numbers.name.to_ascii_buffer()
-					out.append(text.size())
-					out.append_array(text)
+					StaffTail.put(out, numbers)
 			LEVELS:
 				var above: int = 0
 				for levels: PackedInt32Array in _stack_levels:
@@ -866,16 +864,9 @@ func _read_rolled(bytes: PackedByteArray, at: int, end: int) -> String:
 		for field: StringName in _ROLLED_FLOATS:
 			numbers.set(field, bytes.decode_double(place))
 			place += 8
-		var length: int = bytes[place]
-		if length > StaffNumbers.MOST_NAME or place + 1 + length > end:
-			return "the name of rolled staff %d is cut short or too long" % number
-		var text: PackedByteArray = bytes.slice(place + 1, place + 1 + length)
-		for byte in text:
-			# Letters and spaces only, checked before it is read as text.
-			if not ((byte >= 65 and byte <= 90) or (byte >= 97 and byte <= 122) or byte == 32):
-				return "the name of rolled staff %d is not letters and spaces" % number
-		numbers.name = text.get_string_from_ascii()
-		at = place + 1 + length
+		at = StaffTail.read(bytes, place, end, numbers)
+		if at < 0:
+			return "the name or the built-in cards of rolled staff %d are cut short or not plain" % number
 		if not set_staff_rolled(number, numbers):
 			return "the numbers of staff %d are out of range, given twice or of a staff it does not own" % number
 	read_to = at

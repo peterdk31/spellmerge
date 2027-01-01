@@ -47,4 +47,6 @@ static func settle(stack: ItemStack, registry: RegistryScript) -> bool:
 		if sigil != &"" and not sigils.has(sigil):
 			sigils.append(sigil)
 	stack.sigils = sigils
+	if stack.rolled != null and not stack.rolled.built_in.is_empty():
+		stack.rolled = stack.rolled.with_built_in(slots_of(ItemKinds.CARD, stack.rolled.built_in, registry))
 	return stack.find_content(registry)

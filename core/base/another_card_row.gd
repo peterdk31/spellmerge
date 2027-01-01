@@ -1,6 +1,6 @@
 class_name AnotherCardRow
 extends SmithRow
-## The Staffsmith draws another card for a place of a staff. What it costs never comes back.
+## The Staffsmith draws the next card for a place of a staff.
 
 const ID: StringName = &"another_card"
 

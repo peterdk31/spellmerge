@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2027-01-01: In a browser a sound is no longer copied to be played
 
-Each time a sound effect started in a browser, the engine first made a copy of the whole sound, up to about a millisecond in the very frame something happens. Now it plays the one it already holds. It sounds the same: many at once, at other pitches and volumes, and with a sound freed or changed while it plays. (A change to how the web build is made, in `ci/`; the owner on 1 January 2027: "Yes, only that".)
+Each time a sound effect started in a browser, the engine first made a copy of the whole sound, up to a millisecond or two in the very frame something happens. Now it plays the one it already holds. It sounds the same: many at once, at other pitches and volumes, and with a sound freed or changed while it plays. (A change to how the web build is made, in `ci/`; the owner on 1 January 2027: "Yes, only that".)
 
 ## 2027-01-01: Long chains of spells run lighter
 

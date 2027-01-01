@@ -12,7 +12,7 @@ from smbot import webswap
 ## The web export a local `ci/build/build.sh --web` leaves (its index.js patched since this change).
 EXPORTED: Path = Path(__file__).resolve().parents[2] / "build" / "web" / "index.js"
 
-## Godot 4.7.2's `class Sample`, as the same file holds it (the web audio library).
+## Godot 4.7.2's `class Sample` (the web audio library), what plays a sound as the same file holds it, the rest left out.
 SAMPLE = (
     "class Sample{static getSample(id){if(!GodotAudio.samples.has(id)){throw new ReferenceError(`Could not find sample "
     "\"${id}\"`)}return GodotAudio.samples.get(id)}static create(params,options={}){const sample=new GodotAudio.Sample("
@@ -101,7 +101,7 @@ console.log(JSON.stringify(out));
     def test_the_real_exported_glue_is_patched_once(self) -> None:
         # The ask as Godot's pinned templates write it, not this module's own copy of it.
         source = EXPORTED.read_text(encoding="utf-8")
-        if webswap.SHARED_SAMPLES in source:
+        if webswap.IMPLICIT_SWAP in source or webswap.SHARED_SAMPLES in source:
             self.skipTest("build/web/index.js is already patched")
         out = webswap.patch(source)
         self.assertNotIn("renderViaOffscreenBackBuffer=true}var contextHandle", out)

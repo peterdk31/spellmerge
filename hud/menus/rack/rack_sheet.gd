@@ -14,7 +14,7 @@ const THEIRS_TITLE: String = "Player %d takes it along"
 const TOP_NOTE: String = "Highest"
 const UNDO_TITLE: String = "As it was found"
 const UNDO_DETAIL: String = "Gives back all its Heartwood"
-const DAMAGE_TEXT: String = "%s, as it was found"
+const GROWS_TEXT: String = "Heartwood makes its numbers better"
 const FIXED_TEXT: String = "Its numbers never change"
 const TAKE_WORD: String = "Take along"
 const BACK_WORD: String = "Hang back"
@@ -54,11 +54,16 @@ static func _grow_row(staff: KeptStaff, ladder: StaffLadder, heartwood: int) -> 
 	return row
 
 
-## A number as its row says it: "16", "0.25s".
+## A number as its row says it: "16", "0.25s", "240%".
 static func said(field: StringName, value: float) -> String:
-	return StaffNumbers.short(value) + ("s" if field == &"cooldown" else "")
+	match field:
+		&"cooldown":
+			return StaffNumbers.short(value) + "s"
+		&"damage_mult":
+			return StaffNumbers.short(value * 100.0) + "%"
+	return StaffNumbers.short(value)
 
 
-## Under the staff's name: what of it stays.
-static func head_of(staff: KeptStaff, fixed: bool) -> String:
-	return FIXED_TEXT if fixed else DAMAGE_TEXT % staff.numbers.words_of(&"damage_mult")
+## Under the staff's name: whether it grows.
+static func head_of(fixed: bool) -> String:
+	return FIXED_TEXT if fixed else GROWS_TEXT

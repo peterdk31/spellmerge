@@ -1,6 +1,6 @@
 extends Control
 ## One staff in a seat's Sendoff menu and in its rack's (hud/menus/sendoff, hud/menus/rack; docs/milestones/kept-staffs.md): its
-## head, its name and its numbers, its damage at their right (what never grows), and over that a word of its own (the view's
+## head, its name and its numbers, its damage at their right, and over that a word of its own (the view's
 ## `note`, in the player colour `note_ramp`). A unique one has a gold stone before its name. A flat tile (HUD redesign H5a), in the thin face, as tall as the text
 ## size wants; its focus and A are the menu's.
 

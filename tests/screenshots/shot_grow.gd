@@ -1,11 +1,11 @@
 extends "res://tests/support/screenshot.gd"
 ## Screenshots of growing a staff at the hub's rack (kept staffs KS6, docs/milestones/kept-staffs.md): the staffs (grow_list), one's sheet
-## (grow_sheet), a number just grown (grow_done), a unique one's sheet beside it for another player (grow_two), and the
+## (grow_sheet), a number just grown (grow_done), its damage and that grown (grow_damage, grow_damage_done), a unique one's sheet beside it for another player (grow_two), and the
 ## question before all is undone (grow_undo).
 
 const PREFIX: String = "user://shot_grow_slot_"
 const SLOT: int = 0
-const HEARTWOOD: int = 140
+const HEARTWOOD: int = 540
 
 
 func take() -> void:
@@ -44,11 +44,18 @@ func take() -> void:
 	await _press(&"accept")
 	await settle(6)
 	await shot("grow_done")
+	for action: StringName in [&"move_down", &"move_down"]:
+		await _press(action)
+	await settle(30)
+	await shot("grow_damage")
+	await _press(&"accept")
+	await settle(6)
+	await shot("grow_damage_done")
 	for action: StringName in [&"take", &"move_down", &"accept"]:
 		await _press(action, 1)
 	await settle(30)
 	await shot("grow_two")
-	for action: StringName in [&"move_up", &"move_up", &"move_up", &"move_up", &"accept"]:
+	for action: StringName in [&"move_down", &"accept"]:
 		await _press(action)
 	await settle(30)
 	await shot("grow_undo")

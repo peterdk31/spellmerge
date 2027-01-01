@@ -32,6 +32,20 @@ func _holder(cards: Array[StringName]) -> Actor:
 	return body
 
 
+## A wizard with `first` on RB and `behind` on RT, the sigil on RT's staff.
+func _two_staffs(first: Array[StringName], behind: Array[StringName]) -> void:
+	var second: StaffBase = _staff.duplicate() as StaffBase
+	second.id = &"second"
+	var hands: Array[StaffBase] = [_staff, second, null, null]
+	var body: Actor = _world.wizard(0, Vector2.ZERO, [first, behind, [], []], null, false, hands)
+	_world.add(body)
+	body.caster.set_sigils(1, [_world.registry.get_resource(&"sigils", ID) as SigilBase] as Array[SigilBase])
+	_world.bus.caster_move_requested.connect(func(caster: int, _mode: StringName, _move: Vector2, _seconds: float, _tag: int) -> void:
+		if caster == body.caster.number:
+			_moves += 1)
+	_run(0.5)
+
+
 ## The holder's own move begins, told as Spells tells it, and its body is then `FAR` away.
 func _moved(body: Actor, mode: StringName = &"dash") -> void:
 	_world.bus.caster_move_requested.emit(body.caster.number, mode, FAR, 0.1, 0)
@@ -51,6 +65,50 @@ func test_it_casts_once_from_where_the_dash_began() -> void:
 	_moved(body)
 	check_equal(_casts_in(1.0), 1, "once")
 	check(_from[0].distance_to(tip) < 1.0, "from where the staff's tip was (%s, %s)" % [_from[0], tip])
+
+
+## The cards themselves, the body moved by its own Mover: a teleport has it away at once, a burrow under.
+func test_it_casts_where_each_real_move_began() -> void:
+	for card: StringName in SigilBase.LEAVING_MOVES:
+		_two_staffs([card], [&"bolt"])
+		var body: Actor = _world.wizards[0]
+		var tip: Vector2 = body.muzzle_position()
+		body.caster.cast(0)
+		# A leap winds up first.
+		for n in 60:
+			if _moves > 0:
+				break
+			_world.run(1)
+		check_equal(_moves, 1, "%s moves" % card)
+		_casts = 0
+		_from.clear()
+		_world.run(3)
+		check_equal(_casts, 1, "%s: cast" % card)
+		check(not _from.is_empty() and _from[0].distance_to(tip) < 1.0, "%s: from where it began (%s, %s)" % [card, _from, tip])
+		_world.run(60)
+		# (A burrow goes where its holder walks.)
+		check(card == &"burrow" or body.place().distance_to(Vector2.ZERO) > 20.0, "%s: the holder is away" % card)
+		after_each()
+		before_each()
+
+
+## A dash along the aim runs through what the ghost swings or beams there. (A shot is as any of its
+## caster's: it hurts them once it has left them.)
+func test_it_spares_its_holder() -> void:
+	for cards: Array in [[&"beam"], [&"hammer"], [&"scythe"], [&"katana"]]:
+		var row: Array[StringName] = []
+		row.assign(cards)
+		_two_staffs([&"dash"], row)
+		var body: Actor = _world.wizards[0]
+		body.health.invincible = false
+		var hits: Array[int] = [0]
+		body.damaged.connect(func(_by: int, _amount: float, _element: StringName) -> void: hits[0] += 1)
+		body.caster.cast(0)
+		_world.run(60)
+		check(_casts >= 2, "%s: cast" % [cards])
+		check_equal(hits[0], 0, "%s hurts its holder" % [cards])
+		after_each()
+		before_each()
 
 
 func test_only_its_holder_s_own_moves_count() -> void:

@@ -316,17 +316,17 @@ func _release_generation(actor: int, staff: int, generation: int) -> void:
 ## True when `spell`, fired under `tag`, is a sustained (`hold`) carrier: it has the card and its
 ## build is still its staff's. A hold of an older build (the staff was edited, or its caster
 ## closed, while a shot that fires it was in the air) was switched off with it: it lives its own life.
-## So does one cast from a spot its body has left (`_lets_go`).
+## So does one cast from a spot its body has left (`_from_spot`).
 func _holds(spell: CompiledSpell, tag: int) -> bool:
 	# Totem: what a totem casts is never held; the totem is (`_holds_totem`, core/spells/totem.gd).
-	return spell.behaviour(ModifierBase.Behaviour.HOLD) > 0.0 and spell.behaviour(ModifierBase.Behaviour.TOTEM) <= 0.0 and not rt._lets_go and _is_current(tag)
+	return spell.behaviour(ModifierBase.Behaviour.HOLD) > 0.0 and spell.behaviour(ModifierBase.Behaviour.TOTEM) <= 0.0 and not rt._from_spot and _is_current(tag)
 
 
 ## True when the totems a cast of `spell` (fired under `tag`) plants are held (Totem with Hold; the
 ## owner, 2026-12-17, "Yes, stays until pressed"): they stand until the staff is pressed again (a
 ## hold's switch-off ends them, `CarrierEntity.switch_off`), or until they break.
 func _holds_totem(spell: CompiledSpell, tag: int) -> bool:
-	return spell.behaviour(ModifierBase.Behaviour.HOLD) > 0.0 and spell.behaviour(ModifierBase.Behaviour.TOTEM) > 0.0 and not rt._lets_go and _is_current(tag)
+	return spell.behaviour(ModifierBase.Behaviour.HOLD) > 0.0 and spell.behaviour(ModifierBase.Behaviour.TOTEM) > 0.0 and not rt._from_spot and _is_current(tag)
 
 
 ## True when a held `spell` is cast again rather than kept on: a swing is over at once, so while

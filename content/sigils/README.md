@@ -41,7 +41,8 @@ A sigil is an inventory item put on a whole staff, not a card in it (docs/milest
 - **Cast by that spot** (`Spells.cast_from_spot`), as a payload whose shot is gone is: a wind-up, a beam, a swing (its stand-in's) and an orbit stay there whatever the holder does next, a returning shot comes back to it, and a totem is planted there. It casts while a leap has its holder in the air.
 - **At the staff's own cooldown and mana,** and nothing is saved up: a staff that is busy, holds a sustained spell or lacks the mana casts nothing at that dash. So a staff that holds the dash itself is busy with it.
 - **It never moves its holder:** a next spell with a dash, teleport, leap, burrow, swap or pull in it, payloads too, is not cast and not paid (`Carrier.moves_caster`, `SpellCasts.moves_body`).
-- **A sustained spell has one life,** as long as without its Hold card, and nothing stays held.
+- **A sustained spell has one life,** as long as without its Hold card, and is not held (one a payload of it fires later is held as ever).
+- **It spares its holder** as a cast of their own does: a dash along the aim runs through the beam or the swing unhurt. A shot is as any other of its caster's: once it has left them it can hurt them, so a dash straight into one's own line of fire is hit from behind.
 - **With the others:** with `copycat` it casts the copy; with `staff_souls` nothing, as its holder never casts that staff; a sigil that casts by itself goes on doing so.
 
 | Sigil | Its staff |

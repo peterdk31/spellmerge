@@ -1028,16 +1028,17 @@ func _on_move_finished(caster: int, _mode: StringName, _position: Vector2, _tag:
 
 # --- Left behind (kept staffs, KS12) -----------------------------------------------------
 
-## A move a spell asks of a body begins (`caster_move_requested`, heard before the body moves): where
-## the body's own first one since its last step began is kept, while a staff of it holds a sigil, for
+## A move a spell asks of a body begins (`caster_move_requested`; the body may have moved already, a
+## teleport has): where the body's own first one since its last step began, which is where that step put
+## its hand, its staff's tip and its aim (`_push_place`), is kept, while a staff of it holds a sigil, for
 ## the staffs that stay there (`_step_left_behind`). Only what the body does itself
 ## (`SigilBase.LEAVING_MOVES`): a pull, a swap or a recoil leaves nothing.
 func _on_move_requested(caster: int, mode: StringName, _move: Vector2, _seconds: float, _tag: int) -> void:
-	if _sigil_bits == 0 or caster != number or number < 0 or _left_hand.is_finite() or not SigilBase.LEAVING_MOVES.has(mode):
+	if _sigil_bits == 0 or caster != number or number < 0 or _left_hand.is_finite() or not _placed_feet.is_finite() or not SigilBase.LEAVING_MOVES.has(mode):
 		return
-	_left_hand = actor.aim_pivot()
-	_left_tip = _origin()
-	_left_aim = actor.aim
+	_left_hand = _placed_pivot
+	_left_tip = _placed_tip
+	_left_aim = _placed_aim
 
 
 ## Its own move began since its last step: every staff on a hand with a sigil that leaves it behind casts its next
@@ -1046,7 +1047,8 @@ func _on_move_requested(caster: int, mode: StringName, _move: Vector2, _seconds:
 func _step_left_behind() -> void:
 	var hand: Vector2 = _left_hand
 	_left_hand = Vector2.INF
-	if actor.spells == null or actor.holds_casts() or _pool_wait() > 0.0:
+	# (A burrow has its body going under by now: what stays behind casts all the same.)
+	if actor.spells == null or rests() or _pool_wait() > 0.0:
 		return
 	for at in staff_count:
 		if _sigil_bits & (1 << at) == 0 or not _sigil_whens[at].has(SigilBase.LEAVES) or not may_cast(at):

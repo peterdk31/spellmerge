@@ -198,9 +198,10 @@ func _leave(index: int, compiled: CompiledStaff, cast: CompiledCast, origin: Vec
 ## `StaffPoses.stand_in_wind`). From `hand` when every carrier plays its own staff animation (a
 ## stand-in holds it there), else from `tip`, the staff's own, along `direction`. What it pays, which
 ## cast fires and what the staff waits after are `cast_staff`'s, and it fires with its body in the air.
-## Nothing is kept on by it: a sustained card's carrier lives its own life once (`PendingLaunch.lets_go`).
+## None of its carriers is kept on: a sustained one lives its own life once, and it spares the actor's own
+## body as a cast of its own does (`PendingLaunch.from_spot`). A payload it fires later is as any payload.
 ##
-## Refused (`REFUSED`), nothing changed and nothing paid: a staff that is busy or holds something, no
+## Refused (`REFUSED`), nothing paid and the staff left on that cast: a staff that is busy or holds something, no
 ## cast its mana pays, and one that would move the body (`moves_body`: a point moves nothing, so a move
 ## it casts is the body's).
 func cast_from_spot(actor: int, staff: int, hand: Vector2, tip: Vector2, direction: Vector2, mana: float) -> float:
@@ -216,20 +217,27 @@ func cast_from_spot(actor: int, staff: int, hand: Vector2, tip: Vector2, directi
 	if firing < 0:
 		return Runtime.REFUSED
 	var cast: CompiledCast = compiled.casts[firing]
-	if cast.group.is_empty() or moves_body(cast.group):
+	if cast.group.is_empty():
+		# As `cast_staff`: a cast with nothing in it moves the staff on.
+		_cursor[index] = firing
+		_after_cast(index, compiled, cast)
+		return Runtime.REFUSED
+	if moves_body(cast.group):
 		return Runtime.REFUSED
 	_cursor[index] = firing
 	var aim: Vector2 = direction.normalized()
 	var stood: float = _job_fires._stood_wind(cast.group)
 	var posed: bool = _poses_itself(cast.group)
 	var origin: Vector2 = hand if posed else tip
+	rt._from_spot = true
 	_tell_leaving(index, compiled, cast, origin, aim)
+	rt._from_spot = false
 	var heard: int = rt._lc_count
 	var wait: float = maxf(cast.wind_up - stood, 0.0)
 	_job_launches._cast_as(Runtime.CASTER_POINT, 0)
 	var launch: Runtime.PendingLaunch = _job_fires._delay(wait, cast.group, null, actor, staff, _current[index], origin, aim, null, false)
 	launch.wound = true
-	launch.lets_go = true
+	launch.from_spot = true
 	_job_launches._cast_done()
 	_has_left(index, compiled, cast, heard)
 	# Its staff is as busy as the same cast from the hand: its wind-up, then its delay.

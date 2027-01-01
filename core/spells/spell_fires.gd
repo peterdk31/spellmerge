@@ -50,7 +50,7 @@ func _delay(wait: float, group: CompiledGroup, spell: CompiledSpell, actor: int,
 	launch.again = false
 	launch.wound = false
 	launch.landing = false
-	launch.lets_go = rt._lets_go
+	launch.from_spot = rt._from_spot
 	launch.fall_floor = INF
 	launch.seed = hash(Vector3i(rt._scatter_key, roundi(wait * 1000.0), 0 if group != null else 1))
 	launch.due = _clock + maxf(wait, 0.0)
@@ -109,7 +109,7 @@ func _run_pending() -> void:
 		var mirrored: bool = launch.mirrored
 		var wound: bool = launch.wound
 		var fall_floor: float = launch.fall_floor
-		rt._lets_go = launch.lets_go
+		rt._from_spot = launch.from_spot
 		_job_launches._scatter_from(launch.seed)
 		_release_launch(launch)
 		_job_launches._cast_as(caster, caster_seq)
@@ -140,7 +140,7 @@ func _run_pending() -> void:
 				heading = _aim_dir[holder]
 			_job_launches._fire_spell(spell, actor, staff, generation, origin, heading, source, from_caster, echoed, true)
 		_job_launches._cast_done()
-		rt._lets_go = false
+		rt._from_spot = false
 		if keeps:
 			_job_generations._generation_gone(SpellTag.make(actor, staff, 0, generation))
 
@@ -468,11 +468,11 @@ func _run_waiting_fires() -> void:
 		var staff: int = launch.staff
 		var generation: int = launch.generation
 		var heading: Vector2 = launch.heading
-		rt._lets_go = launch.lets_go
+		rt._from_spot = launch.from_spot
 		_job_launches._scatter_from(launch.seed)
 		_release_launch(launch)
 		_job_launches._launch_as(group, actor, staff, generation, origin, heading, source, caster, caster_seq)
-		rt._lets_go = false
+		rt._from_spot = false
 		if keeps:
 			_job_generations._generation_gone(SpellTag.make(actor, staff, 0, generation))
 

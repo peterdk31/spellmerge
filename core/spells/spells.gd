@@ -208,9 +208,9 @@ class PendingLaunch:
 	## A payload its body fired while a jump had it in the air (`SpellFires._fire`): it waits for the
 	## landing, and ends with its body if that goes down or leaves first (`SpellFires._held`).
 	var landing: bool = false
-	## A cast from a spot its body has left (`SpellCasts.cast_from_spot`), and what is delayed by it: no
-	## carrier it makes is kept on by a sustained card (`_lets_go`).
-	var lets_go: bool = false
+	## A cast from a spot its body has left (`SpellCasts.cast_from_spot`), and what is delayed by it
+	## (`_from_spot`).
+	var from_spot: bool = false
 
 
 ## What `cast` returns when the spell did not fire (cooling down, too little mana, no spell).
@@ -446,9 +446,11 @@ var _scatter_rolls: int = 0
 var _echo_spell: CompiledSpell = null
 ## Whether a mirror's copy is being launched: it curls the other way (`curl_rate`).
 var _mirrored: bool = false
-## Whether what is launched now is a cast from a spot its body has left (`PendingLaunch.lets_go`):
-## nothing it makes is kept on (`SpellGenerations._holds`). False between launches.
-var _lets_go: bool = false
+## Whether what is launched now is a cast from a spot its body has left (`PendingLaunch.from_spot`):
+## no carrier it makes is kept on by a sustained card (`SpellGenerations._holds`), and it spares the
+## actor's own body as a cast of its own does (`SpellLaunches._launch`). Also while `cast_left` is sent
+## for it. False between launches.
+var _from_spot: bool = false
 ## One slot, for the one-shot carrier cards of `_land_shots`, `_travel_shots` and `_register_shots`.
 var _one_slot: PackedInt32Array = PackedInt32Array([-1])
 
@@ -1341,6 +1343,12 @@ func leaving_origin() -> Vector2:
 
 func leaving_aim() -> Vector2:
 	return _leaving_way
+
+
+## True while the cast leaving now is one from a spot its body has left (`cast_from_spot`): no staff in
+## a hand casts it. Read only.
+func leaves_a_spot() -> bool:
+	return _from_spot
 
 
 ## The carrier card (its id) of the last cast this actor's staff made, `&""` before any.

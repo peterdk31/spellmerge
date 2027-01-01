@@ -1,6 +1,6 @@
 extends "res://tests/support/screenshot.gd"
 ## Echoes of a staff's strikes (gameplay/feel/stand_ins.gd; the owner, 2026-12-17, "Draw each extra
-## weapon"): a real wizard in a run casts a spear with Triple, a whip with Plus Two, a flail with
+## weapon"): a real wizard in a run casts a spear with Triple, a whip with Plus Two, a foe's flail with
 ## Double and a chakram with Plus Two, a Double of a spear and a whip and one of a flail and a hammer, and each strike its staff
 ## does not play itself is drawn as a see-through echo of the staff in its own carrier's form, at
 ## that strike's place. Shot as they strike and as they go:
@@ -8,11 +8,12 @@ extends "res://tests/support/screenshot.gd"
 
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
 ## Each: the cards, then the frames after the one before each moment is shot at, from the first
-## frame its echoes show (after its cast's wind-up): as they strike, hold and go.
+## frame its echoes show (after its cast's wind-up): as they strike, hold and go; and true for a foe's build.
 const CASTS: Array = [
 	[[&"triple", &"javelin", &"javelin", &"javelin"], [1, 3, 6]],
 	[[&"plus_two", &"whip"], [1, 3, 6]],
-	[[&"double", &"flail", &"flail"], [6, 20, 40]],
+	# (A foe's whirl: a wizard's smash needs no echo, each of its balls being drawn on its own chain.)
+	[[&"double", &"flail", &"flail"], [6, 20, 40], true],
 	[[&"plus_two", &"chakram"], [6, 20, 40]],
 	# Two carriers: each echo its own carrier's weapon (the owner, 2026-12-17).
 	[[&"double", &"javelin", &"whip"], [1, 3, 6]],
@@ -42,7 +43,7 @@ func take() -> void:
 	for row: Array in CASTS:
 		var ids: Array[StringName] = []
 		ids.assign(row[0])
-		spells.install_staff(wizard.id, 3, spells.compile_staff(ids, STAFF))
+		spells.install_staff(wizard.id, 3, spells.compile_staff(ids, STAFF, 1.0, -1, PackedInt32Array(), [] as Array[RelicBase], row.size() > 2))
 		spells.cast_staff(wizard.id, 3, wizard.global_position, wizard.aim, 100.0)
 		var echoes := StandInView.new()
 		var shown: bool = await wait_for(func() -> bool:

@@ -32,7 +32,7 @@ const LANDING: Array[StringName] = [&"hammer", &"javelin"]
 const LAND_STEPS: int = 40
 ## Carriers whose size is also their reach (`ray_length`): a melee carrier's arc, lash, thrust, whirl,
 ## rakes, throw or impact, a spray's cone.
-const REACH_IS_SIZE: Array[StringName] = [&"swing", &"flurry", &"claws", &"flail", &"chakram", &"javelin", &"whip", &"hammer", &"spray"]
+const REACH_IS_SIZE: Array[StringName] = [&"swing", &"flurry", &"claws", &"flail", &"smash", &"chakram", &"javelin", &"whip", &"hammer", &"spray"]
 
 
 func _bigger() -> ModifierBase:
@@ -343,6 +343,8 @@ func _point_and_extent(spell: CompiledSpell) -> Vector2:
 			return Vector2(spell.ray_length, spell.ray_length + spell.radius)
 		&"flail", &"chakram":
 			return Vector2(spell.ray_length * 0.8, spell.ray_length + spell.radius)
+		&"smash":
+			return Vector2(spell.ray_length, Carriers.of(spell.carrier).reach_of(spell))
 		&"flurry":
 			# (Every one of its patch is struck; its cuts are as thick past it.)
 			return Vector2(spell.ray_length * 0.7, spell.ray_length + spell.radius)

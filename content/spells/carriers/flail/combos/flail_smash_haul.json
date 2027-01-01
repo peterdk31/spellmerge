@@ -1,0 +1,9 @@
+{
+	"id": "flail_smash_haul",
+	"name": "Smash and drag",
+	"does": "The spiked ball smashes down far ahead, then hits the enemies between you and it on its way back.",
+	"casts": [{"staff": 0, "cards": ["flail"]}],
+	"imps": [[118, 0], [118, 30], [60, 6], [-40, 0], [60, 60]],
+	"seconds": 1.8,
+	"checks": [{"kind": "damaged", "imps": [0, 1, 2]}, {"kind": "lost_at_most", "imps": [3, 4], "max": 0}]
+}

@@ -22,6 +22,8 @@ const ROWS: Dictionary = {
 const SIDES: Dictionary = {&"flail": "_fl_side", &"swing": "_sw_side", &"claws": "_cl_side"}
 
 var _arena: ArenaScript = null
+## Whether the next cast is a foe's build (a Flail whirls only there; a wizard's balls are each drawn themselves).
+var _foe: bool = false
 var _view: StandInView = StandInView.new()
 
 
@@ -29,6 +31,7 @@ func after_each() -> void:
 	if _arena != null:
 		_arena.free_all()
 		_arena = null
+	_foe = false
 
 
 ## The live rows of `carrier`: [born, origin, aim, the point it strikes (INF for none), its spell,
@@ -80,7 +83,7 @@ func _cast_until(cards: Array, carrier: StringName, strikes: int) -> Array:
 ## strike a point), at most 2 s; the rows of them all then, or [] when they never were.
 func _cast_until_all(cards: Array, carriers: Array, strikes: int) -> Array:
 	_arena = ArenaScript.new(root)
-	_arena.install_cards(0, 0, cards)
+	_arena.install_cards(0, 0, cards, 0.0, _foe)
 	check(_arena.cast(0, 0), "cast %s" % [cards])
 	for _n in 120:
 		var rows: Array = []
@@ -175,6 +178,7 @@ func test_the_whips_other_lashes_have_echoes() -> void:
 
 func test_the_flails_other_heads_have_echoes() -> void:
 	for multi: StringName in [&"double", &"triple", &"plus_two"]:
+		_foe = true
 		_check_echoes(_cards(multi, "flail"), &"flail", 2 if multi == &"double" else 3)
 		after_each()
 
@@ -205,6 +209,7 @@ func test_the_slams_and_swings_other_blows_have_echoes() -> void:
 func test_a_double_of_two_carriers_echoes_each_ones_weapon() -> void:
 	_check_mixed([&"double", "javelin", "whip"], [&"javelin", &"whip"], 2)
 	after_each()
+	_foe = true
 	_check_mixed([&"double", "flail", "hammer"], [&"flail", &"hammer"], 2)
 	after_each()
 	_check_mixed([&"double", "katana", "javelin"], [&"flurry", &"javelin"], 2)
@@ -215,6 +220,7 @@ func test_a_double_of_two_carriers_echoes_each_ones_weapon() -> void:
 ## A strike of another carrier older than the animation its staff plays is an earlier cast's (the
 ## staff began another since): it shows no echo, and never follows the newer cast's staff.
 func test_an_older_casts_other_carrier_shows_no_echo() -> void:
+	_foe = true
 	var rows: Array = _cast_until_all([&"double", "javelin", "flail"], [&"javelin", &"flail"], 2)
 	check_equal(rows.size(), 2, "a thrust and a whirl")
 	if rows.size() != 2:
@@ -235,6 +241,7 @@ func test_an_older_casts_other_carrier_shows_no_echo() -> void:
 
 func test_a_single_strike_has_no_echo() -> void:
 	for carrier: StringName in [&"javelin", &"whip", &"flail", &"claws", &"chakram"]:
+		_foe = carrier == &"flail"
 		var rows: Array = _cast_until([carrier], carrier, 1)
 		check_equal(rows.size(), 1, "%s strikes" % carrier)
 		_arena.spells.read_stand_ins(_view)

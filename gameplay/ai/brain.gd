@@ -1663,7 +1663,7 @@ func _read_staffs() -> void:
 			lay = lay_window(sense)
 		if reach > best:
 			best = reach
-			from = sense.strikes_from
+			from = sense.stands_from
 			blow = sense.blow_at
 		blast = maxf(blast, sense.blast)
 	if best > 0.0:

@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/flail/sounds/flail_heave/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/flail/sounds/flail_heave/flail_heave.sound.json",
+			"recipe_hash": "sha256:1e091f651bcebdfc2af440b424b139ce98af3df719502c9f11847d52bcdd3a45",
+			"audio_hash": "sha256:58014e27a38bd5398afd178ddb8ec745b7490c0f45818e145cce47658f7f6cc9",
+			"loudness": -32.0,
+			"peak": -13.3
+		},
+		{
+			"path": "content/spells/carriers/flail/sounds/flail_heave/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/flail/sounds/flail_heave/flail_heave.sound.json",
+			"recipe_hash": "sha256:1e091f651bcebdfc2af440b424b139ce98af3df719502c9f11847d52bcdd3a45",
+			"audio_hash": "sha256:58a2a02c4829ca198e7be57a92abcf772919289aed7ed31b4b412231c5184dc8",
+			"loudness": -32.0,
+			"peak": -13.2
+		},
+		{
+			"path": "content/spells/carriers/flail/sounds/flail_heave/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/flail/sounds/flail_heave/flail_heave.sound.json",
+			"recipe_hash": "sha256:1e091f651bcebdfc2af440b424b139ce98af3df719502c9f11847d52bcdd3a45",
+			"audio_hash": "sha256:a4f79c82f8b2d7d63feca487901ca9ca3d418fd4cf463bc2c0d0fdc43f5fd861",
+			"loudness": -32.0,
+			"peak": -13.0
+		},
+		{
+			"path": "content/spells/carriers/flail/sounds/flail_heave/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/flail/sounds/flail_heave/flail_heave.sound.json",
+			"recipe_hash": "sha256:1e091f651bcebdfc2af440b424b139ce98af3df719502c9f11847d52bcdd3a45",
+			"audio_hash": "sha256:9f12651bc45a984c1946dde0e1a9c1b9a7f12454bb23ee269ab6f751e108a474",
+			"loudness": -32.0,
+			"peak": -13.2
+		}
+	]
+}

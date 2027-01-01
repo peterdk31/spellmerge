@@ -463,6 +463,9 @@ static func reach(carrier_card: CarrierCard) -> float:
 			# In its ring, just inside its head's path: the head comes round to it whichever side
 			# of the wizard it stands.
 			return carrier_card.ray_length * 0.85
+		&"smash":
+			# Where its ball comes down: slammed there, and struck once more as it is hauled home over it.
+			return carrier_card.ray_length
 		&"chakram":
 			# On its way out, past half way: the ring cuts it going out and again coming back.
 			return carrier_card.ray_length * 0.6

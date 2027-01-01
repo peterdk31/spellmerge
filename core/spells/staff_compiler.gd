@@ -980,6 +980,11 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 		spell.bare_hit = spell.hit.bared()
 		if spell.echo_hit != null:
 			spell.echo_bare_hit = spell.echo_hit.bared()
+	var later: Vector2 = on.later_share()
+	if later != Vector2.ZERO:
+		spell.later_hit = spell.hit.scaled(later.x, later.y)
+		if spell.echo_hit != null:
+			spell.echo_later_hit = spell.echo_hit.scaled(later.x, later.y)
 	if spell.behaviour(ModifierBase.Behaviour.BLAST) > 0.0:
 		spell.blast_hit = blast_hit(spell.hit, carrier.blast_knockback(spell, spell.hit))
 		spell.blast_hit.damage *= blows

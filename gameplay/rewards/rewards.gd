@@ -834,7 +834,7 @@ func _roll_boss_staffs(room: int, spots: PackedVector2Array) -> void:
 		offer.lying = offer.here and spots[seat].is_finite()
 		if not offer.lying:
 			offer.at = Vector2.ZERO
-		BossStaffs.roll_into(offer, _sim(), seat, room, loot.place_of(room), registry, loot.boss_of(room))
+		BossStaffs.roll_into(offer, _sim(), seat, room, loot.place_of(room), registry, loot.boss_of(room), _pool())
 		_lay_offer(offer)
 
 
@@ -945,7 +945,7 @@ func _rolled_anew(row: RewardOffer, table: RewardTable) -> RewardOffer:
 	var roll: int = _rerolls[player]
 	_rerolls[player] += 1
 	if row.table == BossStaffs.TABLE:
-		BossStaffs.roll_into(fresh, _sim(), player, roll, loot.place_of(row.room), registry, loot.boss_of(row.room), BossStaffs.REROLL_PURPOSE)
+		BossStaffs.roll_into(fresh, _sim(), player, roll, loot.place_of(row.room), registry, loot.boss_of(row.room), _pool(), BossStaffs.REROLL_PURPOSE)
 		return fresh
 	var cards: RewardCards = _cards()
 	var odds: ChestOdds = _chest_odds(cards, ChestOdds.REROLL_TIER_PURPOSE, row.room, table.richer)

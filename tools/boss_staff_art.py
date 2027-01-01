@@ -7,6 +7,11 @@ player's colour: head sheets and, for one whose face rides its head, its eyes, b
 - `broomstick` (Old Broom's): a bundle of gold straw bound on a knobbly shaft with the player's cord.
 - `last_word` (the Last Mourner's): her cracked halo round the dark she looked out of, a torn hood of the player's colour
   behind it, on a pale shaft; two pale eyes in the dark.
+- `beach_parasol` (the Castaway's): his parasol, open.
+- `garden_shears` (the Shears'): the pair of them a little open.
+- `weathercock` (the Lightning Rod's): its head from the side, its mane swept back along the rod.
+- `crown` (the Favourite's): a king's crown on a white rod, velvet in it.
+- `old_hat` (the Wizard's): his hooked hat over his beard, on a black shaft.
 
     tools/boss_staff_art.py            # writes every file
     tools/boss_staff_art.py --check    # fails when a file differs from what the rules draw
@@ -103,9 +108,151 @@ def last_word(player: str, side: float) -> list[Part]:
     return parts
 
 
+# --- the Castaway's ------------------------------------------------------------------------------------------
+
+
+def parasol(player: str, side: float) -> list[Part]:
+    """His parasol, open: a dome of the player's colour and white over a bleached pole, a crab-orange knob at its top."""
+    at = functools.partial(_mirrored, side)
+    line = at((-11.5, 0.2), (-3.0, -0.2), (6.0, 0.1), (19.0, 0.0))
+    parts = [relit(limb(line, [1.0, 1.05, 1.0, 0.9], material="Bone"), 0.3, 0.78)]
+    parts += [band(line, t, 1.35, 0.7, 0.2, material="Wood", seam=False) for t in (0.03, 0.34)]
+    # The struts under it.
+    for out in (-1.0, 1.0):
+        parts.append(limb(at((6.2, 0.0), (10.4, 6.0 * out)), [0.45, 0.4], smooth=False, material="Wood", seam=False))
+    parts.append(ball((6.0, 0.0), 1.1, 1.35, material="Wood"))
+    # The cloth: five panels from the top, its hem scalloped.
+    top = (19.0, 0.0)
+    dome = [(7.4, -11.4), (11.6, -11.0), (15.4, -8.2), (18.0, -4.2), top, (18.0, 4.2), (15.4, 8.2), (11.6, 11.0), (7.4, 11.4)]
+    scallops = [(7.4, 11.4), (9.9, 9.0), (9.3, 6.6), (11.1, 3.4), (10.0, 0.0), (11.1, -3.4), (9.3, -6.6), (9.9, -9.0)]
+    cloth = mass(at(*(dome + scallops[1:])), rim=2.2, smooth=False, wobble=0.05, material="Bone")
+    parts.append(cloth)
+    for low, high in (((-12.0, -6.6)), ((-2.3, 2.3)), ((6.6, 12.0))):
+        # A panel of the player's colour: what of the cloth lies between two seams that meet at its top.
+        def within(px: float, py: float, low: float = low, high: float = high) -> bool:
+            over = max(0.0, (top[0] - px) / (top[0] - 8.6)) ** 0.62
+            return low * over <= py * side <= high * over
+        parts.append(shapes.clip(mass(at(*(dome + scallops[1:])), rim=2.2, smooth=False, wobble=0.05, material=player), within))
+    parts.append(ball((19.6, 0.0), 1.2, 1.0, material="Fire"))
+    return parts
+
+
+# --- the Lightning Rod's -----------------------------------------------------------------------------------
+
+
+def rooster(player: str, side: float) -> list[Part]:
+    """The weathercock off its rod, seen from the side: a hooked gold beak, one eye shut tight, spikes of copper over its brow and
+    its mane of feathers in the player's colour swept back along the rod."""
+    at = functools.partial(_mirrored, side)
+    line = at((-11.5, 0.6), (-3.0, 0.8), (4.0, 0.9), (9.0, 0.0))
+    parts = [relit(limb(line, [0.9, 1.0, 1.3, 2.9], material="Stone"), 0.25, 0.72)]
+    parts += [band(line, t, 1.5, 0.6, 0.25, material="Spark", seam=False) for t in (0.05, 0.16, 0.27)]
+    # The mane, over its back: long feathers, the farthest out drawn first.
+    for root, mid, tip in (((12.4, -3.6), (8.2, -9.6), (1.6, -10.4)), ((11.0, -3.0), (6.0, -7.6), (-1.0, -7.4)), ((9.6, -2.0), (4.4, -5.0), (-2.6, -4.2)),
+                           ((10.0, 2.6), (6.4, 4.8), (1.8, 5.0))):
+        parts.append(limb(at(root, mid, tip), [2.0, 1.75, 0.3], material=player))
+    # The crest: four spikes over the brow, the tallest in the middle.
+    for foot, tip in (((10.4, -3.0), (9.4, -8.2)), ((11.8, -3.6), (12.2, -10.0)), ((13.4, -3.4), (15.2, -9.2)), ((14.6, -2.6), (17.6, -6.8))):
+        parts.append(limb(at(foot, tip), [1.15, 0.2], smooth=False, material="Spark"))
+    # The head and its throat.
+    parts.append(mass(at((7.4, -1.6), (9.4, -4.2), (13.0, -4.7), (16.0, -3.0), (16.6, 0.2), (14.4, 2.9), (10.6, 3.5), (7.6, 2.4)), rim=2.2, wobble=0.12, material="Fire"))
+    # The beak, hooked down, a line where it opens.
+    parts.append(mass(at((15.4, -2.4), (18.4, -1.9), (20.6, 0.2), (20.9, 3.0), (19.0, 1.7), (15.6, 2.0)), rim=1.1, smooth=False, wobble=0.0, material="Spark"))
+    parts.append(limb(at((15.8, 0.6), (19.0, 0.8)), [0.25, 0.2], smooth=False, colour=DARK, seam=False))
+    # The wattle, and the shut eye under its brow.
+    parts.append(ball(at((14.6, 3.9))[0], 1.2, 1.5, material="Blood" if "Blood" in sr.PALETTE else "Fire"))
+    parts.append(limb(at((11.4, -1.6), (12.8, -0.4), (14.6, -0.7)), [0.45, 0.5, 0.4], colour=DARK, seam=False))
+    parts.append(limb(at((11.0, -3.2), (14.9, -2.1)), [0.4, 0.4], smooth=False, colour=DARK, seam=False))
+    return parts
+
+
+# --- the Favourite's ---------------------------------------------------------------------------------------
+
+
+def crown(player: str, side: float) -> list[Part]:
+    """His crown on a white rod: five gold points with a pearl each, a cap of the player's velvet in it, a ruff under it."""
+    at = functools.partial(_mirrored, side)
+    line = at((-11.5, 0.0), (-3.0, 0.15), (4.0, -0.1), (8.0, 0.0))
+    parts = [relit(limb(line, [0.9, 1.05, 1.1, 1.3], material="Bone"), 0.32, 0.78)]
+    parts += [band(line, t, 1.5, 0.6, 0.0, material="Spark", seam=False) for t in (0.04, 0.3, 0.38)]
+    parts.append(ball((-11.8, 0.0), 1.4, 1.4, material="Spark"))
+    # A sash of the player's colour under the ruff, its two ends hanging.
+    parts.append(limb(at((5.2, 2.0), (5.4, 0.0), (5.2, -2.0)), [1.15, 1.3, 1.15], material=player))
+    parts.append(limb(at((5.2, 1.8), (3.0, 3.6), (0.2, 3.7), (-1.8, 5.2)), [1.0, 0.95, 0.85, 0.6], material=player))
+    parts.append(limb(at((5.2, 1.8), (4.2, 4.6), (2.0, 6.2)), [1.0, 0.85, 0.6], material=player))
+    # The ruff: a row of white folds.
+    for n in range(7):
+        across = (n - 3) * 1.55
+        parts.append(ball(at((8.3 - 0.06 * across * across, across))[0], 1.35, 1.2, material="Bone"))
+    # The velvet behind the points, and the points.
+    parts.append(mass(at((10.0, -5.4), (15.8, -6.6), (18.2, -3.6), (18.8, 0.0), (18.2, 3.6), (15.8, 6.6), (10.0, 5.4)), rim=2.0, wobble=0.08, material=player))
+    band_line = [(9.6, -5.5), (12.4, -6.1), (18.6, -9.6), (13.6, -4.7), (19.8, -5.2), (13.4, -2.2), (20.4, 0.0), (13.4, 2.2), (19.8, 5.2), (13.6, 4.7), (18.6, 9.6), (12.4, 6.1), (9.6, 5.5)]
+    parts.append(mass(at(*band_line), rim=1.2, smooth=False, wobble=0.04, material="Spark"))
+    for x, y in ((18.6, -9.6), (19.8, -5.2), (20.4, 0.0), (19.8, 5.2), (18.6, 9.6)):
+        parts.append(ball(at((x, y))[0], 0.95, 0.95, material="Bone"))
+    parts.append(ball((11.7, 0.0), 1.35, 1.35, material="Ice"))
+    for out in (-1.0, 1.0):
+        parts.append(ball(at((11.4, 3.7 * out))[0], 0.85, 0.85, material="Void"))
+    return parts
+
+
+# --- the Shears' -------------------------------------------------------------------------------------------
+
+
+def shears(player: str, side: float) -> list[Part]:
+    """The pair of them a little open: two pale blades on a gold pin, the wooden bows behind it, bound in the player's cloth."""
+    at = functools.partial(_mirrored, side)
+    line = at((-11.5, 0.0), (-4.0, 0.2), (3.0, 0.0))
+    parts = [relit(limb(line, [1.0, 1.1, 1.3], material="Wood"), 0.28, 0.72)]
+    for out in (-1.0, 1.0):
+        # A bow: a ring of wood beside the shaft.
+        ring = at(*((3.6 + 2.9 * math.cos(math.tau * n / 12), (3.5 + 2.5 * math.sin(math.tau * n / 12)) * out) for n in range(13)))
+        parts.append(relit(limb(ring, [0.95, 0.95], material="Wood"), 0.25, 0.7))
+        parts.append(limb(at((6.3, 2.4 * out), (9.6, 0.2 * out)), [1.1, 1.0], smooth=False, material="Wood"))
+    # The far blade is darker, the near one lit, each with its cutting edge toward the other.
+    for out, light in ((-1.0, (0.2, 0.6)), (1.0, (0.45, 0.92))):
+        blade = at((8.2, -1.6 * out), (10.4, 2.6 * out), (13.8, 6.0 * out), (20.8, 7.4 * out), (17.6, 3.6 * out), (13.4, 0.9 * out), (10.4, -2.0 * out))
+        parts.append(relit(mass(blade, rim=1.3, smooth=False, wobble=0.03, material="Bone"), *light))
+    parts.append(ball((10.0, 0.0), 1.45, 1.45, material="Spark"))
+    # The cloth: wound under the bows, two ends hanging.
+    parts.append(limb(at((-0.2, 1.7), (0.1, 0.0), (-0.2, -1.7)), [1.2, 1.35, 1.2], material=player))
+    parts.append(limb(at((1.7, 1.6), (1.9, 0.0), (1.7, -1.6)), [0.9, 1.0, 0.9], material=player))
+    parts.append(limb(at((-0.2, 1.6), (-2.2, 3.4), (-5.0, 3.5), (-7.0, 4.8)), [1.0, 0.95, 0.85, 0.6], material=player))
+    parts.append(limb(at((-0.2, 1.6), (-1.2, 4.2), (-3.2, 5.8)), [1.0, 0.85, 0.6], material=player))
+    return parts
+
+
+# --- the Wizard's ------------------------------------------------------------------------------------------
+
+NIGHT = "Night"
+sr.PALETTE[NIGHT] = ("#14121f", "#2c2547", "#54487e")
+
+
+def wizard_staff(player: str, side: float) -> list[Part]:
+    """His hat on a black shaft: tall, its point hooked over and back, the player's band on it, his white beard under the brim."""
+    at = functools.partial(_mirrored, side)
+    line = at((-11.5, 0.0), (-4.0, 0.2), (2.0, -0.1), (8.0, 0.0))
+    parts = [limb(line, [0.95, 1.05, 1.1, 1.2], material=NIGHT)]
+    # Eyes awake along it, as in his robe.
+    for x, y in ((-9.4, 0.3), (-6.2, -0.2), (-3.0, 0.3)):
+        parts.append(ball(at((x, y))[0], 0.42, 0.42, colour=staff_art.BONE[2], seam=False))
+    # The beard, parted over the shaft, longest in the middle.
+    parts.append(mass(at((8.4, 2.9), (4.6, 3.3), (0.6, 2.2), (-3.4, 0.6), (-0.4, -0.4), (-1.0, -1.5), (3.2, -2.5), (8.4, -2.9)), rim=1.5, wobble=0.1, material="Bone"))
+    for out in (-1.1, 0.6, 1.7):
+        parts.append(limb(at((7.4, out), (4.4, out * 1.1), (1.4, out * 0.6)), [0.3, 0.35, 0.15], colour=staff_art.BONE[0], seam=False))
+    # The hat: the cone bending over to its hook, then the brim, wider than all of it.
+    parts.append(limb(at((8.6, 0.0), (13.0, -0.3), (17.0, -1.4), (19.0, 1.2), (17.6, 4.8), (14.4, 7.2)), [4.4, 3.5, 2.5, 1.9, 1.3, 0.4], material=NIGHT))
+    parts.append(limb(at((9.9, 4.2), (10.4, 0.0), (9.9, -4.2)), [1.3, 1.45, 1.3], material=player))
+    parts.append(mass(at((7.2, -8.0), (8.8, -4.0), (9.4, 0.0), (8.8, 4.0), (7.2, 8.0), (6.4, 4.2), (7.0, 0.0), (6.4, -4.2)), rim=0.9, wobble=0.06, material=NIGHT))
+    return parts
+
+
 # --- sheets ------------------------------------------------------------------------------------------------
 
-DESIGNS: dict[str, Design] = {"broomstick": broomstick, "last_word": last_word}
+DESIGNS: dict[str, Design] = {
+    "broomstick": broomstick, "last_word": last_word, "beach_parasol": parasol, "weathercock": rooster, "crown": crown,
+    "garden_shears": shears, "old_hat": wizard_staff,
+}
 
 
 @functools.cache
@@ -182,8 +329,7 @@ def still() -> Canvas:
 
 def files() -> dict[Path, Callable[[], Canvas]]:
     return {
-        STAFFS / "broomstick/head@2x.png": functools.partial(head, "broomstick"),
-        STAFFS / "last_word/head@2x.png": functools.partial(head, "last_word"),
+        **{STAFFS / name / "head@2x.png": functools.partial(head, name) for name in DESIGNS},
         STAFFS / "last_word/still@2x.png": still,
         STAFFS / "last_word/eyes@2x.png": functools.partial(_strip, staff_art.EYE_COLUMNS, _eyes),
         STAFFS / "last_word/brows@2x.png": functools.partial(_strip, len(BROWS), _brows),

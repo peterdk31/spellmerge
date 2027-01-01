@@ -55,6 +55,8 @@ var _unfound: Array[StringName] = []
 var _unfound_tiers: Dictionary[StringName, int] = {}
 ## The staffs behind a deed its meta has done, in id order (`StaffBase.deed`), and which of them never lay on its save.
 var _finds: Array[StaffBase] = []
+## The meta it was made for.
+var _meta: RunMeta = null
 var _new_finds: Array[StringName] = []
 ## The foes' drops by the enemy id they name, and the elites' drops (by a biome), in id order.
 var _drops: Dictionary[StringName, MetaDrops] = {}
@@ -74,6 +76,7 @@ static func of(content: Object, meta: RunMeta) -> ContentPool:
 		return made
 	if meta == null:
 		meta = RunMeta.everything()
+	made._meta = meta
 	var cards: Array[Resource] = []
 	for kind: StringName in KINDS:
 		for folder: StringName in ItemKinds.content_of(kind):
@@ -208,6 +211,11 @@ func is_whole() -> bool:
 ## The staffs that lie in this run's chests by themselves (`StaffFinds`), in id order.
 func staff_finds() -> Array[StaffBase]:
 	return _finds
+
+
+## True when the save the run plays by did the deed `id`.
+func has_done(id: StringName) -> bool:
+	return _meta != null and _meta.has(RunMeta.DEEDS, id)
 
 
 ## True while the find `id` never lay in a chest on the save the run plays by: its first is sure.

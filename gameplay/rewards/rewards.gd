@@ -1304,7 +1304,8 @@ func _on_enemy_died(_killer: int, enemy: Node, position: Vector2, _shot: int) ->
 	if body.data == null or body.is_add:
 		# An add (a boss's waves, boss plan OB13) drops no coins: waves without end would fill coin stacks.
 		return
-	if registry != null and registry.get_resource(&"bosses", body.data.id) != null:
+	# A boss's partner (the Crutch's Cane) may fall last: the room's boss is the boss.
+	if body.data.boss and registry != null and registry.get_resource(&"bosses", body.data.id) != null:
 		loot.set_boss(body.room, body.data.id)
 	_drop_relics(body)
 	_drop_loot(body, position)
@@ -2165,9 +2166,10 @@ func _say_sendoff_near(seat: int) -> void:
 			var stack: ItemStack = body.inventory.staff(number)
 			staffs.append({"number": number, "name": stack.shown_name(), "staff": stack.staff, "numbers": stack.numbers(), "home": stack.is_lent()})
 		var rack: Dictionary[int, KeptStaff] = sendoffs.rack(_sim().meta)
-		if rack.size() >= RunMeta.MOST_RACK:
+		if Sendoffs.is_full(rack):
 			for peg: int in rack:
-				hung.append(_hung_view(peg, rack[peg]))
+				if not rack[peg].is_given():
+					hung.append(_hung_view(peg, rack[peg]))
 	events.sendoff_near_changed.emit(seat, true, sendoffs.sling_at[near], staffs, hung)
 
 
@@ -2627,13 +2629,14 @@ func _staff_view(stack: ItemStack) -> Dictionary:
 	if comes_with != "":
 		words.append(comes_with)
 		rest.append(comes_with)
-	return {
+	var view: Dictionary = {
 		"kind": ItemKinds.STAFF, "id": stack.id, "count": 1, "name": stack.shown_name(), "icon": null,
 		"head": stack.staff.still_head(), "description": ". ".join(words), "tier": LootTier.of(stack, registry, spells),
 		"strong": built_in if built_in != "" else numbers.words_of(strongest), "rest": ". ".join(rest), "comes_with": comes_with,
-		"slots": numbers.slots, "cooldown": numbers.cooldown, "max_mana": numbers.max_mana, "mana_regen": numbers.mana_regen,
-		"damage_mult": numbers.damage_mult, "spread": numbers.spread, "cards": stack.cards.duplicate(), "sigils": stack.sigils.duplicate(),
+		"cards": stack.cards.duplicate(), "sigils": stack.sigils.duplicate(),
 	}
+	numbers.put_in(view)
+	return view
 
 
 ## The plain view of a choice of `kind` `id`, `count` of it, at `level` (a card's, run loop RL6a): its

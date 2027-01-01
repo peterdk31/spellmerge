@@ -84,6 +84,7 @@ func _rack(count: int) -> void:
 		var hung := KeptStaff.new()
 		hung.id = &"curl"
 		hung.numbers = numbers
+		hung.run_seed = at + 1
 		check(_rewards.sim.meta.hang(hung), "hung %d" % at)
 
 
@@ -193,21 +194,43 @@ func test_refused_and_nothing_changed() -> void:
 func test_a_full_rack_asks_which_comes_down() -> void:
 	var one: Actor = _wizard(0, SLING)
 	var two: Actor = _wizard(1, SLING)
-	_rack(RunMeta.MOST_RACK)
+	_rack(RunMeta.MOST_SENT)
 	_open()
-	check_equal((_near[0][2] as Array).size(), RunMeta.MOST_RACK, "the rack is shown")
+	check_equal((_near[0][2] as Array).size(), RunMeta.MOST_SENT, "the rack is shown")
 	_send(0, one.inventory.numbers()[0])
 	check_equal(_refused, [[0, Sendoffs.REFUSED_FULL]], "no place named")
 	_send(0, one.inventory.numbers()[0], 3)
 	check_equal((_sent[0][2] as KeptStaff).numbers.name, "Old D", "the fourth comes down")
 	var hung: Array = _near[1][2]
-	check_equal([hung[3]["name"], hung[-1]["peg"]], ["Old E", RunMeta.MOST_RACK], "the other is shown the rack as it hangs now")
+	check_equal([hung[3]["name"], hung[-1]["peg"]], ["Old E", RunMeta.MOST_SENT], "the other is shown the rack as it hangs now")
 	_send(1, two.inventory.numbers()[0], 3)
 	check_equal(_refused[-1], [1, Sendoffs.REFUSED_FULL], "one pressed before seeing it takes down no other")
 	_send(1, two.inventory.numbers()[0], 4)
 	check_equal((_sent[1][2] as KeptStaff).numbers.name, "Old E", "but the one on the peg it names")
-	check_equal(_rewards.sendoffs.rack(_rewards.sim.meta).size(), RunMeta.MOST_RACK, "still full, never over")
-	check_equal(_rewards.sim.meta.rack.size(), RunMeta.MOST_RACK, "the run's start is not changed")
+	check_equal(_rewards.sendoffs.rack(_rewards.sim.meta).size(), RunMeta.MOST_SENT, "still full, never over")
+	check_equal(_rewards.sim.meta.rack.size(), RunMeta.MOST_SENT, "the run's start is not changed")
+
+
+## The staffs bosses' falls hung there (`KeptStaff.given`) have hooks of their own.
+func test_a_given_staff_takes_no_room_and_never_comes_down() -> void:
+	var one: Actor = _wizard(0, SLING)
+	check(_rewards.sim.meta.hang(KeptStaff.given(load("res://content/wizard/staffs/crown/crown.tres") as StaffBase)), "the Crown hangs there")
+	_rack(RunMeta.MOST_SENT)
+	_open()
+	check_equal((_near[0][2] as Array).size(), RunMeta.MOST_SENT, "full, and the Crown not among those that may come down")
+	_send(0, one.inventory.numbers()[0], 0)
+	check_equal(_refused, [[0, Sendoffs.REFUSED_FULL]], "nor by name")
+	_send(0, one.inventory.numbers()[0], 1)
+	check_equal(_sent.size(), 1, "another does")
+
+
+func test_a_given_staff_leaves_room_for_the_last_one_sent() -> void:
+	var one: Actor = _wizard(0, SLING)
+	check(_rewards.sim.meta.hang(KeptStaff.given(load("res://content/wizard/staffs/crown/crown.tres") as StaffBase)), "the Crown hangs there")
+	_rack(RunMeta.MOST_SENT - 1)
+	_open()
+	_send(0, one.inventory.numbers()[0])
+	check_equal(_sent.size(), 1, "one more goes home and none comes down")
 
 
 func test_four_send_in_one_tick_and_alike_ones_are_told_apart() -> void:

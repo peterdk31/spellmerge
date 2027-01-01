@@ -113,6 +113,18 @@ static func _field_of(rules: StaffRollRules, stack: ItemStack) -> StringName:
 	return &""
 
 
+## Regression (2027-01-01): the card said "Wind-up 0.45s" and the numbers under it 0s, as the view had no wind-up.
+func test_an_offered_staff_is_shown_with_every_number_it_was_rolled_with() -> void:
+	_start(4)
+	for place in [1, 3, 5] as Array[int]:
+		var offer := RewardOffer.new()
+		BossStaffs.roll_into(offer, _rewards._sim(), 0, ROOM + place, place, _world.registry)
+		for stack: ItemStack in offer.stacks:
+			var view: Dictionary = _rewards._staff_view(stack)
+			for field: StringName in StaffNumbers.FIELDS:
+				check_equal(float(view.get(String(field), -1.0)), stack.rolled.value_of(field), "%s's %s" % [stack.shown_name(), field])
+
+
 func test_a_later_boss_leaves_better_ones() -> void:
 	_start(11)
 	var before: float = 0.0
@@ -161,8 +173,8 @@ func test_a_boss_leaves_its_own_more_often_and_others_still() -> void:
 	_start(22)
 	var found: Dictionary[StringName, int] = _rare_found(3, &"last_mourner")
 	var own: float = float(found.get(&"last_word", 0)) / float(_total(found))
-	# Half the time its own, and its share of the other half among the three whose place has come.
-	check(absf(own - 2.0 / 3.0) < 0.1, "its own %s of the time (%s)" % [own, found])
+	# Half the time its own, and its share of the other half among the five whose place has come.
+	check(absf(own - 0.6) < 0.1, "its own %s of the time (%s)" % [own, found])
 	check(found.has(&"wellspring") and found.has(&"broomstick"), "the others too (%s)" % found)
 
 
@@ -178,6 +190,9 @@ func test_the_boss_that_fell_is_known_to_its_pick_and_kept() -> void:
 	body.room = ROOM + 1
 	_rewards.call("_on_enemy_died", 0, body, Vector2.ZERO, -1)
 	check_equal(loot.call("boss_of", ROOM + 1), &"last_mourner", "noted as it falls")
+	body.data = _world.registry.get_resource(&"bosses", &"cane") as EnemyBase
+	_rewards.call("_on_enemy_died", 0, body, Vector2.ZERO, -1)
+	check_equal(loot.call("boss_of", ROOM + 1), &"last_mourner", "a boss's partner that falls after it is no boss")
 	# A save from before bosses were kept: filled, none known.
 	loot.set("_bosses", [] as Array[StringName])
 	check_equal(loot.call("saved_problem"), "", "an older save is taken")

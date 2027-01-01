@@ -147,7 +147,7 @@ Each is fixed: no number grows. Each bends one rule, said in one sentence under 
 
 ★ built first after the Wellspring (question 4). They cover three bosses far apart (places 1, 2 and 5), and two of the three need little more than what relics can do already.
 
-**How you get one: one rule for all of them** (the Wellspring's own, 20% a pick, made the rule of every unique). From the third place on, each of the three staffs a boss leaves is a unique with a chance of 20%, at most one a chest. So about every second chest there holds one.
+**How you get one: one rule for all of them** (the Wellspring's own, 20% a pick, made the rule of every unique). From the third place on, one of the three staffs a boss leaves a player is a unique with a chance of 20% (one roll a player a boss, not one a staff), so about every fifth pick there holds one.
 
 - Which one: the boss's own, if it has one.
 - Else any whose boss this save has beaten before. So the Besom lies in later chests once Old Broom was beaten, and the staffs of the Favourite boss and the Wizard come in later runs.
@@ -234,7 +234,7 @@ One pull request each, each playable by itself. The save and the room hang on no
 | KS4 | **The rack** in the hub and taking one along; the doors offer the Sendoff, not before: until then a staff sent home could not be had again | Question 3; the Wellspring's panels |
 | KS5 | **Heartwood:** bosses pay it, the hub shows it | Question 2 |
 | KS6 | **Growing:** the ladders and the panel | Questions 1 and 2 |
-| KS7 | **Uniques as data:** the rule list on a staff, unique staffs from bosses, the Conductor and the Last Word | Question 4; copy cards |
+| KS7 | **The next uniques**, the ones the owner picks. How one is found is data already, made with the Wellspring: a roll file with `boss_from` and `boss_chance` (`content/staff_rolls/`), its staff marked `StaffBase.unique`. A rule of its own is built with the first staff that needs one | Question 4 |
 | KS8 | **The Besom**, and the Favourite as a unique | Question 4; copy cards |
 | KS9 | **Balance:** the later places with full rows, one and four players; prices set | KS6 |
 | KS10 | The Good Leg, the Pair, the Long Train, one pull request each | KS7 |

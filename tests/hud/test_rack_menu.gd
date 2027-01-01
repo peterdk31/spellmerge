@@ -248,3 +248,33 @@ func test_another_s_taking_is_no_answer_to_this_seat_s() -> void:
 	_tell([&"moon", &"star"], PackedInt32Array([0, 1, -1, -1]))
 	_press(0, &"accept")
 	check_equal(_asked, [[0, 0], [0, 0]], "answered: it can be hung back")
+
+
+## An open menu follows as other seats come and go: below the rack while nobody has the quarter under its seat's, up in its
+## own as one joins there, and down again as they leave, gliding each way.
+func test_it_makes_room_as_a_player_joins_and_leaves() -> void:
+	# All four are in play here: nobody under seat 0 to begin with.
+	_bus.player_left.emit(2)
+	_tell([&"moon", &"star"])
+	_stand(0)
+	_press(0, &"take")
+	var menu: RackMenuScript = _hud.get_rack(0)
+	var half: float = (_hud.get_node("Root") as Control).size.y * 0.5
+	_rest(menu)
+	check(menu.position.y >= half, "below the rack, in the lower half (%s)" % menu.position)
+	var was: Vector2 = menu.position
+	_bus.player_joined.emit(2)
+	_hud.step_corners()
+	check_equal(menu.position, was, "it does not jump as one joins under it")
+	_rest(menu)
+	check(menu.is_open() and menu.position.y + menu.size.y <= half, "its own quarter now (%s)" % menu.position)
+	_bus.player_left.emit(2)
+	_rest(menu)
+	check_equal(menu.position, was, "and back as they leave")
+
+
+## The HUD's frames until `menu` rests.
+func _rest(menu: RackMenuScript) -> void:
+	for frame in 90:
+		_hud.step_corners()
+		menu.step()

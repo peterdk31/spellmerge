@@ -6,6 +6,10 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 Each time a sound effect started in a browser, the engine first made a copy of the whole sound, up to a millisecond or two in the very frame something happens. Now it plays the one it already holds. It sounds the same: many at once, at other pitches and volumes, and with a sound freed or changed while it plays. (A change to how the web build is made, in `ci/`; the owner on 1 January 2027: "Yes, only that".)
 
+## 2027-01-01: A Wall or a Bell no longer slows every shot's drawing
+
+While one Wall or Bell stood, every shot in the room was drawn by the slow path, and the picture's side of the game took about 3 ms longer each such frame in the busiest fight we measure in a browser. Native code draws their stones too now. The picture is the same to the bit.
+
 ## 2027-01-01: Long chains of spells run lighter
 
 A staff whose shots cast more shots as they end was the slowest thing in the game. With four players and such staffs, the game's own work each step is about a fifth less in a browser: the shots a spell sends out are made in one go by native code, a shot's end is too, and sparks on walls and ripples in water hear of a step's hits together instead of one at a time. Nothing about the spells changed: a recorded game plays back exactly as before.

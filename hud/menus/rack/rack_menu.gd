@@ -120,6 +120,11 @@ func _shown() -> Dictionary:
 
 
 func _refresh() -> void:
+	_lay_items()
+	_tell_looked()
+
+
+func _lay_items() -> void:
 	var was: Dictionary = _key_of(_window.focus())
 	var staff: Dictionary = _shown()
 	if staff.is_empty():
@@ -134,7 +139,6 @@ func _refresh() -> void:
 			_asked = false
 		_say(_title_text())
 		_show_actions(true)
-	_tell_looked()
 
 
 ## The peg this seat looks at is told as it changes: the rack lifts its staff (`rack_looked`; NONE: its menu is closed).
@@ -151,11 +155,15 @@ func _on_closed(player: int) -> void:
 	_tell_looked()
 
 
-## At its room's bottom: the rack stands over its seat's body, and stays in sight.
-func _place() -> void:
-	var space: Rect2 = _space()
+## It stands on its room's bottom and unrolls upward: the rack is over its seat's body, and stays in sight.
+func _apply_height() -> void:
 	super()
-	position.y = maxf(space.end.y - _full_height, space.position.y)
+	position.y = maxf(_space().end.y - size.y, _space().position.y)
+
+
+func _place() -> void:
+	super()
+	_apply_height()
 
 
 func _is_fixed(staff: Dictionary) -> bool:
@@ -168,7 +176,7 @@ func _show_sheet(peg: int) -> void:
 	_peg = peg
 	_asked = false
 	_window.focus_to(0)
-	_refresh()
+	_lay_items()
 	var again: int = _find(back_to)
 	if again >= 0:
 		_window.focus_to(again)

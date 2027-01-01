@@ -1,5 +1,5 @@
 extends "res://tests/support/screenshot.gd"
-## Screenshots of growing a staff at the hub's rack (kept staffs KS6, docs/milestones/kept-staffs.md): its sheet
+## Screenshots of growing a staff at the hub's rack (kept staffs KS6, docs/milestones/kept-staffs.md): the staffs (grow_list), one's sheet
 ## (grow_sheet), a number just grown (grow_done), a unique one's sheet beside it for another player (grow_two), and the
 ## question before all is undone (grow_undo).
 
@@ -34,7 +34,10 @@ func take() -> void:
 	for seat in 2:
 		Actor.set_local_place_of(flow.call("get_wizard", seat) as Node2D, Actor.local_place_of(rack) + Vector2(-34.0 + 60.0 * seat, 22.0))
 	await settle(60)
-	for action: StringName in [&"take", &"accept", &"move_down", &"move_down", &"move_down"]:
+	await _press(&"take")
+	await settle(30)
+	await shot("grow_list")
+	for action: StringName in [&"accept", &"move_down", &"move_down", &"move_down"]:
 		await _press(action)
 	await settle(30)
 	await shot("grow_sheet")

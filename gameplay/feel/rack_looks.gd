@@ -38,7 +38,7 @@ const SPARK: Color = Color("ffa23c")
 const LIFT: float = 5.0
 const LIFTS: float = 0.15
 const LIGHT: float = 11.0
-const LIGHT_ALPHA: float = 0.16
+const LIGHT_ALPHA: float = 0.3
 const HEAD_UP: float = 24.0
 
 ## The staff of an id (its look); invalid: none drawn. Feel's.

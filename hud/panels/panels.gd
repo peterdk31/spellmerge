@@ -1377,8 +1377,8 @@ func _open_place(player: int) -> void:
 	place.open_menu()
 
 
-## The room seat `player`'s rack menu lies in: its reward menu's, down to the bottom where no seat in play has the quarter
-## under it, so the menu lies below the rack.
+## The room seat `player`'s rack menu lies in: the lower half of its reward menu's side, below the rack, where no other seat
+## in play has it; else its reward menu's.
 func _rack_room(player: int) -> Rect2:
 	var room: Rect2 = reward_room(player)
 	for other in PLAYER_COUNT:
@@ -1386,8 +1386,8 @@ func _rack_room(player: int) -> Rect2:
 			var theirs: Rect2 = reward_room(other)
 			if theirs.position.y > room.position.y and theirs.get_center().x > room.position.x and theirs.get_center().x < room.end.x:
 				return room
-	room.end.y = maxf(room.end.y, (get_node("Root") as Control).size.y - REWARD_CORNER_BAND)
-	return room
+	var height: float = (get_node("Root") as Control).size.y
+	return Rect2(room.position.x, floorf(height * 0.5), room.size.x, ceilf(height * 0.5) - REWARD_CORNER_BAND)
 
 
 ## The place menu of seat `player` (for tests and screenshots).

@@ -1,0 +1,16 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.8,
+	"vary": {"pitch": 0.05, "time": 0.03, "seed": 2612},
+	"layers": [
+		{"name": "chain", "source": "sharp_crack", "pitch": {"from": 1500, "to": 7000}, "last": 0.004, "gain": -5},
+		{"name": "drag", "source": "dragged", "pitch": 210, "speed": {"from": 0.45, "to": 1.0}, "catches": 26, "stroke": 0.76, "straw": 0.1, "weight": 0.9, "gain": 0},
+		{"name": "iron", "source": "dragged", "pitch": 840, "speed": {"from": 0.45, "to": 1.0}, "catches": 34, "stroke": 0.76, "straw": 0.35, "weight": 0.2, "gain": -5}
+	],
+	"room": {"kind": "close", "seconds": 0.12, "mix": -17},
+	"master": {"eq": [{"type": "high", "hz": 90}], "limit": 11},
+	"gain": -7,
+	"notes": "The chain snaps taut and the ball is hauled home over the stones: iron catching slab after slab, slow at first, then quicker."
+}

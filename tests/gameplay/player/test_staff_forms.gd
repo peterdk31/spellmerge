@@ -295,3 +295,27 @@ func test_a_plain_hammer_lands_its_caster_where_it_did() -> void:
 		check(grip.distance_to(before) <= 1.0, "a plain hammer pointing %s lands its grip at %s, where it did (%s)" % [tip, grip, before])
 		check((grip + StaffForms.weapon_contact(&"hammer", tip, weapon, made)).distance_to(point) <= 1.0, "pointing %s, its striking end's middle on the point" % tip)
 		check(weapon.length() >= tip.length() and weapon.length() < tip.length() + 6.0, "pointing %s, its haft only a little longer (%.1f)" % [tip, weapon.length()])
+
+
+## A smash's form, the wrecker, has no ball while that is out; hauled home it is whole on the tip at once, let go of far out
+## a new one grows there, never at a jump (docs/STYLE.md, "Smooth").
+func test_a_wreckers_ball_leaves_it_and_never_jumps_back() -> void:
+	var form := StaffForms.make(&"wrecker") as StaffFlail
+	var sprite := Sprite2D.new()
+	root.add_child(form)
+	root.add_child(sprite)
+	var show: Callable = func(reach: Vector2) -> Vector2:
+		form.reach = reach
+		form.show_on(sprite, Vector2(16.0, 0.0), 1.0, 1.0, 0.0, Color.WHITE, 0.5, PackedColorArray())
+		return (form.material as ShaderMaterial).get_shader_parameter(&"flail_head")
+	check(show.call(Vector2(100.0, 0.0)) == StaffFlail.OFF, "none while it is out")
+	check(show.call(Vector2(20.0, 0.0)) == StaffFlail.OFF and form.whole() == 1.0, "none while Feel's is on the tip")
+	check(show.call(Vector2.INF) != StaffFlail.OFF and form.whole() == 1.0, "its own, whole, once that is home")
+	show.call(Vector2(100.0, 0.0))
+	show.call(Vector2.INF)
+	check(form.whole() < 0.5, "let go of out there: a small one first (%.2f)" % form.whole())
+	for _n in 600:
+		show.call(Vector2.INF)
+	check(form.get_process_delta_time() <= 0.0 or form.whole() == 1.0, "then whole again (%.2f)" % form.whole())
+	form.free()
+	sprite.free()

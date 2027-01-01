@@ -415,6 +415,8 @@ func _show_form(at: int, form: StringName, sprite: Sprite2D, tip: Vector2, amoun
 	var head: Vector2 = Vector2.INF
 	if showing == &"flail":
 		head = StaffFlail.head_at(tip, made, reach - sprite.position if reach.is_finite() else Vector2.INF)
+	elif showing == &"wrecker":
+		head = StaffFlail.OFF if reach.is_finite() else StaffFlail.head_at(tip, made, Vector2.INF)
 	elif showing == &"chakram":
 		head = StaffChakram.ring_at(tip, made, reach - sprite.position if reach.is_finite() else Vector2.INF)
 	_grips[at] = sprite.position

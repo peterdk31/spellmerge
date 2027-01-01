@@ -85,6 +85,8 @@ static func make(form: StringName) -> StaffForm:
 			return StaffWhip.new()
 		&"flail":
 			return StaffFlail.new()
+		&"wrecker":
+			return StaffFlail.new(true)
 		&"bazooka":
 			return StaffBazooka.new()
 		&"claws":
@@ -110,7 +112,7 @@ static func contact(form: StringName, tip: Vector2, made: Vector2) -> Vector2:
 			return StaffScythe.contact(tip, made)
 		&"whip":
 			return StaffWhip.contact(tip, made)
-		&"flail":
+		&"flail", &"wrecker":
 			return StaffFlail.contact(tip, made)
 		&"bazooka":
 			return StaffBazooka.contact(tip, made)
@@ -243,7 +245,7 @@ static func outline(form: StringName, size: float, into: PackedVector4Array) -> 
 			StaffScythe.outline(size, into)
 		&"whip":
 			StaffWhip.outline(size, into)
-		&"flail":
+		&"flail", &"wrecker":
 			StaffFlail.outline(size, into)
 		&"bazooka":
 			StaffBazooka.outline(size, into)
@@ -271,7 +273,7 @@ static func haft(form: StringName, size: float) -> Vector4:
 			return StaffScythe.haft(size)
 		&"whip":
 			return StaffWhip.haft(size)
-		&"flail":
+		&"flail", &"wrecker":
 			return StaffFlail.haft(size)
 		&"bazooka":
 			return StaffBazooka.haft(size)
@@ -300,7 +302,7 @@ static func square(form: StringName, made: Vector2, head: Vector2, tip_length: f
 			own = StaffSpear.EXTENT * made.y + far(tip_length)
 		&"scythe":
 			own = StaffScythe.EXTENT * made.y
-		&"flail":
+		&"flail", &"wrecker":
 			own = maxf(StaffFlail.square(head, made.y), StaffFlail.EXTENT)
 		&"bazooka":
 			own = StaffBazooka.EXTENT * made.y

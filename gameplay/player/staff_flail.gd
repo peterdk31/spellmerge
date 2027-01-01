@@ -8,6 +8,9 @@ extends StaffForm
 ## animation strikes) the ball is out there on a chain of links from the staff's tip, and back on the
 ## tip when the chain is hauled in. Its shape (`HEAD_*`, `SPIKE_LONG`, `LINK_LONG`) is here, handed to
 ## its shader, so where it strikes (`contact`) and what is drawn are one.
+##
+## Made `loose` it is the form "wrecker" (a smash's): its ball leaves it altogether while its carrier has it out, drawn by
+## Feel with its chain (`gameplay/feel/smash_looks.gd`), the staff bare but for its collar.
 
 const SHADER: Shader = preload("res://core/projectiles/staff_flail.gdshader")
 ## The least square it is drawn in, each way round the grip at size 1 (the staff's tip, the ball on
@@ -28,11 +31,25 @@ const COLLAR_HALF_WIDE: float = 1.5
 ## The most infusions its collar shows (its shader's `flail_infusions[2]`).
 const INFUSIONS_MOST: int = 2
 
+## Where a loose ball that is out is, from the grip (world units): so far off that its shader (`FLAIL_OFF`) draws neither it nor
+## its chain.
+const OFF: Vector2 = Vector2(65536.0, 0.0)
+
+## Seconds a loose ball's place on the tip takes to grow a new one, when the one out was let go of out there; nearer the grip
+## than HOME (world units) it was hauled in, and is whole on the tip at once.
+const GROWS_BACK: float = 0.25
+const HOME: float = 28.0
+
+## Whether its ball leaves it while it is out (the form "wrecker").
+var loose: bool = false
 ## The size its square was last drawn for (world units each way): drawn again when it grows.
 var _extent: float = EXTENT
+## How much of the ball there is on it.
+var _whole: float = 1.0
 
 
-func _init() -> void:
+func _init(its_ball_leaves: bool = false) -> void:
+	loose = its_ball_leaves
 	name = "Flail"
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var made := ShaderMaterial.new()
@@ -66,7 +83,9 @@ func show_on(sprite: Sprite2D, tip: Vector2, amount: float, size: float, _squash
 		return
 	position = sprite.position
 	rotation = sprite.rotation
-	var head: Vector2 = head_at(tip, Vector2(amount, size), (reach - position).rotated(-rotation) if reach.is_finite() else Vector2.INF)
+	var head: Vector2 = OFF if loose and reach.is_finite() else head_at(tip, Vector2(amount, size), (reach - position).rotated(-rotation) if reach.is_finite() else Vector2.INF)
+	if loose:
+		_regrow(sprite)
 	var needed: float = square(head, size)
 	if needed > _extent or (needed < _extent and needed >= EXTENT and _extent - needed >= EXTENT_STEP * 2.0):
 		_extent = maxf(needed, EXTENT)
@@ -83,6 +102,25 @@ func show_on(sprite: Sprite2D, tip: Vector2, amount: float, size: float, _squash
 	shown.set_shader_parameter(&"flail_infusion_count", mini(infusions.size(), INFUSIONS_MOST))
 
 
+## A loose ball let go of far out (a wall came down on its chain) does not jump back on: a new one grows on the tip.
+func _regrow(sprite: Sprite2D) -> void:
+	var whole: float = _whole
+	if reach.is_finite():
+		whole = 0.0 if reach.distance_to(sprite.position) > HOME else 1.0
+	else:
+		whole = move_toward(_whole, 1.0, get_process_delta_time() / GROWS_BACK)
+	if whole != _whole:
+		_whole = whole
+		var shown := material as ShaderMaterial
+		shown.set_shader_parameter(&"head_radius", HEAD_RADIUS * _whole)
+		shown.set_shader_parameter(&"spike_long", SPIKE_LONG * _whole)
+
+
+## How much of its ball there is on it, 0 to 1 (tests).
+func whole() -> float:
+	return _whole
+
+
 func fade(amount: float) -> void:
 	visible = amount > 0.0
 	(material as ShaderMaterial).set_shader_parameter(&"flail", amount)
@@ -91,6 +129,8 @@ func fade(amount: float) -> void:
 ## How far each way round the grip a square must reach to hold the ball at `head` (from the grip)
 ## of size `size`, its spikes and its light: in steps of EXTENT_STEP.
 static func square(head: Vector2, size: float) -> float:
+	if head == OFF:
+		return EXTENT
 	return ceilf((head.length() + (HEAD_RADIUS + SPIKE_LONG + 8.0) * size) / EXTENT_STEP) * EXTENT_STEP
 
 

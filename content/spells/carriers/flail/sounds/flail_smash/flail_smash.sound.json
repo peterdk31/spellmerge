@@ -1,0 +1,18 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.75,
+	"vary": {"pitch": 0.04, "time": 0.05, "seed": 2611},
+	"layers": [
+		{"name": "crack", "source": "sharp_crack", "pitch": {"from": 700, "to": 6000}, "last": 0.012, "gain": -2},
+		{"name": "weight", "source": "impact", "weight": 0.95, "sharp": 0.6, "dry": 0.6, "size": 0.7, "gain": 0},
+		{"name": "body", "source": "sharp_tap", "pitch": 118, "ring": 0.24, "gain": 2},
+		{"name": "stone", "source": "body", "material": "stone", "pitch": 240, "hardness": 0.8, "ring": 0.5, "gain": -5},
+		{"name": "iron", "source": "body", "material": "iron", "pitch": 392, "hardness": 0.7, "ring": 0.25, "gain": -9}
+	],
+	"room": {"kind": "close", "seconds": 0.28, "mix": -14},
+	"master": {"eq": [{"type": "high", "hz": 45}], "limit": 10},
+	"gain": -2,
+	"notes": "A great iron ball comes down on a stone floor: one hard crack, the deep weight under it, the slab broken, and the iron choked by the floor at once."
+}

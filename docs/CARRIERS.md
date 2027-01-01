@@ -28,8 +28,8 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, burrow, black hole, wisps, lob, saw, thunderbolt, bell |
 | `MOVEMENT` | It moves its caster. | dash, teleport, leap, burrow |
 | `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
-| `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or hammers, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, flurry, hammer, javelin, whip (and its waves), flail, claws, chakram, spray, dash, teleport, leap |
-| `REPEATING` | Held, it is cast anew each time it is over. | swing, flurry, a whip's waves, flail, claws, chakram, spray, pulse, lob, thunderbolt |
+| `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or hammers, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, flurry, hammer, javelin, whip (and its waves), flail, smash, claws, chakram, spray, dash, teleport, leap |
+| `REPEATING` | Held, it is cast anew each time it is over. | swing, flurry, a whip's waves, flail, smash, claws, chakram, spray, pulse, lob, thunderbolt |
 | `GRANTS` | It grants its cards to the shots it lets go (docs/milestones/field.md); its own shot wears none of them but Growth (`SpellLaunches`). | field |
 | `MINION` | It makes a body of its own that stays and acts for its caster. | none of the carrier cards: the Totem's (`Totem`, which the runtime makes beside them) |
 | `GATE` | It opens a way through the world that shots and bodies take. | portal |
@@ -1012,7 +1012,8 @@ Rocket, Swap and Polymorph keep their own looks at any size; an enemy's biggest 
 | Javelin | spear (`radius_scale`) as much longer, its point on the strike point | stab `ray_length`, lane half-width `radius` | reach not scaled. Fixed: `scale_reach`; then the caster lunged out to it, now the spear grows (below) |
 | Whip | lash drawn out to its strike point (`ray_length`) | lash `ray_length`, line `radius` | reach not scaled (the lash grew no longer). Fixed: `scale_reach` |
 | Whip's waves | rope through the points it strikes at (`RopeView`), as thick as its `radius` | rope `ray_length`, its waves `CarrierWhipWaves.height`, all times `radius_scale` | new (2026-12-31): drawn as it hits from the start |
-| Flail | ball on its chain out to its reach | whirl reach `ray_length` + `radius` | reach not scaled. Fixed: `scale_reach` |
+| Flail (in a wizard's hands, `smash`) | ball out where it is, its slam's cue (`slam_reach`) | slam `ray_length` out, `slam_reach` round it, `radius` hauled home | new (2026-12-31): drawn as it hits from the start |
+| Flail (a foe's) | ball on its chain out to its reach | whirl reach `ray_length` + `radius` | reach not scaled. Fixed: `scale_reach` |
 | Claws | talons (`radius_scale`), rakes at their reach | rake reach `ray_length` | reach not scaled. Fixed: `scale_reach` |
 | Chakram | ring blade (`radius_scale`), thrown to its reach | throw `ray_length`, blade `radius` | reach not scaled. Fixed: `scale_reach` |
 | Spray | its cue, as long as its cone | cone `ray_length`, widened by `radius` | reach not scaled (barely wider). Fixed: `scale_reach` |
@@ -1166,7 +1167,7 @@ cracks there: its cue, its `blast` and its `on expire`, and a bell along its lin
 What draws it is Feel's `rope_looks.gd`, from a `RopeView` a frame (`SpellsView.ropes`); its staff stays a staff and shakes it.
 
 **Staff forms.** What a staff turns into is named by its card (`CarrierCard.staff_form`, one of
-`STAFF_FORMS`: "hammer" a hammer's, "spear" a javelin's, "scythe" a scythe's, "whip" a whip's, "flail" a flail's, "claws" the claws' talons, "chakram" a chakram's, "bazooka" a rocket's, "katana" the Katana card's (the Swing card until the owner, 2026-12-18: "Rename swing into katana"): the owner, 2026-12-18, "Swing needs a morph. It shoud be a katana", `StaffKatana`, a wrapped grip, a round guard and a long curved single-edged blade past the tip) and animated by the pose's `form` channel;
+`STAFF_FORMS`: "hammer" a hammer's, "spear" a javelin's, "scythe" a scythe's, "whip" a whip's, "flail" a flail's, "wrecker" a flail's whose ball leaves it altogether (a smash's: Feel draws the ball), "claws" the claws' talons, "chakram" a chakram's, "bazooka" a rocket's, "katana" the Katana card's (the Swing card until the owner, 2026-12-18: "Rename swing into katana"): the owner, 2026-12-18, "Swing needs a morph. It shoud be a katana", `StaffKatana`, a wrapped grip, a round guard and a long curved single-edged blade past the tip) and animated by the pose's `form` channel;
 every look that draws a staff shows it through `StaffForms` (gameplay/player/), one `StaffForm`
 script a form (a shader, or plain lines for a lash). The whole staff morphs into it (the owner,
 2026-12-17: "it should morph the whole staff. This is how every morph animation should work";
@@ -1204,6 +1205,8 @@ turn has no aim: it starts on the aim, not scattered, so Sniper does nothing on 
 
 ## Flail: a head whirled on a chain
 
+This is a foe's Flail; a wizard's is a smash (below).
+
 The **Flail** card (`content/spells/carriers/flail/`, `flail.gd`, `CarrierFlail`; the owner,
 2026-12-16: "The staff's head breaks off on a chain and whirls round you for a moment, hitting
 whatever it passes, then snaps back") is a melee carrier with the Katana's tags (`HIT`, `DURATION`,
@@ -1227,6 +1230,33 @@ go round together, fanned by its card's spread), never `spread`: it whirls from 
 scattered by the staff's spread, so Sniper is wasted on it (the owner, 2026-12-17: a whirl all
 round has no aim to tighten); a body of a bigger spell scale whirls it further.
 It sits behind a blueprint.
+
+## Smash: a ball flung overhead and hauled home
+
+What the **Flail** is in a wizard's hands (its `wizard_move`, as the Katana's storm: "Flurry"; `smash.gd`, `CarrierSmash`;
+the owner, 2026-12-31, of the moving mockup: "The ball flies over your head, slams down almost four tiles away and is hauled back
+through enemies."), with the whirl's tags, so every card that worked on that works on it; the one more is Sniper, wasted on
+a whirl all round and not on an aimed throw. Its `lifetime` runs in three legs once the staff has heaved the ball up
+behind its caster (`wind_up`): **over** (`AIR_SHARE`, 0.3 s) its head, touching nobody, to `ray_length` (118) ahead along
+the aim locked as it left; **down** (`LIE_SHARE`), where it strikes every body `slam_reach` (40) round it outward and lies
+a moment; **home** (the rest, 0.7 s) along the floor to its caster's hand, slow at first, striking whom it meets (`radius`,
+14) and shoving them off to the side. The caster walks freely all the while; held, it is a smash every 1.8 s.
+
+**Two hits, both fixed**: the slam's is the card's, the haul's a share of it (`Carrier.later_share`: 80% of its damage, 65% of its
+push), made with its spell as `CompiledSpell.later_hit` (an echo's `echo_later_hit`), infusions, `on hit` and all. A body
+the slam threw outward is met again on the way home only if it stands in the way. The builder's number is the slam's.
+
+**The chain** is taut from ball to hand, so its way home bends as its caster steps aside. A wall come between them makes
+the place the hand left a corner of the chain (`_bend`): the ball comes home round it, never through a wall and never
+stuck. It comes down short of a wall, and at the edge of a pit rather than in it: hard against either, right before its
+caster (one that floats over a pit slams over it). A hand over a wall or a pit (it is held above the feet) holds the chain from its body's feet (`_hold_at`). A wall raised in its way, or a caster
+gone where no chain follows (a teleport past a wall), lets go of it.
+
+Cards: more shots are a fan of balls (its card's `spread`), each its own; a Nova is a ring of eight hauled in together; a
+bigger spell throws a bigger ball further and strikes wider; an echo comes down where the first did; `blast` and `on expire` go off
+at the slam; Shield and Deflect guard the slam's round and the ball's way home. One cast by no staff (a payload, a Penta
+copy) is heaved by its stand-in and hauled back to where it was cast. Its staff's form is the "wrecker"; the ball out, its
+chain, shadow and furrow are Feel's (`smash_looks.gd`, from `SpellsView.smashes`, a `SmashView`), its crash the cue `flail_slam`.
 
 ## Claws: three rakes in a row
 
@@ -1263,7 +1293,7 @@ batch (`CarrierClaws.read_view`, through `SpellsView.rakes`, into Feel's `swing_
 a whole carrier card of its own, written in the card's `.tres`, that `StaffCompiler.compile` takes in its place for a
 wizard's staff, their souls' and copies' too (`CarrierCard.in_hands`). It is the same card to the player: the same id,
 name and cues (`move_problems`, checked by the validator), and its text, icon and place in the pools are the outer card's.
-A foe with the card, one that copies it, and a staff that snips, have the outer card as it is.
+A foe with the card, one that copies it, and a staff that snips, have the outer card as it is. The Flail is another ("Smash").
 
 The **Katana** is the first (`content/spells/carriers/katana/`): a `swing` for a foe, and for a wizard a `flurry`
 (`flurry.gd`, `CarrierFlurry`; the owner: "Hold the button and fast, straight cuts flash right in front of you, ten a second,

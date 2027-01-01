@@ -48,6 +48,10 @@ func test_a_foes_weapon_is_as_its_card_says() -> void:
 		var move: CarrierCard = card.in_hands(false)
 		check(is_equal_approx(ours.ray_length, move.ray_length * move.wizard_reach) and is_equal_approx(ours.hit.stagger, move.wizard_stagger), "a wizard's %s has its own" % card.id)
 		check_equal(ours.carrier, move.carrier, "a wizard's %s is its move's carrier" % card.id)
+		if ours.later_hit != null:
+			# (A smash's one slam and its haul stand for a whirl's five hits: as much in a fight, `build_fights.gd`.)
+			check(ours.later_hit.damage < ours.hit.damage and ours.later_hit.damage > foes.hit.damage, "a %s's second hit is the lesser" % card.id)
+			continue
 		# (A burst of small cuts, `Carrier.burst_hits`, lands about four of its five on a body in the thick of it.)
 		var whole: float = ours.hit.damage * Carriers.of(ours.carrier).burst_hits()
 		check(whole >= foes.hit.damage and whole <= foes.hit.damage * 1.2, "%s: about the same damage for both (%.2f, %.2f)" % [card.id, whole, foes.hit.damage])

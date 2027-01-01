@@ -1,0 +1,9 @@
+{
+	"id": "flail_frost_smash",
+	"name": "Frozen smash",
+	"does": "The smash and the drag back both slow the enemies they hit.",
+	"casts": [{"staff": 0, "cards": ["frost", "flail"]}],
+	"imps": [[118, 20], [60, 0]],
+	"seconds": 1.8,
+	"checks": [{"kind": "status", "imps": [0, 1], "status": "chill"}]
+}

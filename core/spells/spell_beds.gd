@@ -264,7 +264,7 @@ func _donor_of(element: StringName) -> HitProfile:
 
 ## The hits of `spell` are a build's own: what a bed makes of them is kept.
 func _keep(spell: CompiledSpell) -> void:
-	for hit: HitProfile in [spell.hit, spell.echo_hit]:
+	for hit: HitProfile in [spell.hit, spell.echo_hit, spell.later_hit, spell.echo_later_hit]:
 		if hit != null:
 			_kept[hit] = true
 
@@ -280,6 +280,8 @@ func _make(spell: CompiledSpell, element: StringName) -> CompiledSpell:
 	made.unlent = spell.as_compiled()
 	made.hit = hit
 	made.echo_hit = lent_hit(spell.echo_hit, element)
+	made.later_hit = lent_hit(spell.later_hit, element)
+	made.echo_later_hit = lent_hit(spell.echo_later_hit, element)
 	made.blast_hit = lent_hit(spell.blast_hit, element)
 	made.echo_blast_hit = lent_hit(spell.echo_blast_hit, element)
 	made.zap_hit = lent_hit(spell.zap_hit, element)

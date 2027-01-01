@@ -1481,6 +1481,49 @@ struct TailPlan {
 	bool in_reach = false;
 };
 
+// The solid shots' rows of stones a drawing is handed (`ProjectileDraw._tell_solids`): for each, its
+// slot, its stones, and three vectors: the way its quads turn, the step from stone to stone and half
+// the row's length. `at` finds one by its slot; empty while none stands.
+struct SolidRows {
+	const int32_t *stones = nullptr;
+	const Vector2 *ways = nullptr;
+	const int32_t *at = nullptr;
+
+	// Its place among them, -1 for a shot that is not solid.
+	int64_t of(int64_t slot) const {
+		return at != nullptr ? at[slot] : -1;
+	}
+
+	// How many quads the shot in `slot` draws: one, or a solid one's stones.
+	int64_t quads(int64_t slot) const {
+		const int64_t n = of(slot);
+		return n < 0 ? 1 : stones[n];
+	}
+};
+
+// Reads what a drawing was handed into `rows`, finding each of `high` slots by `keep`. False for lists
+// that do not fit each other.
+bool read_solids(SolidRows &rows, std::vector<int32_t> &keep, int64_t high, const PackedInt32Array &slots, const PackedInt32Array &stones, const PackedVector2Array &ways) {
+	const int64_t count = slots.size();
+	if (stones.size() != count || ways.size() != count * 3) {
+		return false;
+	}
+	if (count == 0) {
+		return true;
+	}
+	keep.assign(high, -1);
+	const int32_t *from = slots.ptr();
+	for (int64_t n = 0; n < count; n++) {
+		if (from[n] >= 0 && from[n] < high) {
+			keep[from[n]] = (int32_t)n;
+		}
+	}
+	rows.stones = stones.ptr();
+	rows.ways = ways.ptr();
+	rows.at = keep.data();
+	return true;
+}
+
 } // namespace
 
 // What the kernel keeps between its calls, for its own work only (no array of the manager's).
@@ -1495,6 +1538,8 @@ struct ShotKernel::Scratch {
 	HitKept kept;
 	// Each slot's tail plan.
 	std::vector<TailPlan> tails;
+	// Each slot's place among the solid shots handed to the drawing, -1 for none (`SolidRows`).
+	std::vector<int32_t> solid_at;
 };
 
 ShotKernel::ShotKernel() :
@@ -2352,8 +2397,9 @@ constexpr int64_t DRAW_THREADS_FROM = 32768;
 
 } // namespace
 
-// `_count_batches` (no solid shots): `_batch_counts` and every live shot's drawn data.
-void ShotKernel::count_draw(Object *m) {
+// `_count_batches`: `_batch_counts` and every live shot's drawn data. The solid shots' rows are handed
+// over (`SolidRows`).
+void ShotKernel::count_draw(Object *m, const PackedInt32Array &solid_slots, const PackedInt32Array &solid_stones, const PackedVector2Array &solid_ways) {
 	const Names &k = *names;
 	Arr<PackedByteArray> alive, motion, drawn_batch, body, body_exact;
 	Arr<PackedInt64Array> seq, drawn_seq;
@@ -2381,6 +2427,8 @@ void ShotKernel::count_draw(Object *m) {
 	const int64_t high = m->get(k.high);
 	const int64_t batches = m->get(k.batch_total);
 	ERR_FAIL_COND(high > alive.n || high > drawn_seq.n || high > body.n || batches < BATCH_BODY_FIRST || batch_counts.n < batches);
+	SolidRows solids;
+	ERR_FAIL_COND(!read_solids(solids, _scratch->solid_at, high, solid_slots, solid_stones, solid_ways));
 	// Each span counts its own batches (`_scratch->draw_counts`), added up after in span order.
 	const int64_t spans = jobs::spans_of(high, SLOT_SPAN);
 	_scratch->draw_counts.assign(spans * batches, 0);
@@ -2416,7 +2464,7 @@ void ShotKernel::count_draw(Object *m) {
 				drawn_size[slot] = (float)(exact ? exact_size(r) : look_size(r));
 				drawn_particles[slot] = (int32_t)particles_of(look[slot]);
 			}
-			counts[drawn_batch[slot]] += 1;
+			counts[drawn_batch[slot]] += solids.quads(slot);
 		}
 	});
 	for (int64_t b = 0; b < batches; b++) {
@@ -2428,8 +2476,8 @@ void ShotKernel::count_draw(Object *m) {
 	}
 }
 
-// `update_draw`'s writing (no solid shots): every live shot into the batches' buffers, which the
-// kernel holds (`buffer`), sized to the manager's rooms; `_draw_out` gets the instances written per
+// `update_draw`'s writing: every live shot into the batches' buffers (a solid one as a quad for every
+// stone of its row, `SolidRows`), which the kernel holds (`buffer`), sized to the manager's rooms; `_draw_out` gets the instances written per
 // batch (BATCH_*), the particles asked for, the shots, the tail births laid and the tail asked.
 namespace {
 
@@ -2442,7 +2490,7 @@ inline int64_t tail_code(int64_t seq) {
 
 } // namespace
 
-void ShotKernel::draw_shots(Object *m, double fraction) {
+void ShotKernel::draw_shots(Object *m, double fraction, const PackedInt32Array &solid_slots, const PackedInt32Array &solid_stones, const PackedVector2Array &solid_ways) {
 	const Names &k = *names;
 	Arr<PackedByteArray> alive, motion, drawn_batch, body;
 	Arr<PackedVector2Array> prev, pos, vel, facing, orbit_centre;
@@ -2474,6 +2522,12 @@ void ShotKernel::draw_shots(Object *m, double fraction) {
 	const double sim_time = m->get(k.sim_time);
 	const int64_t batches = m->get(k.batch_total);
 	ERR_FAIL_COND(high > alive.n || high > body.n || high > life.n || high > radius.n || high > ramp.n || giant_slots.n < GIANTS_MOST || batches < BATCH_BODY_FIRST || draw_out.n < DRAW_OUT_FIRST + batches || rooms.n < batches);
+	SolidRows solids;
+	ERR_FAIL_COND(!read_solids(solids, _scratch->solid_at, high, solid_slots, solid_stones, solid_ways));
+	// The rows a live shot writes: a head, or its stones (only a still body is drawn as quads).
+	auto rows_of = [&](int64_t slot) -> int64_t {
+		return (flags[slot] & F_QUAD) != 0 ? solids.quads(slot) : 1;
+	};
 	// The groups (the manager's GROUPS, `_plan_groups`): each drawn slot is placed with its group's
 	// in `_by_group`, and its particles and tail asked for are added to its group's.
 	Arr<PackedInt32Array> group, group_end, by_group;
@@ -2646,7 +2700,7 @@ void ShotKernel::draw_shots(Object *m, double fraction) {
 		int64_t *counts = _scratch->draw_counts.data() + span * batches;
 		for (int64_t slot = begin; slot < end; slot++) {
 			if (alive[slot] != 0) {
-				counts[drawn_batch[slot]] += 1;
+				counts[drawn_batch[slot]] += rows_of(slot);
 			}
 		}
 	});
@@ -2672,7 +2726,8 @@ void ShotKernel::draw_shots(Object *m, double fraction) {
 				plan_tail(slot, at, tails[slot]);
 			}
 			const int64_t index = row[batch];
-			row[batch] += 1;
+			const int64_t quads = rows_of(slot);
+			row[batch] += quads;
 			if (index >= room[batch]) {
 				continue;
 			}
@@ -2680,15 +2735,26 @@ void ShotKernel::draw_shots(Object *m, double fraction) {
 			const double size = drawn_size[slot];
 			const Color look_data = drawn_color[slot];
 			if ((flags[slot] & F_QUAD) != 0) {
-				// `_write_stones` for a shot that is not solid: one quad, a rune's or a card body's
-				// (its batch's shader draws it).
+				// `_write_stones`: one quad, a rune's or a card body's (its batch's shader draws it), or a
+				// solid shot's one for each stone, turned along its row.
 				Vector2 dir = Vector2(1, 0);
-				if (facing[slot].length_squared() > 0.0f) {
+				Vector2 from = at;
+				Vector2 step;
+				const int64_t solid = solids.of(slot);
+				if (solid >= 0) {
+					dir = solids.ways[solid * 3];
+					step = solids.ways[solid * 3 + 1];
+					from -= solids.ways[solid * 3 + 2];
+				} else if (facing[slot].length_squared() > 0.0f) {
 					dir = facing[slot];
 				} else if (vel[slot].length_squared() > 0.0f) {
 					dir = vel[slot].normalized();
 				}
-				write_quad(b, dir, size, at, look_data, core[slot], KIND_RUNE, still_code(sim_time - (double)born[slot], (double)life[slot]));
+				const double code = still_code(sim_time - (double)born[slot], (double)life[slot]);
+				const int64_t fits = MIN(quads, room[batch] - index);
+				for (int64_t n = 0; n < fits; n++) {
+					write_quad(b + n * DRAW_STRIDE, dir, size, from + step * (real_t)n, look_data, core[slot], KIND_RUNE, code);
+				}
 			} else {
 				double head_flags = HEAD_LIVE;
 				if ((double)radius[slot] >= GIANT_FROM) {
@@ -4012,8 +4078,8 @@ void ShotKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("pass_common", "manager", "top", "delta"), &ShotKernel::pass_common);
 	ClassDB::bind_method(D_METHOD("hits", "manager", "n", "top", "resume", "limit", "delta", "merge_first"), &ShotKernel::hits);
 	ClassDB::bind_method(D_METHOD("run_pass", "manager", "kind", "first", "count", "delta"), &ShotKernel::run_pass);
-	ClassDB::bind_method(D_METHOD("count_draw", "manager"), &ShotKernel::count_draw);
-	ClassDB::bind_method(D_METHOD("draw_shots", "manager", "fraction"), &ShotKernel::draw_shots);
+	ClassDB::bind_method(D_METHOD("count_draw", "manager", "solid_slots", "solid_stones", "solid_ways"), &ShotKernel::count_draw);
+	ClassDB::bind_method(D_METHOD("draw_shots", "manager", "fraction", "solid_slots", "solid_stones", "solid_ways"), &ShotKernel::draw_shots);
 	ClassDB::bind_method(D_METHOD("buffer", "batch"), &ShotKernel::buffer);
 	ClassDB::bind_method(D_METHOD("threat_scan", "manager", "point", "radius", "team", "own", "horizon"), &ShotKernel::threat_scan);
 	ClassDB::bind_method(D_METHOD("threat_fill", "manager", "horizon"), &ShotKernel::threat_fill);

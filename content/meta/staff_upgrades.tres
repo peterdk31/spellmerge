@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="StaffUpgrades" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="StaffUpgrades" load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://core/base/staff_upgrades.gd" id="1_upgrades"]
 [ext_resource type="Script" path="res://core/base/staff_ladder.gd" id="2_ladder"]
@@ -31,8 +31,15 @@ title = "Recharge"
 rungs = PackedFloat64Array(1.0, 0.8, 0.6, 0.5, 0.4, 0.3, 0.25, 0.2, 0.15, 0.1, 0.05)
 prices = PackedInt32Array(5, 7, 10, 14, 19, 25, 40, 55, 75, 105, 145)
 
+[sub_resource type="Resource" id="damage_mult"]
+script = ExtResource("2_ladder")
+field = &"damage_mult"
+title = "Damage"
+rungs = PackedFloat64Array(0.6, 0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4, 2.6, 2.8, 3.0)
+prices = PackedInt32Array(20, 35, 60, 100, 130, 165, 205, 250, 300, 355, 415, 480, 550)
+
 [resource]
 script = ExtResource("1_upgrades")
-ladders = Array[ExtResource("2_ladder")]([SubResource("slots"), SubResource("max_mana"), SubResource("mana_regen"), SubResource("cooldown")])
+ladders = Array[ExtResource("2_ladder")]([SubResource("slots"), SubResource("max_mana"), SubResource("mana_regen"), SubResource("cooldown"), SubResource("damage_mult")])
 id = &"staff_upgrades"
 place = &"staff_rack"

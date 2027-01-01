@@ -26,6 +26,9 @@ var parts: PackedByteArray = PackedByteArray()
 var copies: Dictionary = {}
 ## Slot of each copy card that has nothing to copy -> true.
 var empty_copies: Dictionary = {}
+## Slot of each copy card above the first level whose level adds nothing, for all it copies is at the top level
+## already -> true.
+var topped: Dictionary = {}
 
 
 ## `row` (a staff's cards by slot, null for none) at `row_levels` (by slot, each a real level), written out.
@@ -50,6 +53,10 @@ static func of(row: Array[SpellComponent], row_levels: PackedInt32Array) -> Writ
 				ids.append(stand[from].id)
 				out._add(stand[from], _raised(at_level[from], copy, at_level[slot]), slot, Part.SPELL if from == last[last.size() - 1] else Part.ALONG)
 			out.copies[slot] = ids
+			var sources := PackedInt32Array()
+			for from: int in last:
+				sources.append(at_level[from])
+			out._note_topped(slot, at_level[slot], sources)
 	return out
 
 
@@ -63,6 +70,7 @@ func _copy_before(stand: Array[SpellComponent], at_level: PackedInt32Array) -> v
 			if before < 0:
 				empty_copies[slot] = true
 			else:
+				_note_topped(slot, at_level[slot], [at_level[before]])
 				at_level[slot] = _raised(at_level[before], copy, at_level[slot])
 		if stand[slot] != null:
 			before = slot
@@ -82,6 +90,17 @@ static func _last_spell(stand: Array[SpellComponent]) -> PackedInt32Array:
 			out.append(slot)
 	out.reverse()
 	return out
+
+
+## Notes the copy card in `slot`, itself at `level`, as adding nothing by it when all of `sources`, the levels of
+## the cards it copies, are the top one.
+func _note_topped(slot: int, level: int, sources: PackedInt32Array) -> void:
+	if level <= CardLevels.FIRST:
+		return
+	for source: int in sources:
+		if source < CardLevels.TOP:
+			return
+	topped[slot] = true
 
 
 ## The level of a card at `level` as the copy card `copy`, itself at `copy_level`, copies it.

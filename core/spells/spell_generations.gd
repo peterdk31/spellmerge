@@ -10,7 +10,7 @@ const Runtime := preload("res://core/spells/spells.gd")
 
 ## Not state (core/sim/README.md): the runtime, the other jobs this one calls and the runtime's
 ## arrays it works on, each the runtime's own (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"rt", &"_job_casts", &"_job_fires", &"_job_lasting", &"revoked_tags", &"_current", &"_installed", &"_cursor", &"_recharge", &"_hold_tags", &"_hold_mana", &"_node_counts", &"_profiles", &"_live", &"_generation_live", &"_caster_live", &"_rec_own_hit", &"_pour_until", &"_ring", &"_open_builds"]
+const DERIVED: Array[StringName] = [&"rt", &"_job_casts", &"_job_fires", &"_job_lasting", &"revoked_tags", &"_current", &"_installed", &"_cursor", &"_hold_tags", &"_hold_mana", &"_node_counts", &"_profiles", &"_live", &"_generation_live", &"_caster_live", &"_rec_own_hit", &"_pour_until", &"_ring", &"_open_builds"]
 
 var rt: Runtime = null
 var _job_casts: SpellCasts = null
@@ -20,7 +20,6 @@ var revoked_tags: PackedInt64Array
 var _current: PackedInt32Array
 var _installed: Array[CompiledStaff]
 var _cursor: PackedInt32Array
-var _recharge: PackedFloat32Array
 var _hold_tags: Array[PackedInt64Array]
 var _hold_mana: PackedFloat32Array
 var _node_counts: Dictionary
@@ -55,7 +54,6 @@ func begin_generation(actor: int, staff: int, compiled: CompiledStaff) -> int:
 	_release_hold(index)
 	_job_casts._cancel_wind(index)
 	_pour_until[index] = -1.0
-	_recharge[index] = 1.0
 	# The old build casts no more: its cast's later firings go (a payload of a shot in the air
 	# fires on, as the shot flies on).
 	_job_fires._drop_pending(func(launch: Runtime.PendingLaunch) -> bool: return launch.actor == actor and launch.staff == staff and launch.caster == Runtime.CASTER_BODY)
@@ -196,12 +194,9 @@ func hit_profile(tag: int, shot: int = -1) -> HitProfile:
 ## cycle goes on at the cast it was at.
 func install_staff(actor: int, staff: int, compiled: CompiledStaff, keep_turn: bool = false) -> int:
 	var turn: int = rt.cast_index(actor, staff) if keep_turn else 0
-	var index: int = actor * SpellLimits.STAFFS + staff
-	var recharge: float = _recharge[index] if turn > 0 else 1.0
 	var tag: int = rt.begin_generation(actor, staff, compiled)
 	if tag != 0 and turn < compiled.casts.size():
-		_cursor[index] = turn
-		_recharge[index] = recharge
+		_cursor[actor * SpellLimits.STAFFS + staff] = turn
 	_end_revoked()
 	return tag
 

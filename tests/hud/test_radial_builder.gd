@@ -911,14 +911,21 @@ func test_the_tree_writes_the_copied_spell_out() -> void:
 	check_equal(trigger_cards, [&"on_hit"], "and the copied trigger its row")
 
 
-func test_the_tree_says_what_mana_comes_back() -> void:
+func test_a_copy_s_level_that_adds_nothing_is_said() -> void:
 	_start(1)
 	var radial: RadialScript = _open(0)
-	_bus.staff_cards_requested.emit(0, 1, _ids("wellspring likewise bolt"), _world.body_key(0), PackedInt32Array())
-	_tap(0, &"extra")
-	_frame()
-	var notes: Array = radial.tree_view().rows().filter(func(row: Dictionary) -> bool: return bool(row.get("note", false))).map(func(row: Dictionary) -> String: return row["name"])
-	check(notes.has("+24 mana back"), "a note under the cast: %s" % [notes])
+	var inventory: Inventory = _players[0].inventory
+	for held: Array in [[&"bolt", 2], [&"bolt", 3], [&"likewise", 2]]:
+		var stack := ItemStack.of(ItemKinds.CARD, held[0])
+		stack.level = held[1]
+		inventory.add(stack)
+	for bolt_level in [2, 3]:
+		_bus.staff_cards_requested.emit(0, 1, _ids("bolt likewise"), _world.body_key(0), PackedInt32Array([bolt_level, 2]))
+		_frame()
+		radial.mark_slot(1)
+		_frame()
+		var said: String = " ".join(radial.card_info()["lines"] as PackedStringArray)
+		check_equal(said.contains("adds nothing"), bolt_level == 3, "a level 2 Likewise of a level %d bolt: %s" % [bolt_level, said])
 
 
 func test_the_replay_steps_through_the_rows_and_loops() -> void:

@@ -42,7 +42,7 @@ func _compile(ids: Array[StringName], levels: PackedInt32Array = PackedInt32Arra
 func _says(made: CompiledStaff) -> Array:
 	var out: Array = []
 	for cast: CompiledCast in made.casts:
-		out.append([cast.description, cast.mana, cast.mana_back, cast.wind_up, cast.wind_down, cast.delay, cast.chain, cast.ends_cycle, cast.cards, cast.card_levels])
+		out.append([cast.description, cast.mana, cast.wind_up, cast.wind_down, cast.delay, cast.chain, cast.ends_cycle, cast.cards, cast.card_levels])
 	return out
 
 
@@ -63,6 +63,9 @@ func test_the_rows_of_the_design() -> void:
 	_reads_as("encore on_hit bolt", "on_hit bolt on_hit bolt")
 	_reads_as("bolt encore _ blast frost pool", "bolt blast frost pool blast frost pool")
 	_reads_as("encore likewise bolt", "bolt bolt bolt")
+	_reads_as("encore overcharge likewise bolt", "overcharge overcharge bolt overcharge overcharge bolt")
+	_reads_as("encore fire bolt likewise", "bolt fire bolt bolt")
+	_reads_as("fire bolt encore likewise", "fire bolt fire bolt fire bolt")
 	check_equal(_reads_as("likewise bolt", "bolt").wasted, {0: true}, "a Likewise with nothing before it is wasted")
 	check_equal(_reads_as("encore fire", "fire").wasted, {0: true, 1: true}, "an Encore of no spell is wasted")
 
@@ -107,6 +110,14 @@ func test_a_copys_level() -> void:
 	check_equal(made.casts[0].card_levels, PackedInt32Array([2, 3]), "one level over the cards it copies")
 	made = _compile(_ids("overcharge likewise likewise bolt"), PackedInt32Array([1, 2, 3, 1]))
 	check_equal(made.casts[0].card_levels, PackedInt32Array([1, 2, 3, 1]), "each over the one before it, the top at most")
+
+
+func test_a_copy_whose_level_adds_nothing_is_told() -> void:
+	for row: Array in [
+		["bolt likewise", [3, 2], [1]], ["bolt likewise", [2, 2], []], ["bolt likewise", [3, 1], []],
+		["encore fire bolt", [2, 3, 3], [0]], ["encore fire bolt", [2, 1, 3], []],
+	]:
+		check_equal(_compile(_ids(row[0]), PackedInt32Array(row[1])).copies_topped.keys(), row[2], "%s at %s" % [row[0], row[1]])
 
 
 func test_what_the_staff_tells_of_its_slots() -> void:

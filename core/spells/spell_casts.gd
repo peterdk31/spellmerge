@@ -9,7 +9,7 @@ const Runtime := preload("res://core/spells/spells.gd")
 
 ## Not state (core/sim/README.md): the runtime, the other jobs this one calls and the runtime's
 ## arrays it works on, each the runtime's own (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"rt", &"_job_fires", &"_job_generations", &"_job_lasting", &"_job_launches", &"_current", &"_installed", &"_cursor", &"_recharge", &"_hold_tags", &"_last_carrier_card", &"_last_cast", &"_hold_mana", &"_profiles", &"_cooldown", &"_wind_due", &"_wind_walk", &"_wind_origin", &"_wind_dir", &"_lc_tag", &"_lc_at", &"_cast_count", &"_pour_until", &"_cast_turn", &"_cast_back", &"_walk_turn", &"_aim_origin", &"_aim_dir", &"_aim_seen", &"_aim_pivot", &"_ring", &"_open_ring", &"_open_builds"]
+const DERIVED: Array[StringName] = [&"rt", &"_job_fires", &"_job_generations", &"_job_lasting", &"_job_launches", &"_current", &"_installed", &"_cursor", &"_hold_tags", &"_last_carrier_card", &"_last_cast", &"_hold_mana", &"_profiles", &"_cooldown", &"_wind_due", &"_wind_walk", &"_wind_origin", &"_wind_dir", &"_lc_tag", &"_lc_at", &"_cast_count", &"_pour_until", &"_cast_turn", &"_cast_back", &"_walk_turn", &"_aim_origin", &"_aim_dir", &"_aim_seen", &"_aim_pivot", &"_ring", &"_open_ring", &"_open_builds"]
 
 var rt: Runtime = null
 var _job_fires: SpellFires = null
@@ -19,7 +19,6 @@ var _job_launches: SpellLaunches = null
 var _current: PackedInt32Array
 var _installed: Array[CompiledStaff]
 var _cursor: PackedInt32Array
-var _recharge: PackedFloat32Array
 var _hold_tags: Array[PackedInt64Array]
 var _last_carrier_card: Array[StringName]
 var _last_cast: Array[CompiledCast]
@@ -75,8 +74,7 @@ func ready_staff(actor: int, slot: int) -> void:
 ## Fires the next cast of this actor's staff from `origin` along `direction`. `mana` is what
 ## the caster has. Returns the mana spent (0.0 or more) when it fired, or `REFUSED` when it did
 ## not (nothing built, still in its delay, no cast left its mana pays, no direction, or every shot
-## starting inside a wall); the caller then takes that much mana and reads no field (0.0 for a cast that gives
-## mana back: it is paid here, and the mana given after it, `_settle`). A cast the
+## starting inside a wall); the caller then takes that much mana and reads no field. A cast the
 ## mana does not pay is skipped (docs/milestones/cast-timing.md, T3): the press fires the first
 ## one after it that it pays, up to the cycle's end; with none, the cycle ends (its cooldown runs,
 ## `cast_fizzled`) and nothing is paid. A refused cast changes nothing else, except that a cast
@@ -120,7 +118,8 @@ func cast_staff(actor: int, staff: int, origin: Vector2, direction: Vector2, man
 	# its cooldown runs, nothing leaves and nothing is paid.
 	var firing: int = _firing_cast(index, mana)
 	if firing < 0:
-		_cooldown[index] = _end_cycle(index, compiled)
+		_cursor[index] = 0
+		_cooldown[index] = compiled.staff.cooldown if compiled.staff != null else 0.0
 		rt._cooldown_rows = maxi(rt._cooldown_rows, index + 1)
 		if rt.events != null:
 			rt.events.cast_fizzled.emit(actor, staff)
@@ -163,22 +162,7 @@ func cast_staff(actor: int, staff: int, origin: Vector2, direction: Vector2, man
 	_walk_turn[actor] = turn
 	if not _leave(index, compiled, cast, origin, aim):
 		return Runtime.REFUSED
-	if cast.mana_back > 0.0 and rt.events != null:
-		# What it gives back comes after it is paid, or a full staff would lose it.
-		_settle(actor, staff, cast)
-		return 0.0
 	return cast.mana
-
-
-## The mana of `cast`, which has left, is paid, and then what its cards give back comes
-## (`CompiledCast.mana_back`).
-func _settle(actor: int, staff: int, cast: CompiledCast) -> void:
-	if rt.events == null:
-		return
-	if cast.mana > 0.0:
-		rt.events.mana_spend_requested.emit(actor, staff, cast.mana)
-	if cast.mana_back > 0.0:
-		rt.events.mana_refund_requested.emit(actor, staff, cast.mana_back)
 
 
 ## Whether `cast` of `compiled` pours on while its button is held: its staff does (`StaffBase.pours`), or its
@@ -278,8 +262,8 @@ func _release_winds() -> void:
 		if not aim.is_finite():
 			aim = _wind_dir[index]
 		_walk_turn[actor] = _wind_walk[index]
-		if _leave(index, compiled, cast, origin, aim):
-			_settle(actor, staff, cast)
+		if _leave(index, compiled, cast, origin, aim) and rt.events != null and cast.mana > 0.0:
+			rt.events.mana_spend_requested.emit(actor, staff, cast.mana)
 		if rt._winding <= 0:
 			return
 
@@ -370,37 +354,17 @@ func _cancel_wind(index: int) -> void:
 
 ## The delay and the next cast of the cycle, after `cast` fired (or had nothing in it).
 func _after_cast(index: int, compiled: CompiledStaff, cast: CompiledCast) -> void:
-	_recharge[index] *= cast.recharge_mult
-	_pass_by(index, compiled, cast, true)
-
-
-## `cast` has gone by: its wind-down runs, the next one's turn comes, and where it ends the cycle and the staff
-## `recharges` its cooldown follows.
-func _pass_by(index: int, compiled: CompiledStaff, cast: CompiledCast, recharges: bool) -> void:
-	var wait: float = cast.wind_down
-	if cast.ends_cycle:
-		var cooldown: float = _end_cycle(index, compiled)
-		wait += cooldown if recharges else 0.0
-	else:
-		_cursor[index] = (_cursor[index] + 1) % compiled.casts.size()
-	_cooldown[index] = wait
+	_cooldown[index] = cast.delay
 	rt._cooldown_rows = maxi(rt._cooldown_rows, index + 1)
-
-
-## Staff `index` is back at its first cast; returns the seconds it recharges, shortened by what was cast in the
-## cycle (a cast skipped, its mana not paid, shortens nothing).
-func _end_cycle(index: int, compiled: CompiledStaff) -> float:
-	var seconds: float = compiled.staff.cooldown * _recharge[index] if compiled.staff != null else 0.0
-	_cursor[index] = 0
-	_recharge[index] = 1.0
-	return seconds
+	_cursor[index] = 0 if cast.ends_cycle else (_cursor[index] + 1) % compiled.casts.size()
 
 
 ## `_after_cast` for a skipped cast: the same, but a cast that ends the cycle leaves the staff's
 ## cooldown out (the owner, 2026-12-12), so the cycle starts over at once; only the cast's
 ## wind-down runs (none when it has none).
 func _after_skip(index: int, compiled: CompiledStaff, cast: CompiledCast) -> void:
-	_pass_by(index, compiled, cast, false)
+	_after_cast(index, compiled, cast)
+	_cooldown[index] = cast.wind_down
 
 
 ## Passes over the cast a press of this actor's staff with `mana` would fire next, as if it were
@@ -777,7 +741,6 @@ func _reset_caster(caster: int) -> void:
 		_cancel_wind(index)
 		_cooldown[index] = 0.0
 		_cursor[index] = 0
-		_recharge[index] = 1.0
 		_cast_count[index] = 0
 		_pour_until[index] = -1.0
 		_cast_turn[index] = 0.0

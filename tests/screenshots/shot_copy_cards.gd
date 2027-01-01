@@ -1,15 +1,17 @@
 extends "res://tests/support/screenshot.gd"
 ## The copy cards in the radial builder (docs/milestones/copy-cards.md, "What the builder shows"), in the hub with
 ## the dev staffs: a staff of copies with the marker on its Encore (copy_staff), the same staff's tree
-## (copy_staff_tree), a copied trigger's rows (copy_staff_trigger_tree), a copy card with nothing to copy
-## (copy_staff_empty), then the card info of each new card (copy_info_<card>).
+## (copy_staff_tree), a copied trigger's rows (copy_staff_trigger_tree),
+## a copy in a payload (copy_staff_payload_tree), a copy card with nothing to copy
+## (copy_staff_empty), one whose level adds nothing (copy_staff_topped), then the card info of each new card (copy_info_<card>).
 
 const DevHub := preload("res://tests/support/dev_hub.gd")
 
-const COPIES: Array[StringName] = [&"double", &"likewise", &"encore", &"encore", &"wellspring", &"overcharge", &"likewise", &"fire", &"bolt"]
+const COPIES: Array[StringName] = [&"double", &"likewise", &"encore", &"encore", &"overcharge", &"likewise", &"fire", &"bolt"]
 const TRIGGER: Array[StringName] = [&"pierce", &"encore", &"frost", &"on_hit", &"bolt"]
-const EMPTY: Array[StringName] = [&"likewise", &"quick_recharge", &"bolt"]
-const CARDS: Array[StringName] = [&"encore", &"likewise", &"wellspring", &"quick_recharge"]
+const PAYLOAD: Array[StringName] = [&"on_hit", &"homing", &"bolt", &"double", &"encore", &"frost", &"blast", &"pulse"]
+const EMPTY: Array[StringName] = [&"likewise", &"homing", &"bolt"]
+const CARDS: Array[StringName] = [&"encore", &"likewise"]
 
 var _radial: Control = null
 var _events: EventBus = null
@@ -52,11 +54,23 @@ func take() -> void:
 	_put(TRIGGER)
 	await settle(40)
 	await shot("copy_staff_trigger_tree")
+	_put(PAYLOAD)
+	_radial.call("mark_slot", 4)
+	await settle(40)
+	await shot("copy_staff_payload_tree")
 	tap(0, &"extra")
 	_put(EMPTY)
 	_radial.call("mark_slot", 0)
 	await settle(40)
 	await shot("copy_staff_empty")
+	for held: Array in [[&"bolt", 3], [&"likewise", 2]]:
+		var stack := ItemStack.of(ItemKinds.CARD, held[0])
+		stack.level = held[1]
+		wizard.inventory.add(stack)
+	_put([&"bolt", &"likewise"], PackedInt32Array([3, 2]))
+	_radial.call("mark_slot", 1)
+	await settle(40)
+	await shot("copy_staff_topped")
 	for card in CARDS:
 		_put([&"fire", &"bolt", card, &"lob"])
 		_radial.call("mark_slot", 2)
@@ -68,5 +82,5 @@ func take() -> void:
 	await create_timer(0.3).timeout
 
 
-func _put(cards: Array[StringName]) -> void:
-	_events.emit_signal("staff_cards_requested", 0, 1, cards, _body, PackedInt32Array())
+func _put(cards: Array[StringName], levels: PackedInt32Array = PackedInt32Array()) -> void:
+	_events.emit_signal("staff_cards_requested", 0, 1, cards, _body, levels)

@@ -111,7 +111,7 @@ func _numbers(row: Array[StringName], card: StringName, level: int) -> Array:
 	levels[row.find(card)] = level
 	var compiled := _spells().call(&"compile_staff", row, _staff(), 1.0, -1, levels) as CompiledStaff
 	var cast: CompiledCast = compiled.casts[0]
-	var out: Array = [snappedf(cast.mana, 0.0001), snappedf(cast.wind_down, 0.0001), snappedf(cast.mana_back, 0.0001), snappedf(cast.recharge, 0.0001)]
+	var out: Array = [snappedf(cast.mana, 0.0001), snappedf(cast.wind_down, 0.0001)]
 	for spell: CompiledSpell in cast.group.spells:
 		out.append_array([spell.damage, spell.mana_cost, spell.wind_down, spell.wind_up, spell.speed, spell.lifetime, spell.radius,
 			spell.shots, spell.spread_mult, spell.pierce, spell.ray_length, spell.orbit_radius, spell.homing_curve, spell.homing_range,

@@ -1,9 +1,0 @@
-{
-	"id": "wellspring_lob",
-	"name": "Wellspring lob",
-	"does": "A lob that gives back what it costs.",
-	"casts": [{"staff": 0, "cards": ["wellspring", "lob"]}],
-	"imps": [[90, 0]],
-	"seconds": 3.0,
-	"checks": [{"kind": "damaged", "imps": [0]}]
-}

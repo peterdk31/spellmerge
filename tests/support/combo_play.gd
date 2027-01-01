@@ -13,8 +13,6 @@ class Played:
 	var staff: CompiledStaff = null
 	## What each imp lost, by its place in the file.
 	var lost: Array[int] = []
-	## The mana that came back to the caster.
-	var mana_back: float = 0.0
 
 	func total() -> int:
 		return lost.reduce(func(sum: int, one: int) -> int: return sum + one, 0)
@@ -28,9 +26,6 @@ static func play(root: Node, id: String, drop: String = "") -> Played:
 			continue
 		played.found = true
 		var arena := ArenaScript.new(root)
-		arena.bus.mana_refund_requested.connect(func(actor: int, _staff: int, amount: float) -> void:
-			if actor == 0:
-				played.mana_back += amount)
 		for at: Array in combo["imps"]:
 			arena.add_imp(Vector2(float(at[0]), float(at[1])))
 		var entry: Dictionary = combo["casts"][0]

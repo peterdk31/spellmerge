@@ -1,9 +1,0 @@
-{
-	"id": "quick_recharge_rocket",
-	"name": "Quick recharge rocket",
-	"does": "A rocket, and the staff is ready for the next one sooner.",
-	"casts": [{"staff": 0, "cards": ["quick_recharge", "rocket"]}],
-	"imps": [[120, 0]],
-	"seconds": 3.0,
-	"checks": [{"kind": "damaged", "imps": [0]}]
-}

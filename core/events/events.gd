@@ -613,9 +613,9 @@ signal entity_spawn_requested(caster: int, kind: StringName, position: Vector2, 
 signal entity_end_requested(caster: int, tag: int)
 ## Sender: ai. The entity of the actor `caster` of `kind` with `tag` ended at `position` (a totem died or its time ran out, a soul was sent away). Heard by core/spells (its end point); ai names the entity's key in `Spells.entity_key` while this is sent, so only that entity's timers leave.
 signal entity_ended(caster: int, kind: StringName, position: Vector2, tag: int)
-## Sender: core/spells. Mana of the actor `caster`'s staff `staff` (the staff whose shot hit, or whose cast left) comes back (siphon; a cast's `CompiledCast.mana_back`, sent after its mana is paid). Heard by every actor's Caster, each for its own actor.
+## Sender: core/spells. Mana of the actor `caster`'s staff `staff` (the staff whose shot hit) comes back (siphon). Heard by every actor's Caster, each for its own actor.
 signal mana_refund_requested(caster: int, staff: int, amount: float)
-## Sender: core/spells. A cast of the actor `caster`'s staff `staff` that wound up, or that gives mana back, has left and costs `amount` mana now (docs/milestones/cast-timing.md: checked at the press, paid as it leaves). Heard by every actor's Caster, each for its own actor.
+## Sender: core/spells. A cast of the actor `caster`'s staff `staff` that wound up has left, and costs `amount` mana now (docs/milestones/cast-timing.md: checked at the press, paid as it leaves). Heard by every actor's Caster, each for its own actor.
 signal mana_spend_requested(caster: int, staff: int, amount: float)
 ## Sender: core/spells. A press of the actor `caster`'s staff `staff` found no cast left in its cycle that its mana pays: each was skipped, the cycle ended there and its cooldown runs (docs/milestones/cast-timing.md, T3). Heard by a prop's state triggers (props W9c: a trigger's cast refused `dry`).
 signal cast_fizzled(caster: int, staff: int)

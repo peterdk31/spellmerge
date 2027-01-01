@@ -1,9 +1,0 @@
-{
-	"id": "wellspring_chain",
-	"name": "Wellspring chain",
-	"does": "A bolt whose hit lets a ring of bolts go, and most of its mana comes back.",
-	"casts": [{"staff": 0, "cards": ["wellspring", "on_hit", "bolt", "wellspring", "nova", "bolt"]}],
-	"imps": [[90, 0], [90, 40]],
-	"seconds": 2.0,
-	"checks": [{"kind": "damaged", "imps": [0]}]
-}

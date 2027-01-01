@@ -327,13 +327,6 @@ static func stacks(behaviour: int) -> Stack:
 ## Mana added to the spell's after every `mana_mult` (a totem's own cost: the owner, 2026-12-17).
 ## Several add.
 @export var mana_add: float = 0.0
-## Mana the staff gets back as the cast leaves, once the cast is paid whole and never above the staff's
-## pool (`CompiledCast.mana_back`; Wellspring, docs/milestones/copy-cards.md). Given once a cast, wherever in it
-## the carrier is. Several add.
-@export var mana_back: float = 0.0
-## Factor on the staff's `cooldown` at the end of a cycle this carrier is cast in (`CompiledCast.recharge`;
-## Quick Recharge). Several multiply, every carrier of the cycle's.
-@export var recharge_mult: float = 1.0
 ## Factor on how much of a hit's damage fills the stagger meter of what it hits (Jolt: the owner,
 ## 2026-12-07; gameplay/combat/README.md, "Stagger"): 4 puts four times the damage on the meter, the
 ## damage itself unchanged. Its push fills the meter as it would. Several multiply. Wasted where the
@@ -447,8 +440,6 @@ func ranges() -> Dictionary:
 		"wind_up_mult": Vector2(0.1, 4.0),
 		"mana_mult": Vector2(0.1, 4.0),
 		"mana_add": Vector2(0.0, 100.0),
-		"mana_back": Vector2(0.0, 100.0),
-		"recharge_mult": Vector2(0.1, 1.0),
 		"stagger_mult": Vector2(1.0, 16.0),
 		"shot_mult": Vector2(1, 8),
 		"shot_add": Vector2(0, 16),

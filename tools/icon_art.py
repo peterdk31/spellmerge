@@ -1204,26 +1204,6 @@ def siphon() -> list[Part]:
     ]
 
 
-def wellspring() -> list[Part]:
-    """Mana welling up out of a stone basin."""
-    return [
-        poly([(1.2, 9.6), (14.8, 9.6), (12.6, 15.0), (3.4, 15.0)], bevel=0.9, material="Stone", surface="speckle", glint=True),
-        ball((8.0, 9.8), 5.4, 1.5, lean=0.5, material="Mana"),
-        poly([(8.0, 0.8), (11.2, 5.4), (10.6, 8.4), (8.0, 9.6), (5.4, 8.4), (4.8, 5.4)], bevel=1.0, material="Mana", glint=True),
-        ball((2.8, 5.6), 1.2, 1.5, material="Mana", seam=False),
-        ball((13.2, 5.6), 1.2, 1.5, material="Mana", seam=False),
-    ]
-
-
-def quick_recharge() -> list[Part]:
-    """A staff's rest come round at once: a ring closing on an arrow, a bolt of power ready inside."""
-    return [
-        ring((8.0, 8.2), 7.2, 5.2, material="Ice"),
-        _arrow([(6.8, 0.2), (12.0, 2.8), (6.8, 5.8)], "Ice", 0.5),
-        poly(_bolt(0.0, 0.4, 0.56), bevel=0.5, material="Spark", glint=True),
-    ]
-
-
 def skyfall() -> list[Part]:
     """A pillar falling from above onto the floor."""
     return [
@@ -1580,8 +1560,6 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "triple": (SPELLS / "multicasts/triple", triple),
     "encore": (SPELLS / "copies/encore", encore),
     "likewise": (SPELLS / "copies/likewise", likewise),
-    "wellspring": (SPELLS / "modifiers/wellspring", wellspring),
-    "quick_recharge": (SPELLS / "modifiers/quick_recharge", quick_recharge),
     "on_any_cast": (SPELLS / "triggers/on_any_cast", on_any_cast),
     "on_block": (SPELLS / "triggers/on_block", on_block),
     "on_cast": (SPELLS / "triggers/on_cast", on_cast),

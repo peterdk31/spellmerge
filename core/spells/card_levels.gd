@@ -71,8 +71,6 @@ const NUMBERS: Dictionary = {
 	&"radius_mult": [UP, false, "size", ""],
 	&"mana_mult": [DOWN, false, "mana", ""],
 	&"mana_add": [DOWN, false, "mana", ""],
-	&"mana_back": [UP, false, "mana back", ""],
-	&"recharge_mult": [DOWN, false, "recharge", ""],
 	&"stagger_mult": [UP, false, "stagger", ""],
 	&"wind_up_mult": [DOWN, false, "wind-up", ""],
 	&"wind_down_mult": [DOWN, false, "delay", ""],

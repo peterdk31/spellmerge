@@ -27,7 +27,7 @@ extends Control
 ##   framed so too. They are no slots: the marker stops on the copy card. A copy card's tile has the small icon of what it
 ##   became (`CopyBadges`).
 ##
-## - **a note** under a cast that gives mana back (`mana_back`), and a cast whose chain lets more spells go than its cards pay for: what they cost and how many they
+## - **a note** under a cast whose chain lets more spells go than its cards pay for: what they cost and how many they
 ##   are, and that a full pool does not pay for the cast, in red (`ChainPrice`).
 ##
 ## The row holding the marked slot is banded and that card's tile gets the gold marker frame;
@@ -192,12 +192,11 @@ func set_plan(plan: Dictionary, max_mana: float) -> void:
 ## Under cast `c`'s rows, what its long chain costs and that no full pool pays for it (`ChainPrice`), if so.
 func _add_notes(c: int, cast: Dictionary, max_mana: float) -> void:
 	var mana: float = float(cast.get("mana", 0.0))
-	var back: float = float(cast.get("mana_back", 0.0))
-	for words: String in ["+%s mana back" % _short(back) if back > 0.0 else "", ChainPrice.words(int(cast.get("chain", 0)), float(cast.get("chain_mana", 0.0))), ChainPrice.too_dear(mana, max_mana)] as Array[String]:
+	for words: String in [ChainPrice.words(int(cast.get("chain", 0)), float(cast.get("chain_mana", 0.0))), ChainPrice.too_dear(mana, max_mana)] as Array[String]:
 		if words != "":
 			_rows.append({
 				"cast": c, "first": false, "depth": 0, "trigger": NONE, "slots": PackedInt32Array(), "name": words, "mana": 0,
-				"damage": 0.0, "grafts": [] as Array[Dictionary], "signs": [] as Array[Dictionary], "note": true, "trigger_card": NO_CARD, "dear": mana > max_mana and not words.ends_with("back"),
+				"damage": 0.0, "grafts": [] as Array[Dictionary], "signs": [] as Array[Dictionary], "note": true, "trigger_card": NO_CARD, "dear": mana > max_mana,
 			})
 
 

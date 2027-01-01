@@ -69,8 +69,6 @@ var _row: WrittenRow = null
 ## The cards' levels by slot (run loop RL6a; empty: every card at the first level).
 var _levels: PackedInt32Array = PackedInt32Array()
 var _count: int = 0
-## The `recharge_mult` of every cast of the cycle read so far, multiplied.
-var _recharge: float = 1.0
 # Per cast.
 var _cast: CompiledCast = null
 var _used: PackedByteArray = PackedByteArray()
@@ -159,7 +157,6 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 	var held: int = mini(cards.size(), slots if slots >= 0 else (staff.slots if staff != null else cards.size()))
 	_cards.clear()
 	_useful.clear()
-	_recharge = 1.0
 	var unknown: Dictionary = {}
 	var row: Array[SpellComponent] = []
 	var row_levels := PackedInt32Array()
@@ -173,6 +170,7 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 		row_levels.append(_level_of(slot))
 	_row = WrittenRow.of(row, row_levels)
 	_out.copies = _row.copies
+	_out.copies_topped = _row.topped
 	unknown.merge(_row.empty_copies)
 	_count = _row.cards.size()
 	for at in _count:
@@ -274,11 +272,9 @@ func _read_cast(start: int, staff: StaffBase) -> CompiledCast:
 	_cast.wind_down = maxf(_cast.wind_down, 0.0)
 	_cast.wind_up = _cast.group.wind_up + (staff.wind_up if staff != null else 0.0)
 	_cast.delay = _cast.wind_down
-	_recharge *= _cast.recharge_mult
 	if _cast.ends_cycle and staff != null:
-		_cast.recharge = staff.cooldown * _recharge
-		_cast.delay += _cast.recharge
-	_cast.description = "%s. %s mana, %s%s s%s." % [_group_text(_cast.group), _number(_cast.mana), ("%s s wind-up, " % _number(_cast.wind_up)) if _cast.wind_up > 0.0 else "", _number(_cast.wind_down), (", then %s s cooldown" % _number(_cast.recharge)) if _cast.recharge > 0.0 else ""]
+		_cast.delay += staff.cooldown
+	_cast.description = "%s. %s mana, %s%s s%s." % [_group_text(_cast.group), _number(_cast.mana), ("%s s wind-up, " % _number(_cast.wind_up)) if _cast.wind_up > 0.0 else "", _number(_cast.wind_down), (", then %s s cooldown" % _number(staff.cooldown)) if _cast.ends_cycle and staff != null and staff.cooldown > 0.0 else ""]
 	_cast.sense = CastSense.of(_cast)
 	_cast.list_cards()
 	# As it was read, its copies written out: the row that makes the same spell on any staff.
@@ -429,8 +425,6 @@ func _read_trigger(spell: CompiledSpell, carrier_place: int, trigger: TriggerBas
 	var never: bool = not keep_wasted and not _trigger_fires(trigger, Carriers.of(spell.carrier), elements, modifiers)
 	var first: int = _read.size()
 	var mana: float = _cast.mana
-	var mana_back: float = _cast.mana_back
-	var recharge_mult: float = _cast.recharge_mult
 	var wind_down: float = _cast.wind_down
 	var useful: Dictionary = _useful.duplicate() if never else {}
 	var held: CompiledGroup = _read_group(1, true, trigger.wind_up)
@@ -439,8 +433,6 @@ func _read_trigger(spell: CompiledSpell, carrier_place: int, trigger: TriggerBas
 	elif never:
 		_waste(trigger_slot)
 		_cast.mana = mana
-		_cast.mana_back = mana_back
-		_cast.recharge_mult = recharge_mult
 		_cast.wind_down = wind_down
 		for at: int in _read.slice(first):
 			if _along(at):
@@ -541,8 +533,6 @@ func _read_cards(cards: Array[SpellComponent], wind_up: float) -> CompiledGroup:
 	var saved_end: bool = _reached_end
 	var saved_wrapped: bool = _cast.wrapped
 	var mana: float = _cast.mana
-	var mana_back: float = _cast.mana_back
-	var recharge_mult: float = _cast.recharge_mult
 	var wind_down: float = _cast.wind_down
 	_cards = cards
 	_count = cards.size()
@@ -559,8 +549,6 @@ func _read_cards(cards: Array[SpellComponent], wind_up: float) -> CompiledGroup:
 	_reached_end = saved_end
 	_cast.wrapped = saved_wrapped
 	_cast.mana = mana
-	_cast.mana_back = mana_back
-	_cast.recharge_mult = recharge_mult
 	_cast.wind_down = wind_down
 	return group
 
@@ -692,7 +680,7 @@ static func _numbers_count(modifier: ModifierBase, on: Carrier, used: int, blast
 	if modifier.behaviour != ModifierBase.Behaviour.NONE:
 		return true
 	var any: bool = false
-	if not is_equal_approx(modifier.radius_mult, 1.0) or modifier.mana_back > 0.0 or modifier.recharge_mult < 1.0:
+	if not is_equal_approx(modifier.radius_mult, 1.0):
 		return true
 	if modifier.wind_up_mult < 1.0:
 		any = true
@@ -863,8 +851,6 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 		if not _is_graft(modifier, grafts):
 			mana *= modifier.mana_mult
 			mana_add += modifier.mana_add
-		_cast.mana_back += modifier.mana_back
-		_cast.recharge_mult *= modifier.recharge_mult
 		wind_down *= modifier.wind_down_mult
 		spell.wind_up += maxf(modifier.wind_up_add, 0.0)
 		wind_up_mult *= maxf(modifier.wind_up_mult, 0.0)

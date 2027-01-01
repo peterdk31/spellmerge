@@ -230,6 +230,8 @@ const EMPTY_NOTE: String = "Nothing to take out"
 const NO_CARDS_TEXT: String = "No cards"
 const EMPTY_SLOT_TEXT: String = "Empty slot"
 const NO_COPY_TEXT: String = "Nothing to copy"
+## Said of a copy card whose own level adds nothing: what it copies is at the top level already.
+const TOPPED_COPY_TEXT: String = ". Already at the top level, so this card\'s level adds nothing"
 const TREE_VERB: String = "Tree"
 const RING_VERB: String = "Ring"
 ## The hints, in two rows: how to move (the marker, the card, aiming, LT held), then what A, X,
@@ -703,7 +705,10 @@ func _copy_line(slot: int) -> String:
 	var names := PackedStringArray()
 	for id: StringName in (_plan(_viewed).get("copies", {}) as Dictionary).get(slot, []):
 		names.append(_name_of(id))
-	return "Now: " + ", ".join(names) if not names.is_empty() else NO_COPY_TEXT
+	if names.is_empty():
+		return NO_COPY_TEXT
+	var topped: bool = (_plan(_viewed).get("copies_topped", {}) as Dictionary).has(slot)
+	return "Now: %s%s" % [", ".join(names), TOPPED_COPY_TEXT if topped else ""]
 
 
 ## What the card info panel shows of card `id` at `level` (`card_info`).

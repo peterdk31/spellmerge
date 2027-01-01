@@ -809,7 +809,7 @@ signal still_shots_drawn(view: StillShotView)
 ## the shots' grid of a step (`_shot_head`, `_shot_next`, `_shot_reach`, `_scan_step`): filled again
 ## from the state before they are read (connected biomes CB3: they grow with a biome's area, about
 ## 190 KB for a full one), linked again by `rebuild_derived`.
-const DERIVED: Array[StringName] = [&"_signals", &"breaks", &"_body_asks", &"_view_cleared", &"_slots_used", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_pass_through", &"_void_casters", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"sweep_rows", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"_stopped", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_refresh", &"_refresh_counts", &"_kernel_rays", &"_kernel_wisps", &"_kernel_saw", &"_kernel_portal", &"_kernel_hazards", &"_bind_stamp", &"_kernel_sweep", &"_kernel_search", &"_search_rows", &"_search_along", &"_search_points", &"_search_heads", &"_search_skip", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_well_out", &"_well_out_well", &"_hazard_marked", &"_hazard_grid", &"_hazard_near", &"_well_count", &"well_hit", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
+const DERIVED: Array[StringName] = [&"_signals", &"breaks", &"_body_asks", &"_view_cleared", &"_slots_used", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_pass_through", &"_void_casters", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"sweep_rows", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"_stopped", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_refresh", &"_refresh_counts", &"_kernel_rays", &"_kernel_wisps", &"_kernel_saw", &"_kernel_portal", &"_kernel_hazards", &"_kernel_births", &"_kernel_asks", &"_walls_at", &"_walls_when", &"_bind_stamp", &"_kernel_sweep", &"_kernel_search", &"_search_rows", &"_search_along", &"_search_points", &"_search_heads", &"_search_skip", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_well_out", &"_well_out_well", &"_hazard_marked", &"_hazard_grid", &"_hazard_near", &"_well_count", &"well_hit", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
@@ -1606,6 +1606,14 @@ var _kernel_hazards: bool = false
 ## shared by reference, and the step they are of) is read again when it has turned (native/README.md,
 ## "Kept members"; the owner, 2026-12-18).
 var _bind_stamp: int = 0
+## Whether the kernel writes a launch's rows and ends a shot's (`ProjectileRows.spawn_batch`, `_end_row`),
+## and answers the guards' wedge and the floor's ways (`ProjectileGuards.shots_in_wedge`, `trail_ways`).
+var _kernel_births: bool = false
+var _kernel_asks: bool = false
+## Where the walls were struck since the views were last told, and when (`_tell_walls`): empty
+## between ticks.
+var _walls_at: PackedVector2Array = PackedVector2Array()
+var _walls_when: PackedFloat32Array = PackedFloat32Array()
 ## Whether `_kernel` has `sweep` (`ProjectileRays.sweep` in C++, native/src/sweep.cpp).
 var _kernel_sweep: bool = false
 var _walk_skips: PackedInt32Array = PackedInt32Array()
@@ -1742,6 +1750,8 @@ func _notification(what: int) -> void:
 func set_native(on: bool) -> void:
 	native = on
 	_kernel = null
+	_kernel_births = false
+	_kernel_asks = false
 	if not on:
 		return
 	var kernel: Object = NativeScript.shot_kernel()
@@ -1768,6 +1778,8 @@ func set_native(on: bool) -> void:
 		if not hazards_wrong.is_empty():
 			_kernel_hazards = false
 			push_error("Projectiles: the native hazard questions do not match this script (%s); running the GDScript" % ", ".join(hazards_wrong))
+	_kernel_births = _kernel_matches(kernel, [&"spawn_rows", &"end_row"], &"births_check")
+	_kernel_asks = _kernel_matches(kernel, [&"shots_in_wedge", &"trail_ways"], &"asks_check")
 	_kernel_sweep = kernel.has_method(&"sweep")
 	_kernel_search = kernel.has_method(&"ray_search")
 	if _kernel_search:
@@ -1778,6 +1790,18 @@ func set_native(on: bool) -> void:
 	set_native_threads(native_threads)
 	# The module's pool of threads is made here, by the main thread, before any loop is wide.
 	NativePoolScript.make()
+
+
+## Whether `kernel` has every one of `methods` and its `check` of this script's constants and members
+## finds nothing wrong (a library built before them runs their GDScript; a mismatch is an error, and does too).
+func _kernel_matches(kernel: Object, methods: Array[StringName], check: StringName) -> bool:
+	for method: StringName in methods:
+		if not kernel.has_method(method):
+			return false
+	var wrong: PackedStringArray = kernel.call(check, native_constants(), self)
+	if not wrong.is_empty():
+		push_error("Projectiles: the native %s does not match this script (%s); running the GDScript" % [methods[0], ", ".join(wrong)])
+	return wrong.is_empty()
 
 
 ## The threads the native kernel's loops run on now (0 without the kernel).
@@ -1809,6 +1833,8 @@ func native_constants() -> Dictionary:
 			"SPELL_MIX_HIGH": (mix >> 32) & 0xFFFFFFFF, "SPELL_MIX_LOW": mix & 0xFFFFFFFF,
 			"RAMP_ENEMY": ActorsScript.RAMP_ENEMY, "TEAM_NONE": ActorsScript.NONE, "TEAM_WORLD": ActorsScript.TEAM_WORLD,
 			"TEAM_WIZARDS": ActorsScript.TEAM_WIZARDS, "TEAM_ENEMIES": ActorsScript.TEAM_ENEMIES, "FLAG_BODY": ActorsScript.FLAG_BODY,
+			"FLOAT32_STEP": ProjectileRows.FLOAT32_STEP, "LOG_BORN": ShotDrawLog.BORN, "COVER_CELL": CoverLayout.CELL,
+			"PASS_SPACING": SpellLimits.PASS_SPACING, "PASS_MOST": SpellLimits.PASS_MOST, "WAYS_ROW_BITS": WAYS_ROW_BITS,
 			"REGION_SPAN_MOST": DrawRegionsScript.SPAN_MOST, "REGION_MOST": DrawRegionsScript.MOST,
 			"KERNEL_YIELD_BITS": ProjectileHits.KERNEL_YIELD_BITS, "KERNEL_YIELD_FOUND": ProjectileHits.KERNEL_YIELD_FOUND,
 			"KERNEL_YIELD_ASK": ProjectileHits.KERNEL_YIELD_ASK, "KERNEL_YIELD_WALL": ProjectileHits.KERNEL_YIELD_WALL})
@@ -3399,10 +3425,13 @@ func _spawn_row(caster: int, origin: Vector2, velocity: Vector2, lifetime: float
 	var table: ActorsScript = actors if actors != null else _auto_actors
 	if table == null or not is_instance_valid(table):
 		table = actor_table()
+	var layers: int = hits_of(caster, hit_layers)
+	var group: int = group_of(caster, tag)
+	var flags: int = _job_rows._flags_of(caster, motion)
 	if table != null and table.is_open(caster):
-		_job_rows._write_row(slot, caster, origin, velocity, lifetime, radius, hit_layers, pierce, tag, motion, table.team_of(caster), table.ramp_of(caster), table.budget_of(caster))
+		_job_rows._write_row(slot, caster, origin, velocity, lifetime, radius, layers, pierce, tag, motion, table.team_of(caster), table.ramp_of(caster), table.budget_of(caster), group, flags)
 	else:
-		_job_rows._write_row(slot, caster, origin, velocity, lifetime, radius, hit_layers, pierce, tag, motion, ActorsScript.NONE, ActorsScript.NONE, ActorsScript.SHARED)
+		_job_rows._write_row(slot, caster, origin, velocity, lifetime, radius, layers, pierce, tag, motion, ActorsScript.NONE, ActorsScript.NONE, ActorsScript.SHARED, group, flags)
 	return slot
 
 
@@ -3538,6 +3567,27 @@ func set_trail(slot: int, on: bool) -> bool:
 	return true
 
 
+## `set_trail` on for each of the first `count` shots in `slots` (-1 for none).
+func set_trails(slots: PackedInt32Array, count: int) -> void:
+	_job_rows.set_trails(slots, count)
+
+
+## `set_speed_curve` by `curve` (start, end, ease) for each of the first `count` shots in `slots` (-1 for none).
+func set_speed_curves(slots: PackedInt32Array, count: int, curve: Vector3) -> void:
+	_job_rows.set_speed_curves(slots, count, curve)
+
+
+## `set_caster_shot` to `caster` for each of the first `count` shots in `slots` (-1 for none).
+func set_caster_shots(slots: PackedInt32Array, count: int, caster: int) -> void:
+	_job_rows.set_caster_shots(slots, count, caster)
+
+
+## `set_caster_point` where it stands for each of the first `count` shots in `slots` (-1 for none) its
+## actor's own body would else be the caster of (`is_cast_by_wizard`).
+func set_caster_places(slots: PackedInt32Array, count: int) -> void:
+	_job_rows.set_caster_places(slots, count)
+
+
 ## True when the shot in `slot` touches the floor as it passes (`set_trail`).
 func trails(slot: int) -> bool:
 	return slot >= 0 and slot < _cap and _alive[slot] != 0 and _trail[slot] != 0
@@ -3557,6 +3607,24 @@ func trail_count() -> int:
 ## where it touches.
 func trail_slot(n: int) -> int:
 	return _trail_out[n]
+
+
+## Whether the native kernel answers `trail_ways`.
+func knows_trail_ways() -> bool:
+	return _kernel_asks
+
+
+## What the shots the last step's trail pass handed back pass over the floor with, from the `from`th on
+## (`SpellStrikes._trail_shot` for each): rows of the spells' elements into `casters`, `tags`, `elements`
+## and `at` from their `used`th on, up to a shot the caller must see to itself: one a bed of `floors`
+## gives an element, one of `ray_tag`, or one they have no room for. `own_hits` is each slot's own hit,
+## where `own_seqs` is its shot's number.
+## Returns that shot's number (`trail_count()` for none) above the rows used (the low WAYS_ROW_BITS
+## bits), or below 0 without the native kernel (every one is the caller's).
+func trail_ways(from: int, spells: Dictionary, own_hits: Array, own_seqs: PackedInt64Array, ray_tag: int, floors: Array, used: int, casters: PackedInt32Array, tags: PackedInt64Array, elements: Array, at: PackedVector2Array) -> int:
+	if not _kernel_asks:
+		return -1
+	return _kernel.call(&"trail_ways", self, from, _trail_count, spells, own_hits, own_seqs, ray_tag, floors, used, casters, tags, elements, at)
 
 
 ## `n` wrapped round `top` once (the hit pass starts at `_resume`).
@@ -3625,6 +3693,8 @@ const BEHAVIOUR_PASSES: Array[StringName] = [
 ## (linger), flying back (return), done (its turn in the hit pass came), and the rare ones, from
 ## S_STUCK on: riding its target (stuck), to expire, to vanish quietly, waiting for its turn (see
 ## `_wait`).
+## `trail_ways`'s answer: the rows used are its low bits, the shot's number the rest.
+const WAYS_ROW_BITS: int = 32
 const S_IDLE: int = 0
 const S_MOVING: int = 1
 const S_HELD: int = 2
@@ -4635,26 +4705,34 @@ static func ramp_light(ramp: int) -> Color:
 
 
 func _kill(slot: int, announce: bool = true) -> void:
-	_job_hits._forget_all(slot)
 	if _any_solid and _solids.has(slot):
 		_job_walls._drop_solid(slot)
-	_job_moves._drop_moves(slot)
 	if announce and _tag[slot] != 0:
 		if _finding:
 			_hit_batch.keep_end(_tag[slot])
 		else:
 			_sent += 1
 			_signals.shot_ended.emit(_tag[slot])
-	if _kinds[slot] != 0:
-		_job_moves._leave_all(slot)
-	_alive[slot] = 0
-	_state[slot] = S_IDLE
-	_leave_group(slot)
+	if not _kernel_births or not _kernel.call(&"end_row", self, slot):
+		_gd_end_row(slot)
 	if _finding and not _freeing_now:
 		_hit_batch.hold(slot)
 	else:
 		_free_slots[_free_count] = slot
 		_free_count += 1
+
+
+## The row of the shot in `slot`, which ended, comes off every list it is on: what it remembers, its
+## moves, its behaviours, its group and its budget. The native kernel's `end_row`
+## (native/src/shot_births.cpp) is this to the bit (tests/core/test_native_births.gd).
+func _gd_end_row(slot: int) -> void:
+	_job_hits._forget_all(slot)
+	_job_moves._drop_moves(slot)
+	if _kinds[slot] != 0:
+		_job_moves._leave_all(slot)
+	_alive[slot] = 0
+	_state[slot] = S_IDLE
+	_leave_group(slot)
 	_count -= 1
 	_leave_budget(slot)
 	while _high > 0 and _alive[_high - 1] == 0:
@@ -4746,7 +4824,11 @@ func _expire(slot: int) -> void:
 		impact_tag = tag
 		impact_heading = _vel[slot].normalized()
 		_sent += 1
+		# A wall's end shows by its impact: the views are not told of it again.
+		var outer_apart: bool = ViewLater.apart
+		ViewLater.apart = expired_on_wall
 		events.projectile_expired.emit(caster, at, tag, slot)
+		ViewLater.apart = outer_apart
 		impact_carrier_card = &""
 		impact_body = 0
 		impact_core = Color.WHITE
@@ -5007,15 +5089,38 @@ func _emit_wall_impact(slot: int, velocity: Vector2) -> void:
 		var heading: Vector2 = velocity.normalized()
 		# Its row, for the drawing: an impact on no body (`HitTable.ROW_WALL`), never applied.
 		var row: int = hit_table.write(_actor[slot], null, _pos[slot], heading, _tag[slot], slot, 0, impact_carrier_card, impact_body, impact_core, impact_look)
-		var outer: int = hit_table.told
-		hit_table.told = row
-		events.projectile_impact.emit(_actor[slot], null, _pos[slot], heading)
-		hit_table.told = outer
+		_send_impact(row, _actor[slot], null, _pos[slot], heading)
 		impact_carrier_card = &""
 		impact_body = 0
 		impact_core = Color.WHITE
 		impact_look = 0
 		impact_tag = 0
+
+
+## The impact the hit table's row `row` tells is sent (`projectile_impact`; `node` null: on a wall).
+## The views read it in the row, and the walls' own looks where each struck (`walls_struck`), so none
+## hears it as it is sent (`ViewLater.apart`).
+func _send_impact(row: int, caster: int, node: Variant, at: Vector2, heading: Vector2) -> void:
+	var outer: int = hit_table.told
+	var outer_apart: bool = ViewLater.apart
+	hit_table.told = row
+	ViewLater.apart = true
+	events.projectile_impact.emit(caster, node, at, heading)
+	ViewLater.apart = outer_apart
+	hit_table.told = outer
+	if node == null:
+		_walls_at.append(at)
+		_walls_when.append(sim_time)
+		if _walls_at.size() == 1:
+			ViewLater.call_later(_tell_walls, [])
+
+
+## The walls struck since the last are told to the views (`Events.walls_struck`).
+func _tell_walls() -> void:
+	if events != null:
+		events.walls_struck.emit(_walls_at, _walls_when)
+	_walls_at.clear()
+	_walls_when.clear()
 
 
 ## See `ProjectileHits._carrier_card_of`.
@@ -5035,10 +5140,7 @@ func _send_hit(caster: int, node: Variant, at: Vector2, heading: Vector2, tag: i
 	impact_tag = tag
 	impact_count = count
 	_sent += 1
-	var outer: int = hit_table.told
-	hit_table.told = row
-	events.projectile_impact.emit(caster, node, at, heading)
-	hit_table.told = outer
+	_send_impact(row, caster, node, at, heading)
 	impact_carrier_card = &""
 	impact_body = 0
 	impact_core = Color.WHITE

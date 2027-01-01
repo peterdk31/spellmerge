@@ -115,6 +115,28 @@ func test_the_twin_gives_the_modules_bits_for_every_function() -> void:
 
 ## Close to the engine's (the C library's) where the game uses them: the twin, and through it the
 ## module, which gives the same bits.
+func test_a_launchs_ways_are_the_ones_worked_out_alone() -> void:
+	var dice := Sim.new()
+	dice.run_seed = 0x1234567890
+	for count: int in [1, 2, 7, 24]:
+		for spread: float in [0.0, 35.0, 360.0]:
+			for scatter: float in [0.0, 0.3]:
+				var ways := PackedVector2Array()
+				ways.resize(count)
+				DMath.fan_ways(0.7, spread, scatter, dice.roll_of(&"scatter", 5, 11), 130.0, ways)
+				var twin: PackedVector2Array = ways.duplicate()
+				twin.fill(Vector2.ZERO)
+				DMath.gd_fan_ways(0.7, spread, scatter, dice.roll_of(&"scatter", 5, 11), 130.0, twin)
+				check_equal(ways, twin, "%d shots, %s degrees, %s: the module's bits" % [count, spread, scatter])
+				var spell := CompiledSpell.new()
+				spell.spread = spread
+				for n in count:
+					var turn: float = 0.7 + SpellLaunches.fan_angle(n, count, spell)
+					if scatter > 0.0:
+						turn += scatter * (dice.chance(&"scatter", 5, 11 + n) * 2.0 - 1.0)
+					check_equal(ways[n], DMath.from_angle(turn) * 130.0, "way %d of %d" % [n, count])
+
+
 func test_close_to_the_engines_results() -> void:
 	DMath.use_native(false)
 	var most: Dictionary = {"sin": 2, "cos": 2, "tan": 4, "atan": 2, "asin": 4, "acos": 4, "exp": 2, "log": 2}

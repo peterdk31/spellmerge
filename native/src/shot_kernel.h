@@ -181,6 +181,36 @@ public:
 	// "Kept members"), made at the first.
 	struct HazardKeep;
 	HazardKeep &hazard_keep();
+	// The shots of one launch written into the manager's rows together (shot_births.cpp,
+	// `ProjectileRows._gd_spawn_rows`): one for each of `velocities`, from `origin`, its slot into
+	// `slots` (-1 for a velocity that is not finite). Returns how many it handled, or -1 (nothing
+	// written: GDScript writes them). And the check of the constants and members it holds.
+	int64_t spawn_rows(Object *manager, int64_t caster, const Vector2 &origin, const PackedVector2Array &velocities, double lifetime, double shot_radius,
+			int64_t hit_layers, int64_t shot_pierce, int64_t shot_tag, int64_t its_team, int64_t its_ramp, int64_t budget, int64_t group, int64_t shot_flags,
+			const PackedInt32Array &slots);
+	// The row of the shot in `slot`, which ended, off every list it is on (shot_births.cpp,
+	// `ProjectileManager._gd_end_row`). False refused, nothing written.
+	bool end_row(Object *manager, int64_t slot);
+	PackedStringArray births_check(const Dictionary &constants, Object *manager) const;
+	static void free_birth_names();
+	struct BirthKeep;
+	// The shots a guard's wedge meets (shot_asks.cpp, `ProjectileGuards._gd_shots_in_wedge`), into
+	// `slots`, and how many there are (more than `slots` holds: GDScript grows it and asks again); -2
+	// refused. `mine` is the asker's team.
+	int64_t shots_in_wedge(Object *manager, int64_t mine, const Vector2 &origin, const Vector2 &direction, int64_t side, double from_angle, double to_angle,
+			double reach, double ahead, const PackedInt32Array &slots);
+	// The elements the shots the trail pass handed back pass over the floor with (shot_asks.cpp,
+	// `SpellStrikes._trail_shot`), from the `from`th of `count`: written into `casters`, `tags`,
+	// `elements` and `at` from their `used`th row on, until a shot GDScript has more to do with: one a
+	// flower bed of `floors` gives an element, one of `ray_tag`, or one the arrays have no room for. Returns that shot's number (`count` for none) and the
+	// rows used, in the low WAYS_ROW_BITS bits, or -2 refused. `spells` is the runtime's `_profiles`,
+	// `own_hits` and `own_seqs` its `_rec_own_hit` and `_rec_seq`.
+	int64_t trail_ways(Object *manager, int64_t from, int64_t count, const Dictionary &spells, const Array &own_hits, const PackedInt64Array &own_seqs, int64_t ray_tag, const Array &floors,
+			int64_t used, const PackedInt32Array &casters, const PackedInt64Array &tags, Array elements, const PackedVector2Array &at);
+	PackedStringArray asks_check(const Dictionary &constants, Object *manager) const;
+	static void free_ask_names();
+	struct AskKeep;
+	AskKeep &ask_keep(Object *manager);
 	// A test's: every member kept is checked against a fresh read at its use (packed.h, `Kept`), and
 	// how many were found stale since the module was loaded (each read again then). Every kernel's.
 	void set_bind_checked(bool on);
@@ -258,6 +288,10 @@ private:
 	std::vector<int32_t> _hazard_rows;
 	HazardKeep *_hazard_keep = nullptr;
 	void free_hazard_keep();
+	BirthKeep *_birth_keep = nullptr;
+	void free_birth_keep();
+	AskKeep *_ask_keep = nullptr;
+	void free_ask_keep();
 	// The halves of the hazards a way search shuts (hazards_near.cpp, `close_hazards`): scratch.
 	std::vector<Vector2> _hazard_halves;
 	SparkRoll _sparks;

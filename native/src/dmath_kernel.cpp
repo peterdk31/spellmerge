@@ -6,6 +6,7 @@
 #include "dmath_kernel.h"
 
 #include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/variant/utility_functions.hpp>
 
 #include "dmath.h"
 
@@ -71,6 +72,23 @@ double DMathKernel::angle_to(const Vector2 &from, const Vector2 &to) const {
 	return dmath::angle_to(from, to);
 }
 
+void DMathKernel::fan_ways(double base, double spread, double scatter, const Vector4i &roll, double length, const PackedVector2Array &ways) const {
+	const int64_t count = ways.size();
+	Vector2 *out = const_cast<Vector2 *>(ways.ptr());
+	for (int64_t n = 0; n < count; n++) {
+		double angle = base;
+		if (count > 1) {
+			angle += spread >= 360.0 ? dmath::TAU * (double)n / (double)count : spread * (dmath::PI_HI / 180.0) * ((double)n / (double)(count - 1) - 0.5);
+		}
+		if (scatter > 0.0) {
+			// `Sim.chance`, by the engine's own hash.
+			const Vector4i named(roll.x, roll.y, roll.z, (int32_t)((int64_t)roll.w + n));
+			angle += scatter * ((double)UtilityFunctions::hash(Variant(named)) / 4294967296.0 * 2.0 - 1.0);
+		}
+		out[n] = dmath::from_angle(angle) * (real_t)length;
+	}
+}
+
 void DMathKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("sin", "x"), &DMathKernel::sin);
 	ClassDB::bind_method(D_METHOD("cos", "x"), &DMathKernel::cos);
@@ -87,4 +105,5 @@ void DMathKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("rotated", "v", "angle"), &DMathKernel::rotated);
 	ClassDB::bind_method(D_METHOD("angle", "v"), &DMathKernel::angle);
 	ClassDB::bind_method(D_METHOD("angle_to", "from", "to"), &DMathKernel::angle_to);
+	ClassDB::bind_method(D_METHOD("fan_ways", "base", "spread", "scatter", "roll", "length", "ways"), &DMathKernel::fan_ways);
 }

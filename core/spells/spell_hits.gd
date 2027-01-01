@@ -226,6 +226,8 @@ func _on_expired(actor: int, position: Vector2, tag: int, shot: int) -> void:
 	if spell != null:
 		_job_strikes._touch_end(spell, actor, position, tag, shot)
 		_job_strikes._blast(spell, tag, actor, position, shot)
+		if spell.triggers.is_empty():
+			return
 	# A shot that ends on a wall meets that wall and ends: its `on wall` and `on expire` both fire.
 	if rt.projectiles.expired_on_wall:
 		_job_fires._fire_event(TriggerBase.Event.WALL, actor, position, tag, null, shot, true)

@@ -98,6 +98,11 @@ func crossings(from: Vector2, to: Vector2) -> int:
 	return count
 
 
+## The floors that lend, in the order a way is looked at (its own list: read, never kept).
+func floors() -> Array[FloorLends]:
+	return _maps
+
+
 ## True while some flower is open: with none, no way needs looking at.
 func any_open() -> bool:
 	for lends in _maps:

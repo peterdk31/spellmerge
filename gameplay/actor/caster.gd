@@ -793,7 +793,8 @@ func _may_hold(at: int, spell: CompiledCast) -> bool:
 	return staff_of(at).copies_at_most <= 0.0 or _fair_copy(at, spell) != null
 
 
-## `spell` as staff `at` casts it by `CopyRules` (null: it does not), read once a spell in a game.
+## `spell` as staff `at` casts it by `CopyRules` (null: it does not), read once a spell in a game. What its sigils would
+## make of a spell stays off it: its hits are held to a share of a foe's health, and no staff of a boss has such a sigil.
 func _fair_copy(at: int, spell: CompiledCast) -> CompiledStaff:
 	var power: float = actor.hits_with()
 	var key: String = "%s|fair%s|%s" % [_key(spell.cards, staff_of(at), spell.cards.size(), spell.card_levels, _effects.key), staff_of(at).copies_at_most, power]

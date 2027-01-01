@@ -66,8 +66,9 @@ func _check_shaped(spell: CompiledSpell, id: StringName, plain: float, empty: in
 		check(is_equal_approx(spell.damage, plain * (1.0 + 0.25 * empty)), "%s: %s of %s with %d empty" % [what, spell.damage, plain, empty])
 
 
+## The first spell of `caster`'s staff as it lies with the spells, which its casts are made from.
 func _spell_of(caster: Caster) -> CompiledSpell:
-	return caster._build_of(0).casts[0].group.spells[0]
+	return caster.actor.spells._installed[caster.number * SpellLimits.STAFFS].casts[0].group.spells[0]
 
 
 func _others(shaping: StringName) -> Array[StringName]:

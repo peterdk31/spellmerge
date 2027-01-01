@@ -38,4 +38,9 @@ func test_it_comes_through_a_snapshot() -> void:
 
 
 func _damage(body: Actor) -> float:
-	return body.caster._build_of(0).casts[0].group.spells[0].damage
+	return _installed(body).casts[0].group.spells[0].damage
+
+
+## The build its casts are made from, as it lies with the spells: not one compiled for the asking.
+func _installed(body: Actor) -> CompiledStaff:
+	return body.spells._installed[body.caster.number * SpellLimits.STAFFS]

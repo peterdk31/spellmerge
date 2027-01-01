@@ -28,4 +28,9 @@ func test_it_comes_through_a_snapshot() -> void:
 
 
 func _again(body: Actor) -> bool:
-	return body.caster._build_of(0).casts[0].group.spells[0].triggers.any(func(trigger: CompiledSpell.Trigger) -> bool: return trigger.again)
+	return _installed(body).casts[0].group.spells[0].triggers.any(func(trigger: CompiledSpell.Trigger) -> bool: return trigger.again)
+
+
+## The build its casts are made from, as it lies with the spells: not one compiled for the asking.
+func _installed(body: Actor) -> CompiledStaff:
+	return body.spells._installed[body.caster.number * SpellLimits.STAFFS]

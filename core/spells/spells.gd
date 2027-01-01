@@ -1492,7 +1492,7 @@ func step(delta: float) -> void:
 	_moves.step(delta)
 	for carrier: Carrier in _carriers.values():
 		_job_standing.step_carrier(carrier, delta)
-	_poses.step()
+	_poses.step(_job_standing.rows)
 	# After the carriers: a dash's pass that ended has let its carries go.
 	_plow.step(delta)
 	_job_lasting._step_live(delta)

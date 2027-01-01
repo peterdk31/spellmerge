@@ -358,10 +358,11 @@ func _time_wind(actor: int, spell: CompiledSpell, wind: float) -> void:
 	_pose_lead[actor] = maxf(at_last * wind - blow, 0.0) / at_before
 
 
-## Finds how far out each animation that turns with the live aim strikes at most now (`Spells.step`, after its carriers).
-func step() -> void:
+## Finds how far out each animation that turns with the live aim strikes at most now (`Spells.step`, after its carriers), but
+## for those whose time stands still (`StoppedTime`): their staffs stay as they are.
+func step(standing: StandingRows) -> void:
 	for actor: int in _begun:
-		if _pose_lock[actor] != 0 or not is_finite(_pose_start[actor]) or not _pose_land[actor].is_finite() or _pose_spell[actor] == null:
+		if standing.holds(actor) or _pose_lock[actor] != 0 or not is_finite(_pose_start[actor]) or not _pose_land[actor].is_finite() or _pose_spell[actor] == null:
 			continue
 		var live: Vector2 = _aim(actor)
 		if live.is_finite() and not live.is_zero_approx():

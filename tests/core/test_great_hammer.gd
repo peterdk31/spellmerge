@@ -288,18 +288,30 @@ func test_one_already_held_is_shown_flat_at_once() -> void:
 ## the targets' grid as it is, or two machines drawing at other rates part (`Carrier.lands_within`).
 func test_a_look_that_asks_where_it_lands_changes_nothing() -> void:
 	_arena.add_imp(Vector2(16.0, 0.0))
-	for cards: Array in [["lumber", "hammer"], ["penta", "lumber", "hammer"]]:
-		_arena.install_cards(0, 0, cards)
-		_arena.spells.set_aim(0, Vector2.ZERO, Vector2.RIGHT, Vector2.ZERO)
-		_arena.cast(0, 0)
-		_arena.run(STEP * 4.0)
-		var found: Vector2 = _arena.spells.poses().staff_land_point(0)
-		check(found.length() < 31.0, "%s: winding up, it knows who stands close (%.0f px)" % [cards, found.length()])
-		# One comes after the step, so the grid is due a filling.
-		_arena.add_imp(Vector2(90.0, 90.0))
-		check(_arena.projectiles._grid_stale, "due a filling")
-		var fill: int = _arena.projectiles._grid_fill
-		_arena.spells.poses().staff_land_point(0)
-		_arena.spells.read_stand_ins(StandInView.new())
-		check_equal(_arena.projectiles._grid_fill, fill, "%s: no look fills it" % [cards])
-		_arena.run(1.0)
+	var spell: CompiledSpell = _arena.install_cards(0, 0, ["penta", "lumber", "hammer"]).nodes[0]
+	_arena.spells.set_aim(0, Vector2.ZERO, Vector2.RIGHT, Vector2.ZERO)
+	_arena.cast(0, 0)
+	_arena.run(STEP * 4.0)
+	var found: Vector2 = _arena.spells.poses().staff_land_point(0)
+	check(found.length() < 31.0, "its staff winding up, it knows who stands close (%.0f px)" % found.length())
+	_fills_nothing(func() -> void: _arena.spells.poses().staff_land_point(0), "the staff's look")
+	# Its copies wind up once it has left, each played by a stand-in.
+	_arena.run(spell.wind_up)
+	var slams: CarrierHammer = CarrierHammer.of(_arena.spells)
+	var winding: int = 0
+	for at in slams.slam_slots():
+		if slams.slam_on(at) and not slams.slam_impact(at).is_finite():
+			winding += 1
+	check(winding > 0, "copies wind up")
+	var seen := StandInView.new()
+	_fills_nothing(func() -> void: _arena.spells.read_stand_ins(seen), "the stand-ins' look")
+	check(seen.count > 0, "and they are seen")
+
+
+## `look` leaves the targets' grid as it is, though one came after the step, so the grid is due a filling.
+func _fills_nothing(look: Callable, what: String) -> void:
+	_arena.add_imp(Vector2(90.0, 90.0))
+	check(_arena.projectiles._grid_stale, "due a filling")
+	var fill: int = _arena.projectiles._grid_fill
+	look.call()
+	check_equal(_arena.projectiles._grid_fill, fill, "%s does not fill it" % what)

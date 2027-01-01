@@ -1323,7 +1323,7 @@ damage per blow."). Foes keep the card itself: size, numbers, look and sounds. W
 - **It lands on who stands nearest along the aim** (`Carrier.lands_within`), between `nearest_of` and its reach, and at its full reach
   when nobody does: a longer handle (Reach, Lumber) never carries it past who stands close. Two or more Bigger can still miss a
   foe right beside the player: a head that big is held further out (`HELD_AT`), or its caster would be drawn back. The staff's look lands there with it,
-  as a wind-up works its landing out each step (`StaffPoses._land_point`).
+  as a wind-up works its landing out each step (`StaffPoses.step`).
 - **It presses a foe flat** (`crush`, `HitProfile.crush`): `HitStop.crush` holds it that long and its look lies flat, then springs
   up (`creature_look.gd`). Only under its head: not by its blast, nor a boss, a wizard or a thing. Then it is thrown on ahead, never back over its caster.
 - **A hit and a miss have cues of their own** (`lands_cue`, `misses_cue`), told once it has struck, in place of its `end_cue`.

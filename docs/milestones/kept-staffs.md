@@ -1,6 +1,6 @@
 # Kept staffs: send one home, grow it, and staffs with a trick of their own
 
-**Status (2027-01-01): being built**, a step at a time ("Steps"): KS1 to KS7 and the growing of damage are made; the owner has answered the plan's questions ("Owner decisions"); what Old Broom's staff has built in, the new cards and the other bosses' staffs are answered too. It builds on meta progression ([meta-progression.md](meta-progression.md)), chamber runs ([chamber-runs.md](chamber-runs.md)) and the world run. An earlier plan of the same idea (pull request #1969, 2026-12-30) was written before the owner's answers below; this one takes its place and keeps its best part, a unique's power said in one short sentence.
+**Status (2027-01-01): being built**, a step at a time ("Steps"): KS1 to KS11 and the growing of damage are made; the owner has answered the plan's questions ("Owner decisions"); what Old Broom's staff has built in, the new cards and the other bosses' staffs are answered too. It builds on meta progression ([meta-progression.md](meta-progression.md)), chamber runs ([chamber-runs.md](chamber-runs.md)) and the world run. An earlier plan of the same idea (pull request #1969, 2026-12-30) was written before the owner's answers below; this one takes its place and keeps its best part, a unique's power said in one short sentence.
 
 ## What the owner asked (2027-01-01)
 
@@ -167,10 +167,15 @@ A unique staff is, as a rule, **a staff with cards built in**: modifiers, infusi
 | **The Wellspring** | The third place on | Huge mana, weak hits: 20–24 slots, 800–900 mana, 300–700 a second, damage x0.3–0.5. Nothing built in | In the game |
 | **The Last Word** | The Last Mourner; the second place on | A built-in On Kill: a foe it kills casts the whole spell again from where it fell, and so on from kill to kill until one kills nothing. 8 slots, 300 mana, 25 a second | In the game |
 | **The Broomstick** | Old Broom; the first place on | Built-in +2 and Broadside: a spell that shoots sends three side by side, like a broom's sweep; a swing, a slam or a wall comes three times, as with +2 in a slot; a Pulse or a move takes neither. Its extra shots cost mana, as +2's always do. 7 slots, 250 mana, 22 a second | In the game |
+<<<<<<< HEAD
 | **Five more bosses' staffs** | The Castaway, the Lightning Rod, the Favourite, the Shears, the Wizard | Built-in Deflect and Shield; +2 and Fence; +2 and Orbit; Mirror and Snip; Echo and Faster Casting | KS10 |
 | **The Good Leg** | The Crutch | Each empty slot makes its spells 25% stronger. The one exception to "built-in cards", picked by name. 7 slots, 260 mana, 22 a second | In the game |
+=======
+| **Five more bosses' staffs** | The Castaway, the Lightning Rod, the Favourite, the Shears, the Wizard | Built-in Deflect and Shield; +2 and Fence; +2 and Orbit; Mirror and Snip; Echo and Faster Casting. From the second, fourth, fourth, third and fourth place on; the Favourite's and the Wizard's once they have been beaten, left by other bosses, since their own falls end the run | In the game |
+| **The Good Leg** | The Crutch | Each empty slot makes its spells 25% stronger. The one exception to "built-in cards", picked by name | KS11 |
+>>>>>>> claude/boss-staffs
 
-**How you get one.** One of the three staffs a boss leaves a player is a unique with a chance of 20% (one roll for each offer a player gets, a reroll's too, not one a staff), so about every fifth pick there holds one. Which one: half the time the fallen boss's own, else any whose place in the run has come, each as likely (`content/staff_rolls/boss.tres`: `rare_chance`, `rare_own`; each unique's roll file: `boss_from`, `boss_of`).
+**How you get one.** One of the three staffs a boss leaves a player is a unique with a chance of 20% (one roll for each offer a player gets, a reroll's too, not one a staff), so about every fifth pick there holds one. Which one: half the time the fallen boss's own, else any whose place in the run has come, each as likely (`content/staff_rolls/boss.tres`: `rare_chance`, `rare_own`; each unique's roll file: `boss_from`, `boss_of`, `boss_deed`).
 
 A unique is known by `StaffBase.unique`, nothing else. It is never on the ladders, and the Sendoff sends it like any other.
 

@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## The Staffsmith (docs/milestones/staffsmith.md): places for built-in cards at a price that climbs without end, another
-## card in a place, the last place taken out; which cards may come up, and that none comes by another way than paying;
+## card in a place; which cards may come up, and that undoing it all gives everything back and no card for nothing;
 ## what is kept of it in the save, in a run's start and in a staff's bytes, and that a staff casts with it.
 
 const SAVE_PATH: String = "user://test_staffsmith.cfg"
@@ -68,51 +68,57 @@ func test_a_place_is_paid_for_and_holds_a_card() -> void:
 	var meta: RunMeta = _meta(_staff(), _smith.price_of(0) + 1)
 	check_equal(_act(meta, OpenPlaceRow.ID), "", "opened")
 	var staff: KeptStaff = meta.rack[PEG]
-	check_equal([meta.heartwood, staff.spent, staff.burned, staff.rolls, staff.places()], [1, _smith.price_of(0), 0, 1, 1], "paid, one card drawn")
-	check(staff.numbers.built_in[0] != &"" and staff.wood == staff.numbers.built_in, "a card, and the wood knows it")
+	check_equal([meta.heartwood, staff.spent, staff.draws, staff.places()], [1, _smith.price_of(0), PackedInt32Array([1]), 1], "paid, one card drawn")
+	check(staff.numbers.built_in[0] != &"", "a card")
 	check(staff.is_from(_staff()) and staff.saved_problem() == "", "the same staff, well made")
 	check_equal(_act(meta, OpenPlaceRow.ID), GrowRow.SHORT, "the next costs more")
 	check(meta.rack[PEG].equals(staff) and meta.heartwood == 1, "and nothing changed")
 
 
-func test_another_card_is_another_and_its_price_is_gone() -> void:
+func test_another_card_is_another_and_all_of_it_comes_back() -> void:
 	var meta: RunMeta = _meta(_staff())
 	var spent: int = _open(meta, 2).spent
-	var burned: int = 0
 	for turn in 60:
 		var before: Array[StringName] = meta.rack[PEG].numbers.built_in
-		burned += _smith.another_price_of(meta.rack[PEG], 1)
+		spent += _smith.another_price_of(meta.rack[PEG], 1)
 		check_equal(_act(meta, AnotherCardRow.ID, 1), "", "another")
 		var after: Array[StringName] = meta.rack[PEG].numbers.built_in
 		if after[1] == before[1] or after[0] != before[0]:
 			check(false, "%s became %s" % [before, after])
-	check_equal([meta.rack[PEG].spent, meta.rack[PEG].burned, meta.heartwood], [spent, burned, 100000 - spent - burned], "paid apart")
+	check_equal([meta.rack[PEG].spent, meta.heartwood], [spent, 100000 - spent], "paid")
 	check_equal(_undo(meta), "", "as it was found")
-	check_equal([meta.heartwood, meta.rack[PEG].places()], [100000 - burned, 0], "its places give their price back, the other cards theirs not")
+	check(meta.heartwood == 100000 and meta.rack[PEG].equals(_staff()), "nothing is wasted, and it is the staff it was")
 
 
-func test_the_wood_remembers() -> void:
+## The cards in place 0 of a new staff: the first, then `count` others.
+func _row_of_cards(meta: RunMeta, count: int) -> Array[StringName]:
+	var cards: Array[StringName] = [_open(meta, 1).numbers.built_in[0]]
+	for turn in count:
+		_act(meta, AnotherCardRow.ID)
+		cards.append(meta.rack[PEG].numbers.built_in[0])
+	return cards
+
+
+## With everything given back, draws that went on after an undo would be free without end.
+func test_undoing_is_no_way_to_another_card() -> void:
 	var meta: RunMeta = _meta(_staff())
-	var cards: Array[StringName] = _open(meta, 3).numbers.built_in
-	check_equal([_act(meta, ClosePlaceRow.ID), _act(meta, ClosePlaceRow.ID)], ["", ""], "two taken out")
-	check_equal(meta.rack[PEG].numbers.built_in, cards.slice(0, 1), "the last ones")
-	check_equal(meta.heartwood, 100000 - _smith.price_of(0), "their price back")
-	check_equal(_open(meta, 2).numbers.built_in, cards, "built again: the same cards")
-	_undo(meta)
-	check_equal(_open(meta, 3).numbers.built_in, cards, "nor is starting over a way to others")
-	check_equal(meta.rack[PEG].rolls, 3, "three were drawn in all")
+	var cards: Array[StringName] = _row_of_cards(meta, 6)
+	for count: int in [6, 2, 4]:
+		_undo(meta)
+		check_equal(_row_of_cards(meta, count), cards.slice(0, count + 1), "the same cards in the same order")
+		check_equal(100000 - meta.heartwood, _smith.price_of(0) + count * _smith.another_price_of(meta.rack[PEG], 0), "for the same Heartwood")
 
 
-func test_the_same_dice_whatever_is_done_in_between() -> void:
+func test_a_place_s_row_of_cards_is_its_own() -> void:
 	var one: RunMeta = _meta(_staff())
 	var other: RunMeta = _meta(_staff())
-	_open(one, 1)
-	_act(one, AnotherCardRow.ID)
-	_open(other, 1)
-	_act(other, ClosePlaceRow.ID)
-	_open(other, 1)
-	_act(other, AnotherCardRow.ID)
-	check_equal(other.rack[PEG].wood, one.rack[PEG].wood, "a reload or a detour changes no card")
+	_open(one, 2)
+	_act(one, AnotherCardRow.ID, 0)
+	_act(one, AnotherCardRow.ID, 1)
+	_open(other, 2)
+	_act(other, AnotherCardRow.ID, 1)
+	_act(other, AnotherCardRow.ID, 0)
+	check_equal(other.rack[PEG].numbers.built_in, one.rack[PEG].numbers.built_in, "whichever is drawn for first")
 	var kinds: Dictionary[StringName, bool] = {}
 	for run_seed in range(1, 40):
 		kinds[_open(_meta(_staff(run_seed)), 1).numbers.built_in[0]] = true
@@ -134,8 +140,7 @@ func test_the_cards_that_may_come_up() -> void:
 
 func test_a_card_stands_twice_only_where_two_do_more() -> void:
 	var staff: KeptStaff = _staff()
-	staff.wood = [&"totem", &"fire", &"homing"] as Array[StringName]
-	staff.numbers = staff.numbers.with_built_in(staff.wood.slice(0, 2))
+	staff = staff.opened(&"totem", 0).opened(&"fire", 0)
 	var ids: Array = _smith.cards_for(staff, 1, RunMeta.everything(), _registry).map(func(card: SpellComponent) -> StringName: return card.id)
 	check_equal([ids.has(&"totem"), ids.has(&"fire"), ids.has(&"homing")], [false, false, true], "no second totem, not the one there now, a second Homing")
 	check(_smith.cards_for(staff, 2, RunMeta.everything(), _registry).any(func(card: SpellComponent) -> bool: return card.id == &"fire"), "a second Fire in another place")
@@ -143,9 +148,9 @@ func test_a_card_stands_twice_only_where_two_do_more() -> void:
 
 func test_rarer_cards_come_up_less_often() -> void:
 	var drawn := PackedInt32Array([0, 0, 0, 0, 0])
-	var staff: KeptStaff = _staff()
+	var staff: KeptStaff = _staff().opened(&"", 0)
 	for turn in 400:
-		staff.rolls = turn
+		staff.draws[0] = turn + 1
 		drawn[ContentPool.tier_of(_registry.call("get_resource", &"spells", _smith.drawn(staff, 0, null, _registry)) as SpellComponent)] += 1
 	check(drawn[0] > drawn[3] and drawn[1] > drawn[4] and drawn[0] + drawn[1] > 250, "by tier: %s" % drawn)
 
@@ -155,7 +160,6 @@ func test_what_he_will_not_do() -> void:
 		[_meta(_staff(1, &"wellspring")), OpenPlaceRow.ID, 0, 0, Staffsmith.FIXED],
 		[_meta(_staff()), OpenPlaceRow.ID, 0, 1, GrowRow.NO_STAFF],
 		[_meta(_staff()), AnotherCardRow.ID, 0, 0, Staffsmith.NO_PLACE],
-		[_meta(_staff()), ClosePlaceRow.ID, 0, 0, Staffsmith.NO_PLACE],
 		[_meta(_staff(), 0), OpenPlaceRow.ID, 0, 0, GrowRow.SHORT],
 	]:
 		var before: RunMeta = (row[0] as RunMeta).copy()
@@ -174,7 +178,7 @@ func test_a_card_the_game_has_lost_leaves_its_place_to_fill_for_nothing() -> voi
 	check(known.rack[PEG].saved_problem() == "" and not known.to_bytes(index).is_empty(), "and goes along")
 	known.set_heartwood(0)
 	check_equal(_act(known, AnotherCardRow.ID), "", "filled for nothing")
-	check(known.rack[PEG].numbers.built_in[0] != &"" and known.rack[PEG].burned == 0, "with a card")
+	check(known.rack[PEG].numbers.built_in[0] != &"" and known.rack[PEG].spent == meta.rack[PEG].spent, "with a card")
 
 
 func test_it_is_in_the_save_and_in_a_run_s_start() -> void:
@@ -184,7 +188,6 @@ func test_it_is_in_the_save_and_in_a_run_s_start() -> void:
 	var meta: RunMeta = _meta(_staff(), 1000)
 	_open(meta, 3)
 	_act(meta, AnotherCardRow.ID, 1)
-	_act(meta, ClosePlaceRow.ID)
 	var staff: KeptStaff = meta.rack[PEG]
 	check(save.rehang_staff(staff) and save.rehang_staff(staff), "written, and told twice no dearer")
 	var kept: SaveMeta = SaveFile.new(SAVE_PATH).meta()
@@ -208,23 +211,14 @@ func test_growing_keeps_a_card_this_build_does_not_know() -> void:
 	check_equal(known.rack[0].numbers.built_in, [&"", &"homing"] as Array[StringName], "the hub has an empty place")
 	check(save.rehang_staff(known.rack[0].grown(&"slots", 5.0, 5)), "grown")
 	var hung: KeptStaff = save.meta().rack[0]
-	check_equal([hung.numbers.built_in, hung.wood, hung.numbers.slots], [[&"gone_card", &"homing"], [&"gone_card", &"homing"], 5], "the save's card stays")
+	check_equal([hung.numbers.built_in, hung.numbers.slots], [[&"gone_card", &"homing"], 5], "the save's card stays")
 	check(save.rehang_staff(known.rack[0].redrawn(0, &"fire", 0)), "another drawn for it")
 	check_equal(save.meta().rack[0].numbers.built_in, [&"fire", &"homing"] as Array[StringName], "takes its place")
 
 
-## Regression: a place taken out gave back what one costs now, not what was paid.
-func test_a_place_gives_back_what_was_paid_for_it() -> void:
-	var staff: KeptStaff = _staff().opened(&"homing", 7).grown(&"slots", 5.0, 60)
-	var meta: RunMeta = _meta(staff, 0)
-	check_equal(_act(meta, ClosePlaceRow.ID), "", "taken out")
-	check_equal([meta.heartwood, meta.rack[PEG].spent, meta.rack[PEG].place_prices.size()], [7, 60, 0], "the 7 it cost then")
-
-
 func test_a_record_from_before_him_is_a_staff_without() -> void:
 	var record: Dictionary = _staff().to_record()
-	for member: String in ["wood", "place_prices", "rolls", "burned"]:
-		record.erase(member)
+	record.erase("draws")
 	(record["numbers"] as Dictionary).erase("built_in")
 	var read: KeptStaff = KeptStaff.of_record(record, {} as Dictionary[StringName, StringName])
 	check(read != null and read.equals(_staff()), "as it was")

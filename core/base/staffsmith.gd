@@ -2,12 +2,12 @@ class_name Staffsmith
 extends PlaceRows
 ## What the Staffsmith does to a staff on the hub's rack for Heartwood (docs/milestones/staffsmith.md): one file,
 ## `content/meta/staffsmith.tres`, with his prices and how often he draws what. He opens places for built-in cards, each
-## for far more than the one before it and with no last one, draws another card for a place, and takes the last place out
-## again. Each is a row of his place, done by the one place command (`place_act_requested`, its `arg` from `arg_of`).
+## for far more than the one before it and with no last one, and draws another card for a place. Each is a row of his
+## place, done by the one place command (`place_act_requested`, its `arg` from `arg_of`).
 ##
-## **The card is drawn by chance, and only once:** which one comes next follows from the staff itself and how many were
-## drawn for it (`drawn`), so no reload changes it, and the wood remembers a place's
-## card (`KeptStaff.wood`), so taking the place out and in again is no draw.
+## **Drawn by chance, and never for nothing.** All Heartwood comes back with "as it was found" on the rack, so each place
+## of a staff has a row of cards of its own, in an order only the staff decides (`drawn`), and starts at its first again
+## then. So a place's third card costs the place and two others whatever was tried before, and no reload changes it.
 
 const PLACE: StringName = &"staffsmith"
 ## The dice's name (`Sim.chance`).
@@ -30,11 +30,13 @@ const NO_CARD: String = "He knows no card for it"
 @export var weights: PackedFloat64Array = PackedFloat64Array()
 ## The share of all carrier cards a card must do something on, by itself, to be drawn at all.
 @export_range(0.0, 1.0) var fits_most: float = 0.5
+## Cards that may come up though they do something on fewer (ids).
+@export var also: Array[StringName] = []
 
 
 func rows(registry: Object) -> Array[PlaceRow]:
 	var made: Array[PlaceRow] = []
-	for row: SmithRow in [OpenPlaceRow.new(), AnotherCardRow.new(), ClosePlaceRow.new()]:
+	for row: SmithRow in [OpenPlaceRow.new(), AnotherCardRow.new()]:
 		row.smith = self
 		row.registry = registry
 		row.order = made.size()
@@ -85,29 +87,35 @@ static func _stepped(price: float) -> int:
 
 
 ## The card drawn next for place `at` of `staff`, by what the save behind `meta` has unlocked; empty when there is none.
+## Each card has a number by chance, and the highest comes up: so one more or fewer that may (one just unlocked, one
+## that stands elsewhere) changes the draw only where it is that one's turn.
 func drawn(staff: KeptStaff, at: int, meta: RunMeta, registry: Object) -> StringName:
-	var cards: Array[SpellComponent] = cards_for(staff, at, meta, registry)
-	var whole: float = 0.0
-	for card: SpellComponent in cards:
-		whole += weight_of(card)
-	var left: float = Sim.seeded(staff.run_seed).chance(DICE, _key_of(staff), staff.rolls) * whole
-	for card: SpellComponent in cards:
-		left -= weight_of(card)
-		if left < 0.0:
-			return card.id
-	return cards[-1].id if not cards.is_empty() else &""
+	var dice: Sim = Sim.seeded(staff.run_seed)
+	var told: Array = _told_of(staff)
+	told.append_array([at, staff.draws[at] if at < staff.places() else 0, ""])
+	var most: float = -1.0
+	var best: StringName = &""
+	for card: SpellComponent in cards_for(staff, at, meta, registry):
+		told[-1] = String(card.id)
+		# The highest of u^(1/w) is each card's as often as its weight says.
+		var number: float = DMath.pow(dice.chance(DICE, hash(told), 0), 1.0 / weight_of(card))
+		if number > most:
+			most = number
+			best = card.id
+	return best
 
 
 ## The cards that may come up for place `at` of `staff`, in id order: every modifier and infusion unlocked and worth its
 ## place (`fits`), but not the one in it now, nor a second of one that does no more twice (`ModifierBase.once`).
 func cards_for(staff: KeptStaff, at: int, meta: RunMeta, registry: Object) -> Array[SpellComponent]:
 	var out: Array[SpellComponent] = []
+	var held: Array[StringName] = staff.numbers.built_in
 	for card: SpellComponent in cards_of(registry):
 		if not ContentPool.is_unlocked(card.id, card.blueprint, meta):
 			continue
-		if at < staff.wood.size() and staff.wood[at] == card.id:
+		if at < held.size() and held[at] == card.id:
 			continue
-		if card is ModifierBase and ModifierBase.once((card as ModifierBase).behaviour) and staff.wood.has(card.id):
+		if card is ModifierBase and ModifierBase.once((card as ModifierBase).behaviour) and held.has(card.id):
 			continue
 		out.append(card)
 	return out
@@ -123,7 +131,7 @@ func cards_of(registry: Object) -> Array[SpellComponent]:
 				carriers.append(card)
 			elif card is ModifierBase or card is ElementBase:
 				found.append(card)
-	found = found.filter(func(card: SpellComponent) -> bool: return weight_of(card) > 0.0 and fits(card, carriers))
+	found = found.filter(func(card: SpellComponent) -> bool: return weight_of(card) > 0.0 and (also.has(card.id) or fits(card, carriers)))
 	found.sort_custom(func(a: SpellComponent, b: SpellComponent) -> bool: return String(a.id) < String(b.id))
 	return found
 
@@ -142,12 +150,12 @@ func weight_of(card: SpellComponent) -> float:
 
 
 ## What tells `staff`'s dice from those of any other of its run.
-static func _key_of(staff: KeptStaff) -> int:
+static func _told_of(staff: KeptStaff) -> Array:
 	var found: StaffNumbers = staff.found_numbers()
 	var told: Array = [String(staff.id), found.name, staff.twin]
 	for field: StringName in StaffNumbers.FIELDS:
 		told.append(found.value_of(field))
-	return hash(told)
+	return told
 
 
 func problems() -> PackedStringArray:

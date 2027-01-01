@@ -10,16 +10,18 @@
 
 1. **How many cards:** "More and more expensive": there is no limit. The first place is cheap, and each one after it costs a lot more Heartwood than the one before. A staff with four or five is a project for many runs.
 2. **Which cards:** modifiers and infusions. No triggers, no carriers.
+3. **Taking a card out:** only with "As it was found" on the rack: "gives you all the Heartwood back. Built-in cards go with it. So nothing is ever wasted, and the Staffsmith only needs two buttons".
 
-Everything below this line is a proposal until the owner has seen it.
+The prices, which cards come up and the staffs he won't touch are the session's proposals; the orchestrator took the prices and the staffs.
 
 ## What a player does
 
-They walk up to him and pick a staff of the rack. Its built-in cards are shown as places. Three things can be done:
+They walk up to him and pick a staff of the rack. Its built-in cards are shown as places. Two things can be done:
 
 - **Add a place.** It holds a card at once, drawn by chance.
-- **Another card** for one place. It never draws the card that is there now. What it costs is gone for good.
-- **Take out the last place.** What the place cost when it was added comes back. This is the answer proposed for the question the owner left open, whether a card can be taken out: the rack already promises that trying something out costs nothing ("as it was found" gives all Heartwood back), and the same should hold here.
+- **Another card** for one place. It never draws the card that is there now.
+
+"As it was found" on the rack takes all of it out again and gives back every Heartwood that went in, the other cards' too.
 
 A built-in card is on every spell the staff casts, costs no mana and takes no slot, as the boss staffs' own are. It is always at the first level.
 
@@ -52,21 +54,25 @@ Each place costs 2.4 times the one before, and it goes on so without an end. A w
 - Against the other way to more damage: from 100% to 120% costs 60 Heartwood, from 240% to 260% costs 415. A place with a card that suits is worth about as much as two or three such steps, so the second place is a bargain, the third is fair and the fourth is for who has grown the rest.
 - **The numbers jump between seeds,** the 25 cards' most: one fight there went from 0.4 to 1.2 with Bigger. Read a single number as a third off either way, and the whole as the pattern. Fire did nothing for the small staffs and seemed to hurt the big one, whose cards already burn and freeze; that is two or three fights, not a finding.
 
-**Another card costs a quarter of the place, and always the same.** A price that rises with each draw would punish bad luck twice. If a third of what he draws suits a build (a guess, not measured), a place its player is glad of costs about one and a half to two times its price. It is not given back: if it were, every staff would have exactly the cards its owner wants for nothing.
+**Another card costs a quarter of the place, and always the same.** A price that rises with each draw would punish bad luck twice. If a third of what he draws suits a build (a guess, not measured), a place its player is glad of costs about one and a half to two times its price.
 
 ## Which card comes up
 
-- **Only what does something on most carriers by itself.** Worked out from the card rules (`StaffCompiler.card_works`), never from a list: a card must do something on more than half of all carrier cards with no other card's help. 41 of the 61 modifiers and infusions do. Left out are, for one, Broadside, Spill and Outbreak (they need a fan or an infusion), and also **Pierce**, Bounce, Return, Spiral and Chain, which do nothing on a swing, a pool or a beam. A new card is judged by itself.
+- **Only what does something on most carriers by itself.** Worked out from the card rules (`StaffCompiler.card_works`), never from a list: a card must do something on more than half of all carrier cards with no other card's help. 41 of the 61 modifiers and infusions do. Left out are, for one, Broadside, Spill and Outbreak (they need a fan or an infusion), and also **Pierce**, Bounce, Return, Spiral and Chain, which do nothing on a swing, a pool or a beam (the owner is asked whether they should come up anyway; that is one line, `also` in `staffsmith.tres`). A new card is judged by itself.
 - **Rarer cards come up less often**, by their colour: 8, 6, 4, 3 and 2 to one another from common to fabled. A named common card is about one draw in 31, Penta one in 125.
 - **Only unlocked cards.** A card whose blueprint is not built yet never comes up. (What a run is told of a save is what is unlocked, not each page of the codex read, so "not yet found" means this.)
 - **The same card may stand twice** where two do more than one: two Homings turn harder, two +2s are +4. Not Totem, Hold, Deflect or Pull, which are on or off (as Ghost, Plow and Taunt are, which never come up).
-- **Some cards change a staff a lot** (Totem, Hold, Skyfall, Lumber). They stay in: they are why the draw is exciting, and the next draw or taking the place out is the way back.
+- **Some cards change a staff a lot** (Totem, Hold, Skyfall, Lumber). They stay in: they are why the draw is exciting, and the next draw is the way back; his menu says what a card does before another is paid for.
 
-## The wood remembers
+## Nothing wasted, and nothing for nothing
 
-- The next card follows from the staff itself and how many cards were ever drawn for it. Quitting and reloading change nothing.
-- A place taken out and added again holds the card it held, so taking out is no cheap way to another card. "As it was found" closes his places too and gives back what they cost; the wood still remembers.
-- Should a later version of the game lose a card, its place stays, empty, and he fills it for nothing.
+Since everything comes back, draws that simply went on after an undo would be free: spend all there is on other cards, undo, and spend it again. So:
+
+- **Each place of a staff has a row of cards of its own,** in an order only the staff decides. Adding the place gives the first, each other card is the next.
+- **"As it was found" starts each row over.** The same place has the same cards again, for the same Heartwood. So a staff holding a place's tenth card always has the Heartwood of the place and of nine other cards in it.
+- Quitting and reloading change nothing, and neither does which place is worked on first, but where a card that may stand only once is already in another place.
+- **What it does mean:** Heartwood in a staff is lent, not lost. A player may look how far a row goes, undo it, and build up to the card they liked. They never lose by trying, and they never get a card for less.
+- Should a later version of the game lose a card, its place stays, empty, and he fills it for nothing. The save keeps the lost card's name until then.
 
 ## Staffs he won't touch
 
@@ -81,8 +87,8 @@ Each place costs 2.4 times the one before, and it goes on so without an end. A w
 ## How it is built
 
 - `StaffNumbers.built_in`: the cards, part of what a staff is, so they go where its numbers go (the ground, a loadout, a saved run; `StaffTail` writes them). `applied_to` adds them to the staff's own as grafts, and the compiler reads them by the rules it has.
-- `KeptStaff.wood`, `place_prices`, `rolls`, `burned`: what the wood remembers, what each open place cost, how many were drawn, and what that cost. `spent` is still all that comes back.
-- `Staffsmith` (`content/meta/staffsmith.tres`): prices, how often what is drawn, and his three rows (`OpenPlaceRow`, `AnotherCardRow`, `ClosePlaceRow`). Progression, the rack and the save keeper needed no change: to them a staff has grown.
+- `KeptStaff.draws`: how many cards were drawn for each place. What they cost is in `spent`.
+- `Staffsmith` (`content/meta/staffsmith.tres`): prices, how often what is drawn, and his two rows (`OpenPlaceRow`, `AnotherCardRow`). Progression, the rack and the save keeper needed no change: to them a staff has grown.
 
 ## Steps
 

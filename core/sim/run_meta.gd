@@ -300,12 +300,12 @@ func known_in(index: PackedStringArray) -> RunMeta:
 ## Staffsmith fills it for nothing (`Staffsmith`).
 static func _staff_known_in(staff: KeptStaff, index: PackedStringArray) -> KeptStaff:
 	var kept: Array[StringName] = staff.sigils.filter(func(id: StringName) -> bool: return _index_of_id(index, id) >= 0)
-	var wood: Array[StringName] = []
-	for card: StringName in staff.wood:
-		wood.append(card if _index_of_id(index, card) >= 0 else &"")
-	if kept.size() == staff.sigils.size() and wood == staff.wood:
+	var cards: Array[StringName] = []
+	for card: StringName in staff.numbers.built_in:
+		cards.append(card if _index_of_id(index, card) >= 0 else &"")
+	if kept.size() == staff.sigils.size() and cards == staff.numbers.built_in:
 		return staff
-	return staff.known(kept, wood)
+	return staff.known(kept, cards)
 
 
 ## Append the bytes to `out` (a replay's header), naming each id by its place in `index`: "" when
@@ -513,7 +513,7 @@ func _read_staff(bytes: PackedByteArray, at: int, index: PackedStringArray, name
 			return -1
 		staff.sigils.append(StringName(index[which.x]) if named else StringName("sigil_%d" % which.x))
 		at = which.y
-	at = _read_wood(bytes, at, index, named, staff)
+	at = _read_places(bytes, at, index, named, staff)
 	if at < 0:
 		return -1
 	var problem: String = staff.saved_problem()
@@ -525,40 +525,26 @@ func _read_staff(bytes: PackedByteArray, at: int, index: PackedStringArray, name
 
 
 ## What the Staffsmith did to `staff`, read at `at` (`_put_staff`): where it ends, or -1 with the reason in `_wrong`.
-func _read_wood(bytes: PackedByteArray, at: int, index: PackedStringArray, named: bool, staff: KeptStaff) -> int:
-	if at + 2 > bytes.size():
+func _read_places(bytes: PackedByteArray, at: int, index: PackedStringArray, named: bool, staff: KeptStaff) -> int:
+	if at + 1 > bytes.size():
 		return _refuse("the meta is cut short")
-	var open: int = bytes[at]
-	var count: int = bytes[at + 1]
-	at += 2
-	if count > StaffNumbers.MOST_BUILT_IN or open > count:
-		return _refuse("a kept staff with %d places open of %d" % [open, count])
+	var count: int = bytes[at]
+	at += 1
+	if count > StaffNumbers.MOST_BUILT_IN:
+		return _refuse("a kept staff with %d places" % count)
+	var cards: Array[StringName] = []
 	for i in count:
 		var which: Vector2i = _varint(bytes, at, MAX_IDS)
 		if which.y < 0 or (named and which.x > index.size()):
 			return _refuse("a card built into a kept staff is none")
-		at = which.y
-		if which.x == 0:
-			staff.wood.append(&"")
-		else:
-			staff.wood.append(StringName(index[which.x - 1]) if named else StringName("card_%d" % which.x))
-	for i in open:
-		var price: Vector2i = _varint(bytes, at, KeptStaff.MAX_SPENT)
-		if price.y < 0:
-			return _refuse("what a kept staff's place cost is not a whole number of its bytes")
-		staff.place_prices.append(price.x)
-		at = price.y
-	var numbers: Array[int] = []
-	for most: int in [KeptStaff.MAX_ROLLS, KeptStaff.MAX_SPENT]:
-		var read: Vector2i = _varint(bytes, at, most)
-		if read.y < 0:
+		var drawn: Vector2i = _varint(bytes, which.y, KeptStaff.MAX_DRAWS)
+		if drawn.y < 0:
 			return _refuse("how often a kept staff drew a card is not a whole number of its bytes")
-		numbers.append(read.x)
-		at = read.y
-	staff.rolls = numbers[0]
-	staff.burned = numbers[1]
+		cards.append(&"" if which.x == 0 else StringName(index[which.x - 1]) if named else StringName("card_%d" % which.x))
+		staff.draws.append(drawn.x)
+		at = drawn.y
 	if staff.numbers != null:
-		staff.numbers = staff.numbers.with_built_in(staff.wood.slice(0, open))
+		staff.numbers = staff.numbers.with_built_in(cards)
 	return at
 
 
@@ -569,13 +555,12 @@ func _refuse(why: String) -> int:
 
 ## A kept staff's bytes: its id's place in `index`, its numbers now and as found (`GroundLoadout.encode_rolled`; a
 ## byte of 0: it never grew), what was spent on it (a varint), its run's seed (eight bytes), its `twin`
-## (a byte), its sigils (a byte of count, then each one's place), and what the Staffsmith did (docs/milestones/
-## staffsmith.md): how many places are open (a byte), the cards the wood remembers (a byte of count, then each one's
-## place and 1, or 0 for none), what each open place cost (a varint each), how many were drawn and for how much (a varint each).
+## (a byte), its sigils (a byte of count, then each one's place), and the places the Staffsmith built (docs/milestones/
+## staffsmith.md; a byte of count, then each one's card, its place and 1, or 0 for none, and how many were drawn for it).
 static func _put_staff(out: PackedByteArray, staff: KeptStaff, index: PackedStringArray) -> String:
 	var ids: Array[StringName] = [staff.id]
 	ids.append_array(staff.sigils)
-	ids.append_array(staff.wood.filter(func(id: StringName) -> bool: return id != &""))
+	ids.append_array(staff.numbers.built_in.filter(func(id: StringName) -> bool: return id != &""))
 	for id: StringName in ids:
 		if _index_of_id(index, id) < 0:
 			return "the meta's rack names %s, which the content has not" % id
@@ -591,13 +576,10 @@ static func _put_staff(out: PackedByteArray, staff: KeptStaff, index: PackedStri
 	for id: StringName in staff.sigils:
 		_put_varint(out, _index_of_id(index, id))
 	out.append(staff.places())
-	out.append(staff.wood.size())
-	for id: StringName in staff.wood:
-		_put_varint(out, 0 if id == &"" else _index_of_id(index, id) + 1)
-	for price: int in staff.place_prices:
-		_put_varint(out, price)
-	_put_varint(out, staff.rolls)
-	_put_varint(out, staff.burned)
+	for at_place in staff.places():
+		var card: StringName = staff.numbers.built_in[at_place]
+		_put_varint(out, 0 if card == &"" else _index_of_id(index, card) + 1)
+		_put_varint(out, staff.draws[at_place])
 	return ""
 
 

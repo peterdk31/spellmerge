@@ -195,13 +195,13 @@ func test_a_wrong_rack_in_the_bytes_is_refused() -> void:
 	var good: PackedByteArray = meta.to_bytes(INDEX)
 	# The rack's count, then the staff: its id (a byte here), its numbers (a flag, its slots, seven floats, its name's
 	# length and letters), the found ones' flag, what was spent, the seed (eight), the twin, the sigils' count and each, then
-	# the Staffsmith's four: no place open, no card remembered, none drawn, for nothing.
+	# the count of the Staffsmith's places.
 	var rack_at: int = RunMeta.EMPTY_BYTES - 1
 	check_equal(good[rack_at], 1, "one staff")
-	var sigils_at: int = good.size() - 7
+	var sigils_at: int = good.size() - 4
 	check_equal(good[sigils_at], 2, "of two sigils")
 	var cases: Dictionary[String, PackedByteArray] = {}
-	for put: Array in [["too many staffs", rack_at, 13], ["an id past any", rack_at + 1, 0x80], ["no numbers", rack_at + 2, 0], ["no slots", rack_at + 3, 0], ["too many slots", rack_at + 3, 65], ["too many sigils", sigils_at, 4], ["a sigil twice", sigils_at + 2, good[sigils_at + 1]], ["a place open of none", sigils_at + 3, 1], ["a card past any", sigils_at + 4, 33]]:
+	for put: Array in [["too many staffs", rack_at, 13], ["an id past any", rack_at + 1, 0x80], ["no numbers", rack_at + 2, 0], ["no slots", rack_at + 3, 0], ["too many slots", rack_at + 3, 65], ["too many sigils", sigils_at, 4], ["a sigil twice", sigils_at + 2, good[sigils_at + 1]], ["a place not there", sigils_at + 3, 1], ["too many places", sigils_at + 3, 33]]:
 		var bytes: PackedByteArray = good.duplicate()
 		bytes[put[1]] = put[2]
 		cases[put[0]] = bytes
@@ -231,13 +231,11 @@ func test_a_full_rack_at_its_largest_leaves_room_in_the_header() -> void:
 		staff.numbers.name = "M".repeat(StaffNumbers.MOST_NAME)
 		staff.found.name = "F".repeat(StaffNumbers.MOST_NAME)
 		staff.sigils.append(&"bolt")
-		staff.wood.resize(StaffNumbers.MOST_BUILT_IN)
-		staff.wood.fill(&"bolt")
-		staff.numbers = staff.numbers.with_built_in(staff.wood)
+		var cards: Array[StringName] = []
 		for place in StaffNumbers.MOST_BUILT_IN:
-			staff.place_prices.append(KeptStaff.MAX_SPENT / StaffNumbers.MOST_BUILT_IN)
-		staff.rolls = KeptStaff.MAX_ROLLS
-		staff.burned = KeptStaff.MAX_SPENT
+			cards.append(&"bolt")
+			staff.draws.append(KeptStaff.MAX_DRAWS)
+		staff.numbers = staff.numbers.with_built_in(cards)
 		check(meta.hang(staff), "hung")
 	check(not meta.hang(_staff(99)), "no more than the rack holds")
 	# An id's place may take two bytes in the game's content (here one): a staff, its three sigils and its

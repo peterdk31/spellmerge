@@ -27,7 +27,7 @@ func apply(meta: RunMeta, arg: int) -> String:
 	var after: KeptStaff = _done(before, Staffsmith.place_in(arg), meta)
 	if after == null:
 		return Staffsmith.NO_CARD
-	meta.set_heartwood(meta.heartwood + before.paid() - after.paid())
+	meta.set_heartwood(meta.heartwood + before.spent - after.spent)
 	meta.rehang(peg, after)
 	return ""
 

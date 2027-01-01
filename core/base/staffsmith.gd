@@ -121,10 +121,12 @@ func cards_for(staff: KeptStaff, at: int, meta: RunMeta, registry: Object) -> Ar
 	return out
 
 
-## Whether a second one of `card` on a staff is no gain: a behaviour that is on or off, and every infusion (its status is
+## Whether a second one of `card` on a staff is no gain: a behaviour that is on or off, a most its spell may
+## last (Point Blank: the shortest counts), and every infusion (its status is
 ## the stronger of two, while what it takes from the damage is taken twice).
 static func is_once(card: SpellComponent) -> bool:
-	return card is ElementBase or (card is ModifierBase and ModifierBase.once((card as ModifierBase).behaviour))
+	var modifier := card as ModifierBase
+	return card is ElementBase or (modifier != null and (modifier.lifetime_most > 0.0 or ModifierBase.once(modifier.behaviour)))
 
 
 ## Every card he may ever draw, in id order.

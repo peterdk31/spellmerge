@@ -140,9 +140,9 @@ func test_the_cards_that_may_come_up() -> void:
 
 func test_a_card_stands_twice_only_where_two_do_more() -> void:
 	var staff: KeptStaff = _staff()
-	staff = staff.opened(&"totem", 0).opened(&"water", 0).opened(&"mirror", 0).opened(&"homing", 0).opened(&"echo", 0)
-	var ids: Array = _smith.cards_for(staff, 4, RunMeta.everything(), _registry).map(func(card: SpellComponent) -> StringName: return card.id)
-	for once: StringName in [&"totem", &"water", &"mirror"]:
+	staff = staff.opened(&"totem", 0).opened(&"water", 0).opened(&"mirror", 0).opened(&"point_blank", 0).opened(&"homing", 0).opened(&"echo", 0)
+	var ids: Array = _smith.cards_for(staff, 5, RunMeta.everything(), _registry).map(func(card: SpellComponent) -> StringName: return card.id)
+	for once: StringName in [&"totem", &"water", &"mirror", &"point_blank"]:
 		check(not ids.has(once), "no second %s" % once)
 	check(not ids.has(&"echo"), "not the one there now")
 	check(ids.has(&"homing"), "a second Homing")
@@ -274,3 +274,34 @@ func test_a_continued_run_has_a_renamed_card_by_its_name_now() -> void:
 	var stack: ItemStack = ItemStack.of_rolled(ItemKinds.content(ItemKinds.STAFF, &"moon", _registry) as StaffBase, StaffNumbers.new().with_built_in([&"scattershot", &"gone_card", &"homing"] as Array[StringName]))
 	check(KnownItems.settle(stack, _registry), "a staff still")
 	check_equal(stack.rolled.built_in, [&"spray", &"", &"homing"] as Array[StringName], "the new name, and an empty place for one that is gone")
+
+
+## Regression: a second Point Blank was drawn and paid for, and the shortest of two alike is the same.
+func test_every_second_card_that_may_come_up_changes_the_spell() -> void:
+	var bolts: Array[StringName] = [&"bolt", &"pulse", &"beam", &"field"]
+	for card: SpellComponent in _smith.cards_of(_registry):
+		if Staffsmith.is_once(card):
+			continue
+		var more: bool = false
+		for bolt: StringName in bolts:
+			more = more or _numbers_with(bolt, card.id, 1) != _numbers_with(bolt, card.id, 2)
+		check(more, "a second %s changes nothing" % card.id)
+
+
+## Every number of the spell of `carrier` from a staff with `count` of `card` built in, but what the cast costs and which cards
+## are on it.
+func _numbers_with(carrier: StringName, card: StringName, count: int) -> Dictionary:
+	var staff := StaffBase.new()
+	staff.slots = 4
+	var built: Array[CardGraft] = []
+	for copy in count:
+		built.append(CardGraft.every(card))
+	staff.built_in = built
+	var made := root.get_node("Spells").call(&"compile_staff", [carrier] as Array[StringName], staff) as CompiledStaff
+	var spell: CompiledSpell = made.casts[0].group.spells[0]
+	var out: Dictionary = {"wind_up": made.casts[0].group.wind_up, "spells": made.casts[0].group.spells.size(), "stagger": spell.hit.stagger}
+	for property: Dictionary in spell.get_property_list():
+		var value: Variant = spell.get(property["name"])
+		if int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE and typeof(value) in [TYPE_INT, TYPE_FLOAT, TYPE_BOOL, TYPE_PACKED_FLOAT32_ARRAY, TYPE_PACKED_INT32_ARRAY, TYPE_VECTOR2] and not String(property["name"]).contains("mana"):
+			out[property["name"]] = value
+	return out

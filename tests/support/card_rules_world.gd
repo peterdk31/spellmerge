@@ -314,6 +314,14 @@ func _body(label: StringName, centre: Vector2, mind: ActorController, cards: Arr
 	return body
 
 
+## The body named `label`; null: none.
+func body_named(label: StringName) -> Node2D:
+	for row: Array in _traced:
+		if StringName(row[0]) == label:
+			return row[1] as Node2D
+	return null
+
+
 ## The bodies named `labels` have a tenth of their health left from here on, as much as they had whole.
 func wear(labels: Array[StringName]) -> void:
 	for row: Array in _traced:

@@ -707,6 +707,42 @@ func test_an_outbreak_of_each_kind_does_what_the_reaction_does() -> void:
 			check(_combat.has_status(near, row[2]), "%s: the other has %s" % [said, row[2]])
 
 
+func test_an_outbreak_of_a_douse_takes_the_burn_off_the_others_too() -> void:
+	_fake.items[&"water"] = load("res://content/spells/elements/water/water.tres")
+	var struck := _enemy()
+	var near := _enemy(Vector2(70.0, 0.0))
+	for body in [struck, near] as Array[Node2D]:
+		_combat.apply_status(0, body, &"burn", 3.0, 0.01)
+	_hit_out(0, struck, &"water")
+	check(not _combat.has_status(near, &"burn"), "its burn is out too (%s)" % [_ids()])
+
+
+func test_a_barrier_keeps_an_outbreak_out() -> void:
+	var struck := _enemy()
+	var near := _enemy(Vector2(70.0, 0.0))
+	_combat.give_shield(near, 1, 9.0)
+	_combat.apply_status(0, struck, &"chill", 9.0, 1.0)
+	_hit_out(0, struck, &"void")
+	check(not _combat.has_status(near, &"freeze"), "not frozen through it")
+	var other := _enemy(Vector2(0.0, 400.0))
+	var held := _enemy(Vector2(70.0, 400.0))
+	_combat.give_shield(held, 1, 9.0)
+	_combat.apply_status(0, other, &"chill", 9.0, 1.0)
+	_hit_out(0, other, &"storm")
+	check_equal(_combat.health_of(held), 100.0, "a shatter does not pass it either")
+	check_equal(_combat.shield(held), 0, "and spends it, as a hit does")
+
+
+func test_a_reaction_of_a_caster_that_is_gone_breaks_out_to_nobody() -> void:
+	var struck := _enemy()
+	var near := _enemy(Vector2(70.0, 0.0))
+	_combat.apply_status(0, struck, &"burn", 3.0, 0.01)
+	_actors.close(0)
+	_hit_out(0, struck, &"frost")
+	check_equal(_combat.health_of(near), 100.0, "whose foe it is can no longer be told")
+	check_equal(_combat.get("_pool_depth"), 0, "every scratch list given back")
+
+
 func test_an_outbreak_waits_as_any_reaction_does_and_is_one_on_reaction() -> void:
 	var landed: Array[int] = [0]
 	_bus.reaction_landed.connect(func(_by: int, _id: StringName, _whom: Node, _at: Vector2, _spell: int, _shot: int) -> void: landed[0] += 1)

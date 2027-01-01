@@ -97,8 +97,11 @@ func test_the_three_are_unlike_and_say_what_each_is_best_at() -> void:
 			var rules := _world.registry.get_resource(StaffRoll.FOLDER, offer.ids[0]) as StaffRollRules
 			for stack: ItemStack in offer.stacks:
 				var field: StringName = _field_of(rules, stack)
+				if field == &"":
+					check_equal(stack.staff.id, &"wellspring", "only a Wellspring has no such word")
+					continue
 				for other: ItemStack in offer.stacks:
-					if other != stack:
+					if other != stack and other.staff.id != &"wellspring":
 						check(StaffRoll.quality_on(stack.rolled.value_of(field), StaffRoll.GROWTH.range_at(field, place, rules.range_of(field))) > StaffRoll.quality_on(other.rolled.value_of(field), StaffRoll.GROWTH.range_at(field, place, rules.range_of(field))), "seed %d, place %d: %s has the best %s (%s, %s)" % [seed, place, stack.shown_name(), field, stack.rolled, other.rolled])
 	check(words.size() >= 5, "over many bosses every kind comes (%s)" % [words.keys()])
 
@@ -122,6 +125,43 @@ func test_a_later_boss_leaves_better_ones() -> void:
 				worth += StaffRoll.value(stack.rolled)
 		check(worth > before, "place %d: %s after %s" % [place, worth, before])
 		before = worth
+
+
+## The Wellspring (content/staff_rolls/wellspring.tres): from the third place on, now and then one of the three.
+func test_a_late_boss_leaves_a_wellspring_now_and_then() -> void:
+	_start(21)
+	var rules := _world.registry.get_resource(StaffRoll.FOLDER, &"wellspring") as StaffRollRules
+	for place in range(1, 6):
+		var with_one: int = 0
+		for room in 400:
+			var offer := RewardOffer.new()
+			BossStaffs.roll_into(offer, _rewards._sim(), room % 4, room, place, _world.registry)
+			check_equal(offer.size(), BossStaffs.COUNT, "three still")
+			var found: int = offer.ids.count(&"wellspring")
+			check(found <= 1, "one at the most")
+			with_one += found
+			if found == 1:
+				check_equal(offer.stack_of(offer.ids.find(&"wellspring")).staff.id, &"wellspring", "the staff itself")
+		if place < rules.boss_from:
+			check_equal(with_one, 0, "place %d: never" % place)
+		else:
+			check(absf(with_one / 400.0 - rules.boss_chance) < 0.07, "place %d: %d of 400, its chance %s" % [place, with_one, rules.boss_chance])
+
+
+## What lies beside it is what would lie there without it: a chance of its own shifts no other roll.
+func test_the_two_beside_a_wellspring_are_as_without_it() -> void:
+	_start(21)
+	var rules := _world.registry.get_resource(StaffRoll.FOLDER, &"wellspring") as StaffRollRules
+	for room in 20:
+		var rows: Array = []
+		for chance: float in [0.0001, 1.0]:
+			rules.boss_chance = chance
+			var offer := RewardOffer.new()
+			BossStaffs.roll_into(offer, _rewards._sim(), 0, room, 4, _world.registry)
+			check_equal(offer.ids.has(&"wellspring"), chance == 1.0, "one by its chance")
+			rows.append(_rows(offer).slice(0, 2))
+		check_equal(rows[0], rows[1], "the same two")
+	rules.boss_chance = 0.2
 
 
 func test_one_is_taken_and_the_others_are_gone() -> void:

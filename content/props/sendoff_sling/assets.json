@@ -1,0 +1,22 @@
+{
+	"assets": [
+		{
+			"path": "content/props/sendoff_sling/sling@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/slingshot_art.py from shapes of its own, on tools/sprite_rules.py; new at 2x detail, 2027-01-01)",
+			"prompt": "A giant slingshot grown from a forked tree, twice as tall as a player's staff: bark, two bowed prongs with a gold ferrule and a glass ball on each tip, gold cord wound under the fork, stones heaped round its foot. 80x96 units at 2x detail for a top-down pixel game, lit from the top-left in three shades a material, palette colours from docs/STYLE.md only; no crosses or other religious signs; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/props/sendoff_sling/band@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/slingshot_art.py from shapes of its own, on tools/sprite_rules.py; new at 2x detail, 2027-01-01)",
+			"prompt": "The giant slingshot's two red bands and the empty leather pouch between them, swinging slowly from side to side. 8 frames of 80x96 units at 2x detail for a top-down pixel game, each frame ending where the next begins; palette colours from docs/STYLE.md only; every pixel fully clear or fully opaque."
+		}
+	]
+}

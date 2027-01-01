@@ -53,7 +53,7 @@ func works(modifier: StringName, carrier: StringName) -> bool:
 
 
 static func _is_modifier(kind: StringName) -> bool:
-	return kind == &"modifier" or kind == &"multicast"
+	return kind == &"modifier" or kind == &"multicast" or kind == &"copy"
 
 
 static func _share(among: Array[StringName], holds: Callable) -> float:

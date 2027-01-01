@@ -218,7 +218,7 @@ const DEFAULT_START_CARDS: Array = [[&"dash"], [&"bolt"], [], []]
 ## Play's bag: the cards a Play wizard may build with (owner, 2026-11-05), one copy an entry (items I3).
 const PLAY_BAG: Array[StringName] = [&"dash", &"bolt"]
 ## The hub's room (which dummies it stands is its scene's, `RoomPlaces.dummies`).
-const HUB_ROOM_ID: StringName = &"hub"
+const HUB_ROOM_ID: StringName = RoomBase.HUB
 ## The zone of a biome room's template where its portal home opens (connected biomes CB7; none: the
 ## room's middle), and how much clear ground round its middle it wants.
 const ZONE_PORTAL: StringName = &"portal"
@@ -378,6 +378,8 @@ var islets: HubIslets = HubIslets.new()
 ## The hub's Armory (run loop RL8, `armory.gd`): each seat's pick of a starter build, the stands, and
 ## what a run from the stone takes along (each seat's build, never the hub's own staffs or bag).
 var armory: Armory = Armory.new()
+## The hub's rack (kept staffs KS4, `staff_rack.gd`): who takes which of the save's staffs along.
+var rack: StaffRack = StaffRack.new()
 ## The hub's bag for trying builds (`hub_bag.gd`, meta progression MP9b): every wizard in the hub lent
 ## copies of every unlocked card, and of each card built at the blueprint table since the hub began.
 var hub_bag: HubBag = HubBag.new()
@@ -632,14 +634,17 @@ func _ready() -> void:
 	events.listen(&"wizard_keep_requested", _on_wizard_keep_requested)
 	events.listen(&"run_give_up_requested", _on_run_give_up_requested)
 	events.listen(&"starter_pick_requested", _on_starter_pick_requested)
+	events.listen(&"rack_take_requested", _on_rack_take_requested)
 	events.listen(&"dev_spawn_requested", _on_dev_spawn_requested)
 	events.listen(&"dev_run_requested", _on_dev_run_requested)
 	# Progression's, as it applies the place command that raised it (meta progression MP7).
 	events.islet_raised.connect(_on_islet_raised)
 	events.meta_built.connect(_on_meta_built)
+	events.staff_grown.connect(_on_staff_grown)
 	events.pact_turned.connect(_on_pact_turned)
 	events.enemy_died.connect(_on_enemy_died)
 	events.player_downed.connect(_on_player_downed)
+	events.item_drop_requested.connect(_on_item_drop_requested)
 	events.player_revived.connect(_on_player_revived)
 	events.player_joined.connect(_on_player_joined)
 	events.player_left.connect(_on_player_left)
@@ -709,6 +714,7 @@ func step(delta: float) -> void:
 		return
 	_count_stand_ups(delta)
 	_count_armory()
+	_count_rack()
 	if mode == MODE_HUB and state == State.RUNNING:
 		_step_islets()
 		_count_stone()
@@ -950,6 +956,7 @@ func _clear_for_start(requester: int, players: Array[int], party: PartyLoadout) 
 	# run's builds); none without one.
 	var ruled: Sim = Sim.found(self)
 	armory.begin(party, registry, mode == MODE_RUN, StarterSection.cards_of(ruled.meta_ruling) if ruled != null else 0)
+	rack.begin(party, ruled.meta.rack if ruled != null else ([] as Array[KeptStaff]))
 	hub_bag.begin()
 	run_switch.begin()
 	tome_built = {}
@@ -1032,6 +1039,7 @@ func _stand_party(new_world: Node2D, room: RoomBase, players: Array[int], party:
 	_spawn_players(new_world, room, players, party)
 	contents.players = _players_in_play()
 	contents.stand(new_world, _places, registry)
+	_stand_kind_prop(new_world, EventsScript.FIRST_ROOM)
 	entrances.lay_placed(contents.bodies)
 	if mode == MODE_HUB:
 		run_switch.stand(new_world, contents, _places, registry)
@@ -1132,6 +1140,7 @@ func rebuild_derived() -> void:
 	ending.rebuild_derived()
 	# The Armory's stands, reach and picks are told again at the next count.
 	armory.tell_all()
+	rack.tell_all()
 	# Who chooses a wizard is told as the snapshot has it, in a biome or not.
 	_tell_choices()
 	# How dark each seat's view is, as the snapshot has it.
@@ -2169,9 +2178,47 @@ func _on_starter_pick_requested(player: int, build: StringName) -> void:
 	var wizard := get_wizard(player) as Actor
 	var loadout: PlayerLoadout = armory.worn(player, registry)
 	if wizard != null and wizard.inventory != null and loadout != null:
+		var lent: int = rack.takes[player]
 		wizard.inventory.wear_loadout(loadout, registry)
+		if lent != StaffRack.NONE:
+			# The staff it took along stays with it, holding the new build's cards.
+			rack.takes[player] = StaffRack.NONE
+			rack.take(player, lent, true, wizard.inventory, registry)
 		# The build in place of all it held, the hub's lent cards too: lent again beside it.
 		_lend_hub_bag(wizard)
+
+
+## The command `rack_take_requested` (kept staffs KS4): seat `player`'s wizard, standing at the hub's rack, takes the staff
+## of peg `peg` along, or hangs its own back (`StaffRack.take`).
+func _on_rack_take_requested(player: int, peg: int) -> void:
+	if player < 0 or player >= PLAYER_SLOTS:
+		return
+	var in_hub: bool = mode == MODE_HUB and state == State.RUNNING and _room != null
+	var wizard := get_wizard(player) as Actor
+	var at_rack: bool = in_hub and wizard != null and hub.is_at(wizard, StaffRack.PLACE, contents)
+	var refused: StringName = rack.take(player, peg, at_rack, wizard.inventory if wizard != null else null, registry)
+	if refused != &"" and events != null:
+		events.rack_refused.emit(player, refused)
+
+
+## Progression grew a staff on the rack, or undid it (kept staffs KS6): whoever takes it along holds it so at once.
+func _on_staff_grown(peg: int, staff: KeptStaff) -> void:
+	var taker := get_wizard(rack.taker_of(peg)) as Actor if rack.taker_of(peg) != StaffRack.NONE else null
+	rack.regrow(peg, staff, taker.inventory if taker != null else null)
+
+
+## A wizard let an item go: a staff lent to it hangs on the hub's rack again (`StaffRack.let_go`).
+func _on_item_drop_requested(actor: int, stack: ItemStack) -> void:
+	if mode != MODE_HUB or not stack.is_lent():
+		return
+	for wizard in _wizards:
+		var body := wizard as Actor
+		if body != null and body.id == actor:
+			rack.let_go(body.controller.seat, stack, body.inventory)
+
+
+func _count_rack() -> void:
+	rack.count(mode == MODE_HUB and state != State.IDLE and _room != null, contents, events)
 
 
 ## The hub's rules count the wizards on its stone (none out of the hub), light the stone
@@ -2510,6 +2557,8 @@ func _on_player_left(player: int) -> void:
 	if state != State.IDLE:
 		var body := wizard as Actor
 		var held: Inventory = body.inventory if body != null else null
+		if mode == MODE_HUB:
+			rack.leave(player, held)
 		var left_with: PlayerLoadout = PlayerScript.loadout_of(body)
 		_parked &= ~(1 << player)
 		if mode == MODE_HUB and left_with != null:
@@ -5125,6 +5174,9 @@ func _open_special_room(room: int) -> void:
 			spots = SpecialPlaces.shelf(places, middle)
 			# Its reroll sign (the owner's ask of 2026-11-19), on clear ground.
 			board = _on_ground(SpecialPlaces.sign_spot(places, middle), PORTAL_GROUND * 0.5)
+		elif fill == RoomKind.FILL_SENDOFF:
+			# Where its slingshot stands, the kind's own prop.
+			board = _kind_prop_spot(room)
 		elif fill == RoomKind.FILL_MERGER:
 			# The Spellmerger's stone, at the room's middle on clear ground (RL6b).
 			board = _on_ground(middle, PORTAL_GROUND * 0.5)
@@ -5143,23 +5195,45 @@ func _reward_spots(room: int, step: Vector2 = Vector2.ZERO) -> PackedVector2Arra
 
 
 ## Room `room`'s run props (`RunProps`, MP8: the folk's cage) stand as it is first entered: each the
-## registry's prop of its id, on clear ground above the room's middle.
+## registry's prop of its id, on clear ground above the room's middle; then its kind's own.
 func _stand_run_props(room: int) -> void:
 	for id: StringName in run_props.of_room(room):
-		var data: PropBase = registry.get_resource(RoomContents.PROP_FOLDER, id) as PropBase if registry != null else null
-		if data == null:
-			push_warning("Flow: the run's prop '%s' is not in the registry, so it does not stand." % id)
-			continue
 		var wanted: Vector2 = RunProps.spot_in(biome.room_rect(room))
 		var spot: Vector2 = _on_ground(wanted, RunProps.GROUND)
 		if spot.distance_to(wanted) > RunProps.GROUND:
 			# No ground near it (a pit there): the room's middle on its ground, as a key is put.
-			var middle: Vector2 = biome.room_rect(room).get_center().floor()
-			spot = _on_ground(middle, RunProps.GROUND)
-			# The nearest ground of a room not laid yet may be another's: the spot itself then.
-			if not biome.room_rect(room).has_point(spot):
-				spot = wanted
-		contents.stand_prop(world, data, spot, biome.room_places(room), _actor_services())
+			spot = _ground_in(room, biome.room_rect(room).get_center().floor(), wanted)
+		_stand_by_id(world, room, id, spot, _actor_services())
+	_stand_kind_prop(world, room, _actor_services())
+
+
+## What room `room`'s kind stands at its middle (`RoomKind.prop`), in `in_world`: the start room's as the world is
+## laid, any other's as it is first entered.
+func _stand_kind_prop(in_world: Node2D, room: int, services: ActorServices = null) -> void:
+	var kind: RoomKind = _kind_of(room)
+	if kind != null and kind.prop != &"":
+		_stand_by_id(in_world, room, kind.prop, _kind_prop_spot(room), services)
+
+
+func _kind_prop_spot(room: int) -> Vector2:
+	var middle: Vector2 = biome.room_rect(room).get_center()
+	return _ground_in(room, middle, middle)
+
+
+## `spot` on clear ground of room `room`; `otherwise` where the nearest is another room's, as it may be for a room
+## not laid yet (a saved run that goes on far from it).
+func _ground_in(room: int, spot: Vector2, otherwise: Vector2) -> Vector2:
+	var found: Vector2 = _on_ground(spot, RunProps.GROUND)
+	return found if biome.room_rect(room).has_point(found) else otherwise
+
+
+## The registry's prop `id` stood at `spot` in room `room`, in `in_world`.
+func _stand_by_id(in_world: Node2D, room: int, id: StringName, spot: Vector2, services: ActorServices) -> void:
+	var data: PropBase = registry.get_resource(RoomContents.PROP_FOLDER, id) as PropBase if registry != null else null
+	if data == null:
+		push_warning("Flow: the prop '%s' is not in the registry, so it does not stand." % id)
+		return
+	contents.stand_prop(in_world, data, spot, biome.room_places(room), services)
 
 
 ## `spot` (world pixels) on the nearest clear ground `radius` round, as a dropped key is put.

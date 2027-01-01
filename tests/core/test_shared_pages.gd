@@ -121,8 +121,22 @@ func test_each_place_s_foes_props_and_decals_are_on_its_own_page() -> void:
 	# none, on every one's or on that of the boss that leaves it.
 	for folder: StringName in [&"props", &"enemies"]:
 		for item: Resource in registry.call(&"get_all", folder):
+			if content.alone.has(item):
+				continue
 			for texture: Texture2D in _small_art(item):
 				check(TexturePage.is_shared(texture), "%s's %s is on a page" % [item.resource_path, texture.resource_path])
+
+
+## Regression (kept staffs KS2): the Sendoff's slingshot, which its kind of room stands in its one room, took 48 rows of every
+## place's page and filled the graveyard's. Such a prop is on none, and its pixels are kept, as its shade is read in play.
+func test_what_a_kind_of_room_stands_alone_is_on_no_page() -> void:
+	var alone: Array[Resource] = _content().alone
+	check(alone.any(func(prop: PropBase) -> bool: return prop.id == &"sendoff_sling"), "the slingshot is one")
+	for prop: PropBase in alone:
+		for layer: PropLayer in prop.looks[0].layers:
+			check(not TexturePage.is_shared(layer.texture), "%s: on no page" % layer.texture.resource_path)
+			check(TexturePage.kept_image_of(layer.texture) != null, "%s: kept" % layer.texture.resource_path)
+			check(TexturePage.shared_of(layer.texture, &"graveyard") == layer.texture, "%s: drawn with its own art" % layer.texture.resource_path)
 
 
 ## A place that borrows holds of the other only the rooms its table asks for; the castle, which has a shop of its own,

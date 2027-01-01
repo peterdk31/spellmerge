@@ -110,7 +110,7 @@ func show_staff(staff: StaffBase) -> void:
 	forms.hide_form()
 	if _face == null:
 		_face = _face_of(get_parent())
-	sprite.texture = staff.head if staff != null else null
+	sprite.texture = staff.worn_head() if staff != null else null
 	if sprite.texture != null:
 		sprite.hframes = StaffLook.DIRECTIONS
 		sprite.vframes = StaffLook.RAMPS

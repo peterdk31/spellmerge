@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2027-01-01: The Wellspring, a staff to be found late
+
+From the third place of a run on, one boss's pick in five has a new kind of staff among its three: the Wellspring, a stone bowl with the staff's mana standing in it. It has 20 to 24 slots, 800 to 900 mana and 300 to 700 more each second, and it strikes at 0.3 to 0.5 of a card's damage: a plain Bolt is weak on it, a long row of cards is not. The bowl sinks as you spend and drops stream back into it. On the way: the card of an item wraps a long row of cards, which ran off it with four players; Equipment tells every staff's own tier, where it called each one common; and the head of a staff on a card of three is no longer cut off at its sides.
+
 ## 2026-12-31: The Katana is a storm of cuts
 
 Hold a Katana's button and fast, straight cuts flash right in front of you, ten a second, each at a new angle, while you walk at full speed into the enemies. It never pauses while held, and stops within half a second of letting go. Its damage on one enemy is about what it was; a crowd takes a little longer, which is the Scythe's job. Every card that worked on a Katana works on the storm. Enemies and bosses with a Katana still swing it in an arc.

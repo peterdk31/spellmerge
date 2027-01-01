@@ -32,6 +32,20 @@ static func is_woken(meta: RunMeta, deeds: Array[Resource]) -> bool:
 	return false
 
 
+## The bosses a save that has done the deeds `done` has beaten, by what `deeds` ask: what is known of a save from before
+## bosses were counted (kept staffs KS1).
+static func beaten_by(done: Array[StringName], deeds: Array) -> Array[StringName]:
+	var bosses: Array[StringName] = []
+	for resource: Resource in deeds:
+		var deed := resource as DeedRule
+		if deed == null or not done.has(deed.id):
+			continue
+		for condition: DeedCondition in deed.conditions:
+			if condition != null and condition.fact == &"bosses_down" and condition.id != &"" and condition.at_least >= 1 and not bosses.has(condition.id):
+				bosses.append(condition.id)
+	return bosses
+
+
 ## Its name for people: `display_name`, else its id in words.
 func shown_name() -> String:
 	return display_name if display_name != "" else String(id).capitalize()

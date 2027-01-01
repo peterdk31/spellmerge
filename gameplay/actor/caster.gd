@@ -1493,6 +1493,20 @@ func fill_hand(at: int, base: StaffBase, cards: Array[StringName], mana: float, 
 	return true
 
 
+## Hand `at` holds the same staff with other numbers, `base` (kept staffs KS6: grown while held): its wind-up ends, its pool
+## is `mana`, and it waits its cooldown as one just picked up. What is on show stays. False for a hand that holds none.
+func renew_staff(at: int, base: StaffBase, cards: Array[StringName], mana: float, levels: PackedInt32Array = PackedInt32Array()) -> bool:
+	if base == null or not holds(at):
+		return false
+	cancel_wind(at)
+	staffs[at] = base
+	_mana[at] = clampf(mana, 0.0, base.max_mana)
+	set_staff(at, cards, levels)
+	if actor.spells != null and number >= 0:
+		actor.spells.hold_staff(number, at, base.cooldown)
+	return true
+
+
 ## Empty hand `at` (items I7: a staff put in the bag or dropped): it holds no staff, no cards and no
 ## mana from now on, its wind-up and sustained cards end, and the staff on show moves to the first
 ## hand still held (with none, `current` stays where it was and nothing is put on show: the look

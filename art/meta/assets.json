@@ -62,6 +62,14 @@
       "tool": "Claude (drawn pixel by pixel by a short script of its own: a sheet, two rolls, a rune plan and an outline on a 32x24 grid, one recolouring a tier; meta progression MP9, 2026-12-16)",
       "prompt": "A blueprint lying on the floor: a sheet of light rolled at both ends, its two rolls lit from the left, a rune circle, a staff's lines and a few marks drawn on it in its shadow shade, all in the Spark ramp (the fabled tier's colour, LootTier.RAMPS) (16x12 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
       "tier": "good"
+    },
+    {
+      "path": "art/meta/heartwood@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/heartwood_art.py from shapes of its own, on tools/sprite_rules.py; new at 2x detail, kept staffs KS5, 2027-01-01)",
+      "prompt": "Heartwood, the currency staffs are grown with: a knot of living wood with bark round a warm amber heart, a stub of a twig and one leaf. 18x18 units at 2x detail for a top-down pixel game, lit from the top-left in three shades a material, palette colours from docs/STYLE.md only; every pixel fully clear or fully opaque."
     }
   ]
 }

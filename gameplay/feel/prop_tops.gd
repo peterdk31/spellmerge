@@ -316,7 +316,7 @@ static func height_at(body: Object, at: Vector2) -> float:
 
 
 ## Whether a prop hides, at the world's `at`, a thing that flies on `line` (the shader's `tops_shown_at`,
-## its cells and its art; for tests).
+## its cells and its art). A few a frame at most: `PartyRings`, and tests.
 func hides(at: Vector2, line: float) -> bool:
 	var cell: Color = _cells.get_pixel(posmod(floori(at.x / CELL), CELLS), posmod(floori(at.y / CELL), CELLS))
 	for k in PER_CELL:

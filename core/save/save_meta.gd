@@ -34,6 +34,11 @@ const VERSION: int = 1
 const VERSION_KEY: String = "version"
 const RUNEDUST: String = "runedust"
 const RANKS: String = "ranks"
+## The Heartwood, how often each boss was beaten (a table, by id) and the staffs on the rack (a list of
+## `KeptStaff` records; kept staffs KS1, docs/milestones/kept-staffs.md).
+const HEARTWOOD: String = "heartwood"
+const BEATEN: String = "beaten"
+const RACK: String = "rack"
 
 ## The id sets, each one key (`add_id`, `ids`, `has`). A new kind of set is one more name here.
 const DEEDS: StringName = &"deeds"
@@ -71,7 +76,13 @@ const RENAMED: Dictionary[StringName, StringName] = {&"decoy": &"totem", &"shard
 var version: int = 0
 ## The party's Runedust, never below 0.
 var runedust: int = 0
+## The party's Heartwood, never below 0.
+var heartwood: int = 0
+## The staffs on the rack, in the order hung (each never changed). One that cannot be read (a later version's) is
+## left out here and kept in the file.
+var rack: Array[KeptStaff] = []
 
+var _beaten: Dictionary[StringName, int] = {}
 var _ranks: Dictionary[StringName, int] = {}
 var _sets: Dictionary[StringName, Array] = {}
 
@@ -88,13 +99,13 @@ static func read(config: ConfigFile) -> SaveMeta:
 		return meta
 	meta.version = _int_at(config, VERSION_KEY)
 	meta.runedust = maxi(_int_at(config, RUNEDUST), 0)
-	var ranks: Variant = config.get_value(SECTION, RANKS, {})
-	if ranks is Dictionary:
-		for id: Variant in (ranks as Dictionary):
-			var rank: Variant = (ranks as Dictionary)[id]
-			if (id is String or id is StringName) and rank is int and int(rank) > 0:
-				var named: StringName = RENAMED.get(StringName(id), StringName(id))
-				meta._ranks[named] = maxi(meta.rank_of(named), int(rank))
+	meta.heartwood = maxi(_int_at(config, HEARTWOOD), 0)
+	meta._ranks = _numbers_at(config, RANKS)
+	meta._beaten = _numbers_at(config, BEATEN)
+	for record: Variant in _list_at(config, RACK):
+		var staff: KeptStaff = KeptStaff.of_record(record, RENAMED)
+		if staff != null:
+			meta.rack.append(staff)
 	for kind: StringName in SETS:
 		var into: Array = meta._sets[kind]
 		for id: String in _ids_at(config, kind):
@@ -141,8 +152,14 @@ static func boss_sign(foe: StringName, element: StringName) -> StringName:
 func add_to(config: ConfigFile) -> void:
 	if runedust != 0:
 		add_runedust(config, runedust)
+	if heartwood != 0:
+		add_heartwood(config, heartwood)
 	for id: StringName in _ranks:
 		raise_rank(config, id, _ranks[id])
+	for id: StringName in _beaten:
+		add_beaten(config, id, _beaten[id] - 1)
+	for staff: KeptStaff in rack:
+		hang(config, staff)
 	for kind: StringName in SETS:
 		for id: StringName in _sets[kind]:
 			add_id(config, kind, id)
@@ -150,7 +167,7 @@ func add_to(config: ConfigFile) -> void:
 
 ## True when nothing of the meta was ever kept (a new save, or one from before MP1).
 func is_empty() -> bool:
-	if runedust != 0 or not _ranks.is_empty():
+	if runedust != 0 or not _ranks.is_empty() or heartwood != 0 or not _beaten.is_empty() or not rack.is_empty():
 		return false
 	for kind: StringName in SETS:
 		if not (_sets[kind] as Array).is_empty():
@@ -166,6 +183,21 @@ func rank_of(id: StringName) -> int:
 ## Every entry built, by id, with its rank (a copy).
 func ranks() -> Dictionary[StringName, int]:
 	return _ranks.duplicate()
+
+
+## How often the boss `id` was beaten (0: never, or before the save counted it).
+func beaten_of(id: StringName) -> int:
+	return _beaten.get(id, 0)
+
+
+## Every boss beaten, by id, with how often (a copy).
+func beaten() -> Dictionary[StringName, int]:
+	return _beaten.duplicate()
+
+
+## Whether the save ever had Heartwood: some now, or some in a staff on its rack.
+func knows_heartwood() -> bool:
+	return heartwood > 0 or rack.any(func(hung: KeptStaff) -> bool: return hung.spent > 0)
 
 
 ## True when `id` is in the set `kind` (one of `SETS`).
@@ -190,15 +222,82 @@ static func add_runedust(config: ConfigFile, amount: int) -> void:
 	_stamp(config)
 
 
+## Add `amount` to the Heartwood in `config`, as `add_runedust`.
+static func add_heartwood(config: ConfigFile, amount: int) -> void:
+	config.set_value(SECTION, HEARTWOOD, maxi(_int_at(config, HEARTWOOD) + amount, 0))
+	_stamp(config)
+
+
+## The boss `id` was beaten once more, after at least `before` times (what is known but was never counted: a deed's).
+## False, changing nothing, for an empty id.
+static func add_beaten(config: ConfigFile, id: StringName, before: int = 0) -> bool:
+	if id == &"":
+		return false
+	var fell: Dictionary = _table_at(config, BEATEN)
+	var now: Variant = fell.get(String(id), 0)
+	fell[String(id)] = maxi(int(now) if now is int else 0, maxi(before, 0)) + 1
+	config.set_value(SECTION, BEATEN, fell)
+	_stamp(config)
+	return true
+
+
+## Hang `staff` last on the rack in `config`, or in the place of `instead`, which is taken down and gives back what was
+## spent on it; last when that one hangs there no more. Returns false, changing nothing, for no staff or one that hangs
+## there already (`KeptStaff.is_from`). How many the rack may hold is asked where
+## a staff is sent (`RunMeta.MOST_RACK`): none is ever lost here.
+static func hang(config: ConfigFile, staff: KeptStaff, instead: KeptStaff = null) -> bool:
+	if staff == null or staff.saved_problem() != "":
+		return false
+	# The list as written, each record left as it is (a later version's own may be among them).
+	var records: Array = _list_at(config, RACK)
+	var place: int = records.size()
+	for at in records.size():
+		var hung: KeptStaff = KeptStaff.of_record(records[at], RENAMED)
+		if hung == null:
+			continue
+		if hung.is_from(staff):
+			return false
+		if instead != null and hung.is_from(instead):
+			place = at
+			instead = hung
+	if place < records.size():
+		add_heartwood(config, instead.spent)
+		records[place] = staff.to_record()
+	else:
+		records.append(staff.to_record())
+	config.set_value(SECTION, RACK, records)
+	_stamp(config)
+	return true
+
+
+## The staff on the rack in `config` that `staff` is (`KeptStaff.is_from`) hangs there as `staff` from now on: grown, or as
+## it was found again. What is spent on it less or more is given back or paid in the same write. Returns false, changing
+## nothing, for one that hangs there no more or that the Heartwood does not pay.
+static func rehang(config: ConfigFile, staff: KeptStaff) -> bool:
+	if staff == null or staff.saved_problem() != "":
+		return false
+	var records: Array = _list_at(config, RACK)
+	for at in records.size():
+		var hung: KeptStaff = KeptStaff.of_record(records[at], RENAMED)
+		if hung == null or not hung.is_from(staff):
+			continue
+		var back: int = hung.spent - staff.spent
+		if _int_at(config, HEARTWOOD) + back < 0:
+			return false
+		add_heartwood(config, back)
+		records[at] = hung.grown_as(staff).to_record()
+		config.set_value(SECTION, RACK, records)
+		_stamp(config)
+		return true
+	return false
+
+
 ## Raise the entry `id` to `rank` in `config`; a rank is never lowered (a change heard twice, or late,
 ## leaves the higher). Returns false for an empty id or a rank below 1, which change nothing.
 static func raise_rank(config: ConfigFile, id: StringName, rank: int) -> bool:
 	if id == &"" or rank < 1:
 		return false
-	var ranks: Dictionary = {}
-	var kept: Variant = config.get_value(SECTION, RANKS, {})
-	if kept is Dictionary:
-		ranks = (kept as Dictionary).duplicate()
+	var ranks: Dictionary = _table_at(config, RANKS)
 	var now: Variant = ranks.get(String(id), 0)
 	ranks[String(id)] = maxi(int(now) if now is int else 0, rank)
 	config.set_value(SECTION, RANKS, ranks)
@@ -261,4 +360,28 @@ static func _ids_at(config: ConfigFile, kind: StringName) -> PackedStringArray:
 	for id: Variant in value:
 		if (id is String or id is StringName) and String(id) != "" and not found.has(String(id)):
 			found.append(String(id))
+	return found
+
+
+## The list kept under `key` (a copy); anything else reads as none.
+static func _list_at(config: ConfigFile, key: String) -> Array:
+	var value: Variant = config.get_value(SECTION, key, [])
+	return Array((value as Array).duplicate()) if value is Array else []
+
+
+## The table kept under `key` (a copy); anything else reads as none.
+static func _table_at(config: ConfigFile, key: String) -> Dictionary:
+	var value: Variant = config.get_value(SECTION, key, {})
+	return (value as Dictionary).duplicate() if value is Dictionary else {}
+
+
+## The numbers above 0 kept by id under `key`, each id by its name now (`RENAMED`; two that are one now: the higher).
+static func _numbers_at(config: ConfigFile, key: String) -> Dictionary[StringName, int]:
+	var found: Dictionary[StringName, int] = {}
+	var table: Dictionary = _table_at(config, key)
+	for id: Variant in table:
+		var number: Variant = table[id]
+		if (id is String or id is StringName) and number is int and int(number) > 0:
+			var named: StringName = RENAMED.get(StringName(id), StringName(id))
+			found[named] = maxi(found.get(named, 0), int(number))
 	return found

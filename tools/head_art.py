@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The staff heads drawn at 2x detail with real material (ART1: players and enemies; the owner,
 2026-11-26: "redraw with real detail"; docs/STYLE.md, "The living staffs"; art/README.md,
-"Redrawing a sprite at 64x64"). The curl is tools/staff_art.py's; this draws the other four:
+"Redrawing a sprite at 64x64"). The curl is tools/staff_art.py's; this draws the others:
 
 - `crystal`: a faceted bipyramid crystal in the player colour, its facets lit by the top-left
   light, a bright ridge and a white glint, held in a flared wooden collar; a straight shaft with a
@@ -14,6 +14,8 @@
   spark at its heart with a white glint; a crooked shaft with two knots and a gold wrap.
 - `dev`: an upright eight-tooth cog in the player colour, its rim and teeth bevelled, four holes
   and a ring groove in its face, a gold hub round a dark axle; a straight shaft, a gold butt cap.
+- `walking_stick`: a plain grandfather's stick (kept staffs KS3): a round handle across its top in the player
+  colour, a narrow gold ring under it, a straight shaft.
 
 Every shaft is Wood shaded as a round rod, with grain lines along it; gold is Spark, shaded as
 metal, with a glint. Shapes are worked out at each art pixel's middle in world units (the 48x48
@@ -295,11 +297,24 @@ def cog(frame: Frame, wx: float, wy: float) -> Hit | None:
     return (M_HEAD, (0.0, 0.0, 1.0), 47, None)
 
 
+def walking_stick(frame: Frame, wx: float, wy: float) -> Hit | None:
+    along, side = frame.local(wx, wy)
+    # The handle: a round bar across the staff, longer to one side, its ends rounded off.
+    top, half, low, high = 14.4, 1.9, -3.5, 6.0
+    past = side - max(low, min(high, side))
+    u = math.hypot(along - top, past) / half
+    if u <= 1.0:
+        z = math.sqrt(1.0 - u * u)
+        return (M_HEAD, frame.to_screen((along - top) / half, past / half, z + 0.35), 51, None)
+    return shaft(frame, along, side, end=13.0, bands=((10.2, 11.6),), seed=5)
+
+
 HEADS: dict[str, Callable[[Frame, float, float], Hit | None]] = {
     "crystal": crystal,
     "moon": moon,
     "star": star,
     "dev": cog,
+    "walking_stick": walking_stick,
 }
 
 
@@ -330,10 +345,14 @@ def _colour(hit: Hit, ramp: int) -> str:
 
 @functools.cache
 def head_frame(name: str, direction: int, ramp: int) -> Canvas:
+    return drawn(HEADS[name], direction, ramp)
+
+
+def drawn(draw: Callable[[Frame, float, float], Hit | None], direction: int, ramp: int) -> Canvas:
+    """One frame of the head `draw` gives the hits of, pointing `direction`, in the player colour `ramp`."""
     size = FRAME * DETAIL
     canvas = Canvas(size, size)
     frame = Frame(direction)
-    draw = HEADS[name]
     hits: list[list[Hit | None]] = [[None] * size for _ in range(size)]
     for py in range(size):
         for px in range(size):
@@ -390,11 +409,16 @@ def _glint(canvas: Canvas, hits: list[list[Hit | None]], ramp: int) -> None:
 
 
 def sheet(name: str) -> Canvas:
+    return sheet_of(functools.partial(head_frame, name))
+
+
+def sheet_of(frame: Callable[[int, int], Canvas]) -> Canvas:
+    """A whole head sheet: `frame(direction, ramp)` for each column and row."""
     size = FRAME * DETAIL
     out = Canvas(size * DIRECTIONS, size * len(RAMPS))
     for ramp in range(len(RAMPS)):
         for direction in range(DIRECTIONS):
-            out.blit(head_frame(name, direction, ramp), direction * size, ramp * size)
+            out.blit(frame(direction, ramp), direction * size, ramp * size)
     return out
 
 

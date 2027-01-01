@@ -18,11 +18,14 @@ extends RefCounted
 const SECTION: String = "flags"
 const STATS_SECTION: String = "stats"
 ## What is counted once of a run that may be saved and gone on with (run saves RS5): the seed of the run paid
-## last and the Runedust it was paid in all, and the seed of the run whose end was counted last.
+## last and the Runedust it was paid in all, the seed of the run whose end was counted last, and the seed of the run that
+## beat a boss last with the bosses it beat.
 const RUN_SECTION: String = "run"
 const PAID_RUN: String = "paid_run"
 const PAID: String = "paid"
 const COUNTED_RUN: String = "counted_run"
+const FOUGHT_RUN: String = "fought_run"
+const FOUGHT: String = "fought"
 ## The stats' keys.
 const RUNS: String = "runs"
 const WINS: String = "wins"
@@ -105,6 +108,38 @@ func pay_run(run_seed: int, total: int) -> bool:
 	_config.set_value(RUN_SECTION, PAID_RUN, run_seed)
 	_config.set_value(RUN_SECTION, PAID, total)
 	return _write()
+
+
+## The run of seed `run_seed` beat the boss `id`, which left `heartwood`: counted and paid in one write, once a run (a
+## fight played again from a saved run pays nothing twice). `before`: how often the run knew it beaten as it began
+## (`RunMeta.beaten_of`, which a deed of an old save tells too). Returns false when it was counted before, or it could not be
+## written.
+func beat_boss(run_seed: int, id: StringName, heartwood: int, before: int = 0) -> bool:
+	_reload()
+	var fought := PackedStringArray()
+	if _is_run(FOUGHT_RUN, run_seed):
+		fought = PackedStringArray(_config.get_value(RUN_SECTION, FOUGHT, PackedStringArray()))
+	if fought.has(String(id)) or not SaveMeta.add_beaten(_config, id, before):
+		return false
+	SaveMeta.add_heartwood(_config, maxi(heartwood, 0))
+	fought.append(String(id))
+	_config.set_value(RUN_SECTION, FOUGHT_RUN, run_seed)
+	_config.set_value(RUN_SECTION, FOUGHT, fought)
+	return _write()
+
+
+## `staff` hung on the rack, in the place of `instead` when one is given (`SaveMeta.hang`), written at once. Returns false
+## when it hangs there already, or it could not be written.
+func hang_staff(staff: KeptStaff, instead: KeptStaff = null) -> bool:
+	_reload()
+	return SaveMeta.hang(_config, staff, instead) and _write()
+
+
+## The staff `staff` of the rack as it is from now on, and the Heartwood it cost or gave back (`SaveMeta.rehang`), written
+## at once. Returns false when nothing was written.
+func rehang_staff(staff: KeptStaff) -> bool:
+	_reload()
+	return SaveMeta.rehang(_config, staff) and _write()
 
 
 ## Whether the end of the run of seed `run_seed` was counted (`record_run`): a saved run of it is over.

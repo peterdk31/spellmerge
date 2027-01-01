@@ -1,7 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## A run's props (meta progression MP8, `RunProps`: the folk's cage), on the real autoloads: what the
 ## run area tells as a run begins (`run_prop_placed`) stands in its room the first time the room is
-## entered, on its ground above the room's middle, and nowhere before; a seat's bolt on the folk's cage
+## entered, on its ground above the room's middle, and nowhere before; a kind of room's own prop
+## (`RoomKind.prop`: the Sendoff's slingshot) at its middle, once, entered or continued; a seat's bolt on the folk's cage
 ## opens it (the run area's, `Run._on_hit_landed`) and frees its folk once.
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
 # unit-test-heavy
@@ -47,10 +48,14 @@ func _on_freed(seat: int, folk: StringName, at: Vector2) -> void:
 
 
 func _cages() -> Array[Actor]:
+	return _standing(FolkBase.CAGE_PROP)
+
+
+func _standing(id: StringName) -> Array[Actor]:
 	var found: Array[Actor] = []
 	for node: Node in flow.room_props():
 		var prop := node as Actor
-		if prop != null and prop.prop.id == FolkBase.CAGE_PROP:
+		if prop != null and prop.prop.id == id:
 			found.append(prop)
 	return found
 
@@ -108,6 +113,42 @@ func test_the_cage_stands_as_its_room_is_entered_and_a_seats_bolt_opens_it() -> 
 	check_equal(again.size(), 1, "one cage after the restore")
 	if again.size() == 1:
 		check_equal(again[0].state_triggers.state_id(), FolkBase.CAGE_OPEN, "still open")
+
+
+## A kind's own prop stands as a room of the kind is entered, and again as a saved run that had entered it goes on.
+func test_a_kinds_prop_stands_at_the_middle_of_its_room() -> void:
+	var walk := WorldWalk.new(root)
+	check(walk.begin(SEED), "the world starts")
+	if walk.map == null:
+		return
+	var sling: StringName = &"sendoff_sling"
+	var room: int = walk.map.room_kinds.find(&"spellmerger")
+	check(room > 0, "a clearing that hosts it")
+	if room <= 0:
+		return
+	flow.biome.map.room_kinds[room] = &"send_home"
+	check(_standing(sling).is_empty(), "nothing stands before its room is entered")
+	var opened: Array = []
+	var hear: Callable = func(at_room: int, fill: StringName, _table: StringName, _shelf: Rect2, _pools: PackedVector2Array, board: Vector2) -> void: opened.append([at_room, fill, board])
+	flow.events.special_room_opened.connect(hear)
+	flow.call(&"_enter_biome_room", room)
+	flow.events.special_room_opened.disconnect(hear)
+	var found: Array[Actor] = _standing(sling)
+	check_equal(found.size(), 1, "it stands as its room is entered")
+	if found.size() != 1:
+		return
+	var at: Vector2 = found[0].local_place()
+	check_equal(opened, [[room, RoomKind.FILL_SENDOFF, at]], "and the Rewards area is told where")
+	check(at.distance_to(flow.biome.room_rect(room).get_center()) <= RunProps.GROUND, "at its middle: %s" % at)
+	check_equal(flow.contents.problems, PackedStringArray(), "over no hole")
+	# A continued run's world comes without it, its room entered before.
+	flow.contents.bodies.erase(found[0])
+	found[0].free()
+	flow.call(&"_lay_kept_world")
+	found = _standing(sling)
+	check_equal(found.size(), 1, "it stands again, once, as the run goes on")
+	if found.size() == 1:
+		check_equal(found[0].local_place(), at, "where it stood")
 
 
 ## On several worlds the cage stands on the boss room's ground: over no hole, in its room.

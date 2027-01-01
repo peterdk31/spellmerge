@@ -32,7 +32,7 @@ save slots, and the machine's settings, shared by every slot (save slots, the ow
   set is one more name in `SETS`.
   **Kept staffs** (KS1, docs/milestones/kept-staffs.md): the `heartwood`, how often each boss was `beaten`
   (`beaten_of`) and the `rack` of `KeptStaff`s (core/items), written by `SaveFile.beat_boss(run_seed, id,
-  heartwood)` (counted and paid once a run) and `SaveFile.hang_staff(staff, instead)` (a staff that hangs there
+  heartwood, before)` (counted and paid once a run) and `SaveFile.hang_staff(staff, instead)` (a staff that hangs there
   already, `KeptStaff.is_from`, is not hung twice; one taken down gives back what was spent on it). A record this
   version cannot read is left in the file. The save holds any number: `RunMeta.MOST_RACK` is asked where a staff is sent.
   **`SaveMeta.everything(registry)`** (MP4b, answer 29) is the meta of a fully unlocked save: every

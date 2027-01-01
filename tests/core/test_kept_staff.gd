@@ -82,6 +82,10 @@ func test_a_staff_hangs_once_though_its_run_is_played_again() -> void:
 	check(_save().hang_staff(_staff(6)) and _save().hang_staff(_staff(5, 13)), "one of another run, or other numbers, is another")
 	check_equal(_save().meta().rack.size(), 3, "three")
 	check(not _save().hang_staff(null), "none is none")
+	var second: KeptStaff = _staff(5)
+	second.twin = 1
+	check(second.is_like(_staff(5)) and not second.is_from(_staff(5)), "its twin, sent home after it, is another")
+	check(_save().hang_staff(second) and not _save().hang_staff(second), "and hangs once too")
 
 
 func test_one_hung_in_anothers_place_gives_back_what_was_spent() -> void:
@@ -106,6 +110,11 @@ func test_a_boss_is_counted_and_paid_once_a_run() -> void:
 	var meta: SaveMeta = _save().meta()
 	check_equal([meta.beaten_of(&"old_broom"), meta.beaten_of(&"shears"), meta.beaten_of(&"rake")], [2, 1, 0], "how often")
 	check_equal(meta.heartwood, 35, "and what they left")
+	check(_save().beat_boss(13, &"rake", 5, 1), "one an old save's deed says was beaten")
+	check_equal(_save().meta().beaten_of(&"rake"), 2, "counted after that")
+	var other := ConfigFile.new()
+	_save().meta().add_to(other)
+	check_equal(SaveMeta.read(other).beaten(), _save().meta().beaten(), "written into another save, the same")
 
 
 func test_a_save_from_before_has_none_and_a_later_one_keeps_what_is_unknown() -> void:
@@ -135,6 +144,7 @@ func test_a_wrong_staff_is_refused() -> void:
 		func(staff: KeptStaff) -> void: staff.numbers.slots = 65,
 		func(staff: KeptStaff) -> void: staff.numbers.cooldown = NAN,
 		func(staff: KeptStaff) -> void: staff.spent = -1,
+		func(staff: KeptStaff) -> void: staff.twin = 256,
 		func(staff: KeptStaff) -> void: staff.sigils.append(&"swift"),
 		func(staff: KeptStaff) -> void: staff.sigils.assign([&"a", &"b", &"c", &"d"]),
 	]:
@@ -176,6 +186,27 @@ func test_a_run_s_start_carries_them() -> void:
 		var other: RunMeta = meta.copy()
 		change.call(other)
 		check(not other.equals(meta), "told apart: %s" % other)
+
+
+func test_a_wrong_rack_in_the_bytes_is_refused() -> void:
+	var meta := RunMeta.new()
+	meta.hang(_staff(1))
+	var good: PackedByteArray = meta.to_bytes(INDEX)
+	# The rack's count, then the staff: its id (a byte here), its numbers (a flag, its slots, seven floats, its name's
+	# length and letters), the found ones' flag, what was spent, the seed (eight), the twin, the sigils' count and each.
+	var rack_at: int = RunMeta.EMPTY_BYTES - 1
+	check_equal(good[rack_at], 1, "one staff")
+	var sigils_at: int = good.size() - 3
+	check_equal(good[sigils_at], 2, "of two sigils")
+	var cases: Dictionary[String, PackedByteArray] = {}
+	for put: Array in [["too many staffs", rack_at, 13], ["an id past any", rack_at + 1, 0x80], ["no numbers", rack_at + 2, 0], ["no slots", rack_at + 3, 0], ["too many slots", rack_at + 3, 65], ["too many sigils", sigils_at, 4], ["a sigil twice", sigils_at + 2, good[sigils_at + 1]]]:
+		var bytes: PackedByteArray = good.duplicate()
+		bytes[put[1]] = put[2]
+		cases[put[0]] = bytes
+	for what: String in cases:
+		check(RunMeta.new().check_at(cases[what], 0) != "", "%s: refused without the index" % what)
+		var into: RunMeta = _meta()
+		check(into.decode_at(cases[what], 0, INDEX) != "" and into.equals(_meta()), "%s: and with it, changing nothing" % what)
 
 
 func test_what_the_content_has_not_goes_no_further() -> void:

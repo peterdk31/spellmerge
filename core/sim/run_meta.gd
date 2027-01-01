@@ -298,6 +298,7 @@ static func _staff_known_in(staff: KeptStaff, index: PackedStringArray) -> KeptS
 	made.spent = staff.spent
 	made.sigils = kept
 	made.run_seed = staff.run_seed
+	made.twin = staff.twin
 	return made
 
 
@@ -490,11 +491,12 @@ func _read_staff(bytes: PackedByteArray, at: int, index: PackedStringArray, name
 		return _refuse("what was spent on a kept staff is not a whole number of its bytes")
 	staff.spent = spent.x
 	at = spent.y
-	if at + 9 > bytes.size():
+	if at + 10 > bytes.size():
 		return _refuse("the meta is cut short")
 	staff.run_seed = bytes.decode_s64(at)
-	var sigils: int = bytes[at + 8]
-	at += 9
+	staff.twin = bytes[at + 8]
+	var sigils: int = bytes[at + 9]
+	at += 10
 	if sigils > SigilBase.MOST_A_STAFF:
 		return _refuse("a kept staff with %d sigils" % sigils)
 	for i in sigils:
@@ -517,8 +519,8 @@ func _refuse(why: String) -> int:
 
 
 ## A kept staff's bytes: its id's place in `index`, its numbers now and as found (`GroundLoadout.encode_rolled`; a
-## byte of 0: it never grew), what was spent on it (a varint), its run's seed (eight bytes), and its sigils (a byte
-## of count, then each one's place).
+## byte of 0: it never grew), what was spent on it (a varint), its run's seed (eight bytes), its `twin`
+## (a byte), and its sigils (a byte of count, then each one's place).
 static func _put_staff(out: PackedByteArray, staff: KeptStaff, index: PackedStringArray) -> String:
 	var ids: Array[StringName] = [staff.id]
 	ids.append_array(staff.sigils)
@@ -532,6 +534,7 @@ static func _put_staff(out: PackedByteArray, staff: KeptStaff, index: PackedStri
 	var at: int = out.size()
 	out.resize(at + 8)
 	out.encode_s64(at, staff.run_seed)
+	out.append(staff.twin)
 	out.append(staff.sigils.size())
 	for id: StringName in staff.sigils:
 		_put_varint(out, _index_of_id(index, id))

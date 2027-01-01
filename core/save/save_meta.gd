@@ -157,8 +157,7 @@ func add_to(config: ConfigFile) -> void:
 	for id: StringName in _ranks:
 		raise_rank(config, id, _ranks[id])
 	for id: StringName in _beaten:
-		for time in _beaten[id]:
-			add_beaten(config, id)
+		add_beaten(config, id, _beaten[id] - 1)
 	for staff: KeptStaff in rack:
 		hang(config, staff)
 	for kind: StringName in SETS:
@@ -224,13 +223,14 @@ static func add_heartwood(config: ConfigFile, amount: int) -> void:
 	_stamp(config)
 
 
-## The boss `id` was beaten once more. False, changing nothing, for an empty id.
-static func add_beaten(config: ConfigFile, id: StringName) -> bool:
+## The boss `id` was beaten once more, after at least `before` times (what is known but was never counted: a deed's).
+## False, changing nothing, for an empty id.
+static func add_beaten(config: ConfigFile, id: StringName, before: int = 0) -> bool:
 	if id == &"":
 		return false
 	var fell: Dictionary = _table_at(config, BEATEN)
 	var now: Variant = fell.get(String(id), 0)
-	fell[String(id)] = maxi(int(now) if now is int else 0, 0) + 1
+	fell[String(id)] = maxi(int(now) if now is int else 0, maxi(before, 0)) + 1
 	config.set_value(SECTION, BEATEN, fell)
 	_stamp(config)
 	return true

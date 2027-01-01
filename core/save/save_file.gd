@@ -111,14 +111,15 @@ func pay_run(run_seed: int, total: int) -> bool:
 
 
 ## The run of seed `run_seed` beat the boss `id`, which left `heartwood`: counted and paid in one write, once a run (a
-## fight played again from a saved run pays nothing twice). Returns false when it was counted before, or it could not be
+## fight played again from a saved run pays nothing twice). `before`: how often the run knew it beaten as it began
+## (`RunMeta.beaten_of`, which a deed of an old save tells too). Returns false when it was counted before, or it could not be
 ## written.
-func beat_boss(run_seed: int, id: StringName, heartwood: int) -> bool:
+func beat_boss(run_seed: int, id: StringName, heartwood: int, before: int = 0) -> bool:
 	_reload()
 	var fought := PackedStringArray()
 	if _is_run(FOUGHT_RUN, run_seed):
 		fought = PackedStringArray(_config.get_value(RUN_SECTION, FOUGHT, PackedStringArray()))
-	if fought.has(String(id)) or not SaveMeta.add_beaten(_config, id):
+	if fought.has(String(id)) or not SaveMeta.add_beaten(_config, id, before):
 		return false
 	SaveMeta.add_heartwood(_config, maxi(heartwood, 0))
 	fought.append(String(id))

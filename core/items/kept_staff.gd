@@ -10,9 +10,11 @@ extends RefCounted
 ## Never changed after it is made (core/sim/README.md, "Made once, or waiting").
 const FROZEN: bool = true
 ## A saved run and the save keep (`RunKeep`): all of it.
-const SAVED: Array[StringName] = [&"id", &"numbers", &"found", &"spent", &"sigils", &"run_seed"]
+const SAVED: Array[StringName] = [&"id", &"numbers", &"found", &"spent", &"sigils", &"run_seed", &"twin"]
 ## The most that may have been spent on one.
 const MAX_SPENT: int = (1 << 28) - 1
+## The most `twin` may be, a byte.
+const MAX_TWIN: int = 255
 
 ## Its staff's id (content: its look and how it casts).
 var id: StringName = &""
@@ -23,12 +25,15 @@ var found: StaffNumbers = null
 var spent: int = 0
 ## Its sigils, in the order put on.
 var sigils: Array[StringName] = []
-## The seed of the run it was found in: with its found numbers, what tells it from any other (`is_from`).
+## The seed of the run it was found in, and how many just like it that run had sent home before it (two of one
+## premade staff are alike in all else): with its look and found numbers, what tells it from any other (`is_from`).
 var run_seed: int = 0
+var twin: int = 0
 
 
-## The staff `stack` sent home from the run of seed `from_run`; null for what is no staff.
-static func of(stack: ItemStack, from_run: int) -> KeptStaff:
+## The staff `stack` sent home from the run of seed `from_run`, after `twins` just like it (`is_like`); null for what is
+## no staff.
+static func of(stack: ItemStack, from_run: int, twins: int = 0) -> KeptStaff:
 	if stack == null or stack.staff == null:
 		return null
 	var made := KeptStaff.new()
@@ -36,6 +41,7 @@ static func of(stack: ItemStack, from_run: int) -> KeptStaff:
 	made.numbers = stack.numbers()
 	made.sigils = stack.sigils.duplicate()
 	made.run_seed = from_run
+	made.twin = twins
 	return made
 
 
@@ -44,9 +50,14 @@ func found_numbers() -> StaffNumbers:
 	return found if found != null else numbers
 
 
-## Whether it is the staff `other` was: found in the same run with the same look and numbers. A run played again
-## from before one was sent home has it twice; this says so, whatever either became since.
+## Whether it is the staff `other` was, whatever either became since: a run played again from before one was sent
+## home has it twice, and this says so.
 func is_from(other: KeptStaff) -> bool:
+	return is_like(other) and other.twin == twin
+
+
+## Whether it was found in the same run as `other` with the same look and numbers: the same one, or its twin.
+func is_like(other: KeptStaff) -> bool:
 	return other != null and other.run_seed == run_seed and other.id == id and other.found_numbers().same_as(found_numbers())
 
 
@@ -86,6 +97,8 @@ func saved_problem() -> String:
 			return held.saved_problem()
 	if spent < 0 or spent > MAX_SPENT:
 		return "%d spent on it" % spent
+	if twin < 0 or twin > MAX_TWIN:
+		return "twin %d" % twin
 	if sigils.size() > SigilBase.MOST_A_STAFF:
 		return "%d sigils" % sigils.size()
 	for at in sigils.size():
@@ -95,4 +108,4 @@ func saved_problem() -> String:
 
 
 func _to_string() -> String:
-	return "KeptStaff(%s, %s, spent %d, sigils %s, run %d)" % [id, numbers, spent, sigils, run_seed]
+	return "KeptStaff(%s, %s, spent %d, sigils %s, run %d, twin %d)" % [id, numbers, spent, sigils, run_seed, twin]

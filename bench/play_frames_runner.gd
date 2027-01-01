@@ -93,11 +93,17 @@ const LATE_STAFFS: Dictionary[String, Dictionary] = {
 	"wellspring": {
 		"staff": &"wellspring", "numbers": {&"slots": 24.0, &"max_mana": 900.0, &"mana_regen": 700.0, &"cooldown": 0.05},
 		"shots": [&"faster_casting", &"faster_casting", &"faster_casting", &"faster_casting", &"plus_three", &"plus_three", &"plus_three", &"plus_three", &"plus_three", &"plus_three", &"plus_two", &"plus_two", &"plus_two", &"plus_two", &"plus_two", &"plus_two", &"overcharge", &"overcharge", &"overcharge", &"bolt"],
+		"likewise": [&"faster_casting", &"likewise", &"likewise", &"plus_three", &"likewise", &"likewise", &"likewise", &"likewise", &"likewise", &"plus_two", &"likewise", &"likewise", &"likewise", &"likewise", &"likewise", &"likewise", &"likewise", &"overcharge", &"likewise", &"likewise", &"likewise", &"bolt"],
+		"encore": [&"encore", &"encore", &"encore", &"encore", &"encore", &"encore", &"encore", &"encore", &"encore", &"encore", &"faster_casting", &"faster_casting", &"faster_casting", &"faster_casting", &"plus_three", &"plus_three", &"plus_three", &"plus_three", &"plus_three", &"plus_three", &"overcharge", &"overcharge", &"overcharge", &"bolt"],
+		"nested": [&"encore", &"encore", &"encore", &"on_expire", &"plus_three", &"plus_two", &"bolt"],
 		"chains": [&"faster_casting", &"on_expire", &"nova", &"plus_two", &"bolt", &"on_expire", &"nova", &"plus_two", &"bolt", &"plus_three", &"plus_three", &"plus_two", &"fire", &"homing", &"bolt"],
 	},
 	"late": {
 		"staff": &"curl", "numbers": {&"slots": 14.0, &"max_mana": 400.0, &"mana_regen": 50.0, &"cooldown": 0.2},
 		"shots": [&"faster_casting", &"faster_casting", &"faster_casting", &"plus_three", &"plus_three", &"plus_three", &"plus_three", &"plus_two", &"plus_two", &"plus_two", &"plus_two", &"overcharge", &"overcharge", &"bolt"],
+		"likewise": [&"faster_casting", &"likewise", &"likewise", &"plus_three", &"likewise", &"likewise", &"likewise", &"likewise", &"likewise", &"likewise", &"likewise", &"overcharge", &"likewise", &"bolt"],
+		"encore": [&"encore", &"encore", &"encore", &"encore", &"encore", &"encore", &"faster_casting", &"faster_casting", &"plus_three", &"plus_three", &"plus_three", &"overcharge", &"overcharge", &"bolt"],
+		"nested": [&"encore", &"encore", &"encore", &"on_expire", &"plus_three", &"plus_two", &"bolt"],
 		"chains": CHAIN,
 	},
 }
@@ -312,7 +318,7 @@ static func _late_rows(garden: Dictionary, desktop_cap: int) -> Array[Dictionary
 	var out: Array[Dictionary] = []
 	for name: String in LATE_STAFFS:
 		var held: Dictionary = LATE_STAFFS[name]
-		for cards: String in ["shots", "chains"]:
+		for cards: String in ["shots", "chains", "likewise", "encore", "nested"]:
 			for players: int in [1, 4]:
 				var row: Dictionary = garden.duplicate()
 				row["label"] = "%dp %s %s web" % [players, name, cards]

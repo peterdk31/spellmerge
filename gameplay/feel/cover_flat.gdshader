@@ -466,30 +466,6 @@ vec4 surface(int look, vec2 p, ivec2 px, float down, float faces, float age, vec
 	return pixel_hash(px, 0) % uint(31 * d * d) == 0u ? light : base;
 }
 
-// The flame at `p` (world px in the room), standing on a burning cell: alpha 0 for none. Seen by how bright its foot is,
-// not by its red alone (`flame_shade`).
-vec4 flames(vec2 p, ivec2 size) {
-	vec4 foot = liquid_flame_foot(p);
-	ivec2 cell = ivec2(floor(foot.xy / CELL));
-	if (cell.x < 0 || cell.y < 0 || cell.x >= size.x || cell.y >= size.y) {
-		return vec4(0.0);
-	}
-	// What burns under its foot, and how much, says how high it stands.
-	vec4 texel = texelFetch(cells, cell, 0);
-	int s = int(texel.r + 0.5);
-	int look = int(floor(states[s].x + 0.5));
-	if (look < 0 || int(look_shade[look].a + 0.5) != LIQUID_FIRE) {
-		return vec4(0.0);
-	}
-	vec2 c = foot.xy / CELL - vec2(cell) - 0.5;
-	int bits = int(texel.a + 0.5) & 255;
-	float lies = spread(bits, 1.0, weights(c.x), weights(c.y), slopes(c.x), slopes(c.y)).x - parted_bits(c, bits, 1.0).x;
-	// Its foot is on the liquid; the tallest stand near the bank.
-	float tall = smoothstep(LEVEL + 0.03, LEVEL + 0.2, lies) * mix(1.0, 0.72, smoothstep(0.7, 0.97, lies)) * smoothstep(0.1, 0.9, amount_of(cell, texel, s).x);
-	float heat = liquid_flame(p, foot, tall, danger_time());
-	return heat < 0.5 ? vec4(0.0) : vec4(FLAME_LIT * flame_shade(heat, look_base[look].rgb, look_light[look].rgb, look_spark[look].rgb), 1.0);
-}
-
 // The seconds the mark on a cell whose texel is `texel` has of its whole life left, 0 to 1 (0: none there).
 float marked(vec4 texel) {
 	int was = int(texel.b + 0.5);
@@ -542,9 +518,11 @@ void fragment() {
 	int packed = int(here.a + 0.5);
 	int look = int(floor(states[s].x + 0.5));
 	bool drawn = look >= 0;
-	// A flame hides what is under it, so the liquid is worked out only where none stands.
-	vec4 colour = (packed & FLAMES) != 0 ? flames(p, size) : vec4(0.0);
-	if (colour.a <= 0.0 && (drawn || (packed & 255) != 0)) {
+	vec4 colour = vec4(0.0);
+	if (drawn && (packed & (MIXED | 255)) == 255 && int(look_shade[look].a + 0.5) == LIQUID_FIRE) {
+		// Deep in a burning slick it is one colour: a room on fire costs no more than that.
+		colour = vec4(burning_oil(99.0, 0.0, look_shade[look].rgb, look_base[look].rgb), 1.0);
+	} else if (drawn || (packed & 255) != 0) {
 		vec3 wx = weights(c.x);
 		vec3 wy = weights(c.y);
 		vec3 dx = slopes(c.x);

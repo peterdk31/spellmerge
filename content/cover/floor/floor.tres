@@ -522,6 +522,7 @@ triggers = Array[ExtResource("3_trigger")]([SubResource("soaking_after")])
 [sub_resource type="Resource" id="catching"]
 script = ExtResource("2_state")
 state_id = &"catching"
+flames = 0.6
 frames = PackedInt32Array()
 motes = Array[ExtResource("4_motes")]([SubResource("catching_specks")])
 animation_frames = 4
@@ -547,6 +548,7 @@ triggers = Array[ExtResource("3_trigger")]([SubResource("catching_water"), SubRe
 [sub_resource type="Resource" id="burning"]
 script = ExtResource("2_state")
 state_id = &"burning"
+flames = 0.6
 frames = PackedInt32Array()
 animation_frames = 6
 animation_fps = 12

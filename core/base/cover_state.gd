@@ -38,6 +38,11 @@ extends Resource
 ## source: a cell has no art. Empty: none (most states).
 @export var motes: Array[MoteSource] = []
 
+## How high its cells burn (0: not; 0.6: as oil, what burns showing between the flames; 1: ablaze): the ground's one sheet of fire stands on them (Feel's, look only:
+## `gameplay/feel/ground_fire.gd`), rising and sinking as the state comes and goes. Its `frames` and its flat look
+## draw what burns, never flames.
+@export_range(0.0, 1.0, 0.05) var flames: float = 0.0
+
 @export_group("Flat look")
 ## A flat kind's look (`CoverKind.Look.FLAT`; Feel's `cover_flat.gdshader`): the palette material its
 ## cells are drawn in (its base, a 1 px edge of its shadow toward an undrawn cell, glints of its

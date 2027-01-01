@@ -25,17 +25,21 @@ func is_empty() -> bool:
 	return _staffs.is_empty()
 
 
-## Hang on `save`'s rack those the run's file does not hold any more; with `all`, every one.
+## Hang on `save`'s rack those the run's file does not hold any more; with `all`, every one. One that could not be written
+## waits for the next time.
 func hang_on(save: SaveFile, all: bool = false) -> void:
-	var count: int = _staffs.size() if all else _written
-	for at in count:
-		save.hang_staff(_staffs[at], _instead[at])
-	_staffs = _staffs.slice(count)
-	_instead = _instead.slice(count)
-	_written = 0
+	var staffs: Array[KeptStaff] = _staffs
+	var instead: Array[KeptStaff] = _instead
+	var count: int = staffs.size() if all else _written
+	clear()
+	for at in staffs.size():
+		if at < count and (save.hang_staff(staffs[at], instead[at]) or save.meta().rack.any(staffs[at].is_from)):
+			continue
+		add(staffs[at], instead[at])
+		_written += 1 if at < count else 0
 
 
 func clear() -> void:
-	_staffs.clear()
-	_instead.clear()
+	_staffs = []
+	_instead = []
 	_written = 0

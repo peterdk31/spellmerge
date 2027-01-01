@@ -358,3 +358,25 @@ func test_a_run_with_no_file_hangs_its_staffs_as_it_is_left() -> void:
 	_bus.staff_sent_home.emit(0, _staff(&"curl"), null, Vector2.ZERO)
 	_bus.main_menu_requested.emit(0)
 	check_equal(_rack(), [&"curl"], "nobody can go on with it")
+
+
+## A save that could not be written keeps the staff waiting for the next write.
+class FullDisk extends SaveFile:
+	var full: bool = true
+	func hang_staff(staff: KeptStaff, instead: KeptStaff = null) -> bool:
+		return false if full else super(staff, instead)
+
+
+func test_a_staff_that_could_not_be_written_waits() -> void:
+	var save := FullDisk.new(_slots.path_of(0))
+	var sent := SaveKeeperScript.SentHomeScript.new()
+	sent.add(_staff(&"curl"), null)
+	sent.mark()
+	sent.add(_staff(&"star"), null)
+	sent.hang_on(save)
+	check_equal(_rack(), [], "not written")
+	save.full = false
+	sent.hang_on(save)
+	check(_rack() == [&"curl"] and not sent.is_empty(), "the next time, and the other still waits")
+	sent.hang_on(save, true)
+	check(_rack() == [&"curl", &"star"] and sent.is_empty(), "then all")

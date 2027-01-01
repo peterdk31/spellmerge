@@ -266,9 +266,15 @@ func test_it_makes_room_as_a_player_joins_and_leaves() -> void:
 	_bus.player_joined.emit(2)
 	_hud.step_corners()
 	check_equal(menu.position, was, "it does not jump as one joins under it")
+	menu.step()
+	check(menu.position.y < was.y and menu.position.y > half * 0.5, "it glides up (%s)" % menu.position)
 	_rest(menu)
 	check(menu.is_open() and menu.position.y + menu.size.y <= half, "its own quarter now (%s)" % menu.position)
+	var up: Vector2 = menu.position
 	_bus.player_left.emit(2)
+	_hud.step_corners()
+	menu.step()
+	check(menu.position.y > up.y and menu.position.y < was.y, "it glides down (%s)" % menu.position)
 	_rest(menu)
 	check_equal(menu.position, was, "and back as they leave")
 

@@ -1,0 +1,241 @@
+# Kept staffs: send one home, grow it, and staffs with a trick of their own
+
+**Status (2027-01-01): a plan, waiting for the owner's answers** ("Open questions for the owner"). Nothing of it is built. It builds on meta progression ([meta-progression.md](meta-progression.md)), chamber runs ([chamber-runs.md](chamber-runs.md)) and the world run. An earlier plan of the same idea (pull request #1969, 2026-12-30) was written before the owner's answers below; this one takes its place and keeps its best part, a unique's power said in one short sentence.
+
+## What the owner asked (2027-01-01)
+
+> "Can you entertain my new idea about keeping and then upgrading your staffs as meta progression. When allowed to keep staffs, unique staffs (that can't be upgraded), but with special abilities could also be introduced. They could make certain builds easier to go for, but truly late game a good upgraded staffs built correctly outperforms all"
+
+## Owner decisions (2027-01-01, through the orchestrator)
+
+1. **How a staff is kept:** "A new sacrifice room will allow you to give it up for the current run and send it to the hub".
+2. **What growing costs:** "A new meta currency given after defeating a boss for the second time and onwards". The first time a save beats a boss pays none; every time after does.
+3. **How strong it is in the next run:** full damage from the start. "Your staff is exactly as you left it. The early places become easy, and you rush through them to where it gets hard."
+4. **The Wellspring is the first unique staff:** not upgradable, and "let it keep it's slots. Staffs can be upgraded to have more than 25 slots".
+
+## In short
+
+- In a run you find a room with a giant slingshot, **the Sendoff**. Put a staff in it and it flies home. You play the rest of the run without it.
+- In the hub it hangs on **the rack**, without cards. Each player may take one along into the next run, exactly as it is.
+- Bosses this save has beaten before leave **Heartwood**. At the rack you spend it on what the staff should have more of: slots, mana, mana a second, or a shorter recharge.
+- **Unique staffs** come from certain bosses. Their numbers never change, and each bends one rule.
+
+Mockups are on the branch `shots/claude/kept-staffs-rack`: `kept_sendoff.png`, `kept_rack.png`, `kept_icons.png`.
+
+## The Sendoff, the room
+
+**The look.** A clearing in the place you are in, with one prop twice as tall as a player: a slingshot grown from a forked tree, its pouch hanging empty. No foes. You walk to it and a panel asks which of your staffs goes. The staff drops into the pouch, the band pulls back and creaks, the whole fork bends, and it lets go: the staff leaves as a comet in its head's colour, and a last small star blinks where it went. The band swings until it is still. Players can send at the same time: each has a pouch lane of their own, and nobody waits.
+
+**What is said.** The panel: "Send it home? It hangs in the hub after this run. You play on without it." Under the slingshot, a sign: "It goes home. You don't."
+
+**The door icon.** A slingshot with a staff in its pouch, drawn bold enough to read at the minimap's size (`kept_icons.png` shows it beside today's icons).
+
+**Where it is.**
+
+| Run | Where | How often |
+| --- | --- | --- |
+| Chamber run | One of the doors, in places 2, 3 and 4, from row 6 to the row before the rest | At most one a place, by weight as the Rune Hollow |
+| Chamber run, the Castle | A door beside the shop, in row 5 | Always offered: the last good chance before the three last fights |
+| World run | A side room off the way, in biomes 2 to 5 | At most one a biome |
+
+None in the first place: nothing found there is worth keeping yet, and a new player has enough to learn.
+
+**What giving costs.** This is what makes it a choice and not a free tick:
+
+- Choosing its door means not choosing the card, relic or coins behind the other one.
+- **Damage cannot be grown** (question 1). A staff's damage is what it was found with, and strong damage is only found late. So a spare is not worth sending: a spare found at x1.4 stays x1.4 for ever. The staff worth keeping is the one that carries you right now.
+- A staff with better numbers also starts higher on the price ladder: the best late staff reaches the same goal for 1364 Heartwood where a plain first one needs 1819.
+- You meet the rest of the run, the Wizard too, without it.
+
+**What happens with the cards.** They move to your bag, in order. Any staff may be given, also the last one. If your hands would be empty, the room gives you **a walking stick** (4 slots, 100 mana, 10 mana a second, normal damage) and the first of your cards that fit go straight into it, by the same rule that moves cards between staffs today (`CardMove.plan`). So nobody leaves the room unable to fight.
+
+**What cannot be sent:** a staff that came from the rack this run. It is home already. The panel says so.
+
+**When it counts.** At once: the save has the staff as it leaves the pouch, so a lost or quit run keeps it. A run loaded again from before the room cannot send a second copy (the save remembers run, room and seat, as it does for a run's Runedust today).
+
+## A kept staff in a run
+
+- **It is lent.** The rack's staff never leaves the save; the run plays with a copy. Win, die, drop it, give it to a friend: it hangs on the rack afterwards. Whatever a run changes about it ends with the run.
+- **One each.** Every player takes at most one along, and one staff goes with one player. Two would leave no reason to look at the staffs a run offers.
+- **With the Armory.** It takes the place of your starter build's main staff. The build's cards move into it in order, and the replaced staff goes in your bag. So you start with a strong staff and the same few cards as ever: the missing cards are what keeps a run a run.
+- **It cannot be sold.**
+- **The rack** has 12 pegs, shared by everyone who plays on the save. When it is full, the Sendoff asks which staff the new one replaces. A staff taken down gives back all the Heartwood put into it, so trying something out never costs anything.
+
+**Are a run's own rewards still worth it?** Yes, and no foe is scaled to the staff:
+
+- You have four hands, each with its own mana, and brought one staff. Three are still to be found.
+- Found damage grows by place, from x2.0 to x2.6. A staff from the Castle beats an early kept one at its own game.
+- Every strong staff found is now a question: fight on with it, or send it home?
+- Cards, relics and sigils are never kept.
+
+## Heartwood, the currency
+
+**What it is:** the living core of a fallen staff, a warm amber splinter. Only a staff that has lost to you before lets go of it. It is not Runedust: Runedust grows the hub, Heartwood grows staffs.
+
+| Boss | Heartwood, from the second time |
+| --- | --- |
+| Old Broom | 10 |
+| Last Mourner | 15 |
+| Castaway | 20 |
+| Shears | 25 |
+| Crutch | 30 |
+| Lightning Rod | 35 |
+| Favourite | 45 |
+| Wizard | 70 |
+| **A whole won run** | **250** |
+
+- Later bosses pay more, so rushing to the hard part is also what pays best. Beating the first four pays 70, the Castle alone 180.
+- The party earns it once, for the save, however many play.
+- Mini bosses pay none: the owner said bosses, and it keeps the rule easy to remember.
+- Pacts add the same share to it as they add to Runedust.
+- A first win over a boss shows "Beaten for the first time" in place of the splinter, and the codex page of a beaten boss shows what it pays.
+- The hub shows it beside the Runedust, from the first splinter on.
+- A run with a dev command pays none, as with Runedust.
+
+## Growing a staff
+
+Four numbers can grow. Each has a fixed ladder; one step takes the staff to the next rung above what it has. The price belongs to the rung, so a better find has less left to pay.
+
+| Number | Rungs, with the price of reaching each |
+| --- | --- |
+| Slots | 10: 8 · 11: 9 · 12: 10 · 13: 11 · 14: 12 · 15: 14 · 16: 15 · 17: 17 · 18: 19 · 19: 20 · 20: 25 · 21: 25 · 22: 30 · 23: 35 · 24: 35 · 25: 40 · 26: 45 · 27: 50 · 28: 55 · 29: 65 · 30: 70 · 31: 80 · 32: 90 · 33: 100 · 34: 110 · 35: 120 · 36: 135 · 37: 150 · 38: 170 · 39: 190 · 40: 210 |
+| Mana | 350: 12 · 400: 15 · 450: 18 · 500: 20 · 560: 30 · 630: 35 · 700: 45 · 780: 55 · 870: 65 · 970: 80 · 1080: 100 · 1200: 125 |
+| Mana a second | 50: 11 · 60: 14 · 75: 18 · 95: 20 · 120: 30 · 150: 35 · 185: 45 · 230: 55 · 290: 70 · 360: 85 · 450: 105 · 570: 135 · 720: 165 · 900: 210 |
+| Recharge, seconds | 0.5: 14 · 0.4: 19 · 0.3: 25 · 0.25: 40 · 0.2: 55 · 0.15: 75 · 0.1: 105 · 0.05: 145 |
+
+Rungs below these cost less (3 to 10) and matter only for a staff from the first place. The ladders are data (`staff_upgrades.tres`), so a price is changed without code. Slots stop at 40 because the panels show at most 40 (the Wellspring's work); the others end where the table does and can be continued in the file.
+
+**What never grows:** damage, wind-up, wait before the first cast, and spread. They are what makes one find different from another.
+
+**How long it takes** to grow a staff to the wand the owner showed (25 slots, 870 mana, about 720 mana a second, 0.1 s recharge):
+
+| You start from | Heartwood | Won runs | Runs that end after the fourth boss |
+| --- | --- | --- | --- |
+| A plain staff from the first place (6 slots, 120 mana, 12/s, 0.6 s) | 1819 | 7.3 | 26 |
+| The first place's best (12, 300, 40/s, 0.3 s) | 1656 | 6.6 | 24 |
+| A good one from the third place (13, 330, 45/s, 0.3 s) | 1645 | 6.6 | 23.5 |
+| A good late one (15, 400, 50/s, 0.25 s) | 1541 | 6.2 | 22 |
+| The best late one (16, 450, 60/s, 0.15 s) | 1364 | 5.5 | 19.5 |
+
+Every won run buys something you feel: 250 is, for example, five slots and five steps of mana. About half of the whole price is mana a second, which is also what decides whether a big build can keep firing.
+
+**The panel** (`kept_rack.png`): the staff large on the left, its numbers on the right, each as "now > next" with its price. Move to one, press A, the staff glows and the number counts up. Damage is shown too, with "stays as it was found". B closes, Y takes it along.
+
+## Unique staffs
+
+Each is fixed: no number grows. Each bends one rule, said in one sentence under its name. Each belongs to a boss. They hang on the rack like any other, once sent home.
+
+| Staff | From | Look | Slots, mana, mana/s, recharge, damage | Its one rule | The build it opens |
+| --- | --- | --- | --- | --- | --- |
+| **The Wellspring** (being built) | Castaway | A spring welling from its head | 20–24, 800–900, 300–700, short, x0.3–0.5 | None: huge mana, weak hits | Long rows, many small hits |
+| **The Besom** ★ | Old Broom | A bound broom head, bristles fanned | 10, 260, 35, 0.4 s, x1.6 | "Cards before a Double or Triple change every spell it casts." | Many carriers at once without paying for each modifier twice |
+| **The Last Word** ★ | Last Mourner | A black veil and one candle | 10, 300, 35, 0.4 s, x1.7 | "A foe it kills casts the spell again from where it fell." | Crowd chains |
+| **The Conductor** ★ | Lightning Rod | A copper rod, sparks between two prongs | 12, 380, 50, 0.25 s, x2.0 | "Everything it casts is lightning too." | Reactions: each other infusion now makes one alone |
+| **The Good Leg** | Crutch | A polished wooden leg with a brass foot | 12, 350, 45, 0.3 s, x1.2 | "Each empty slot makes its spells 25% stronger." | One or two cards, hit hard |
+| **The Pair** | Shears | Two blades crossed at a rivet | 12, 380, 50, 0.3 s, x1.3 | "It casts its row from both ends at once." | Two spells at a time |
+| **The Long Train** | The Favourite (boss) | A velvet train held up by little hands | 16, 420, 55, 0.3 s, x1.8 | "A trigger carries everything that comes after it." | Deep triggers, whole spells inside spells |
+| **The Favourite** (in the game today) | The Wizard | As today, napping | 20, 400, 6, 3 s, x2 | "Its first card is cast along with every spell." | One loved card in everything |
+
+★ built first after the Wellspring (question 7). They cover three bosses far apart (places 1, 2 and 5), and two of the three need little more than what relics can do already.
+
+**How you get one.** From the second time the save beats its boss, the staff may lie in place of one of the three staffs in that boss's chest: a chance of 1 in 3, and sure by the third such time. The Favourite boss and the Wizard have no such chest at a good moment, so their staffs come from chests in later runs, as the Favourite staff does today.
+
+**How they are made.** No code asks which staff it is. A staff's data gets a list of general rules, each a resource the compiler reads as it reads a relic's graft (`CardGraft`) today:
+
+| Rule | Who uses it | Exists today |
+| --- | --- | --- |
+| An infusion added to everything cast | The Conductor | Nearly: a relic's graft adds a modifier or a trigger, not yet an infusion |
+| A kill casts a copy | The Last Word | Yes, as a relic's graft with a trigger |
+| Cards before a multicast reach the whole group | The Besom | No: compiler |
+| Strength by empty slots | The Good Leg | No: a small sum when the staff is read |
+| The first card joins every group | The Favourite | No: compiler |
+| A second cursor from the far end | The Pair | No: compiler, the largest |
+| A trigger takes the rest of the row | The Long Train | No: compiler |
+
+The compiler ones wait until the copy cards are merged, since both change the same file.
+
+**Why a grown staff wins in the end.** But for the Wellspring and the Favourite, a unique stops at 10 to 16 slots and 35 to 55 mana a second. A grown one reaches 25 or more slots and 720, with a found x2.4 or x2.6. Until about the third or fourth won run the unique is ahead for the build it fits; after that only its rule is left, and a good row of 25 cards does more than one rule. The Wellspring pays for its slots and mana with about a sixth of a found staff's damage; the Favourite pays with its nap.
+
+## Balance, measured
+
+Main at 7d0afcc09, a chamber run's first place, the fighter bot, two starter builds, each staff holding the same four starting cards; two or three seeds each. Players could not fall, so "90, not beaten" means the time ran out. Seconds to clear:
+
+| Fight | Players | Build | Starter staff (6 slots, x1) | Good found (16 slots, x2.4) | Fully grown (25 slots, x2.4) | Wellspring (22 slots, x0.4) |
+| --- | --- | --- | --- | --- | --- | --- |
+| One strong foe | 1 | Bolts | 21.8 | 6.3 | 4.6 | 35.7 |
+| One strong foe | 1 | Sword | 6.0 | 2.2 | 1.5 | 9.3 |
+| One strong foe | 4 | Bolts | 4.2 | 2.3 | 1.6 | 7.7 |
+| One strong foe | 4 | Sword | 3.7 | 1.8 | 1.6 | 5.1 |
+| A crowd | 1 | Bolts | 3.7 | 1.5 | 1.7 | 7.7 |
+| A crowd | 1 | Sword | 2.2 | 1.2 | 1.2 | 4.3 |
+| A crowd | 4 | Bolts | 2.5 | 1.8 | 1.6 | 4.1 |
+| A crowd | 4 | Sword | 2.2 | 1.5 | 1.6 | 3.0 |
+| Old Broom | 1 | Bolts | 90, not beaten | 63.0 | 48.1 | 90, not beaten |
+| Old Broom | 1 | Sword | 51.3 | 20.0 | 14.5 | 70.1 |
+| Old Broom | 4 | Bolts | 73.5 | 26.2 | 20.7 | 90, not beaten |
+| Old Broom | 4 | Sword | 20.9 | 10.2 | 8.0 | 36.3 |
+
+Few seeds and a bot: good for "two or three times", not for a few percent.
+
+- **A kept staff makes the first place about two to three times faster alone, and one and a half to three times with four.** That is what the owner asked for.
+- **Growing it adds at most about half again there, and nothing against a crowd,** because the cards are not there to fill it. Growth pays late, where the row is full. This is the shape wanted: no run is won in the hub.
+- **The Wellspring is weaker than the starter staff until it has cards.** With four cards it took from a third longer to twice as long, and the bolts did not beat Old Broom in time. It is a staff to grow into during a run, not an early winner (question 8).
+
+**What still makes a run hard** (read from the game's numbers, not played): foes' health grows about 4.1 times from the first place to the last, and a boss of the Castle hits 1.8 times as hard. Found damage grows from x2.0 to x2.6 by then, so a kept staff's lead in damage is gone where it gets hard, and your own health never came from the staff. The balance step measures the later places with full rows before the prices are final.
+
+## Saves, online and several players on one machine
+
+- **On one machine** the rack belongs to the save. Any player may send, take and grow, as any player may spend Runedust today.
+- **Online** the host's save is the one that progresses (the owner's answer 9 of 2026-12-15). A guest may take a staff from the host's rack and send one to it. Bringing one's own is question 5.
+- **Old saves** start with an empty rack and no Heartwood. Bosses they have already beaten are read from the deeds they have done, where a deed says so; those pay from the next time. A boss no deed names counts as not beaten yet.
+- **Found Favourites:** a save that found the Favourite keeps it as it does now; it becomes a unique with its rule.
+- **Newer saves in an older build:** unknown entries are kept, as the save does today.
+
+What the save gets, in the `[meta]` part:
+
+| Entry | What |
+| --- | --- |
+| `heartwood` | The number, and which runs' bosses have been paid |
+| `beaten` | The ids of bosses beaten |
+| `rack` | A list of staffs: an id, the staff's kind, its eight numbers as they are now, the numbers it was found with, the Heartwood in it, who it came from (run, room, seat) |
+
+The whole rack is part of what a run starts with (`RunMeta`, in the replay's header), because the Sendoff must know whether it is full. That changes the replay's format number. `RunMeta`'s size limit of 4096 bytes is checked against 12 staffs and raised if needed.
+
+## Steps
+
+One pull request each, each playable by itself. The save and the room hang on no answer.
+
+| Step | What | Waits for |
+| --- | --- | --- |
+| KS1 | **The save:** `heartwood`, `beaten` and `rack`, read and written strictly; old saves; `RunMeta` and the replay. No screen yet | – |
+| KS2 | **The room's look:** the Sendoff as a room kind with its icon, slingshot and idle life, reached only by a dev command | – |
+| KS3 | **Sending:** the panel, cards to the bag, the walking stick, the launch; the staff arrives in the save; the doors offer the room | Questions 1 and 4 |
+| KS4 | **The rack** in the hub and taking one along | Questions 2 and 5; the Wellspring's panels |
+| KS5 | **Heartwood:** bosses pay it, the hub shows it | Question 3 |
+| KS6 | **Growing:** the ladders and the panel | Questions 1 and 3 |
+| KS7 | **Uniques as data:** the rule list on a staff, unique staffs from bosses, the Conductor and the Last Word | Question 7; copy cards |
+| KS8 | **The Besom**, and the Favourite as a unique | Questions 6 and 7 |
+| KS9 | **Balance:** the later places with full rows, one and four players; prices set | KS6 |
+| KS10 | The Good Leg, the Pair, the Long Train, one pull request each | KS7 |
+
+**How the parts stay apart:** the room only sends the event "this staff goes home". The save keeper is the one that writes. The rack is one more place in the hub's menus (`PlaceRow`), the ladders are a data file, and a unique is a folder. None of them knows another.
+
+**What is tested:** a save there and back, also an old, a full and a broken one; a run replayed with a kept staff gives the same state; a staff sent twice from a loaded run arrives once; the last staff sent still leaves a working spell; four players sending at once; the first win over a boss pays none and the second pays; growing and taking down gives back the same Heartwood; each unique against the same row in a plain staff.
+
+## Lines of the vision that change
+
+In [DESIGN.md](../DESIGN.md), when the owner approves:
+
+- **Staffs:** add that one staff a player can be kept between runs, grown in the hub, and that unique staffs bend one rule.
+- **"Growing power fantasy: weak at the start, overpowered by the end"**, with "small permanent boosts" across runs: a kept staff is a large one. The line becomes: weak in the first runs; later the early places are quick, and the hard part starts deeper.
+
+## Open questions for the owner
+
+1. **Can a staff's damage be grown too?** Recommended: no. Then only a strong find has high damage, and giving it up is a real choice. If damage could grow, you would always send a spare and grow it.
+2. **Does a kept staff always come back to the rack, also when you die?** Recommended: yes. Losing something grown over six won runs to one bad fight would make you leave it at home.
+3. **Is the currency's name Heartwood, and is the speed right?** Recommended: yes, with about six won runs to grow a good late staff to the 25-slot wand you showed. Each won run pays 250.
+4. **Where should the Sendoff be?** Recommended: sometimes behind a door in places 2, 3 and 4, and always offered once in the Castle before the last bosses. So everyone who gets far can keep something.
+5. **Can a friend who joins online bring a staff from their own rack?** Recommended: not in the first version; they take one from the host's rack. It can be added later.
+6. **Should the Favourite become a unique staff?** Recommended: yes. It then can't be grown, and gets its own rule: its first card is cast along with every spell.
+7. **Which three unique staffs come first after the Wellspring?** Recommended: the Besom (Old Broom), the Last Word (Last Mourner) and the Conductor (Lightning Rod).
+8. **May the Wellspring be weak at the start of a run?** Measured, with only the starting cards it is slower than the starter staff. Recommended: yes, leave it; it gets strong as you find cards. The other uniques have normal damage and are the early winners.

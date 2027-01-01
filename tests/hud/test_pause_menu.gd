@@ -69,6 +69,7 @@ const SIGNAL_OF: Dictionary = {
 	"TextSize": &"text_size_changed",
 	"Effects": &"effects_changed",
 	"FrameCap": &"frame_cap_changed",
+	"PictureEnlarging": &"picture_enlarging_changed",
 	"DamageNumbers": &"damage_numbers_changed",
 	"FloorMarks": &"floor_marks_changed",
 	"EnemyTelegraphs": &"enemy_telegraphs_changed",
@@ -114,6 +115,8 @@ var _hit_stop_requests: Array[Array] = []
 var _heard: Dictionary = {}
 ## The current scene before the test (the main menu's stand-in may take its place).
 var _scene_before: Node
+## Whether `_setup` makes the menu as on the web, with its "Picture enlarged by" row.
+var _enlarging_shown: bool = false
 
 
 func before_each() -> void:
@@ -123,6 +126,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	_teardown()
+	_enlarging_shown = false
 	paused = false
 	var shown: Node = current_scene
 	if shown != _scene_before and shown != null and is_instance_valid(shown):
@@ -160,6 +164,7 @@ func _setup(count: int, sim_thread_shown: bool = true, sim_thread_later: String 
 	_hud.settings = SettingsFile.new(SAVE_PATH)
 	# As on a desktop (the default) or the web, before the menu is ready.
 	(_hud.get_node(^"Root/PauseMenu") as PauseMenuScript).sim_thread_shown = sim_thread_shown
+	(_hud.get_node(^"Root/PauseMenu") as PauseMenuScript).picture_enlarging_shown = _enlarging_shown
 	# The desktop's words for "it takes hold later" (the default) or the web's.
 	(_hud.get_node(^"Root/PauseMenu") as PauseMenuScript).sim_thread_later = sim_thread_later
 	_hud.main_menu = _stand_in()
@@ -1602,6 +1607,38 @@ func test_a_later_menu_shows_the_saved_frame_rate() -> void:
 	SettingsFile.new(SAVE_PATH).set_setting(FrameCap.KEY, FrameCap.CAP_120)
 	_setup(1)
 	check_equal(int(_menu().get("frame_cap")), FrameCap.CAP_120, "a later menu starts with 120")
+
+
+# --- Picture enlarged by -----------------------------------------------------------------------
+# A row of the web's alone, "Game" by default: never sent when bound (core/display applied the saved one
+# as the game started); accept steps to Browser and back, each sent and saved.
+
+
+func test_who_enlarges_the_picture_is_asked_on_the_web_alone() -> void:
+	_settings()
+	check(not _names().has("PictureEnlarging"), "off the web there is no such row")
+	_enlarging_shown = true
+	_setup(1)
+	_settings()
+	check_equal(_names().find("PictureEnlarging"), _names().find("FrameCap") + 1, "on the web it is under the frame rate")
+	check(_text_of("PictureEnlarging").ends_with("Picture enlarged by: Game"), "the game's by default: %s" % _text_of("PictureEnlarging"))
+	check((_heard["PictureEnlarging"] as Array).is_empty(), "nothing sent when bound")
+	var shown: Vector2 = _menu().get_combined_minimum_size()
+	check(shown.y <= VIEW.y and shown.x <= VIEW.x, "the page with the row more, %s, fits the view" % shown)
+
+
+func test_who_enlarges_the_picture_is_saved_and_sent() -> void:
+	_enlarging_shown = true
+	_setup(1)
+	_settings()
+	_press(0, "PictureEnlarging")
+	check(_text_of("PictureEnlarging").ends_with("Picture enlarged by: Browser"), "accept: %s" % _text_of("PictureEnlarging"))
+	check_equal(int(SettingsFile.new(SAVE_PATH).get_setting(PictureEnlarging.KEY, -1)), PictureEnlarging.BROWSER, "saved")
+	_press(0, "PictureEnlarging")
+	check_equal(_heard["PictureEnlarging"], [PictureEnlarging.BROWSER, PictureEnlarging.GAME], "core/display is told each time")
+	_press(0, "PictureEnlarging")
+	_setup(1)
+	check_equal(_menu().picture_enlarging, PictureEnlarging.BROWSER, "a later menu shows the saved one")
 
 
 # --- Effects ---------------------------------------------------------------------------------

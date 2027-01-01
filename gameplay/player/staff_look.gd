@@ -1213,7 +1213,7 @@ func _pose_ghosts() -> void:
 		ghost.visible = _ghosts_shown
 		if not ghost.visible:
 			continue
-		ghost.texture = _sprite.texture
+		ghost.texture = _store.whole if _store != null and _store.whole != null else _sprite.texture
 		ghost.region_rect = Rect2(Vector2(GHOST_MARK * i if _ghosts_wear.size() == 1 else 0.0, 0.0), _sprite.texture.get_size())
 		ghost.hframes = _sprite.hframes
 		ghost.vframes = _sprite.vframes

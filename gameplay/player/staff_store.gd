@@ -39,6 +39,8 @@ const DROP: float = 2.0
 const DROPS_PACE: Vector2 = Vector2(0.7, 1.2)
 const DROPS_PACE_MOST: float = 2.0
 const DROPS_EASE: float = 0.3
+## The sides they come from, and the trips after which each comes from the same ones again.
+const SIDES: int = 16
 ## docs/STYLE.md: Mana light and Bone light.
 const MANA: Color = Color("6f86f0")
 const BRIGHT: Color = Color("f4f1ea")
@@ -47,6 +49,9 @@ const LAMP_STRENGTH: float = 0.42
 
 ## How full it is drawn (0 to 1).
 var level: float = 0.0
+## The head it is in with its mana drawn in it, for a picture of the staff that has no store of its own (an afterimage, a
+## copy); null: none on show.
+var whole: Texture2D = null
 
 var _head: Texture2D = null
 var _at: float = 0.0
@@ -78,6 +83,7 @@ func _init() -> void:
 ## The staff on show is `staff`, its pool `share` full: its glass as it stands, or none.
 func wear(staff: StaffBase, share: float) -> void:
 	texture = staff.store if staff != null else null
+	whole = staff.worn_head() if texture != null else null
 	visible = texture != null
 	if texture == null:
 		_light(false)
@@ -105,7 +111,7 @@ func step(delta: float, share: float, way: Vector2, velocity: Vector2) -> void:
 	_swing(delta, velocity)
 	var filling: bool = share < 1.0 and _fills > 0.0
 	_streams = move_toward(_streams, 1.0 if filling else 0.0, delta / DROPS_EASE)
-	_trip = fposmod(_trip + minf(DROPS_PACE.x + DROPS_PACE.y * _fills, DROPS_PACE_MOST) * delta, float(DROPS))
+	_trip = fposmod(_trip + minf(DROPS_PACE.x + DROPS_PACE.y * _fills, DROPS_PACE_MOST) * delta, float(SIDES))
 	_stream.visible = _streams > 0.0
 	if _streams > 0.0:
 		_stream.queue_redraw()
@@ -119,6 +125,7 @@ func step(delta: float, share: float, way: Vector2, velocity: Vector2) -> void:
 	if self_modulate.a != body.self_modulate.a:
 		# Hidden with its head while the staff is in a form (`StaffForms`).
 		self_modulate.a = body.self_modulate.a
+		_stream.modulate.a = self_modulate.a
 	_show()
 
 
@@ -165,13 +172,20 @@ func _light(on: bool) -> void:
 		_lamp.visible = on
 
 
+## Where drop `drop` is, from the store's middle, `trip` trips on (the same again SIDES trips later). Each trip comes from
+## another side.
+static func _drop_at(drop: int, trip: float) -> Vector2:
+	var along: float = trip + float(drop) / float(DROPS)
+	var near: float = fposmod(along, 1.0) * fposmod(along, 1.0)
+	var from: float = float((drop * 5 + int(along) * 3) % SIDES) * TAU / float(SIDES)
+	return Vector2.from_angle(from + DROPS_TURN * near) * lerpf(DROPS_FROM, DROPS_TO, near)
+
+
 func _draw_stream() -> void:
 	for drop in DROPS:
 		var way: float = fposmod(_trip + float(drop) / float(DROPS), 1.0)
 		var near: float = way * way
-		# Each trip from another side.
-		var from: float = float((drop * 5 + int(_trip + float(drop) / float(DROPS)) * 3) % 16) * TAU / 16.0
-		var at: Vector2 = Vector2.from_angle(from + DROPS_TURN * near) * lerpf(DROPS_FROM, DROPS_TO, near)
+		var at: Vector2 = _drop_at(drop, _trip)
 		var colour: Color = MANA.lerp(BRIGHT, near * 0.6)
 		colour.a = _streams * smoothstep(0.0, 0.25, way) * (1.0 - smoothstep(0.9, 1.0, way))
 		_stream.draw_rect(Rect2(at - Vector2.ONE * DROP * 0.5, Vector2.ONE * DROP), colour)

@@ -107,3 +107,8 @@ func test_a_wellspring_is_carried_whole() -> void:
 	check_equal(back.cards, stack.cards, "and its cards")
 	var loadout := PlayerLoadout.new()
 	check(loadout.add_staff(0, stack.id, stack.cards) and loadout.set_staff_rolled(0, stack.rolled), "a loadout takes it")
+	var bytes := PackedByteArray()
+	loadout.encode_into(bytes)
+	var read := PlayerLoadout.new()
+	check_equal(read.decode_at(bytes, 0), "", "and its bytes are read")
+	check(loadout.equals(read), "as it was sent")

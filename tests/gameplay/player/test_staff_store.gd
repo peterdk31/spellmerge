@@ -109,3 +109,31 @@ func test_another_staff_shows_none_and_a_hammer_hides_it() -> void:
 	sprite.self_modulate.a = 0.0
 	store.step(STEP, 1.0, Vector2.RIGHT, Vector2.ZERO)
 	check_equal(store.self_modulate.a, 0.0, "hidden with its head")
+	check_equal(store._stream.modulate.a, 0.0, "and the drops on their way to it")
+
+
+func test_no_drop_jumps_on_its_way() -> void:
+	var step: float = 0.01
+	for drop in StaffStore.DROPS:
+		var trip: float = 0.0
+		while trip < float(StaffStore.SIDES):
+			var next: float = trip + step
+			if int(next + float(drop) / StaffStore.DROPS) == int(trip + float(drop) / StaffStore.DROPS):
+				var gone: float = StaffStore._drop_at(drop, trip).distance_to(StaffStore._drop_at(drop, fposmod(next, float(StaffStore.SIDES))))
+				check(gone < 2.0, "drop %d, %.2f trips on: %.1f px" % [drop, trip, gone])
+			trip = next
+
+
+func test_a_picture_of_it_has_its_mana_in_it() -> void:
+	var body: Actor = _wizard()
+	_run(0.2)
+	var copy := own(CopyLook.new()) as CopyLook
+	copy._copy_look(body)
+	check_equal(copy.sprite.texture, WELLSPRING.still, "a totem's or an echo's copy")
+	var look: StaffLook = WizardFixture.look(body)
+	look._apply_dash_look(true)
+	look._pose_ghosts()
+	check(not look.ghosts().is_empty() and look.ghosts().all(func(ghost: Sprite2D) -> bool: return ghost.texture == WELLSPRING.still), "its dash's afterimages")
+	_cast(&"staff_2")
+	copy._copy_look(body)
+	check(copy.sprite.texture != WELLSPRING.still, "the curl's copy is the curl")

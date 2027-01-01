@@ -23,7 +23,7 @@ They walk up to him and pick a staff of the rack. Its built-in cards are shown a
 
 "As it was found" on the rack takes all of it out again and gives back every Heartwood that went in, the other cards' too.
 
-A built-in card is on every spell the staff casts, costs no mana and takes no slot, as the boss staffs' own are. It is always at the first level.
+A built-in card is on every spell the staff casts, costs no mana of its own and takes no slot, as the boss staffs' own are. Shots it adds are paid for, as everywhere in the game: a +2 makes each spell dearer. It is always at the first level.
 
 ## What it costs
 
@@ -61,7 +61,7 @@ Each place costs 2.4 times the one before, and it goes on so without an end. A w
 - **Only what does something on most carriers by itself.** Worked out from the card rules (`StaffCompiler.card_works`), never from a list: a card must do something on more than half of all carrier cards with no other card's help. 41 of the 61 modifiers and infusions do. Left out are, for one, Broadside, Spill and Outbreak (they need a fan or an infusion), and also **Pierce**, Bounce, Return, Spiral and Chain, which do nothing on a swing, a pool or a beam (the owner is asked whether they should come up anyway; that is one line, `also` in `staffsmith.tres`). A new card is judged by itself.
 - **Rarer cards come up less often**, by their colour: 8, 6, 4, 3 and 2 to one another from common to fabled. A named common card is about one draw in 31, Penta one in 125.
 - **Only unlocked cards.** A card whose blueprint is not built yet never comes up. (What a run is told of a save is what is unlocked, not each page of the codex read, so "not yet found" means this.)
-- **The same card may stand twice** where two do more than one: two Homings turn harder, two +2s are +4. Not Totem, Hold, Deflect or Pull, which are on or off (as Ghost, Plow and Taunt are, which never come up).
+- **The same card may stand twice** where two do more than one: two Homings turn harder, two +2s are +4. Not what is on or off (Totem, Hold, Deflect, Pull, Mirror), and no infusion: a second Water wets no more, but takes its share of the damage again.
 - **Some cards change a staff a lot** (Totem, Hold, Skyfall, Lumber). They stay in: they are why the draw is exciting, and the next draw is the way back; his menu says what a card does before another is paid for.
 
 ## Nothing wasted, and nothing for nothing
@@ -69,7 +69,7 @@ Each place costs 2.4 times the one before, and it goes on so without an end. A w
 Since everything comes back, draws that simply went on after an undo would be free: spend all there is on other cards, undo, and spend it again. So:
 
 - **Each place of a staff has a row of cards of its own,** in an order only the staff decides. Adding the place gives the first, each other card is the next.
-- **"As it was found" starts each row over.** The same place has the same cards again, for the same Heartwood. So a staff holding a place's tenth card always has the Heartwood of the place and of nine other cards in it.
+- **"As it was found" starts each row over.** The same place has the same cards again, for the same Heartwood (a blueprint built since may bring its card in between, and an update of the game that changes the cards or a staff's numbers may change a row; the prices stay). So a staff holding a place's tenth card always has the Heartwood of the place and of nine other cards in it.
 - Quitting and reloading change nothing, and neither does which place is worked on first, but where a card that may stand only once is already in another place.
 - **What it does mean:** Heartwood in a staff is lent, not lost. A player may look how far a row goes, undo it, and build up to the card they liked. They never lose by trying, and they never get a card for less.
 - Should a later version of the game lose a card, its place stays, empty, and he fills it for nothing. The save keeps the lost card's name until then.

@@ -226,7 +226,7 @@ const RULES: Dictionary = {
 	Behaviour.SPIRAL: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.RAY | CarrierTraits.GRANTS | CarrierTraits.SWAYS}},
 	# Another firing aimed the other way. On a ring (a Pulse) that is a second ring on the first
 	# (the owner, 2026-11-30: cards are not limited, the rings stack).
-	Behaviour.MIRROR: {},
+	Behaviour.MIRROR: {"once": true},
 	Behaviour.GROWTH: {"needs": {"any": CarrierTraits.OBJECT | CarrierTraits.RAY, "not": CarrierTraits.SHUTS}, "stacks": Stack.MULTIPLY},
 	# A shot flies home; a ring that grows from its cast point (a Pulse) shrinks back to it; a thing
 	# thrown in an arc (a Lob) is thrown back to its caster once it has landed.

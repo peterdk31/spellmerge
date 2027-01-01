@@ -2,7 +2,7 @@ class_name KeptStaff
 extends RefCounted
 ## A staff kept between runs (kept staffs KS1, docs/milestones/kept-staffs.md): what the save's rack holds of
 ## one that was sent home, and what a run is told of it (`RunMeta.rack`). Its look by id, its numbers as they
-## are now and as it was found, its sigils and what was spent on it; never its cards.
+## are now and as it was found, its sigils and what was spent on it; never the cards in its slots.
 ##
 ## **Made once:** every field is set as it is made (`of`, or read) and never changed after; a grown staff is a
 ## new one. The save keeps it as a record (`to_record`, `of_record`), a run's start as bytes (`RunMeta`).

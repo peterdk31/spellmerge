@@ -140,19 +140,28 @@ func test_the_cards_that_may_come_up() -> void:
 
 func test_a_card_stands_twice_only_where_two_do_more() -> void:
 	var staff: KeptStaff = _staff()
-	staff = staff.opened(&"totem", 0).opened(&"fire", 0)
-	var ids: Array = _smith.cards_for(staff, 1, RunMeta.everything(), _registry).map(func(card: SpellComponent) -> StringName: return card.id)
-	check_equal([ids.has(&"totem"), ids.has(&"fire"), ids.has(&"homing")], [false, false, true], "no second totem, not the one there now, a second Homing")
-	check(_smith.cards_for(staff, 2, RunMeta.everything(), _registry).any(func(card: SpellComponent) -> bool: return card.id == &"fire"), "a second Fire in another place")
+	staff = staff.opened(&"totem", 0).opened(&"water", 0).opened(&"mirror", 0).opened(&"homing", 0).opened(&"echo", 0)
+	var ids: Array = _smith.cards_for(staff, 4, RunMeta.everything(), _registry).map(func(card: SpellComponent) -> StringName: return card.id)
+	for once: StringName in [&"totem", &"water", &"mirror"]:
+		check(not ids.has(once), "no second %s" % once)
+	check(not ids.has(&"echo"), "not the one there now")
+	check(ids.has(&"homing"), "a second Homing")
 
 
 func test_rarer_cards_come_up_less_often() -> void:
 	var drawn := PackedInt32Array([0, 0, 0, 0, 0])
 	var staff: KeptStaff = _staff().opened(&"", 0)
-	for turn in 400:
+	for turn in 1500:
 		staff.draws[0] = turn + 1
 		drawn[ContentPool.tier_of(_registry.call("get_resource", &"spells", _smith.drawn(staff, 0, null, _registry)) as SpellComponent)] += 1
-	check(drawn[0] > drawn[3] and drawn[1] > drawn[4] and drawn[0] + drawn[1] > 250, "by tier: %s" % drawn)
+	var of_tier := PackedInt32Array([0, 0, 0, 0, 0])
+	for card: SpellComponent in _smith.cards_of(_registry):
+		of_tier[ContentPool.tier_of(card)] += 1
+	# How often one card of a tier came up, against one of the commonest.
+	var common: float = float(drawn[0]) / of_tier[0]
+	for tier in [3, 4]:
+		var share: float = float(drawn[tier]) / of_tier[tier] / common
+		check(share > 0.1 and share < 0.7, "a card of tier %d: %.2f of a common one's times, %.2f by its weight" % [tier, share, _smith.weights[tier] / _smith.weights[0]])
 
 
 func test_what_he_will_not_do() -> void:
@@ -256,3 +265,12 @@ func test_a_staff_casts_with_them_after_its_own() -> void:
 	var made: StaffBase = stack.as_staff()
 	check_equal(made.built_in.slice(own).map(func(graft: CardGraft) -> StringName: return graft.card), [&"homing", &"homing"], "each, an empty place none")
 	check_equal(head.built_in.size(), own, "the content's staff is as it was")
+	var spell: CompiledSpell = (root.get_node("Spells").call(&"compile_staff", [&"bolt"] as Array[StringName], made, 1.0, -1, PackedInt32Array(), [] as Array[RelicBase]) as CompiledStaff).casts[0].group.spells[0]
+	check_equal(spell.modifier_ids.count(&"homing"), 2, "and both are on its bolt (%s)" % [spell.modifier_ids])
+
+
+## Regression: a continued run kept a built-in card's old name, which no card has.
+func test_a_continued_run_has_a_renamed_card_by_its_name_now() -> void:
+	var stack: ItemStack = ItemStack.of_rolled(ItemKinds.content(ItemKinds.STAFF, &"moon", _registry) as StaffBase, StaffNumbers.new().with_built_in([&"scattershot", &"gone_card", &"homing"] as Array[StringName]))
+	check(KnownItems.settle(stack, _registry), "a staff still")
+	check_equal(stack.rolled.built_in, [&"spray", &"", &"homing"] as Array[StringName], "the new name, and an empty place for one that is gone")

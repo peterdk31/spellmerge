@@ -114,3 +114,10 @@ func test_they_are_on_what_a_relic_makes_of_a_spell_too() -> void:
 		return
 	check(split.modifier_ids.has(&"bounce") and split.element_ids.has(&"fire"), "its card and its infusion (%s, %s)" % [split.modifier_ids, split.element_ids])
 	check(split.triggers.any(func(trigger: CompiledSpell.Trigger) -> bool: return trigger.again), "and its On Kill")
+
+
+## A built-in card that another one makes idle (a Shield beside a Deflect) is no gift.
+func test_no_staff_has_a_card_built_in_that_a_bolt_has_no_use_for() -> void:
+	for staff: StaffBase in root.get_node("Registry").call("get_all", &"wizard").filter(func(content: Resource) -> bool: return content is StaffBase and not (content as StaffBase).built_in.is_empty()):
+		var spell: CompiledSpell = _first([&"bolt"], staff.built_in)
+		check_equal(spell.grafts, staff.built_in.map(func(graft: CardGraft) -> StringName: return graft.card), "%s: each is on its bolt" % staff.id)

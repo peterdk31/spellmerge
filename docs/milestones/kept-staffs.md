@@ -27,7 +27,7 @@ Answers to the plan's questions (2027-01-01, later the same day; all final):
 14. **The Charge card:** "Leave it".
 15. **Old Broom's staff:** "+2 and Broadside".
 16. **New cards:** "Snip, Outbreak, Snip should be 10% health. And a level 3 is 19%". Snip kills what is left at 10% health or less, bosses too; Outbreak spreads reactions to everyone near. A card for the dash (Tumble) was offered and not picked.
-17. **Staffs of the other bosses:** all that were offered: the Castaway's parasol (Deflect, Shield), the Lightning Rod's (+2, Fence), the Favourite's crown (+2, Orbit), the Shears' (Mirror, Snip) and the Wizard's (Echo, Faster Casting).
+17. **Staffs of the other bosses:** all that were offered: the Castaway's parasol (Deflect, Bigger: its Shield does nothing beside a Deflect, the owner the same day), the Lightning Rod's (+2, Fence), the Favourite's crown (+2, Orbit), the Shears' (Mirror, Snip) and the Wizard's (Echo, Faster Casting).
 
 ## In short
 
@@ -167,7 +167,7 @@ A unique staff is, as a rule, **a staff with cards built in**: modifiers, infusi
 | **The Wellspring** | The third place on | Huge mana, weak hits: 20–24 slots, 800–900 mana, 300–700 a second, damage x0.3–0.5. Nothing built in | In the game |
 | **The Last Word** | The Last Mourner; the second place on | A built-in On Kill: a foe it kills casts the whole spell again from where it fell, and so on from kill to kill until one kills nothing. 8 slots, 300 mana, 25 a second | In the game |
 | **The Broomstick** | Old Broom; the first place on | Built-in +2 and Broadside: a spell that shoots sends three side by side, like a broom's sweep; a swing, a slam or a wall comes three times, as with +2 in a slot; a Pulse or a move takes neither. Its extra shots cost mana, as +2's always do. 7 slots, 250 mana, 22 a second | In the game |
-| **Five more bosses' staffs** | The Castaway, the Lightning Rod, the Favourite, the Shears, the Wizard | Built-in Deflect and Shield; +2 and Fence; +2 and Orbit; Mirror and Snip; Echo and Faster Casting. The first two and the Shears' from the second, fourth and third place on; the Favourite's Crown and the Wizard's Old Hat are in no pick but hang on the rack once their boss falls (below) | In the game |
+| **Five more bosses' staffs** | The Castaway, the Lightning Rod, the Favourite, the Shears, the Wizard | Built-in Deflect and Bigger; +2 and Fence; +2 and Orbit; Mirror and Snip; Echo and Faster Casting. The first two and the Shears' from the second, fourth and third place on; the Favourite's Crown and the Wizard's Old Hat are in no pick but hang on the rack once their boss falls (below) | In the game |
 | **The Good Leg** | The Crutch | Each empty slot makes its spells 25% stronger. The one exception to "built-in cards", picked by name | KS11 |
 
 **How you get one.** One of the three staffs a boss leaves a player is a unique with a chance of 20% (one roll for each offer a player gets, a reroll's too, not one a staff), so about every fifth pick there holds one. Which one: half the time the fallen boss's own, else any whose place in the run has come, each as likely (`content/staff_rolls/boss.tres`: `rare_chance`, `rare_own`; each unique's roll file: `boss_from`, `boss_of`).

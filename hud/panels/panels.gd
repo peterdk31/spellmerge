@@ -316,6 +316,8 @@ var _end_rows: Array[Dictionary] = []
 ## The run's meta line heard last (`meta_told`, before the summary: meta progression MP5), plain
 ## values for each end panel's row (`meta`: `runedust`, `deeds` by name); emptied as the summary comes.
 var _end_meta: Dictionary = {}
+## The staffs bosses hung on the save's rack since the last run's end (`staff_given`), a view each (`staff`, `name`).
+var _end_staffs: Array[Dictionary] = []
 var _end_due: bool = false
 var _in_hub: bool = false
 var _departing: bool = false
@@ -767,6 +769,7 @@ func _ready() -> void:
 		ViewLater.hear(events.room_entered, _on_room_entered)
 		ViewLater.hear(events.start_stone_changed, _on_start_stone_changed)
 		ViewLater.hear(events.meta_told, _on_meta_told)
+		ViewLater.hear(events.staff_given, _on_staff_given)
 		ViewLater.hear(events.run_summary_told, _on_run_summary_told)
 		ViewLater.hear(events.hub_changed, _on_hub_changed)
 		ViewLater.hear(events.run_departure_changed, _on_run_departure_changed)
@@ -2037,8 +2040,18 @@ func _on_run_summary_told(rows: Array[Dictionary]) -> void:
 		var played: RunDefinition = registry.get_resource(RUN_FOLDER, StringName(row.get("run", &""))) as RunDefinition if registry != null else null
 		row["run_name"] = played.display_name if played != null else ""
 		row["meta"] = _end_meta.duplicate(true)
+		row["staffs_home"] = _end_staffs.duplicate()
 	_end_meta = {}
+	_end_staffs = []
 	_end_due = not _end_rows.is_empty()
+
+
+## A boss's staff hangs on the save's rack (`staff_given`): a line of the run's end.
+func _on_staff_given(kept: KeptStaff) -> void:
+	var registry: RegistryScript = get_node_or_null(^"/root/Registry") as RegistryScript
+	var staff: StaffBase = registry.get_resource(&"wizard", kept.id) as StaffBase if registry != null else null
+	if staff != null:
+		_end_staffs.append({"staff": staff, "name": staff.shown_name()})
 
 
 ## The run's meta line (`meta_told`, Progression's, at the run's end): kept for the summary that
@@ -2057,7 +2070,8 @@ func _on_hub_changed(in_hub: bool) -> void:
 	_in_hub = in_hub
 	_show_runedust()
 	if not in_hub:
-		# Off for a run: the panels of the run before go.
+		# Off for a run: the panels of the run before go, and what was given in the hub is no news of this one's.
+		_end_staffs = []
 		close_ends()
 
 

@@ -75,7 +75,7 @@ None in the first place: nothing found there is worth keeping yet, and a new pla
 - **One each.** Every player takes at most one along, and one staff goes with one player. Two would leave no reason to look at the staffs a run offers.
 - **With the Armory.** It takes the place of your starter build's main staff. The build's cards move into it in order, and the replaced staff goes in your bag. So you start with a strong staff and the same few cards as ever: the missing cards are what keeps a run a run.
 - **It cannot be sold.**
-- **The rack** has 12 pegs, shared by everyone who plays on the save. When it is full, the Sendoff asks which staff the new one replaces. A staff taken down for another gives back all the Heartwood put into it, and growth can be undone at the rack, so trying something out never costs anything.
+- **The rack** has 12 pegs for what is sent home (and two for the staffs bosses give), shared by everyone who plays on the save. When it is full, the Sendoff asks which staff the new one replaces. A staff taken down for another gives back all the Heartwood put into it, and growth can be undone at the rack, so trying something out never costs anything.
 
 **Are a run's own rewards still worth it?** Yes, and no foe is scaled to the staff:
 
@@ -167,10 +167,12 @@ A unique staff is, as a rule, **a staff with cards built in**: modifiers, infusi
 | **The Wellspring** | The third place on | Huge mana, weak hits: 20–24 slots, 800–900 mana, 300–700 a second, damage x0.3–0.5. Nothing built in | In the game |
 | **The Last Word** | The Last Mourner; the second place on | A built-in On Kill: a foe it kills casts the whole spell again from where it fell, and so on from kill to kill until one kills nothing. 8 slots, 300 mana, 25 a second | In the game |
 | **The Broomstick** | Old Broom; the first place on | Built-in +2 and Broadside: a spell that shoots sends three side by side, like a broom's sweep; a swing, a slam or a wall comes three times, as with +2 in a slot; a Pulse or a move takes neither. Its extra shots cost mana, as +2's always do. 7 slots, 250 mana, 22 a second | In the game |
-| **Five more bosses' staffs** | The Castaway, the Lightning Rod, the Favourite, the Shears, the Wizard | Built-in Deflect and Shield; +2 and Fence; +2 and Orbit; Mirror and Snip; Echo and Faster Casting. From the second, fourth, fourth, third and fourth place on; the Favourite's and the Wizard's once they have been beaten, left by other bosses, since their own falls end the run | In the game |
+| **Five more bosses' staffs** | The Castaway, the Lightning Rod, the Favourite, the Shears, the Wizard | Built-in Deflect and Shield; +2 and Fence; +2 and Orbit; Mirror and Snip; Echo and Faster Casting. The first two and the Shears' from the second, fourth and third place on; the Favourite's Crown and the Wizard's Old Hat are in no pick but hang on the rack once their boss falls (below) | In the game |
 | **The Good Leg** | The Crutch | Each empty slot makes its spells 25% stronger. The one exception to "built-in cards", picked by name. 7 slots, 260 mana, 22 a second | In the game |
 
-**How you get one.** One of the three staffs a boss leaves a player is a unique with a chance of 20% (one roll for each offer a player gets, a reroll's too, not one a staff), so about every fifth pick there holds one. Which one: half the time the fallen boss's own, else any whose place in the run has come, each as likely (`content/staff_rolls/boss.tres`: `rare_chance`, `rare_own`; each unique's roll file: `boss_from`, `boss_of`, `boss_deed`).
+**How you get one.** One of the three staffs a boss leaves a player is a unique with a chance of 20% (one roll for each offer a player gets, a reroll's too, not one a staff), so about every fifth pick there holds one. Which one: half the time the fallen boss's own, else any whose place in the run has come, each as likely (`content/staff_rolls/boss.tres`: `rare_chance`, `rare_own`; each unique's roll file: `boss_from`, `boss_of`).
+
+**Straight home.** The Favourite's and the Wizard's falls leave no pick, so the first time a save beats one, its staff hangs on the rack at once (the owner, 2027-01-01: "The first time you beat them, their staff goes straight onto the rack in the hub"; `StaffBase.home_from`, `hud/panels/boss_gifts.gd`). One for the save, which online is the host's. A save that beat them before gets it as it is opened. The run's end says so with the staff's picture, and in the hub it comes down on its hook. These two have hooks of their own (14 in all, 12 for what is sent), so a full rack never keeps one out, and no staff sent home takes their place. Should one not be there, the next fall of its boss brings it back.
 
 A unique is known by `StaffBase.unique`, nothing else. It is never on the ladders, and the Sendoff sends it like any other.
 
@@ -226,7 +228,7 @@ The whole rack is part of what a run starts with (`RunMeta`, in the replay's hea
 
 ## The rack, as built (KS4)
 
-- It stands in the hub north of the Armory: a long rack with twelve hooks, one a peg of the save's rack. A staff taken along is off its hook, and a pip on the lower board has the colour of the player who took it.
+- It stands in the hub north of the Armory: a long rack with fourteen hooks, one a peg of the save's rack. A staff taken along is off its hook, and a pip on the lower board has the colour of the player who took it.
 - A at it opens the player's own list. A on a staff takes it along, A again hangs it back, and another player's says whose it is. An empty rack says what it is for.
 - The staff goes on the player's first hand and takes that staff's cards ("Equip + move cards"); the staff it replaces goes in the bag. Hung back, its cards go back on that staff (what never fitted stays in the bag). Dropped in the hub it hangs on the rack again, so nobody has one twice; in a run it is dropped and given away as any other. Another build picked at the Armory goes into the staff taken along.
 - A staff from the rack carries its peg (`ItemStack.peg`) for the whole run, a saved one too. So the Sendoff knows it is home already, and a hub begun anew lays none on the floor beside the one on the rack.

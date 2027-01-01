@@ -29,4 +29,5 @@ face_style = 1
 resting_mood = 0
 rarity = 4
 unique = true
+home_from = &"favourite"
 built_in = Array[ExtResource("2_graft")]([SubResource("Resource_plus_two"), SubResource("Resource_orbit")])

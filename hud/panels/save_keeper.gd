@@ -52,6 +52,7 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const CodexKeeperScript := preload("res://hud/panels/codex_keeper.gd")
 const RunKeeperScript := preload("res://hud/panels/run_keeper.gd")
 const SentHomeScript := preload("res://hud/panels/sent_home.gd")
+const BossGiftsScript := preload("res://hud/panels/boss_gifts.gd")
 
 ## The most one frame adds to the playtime, and the seconds of play written at the latest.
 const MAX_FRAME: float = 0.25
@@ -233,6 +234,7 @@ func _on_save_slot_chosen(chosen: int) -> void:
 	slot = chosen if SaveSlots.is_slot(chosen) else SaveSlots.NONE
 	run.play_in(slot)
 	_hand_codex()
+	_give_staffs()
 	runedust_told.emit(runedust())
 
 
@@ -358,6 +360,16 @@ func _leave_run() -> void:
 func _on_boss_beaten(run_seed: int, boss: StringName, before: int, heartwood: int, _at: Vector2) -> void:
 	if _writes():
 		slots.open(slot).beat_boss(run_seed, boss, heartwood, before)
+		_give_staffs()
+
+
+## The staffs the bosses beaten on the slot give hang on its rack (`BossGifts`); each new one is told (`staff_given`). As a
+## slot is chosen too: a save that beat them before they gave any gets them so.
+func _give_staffs() -> void:
+	if not _writes():
+		return
+	for staff: KeptStaff in BossGiftsScript.hang_on(slots.open(slot), registry):
+		events.staff_given.emit(staff)
 
 
 ## The staff `staff`, behind a deed, lay in a chest (`find_kept`): added to the slot's `[meta]` finds (once).

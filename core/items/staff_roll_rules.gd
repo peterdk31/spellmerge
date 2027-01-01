@@ -29,9 +29,6 @@ extends Resource
 ## never), and the boss whose own it is (an id of content/bosses; empty: no boss's in particular).
 @export_range(0, 5) var boss_from: int = 0
 @export var boss_of: StringName = &""
-## A deed's id (`content/meta/deeds/`): it comes only in a run of a save that did it (the kinds of the run's last bosses,
-## whose own falls leave no pick). Empty: in any.
-@export var boss_deed: StringName = &""
 ## Of the tier a boss's staffs are rolled by: the chance of a rare kind in each player's pick, whichever it is, and how
 ## often that is the fallen boss's own, where it has one.
 @export_range(0.0, 1.0) var rare_chance: float = 0.0
@@ -62,8 +59,6 @@ func problems() -> PackedStringArray:
 		out.append("%s: no heads, or an empty one: list content staffs in heads" % id)
 	if boss_of != &"" and boss_from <= 0:
 		out.append("%s: boss_of '%s' with no boss_from: no boss ever leaves it; give it a place from 1 to 5" % [id, boss_of])
-	if boss_deed != &"" and boss_from <= 0:
-		out.append("%s: boss_deed '%s' with no boss_from: no boss ever leaves it; give it a place from 1 to 5" % [id, boss_deed])
 	var limits: Dictionary = StaffBase.new().ranges()
 	for field: Variant in ranges:
 		var name := StringName(str(field))

@@ -45,6 +45,16 @@ static func of(stack: ItemStack, from_run: int, twins: int = 0) -> KeptStaff:
 	return made
 
 
+## The staff `staff` as a boss's fall hangs it on the rack (`StaffBase.home_from`): of no run, so there is one of it.
+static func given(staff: StaffBase) -> KeptStaff:
+	return of(ItemStack.of_staff(staff), 0)
+
+
+## Whether it was given so, not sent home: it has a hook of its own, and never comes down for another.
+func is_given() -> bool:
+	return run_seed == 0
+
+
 ## Its numbers as it was found.
 func found_numbers() -> StaffNumbers:
 	return found if found != null else numbers

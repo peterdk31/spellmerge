@@ -58,11 +58,13 @@ const MAX_IDS: int = 65535
 const MAX_RANK: int = 255
 ## The most Runedust (a varint of four bytes at most).
 const MAX_RUNEDUST: int = (1 << 28) - 1
-## The most staffs on the rack.
-const MOST_RACK: int = 12
-## The most bytes in all: far past the content (about 150 meta ids in 2026-12, and a full rack's 3 KB at the very
+## The most staffs sent home that the rack holds, and the most on it with those that have a hook of their own
+## (`KeptStaff.is_given`: the staffs with a `StaffBase.home_from`).
+const MOST_SENT: int = 12
+const MOST_RACK: int = MOST_SENT + 2
+## The most bytes in all: far past the content (about 150 meta ids in 2026-12, and a full rack's 3.1 KB at the very
 ## most: `tests/core/test_kept_staff.gd`).
-const MAX_BYTES: int = 4096
+const MAX_BYTES: int = 5120
 ## The bytes of a meta of nothing: the flags, the seats, a Runedust of 0, a count of none for
 ## the things built and each set, a Heartwood of 0, no boss beaten and no staff.
 const EMPTY_BYTES: int = 3 + 2 + 2 * 9 + 1 + 2 + 1

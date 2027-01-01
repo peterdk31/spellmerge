@@ -25,15 +25,15 @@ from sprite_rules import Part, ball, box, rod  # noqa: E402
 from staff_art import Canvas  # noqa: E402
 
 FILE = sr.ROOT / "content/props/staff_rack/rack@2x.png"
-PEGS = 12
+PEGS = 14
 PEG_GAP = 13.0
-W, H = 180, 52
+W, H = 206, 52
 MIDDLE = W / 2.0
 # The ground its posts stand on, and the boards' middles over it.
 FOOT = 48.0
 TOP_BOARD = FOOT - 33.0
 LOW_BOARD = FOOT - 12.0
-POST = 82.0
+POST = 95.0
 
 
 def peg_x(peg: int) -> float:

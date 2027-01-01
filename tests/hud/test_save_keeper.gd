@@ -12,6 +12,7 @@ const EventsScript := preload("res://core/events/events.gd")
 const KeeperScript := preload("res://hud/panels/save_keeper.gd")
 const CardScript := preload("res://hud/menus/save_picker/save_slot_card.gd")
 const FramesScript := preload("res://core/sim/frames.gd")
+const RegistryScript := preload("res://core/registry/registry.gd")
 const PREFIX: String = "user://test_save_keeper_slot_"
 
 
@@ -372,3 +373,49 @@ func test_a_bosss_sign_found_is_kept_and_known_next_time() -> void:
 	_bus.save_slot_chosen.emit(SaveSlots.NONE)
 	_bus.boss_element_struck.emit(7, &"rake", &"frost")
 	check_equal([_keeper.boss_signs_known(&"old_broom"), _keeper.boss_signs_known(&"rake")], [0b010, 0], "a guest knows what its own save does, and writes nothing")
+
+
+## The Favourite's and the Wizard's staffs (`StaffBase.home_from`, `BossGifts`) hang on the rack as their boss falls, once,
+## and come back with the next fall when they are not there.
+func test_a_boss_s_staff_hangs_straight_on_the_rack() -> void:
+	_slots.create(0)
+	_bus.save_slot_chosen.emit(0)
+	var given: Array[StringName] = []
+	_bus.staff_given.connect(func(staff: KeptStaff) -> void: given.append(staff.id))
+	_bus.boss_beaten.emit(5, &"old_broom", 0, 0, Vector2.ZERO)
+	check(given.is_empty(), "no other boss gives one")
+	_bus.boss_beaten.emit(5, &"favourite", 0, 0, Vector2.ZERO)
+	_bus.boss_beaten.emit(5, &"wizard", 0, 0, Vector2.ZERO)
+	_bus.boss_beaten.emit(6, &"favourite", 1, 0, Vector2.ZERO)
+	check_equal(given, [&"crown", &"old_hat"] as Array[StringName], "each once")
+	var rack: Array[KeptStaff] = _slots.open(0).meta().rack
+	check_equal(rack.map(func(staff: KeptStaff) -> StringName: return staff.id), [&"crown", &"old_hat"], "both hang there")
+	check(rack.all(func(staff: KeptStaff) -> bool: return staff.is_given()), "on hooks of their own")
+	_slots.open(0).hang_staff(KeptStaff.of(ItemStack.of_staff(load("res://content/wizard/staffs/curl/curl.tres") as StaffBase), 7), rack[0])
+	_bus.boss_beaten.emit(7, &"favourite", 2, 0, Vector2.ZERO)
+	check_equal(given[-1], &"crown", "gone from the rack, it is back with the next fall")
+
+
+## A save that beat them before they gave any has them as it is chosen, by its deeds too.
+func test_an_older_save_gets_them_as_it_is_chosen() -> void:
+	_slots.create(0)
+	_slots.open(0).add_meta_id(SaveMeta.DEEDS, &"wizard_downed")
+	_bus.save_slot_chosen.emit(0)
+	check_equal(_slots.open(0).meta().rack.map(func(staff: KeptStaff) -> StringName: return staff.id), [&"old_hat"], "the Wizard's")
+	_bus.save_slot_chosen.emit(0)
+	check_equal(_slots.open(0).meta().rack.size(), 1, "once")
+
+
+## Every staff that comes so names a boss there is, is in no boss's pick, and the rack has a hook for each.
+func test_the_staffs_given_are_sound() -> void:
+	var registry := root.get_node("Registry") as RegistryScript
+	var many: int = 0
+	for resource: Resource in registry.get_all(&"wizard"):
+		var staff := resource as StaffBase
+		if staff == null or staff.home_from == &"":
+			continue
+		many += 1
+		check(staff.unique and registry.get_resource(&"bosses", staff.home_from) != null, "%s: a unique staff of a boss there is" % staff.id)
+		for rules: Resource in registry.get_all(StaffRoll.FOLDER):
+			check(not (rules as StaffRollRules).heads.has(staff), "%s: in no pick" % staff.id)
+	check_equal(many, RunMeta.MOST_RACK - RunMeta.MOST_SENT, "a hook each")

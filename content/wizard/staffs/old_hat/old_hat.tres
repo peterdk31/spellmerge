@@ -29,4 +29,5 @@ face_style = 2
 resting_mood = 0
 rarity = 4
 unique = true
+home_from = &"wizard"
 built_in = Array[ExtResource("2_graft")]([SubResource("Resource_echo"), SubResource("Resource_faster_casting")])

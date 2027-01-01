@@ -9,6 +9,7 @@
 #define STATUS_LOOK_INC
 
 #include "res://core/display/art_detail.gdshaderinc"
+#include "res://gameplay/feel/value_noise.gdshaderinc"
 
 // Feel's clock (s), how much detail there is time for (1 all, down to 0 in a crowd), the shades of the
 // look's two materials (shadow, base, light, then the second's), the bodies' outlines
@@ -125,17 +126,6 @@ vec2 on_body(Body b, float u, float out_to) {
 
 float hash1(float n) {
 	return fract(sin(n * 12.9898 + 4.137) * 4375.5453);
-}
-
-float hash2(vec2 v) {
-	return fract(sin(dot(v, vec2(12.9898, 78.233))) * 4375.5453);
-}
-
-float noise2(vec2 v) {
-	vec2 i = floor(v);
-	vec2 f = fract(v);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x), mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
 // How far `p` is from the line `a` to `b`; `t` how far along it the nearest point is.

@@ -333,6 +333,28 @@ func test_a_spell_that_hits_at_once_casts_itself_again_once_a_step() -> void:
 	check(_spells.fires_made >= foes - 1, "and on along the row, a step at a time (%d)" % _spells.fires_made)
 
 
+func test_a_held_spell_cast_again_ends_with_the_hold() -> void:
+	_modifier(&"hold", ModifierBase.Behaviour.HOLD, 1.0)
+	_bus.projectile_hit.connect(func(player: int, target: Node, at: Vector2, tag: int, shot: int) -> void:
+		(target as Node2D).global_position = Vector2(0, 5000)
+		_bus.kill_landed.emit(player, target, at, tag, shot))
+	for n in 4:
+		_target(Vector2(60 + 40 * n, 0))
+	_build_again(0, [&"hold", &"beam"] as Array[StringName])
+	_cast(0)
+	_tick(30)
+	check(_spells.is_holding(0, 0), "held")
+	_cast(0)
+	_tick(2)
+	check(not _spells.is_holding(0, 0), "let go")
+	var heard: int = _hits.size()
+	_target(Vector2(50, 0))
+	_target(Vector2(90, 0))
+	_target(Vector2(140, 0))
+	_tick(60)
+	check_equal(_hits.size(), heard, "nothing of it is left, where a foe fell either")
+
+
 func test_only_a_foe_s_end_casts_the_spell_again() -> void:
 	_build_again(0, [&"bolt"] as Array[StringName])
 	_cast(0)

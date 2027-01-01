@@ -99,3 +99,18 @@ func test_a_staff_s_built_in_cards_are_checked() -> void:
 	staff.built_in = [_built_in(&"bolt")] as Array[CardGraft]
 	var found: Array[Dictionary] = SpellValidator.check_staff(staff, kinds)
 	check_equal(found.size(), 1, "the staff's check says so (%s)" % [found])
+
+
+func test_they_are_on_what_a_relic_makes_of_a_spell_too() -> void:
+	var seed := root.get_node("Registry").call("get_resource", &"relics", &"splitting_seed") as RelicBase
+	var built: CompiledStaff = _compiled([&"bolt"], [_built_in(&"bounce"), _built_in(&"fire"), _built_in(&"on_kill", true)] as Array[CardGraft], [seed] as Array[RelicBase])
+	var bolt: CompiledSpell = built.casts[0].group.spells[0]
+	var split: CompiledSpell = null
+	for trigger: CompiledSpell.Trigger in bolt.triggers:
+		if trigger.payload != null:
+			split = trigger.payload.spells[0]
+	check(split != null, "the seed splits the bolt")
+	if split == null:
+		return
+	check(split.modifier_ids.has(&"bounce") and split.element_ids.has(&"fire"), "its card and its infusion (%s, %s)" % [split.modifier_ids, split.element_ids])
+	check(split.triggers.any(func(trigger: CompiledSpell.Trigger) -> bool: return trigger.again), "and its On Kill")

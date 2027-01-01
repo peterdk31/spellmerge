@@ -378,7 +378,7 @@ func _read_group(want: int, payload: bool, wind_up: float = 0.0) -> CompiledGrou
 			_land(spell, kept, kept_modifiers, kept_elements, slot)
 			_tell(spell, slot)
 			for graft: Graft in grafts:
-				if kept_modifiers.has(graft.card) or kept_elements.has(graft.card):
+				if kept_elements.has(graft.card as ElementBase) if graft.card is ElementBase else kept_modifiers.has(graft.card as ModifierBase):
 					for copy in graft.count:
 						spell.grafts.append(graft.card.id)
 						spell.graft_relics.append(graft.relic)
@@ -496,15 +496,15 @@ func _read_trigger(spell: CompiledSpell, carrier_place: int, trigger: TriggerBas
 
 ## The holder's grafts that go on the carrier `on`, in a payload (`payload`) or not: its triggers' when
 ## `triggers`, else its modifiers' and infusions'. Inside a graft's payload, only the triggers' of more copies than its
-## depth.
+## depth, and what the staff has built in, which is on every spell it makes (but a trigger with a payload of its own:
+## that would fire itself without end).
 func _grafts_on(on: Carrier, payload: bool, triggers: bool) -> Array[Graft]:
 	var out: Array[Graft] = []
-	if _graft_depth > 0 and not triggers:
-		return out
 	for graft: Graft in _grafts:
 		# Inside a graft's payload only a trigger's graft of more copies than that depth grafts again: each
 		# copy of its relic is one more generation (a split shot splits again), bounded by its copies.
-		if _graft_depth > 0 and graft.count <= _graft_depth:
+		var always: bool = graft.relic == CardGraft.BUILT_IN and (not triggers or graft.how.again)
+		if _graft_depth > 0 and not always and (not triggers or graft.count <= _graft_depth):
 			continue
 		if (graft.card is TriggerBase) == triggers and graft.how.fits(on.traits(), on.id(), payload):
 			out.append(graft)

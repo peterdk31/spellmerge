@@ -410,7 +410,7 @@ func _fire(group: CompiledGroup, actor: int, staff: int, generation: int, at: Ve
 		var launch: Runtime.PendingLaunch = _delay(0.0, group, null, actor, staff, generation, at, heading, source, Runtime.body_of(rt._caster, actor) >= 0)
 		launch.cost = cost
 		_job_launches._cast_done()
-		rt.fires_waited += 1
+		rt.fires_waited += 0 if next_step else 1
 		return
 	_fires_used[budget] += cost
 	rt.fires_made += 1

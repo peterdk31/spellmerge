@@ -11,12 +11,15 @@ const FROZEN: bool = true
 var group: CompiledGroup = null
 ## The slots the cast read, in reading order (a slot read after a wrap comes after the end).
 var slots: PackedInt32Array = PackedInt32Array()
-## The cards of those slots, in the same order, and their levels: the cast as a row of its own, which
-## read again makes the same spell (what a sigil that copies builds: `SigilBase.copies`).
+## The cards it read, in order, and their levels, its copy cards written out (`WrittenRow`: so there may be
+## more than `slots`): the cast as a row of its own, which read again makes the same spell (what a sigil that
+## copies builds: `SigilBase.copies`).
 var cards: Array[StringName] = []
 var card_levels: PackedInt32Array = PackedInt32Array()
 ## Mana the cast takes: every carrier, payloads included, and its multicast cards.
 var mana: float = 0.0
+## Mana its cards give back once it is paid and has left (`ModifierBase.mana_back`).
+var mana_back: float = 0.0
 ## How many spells its triggers let go in all, and the part of `mana` those past the free ones cost
 ## (`ChainPrice`).
 var chain: int = 0
@@ -27,8 +30,10 @@ var chain_mana: float = 0.0
 var wind_down: float = 0.0
 ## Seconds the cast winds up before it leaves: its staff's `wind_up` plus its group's.
 var wind_up: float = 0.0
-## Seconds the staff waits after this cast in all: `wind_down`, plus the staff's `cooldown` when
-## `ends_cycle`.
+## Seconds the staff recharges after this cast: its `cooldown` times every `ModifierBase.recharge_mult` in the
+## cycle when `ends_cycle`, else none.
+var recharge: float = 0.0
+## Seconds the staff waits after this cast in all: `wind_down` plus `recharge`.
 var delay: float = 0.0
 ## True when the staff starts over after this cast (it reached the end of its cards); its
 ## cooldown follows.

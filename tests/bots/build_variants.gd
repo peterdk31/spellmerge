@@ -12,8 +12,8 @@ const CARRIERS: StringName = &"chamber_carriers"
 const FAMILIES: Dictionary[StringName, Array] = {
 	&"chamber_volley": [&"plus_two", &"plus_three", &"nova", &"penta", &"broadside", &"mirror", &"echo", &"fence", &"totem", &"skyfall", &"double", &"triple", &"burst"],
 	&"chamber_flight": [&"homing", &"second_look", &"orbit", &"return", &"curl", &"spiral", &"bounce", &"linger", &"slow", &"faster", &"ghost", &"sniper", &"hold"],
-	&"chamber_might": [&"bigger", &"overcharge", &"charge", &"heavy", &"lumber", &"growth", &"jolt", &"pierce", &"chain", &"blast", &"plow", &"reach", &"faster_casting"],
-	&"chamber_trickery": [&"barrier", &"deflect", &"magnet", &"point_blank", &"possess", &"pull", &"recoil", &"reel", &"second_chance", &"shield", &"siphon", &"spill", &"sticky", &"taunt", &"zap"],
+	&"chamber_might": [&"bigger", &"overcharge", &"charge", &"heavy", &"lumber", &"growth", &"jolt", &"pierce", &"chain", &"blast", &"plow", &"reach", &"faster_casting", &"quick_recharge"],
+	&"chamber_trickery": [&"barrier", &"deflect", &"magnet", &"point_blank", &"possess", &"pull", &"recoil", &"reel", &"second_chance", &"shield", &"siphon", &"spill", &"sticky", &"taunt", &"wellspring", &"zap"],
 }
 ## The door the new ones are made after.
 const LIKE: StringName = &"chamber_triggers"
@@ -103,7 +103,7 @@ static func of(id: StringName, registry: Node) -> Variant:
 			&"doors":
 				made.level_changes.append(_more_themed_doors)
 			&"modifiers":
-				made.content.append_array(_door(registry, MODIFIERS, [&"modifier", &"multicast"], &""))
+				made.content.append_array(_door(registry, MODIFIERS, [&"modifier", &"multicast", &"copy"], &""))
 				made.level_changes.append(_with_door.bind(MODIFIERS, 2.0, 2))
 			&"families":
 				for family: StringName in FAMILIES:

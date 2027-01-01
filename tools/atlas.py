@@ -28,8 +28,8 @@ COMBO_GLOB = "**/combos/*.json"
 REACTIONS = f"{SPELLS}/reactions.tres"
 # The folder of each component kind under content/spells/.
 KIND_FOLDERS = {"form": "carriers", "element": "elements", "modifier": "modifiers", "trigger": "triggers",
-                "multicast": "multicasts"}
-KIND_ORDER = ("form", "element", "modifier", "trigger", "multicast", "combo", "reaction")
+                "multicast": "multicasts", "copy": "copies"}
+KIND_ORDER = ("form", "element", "modifier", "trigger", "multicast", "copy", "combo", "reaction")
 # ReactionRow.Effect, in the order of the enum in core/base/reaction_row.gd.
 EFFECTS = ("burst", "consume", "extend", "spread", "remove", "freeze", "conduct")
 STATUS_WORDS = {"burn": "burning", "chill": "chilled", "gust": "gusted", "hex": "hexed", "soak": "soaked", "static": "charged"}

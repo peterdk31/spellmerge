@@ -1204,6 +1204,26 @@ def siphon() -> list[Part]:
     ]
 
 
+def wellspring() -> list[Part]:
+    """Mana welling up out of a stone basin."""
+    return [
+        poly([(1.2, 9.6), (14.8, 9.6), (12.6, 15.0), (3.4, 15.0)], bevel=0.9, material="Stone", surface="speckle", glint=True),
+        ball((8.0, 9.8), 5.4, 1.5, lean=0.5, material="Mana"),
+        poly([(8.0, 0.8), (11.2, 5.4), (10.6, 8.4), (8.0, 9.6), (5.4, 8.4), (4.8, 5.4)], bevel=1.0, material="Mana", glint=True),
+        ball((2.8, 5.6), 1.2, 1.5, material="Mana", seam=False),
+        ball((13.2, 5.6), 1.2, 1.5, material="Mana", seam=False),
+    ]
+
+
+def quick_recharge() -> list[Part]:
+    """A staff's rest come round at once: a ring closing on an arrow, a bolt of power ready inside."""
+    return [
+        ring((8.0, 8.2), 7.2, 5.2, material="Ice"),
+        _arrow([(6.8, 0.2), (12.0, 2.8), (6.8, 5.8)], "Ice", 0.5),
+        poly(_bolt(0.0, 0.4, 0.56), bevel=0.5, material="Spark", glint=True),
+    ]
+
+
 def skyfall() -> list[Part]:
     """A pillar falling from above onto the floor."""
     return [
@@ -1350,6 +1370,28 @@ def triple() -> list[Part]:
     for x in (3.0, 8.0, 13.0):
         parts.append(rod((x, 1.6), (x, 11.0), 0.8, material="Bone", seam=False))
         parts.append(_arrow([(x - 1.8, 11.0), (x + 1.8, 11.0), (x, 14.8)], "Bone"))
+    return parts
+
+
+# --- copies: cards that stand for other cards ------------------------------------------------------
+
+
+def encore() -> list[Part]:
+    """A row of shots, the last one big, an arrow bending from it back over the row to where it is cast again."""
+    parts: list[Part] = [_shot((2.6, 12.0), 1.5, "Stone"), _shot((6.6, 12.0), 1.5, "Stone"), _shot((12.2, 11.4), 3.2, "Spark")]
+    way = [(12.4, 6.6), (11.2, 4.2), (8.6, 2.8), (6.0, 3.2), (4.2, 5.0)]
+    for a, b in zip(way, way[1:]):
+        parts.append(rod(a, b, 0.9, material="Bone", seam=False))
+    parts.append(_arrow([(1.0, 4.8), (6.4, 5.8), (2.8, 9.4)], "Bone", 0.4))
+    return parts
+
+
+def likewise() -> list[Part]:
+    """A card and, in front of it, the same card again."""
+    parts: list[Part] = []
+    for x, y, lit in ((0.8, 0.8, False), (6.0, 4.0, True)):
+        parts.append(box(x, y, x + 9.0, y + 11.2, bevel=0.6, corner=0.8, material="Bone", glint=lit))
+        parts.append(poly([(x + 4.5, y + 2.4), (x + 7.0, y + 5.6), (x + 4.5, y + 8.8), (x + 2.0, y + 5.6)], bevel=0.6, material="Spark" if lit else "Stone", seam=True))
     return parts
 
 
@@ -1536,6 +1578,10 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "burst": (SPELLS / "multicasts/burst", burst),
     "double": (SPELLS / "multicasts/double", double),
     "triple": (SPELLS / "multicasts/triple", triple),
+    "encore": (SPELLS / "copies/encore", encore),
+    "likewise": (SPELLS / "copies/likewise", likewise),
+    "wellspring": (SPELLS / "modifiers/wellspring", wellspring),
+    "quick_recharge": (SPELLS / "modifiers/quick_recharge", quick_recharge),
     "on_any_cast": (SPELLS / "triggers/on_any_cast", on_any_cast),
     "on_block": (SPELLS / "triggers/on_block", on_block),
     "on_cast": (SPELLS / "triggers/on_cast", on_cast),

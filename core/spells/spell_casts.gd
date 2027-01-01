@@ -162,7 +162,22 @@ func cast_staff(actor: int, staff: int, origin: Vector2, direction: Vector2, man
 	_walk_turn[actor] = turn
 	if not _leave(index, compiled, cast, origin, aim):
 		return Runtime.REFUSED
+	if cast.mana_back > 0.0 and rt.events != null:
+		# What it gives back comes after it is paid, or a full staff would lose it.
+		_settle(actor, staff, cast)
+		return 0.0
 	return cast.mana
+
+
+## The mana of `cast`, which has left, is paid, and then what its cards give back comes
+## (`CompiledCast.mana_back`).
+func _settle(actor: int, staff: int, cast: CompiledCast) -> void:
+	if rt.events == null:
+		return
+	if cast.mana > 0.0:
+		rt.events.mana_spend_requested.emit(actor, staff, cast.mana)
+	if cast.mana_back > 0.0:
+		rt.events.mana_refund_requested.emit(actor, staff, cast.mana_back)
 
 
 ## Whether `cast` of `compiled` pours on while its button is held: its staff does (`StaffBase.pours`), or its
@@ -262,8 +277,8 @@ func _release_winds() -> void:
 		if not aim.is_finite():
 			aim = _wind_dir[index]
 		_walk_turn[actor] = _wind_walk[index]
-		if _leave(index, compiled, cast, origin, aim) and rt.events != null and cast.mana > 0.0:
-			rt.events.mana_spend_requested.emit(actor, staff, cast.mana)
+		if _leave(index, compiled, cast, origin, aim):
+			_settle(actor, staff, cast)
 		if rt._winding <= 0:
 			return
 

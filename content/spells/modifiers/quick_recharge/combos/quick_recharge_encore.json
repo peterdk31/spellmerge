@@ -1,0 +1,9 @@
+{
+	"id": "quick_recharge_encore",
+	"name": "Quick recharge encore",
+	"does": "Two bolts at once, each of them shortening the rest after them.",
+	"casts": [{"staff": 0, "cards": ["double", "encore", "quick_recharge", "bolt"]}],
+	"imps": [[90, 0]],
+	"seconds": 2.0,
+	"checks": [{"kind": "damaged", "imps": [0]}]
+}

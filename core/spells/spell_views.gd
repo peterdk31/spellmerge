@@ -235,10 +235,10 @@ func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: floa
 
 ## What the builder shows of a staff, as plain values so that nothing outside `core/spells`
 ## reads a compiled staff: `empty`; `cards` (the card ids by slot, `&""` for an empty slot); `casts`, one Dictionary per cast of the cycle with `slots`
-## (read order), `text`, `mana`, `chain` and `chain_mana` (the spells its triggers let go and what of `mana` they cost, `ChainPrice`), `wind_up` (the seconds it winds up before it leaves), `wind_down` (the seconds its staff is busy after it), `delay` (the wait in all: the wind-down, and the staff's cooldown when the cycle ends with it), `damage` (each carrier's hit times its shots and the group's repeats, payloads left out), `ends_cycle`, `wrapped`, `targets` (card slot -> the
+## (read order), `text`, `mana`, `chain` and `chain_mana` (the spells its triggers let go and what of `mana` they cost, `ChainPrice`), `mana_back` (what its cards give back as it leaves), `wind_up` (the seconds it winds up before it leaves), `wind_down` (the seconds its staff is busy after it), `delay` (the wait in all: the wind-down, and the staff's cooldown when the cycle ends with it), `damage` (each carrier's hit times its shots and the group's repeats, payloads left out), `ends_cycle`, `wrapped`, `targets` (card slot -> the
 ## carrier's slot) and `wasted` (slot ->
 ## true), and `tree` (the cast as the builder's tree draws it, `cast_tree`); `wasted` for the
-## staff (cards that did nothing in any cast that read them); `name`, the staff's name shown (`StaffBase.display_name`, "" for none; items I3: the builder names a staff in the bag by it); and `staff`, the StaffBase given, only to hand back to `staff_view` for a preview of other cards
+## staff (cards that did nothing in any cast that read them); `copies` (a copy card's slot -> the ids of the cards it stands for, the one it became last); `name`, the staff's name shown (`StaffBase.display_name`, "" for none; items I3: the builder names a staff in the bag by it); and `staff`, the StaffBase given, only to hand back to `staff_view` for a preview of other cards
 ## (the radial builder shows what a card would change before it is put in).
 ## With `relics` (run loop RL7a) it is compiled with them: a row's `grafts`, `relic_icons` and `relics`
 ## (`SpellRuntime.staff_view`).
@@ -256,7 +256,7 @@ func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32A
 	var casts: Array[Dictionary] = []
 	for cast in compiled.casts:
 		casts.append({
-			"slots": cast.slots, "text": cast.description, "mana": cast.mana, "chain": cast.chain, "chain_mana": cast.chain_mana, "wind_up": cast.wind_up, "wind_down": cast.wind_down, "delay": cast.delay,
+			"slots": cast.slots, "text": cast.description, "mana": cast.mana, "chain": cast.chain, "chain_mana": cast.chain_mana, "mana_back": cast.mana_back, "wind_up": cast.wind_up, "wind_down": cast.wind_down, "delay": cast.delay,
 			"damage": _cast_damage(cast),
 			"ends_cycle": cast.ends_cycle, "wrapped": cast.wrapped,
 			"targets": cast.targets.duplicate(), "wasted": cast.wasted.duplicate(),
@@ -268,7 +268,7 @@ func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32A
 	var effects: RelicEffects = RelicEffects.of(held)
 	var row: Array[StringName] = []
 	row.assign(compiled.cards)
-	return {"empty": compiled.is_empty(), "cards": row, "levels": compiled.levels.duplicate(), "casts": casts, "wasted": compiled.wasted.duplicate(), "name": staff.display_name if staff != null else "", "staff": staff, "relics": held, "relic_icons": relic_icons, "wards": effects.wards, "passes": effects.passes}
+	return {"empty": compiled.is_empty(), "cards": row, "levels": compiled.levels.duplicate(), "casts": casts, "wasted": compiled.wasted.duplicate(), "copies": compiled.copies.duplicate(), "name": staff.display_name if staff != null else "", "staff": staff, "relics": held, "relic_icons": relic_icons, "wards": effects.wards, "passes": effects.passes}
 
 
 ## The rows of one cast as the builder's tree draws them (docs/milestones/M2-builder-tree.md,
@@ -279,7 +279,9 @@ func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32A
 ## a trigger row shows the first carrier its payload fires) and `name` (the carrier's or the
 ## trigger card's display name). The cast's first row also has its `mana` and `damage`. A
 ## payload's further carriers (a multicast in it) are rows of their own at the payload's depth,
-## with no trigger. A wasted trigger has no row.
+## with no trigger. A wasted trigger has no row. A spell a copy card wrote out (`CopyBase`) has that card's
+## slot and, in `copied`, the cards it stands for by id; a trigger it brought along has its slot too, and is named
+## by `trigger_card` (`&""` for a trigger of the staff's own).
 func cast_tree(cast: CompiledCast) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	if cast.group != null:
@@ -291,8 +293,8 @@ func cast_tree(cast: CompiledCast) -> Array[Dictionary]:
 
 
 ## The rows of `group` at `depth`: its first carrier on the row of `trigger` (a slot, -1 for
-## none, named `trigger_id`), its others on rows of their own; each carrier's triggers after it.
-func _tree_group(group: CompiledGroup, depth: int, trigger: int, trigger_id: StringName, rows: Array[Dictionary]) -> void:
+## none, named `trigger_id`, which a copied spell brought along when `copied`), its others on rows of their own; each carrier's triggers after it.
+func _tree_group(group: CompiledGroup, depth: int, trigger: int, trigger_id: StringName, rows: Array[Dictionary], copied: bool = false) -> void:
 	for at in group.spells.size():
 		var spell: CompiledSpell = group.spells[at]
 		var slots := PackedInt32Array()
@@ -305,13 +307,13 @@ func _tree_group(group: CompiledGroup, depth: int, trigger: int, trigger_id: Str
 		var grafts: Array[Dictionary] = []
 		for g in spell.grafts.size():
 			grafts.append({"card": spell.grafts[g], "relic": spell.graft_relics[g]})
-		rows.append({"depth": depth, "trigger": trigger if by_trigger else -1, "slots": slots, "name": shown, "grafts": grafts})
+		rows.append({"depth": depth, "trigger": trigger if by_trigger else -1, "trigger_card": trigger_id if by_trigger and copied else &"", "slots": slots, "copied": spell.copied_cards.duplicate(), "name": shown, "grafts": grafts})
 		# A trigger row's carrier keeps its own payloads one level further in; a grafted trigger's is
 		# its tile on this row.
 		var inner: int = depth + 1
 		for fires in spell.triggers:
 			if fires.payload != null and not fires.payload.is_empty() and fires.relic == &"":
-				_tree_group(fires.payload, inner, fires.slot, fires.id, rows)
+				_tree_group(fires.payload, inner, fires.slot, fires.id, rows, fires.copied)
 
 
 func _tree_carrier_name(spell: CompiledSpell) -> String:
@@ -361,7 +363,7 @@ func component_foes_copy(id: StringName) -> bool:
 ## Whether card `id` makes more shots of a spell: more side by side, all round, back too, again and again.
 func component_multiplies(id: StringName) -> bool:
 	var component: SpellComponent = _component(id)
-	if component is MulticastBase:
+	if component is MulticastBase or component is CopyBase:
 		return true
 	var modifier := component as ModifierBase
 	return modifier != null and (modifier.shot_add > 0 or modifier.shot_mult > 1 or modifier.behaviour_id in [&"nova", &"penta", &"mirror", &"broadside", &"echo"])
@@ -406,13 +408,17 @@ func component_stats(id: StringName, level: int = CardLevels.FIRST) -> PackedStr
 			out.append(word % Runtime._short(modifier.behaviour_strength) if word.contains("%s") else word)
 		elif modifier.behaviour != ModifierBase.Behaviour.NONE:
 			out.append(String(ModifierBase.Behaviour.keys()[modifier.behaviour]).capitalize())
+		if modifier.mana_back > 0.0:
+			out.append("Mana back %s" % Runtime._short(modifier.mana_back))
+		if modifier.wind_up_add > 0.0 and modifier.mana_back > 0.0:
+			out.append("Wind-up +%ss" % Runtime._short(modifier.wind_up_add))
 		if modifier.extra_pierce != 0:
 			out.append("Pierce +%d" % modifier.extra_pierce)
 		if modifier.shot_add != 0:
 			out.append("Shots +%d" % modifier.shot_add)
 		var mults: Array = [
 			["Dmg", modifier.damage_mult], ["Mana", modifier.mana_mult], ["Shots", float(modifier.shot_mult)],
-			["Wind-up", modifier.wind_up_mult], ["Delay", modifier.wind_down_mult], ["Speed", modifier.speed_mult], ["Size", modifier.radius_mult],
+			["Wind-up", modifier.wind_up_mult], ["Recharge", modifier.recharge_mult], ["Delay", modifier.wind_down_mult], ["Speed", modifier.speed_mult], ["Size", modifier.radius_mult],
 			["Spread", modifier.spread_mult], ["Reach", modifier.reach_mult], ["Stagger", modifier.stagger_mult],
 		]
 		for pair: Array in mults:
@@ -450,6 +456,11 @@ func component_stats(id: StringName, level: int = CardLevels.FIRST) -> PackedStr
 			out.append("Mana x" + Runtime._short(1.0 + multicast.repeat_share()))
 		elif multicast.mana_cost > 0.0:
 			out.append("Mana " + Runtime._short(multicast.mana_cost))
+	elif component is CopyBase:
+		var copy: CopyBase = component
+		out.append("Copies a spell" if copy.what == CopyBase.What.LAST_SPELL else "Copies a card")
+		if copy.copy_levels > 0:
+			out.append("Copied level +%d" % copy.copy_levels)
 	if out.size() > 3:
 		out.resize(3)
 	return out

@@ -22,7 +22,12 @@ extends Control
 ##   from its foot by whole pixels (the smooth rule, docs/STYLE.md), on a clock of its own that a plan
 ##   told again or a preview never restarts.
 ##
-## - **a note** under a cast whose chain lets more spells go than its cards pay for: what they cost and how many they
+## - **a copied spell** (`CopyBase`, docs/milestones/copy-cards.md): after its copy card's tile, a tile of each card that
+##   stands for, in a hairline of the copies' colour, opening as a graft does; a row for each trigger it brought along,
+##   framed so too. They are no slots: the marker stops on the copy card. A copy card's tile has the small icon of what it
+##   became (`CopyBadges`).
+##
+## - **a note** under a cast that gives mana back (`mana_back`), and a cast whose chain lets more spells go than its cards pay for: what they cost and how many they
 ##   are, and that a full pool does not pay for the cast, in red (`ChainPrice`).
 ##
 ## The row holding the marked slot is banded and that card's tile gets the gold marker frame;
@@ -41,6 +46,7 @@ extends Control
 
 const WardMarks := preload("res://hud/widgets/ward_marks.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
+const CopyBadgesScript := preload("res://hud/widgets/copy_badges.gd")
 const LevelPips := preload("res://hud/widgets/level_pips.gd")
 const NO_CARD: StringName = &""
 const NONE: int = -1
@@ -112,6 +118,8 @@ var _relic_icons: Dictionary = {}
 ## lives (one entry a relic's card), so a plan told again mid-opening, or a preview, never restarts it.
 var _opened_at: Dictionary = {}
 var _graft_clock: float = 0.0
+## What the shown staff's copy cards became, on that clock.
+var _badges: CopyBadgesScript = CopyBadgesScript.new()
 
 
 func _init() -> void:
@@ -125,6 +133,7 @@ func set_plan(plan: Dictionary, max_mana: float) -> void:
 	_cards.assign(plan.get("cards", []))
 	_levels = PackedInt32Array(plan.get("levels", PackedInt32Array()))
 	_relic_icons = plan.get("relic_icons", {})
+	_badges.take(plan, _graft_clock)
 	var wards: int = int(plan.get("wards", 0))
 	# A self ward (run loop RL7c: its spells pass through their caster) covers every element's sign.
 	if (int(plan.get("passes", 0)) & RelicBase.PASS_SELF) != 0:
@@ -152,7 +161,14 @@ func set_plan(plan: Dictionary, max_mana: float) -> void:
 				signs.append({"element": RelicBase.WARD_ELEMENTS[e], "struck": struck, "key": sign_key})
 			for at in (tree as Array).size():
 				var row: Dictionary = (tree as Array)[at]
+				# The cards with no slot of their own: a copied spell's, then the relics'.
 				var grafts: Array[Dictionary] = []
+				var copied: Array = row.get("copied", [])
+				for n in copied.size():
+					var copy_key: String = "copy|%s|%s|%d" % [row.get("slots", PackedInt32Array()), copied[n], n]
+					if not _opened_at.has(copy_key):
+						_opened_at[copy_key] = _graft_clock
+					grafts.append({"card": StringName(copied[n]), "relic": &"", "key": copy_key})
 				for graft: Variant in row.get("grafts", []):
 					if not graft is Dictionary:
 						continue
@@ -161,7 +177,7 @@ func set_plan(plan: Dictionary, max_mana: float) -> void:
 						_opened_at[key] = _graft_clock
 					grafts.append({"card": StringName((graft as Dictionary).get("card", &"")), "relic": StringName((graft as Dictionary).get("relic", &"")), "key": key})
 				_rows.append({
-					"cast": c, "first": at == 0, "depth": int(row.get("depth", 0)), "trigger": int(row.get("trigger", NONE)),
+					"cast": c, "first": at == 0, "depth": int(row.get("depth", 0)), "trigger": int(row.get("trigger", NONE)), "trigger_card": StringName(row.get("trigger_card", NO_CARD)),
 					"slots": PackedInt32Array(row.get("slots", PackedInt32Array())), "name": str(row.get("name", "")),
 					"mana": roundi(float(row.get("mana", 0.0)) / maxf(max_mana, 1.0) * 100.0), "damage": float(row.get("damage", 0.0)),
 					"grafts": grafts, "signs": signs if at == 0 else ([] as Array[Dictionary]), "note": false,
@@ -176,11 +192,12 @@ func set_plan(plan: Dictionary, max_mana: float) -> void:
 ## Under cast `c`'s rows, what its long chain costs and that no full pool pays for it (`ChainPrice`), if so.
 func _add_notes(c: int, cast: Dictionary, max_mana: float) -> void:
 	var mana: float = float(cast.get("mana", 0.0))
-	for words: String in [ChainPrice.words(int(cast.get("chain", 0)), float(cast.get("chain_mana", 0.0))), ChainPrice.too_dear(mana, max_mana)] as Array[String]:
+	var back: float = float(cast.get("mana_back", 0.0))
+	for words: String in ["+%s mana back" % _short(back) if back > 0.0 else "", ChainPrice.words(int(cast.get("chain", 0)), float(cast.get("chain_mana", 0.0))), ChainPrice.too_dear(mana, max_mana)] as Array[String]:
 		if words != "":
 			_rows.append({
 				"cast": c, "first": false, "depth": 0, "trigger": NONE, "slots": PackedInt32Array(), "name": words, "mana": 0,
-				"damage": 0.0, "grafts": [] as Array[Dictionary], "signs": [] as Array[Dictionary], "note": true, "dear": mana > max_mana,
+				"damage": 0.0, "grafts": [] as Array[Dictionary], "signs": [] as Array[Dictionary], "note": true, "trigger_card": NO_CARD, "dear": mana > max_mana and not words.ends_with("back"),
 			})
 
 
@@ -208,7 +225,7 @@ func step(delta: float, tilt: float) -> void:
 	var stage: int = graft_stage()
 	_clock += delta
 	_graft_clock += delta
-	if graft_stage() != stage:
+	if graft_stage() != stage or _badges.fading(_graft_clock - delta):
 		queue_redraw()
 	if absf(tilt) > 0.2:
 		scroll_by(tilt * SCROLL_SPEED * delta)
@@ -456,7 +473,7 @@ func _draw() -> void:
 				end_x = _draw_more(slots.size() - tile + grafts.size(), x, top)
 				cut = true
 				break
-			_draw_tile(slots[tile], Rect2(x, top + 1.0, TILE_SIZE, TILE_SIZE))
+			_draw_tile(slots[tile], Rect2(x, top + 1.0, TILE_SIZE, TILE_SIZE), row["trigger_card"] if tile == 0 else NO_CARD)
 			end_x = x + TILE_SIZE
 			if trigger and tile == 0:
 				_draw_arrow(Vector2(x + TILE_SIZE + 1.0, top + 1.0 + TILE_SIZE * 0.5))
@@ -490,7 +507,8 @@ func _draw_more(count: int, x: float, top: float) -> float:
 
 
 ## A grafted card's tile (`graft`: its card, its relic, its key) in `rect`: the card's icon and kind bar in
-## the relic's gold frame, the relic's small icon in its top-right corner. While it opens it is drawn up to
+## the relic's gold frame, the relic's small icon in its top-right corner (a copied spell's card: the copies' frame,
+## no relic). While it opens it is drawn up to
 ## its stage (`stage_of`): its lower part, badge and all, more whole pixel lines each stage.
 func _draw_graft(graft: Dictionary, rect: Rect2) -> void:
 	var id: StringName = graft.get("card", NO_CARD)
@@ -509,7 +527,10 @@ func _draw_graft(graft: Dictionary, rect: Rect2) -> void:
 	var kind: StringName = spells.call("component_kind", id) if spells != null and id != NO_CARD else &""
 	HudArt.accent_bar(self, Vector2(rect.position.x + HudArt.A, rect.end.y - HudArt.ACCENT), rect.size.x - HudArt.ACCENT, kind_colors.get(kind, DIM))
 	# The relic's gold: a hairline frame just outside the tile, its corners cut, rising with it.
-	HudArt.cut_ring(self, shown.grow(HudArt.ACCENT), GRAFT_FRAME)
+	var relic: StringName = graft.get("relic", &"")
+	HudArt.cut_ring(self, shown.grow(HudArt.ACCENT), GRAFT_FRAME if relic != &"" else kind_colors.get(&"copy", DIM))
+	if relic == &"":
+		return
 	# The relic's badge rises with the tile: the part of it the tile has reached.
 	var badge := Rect2(rect.end.x - BADGE_SIZE, rect.position.y, BADGE_SIZE, BADGE_SIZE)
 	var frame: Rect2 = badge.grow(1.0).intersection(shown.grow(1.0))
@@ -519,7 +540,7 @@ func _draw_graft(graft: Dictionary, rect: Rect2) -> void:
 	var inside: Rect2 = badge.intersection(shown)
 	if inside.size.y <= 0.0:
 		return
-	var relic_icon: Texture2D = _relic_icons.get(StringName(graft.get("relic", &""))) as Texture2D
+	var relic_icon: Texture2D = _relic_icons.get(relic) as Texture2D
 	if relic_icon != null:
 		var size: Vector2 = relic_icon.get_size()
 		var share: float = inside.size.y / badge.size.y
@@ -576,17 +597,21 @@ func _draw_arrow(tip_from: Vector2) -> void:
 
 
 ## A slot's tile: a flat tile, its icon, its kind's colour an accent along its foot, its level's
-## pips; the marked slot's a gold focus ring round it.
-func _draw_tile(slot: int, rect: Rect2) -> void:
-	var id: StringName = _card_of(slot)
+## pips; the marked slot's a gold focus ring round it. `copied`: the card its copy card brought along here, shown in
+## its place in the copies' frame (NO_CARD: the slot's own).
+func _draw_tile(slot: int, rect: Rect2, copied: StringName = NO_CARD) -> void:
+	var id: StringName = copied if copied != NO_CARD else _card_of(slot)
 	HudArt.flat_tile(self, rect, HudArt.TILE_FILL)
 	var icon: Texture2D = spells.call("component_icon", id) if spells != null and id != NO_CARD else null
 	if icon != null:
 		draw_texture_rect(icon, rect, false)
 	var kind: StringName = spells.call("component_kind", id) if spells != null and id != NO_CARD else &""
 	HudArt.accent_bar(self, Vector2(rect.position.x + HudArt.A, rect.end.y - HudArt.ACCENT), rect.size.x - HudArt.ACCENT, kind_colors.get(kind, DIM))
-	if id != NO_CARD:
+	if copied != NO_CARD:
+		HudArt.cut_ring(self, rect.grow(HudArt.ACCENT), kind_colors.get(&"copy", DIM))
+	elif id != NO_CARD:
 		LevelPips.draw(self, rect.position, CardLevels.level_at(_levels, slot))
+		_badges.draw(self, spells, slot, rect, _graft_clock)
 	if slot == _marked:
 		HudArt.focus_ring(self, rect.grow(HudArt.A), 1.0)
 

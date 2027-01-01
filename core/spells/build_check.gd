@@ -56,7 +56,7 @@ static func problems(compiled: CompiledStaff, numbers: StaffNumbers) -> Array[St
 	var mana: float = 0.0
 	var seconds: float = 0.0
 	for cast: CompiledCast in compiled.casts:
-		mana += cast.mana
+		mana += maxf(cast.mana - cast.mana_back, 0.0)
 		seconds += cast.wind_up + cast.delay
 		if cast.mana > numbers.max_mana:
 			_add(out, PRICE)

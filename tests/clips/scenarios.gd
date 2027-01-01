@@ -136,7 +136,7 @@ static func _combo(combo: Dictionary) -> Dictionary:
 static func _component(id: StringName, kind: StringName, title: String) -> Dictionary:
 	# The card on a bolt: alone for a carrier, before the bolt for the others; a trigger fires a
 	# nova (with the card its event needs on the bolt: a shield to block, an infusion to react),
-	# a multicast pulls three bolts.
+	# a multicast pulls three bolts, a copy card copies the fire bolt before it.
 	var cards: Array = [id, &"bolt"]
 	match kind:
 		&"carrier":
@@ -147,6 +147,8 @@ static func _component(id: StringName, kind: StringName, title: String) -> Dicti
 				cards.insert(1, TRIGGER_NEEDS[id])
 		&"multicast":
 			cards = [id, &"bolt", &"bolt", &"bolt"]
+		&"copy":
+			cards = [&"fire", &"bolt", id]
 	if OWN_ROWS.has(id):
 		cards = (OWN_ROWS[id] as Array).duplicate()
 	var casts: Array[Dictionary] = [_cast(0, 0, cards, 0.0)]

@@ -71,6 +71,8 @@ const NUMBERS: Dictionary = {
 	&"radius_mult": [UP, false, "size", ""],
 	&"mana_mult": [DOWN, false, "mana", ""],
 	&"mana_add": [DOWN, false, "mana", ""],
+	&"mana_back": [UP, false, "mana back", ""],
+	&"recharge_mult": [DOWN, false, "recharge", ""],
 	&"stagger_mult": [UP, false, "stagger", ""],
 	&"wind_up_mult": [DOWN, false, "wind-up", ""],
 	&"wind_down_mult": [DOWN, false, "delay", ""],
@@ -86,6 +88,7 @@ const NUMBERS: Dictionary = {
 	&"repeats": [UP, true, "repeats", ""],
 	&"repeat_interval": [DOWN, false, "time between", "s"],
 	PAYLOAD_MANA: [DOWN, false, "spell's mana", ""],
+	&"copy_levels": [UP, true, "copied level", ""],
 }
 ## What a modifier's `behaviour_strength` is, by behaviour (`ModifierBase.Behaviour`), as `NUMBERS`
 ## has it. A behaviour that does not use its strength (it is 1: ghost, mirror, deflect...) is not here:
@@ -121,7 +124,7 @@ const STRENGTHS: Dictionary = {
 ## A timer trigger's `wind_up` as `NUMBERS` has it: its tick, the wait between its fires.
 const TICK: Array = [DOWN, false, "wait", "s"]
 ## Numbers of a card that are never a level's: what it is, not how much.
-const NOT_NUMBERS: Array[StringName] = [&"complexity", &"rarity", &"event", &"mode", &"staff_pose"]
+const NOT_NUMBERS: Array[StringName] = [&"complexity", &"rarity", &"event", &"mode", &"what", &"staff_pose"]
 
 
 ## `level` kept to a real level (FIRST to TOP).

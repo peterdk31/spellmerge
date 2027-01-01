@@ -175,7 +175,7 @@ func test_a_few_hundred_cards_one_kind_at_a_time() -> void:
 			_aim(_radial.direction_to(entry["id"]))
 			check_equal(_radial.pointed_id(), entry["id"], "%s: %s can be picked" % [kind, entry["id"]])
 		_tap(&"kind_next")
-	check_equal(_radial.shown_kind(), RadialScript.KINDS[0], "five flips come back to the carriers")
+	check_equal(_radial.shown_kind(), RadialScript.KINDS[0], "a flip a kind comes back to the carriers")
 
 
 ## Each kind's cards stand A to Z by the name shown, clockwise from the top (owner, 2026-11-11),

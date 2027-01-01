@@ -11,7 +11,6 @@ const TAKE_DETAIL: String = "Into the next run"
 const BACK_TITLE: String = "Hang it back"
 const BACK_DETAIL: String = "You take it along"
 const THEIRS_TITLE: String = "Player %d takes it along"
-const GROW_DETAIL: String = "%s > %s"
 const TOP_NOTE: String = "Highest"
 const UNDO_TITLE: String = "As it was found"
 const UNDO_DETAIL: String = "Gives back all its Heartwood"
@@ -47,11 +46,11 @@ static func _take_row(taker: int, seat: int) -> Dictionary:
 static func _grow_row(staff: KeptStaff, ladder: StaffLadder, heartwood: int) -> Dictionary:
 	var now: float = staff.numbers.value_of(ladder.field)
 	var rung: int = ladder.next_after(now)
-	var row: Dictionary = {"key": StringName("grow_%s" % ladder.field), "title": ladder.title, "detail": said(ladder.field, now), "word": GROW_WORD}
+	var row: Dictionary = {"key": StringName("grow_%s" % ladder.field), "title": ladder.title, "now": said(ladder.field, now), "word": GROW_WORD}
 	if rung < 0:
 		row["note"] = TOP_NOTE
 		return row
-	row.merge({"detail": GROW_DETAIL % [said(ladder.field, now), said(ladder.field, ladder.rungs[rung])], "price": ladder.prices[rung], "short": ladder.prices[rung] > heartwood}, true)
+	row.merge({"next": said(ladder.field, ladder.rungs[rung]), "price": ladder.prices[rung], "short": ladder.prices[rung] > heartwood}, true)
 	return row
 
 

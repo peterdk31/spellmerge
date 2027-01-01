@@ -60,6 +60,7 @@ func _land(seats: int = 1) -> void:
 		kept.numbers.damage_mult = 2.0
 		kept.sigils.assign(row[2])
 		check(meta.hang(kept), "%s hangs there" % row[0])
+	meta.set_heartwood(100)
 	root.get_node("Frames").call(&"hold_meta", meta)
 	for seat in seats:
 		input.add_virtual_device(seat)
@@ -250,3 +251,33 @@ func test_one_dropped_in_the_hub_is_never_had_twice() -> void:
 	events.apply_command(&"starter_pick_requested", [0, flow.armory.picks[0]])
 	_tick()
 	check_equal(_lent(0), [], "another build brings none")
+
+
+## Grown while a player has it with them (kept staffs KS6), it is so in their hands at once, its cards where they were, and
+## the run has it so; undone, what its slots hold no more is in the bag.
+func test_one_grown_is_grown_in_its_taker_s_hands() -> void:
+	_land(2)
+	_to_rack(0)
+	_take(0, 1)
+	var bag: Inventory = _bag(0)
+	var number: int = StaffRack.number_of(1, bag)
+	var cards: Array = _cards(0)
+	var row: Array[StringName] = bag.cards_of(number)
+	events.apply_command(&"place_act_requested", [1, StaffRack.PLACE, &"grow_slots", 1])
+	_tick()
+	check_equal(bag.staff(number).slots(), 10, "another player grew it: one slot more")
+	check_equal(bag.cards_of(number).slice(0, 9), row, "its cards stay")
+	check_equal(bag.hand_of(number), 0, "on its hand")
+	check_equal(flow.rack.staffs[1].spent, 8, "and on the rack")
+	bag.set_cards(number, [] as Array[StringName])
+	var last: Array[StringName] = []
+	last.resize(10)
+	last[9] = bag.stacks_in(ItemKinds.bag_of(ItemKinds.CARD))[0].id
+	check_equal(bag.set_cards(number, last), Inventory.Refusal.NONE, "a card in the new slot")
+	events.apply_command(&"place_act_requested", [0, StaffRack.PLACE, UngrowRow.ID, 1])
+	_tick()
+	check_equal([bag.staff(number).slots(), _cards(0)], [9, cards], "undone: no card is lost")
+	events.apply_command(&"place_act_requested", [0, StaffRack.PLACE, &"grow_max_mana", 1])
+	_run_from_stone()
+	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started")
+	check_equal(_bag(0).staff(StaffRack.number_of(1, _bag(0))).numbers().max_mana, 150.0, "it is in the run as it was grown")

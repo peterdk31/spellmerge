@@ -282,3 +282,22 @@ func test_it_is_lent_as_it_was_left() -> void:
 	lent.sigils.clear()
 	check_equal(staff.sigils.size(), 2, "what the run does to it is not the rack's")
 	check(not ItemStack.of_rolled(head, _numbers(4)).is_lent(), "any other staff is not")
+
+
+## Growing one (kept staffs KS6) changes its record and the Heartwood in one write, and undoing it gives all back.
+func test_one_grown_is_paid_for_in_the_save() -> void:
+	var save: SaveFile = _save()
+	save.hang_staff(_staff(1))
+	save.hang_staff(_staff(2))
+	save.beat_boss(5, &"old_broom", 30, 1)
+	var grown: KeptStaff = _staff(2).grown(&"slots", 15.0, 12)
+	check(save.rehang_staff(grown), "written")
+	var meta: SaveMeta = _save().meta()
+	check(meta.rack[0].equals(_staff(1)) and meta.rack[1].equals(grown), "that one alone, at its place")
+	check_equal(meta.heartwood, 18, "paid")
+	check(not save.rehang_staff(grown.grown(&"slots", 16.0, 19)), "more than there is: nothing written")
+	check(not save.rehang_staff(_staff(3)), "nor one that hangs not there")
+	check_equal(_save().meta().heartwood, 18, "nothing changed")
+	check(save.rehang_staff(grown.as_found()), "undone")
+	meta = _save().meta()
+	check(meta.rack[1].equals(_staff(2)) and meta.heartwood == 30, "as it was found, all given back")

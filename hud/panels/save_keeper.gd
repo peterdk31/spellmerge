@@ -335,8 +335,8 @@ func _on_staff_sent_home(_seat: int, staff: KeptStaff, instead: KeptStaff, _at: 
 
 ## A staff on the rack was grown in the hub, or made as it was found (`staff_grown`, kept staffs KS6).
 func _on_staff_grown(_peg: int, staff: KeptStaff) -> void:
-	if _writes():
-		slots.open(slot).rehang_staff(staff)
+	if _writes() and slots.open(slot).rehang_staff(staff):
+		runedust_told.emit(runedust())
 
 
 func _hang_sent(all: bool = false) -> void:

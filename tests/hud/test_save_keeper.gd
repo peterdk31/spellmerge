@@ -238,6 +238,23 @@ func test_a_staff_sent_home_hangs_on_the_rack_as_the_run_ends() -> void:
 	check(hung.size() == 1 and hung[0].equals(second), "the other in the first's place")
 
 
+## A staff grown at the hub's rack (kept staffs KS6, `staff_grown`) is the slot's after the steps, paid for, and the balances
+## are told again.
+func test_a_staff_grown_is_written_with_its_price() -> void:
+	_slots.create(0)
+	_bus.save_slot_chosen.emit(0)
+	var staff: KeptStaff = KeptStaff.of(ItemStack.of_staff(load("res://content/wizard/staffs/curl/curl.tres") as StaffBase), 7)
+	_slots.open(0).hang_staff(staff)
+	_slots.open(0).beat_boss(5, &"old_broom", 30, 1)
+	var told: Array[int] = []
+	_keeper.runedust_told.connect(func(balance: int) -> void: told.append(balance))
+	var grown: KeptStaff = staff.grown(&"max_mana", 870.0, 20)
+	_bus.staff_grown.emit(0, grown)
+	check_equal(_slots.open(0).meta().heartwood, 10, "paid")
+	check(_slots.open(0).meta().rack[0].equals(grown), "and grown")
+	check_equal(told.size(), 1, "the counters are told")
+
+
 ## A staff behind a deed that lay in a chest (`find_kept`, Progression's) is the slot's finds after the steps, and what
 ## a run is started by has it: its first was sure, the next is not.
 func test_a_find_kept_is_written_after_the_steps() -> void:

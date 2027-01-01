@@ -63,6 +63,14 @@ func _tell(ids: Array[StringName], takes: PackedInt32Array = NOBODY) -> void:
 	ViewLater.run()
 
 
+## The hub has `heartwood` to spend.
+func _tell_heartwood(heartwood: int) -> void:
+	var meta := RunMeta.new()
+	meta.set_heartwood(heartwood)
+	_bus.hub_meta_told.emit(meta)
+	ViewLater.run()
+
+
 func _stand(seat: int, there: bool = true) -> void:
 	_bus.place_near_changed.emit(seat, PropBase.PLACE_STAFF_RACK if there else &"", RACK)
 	ViewLater.run()
@@ -87,14 +95,20 @@ func test_a_takes_one_along_and_hangs_it_back() -> void:
 	check_equal([menu.rows()[0].call(&"words"), menu.rows()[1].call(&"words")], ["Old moon", "Old star"], "a row a staff")
 	_press(0, &"move_down")
 	_press(0, &"accept")
+	check_equal([menu.sheet_of(), menu.title_text(), _asked], [1, "Old star", []], "A on one shows its sheet")
 	_press(0, &"accept")
-	check_equal(_asked, [[0, 1]], "asked for once, until it is answered")
+	_press(0, &"accept")
+	check_equal(_asked, [[0, 1]], "A there takes it along: asked for once, until it is answered")
 	_tell([&"moon", &"star"], PackedInt32Array([1, -1, -1, -1]))
-	check(menu.is_open() and menu.focused_row() == 1, "it stays open, on the same staff")
-	check_equal(menu.rows()[1].call(&"note_words"), "With you", "which says who has it")
-	check_equal(menu._choose_word(), "Hang back", "A hangs it back now")
+	check_equal([menu.sheet_of(), menu._choose_word()], [1, "Hang back"], "it stays open, and A hangs it back now")
 	_press(0, &"accept")
 	check_equal(_asked, [[0, 1], [0, 1]], "by the same command")
+	_tell([&"moon", &"star"], PackedInt32Array([1, -1, -1, -1]))
+	_press(0, &"back")
+	check(menu.is_open() and menu.focused_row() == 1, "B goes back to the staffs, on the same one")
+	check_equal(menu.rows()[1].call(&"note_words"), "With you", "which says who has it")
+	_press(0, &"back")
+	check(not menu.is_open(), "B again closes it")
 
 
 func test_one_another_player_has_is_not_to_be_had() -> void:
@@ -105,6 +119,7 @@ func test_one_another_player_has_is_not_to_be_had() -> void:
 	var menu: RackMenuScript = _hud.get_rack(0)
 	check(menu.is_open() and _hud.get_rack(1).is_open(), "both look at once")
 	check_equal(menu.rows()[0].call(&"note_words"), "Player 2", "it says whose")
+	_press(0, &"accept")
 	_press(0, &"accept")
 	check_equal([_asked, menu.title_text()], [[], "Player 2 takes that one"], "A says so and sends nothing")
 	_bus.rack_refused.emit(0, &"busy")
@@ -119,4 +134,51 @@ func test_a_staff_this_build_has_not_is_left_out() -> void:
 	_stand(0)
 	_press(0, &"take")
 	_press(0, &"accept")
+	_press(0, &"accept")
 	check_equal(_asked, [[0, 1]], "its peg is still its own")
+
+
+## Its sheet (kept staffs KS6): each number that grows with its next and its price, asked for with the hub's one place
+## command; what it can't pay says so and sends nothing; undoing asks first.
+func test_a_staff_grows_on_its_sheet() -> void:
+	var acts: Array = []
+	_bus.place_act_requested.connect(func(seat: int, place: StringName, row: StringName, arg: int) -> void: acts.append([seat, place, row, arg]))
+	_tell([&"moon"])
+	_tell_heartwood(5)
+	_stand(0)
+	_press(0, &"take")
+	_press(0, &"accept")
+	var menu: RackMenuScript = _hud.get_rack(0)
+	_press(0, &"move_down")
+	check_equal(menu._items.map(func(row: Dictionary) -> StringName: return row["key"]), [&"take", &"grow_slots", &"grow_max_mana", &"grow_mana_regen", &"grow_cooldown"], "its rows")
+	check_equal([menu.rows()[1].call(&"number_words"), menu.rows()[1].call(&"price_words")], ["4 > 5", "5"], "the next rung and its price")
+	_press(0, &"accept")
+	_press(0, &"accept")
+	check_equal(acts, [[0, PropBase.PLACE_STAFF_RACK, &"grow_slots", 0]], "asked for once")
+	_bus.place_act_done.emit(0, PropBase.PLACE_STAFF_RACK, &"grow_slots", "")
+	_tell_heartwood(0)
+	var grown := KeptStaff.new()
+	grown.id = &"moon"
+	grown.numbers = StaffNumbers.new()
+	_bus.rack_told.emit(true, RACK, [grown.grown(&"slots", 5.0, 5)] as Array[KeptStaff], NOBODY)
+	ViewLater.run()
+	_press(0, &"accept")
+	check_equal([acts.size(), menu.title_text()], [1, GrowRow.SHORT], "too little: it says so and sends nothing")
+	_press(0, &"move_up")
+	_press(0, &"move_up")
+	check_equal([menu._focused()["key"], menu._focused()["price"]], [UngrowRow.ID, 5], "what it grew can be undone")
+	_press(0, &"accept")
+	check_equal([acts.size(), menu.title_text()], [1, RackMenuScript.SURE_TEXT], "it asks")
+	_press(0, &"back")
+	check(menu.sheet_of() == 0 and menu.title_text() != RackMenuScript.SURE_TEXT, "B takes the question back")
+	_press(0, &"accept")
+	_press(0, &"accept")
+	check_equal(acts.back(), [0, PropBase.PLACE_STAFF_RACK, UngrowRow.ID, 0], "twice: undone")
+
+
+func test_a_unique_staff_only_goes_along() -> void:
+	_tell([&"wellspring"])
+	_stand(0)
+	_press(0, &"take")
+	_press(0, &"accept")
+	check_equal(_hud.get_rack(0)._items.size(), 1, "nothing of it grows")

@@ -26,7 +26,7 @@ func rows(registry: Object) -> Array[PlaceRow]:
 ## The upgrades `registry` has (the first under `meta`); null for none.
 static func of(registry: Object) -> StaffUpgrades:
 	if registry != null:
-		for found: Resource in registry.call(&"get_all", MetaContent.FOLDER):
+		for found: Resource in registry.call(&"get_all", BlueprintTable.META_FOLDER):
 			if found is StaffUpgrades:
 				return found as StaffUpgrades
 	return null

@@ -16,11 +16,14 @@ func before_each() -> void:
 	_looks.bind(_bus)
 
 
-func _tell(stands: bool, takes: PackedInt32Array) -> void:
+## The rack with three staffs, `spent` in Heartwood on the second.
+func _tell(stands: bool, takes: PackedInt32Array, spent: int = 0) -> void:
 	var staffs: Array[KeptStaff] = []
 	for id: StringName in [&"moon", &"star", &"curl"]:
 		var kept := KeptStaff.new()
 		kept.id = id
+		kept.numbers = StaffNumbers.new()
+		kept.spent = spent if id == &"star" else 0
 		staffs.append(kept)
 	_bus.rack_told.emit(stands, Vector2(100, 100), staffs, takes)
 	ViewLater.run()
@@ -50,3 +53,17 @@ func test_a_staff_of_no_known_look_is_not_drawn() -> void:
 	ViewLater.run()
 	_looks.step(DT)
 	check_equal(_looks.hung(), 0, "nothing for it")
+
+
+func test_one_grown_shows_it_once() -> void:
+	var nobody := PackedInt32Array([-1, -1, -1, -1])
+	_tell(true, nobody, 5)
+	check_equal(_looks.growing(1), 0.0, "what was grown before is no news")
+	_tell(true, nobody, 30)
+	check_equal([_looks.growing(0), _looks.growing(1)], [0.0, 1.0], "the one grown now shows it")
+	for frame in ceili(RackLooks.GROWS / DT) + 1:
+		_looks.step(DT)
+	await process_frame
+	check_equal(_looks.growing(1), 0.0, "and is done")
+	_tell(true, nobody, 0)
+	check_equal(_looks.growing(1), 0.0, "an undoing is no growing")

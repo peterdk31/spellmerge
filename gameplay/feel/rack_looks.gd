@@ -5,7 +5,7 @@ extends Node2D
 ## on the lower board of a peg whose staff is taken along a pip in the colour of the player who has it.
 ##
 ## Smooth (docs/STYLE.md): a staff taken along rises off its hook and fades, one hung back comes down the same way, and a
-## pip grows and shrinks with it. A child of Feel, top level; view only, on the view's clock.
+## pip grows and shrinks with it. One grown with Heartwood (KS6) hops on its hook while warm sparks rise from it. A child of Feel, top level; view only, on the view's clock.
 
 const ArmoryLooks := preload("res://gameplay/feel/armory_looks.gd")
 const EventsScript := preload("res://core/events/events.gd")
@@ -26,6 +26,12 @@ const FRAME_FOOT: float = 11.0
 const MOVES: float = 0.35
 const RISE: float = 14.0
 const PIP: float = 4.0
+## A staff grown: how long it shows (seconds), how high it hops, and its sparks: how many, how far they rise, their colour.
+const GROWS: float = 0.7
+const HOP: float = 3.0
+const SPARKS: int = 7
+const SPARKS_RISE: float = 30.0
+const SPARK: Color = Color("ffa23c")
 
 ## The staff of an id (its look); invalid: none drawn. Feel's.
 var staff_of: Callable = Callable()
@@ -37,6 +43,9 @@ var _heads: Array[Texture2D] = []
 var _seats: PackedInt32Array = PackedInt32Array()
 var _taken: PackedByteArray = PackedByteArray()
 var _on: PackedFloat32Array = PackedFloat32Array()
+## By peg: the staff itself, and how much of its growing is still to show (1 to 0).
+var _kept: Array[KeptStaff] = []
+var _growing: PackedFloat32Array = PackedFloat32Array()
 var _pips: Node2D = Node2D.new()
 
 
@@ -46,6 +55,8 @@ func _init() -> void:
 	_seats.fill(-1)
 	_taken.resize(PEGS)
 	_on.resize(PEGS)
+	_kept.resize(PEGS)
+	_growing.resize(PEGS)
 
 
 func _ready() -> void:
@@ -71,6 +82,10 @@ func on_hook(peg: int) -> float:
 	return _on[peg]
 
 
+func growing(peg: int) -> float:
+	return _growing[peg]
+
+
 func _on_rack_told(stands: bool, at: Vector2, staffs: Array[KeptStaff], takes: PackedInt32Array) -> void:
 	# As the hub comes into view they hang there already; after that each comes and goes.
 	var at_once: bool = not _stands
@@ -84,6 +99,10 @@ func _on_rack_told(stands: bool, at: Vector2, staffs: Array[KeptStaff], takes: P
 		_taken[peg] = 1 if seat >= 0 else 0
 		if seat >= 0:
 			_seats[peg] = seat
+		var was: KeptStaff = _kept[peg]
+		if not at_once and kept != null and kept.is_from(was) and kept.spent > was.spent:
+			_growing[peg] = 1.0
+		_kept[peg] = kept
 		if at_once:
 			_on[peg] = 0.0 if seat >= 0 else 1.0
 	_redraw()
@@ -103,6 +122,9 @@ func step(delta: float) -> void:
 		if _on[peg] != to:
 			_on[peg] = move_toward(_on[peg], to, maxf(delta, 0.0) / MOVES)
 			moved = true
+		if _growing[peg] > 0.0:
+			_growing[peg] = maxf(_growing[peg] - maxf(delta, 0.0) / GROWS, 0.0)
+			moved = true
 	if moved:
 		_redraw()
 
@@ -120,13 +142,28 @@ func _draw() -> void:
 		if head == null or on <= 0.0:
 			continue
 		var detail: float = float(ArtDetail.of(head))
-		var foot: Vector2 = _at + Vector2(peg_x(peg), -FRAME_FOOT - RISE * (1.0 - on))
+		var foot: Vector2 = _at + Vector2(peg_x(peg), -FRAME_FOOT - RISE * (1.0 - on) - HOP * sin(PI * _growing[peg]))
 		draw_texture_rect_region(head, Rect2(foot - Vector2(FRAME * 0.5, FRAME), Vector2(FRAME, FRAME)), Rect2(Vector2(UP_COLUMN, 0) * FRAME * detail, Vector2(FRAME, FRAME) * detail), Color(1.0, 1.0, 1.0, on))
+
+
+func _draw_sparks(peg: int) -> void:
+	var gone: float = 1.0 - _growing[peg]
+	for spark in SPARKS:
+		# Each at a place of its own about the staff, a little after the one before.
+		var on: float = clampf(gone * 1.5 - 0.5 * float(spark) / float(SPARKS), 0.0, 1.0)
+		var side: float = 2.0 * sin(PI * on)
+		if side <= 0.0:
+			continue
+		var at: Vector2 = _at + Vector2(peg_x(peg) + 9.0 * sin(float(spark) * 2.4), -FRAME_FOOT - 8.0 - SPARKS_RISE * on)
+		_pips.draw_rect(Rect2(at - Vector2(side, side) * 0.5, Vector2(side, side)), SPARK)
 
 
 func _draw_pips() -> void:
 	if not _stands:
 		return
+	for peg in PEGS:
+		if _growing[peg] > 0.0:
+			_draw_sparks(peg)
 	for peg in PEGS:
 		var side: float = PIP * (1.0 - smoothstep(0.0, 1.0, _on[peg]))
 		if _heads[peg] == null or _seats[peg] < 0 or side <= 0.0:

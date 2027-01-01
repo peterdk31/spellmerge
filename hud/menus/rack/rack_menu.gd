@@ -263,10 +263,10 @@ func _draw_head(at: Rect2) -> void:
 	for line in texts.size():
 		draw_string(font, (at.position + Vector2(0.0, _line() * line + font.get_ascent(words_size))).round(), texts[line], HORIZONTAL_ALIGNMENT_LEFT, at.size.x, words_size, HudArt.TEXT_MUTED)
 	if not staff.is_empty() and not _is_fixed(staff):
-		_draw_heartwood(font, Vector2(at.end.x, at.position.y + _line()))
+		_draw_heartwood(font, Vector2(at.end.x, at.position.y - WOOD_ICON * 0.5))
 
 
-## What there is to spend, ending at `right`, on the head's last line.
+## What there is to spend, ending at `right`, by the title.
 func _draw_heartwood(font: Font, right: Vector2) -> void:
 	var number_size: int = UiText.size_of(RowScript.PRICE_ROLE)
 	var said: String = str(_heartwood)

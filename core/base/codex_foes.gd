@@ -27,11 +27,16 @@ func entries(registry: Object) -> Array[CodexEntry]:
 	foes.sort_custom(_before)
 	for foe: EnemyBase in foes:
 		var title: String = foe.display_name if foe.display_name != "" else String(foe.id).capitalize()
-		var detail: String = "A boss" if foe.boss else ("A mini boss" if foe.is_mini_boss() else "Met anywhere, later on" if foe.wanders != null else "Met in the %s" % ", ".join(PackedStringArray(foe.biomes)).capitalize())
+		var detail: String = _of_boss(foe) if foe.boss else ("A mini boss" if foe.is_mini_boss() else "Met anywhere, later on" if foe.wanders != null else "Met in the %s" % ", ".join(PackedStringArray(foe.biomes)).capitalize())
 		var made: CodexEntry = CodexEntry.make(foe.id, title, detail)
 		_look_of(foe.scene, made)
 		found.append(made)
 	return found
+
+
+## A boss's line: with what it leaves each time it is beaten again (kept staffs KS6).
+static func _of_boss(foe: EnemyBase) -> String:
+	return "A boss" if foe.heartwood <= 0 else "A boss. Beaten again it leaves %d Heartwood" % foe.heartwood
 
 
 func _before(a: EnemyBase, b: EnemyBase) -> bool:

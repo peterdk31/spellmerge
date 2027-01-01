@@ -5,7 +5,9 @@ extends Node2D
 ## on the lower board of a peg whose staff is taken along a pip in the colour of the player who has it.
 ##
 ## Smooth (docs/STYLE.md): a staff taken along rises off its hook and fades, one hung back comes down the same way, and a
-## pip grows and shrinks with it. One grown with Heartwood (KS6) hops on its hook while warm sparks rise from it. One a player looks at in the rack's menu (`rack_looked`) stands
+## pip grows and shrinks with it. One that came home since the hub was last seen, sent there (`staff_sent_home`) or hung there by
+## a boss's fall (`staff_given`), comes down on its hook as a wizard first steps up to the rack
+## (`place_near_changed`: the end panels may hide it before), one after another, sparks about it as it lands. One grown with Heartwood (KS6) hops on its hook while warm sparks rise from it. One a player looks at in the rack's menu (`rack_looked`) stands
 ## lifted, a light in their colour behind it. A child of Feel, top level; view only, on the view's clock.
 
 const ArmoryLooks := preload("res://gameplay/feel/armory_looks.gd")
@@ -27,6 +29,11 @@ const FRAME_FOOT: float = 11.0
 const MOVES: float = 0.35
 const RISE: float = 14.0
 const PIP: float = 4.0
+## The hub place a wizard at the rack stands at.
+const PLACE: StringName = PropBase.PLACE_STAFF_RACK
+## Staffs that came home: how long after a wizard is at the rack the first comes down, and each after the one before (seconds).
+const ARRIVES_AFTER: float = 0.4
+const ARRIVES_APART: float = 0.7
 ## A staff grown: how long it shows (seconds), how high it hops, and its sparks: how many, how far they rise, their colour.
 const GROWS: float = 0.7
 const HOP: float = 3.0
@@ -54,6 +61,12 @@ var _on: PackedFloat32Array = PackedFloat32Array()
 ## By peg: the staff itself, and how much of its growing is still to show (1 to 0).
 var _kept: Array[KeptStaff] = []
 var _growing: PackedFloat32Array = PackedFloat32Array()
+## By peg: how long until its staff comes down on its hook (seconds; 0: it is there, or coming); and those that came home since
+## the hub was last seen.
+var _waits: PackedFloat32Array = PackedFloat32Array()
+var _came_home: Array[KeptStaff] = []
+## By seat, whether its wizard stands at the rack.
+var _near: PackedByteArray = PackedByteArray([0, 0, 0, 0])
 ## By peg: how far its staff is lifted (0 to 1) and the colour that lights it now (it eases to another seat's); by seat, the peg it looks at (-1: none).
 var _lifted: PackedFloat32Array = PackedFloat32Array()
 var _lights: PackedColorArray = PackedColorArray()
@@ -69,6 +82,7 @@ func _init() -> void:
 	_on.resize(PEGS)
 	_kept.resize(PEGS)
 	_growing.resize(PEGS)
+	_waits.resize(PEGS)
 	_lifted.resize(PEGS)
 	_lights.resize(PEGS)
 
@@ -86,6 +100,10 @@ func bind(events: EventsScript) -> void:
 	if events != null:
 		ViewLater.hear(events.rack_told, _on_rack_told)
 		ViewLater.hear(events.rack_looked, _on_rack_looked)
+		ViewLater.hear(events.place_near_changed, _on_place_near_changed)
+		ViewLater.hear(events.main_menu_requested, func(_player: int) -> void: _came_home.clear())
+		ViewLater.hear(events.staff_given, func(staff: KeptStaff) -> void: _came_home.append(staff))
+		ViewLater.hear(events.staff_sent_home, func(_player: int, staff: KeptStaff, _instead: KeptStaff, _sling: Vector2) -> void: _came_home.append(staff))
 
 
 ## How many staffs hang there, and how far that of peg `peg` is on its hook (tests).
@@ -109,13 +127,19 @@ func light_of(peg: int) -> Color:
 	return _lights[peg]
 
 
+func _on_place_near_changed(player: int, place: StringName, _place_at: Vector2) -> void:
+	if player >= 0 and player < _near.size():
+		_near[player] = 1 if place == PLACE else 0
+
+
 func _on_rack_looked(player: int, peg: int) -> void:
 	if player >= 0 and player < _looks.size():
 		_looks[player] = peg
 
 
 func _on_rack_told(stands: bool, at: Vector2, staffs: Array[KeptStaff], takes: PackedInt32Array) -> void:
-	# As the hub comes into view they hang there already; after that each comes and goes.
+	# As the hub comes into view they hang there already, but those that came home since; after that each comes and goes.
+	var coming: int = 0
 	var at_once: bool = not _stands
 	_stands = stands
 	_at = at.round()
@@ -127,12 +151,20 @@ func _on_rack_told(stands: bool, at: Vector2, staffs: Array[KeptStaff], takes: P
 		_taken[peg] = 1 if seat >= 0 else 0
 		if seat >= 0:
 			_seats[peg] = seat
+			_waits[peg] = 0.0
 		var was: KeptStaff = _kept[peg]
 		if not at_once and kept != null and kept.is_from(was) and kept.spent > was.spent:
 			_growing[peg] = 1.0
 		_kept[peg] = kept
 		if at_once:
 			_on[peg] = 0.0 if seat >= 0 else 1.0
+			_waits[peg] = 0.0
+			if stands and seat < 0 and kept != null and _came_home.any(kept.is_from):
+				_on[peg] = 0.0
+				_waits[peg] = ARRIVES_AFTER + ARRIVES_APART * coming
+				coming += 1
+	if stands:
+		_came_home.clear()
 	_redraw()
 
 
@@ -147,6 +179,15 @@ func step(delta: float) -> void:
 	var moved: bool = false
 	for peg in PEGS:
 		var to: float = 0.0 if _taken[peg] == 1 else 1.0
+		if _waits[peg] > 0.0:
+			if _near.count(1) == 0:
+				continue
+			_waits[peg] -= maxf(delta, 0.0)
+			if _waits[peg] > 0.0:
+				continue
+			_waits[peg] = 0.0
+			# It lands as one grown does, its sparks about it.
+			_growing[peg] = 1.0
 		if _on[peg] != to:
 			_on[peg] = move_toward(_on[peg], to, maxf(delta, 0.0) / MOVES)
 			moved = true

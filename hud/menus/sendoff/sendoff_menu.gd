@@ -34,6 +34,8 @@ const HEAD_ROLE: UiText.Role = UiText.Role.LABEL
 const HEAD_GAP: float = 3.0
 const NONE: int = -1
 
+## Finds what its staffs have built in (the HUD's registry).
+var registry: Node = null
 ## What it may send, and the full rack (empty: it has room).
 var _staffs: Array[Dictionary] = []
 var _rack: Array[Dictionary] = []
@@ -162,6 +164,7 @@ func _show_row(row: Control, item: Dictionary) -> void:
 	if item.get("home", false):
 		view = item.duplicate()
 		view.merge({"note": HOME_NOTE, "note_ramp": index})
+	(row as RowScript).registry = registry
 	(row as RowScript).show_staff(view, index)
 
 

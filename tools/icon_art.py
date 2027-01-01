@@ -691,6 +691,39 @@ def copycat() -> list[Part]:
     ]
 
 
+def left_behind() -> list[Part]:
+    """A staff standing alone in a ring, its bearer's steps leading away: it casts from where the dash began."""
+    return [
+        ball((8.0, 8.0), 7.2, 7.2, material="Ice"),
+        rod((5.4, 13.2), (5.4, 6.4), 0.9, material="Wood"),
+        ball((5.4, 4.6), 2.2, 2.2, material="Fire", glint=True),
+        ball((9.4, 11.6), 1.1, 0.8, colour=OUTLINE),
+        ball((11.4, 9.4), 1.1, 0.8, colour=OUTLINE),
+        ball((13.0, 6.8), 1.0, 0.8, colour=OUTLINE),
+    ]
+
+
+def last_word() -> list[Part]:
+    """A speech bubble in a ring, three dark dots in it: its spell has the last word."""
+    return [
+        ball((8.0, 8.0), 7.2, 7.2, material="Void"),
+        poly([(4.6, 9.4), (8.0, 9.4), (4.2, 13.6)], bevel=0.4, material="Bone", seam=False),
+        ball((8.0, 7.2), 5.2, 3.8, material="Bone", glint=True),
+        ball((5.4, 7.4), 0.9, 0.9, colour=OUTLINE),
+        ball((8.0, 7.4), 0.9, 0.9, colour=OUTLINE),
+        ball((10.6, 7.4), 0.9, 0.9, colour=OUTLINE),
+    ]
+
+
+def travel_light() -> list[Part]:
+    """A feather in a ring: the less it carries, the harder it hits."""
+    return [
+        ball((8.0, 8.0), 7.2, 7.2, material="Leaf"),
+        poly([(12.6, 2.8), (12.9, 6.2), (10.8, 9.4), (7.6, 11.0), (5.2, 10.8), (5.0, 8.4), (6.4, 5.4), (9.4, 3.4)], bevel=0.9, material="Bone", glint=True),
+        rod((11.2, 4.6), (3.4, 12.8), 0.45, material="Wood", seam=False),
+    ]
+
+
 # --- relics ---------------------------------------------------------------------------------------
 
 
@@ -1235,6 +1268,27 @@ def second_chance() -> list[Part]:
     ]
 
 
+def outbreak() -> list[Part]:
+    """A gold burst, drops of fire and frost thrown out of it to three sides."""
+    c = (8.0, 8.6)
+    parts: list[Part] = []
+    for turn, material in ((-math.pi / 2, "Fire"), (math.pi * 0.14, "Ice"), (math.pi * 0.86, "Ice")):
+        out = (c[0] + 5.6 * math.cos(turn), c[1] + 5.6 * math.sin(turn))
+        parts += [rod(c, out, 0.9, 0.5, material=material, seam=False), ball(out, 2.0, 2.0, material=material, glint=True)]
+    return parts + [poly(_star(c, 4.6, 2.5, 8, 0.2), bevel=0.8, material="Spark"), ball(c, 1.6, 1.6, material="Fire", glint=True)]
+
+
+def snip() -> list[Part]:
+    """A pair of shears closing on the last thread of a heart."""
+    return [
+        ring((3.4, 12.6), 2.5, 1.3, material="Fire"),
+        ring((12.6, 12.6), 2.5, 1.3, material="Fire"),
+        poly([(4.2, 10.6), (5.6, 10.2), (11.8, 1.0), (11.4, 0.8), (9.6, 1.6)], bevel=0.5, material="Stone"),
+        poly([(11.8, 10.6), (10.4, 10.2), (4.2, 1.0), (4.6, 0.8), (6.4, 1.6)], bevel=0.5, material="Bone", glint=True),
+        ball((8.0, 7.0), 0.9, 0.9, material="Spark"),
+    ]
+
+
 def broadside() -> list[Part]:
     """Three shots abreast, each on a straight way of its own, as far apart at its end as at its start."""
     parts: list[Part] = []
@@ -1548,6 +1602,8 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "spiral": (SPELLS / "modifiers/spiral", spiral),
     "broadside": (SPELLS / "modifiers/broadside", broadside),
     "second_look": (SPELLS / "modifiers/second_look", second_look),
+    "outbreak": (SPELLS / "modifiers/outbreak", outbreak),
+    "snip": (SPELLS / "modifiers/snip", snip),
     "second_chance": (SPELLS / "modifiers/second_chance", second_chance),
     "curl": (SPELLS / "modifiers/curl", curl),
     "plus_two": (SPELLS / "modifiers/plus_two", plus_two),
@@ -1580,6 +1636,9 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "cast_when_drained": (SIGILS / "cast_when_drained", cast_when_drained),
     "cast_every_beat": (SIGILS / "cast_every_beat", cast_every_beat),
     "copycat": (SIGILS / "copycat", copycat),
+    "left_behind": (SIGILS / "left_behind", left_behind),
+    "last_word": (SIGILS / "last_word", last_word),
+    "travel_light": (SIGILS / "travel_light", travel_light),
     "staff_souls": (SIGILS / "staff_souls", staff_souls),
     "splitting_seed": (RELICS / "splitting_seed", splitting_seed),
     "echoing_bell": (RELICS / "echoing_bell", echoing_bell),

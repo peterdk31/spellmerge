@@ -306,13 +306,21 @@ static func native_numbers() -> Dictionary:
 	}
 
 
+## Whether the last step drew a bolt: the first step without one draws it away.
+var _drew: bool = false
+
+
 ## Draws the bolts of `view` this frame, in the ramp `ramp_of` gives a bolt's caster.
 func step(view: ThunderboltView, ramp_of: Callable) -> void:
 	_view = view if view != null else _none
 	_frame += 1
-	_hold(_view.bolts)
 	_segs = 0
 	handed = 0
+	# With no bolt now nor the frame before, what is drawn is already nothing.
+	if _view.bolts == 0 and not _drew:
+		return
+	_drew = _view.bolts > 0
+	_hold(_view.bolts)
 	var r: int = 0
 	while r < _view.bolts:
 		if _kernel != null:

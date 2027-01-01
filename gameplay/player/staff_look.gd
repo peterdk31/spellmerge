@@ -610,9 +610,13 @@ func _show_staff(at: int) -> void:
 ## pixels, and the sheet drawn at its size in the world (ArtDetail) times `stretch` (a dash's or an
 ## animation's).
 func _fit_head(stretch: Vector2 = Vector2.ONE) -> void:
-	var detail: float = float(ArtDetail.of(_sprite.texture))
-	_sprite.offset = (Vector2(FRAME_SIZE, FRAME_SIZE) * 0.5 - GRIP) * detail
+	grip_head(_sprite)
 	ArtDetail.fit(_sprite, stretch)
+
+
+## Puts the grip of the head sheet `sprite` shows on the sprite's own place.
+static func grip_head(sprite: Sprite2D) -> void:
+	sprite.offset = (Vector2(FRAME_SIZE, FRAME_SIZE) * 0.5 - GRIP) * float(ArtDetail.of(sprite.texture))
 
 
 ## The sprite's stretch of the look's own (a dash's, an animation's): its scale without its art's
@@ -941,13 +945,14 @@ func _on_damaged(_by: int, amount: float, _element: StringName, push: Vector2) -
 	_marks.blow(-push)
 
 
-## The moment of a cast leaving: its damage and the way it leaves; null (left out) for another's.
+## The moment of a cast leaving: its damage and the way it leaves; null (left out) for another's, and for
+## one from a spot its body has left (`Spells.leaves_a_spot`: this staff does not cast it).
 func _cast_left_moment(args: Array) -> Variant:
 	if args[0] as int != actor.id:
 		return null
 	var spells: Node = actor.spells
 	var cast: CompiledCast = spells.call(&"leaving_cast") as CompiledCast if spells != null and spells.has_method(&"leaving_cast") else null
-	if cast == null or cast.group == null:
+	if cast == null or cast.group == null or (spells.has_method(&"leaves_a_spot") and bool(spells.call(&"leaves_a_spot"))):
 		return null
 	var element: StringName = cast.infusion_cards[0] if not cast.infusion_cards.is_empty() else &""
 	return [cast.group.whole_damage(), actor.aim, spells.call(&"leaving_colours")[0], element]

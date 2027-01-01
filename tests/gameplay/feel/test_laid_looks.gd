@@ -211,6 +211,32 @@ func test_a_piece_coming_near_a_wizard_is_prepared_once_until_it_goes_away() -> 
 	check_equal(prepared[1], 1, "the dropped one never ran")
 
 
+## Wizards standing, or going less than AHEAD_STEP, have nothing looked over again; a piece named, a wizard come or a new
+## world has it done at once, and where they are is always the last place told (`distance_squared`).
+func test_the_pieces_ahead_are_looked_over_again_only_as_a_wizard_goes() -> void:
+	var looks: LaidLooksScript = _looks()
+	var prepared: Array[int] = [0]
+	var prepare: Callable = func() -> void: prepared[0] += 1
+	var reach: float = LaidLooksScript.AHEAD_REACH
+	looks.ahead(0, Rect2(reach + 10.0, 0.0, 100.0, 100.0), prepare)
+	var points := PackedVector2Array([Vector2.ZERO, Vector2(reach, 0.0)])
+	check_equal(looks.look_ahead(points, 1), 0, "just out of reach")
+	points[0].x = LaidLooksScript.AHEAD_STEP - 1.0
+	check_equal(looks.look_ahead(points, 1), 0, "a few steps: not looked over")
+	check_equal(looks.distance_squared(Rect2(0.0, 0.0, 1.0, 1.0)), pow(points[0].x - 1.0, 2.0), "but its place is known")
+	points[0].x = LaidLooksScript.AHEAD_STEP + 1.0
+	check_equal(looks.look_ahead(points, 1), 1, "a step on: prepared")
+	looks.ahead(1, Rect2(0.0, 200.0, 10.0, 10.0), prepare)
+	check_equal(looks.look_ahead(points, 1), 1, "a piece named is looked at though nobody moved")
+	looks.ahead(2, Rect2(reach * 1.9, 0.0, 10.0, 10.0), prepare)
+	check_equal(looks.look_ahead(points, 1), 0, "one out of the first wizard's reach is not prepared")
+	check_equal(looks.look_ahead(points, 2), 1, "a second wizard come near it: prepared")
+	looks.drop_all()
+	for number in 3:
+		looks.ahead(number, Rect2(0.0, 0.0, 10.0, 10.0), prepare)
+	check_equal(looks.look_ahead(points, 2), 3, "a new world of as many pieces is looked over from where they stand")
+
+
 func test_a_job_not_ready_waits_unless_the_picture_reaches_it() -> void:
 	var looks: LaidLooksScript = _looks()
 	var order: Array[String] = []

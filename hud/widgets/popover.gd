@@ -34,7 +34,8 @@ extends Control
 ## - `icon` (Texture2D) and `description` (String): a thing that is not a staff, its icon and words.
 ## - `strips` (Array[Dictionary]): rows of icons, each {"label": String (may be empty), "icons": Array
 ##   (Texture2D or null), "marks": PackedInt32Array (MARK_*), "levels": PackedInt32Array (level pips
-##   under them), "right": Array (icons at the strip's right end: a staff's sigils)}.
+##   under them), "right": Array (icons at the strip's right end: a staff's sigils), "fixed": bool (a staff's
+##   built-in cards, `built_in_tiles.gd`)}.
 ## - `actions` (Array[Dictionary], `ActionRow.entry`'s): placed only.
 ## - `seat` (int, 0-3; -1 none): its owner, whose colour runs along its top and whose buttons it shows.
 ##
@@ -49,6 +50,7 @@ extends Control
 ## NOTIFICATION_THEME_CHANGED). Shapes and icons, then text.
 
 const HudArt := preload("res://hud/widgets/hud_art.gd")
+const BuiltInTiles := preload("res://hud/widgets/built_in_tiles.gd")
 const ActionRowScript := preload("res://hud/widgets/action_row.gd")
 const LevelPips := preload("res://hud/widgets/level_pips.gd")
 const StatsScript := preload("res://hud/widgets/staff_base_stats.gd")
@@ -467,7 +469,7 @@ func _lay_out_with() -> void:
 	for strip: Dictionary in _strips():
 		var icons: int = (strip.get("icons", []) as Array).size() + (strip.get("right", []) as Array).size()
 		widest = maxf(widest, _text_width(font, String(strip.get("label", "")).to_upper(), LABEL_ROLE))
-		widest = maxf(widest, float(icons) * (ICON + ICON_GAP) + (ICON if not (strip.get("right", []) as Array).is_empty() else 0.0))
+		widest = maxf(widest, float(icons) * (ICON + _gap_of(strip)) + (ICON if not (strip.get("right", []) as Array).is_empty() else 0.0))
 	_action_line = maxf(line, ActionRowScript.height() + LEADING)
 	_ensure_action_rows()
 	var actions: Array = _actions()
@@ -520,7 +522,12 @@ func _lay_out_with() -> void:
 static func _strip_columns(strip: Dictionary, inner: float) -> int:
 	var right: int = (strip.get("right", []) as Array).size()
 	var room: float = inner - (float(right) * (ICON + ICON_GAP) + ICON if right > 0 else 0.0)
-	return maxi(floori((room + ICON_GAP) / (ICON + ICON_GAP)), 1)
+	return maxi(floori((room + _gap_of(strip)) / (ICON + _gap_of(strip))), 1)
+
+
+## The gap between the icons of `strip`: a built-in card's frame needs its own.
+static func _gap_of(strip: Dictionary) -> float:
+	return BuiltInTiles.GAP if bool(strip.get("fixed", false)) else ICON_GAP
 
 
 ## How many rows `strip`'s icons take in `inner`: a long staff's cards go on under the first ones.
@@ -655,7 +662,7 @@ func _draw_strips(shown: float, line: float, font: Font, label_size: int, inner:
 		var levels: PackedInt32Array = strip.get("levels", PackedInt32Array())
 		for at in icons.size():
 			var mark: int = marks[at] if at < marks.size() else MARK_PLAIN
-			var cell := Rect2(Vector2(_pad() + float(at % columns) * (ICON + ICON_GAP), top + float(at / columns) * (ICON + MARK_ROOM + LEADING)), Vector2(ICON, ICON))
+			var cell := Rect2(Vector2(_pad() + float(at % columns) * (ICON + _gap_of(strip)), top + float(at / columns) * (ICON + MARK_ROOM + LEADING)), Vector2(ICON, ICON))
 			if cell.end.y > shown:
 				break
 			if mark == MARK_TO_BAG:
@@ -663,6 +670,9 @@ func _draw_strips(shown: float, line: float, font: Font, label_size: int, inner:
 			elif mark == MARK_EMPTY:
 				HudArt.flat_tile(_body, cell, HudArt.TILE_EMPTY)
 			var icon: Texture2D = icons[at] as Texture2D
+			if bool(strip.get("fixed", false)):
+				BuiltInTiles.draw_one(_body, cell, icon)
+				continue
 			if icon != null and mark != MARK_EMPTY:
 				_body.draw_texture_rect(icon, cell, false, Color(1.0, 1.0, 1.0, 0.55 if mark == MARK_TO_BAG else 1.0))
 			if mark == MARK_MOVES:

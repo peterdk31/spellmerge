@@ -484,7 +484,8 @@ func _detail_data(subject: Dictionary, hand: int) -> Dictionary:
 	var data: Dictionary = ItemPopoverData.of_item(subject, card_data.against_of(index, subject, hand) if card_data != null else {}, card_data.against_words(index, subject, hand) if card_data != null else "", index)
 	data.erase("icon")
 	data.erase("description")
-	data.erase("strips")
+	# Its cards are said on its card; what it has built in is shown.
+	data["strips"] = (data.get("strips", []) as Array).filter(func(strip: Dictionary) -> bool: return bool(strip.get("fixed", false)))
 	# Over it a tight card says the staff's name and tier already.
 	data["headless"] = _tight and String(subject.get("kind", "")) == String(ItemKinds.STAFF)
 	return data

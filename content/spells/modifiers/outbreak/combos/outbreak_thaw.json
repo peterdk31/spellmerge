@@ -1,0 +1,36 @@
+{
+	"id": "outbreak_thaw",
+	"name": "Breaking thaw",
+	"does": "A bolt of frost and fire. The thaw it sets off strikes everyone near.",
+	"casts": [
+		{
+			"staff": 0,
+			"cards": [
+				"outbreak",
+				"frost",
+				"fire",
+				"bolt"
+			]
+		}
+	],
+	"imps": [
+		[
+			100,
+			0
+		],
+		[
+			100,
+			80
+		]
+	],
+	"seconds": 1.5,
+	"checks": [
+		{
+			"kind": "damaged",
+			"imps": [
+				0,
+				1
+			]
+		}
+	]
+}

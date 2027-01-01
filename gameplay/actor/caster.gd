@@ -201,6 +201,9 @@ var _plain: StaffBase = null
 var _sigil_ids: Array = []
 var _sigil_whens: Array = []
 var _sigil_amounts: Array = []
+## Those of each hand's sigils that shape its staff's spells (`SigilBase.shapes`), a list of them by hand: what
+## `_shaping_of` makes its builds with. State.
+var _sigil_shapes: Array = []
 ## The hands whose staff holds a sigil, a bit each (1 << hand): set with the sigils (`set_sigils`). The
 ## sigils' clocks below run only while it is not 0, and stand at their start while it is.
 var _sigil_bits: int = 0
@@ -214,6 +217,11 @@ var _move_since: float = SIGIL_CLOCK_MOST
 var _still_for: float = 0.0
 var _still_from: Vector2 = Vector2.INF
 var _beat_since: PackedFloat64Array = PackedFloat64Array()
+## Where its own move began since its last step, for a staff that stays behind (`_step_left_behind`): its
+## hand, its staff's tip (as a cast of it leaves, `_origin`) and its aim. INF for none. State.
+var _left_hand: Vector2 = Vector2.INF
+var _left_tip: Vector2 = Vector2.INF
+var _left_aim: Vector2 = Vector2.ZERO
 ## The seconds it still rests (`rest`).
 var _rest_left: float = 0.0
 ## The hands whose staff holds a sigil that summons (`SigilBase.summons`, a bit each, 1 << hand): its
@@ -298,6 +306,7 @@ func setup(owner_actor: Actor) -> void:
 	_sigil_ids.resize(MAX_STAFFS)
 	_sigil_whens.resize(MAX_STAFFS)
 	_sigil_amounts.resize(MAX_STAFFS)
+	_sigil_shapes.resize(MAX_STAFFS)
 	_beat_since.resize(MAX_STAFFS)
 	_soul_every.resize(MAX_STAFFS)
 	_soul_since.resize(MAX_STAFFS)
@@ -323,6 +332,8 @@ func attach() -> void:
 		actor.events.enemy_died.connect(_on_kill)
 	if actor.events != null and not actor.events.caster_move_finished.is_connected(_on_move_finished):
 		actor.events.caster_move_finished.connect(_on_move_finished)
+	if actor.events != null and not actor.events.caster_move_requested.is_connected(_on_move_requested):
+		actor.events.caster_move_requested.connect(_on_move_requested)
 	if number < 0:
 		return
 	own_hurtbox()
@@ -362,6 +373,8 @@ func detach() -> void:
 		actor.events.enemy_died.disconnect(_on_kill)
 	if actor.events != null and is_instance_valid(actor.events) and actor.events.caster_move_finished.is_connected(_on_move_finished):
 		actor.events.caster_move_finished.disconnect(_on_move_finished)
+	if actor.events != null and is_instance_valid(actor.events) and actor.events.caster_move_requested.is_connected(_on_move_requested):
+		actor.events.caster_move_requested.disconnect(_on_move_requested)
 	_close_number()
 
 
@@ -389,6 +402,8 @@ func step(delta: float) -> void:
 		# A sheep (`Polymorph`) holds and casts nothing either; its staffs rest, and gather mana.
 		_hold_nothing()
 		return
+	if _left_hand.is_finite():
+		_step_left_behind()
 	if _sigil_bits != 0:
 		_step_sigil_clocks(delta)
 	if _soul_bits != 0:
@@ -538,6 +553,7 @@ func set_sigils(at: int, sigils: Array[SigilBase]) -> void:
 	var ids: Array[StringName] = []
 	var whens: Array[StringName] = []
 	var amounts := PackedFloat32Array()
+	var shapes: Array[SigilBase] = []
 	var every: float = 0.0
 	var reach: float = 0.0
 	for sigil: SigilBase in sigils:
@@ -550,11 +566,14 @@ func set_sigils(at: int, sigils: Array[SigilBase]) -> void:
 			every = sigil.amount
 		if sigil.copies():
 			reach = maxf(reach, sigil.amount)
+		if sigil.shapes():
+			shapes.append(sigil)
 	_set_souls(at, every)
 	_set_copies(at, reach)
 	_sigil_ids[at] = ids
 	_sigil_whens[at] = whens
 	_sigil_amounts[at] = amounts
+	_set_shapes(at, shapes)
 	# A staff's beat counts from when its sigils were put on or changed.
 	_beat_since[at] = 0.0
 	if ids.is_empty():
@@ -574,6 +593,32 @@ func sigils_of(at: int) -> Array[StringName]:
 	if at >= 0 and at < _sigil_ids.size() and _sigil_ids[at] is Array:
 		out.assign(_sigil_ids[at])
 	return out
+
+
+## Hand `at`'s staff's spells are shaped by `shapes`: as those change it is built anew, and its souls go (they come back
+## casting it as it is now).
+func _set_shapes(at: int, shapes: Array[SigilBase]) -> void:
+	var was: Array = _sigil_shapes[at] if _sigil_shapes[at] is Array else []
+	if was == Array(shapes):
+		return
+	_sigil_shapes[at] = shapes
+	if number >= 0 and holds(at):
+		_install(at)
+		if not may_cast(at):
+			_end_souls(at)
+
+
+## What its sigils make of staff `at`'s spells (null: nothing), a soul's as its holder's staff's: its empty slots are
+## the holder's own, whatever it copies or is lent.
+func _shaping_of(at: int) -> StaffShaping:
+	if pool_holder != null:
+		var pool: Caster = _pool()
+		return pool._shaping_of(pool_hand) if pool != null else null
+	if not (_sigil_shapes[at] is Array) or (_sigil_shapes[at] as Array).is_empty():
+		return null
+	var shapes: Array[SigilBase] = []
+	shapes.assign(_sigil_shapes[at])
+	return StaffShaping.of(shapes, StaffShaping.empty_of(_cards[at], slot_count(at)))
 
 
 ## Hand `at`'s staff calls a soul every `every` seconds (0: it summons none). A hand that stops summoning
@@ -759,7 +804,8 @@ func _may_hold(at: int, spell: CompiledCast) -> bool:
 	return staff_of(at).copies_at_most <= 0.0 or _fair_copy(at, spell) != null
 
 
-## `spell` as staff `at` casts it by `CopyRules` (null: it does not), read once a spell in a game.
+## `spell` as staff `at` casts it by `CopyRules` (null: it does not), read once a spell in a game. What its sigils would
+## make of a spell stays off it: its hits are held to a share of a foe's health, and no staff of a boss has such a sigil.
 func _fair_copy(at: int, spell: CompiledCast) -> CompiledStaff:
 	var power: float = actor.hits_with()
 	var key: String = "%s|fair%s|%s" % [_key(spell.cards, staff_of(at), spell.cards.size(), spell.card_levels, _effects.key), staff_of(at).copies_at_most, power]
@@ -1015,6 +1061,47 @@ func _on_move_finished(caster: int, _mode: StringName, _position: Vector2, _tag:
 		_move_since = 0.0
 
 
+# --- Left behind (kept staffs, KS12) -----------------------------------------------------
+
+## A move a spell asks of a body begins (`caster_move_requested`; the body may have moved already, a
+## teleport has): where the body's own first one since its last step began, which is where that step put
+## its hand, its staff's tip and its aim (`_push_place`), is kept, while a staff of it holds a sigil, for
+## the staffs that stay there (`_step_left_behind`). Only what the body does itself
+## (`SigilBase.LEAVING_MOVES`): a pull, a swap or a recoil leaves nothing.
+func _on_move_requested(caster: int, mode: StringName, _move: Vector2, _seconds: float, _tag: int) -> void:
+	if _sigil_bits == 0 or caster != number or number < 0 or _left_hand.is_finite() or not _placed_feet.is_finite() or not SigilBase.LEAVING_MOVES.has(mode):
+		return
+	_left_hand = _placed_pivot
+	_left_tip = _placed_tip
+	_left_aim = _placed_aim
+
+
+## Its own move began since its last step: every staff on a hand with a sigil that leaves it behind casts its next
+## spell once from there (`Spells.cast_from_spot`), along the aim the body had then. One that is busy,
+## holds something, lacks the mana or would move the body casts nothing, and nothing is saved up.
+func _step_left_behind() -> void:
+	var hand: Vector2 = _left_hand
+	_left_hand = Vector2.INF
+	# (A burrow has its body going under by now: what stays behind casts all the same.)
+	if actor.spells == null or rests() or _pool_wait() > 0.0:
+		return
+	for at in staff_count:
+		if _sigil_bits & (1 << at) == 0 or not _sigil_whens[at].has(SigilBase.LEAVES) or not may_cast(at):
+			continue
+		if copies(at) and not _ready_copy(at, false):
+			continue
+		if not has_staff(at):
+			continue
+		var spent: float = actor.spells.cast_from_spot(number, at, hand, _left_tip, _left_aim, free_mana(at))
+		if spent == SpellsScript.REFUSED:
+			continue
+		_pay(at, spent)
+		# A cast by itself: its staff's beat counts from here.
+		_beat_since[at] = 0.0
+		if actor.events != null:
+			actor.events.actor_cast.emit(actor.id, actor)
+
+
 ## Each step: every staff on a hand with a sigil that holds, which its driver neither presses nor
 ## holds, is cast as a held button's repeat (no new press, so no `on recast`), along the body's aim, at
 ## its own cooldown and mana: only when Spells says it is ready (`cast_ready`), never while its
@@ -1212,8 +1299,9 @@ func _forget_wait(at: int) -> void:
 			return
 
 
-## No cast waits for a landing any more (the body was placed anew: `Actor.placed`).
+## No cast waits for a landing any more, nor one from where a move began (the body was placed anew: `Actor.placed`).
 func forget_waits() -> void:
+	_left_hand = Vector2.INF
 	_wait_count = 0
 	_waits.fill(0)
 
@@ -1398,10 +1486,10 @@ func plan_of(at: int) -> Dictionary:
 	if copies(at):
 		var spell: CompiledCast = copied_spell(at)
 		var cards: Array[StringName] = spell.cards if spell != null else ([] as Array[StringName])
-		view = actor.spells.staff_view(cards, staff_of(at), spell.card_levels if spell != null else PackedInt32Array(), actor.spells.relics_of(number), cards.size())
+		view = actor.spells.staff_view(cards, staff_of(at), spell.card_levels if spell != null else PackedInt32Array(), actor.spells.relics_of(number), cards.size(), _shaping_of(at))
 		view["copied"] = true
 	else:
-		view = actor.spells.staff_view(cards_of(at), staff_of(at), levels_of(at), actor.spells.relics_of(number))
+		view = actor.spells.staff_view(cards_of(at), staff_of(at), levels_of(at), actor.spells.relics_of(number), -1, _shaping_of(at))
 	# Its sigils (staff-language L4), for the corner panel: ids in the order put on.
 	view["sigils"] = sigils_of(at)
 	return view
@@ -1725,25 +1813,25 @@ func _build_of(at: int) -> CompiledStaff:
 				return fair
 			spell = null
 		var of: Array[StringName] = spell.cards if spell != null else ([] as Array[StringName])
-		return _compiled(of, staff_of(at), of.size(), spell.card_levels if spell != null else PackedInt32Array(), true)
+		return _compiled(of, staff_of(at), of.size(), spell.card_levels if spell != null else PackedInt32Array(), true, _shaping_of(at))
 	var cards: Array[StringName] = _cards[at]
 	var levels: PackedInt32Array = _levels[at]
 	if not lent.is_empty():
 		var with: Array = with_lent(cards, levels, lent)
 		cards = with[0]
 		levels = with[1]
-	return _compiled(cards, staff_of(at), slot_count(at), levels)
+	return _compiled(cards, staff_of(at), slot_count(at), levels, false, _shaping_of(at))
 
 
-func _compiled(cards: Array[StringName], base: StaffBase, slots: int, levels: PackedInt32Array = PackedInt32Array(), copied: bool = false) -> CompiledStaff:
+func _compiled(cards: Array[StringName], base: StaffBase, slots: int, levels: PackedInt32Array = PackedInt32Array(), copied: bool = false, shaping: StaffShaping = null) -> CompiledStaff:
 	var relics: Array[RelicBase] = actor.spells.relics_of(number)
-	var key: String = _key(cards, base, slots, levels, _effects.key) + ("|copied" if copied else "")
+	var key: String = _key(cards, base, slots, levels, _effects.key) + ("|copied" if copied else "") + ("|shaped:" + shaping.key if shaping != null else "")
 	var found: CompiledStaff = _cache.get(key) as CompiledStaff
 	if found != null:
 		return found
 	if _cache.size() >= CACHE_SIZE:
 		_cache.clear()
-	found = actor.spells.compile_staff(cards, base, _spell_scale(), slots, levels, relics, _is_foe())
+	found = actor.spells.compile_staff(cards, base, _spell_scale(), slots, levels, relics, _is_foe(), shaping)
 	found.copied = copied
 	_cache[key] = found
 	return found

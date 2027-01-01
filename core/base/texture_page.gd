@@ -66,6 +66,10 @@ const SHARED_MOST: int = 512
 ## The biggest texture kept in memory though on no page (pixels): a staff's head in all its directions, a
 ## boss's sheet of eyes, never a floor.
 const KEPT_MOST: int = 2048 * 1024
+## A kept sheet of more than one row of frames this large (px, a staff's) is squeezed as strips a frame wide, one under
+## another (`_strips_of`): a frame is nearly the one below it (a head in each caster's colours), and squeezes a third to
+## a half smaller close by it.
+const KEPT_STRIP: int = 96
 ## By place, in the order built: each texture on its page and its region there (`SharedBuild.seal_next`).
 static var _shared_regions: Dictionary[StringName, Dictionary] = {}
 ## The shared pages made, all places' (for tests and the census), and each one's place.
@@ -256,8 +260,34 @@ static func kept_image_of(texture: Texture2D) -> Image:
 	if source == null or not _kept.has(source):
 		return null
 	var size := Vector2i(source.get_size())
-	var data: PackedByteArray = _kept[source].decompress(size.x * size.y * 4, FileAccess.COMPRESSION_ZSTD)
-	return Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, data)
+	var laid: Vector2i = _strips_size(size)
+	var data: PackedByteArray = _kept[source].decompress(laid.x * laid.y * 4, FileAccess.COMPRESSION_ZSTD)
+	var strips: Image = Image.create_from_data(laid.x, laid.y, false, Image.FORMAT_RGBA8, data)
+	if laid == size:
+		return strips
+	var image: Image = Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
+	for strip in size.x / KEPT_STRIP:
+		image.blit_rect(strips, Rect2i(0, strip * size.y, KEPT_STRIP, size.y), Vector2i(strip * KEPT_STRIP, 0))
+	return image
+
+
+## How large a picture of `size` is cut into strips: itself where it is no such sheet.
+static func _strips_size(size: Vector2i) -> Vector2i:
+	if size.x <= KEPT_STRIP or size.y <= KEPT_STRIP or size.x % KEPT_STRIP != 0 or size.y % KEPT_STRIP != 0:
+		return size
+	return Vector2i(KEPT_STRIP, size.y * (size.x / KEPT_STRIP))
+
+
+## `image` cut into strips, one under another; itself where it is no sheet of such frames.
+static func _strips_of(image: Image) -> Image:
+	var size: Vector2i = image.get_size()
+	var laid: Vector2i = _strips_size(size)
+	if laid == size:
+		return image
+	var out: Image = Image.create_empty(laid.x, laid.y, false, image.get_format())
+	for strip in size.x / KEPT_STRIP:
+		out.blit_rect(image, Rect2i(strip * KEPT_STRIP, 0, KEPT_STRIP, size.y), Vector2i(0, strip * size.y))
+	return out
 
 
 ## Which pixels of `texture`'s own show (an alpha over a half), row by row, a bit each, the lowest first (`BitMap`'s
@@ -559,7 +589,7 @@ class SharedBuild:
 	static func _squeeze(texture: Texture2D, image: Image) -> void:
 		if image != null and not TexturePage._kept.has(texture):
 			image.clear_mipmaps()
-			TexturePage._kept[texture] = image.get_data().compress(FileAccess.COMPRESSION_ZSTD)
+			TexturePage._kept[texture] = TexturePage._strips_of(image).get_data().compress(FileAccess.COMPRESSION_ZSTD)
 
 	## Packs every place at once (`seal_next`). Returns how many pages were made.
 	func seal() -> int:

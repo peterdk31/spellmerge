@@ -181,10 +181,13 @@ static func native_numbers() -> Dictionary:
 func step(view: LobView, ramp_of: Callable, births: BirthsScript, seconds: float = 0.0) -> void:
 	_view = view if view != null else _none
 	_frame += 1
-	_hold(_view.lobs)
 	_hint = 0
 	_plumes = 0
 	handed = 0
+	# With no lob now nor the frame before, what is drawn is already nothing.
+	if _view.lobs == 0 and _last_count == 0:
+		return
+	_hold(_view.lobs)
 	var r: int = 0
 	while r < _view.lobs:
 		if _kernel != null:

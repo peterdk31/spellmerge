@@ -55,6 +55,8 @@ const LAY_REACH: float = 1344.0
 const AHEAD: float = 1024.0
 const AHEAD_REACH: float = LAY_REACH + AHEAD
 const AHEAD_LEAVE: float = 512.0
+## How far (px) a wizard goes before the pieces ahead are looked over again.
+const AHEAD_STEP: float = 32.0
 
 ## The bus (Feel's; null in a test that hands jobs itself).
 var events: EventsScript = null
@@ -105,6 +107,9 @@ var _buckets_for: int = -1
 var _found: PackedInt32Array = PackedInt32Array()
 ## The wizards' places as `look_ahead` last read them (`distance_squared`), and how many.
 var _points: PackedVector2Array = PackedVector2Array()
+## The wizards' places as the pieces ahead were last looked over, and for how many pieces (-1: never).
+var _looked_from: PackedVector2Array = PackedVector2Array()
+var _looked_over: int = -1
 var _point_count: int = 0
 var _nearer: Callable = _closer
 
@@ -154,7 +159,8 @@ func ahead_count() -> int:
 ## (the wizards' places) not yet prepared is prepared, and one gone past AHEAD_REACH + AHEAD_LEAVE of
 ## them all may be again. How many were prepared. Those of one frame are prepared nearest first (a
 ## preparing is queued for a few workers: at a world's start, the piece a picture reaches next is not
-## left behind the far ones, the crossing task of 2026-12-11).
+## left behind the far ones, the crossing task of 2026-12-11). Looked over again once a wizard has gone
+## AHEAD_STEP or a piece is named, never while they stand.
 func look_ahead(points: PackedVector2Array, count: int) -> int:
 	_starting.clear()
 	var wizards: int = mini(count, points.size())
@@ -164,6 +170,12 @@ func look_ahead(points: PackedVector2Array, count: int) -> int:
 	for k in wizards:
 		_points[k] = points[k]
 	_point_count = wizards
+	if _looked_over == _ahead_boxes.size() and _stand(points, wizards):
+		return 0
+	_looked_over = _ahead_boxes.size()
+	_looked_from.resize(wizards)
+	for k in wizards:
+		_looked_from[k] = points[k]
 	# The pieces prepared that went out past AHEAD_REACH + AHEAD_LEAVE of every wizard may be again.
 	var leave: float = (AHEAD_REACH + AHEAD_LEAVE) * (AHEAD_REACH + AHEAD_LEAVE)
 	var kept: int = 0
@@ -210,6 +222,16 @@ func look_ahead(points: PackedVector2Array, count: int) -> int:
 			prepare.call()
 	prepared += _starting.size()
 	return _starting.size()
+
+
+## Whether the first `wizards` of `points` are where the pieces ahead were last looked over from, within AHEAD_STEP.
+func _stand(points: PackedVector2Array, wizards: int) -> bool:
+	if _looked_from.size() != wizards:
+		return false
+	for k in wizards:
+		if points[k].distance_squared_to(_looked_from[k]) > AHEAD_STEP * AHEAD_STEP:
+			return false
+	return true
 
 
 ## The distance squared from `box` to the nearest wizard as `look_ahead` last read them (INF: none
@@ -323,6 +345,7 @@ func drop_all() -> void:
 	_ahead_done.resize(0)
 	_done_list.resize(0)
 	_buckets_for = -1
+	_looked_over = -1
 	_starting.clear()
 	_point_count = 0
 

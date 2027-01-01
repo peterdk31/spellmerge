@@ -320,3 +320,18 @@ func test_a_run_lost_to_the_last_foe_says_how_far_it_came() -> void:
 	row["victory"] = true
 	panel.open_panel(row)
 	check_equal(panel.foe_words(), "", "won: he fell")
+
+
+func test_a_staff_a_boss_gave_has_a_line_with_its_picture() -> void:
+	var panel := own(EndPanelScript.new()) as EndPanelScript
+	root.add_child(panel)
+	var row: Dictionary = _rows(true)[0]
+	panel.open_panel(row)
+	var tall: float = panel._full_height
+	var crown := load("res://content/wizard/staffs/crown/crown.tres") as StaffBase
+	row["staffs_home"] = [{"staff": crown, "name": crown.shown_name()}, {"staff": crown, "name": "The Old Hat"}]
+	panel.open_panel(row)
+	check_equal([panel.staff_words(0), panel.staff_words(1)], ["The Crown hangs on your rack", "The Old Hat hangs on your rack"], "a line each")
+	check(panel._full_height >= tall + 2.0 * EndPanelScript.STAFF_ICON, "room for both")
+	_settle(panel)
+	await process_frame

@@ -71,6 +71,8 @@ var _markers: Dictionary = {}
 var _flashes: Dictionary = {}
 ## The views as stepped last (for drawing the flashes over their cells).
 var _views: ScreenViewsScript = null
+## Whether the last step had a marker or a flash to draw.
+var _drew: bool = false
 var _clock: float = 0.0
 var _since: float = 0.0
 ## Scratch, sized once.
@@ -160,7 +162,11 @@ func step(delta: float, actor_table: ActorsScript, seats_here: int, views: Scree
 			_gone.append(view_id)
 	for view_id: int in _gone:
 		_flashes.erase(view_id)
-	queue_redraw()
+	# With nothing shown now nor the frame before, what is drawn is already nothing.
+	var shows: bool = not _markers.is_empty() or not _flashes.is_empty()
+	if shows or _drew:
+		queue_redraw()
+	_drew = shows
 
 
 ## How many markers are drawn now (for tests).

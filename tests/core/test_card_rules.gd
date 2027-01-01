@@ -331,10 +331,14 @@ const SHIELDED: Dictionary = {"name": "enemy shooter, shield", "shooter": true, 
 const WEAK: Dictionary = {"name": "target dies", "line": true, "weak": true}
 ## Off the line: a payload's Pulse kills it, not the shot that carries the payload.
 const WEAK_ASIDE: Dictionary = {"name": "target off the line dies", "side": true, "weak": true}
+## A tenth of its health is left of the target, more than any one hit takes, on the line or off it.
+const WORN: Dictionary = {"name": "target with little left", "line": true, "worn": true}
+const WORN_ASIDE: Dictionary = {"name": "target off the line with little left", "side": true, "worn": true}
 ## The weak target's health: any hit takes it, an atom's speck too.
 const WEAK_HEALTH: float = 0.01
 const HURT: Dictionary = {"name": "wizard hurt", "hurt": true}
 const REACTING: Dictionary = {"name": "target with a status", "line": true, "status": true}
+const REACTING_TWO: Dictionary = {"name": "target with a status, one more past its reaction's reach", "line": true, "status": true, "apart": true}
 ## Nothing in the way; every sample the trace also says which of the wizard's shots circle (their
 ## motion is the manager's orbit) and which way each beam points, so a carrier that circles or
 ## sweeps shows it (`circling`; Orbit, docs/milestones/carrier-modifiers.md Part 5).
@@ -367,8 +371,12 @@ static func behaviour_scenes(behaviour: int) -> Array[Dictionary]:
 			return [SHOOTER]
 		ModifierBase.Behaviour.BLAST, ModifierBase.Behaviour.ECHO, ModifierBase.Behaviour.HEAVY, ModifierBase.Behaviour.SIPHON, ModifierBase.Behaviour.STICKY, ModifierBase.Behaviour.POSSESS, ModifierBase.Behaviour.PULL, ModifierBase.Behaviour.REEL, ModifierBase.Behaviour.PENTA, ModifierBase.Behaviour.SKYFALL, ModifierBase.Behaviour.BARRIER, ModifierBase.Behaviour.PLOW, ModifierBase.Behaviour.SPILL:
 			return [LINE]
+		ModifierBase.Behaviour.SNIP:
+			return [WORN, WORN_ASIDE]
 		ModifierBase.Behaviour.SECOND_CHANCE:
 			return [WEAK, WEAK_ASIDE]
+		ModifierBase.Behaviour.OUTBREAK:
+			return [REACTING_TWO]
 		ModifierBase.Behaviour.HOLD:
 			# A held carrier lives on, and a held Pulse strikes again: what stands on the line is struck.
 			return [OPEN, LINE]
@@ -1034,10 +1042,18 @@ func _run(cards: Array[StringName], carrier_card: CarrierCard, scene: Dictionary
 		var hangs: float = maxf(carrier_card.speed * carrier_card.lifetime * 0.7, r)
 		world.add_courier(Vector2(hangs + 60.0, 28.0), fenced, Vector2.UP, COURIER_STEP)
 		world.add_enemy(&"P", Vector2(hangs + 30.0, 0.0))
+	if scene.get("apart", false):
+		# One beside the wizard too: a Swap brings its target there.
+		for body: Node2D in [world.add_enemy(&"O", Vector2(r, 76.0)), world.add_enemy(&"Q", Vector2(0.0, -76.0)), world.body_named(&"N")]:
+			var row: ReactionRow = _reaction()
+			if row != null and body != null:
+				world.combat.apply_status(world.table.open(ActorsScript.TEAM_ENEMIES, ActorsScript.RAMP_ENEMY), body, row.status_id, 30.0, 1.0)
 	if scene.get("second", false):
 		world.add_enemy(&"B", Vector2(r, SECOND))
 	if scene.get("side", false):
 		world.add_enemy(&"S", Vector2(r, SIDE), WEAK_HEALTH if scene.get("weak", false) else World.HEALTH)
+	if scene.get("worn", false):
+		world.wear([&"A", &"N", &"S"])
 	if scene.has("wall"):
 		var x: float = r * float(scene["wall"])
 		world.add_wall(Rect2(x, -80.0, 8.0, 160.0))

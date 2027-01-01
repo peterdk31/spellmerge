@@ -100,7 +100,7 @@ func _on_rack_told(_stands: bool, _at: Vector2, staffs: Array[KeptStaff], takes:
 			continue
 		var seat: int = takes.find(peg)
 		_staffs.append({
-			"peg": peg, "name": staffs[peg].to_stack(base, peg).shown_name(), "staff": base, "numbers": staffs[peg].numbers, "taker": seat, "kept": staffs[peg],
+			"peg": peg, "name": staffs[peg].to_stack(base, peg).shown_name(), "staff": base, "numbers": staffs[peg].numbers, "sigils": staffs[peg].sigils, "taker": seat, "kept": staffs[peg],
 			"note": "" if seat == NONE else YOURS if seat == index else THEIRS % (seat + 1), "note_ramp": seat,
 		})
 	# What another player changed is no answer to this seat: its place act has its own event, its taking shows in `takes`.
@@ -301,6 +301,7 @@ func _row_height() -> float:
 
 
 func _show_row(row: Control, item: Dictionary) -> void:
+	(row as RowScript).registry = registry
 	(row as RowScript).show_staff(item, index)
 
 
@@ -335,6 +336,11 @@ func _draw_head(at: Rect2) -> void:
 	var texts: Array[String] = HEAD_TEXTS
 	if not staff.is_empty():
 		texts = [SheetScript.head_of(_is_fixed(staff))]
+		var built_in: String = BuiltInLook.words_of(staff.get("staff") as StaffBase, registry)
+		if built_in == "":
+			built_in = BuiltInLook.sigil_words_of(staff["sigils"] as Array[StringName], registry)
+		if built_in != "":
+			texts.append(built_in)
 	var font: Font = UiText.font()
 	var words_size: int = UiText.size_of(HEAD_ROLE)
 	for line in texts.size():

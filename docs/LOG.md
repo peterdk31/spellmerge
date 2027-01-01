@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2027-01-01: A Wall or a Bell no longer slows every shot's drawing
 
-While one Wall or Bell stood, every shot in the room was drawn by the slow path, and the picture's side of the game took about 3 ms longer each frame in a busy fight in a browser. Native code draws their stones too now, so a standing wall costs no more than any other shot. The picture is the same to the bit.
+While one Wall or Bell stood, every shot in the room was drawn by the slow path, and the picture's side of the game took about 3 ms longer each such frame in the busiest fight we measure in a browser. Native code draws their stones too now. The picture is the same to the bit.
 
 ## 2027-01-01: Long chains of spells run lighter
 

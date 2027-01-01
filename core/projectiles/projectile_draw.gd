@@ -219,20 +219,23 @@ func update_draw(fraction: float = -1.0) -> void:
 ## The solid shots' rows of stones as the native draw takes them (`_solid_slots` and its twins), with
 ## the numbers `_write_stones` draws them by.
 func _tell_solids() -> void:
-	if _solid_slots.is_empty() and not view._any_solid:
+	# (Sized only when their count changes, so a standing wall allocates nothing.)
+	var count: int = _solids.size() if view._any_solid else 0
+	if _solid_slots.size() != count:
+		_solid_slots.resize(count)
+		_solid_stones.resize(count)
+		_solid_ways.resize(count * 3)
+	if count == 0:
 		return
-	_solid_slots.clear()
-	_solid_stones.clear()
-	_solid_ways.clear()
-	if not view._any_solid:
-		return
+	var n: int = 0
 	for slot: int in _solids:
 		var solid: Manager.Solid = _solids[slot]
-		_solid_slots.append(slot)
-		_solid_stones.append(solid.stones)
-		_solid_ways.append(solid.across)
-		_solid_ways.append(solid.across * solid.gap * _radius[slot])
-		_solid_ways.append(ProjectileWalls.solid_half(solid, _radius[slot]))
+		_solid_slots[n] = slot
+		_solid_stones[n] = solid.stones
+		_solid_ways[n * 3] = solid.across
+		_solid_ways[n * 3 + 1] = solid.across * solid.gap * _radius[slot]
+		_solid_ways[n * 3 + 2] = ProjectileWalls.solid_half(solid, _radius[slot])
+		n += 1
 
 
 ## Hand out the particles the drawn shots give off since the last frame, as

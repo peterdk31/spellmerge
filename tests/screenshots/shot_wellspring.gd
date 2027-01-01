@@ -5,7 +5,8 @@ extends "res://tests/support/screenshot.gd"
 ## picture) and the corner panel meanwhile (wellspring_bar); the Equipment panel and the radial builder on its
 ## twenty-four filled slots (wellspring_equipment, wellspring_builder); a boss's pick of three with one among them
 ## (wellspring_pick). Then four players: in hand, one of each level (wellspring_four), and the two panels for all
-## (wellspring_equipment_four, wellspring_builder_four). `-- --part=look`, `fire`, `menus` or `four` takes one part alone.
+## (wellspring_equipment_four, wellspring_builder_four). `-- --part=look`, `fire`, `menus` or `four` takes one part alone;
+## `--slots=40` holds as many filled slots (an upgraded staff's), the pictures' names then ending in the number.
 const EquipmentSave := preload("res://tests/support/equipment_save.gd")
 const KIND: StringName = &"wellspring"
 const PLACE: int = 3
@@ -20,6 +21,9 @@ var _hud: Node = null
 var _flow: Node = null
 var _registry: Node = null
 var _start: Vector2 = Vector2.ZERO
+## The row every staff holds (ROW, gone on with to `--slots=`), and the end of its pictures' names.
+var _row: Array[StringName] = ROW.duplicate()
+var _ending: String = ""
 
 
 func take() -> void:
@@ -29,6 +33,12 @@ func take() -> void:
 	_hud = root.get_node("Hud")
 	_flow = root.get_node("Flow")
 	_registry = root.get_node("Registry")
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--slots="):
+			_row.clear()
+			for at in arg.trim_prefix("--slots=").to_int():
+				_row.append(ROW[at % ROW.size()])
+			_ending = "_%d" % _row.size()
 	_input.call("add_virtual_device", 0)
 	_flow.set(&"mode", &"hub")
 	if not bool(_flow.call("start_run", 0, EquipmentSave.party())):
@@ -67,7 +77,7 @@ func _body(seat: int) -> Actor:
 	return _flow.call("get_wizard", seat) as Actor
 
 
-## Seat `seat`'s wizard stands, a Wellspring of twenty-four filled slots on its RB and in its hand.
+## Seat `seat`'s wizard stands, a Wellspring of `_row`'s filled slots on its RB and in its hand.
 func _come(seat: int) -> bool:
 	if not await wait_for(func() -> bool: return _flow.call("get_wizard", seat) != null, 240):
 		fail("seat %d's wizard did not come" % (seat + 1))
@@ -76,8 +86,8 @@ func _come(seat: int) -> bool:
 	EquipmentSave.fill(inventory, _registry)
 	var head := _registry.call("get_resource", &"wizard", KIND) as StaffBase
 	var numbers := StaffNumbers.of_base(head)
-	numbers.slots = ROW.size()
-	var stack := ItemStack.of_rolled(head, numbers, ROW)
+	numbers.slots = _row.size()
+	var stack := ItemStack.of_rolled(head, numbers, _row)
 	if inventory.set_hand(inventory.hands()[0], Inventory.NO_HAND) != Inventory.Refusal.NONE or not inventory.put_on_hand(stack, 0):
 		fail("the staff did not go on RB")
 		return false
@@ -125,7 +135,7 @@ func _fires() -> void:
 	save(await grab(), "wellspring_firing")
 	_input.call("send_virtual", 0, &"staff_1", 0.0)
 	_strip(images.slice(0, 4), "wellspring_fires", 1)
-	_strip(bars, "wellspring_bar", 1)
+	_strip(bars, "wellspring_bar" + _ending, 1)
 	await settle(60)
 
 
@@ -164,7 +174,7 @@ func _menus(seats: Array, tail: String) -> bool:
 	for seat: int in seats:
 		_hud.call("get_equipment", seat).call("focus_key", "hand0")
 	await settle(12)
-	await shot("wellspring_equipment" + tail)
+	await shot("wellspring_equipment" + tail + _ending)
 	for seat: int in seats:
 		tap(seat, &"inventory")
 	await settle(12)
@@ -174,9 +184,9 @@ func _menus(seats: Array, tail: String) -> bool:
 		var radial: Node = _hud.call("get_radial", seat)
 		radial.call("_show_staff", _body(seat).inventory.hands()[0])
 		await settle(4)
-		radial.call("mark_slot", ROW.size() - 1)
+		radial.call("mark_slot", _row.size() - 1)
 	await settle(12)
-	await shot("wellspring_builder" + tail)
+	await shot("wellspring_builder" + tail + _ending)
 	for seat: int in seats:
 		tap(seat, &"back")
 	await settle(12)

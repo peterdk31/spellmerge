@@ -155,6 +155,9 @@ extends Resource
 ## Its rarity tier of its own (`LootTier`), whatever its numbers trade; -1: from its numbers (`StaffRoll.tier_of`).
 @export_range(-1, 4) var rarity: int = -1
 
+## A unique staff: it is what it was found as, and cannot be upgraded (the owner, 2027-01-01).
+@export var unique: bool = false
+
 ## The mana in the glass of its head (`StaffStore`, which says how the sheet is laid out): its holder's look fills the
 ## glass as high as the staff has mana left. Its `head` is drawn with the glass empty, its `still` with it full.
 ## None: it has no glass.

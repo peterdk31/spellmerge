@@ -24,3 +24,4 @@ still = ExtResource("3_still")
 store = ExtResource("4_store")
 store_at = 14.0
 rarity = 4
+unique = true

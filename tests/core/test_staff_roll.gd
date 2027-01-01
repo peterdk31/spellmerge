@@ -138,6 +138,13 @@ func test_a_wellspring_is_fabled_and_says_its_mana() -> void:
 		check_equal(StaffRoll.strongest(stack.rolled, all), &"mana_regen", "its mana a second first")
 
 
+func test_a_rolled_wellspring_is_unique_and_no_other_staff_is() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	check(StaffRoll.roll(_rules(&"wellspring"), _dice(rng)).as_staff().unique, "a wellspring cannot be upgraded")
+	check(not StaffRoll.roll(_rules(&"fabled"), _dice(rng)).as_staff().unique, "a fabled one can")
+
+
 ## No other tier rolls its head: it comes from its own rules alone.
 func test_no_other_tier_rolls_a_wellspring() -> void:
 	for id: StringName in root.get_node("Registry").get_ids(StaffRoll.FOLDER):

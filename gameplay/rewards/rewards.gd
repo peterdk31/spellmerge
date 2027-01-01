@@ -106,6 +106,8 @@ extends Node
 ## actor table and the bodies' public kit (gameplay/actor: an Inventory, its Health), and asks the
 ## projectile manager's wall grid where a coin may lie. A gift of health it asks of Combat.
 
+## A staff with more cards built in than this only names them: what each does would fill the pop-up.
+const BUILT_IN_TOLD: int = 2
 const EventsScript := preload("res://core/events/events.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
@@ -2615,7 +2617,7 @@ func _staff_view(stack: ItemStack) -> Dictionary:
 	# What it has built in, or the sigil it always comes with, is what it is best at.
 	var built_in: String = BuiltInLook.words_of(stack.as_staff(), registry)
 	var leads_sigils: bool = built_in == "" and stack.staff.unique and not stack.sigils.is_empty()
-	var does: String = BuiltInLook.lines_of(stack.as_staff(), registry)
+	var does: String = BuiltInLook.lines_of(stack.as_staff(), registry) if stack.as_staff().built_in.size() <= BUILT_IN_TOLD else ""
 	if leads_sigils:
 		built_in = BuiltInLook.sigil_words_of(stack.sigils, registry)
 		does = BuiltInLook.sigil_lines_of(stack.sigils, registry)

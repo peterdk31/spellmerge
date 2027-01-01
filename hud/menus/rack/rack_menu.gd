@@ -9,6 +9,8 @@ const PLACE: StringName = PropBase.PLACE_STAFF_RACK
 
 const TITLE_TEXT: String = "Your staffs"
 const SURE_TEXT: String = "Undo all it has grown?"
+## The same where the Staffsmith built cards into it, which go too.
+const SURE_CARDS_TEXT: String = "Undo all, its cards too?"
 ## Under the title: what taking one means, and what of it stays.
 const HEAD_TEXTS: Array[String] = ["One goes with you, with your build's cards.", "After the run it hangs here again."]
 const TAKEN_TEXT: String = "Player %d takes that one"
@@ -38,7 +40,8 @@ func _staffs_title() -> String:
 
 
 func _sure_text() -> String:
-	return SURE_TEXT
+	var kept: KeptStaff = _shown().get("kept") as KeptStaff
+	return SURE_TEXT if kept == null or kept.numbers.built_in.is_empty() else SURE_CARDS_TEXT
 
 
 func _sheet_rows(staff: Dictionary) -> Array[Dictionary]:

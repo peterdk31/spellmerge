@@ -113,6 +113,18 @@ func test_an_offer_leads_with_what_it_has_built_in() -> void:
 	check_equal(view["strong"], BuiltInLook.words_of(head, _registry()), "it leads with it")
 	check(String(view["rest"]).contains("7 slots") and String(view["rest"]).contains("250 mana"), "then all its numbers (%s)" % view["rest"])
 	check(String(view["description"]).begins_with(BuiltInLook.words_of(head, _registry())), "said first in the words too")
+	check(String(view["comes_with"]).begins_with("Adds two more shots to each spell"), "then what they do (%s)" % view["comes_with"])
+
+
+func test_a_staff_with_many_cards_built_in_only_names_them() -> void:
+	var head: StaffBase = _staff(&"moon").duplicate() as StaffBase
+	for id: StringName in [&"homing", &"fire", &"bigger"]:
+		var graft := CardGraft.new()
+		graft.card = id
+		head.built_in.append(graft)
+	var view: Dictionary = _offered(head, [] as Array[StringName])
+	check(String(view["strong"]).contains("Homing, Fire"), "named (%s)" % view["strong"])
+	check(not String(view["description"]).contains("burns"), "not told one by one (%s)" % view["description"])
 
 
 func test_an_offer_of_a_unique_staff_leads_with_its_sigil() -> void:

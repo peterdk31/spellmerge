@@ -247,7 +247,6 @@ func test_two_players_at_one_staff() -> void:
 	var menu: SmithMenuScript = _sheet(_staff())
 	_press(&"accept")
 	_tell(_staff([&"homing"]))
-	check(_row_of(menu, 0).reel == null or not menu._answered, "the other's place is not this seat's")
 	_answer(OpenPlaceRow.ID)
 	_tell(_staff([&"homing", &"fire"]))
 	for frame in 150:

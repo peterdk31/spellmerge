@@ -233,4 +233,4 @@ func test_no_sound_reports_its_position_in_a_browser() -> void:
 		check(head.contains("!== 'godot-position-reporting-processor'"), "the engine's reporting node, and no other, is replaced")
 		check_equal(head, heads[0], "in both presets alike")
 	var godot: Dictionary = Engine.get_version_info()
-	check_equal("%d.%d.%d" % [int(godot["major"]), int(godot["minor"]), int(godot["patch"])], HEAD_FOR, "a new Godot: see that a web build's index.js still makes the node 'godot-position-reporting-processor', and uses of it only connect, disconnect, port and parameters.get('reset') (SampleNode.getPositionWorklet), else change or drop html/head_include; then raise HEAD_FOR")
+	check_equal("%d.%d.%d" % [int(godot["major"]), int(godot["minor"]), int(godot["patch"])], HEAD_FOR, "a new Godot: see that a web build's index.js still makes the node 'godot-position-reporting-processor', and uses of it only connect, disconnect, port and parameters.get('reset') (SampleNode.getPositionWorklet), and that it still sizes its canvas by window.devicePixelRatio, read every frame (GodotDisplayScreen.updateSize), else change or drop html/head_include; then raise HEAD_FOR")

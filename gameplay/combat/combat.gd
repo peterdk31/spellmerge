@@ -229,9 +229,12 @@ const OWN_ID_PROPERTIES: Array[StringName] = [&"actor_id", &"caster"]
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); `_node_id` and
 ## `_row_by_node`, a lookup from a body's node to its row (by instance id, equality only: a row is
 ## its actor id, and the row's identity is its actor's key, N5).
-const DERIVED: Array[StringName] = [&"_floor_hits", &"_floor_striking", &"events", &"projectiles", &"registry", &"spells", &"actors", &"_due_node", &"_slam_due_node", &"_touch_node", &"_auto_table", &"_found_registry", &"_services_found", &"_node_id", &"_row_by_node", &"_reacting_at", &"view", &"_wards", &"_dormancy_seen"]
+const DERIVED: Array[StringName] = [&"told_crush", &"_floor_hits", &"_floor_striking", &"events", &"projectiles", &"registry", &"spells", &"actors", &"_due_node", &"_slam_due_node", &"_touch_node", &"_auto_table", &"_found_registry", &"_services_found", &"_node_id", &"_row_by_node", &"_reacting_at", &"view", &"_wards", &"_dormancy_seen"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_nodes"]
+
+## The seconds the hit being told (`Actor.damaged`) presses its body flat (`_crush_of`), for its look; 0 between hits.
+var told_crush: float = 0.0
 ## The session's settings a new run keeps (`begin_run`): the reaction table.
 const RUN_KEEPS: Array[StringName] = [&"reactions"]
 
@@ -1265,6 +1268,14 @@ func home_actor_of(seat: int) -> int:
 
 # --- The pipeline ------------------------------------------------------------
 
+## The seconds the hit `profile` presses `body` flat (`HitProfile.crush`): a foe's (`Actor.data`), never a boss's, a
+## wizard's or a thing's.
+static func _crush_of(profile: HitProfile, body: Actor) -> float:
+	if profile == null or body == null or body.prop != null or body.data == null or body.data.boss:
+		return 0.0
+	return profile.crush
+
+
 ## The damage pipeline for a hit that does not come from a spell. The actor `caster` (or
 ## Events.NO_PLAYER) dealt `amount` to `target` (an id or its node), pushing it along
 ## `direction` (unit length, or zero) at `strength` pixels per second. Returns true if the hit
@@ -1375,6 +1386,10 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 			rows.told = outer
 		# Its stop (online-ready N4): the attacker, this body (its row is its actor id) and the shot.
 		hit_stop.hit(by if profile == null or not profile.runs_through else ActorsScript.NONE, row, kind, _slot)
+		var crushed: float = _crush_of(profile, node as Actor)
+		if crushed > 0.0:
+			hit_stop.crush(row, crushed)
+			(node as Actor).show_stop_anew()
 		if profile != null and profile.cuts and node is Actor and (node as Actor).prop != null:
 			events.prop_cut.emit(by, actor, direction)
 		if node is Actor:
@@ -1388,7 +1403,10 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 				stats.told_times = times
 				# (Nothing told of a hit that took nothing: the boss's bar shows only what was felt.)
 				stats.told_elements = stats.marked(_elements_of(profile, elements)) if kept > 0.0 and stats.has_elements() else 0
+			var outer_crush: float = told_crush
+			told_crush = crushed
 			(node as Actor).damaged.emit(by, kept, element)
+			told_crush = outer_crush
 			if is_instance_valid(stats):
 				stats.told_times = outer_times
 				stats.told_elements = outer_elements

@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/hammer/sounds/hammer_thud/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/hammer/sounds/hammer_thud/hammer_thud.sound.json",
+			"recipe_hash": "sha256:58d6d07d94b5466959585a6e3bf3b97b15e92a5c1b441982e08bc2625de5f8e3",
+			"audio_hash": "sha256:37d9b01adf38568c819aca295bbd790434ffdb5c4cf1220987bcaa4b60c458a8",
+			"loudness": -30.0,
+			"peak": -10.5
+		},
+		{
+			"path": "content/spells/carriers/hammer/sounds/hammer_thud/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/hammer/sounds/hammer_thud/hammer_thud.sound.json",
+			"recipe_hash": "sha256:58d6d07d94b5466959585a6e3bf3b97b15e92a5c1b441982e08bc2625de5f8e3",
+			"audio_hash": "sha256:1964fdd60c3eb703bbd08c10e68b53709de3126c7098f52246f6090426a81cfc",
+			"loudness": -30.0,
+			"peak": -10.9
+		},
+		{
+			"path": "content/spells/carriers/hammer/sounds/hammer_thud/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/hammer/sounds/hammer_thud/hammer_thud.sound.json",
+			"recipe_hash": "sha256:58d6d07d94b5466959585a6e3bf3b97b15e92a5c1b441982e08bc2625de5f8e3",
+			"audio_hash": "sha256:df79fc8bc9d4ac78299aedc2824de7c2c08b06bc6b9f9dd47c8ec4514634fa18",
+			"loudness": -30.0,
+			"peak": -9.9
+		},
+		{
+			"path": "content/spells/carriers/hammer/sounds/hammer_thud/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/hammer/sounds/hammer_thud/hammer_thud.sound.json",
+			"recipe_hash": "sha256:58d6d07d94b5466959585a6e3bf3b97b15e92a5c1b441982e08bc2625de5f8e3",
+			"audio_hash": "sha256:00b6eaaaccee5131d0104720f85ff9a10d2984b61c629bef4a4fcf639b81f773",
+			"loudness": -30.0,
+			"peak": -9.7
+		}
+	]
+}

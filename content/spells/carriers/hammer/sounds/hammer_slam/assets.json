@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/hammer/sounds/hammer_slam/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/hammer/sounds/hammer_slam/hammer_slam.sound.json",
+			"recipe_hash": "sha256:6bc5c377f364fec2360f4dd8434a42234faadc027fb57ff5630dab1c23e97154",
+			"audio_hash": "sha256:e6d2a73d161c557268f4094838a254ce8d80b20a13a2423b1190b330cdccd6a5",
+			"loudness": -24.0,
+			"peak": -7.5
+		},
+		{
+			"path": "content/spells/carriers/hammer/sounds/hammer_slam/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/hammer/sounds/hammer_slam/hammer_slam.sound.json",
+			"recipe_hash": "sha256:6bc5c377f364fec2360f4dd8434a42234faadc027fb57ff5630dab1c23e97154",
+			"audio_hash": "sha256:a79ccee15c002a89dc686b8e79eea951b1248ca82307b1f063b1bd3567037b34",
+			"loudness": -24.0,
+			"peak": -8.4
+		},
+		{
+			"path": "content/spells/carriers/hammer/sounds/hammer_slam/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/hammer/sounds/hammer_slam/hammer_slam.sound.json",
+			"recipe_hash": "sha256:6bc5c377f364fec2360f4dd8434a42234faadc027fb57ff5630dab1c23e97154",
+			"audio_hash": "sha256:20d085a6bd27c5e6c895c2ed997207db1573745382fe0839406bdcc0f0921e67",
+			"loudness": -24.0,
+			"peak": -7.4
+		},
+		{
+			"path": "content/spells/carriers/hammer/sounds/hammer_slam/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/hammer/sounds/hammer_slam/hammer_slam.sound.json",
+			"recipe_hash": "sha256:6bc5c377f364fec2360f4dd8434a42234faadc027fb57ff5630dab1c23e97154",
+			"audio_hash": "sha256:0dd028e74e032942a1b77b866f28dd7fe9ef3ef29c956724d0837e4cfbedd0f4",
+			"loudness": -24.0,
+			"peak": -7.1
+		}
+	]
+}

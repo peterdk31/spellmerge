@@ -72,6 +72,12 @@ var pierce: int = 0
 var strikes_along: bool = false
 ## What its hammer strikes goes back over the hand that swings it (`StaffBase.flings_over`).
 var flings_over: bool = false
+## Its weapon's own size and a slam's landing cues (`CarrierCard.weapon_size`, `lands_cue`, `misses_cue`).
+var weapon_size: float = 1.0
+## How far ahead its card strikes with no other card on it (`CarrierCard.ray_length`).
+var card_length: float = 0.0
+var lands_cue: StringName = &""
+var misses_cue: StringName = &""
 ## Compiled for a foe's body (`StaffCompiler.compile`, `foe`), not a wizard's, soul's or copy's: a carrier may strike
 ## another way in a wizard's hands (`CarrierJavelin`).
 var foe: bool = false

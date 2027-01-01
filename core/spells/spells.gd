@@ -795,6 +795,12 @@ func hole_cards() -> Array[StringName]:
 	return _job_views.hole_cards()
 
 
+## Every still carrier card whose shots light the floor (`CarrierCard.look_glow`), by id, for Feel to
+## light it (`gameplay/feel/ground_glow.gd`). A new array each call: once, at start.
+func glow_cards() -> Array[StringName]:
+	return _job_views.glow_cards()
+
+
 ## What one launch's shots are drawn as (`_launch_look_of`), filled for each launch and reused: a
 ## launch allocates nothing (DERIVED scratch).
 var _launch_look: LaunchLook = LaunchLook.new()
@@ -1512,6 +1518,7 @@ func step(delta: float) -> void:
 	_moves.step(delta)
 	for carrier: Carrier in _carriers.values():
 		_job_standing.step_carrier(carrier, delta)
+	_poses.step(_job_standing.rows)
 	# After the carriers: a dash's pass that ended has let its carries go.
 	_plow.step(delta)
 	_job_lasting._step_live(delta)

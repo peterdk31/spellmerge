@@ -76,6 +76,8 @@ var breaks_own: bool = false
 ## Its attacker does not stop as it lands (`HitStop.hit`), only the body struck: a weapon still on its way through
 ## several (`Carrier.runs_through`). What its hits set off with this profile (an arc, a blast) does not stop it either.
 var runs_through: bool = false
+## Seconds it presses the body it hits flat (`CarrierCard.crush`); 0 for none.
+var crush: float = 0.0
 ## It hurts neither its caster nor a prop (`StaffBase.spares_own`).
 var spares_own: bool = false
 ## Its caster's place makes it no harder (`StaffBase.own_harm`).
@@ -125,6 +127,7 @@ func scaled(share: float, knock_share: float) -> HitProfile:
 	made.turned_seconds = turned_seconds
 	made.breaks_own = breaks_own
 	made.runs_through = runs_through
+	made.crush = crush
 	made.spares_own = spares_own
 	made.own_harm = own_harm
 	made.cuts = cuts

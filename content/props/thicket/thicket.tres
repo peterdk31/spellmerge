@@ -24,7 +24,6 @@
 [ext_resource type="Texture2D" path="res://content/props/thicket/cut@2x.png" id="cut"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/cut_b@2x.png" id="cut_b"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/cut_c@2x.png" id="cut_c"]
-[ext_resource type="Texture2D" path="res://content/props/thicket/flames@2x.png" id="flames"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/rustle@2x.png" id="rustle"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/rustle_b@2x.png" id="rustle_b"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/rustle_c@2x.png" id="rustle_c"]
@@ -69,28 +68,22 @@ fps = 10.0
 loop_from = 4
 blend = 0.6
 
-[sub_resource type="Resource" id="flames_low"]
-script = ExtResource("layer")
-texture = ExtResource("flames")
-frames = 8
-fps = 10.0
-blend = 0.5
-starts_by_place = true
-pulse = 0.6
-motion_seconds = 0.7
-
 [sub_resource type="Resource" id="char_body"]
 script = ExtResource("layer")
 texture = ExtResource("charred")
 others = Array[Texture2D]([ExtResource("charred_b"), ExtResource("charred_c")])
 
-[sub_resource type="Resource" id="flames_high"]
+[sub_resource type="Resource" id="fire"]
 script = ExtResource("layer")
-texture = ExtResource("flames")
-frames = 8
-fps = 12.0
-blend = 0.5
-starts_by_place = true
+texture = ExtResource("charred")
+others = Array[Texture2D]([ExtResource("charred_b"), ExtResource("charred_c")])
+burns = 0.7
+
+[sub_resource type="Resource" id="fire_embers"]
+script = ExtResource("layer")
+texture = ExtResource("charred")
+others = Array[Texture2D]([ExtResource("charred_b"), ExtResource("charred_c")])
+burns = 0.7
 motes = Array[ExtResource("motes")]([SubResource("embers")])
 
 [sub_resource type="Resource" id="burnt_body"]
@@ -141,12 +134,12 @@ casts_below = 39.5
 [sub_resource type="Resource" id="catching_look"]
 script = ExtResource("look")
 state_id = &"catching"
-layers = Array[ExtResource("layer")]([SubResource("char_body"), SubResource("flames_low")])
+layers = Array[ExtResource("layer")]([SubResource("char_body"), SubResource("fire")])
 fade = 0.6
 light_reach = 48.0
 light_at = Vector2(0, -16)
 light_strength = 0.4
-light_layer = 1
+light_tint = Color(1, 0.6353, 0.2353, 1)
 casts = 46.0
 casts_shape = true
 casts_art = ExtResource("thrown")
@@ -156,11 +149,11 @@ casts_below = 39.5
 [sub_resource type="Resource" id="burning_look"]
 script = ExtResource("look")
 state_id = &"burning"
-layers = Array[ExtResource("layer")]([SubResource("char_body"), SubResource("flames_high")])
+layers = Array[ExtResource("layer")]([SubResource("char_body"), SubResource("fire_embers")])
 fade = 0.3
 light_reach = 72.0
 light_at = Vector2(0, -16)
-light_layer = 1
+light_tint = Color(1, 0.6353, 0.2353, 1)
 cue = &"dust_ignite"
 casts = 46.0
 casts_shape = true

@@ -19,7 +19,7 @@ const VIEW_ONLY: bool = true
 ## The packed state of a `StaffPoses` a copy takes (`_pose_keys` and `_pose_spell`, arrays of shared
 ## things that never change once compiled, are taken beside them). tests/core/test_spells_view.gd
 ## fails when `StaffPoses` has a state member that is in neither.
-const PACKED: Array[StringName] = [&"_pose_start", &"_pose_wind", &"_pose_strike", &"_pose_tag", &"_pose_dir", &"_pose_lock", &"_pose_side", &"_pose_tint", &"_pose_from", &"_pose_land", &"_pose_turned", &"_pose_blow", &"_pose_lead"]
+const PACKED: Array[StringName] = [&"_pose_start", &"_pose_wind", &"_pose_strike", &"_pose_tag", &"_pose_dir", &"_pose_lock", &"_pose_side", &"_pose_tint", &"_pose_from", &"_pose_land", &"_pose_within", &"_pose_turned", &"_pose_blow", &"_pose_lead"]
 const SHARED: Array[StringName] = [&"_pose_keys", &"_pose_spell"]
 
 ## The runtime's clock and each actor's live aim, as the last copy held them.

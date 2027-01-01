@@ -10,7 +10,6 @@ const SLOT: int = 0
 const HUNG: Array = [
 	[&"moon", "Mighty Moon staff", 16, 450.0], [&"star", "Quick Star staff", 12, 220.0], [&"crystal", "Old Crystal staff", 9, 160.0],
 	[&"walking_stick", "", 4, 100.0], [&"curl", "Deep Curl staff", 21, 700.0], [&"star", "Bright Star staff", 14, 300.0],
-	[&"wellspring", "", 40, 400.0],
 ]
 
 
@@ -33,6 +32,7 @@ func take() -> void:
 		kept.numbers.slots = HUNG[at][2]
 		kept.numbers.max_mana = HUNG[at][3]
 		save_file.hang_staff(kept)
+	save_file.hang_staff(_wellspring())
 	(root.get_node("Hud").get("_save_keeper") as Node).set("slots", slots)
 	root.get_node("Run").set("slots", slots)
 	for seat in 2:
@@ -103,3 +103,13 @@ func _run_and_back(flow: Node, events: EventBus) -> void:
 	await settle(60)
 	print("SHOT: %d staffs on the rack" % (root.get_node("Feel").call("rack_looks") as RackLooks).hung())
 	await shot("rack_back")
+
+
+## A Wellspring as the game rolls them, always the same one.
+func _wellspring() -> KeptStaff:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var dice := PackedFloat64Array()
+	for die in StaffRoll.DICE:
+		dice.append(rng.randf())
+	return KeptStaff.of(StaffRoll.roll(root.get_node("Registry").call("get_resource", StaffRoll.FOLDER, &"wellspring") as StaffRollRules, dice), 40)

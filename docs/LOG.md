@@ -10,6 +10,10 @@ The lightning, the thrown balls, the loot arrows, the stagger bars and the dark 
 
 Every frame the game asked each piece of ground laid round the wizards whether it is near the picture, and each piece ahead whether a wizard is coming. Now it asks as the picture or a wizard has moved a little. About a seventh of a millisecond a frame less in a browser; nothing looks different.
 
+## 2027-01-01: In a browser a sound is no longer copied to be played
+
+Each time a sound effect started in a browser, the engine first made a copy of the whole sound, up to a millisecond or two in the very frame something happens. Now it plays the one it already holds. It sounds the same: many at once, at other pitches and volumes, and with a sound freed or changed while it plays. (A change to how the web build is made, in `ci/`; the owner on 1 January 2027: "Yes, only that".)
+
 ## 2027-01-01: A Wall or a Bell no longer slows every shot's drawing
 
 While one Wall or Bell stood, every shot in the room was drawn by the slow path, and the picture's side of the game took about 3 ms longer each such frame in the busiest fight we measure in a browser. Native code draws their stones too now. The picture is the same to the bit.

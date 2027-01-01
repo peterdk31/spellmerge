@@ -363,7 +363,7 @@ func component_foes_copy(id: StringName) -> bool:
 ## Whether card `id` makes more shots of a spell: more side by side, all round, back too, again and again.
 func component_multiplies(id: StringName) -> bool:
 	var component: SpellComponent = _component(id)
-	if component is MulticastBase or component is CopyBase:
+	if component is MulticastBase:
 		return true
 	var modifier := component as ModifierBase
 	return modifier != null and (modifier.shot_add > 0 or modifier.shot_mult > 1 or modifier.behaviour_id in [&"nova", &"penta", &"mirror", &"broadside", &"echo"])

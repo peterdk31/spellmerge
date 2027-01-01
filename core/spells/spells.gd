@@ -287,6 +287,8 @@ var _current: PackedInt32Array = PackedInt32Array()
 var _installed: Array[CompiledStaff] = []
 ## actor * STAFFS + staff -> which cast of its cycle comes next
 var _cursor: PackedInt32Array = PackedInt32Array()
+## actor * STAFFS + staff -> every `CompiledCast.recharge_mult` that left in its cycle so far, multiplied
+var _recharge: PackedFloat32Array = PackedFloat32Array()
 ## actor * STAFFS + staff -> the tags of its sustained (`hold`) carriers that are on
 var _hold_tags: Array[PackedInt64Array] = []
 ## actor * STAFFS + staff -> the carrier (carrier card id) of its last cast, for the cast's look
@@ -649,6 +651,8 @@ func _init() -> void:
 	_current.fill(-1)
 	_installed.resize(ACTORS * SpellLimits.STAFFS)
 	_cursor.resize(ACTORS * SpellLimits.STAFFS)
+	_recharge.resize(ACTORS * SpellLimits.STAFFS)
+	_recharge.fill(1.0)
 	_hold_mana.resize(ACTORS * SpellLimits.STAFFS)
 	_cast_count.resize(ACTORS * SpellLimits.STAFFS)
 	_pour_until.resize(ACTORS * SpellLimits.STAFFS)
@@ -2051,6 +2055,7 @@ func clear() -> void:
 	fires_waited = 0
 	_current.fill(-1)
 	_cursor.fill(0)
+	_recharge.fill(1.0)
 	_hold_mana.fill(0.0)
 	for i in _installed.size():
 		_installed[i] = null

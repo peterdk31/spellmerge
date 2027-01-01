@@ -30,8 +30,11 @@ var chain_mana: float = 0.0
 var wind_down: float = 0.0
 ## Seconds the cast winds up before it leaves: its staff's `wind_up` plus its group's.
 var wind_up: float = 0.0
-## Seconds the staff recharges after this cast: its `cooldown` times every `ModifierBase.recharge_mult` in the
-## cycle when `ends_cycle`, else none.
+## What its cards make of the staff's recharge: their `ModifierBase.recharge_mult`, multiplied. It counts once the
+## cast leaves (`SpellCasts._after_cast`).
+var recharge_mult: float = 1.0
+## Seconds the staff recharges after this cast when every cast of the cycle left: its `cooldown` times each
+## one's `recharge_mult` when `ends_cycle`, else none.
 var recharge: float = 0.0
 ## Seconds the staff waits after this cast in all: `wind_down` plus `recharge`.
 var delay: float = 0.0

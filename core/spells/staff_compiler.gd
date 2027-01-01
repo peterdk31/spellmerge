@@ -69,7 +69,7 @@ var _row: WrittenRow = null
 ## The cards' levels by slot (run loop RL6a; empty: every card at the first level).
 var _levels: PackedInt32Array = PackedInt32Array()
 var _count: int = 0
-## Every `recharge_mult` the cycle's spells carried so far, multiplied.
+## The `recharge_mult` of every cast of the cycle read so far, multiplied.
 var _recharge: float = 1.0
 # Per cast.
 var _cast: CompiledCast = null
@@ -274,6 +274,7 @@ func _read_cast(start: int, staff: StaffBase) -> CompiledCast:
 	_cast.wind_down = maxf(_cast.wind_down, 0.0)
 	_cast.wind_up = _cast.group.wind_up + (staff.wind_up if staff != null else 0.0)
 	_cast.delay = _cast.wind_down
+	_recharge *= _cast.recharge_mult
 	if _cast.ends_cycle and staff != null:
 		_cast.recharge = staff.cooldown * _recharge
 		_cast.delay += _cast.recharge
@@ -429,7 +430,7 @@ func _read_trigger(spell: CompiledSpell, carrier_place: int, trigger: TriggerBas
 	var first: int = _read.size()
 	var mana: float = _cast.mana
 	var mana_back: float = _cast.mana_back
-	var recharge: float = _recharge
+	var recharge_mult: float = _cast.recharge_mult
 	var wind_down: float = _cast.wind_down
 	var useful: Dictionary = _useful.duplicate() if never else {}
 	var held: CompiledGroup = _read_group(1, true, trigger.wind_up)
@@ -439,7 +440,7 @@ func _read_trigger(spell: CompiledSpell, carrier_place: int, trigger: TriggerBas
 		_waste(trigger_slot)
 		_cast.mana = mana
 		_cast.mana_back = mana_back
-		_recharge = recharge
+		_cast.recharge_mult = recharge_mult
 		_cast.wind_down = wind_down
 		for at: int in _read.slice(first):
 			if _along(at):
@@ -541,7 +542,7 @@ func _read_cards(cards: Array[SpellComponent], wind_up: float) -> CompiledGroup:
 	var saved_wrapped: bool = _cast.wrapped
 	var mana: float = _cast.mana
 	var mana_back: float = _cast.mana_back
-	var recharge: float = _recharge
+	var recharge_mult: float = _cast.recharge_mult
 	var wind_down: float = _cast.wind_down
 	_cards = cards
 	_count = cards.size()
@@ -559,7 +560,7 @@ func _read_cards(cards: Array[SpellComponent], wind_up: float) -> CompiledGroup:
 	_cast.wrapped = saved_wrapped
 	_cast.mana = mana
 	_cast.mana_back = mana_back
-	_recharge = recharge
+	_cast.recharge_mult = recharge_mult
 	_cast.wind_down = wind_down
 	return group
 
@@ -863,7 +864,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 			mana *= modifier.mana_mult
 			mana_add += modifier.mana_add
 		_cast.mana_back += modifier.mana_back
-		_recharge *= modifier.recharge_mult
+		_cast.recharge_mult *= modifier.recharge_mult
 		wind_down *= modifier.wind_down_mult
 		spell.wind_up += maxf(modifier.wind_up_add, 0.0)
 		wind_up_mult *= maxf(modifier.wind_up_mult, 0.0)

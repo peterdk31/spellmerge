@@ -2154,7 +2154,7 @@ func _draw_slots() -> void:
 	_draw_groups(_groups_of(plan, cards.size()))
 	# What the copies became, and the cards' levels, over the casts' frames, so a frame never hides them.
 	for slot in cards.size():
-		if _slot_shown(slot) and not landing.has(slot):
+		if _slot_shown(slot):
 			_badges.draw(self, _spells, slot, _slot_rect(slot), _clock)
 		if _slot_shown(slot) and cards[slot] != NO_CARD and not landing.has(slot) and not (previewing and slot == _slot):
 			LevelPips.draw(self, _slot_rect(slot).position, CardLevels.level_at(levels, slot))

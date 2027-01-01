@@ -122,8 +122,7 @@ func test_what_the_staff_tells_of_its_slots() -> void:
 	check(made.casts[0].wasted.has(0) and made.casts[0].wasted.has(2), "a copy in the payload of a trigger that never fires is wasted with it")
 
 
-## Random staffs of every card, a third of it copies, each as its written-out row; the slots that did something
-## are never told as wasted by what a copy brought along.
+## Random staffs of every card, a third of it copies, each as its written-out row.
 func test_any_staff_reads_as_its_written_out_row() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED

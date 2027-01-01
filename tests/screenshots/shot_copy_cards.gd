@@ -30,7 +30,13 @@ func take() -> void:
 		fail("the hub did not start with a wizard")
 		return
 	hud.call("_on_builder_options_changed", 0, true)
-	_body = (flow.call("get_wizard", 0) as Actor).key()
+	var wizard := flow.call("get_wizard", 0) as Actor
+	_body = wizard.key()
+	# A staff with a pool of its own in place of the dev staff's endless one, so the casts' mana shows.
+	var staff: StaffBase = wizard.caster.staff_of(1).duplicate() as StaffBase
+	staff.max_mana = 200.0
+	wizard.caster.empty_hand(1)
+	wizard.caster.fill_hand(1, staff, [] as Array[StringName], staff.max_mana)
 	_put(COPIES)
 	tap(0, &"back")
 	_radial = hud.call("get_radial", 0) as Control

@@ -37,5 +37,30 @@ func test_the_staff_is_ready_sooner() -> void:
 	check_near(plain - _wait([&"quick_recharge", &"likewise", &"bolt"]), 3.0 * (1.0 - CARD.recharge_mult * CARD.recharge_mult), 0.1, "two multiply")
 
 
+## The mana holds it back too: one on a cast the staff cannot pay is skipped with it and shortens nothing, and one
+## whose cast left counts though the cycle ends on a cast it cannot pay.
+func test_only_a_cast_that_left_shortens_it() -> void:
+	var dear: Array = [&"overcharge", &"overcharge", &"overcharge", &"overcharge", &"rocket"]
+	check_near(_cooldown([&"quick_recharge"] + dear + [&"bolt"], 1), 3.0, 0.01, "its cast too dear: the whole recharge")
+	check_near(_cooldown([&"quick_recharge", &"bolt"] + dear, 2), 3.0 * CARD.recharge_mult, 0.01, "its cast made, the next too dear")
+	check_near(_cooldown([&"quick_recharge", &"bolt"] + dear, 3), 3.0, 0.01, "and not into the next cycle")
+
+
+## The seconds a staff of three seconds' recharge and little mana waits at the end of a cycle of `cards`: `presses`
+## presses, each once it is ready; the third the next cycle's end, its one cast that it pays taken out.
+func _cooldown(cards: Array, presses: int) -> float:
+	const MANA: float = 20.0
+	var arena := ArenaScript.new(root)
+	var staff: CompiledStaff = arena.install_cards(0, 0, cards, 3.0)
+	check(staff.casts.any(func(cast: CompiledCast) -> bool: return cast.mana > MANA), "one cast is too dear")
+	var left: float = 0.0
+	for press in presses:
+		arena.run_until_ready(0, 0, 8.0)
+		arena.spells.press_staff(0, 0, Vector2.ZERO, Vector2.RIGHT, MANA if press < 2 else 0.0)
+		left = arena.spells.cooldown_left(0, 0)
+	arena.free_all()
+	return left - (staff.casts[1].wind_down if presses == 1 else 0.0)
+
+
 func check_near(actual: float, expected: float, within: float, message: String) -> void:
 	check(absf(actual - expected) <= within, "%s (got %s, expected %s)" % [message, actual, expected])

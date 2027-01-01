@@ -5144,18 +5144,14 @@ func _reward_spots(room: int, step: Vector2 = Vector2.ZERO) -> PackedVector2Arra
 
 
 ## Room `room`'s run props (`RunProps`, MP8: the folk's cage) stand as it is first entered: each the
-## registry's prop of its id, on clear ground above the room's middle.
+## registry's prop of its id, on clear ground above the room's middle; then its kind's own.
 func _stand_run_props(room: int) -> void:
 	for id: StringName in run_props.of_room(room):
 		var wanted: Vector2 = RunProps.spot_in(biome.room_rect(room))
 		var spot: Vector2 = _on_ground(wanted, RunProps.GROUND)
 		if spot.distance_to(wanted) > RunProps.GROUND:
 			# No ground near it (a pit there): the room's middle on its ground, as a key is put.
-			var middle: Vector2 = biome.room_rect(room).get_center().floor()
-			spot = _on_ground(middle, RunProps.GROUND)
-			# The nearest ground of a room not laid yet may be another's: the spot itself then.
-			if not biome.room_rect(room).has_point(spot):
-				spot = wanted
+			spot = _ground_in(room, biome.room_rect(room).get_center().floor(), wanted)
 		_stand_by_id(world, room, id, spot, _actor_services())
 	_stand_kind_prop(world, room, _actor_services())
 
@@ -5165,7 +5161,15 @@ func _stand_run_props(room: int) -> void:
 func _stand_kind_prop(in_world: Node2D, room: int, services: ActorServices = null) -> void:
 	var kind: RoomKind = _kind_of(room)
 	if kind != null and kind.prop != &"":
-		_stand_by_id(in_world, room, kind.prop, _on_ground(biome.room_rect(room).get_center(), RunProps.GROUND), services)
+		var middle: Vector2 = biome.room_rect(room).get_center()
+		_stand_by_id(in_world, room, kind.prop, _ground_in(room, middle, middle), services)
+
+
+## `spot` on clear ground of room `room`; `otherwise` where the nearest is another room's, as it may be for a room
+## not laid yet (a saved run that goes on far from it).
+func _ground_in(room: int, spot: Vector2, otherwise: Vector2) -> Vector2:
+	var found: Vector2 = _on_ground(spot, RunProps.GROUND)
+	return found if biome.room_rect(room).has_point(found) else otherwise
 
 
 ## The registry's prop `id` stood at `spot` in room `room`, in `in_world`.

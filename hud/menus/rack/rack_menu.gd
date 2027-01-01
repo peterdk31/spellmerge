@@ -334,7 +334,7 @@ func _draw_head(at: Rect2) -> void:
 	var staff: Dictionary = _shown()
 	var texts: Array[String] = HEAD_TEXTS
 	if not staff.is_empty():
-		texts = [SheetScript.head_of(staff["kept"], _is_fixed(staff))]
+		texts = [SheetScript.head_of(_is_fixed(staff))]
 	var font: Font = UiText.font()
 	var words_size: int = UiText.size_of(HEAD_ROLE)
 	for line in texts.size():

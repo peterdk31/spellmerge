@@ -22,14 +22,11 @@
 		},
 		{
 			"name": "flare",
-			"source": "sharp_flame",
+			"source": "burn_catch",
 			"pitch": 150,
-			"tilt": -1.5,
-			"rate": 16,
-			"env": {
-				"attack": 0.003,
-				"decay": 0.35
-			},
+			"tilt": -2.2,
+			"last": 0.38,
+			"sink": 1.22,
 			"gain": -3
 		},
 		{

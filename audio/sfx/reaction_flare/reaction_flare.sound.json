@@ -22,14 +22,22 @@
 		},
 		{
 			"name": "flame",
-			"source": "sharp_flame",
+			"source": "burn_catch",
 			"pitch": 150,
-			"tilt": -1.5,
-			"rate": 16,
-			"env": {
-				"attack": 0.003,
-				"decay": 0.6
-			}
+			"tilt": -2.2,
+			"last": 0.65,
+			"sink": 1.22,
+			"gain": 0
+		},
+		{
+			"name": "whoomph",
+			"source": "push",
+			"from": 200,
+			"to": 88,
+			"fall": 0.06,
+			"ring": 0.2,
+			"rough": 0.3,
+			"gain": -3
 		},
 		{
 			"name": "gust",
@@ -61,18 +69,6 @@
 			"pitch": 175,
 			"ring": 0.13,
 			"gain": -1
-		},
-		{
-			"name": "spark",
-			"source": "sharp_spark",
-			"start": 0.12,
-			"gain": -13
-		},
-		{
-			"name": "last",
-			"source": "sharp_spark",
-			"start": 0.24,
-			"gain": -17
 		}
 	],
 	"room": {
@@ -90,5 +86,5 @@
 		"limit": 10.5
 	},
 	"gain": -5,
-	"notes": "Fire and Storm: a gust hits a flame and it goes up twice as big."
+	"notes": "Fire and Storm: a gust hits a flame and it goes up twice as big, in one breath."
 }

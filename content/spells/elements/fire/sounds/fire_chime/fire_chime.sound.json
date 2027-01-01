@@ -29,21 +29,12 @@
   },
   {
    "name": "flame",
-   "source": "sharp_flame",
+   "source": "burn_catch",
    "pitch": 300,
-   "tilt": -1.0,
-   "rate": 20,
-   "env": {
-    "attack": 0.002,
-    "decay": 0.16
-   },
-   "gain": -9
-  },
-  {
-   "name": "spark",
-   "source": "sharp_spark",
-   "pitch": 2100,
-   "gain": -12
+   "tilt": -2.2,
+   "last": 0.2,
+   "sink": 1.22,
+   "gain": -7
   }
  ],
  "room": {
@@ -61,5 +52,5 @@
   "limit": 11
  },
  "gain": -4,
- "notes": "A shot goes through the tulips and takes their fire: a small warm bar, G, with a lick of flame in it."
+ "notes": "A shot goes through the tulips and takes their fire: a small warm bar, G, with a soft breath of flame in it."
 }

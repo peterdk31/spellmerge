@@ -208,6 +208,9 @@ class PendingLaunch:
 	## A payload its body fired while a jump had it in the air (`SpellFires._fire`): it waits for the
 	## landing, and ends with its body if that goes down or leaves first (`SpellFires._held`).
 	var landing: bool = false
+	## A cast from a spot its body has left (`SpellCasts.cast_from_spot`), and what is delayed by it
+	## (`_from_spot`).
+	var from_spot: bool = false
 
 
 ## What `cast` returns when the spell did not fire (cooling down, too little mana, no spell).
@@ -443,6 +446,11 @@ var _scatter_rolls: int = 0
 var _echo_spell: CompiledSpell = null
 ## Whether a mirror's copy is being launched: it curls the other way (`curl_rate`).
 var _mirrored: bool = false
+## Whether what is launched now is a cast from a spot its body has left (`PendingLaunch.from_spot`):
+## no carrier it makes is kept on by a sustained card (`SpellGenerations._holds`), and it spares the
+## actor's own body as a cast of its own does (`SpellLaunches._launch`). Also while `cast_left` is sent
+## for it. False between launches.
+var _from_spot: bool = false
 ## One slot, for the one-shot carrier cards of `_land_shots`, `_travel_shots` and `_register_shots`.
 var _one_slot: PackedInt32Array = PackedInt32Array([-1])
 
@@ -1338,6 +1346,12 @@ func leaving_aim() -> Vector2:
 	return _leaving_way
 
 
+## True while the cast leaving now is one from a spot its body has left (`cast_from_spot`): no staff in
+## a hand casts it. Read only.
+func leaves_a_spot() -> bool:
+	return _from_spot
+
+
 ## The carrier card (its id) of the last cast this actor's staff made, `&""` before any.
 func last_carrier_card(actor: int, staff: int) -> StringName:
 	return _last_carrier_card[actor * SpellLimits.STAFFS + staff] if _job_casts._in_range(actor, staff) else &""
@@ -1395,6 +1409,11 @@ func is_holding(actor: int, staff: int) -> bool:
 func cast_staff(actor: int, staff: int, origin: Vector2, direction: Vector2, mana: float, walk: Vector2 = Vector2.ZERO) -> float:
 	assert(not SimDoors.watched or SimDoors.called(&"SpellRuntime.cast_staff"))
 	return _job_casts.cast_staff(actor, staff, origin, direction, mana, walk)
+
+
+## Fires the next cast of this actor's staff from a spot its body has left: `SpellCasts.cast_from_spot`.
+func cast_from_spot(actor: int, staff: int, hand: Vector2, tip: Vector2, direction: Vector2, mana: float) -> float:
+	return _job_casts.cast_from_spot(actor, staff, hand, tip, direction, mana)
 
 
 ## Every live spell of `actor` ends now, quietly, and it plays on with its staffs as they are (a phase

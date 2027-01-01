@@ -232,3 +232,25 @@ func test_every_staff_form_has_a_ghost() -> void:
 			continue
 		check(StandInsScript.GhostsScript.GHOST_KINDS.has(form), "%s is drawn by the ghost batch" % form)
 		check(StaffForms.square(form, Vector2(1.0, 1.0), Vector2.INF) > 0.0, "%s has a square to draw in" % form)
+
+
+func test_a_staff_left_behind_stands_there_then_fades() -> void:
+	var at := Vector2(40.0, -12.0)
+	_ins.leave(0, null, at, Vector2.RIGHT, 0.5, _arena.projectiles.actors)
+	var most: float = 0.0
+	var last: float = 0.0
+	var jump: float = 0.0
+	var stood: float = 0.0
+	for _n in 60:
+		_frame()
+		var alpha: float = _ins.alpha_of(StandInsScript.LEFT_IDS)
+		jump = maxf(jump, absf(alpha - last))
+		last = alpha
+		most = maxf(most, alpha)
+		if alpha >= StandInsScript.ECHO_ALPHA * 0.99:
+			stood += STEP
+			check(_ins.place_of(StandInsScript.LEFT_IDS).distance_to(at) < 1.0, "where it was left")
+	check(is_equal_approx(most, StandInsScript.ECHO_ALPHA), "a ghost (%s)" % most)
+	check(stood > 0.35 and stood < 0.6, "for as long as it casts (%s s)" % stood)
+	check(jump < 0.2, "never in one jump (%s)" % jump)
+	check_equal(_ins.shown(), 0, "then gone")

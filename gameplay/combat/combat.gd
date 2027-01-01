@@ -1378,6 +1378,7 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 		var crushed: float = _crush_of(profile, node as Actor)
 		if crushed > 0.0:
 			hit_stop.crush(row, crushed)
+			(node as Actor).show_stop_anew()
 		if profile != null and profile.cuts and node is Actor and (node as Actor).prop != null:
 			events.prop_cut.emit(by, actor, direction)
 		if node is Actor:

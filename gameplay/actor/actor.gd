@@ -520,7 +520,7 @@ var snuffing: Snuffing = null
 ## The body's scale now (`set_size`; 1 as drawn).
 var size: float = 1.0
 var _looks: Array[ActorLook] = []
-## True once the looks have shown the start of the local stop the body is in (see `step`).
+## True once the looks have shown the start of the local stop the body is in (see `step`, `show_stop_anew`).
 var _hold_shown: bool = false
 ## While the Tick steps it, its looks are stepped once a drawn frame (`step_looks_due`), not every
 ## tick (performance, 2026-11-17): the seconds of the ticks since, and whether this step leaves them.
@@ -1537,6 +1537,11 @@ func _rests() -> bool:
 	if _hold_shown or velocity != Vector2.ZERO or intent.pressed_bits != 0 or intent.held_bits != 0:
 		return false
 	return health == null or health.health == health.max_health
+
+
+## The stop it is in, or is put in now, shows its looks as they are now once more: a harder hit met it already held.
+func show_stop_anew() -> void:
+	_hold_shown = false
 
 
 ## Whether it is exactly as `PropBody` made it, started in the state `in_state` (a prop placed in its

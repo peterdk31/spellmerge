@@ -1051,6 +1051,7 @@ static func zap_hit(hit: HitProfile) -> HitProfile:
 	# The arc is the zap's, not its carrier's: it sounds as its kind (`HitProfile.card`).
 	zap.card = &""
 	zap.turns_into = null
+	zap.crush = 0.0
 	return zap
 
 
@@ -1073,6 +1074,7 @@ static func blast_hit(hit: HitProfile, knockback: float) -> HitProfile:
 	# The strike is the blast's, not its carrier's: it sounds as its kind (`HitProfile.card`).
 	blast.card = &""
 	blast.turns_into = null
+	blast.crush = 0.0
 	return blast
 
 

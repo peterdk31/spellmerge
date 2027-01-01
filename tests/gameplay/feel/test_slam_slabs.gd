@@ -59,10 +59,40 @@ func test_no_slab_breaks_out_of_a_pit() -> void:
 	_land(Vector2(-4.0, 0.0))
 	var out: int = 0
 	for row in SlabsScript.SLABS:
-		var at: Vector2 = Vector2(-4.0, 0.0) + _slabs._middle[row] / Vector2(1.0, SlabsScript.FLAT)
+		var at: Vector2 = Vector2(-4.0, 0.0) + _slabs._middle[row]
 		check_equal(_slabs._out[row] == 1, not grid.is_hole(at), "a slab at %s" % at)
 		out += _slabs._out[row]
 	check(out > 0 and out < SlabsScript.SLABS, "only those on the floor (%d)" % out)
+
+
+func test_a_new_room_has_none_of_them() -> void:
+	_land(Vector2(100.0, 100.0))
+	_slabs.step(STEP)
+	_slabs.clear()
+	_slabs.step(STEP)
+	check(not _slabs._drawn and not _slabs._smeared, "gone at once")
+
+
+## Four players slamming without a rest: none is taken away while it still shows.
+func test_none_is_cut_short_where_it_lies() -> void:
+	for n in 40:
+		var next: int = _slabs._next
+		check(_slabs._age[next] >= SlabsScript.UP + SlabsScript.LIES + SlabsScript.SINKS, "landing %d finds a place that is free" % n)
+		_land(Vector2(float(n) * 30.0, 0.0))
+		for step in 9:
+			_slabs.step(STEP)
+
+
+## Its streak starts at its caster's hand only when that hand swung it.
+func test_the_smear_starts_where_it_was_swung_from() -> void:
+	for anchor: Vector2 in [Vector2(70.0, 100.0), Vector2(-200.0, 100.0), Vector2(100.0, 40.0), Vector2(100.0, 100.0)]:
+		var context := CueContextScript.new()
+		context.at = Vector2(100.0, 100.0)
+		context.size = 11.0
+		context.anchor = anchor
+		var row: int = _slabs._next_smear * 3
+		_slabs.play_smear({}, context)
+		check(_slabs._smear_line[row].distance_to(context.at) < 70.0, "from %s: %.0f px long" % [anchor, _slabs._smear_line[row].distance_to(context.at)])
 
 
 func test_it_draws_from_the_same_arrays_and_keeps_to_its_most() -> void:

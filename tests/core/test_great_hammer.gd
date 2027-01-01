@@ -86,6 +86,16 @@ func test_it_lands_on_the_nearest_and_at_its_full_reach_on_nobody() -> void:
 	check(_arena.spells.poses().staff_land_point(0).distance_to(Vector2(spell.ray_length, 0.0)) < 1.0, "with nobody there, at its handle's end")
 
 
+## A wall beside the aim hides who stands behind it: the head goes on to whoever it can strike.
+func test_it_does_not_stop_for_who_a_wall_hides() -> void:
+	var hidden: Node2D = _arena.add_imp(Vector2(44.0, 17.0))
+	var far: Node2D = _arena.add_imp(Vector2(80.0, -2.0))
+	_arena.add_wall(Rect2(32.0, 8.0, 24.0, 8.0))
+	_slam(["lumber", "hammer"])
+	check_equal(_arena.lost(hidden), 0, "not through the wall")
+	check(_arena.lost(far) > 0, "the one beyond it is struck")
+
+
 ## A wall on any side, and a corner: who stands between it and the caster is struck, and nobody through it.
 func test_walls_on_every_side_and_a_corner() -> void:
 	for way in SIDES:
@@ -217,6 +227,10 @@ func test_it_presses_a_foe_flat_but_no_boss() -> void:
 	var move: CompiledSpell = _arena.install_cards(0, 0, ["hammer"]).nodes[0]
 	check(is_equal_approx(move.hit.crush, 0.22), "its hit says how long")
 	check_equal(_arena.install_cards(0, 0, ["hammer"], 0.0, true).nodes[0].hit.crush, 0.0, "a foe's does not")
+	check_equal(move.hit.scaled(0.5, 0.5).crush, 0.22, "an echo's blow lies on them too")
+	var blast: CompiledSpell = _arena.install_cards(0, 0, ["blast", "hammer"]).nodes[0]
+	check_equal([blast.blast_hit.crush, StaffCompiler.zap_hit(blast.hit).crush, blast.hit.uncrushing().crush], [0.0, 0.0, 0.0], "but no blast, zap or chain's jump")
+	check(blast.hit.uncrushing().damage == blast.hit.damage and blast.blast_hit.uncrushing() == blast.blast_hit, "the same hit besides")
 	check_equal(CreatureLookScript.pressed(0.0), 1.0, "flat at once")
 	check_equal(CreatureLookScript.pressed(CreatureLookScript.PRESS_SPRINGS), 0.0, "and whole again")
 	var least: float = 0.0

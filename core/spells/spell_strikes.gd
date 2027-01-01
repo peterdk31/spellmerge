@@ -348,6 +348,11 @@ func _touch_end(spell: CompiledSpell, actor: int, at: Vector2, tag: int, slot: i
 func _shoot_ray(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading: Vector2, chain: int, prev: int, source: Node, length: float = -1.0, hit: HitProfile = null) -> void:
 	var projectiles: Runtime.ProjectilesScript = rt.projectiles
 	rt.shot_started(tag)
+	# (A jump is a ray of its own, not the head that pressed the body it leaps from.)
+	if hit != null:
+		hit = hit.uncrushing()
+	elif spell.hit != null and spell.hit.crush > 0.0:
+		hit = spell.hit.uncrushing()
 	var ray: RayHit = _ray_begin(tag, heading, chain, prev, hit, -1)
 	var reach: float = spell.ray_length if length < 0.0 else length
 	var got: float = projectiles.ray(actor, origin, heading, reach, spell.pierce, Runtime.HITS, tag, spell.radius * 0.5, source, _bounces(spell), Runtime._ghost(spell))

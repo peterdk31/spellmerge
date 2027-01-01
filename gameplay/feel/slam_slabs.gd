@@ -12,7 +12,9 @@ const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd
 const VIEW_ONLY: bool = true
 
 ## The most landings at once (the oldest gives way), the slabs of each (INNER of them round the point), a slab's corners.
-const MOST: int = 10
+const MOST: int = 16
+## A landing with fewer than this many free before its turn comes round sinks at once, so none is cut short where it lies.
+const SPARE: int = 6
 const INNER: int = 5
 const SLABS: int = 13
 const CORNERS: int = 5
@@ -37,6 +39,8 @@ var grid: RoomGrid = null
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _next: int = 0
 var _age: PackedFloat32Array = PackedFloat32Array()
+## Which are over and folded away already.
+var _folded: PackedByteArray = PackedByteArray()
 var _at: PackedVector2Array = PackedVector2Array()
 var _wide: PackedFloat32Array = PackedFloat32Array()
 var _colours: PackedColorArray = PackedColorArray()
@@ -73,6 +77,7 @@ func _init() -> void:
 	_rng.seed = 0x51ab
 	_age.resize(MOST)
 	_age.fill(INF)
+	_folded.resize(MOST)
 	_at.resize(MOST)
 	_wide.resize(MOST)
 	_colours.resize(MOST * 3)
@@ -111,7 +116,12 @@ func _init() -> void:
 func play_slabs(part: Dictionary, context: CueContextScript) -> void:
 	var of: int = _next
 	_next = (_next + 1) % MOST
+	var soon: int = (of + SPARE) % MOST
+	# (One that lies still looks the same all the while it lies.)
+	if _age[soon] >= UP * (1.0 + HOP) and _age[soon] < UP + LIES:
+		_age[soon] = UP + LIES
 	_age[of] = 0.0
+	_folded[of] = 0
 	_at[of] = context.at
 	_wide[of] = context.size * float(part.get("reach", 2.0)) * context.power
 	for n in 3:
@@ -141,7 +151,7 @@ func play_slabs(part: Dictionary, context: CueContextScript) -> void:
 		for c in CORNERS:
 			_corner[row + c] = (_corner[row + c].move_toward(middle, GAP) - middle) * Vector2(1.0, FLAT)
 		_middle[of * SLABS + n] = middle * Vector2(1.0, FLAT)
-		_out[of * SLABS + n] = 1 if _floored(context.at + middle) else 0
+		_out[of * SLABS + n] = 1 if _floored(context.at + _middle[of * SLABS + n]) else 0
 		# The inner ones are driven down under the head, those round it are thrown up, the more the nearer.
 		_high[of * SLABS + n] = high * (0.35 if inner else _rng.randf_range(0.55, 1.0))
 		_tilt[of * SLABS + n] = _rng.randf_range(0.08, 0.3) * (1.0 if _rng.randf() > 0.5 else -1.0)
@@ -156,7 +166,12 @@ func play_smear(part: Dictionary, context: CueContextScript) -> void:
 	var of: int = _next_smear
 	_next_smear = (_next_smear + 1) % MOST
 	var side: float = float(StaffPoses.up_side(context.aim))
-	var hand: Vector2 = context.anchor if context.anchor.is_finite() else context.at - context.aim * context.size * 2.6
+	var hand: Vector2 = context.at - context.aim * context.size * 2.6
+	# Its caster's own hand, when that is what swung it (not a Penta's copy or a payload's, elsewhere).
+	var swung: Vector2 = context.at - context.anchor if context.anchor.is_finite() else Vector2.ZERO
+	var out: float = swung.dot(context.aim)
+	if out > context.size * 1.5 and out < context.size * 12.0 and absf(swung.cross(context.aim)) < context.size:
+		hand = context.anchor
 	# The head's middle: over its hand as it was raised, and above its striking end where it lies now.
 	var raised: Vector2 = hand + context.aim.rotated(-side * deg_to_rad(80.0)) * context.size * 2.3 + Vector2(0.0, -15.0)
 	var lies: Vector2 = context.at + context.aim.rotated(-side * PI * 0.5) * context.size * 1.3
@@ -172,6 +187,12 @@ func play_smear(part: Dictionary, context: CueContextScript) -> void:
 ## 1 or -1: the way a fall from `from` to `to` bows, away from the hand.
 static func _bows(from: Vector2, to: Vector2, hand: Vector2) -> float:
 	return 1.0 if (to - from).orthogonal().dot((from + to) * 0.5 - hand) >= 0.0 else -1.0
+
+
+## Nothing out any more (a new room).
+func clear() -> void:
+	_age.fill(INF)
+	_smear_age.fill(INF)
 
 
 func step(delta: float) -> void:
@@ -197,8 +218,11 @@ func _draw() -> void:
 	if not _drawn:
 		return
 	for of in MOST:
+		if _folded[of] != 0:
+			continue
 		for n in SLABS:
 			_put_slab(of, n)
+		_folded[of] = 1 if _age[of] >= UP + LIES + SINKS else 0
 	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _index, _points, _paint)
 
 
@@ -221,7 +245,7 @@ func _put_slab(of: int, n: int) -> void:
 			_paint[first + c] = Color.TRANSPARENT
 		return
 	# (It sinks back to the floor's own shade as it goes.)
-	var left: float = 1.0 - smoothstep(0.0, 1.0, clampf((age - UP - LIES) / SINKS, 0.0, 1.0))
+	var left: float = (1.0 - smoothstep(0.0, 1.0, clampf((age - UP - LIES) / SINKS, 0.0, 1.0))) * smoothstep(0.0, 0.03, age)
 	var up: float = lift(age) * _high[row]
 	var settled: float = smoothstep(0.0, UP, age)
 	var at: Vector2 = _at[of] + _middle[row] * (1.0 + 0.12 * settled)
@@ -232,7 +256,7 @@ func _put_slab(of: int, n: int) -> void:
 		var from: Vector2 = _corner[row * CORNERS + c]
 		var turned: Vector2 = from.rotated(tilt)
 		_points[first + c] = _at[of] + _middle[row] + from * 1.05
-		_paint[first + c] = Color(Palette.OUTLINE, 0.85 * left * smoothstep(0.0, 0.03, age))
+		_paint[first + c] = Color(Palette.OUTLINE, 0.85 * left)
 		_points[first + CORNERS + c] = at + turned + Vector2(0.0, -up)
 		_paint[first + CORNERS + c] = Color(_colours[of * 3 + 2], left)
 		_points[first + CORNERS * 2 + c] = at + turned + Vector2(0.0, -up - thick)

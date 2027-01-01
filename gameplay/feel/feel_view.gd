@@ -194,6 +194,7 @@ func _new_world(room_id: StringName) -> void:
 		feel._boss_night.clear()
 		feel._last_foe.clear()
 		feel._entrance_look.floor_shades = feel._spawn_look.floor_shades()
+		feel._slam_slabs.clear()
 		feel._slam_slabs.shades = feel._spawn_look.floor_shades()
 	if feel._remnants != null:
 		feel._remnants.clear()

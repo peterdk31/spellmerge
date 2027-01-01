@@ -7,7 +7,7 @@ extends Carrier
 ## "Remove the ring"). Over at once.
 ##
 ## **In a wizard's hands it is a great one** (the card's `wizard_move`; the owner, 2027-01-01): `weapon_size` times as wide,
-## it throws who it strikes on ahead (`_strike_round`), lies stuck where it struck (`_slam_step`), lands on the nearest foe
+## it throws who it strikes on ahead (`_strike_round`), lies stuck where it struck while it strikes (`_slam_step`), lands on the nearest foe
 ## of a longer reach (`lands_at`) and tells a hit from a miss (`CarrierCard.lands_cue`, `misses_cue`).
 ##
 ## Its rows: the live slams, which it keeps itself (`bind` makes them), starts (`start`, from
@@ -125,12 +125,15 @@ func lands_at(spell: CompiledSpell, actor: int, from: Vector2, to: Vector2) -> V
 	var way: Vector2 = from.direction_to(far)
 	var found: int = kit.projectiles.targets_near(from + way * nearest, face_reach(spell), SpellRuntime.LOW_HITS, kit.team(actor), _near, _near_at, _near_wide, far)
 	for i in found:
-		length = minf(length, maxf((_near_at[i] - from).dot(way), nearest))
+		var along: float = maxf((_near_at[i] - from).dot(way), nearest)
+		# (Nobody behind a wall beside the aim: the head would come down on nobody.)
+		if along < length and kit.projectiles.grid().line_clear(from + way * along, _near_at[i]):
+			length = along
 	_near.clear()
 	return from + way * length
 
 
-## How near to the hand a great head comes down at the nearest: where its near edge is a plain one's (`card_length`), or as near
+## How near to the hand a great head comes down at the nearest: its near edge as near as with no card on it (`card_length`), or as near
 ## as its handle holds a head that big (`HELD_AT`), its caster still beside it.
 static func nearest_of(spell: CompiledSpell) -> float:
 	var beside: float = spell.card_length - FACE_HALF * spell.weapon_size + face_reach(spell)

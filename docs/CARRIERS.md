@@ -1324,9 +1324,9 @@ damage per blow."). Foes keep the card itself: size, numbers, look and sounds. W
   when nobody does: a longer handle (Reach, Lumber) never carries it past who stands close. The staff's look lands there with it,
   as a wind-up works its landing out each step (`StaffPoses._land_point`).
 - **It presses a foe flat** (`crush`, `HitProfile.crush`): `HitStop.crush` holds it that long and its look lies flat, then springs
-  up (`creature_look.gd`). Not a boss, a wizard or a thing. Then it is thrown on ahead, never back over its caster.
+  up (`creature_look.gd`). Only under its head: not by its blast, a zap or a chain's jump, nor a boss, a wizard or a thing. Then it is thrown on ahead, never back over its caster.
 - **A hit and a miss have cues of their own** (`lands_cue`, `misses_cue`), told once it has struck, in place of its `end_cue`.
-- **Its head lies stuck where it struck** while its caster walks (`_slam_step`).
+- **Its head lies stuck where it struck** while it strikes, however its caster walks (`_slam_step`).
 
 A cue's hold on its caster fits inside the wind-down, which runs on through it: held down, blows come as fast as a foe's Hammer's.
 `tests/core/test_great_hammer.gd` checks it.

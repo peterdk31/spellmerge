@@ -1304,7 +1304,8 @@ func _on_enemy_died(_killer: int, enemy: Node, position: Vector2, _shot: int) ->
 	if body.data == null or body.is_add:
 		# An add (a boss's waves, boss plan OB13) drops no coins: waves without end would fill coin stacks.
 		return
-	if registry != null and registry.get_resource(&"bosses", body.data.id) != null:
+	# A boss's partner (the Crutch's Cane) may fall last: the room's boss is the boss.
+	if body.data.boss and registry != null and registry.get_resource(&"bosses", body.data.id) != null:
 		loot.set_boss(body.room, body.data.id)
 	_drop_relics(body)
 	_drop_loot(body, position)

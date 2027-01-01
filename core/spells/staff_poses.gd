@@ -353,7 +353,7 @@ func _time_wind(actor: int, spell: CompiledSpell, wind: float) -> void:
 	_pose_lead[actor] = maxf(at_last * wind - blow, 0.0) / at_before
 
 
-## Where `spell`'s carrier strikes from `actor`'s hand along `dir` (`Carrier.strike_point`), stopped
+## Where `spell`'s carrier strikes from `actor`'s hand along `dir` (`Carrier.strike_point`, `lands_at`), stopped
 ## at a wall, for the `land` keys of its animation and a form drawn out to it (a whip's lash); INF for
 ## a carrier that strikes no point (so no other cast looks for walls).
 func _land_point(actor: int, spell: CompiledSpell, dir: Vector2) -> Vector2:
@@ -362,7 +362,7 @@ func _land_point(actor: int, spell: CompiledSpell, dir: Vector2) -> Vector2:
 	var pivot: Vector2 = kit.aim_pivot(actor)
 	if not offset.is_finite() or not pivot.is_finite() or kit.projectiles == null:
 		return offset
-	return carrier.stops_at(kit.projectiles.grid(), pivot, pivot + offset) - pivot
+	return carrier.lands_at(spell, actor, pivot, pivot + offset) - pivot
 
 
 ## The carrier with `tag` struck `offset` from the hand (a slam's impact, where its hand was then):

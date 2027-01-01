@@ -80,10 +80,11 @@ const TELEGRAPH_LAST_FROM: float = 0.8
 ## starts slow and speeds up, to about 5 bright-dark cycles a second at most.
 const WINDUP_FLASHES: float = 5.0
 ## Seconds the hurt pose shows after a hit.
+const HURT_TIME: float = 0.25
+## A body pressed flat by a heavy blow (`pressed`): the seconds it springs up in, and how much lower and wider it is, flat.
 const PRESS_SPRINGS: float = 0.42
 const PRESS_FLAT: float = 0.68
 const PRESS_WIDE: float = 0.55
-const HURT_TIME: float = 0.25
 ## The hop: pixels high, hops a second, the speed (px/s) from which it hops, and the bob standing.
 const HOP_HEIGHT: float = 3.0
 const HOP_RATE: float = StaffMotion.HOP_RATE

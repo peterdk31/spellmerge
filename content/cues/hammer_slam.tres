@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("1_base")
 id = &"hammer_slam"
-parts = Array[Dictionary]([{"flash": &"burst", "zoom": 2, "floor": true}, {"flash": &"quake", "reach": 2.0, "way": &"right"}, {"part": &"smear"}, {"part": &"slabs", "reach": 2.3, "high": 9.0}, {"part": &"mark", "mark": &"crack", "reach": 2.4, "rot": &"right", "step": 8.0}, {"part": &"motes", "kind": &"dust", "colours": &"surface", "count": 30, "reach": 4.2, "spread": 360.0, "up": 0.1}, {"part": &"motes", "kind": &"surface", "count": 44, "reach": 3.4, "spread": 360.0, "up": 1.2}, {"part": &"motes", "kind": &"spell", "count": 14, "reach": 1.4, "spread": 360.0}, {"part": &"light", "reach": 3.2, "strength": 1.1, "seconds": 0.16}, {"part": &"plume", "kind": &"pale_dust", "reach": 1.1, "seconds": 0.6}])
+parts = Array[Dictionary]([{"flash": &"burst", "zoom": 3, "floor": true}, {"flash": &"quake", "reach": 3.0, "way": &"right"}, {"part": &"smear", "seconds": 0.17, "wide": 1.1}, {"part": &"slabs", "reach": 2.9, "high": 14.0}, {"part": &"mark", "mark": &"crack", "reach": 3.0, "rot": &"right", "step": 8.0}, {"part": &"motes", "kind": &"dust", "colours": &"surface", "count": 44, "reach": 5.0, "spread": 360.0, "up": 0.1}, {"part": &"motes", "kind": &"surface", "count": 64, "reach": 4.2, "spread": 360.0, "up": 1.5}, {"part": &"motes", "kind": &"spell", "count": 18, "reach": 1.6, "spread": 360.0}, {"part": &"light", "reach": 3.2, "strength": 1.1, "seconds": 0.16}, {"part": &"plume", "kind": &"pale_dust", "reach": 1.3, "seconds": 0.8}])
 sound = &"hammer_slam"
-shake = 0.7
+shake = 0.9
 kick = 4.0
 kick_way = &"aim"
-hold = 0.1
+hold = 0.15

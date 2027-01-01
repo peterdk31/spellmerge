@@ -358,6 +358,8 @@ func ranges() -> Dictionary:
 		"base_damage": Vector2(0.05, 200),
 		"wizard_reach": Vector2(1.0, 4.0),
 		"wizard_stagger": Vector2(1.0, 16.0),
+		"weapon_size": Vector2(1.0, 4.0),
+		"crush": Vector2(0.0, 0.5),
 		"mana_cost": Vector2(0.0, 100.0),
 		"wind_down": Vector2(0.0, 10.0),
 		"speed": Vector2(0.0, 2000.0),
@@ -383,6 +385,8 @@ func ranges() -> Dictionary:
 ## The ranges, and a carrier id that names no carrier.
 func range_problems() -> PackedStringArray:
 	var problems: PackedStringArray = super()
+	if (lands_cue == &"") != (misses_cue == &""):
+		problems.append("lands_cue, misses_cue: a slam names both or neither")
 	if not Carriers.exists(carrier):
 		problems.append("carrier: %s is no carrier (one of %s)" % [carrier, ", ".join(Carriers.ids())])
 	return problems

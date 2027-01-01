@@ -26,7 +26,7 @@ func _gone_before(lands_itself: bool) -> float:
 	var staff: StaffBase = ArenaScript.plain_staff(1)
 	staff.wind_up = WIND
 	staff.lands_itself = lands_itself
-	_arena.spells.install_staff(0, 0, _arena.spells.compile_staff([&"hammer"] as Array[StringName], staff))
+	_arena.spells.install_staff(0, 0, _arena.spells.compile_staff([&"hammer"] as Array[StringName], staff, 1.0, -1, PackedInt32Array(), [] as Array[RelicBase], true))
 	_arena.spells.set_aim(0, Vector2(74.0, -40.0), Vector2.RIGHT, Vector2(60.0, -40.0))
 	check(_arena.cast(0, 0, Vector2.RIGHT), "it winds up")
 	var lanes := own(LanesScript.new()) as LanesScript

@@ -795,6 +795,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.strikes_along = _strikes_along
 	spell.flings_over = _flings_over
 	spell.weapon_size = carrier_card.weapon_size
+	spell.card_length = carrier_card.ray_length
 	spell.lands_cue = carrier_card.lands_cue
 	spell.misses_cue = carrier_card.misses_cue
 	spell.foe = _foe

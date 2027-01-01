@@ -2129,6 +2129,7 @@ func step(real_delta: float) -> void:
 	if _rope_looks != null:
 		_rope_looks.step(seen.ropes() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
 	if _slam_slabs != null:
+		_slam_slabs.grid = grid_now
 		_slam_slabs.step(real_delta)
 	if _smash_looks != null:
 		_smash_looks.step(seen.smashes() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)

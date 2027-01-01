@@ -811,6 +811,13 @@ func stops_at(grid: RoomGrid, from: Vector2, to: Vector2) -> Vector2:
 	return grid.clip_to_walls(from, to)
 
 
+## Where `actor`'s cast of `spell` held at `from` comes down, `to` its reach's end: as `stops_at`, unless its carrier picks a
+## nearer spot (a great hammer: who stands nearest). What strikes, its staff's animation and its stand-in all ask this,
+## so they are one.
+func lands_at(_spell: CompiledSpell, _actor: int, from: Vector2, to: Vector2) -> Vector2:
+	return stops_at(kit.projectiles.grid(), from, to)
+
+
 ## Where its row `row` is now while it is the row born `born` (`CarrierKit.live_join` with
 ## `SpellRuntime.LC_ROW`: a live carrier's place, for its timer and `on hurt` payloads); INF once
 ## it has ended. Only a carrier with rows of its own (a beam, a swing) lists one.

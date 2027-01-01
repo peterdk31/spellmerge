@@ -32,6 +32,8 @@ const SMEAR: float = 0.13
 
 ## The floor's shades (light, base, shadow; Feel's view hands each room's).
 var shades: PackedColorArray = [Color(0.55, 0.55, 0.6), Color(0.35, 0.35, 0.4), Color(0.2, 0.2, 0.24)]
+## The room's floor: no slab breaks out of a pit or a wall (null: floor everywhere).
+var grid: RoomGrid = null
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _next: int = 0
 var _age: PackedFloat32Array = PackedFloat32Array()
@@ -43,6 +45,7 @@ var _corner: PackedVector2Array = PackedVector2Array()
 var _middle: PackedVector2Array = PackedVector2Array()
 var _high: PackedFloat32Array = PackedFloat32Array()
 var _tilt: PackedFloat32Array = PackedFloat32Array()
+var _out: PackedByteArray = PackedByteArray()
 var _points: PackedVector2Array = PackedVector2Array()
 var _paint: PackedColorArray = PackedColorArray()
 var _index: PackedInt32Array = PackedInt32Array()
@@ -76,6 +79,7 @@ func _init() -> void:
 	_corner.resize(MOST * SLABS * CORNERS)
 	_middle.resize(MOST * SLABS)
 	_high.resize(MOST * SLABS)
+	_out.resize(MOST * SLABS)
 	_tilt.resize(MOST * SLABS)
 	_points.resize(MOST * SLABS * LAYERS * CORNERS)
 	_paint.resize(_points.size())
@@ -137,9 +141,14 @@ func play_slabs(part: Dictionary, context: CueContextScript) -> void:
 		for c in CORNERS:
 			_corner[row + c] = (_corner[row + c].move_toward(middle, GAP) - middle) * Vector2(1.0, FLAT)
 		_middle[of * SLABS + n] = middle * Vector2(1.0, FLAT)
+		_out[of * SLABS + n] = 1 if _floored(context.at + middle) else 0
 		# The inner ones are driven down under the head, those round it are thrown up, the more the nearer.
 		_high[of * SLABS + n] = high * (0.35 if inner else _rng.randf_range(0.55, 1.0))
 		_tilt[of * SLABS + n] = _rng.randf_range(0.08, 0.3) * (1.0 if _rng.randf() > 0.5 else -1.0)
+
+
+func _floored(at: Vector2) -> bool:
+	return grid == null or not (grid.is_hole(at) or grid.is_outside(at) or grid.view.is_void_wall(at))
 
 
 ## A cue's `smear` part: the fall of the head that landed there.
@@ -206,7 +215,7 @@ func _put_slab(of: int, n: int) -> void:
 	var row: int = of * SLABS + n
 	var first: int = row * LAYERS * CORNERS
 	var age: float = _age[of]
-	if age >= UP + LIES + SINKS:
+	if age >= UP + LIES + SINKS or _out[row] == 0:
 		for c in LAYERS * CORNERS:
 			_points[first + c] = Vector2.ZERO
 			_paint[first + c] = Color.TRANSPARENT

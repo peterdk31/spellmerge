@@ -545,8 +545,8 @@ func test_feel_s_ground_part_lets_far_bakes_go_and_bakes_them_again_as_the_pictu
 	check(plain.has_node(NodePath(BakeScript.BAKE)), "their bakes kept until they are back")
 	plain.free()
 	mirrored.free()
-	part.keep_near(away)
-	check_equal(part.let_go(), 0, "pieces freed are forgotten")
+	part.keep_near(Rect2(away.position * 2.0, away.size))
+	check_equal(part._pieces.size(), 0, "pieces freed are forgotten")
 
 
 ## Under a picture that stands, every piece is still asked within PIECE_TURNS frames (one baked far off lets its bake go);
@@ -574,10 +574,11 @@ func test_a_standing_picture_asks_a_share_of_the_pieces_a_frame_and_a_jump_all()
 	check(frames > 0 and frames <= LayoutScript.PIECE_TURNS, "a piece freed is forgotten within its turn (%d frames)" % frames)
 	part.keep_near(here)
 	pieces[2].free()
-	part.keep_near(Rect2(here.position + Vector2(LayoutScript.PICTURE_STEP + 1.0, 0.0), here.size))
+	var there := Rect2(here.position + Vector2(LayoutScript.PICTURE_STEP + 1.0, 0.0), here.size)
+	part.keep_near(there)
 	check_equal(part._pieces.size(), 1, "a picture moved asks every piece at once")
 	pieces[0].free()
-	part.keep_near(Rect2(here.position, Vector2(64.0, 36.0)))
+	part.keep_near(Rect2(there.position, Vector2(64.0, 36.0)))
 	check_equal(part._pieces.size(), 0, "one drawn smaller too")
 
 

@@ -61,6 +61,7 @@ const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const CoverMotesScript := preload("res://gameplay/feel/cover_motes.gd")
 const CoverFlatScript := preload("res://gameplay/feel/cover_flat.gd")
+const GroundFireScript := preload("res://gameplay/feel/ground_fire.gd")
 const CoverRingsScript := preload("res://gameplay/feel/cover_rings.gd")
 const CoverLightsScript := preload("res://gameplay/feel/cover_lights.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
@@ -129,6 +130,8 @@ var _batches: Array[MultiMeshInstance2D] = []
 ## Each kind's flat look (`CoverKind.Look.FLAT`: the floor's water and ice, `cover_flat.gd`), by its
 ## index; null for a kind drawn in tufts, and one the room has no cell of.
 var _flats: Array[CoverFlatScript] = []
+## The fire on its ground, over every kind's look (null for a room where nothing can burn).
+var _fire: GroundFireScript = null
 ## How many times flat looks were laid (a new room's or none), so whoever hands their materials to the
 ## light knows when to again (`flat_materials`). Read only.
 var flats_laid: int = 0
@@ -237,6 +240,7 @@ func _init(z: int) -> void:
 func _ready() -> void:
 	ShaderWarmupScript.want(SHADER, ShaderWarmupScript.BATCH)
 	ShaderWarmupScript.want(CoverFlatScript.SHADER, ShaderWarmupScript.RECT)
+	ShaderWarmupScript.want(GroundFireScript.SHADER, ShaderWarmupScript.RECT)
 	if not visibility_changed.is_connected(_on_visibility_changed):
 		visibility_changed.connect(_on_visibility_changed)
 	if events != null and not ViewLater.hears(events.room_built, _on_room_built):
@@ -376,6 +380,7 @@ func lay(laid: CoverLayout) -> void:
 		var grows: bool = laid.cells.has(index + 1)
 		_flats.append(_lay_flat(index) if grows else null)
 		_batches.append(_lay_kind(index) if grows and _flats[index] == null else null)
+	_lay_fire()
 	flats_laid += 1
 	motes.lay(laid)
 	beds.lay(laid)
@@ -601,7 +606,7 @@ func may_sleep(drawn: Rect2) -> bool:
 	for flat in _flats:
 		if flat != null and not flat.is_settled():
 			return false
-	return true
+	return _fire == null or _fire.is_settled()
 
 
 ## Not stepped from Feel's clock `now` on, until `wake`: no bodies held, its cells walked no more, but for
@@ -679,6 +684,8 @@ func _draw_frame(now: float, pool: MotesScript, view: Rect2, stirs_version: int,
 	for flat in _flats:
 		if flat != null:
 			flat.hand(now)
+	if _fire != null:
+		_fire.hand(now)
 	if _walk_count >= 0:
 		_walk_given(now)
 	elif layout != null:
@@ -948,6 +955,8 @@ func show_state(cell: int, state: int) -> void:
 		return
 	motes.show(cell, state)
 	beds.show(cell, state)
+	if _fire != null:
+		_fire.show_cell(cell, kind.states[state].flames, _now)
 	if _flats[index] != null:
 		_shown[cell] = state
 		_flats[index].show_cell(cell, layout.columns, state, _now)
@@ -991,6 +1000,22 @@ func _lay_flat(index: int) -> CoverFlatScript:
 	return flat
 
 
+## The fire of the room laid, over its flat looks and tufts; none where no kind it grows has a state that burns.
+func _lay_fire() -> void:
+	if _fire != null:
+		_fire.queue_free()
+		_fire = null
+	for index in layout.kinds.size():
+		if (_flats[index] == null and _batches[index] == null) or not layout.kinds[index].burns():
+			continue
+		_fire = GroundFireScript.new()
+		_fire.name = "Fire"
+		_fire.lay(layout)
+		_fire.set_shimmer(_shimmer)
+		add_child(_fire)
+		return
+
+
 ## Every flat look's material laid (the shader reads the spell light: Feel hands them to it), into `into`.
 func flat_materials(into: Array[ShaderMaterial]) -> void:
 	for flat in _flats:
@@ -1013,6 +1038,8 @@ func set_floor_quality(motes_share: float, shimmer: bool) -> void:
 	for flat in _flats:
 		if flat != null:
 			flat.set_shimmer(shimmer)
+	if _fire != null:
+		_fire.set_shimmer(shimmer)
 
 
 ## The flat look of the kind `kind_id` in the room laid (null for none, or a kind drawn in tufts).

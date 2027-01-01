@@ -163,7 +163,7 @@ func _send(at: int, point: Vector2) -> void:
 	var rings: CarrierPulse = kit.carrier_of(edge) as CarrierPulse
 	if rings != null:
 		# One a strike, as a Nova's rings on one another.
-		for n in maxi(strike.shots, 1):
+		for n in edge.shots:
 			rings.launch_ring(edge, tag, actor, base, dir, source, edge.chain_jumps, 0, reach, spared)
 	else:
 		var count: int = kit.launch_count(edge, actor, base, dir)

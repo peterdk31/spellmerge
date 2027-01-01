@@ -717,6 +717,9 @@ func _throw_edge(spell: CompiledSpell, on: Carrier, carrier_card: CarrierCard, m
 	_cast.mana = mana
 	_cast.wind_down = wind_down
 	spell.edge.slot = spell.slot
+	if flies.has(CarrierTraits.WAVE):
+		# A ring has no shots of its own: one goes out a strike.
+		spell.edge.shots = maxi(spell.shots, 1)
 	return thrown
 
 

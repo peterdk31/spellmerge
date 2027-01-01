@@ -195,6 +195,19 @@ func test_what_only_the_edge_fires_is_read_and_counted_as_any_payload() -> void:
 	_arena.spells._job_views._tree_group(staff.casts[0].group, 0, -1, &"", rows)
 	check_equal(rows.size(), 2, "the builder's tree has the bolt's row")
 	check_equal(ChainPrice.count(_compile([&"on_hit", &"javelin", &"bolt"], false).casts[0].group), 2, "one both fire counts for both")
+	check_equal(ChainPrice.count(_compile([&"on_hit", &"plus_two", &"scythe", &"bolt"], false).casts[0].group), 6, "and for each ring of three turns")
+
+
+func test_a_trigger_grafted_on_both_is_told_once() -> void:
+	var spell := CompiledSpell.new()
+	spell.edge = CompiledSpell.new()
+	for on: CompiledSpell in [spell, spell.edge]:
+		for relic: StringName in [&"one", &"two"]:
+			var fires := CompiledSpell.Trigger.new()
+			fires.id = &"on_hit"
+			fires.relic = relic
+			on.triggers.append(fires)
+	check_equal(spell.all_triggers().size(), 2, "one for each relic")
 
 
 func test_a_totem_that_ends_takes_no_strike_of_its_spell_along() -> void:

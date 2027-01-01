@@ -182,14 +182,14 @@ var move_end: float = 1.0
 var move_ease: float = 1.0
 
 
-## `triggers` and those only its flying edge fires (`edge`), in slot order, each once: every payload a cast of it may let
+## `triggers` and those only its flying edge fires (`edge`), in slot order, each once (a relic's is grafted on both): every payload a cast of it may let
 ## go. The list itself for a spell with no edge; read-only.
 func all_triggers() -> Array[Trigger]:
 	if edge == null:
 		return triggers
 	var all: Array[Trigger] = triggers.duplicate()
 	for trigger: Trigger in edge.triggers:
-		if triggers.has(trigger):
+		if triggers.any(func(own: Trigger) -> bool: return own == trigger or (own.relic != &"" and own.relic == trigger.relic and own.id == trigger.id)):
 			continue
 		var at: int = 0
 		while at < all.size() and all[at].slot <= trigger.slot:

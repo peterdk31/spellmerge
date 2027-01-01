@@ -43,15 +43,20 @@ extends RefCounted
 ## not the boss's, no secret room, reached from its biome's start room past no gate. A main join's near
 ## end is its near biome's boss room, never a border room. A world where a biome finds no placement is
 ## tried again with the next attempt's rolls, that biome's map made afresh under keys of its own (the
-## biomes before it keep their rolls; on the odd tries of the second half its parent made afresh instead,
+## biomes before it keep their rolls; on the odd tries from PARENT_AFRESH_FROM on its parent made afresh instead,
 ## the start biome too, for a boss room whose doorways all face in), up to ATTEMPTS; then it is not
 ## made and says why.
 ## `rule_problems` checks a made world (the tests read every seed by it).
 
 ## What the world's rolls are named by (the biomes' own: `BiomeGenerator.PURPOSE`).
 const PURPOSE: StringName = &"world_map"
-## How many times a world's placement is tried before it is given up.
-const ATTEMPTS: int = 16
+## How many times a world's placement is tried before it is given up. About half of the start biomes made afresh
+## take their neighbours, and each has two tries; at 16 tries one run of the crypt in about 165 had its start
+## biome alone (measured 2027-01-01). A try costs about a tenth of a second.
+const ATTEMPTS: int = 64
+## The attempt from which on a biome's parent is made afresh too, at every other one. Worlds that are made by
+## then keep the start biome a run of one biome has.
+const PARENT_AFRESH_FROM: int = 8
 ## How much a placement leaving room for the hidden joins wanted is favoured, for each.
 const HIDDEN_PULL: float = 4.0
 ## How many maps a biome grown at one placement makes at most that do not fit there after all.
@@ -115,10 +120,12 @@ static func _biomes_joined(definition: RunDefinition, content: RunContent, shape
 	tries_left.resize(count)
 	tries_left.fill(GROWN_TRIES)
 	var as_made: Dictionary = {}
+	var tried: int = 0
 	for attempt in ATTEMPTS:
 		if sim.is_given_up():
 			# Nobody waits for it (`WorldAhead`).
 			break
+		tried = attempt + 1
 		# Each attempt from the start biome alone (a biome set in place in a failed attempt is not
 		# carried into the next).
 		var layout := Layout.new(definition, content, shapes, start, MapDice.new(sim, PURPOSE, attempt, Step.size()))
@@ -130,15 +137,15 @@ static func _biomes_joined(definition: RunDefinition, content: RunContent, shape
 		layout.as_made = as_made
 		why = layout.lay()
 		if why == "":
-			layout.world.tries = attempt + 1
+			layout.world.tries = tried
 			return layout.world
 		# The biome that found no place is made afresh under keys of its own (`BiomeGenerator.dice_attempt`),
-		# every biome before it keeping its rolls (a later one grown anew at its new place). On the odd tries of the second half (9, 11, 13, 15), its
+		# every biome before it keeping its rolls (a later one grown anew at its new place). On the odd tries from PARENT_AFRESH_FROM on, its
 		# parent is made afresh instead: the parent's boss room may leave no doorway a join can take
 		# (all facing in among its own rooms). The start biome too, only then: its map is then no
 		# longer the one a run of one biome makes (about one world in a hundred of the crypt's).
 		var failed: int = layout.failed
-		if attempt >= ATTEMPTS / 2 and attempt % 2 == 1 and layout.failed_parent >= 0:
+		if attempt >= PARENT_AFRESH_FROM and attempt % 2 == 1 and layout.failed_parent >= 0:
 			failed = layout.failed_parent
 		remade[failed] += 1
 		if failed == 0:
@@ -146,7 +153,7 @@ static func _biomes_joined(definition: RunDefinition, content: RunContent, shape
 			if not start.is_made():
 				why = "; ".join(start.not_made)
 				break
-	world.not_made = PackedStringArray(["%s: no world after %d tries (the biomes' shapes leave none beside another; the last try: %s)." % [definition.id, ATTEMPTS, why]])
+	world.not_made = PackedStringArray(["%s: no world after %d tries (the biomes' shapes leave none beside another; the last try: %s)." % [definition.id, tried, why]])
 	return world
 
 

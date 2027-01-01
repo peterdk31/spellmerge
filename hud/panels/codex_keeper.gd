@@ -331,9 +331,11 @@ func _on_place_act_done(player: int, place: StringName, row: StringName, why: St
 		read(player, page)
 
 
-## A boss fell (kept staffs KS5, `boss_beaten`): the Heartwood it left, or that it will from the next time on. A mini boss,
-## which leaves none, says nothing.
+## A boss fell (kept staffs KS5, `boss_beaten`): the Heartwood it left, or that it will from the next time on. Said only where
+## this machine's save takes it (`records`); a mini boss, which leaves none, says nothing.
 func _on_boss_beaten(_run_seed: int, boss: StringName, before: int, heartwood: int, _at: Vector2) -> void:
+	if not records():
+		return
 	var data: EnemyBase = registry.get_resource(&"bosses", boss) as EnemyBase if registry != null else null
 	if data == null or data.heartwood <= 0:
 		return

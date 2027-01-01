@@ -101,6 +101,8 @@ func test_the_facts_are_counted_from_the_run_s_events() -> void:
 func test_a_boss_whose_line_fights_on_is_downed_with_the_last_of_it() -> void:
 	_bus.run_begun.emit(&"crypt", 1)
 	var facts: RunFacts = _progression.facts
+	var beaten: Array = []
+	_bus.boss_beaten.connect(func(_run_seed: int, boss: StringName, _before: int, _heartwood: int, at: Vector2) -> void: beaten.append([boss, at]))
 	_bus.room_fight_begun.emit(4, PackedInt32Array([0]))
 	var body := Actor.new()
 	body.data = EnemyBase.new()
@@ -112,11 +114,13 @@ func test_a_boss_whose_line_fights_on_is_downed_with_the_last_of_it() -> void:
 	_bus.enemy_died.emit(0, body, Vector2.ZERO, 0)
 	check_equal(facts.value(RunFacts.BOSSES_DOWN), 0, "not yet")
 	facts.seat_hurt()
-	_bus.burst_paid.emit(7, body.data, 0, Vector2.ZERO)
+	check_equal(beaten, [], "nor told beaten")
+	_bus.burst_paid.emit(7, body.data, 0, Vector2(3.0, 4.0))
 	check_equal(facts.value(RunFacts.BOSSES_DOWN, &"bound_three"), 1, "with the last of its line")
 	check_equal(facts.value(RunFacts.BOSSES_UNHURT), 0, "a hit taken from its line is taken in its fight")
 	_bus.burst_paid.emit(7, body.data, 0, Vector2.ZERO)
 	check_equal(facts.value(RunFacts.BOSSES_DOWN), 1, "once")
+	check_equal(beaten, [[&"bound_three", Vector2(3.0, 4.0)]], "told beaten once, where the last fell")
 	body.free()
 
 
@@ -585,6 +589,9 @@ func test_a_boss_beaten_before_leaves_heartwood_once_a_run() -> void:
 	_heartwood_boss(&"old_broom", 10, Vector2(40.0, 20.0))
 	_heartwood_boss(&"old_broom", 10)
 	_heartwood_boss(&"castaway", 20)
+	var facts := RunFacts.new()
+	var made := RunCheckpoint.new()
+	check_equal([made.keep(&"facts", _progression.facts), made.give_back(&"facts", facts), facts.heartwood], ["", "", 10], "a saved run keeps what was left")
 	check_equal(beaten, [[&"old_broom", 2, 10, Vector2(40.0, 20.0)], [&"castaway", 0, 0, Vector2.ZERO]], "the one beaten before pays, once; the other from the next run on")
 	_bus.run_ended.emit(false)
 	check_equal(line, [10], "a lost run's line too")

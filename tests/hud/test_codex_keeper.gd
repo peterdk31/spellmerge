@@ -212,3 +212,21 @@ func test_a_page_read_opens_the_seat_s_reader() -> void:
 	check_equal(reader.picked(), reader.entry_count() - 1, "a fresh press past the top goes round")
 	_focus.cancel(0)
 	check(not reader.is_open(), "B closes it")
+
+
+## A boss beaten (kept staffs KS5) has a line: what it left, or that it will from now on; none of a mini boss, nor where
+## this machine's save takes nothing (the hub, a replay).
+func test_a_boss_beaten_has_its_line() -> void:
+	_bus.boss_beaten.emit(1, &"castaway", 2, 20, Vector2.ZERO)
+	check_equal(_keeper.toast().showing(), "", "not out of a run")
+	_bus.run_begun.emit(&"chambers", 1)
+	_bus.boss_beaten.emit(1, &"rake", 0, 0, Vector2.ZERO)
+	check_equal(_keeper.toast().showing(), "", "a mini boss leaves none")
+	_bus.boss_beaten.emit(1, &"castaway", 2, 20, Vector2.ZERO)
+	check_equal(_keeper.toast().showing(), "Heartwood from The Castaway", "what it left")
+	_bus.boss_beaten.emit(1, &"shears", 0, 0, Vector2.ZERO)
+	check_equal(_keeper.toast().waiting(), 1, "the first time of another waits its turn")
+	_keeper.toast().drop()
+	_keeper.frames = own(PlayingFrames.new()) as FramesScript
+	_bus.boss_beaten.emit(1, &"castaway", 2, 20, Vector2.ZERO)
+	check_equal(_keeper.toast().showing(), "", "nor in a replay")

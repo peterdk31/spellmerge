@@ -258,8 +258,8 @@ int look_under(int s, float was) {
 	return under < 0 && int(states[s].z + 0.5) == GROW && was > -0.5 && before < STATES ? int(floor(states[before].x + 0.5)) : under;
 }
 
-// How much of the cell `at`, whose texel is `texel` and whose state is `s`, its state's look covers (0 to 1): all of it,
-// or as far as its motion's front has passed it (.x); and as much of a cell just past the motion's edge (.y).
+// How much of a cell its state's look covers (0 to 1): its texel is `texel`, its `depths` are `depth`, its state is `s`.
+// All of it, or as far as its motion's front has passed it (.x); and as much of a cell just past the motion's edge (.y).
 vec2 amount_of(vec2 depth, vec4 texel, int s) {
 	int motion = int(states[s].z + 0.5);
 	if (motion == 0 || motion == CRACKLE) {

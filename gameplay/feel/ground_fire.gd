@@ -29,10 +29,13 @@ var _upload: TextureUpload = TextureUpload.new()
 var _from: PackedFloat32Array = PackedFloat32Array()
 var _goal: PackedFloat32Array = PackedFloat32Array()
 var _since: PackedFloat32Array = PackedFloat32Array()
-## The cells that burn or still die down (each once: `_listed`).
-var _burning: PackedInt32Array = PackedInt32Array()
-var _listed: PackedByteArray = PackedByteArray()
-var _easing: bool = false
+## The cells on their way to what they go to (each once: `_eases`): only those are worked out again.
+var _easing: PackedInt32Array = PackedInt32Array()
+var _eases: PackedByteArray = PackedByteArray()
+## Whether a cell burns or still dies down, and how many do in each of the picture's columns and rows: their box.
+var _burns: PackedByteArray = PackedByteArray()
+var _in_column: PackedInt32Array = PackedInt32Array()
+var _in_row: PackedInt32Array = PackedInt32Array()
 
 
 ## The ground of `laid`, nothing burning.
@@ -46,10 +49,15 @@ func lay(laid: CoverLayout) -> void:
 	_goal.fill(0.0)
 	_since.resize(cells)
 	_since.fill(0.0)
-	_listed.resize(cells)
-	_listed.fill(0)
-	_burning.resize(0)
-	_easing = false
+	_eases.resize(cells)
+	_eases.fill(0)
+	_easing.resize(0)
+	_burns.resize(cells)
+	_burns.fill(0)
+	_in_column.resize(_columns + 2 * PAD)
+	_in_column.fill(0)
+	_in_row.resize(rows + 2 * PAD)
+	_in_row.fill(0)
 	_picture = Image.create_empty(_columns + 2 * PAD, rows + 2 * PAD, false, Image.FORMAT_L8)
 	centered = false
 	region_enabled = true
@@ -80,10 +88,9 @@ func show_cell(cell: int, high: float, now: float) -> void:
 	_from[cell] = height_of(cell, now)
 	_goal[cell] = high
 	_since[cell] = now
-	_easing = true
-	if _listed[cell] == 0:
-		_listed[cell] = 1
-		_burning.append(cell)
+	if _eases[cell] == 0:
+		_eases[cell] = 1
+		_easing.append(cell)
 
 
 ## How high cell `cell` burns at Feel's clock `now`.
@@ -94,34 +101,55 @@ func height_of(cell: int, now: float) -> float:
 
 ## Whether `hand` would change nothing.
 func is_settled() -> bool:
-	return not _easing
+	return _easing.is_empty()
 
 
 ## The picture at Feel's clock `now`, handed over while any cell catches or dies down.
 func hand(now: float) -> void:
-	if not _easing:
+	if _easing.is_empty():
 		return
-	_easing = false
-	var low := Vector2i(_picture.get_width(), _picture.get_height())
-	var high := Vector2i.ZERO
 	var kept: int = 0
-	for cell in _burning:
+	for cell in _easing:
 		var height: float = height_of(cell, now)
 		var at := Vector2i(cell % _columns + PAD, cell / _columns + PAD)
 		_picture.set_pixelv(at, Color(height, height, height))
-		_easing = _easing or height != _goal[cell]
-		if height <= 0.0 and _goal[cell] <= 0.0:
-			_listed[cell] = 0
+		var burns: int = 1 if height > 0.0 or _goal[cell] > 0.0 else 0
+		if burns != _burns[cell]:
+			_in_column[at.x] += burns - _burns[cell]
+			_in_row[at.y] += burns - _burns[cell]
+			_burns[cell] = burns
+		if height == _goal[cell]:
+			_eases[cell] = 0
 			continue
-		_burning[kept] = cell
+		_easing[kept] = cell
 		kept += 1
-		low = low.min(at)
-		high = high.max(at + Vector2i.ONE)
-	_burning.resize(kept)
+	_easing.resize(kept)
 	texture = _upload.hand(_picture)
-	visible = kept > 0
-	if kept > 0:
+	_fit()
+
+
+## What is drawn, cut to the box of the cells that burn.
+func _fit() -> void:
+	var low := Vector2i(_first(_in_column), _first(_in_row))
+	visible = low.x >= 0
+	if visible:
+		var high := Vector2i(_last(_in_column), _last(_in_row)) + Vector2i.ONE
 		low -= Vector2i(ROUND, OVER)
 		high += Vector2i(ROUND, ROUND)
 		region_rect = Rect2(low, high - low)
 		offset = Vector2(low)
+
+
+## The first and the last place of `counts` that holds any (-1: none).
+static func _first(counts: PackedInt32Array) -> int:
+	for at in counts.size():
+		if counts[at] > 0:
+			return at
+	return -1
+
+
+static func _last(counts: PackedInt32Array) -> int:
+	for at in range(counts.size() - 1, -1, -1):
+		if counts[at] > 0:
+			return at
+	return -1

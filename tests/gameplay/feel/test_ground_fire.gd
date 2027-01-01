@@ -86,11 +86,18 @@ func test_only_the_box_of_what_burns_is_drawn() -> void:
 	var burns := Rect2(Vector2(64.0, 32.0) + Vector2(1.0, 1.0) * cell, Vector2(3.0, 2.0) * cell)
 	check_equal(drawn, burns.grow_individual(cell, 2.0 * cell, cell, cell), "the box, with room for the flames over it")
 	check_equal(fire.region_rect.position, fire.offset, "each texel on its own cell")
+	# One of them out, the other at rest: the box is the other's.
 	fire.show_cell(9, 0.0, 3.0)
-	fire.show_cell(19, 0.0, 3.0)
-	fire.hand(3.2)
-	check(fire.visible, "dying down")
 	fire.hand(4.0)
+	check_equal(fire.region_rect, Rect2(3 + 2 - 1, 2 + 2 - 2, 3, 4), "cut to the cell left")
+	fire.show_cell(9, 0.6, 5.0)
+	fire.hand(6.0)
+	check_equal(Rect2(fire.position + fire.offset * fire.scale, fire.region_rect.size * fire.scale), drawn, "lit again: as before")
+	fire.show_cell(9, 0.0, 7.0)
+	fire.show_cell(19, 0.0, 7.0)
+	fire.hand(7.2)
+	check(fire.visible, "dying down")
+	fire.hand(8.0)
 	check(not fire.visible and fire.is_settled(), "burnt out: gone")
 
 

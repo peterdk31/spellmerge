@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2027-01-01: In a browser a sound is no longer copied to be played
+
+Each time a sound effect started in a browser, the engine first made a copy of the whole sound, up to about a millisecond in the very frame something happens. Now it plays the one it already holds. It sounds the same: many at once, at other pitches and volumes, and with a sound freed or changed while it plays. (A change to how the web build is made, in `ci/`; the owner on 1 January 2027: "Yes, only that".)
+
 ## 2027-01-01: Long chains of spells run lighter
 
 A staff whose shots cast more shots as they end was the slowest thing in the game. With four players and such staffs, the game's own work each step is about a fifth less in a browser: the shots a spell sends out are made in one go by native code, a shot's end is too, and sparks on walls and ripples in water hear of a step's hits together instead of one at a time. Nothing about the spells changed: a recorded game plays back exactly as before.

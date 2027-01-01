@@ -127,7 +127,7 @@ func test_each_place_s_foes_props_and_decals_are_on_its_own_page() -> void:
 				check(TexturePage.is_shared(texture), "%s's %s is on a page" % [item.resource_path, texture.resource_path])
 
 
-## Regression (kept staffs KS2): the Sendoff's slingshot, which its kind of room stands in its one room, took 1/25 of every
+## Regression (kept staffs KS2): the Sendoff's slingshot, which its kind of room stands in its one room, took 48 rows of every
 ## place's page and filled the graveyard's. Such a prop is on none, and its pixels are kept, as its shade is read in play.
 func test_what_a_kind_of_room_stands_alone_is_on_no_page() -> void:
 	var alone: Array[Resource] = _content().alone

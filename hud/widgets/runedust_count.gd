@@ -19,7 +19,7 @@ const HudArtScript := preload("res://hud/widgets/hud_art.gd")
 
 ## The icon's heap, in its art's pixels (the rest of its square is empty), drawn one art pixel to
 ## `HudArt.A` layout pixels: 30 × 18.
-const ICON_REGION: Rect2 = Rect2(0.0, 12.0, 60.0, 36.0)
+const DUST_REGION: Rect2 = Rect2(0.0, 12.0, 60.0, 36.0)
 ## The chip's inner margins and the gap between the icon and the number (layout pixels).
 const PAD: Vector2 = Vector2(4.0, 2.0)
 const GAP: float = 2.0
@@ -36,6 +36,12 @@ const FADE_SECONDS: float = 0.25
 const ROLL_SECONDS: float = 0.5
 ## How far the icon nods up while a change rolls (layout pixels).
 const NOD: float = 1.0
+
+## The icon, the part of it drawn and the number's colour: another currency's counter sets its own
+## (`heartwood_count.gd`).
+var icon: Texture2D = RunedustLook.ICON
+var icon_region: Rect2 = DUST_REGION
+var number: Color = NUMBER
 
 ## The balance it was told, the one drawn (rolling toward it) and where the roll started.
 var _target: int = 0
@@ -138,10 +144,10 @@ func _show(balance: int) -> void:
 func _lay_out() -> void:
 	_font = UiText.font()
 	_font_size = UiText.size_of(ROLE)
-	var icon: Vector2 = ICON_REGION.size * HudArtScript.A
+	var drawn: Vector2 = icon_region.size * HudArtScript.A
 	var wide: float = ceilf(_font.get_string_size(WIDEST, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size).x) if _font != null else 30.0
 	var tall: float = ceilf(_font.get_height(_font_size)) if _font != null else 14.0
-	custom_minimum_size = Vector2(PAD.x * 2.0 + icon.x + GAP + wide, PAD.y * 2.0 + maxf(icon.y, tall))
+	custom_minimum_size = Vector2(PAD.x * 2.0 + drawn.x + GAP + wide, PAD.y * 2.0 + maxf(drawn.y, tall))
 	size = custom_minimum_size
 	queue_redraw()
 
@@ -151,14 +157,14 @@ func _draw() -> void:
 		return
 	var box := Rect2(Vector2.ZERO, size)
 	HudArtScript.glass(self, box, HudArtScript.GLASS_CORNER, 0, Color(0.0, 0.0, 0.0, 0.0), 0.0, _alpha)
-	var icon: Vector2 = ICON_REGION.size * HudArtScript.A
+	var drawn: Vector2 = icon_region.size * HudArtScript.A
 	# Eased up and back down over the roll (sub-pixel motion), never a jump.
 	var nod: float = -NOD * sin(_roll * PI) if _roll < 1.0 else 0.0
-	var icon_at := Vector2(PAD.x, roundf((size.y - icon.y) * 0.5) + nod)
-	draw_texture_rect_region(RunedustLook.ICON, Rect2(icon_at, icon), ICON_REGION, Color(1.0, 1.0, 1.0, _alpha))
+	var icon_at := Vector2(PAD.x, roundf((size.y - drawn.y) * 0.5) + nod)
+	draw_texture_rect_region(icon, Rect2(icon_at, drawn), icon_region, Color(1.0, 1.0, 1.0, _alpha))
 	if _font == null:
 		return
 	var ascent: float = _font.get_ascent(_font_size)
-	var text_at := Vector2(PAD.x + icon.x + GAP, roundf((size.y - _font.get_height(_font_size)) * 0.5 + ascent))
+	var text_at := Vector2(PAD.x + drawn.x + GAP, roundf((size.y - _font.get_height(_font_size)) * 0.5 + ascent))
 	draw_string_outline(_font, text_at, _text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size, OUTLINE_SIZE, Color(OUTLINE, _alpha))
-	draw_string(_font, text_at, _text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size, Color(NUMBER, _alpha))
+	draw_string(_font, text_at, _text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size, Color(number, _alpha))

@@ -185,7 +185,7 @@ static func deeds_of(registry: Object) -> Array[DeedRule]:
 	return found
 
 
-func _on_meta_told(dust: int, deeds: Array[StringName], finds: Array[StringName]) -> void:
+func _on_meta_told(dust: int, deeds: Array[StringName], finds: Array[StringName], _heartwood: int) -> void:
 	# Told at the run's end, and for a run left before it; the last told is the run's.
 	run_told = true
 	run_dust = dust

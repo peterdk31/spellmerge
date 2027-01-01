@@ -168,6 +168,17 @@ func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: E
 		events.start_stone_changed.emit(standing, wizards, lit)
 
 
+## Whether `wizard` stands within the reach of the prop keeping the place `of_place` among `contents`.
+func is_at(wizard: Actor, of_place: StringName, contents: RoomContents) -> bool:
+	if wizard.is_gone():
+		return false
+	for node: Node2D in contents.with_place():
+		var keeper: PropBase = (node as Actor).prop
+		if keeper.place == of_place and Actor.place_of(wizard).distance_to(Actor.place_of(node)) <= keeper.place_reach:
+			return true
+	return false
+
+
 ## Tell each seat what changed of the place its wizard (of `party`) stands at among `keepers` (the props
 ## keeping a place, `RoomContents.with_place`; none out of the hub) and the `spots` of `spot_places`:
 ## the nearest whose reach its feet are within, the first on a tie; `&""` for none or a seat with no

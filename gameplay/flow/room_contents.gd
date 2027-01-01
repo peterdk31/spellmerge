@@ -223,6 +223,15 @@ func with_role(role: StringName) -> Array[Node2D]:
 	return found
 
 
+## The first prop standing of role `role`, or null. It fills no array, so a step may ask each tick.
+func first_with_role(role: StringName) -> Actor:
+	for body in bodies:
+		var actor := body as Actor if body != null and is_instance_valid(body) else null
+		if actor != null and actor.prop != null and actor.prop.role == role:
+			return actor
+	return null
+
+
 ## The props standing that keep a hub place (`PropBase.place`, meta progression MP6), in order: each
 ## an `Actor` (the caller casts), an engine-typed array as `with_role`'s.
 func with_place() -> Array[Node2D]:

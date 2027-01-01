@@ -49,7 +49,7 @@ const SEATS: int = 4
 
 ## A saved run keeps (`RunKeep`) what was counted; ANEW is what goes with a fight under way (a fallen boss's
 ## line is actor ids), as every fight of a continued run starts over.
-const SAVED: Array[StringName] = [&"begun", &"ended", &"dev", &"won", &"players", &"pacts_on", &"downed_seats", &"rooms_cleared", &"boss_ids", &"boss_counts", &"unhurt_ids", &"unhurt_counts", &"reactions", &"runedust", &"blueprints", &"builds_counted", &"distinct_builds"]
+const SAVED: Array[StringName] = [&"begun", &"ended", &"dev", &"won", &"players", &"pacts_on", &"downed_seats", &"rooms_cleared", &"boss_ids", &"boss_counts", &"unhurt_ids", &"unhurt_counts", &"reactions", &"runedust", &"heartwood", &"blueprints", &"builds_counted", &"distinct_builds"]
 const ANEW: Array[StringName] = [&"lines_on", &"line_rooms", &"fights_on", &"hurt_rooms"]
 
 ## Whether a run is counted: begun (`begin`) and not yet ended (`finish`).
@@ -83,6 +83,8 @@ var hurt_rooms: PackedInt32Array = PackedInt32Array()
 var reactions: Array[StringName] = []
 ## The Runedust the run took (the piles taken, MP5b).
 var runedust: int = 0
+## The Heartwood its bosses left (kept staffs KS5).
+var heartwood: int = 0
 ## The blueprints the run kept (taken, MP9), in the order taken: the run's line's finds.
 var blueprints: Array[StringName] = []
 ## Whether the seats' starter builds were counted (`builds_began`), and whether each was its own.

@@ -32,6 +32,9 @@ extends Resource
 ## True for a boss: its death stops the whole game for a moment (Feel); other kills hold only the
 ## bodies in them.
 @export var boss: bool = false
+## The Heartwood a boss leaves a save that has beaten it before (kept staffs KS5, docs/milestones/kept-staffs.md,
+## "Heartwood, the currency"; 0: none, as a mini boss).
+@export_range(0, 1000) var heartwood: int = 0
 ## True for a body that is no boss but shows a health bar with its name in the HUD's bars, as a boss
 ## does, with no banner and no entrance cue (`bar_shown`): the pieces a boss bursts into, or any foe
 ## worth a bar. A boss always shows one.

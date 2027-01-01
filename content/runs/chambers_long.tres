@@ -297,6 +297,13 @@ first_row = 3
 last_row = -2
 max_per_run = 2
 
+[sub_resource type="Resource" id="send_home"]
+script = ExtResource("3_kind")
+kind = &"send_home"
+first_row = 8
+last_row = -2
+max_per_run = 1
+
 [sub_resource type="Resource" id="magician"]
 script = ExtResource("3_kind")
 kind = &"magician"
@@ -355,7 +362,7 @@ biome = &"graveyard"
 borrows = Array[StringName]([&"crypt"])
 level = &"graveyard"
 display_name = "The Graveyard"
-kinds = Array[ExtResource("3_kind")]([SubResource("cards"), SubResource("graveyard_staff"), SubResource("graveyard_coins"), SubResource("graveyard_elements"), SubResource("graveyard_melee"), SubResource("graveyard_fire"), SubResource("graveyard_triggers"), SubResource("graveyard_relic"), SubResource("graveyard_challenge"), SubResource("graveyard_rune_hollow"), SubResource("magician"), SubResource("boss")])
+kinds = Array[ExtResource("3_kind")]([SubResource("cards"), SubResource("graveyard_staff"), SubResource("graveyard_coins"), SubResource("graveyard_elements"), SubResource("graveyard_melee"), SubResource("graveyard_fire"), SubResource("graveyard_triggers"), SubResource("graveyard_relic"), SubResource("graveyard_challenge"), SubResource("graveyard_rune_hollow"), SubResource("send_home"), SubResource("magician"), SubResource("boss")])
 room_budget = 16
 spawning = SubResource("spawning")
 start_kind = &"rest"
@@ -379,7 +386,7 @@ biome = &"shore"
 borrows = Array[StringName]([&"crypt"])
 level = &"shore"
 display_name = "The Lost Shore"
-kinds = Array[ExtResource("3_kind")]([SubResource("cards"), SubResource("shore_staff"), SubResource("shore_coins"), SubResource("shore_elements"), SubResource("shore_melee"), SubResource("shore_fire"), SubResource("shore_triggers"), SubResource("shore_relic"), SubResource("shore_challenge"), SubResource("shore_rune_hollow"), SubResource("magician"), SubResource("boss")])
+kinds = Array[ExtResource("3_kind")]([SubResource("cards"), SubResource("shore_staff"), SubResource("shore_coins"), SubResource("shore_elements"), SubResource("shore_melee"), SubResource("shore_fire"), SubResource("shore_triggers"), SubResource("shore_relic"), SubResource("shore_challenge"), SubResource("shore_rune_hollow"), SubResource("send_home"), SubResource("magician"), SubResource("boss")])
 room_budget = 16
 spawning = SubResource("spawning")
 start_kind = &"rest"
@@ -410,7 +417,7 @@ biome = &"gardens"
 borrows = Array[StringName]([&"crypt"])
 level = &"gardens"
 display_name = "The Castle Gardens"
-kinds = Array[ExtResource("3_kind")]([SubResource("cards"), SubResource("gardens_staff"), SubResource("gardens_coins"), SubResource("gardens_elements"), SubResource("gardens_melee"), SubResource("gardens_fire"), SubResource("gardens_triggers"), SubResource("gardens_relic"), SubResource("gardens_challenge"), SubResource("gardens_rune_hollow"), SubResource("magician"), SubResource("boss")])
+kinds = Array[ExtResource("3_kind")]([SubResource("cards"), SubResource("gardens_staff"), SubResource("gardens_coins"), SubResource("gardens_elements"), SubResource("gardens_melee"), SubResource("gardens_fire"), SubResource("gardens_triggers"), SubResource("gardens_relic"), SubResource("gardens_challenge"), SubResource("gardens_rune_hollow"), SubResource("send_home"), SubResource("magician"), SubResource("boss")])
 room_budget = 14
 spawning = SubResource("spawning")
 start_kind = &"rest"
@@ -459,7 +466,7 @@ kinds = Array[StringName]([&"boss_first"])
 [sub_resource type="Resource" id="castle_shop"]
 script = ExtResource("8_breather")
 row = 5
-kinds = Array[StringName]([&"shop"])
+kinds = Array[StringName]([&"shop", &"send_home"])
 
 [sub_resource type="Resource" id="castle_stairs"]
 script = ExtResource("8_breather")

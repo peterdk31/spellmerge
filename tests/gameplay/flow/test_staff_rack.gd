@@ -152,6 +152,20 @@ func _lent(seat: int) -> Array:
 	return out
 
 
+## Every card seat `seat` has, in its bag and its staffs, in order.
+func _cards(seat: int) -> Array:
+	var out: Array = []
+	for stack: ItemStack in _bag(seat).stacks_in(ItemKinds.bag_of(ItemKinds.CARD)):
+		for copy in stack.count:
+			out.append(String(stack.id))
+	for number: int in _bag(seat).numbers():
+		for id: StringName in _bag(seat).cards_of(number):
+			if id != &"":
+				out.append(String(id))
+	out.sort()
+	return out
+
+
 func test_another_build_goes_into_the_staff_taken_along() -> void:
 	_land()
 	_to_rack(0)
@@ -221,15 +235,18 @@ func test_two_take_one_each_in_one_tick() -> void:
 	check_equal([told[2], _lent(0), _lent(1)], [PackedInt32Array([0, 1, -1, -1]), [&"moon"], [&"star"]], "each its own")
 
 
-## Dropped in the hub it is still the rack's: its player is asked for it, and a hub begun anew lays none beside the rack's.
+## Dropped in the hub it hangs on the rack again, so neither another build nor another taker has it beside one on the floor.
 func test_one_dropped_in_the_hub_is_never_had_twice() -> void:
 	_land()
 	_to_rack(0)
 	_take(0, 0)
+	var cards: Array = _cards(0)
 	events.apply_command(&"bag_drop_requested", [0, ItemKinds.bag_of(ItemKinds.STAFF), &"moon", StaffRack.number_of(0, _bag(0)), (flow.get_wizard(0) as Actor).key(), Inventory.ANY_LEVEL])
 	_tick()
-	check_equal(_lent(0), [], "dropped")
-	_take(0, 1)
-	check_equal(refused, [[0, StaffRack.REFUSED_GIVEN]], "first its own back")
+	check_equal([_lent(0), told], [[], [true, 2, PackedInt32Array([-1, -1, -1, -1])]], "dropped: it hangs there again")
+	check_equal(_cards(0), cards, "and its cards are in the bag")
 	var ground: GroundLoadout = (root.get_node("Items") as Object).call(&"ground_now")
-	check_equal(ground.count(), 0, "not among what a hub begun anew lays")
+	check_equal(ground.count(), 0, "and nothing lies on the floor")
+	events.apply_command(&"starter_pick_requested", [0, flow.armory.picks[0]])
+	_tick()
+	check_equal(_lent(0), [], "another build brings none")

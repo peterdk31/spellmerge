@@ -11,6 +11,8 @@ extends RefCounted
 ##   cards move into it as Equipment's "Equip + move cards" does (`Inventory.equip_moving_cards`); that one goes to its
 ##   staff bag. One a seat, and a staff goes with one seat: taking another hangs the first back.
 ## - **Hanging it back** (`hang_back`, peg NONE): the last staff of the bag takes its hand and its cards again.
+## - **In the hub it never leaves its taker** (`let_go`): dropped there it hangs on the rack again, its cards back in the
+##   bag, so nobody has one twice. In a run it is dropped and given away as any other.
 ## - **The staff on the rack never leaves it:** the save knows nothing of a taking, so however the run ends it hangs there.
 ##   The next hub begins with none taken (`begin`), but for what a party that comes back from a run that never began holds.
 
@@ -26,7 +28,6 @@ const NONE: int = -1
 const REFUSED_REACH: StringName = &"reach"
 const REFUSED_NO_STAFF: StringName = &"no_staff"
 const REFUSED_TAKEN: StringName = &"taken"
-const REFUSED_GIVEN: StringName = &"given"
 const REFUSED_BUSY: StringName = &"busy"
 
 ## Not state: what was last told.
@@ -95,14 +96,13 @@ func lend(seat: int, peg: int, inventory: Inventory, stack: ItemStack) -> String
 	return &""
 
 
-## Seat `seat` hangs the staff it took back on the rack. `&""` when done; REFUSED_GIVEN when it holds it no more (it gave
-## it away, or dropped it).
+## Seat `seat` hangs the staff it took back on the rack. `&""` when done.
 func hang_back(seat: int, inventory: Inventory) -> StringName:
 	if takes[seat] == NONE:
 		return REFUSED_NO_STAFF
 	var number: int = number_of(takes[seat], inventory)
 	if number == Inventory.NO_STAFF:
-		return REFUSED_GIVEN
+		return REFUSED_NO_STAFF
 	var hand: int = inventory.hand_of(number)
 	var next: int = _last_in_bag(inventory)
 	if hand != Inventory.NO_HAND and next != Inventory.NO_STAFF and inventory.equip_moving_cards(next, hand) != Inventory.Refusal.NONE:
@@ -122,6 +122,17 @@ func regrow(peg: int, staff: KeptStaff, inventory: Inventory) -> void:
 	staffs[peg] = staff
 	if inventory != null:
 		inventory.renumber(number_of(peg, inventory), staff.numbers)
+
+
+## Seat `seat` let `stack` go in the hub (`item_drop_requested`): a staff lent to it hangs on the rack again, and its cards
+## go back to `inventory`.
+func let_go(seat: int, stack: ItemStack, inventory: Inventory) -> void:
+	if seat < 0 or seat >= SEATS or not stack.is_lent() or takes[seat] != stack.peg:
+		return
+	takes[seat] = NONE
+	for slot in stack.cards.size():
+		if stack.cards[slot] != &"":
+			inventory.add(ItemStack.card(stack.cards[slot], 1, stack.level_at(slot)))
 
 
 ## Seat `seat` left the hub: what it took hangs on the rack again, whatever its hands were doing.
@@ -165,11 +176,9 @@ func tell_all() -> void:
 func count(in_hub: bool, contents: RoomContents, events: EventsScript) -> void:
 	if events == null or (_told and not in_hub and not _told_stands):
 		return
-	var racks: Array[Node2D] = []
-	if in_hub and contents != null:
-		racks = contents.with_role(ROLE)
-	var stands: bool = not racks.is_empty()
-	var at: Vector2 = Actor.place_of(racks[0]) if stands else Vector2.ZERO
+	var standing: Actor = contents.first_with_role(ROLE) if in_hub and contents != null else null
+	var stands: bool = standing != null
+	var at: Vector2 = standing.place() if stands else Vector2.ZERO
 	if _told and stands == _told_stands and at == _told_at and takes == _told_takers and staffs == _told_staffs:
 		return
 	_told = true

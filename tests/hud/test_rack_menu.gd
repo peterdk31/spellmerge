@@ -107,9 +107,9 @@ func test_one_another_player_has_is_not_to_be_had() -> void:
 	check_equal(menu.rows()[0].call(&"note_words"), "Player 2", "it says whose")
 	_press(0, &"accept")
 	check_equal([_asked, menu.title_text()], [[], "Player 2 takes that one"], "A says so and sends nothing")
-	_bus.rack_refused.emit(0, &"given")
+	_bus.rack_refused.emit(0, &"busy")
 	ViewLater.run()
-	check_equal(menu.title_text(), "Get your staff back first", "a refusal says why")
+	check_equal(menu.title_text(), "Not in the middle of a spell", "a refusal says why")
 	_stand(0, false)
 	check(not menu.is_open() and _hud.get_rack(1).is_open(), "who walks off closes only theirs")
 

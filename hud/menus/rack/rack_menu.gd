@@ -24,7 +24,6 @@ const REFUSED_TEXTS: Dictionary = {
 	&"reach": "Move closer to the rack",
 	&"no_staff": "That staff is not here",
 	&"taken": "Another player takes that one",
-	&"given": "Get your staff back first",
 	&"busy": "Not in the middle of a spell",
 }
 const LOOK_WORD: String = "Look at"

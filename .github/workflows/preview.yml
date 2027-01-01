@@ -3,11 +3,10 @@
 # After each merge to main (about hourly, as the develop sessions merge), the web build only
 # (build.sh --web: no unit tests or smoke tests; the daily run checks everything, and a broken
 # build is not released), then it goes to Pages at /preview/ at once, in a few minutes (the
-# owner, 2026-11-26), with the pictures of the newest daily run for its gallery (the owner,
-# 2027-01-01: taking them anew here no longer fitted in 90 minutes on one machine, and a burst of
-# merges stopped them anyway). No release, no itch.io, no AI and no secrets. /nightly/ and /play/
-# stay the daily releases (smbot.site --preview). A newer merge cancels a build still running, so
-# a burst of merges builds once.
+# owner, 2026-11-26). No screenshots: the daily run takes them, as a check that every scene draws
+# (the owner took the site's gallery out, 2027-01-01). No release, no itch.io, no AI and no
+# secrets. /nightly/ and /play/ stay the daily releases (smbot.site --preview). A newer merge
+# cancels a build still running, so a burst of merges builds once.
 name: preview
 
 on:

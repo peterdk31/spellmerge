@@ -5,12 +5,12 @@
 # one machine, one after another, it took almost three hours):
 #   build    the native module, the web, Windows and Linux zips and their smoke tests
 #   tests    every unit test, dealt to machines of their own (TEST_SLICE)
-#   shots    every screenshot script, dealt the same way (SHOTS_SLICE, five machines); gallery puts them together
+#   shots    every screenshot script, dealt the same way (SHOTS_SLICE, five machines); together puts them in one artifact
 # A failure in any of them fails the workflow, so its caller releases nothing. To use more
 # machines, add numbers to a matrix: the slices are counted from it.
 # Its artifacts belong to the calling run:
 #   dist         the zips and SHA256SUMS (publish.yml releases them)
-#   screenshots  for the Pages gallery
+#   screenshots  the Style Guide page shows one of them
 #   build-logs   stress and timing results for the Daily log
 #   logs-tests-K, logs-shots-K  each machine's logs; shots-K its screenshots
 #   test-exports with test-exports: the exports with tests that platforms.yml plays
@@ -196,9 +196,9 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # The machines' screenshots as the one artifact the Pages galleries take: each share has its own
+  # The machines' screenshots as the one artifact the Pages job takes: each share has its own
   # shots.txt (which script made which picture), so they are joined, not laid over each other.
-  gallery:
+  together:
     name: put the screenshots together
     needs: shots
     runs-on: ubuntu-latest
@@ -212,10 +212,10 @@ jobs:
           mkdir screenshots
           cat shares/*/shots.txt | sort > screenshots/shots.txt
           for share in shares/*/; do mv "$share"*.png screenshots/; done
-      - name: Keep the screenshots (for the Pages gallery)
+      - name: Keep the screenshots (for the Style Guide page)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: screenshots
           path: screenshots
-          retention-days: 2 # the preview site shows them until the next daily run's (preview-pages.yml)
+          retention-days: 1
           if-no-files-found: error

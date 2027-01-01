@@ -4184,3 +4184,7 @@ The owner: "I think the dynamic camera, where it tries to fit nearby enemies int
 - **Joining a run that is going**, chamber and world: "Right away, in both". After pressing to join, "a small selector shows in the correct corner which allows for picking the correct wizard", and it "appears next to you as soon as it's picked, even in the middle of a fight". This replaces 2026-11-19's "only in the hub, or while no player has left a biome's start room".
 - **Giving up a run** is in the pause menu alone, asks first, and "counts as a lost run, and you keep what you've earned for the hub, just like when you die".
 - **The start screen with the four spots comes up "Every time"**: "You always see it after choosing a save, also for a new game. You and your friends join there, at one computer or with the code, and start together. Alone it's just one extra press, since you're already in the first spot." The other answers of that day on online runs: docs/milestones/online-runs.md.
+
+## 2027-01-01: The site's screenshot gallery is gone (owner decision)
+
+- **"Remove the gallery."** It showed 12 of the 3,675 pictures, and the preview's own screenshots no longer fitted in 90 minutes on one machine, so the preview had none since 2026-12-25. The daily run still takes every picture, as a check that each scene draws, and the Style Guide page still shows its one picture of the game.

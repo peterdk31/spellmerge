@@ -7,8 +7,8 @@
   /play/     the latest stable web demo (the default)
   /nightly/  today's web build
   /preview/  the newest web build of main: rebuilt after merges (preview.yml), today's build after the daily run
-  /screenshots/  today's screenshots (smbot.screenshots), when the build took any
-  /style-guide/  the Style Guide page and the art starter kit zip (smbot.styleguide)
+  /style-guide/  the Style Guide page and the art starter kit zip (smbot.styleguide), with a picture of
+             the game when the build took screenshots (--screenshots)
   /atlas/    the Spell atlas: every spell's clip (smbot.clips), as the daily run last published it
              on the screenshots branch (--atlas), so a preview deploy keeps it too
 """
@@ -24,7 +24,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from . import clips, config, contribute, gh, screenshots, styleguide
+from . import clips, config, contribute, gh, styleguide
 
 WEB_ZIPS = f"{config.load().game.slug}-web-*.zip"
 
@@ -139,9 +139,7 @@ def copy_atlas(atlas: Path, out: Path) -> int:
 
 def _finish(out: Path, version: str, channel: str, stable_name: str, preview: str, shots: Path | None,
             atlas: Path | None = None) -> None:
-    """Screenshots, the Spell atlas, Style Guide and the Contribute page, shared by the daily and the preview site."""
-    if shots:
-        screenshots.gallery(shots, out / "screenshots", preview)
+    """The Spell atlas, Style Guide and the Contribute page, shared by the daily and the preview site."""
     if atlas:
         copy_atlas(atlas, out / clips.ATLAS)
     try:
@@ -162,7 +160,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--channel", choices=("stable", "nightly"), help="the daily release's channel")
     ap.add_argument("--preview", action="store_true", help="a preview build of main, not a release")
     ap.add_argument("--out", type=Path, default=Path("site"))
-    ap.add_argument("--screenshots", type=Path, help="folder of today's screenshots (optional)")
+    ap.add_argument("--screenshots", type=Path, help="folder of today's screenshots, for the Style Guide (optional)")
     ap.add_argument("--atlas", type=Path, help="the published Spell atlas folder (optional)")
     args = ap.parse_args(argv)
     if args.preview == bool(args.channel):

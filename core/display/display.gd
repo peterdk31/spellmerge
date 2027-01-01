@@ -29,6 +29,9 @@ extends Node
 ## the game starts (`take_saved_frame_cap`: 60 on the web, the display's rate on the desktop unless
 ## chosen), and the pause menu's as it changes (`frame_cap_changed`), as `Engine.max_fps`. Not when
 ## nobody is there to play (`CommandLine.automated`: a test, a bot or a benchmark keeps its own).
+##
+## **Who enlarges the picture on the web** (`PictureEnlarging`, core/settings): the saved choice is applied
+## as the game starts and the pause menu's as it changes, by the window's title, which the page reads.
 
 ## Fullscreen went on or off through `set_fullscreen` (the window may also leave on its own).
 signal fullscreen_changed(on: bool)
@@ -41,6 +44,8 @@ const FILL_LEAST: float = 0.85
 ## How the window mode is read and set; tests swap them for fakes (headless has no window).
 var get_mode: Callable = DisplayServer.window_get_mode
 var set_mode: Callable = DisplayServer.window_set_mode
+## How the window's title is set (`set_picture_enlarging`); tests swap it.
+var set_title: Callable = DisplayServer.window_set_title
 ## Whether the picture fills the window now (`fill_window`), and the picture's size when it does not.
 var _filling: bool = false
 var _unfilled: Vector2i = Vector2i.ZERO
@@ -62,6 +67,9 @@ func _ready() -> void:
 	if events != null:
 		ViewLater.hear(events.text_size_changed, UiText.apply)
 		ViewLater.hear(events.frame_cap_changed, set_frame_cap)
+		ViewLater.hear(events.picture_enlarging_changed, set_picture_enlarging)
+	if PictureEnlarging.shown():
+		take_saved_picture_enlarging(SettingsFile.new())
 	if not CommandLine.automated():
 		take_saved_frame_cap(SettingsFile.new(), OS.has_feature("web"))
 	var window: Window = get_tree().root
@@ -170,3 +178,17 @@ func take_saved_frame_cap(settings: SettingsFile, web: bool) -> int:
 ## The most frames drawn a second from now on: `mode`'s (`FrameCap`), as `Engine.max_fps`.
 func set_frame_cap(mode: int) -> void:
 	Engine.max_fps = FrameCap.max_fps_of(mode)
+
+
+## The picture enlarged from now on as `settings` keeps it (`PictureEnlarging.saved`); returns the mode.
+## The default leaves the title as the page made it.
+func take_saved_picture_enlarging(settings: SettingsFile) -> int:
+	var mode: int = PictureEnlarging.saved(settings)
+	if mode != PictureEnlarging.DEFAULT:
+		set_picture_enlarging(mode)
+	return mode
+
+
+## The picture enlarged by `mode` (`PictureEnlarging`) from now on: said in the window's title.
+func set_picture_enlarging(mode: int) -> void:
+	set_title.call(PictureEnlarging.title_for(String(ProjectSettings.get_setting("application/config/name")), mode))

@@ -164,3 +164,33 @@ func test_nobody_playing_keeps_its_own_frame_rate() -> void:
 	root.add_child(display)
 	check_equal(Engine.max_fps, 37, "under a test script: untouched")
 	Engine.max_fps = was
+
+
+## Who enlarges the picture on the web (`PictureEnlarging`) is said in the window's title, in the words the
+## page's script looks for (both web presets' `html/head_include`); the default leaves the title alone.
+func test_the_page_is_told_who_enlarges_the_picture_by_the_title() -> void:
+	var display: DisplayScript = _display()
+	var titles: Array[String] = []
+	display.set_title = func(title: String) -> void: titles.append(title)
+	var path: String = "user://test_display_picture_enlarging.cfg"
+	DirAccess.remove_absolute(path)
+	var settings := SettingsFile.new(path)
+	check_equal(display.take_saved_picture_enlarging(settings), PictureEnlarging.GAME, "the game unless chosen")
+	check_equal(titles, [] as Array[String], "and the title left alone")
+	settings.set_setting(PictureEnlarging.KEY, PictureEnlarging.BROWSER)
+	check_equal(display.take_saved_picture_enlarging(SettingsFile.new(path)), PictureEnlarging.BROWSER, "a saved choice is taken as the game starts")
+	display.set_picture_enlarging(PictureEnlarging.GAME)
+	var name: String = String(ProjectSettings.get_setting("application/config/name"))
+	check_equal(titles, [name + " " + PictureEnlarging.TITLE_END, name] as Array[String], "the title says it, and no more once it is the game again")
+	for wrong: Variant in [9, -1, "fast"]:
+		settings.set_setting(PictureEnlarging.KEY, wrong)
+		check_equal(PictureEnlarging.saved(SettingsFile.new(path)), PictureEnlarging.DEFAULT, "an unknown saved value (%s): the default" % wrong)
+	DirAccess.remove_absolute(path)
+	var presets := ConfigFile.new()
+	check_equal(presets.load("res://export_presets.cfg"), OK, "the presets load")
+	var heads: int = 0
+	for section: String in presets.get_sections():
+		if String(presets.get_value(section, "platform", "")) == "Web":
+			heads += 1
+			check(String(presets.get_value(section + ".options", "html/head_include", "")).contains("document.title.endsWith('%s')" % PictureEnlarging.TITLE_END), "%s: the page's script looks for the same words" % section)
+	check_equal(heads, 2, "the web's presets")

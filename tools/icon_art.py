@@ -1235,6 +1235,16 @@ def second_chance() -> list[Part]:
     ]
 
 
+def outbreak() -> list[Part]:
+    """A gold burst, drops of fire and frost thrown out of it to three sides."""
+    c = (8.0, 8.6)
+    parts: list[Part] = []
+    for turn, material in ((-math.pi / 2, "Fire"), (math.pi * 0.14, "Ice"), (math.pi * 0.86, "Ice")):
+        out = (c[0] + 5.6 * math.cos(turn), c[1] + 5.6 * math.sin(turn))
+        parts += [rod(c, out, 0.9, 0.5, material=material, seam=False), ball(out, 2.0, 2.0, material=material, glint=True)]
+    return parts + [poly(_star(c, 4.6, 2.5, 8, 0.2), bevel=0.8, material="Spark"), ball(c, 1.6, 1.6, material="Fire", glint=True)]
+
+
 def snip() -> list[Part]:
     """A pair of shears closing on the last thread of a heart."""
     return [
@@ -1559,6 +1569,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "spiral": (SPELLS / "modifiers/spiral", spiral),
     "broadside": (SPELLS / "modifiers/broadside", broadside),
     "second_look": (SPELLS / "modifiers/second_look", second_look),
+    "outbreak": (SPELLS / "modifiers/outbreak", outbreak),
     "snip": (SPELLS / "modifiers/snip", snip),
     "second_chance": (SPELLS / "modifiers/second_chance", second_chance),
     "curl": (SPELLS / "modifiers/curl", curl),

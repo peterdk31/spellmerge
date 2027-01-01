@@ -120,10 +120,12 @@ static func _biomes_joined(definition: RunDefinition, content: RunContent, shape
 	tries_left.resize(count)
 	tries_left.fill(GROWN_TRIES)
 	var as_made: Dictionary = {}
+	var tried: int = 0
 	for attempt in ATTEMPTS:
 		if sim.is_given_up():
 			# Nobody waits for it (`WorldAhead`).
 			break
+		tried = attempt + 1
 		# Each attempt from the start biome alone (a biome set in place in a failed attempt is not
 		# carried into the next).
 		var layout := Layout.new(definition, content, shapes, start, MapDice.new(sim, PURPOSE, attempt, Step.size()))
@@ -135,7 +137,7 @@ static func _biomes_joined(definition: RunDefinition, content: RunContent, shape
 		layout.as_made = as_made
 		why = layout.lay()
 		if why == "":
-			layout.world.tries = attempt + 1
+			layout.world.tries = tried
 			return layout.world
 		# The biome that found no place is made afresh under keys of its own (`BiomeGenerator.dice_attempt`),
 		# every biome before it keeping its rolls (a later one grown anew at its new place). On the odd tries from PARENT_AFRESH_FROM on, its
@@ -151,7 +153,7 @@ static func _biomes_joined(definition: RunDefinition, content: RunContent, shape
 			if not start.is_made():
 				why = "; ".join(start.not_made)
 				break
-	world.not_made = PackedStringArray(["%s: no world after %d tries (the biomes' shapes leave none beside another; the last try: %s)." % [definition.id, ATTEMPTS, why]])
+	world.not_made = PackedStringArray(["%s: no world after %d tries (the biomes' shapes leave none beside another; the last try: %s)." % [definition.id, tried, why]])
 	return world
 
 

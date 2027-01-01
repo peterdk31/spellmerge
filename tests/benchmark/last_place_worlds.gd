@@ -7,7 +7,7 @@ extends SceneTree
 ## godot --headless --path . --script res://tests/benchmark/last_place_worlds.gd -- --from=0 --seeds=50 [--run=crypt] [--players=1] [--places=5] [--no-rules]
 ##
 ## `--places`: the run held to its first so many places (without the castle: 4). Each world is made of the run as
-## its seed plays it (`RunDefinition.for_sim`), as the game makes it. `tries_most`: the most attempts a world took.
+## its seed plays it (`RunDefinition.for_sim`), as the game makes it with everything unlocked. `tries_most`: the most attempts a world took.
 ##
 ## Prints a line a seed and a last one with the counts (`BENCH:`).
 

@@ -60,8 +60,9 @@ extends RefCounted
 ## wizard, docs/milestones/run-saves.md; 29: `run_give_up_requested`, the same; 30:
 ## `journey_walked_requested`, the way to the next place seen, docs/milestones/journey-map.md; 31:
 ## `wizard_keep_requested`, a wizard kept for its lost player, docs/milestones/online-runs.md; 32:
-## `staff_send_requested`, a staff sent home, docs/milestones/kept-staffs.md).
-const VERSION: int = 32
+## `staff_send_requested`, a staff sent home, docs/milestones/kept-staffs.md; 33: `rack_take_requested`, a staff taken
+## along from the rack or hung back, the same).
+const VERSION: int = 33
 const SEATS: int = 4
 const STAFFS: int = 4
 ## A move axis of 1.0 is this byte.
@@ -128,6 +129,7 @@ const COMMAND_NAMES: Array[StringName] = [
 	&"journey_walked_requested",
 	&"wizard_keep_requested",
 	&"staff_send_requested",
+	&"rack_take_requested",
 ]
 const COMMAND_SHAPES: PackedStringArray = [
 	"", "",
@@ -165,6 +167,7 @@ const COMMAND_SHAPES: PackedStringArray = [
 	"i",
 	"ii",
 	"ii",
+	"i",
 ]
 ## The commands only the host's seats may send (the developer menu's, the owner's of 2026-12-09: "In
 ## an online game, only the host's seats may use it"). The host drops them from a guest's frames

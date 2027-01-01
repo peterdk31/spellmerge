@@ -125,6 +125,9 @@ const ROLE_WAKES: String = "wakes_"
 ## The role of the prop that guides the staffs that land (hub awakening HA2: the Runekeeper): its
 ## pulses wake the hub, and it talks to each seat near it.
 const ROLE_GUIDE: StringName = &"guide"
+## The hub's rack of the staffs the save keeps, and the hub place it keeps (kept staffs KS4, gameplay/flow/staff_rack.gd).
+const ROLE_STAFF_RACK: StringName = &"staff_rack"
+const PLACE_STAFF_RACK: StringName = &"staff_rack"
 
 
 ## Its name for people: `display_name`, else its id in words.

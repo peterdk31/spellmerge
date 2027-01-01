@@ -350,6 +350,9 @@ func loadout() -> PlayerLoadout:
 	made.set_hands(held)
 	# What is worn before the bags' stacks, so a loadout at its limit loses a stack, never the slots.
 	made.set_worn(_worn)
+	for number: int in numbers():
+		if _staff(number).is_lent():
+			made.set_staff_peg(number, _staff(number).peg)
 	for bag: StringName in ItemKinds.BAGS:
 		var stacks: Array[ItemStack] = _stacks(bag)
 		for at in stacks.size():
@@ -454,6 +457,7 @@ func take_loadout(loadout: PlayerLoadout, in_registry: Node) -> void:
 		stack.levels = stack.fit_levels(loadout.staff_levels(number))
 		stack.number = number
 		stack.sigils = _known_sigils(loadout.staff_sigils(number), in_registry)
+		stack.peg = loadout.staff_peg(number)
 		_next_number = maxi(_next_number, number + 1)
 		var hand: int = loadout.hand_of(number)
 		if hand >= 0 and hand < HANDS:

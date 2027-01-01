@@ -115,6 +115,8 @@ var _place_at: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZE
 ## Finds a build's name and play word by its id (the HUD's: the registry's `get_resource`); unset,
 ## the hint shows the id.
 var registry: Node = null
+## Whether a staff hangs on the hub's rack (kept staffs KS4).
+var _rack_hung: bool = false
 var _door_at: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 
 
@@ -146,6 +148,7 @@ func bind(events: EventsScript, input: InputManagerScript, spells: SpellsScript)
 		ViewLater.hear(events.armory_near_changed, _on_armory_near_changed)
 		ViewLater.hear(events.starter_picked, _on_starter_picked)
 		ViewLater.hear(events.place_near_changed, _on_place_near_changed)
+		ViewLater.hear(events.rack_told, _on_rack_told)
 
 
 ## The item `player`'s A takes now (shown, and no menu of theirs open), -1 for none.
@@ -422,6 +425,14 @@ func _on_place_near_changed(player: int, place: StringName, at: Vector2) -> void
 		_show(player)
 
 
+func _on_rack_told(_stands: bool, _at_place: Vector2, staffs: Array[KeptStaff], _takes: PackedInt32Array) -> void:
+	if _rack_hung == staffs.is_empty():
+		_rack_hung = not staffs.is_empty()
+		for player in PLAYER_COUNT:
+			if _place[player] == PropBase.PLACE_STAFF_RACK:
+				_on_place_near_changed(player, _place[player], _place_at[player])
+
+
 func _on_starter_picked(player: int, build: StringName) -> void:
 	if player < 0 or player >= PLAYER_COUNT:
 		return
@@ -473,6 +484,9 @@ func _show(player: int) -> void:
 	elif _armory[player] != &"" and not (_picked[player] == _armory[player] and _place[player] != &""):
 		_at[player] = _armory_at[player]
 		_show_armory(player)
+	elif _place[player] == PropBase.PLACE_STAFF_RACK and not _rack_hung:
+		_at[player] = _place_at[player]
+		_hints[player].show_note(player, ItemHintScript.RACK_EMPTY)
 	elif _place[player] != &"":
 		_at[player] = _place_at[player]
 		_hints[player].show_item(player, ItemHintScript.PLACE, {"name": place_name(_place[player])}, ItemHintScript.VISIT)

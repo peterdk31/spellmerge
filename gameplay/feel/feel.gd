@@ -718,6 +718,8 @@ var _fall_look: FallLook = FallLook.new()
 var _departure_rise: DepartureRise = null
 ## The staffs sent home (kept staffs KS3): `SendoffFlights`.
 var _sendoff_flights: SendoffFlights = null
+## The staffs on the hub's rack and who took one along (kept staffs KS4, `rack_looks.gd`).
+var _rack_looks: RackLooks = null
 var _heartwood_rise: HeartwoodRise = null
 var _rise_motes: Callable = Callable()
 ## The hub's dark, the awakening's rings and the reveal (hub awakening HA5, `hub_dark.gd`), made in
@@ -1681,6 +1683,11 @@ func _ready() -> void:
 	_sendoff_flights.play_cue = _play_look_cue
 	_sendoff_flights.throw = _throw_sendoff_motes
 	add_child(_sendoff_flights)
+	_rack_looks = RackLooks.new()
+	_rack_looks.name = "RackLooks"
+	_rack_looks.staff_of = _sendoff_flights.staff_of
+	add_child(_rack_looks)
+	_rack_looks.bind(events)
 	_heartwood_rise = HeartwoodRise.new()
 	_heartwood_rise.name = "HeartwoodRise"
 	_heartwood_rise.throw = _throw_sendoff_motes
@@ -2149,6 +2156,7 @@ func step(real_delta: float) -> void:
 		_departure_rise.step(_actor_table(), real_delta, _rise_motes if _spectacle.motes_on() else Callable())
 	if _sendoff_flights != null:
 		_sendoff_flights.step(real_delta)
+		_rack_looks.step(real_delta)
 	if _heartwood_rise != null:
 		_heartwood_rise.step(real_delta)
 	if _spawn_look != null:
@@ -2570,6 +2578,11 @@ func _card_icon(id: StringName) -> Texture2D:
 ## The Armory's looks (for tests).
 func armory_looks() -> ArmoryLooksScript:
 	return _armory
+
+
+## The staffs on the hub's rack (for tests).
+func rack_looks() -> RackLooks:
+	return _rack_looks
 
 
 ## The staffs sent home in the air (for tests).

@@ -75,6 +75,8 @@ const HAT: int = PLACE + 1
 const SEND: String = "Send home"
 const SENDOFF_NAME: String = "a staff"
 const SENDOFF: int = HAT + 1
+## At the hub's rack with no staff on it (kept staffs KS4).
+const RACK_EMPTY: String = "Staffs you send home hang here"
 ## The item number a note is shown as (it names no item: A does nothing for it; never a real
 ## item's, so no other hint stacks with it).
 const NOTE: int = -2

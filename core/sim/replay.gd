@@ -83,9 +83,10 @@ const MAGIC: PackedByteArray = [0x53, 0x4d, 0x52, 0x50]
 ## docs/milestones/run-saves.md; 39: the frames' commands with `wizard_pick_requested`, `InputFrame.VERSION` 28;
 ## 40: with `run_give_up_requested`, `InputFrame.VERSION` 29; 41: with `journey_walked_requested`,
 ## `InputFrame.VERSION` 30; 42: with `wizard_keep_requested`, 31; 43: with the meta's Heartwood, bosses beaten and rack;
-## 44: the frames' commands with `staff_send_requested`, `InputFrame.VERSION` 32).
+## 44: the frames' commands with `staff_send_requested`, `InputFrame.VERSION` 32; 45: a loadout's staffs lent from the
+## rack, and `rack_take_requested`, 33).
 ## A replay of another format is refused.
-const FORMAT: int = 44
+const FORMAT: int = 45
 const FOLDER: String = "user://replays/"
 const EXTENSION: String = ".replay"
 ## The requests a run starts by (core/events): a run of rooms, the hub (online-lobby L1; the main

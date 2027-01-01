@@ -8,6 +8,7 @@ extends RefCounted
 ##   seat (`has_sent`).
 ## - **The staff** (`send`): any staff its body holds, in hand or bag. Its cards go to the card bag; its name, numbers and
 ##   sigils go with it, as a `KeptStaff` the save hangs on the rack (`staff_sent_home`).
+## - **A staff lent from the rack** (kept staffs KS4, `ItemStack.peg`) stays: it is home already.
 ## - **A full rack** (`rack`: the run's start's and what was sent since): the sender names the peg whose staff comes down
 ##   for it. A staff keeps its peg's number for the run, so two who send in one tick never take down another than they saw.
 ## - **Nobody leaves unarmed:** with no staff left in hand, the room gives a walking stick holding the cards of the staff
@@ -21,6 +22,7 @@ const REFUSED_REACH: StringName = &"reach"
 const REFUSED_SENT: StringName = &"sent"
 const REFUSED_NO_STAFF: StringName = &"no_staff"
 const REFUSED_FULL: StringName = &"full"
+const REFUSED_HOME: StringName = &"home"
 ## The sling of who stands at none, and the peg of a staff for which none comes down.
 const NONE: int = -1
 const STICK: StaffBase = preload("res://content/wizard/staffs/walking_stick/walking_stick.tres")
@@ -105,6 +107,8 @@ func refusal(seat: int, inventory: Inventory, sling: int, number: int, instead: 
 		return REFUSED_SENT
 	if not inventory.numbers().has(number):
 		return REFUSED_NO_STAFF
+	if inventory.staff(number).is_lent():
+		return REFUSED_HOME
 	if hung.size() >= RunMeta.MOST_RACK and not hung.has(instead):
 		return REFUSED_FULL
 	return &""

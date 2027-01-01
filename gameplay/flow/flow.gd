@@ -378,6 +378,8 @@ var islets: HubIslets = HubIslets.new()
 ## The hub's Armory (run loop RL8, `armory.gd`): each seat's pick of a starter build, the stands, and
 ## what a run from the stone takes along (each seat's build, never the hub's own staffs or bag).
 var armory: Armory = Armory.new()
+## The hub's rack (kept staffs KS4, `staff_rack.gd`): who takes which of the save's staffs along.
+var rack: StaffRack = StaffRack.new()
 ## The hub's bag for trying builds (`hub_bag.gd`, meta progression MP9b): every wizard in the hub lent
 ## copies of every unlocked card, and of each card built at the blueprint table since the hub began.
 var hub_bag: HubBag = HubBag.new()
@@ -632,6 +634,7 @@ func _ready() -> void:
 	events.listen(&"wizard_keep_requested", _on_wizard_keep_requested)
 	events.listen(&"run_give_up_requested", _on_run_give_up_requested)
 	events.listen(&"starter_pick_requested", _on_starter_pick_requested)
+	events.listen(&"rack_take_requested", _on_rack_take_requested)
 	events.listen(&"dev_spawn_requested", _on_dev_spawn_requested)
 	events.listen(&"dev_run_requested", _on_dev_run_requested)
 	# Progression's, as it applies the place command that raised it (meta progression MP7).
@@ -709,6 +712,7 @@ func step(delta: float) -> void:
 		return
 	_count_stand_ups(delta)
 	_count_armory()
+	_count_rack()
 	if mode == MODE_HUB and state == State.RUNNING:
 		_step_islets()
 		_count_stone()
@@ -950,6 +954,7 @@ func _clear_for_start(requester: int, players: Array[int], party: PartyLoadout) 
 	# run's builds); none without one.
 	var ruled: Sim = Sim.found(self)
 	armory.begin(party, registry, mode == MODE_RUN, StarterSection.cards_of(ruled.meta_ruling) if ruled != null else 0)
+	rack.begin(party)
 	hub_bag.begin()
 	run_switch.begin()
 	tome_built = {}
@@ -1133,6 +1138,7 @@ func rebuild_derived() -> void:
 	ending.rebuild_derived()
 	# The Armory's stands, reach and picks are told again at the next count.
 	armory.tell_all()
+	rack.tell_all()
 	# Who chooses a wizard is told as the snapshot has it, in a biome or not.
 	_tell_choices()
 	# How dark each seat's view is, as the snapshot has it.
@@ -2170,9 +2176,36 @@ func _on_starter_pick_requested(player: int, build: StringName) -> void:
 	var wizard := get_wizard(player) as Actor
 	var loadout: PlayerLoadout = armory.worn(player, registry)
 	if wizard != null and wizard.inventory != null and loadout != null:
+		var lent: int = rack.takes[player]
 		wizard.inventory.wear_loadout(loadout, registry)
+		if lent != StaffRack.NONE:
+			# The staff it took along stays with it, holding the new build's cards.
+			rack.takes[player] = StaffRack.NONE
+			rack.take(player, lent, true, wizard.inventory, _hung(), registry)
 		# The build in place of all it held, the hub's lent cards too: lent again beside it.
 		_lend_hub_bag(wizard)
+
+
+## The command `rack_take_requested` (kept staffs KS4): seat `player`'s wizard, standing at the hub's rack, takes the staff
+## of peg `peg` along, or hangs its own back (`StaffRack.take`).
+func _on_rack_take_requested(player: int, peg: int) -> void:
+	if player < 0 or player >= PLAYER_SLOTS:
+		return
+	var in_hub: bool = mode == MODE_HUB and state == State.RUNNING and _room != null
+	var wizard := get_wizard(player) as Actor
+	var at_rack: bool = in_hub and wizard != null and hub.is_at(wizard, StaffRack.PLACE, contents)
+	var refused: StringName = rack.take(player, peg, at_rack, wizard.inventory if wizard != null else null, _hung(), registry)
+	if refused != &"" and events != null:
+		events.rack_refused.emit(player, refused)
+
+
+## The staffs on the save's rack as the hub or the run began.
+func _hung() -> Array[KeptStaff]:
+	return Sim.found(self).meta.rack
+
+
+func _count_rack() -> void:
+	rack.count(mode == MODE_HUB and state != State.IDLE and _room != null, contents, _hung(), events)
 
 
 ## The hub's rules count the wizards on its stone (none out of the hub), light the stone
@@ -2511,6 +2544,8 @@ func _on_player_left(player: int) -> void:
 	if state != State.IDLE:
 		var body := wizard as Actor
 		var held: Inventory = body.inventory if body != null else null
+		if mode == MODE_HUB:
+			rack.leave(player, held)
 		var left_with: PlayerLoadout = PlayerScript.loadout_of(body)
 		_parked &= ~(1 << player)
 		if mode == MODE_HUB and left_with != null:

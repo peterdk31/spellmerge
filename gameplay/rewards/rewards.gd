@@ -2161,7 +2161,7 @@ func _say_sendoff_near(seat: int) -> void:
 	if not sendoffs.has_sent(near, seat):
 		for number: int in body.inventory.numbers():
 			var stack: ItemStack = body.inventory.staff(number)
-			staffs.append({"number": number, "name": stack.shown_name(), "staff": stack.staff, "numbers": stack.numbers()})
+			staffs.append({"number": number, "name": stack.shown_name(), "staff": stack.staff, "numbers": stack.numbers(), "home": stack.is_lent()})
 		var rack: Dictionary[int, KeptStaff] = sendoffs.rack(_sim().meta)
 		if rack.size() >= RunMeta.MOST_RACK:
 			for peg: int in rack:

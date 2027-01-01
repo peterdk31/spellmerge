@@ -233,6 +233,7 @@ const ItemCardDataScript := preload("res://hud/widgets/item_card_data.gd")
 const MergeMenuScript := preload("res://hud/menus/merge/merge_menu.gd")
 const CardHatMenuScript := preload("res://hud/menus/card_hat/card_hat_menu.gd")
 const SendoffMenuScript := preload("res://hud/menus/sendoff/sendoff_menu.gd")
+const RackMenuScript := preload("res://hud/menus/rack/rack_menu.gd")
 const PlaceMenuScript := preload("res://hud/menus/place/place_menu.gd")
 const EndPanelScript := preload("res://hud/panels/end/end_panel.gd")
 const BossBarScript := preload("res://hud/panels/boss/boss_bar.gd")
@@ -304,6 +305,7 @@ var _card_data: ItemCardDataScript = null
 var _merges: Array[MergeMenuScript] = []
 var _card_hats: Array[CardHatMenuScript] = []
 var _sendoffs: Array[SendoffMenuScript] = []
+var _racks: Array[RackMenuScript] = []
 ## Each seat's menu at a hub place (meta progression MP6: the Runekeeper's boons; `menus/place/`).
 var _places: Array[PlaceMenuScript] = []
 ## Each seat's end panel (run loop RL9), the summary heard last (`run_summary_told`, the view's only;
@@ -496,6 +498,11 @@ func _ready() -> void:
 		sendoff.index = player
 		root_control.add_child(sendoff)
 		_sendoffs.append(sendoff)
+		var rack := RackMenuScript.new()
+		rack.name = "Rack%d" % (player + 1)
+		rack.index = player
+		root_control.add_child(rack)
+		_racks.append(rack)
 	for player in PLAYER_COUNT:
 		var place := PlaceMenuScript.new()
 		place.name = "Place%d" % (player + 1)
@@ -612,6 +619,9 @@ func _ready() -> void:
 		hat.bind(events, ui_focus)
 	for sendoff in _sendoffs:
 		sendoff.bind(events, ui_focus)
+	for rack in _racks:
+		rack.registry = get_node_or_null(^"/root/Registry")
+		rack.bind(events, ui_focus)
 	for place in _places:
 		place.bind(events, ui_focus, get_node_or_null(^"/root/Registry"))
 	_pause_menu.builder_options_changed.connect(_on_builder_options_changed)
@@ -813,6 +823,8 @@ func _process(delta: float) -> void:
 		hat.step()
 	for sendoff in _sendoffs:
 		sendoff.step()
+	for rack in _racks:
+		rack.step()
 	for place in _places:
 		place.step()
 	step_ends()
@@ -836,6 +848,7 @@ func step_corners() -> void:
 			_merges[player].move_room(reward_room(player))
 			_card_hats[player].move_room(reward_room(player))
 			_sendoffs[player].move_room(reward_room(player))
+			_racks[player].move_room(reward_room(player))
 			_places[player].move_room(reward_room(player))
 			_ends[player].move_room(reward_room(player))
 		# Each frame (each returns at once when unchanged): a seat joining makes the whole view a quarter.
@@ -1317,7 +1330,7 @@ func _may_open_map(player: int, had_menu: bool) -> bool:
 ## Whether `player` has a menu open: their builder, their inventory, their large map, or the pause
 ## menu they work.
 func _has_menu(player: int) -> bool:
-	return _map_full.is_open(player) or _radials[player].is_open() or _equipments[player].is_open() or _rewards[player].is_open() or _merges[player].is_open() or _card_hats[player].is_open() or _sendoffs[player].is_open() or _places[player].is_open() or _dev.is_open(player) or _pause_menu.owner_player == player
+	return _map_full.is_open(player) or _radials[player].is_open() or _equipments[player].is_open() or _rewards[player].is_open() or _merges[player].is_open() or _card_hats[player].is_open() or _sendoffs[player].is_open() or _racks[player].is_open() or _places[player].is_open() or _dev.is_open(player) or _pause_menu.owner_player == player
 
 
 
@@ -1355,6 +1368,10 @@ func _open_sendoff(player: int) -> void:
 ## Open seat `player`'s menu at the hub place it stands at (meta progression MP6), in the room its
 ## reward menu would lie in.
 func _open_place(player: int) -> void:
+	if _item_hints.place_of(player) == RackMenuScript.PLACE:
+		_racks[player].room = reward_room(player)
+		_racks[player].open_menu()
+		return
 	var place: PlaceMenuScript = _places[player]
 	place.room = reward_room(player)
 	place.open_menu()
@@ -1363,6 +1380,11 @@ func _open_place(player: int) -> void:
 ## The place menu of seat `player` (for tests and screenshots).
 func get_place(player: int) -> PlaceMenuScript:
 	return _places[player]
+
+
+## The rack's menu of seat `player` (for tests and screenshots).
+func get_rack(player: int) -> RackMenuScript:
+	return _racks[player]
 
 
 ## The Sendoff's menu of seat `player` (for tests and screenshots).
@@ -1461,6 +1483,8 @@ func _close_own_menu(player: int, select_menu: bool) -> bool:
 		_card_hats[player].close_menu()
 	elif _sendoffs[player].is_open():
 		_sendoffs[player].close_menu()
+	elif _racks[player].is_open():
+		_racks[player].close_menu()
 	elif _places[player].is_open():
 		_places[player].close_menu()
 	elif _dev.is_open(player):
@@ -1623,6 +1647,7 @@ func _close_play_menus() -> void:
 		_merges[player].close_menu()
 		_card_hats[player].close_menu()
 		_sendoffs[player].close_menu()
+		_racks[player].close_menu()
 		_places[player].close_menu()
 
 
@@ -1672,6 +1697,9 @@ func _covered(player: int, view: Vector2) -> bool:
 		return true
 	var sendoff: SendoffMenuScript = _sendoffs[player]
 	if sendoff.visible and Rect2(sendoff.position, sendoff.size).intersects(at):
+		return true
+	var rack: RackMenuScript = _racks[player]
+	if rack.visible and Rect2(rack.position, rack.size).intersects(at):
 		return true
 	var place: PlaceMenuScript = _places[player]
 	if place.visible and Rect2(place.position, place.size).intersects(at):
@@ -1894,6 +1922,7 @@ func _reset_all() -> void:
 		_merges[player].close_menu()
 		_card_hats[player].close_menu()
 		_sendoffs[player].close_menu()
+		_racks[player].close_menu()
 		_places[player].close_menu()
 		_panels[player].reset()
 		_refresh(player)

@@ -65,6 +65,15 @@ func equals(other: KeptStaff) -> bool:
 	return is_from(other) and other.numbers.same_as(numbers) and other.spent == spent and other.sigils == sigils
 
 
+## It as a run holds it, lent from peg `peg` of the rack, on the look `base` (its id's): exactly as it was left, its pool
+## full and with no card.
+func to_stack(base: StaffBase, peg: int) -> ItemStack:
+	var made := ItemStack.of_rolled(base, numbers)
+	made.sigils = sigils.duplicate()
+	made.peg = peg
+	return made
+
+
 ## It as plain values for the save (`RunKeep`, exact to the bit).
 func to_record() -> Dictionary:
 	return RunKeep.write(self)

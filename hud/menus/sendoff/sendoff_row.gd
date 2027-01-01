@@ -1,6 +1,6 @@
 extends Control
-## One staff in a seat's Sendoff menu (hud/menus/sendoff; docs/milestones/kept-staffs.md, KS3): its head, its name and
-## its numbers, as `sendoff_near_changed` says them. A flat tile (HUD redesign H5a), in the thin face, as tall as the text
+## One staff in a seat's Sendoff menu and in its rack's (hud/menus/sendoff, hud/menus/rack; docs/milestones/kept-staffs.md): its
+## head, its name and its numbers, and at its right a word of its own (the view's `note`, in the player colour `note_ramp`). A flat tile (HUD redesign H5a), in the thin face, as tall as the text
 ## size wants; its focus and A are the menu's.
 
 const HudArt := preload("res://hud/widgets/hud_art.gd")
@@ -51,6 +51,10 @@ func words() -> String:
 	return String(view.get("name", ""))
 
 
+func note_words() -> String:
+	return String(view.get("note", ""))
+
+
 ## What decides whether to keep it: its slots, mana and recharge.
 func numbers_words() -> String:
 	var numbers: StaffNumbers = view.get("numbers") as StaffNumbers
@@ -70,5 +74,10 @@ func _draw() -> void:
 	var x: float = PAD * 2.0 + ICON
 	var name_height: float = ceilf(font.get_height(name_size))
 	var top: float = floorf((size.y - name_height - ceilf(font.get_height(numbers_size))) * 0.5)
-	draw_string(font, Vector2(x, top + font.get_ascent(name_size)).round(), words(), HORIZONTAL_ALIGNMENT_LEFT, size.x - x - PAD, name_size, HudArt.TEXT)
+	var note: String = note_words()
+	var note_width: float = ceilf(font.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, numbers_size).x) + PAD if note != "" else 0.0
+	if note != "":
+		var light: Color = HudArt.player_ramp(int(view.get("note_ramp", ramp)))[HudArt.LIGHT]
+		draw_string(font, Vector2(size.x - note_width, top + font.get_ascent(name_size)).round(), note, HORIZONTAL_ALIGNMENT_LEFT, note_width, numbers_size, light)
+	draw_string(font, Vector2(x, top + font.get_ascent(name_size)).round(), words(), HORIZONTAL_ALIGNMENT_LEFT, size.x - x - PAD - note_width, name_size, HudArt.TEXT)
 	draw_string(font, Vector2(x, top + name_height + font.get_ascent(numbers_size)).round(), numbers_words(), HORIZONTAL_ALIGNMENT_LEFT, size.x - x - PAD, numbers_size, HudArt.TEXT_MUTED)

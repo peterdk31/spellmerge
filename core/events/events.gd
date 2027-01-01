@@ -1737,8 +1737,18 @@ signal staff_send_refused(player: int, reason: StringName)
 ## Sender: rewards. Seat `player`'s driven standing body is in reach of the slingshot standing at `at` (`near`) or of none.
 ## `staffs`: what it may send there, a view each (`number`, `name`, `staff`, `numbers`), empty once it sent one
 ## there. `rack`: when it is full, the staffs one of which comes down (`peg`, `name`, `staff`, `numbers`), else
-## empty. Said again as it changes, at a run's start and after a snapshot is restored. Heard by hud.
+## empty. A staff lent from the rack has `home` true: it is refused (kept staffs KS4). Said again as it changes, at a run's start and after a snapshot is restored. Heard by hud.
 signal sendoff_near_changed(player: int, near: bool, at: Vector2, staffs: Array[Dictionary], rack: Array[Dictionary])
+## Sender: hud (kept staffs KS4). `player` asked, at the hub's rack, to take the staff of peg `peg` along into the next run
+## (the one it has, or -1: to hang its own back). A command: heard by flow at the next tick's start, which tells the rack
+## (`rack_told`) or says `rack_refused`.
+signal rack_take_requested(player: int, peg: int)
+## Sender: flow. The hub's rack stands at `at` (world pixels; `stands` false: there is none, as out of the hub), hung with
+## `staffs` by peg, and by seat `takes` is the peg of the staff it took along (-1: none). Said as it changes, as a hub or
+## a run begins and after a snapshot is restored. Heard by hud and feel.
+signal rack_told(stands: bool, at: Vector2, staffs: Array[KeptStaff], takes: PackedInt32Array)
+## Sender: flow. What `player` asked of the rack was not done, nothing changed: `reason` one of gameplay/flow/staff_rack.gd's.
+signal rack_refused(player: int, reason: StringName)
 ## Sender: flow. The party rises (`rising` true: a departure for a run is under way and still in its
 ## Departure.RISE_TICKS, before the cover), or no longer does (the cover is wanted, or the departure
 ## was called off). Sent when it changes. Heard by feel (each wizard turned into a beam of light,

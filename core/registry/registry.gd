@@ -542,13 +542,13 @@ func validate_items() -> PackedStringArray:
 			for res: Resource in get_all(folder):
 				if res is ItemContent and ItemKinds.is_content(kind, res):
 					found.append_array((res as ItemContent).problems())
-				if res is RelicBase:
-					# A relic's grafts name spell cards (run loop RL7a), by id and kind.
+				if res is RelicBase or res is SigilBase:
+					# A relic's grafts name spell cards (run loop RL7a), and a sigil's, by id and kind.
 					if cards.is_empty():
 						for card: Resource in get_all(&"spells"):
 							if card is SpellComponent:
 								cards[(card as SpellComponent).id] = (card as SpellComponent).kind()
-					found.append_array((res as RelicBase).graft_problems(cards))
+					found.append_array((res as RelicBase).graft_problems(cards) if res is RelicBase else (res as SigilBase).graft_problems(cards))
 	found.append_array(validate_enemy_relics())
 	found.append_array(validate_partners())
 	return found

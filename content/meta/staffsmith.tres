@@ -9,5 +9,6 @@ steeper = 2.4
 another_share = 0.25
 weights = PackedFloat64Array(8, 6, 4, 3, 2)
 fits_most = 0.5
+also = Array[StringName]([&"pierce", &"bounce", &"chain"])
 id = &"staffsmith"
 place = &"staffsmith"

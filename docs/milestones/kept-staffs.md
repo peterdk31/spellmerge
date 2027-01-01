@@ -1,6 +1,6 @@
 # Kept staffs: send one home, grow it, and staffs with a trick of their own
 
-**Status (2027-01-01): being built**, a step at a time ("Steps"): KS1 to KS11 and the growing of damage are made; the owner has answered the plan's questions ("Owner decisions"); what Old Broom's staff has built in, the new cards and the other bosses' staffs are answered too. What the Staffsmith builds into a kept staff is [staffsmith.md](staffsmith.md). It builds on meta progression ([meta-progression.md](meta-progression.md)), chamber runs ([chamber-runs.md](chamber-runs.md)) and the world run. An earlier plan of the same idea (pull request #1969, 2026-12-30) was written before the owner's answers below; this one takes its place and keeps its best part, a unique's power said in one short sentence.
+**Status (2027-01-01): being built**, a step at a time ("Steps"): KS1 to KS11, KS13 and the growing of damage are made; the owner has answered the plan's questions ("Owner decisions"); what Old Broom's staff has built in, the new cards and the other bosses' staffs are answered too. What the Staffsmith builds into a kept staff is [staffsmith.md](staffsmith.md). It builds on meta progression ([meta-progression.md](meta-progression.md)), chamber runs ([chamber-runs.md](chamber-runs.md)) and the world run. An earlier plan of the same idea (pull request #1969, 2026-12-30) was written before the owner's answers below; this one takes its place and keeps its best part, a unique's power said in one short sentence.
 
 ## What the owner asked (2027-01-01)
 
@@ -28,13 +28,14 @@ Answers to the plan's questions (2027-01-01, later the same day; all final):
 15. **Old Broom's staff:** "+2 and Broadside".
 16. **New cards:** "Snip, Outbreak, Snip should be 10% health. And a level 3 is 19%". Snip kills what is left at 10% health or less, bosses too; Outbreak spreads reactions to everyone near. A card for the dash (Tumble) was offered and not picked.
 17. **Staffs of the other bosses:** all that were offered: the Castaway's parasol (Deflect, Bigger: its Shield does nothing beside a Deflect, the owner the same day), the Lightning Rod's (+2, Fence), the Favourite's crown (+2, Orbit), the Shears' (Mirror, Snip) and the Wizard's (Echo, Faster Casting).
+18. **One rule for uniques:** "Can any of the unique staffs be sigils instead? Why do we have two mechanics?" What changes how a staff works is a sigil: the Last Word's and the Good Leg's powers are sigils their bosses leave on them. The other six keep their built-in cards.
 
 ## In short
 
 - In a run you find a room with a giant slingshot, **the Sendoff**. Put a staff in it and it flies home. You play the rest of the run without it.
 - In the hub it hangs on **the rack**, without cards. Each player may take one along into the next run, exactly as it is.
 - Bosses this save has beaten before leave **Heartwood**. At the rack you spend it on what the staff should have more of: slots, mana, mana a second, a shorter recharge, or damage.
-- **Unique staffs** come from certain bosses. Their numbers never change, and most have cards built in that every spell they cast gets.
+- **Unique staffs** come from certain bosses. Their numbers never change, most have cards built in that every spell they cast gets, and two come with a sigil of their own, which goes on any other staff too.
 
 Mockups are on the branch `shots/claude/kept-staffs-rack`: `kept_sendoff.png`, `kept_rack.png`, `kept_icons.png`.
 
@@ -160,15 +161,26 @@ Every won run buys something you feel: 250 is, for example, five slots and five 
 
 ## Unique staffs
 
-A unique staff is, as a rule, **a staff with cards built in**: modifiers, infusions or a trigger that every spell it casts has. They take no slot, they can't be taken out, and they show on the staff with their own card icons. Its numbers are fixed: nothing of it grows. It hangs on the rack like any other, once sent home.
+**One rule** (the owner, 2027-01-01: "Can any of the unique staffs be sigils instead? Why do we have two mechanics?"): **everything that changes how a staff works is a sigil; a staff is only its look, its numbers and the cards built into it.**
+
+Built-in cards are modifiers, infusions or a trigger that every spell it casts has. They take no slot, they can't be taken out, and they show on the staff with their own card icons. Its numbers are fixed: nothing of it grows. It hangs on the rack like any other, once sent home.
 
 | Staff | From | What it does | Status |
 | --- | --- | --- | --- |
 | **The Wellspring** | The third place on | Huge mana, weak hits: 20–24 slots, 800–900 mana, 300–700 a second, damage x0.3–0.5. Nothing built in | In the game |
-| **The Last Word** | The Last Mourner; the second place on | A built-in On Kill: a foe it kills casts the whole spell again from where it fell, and so on from kill to kill until one kills nothing. 8 slots, 300 mana, 25 a second | In the game |
+| **The Last Word** | The Last Mourner; the second place on | Comes with the sigil **Last Word**. 8 slots, 300 mana, 25 a second | In the game |
 | **The Broomstick** | Old Broom; the first place on | Built-in +2 and Broadside: a spell that shoots sends three side by side, like a broom's sweep; a swing, a slam or a wall comes three times, as with +2 in a slot; a Pulse or a move takes neither. Its extra shots cost mana, as +2's always do. 7 slots, 250 mana, 22 a second | In the game |
 | **Five more bosses' staffs** | The Castaway, the Lightning Rod, the Favourite, the Shears, the Wizard | Built-in Deflect and Bigger; +2 and Fence; +2 and Orbit; Mirror and Snip; Echo and Faster Casting. The first two and the Shears' from the second, fourth and third place on; the Favourite's Crown and the Wizard's Old Hat are in no pick but hang on the rack once their boss falls (below) | In the game |
-| **The Good Leg** | The Crutch | Each empty slot makes its spells 25% stronger. The one exception to "built-in cards", picked by name. 7 slots, 260 mana, 22 a second | In the game |
+| **The Good Leg** | The Crutch | Comes with the sigil **Travel Light**. 7 slots, 260 mana, 22 a second | In the game |
+
+**The two sigils they come with.** Each is on its staff as the boss leaves it, and in no chest or shop. It can be taken off and put on any other staff, an upgraded kept one too; the staff without it is a staff with its numbers. It counts among the staff's three sigils, no two the same, and goes home with the staff it is on.
+
+| Sigil | What it does |
+| --- | --- |
+| **Last Word** | Each kill casts the whole spell again from where the enemy fell, free of mana, and so on from kill to kill until one kills nothing |
+| **Travel Light** | Every spell deals 25% more damage for each empty slot of the staff. No limit: one card in 25 slots hits seven times as hard |
+
+With the other sigils: one that casts the staff by itself casts it as they make it; the Staff Souls' ghosts cast it so too; a Copycat's copied spell is cast again by its kills, and is as strong as the staff's own empty slots make it.
 
 **How you get one.** One of the three staffs a boss leaves a player is a unique with a chance of 20% (one roll for each offer a player gets, a reroll's too, not one a staff), so about every fifth pick there holds one. Which one: half the time the fallen boss's own, else any whose place in the run has come, each as likely (`content/staff_rolls/boss.tres`: `rare_chance`, `rare_own`; each unique's roll file: `boss_from`, `boss_of`).
 
@@ -176,7 +188,7 @@ A unique staff is, as a rule, **a staff with cards built in**: modifiers, infusi
 
 A unique is known by `StaffBase.unique`, nothing else. It is never on the ladders, and the Sendoff sends it like any other.
 
-**How they are made.** One mechanism for all built-in cards, no code asks which staff it is: the staff's data lists its built-in cards, and the compiler adds them to every spell as it adds a relic's graft (`StaffBase.built_in`, `CardGraft`; content/wizard/README.md).
+**How they are made.** One mechanism for all built-in cards, no code asks which staff it is: the staff's data lists its built-in cards, and the compiler adds them to every spell as it adds a relic's graft (`StaffBase.built_in`, `CardGraft`; content/wizard/README.md). What a sigil makes of a staff's spells goes the same way, from the sigil's data (`SigilBase.grafts`, `empty_slot_damage`, `StaffShaping`; content/sigils/README.md).
 
 **Two ideas became sigils,** for any staff: one that casts as its holder dashes, from where the dash began, and one whose staff's swings send their edge flying. **Reactions that spread** become a card, Outbreak (KS9).
 
@@ -252,6 +264,7 @@ One pull request each, each playable by itself. The save and the room hang on no
 | KS10 | **Five more bosses' staffs** | KS7, KS8 |
 | KS11 | **The Good Leg** | KS7 |
 | KS12 | **Two sigils:** a cast from where a dash began; then a swing's edge that flies | The Hammer's work in `gameplay/melee` |
+| KS13 | **One rule:** the Last Word's and the Good Leg's powers are sigils their bosses leave on them | KS11 |
 
 **How the parts stay apart:** the room only sends the event "this staff goes home". The save keeper is the one that writes. The rack is one more place in the hub's menus (`PlaceRow`), the ladders are a data file, and a unique is a folder. None of them knows another.
 

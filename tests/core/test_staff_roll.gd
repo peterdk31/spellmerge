@@ -104,6 +104,54 @@ func test_rules_with_a_problem_say_so() -> void:
 		check(" ".join(problems).contains(words), "it says '%s': %s" % [words, problems])
 
 
+## A kind with ranges of its own may pass the scale, never what a staff may have, and grows with no place.
+func test_a_kind_of_its_own_ranges_keeps_them_in_every_place() -> void:
+	var rules: StaffRollRules = (_rules(&"wellspring") as StaffRollRules).duplicate() as StaffRollRules
+	check(rules.own_ranges, "the Wellspring's are its own")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	var seen: Dictionary = {}
+	for _roll in 200:
+		var dice: PackedFloat64Array = _dice(rng)
+		var early: StaffNumbers = StaffRoll.roll(rules, dice).rolled
+		check(StaffRoll.roll(rules, dice, null, StaffGrowth.LAST).rolled.same_as(early), "the same in the last place")
+		check(early.problems().is_empty() and early.slots >= 20 and early.slots <= 24 and early.mana_regen >= 300.0 and early.damage_mult <= 0.5, "within its ranges: %s" % early)
+		seen[str(early)] = true
+	check(seen.size() > 190, "no two alike (%d of 200)" % seen.size())
+	rules.ranges = {"slots": Vector2(20, 99), "cooldown": Vector2(0.05, 0.2)}
+	rules.boss_chance = 0.0
+	var said: String = " ".join(rules.problems())
+	for words: String in ["passes the scale", "best to worst", "boss_chance"]:
+		check(said.contains(words), "it says '%s': %s" % [words, said])
+
+
+## Rare in itself, and told by the number that sets it apart.
+func test_a_wellspring_is_fabled_and_says_its_mana() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6
+	var all: Array[StaffRollRules] = []
+	all.assign(root.get_node("Registry").get_all(StaffRoll.FOLDER))
+	for _roll in 50:
+		var stack: ItemStack = StaffRoll.roll(_rules(&"wellspring"), _dice(rng))
+		check_equal(LootTier.of(stack, root.get_node("Registry"), root.get_node("Spells")), LootTier.FABLED, "fabled: %s" % stack.rolled)
+		check_equal(stack.shown_name(), "Wellspring staff", "its name")
+		check_equal(StaffRoll.strongest(stack.rolled, all), &"mana_regen", "its mana a second first")
+
+
+func test_a_rolled_wellspring_is_unique_and_no_other_staff_is() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	check(StaffRoll.roll(_rules(&"wellspring"), _dice(rng)).as_staff().unique, "a wellspring cannot be upgraded")
+	check(not StaffRoll.roll(_rules(&"fabled"), _dice(rng)).as_staff().unique, "a fabled one can")
+
+
+## No other tier rolls its head: it comes from its own rules alone.
+func test_no_other_tier_rolls_a_wellspring() -> void:
+	for id: StringName in root.get_node("Registry").get_ids(StaffRoll.FOLDER):
+		var heads: Array = _rules(id).heads.map(func(head: StaffBase) -> StringName: return head.id)
+		check_equal(heads.has(&"wellspring"), id == &"wellspring", "%s's heads" % id)
+
+
 func test_every_rolled_number_is_in_range_on_its_steps_and_the_budget_holds() -> void:
 	var rng := RandomNumberGenerator.new()
 	for id: StringName in TIERS:

@@ -1,0 +1,31 @@
+{
+	"assets": [
+		{
+			"path": "content/wizard/staffs/wellspring/head@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/wellspring_art.py from shape and light rules, on tools/head_art.py)",
+			"prompt": "a sheet of 96x96 frames of a wizard's floating staff: a round glass, empty and dark with a glint at its top left, held between two thick horns in the player's colour that turn out at their ends, on a gold collar and a crooked Wood shaft with a gold wrap and butt cap. The grip at (48, 54) of every frame. 16 columns, pointing clockwise from right in 22.5 degree steps, each drawn, never rotated; 4 rows, the horns in each player colour. Drawn at 2x detail (two art pixels a world pixel) for a top-down pixel game: lit from the top left, a one-pixel dark outline, every pixel fully clear or fully opaque; palette colours of docs/STYLE.md."
+		},
+		{
+			"path": "content/wizard/staffs/wellspring/still@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/wellspring_art.py from shape and light rules, on tools/head_art.py)",
+			"prompt": "the same sheet with its glass full of deep blue mana, lit from within, for pictures of it. Drawn at 2x detail (two art pixels a world pixel) for a top-down pixel game: lit from the top left, a one-pixel dark outline, every pixel fully clear or fully opaque; palette colours of docs/STYLE.md."
+		},
+		{
+			"path": "content/wizard/staffs/wellspring/store@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/wellspring_art.py from shape and light rules, on tools/head_art.py)",
+			"prompt": "the mana in that glass: 24x24 frames, 21 columns from empty to full, its surface an art pixel higher in each, pale and rippling, 4 rows of the ripple; deep ultramarine, brighter at its middle the more there is. Drawn at 2x detail (two art pixels a world pixel) for a top-down pixel game: lit from the top left, a one-pixel dark outline, every pixel fully clear or fully opaque; palette colours of docs/STYLE.md."
+		}
+	]
+}

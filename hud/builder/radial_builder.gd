@@ -113,6 +113,7 @@ const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
 const RadialMenuScript := preload("res://hud/widgets/radial_menu.gd")
 const RingPickerScript := preload("res://hud/builder/rings/ring_picker.gd")
 const TreeViewScript := preload("res://hud/builder/tree_view.gd")
+const CopyBadgesScript := preload("res://hud/widgets/copy_badges.gd")
 const CardKindsScript := preload("res://hud/widgets/card_kinds.gd")
 const StaffHeadScript := preload("res://hud/widgets/staff_head.gd")
 const MirrorScript := preload("res://hud/widgets/inventory_mirror.gd")
@@ -228,6 +229,9 @@ const POINT_NOTE: String = "Point at a card first"
 const EMPTY_NOTE: String = "Nothing to take out"
 const NO_CARDS_TEXT: String = "No cards"
 const EMPTY_SLOT_TEXT: String = "Empty slot"
+const NO_COPY_TEXT: String = "Nothing to copy"
+## Said of a copy card whose own level adds nothing: what it copies is at the top level already.
+const TOPPED_COPY_TEXT: String = ". Already at the top level, so this card\'s level adds nothing"
 const TREE_VERB: String = "Tree"
 const RING_VERB: String = "Ring"
 ## The hints, in two rows: how to move (the marker, the card, aiming, LT held), then what A, X,
@@ -349,6 +353,8 @@ var _flyers: Array[Dictionary] = []
 ## The cards of a cleared staff fading out where they were, and when the fade began.
 var _fading: Array[StringName] = []
 var _fade_start: float = -1.0
+## What the shown staff's copy cards became, on their slots.
+var _badges: CopyBadgesScript = CopyBadgesScript.new()
 var _dirty: bool = true
 
 ## Laid out by `_place()`: the quarter, the column on its left, the bars, the tabs and the slots'
@@ -674,7 +680,8 @@ func layout_parts() -> Dictionary:
 
 
 ## What the card info panel shows: the card under the slot marker. `id` (`&""` for an empty
-## slot), `name`, `kind` (the kind's word), `lines` (its lore line, wrapped to the panel) and
+## slot), `name`, `kind` (the kind's word), `lines` (its lore line, wrapped to the panel; a copy card's with what it
+## stands for now) and
 ## `stats` (its numbers; none for a trigger). An empty slot's `name` is "Empty slot", its `lines` the
 ## staff's name and its `stats` the staff's numbers (`staff_lines`; run loop RL5a: a rolled staff's
 ## own).
@@ -685,7 +692,23 @@ func card_info() -> Dictionary:
 		var base: StaffBase = _mirror.base_of(_viewed)
 		var named := PackedStringArray([base.shown_name()]) if base != null else PackedStringArray()
 		return {"id": NO_CARD, "name": EMPTY_SLOT_TEXT, "kind": "", "lines": named, "stats": staff_lines(_viewed)}
-	return card_note(id, CardLevels.level_at(levels_of(_viewed), _slot))
+	var note: Dictionary = card_note(id, CardLevels.level_at(levels_of(_viewed), _slot))
+	if _spells.component_kind(id) == &"copy":
+		var said: PackedStringArray = note["lines"]
+		said.append_array(_wrap(_copy_line(_slot), _info.size.x))
+		note["lines"] = said
+	return note
+
+
+## What the copy card in `slot` of the shown staff stands for now, in words: "Now: Fire, Bolt".
+func _copy_line(slot: int) -> String:
+	var names := PackedStringArray()
+	for id: StringName in (_plan(_viewed).get("copies", {}) as Dictionary).get(slot, []):
+		names.append(_name_of(id))
+	if names.is_empty():
+		return NO_COPY_TEXT
+	var topped: bool = (_plan(_viewed).get("copies_topped", {}) as Dictionary).has(slot)
+	return "Now: %s%s" % [", ".join(names), TOPPED_COPY_TEXT if topped else ""]
 
 
 ## What the card info panel shows of card `id` at `level` (`card_info`).
@@ -813,7 +836,7 @@ func step(delta: float) -> void:
 		_note_left -= delta
 		_dirty = true
 	if not _flyers.is_empty() or not _fading.is_empty() or _clear_held >= 0.0 or _menu.pointed_for(_clock) < POP_TIME \
-			or (ring_picker != null and ring_picker.is_animating()):
+			or (ring_picker != null and ring_picker.is_animating()) or _badges.fading(_clock - delta):
 		_dirty = true
 	if _slide_ring(delta):
 		_dirty = true
@@ -830,6 +853,7 @@ func step(delta: float) -> void:
 			_flyers.remove_at(at)
 	if _dirty:
 		_dirty = false
+		_badges.take(_preview_view if not _preview_cards.is_empty() else _plan(_viewed), _clock)
 		if _tree_open:
 			_tree.set_marked(_slot)
 		_refresh_hints()
@@ -2133,8 +2157,10 @@ func _draw_slots() -> void:
 		if fade > 0.0 and slot < _fading.size() and _fading[slot] != NO_CARD:
 			_draw_card(_fading[slot], rect, fade)
 	_draw_groups(_groups_of(plan, cards.size()))
-	# The cards' levels over the casts' frames, so a frame's corner never hides a pip.
+	# What the copies became, and the cards' levels, over the casts' frames, so a frame never hides them.
 	for slot in cards.size():
+		if _slot_shown(slot):
+			_badges.draw(self, _spells, slot, _slot_rect(slot), _clock)
 		if _slot_shown(slot) and cards[slot] != NO_CARD and not landing.has(slot) and not (previewing and slot == _slot):
 			LevelPips.draw(self, _slot_rect(slot).position, CardLevels.level_at(levels, slot))
 	# The marked slot: the pointed card faded in it (drawn above when previewing; a caret where a

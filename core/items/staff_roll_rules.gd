@@ -6,7 +6,7 @@ extends Resource
 ##
 ## - **Each number's range** (`ranges`: a `StaffNumbers` field to Vector2(worst, best) in its own
 ##   units, so a cooldown's is (long, short)): a rolled number lies between the two, at its quality
-##   (0 at the worst end, 1 at the best). Within `StaffRoll.SCALE` (`problems`).
+##   (0 at the worst end, 1 at the best). Within `StaffRoll.SCALE` (`problems`), but for a kind with `own_ranges`.
 ## - **The budget** trades the numbers off, so no staff is best at everything: the qualities, each
 ##   counted by its `weights` entry, add up to the roll's spend, a share of the whole between
 ##   `spend_low` and `spend_high` (`spend_ease` bends it: above 1, a high spend is rare). More slots
@@ -22,6 +22,13 @@ extends Resource
 @export var id: StringName = &""
 ## By `StaffNumbers` field: Vector2(worst, best). A field left out keeps its head's number.
 @export var ranges: Dictionary = {}
+## Its ranges are its own wherever it is found: they may pass `StaffRoll.SCALE` (never `StaffBase.ranges()`) and do not
+## grow with the place (`StaffGrowth`). For a kind of staff that is unlike the others (the Wellspring).
+@export var own_ranges: bool = false
+## The place of the run from which a boss may leave one of these among the staffs to pick from (0: never), and the
+## chance of it for each player's pick (`BossStaffs`).
+@export_range(0, 5) var boss_from: int = 0
+@export_range(0.0, 1.0) var boss_chance: float = 0.0
 ## By field (its name as a String): what a step of its quality costs of the spend (1 when left out).
 @export var weights: Dictionary = {}
 ## The spend, as a share of the whole (every quality at its best): from `spend_low` to `spend_high`,
@@ -46,6 +53,9 @@ func problems() -> PackedStringArray:
 	var out := PackedStringArray()
 	if heads.is_empty() or heads.has(null):
 		out.append("%s: no heads, or an empty one: list content staffs in heads" % id)
+	if (boss_from > 0) != (boss_chance > 0.0):
+		out.append("%s: boss_from %d with a boss_chance of %s: a boss leaves it with both, or never with neither" % [id, boss_from, boss_chance])
+	var limits: Dictionary = StaffBase.new().ranges()
 	for field: Variant in ranges:
 		var name := StringName(str(field))
 		if not StaffRoll.SCALE.has(name):
@@ -56,9 +66,10 @@ func problems() -> PackedStringArray:
 			continue
 		var span: Vector2 = ranges[field]
 		var scale: Vector2 = StaffRoll.SCALE[name]
-		if not (StaffRoll.within(span.x, scale) and StaffRoll.within(span.y, scale)):
-			out.append("%s: the range of %s %s passes the scale %s: keep it within StaffRoll.SCALE" % [id, name, span, scale])
-		elif StaffRoll.quality_on(span.y, scale) < StaffRoll.quality_on(span.x, scale):
+		var most: Vector2 = limits[String(name)] if own_ranges else scale
+		if not (StaffRoll.within(span.x, most) and StaffRoll.within(span.y, most)):
+			out.append("%s: the range of %s %s passes the scale %s: keep it within %s" % [id, name, span, most, "StaffBase.ranges()" if own_ranges else "StaffRoll.SCALE"])
+		elif (span.y - span.x) * (scale.y - scale.x) < 0.0:
 			out.append("%s: the range of %s %s runs best to worst: write it Vector2(worst, best)" % [id, name, span])
 	for field: Variant in weights:
 		if not ranges.has(field) or float(weights[field]) <= 0.0:
@@ -84,6 +95,13 @@ func weight_of(field: StringName) -> float:
 ## A rolled field's range, Vector2(worst, best) (its scale's for a field it does not roll).
 func range_of(field: StringName) -> Vector2:
 	return ranges.get(String(field), StaffRoll.SCALE[field]) as Vector2
+
+
+## A rolled field's range in the run's `place`th place: grown by it (`StaffRoll.GROWTH`), or its own everywhere
+## (`own_ranges`).
+func range_at(field: StringName, place: int) -> Vector2:
+	var own: Vector2 = range_of(field)
+	return own if own_ranges else StaffRoll.GROWTH.range_at(field, place, own)
 
 
 ## Whether `field` is rolled (has a range here).

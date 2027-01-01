@@ -871,6 +871,63 @@ func test_the_tree_shows_a_relic_s_grafted_card_on_its_carrier_s_row() -> void:
 	check_equal(view.graft_stage(), TreeViewScript.GRAFT_STAGES, "known: shown whole at once")
 
 
+## The copy cards (docs/milestones/copy-cards.md, "What the builder shows").
+func test_the_builder_shows_what_each_copy_became() -> void:
+	_start(1)
+	var radial: RadialScript = _open(0)
+	var cards: Array[StringName] = _ids("triple likewise encore fire bolt encore")
+	_bus.staff_cards_requested.emit(0, 1, cards, _world.body_key(0), PackedInt32Array())
+	_frame()
+	check_equal([radial._badges.card_at(1), radial._badges.card_at(2), radial._badges.card_at(5), radial._badges.card_at(3)], [&"triple", &"bolt", &"bolt", &""], "each copy's slot has the icon of what it became")
+	radial.mark_slot(2)
+	_frame()
+	var said: String = " ".join(radial.card_info()["lines"] as PackedStringArray)
+	check(said.contains("Now: %s, %s" % [_spells.component_name(&"fire"), _spells.component_name(&"bolt")]), "the card info names them: %s" % said)
+	# One with nothing before it is nothing, and greyed like any other card that does nothing.
+	_bus.staff_cards_requested.emit(0, 1, _ids("likewise bolt"), _world.body_key(0), PackedInt32Array())
+	radial.mark_slot(0)
+	_frame()
+	check_equal(radial._badges.card_at(0), &"", "no icon")
+	check(" ".join(radial.card_info()["lines"] as PackedStringArray).contains(RadialScript.NO_COPY_TEXT), "and it says so")
+	check(0 in _players[0].caster.plan_of(1)["wasted"], "wasted")
+
+
+func test_the_tree_writes_the_copied_spell_out() -> void:
+	_start(1)
+	var radial: RadialScript = _open(0)
+	_bus.staff_cards_requested.emit(0, 1, _ids("encore fire on_hit bolt"), _world.body_key(0), PackedInt32Array())
+	_tap(0, &"extra")
+	_frame()
+	var view: TreeViewScript = radial.tree_view()
+	var copied: Array = []
+	var trigger_cards: Array = []
+	for row: Dictionary in view.rows():
+		for graft: Dictionary in row["grafts"]:
+			if StringName(graft["relic"]) == &"":
+				copied.append(graft["card"])
+		if StringName(row["trigger_card"]) != &"":
+			trigger_cards.append(row["trigger_card"])
+	check(copied.has(&"fire") and copied.has(&"bolt"), "the copied cards have tiles of their own: %s" % [copied])
+	check_equal(trigger_cards, [&"on_hit"], "and the copied trigger its row")
+
+
+func test_a_copy_s_level_that_adds_nothing_is_said() -> void:
+	_start(1)
+	var radial: RadialScript = _open(0)
+	var inventory: Inventory = _players[0].inventory
+	for held: Array in [[&"bolt", 2], [&"bolt", 3], [&"likewise", 2]]:
+		var stack := ItemStack.of(ItemKinds.CARD, held[0])
+		stack.level = held[1]
+		inventory.add(stack)
+	for bolt_level in [2, 3]:
+		_bus.staff_cards_requested.emit(0, 1, _ids("bolt likewise"), _world.body_key(0), PackedInt32Array([bolt_level, 2]))
+		_frame()
+		radial.mark_slot(1)
+		_frame()
+		var said: String = " ".join(radial.card_info()["lines"] as PackedStringArray)
+		check_equal(said.contains("adds nothing"), bolt_level == 3, "a level 2 Likewise of a level %d bolt: %s" % [bolt_level, said])
+
+
 func test_the_replay_steps_through_the_rows_and_loops() -> void:
 	_start(1)
 	var radial: RadialScript = _open(0)

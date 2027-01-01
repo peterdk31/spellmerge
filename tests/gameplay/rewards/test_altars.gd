@@ -108,7 +108,7 @@ func _complexity_of(card: StringName) -> int:
 
 
 func test_each_altar_sells_its_type() -> void:
-	var wanted: Dictionary = {"Carrier altar": [&"carrier"], "Modifier altar": [&"modifier", &"trigger", &"multicast"]}
+	var wanted: Dictionary = {"Carrier altar": [&"carrier"], "Modifier altar": [&"modifier", &"trigger", &"multicast", &"copy"]}
 	for room in 24:
 		_open_shop(room)
 	var altars: Array[Dictionary] = _rewards.altars_view()

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SigilBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/sigil_base.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://content/sigils/last_word/icon@2x.svg" id="2_icon_2x"]
+[ext_resource type="Texture2D" path="res://content/sigils/last_word/icon.svg" id="2_icon"]
+[ext_resource type="Script" path="res://core/base/card_graft.gd" id="3_graft"]
+
+[sub_resource type="Resource" id="Resource_on_kill"]
+script = ExtResource("3_graft")
+card = &"on_kill"
+again = true
+
+[resource]
+script = ExtResource("1_script")
+id = &"last_word"
+display_name = "Last Word"
+description = "Put it on a staff. Each kill casts the spell again from where the enemy fell."
+icon = ExtResource("2_icon_2x")
+icon_small = ExtResource("2_icon")
+when = &"shapes"
+tier = 2
+words = "Each kill casts the spell again on the spot"
+grafts = Array[ExtResource("3_graft")]([SubResource("Resource_on_kill")])

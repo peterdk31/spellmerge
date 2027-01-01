@@ -880,8 +880,8 @@ func card_works(card_id: StringName, carrier: StringName) -> bool:
 ## levels by slot (run loop RL6a, `CardLevels`: a level 2 bolt does ×1.3 damage; empty: all at the first).
 ## `relics`: its holder's relics (run loop RL7a: their grafts and card changes, `relics_of`; none: the
 ## cards alone). Pure: a function of what it is handed.
-func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = [], foe: bool = false) -> CompiledStaff:
-	return _job_views.compile_staff(cards, staff, spell_scale, slots, levels, relics, foe)
+func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = [], foe: bool = false, shaping: StaffShaping = null) -> CompiledStaff:
+	return _job_views.compile_staff(cards, staff, spell_scale, slots, levels, relics, foe, shaping)
 
 
 ## Caster `actor` holds `relics` now (run loop RL7a; its Caster tells it on every change of its relics bag
@@ -922,9 +922,10 @@ func relics_of(actor: int) -> Array[RelicBase]:
 ## on it (`grafts`), `relic_icons` is each relic's small icon by id, and `relics` hands them back as
 ## `staff` is; `wards` are their ward bits (`RelicBase.ward_bits`) and `passes` their pass bits
 ## (RL7c, `RelicEffects.passes`: a self ward strikes every warning sign). `slots`: read as many of the
-## cards in place of the staff's own number (`compile_staff`; a copied spell's row).
-func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = [], slots: int = -1) -> Dictionary:
-	return _job_views.staff_view(cards, staff, levels, relics, slots)
+## cards in place of the staff's own number (`compile_staff`; a copied spell's row). With `shaping` (`StaffShaping`, the
+## staff's sigils) it is compiled as they shape it, each one's icon in `relic_icons` by its id, and handed back as `shaping`.
+func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = [], slots: int = -1, shaping: StaffShaping = null) -> Dictionary:
+	return _job_views.staff_view(cards, staff, levels, relics, slots, shaping)
 
 
 ## The rows of one cast as the builder's tree draws them (docs/milestones/M2-builder-tree.md,

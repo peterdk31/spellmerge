@@ -11,3 +11,5 @@ own_ranges = true
 boss_from = 2
 boss_of = &"last_mourner"
 heads = Array[ExtResource("2_staff")]([ExtResource("3_head")])
+sigil_chance = 1.0
+sigils = Array[StringName]([&"last_word"])

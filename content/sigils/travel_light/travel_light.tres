@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SigilBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/sigil_base.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://content/sigils/travel_light/icon@2x.svg" id="2_icon_2x"]
+[ext_resource type="Texture2D" path="res://content/sigils/travel_light/icon.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"travel_light"
+display_name = "Travel Light"
+description = "Put it on a staff. Its spells deal 25% more damage for every empty slot."
+icon = ExtResource("2_icon_2x")
+icon_small = ExtResource("2_icon")
+when = &"shapes"
+tier = 2
+words = "25% more damage for every empty slot"
+empty_slot_damage = 0.25

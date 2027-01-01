@@ -138,6 +138,8 @@ func problems(owner: String) -> PackedStringArray:
 		found.append("%s has no layers." % name)
 	elif layers[0] != null and layers[0].drawn in [PropLayer.Drawn.HIDDEN, PropLayer.Drawn.OVER_BODIES]:
 		found.append("%s: its first layer is the body; it is neither hidden nor over the bodies." % name)
+	elif layers[0] != null and (layers[0].burns > 0.0 or layers[0].smoulders):
+		found.append("%s: its first layer is the body; what burns or smoulders is a layer over it." % name)
 	for i in layers.size():
 		if layers[i] == null:
 			found.append("%s: layer %d is empty." % [name, i])

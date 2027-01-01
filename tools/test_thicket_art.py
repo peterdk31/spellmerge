@@ -36,7 +36,7 @@ class ThicketArtTest(unittest.TestCase):
         for path, draw in low.items():
             self.assertLessEqual(self._tall(draw()), ta.LOW + 3, path.name)
 
-    def test_the_fire_and_the_bush_are_strips_of_one_frame(self) -> None:
+    def test_the_bush_is_strips_of_one_frame(self) -> None:
         for path, draw in ta.looks().items():
             sheet = draw()
             self.assertEqual((sheet.w % (ta.FRAME[0] * 2), sheet.h), (0, ta.FRAME[1] * 2), path.name)

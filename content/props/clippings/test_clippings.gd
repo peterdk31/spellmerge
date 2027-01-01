@@ -94,3 +94,15 @@ func test_asked_for_it_goes_through_it_all() -> void:
 		if seen.is_empty() or seen[-1] != heap.state_triggers.state_id():
 			seen.append(heap.state_triggers.state_id())
 	check_equal(seen, [&"smokes", &"burns", &"burnt"] as Array[StringName], "it smokes, burns and is burnt")
+
+
+## Its smoke is the warning: the heap lies there through all of it. It once went as it began to smoke, its picture kept
+## for what a boss with embers of its own lights (`PropLayer.smoulders`).
+func test_the_heap_is_seen_while_it_smokes() -> void:
+	var heap: Actor = _world.add(PropBody.make(HEAP), AT)
+	for state: StringName in [&"lying", &"smokes", &"burns", &"burnt"]:
+		check(heap.state_triggers.enter(state), "'%s' entered" % state)
+		for frame in 60:
+			(heap.get_node("PropLook") as PropLook)._process(1.0 / 60.0)
+		var sprite := heap.get_node("Sprite") as Sprite2D
+		check(sprite.visible and sprite.self_modulate.a * sprite.modulate.a > 0.99, "it is there while it is '%s'" % state)

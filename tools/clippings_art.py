@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The heap of hedge clippings (docs/milestones/castle-gardens.md, "The Shears"; content/props/clippings), at 2x detail:
-swept but for a few leaves, lying, its flames in a strip, and burnt. Leaves as the gardens' hedges are drawn with (tools/garden_night.py).
+swept but for a few leaves, lying and burnt (its flames are the burning ground's: `PropLayer.burns`). Leaves as the gardens' hedges are drawn with (tools/garden_night.py).
 
     python3 tools/clippings_art.py            # writes every file
     python3 tools/clippings_art.py --check    # fails when a file differs from what the rules draw
@@ -22,9 +22,8 @@ from sprite_rules import OUTLINE, PALETTE, ROOT  # noqa: E402
 from staff_art import Canvas  # noqa: E402
 
 OUT = ROOT / "content/props/clippings"
-# The heap in art pixels, and its flames' strip.
+# The heap in art pixels.
 WIDE, HIGH = 88, 40
-FLAMES, FLAME_HIGH = 8, 56
 
 
 def _inside(x: float, y: float) -> float:
@@ -71,36 +70,12 @@ def _outlined(sheet: Canvas) -> Canvas:
     return sheet
 
 
-def flames() -> Canvas:
-    """Low tongues of fire along the heap, a strip that loops: each rises and falls in a time of its own."""
-    fire = PALETTE["Fire"]
-    sheet = Canvas(WIDE * FLAMES, FLAME_HIGH)
-    tongues = [(12, 15, 0.1), (25, 26, 0.55), (38, 34, 0.0), (51, 30, 0.35), (64, 24, 0.8), (76, 14, 0.6)]
-    for frame in range(FLAMES):
-        for x0, tall, phase in tongues:
-            turn = math.tau * (frame / FLAMES + phase)
-            high = tall * (1.0 + 0.24 * math.sin(turn))
-            foot = FLAME_HIGH - 5 - round(4 * (1 - abs(x0 - WIDE / 2) / (WIDE / 2)))
-            for up in range(round(high)):
-                share = up / high
-                half = 7.0 * (1.0 - share) ** 0.7 * (0.55 + 0.45 * math.sin(min(share * 3.2 + 0.6, math.pi / 2)))
-                sway = 3.2 * share * math.sin(turn * 2 + share * 4.0)
-                for x in range(math.floor(x0 + sway - half), math.ceil(x0 + sway + half) + 1):
-                    off = abs(x - x0 - sway) / max(half, 0.5)
-                    if off > 1.0 or not 0 <= x < WIDE or not 0 <= foot - up < FLAME_HIGH:
-                        continue
-                    heat = (1.0 - off) * 0.9 + (0.6 - share)
-                    sheet.pixels[foot - up][frame * WIDE + x] = fire[2 if heat > 0.85 else 1 if heat > 0.3 else 0]
-    return sheet
-
-
 def files() -> dict[str, Canvas]:
     leaf, wood, stone = NIGHT[1:4], PALETTE["Wood"], PALETTE["Stone"]
     return {
         "swept": heap(leaf, wood[1], 5, 0.07),
         "lying": heap(leaf, wood[1], 5, 0.95),
         "burnt": heap((OUTLINE, stone[0], stone[1]), OUTLINE, 5, 0.6),
-        "flames": flames(),
     }
 
 

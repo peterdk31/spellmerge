@@ -28,6 +28,11 @@ var merges: bool = false
 ## Whether its still shots are holes in the world (`CarrierCard.look_hole`): Feel draws the floor in
 ## round each and motes spiralling into it (gameplay/feel/hole_looks.gd).
 var hole: bool = false
+## The palette material of the first infusion its still shots light the floor with, and how brightly
+## (`CarrierCard.look_glow`, `look_glow_strength`, `look_glow_from`; gameplay/feel/ground_glow.gd).
+var glow: StringName = &""
+var glow_strength: float = 0.0
+var glow_from: float = 0.0
 
 ## The look of a card with none of its own, or of an id that is no carrier card: drawn plain.
 ## Shared.
@@ -45,6 +50,9 @@ static func from_card(card: CarrierCard) -> CardLook:
 	look.on_floor = card.look_on_floor
 	look.merges = card.look_merges
 	look.hole = card.look_hole
+	look.glow = card.look_glow
+	look.glow_strength = card.look_glow_strength
+	look.glow_from = card.look_glow_from
 	return look
 
 

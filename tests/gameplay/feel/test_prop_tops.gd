@@ -8,6 +8,7 @@ const FeelScript := preload("res://gameplay/feel/feel.gd")
 const PILLAR: PropBase = preload("res://content/props/crypt_pillar/crypt_pillar.tres")
 const TREE: PropBase = preload("res://content/props/bare_tree/bare_tree.tres")
 const CRATE: PropBase = preload("res://content/props/crate/crate.tres")
+const SLING: PropBase = preload("res://content/props/sendoff_sling/sendoff_sling.tres")
 const INCLUDE: String = "res://core/projectiles/prop_tops.gdshaderinc"
 const FEET := Vector2(200.0, 300.0)
 ## How high over its ground a shot flies (`Actor.hand_offset`).
@@ -328,3 +329,25 @@ func test_the_shader_and_the_script_agree() -> void:
 	check(code.contains("TOPS_LINE_UP = %.1f;" % FlownPointsScript.LINE_UP), "the line")
 	var points: String = FileAccess.get_file_as_string("res://gameplay/feel/flown_points.gdshaderinc")
 	check(points.contains("POINTS_MOST = %d;" % FlownPointsScript.MOST) and points.contains("points[%d]" % FlownPointsScript.MOST), "the points")
+
+
+## A wizard nobody can see behind a tall prop is found by the ring at its feet (`PartyRings`), and has none beside it or
+## before it.
+func test_a_wizard_behind_a_tall_prop_has_a_ring() -> void:
+	for prop: PropBase in [PILLAR, TREE, SLING]:
+		var body: Actor = _world.add(Actor.new(), FEET + Vector2(0.0, -24.0))
+		_world.table.set_driver(body.id, 0, 0)
+		_world.table.set_home(body.id, 0)
+		_see([_stand(prop, FEET), body])
+		var rings := own(PartyRings.new()) as PartyRings
+		root.add_child(rings)
+		rings.step(_world.table.view, 0.0, 0.1, _tops)
+		check(rings.strength_of(0) > 0.0 and rings.strength_of(0) < PartyRings.DAY, "behind the %s it comes up, eased" % prop.id)
+		rings.step(_world.table.view, 0.0, 1.0, _tops)
+		check(is_equal_approx(rings.strength_of(0), PartyRings.DAY), "and stays")
+		for off: Vector2 in [Vector2(0.0, 16.0), Vector2(90.0, -24.0)]:
+			body.set_place(FEET + off)
+			rings.step(_world.table.view, 0.0, 1.0, _tops)
+			check_equal(rings.strength_of(0), 0.0, "none at %s" % off)
+		_world.free_all()
+		before_each()

@@ -364,10 +364,14 @@ func test_a_far_source_is_not_walked_and_counts_from_when_it_was_read() -> void:
 ## over a walk, a jump, a pause and a source come late, the same motes at the same places as with them looked up
 ## again every frame.
 func test_the_near_sources_kept_give_off_as_if_looked_up_every_frame() -> void:
+	# One that follows its node, among them by number.
+	_node(_look(MoteSource.From.LINE, 30.0))
+	var gone: Node2D = null
 	for n in 60:
 		var look := _look([MoteSource.From.POINT, MoteSource.From.AREA][n % 2], 20.0 + float(n % 7) * 9.0)
 		look.size = Vector2(30.0, 20.0)
-		_node(look, Vector2(float(n % 12) * 230.0, float(n / 12) * 210.0))
+		var node: Node2D = _node(look, Vector2(float(n % 12) * 230.0, float(n / 12) * 210.0))
+		gone = node if n == 1 else gone
 	var made: Array[SourceMotesScript] = []
 	var pools: Array[MotesScript] = []
 	for k in 2:
@@ -379,6 +383,9 @@ func test_the_near_sources_kept_give_off_as_if_looked_up_every_frame() -> void:
 	var looked_up: int = 0
 	for frame in 240:
 		at += Vector2(0.0, 0.0) if frame % 60 < 20 else Vector2(7.0, 2.5)
+		if frame == 40:
+			for sources in made:
+				sources._on_node_removed(gone)
 		if frame == 150:
 			at = Vector2(1500.0, 400.0)
 		if frame == 190:

@@ -1,7 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## A look with nothing to show costs no drawing: stepped with nothing, it asks for no redraw, and the step
 ## its last thing left is the one that draws it away (gameplay/feel: `thunderbolt_looks.gd`, `lob_looks.gd`,
-## `loot_markers.gd`, `stagger_bars.gd`; the dark halls' rings are tests/gameplay/flow/test_dark_hall.gd's world).
+## `loot_markers.gd`, `stagger_bars.gd`; the dark halls' rings: tests/gameplay/flow/test_dark_hall.gd; the
+## wind-ups: test_wind_gathers.gd).
 const BoltsScript := preload("res://gameplay/feel/thunderbolt_looks.gd")
 const LobsScript := preload("res://gameplay/feel/lob_looks.gd")
 const BirthsScript := preload("res://gameplay/feel/births.gd")

@@ -10,7 +10,8 @@ extends Sprite2D
 
 const SHADER: Shader = preload("res://gameplay/feel/ground_fire.gdshader")
 ## What its flames are read from (tools/ground_fire_art.py).
-const FIELD: Texture2D = preload("res://gameplay/feel/ground_fire.png")
+const HEARTHS: Texture2D = preload("res://gameplay/feel/ground_fire_hearths.png")
+const GRAIN: Texture2D = preload("res://gameplay/feel/ground_fire_grain.png")
 
 ## The seconds a cell takes from not burning to burning in full, and back.
 const RISE: float = 0.15
@@ -61,8 +62,8 @@ func lay(laid: CoverLayout) -> void:
 	var fire: PackedColorArray = Palette.shades_of(&"fire")
 	made.set_shader_parameter(&"shades", PackedColorArray([fire[0], fire[1], fire[2], Palette.shades_of(&"spark")[2]]))
 	made.set_shader_parameter(&"corner", position)
-	made.set_shader_parameter(&"field", FIELD)
-	made.set_shader_parameter(&"grains", FIELD)
+	made.set_shader_parameter(&"hearths", HEARTHS)
+	made.set_shader_parameter(&"grains", GRAIN)
 	material = made
 	visible = false
 

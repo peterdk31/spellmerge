@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dpshldbr1pn4e"
-path="res://.godot/imported/ground_fire.png-50b955f5e4217f3c7e9cc9db4d45f897.ctex"
+uid="uid://mmc0m5lmkgro"
+path="res://.godot/imported/ground_fire_hearths.png-94ade09efadd24eb65534bfe8e48c7c3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://gameplay/feel/ground_fire.png"
-dest_files=["res://.godot/imported/ground_fire.png-50b955f5e4217f3c7e9cc9db4d45f897.ctex"]
+source_file="res://gameplay/feel/ground_fire_hearths.png"
+dest_files=["res://.godot/imported/ground_fire_hearths.png-94ade09efadd24eb65534bfe8e48c7c3.ctex"]
 
 [params]
 

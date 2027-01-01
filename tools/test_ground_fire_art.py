@@ -12,8 +12,8 @@ import ground_fire_art as gfa  # noqa: E402
 
 
 class GroundFireArtTest(unittest.TestCase):
-    def test_the_file_is_what_the_rules_draw(self) -> None:
-        self.assertEqual(gfa.main(["--check"]), 0, "run tools/ground_fire_art.py and commit its file")
+    def test_the_files_are_what_the_rules_draw(self) -> None:
+        self.assertEqual(gfa.main(["--check"]), 0, "run tools/ground_fire_art.py and commit its files")
 
     def test_the_shader_reads_it_as_it_is_drawn(self) -> None:
         code = (gfa.ROOT / "gameplay/feel/ground_fire.gdshader").read_text()

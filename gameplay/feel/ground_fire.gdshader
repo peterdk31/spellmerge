@@ -9,17 +9,17 @@ render_mode unshaded, blend_premul_alpha;
 //
 // Flames stand up from the floor on hearths, which wander slowly, so what burns shows between them. A whole screen
 // can burn, so nothing is worked out here that only moves along: the flames' grain and the hearths are read from
-// one picture (`field`, tools/ground_fire_art.py), which says at each place how hot it is and how far under it its
+// pictures (`hearths`, `grains`; tools/ground_fire_art.py), which say at each place how hot it is and how far under it its
 // hearth lies, and the cell there says whether it burns.
 
 #include "res://gameplay/feel/flame.gdshaderinc"
 
 const float CELL = 16.0;
-// World px the field's hearths go on for before they repeat, and how big the grain's part of it is in the grain's own px.
+// World px the hearths go on for before they repeat, and how many of the grain's own px its picture and its bend's go on for.
 const float TILE = 256.0;
 const vec2 GRAIN = vec2(128.0, 256.0);
 const vec2 BEND = vec2(178.0, 213.0);
-// How high it stands (px; the field's), how much darker than a body's fire it is, so a body on fire stands out of it,
+// How high it stands (px; the hearths'), how much darker than a body's fire it is, so a body on fire stands out of it,
 // how big its shapes are and how much they tear.
 const float TALL = 13.0;
 const float CALM = 0.7;
@@ -33,8 +33,9 @@ const vec3 LIT = vec3(1.3, 1.0, 0.85);
 const float LOW_FPS = 8.0;
 
 global uniform float cover_view_time;
-uniform sampler2D field : filter_linear, repeat_enable;
-// The same picture, for the grain: it is drawn finer than the art's pixels, so the nearest texel is enough.
+// Where its hearths are, a texel a world px: how hot it is there, and how far under the place its hearth lies.
+uniform sampler2D hearths : filter_linear, repeat_enable;
+// A flame's grain, and what bends it: drawn finer than the art's pixels, so the nearest texel is enough.
 uniform sampler2D grains : filter_nearest, repeat_enable;
 // The world point of the texture's corner.
 uniform vec2 corner = vec2(0.0);
@@ -62,9 +63,9 @@ void fragment() {
 	float t = shimmer ? cover_view_time : floor(cover_view_time * LOW_FPS) / LOW_FPS;
 	// Over what does not burn stand only flames from under it: asked for that much lower, and that much cooler.
 	float off = UNDER * (1.0 - edge(here));
-	vec4 hearth = textureLod(field, (at + vec2(1.4, -2.3) * t + vec2(0.0, off * TALL)) / TILE, 0.0);
-	float fed = textureLod(TEXTURE, (p + vec2(0.0, (off + hearth.a) * TALL)) / size, 0.0).r;
-	float heat = max(hearth.b * edge(fed) - off, max(blaze(here), blaze(under) - UNDER));
+	vec2 hearth = textureLod(hearths, (at + vec2(1.4, -2.3) * t + vec2(0.0, off * TALL)) / TILE, 0.0).rg;
+	float fed = textureLod(TEXTURE, (p + vec2(0.0, (off + hearth.y) * TALL)) / size, 0.0).r;
+	float heat = max(hearth.x * edge(fed) - off, max(blaze(here), blaze(under) - UNDER));
 	vec4 drawn = vec4(0.0);
 	if (heat > 0.0) {
 		// flame_grain's, read: drawn out upward, streaming up, bent more the higher it is.

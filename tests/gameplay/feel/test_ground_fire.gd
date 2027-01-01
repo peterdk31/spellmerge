@@ -111,6 +111,18 @@ func test_a_flame_stands_inside_what_is_drawn() -> void:
 	check(tall.get_string(1).to_float() * 1.45 + 0.5 * CoverLayout.CELL <= GroundFireScript.OVER * CoverLayout.CELL, "no flame is cut off over the top cell")
 
 
+## Numbers, not colours: an import that touches them (an alpha's border mended, compression) draws another fire.
+func test_the_fire_reads_what_its_tool_wrote() -> void:
+	for made: Texture2D in [GroundFireScript.HEARTHS, GroundFireScript.GRAIN]:
+		var file := FileAccess.get_file_as_bytes(made.resource_path)
+		var wrote := Image.new()
+		check_equal(wrote.load_png_from_buffer(file), OK, "%s is there" % made.resource_path)
+		var read: Image = made.get_image()
+		read.convert(wrote.get_format())
+		check(read.get_data() == wrote.get_data(), "%s is imported as it is" % made.resource_path)
+		check_equal(wrote.detect_alpha(), Image.ALPHA_NONE, "and has no alpha to be mended")
+
+
 func test_low_effects_slow_it_and_never_stop_it() -> void:
 	var fire := _fire()
 	fire.set_shimmer(false)

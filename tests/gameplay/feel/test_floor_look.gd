@@ -180,9 +180,9 @@ func test_low_effects_hold_the_floor_still() -> void:
 	var flat := _flat(laid)
 	flat.set_shimmer(false)
 	check_equal((flat.material as ShaderMaterial).get_shader_parameter(&"shimmer"), false, "the shader told")
-	# What is dangerous moves at every row: the flames and the crackle run on a clock that never stops.
+	# What is dangerous moves at every row: the crackle runs on a clock that never stops (the flames: test_ground_fire.gd).
 	var code: String = (flat.material as ShaderMaterial).shader.code
-	check(code.contains("liquid_flame(p, foot, tall, danger_time())") and code.contains("floor(danger_time() * CRACKLE_FPS)"), "Low: flames and crackle keep moving")
+	check(code.contains("floor(danger_time() * CRACKLE_FPS)"), "Low: the crackle keeps moving")
 	check_equal((flat.material as ShaderMaterial).get_shader_parameter(&"art_detail"), ArtDetail.DETAIL, "drawn at the 64-px detail")
 
 
@@ -407,7 +407,7 @@ func test_the_states_share_their_looks() -> void:
 	check_equal(rows[_state(&"burning_down")].y, rows[_state(&"scorched")].x, "and dies down to the soot itself")
 
 
-## A cell tells the shader where it must look round it: where looks meet or move, and where a flame may stand over it.
+## A cell tells the shader where it must look round it: where looks meet or move.
 func test_a_cell_says_what_is_round_it() -> void:
 	var laid := _layout()
 	var flat := _flat(laid)
@@ -420,5 +420,3 @@ func test_a_cell_says_what_is_round_it() -> void:
 	check(flat.packed_at(9) & CoverFlatScript.MIXED != 0, "ice comes beside it")
 	flat.show_cell(10, laid.columns, wet, 3.0)
 	check_equal(flat.packed_at(9), 2, "and is gone")
-	flat.show_cell(10, laid.columns, _state(&"burning"), 4.0)
-	check(flat.packed_at(1) & CoverFlatScript.FLAMES != 0, "a flame may stand over the cell above a burning one")

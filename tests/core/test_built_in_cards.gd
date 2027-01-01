@@ -131,3 +131,10 @@ func test_each_empty_slot_makes_its_spells_stronger() -> void:
 	check(is_equal_approx(compile.call([&"homing", &"bolt"] as Array[StringName], -1), homing * 1.75), "a card more, a share less")
 	check(is_equal_approx(compile.call([&"bolt", &"bolt", &"bolt", &"bolt", &"bolt"] as Array[StringName], -1), plain), "full: as the cards say")
 	check(is_equal_approx(compile.call([&"bolt"] as Array[StringName], 7), plain * 2.5), "a rolled staff's own slots count")
+
+
+## A built-in card that another one makes idle (a Shield beside a Deflect) is no gift.
+func test_no_staff_has_a_card_built_in_that_a_bolt_has_no_use_for() -> void:
+	for staff: StaffBase in root.get_node("Registry").call("get_all", &"wizard").filter(func(content: Resource) -> bool: return content is StaffBase and not (content as StaffBase).built_in.is_empty()):
+		var spell: CompiledSpell = _first([&"bolt"], staff.built_in)
+		check_equal(spell.grafts, staff.built_in.map(func(graft: CardGraft) -> StringName: return graft.card), "%s: each is on its bolt" % staff.id)

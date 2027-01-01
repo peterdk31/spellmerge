@@ -1897,6 +1897,7 @@ func _on_run_ended(_victory: bool) -> void:
 ## the main menu becomes the current scene again (Flow takes the run's world away itself). Nothing
 ## here asks Flow or net/: each does its own part of leaving.
 func _on_main_menu_requested(_player: int) -> void:
+	_end_staffs = []
 	_on_run_ended(false)
 	_end_rows.clear()
 	_end_due = false

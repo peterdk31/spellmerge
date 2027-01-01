@@ -101,6 +101,7 @@ func bind(events: EventsScript) -> void:
 		ViewLater.hear(events.rack_told, _on_rack_told)
 		ViewLater.hear(events.rack_looked, _on_rack_looked)
 		ViewLater.hear(events.place_near_changed, _on_place_near_changed)
+		ViewLater.hear(events.main_menu_requested, func(_player: int) -> void: _came_home.clear())
 		ViewLater.hear(events.staff_given, func(staff: KeptStaff) -> void: _came_home.append(staff))
 		ViewLater.hear(events.staff_sent_home, func(_player: int, staff: KeptStaff, _instead: KeptStaff, _sling: Vector2) -> void: _came_home.append(staff))
 

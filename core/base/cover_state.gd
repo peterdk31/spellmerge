@@ -38,6 +38,12 @@ extends Resource
 ## source: a cell has no art. Empty: none (most states).
 @export var motes: Array[MoteSource] = []
 
+## How high its cells burn (0: not; 0.6: low, what burns showing between the flames, as oil; 0.9: a bed
+## ablaze; 1: a small thing alone, which flares up, as a cobweb): the ground's one sheet of fire stands
+## on them (Feel's, look only: `gameplay/feel/ground_fire.gd`), rising and sinking as the state comes and
+## goes. Its `frames` and its flat look draw what burns, never flames.
+@export_range(0.0, 1.0, 0.05) var flames: float = 0.0
+
 @export_group("Flat look")
 ## A flat kind's look (`CoverKind.Look.FLAT`; Feel's `cover_flat.gdshader`): the palette material its
 ## cells are drawn in (its base, a 1 px edge of its shadow toward an undrawn cell, glints of its
@@ -60,11 +66,10 @@ enum FlatMotion { STILL, GROW, SHRINK, CRACKLE, GROW_IN }
 ## ICE a raised sheet, lit along its upper left edge, cracks of its shadow, a shine of its light that
 ## catches the spell light (brighter where the floor is lit) and twinkles; STEAM wisps of `flat_spark`
 ## rising off it, thinning as it goes; OIL nearly black and thick, its round edge lit on one side, its
-## shine in the light near it; FIRE that oil between low flames that stand on it, `flat_spark`'s light
-## at their feet; SCORCH soot and cracks, its edge crumbling, with embers (`flat_spark`'s light) that
-## wink out over its first seconds (docs/milestones/oil-spill.md). A new liquid is a new row here and
-## a set in gameplay/feel/liquid.gdshaderinc, and its line in the shader's `surface` (docs/STYLE.md,
-## "Liquids").
+## shine in the light near it; FIRE that oil lit by the flames on it (`flames` draws them); SCORCH soot
+## and cracks, its edge crumbling, with embers (`flat_spark`'s light) that wink out over its first
+## seconds (docs/milestones/oil-spill.md). A new liquid is a new row here and a set in
+## gameplay/feel/liquid.gdshaderinc, and its line in the shader's `surface` (docs/STYLE.md, "Liquids").
 enum FlatSurface { PLAIN, WATER, ICE, STEAM, OIL, FIRE, SCORCH }
 @export var flat_surface: FlatSurface = FlatSurface.PLAIN
 ## The detail drawn on `flat_under` while it shows (water's under ice; oil under a fire catching or put

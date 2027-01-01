@@ -130,6 +130,8 @@ const KIND_SHOT: StringName = &"shot"
 ## and of a body caught by a pull (on the body, the way it is pulled, as the puller's); content's
 ## looks (content/cues; S6, item 13).
 const SHIELD_BLOCK_CUE: StringName = &"shield_block"
+## And on a body a hit with Snip finished (`_snipped`).
+const SNIP_CUE: StringName = &"snip"
 const PULL_CUE: StringName = &"pull"
 ## The line a body newly drawn in by Reel hangs on, from it to its caster.
 const REEL_CUE: StringName = &"reel"
@@ -1338,6 +1340,11 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 	kept *= times
 	if by >= 0 and not (profile != null and profile.breaks_own) and _spares(row, by):
 		kept = 0.0
+	if profile != null and profile.snips > 0.0 and kept > 0.0:
+		var whole_hit: float = _snipped(row, kept, profile.snips)
+		if whole_hit > kept and events != null:
+			events.cue_shown.emit(actor, SNIP_CUE, centre, direction if direction != Vector2.ZERO else Vector2.RIGHT, 0.0, Color.WHITE, 0)
+		kept = whole_hit
 	if strength > 0.0:
 		_knock[row] = direction * strength / _mass(row)
 	_last_by[row] = by
@@ -1414,6 +1421,29 @@ func _left_of(row: int) -> float:
 		var kit: Actor = _nodes[row] as Actor
 		return kit.health.health if kit.health != null else -1.0
 	return _health[row]
+
+
+## What a hit of `amount` takes with Snip (`HitProfile.snips`): all the body has left when it would leave it with
+## `share` of its most health or less, else `amount`. Nothing more of a body that counts hits (`Health.per_hit`), of a
+## boss with a phase by its health still to come (`Phases.health_to_come`: it begins as ever), nor past the mark
+## its health waits at (`Health.mark`).
+func _snipped(row: int, amount: float, share: float) -> float:
+	var left: float = _left_of(row)
+	var most: float = _most_health(row)
+	var least: float = 0.0
+	if _body[row] == BODY_ACTOR:
+		var kit: Actor = _nodes[row] as Actor
+		if kit.half_of != null and is_instance_valid(kit.half_of):
+			kit = kit.half_of
+		var health: Health = kit.health
+		if health == null or health.per_hit > 0.0 or (kit.phases != null and kit.phases.health_to_come()):
+			return amount
+		left = health.health
+		most = health.max_health
+		least = most * health.mark
+	if left - amount > most * share or amount >= left - least:
+		return amount
+	return left - least
 
 
 ## How many times a hit's damage the row's body takes for what it resists and is weak to

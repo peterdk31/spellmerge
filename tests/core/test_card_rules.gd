@@ -365,7 +365,7 @@ static func behaviour_scenes(behaviour: int) -> Array[Dictionary]:
 			return [TWO_TARGETS]
 		ModifierBase.Behaviour.SHIELD, ModifierBase.Behaviour.DEFLECT:
 			return [SHOOTER]
-		ModifierBase.Behaviour.BLAST, ModifierBase.Behaviour.ECHO, ModifierBase.Behaviour.HEAVY, ModifierBase.Behaviour.SIPHON, ModifierBase.Behaviour.STICKY, ModifierBase.Behaviour.POSSESS, ModifierBase.Behaviour.PULL, ModifierBase.Behaviour.REEL, ModifierBase.Behaviour.PENTA, ModifierBase.Behaviour.SKYFALL, ModifierBase.Behaviour.BARRIER, ModifierBase.Behaviour.PLOW, ModifierBase.Behaviour.SPILL:
+		ModifierBase.Behaviour.BLAST, ModifierBase.Behaviour.ECHO, ModifierBase.Behaviour.HEAVY, ModifierBase.Behaviour.SIPHON, ModifierBase.Behaviour.STICKY, ModifierBase.Behaviour.POSSESS, ModifierBase.Behaviour.PULL, ModifierBase.Behaviour.REEL, ModifierBase.Behaviour.PENTA, ModifierBase.Behaviour.SKYFALL, ModifierBase.Behaviour.BARRIER, ModifierBase.Behaviour.PLOW, ModifierBase.Behaviour.SPILL, ModifierBase.Behaviour.SNIP:
 			return [LINE]
 		ModifierBase.Behaviour.SECOND_CHANCE:
 			return [WEAK, WEAK_ASIDE]

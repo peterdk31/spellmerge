@@ -1235,6 +1235,17 @@ def second_chance() -> list[Part]:
     ]
 
 
+def snip() -> list[Part]:
+    """A pair of shears closing on the last thread of a heart."""
+    return [
+        ring((3.4, 12.6), 2.5, 1.3, material="Fire"),
+        ring((12.6, 12.6), 2.5, 1.3, material="Fire"),
+        poly([(4.2, 10.6), (5.6, 10.2), (11.8, 1.0), (11.4, 0.8), (9.6, 1.6)], bevel=0.5, material="Stone"),
+        poly([(11.8, 10.6), (10.4, 10.2), (4.2, 1.0), (4.6, 0.8), (6.4, 1.6)], bevel=0.5, material="Bone", glint=True),
+        ball((8.0, 7.0), 0.9, 0.9, material="Spark"),
+    ]
+
+
 def broadside() -> list[Part]:
     """Three shots abreast, each on a straight way of its own, as far apart at its end as at its start."""
     parts: list[Part] = []
@@ -1548,6 +1559,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "spiral": (SPELLS / "modifiers/spiral", spiral),
     "broadside": (SPELLS / "modifiers/broadside", broadside),
     "second_look": (SPELLS / "modifiers/second_look", second_look),
+    "snip": (SPELLS / "modifiers/snip", snip),
     "second_chance": (SPELLS / "modifiers/second_chance", second_chance),
     "curl": (SPELLS / "modifiers/curl", curl),
     "plus_two": (SPELLS / "modifiers/plus_two", plus_two),

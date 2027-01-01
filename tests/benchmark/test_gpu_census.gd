@@ -52,7 +52,7 @@ const DRAWN_FROM: int = 1000
 ## The frames a run's start waits at most for the pieces' looks to be done before the memory is
 ## counted, and the frames counted after none waits (the last bakes shown, the far ones let go).
 const SETTLE_FRAMES_MOST: int = 600
-const SETTLE_AFTER_DONE: int = 3
+const SETTLE_AFTER_DONE: int = 3 + GroundLayoutScript.PIECE_TURNS
 
 var flow: FlowScript
 var tick: TickScript

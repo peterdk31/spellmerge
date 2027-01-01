@@ -586,7 +586,7 @@ func test_a_staffs_cue_plays_where_its_blow_lands() -> void:
 	data.staffs[0].staff.cast_cue = &"test_blow"
 	data.staffs[0].staff.cast_cue_ahead = 70.0
 	var body: Actor = fx.imp(Vector2(40, 0), data)
-	fx.spells.call(&"cast_staff", body.id, 0, body.global_position, Vector2.RIGHT, 1000.0)
+	fx.spells.call(&"cast_staff", body.id, 0, body.muzzle_position(), body.aim, 1000.0)
 	check((feel.flash_info(&"burst")["at"] as Vector2).distance_to(body.muzzle_position() + body.aim * 70.0) < 1.0, "70 px ahead of its hand")
 
 

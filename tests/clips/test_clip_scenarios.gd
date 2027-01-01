@@ -88,6 +88,23 @@ func test_every_component_is_a_clip_of_its_kind_that_builds() -> void:
 	arena.free_all()
 
 
+## A card that needs an infusion has two that react on its bolt (Outbreak), so its clip shows what it does.
+func test_a_card_that_needs_an_infusion_has_a_reaction_in_its_clip() -> void:
+	var played: int = 0
+	for scenario: Dictionary in _all():
+		var id := StringName(String(scenario["id"]).trim_prefix("modifier_"))
+		if scenario["kind"] != "modifier" or ScenariosScript.OWN_ROWS.has(id) or not ScenariosScript._needs_infusion(_registry.call("get_resource", &"spells", id) as ModifierBase):
+			continue
+		played += 1
+		var stage := StageScript.new(root, _registry)
+		check(stage.start(scenario), "%s builds on the stage" % id)
+		for i in int(float(scenario["seconds"]) * 60.0):
+			stage.tick()
+		check(not (stage.reaction_ids() as Array).is_empty(), "%s: a reaction goes off" % id)
+		stage.free_all()
+	check(played > 0, "one was played")
+
+
 func test_every_reaction_has_a_clip_and_a_co_op_clip_that_sets_it_off() -> void:
 	var scenarios: Array[Dictionary] = _all()
 	var ids: Dictionary = {}

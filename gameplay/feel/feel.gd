@@ -2151,7 +2151,7 @@ func step(real_delta: float) -> void:
 		_boss_night.step(_actor_view(), _burials, real_delta)
 		_spectacle.set_night(_boss_night.night)
 		_floor_break_look.step(real_delta, _boss_night.night)
-		_party_rings.step(_actor_view(), _boss_night.night, real_delta)
+		_party_rings.step(_actor_view(), _boss_night.night, real_delta, _prop_tops)
 		_entrance_look.step(_actor_table(), real_delta, _burials)
 		if _boss_night.night > 0.0:
 			# After it: a burial lets the lamps burn low nearer by, and the night is still out there.

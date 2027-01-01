@@ -19,7 +19,10 @@ load_tests = side_by_side.load_tests
 
 
 def number(path: str, name: str) -> float:
-    return float(re.search(rf"^const {name}: \w+ = ([\d.]+)$", (sr.ROOT / path).read_text(encoding="utf-8"), re.M)[1])
+    """A const's number, or the sum it is of other consts of its file and numbers."""
+    text = (sr.ROOT / path).read_text(encoding="utf-8")
+    terms = re.search(rf"^const {name}: \w+ = ([\w. +]+)$", text, re.M)[1].split(" + ")
+    return sum(float(term) if term[0].isdigit() else number(path, term) for term in terms)
 
 
 class RackArtTest(unittest.TestCase):

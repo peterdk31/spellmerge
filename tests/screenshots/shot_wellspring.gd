@@ -258,14 +258,18 @@ func _pick() -> bool:
 	var events: EventBus = EventBus.of(root)
 	var rewards: Node = root.get_node("Rewards")
 	var spots := PackedVector2Array([_body(0).local_place() + Vector2(0, 10), Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+	var place: int = maxi(PLACE, (_registry.call("get_resource", StaffRoll.FOLDER, _kind) as StaffRollRules).boss_from)
 	var room: int = 0
 	while room < 200:
 		var offer := RewardOffer.new()
-		BossStaffs.roll_into(offer, rewards.call("_sim") as Sim, 0, room, PLACE, _registry)
+		BossStaffs.roll_into(offer, rewards.call("_sim") as Sim, 0, room, place, _registry)
 		if offer.ids.has(_kind):
 			break
 		room += 1
-	events.run_place_told.emit(room, PLACE)
+	if room == 200:
+		fail("no pick holds a %s" % _kind)
+		return false
+	events.run_place_told.emit(room, place)
 	events.room_staffs_due.emit(room, spots)
 	await settle(60)
 	if not await _open([0], &"take", "get_reward"):

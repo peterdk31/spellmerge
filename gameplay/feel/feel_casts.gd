@@ -341,7 +341,8 @@ func _on_cast_left(caster: int, staff: int, cast: CompiledCast, own: StaffBase, 
 
 ## The moment of a `cast_left` (`ViewLater.hear_at`, read as it is sent): the cast leaving
 ## (`Spells.leaving_cast`, null at any other time), the staff it left as its caster holds it, the
-## point it casts from and the way (`cast_origin_of`, `cast_way_of`; INF for none) and its
+## point it leaves from and the way (`leaving_origin`, `leaving_aim`: a spot its body has left for some,
+## `cast_from_spot`; INF for none) and its
 ## `FeelCues.body_moment`.
 func _cast_left_moment(args: Array) -> Array:
 	# Feel's numbers and services this reads, once (a read through `feel` is a lookup by name).
@@ -351,12 +352,8 @@ func _cast_left_moment(args: Array) -> Array:
 		return [null, null, Vector2.INF, Vector2.INF, 0, Vector2.INF, Vector2.INF]
 	var cast: CompiledCast = spells.call(&"leaving_cast") as CompiledCast if spells.has_method(&"leaving_cast") else null
 	var own: StaffBase = spells.call(&"staff_of", caster, args[1] as int) as StaffBase
-	var origin: Vector2 = spells.call(&"cast_origin_of", caster, args[1]) if spells.has_method(&"cast_origin_of") else Vector2.INF
-	var way: Vector2 = spells.call(&"cast_way_of", caster, args[1]) if spells.has_method(&"cast_way_of") else Vector2.INF
-	if cast != null and spells.has_method(&"leaving_origin"):
-		# Where this one leaves from: a spot its body has left for some (`cast_from_spot`).
-		origin = spells.call(&"leaving_origin")
-		way = spells.call(&"leaving_aim")
+	var origin: Vector2 = spells.call(&"leaving_origin") if spells.has_method(&"leaving_origin") else Vector2.INF
+	var way: Vector2 = spells.call(&"leaving_aim") if spells.has_method(&"leaving_aim") else Vector2.INF
 	var moment: Array = [cast, own, origin, way]
 	moment.append_array(_job_cues.body_moment(caster, caster))
 	return moment
@@ -369,6 +366,7 @@ func _on_staff_left_behind(caster: int, _staff: int, at: Vector2, aim: Vector2, 
 		feel._stand_ins.leave(caster, own, at, aim, seconds, feel._actor_table())
 
 
+## The moment of a `staff_left_behind` (`ViewLater.hear_at`, read as it is sent): the staff its caster holds then.
 func _left_behind_moment(args: Array) -> Array:
 	var spells: Node = feel.spells
 	return [spells.call(&"staff_of", args[0] as int, args[1] as int) as StaffBase if spells != null and spells.has_method(&"staff_of") else null]

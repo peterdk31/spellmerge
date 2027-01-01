@@ -301,7 +301,7 @@ img {{ width: 100%; height: auto; image-rendering: pixelated; border: 1px solid 
 <h1>{game} spell atlas</h1>
 <p>Every component, combo and reaction, recorded on build {esc(version)} by the daily run (virtual display,
 fixed seed). {nav}</p>
-<p><a href="../play/">Play the demo</a> · <a href="../screenshots/">Screenshots</a></p>
+<p><a href="../play/">Play the demo</a></p>
 {chr(10).join(sections) or "<p>No clips were recorded yet.</p>"}
 </body></html>
 """)

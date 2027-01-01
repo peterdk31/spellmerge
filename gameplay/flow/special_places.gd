@@ -24,6 +24,8 @@ const KEY_SPOTS: Array[Vector2] = [
 ]
 ## How far a key keeps off a shop's item (pixels).
 const KEY_OFF_ITEM: float = 24.0
+## And off a kind's own prop (`RoomKind.prop`), which may be as wide as a slingshot's stones.
+const PROP_OFF: float = 36.0
 ## The zone a shop's reroll sign stands in (the owner's ask of 2026-11-19), and with none, where it
 ## stands from the room's middle: under the shelf's row.
 const SIGN_ZONE: StringName = &"shelf_sign"
@@ -156,6 +158,9 @@ static func taken_by(kind: RoomKind, places: RoomPlaces, middle: Vector2) -> Arr
 		elif fill == RoomKind.FILL_MERGER:
 			# The Spellmerger's stone, at the middle (run loop RL6b).
 			out.append(Rect2(middle, Vector2.ZERO).grow(KEY_OFF_ITEM))
+	if kind.prop != &"":
+		# The kind's own prop, at the middle too (kept staffs KS2).
+		out.append(Rect2(middle, Vector2.ZERO).grow(PROP_OFF))
 	if kind.fill == RoomKind.FILL_PUZZLE and places != null:
 		# A puzzle room's board, tablet and reset stone (open-world OW6).
 		for zone: StringName in PUZZLE_ZONES:

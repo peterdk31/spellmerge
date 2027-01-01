@@ -70,13 +70,13 @@ func test_every_cards_level_changes_its_compiled_cast() -> void:
 		if row.is_empty():
 			check(false, "%s works on none of the test carriers" % card)
 			continue
-		var one: Array = _numbers(row, 1)
+		var one: Array = _numbers(row, card, 1)
 		for level in [2, 3]:
-			check(_numbers(row, level) != one, "%s at level %d compiles differently from level 1 (%s)" % [card, level, row])
+			check(_numbers(row, card, level) != one, "%s at level %d compiles differently from level 1 (%s)" % [card, level, row])
 
 
 ## A row of cards that plays `card`, unwasted, on a carrier: the card alone for a carrier, a multicast
-## with two bolts, else the card before the first carrier it works on (with fire, a shield or +2 between
+## with two bolts, a copy between a card and a bolt, else the card before the first carrier it works on (with fire, a shield or +2 between
 ## where it needs one: spill an element, on block a guard, broadside more shots; a trigger with a bolt as its payload).
 func _row_for(card: StringName) -> Array[StringName]:
 	var kind: StringName = _card(card).kind()
@@ -84,6 +84,9 @@ func _row_for(card: StringName) -> Array[StringName]:
 		return [card]
 	if kind == &"multicast":
 		return [card, &"bolt", &"bolt"]
+	if kind == &"copy":
+		# A copy of the card before it has one there; one of the last spell has that after it.
+		return [&"overcharge", card, &"bolt"]
 	for between: Array in [[], [&"fire"], [&"shield"], [&"plus_two"]]:
 		for carrier: StringName in [&"bolt", &"beam", &"pulse", &"katana", &"rune", &"pool", &"dash"]:
 			var row: Array[StringName] = [card]
@@ -100,12 +103,12 @@ func _row_for(card: StringName) -> Array[StringName]:
 	return []
 
 
-## The numbers of `row`'s first cast with its first card at `level`.
-func _numbers(row: Array[StringName], level: int) -> Array:
+## The numbers of `row`'s first cast with `card` in it at `level`.
+func _numbers(row: Array[StringName], card: StringName, level: int) -> Array:
 	var levels := PackedInt32Array()
 	levels.resize(row.size())
 	levels.fill(1)
-	levels[0] = level
+	levels[row.find(card)] = level
 	var compiled := _spells().call(&"compile_staff", row, _staff(), 1.0, -1, levels) as CompiledStaff
 	var cast: CompiledCast = compiled.casts[0]
 	var out: Array = [snappedf(cast.mana, 0.0001), snappedf(cast.wind_down, 0.0001)]

@@ -1032,6 +1032,7 @@ func _stand_party(new_world: Node2D, room: RoomBase, players: Array[int], party:
 	_spawn_players(new_world, room, players, party)
 	contents.players = _players_in_play()
 	contents.stand(new_world, _places, registry)
+	_stand_kind_prop(new_world, EventsScript.FIRST_ROOM)
 	entrances.lay_placed(contents.bodies)
 	if mode == MODE_HUB:
 		run_switch.stand(new_world, contents, _places, registry)
@@ -5143,23 +5144,41 @@ func _reward_spots(room: int, step: Vector2 = Vector2.ZERO) -> PackedVector2Arra
 
 
 ## Room `room`'s run props (`RunProps`, MP8: the folk's cage) stand as it is first entered: each the
-## registry's prop of its id, on clear ground above the room's middle.
+## registry's prop of its id, on clear ground above the room's middle; then its kind's own.
 func _stand_run_props(room: int) -> void:
 	for id: StringName in run_props.of_room(room):
-		var data: PropBase = registry.get_resource(RoomContents.PROP_FOLDER, id) as PropBase if registry != null else null
-		if data == null:
-			push_warning("Flow: the run's prop '%s' is not in the registry, so it does not stand." % id)
-			continue
 		var wanted: Vector2 = RunProps.spot_in(biome.room_rect(room))
 		var spot: Vector2 = _on_ground(wanted, RunProps.GROUND)
 		if spot.distance_to(wanted) > RunProps.GROUND:
 			# No ground near it (a pit there): the room's middle on its ground, as a key is put.
-			var middle: Vector2 = biome.room_rect(room).get_center().floor()
-			spot = _on_ground(middle, RunProps.GROUND)
-			# The nearest ground of a room not laid yet may be another's: the spot itself then.
-			if not biome.room_rect(room).has_point(spot):
-				spot = wanted
-		contents.stand_prop(world, data, spot, biome.room_places(room), _actor_services())
+			spot = _ground_in(room, biome.room_rect(room).get_center().floor(), wanted)
+		_stand_by_id(world, room, id, spot, _actor_services())
+	_stand_kind_prop(world, room, _actor_services())
+
+
+## What room `room`'s kind stands at its middle (`RoomKind.prop`), in `in_world`: the start room's as the world is
+## laid, any other's as it is first entered.
+func _stand_kind_prop(in_world: Node2D, room: int, services: ActorServices = null) -> void:
+	var kind: RoomKind = _kind_of(room)
+	if kind != null and kind.prop != &"":
+		var middle: Vector2 = biome.room_rect(room).get_center()
+		_stand_by_id(in_world, room, kind.prop, _ground_in(room, middle, middle), services)
+
+
+## `spot` on clear ground of room `room`; `otherwise` where the nearest is another room's, as it may be for a room
+## not laid yet (a saved run that goes on far from it).
+func _ground_in(room: int, spot: Vector2, otherwise: Vector2) -> Vector2:
+	var found: Vector2 = _on_ground(spot, RunProps.GROUND)
+	return found if biome.room_rect(room).has_point(found) else otherwise
+
+
+## The registry's prop `id` stood at `spot` in room `room`, in `in_world`.
+func _stand_by_id(in_world: Node2D, room: int, id: StringName, spot: Vector2, services: ActorServices) -> void:
+	var data: PropBase = registry.get_resource(RoomContents.PROP_FOLDER, id) as PropBase if registry != null else null
+	if data == null:
+		push_warning("Flow: the prop '%s' is not in the registry, so it does not stand." % id)
+		return
+	contents.stand_prop(in_world, data, spot, biome.room_places(room), services)
 
 
 ## `spot` (world pixels) on the nearest clear ground `radius` round, as a dropped key is put.

@@ -330,10 +330,14 @@ def _colour(hit: Hit, ramp: int) -> str:
 
 @functools.cache
 def head_frame(name: str, direction: int, ramp: int) -> Canvas:
+    return drawn(HEADS[name], direction, ramp)
+
+
+def drawn(draw: Callable[[Frame, float, float], Hit | None], direction: int, ramp: int) -> Canvas:
+    """One frame of the head `draw` gives the hits of, pointing `direction`, in the player colour `ramp`."""
     size = FRAME * DETAIL
     canvas = Canvas(size, size)
     frame = Frame(direction)
-    draw = HEADS[name]
     hits: list[list[Hit | None]] = [[None] * size for _ in range(size)]
     for py in range(size):
         for px in range(size):
@@ -390,11 +394,16 @@ def _glint(canvas: Canvas, hits: list[list[Hit | None]], ramp: int) -> None:
 
 
 def sheet(name: str) -> Canvas:
+    return sheet_of(functools.partial(head_frame, name))
+
+
+def sheet_of(frame: Callable[[int, int], Canvas]) -> Canvas:
+    """A whole head sheet: `frame(direction, ramp)` for each column and row."""
     size = FRAME * DETAIL
     out = Canvas(size * DIRECTIONS, size * len(RAMPS))
     for ramp in range(len(RAMPS)):
         for direction in range(DIRECTIONS):
-            out.blit(head_frame(name, direction, ramp), direction * size, ramp * size)
+            out.blit(frame(direction, ramp), direction * size, ramp * size)
     return out
 
 

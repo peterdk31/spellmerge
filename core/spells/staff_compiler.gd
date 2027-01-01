@@ -13,6 +13,10 @@ extends RefCounted
 ## replaced the fallback carriers this compiler once picked for them). Nothing is refused: a card that
 ## does nothing is listed as wasted (`wasted`); the builder shows it.
 ##
+## **Copy cards** (`CopyBase`, docs/milestones/copy-cards.md) are written out first (`WrittenRow`): what is read
+## is the row with each replaced by the cards it stands for, so the reading below knows of none. `_cards` and
+## `_row` are that written row; a place in it is told by its slot (`_slot_of`).
+##
 ## **A relic's cards** (run loop RL7a, `RelicBase`): the holder's relics are handed in with the cards.
 ## Each `CardChange` changes the numbers of the cards it names, after a card's own and its level
 ## (`_card_at`). Each `CardGraft` adds its card to every carrier it fits, as if it stood in the staff,
@@ -60,12 +64,16 @@ var _lookup: Callable
 # Per compile.
 var _out: CompiledStaff = null
 var _cards: Array[SpellComponent] = []
+## The row `_cards` was made from: each one's slot, level and id (not in a graft's payload: `_graft_depth`).
+var _row: WrittenRow = null
 ## The cards' levels by slot (run loop RL6a; empty: every card at the first level).
 var _levels: PackedInt32Array = PackedInt32Array()
 var _count: int = 0
 # Per cast.
 var _cast: CompiledCast = null
 var _used: PackedByteArray = PackedByteArray()
+## The places of `_cards` the cast read, in order.
+var _read: PackedInt32Array = PackedInt32Array()
 var _pos: int = 0
 ## True once a reading tried to go past the last slot: the staff's cycle ends with this cast.
 var _reached_end: bool = false
@@ -146,24 +154,33 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 	_out.levels = PackedInt32Array()
 	for slot in cards.size():
 		_out.levels.append(_level_of(slot) if cards[slot] != &"" else CardLevels.FIRST)
-	_count = mini(cards.size(), slots if slots >= 0 else (staff.slots if staff != null else cards.size()))
+	var held: int = mini(cards.size(), slots if slots >= 0 else (staff.slots if staff != null else cards.size()))
 	_cards.clear()
 	_useful.clear()
 	var unknown: Dictionary = {}
-	for slot in _count:
+	var row: Array[SpellComponent] = []
+	var row_levels := PackedInt32Array()
+	for slot in held:
 		var card: SpellComponent = null
 		if cards[slot] != &"":
 			card = _lookup.call(cards[slot]) as SpellComponent
 			if card == null:
 				unknown[slot] = true
-			else:
-				if card is CarrierCard:
-					# As its holder casts it; a staff that snips makes its own blow of the card's swing.
-					card = (card as CarrierCard).in_hands(_foe or _snips)
-				# Its numbers at its level (run loop RL6a), then as its holder's relics change them (RL7a):
-				# the card itself when neither does.
-				card = _changed(CardLevels.leveled(card, _level_of(slot)))
-		_cards.append(card)
+		row.append(card)
+		row_levels.append(_level_of(slot))
+	_row = WrittenRow.of(row, row_levels)
+	_out.copies = _row.copies
+	_out.copies_topped = _row.topped
+	unknown.merge(_row.empty_copies)
+	_count = _row.cards.size()
+	for at in _count:
+		var card: SpellComponent = _row.cards[at]
+		if card is CarrierCard:
+			# As its holder casts it; a staff that snips makes its own blow of the card's swing.
+			card = (card as CarrierCard).in_hands(_foe or _snips)
+		# Its numbers at its level (run loop RL6a), then as its holder's relics change them (RL7a):
+		# the card itself when neither does.
+		_cards.append(_changed(CardLevels.leveled(card, _row.levels[at])) if card != null else null)
 	var cursor: int = 0
 	while _has_card_from(cursor) and _out.casts.size() < _count + 1:
 		var cast: CompiledCast = _read_cast(cursor, staff)
@@ -172,9 +189,6 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 			break
 		cursor = _pos
 	for cast in _out.casts:
-		for slot: int in cast.slots:
-			cast.cards.append(_out.cards[slot])
-			cast.card_levels.append(_out.levels[slot])
 		for slot: int in cast.wasted:
 			if not _useful.has(slot):
 				_out.wasted[slot] = true
@@ -244,6 +258,7 @@ func _read_cast(start: int, staff: StaffBase) -> CompiledCast:
 	_cast = CompiledCast.new()
 	_used = PackedByteArray()
 	_used.resize(_count)
+	_read = PackedInt32Array()
 	_pos = start
 	_reached_end = false
 	_in_payload = false
@@ -262,6 +277,10 @@ func _read_cast(start: int, staff: StaffBase) -> CompiledCast:
 	_cast.description = "%s. %s mana, %s%s s%s." % [_group_text(_cast.group), _number(_cast.mana), ("%s s wind-up, " % _number(_cast.wind_up)) if _cast.wind_up > 0.0 else "", _number(_cast.wind_down), (", then %s s cooldown" % _number(staff.cooldown)) if _cast.ends_cycle and staff != null and staff.cooldown > 0.0 else ""]
 	_cast.sense = CastSense.of(_cast)
 	_cast.list_cards()
+	# As it was read, its copies written out: the row that makes the same spell on any staff.
+	for at: int in _read:
+		_cast.cards.append(_row.cards[at].id)
+		_cast.card_levels.append(_row.levels[at])
 	return _cast
 
 
@@ -324,11 +343,10 @@ func _read_group(want: int, payload: bool, wind_up: float = 0.0) -> CompiledGrou
 			var kept_modifiers: Array[ModifierBase] = _modifiers_on(on, with_grafts, payload, carrier_card.wind_up, infused, on.numbers_of(carrier_card), carrier_card.shots)
 			var kept_elements: Array[ElementBase] = _elements_on(on, elements, kept_modifiers)
 			var spell: CompiledSpell = _build(carrier_card, on, kept_elements, kept_modifiers, grafts)
-			spell.slot = slot if _graft_depth == 0 else -1
+			spell.slot = _slot_of(slot)
 			_use(slot)
 			_land(spell, kept, kept_modifiers, kept_elements, slot)
-			if _graft_depth == 0:
-				spell.card_slots.append(slot)
+			_tell(spell, slot)
 			for graft: Graft in grafts:
 				if kept_modifiers.has(graft.card):
 					for copy in graft.count:
@@ -337,7 +355,7 @@ func _read_group(want: int, payload: bool, wind_up: float = 0.0) -> CompiledGrou
 					if _echoes(graft):
 						spell.echoes += graft.count - 1
 			for t in triggers.size():
-				_read_trigger(spell, triggers[t], trigger_slots[t], carrier_card, kept_elements, kept_modifiers)
+				_read_trigger(spell, slot, triggers[t], trigger_slots[t], carrier_card, kept_elements, kept_modifiers)
 			for graft: Graft in _grafts_on(on, payload, true):
 				_read_graft(spell, graft, carrier_card, kept_elements, kept_modifiers)
 			group.spells.append(spell)
@@ -383,7 +401,7 @@ func _take_multicasts(group: CompiledGroup, slots: PackedInt32Array, extra: int,
 			continue
 		group.multicast_ids.append(multicast.id)
 		if _graft_depth == 0:
-			group.multicast_slots.append(slot)
+			group.multicast_slots.append(_slot_of(slot))
 		_use(slot)
 		var price: float = multicast.mana_for(group_mana)
 		_cast.mana += price
@@ -398,14 +416,14 @@ func _take_multicasts(group: CompiledGroup, slots: PackedInt32Array, extra: int,
 				group.repeat_interval = maxf(group.repeat_interval, multicast.repeat_interval)
 
 
-## Reads the payload of `trigger` (in `trigger_slot`) on the carrier `spell` (in `carrier_card`): the group
+## Reads the payload of `trigger` (at `trigger_slot`) on the carrier `spell` (`carrier_card`, at `carrier_place`): the group
 ## read next. A trigger whose event never happens on this carrier still reads its payload, so the
 ## cards after it are read in the same order whether it fires or not; the payload is then wasted
 ## with it (rules R2b). One with nothing to fire is wasted too. Every trigger of a carrier is read
 ## the same way, in slot order, so each takes the next group (owner, 2026-10-31).
-func _read_trigger(spell: CompiledSpell, trigger: TriggerBase, trigger_slot: int, carrier_card: CarrierCard, elements: Array[ElementBase], modifiers: Array[ModifierBase]) -> void:
+func _read_trigger(spell: CompiledSpell, carrier_place: int, trigger: TriggerBase, trigger_slot: int, carrier_card: CarrierCard, elements: Array[ElementBase], modifiers: Array[ModifierBase]) -> void:
 	var never: bool = not keep_wasted and not _trigger_fires(trigger, Carriers.of(spell.carrier), elements, modifiers)
-	var first: int = _cast.slots.size()
+	var first: int = _read.size()
 	var mana: float = _cast.mana
 	var wind_down: float = _cast.wind_down
 	var useful: Dictionary = _useful.duplicate() if never else {}
@@ -416,19 +434,21 @@ func _read_trigger(spell: CompiledSpell, trigger: TriggerBase, trigger_slot: int
 		_waste(trigger_slot)
 		_cast.mana = mana
 		_cast.wind_down = wind_down
-		for at: int in _cast.slots.slice(first):
-			_cast.targets.erase(at)
-			if not useful.has(at):
-				_useful.erase(at)
-			if not _cast.wasted.has(at):
-				_waste(at)
+		for at: int in _read.slice(first):
+			if _along(at):
+				continue
+			var told: int = _slot_of(at)
+			_cast.targets.erase(told)
+			if not useful.has(told):
+				_useful.erase(told)
+			_waste(at)
 	else:
 		# A trigger's level lowers the mana of what it fires (run loop RL6a, its rules: `CardLevels`); at
 		# the first level the mana is left exactly as read.
-		var trigger_level: int = _level_of(trigger_slot)
+		var trigger_level: int = _row.levels[trigger_slot] if _graft_depth == 0 else CardLevels.FIRST
 		if trigger_level > CardLevels.FIRST:
 			_cast.mana = mana + CardLevels.payload_mana(trigger, _cast.mana - mana, trigger_level)
-		_attach(trigger_slot, spell.slot)
+		_attach(trigger_slot, carrier_place)
 		var fires := CompiledSpell.Trigger.new()
 		fires.id = trigger.id
 		fires.event = trigger.event
@@ -439,7 +459,8 @@ func _read_trigger(spell: CompiledSpell, trigger: TriggerBase, trigger_slot: int
 		if trigger.event == TriggerBase.Event.NEAR:
 			fires.reach = CastSense.reach_of(held)
 		fires.payload = held
-		fires.slot = trigger_slot
+		fires.slot = _slot_of(trigger_slot)
+		fires.copied = _along(trigger_slot)
 		spell.triggers.append(fires)
 
 
@@ -511,7 +532,6 @@ func _read_cards(cards: Array[SpellComponent], wind_up: float) -> CompiledGroup:
 	var saved_pos: int = _pos
 	var saved_end: bool = _reached_end
 	var saved_wrapped: bool = _cast.wrapped
-	var saved_slots: int = _cast.slots.size()
 	var mana: float = _cast.mana
 	var wind_down: float = _cast.wind_down
 	_cards = cards
@@ -528,7 +548,6 @@ func _read_cards(cards: Array[SpellComponent], wind_up: float) -> CompiledGroup:
 	_pos = saved_pos
 	_reached_end = saved_end
 	_cast.wrapped = saved_wrapped
-	_cast.slots.resize(saved_slots)
 	_cast.mana = mana
 	_cast.wind_down = wind_down
 	return group
@@ -609,7 +628,7 @@ static func _elements_on(on: Carrier, elements: Array[ElementBase], modifiers: A
 	return out
 
 
-## Each card of `kept` (slots, in order) on `spell`: attached to `target` (its carrier's slot) when
+## Each card of `kept` (slots, in order) on `spell`: attached to `target` (its carrier's place) when
 ## it is in `modifiers` or `elements`, the cards that work there, else wasted.
 func _land(spell: CompiledSpell, kept: PackedInt32Array, modifiers: Array[ModifierBase], elements: Array[ElementBase], target: int) -> void:
 	for at: int in kept:
@@ -618,8 +637,7 @@ func _land(spell: CompiledSpell, kept: PackedInt32Array, modifiers: Array[Modifi
 			_waste(at)
 		else:
 			_attach(at, target)
-			if _graft_depth == 0:
-				spell.card_slots.append(at)
+			_tell(spell, at)
 
 
 ## True when `trigger` can fire on the carrier `on` with these infusions and kept modifiers: all the
@@ -1122,7 +1140,9 @@ func _next_slot() -> int:
 		_used[slot] = 1
 		_pos += 1
 		if _graft_depth == 0:
-			_cast.slots.append(slot)
+			_read.append(slot)
+			if not _along(slot):
+				_cast.slots.append(_slot_of(slot))
 		if crossed:
 			_cast.wrapped = true
 		return slot
@@ -1137,22 +1157,44 @@ func _has_card_from(from: int) -> bool:
 	return false
 
 
-## A graft's payload's cards have no slots: nothing of them is told by slot (`_graft_depth`).
-func _attach(slot: int, target: int) -> void:
+# The reading goes by places in the written row; the cast, its spells and the staff tell of slots. A graft's
+# payload's cards have none, and a card a copied spell brought along is not told by its copy's: the slot is its carrier's.
+
+## The slot of the card at `place` of the written row, -1 in a graft's payload.
+func _slot_of(place: int) -> int:
+	return _row.slots[place] if _graft_depth == 0 else -1
+
+
+## Whether the card at `place` came along with a copied spell (`WrittenRow.Part`).
+func _along(place: int) -> bool:
+	return _graft_depth == 0 and _row.parts[place] == WrittenRow.Part.ALONG
+
+
+func _attach(place: int, target: int) -> void:
+	if _graft_depth > 0 or _along(place):
+		return
+	_cast.targets[_slot_of(place)] = _slot_of(target)
+	_useful[_slot_of(place)] = true
+
+
+func _use(place: int) -> void:
+	if _graft_depth == 0:
+		_useful[_slot_of(place)] = true
+
+
+func _waste(place: int) -> void:
+	if _graft_depth == 0 and not _along(place):
+		_cast.wasted[_slot_of(place)] = true
+
+
+## Lists the card at `place` as one of `spell`'s: by its slot, and by its id when it is of a copied spell.
+func _tell(spell: CompiledSpell, place: int) -> void:
 	if _graft_depth > 0:
 		return
-	_cast.targets[slot] = target
-	_useful[slot] = true
-
-
-func _use(slot: int) -> void:
-	if _graft_depth == 0:
-		_useful[slot] = true
-
-
-func _waste(slot: int) -> void:
-	if _graft_depth == 0:
-		_cast.wasted[slot] = true
+	if _row.parts[place] != WrittenRow.Part.OWN:
+		spell.copied_cards.append(_row.cards[place].id)
+	if not _along(place):
+		spell.card_slots.append(_slot_of(place))
 
 
 func _group_text(group: CompiledGroup) -> String:

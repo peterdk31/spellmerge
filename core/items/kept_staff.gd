@@ -1,0 +1,111 @@
+class_name KeptStaff
+extends RefCounted
+## A staff kept between runs (kept staffs KS1, docs/milestones/kept-staffs.md): what the save's rack holds of
+## one that was sent home, and what a run is told of it (`RunMeta.rack`). Its look by id, its numbers as they
+## are now and as it was found, its sigils and what was spent on it; never its cards.
+##
+## **Made once:** every field is set as it is made (`of`, or read) and never changed after; a grown staff is a
+## new one. The save keeps it as a record (`to_record`, `of_record`), a run's start as bytes (`RunMeta`).
+
+## Never changed after it is made (core/sim/README.md, "Made once, or waiting").
+const FROZEN: bool = true
+## A saved run and the save keep (`RunKeep`): all of it.
+const SAVED: Array[StringName] = [&"id", &"numbers", &"found", &"spent", &"sigils", &"run_seed", &"twin"]
+## The most that may have been spent on one.
+const MAX_SPENT: int = (1 << 28) - 1
+## The most `twin` may be, a byte.
+const MAX_TWIN: int = 255
+
+## Its staff's id (content: its look and how it casts).
+var id: StringName = &""
+## Its numbers and name now, and as it was found (null: it never grew).
+var numbers: StaffNumbers = null
+var found: StaffNumbers = null
+## The Heartwood spent on it, which is given back when it is taken down.
+var spent: int = 0
+## Its sigils, in the order put on.
+var sigils: Array[StringName] = []
+## The seed of the run it was found in, and how many just like it that run had sent home before it (two of one
+## premade staff are alike in all else): with its look and found numbers, what tells it from any other (`is_from`).
+var run_seed: int = 0
+var twin: int = 0
+
+
+## The staff `stack` sent home from the run of seed `from_run`, after `twins` just like it (`is_like`); null for what is
+## no staff.
+static func of(stack: ItemStack, from_run: int, twins: int = 0) -> KeptStaff:
+	if stack == null or stack.staff == null:
+		return null
+	var made := KeptStaff.new()
+	made.id = stack.staff.id
+	made.numbers = stack.numbers()
+	made.sigils = stack.sigils.duplicate()
+	made.run_seed = from_run
+	made.twin = twins
+	return made
+
+
+## Its numbers as it was found.
+func found_numbers() -> StaffNumbers:
+	return found if found != null else numbers
+
+
+## Whether it is the staff `other` was, whatever either became since: a run played again from before one was sent
+## home has it twice, and this says so.
+func is_from(other: KeptStaff) -> bool:
+	return is_like(other) and other.twin == twin
+
+
+## Whether it was found in the same run as `other` with the same look and numbers: the same one, or its twin.
+func is_like(other: KeptStaff) -> bool:
+	return other != null and other.run_seed == run_seed and other.id == id and other.found_numbers().same_as(found_numbers())
+
+
+func equals(other: KeptStaff) -> bool:
+	return is_from(other) and other.numbers.same_as(numbers) and other.spent == spent and other.sigils == sigils
+
+
+## It as plain values for the save (`RunKeep`, exact to the bit).
+func to_record() -> Dictionary:
+	return RunKeep.write(self)
+
+
+## The staff a record says, its ids renamed by `renamed` (`SaveMeta.RENAMED`), or null for a record that is none.
+static func of_record(record: Variant, renamed: Dictionary[StringName, StringName]) -> KeptStaff:
+	var made := KeptStaff.new()
+	if RunKeep.read(record, made, "staff") != "":
+		return null
+	made.id = renamed.get(made.id, made.id)
+	for at in made.sigils.size():
+		made.sigils[at] = renamed.get(made.sigils[at], made.sigils[at])
+	return made
+
+
+## A blank object for `RunKeep` to read a member into.
+func saved_blank(_member: StringName) -> Object:
+	return StaffNumbers.new()
+
+
+## What is wrong with it, or "".
+func saved_problem() -> String:
+	if not RunKeep.is_id(String(id)):
+		return "no staff's id"
+	if numbers == null:
+		return "a staff of no numbers"
+	for held: StaffNumbers in [numbers, found]:
+		if held != null and held.saved_problem() != "":
+			return held.saved_problem()
+	if spent < 0 or spent > MAX_SPENT:
+		return "%d spent on it" % spent
+	if twin < 0 or twin > MAX_TWIN:
+		return "twin %d" % twin
+	if sigils.size() > SigilBase.MOST_A_STAFF:
+		return "%d sigils" % sigils.size()
+	for at in sigils.size():
+		if not RunKeep.is_id(String(sigils[at])) or sigils.find(sigils[at]) != at:
+			return "a sigil that is none, or twice"
+	return ""
+
+
+func _to_string() -> String:
+	return "KeptStaff(%s, %s, spent %d, sigils %s, run %d, twin %d)" % [id, numbers, spent, sigils, run_seed, twin]

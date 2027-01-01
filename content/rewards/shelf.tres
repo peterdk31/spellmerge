@@ -287,7 +287,7 @@ spots = 2
 script = ExtResource("3_altar")
 title = "Modifier altar"
 kinds = Array[StringName]([&"card"])
-card_kinds = Array[StringName]([&"modifier", &"trigger", &"multicast"])
+card_kinds = Array[StringName]([&"modifier", &"trigger", &"multicast", &"copy"])
 spots = 2
 
 [sub_resource type="Resource" id="Altar_element"]

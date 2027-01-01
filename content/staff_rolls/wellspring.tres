@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="StaffRollRules" format=3]
+
+[ext_resource type="Script" path="res://core/items/staff_roll_rules.gd" id="1_rules"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="2_staff"]
+[ext_resource type="Resource" path="res://content/wizard/staffs/wellspring/wellspring.tres" id="3_wellspring"]
+
+[resource]
+script = ExtResource("1_rules")
+id = &"wellspring"
+own_ranges = true
+boss_from = 3
+boss_chance = 0.2
+ranges = {
+"cooldown": Vector2(0.2, 0.05),
+"damage_mult": Vector2(0.3, 0.5),
+"mana_regen": Vector2(300, 700),
+"max_mana": Vector2(800, 900),
+"slots": Vector2(20, 24)
+}
+weights = {
+"cooldown": 1.0,
+"damage_mult": 2.0,
+"mana_regen": 1.5,
+"max_mana": 0.5,
+"slots": 1.5
+}
+spend_low = 0.45
+spend_high = 0.6
+spend_ease = 1.0
+heads = Array[ExtResource("2_staff")]([ExtResource("3_wellspring")])

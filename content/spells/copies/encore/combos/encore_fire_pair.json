@@ -1,0 +1,9 @@
+{
+	"id": "encore_fire_pair",
+	"name": "Encore fire pair",
+	"does": "Two burning fans of three bolts in one cast, from one set of cards.",
+	"casts": [{"staff": 0, "cards": ["double", "encore", "fire", "plus_two", "bolt"]}],
+	"imps": [[90, 0]],
+	"seconds": 2.0,
+	"checks": [{"kind": "status", "imps": [0], "status": "burn"}]
+}

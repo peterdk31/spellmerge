@@ -44,6 +44,12 @@ func wear(of: JourneyView.Staff) -> void:
 		queue_redraw()
 
 
+## Whether `base`'s eyes are on its `still` sheet: its face rides its head (`StaffBase.face_at`). Every other's are drawn
+## here.
+static func has_eyes_drawn(base: StaffBase) -> bool:
+	return base.still != null and base.face_at > 0.0
+
+
 func _draw() -> void:
 	if staff == null:
 		return
@@ -52,8 +58,7 @@ func _draw() -> void:
 	var detail: float = float(ArtDetail.of(sheet)) / 2.0
 	var part := Rect2((Vector2(UP_COLUMN, float(staff.seat)) * FRAME + BODY.position) * detail, BODY.size * detail)
 	draw_texture_rect_region(sheet, Rect2(Vector2(-SHAFT_X, FOOT - BODY.size.y), BODY.size), part)
-	if base.still != null:
-		# Its eyes are on its sheet.
+	if has_eyes_drawn(base):
 		return
 	var row: int = base.face_style
 	var column: int = BLINK_COLUMN if staff.lids > 0.5 else (staff.look.y + 1) * 3 + staff.look.x + 1

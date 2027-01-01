@@ -186,6 +186,8 @@ func _plain_staff(id: StringName) -> Array:
 			return [id, &"plus_two", &"bolt", &"plus_two", &"nova", &"bolt"]
 		&"multicast":
 			return [id, &"plus_two", &"nova", &"bolt", &"bolt"]
+		&"copy":
+			return [&"plus_two", &"bolt", id]
 	if card is ModifierBase and (card as ModifierBase).behaviour == ModifierBase.Behaviour.TOTEM:
 		# A totem casts nothing from the hand (and no Entities stands here to plant it): the staff's
 		# other carrier makes the crowd.

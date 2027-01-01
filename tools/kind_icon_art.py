@@ -438,6 +438,26 @@ def secret() -> list[Part]:
     ]
 
 
+def send_home() -> list[Part]:
+    """A slingshot with a staff in its pouch."""
+    parts = [rod((16.0, 31.0), (16.0, 22.0), 2.9, 2.6, material="Wood")]
+    for side in (-1.0, 1.0):
+        way = [(16.0, 22.0), (16.0 + side * 6.5, 18.0), (16.0 + side * 10.5, 11.0), (16.0 + side * 11.0, 4.5)]
+        thick = [2.6, 2.4, 2.1, 1.9]
+        parts += [
+            rod(a, b, ra, rb, material="Wood", seam=at == 0)
+            for at, (a, b, ra, rb) in enumerate(zip(way, way[1:], thick, thick[1:]))
+        ]
+    parts.append(box(12.6, 22.4, 19.4, 25.6, bevel=0.5, material="Spark"))
+    parts += [rod((16.0 + side * 11.0, 5.0), (16.0 + side * 2.5, 19.6), 0.95, material="Fire") for side in (-1.0, 1.0)]
+    return [
+        *parts,
+        rod((16.0, 20.5), (16.0, 9.5), 1.5, material="Wood"),
+        ball((16.0, 6.2), 4.4, 4.4, material="Ice", glint=True),
+        rod((11.8, 20.0), (20.2, 20.0), 1.8, material="Fire"),
+    ]
+
+
 ICONS: dict[str, Callable[[], list[Part]]] = {
     "chamber_cards": cards,
     "chamber_fire": fire,
@@ -462,6 +482,7 @@ ICONS: dict[str, Callable[[], list[Part]]] = {
     "pocket_chest": pocket_chest,
     "puzzle": puzzle,
     "secret": secret,
+    "send_home": send_home,
 }
 
 

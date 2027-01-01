@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="StaffBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="1_base"]
+[ext_resource type="Texture2D" path="res://content/wizard/staffs/wellspring/head@2x.png" id="2_head"]
+[ext_resource type="Texture2D" path="res://content/wizard/staffs/wellspring/still@2x.png" id="3_still"]
+[ext_resource type="Texture2D" path="res://content/wizard/staffs/wellspring/store@2x.png" id="4_store"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"wellspring"
+display_name = "Wellspring staff"
+slots = 22
+draw = 1
+cooldown = 0.1
+spread = 3.0
+max_mana = 850.0
+mana_regen = 500.0
+damage_mult = 0.4
+head = ExtResource("2_head")
+tip = 20.0
+face_style = 1
+resting_mood = 1
+still = ExtResource("3_still")
+store = ExtResource("4_store")
+store_at = 14.0
+rarity = 4
+unique = true

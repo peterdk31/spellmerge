@@ -37,6 +37,31 @@ func test_a_start_comes_back() -> void:
 	check(back.told_as() == RunStart.of(sim, &"chambers").told_as() and RunKeep.is_id(back.told_as()), "one name for the run")
 
 
+## A run saved by a build from before the rack (v0.20261231.5) has none of its members: it goes on, with an empty rack.
+func test_a_start_saved_before_the_rack_goes_on() -> void:
+	var sim := Sim.new()
+	sim.run_seed = 41
+	sim.meta = RunMeta.new()
+	sim.meta.set_rank(&"full_purse", 2)
+	var made := RunCheckpoint.new()
+	made.run = "run"
+	check_equal(made.keep(RunStart.RECORD, RunStart.of(sim, &"chambers")), "", "kept")
+	var table: Dictionary = JSON.parse_string(made.encode().get_string_from_utf8())
+	var record: Dictionary = table["records"][String(RunStart.RECORD)]
+	check(not record.is_empty(), "its record")
+	for member: String in ["heartwood", "bosses", "beaten", "rack"]:
+		check(record.erase(member), "%s is taken out" % member)
+	var read := RunCheckpoint.new()
+	check_equal(read.decode(JSON.stringify(table).to_utf8_buffer()), "", "read")
+	var start: RunStart = RunStart.in_checkpoint(read)
+	check(start != null, "it is a start: %s" % read.problem)
+	if start == null:
+		return
+	var other := Sim.new()
+	start.apply_to(other)
+	check(other.meta.equals(sim.meta), "the meta as it was, nothing on the rack")
+
+
 func test_a_start_that_is_none_is_refused() -> void:
 	for wrong: Callable in [
 		func(start: RunStart) -> void: start.run_id = &"",

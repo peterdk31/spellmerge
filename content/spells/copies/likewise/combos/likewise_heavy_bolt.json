@@ -1,0 +1,9 @@
+{
+	"id": "likewise_heavy_bolt",
+	"name": "Likewise heavy bolt",
+	"does": "A bolt with Overcharge three times: 8 times the damage.",
+	"casts": [{"staff": 0, "cards": ["overcharge", "likewise", "likewise", "bolt"]}],
+	"imps": [[90, 0]],
+	"seconds": 2.0,
+	"checks": [{"kind": "lost_at_least", "imps": [0], "min": 40}]
+}

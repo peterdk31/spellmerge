@@ -1,0 +1,9 @@
+{
+	"id": "encore_hit_chain",
+	"name": "Encore hit chain",
+	"does": "A bolt whose hit fires a bolt, whose hit fires a bolt: three foes in a row.",
+	"casts": [{"staff": 0, "cards": ["pierce", "encore", "encore", "on_hit", "bolt"]}],
+	"imps": [[80, 0], [130, 0], [180, 0]],
+	"seconds": 2.0,
+	"checks": [{"kind": "damaged", "imps": [0, 1, 2]}]
+}

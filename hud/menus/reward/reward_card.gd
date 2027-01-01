@@ -181,12 +181,12 @@ func _draw() -> void:
 	var icon: Texture2D = choice.get("icon") as Texture2D
 	var head: Texture2D = choice.get("head") as Texture2D
 	if head != null:
-		# A rolled staff (docs/milestones/run-loop.md, RL5b): the icon's square of the middle of its head
-		# sheet's first frame (HEAD_FRAME world units, the head about a third of it), at its own detail.
+		# A rolled staff (docs/milestones/run-loop.md, RL5b): the middle of its head sheet's first frame (HEAD_FRAME
+		# world units), its whole width, since a long staff reaches past an icon's, as high as an icon, at its own detail.
 		var frame: Vector2 = ArtDetail.to_art(head, HEAD_FRAME)
-		var shown := Vector2(ICON, picture_height())
+		var shown := Vector2(HEAD_FRAME.x, picture_height())
 		var crop: Vector2 = ArtDetail.to_art(head, shown)
-		draw_texture_rect_region(head, Rect2(icon_at, shown), Rect2(((frame - crop) * 0.5).floor(), crop))
+		draw_texture_rect_region(head, Rect2(Vector2(floorf((size.x - shown.x) * 0.5), y), shown), Rect2(((frame - crop) * 0.5).floor(), crop))
 	elif icon != null:
 		draw_texture_rect(icon, Rect2(icon_at, Vector2(ICON, ICON)), false)
 	y += picture_height() + SPACE

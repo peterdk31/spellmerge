@@ -11,8 +11,9 @@ const FROZEN: bool = true
 var group: CompiledGroup = null
 ## The slots the cast read, in reading order (a slot read after a wrap comes after the end).
 var slots: PackedInt32Array = PackedInt32Array()
-## The cards of those slots, in the same order, and their levels: the cast as a row of its own, which
-## read again makes the same spell (what a sigil that copies builds: `SigilBase.copies`).
+## The cards it read, in order, and their levels, its copy cards written out (`WrittenRow`: so there may be
+## more than `slots`): the cast as a row of its own, which read again makes the same spell (what a sigil that
+## copies builds: `SigilBase.copies`).
 var cards: Array[StringName] = []
 var card_levels: PackedInt32Array = PackedInt32Array()
 ## Mana the cast takes: every carrier, payloads included, and its multicast cards.

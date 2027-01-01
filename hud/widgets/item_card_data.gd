@@ -123,7 +123,10 @@ func subject_of_staff(seat: int, number: int) -> Dictionary:
 	var base: StaffBase = plan.get("staff") as StaffBase
 	if plan.is_empty() or base == null:
 		return {}
-	var subject: Dictionary = {"kind": ItemKinds.STAFF, "id": base.id, "name": _plan_name(plan), "tier": LootTier.COMMON, "icon": null, "head": base.still_head(), "description": "", "count": 1, "level": CardLevels.FIRST}
+	# Its tier as when it lay on the ground: the plan's staff has its numbers, and its sigils step it up.
+	var stack := ItemStack.of_staff(base)
+	stack.sigils.assign(plan.get("sigils", []) as Array)
+	var subject: Dictionary = {"kind": ItemKinds.STAFF, "id": base.id, "name": _plan_name(plan), "tier": LootTier.of(stack, registry as RegistryScript, spells), "icon": null, "head": base.still_head(), "description": "", "count": 1, "level": CardLevels.FIRST}
 	_fill_plan(subject, plan, plan.get("sigils", []))
 	return subject
 

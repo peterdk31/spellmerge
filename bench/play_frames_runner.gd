@@ -35,6 +35,10 @@ extends "res://bench/biome_frames_runner.gd"
 ##  - **4p chains web**: the same four in the same room, each hand the wizard's staff (the Favourite, a player's) with the
 ##    largest chain a full one pays for (`CHAIN`, 3,456 spells), its mana back in 3 seconds and not in 65, so that chains
 ##    overlap all through: worse than any fight; by name alone;
+##  - **1p** and **4p wellspring shots web** and **wellspring chains web**: one or four wizards in the gardens' trial room
+##    against forty foes ("4p garden foes web"), each with the Wellspring at its best roll and a full row of cards, its
+##    own mana and no more; **late shots** and **late chains**, the same with a late place's best plain staff; without the
+##    "web", at the desktop's limits; by name alone;
 ##  - **4p roof web**: four wizards at the Lightning Rod in its last phase, under the storm of its roof;
 ##  - **4p shears halves web** and **4p shears last web**: four wizards at the Shears in two, and whole again;
 ##  - **4p broom web**: four wizards at the Old Broom in its last phase, in its hall: the oldest boss, what the newer
@@ -83,6 +87,20 @@ const SUNS: Array[StringName] = [&"fire", &"frost", &"void"]
 ## The largest chain a full Favourite pays for (394 of its 400 mana, `ChainPrice`; "4p chains web").
 const CHAIN: Array[StringName] = [&"on_expire", &"nova", &"plus_two", &"bolt", &"on_expire", &"nova", &"plus_two", &"bolt", &"plus_two", &"plus_two", &"fire", &"homing", &"bolt"]
 const CHAIN_STAFF: StringName = &"favourite_staff"
+## The staffs of `_late_rows`: each its kind, its numbers at the best a late place rolls, and the heaviest rows of cards it
+## fires on and on with its own mana. "late" is a plain one, what the Wellspring's rows are told by.
+const LATE_STAFFS: Dictionary[String, Dictionary] = {
+	"wellspring": {
+		"staff": &"wellspring", "numbers": {&"slots": 24.0, &"max_mana": 900.0, &"mana_regen": 700.0, &"cooldown": 0.05},
+		"shots": [&"faster_casting", &"faster_casting", &"faster_casting", &"faster_casting", &"plus_three", &"plus_three", &"plus_three", &"plus_three", &"plus_three", &"plus_three", &"plus_two", &"plus_two", &"plus_two", &"plus_two", &"plus_two", &"plus_two", &"overcharge", &"overcharge", &"overcharge", &"bolt"],
+		"chains": [&"faster_casting", &"on_expire", &"nova", &"plus_two", &"bolt", &"on_expire", &"nova", &"plus_two", &"bolt", &"plus_three", &"plus_three", &"plus_two", &"fire", &"homing", &"bolt"],
+	},
+	"late": {
+		"staff": &"curl", "numbers": {&"slots": 14.0, &"max_mana": 400.0, &"mana_regen": 50.0, &"cooldown": 0.2},
+		"shots": [&"faster_casting", &"faster_casting", &"faster_casting", &"plus_three", &"plus_three", &"plus_three", &"plus_three", &"plus_two", &"plus_two", &"plus_two", &"plus_two", &"overcharge", &"overcharge", &"bolt"],
+		"chains": CHAIN,
+	},
+}
 ## The room of the "4p gardens web" row: the most beds and draw calls (the avenue, the most props, takes as long; 2026-12-25).
 const GARDENS: StringName = &"gardens_kitchen"
 ## The living foes of the "4p ghosts" rows, and how long a ghost is asked for: past the measuring.
@@ -175,6 +193,7 @@ static func play_rows() -> Array[Dictionary]:
 	imps["label"] = "4p garden imps web"
 	imps["foes"] = [] as Array[StringName]
 	out.append(imps)
+	out.append_array(_late_rows(foes_row, cap))
 	var start_desktop: Dictionary = _row("1p start", 1, 0, true, "together", SplitScreenSetting.DYNAMIC, cap)
 	start_desktop["room"] = "start"
 	out.append(start_desktop)
@@ -284,6 +303,29 @@ static func _wizard_row(label: String, named: String) -> Dictionary:
 	var phase: int = him.phases.find_custom(func(one: EnemyPhase) -> bool: return one.profile.name == named)
 	var out: Dictionary = _boss_row(label, &"wizard_trial", phase)
 	out["first_foe"] = &"wizard"
+	return out
+
+
+## The rows of a late staff that never stops, in the room and against the crowd of `garden`, a web's row: of each kind in
+## LATE_STAFFS, one wizard and four, with each of its rows of cards, at the web's limits and the desktop's.
+static func _late_rows(garden: Dictionary, desktop_cap: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for name: String in LATE_STAFFS:
+		var held: Dictionary = LATE_STAFFS[name]
+		for cards: String in ["shots", "chains"]:
+			for players: int in [1, 4]:
+				var row: Dictionary = garden.duplicate()
+				row["label"] = "%dp %s %s web" % [players, name, cards]
+				row["players"] = players
+				row["chain"] = Array(held[cards], TYPE_STRING_NAME, &"", null)
+				row["staff"] = held["staff"]
+				row["numbers"] = held["numbers"]
+				out.append(row)
+				var desktop: Dictionary = row.duplicate()
+				desktop["label"] = "%dp %s %s" % [players, name, cards]
+				desktop["shots"] = desktop_cap
+				desktop["motes"] = MoteCap.DEFAULT_DESKTOP
+				out.append(desktop)
 	return out
 
 
@@ -427,12 +469,19 @@ func _scenario_started(scenario: Dictionary) -> void:
 	_scenario_ready(scenario)
 
 
-## A row with a "chain": every hand of its wizards holds CHAIN_STAFF with those cards (or each its own of "hands"), its pool full again in 3 seconds.
+## A row with a "chain": every hand of its wizards holds CHAIN_STAFF with those cards (or each its own of "hands"), its
+## pool full again in 3 seconds; or the row's own "staff", with its "numbers" and its own mana.
 func _hand_chains(scenario: Dictionary) -> void:
 	if not scenario.has("chain"):
 		return
-	var staff := (get_tree().root.get_node(^"Registry").call("get_resource", &"wizard", CHAIN_STAFF) as StaffBase).duplicate() as StaffBase
-	staff.mana_regen = staff.max_mana / staff.cooldown
+	var kind: StringName = scenario.get("staff", CHAIN_STAFF)
+	var staff := (get_tree().root.get_node(^"Registry").call("get_resource", &"wizard", kind) as StaffBase).duplicate() as StaffBase
+	if scenario.has("numbers"):
+		var numbers: Dictionary = scenario["numbers"]
+		for field: StringName in numbers:
+			staff.set(field, numbers[field])
+	else:
+		staff.mana_regen = staff.max_mana / staff.cooldown
 	var chain: Array[StringName] = scenario["chain"]
 	var hands: Array = scenario.get("hands", [chain, chain, chain])
 	for wizard: Actor in _wizards:

@@ -106,7 +106,7 @@ func drawn(staff: KeptStaff, at: int, meta: RunMeta, registry: Object) -> String
 
 
 ## The cards that may come up for place `at` of `staff`, in id order: every modifier and infusion unlocked and worth its
-## place (`fits`), but not the one in it now, nor a second of one that does no more twice (`ModifierBase.once`).
+## place (`fits`), but not the one in it now, nor a second of one that does no more twice (`is_once`).
 func cards_for(staff: KeptStaff, at: int, meta: RunMeta, registry: Object) -> Array[SpellComponent]:
 	var out: Array[SpellComponent] = []
 	var held: Array[StringName] = staff.numbers.built_in
@@ -115,10 +115,16 @@ func cards_for(staff: KeptStaff, at: int, meta: RunMeta, registry: Object) -> Ar
 			continue
 		if at < held.size() and held[at] == card.id:
 			continue
-		if card is ModifierBase and ModifierBase.once((card as ModifierBase).behaviour) and held.has(card.id):
+		if held.has(card.id) and is_once(card):
 			continue
 		out.append(card)
 	return out
+
+
+## Whether a second one of `card` on a staff is no gain: a behaviour that is on or off, and every infusion (its status is
+## the stronger of two, while what it takes from the damage is taken twice).
+static func is_once(card: SpellComponent) -> bool:
+	return card is ElementBase or (card is ModifierBase and ModifierBase.once((card as ModifierBase).behaviour))
 
 
 ## Every card he may ever draw, in id order.

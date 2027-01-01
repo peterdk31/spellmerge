@@ -2,32 +2,28 @@
 	"version": 2,
 	"kind": "held",
 	"family": "held",
-	"seconds": 6.0,
+	"seconds": 8.0,
 	"layers": [
 		{
 			"name": "flame",
-			"source": "sharp_flame",
-			"pitch": 150,
-			"tilt": -1.7,
-			"rate": 13,
-			"licks": 4.5
-		},
-		{
-			"name": "sparks",
-			"source": "sharp_spark",
-			"rate": 2.5,
-			"gain": -12
+			"source": "burn_breath",
+			"gain": 0,
+			"pitch": 170,
+			"tilt": -2.3,
+			"rate": 3.0,
+			"depth": 8.5,
+			"hiss": 3.8
 		}
 	],
+	"gain": -6,
+	"notes": "The owner picked it (2026-12-31, by ear, alone and mixed as in a fight; the flame before it \"sounded like scratching\"). Fire burning on: a low flame that laps and never falls silent, a thin hiss over it that swells by itself. 6 dB under its family, as it runs under everything.",
 	"master": {
 		"eq": [
 			{
 				"type": "high",
-				"hz": 60
+				"hz": 70
 			}
 		],
 		"limit": 16
-	},
-	"gain": -6,
-	"notes": "The owner picked it (2026-12-22, listening round 12). Fire burning on: flames that lick, tear off and are nearly gone before the next, a spark now and then. 6 dB under its family, as it runs under everything."
+	}
 }

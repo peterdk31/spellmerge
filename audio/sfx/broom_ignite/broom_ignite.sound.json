@@ -12,50 +12,22 @@
  "layers": [
   {
    "name": "flame",
-   "source": "sharp_flame",
-   "pitch": 110,
-   "tilt": -1.5,
-   "rate": 15,
-   "env": {
-    "points": [
-     [
-      0,
-      0.2
-     ],
-     [
-      0.005,
-      1
-     ],
-     [
-      0.03,
-      0.85
-     ],
-     [
-      0.1,
-      0.7
-     ],
-     [
-      0.25,
-      0.52
-     ],
-     [
-      0.5,
-      0.36
-     ],
-     [
-      0.9,
-      0.22
-     ],
-     [
-      1.4,
-      0.12
-     ],
-     [
-      1.7,
-      0
-     ]
-    ]
-   }
+   "source": "burn_catch",
+   "pitch": 150,
+   "tilt": -1.7,
+   "last": 1.5,
+   "sink": 1.22,
+   "gain": 0
+  },
+  {
+   "name": "whoomph",
+   "source": "push",
+   "from": 200,
+   "to": 85,
+   "fall": 0.08,
+   "ring": 0.3,
+   "rough": 0.3,
+   "gain": -7
   },
   {
    "name": "crack",
@@ -66,12 +38,6 @@
    },
    "last": 0.006,
    "gain": -7.1
-  },
-  {
-   "name": "catch",
-   "source": "sharp_spark",
-   "pitch": 1500,
-   "gain": -12
   },
   {
    "name": "wood",
@@ -109,5 +75,5 @@
   "limit": 12
  },
  "gain": -5,
- "notes": "The Old Broom's head goes up: it catches all at once with a snap, a great flame flares and falls back, and its wood breaks a few times after."
+ "notes": "The Old Broom's head goes up: it catches all at once with a snap and a deep soft push of air, a great flame flares and falls back, and its wood breaks a few times after."
 }

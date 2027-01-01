@@ -22,15 +22,12 @@
 		},
 		{
 			"name": "blast",
-			"source": "sharp_flame",
-			"pitch": 150,
-			"tilt": -1.5,
-			"rate": 16,
-			"env": {
-				"attack": 0.003,
-				"decay": 0.4
-			},
-			"gain": -3
+			"source": "burn_catch",
+			"pitch": 190,
+			"tilt": -2.2,
+			"last": 0.45,
+			"sink": 1.22,
+			"gain": -2
 		},
 		{
 			"name": "arc",

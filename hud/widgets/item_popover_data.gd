@@ -16,6 +16,9 @@ extends RefCounted
 const StatsScript := preload("res://hud/widgets/staff_base_stats.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
 
+## Over the cards a staff has built in.
+const BUILT_IN_LABEL: String = "Built in"
+
 
 ## The popover's data for `subject` (empty: {}), against the base stats `against` (empty: nothing
 ## compared), `note` under its name, for seat `seat`.
@@ -34,8 +37,14 @@ static func of_item(subject: Dictionary, against: Dictionary = {}, note: String 
 		made["rows"] = StatsScript.compare(subject["stats"] as Dictionary, against)
 		var icons: Array = subject.get("card_icons", []) as Array
 		var sigils: Array = subject.get("sigil_icons", []) as Array
+		var built_in: Array = subject.get("built_in_icons", []) as Array
+		var strips: Array[Dictionary] = []
+		if not built_in.is_empty():
+			strips.append({"label": BUILT_IN_LABEL, "icons": built_in, "fixed": true})
 		if not icons.is_empty() or not sigils.is_empty():
-			made["strips"] = [{"label": "", "icons": icons, "levels": PackedInt32Array(subject.get("levels", PackedInt32Array())), "right": sigils}] as Array[Dictionary]
+			strips.append({"label": "", "icons": icons, "levels": PackedInt32Array(subject.get("levels", PackedInt32Array())), "right": sigils})
+		if not strips.is_empty():
+			made["strips"] = strips
 		return made
 	made["icon"] = subject.get("icon") as Texture2D
 	made["description"] = String(subject.get("description", ""))

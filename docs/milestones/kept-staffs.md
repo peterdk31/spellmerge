@@ -1,6 +1,6 @@
 # Kept staffs: send one home, grow it, and staffs with a trick of their own
 
-**Status (2027-01-01): being built**, a step at a time ("Steps"): KS1 to KS6 and the growing of damage are made; the owner has answered the plan's questions ("Owner decisions"); what Old Broom's staff has built in is still to be picked. It builds on meta progression ([meta-progression.md](meta-progression.md)), chamber runs ([chamber-runs.md](chamber-runs.md)) and the world run. An earlier plan of the same idea (pull request #1969, 2026-12-30) was written before the owner's answers below; this one takes its place and keeps its best part, a unique's power said in one short sentence.
+**Status (2027-01-01): being built**, a step at a time ("Steps"): KS1 to KS7 and the growing of damage are made; the owner has answered the plan's questions ("Owner decisions"); what Old Broom's staff has built in is proposed and still the owner's to confirm. It builds on meta progression ([meta-progression.md](meta-progression.md)), chamber runs ([chamber-runs.md](chamber-runs.md)) and the world run. An earlier plan of the same idea (pull request #1969, 2026-12-30) was written before the owner's answers below; this one takes its place and keeps its best part, a unique's power said in one short sentence.
 
 ## What the owner asked (2027-01-01)
 
@@ -162,15 +162,15 @@ A unique staff is, as a rule, **a staff with cards built in**: modifiers, infusi
 | Staff | From | What it does | Status |
 | --- | --- | --- | --- |
 | **The Wellspring** | The third place on | Huge mana, weak hits: 20–24 slots, 800–900 mana, 300–700 a second, damage x0.3–0.5. Nothing built in | In the game |
-| **The Last Word** | The Last Mourner | A built-in On Kill: a foe it kills casts the spell again from where it fell | Next (KS7) |
-| **Old Broom's staff** | Old Broom | Cards that exist, useful early with two or three plain cards, and fitting a broom | The combination is the owner's to pick (KS7) |
+| **The Last Word** | The Last Mourner; the second place on | A built-in On Kill: a foe it kills casts the whole spell again from where it fell, and so on from kill to kill until one kills nothing. 8 slots, 300 mana, 25 a second | In the game |
+| **The Broomstick** | Old Broom; the first place on | Built-in +2 and Broadside: every spell sweeps out three side by side. Its extra shots cost mana, as +2's always do. 7 slots, 250 mana, 22 a second | In the game; the two cards are the owner's to confirm |
 | **The Good Leg** | The Crutch | Each empty slot makes its spells 25% stronger. The one exception to "built-in cards", picked by name | KS8 |
 
-**How you get one.** One of the three staffs a boss leaves a player is a unique with a chance of 20% (one roll for each offer a player gets, a reroll's too, not one a staff), so about every fifth pick there holds one. Today only the Wellspring does, from the third place on: its roll file names the place and the chance, and any boss may leave it. With the next ones comes one shared chance for all of them, and which one it is.
+**How you get one.** One of the three staffs a boss leaves a player is a unique with a chance of 20% (one roll for each offer a player gets, a reroll's too, not one a staff), so about every fifth pick there holds one. Which one: half the time the fallen boss's own, else any whose place in the run has come, each as likely (`content/staff_rolls/boss.tres`: `rare_chance`, `rare_own`; each unique's roll file: `boss_from`, `boss_of`).
 
 A unique is known by `StaffBase.unique`, nothing else. It is never on the ladders, and the Sendoff sends it like any other.
 
-**How they are made.** One mechanism for all built-in cards, no code asks which staff it is: the staff's data lists its built-in cards, and the compiler adds them to every spell as it adds a relic's graft (`CardGraft`) today.
+**How they are made.** One mechanism for all built-in cards, no code asks which staff it is: the staff's data lists its built-in cards, and the compiler adds them to every spell as it adds a relic's graft (`StaffBase.built_in`, `CardGraft`; content/wizard/README.md).
 
 **Two ideas became sigils,** for any staff: one that casts as its holder dashes, from where the dash began, and one whose staff's swings send their edge flying. **Reactions that spread** become a sigil, a relic or a card, whichever fits (KS10).
 
@@ -268,4 +268,4 @@ In [DESIGN.md](../DESIGN.md), when the owner approves:
 
 The first answers are all under "Owner decisions".
 
-1. **What does Old Broom's staff have built in?** Two or three combinations of cards that exist are being measured and will be proposed.
+1. **What does Old Broom's staff have built in?** In the game now: +2 and Broadside. It is the staff's list of cards, easy to change.

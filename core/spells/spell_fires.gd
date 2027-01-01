@@ -346,7 +346,7 @@ func _fire_payload(payload: CompiledGroup, tag: int, actor: int, at: Vector2, he
 func _fire_payloads(spell: CompiledSpell, event: int, tag: int, actor: int, at: Vector2, heading: Vector2, source: Node, caster: int = Runtime.CASTER_POINT) -> void:
 	for trigger in spell.triggers:
 		if trigger.event == event:
-			_fire_payload(trigger.payload, tag, actor, at, heading, source, caster)
+			_fire_payload(trigger.group_of(spell), tag, actor, at, heading, source, caster)
 
 
 ## A trigger fires `group`: now, when this step's budget (`fire_shots_per_step` shots for the

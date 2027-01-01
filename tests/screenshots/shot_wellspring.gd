@@ -4,17 +4,19 @@ extends "res://tests/support/screenshot.gd"
 ## (wellspring_mana); a long row of cards fired (wellspring_fires, a strip of frames, and wellspring_firing, the whole
 ## picture) and the corner panel meanwhile (wellspring_bar); the Equipment panel and the radial builder on its
 ## twenty-four filled slots (wellspring_equipment, wellspring_builder); a boss's pick of three with one among them
-## (wellspring_pick). Then four players: in hand, one of each level (wellspring_four), and the two panels for all
+## (wellspring_pick). `--kind=last_word` shows another unique staff so, on a short row, and its pictures are named by it;
+## `--part=fight` casts it into a file of weak foes (wellspring_fight). Then four players: in hand, one of each level (wellspring_four), and the two panels for all
 ## (wellspring_equipment_four, wellspring_builder_four). `-- --part=look`, `fire`, `menus` or `four` takes one part alone;
 ## `--slots=40` holds as many filled slots (an upgraded staff's), the pictures' names then ending in the number.
 const EquipmentSave := preload("res://tests/support/equipment_save.gd")
-const KIND: StringName = &"wellspring"
 const PLACE: int = 3
 const ROW: Array[StringName] = [
 	&"faster_casting", &"faster_casting", &"faster_casting", &"plus_three", &"plus_three", &"plus_three", &"plus_three",
 	&"plus_two", &"plus_two", &"plus_two", &"plus_two", &"overcharge", &"overcharge", &"homing", &"bolt",
 	&"faster_casting", &"plus_three", &"plus_three", &"fire", &"bolt", &"on_hit", &"bolt", &"frost", &"bolt",
 ]
+## A short one, for a unique staff of few slots.
+const SHORT_ROW: Array[StringName] = [&"fire", &"bolt", &"on_hit", &"bolt", &"frost", &"spray"]
 
 var _input: Node = null
 var _hud: Node = null
@@ -24,6 +26,8 @@ var _start: Vector2 = Vector2.ZERO
 ## The row every staff holds (ROW, gone on with to `--slots=`), and the end of its pictures' names.
 var _row: Array[StringName] = ROW.duplicate()
 var _ending: String = ""
+## The unique staff shown.
+var _kind: String = "wellspring"
 
 
 func take() -> void:
@@ -34,6 +38,9 @@ func take() -> void:
 	_flow = root.get_node("Flow")
 	_registry = root.get_node("Registry")
 	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--kind="):
+			_kind = arg.trim_prefix("--kind=")
+			_row = SHORT_ROW.duplicate()
 		if arg.begins_with("--slots="):
 			_row.clear()
 			for at in arg.trim_prefix("--slots=").to_int():
@@ -49,7 +56,10 @@ func take() -> void:
 	_start = _body(0).global_position
 	if _asked("look"):
 		await _round()
-		await _mana()
+		if (_registry.call("get_resource", &"wizard", _kind) as StaffBase).store != null:
+			await _mana()
+	if _asked("fight"):
+		await _fight()
 	if _asked("fire"):
 		await _fires()
 	if _asked("menus") and (not await _menus([0], "") or not await _pick()):
@@ -84,7 +94,7 @@ func _come(seat: int) -> bool:
 		return false
 	var inventory: Inventory = _body(seat).inventory
 	EquipmentSave.fill(inventory, _registry)
-	var head := _registry.call("get_resource", &"wizard", KIND) as StaffBase
+	var head := _registry.call("get_resource", &"wizard", _kind) as StaffBase
 	var numbers := StaffNumbers.of_base(head)
 	numbers.slots = _row.size()
 	var stack := ItemStack.of_rolled(head, numbers, _row)
@@ -102,7 +112,7 @@ func _round() -> void:
 		_input.call("send_virtual_aim", 0, Vector2.from_angle(step * TAU / 8.0))
 		await settle(20)
 		images.append(await _crop(Vector2i(64, 64)))
-	_strip(images, "wellspring_round")
+	_strip(images, _kind + "_round")
 
 
 func _mana() -> void:
@@ -118,7 +128,7 @@ func _mana() -> void:
 	for _later in 5:
 		await settle(18)
 		images.append(await _crop(Vector2i(64, 64)))
-	_strip(images, "wellspring_mana")
+	_strip(images, _kind + "_mana")
 
 
 func _fires() -> void:
@@ -132,10 +142,34 @@ func _fires() -> void:
 		await settle(4)
 		images.append(await _crop(Vector2i(130, 80)))
 		bars.append(crop_round(await grab(), Vector2(70.0, 50.0), Vector2i(66, 46)))
-	save(await grab(), "wellspring_firing")
+	save(await grab(), _kind + "_firing")
 	_input.call("send_virtual", 0, &"staff_1", 0.0)
-	_strip(images.slice(0, 4), "wellspring_fires", 1)
-	_strip(bars, "wellspring_bar" + _ending, 1)
+	_strip(images.slice(0, 4), _kind + "_fires", 1)
+	_strip(bars, _kind + "_bar" + _ending, 1)
+	await settle(60)
+
+
+## A file of foes it casts a few bolts into: a strip of the moments after.
+func _fight() -> void:
+	_body(0).inventory.replace_hands([_registry.call("get_resource", &"wizard", _kind) as StaffBase] as Array[StaffBase], [[&"heavy", &"fire", &"bolt"] as Array[StringName]])
+	for at in 6:
+		var foe := _flow.call("_stand_enemy", _flow.get("world"), _registry.call("get_resource", &"enemies", &"crypt_mite"), _body(0).local_place() + Vector2(60.0 + 26.0 * at, 0.0 if at % 2 == 0 else 10.0)) as Actor
+		if foe != null:
+			foe.health.health = 1.0
+	_input.call("send_virtual_aim", 0, Vector2.RIGHT)
+	await settle(10)
+	_input.call("send_virtual", 0, &"staff_1", 1.0)
+	await settle(3)
+	_input.call("send_virtual", 0, &"staff_1", 0.0)
+	var images: Array[Image] = []
+	for _frame in 8:
+		await settle(6)
+		images.append(await _crop(Vector2i(230, 50)))
+	var one: Vector2i = images[0].get_size()
+	var out := Image.create_empty(one.x, one.y * images.size(), false, images[0].get_format())
+	for at in images.size():
+		out.blit_rect(images[at], Rect2i(Vector2i.ZERO, one), Vector2i(0, one.y * at))
+	save(out, _kind + "_fight")
 	await settle(60)
 
 
@@ -148,7 +182,7 @@ func _in_hand() -> void:
 			var caster: Caster = _body(seat).caster
 			caster.set_mana(0, [1.0, 0.65, 0.35, 0.05][seat] * caster.max_mana_of(0))
 		await settle(1)
-	await snap(_start + Vector2(0.0, -14.0), "wellspring_four", Vector2i(100, 44), 6)
+	await snap(_start + Vector2(0.0, -14.0), _kind + "_four", Vector2i(100, 44), 6)
 
 
 func _crop(half: Vector2i) -> Image:
@@ -174,7 +208,7 @@ func _menus(seats: Array, tail: String) -> bool:
 	for seat: int in seats:
 		_hud.call("get_equipment", seat).call("focus_key", "hand0")
 	await settle(12)
-	await shot("wellspring_equipment" + tail + _ending)
+	await shot(_kind + "_equipment" + tail + _ending)
 	for seat: int in seats:
 		tap(seat, &"inventory")
 	await settle(12)
@@ -186,7 +220,7 @@ func _menus(seats: Array, tail: String) -> bool:
 		await settle(4)
 		radial.call("mark_slot", _row.size() - 1)
 	await settle(12)
-	await shot("wellspring_builder" + tail + _ending)
+	await shot(_kind + "_builder" + tail + _ending)
 	for seat: int in seats:
 		tap(seat, &"back")
 	await settle(12)
@@ -212,7 +246,7 @@ func _pick() -> bool:
 	while room < 200:
 		var offer := RewardOffer.new()
 		BossStaffs.roll_into(offer, rewards.call("_sim") as Sim, 0, room, PLACE, _registry)
-		if offer.ids.has(KIND):
+		if offer.ids.has(_kind):
 			break
 		room += 1
 	events.run_place_told.emit(room, PLACE)
@@ -222,7 +256,7 @@ func _pick() -> bool:
 		return false
 	await wait_for(func() -> bool: return not _hud.call("get_reward", 0).call("is_moving"), 60)
 	await settle(4)
-	await shot("wellspring_pick")
+	await shot(_kind + "_pick")
 	tap(0, &"accept")
 	await settle(30)
 	return true

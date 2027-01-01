@@ -286,6 +286,30 @@ func test_on_kill_and_on_reaction_fire_from_the_hit() -> void:
 	check_equal(_slots(reacted).size(), 1, "on reaction fired once")
 
 
+func test_a_staff_s_built_in_on_kill_casts_the_spell_again_kill_after_kill() -> void:
+	# The Last Word (`CardGraft.again`): a spell that kills is cast again from where the foe fell, on along its way, its
+	# infusion with it, and so is that one, until one kills nothing.
+	_bus.projectile_hit.connect(func(player: int, target: Node, at: Vector2, tag: int, shot: int) -> void:
+		(target as Node2D).global_position = Vector2(0, 5000)
+		_bus.kill_landed.emit(player, target, at, tag, shot))
+	var foes: int = 7
+	for n in foes:
+		_target(Vector2(100 + 100 * n, 0))
+	var graft := CardGraft.new()
+	graft.card = &"on_kill"
+	graft.again = true
+	var staff: StaffBase = StaffKit.plain_staff(3)
+	staff.built_in = [graft] as Array[CardGraft]
+	_spells.install_staff(0, 0, _spells.compile_staff([&"fire", &"bolt"] as Array[StringName], staff))
+	_cast(0)
+	_tick(600)
+	check_equal(_hits.size(), foes, "one cast went from kill to kill through all %d" % foes)
+	for hit: Array in _hits:
+		check_equal((hit[4] as HitProfile).status_id, &"burn", "each with the spell's own infusion")
+	_tick(120)
+	check_equal(_mgr.get_count(), 0, "and the last one, killing nothing, was the last")
+
+
 func test_a_trigger_that_does_not_match_stays_quiet() -> void:
 	var held: int = _build(0, [&"on_kill", &"bolt", &"rune"])
 	var carrier: int = _spells.current_tag(0, 0, 0)

@@ -52,7 +52,7 @@ const NOT_BEGUN: int = -1
 
 ## A saved run keeps (`RunKeep`): all of it, so what drops next is what would have.
 const MOVES: Array[StringName] = [&"_fights", &"_drop_rolls", &"_tier_rolls", &"_card_rolls", &"_coin_more_rolls", &"_heal_rolls", &"_blueprint_rolls", &"_blueprint_picks"]
-const SAVED: Array[StringName] = [&"_filled", &"_scale", &"_due", &"_left", &"_depth", &"_paid", &"_places", &"_fights", &"_drop_rolls", &"_tier_rolls", &"_card_rolls", &"_coin_more_rolls", &"_heal_rolls", &"_blueprint_rolls", &"_blueprint_picks"]
+const SAVED: Array[StringName] = [&"_filled", &"_scale", &"_due", &"_left", &"_depth", &"_paid", &"_places", &"_bosses", &"_fights", &"_drop_rolls", &"_tier_rolls", &"_card_rolls", &"_coin_more_rolls", &"_heal_rolls", &"_blueprint_rolls", &"_blueprint_picks"]
 
 ## By room: the foes that drop as the run filled it (`filled`), and its loot scale (1: as any room).
 var _filled: PackedInt32Array = PackedInt32Array()
@@ -66,6 +66,8 @@ var _depth: PackedInt32Array = PackedInt32Array()
 ## (`set_place`; `StaffGrowth.FIRST` until told).
 var _paid: PackedInt32Array = PackedInt32Array()
 var _places: PackedInt32Array = PackedInt32Array()
+## By room: the id of the boss that fell in it last (`set_boss`; empty: none).
+var _bosses: Array[StringName] = []
 ## The fights begun this run.
 var _fights: int = 0
 ## The rolls made under each purpose this run (its counter).
@@ -81,7 +83,9 @@ var _blueprint_picks: int = 0
 ## What is wrong with the drops a saved run gave (`RunKeep`): a row for each room in every list. (A list
 ## added later is filled here to `_filled`'s length first, or every older save is refused.)
 func saved_problem() -> String:
-	for rows: int in [_scale.size(), _due.size(), _left.size(), _depth.size(), _paid.size(), _places.size()]:
+	while _bosses.size() < _filled.size():
+		_bosses.append(&"")
+	for rows: int in [_bosses.size(), _scale.size(), _due.size(), _left.size(), _depth.size(), _paid.size(), _places.size()]:
 		if rows != _filled.size():
 			return "rooms whose drops do not match"
 	return ""
@@ -150,6 +154,18 @@ func set_place(room: int, place: int) -> void:
 ## The place of the run room `room` is of, which the staffs found in it grow with (`StaffGrowth`); the first for no room.
 func place_of(room: int) -> int:
 	return _places[room] if room >= 0 and room < _places.size() else StaffGrowth.FIRST
+
+
+## The boss `boss` (its id) fell in room `room`.
+func set_boss(room: int, boss: StringName) -> void:
+	if room >= 0:
+		_grow(room)
+		_bosses[room] = boss
+
+
+## The boss that fell in room `room`, for the staffs it leaves (`BossStaffs`); empty for none.
+func boss_of(room: int) -> StringName:
+	return _bosses[room] if room >= 0 and room < _bosses.size() else &""
 
 
 ## Room `room` has `foes` foes that drop, not what it was filled with (`room_foes_changed`), before its fight begins.
@@ -266,6 +282,7 @@ func _grow(room: int) -> void:
 		_depth.append(0)
 		_paid.append(0)
 		_places.append(StaffGrowth.FIRST)
+		_bosses.append(&"")
 
 
 ## Whether a foe's blueprints come, at `chance` (1: always, no roll), keyed by `key` (MP9).

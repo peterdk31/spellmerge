@@ -1,6 +1,6 @@
 extends "res://hud/menus/rack/staffs_menu.gd"
 ## A seat's menu at the Staffsmith (docs/milestones/staffsmith.md): a row a staff on the rack, and behind A on one its
-## sheet (`smith_sheet.gd`): another card for a place, one more place, the last one taken out again. How it follows the
+## sheet (`smith_sheet.gd`): another card for a place, or one more place. How it follows the
 ## rack is `staffs_menu.gd`'s; nodes Root/Smith1 to Root/Smith4.
 ##
 ## **The draw** is shown where its card will stand (`card_reel.gd`), from the press on: the sheet already has the card, the
@@ -12,17 +12,22 @@ const ReelScript := preload("res://hud/menus/smith/card_reel.gd")
 
 const TITLE_TEXT: String = "The Staffsmith"
 const HEAD_TEXTS: Array[String] = ["\"Cards fall out of slots.\"", "\"They don't fall out of wood.\""]
-## A step through his cards for the icons that run past, so no two alike in kind follow one another.
-const STRIDE: int = 7
+## A after a draw has settled does nothing for so long (seconds): a press meant to end it never pays for another.
+const REST: float = 0.35
 
-## The draw shown (null: none), and the place of the staff on its sheet it is for.
+## The draw shown (null: none), and the place of the staff on its sheet it is for (one more: where it will be).
 var _reel: ReelScript = null
 var _reel_at: int = NONE
-## The card that stood there before, and whether the draw was answered: the answer and the staff with its new card are
-## told apart, in either order.
-var _reel_was: SpellComponent = null
+## Whether it is for one more place; how many places there were, and how many cards were drawn for this one, as it began.
+var _opens: bool = false
+var _places_before: int = 0
+var _draws_before: int = 0
+## Whether Progression answered: the answer and the staff with its new card are told apart, in either order.
 var _answered: bool = false
-## The icons of what he may draw, worked out once.
+## The seconds A still does nothing.
+var _rest: float = 0.0
+## What the save has unlocked, and the icons of what he may draw by it (empty: not worked out yet).
+var _meta: RunMeta = null
 var _icons: Array[Texture2D] = []
 
 
@@ -69,32 +74,48 @@ func _wrapped(words: String) -> Array[String]:
 func _do(item: Dictionary) -> void:
 	if _reel != null:
 		_end_reel()
+	elif _rest > 0.0:
+		pass
 	elif not item.has("price"):
 		_say(Staffsmith.FIXED)
 	elif item["short"]:
 		_say(GrowRow.SHORT)
-	elif item["key"] == ClosePlaceRow.ID:
-		_act(ClosePlaceRow.ID, Staffsmith.arg_of(_peg))
 	else:
-		var kept: KeptStaff = _shown()["kept"]
 		var opens: bool = item["key"] == OpenPlaceRow.ID
-		# A place the wood remembers is no draw.
-		if not opens or kept.remembered() == &"":
-			_start_reel(kept.places() if opens else int(item["at"]))
+		_start_reel(opens, item)
 		_act(OpenPlaceRow.ID if opens else AnotherCardRow.ID, Staffsmith.arg_of(_peg, 0 if opens else int(item["at"])))
 
 
-func _start_reel(at: int) -> void:
-	if _icons.is_empty():
-		var cards: Array[SpellComponent] = Staffsmith.of(registry).cards_of(registry)
-		for n in cards.size():
-			var card: SpellComponent = cards[n * STRIDE % cards.size()]
-			_icons.append(IconDetail.fitting(card.icon, card.icon_small, SmithRowScript.CARD))
-	_reel = ReelScript.through(_icons)
-	_reel_at = at
-	_reel_was = _focused().get("card")
+func _start_reel(opens: bool, item: Dictionary) -> void:
+	var kept: KeptStaff = _shown()["kept"]
+	_opens = opens
+	_places_before = kept.places()
+	_reel_at = _places_before if opens else int(item["at"])
+	_draws_before = 0 if opens else kept.draws[_reel_at]
 	_answered = false
+	# What stands there now is the first to go.
+	_reel = ReelScript.through(_passing(), _icon_of(item.get("card") as SpellComponent))
 	_show_reel()
+
+
+## The icons of the cards that could come up, mixed.
+func _passing() -> Array[Texture2D]:
+	if _icons.is_empty():
+		var cards: Array[SpellComponent] = Staffsmith.of(registry).cards_of(registry).filter(func(card: SpellComponent) -> bool: return ContentPool.is_unlocked(card.id, card.blueprint, _meta))
+		cards.sort_custom(func(a: SpellComponent, b: SpellComponent) -> bool: return hash(String(a.id)) < hash(String(b.id)))
+		for card in cards:
+			_icons.append(_icon_of(card))
+	return _icons
+
+
+static func _icon_of(card: SpellComponent) -> Texture2D:
+	return IconDetail.fitting(card.icon, card.icon_small, SmithRowScript.CARD) if card != null else null
+
+
+func _on_hub_meta_told(meta: RunMeta) -> void:
+	_meta = meta
+	_icons = []
+	super(meta)
 
 
 ## The row of the place it is for shows the draw.
@@ -106,19 +127,26 @@ func _show_reel() -> void:
 	queue_redraw()
 
 
+## The draw is over, settled or ended: the card glows.
 func _end_reel() -> void:
 	var at: int = _reel_at
-	_reel = null
-	_reel_at = NONE
-	_show_reel()
+	_drop_reel()
+	_rest = REST
 	for row in _rows:
 		if int((row as SmithRowScript).view.get("at", NONE)) == at:
 			(row as SmithRowScript).shine()
 	UiSounds.send(_events, UiSounds.CHOOSE)
 
 
+func _drop_reel() -> void:
+	_reel = null
+	_reel_at = NONE
+	_show_reel()
+
+
 func step() -> void:
 	super()
+	_rest = maxf(_rest - FRAME, 0.0)
 	if _reel == null:
 		return
 	_reel.step(FRAME)
@@ -129,7 +157,7 @@ func step() -> void:
 
 
 func is_moving() -> bool:
-	return super() or _reel != null
+	return super() or _reel != null or _rest > 0.0
 
 
 ## What was not drawn is done with a click.
@@ -146,18 +174,26 @@ func _lay_items() -> void:
 	_settle()
 
 
-## The card is drawn and here: the icons slow to it.
+## The card is drawn and here: the icons slow to it. Another player may have had him work on the same staff since: what
+## shows is always the card that stands there, and with its place gone (all of it undone) there is no draw to show.
 func _settle() -> void:
-	if _reel == null or not _answered:
+	if _reel == null:
 		return
+	var staff: Dictionary = _shown()
+	var kept: KeptStaff = staff.get("kept")
+	if kept == null or kept.places() < _places_before:
+		_drop_reel()
+		return
+	if not _answered or (kept.places() == _places_before if _opens else kept.draws[_reel_at] == _draws_before):
+		return
+	if _opens:
+		# Its own is the last one, also where the other's came in between.
+		_reel_at = kept.places() - 1
 	for item in _items:
-		if int(item.get("at", NONE)) == _reel_at and item["card"] != null and item["card"] != _reel_was:
-			var card: SpellComponent = item["card"]
-			_reel.settle_on(IconDetail.fitting(card.icon, card.icon_small, SmithRowScript.CARD))
-			_answered = false
+		if int(item.get("at", NONE)) == _reel_at:
+			_reel.settle_on(_icon_of(item["card"] as SpellComponent))
 			_focus_on(item)
 			_show_reel()
-			return
 
 
 ## The focus goes to `item` of the list: the place just built in.
@@ -172,9 +208,7 @@ func _focus_on(item: Dictionary) -> void:
 
 func _on_place_act_done(player: int, place: StringName, row_id: StringName, why: String) -> void:
 	if player == index and place == place_id() and why != "" and _reel != null:
-		_reel = null
-		_reel_at = NONE
-		_show_reel()
+		_drop_reel()
 	super(player, place, row_id, why)
 
 
@@ -193,9 +227,7 @@ func _step_back() -> bool:
 
 func _on_closed(player: int) -> void:
 	if player == index:
-		_reel = null
-		_reel_at = NONE
-		_show_reel()
+		_drop_reel()
 	super(player)
 
 

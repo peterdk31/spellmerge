@@ -309,6 +309,8 @@ var _card_hats: Array[CardHatMenuScript] = []
 var _sendoffs: Array[SendoffMenuScript] = []
 var _racks: Array[RackMenuScript] = []
 var _smiths: Array[SmithMenuScript] = []
+## Each seat's two of them (`_staffs_menus`), an Array[StaffsMenuScript] a seat.
+var _over_staffs: Array[Array] = []
 ## Each seat's menu at a hub place (meta progression MP6: the Runekeeper's boons; `menus/place/`).
 var _places: Array[PlaceMenuScript] = []
 ## Each seat's end panel (run loop RL9), the summary heard last (`run_summary_told`, the view's only;
@@ -513,6 +515,7 @@ func _ready() -> void:
 		smith.index = player
 		root_control.add_child(smith)
 		_smiths.append(smith)
+		_over_staffs.append([rack, smith] as Array[StaffsMenuScript])
 	for player in PLAYER_COUNT:
 		var place := PlaceMenuScript.new()
 		place.name = "Place%d" % (player + 1)
@@ -1397,7 +1400,7 @@ func _open_place(player: int) -> void:
 
 ## Seat `player`'s menus over the save's staffs: at the rack, and at the Staffsmith.
 func _staffs_menus(player: int) -> Array[StaffsMenuScript]:
-	return [_racks[player], _smiths[player]]
+	return _over_staffs[player]
 
 
 ## The room seat `player`'s menus over the save's staffs lie in: the lower half of its reward menu's side, below the rack, where no other seat

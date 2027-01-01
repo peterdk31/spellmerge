@@ -15,6 +15,8 @@ const PAD: float = 3.0
 ## Half the height of a unique staff's stone.
 const STONE: float = 2.5
 ## The side of a built-in card's icon.
+## The most of its width they take.
+const BUILT_IN_SHARE: float = 0.3
 const BUILT_IN: float = 8.0
 
 const BuiltInTiles := preload("res://hud/widgets/built_in_tiles.gd")
@@ -106,14 +108,15 @@ func _draw() -> void:
 		name_x += STONE * 2.0 + PAD
 	# The cards it has built in, or what its empty slots do, at the name's end.
 	var built_in: Array[Texture2D] = BuiltInLook.icons_of(staff, registry, BUILT_IN)
-	var built_in_width: float = BuiltInTiles.width(built_in.size(), BUILT_IN) + PAD if not built_in.is_empty() else 0.0
+	var built_in_room: float = size.x * BUILT_IN_SHARE
+	var built_in_width: float = BuiltInTiles.width(built_in.size(), BUILT_IN, built_in_room) + PAD if not built_in.is_empty() else 0.0
 	var empty: String = BuiltInLook.short_words_of(staff)
 	if empty != "":
 		built_in_width += ceilf(font.get_string_size(empty, HORIZONTAL_ALIGNMENT_LEFT, -1, numbers_size).x) + PAD
 	var name_room: float = size.x - name_x - PAD - note_width - built_in_width
 	draw_string(font, Vector2(name_x, top + font.get_ascent(name_size)).round(), words(), HORIZONTAL_ALIGNMENT_LEFT, name_room, name_size, HudArt.TEXT)
 	var name_width: float = minf(font.get_string_size(words(), HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x, name_room)
-	BuiltInTiles.draw(self, Vector2(name_x + name_width + PAD + HudArt.ACCENT, top + (name_height - BUILT_IN) * 0.5).round(), built_in, BUILT_IN)
+	BuiltInTiles.draw(self, Vector2(name_x + name_width + PAD + HudArt.ACCENT, top + (name_height - BUILT_IN) * 0.5).round(), built_in, BUILT_IN, built_in_room)
 	if empty != "":
 		draw_string(font, Vector2(name_x + name_width + PAD + HudArt.ACCENT, top + font.get_ascent(name_size)).round(), empty, HORIZONTAL_ALIGNMENT_LEFT, -1, numbers_size, HudArt.TEXT_MUTED)
 	var line: float = top + name_height + font.get_ascent(numbers_size)

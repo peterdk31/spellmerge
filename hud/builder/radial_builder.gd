@@ -1905,8 +1905,9 @@ func _draw_built_in() -> void:
 	var registry: RegistryScript = get_node_or_null(^"/root/Registry") as RegistryScript
 	var icons: Array[Texture2D] = BuiltInLook.icons_of(_viewed_staff(), registry, BUILT_IN_ICON)
 	var x: float = _info.position.x + HudArt.ACCENT
-	BuiltInTiles.draw(self, Vector2(x, _built_in_y + 1.0), icons, BUILT_IN_ICON)
-	x += BuiltInTiles.width(icons.size(), BUILT_IN_ICON) + 2.0
+	var room: float = _info.size.x * 0.5
+	BuiltInTiles.draw(self, Vector2(x, _built_in_y + 1.0), icons, BUILT_IN_ICON, room)
+	x += BuiltInTiles.width(icons.size(), BUILT_IN_ICON, room) + 2.0
 	var words: String = BuiltInLook.words_of(_viewed_staff(), registry)
 	_text(_fit(words, _info.end.x - x, UiText.Role.LABEL), Vector2(x, _built_in_y + floorf((BUILT_IN_ICON + 2.0 - _line(UiText.Role.LABEL)) * 0.5)), MUTED, false, UiText.Role.LABEL)
 

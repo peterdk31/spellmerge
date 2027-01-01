@@ -9,6 +9,8 @@ const LEAST: float = 0.35
 const SLOWING: int = 6
 
 var _icons: Array[Texture2D] = []
+## The one that stood there before (null: none), and the one drawn.
+var _first: Texture2D = null
 var _last: Texture2D = null
 ## Where it is, in cards; where it stops (below 0: the card is not known yet) and from where it slows.
 var _at: float = 0.0
@@ -17,10 +19,11 @@ var _from: float = 0.0
 var _seconds: float = 0.0
 
 
-## Starts through `icons` in any order.
-static func through(icons: Array[Texture2D]) -> RefCounted:
+## Starts with `first`, then through `icons` in any order.
+static func through(icons: Array[Texture2D], first: Texture2D = null) -> RefCounted:
 	var made: RefCounted = new()
 	made.set(&"_icons", icons)
+	made.set(&"_first", first)
 	return made
 
 
@@ -60,6 +63,8 @@ func draw(target: CanvasItem, cell: Rect2) -> void:
 func _icon_at(n: int) -> Texture2D:
 	if _end >= 0.0 and n >= int(_end):
 		return _last
+	if n == 0:
+		return _first
 	return _icons[n % _icons.size()] if not _icons.is_empty() else null
 
 

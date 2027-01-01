@@ -1,6 +1,6 @@
 extends RefCounted
 ## What a seat's menu at the Staffsmith lists of one staff (docs/milestones/staffsmith.md): each place with its card and
-## what another one costs, the next place and its price, and taking the last one out. Plain views for `smith_row.gd`, each
+## what another one costs, and the next place and its price. Plain views for `smith_row.gd`, each
 ## with its `key`, its `word` (what A does) and what he says of it (`says`, two lines at most); made as the menu fills.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -14,17 +14,12 @@ const ANOTHER_DETAIL: String = "Another card instead"
 const FILL_DETAIL: String = "He fills it for nothing"
 const OPEN_TITLE: String = "Add a place"
 const OPEN_DETAIL: String = "With a card drawn by chance"
-const REMEMBERED_DETAIL: String = "The wood remembers %s"
-const CLOSE_TITLE: String = "Take out the last place"
-const CLOSE_DETAIL: String = "Gives its Heartwood back"
 const FIXED_TITLE: String = "Not this one"
 const FIXED_DETAIL: String = "He only works on plain staffs"
 const ANOTHER_WORD: String = "Draw another"
 const FILL_WORD: String = "Fill"
 const OPEN_WORD: String = "Build in"
-const CLOSE_WORD: String = "Take out"
-const OPEN_SAYS: Array[String] = ["On every spell it casts, free of mana.", "Each place costs far more than the last."]
-const CLOSE_SAYS: Array[String] = ["Comes out clean. Mostly.", "Add it again and the same card is back."]
+const OPEN_SAYS: Array[String] = ["On every spell it casts, free of mana.", "\"As it was found\" gives all of it back."]
 const FIXED_SAYS: Array[String] = ["\"Somebody already finished that one.\""]
 
 
@@ -35,9 +30,7 @@ static func rows_of(staff: KeptStaff, heartwood: int, smith: Staffsmith, fixed: 
 	var rows: Array[Dictionary] = []
 	for at in staff.places():
 		rows.append(_place_row(staff, at, heartwood, smith, registry))
-	rows.append(_open_row(staff, heartwood, smith, registry))
-	if staff.places() > 0:
-		rows.append({"key": ClosePlaceRow.ID, "title": CLOSE_TITLE, "detail": CLOSE_DETAIL, "price": staff.place_prices[-1], "short": false, "back": true, "word": CLOSE_WORD, "says": CLOSE_SAYS})
+	rows.append(_open_row(staff, heartwood, smith))
 	return rows
 
 
@@ -51,11 +44,10 @@ static func _place_row(staff: KeptStaff, at: int, heartwood: int, smith: Staffsm
 	}
 
 
-static func _open_row(staff: KeptStaff, heartwood: int, smith: Staffsmith, registry: RegistryScript) -> Dictionary:
+static func _open_row(staff: KeptStaff, heartwood: int, smith: Staffsmith) -> Dictionary:
 	var price: int = smith.price_of(staff.places())
-	var card: SpellComponent = card_of(staff.remembered(), registry)
 	return {
-		"key": OpenPlaceRow.ID, "title": OPEN_TITLE, "detail": OPEN_DETAIL if card == null else REMEMBERED_DETAIL % card.display_name,
+		"key": OpenPlaceRow.ID, "title": OPEN_TITLE, "detail": OPEN_DETAIL,
 		"price": price, "short": price > heartwood, "word": OPEN_WORD, "says": OPEN_SAYS,
 	}
 

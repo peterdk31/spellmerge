@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## The Staffsmith's menu (docs/milestones/staffsmith.md; hud/menus/smith, hud/panels): A at him opens the seat's own list
-## of the staffs on the rack, a staff's sheet has its places, the next one and taking the last out, each asked for by the
+## of the staffs on the rack, a staff's sheet has its places, and the next one, each asked for by the
 ## hub's one place command; the draw runs past and settles on the card that came, and any press ends it.
 
 const EventsScript := preload("res://core/events/events.gd")
@@ -64,6 +64,11 @@ func _staff(cards: Array[StringName] = [], id: StringName = &"moon") -> KeptStaf
 	return kept
 
 
+## It with `card` drawn in place 0 after `staff`'s.
+func _drawn(staff: KeptStaff, card: StringName) -> KeptStaff:
+	return staff.redrawn(0, card, 10)
+
+
 func _tell(staff: KeptStaff, heartwood: int = 1000) -> void:
 	_bus.rack_told.emit(true, SPOT, [staff] as Array[KeptStaff], NOBODY)
 	var meta := RunMeta.new()
@@ -91,6 +96,12 @@ func _answer(row: StringName, why: String = "") -> void:
 	ViewLater.run()
 
 
+## The moment after a draw in which A does nothing passes.
+func _rest(menu: SmithMenuScript) -> void:
+	for frame in 30:
+		menu.step()
+
+
 func _keys(menu: SmithMenuScript) -> Array:
 	return menu._items.map(func(item: Dictionary) -> StringName: return item["key"])
 
@@ -111,8 +122,8 @@ func test_his_list_and_a_staff_s_sheet() -> void:
 	check(menu.is_open() and not _hud.get_rack(0).is_open() and not _hud.get_place(0).is_open() and not _hud.get_smith(1).is_open(), "his menu, this seat's alone")
 	check_equal([menu.title_text(), menu.rows()[0].call(&"words")], ["The Staffsmith", "Old moon"], "the staffs of the rack")
 	_press(&"accept")
-	check_equal(_keys(menu), [&"place_0", OpenPlaceRow.ID, ClosePlaceRow.ID], "its place, the next, and taking it out")
-	check_equal([menu._items[0]["title"], menu._items[0]["price"], menu._items[1]["price"], menu._items[2]["price"]], ["Homing", 10, 95, 40], "its card and the prices")
+	check_equal(_keys(menu), [&"place_0", OpenPlaceRow.ID], "its place and the next")
+	check_equal([menu._items[0]["title"], menu._items[0]["price"], menu._items[1]["price"]], ["Homing", 10, 95], "its card and the prices")
 	_press(&"back")
 	check(menu.is_open() and menu.sheet_of() == -1, "B goes back to the staffs")
 	_press(&"back")
@@ -144,23 +155,27 @@ func test_the_answer_may_come_before_the_staff() -> void:
 	_tell(_staff([&"fire"]), 960)
 	check(_row_of(menu, 0).reel != null and menu.focused_row() == 0, "a new place: it runs, in focus")
 	_press(&"back")
+	_rest(menu)
 	_press(&"accept")
 	_answer(AnotherCardRow.ID)
 	for frame in 60:
 		menu.step()
 	check(_row_of(menu, 0).reel != null, "another card: it does not settle on the old one")
-	_tell(_staff([&"homing"]), 950)
+	_tell(_drawn(_staff([&"fire"]), &"homing"), 950)
 	for frame in 150:
 		menu.step()
 	check(_row_of(menu, 0).reel == null and _row_of(menu, 0).words() == "Homing", "but on the one that came")
 
 
 func test_any_press_ends_the_draw() -> void:
-	var menu: SmithMenuScript = _sheet(_staff([&"homing"]))
+	var staff: KeptStaff = _staff([&"homing"])
+	var menu: SmithMenuScript = _sheet(staff)
 	for action: StringName in [&"accept", &"back", &"move_down"]:
 		menu._window.focus_to(0)
+		_rest(menu)
 		_press(&"accept")
-		_tell(_staff([&"fire"]))
+		staff = _drawn(staff, &"fire" if staff.numbers.built_in[0] == &"homing" else &"homing")
+		_tell(staff)
 		_answer(AnotherCardRow.ID)
 		check(_row_of(menu, 0).reel != null, "it runs")
 		var sent: int = _acts.size()
@@ -207,21 +222,53 @@ func test_a_refusal_ends_the_draw() -> void:
 	check(_row_of(menu, 0).reel == null and menu.title_text() == GrowRow.SHORT, "its card is still there, and it says why")
 
 
-func test_a_remembered_card_is_no_draw_and_the_last_place_comes_out() -> void:
-	var staff: KeptStaff = _staff([&"homing", &"fire"])
-	var menu: SmithMenuScript = _sheet(staff.closed())
-	_press(&"move_down")
-	check_equal(menu._focused()["detail"], "The wood remembers Fire", "it says what comes back")
-	_press(&"accept")
-	_tell(staff)
-	check(_row_of(menu, 1).reel == null and _row_of(menu, 1).words() == "Fire", "at once")
-	_answer(OpenPlaceRow.ID)
-	_press(&"move_down")
-	_press(&"accept")
-	check_equal(_acts.back(), [0, ClosePlaceRow.ID, 0], "the last place out")
-
-
 func test_another_player_s_draw_shows_at_once() -> void:
 	var menu: SmithMenuScript = _sheet(_staff([&"homing"]))
 	_tell(_staff([&"fire"]))
 	check(_row_of(menu, 0).reel == null and _row_of(menu, 0).words() == "Fire", "no icons run for what another asked")
+
+
+## Regression: a press meant to end the draw came just after it had settled, and paid for another card.
+func test_a_press_just_after_a_draw_pays_for_nothing() -> void:
+	var menu: SmithMenuScript = _sheet(_staff([&"homing"]))
+	_press(&"accept")
+	_tell(_drawn(_staff([&"homing"]), &"fire"))
+	_answer(AnotherCardRow.ID)
+	_press(&"accept")
+	_press(&"accept")
+	check_equal(_acts.size(), 1, "one draw")
+	_rest(menu)
+	_press(&"accept")
+	check_equal(_acts.size(), 2, "a moment later the next")
+
+
+## Regression: with two players at one staff the icons settled on the other's card, or never.
+func test_two_players_at_one_staff() -> void:
+	var menu: SmithMenuScript = _sheet(_staff())
+	_press(&"accept")
+	_tell(_staff([&"homing"]))
+	check(_row_of(menu, 0).reel == null or not menu._answered, "the other's place is not this seat's")
+	_answer(OpenPlaceRow.ID)
+	_tell(_staff([&"homing", &"fire"]))
+	for frame in 150:
+		menu.step()
+	check_equal([_row_of(menu, 0).words(), _row_of(menu, 1).words(), menu.focused_row()], ["Homing", "Fire", 1], "its own in focus")
+	_press(&"accept")
+	_tell(_staff())
+	check(menu._reel == null and menu.sheet_of() == 0, "all of it undone meanwhile: no draw runs on")
+	_answer(AnotherCardRow.ID, Staffsmith.NO_PLACE)
+	check_equal(menu.title_text(), Staffsmith.NO_PLACE, "and it says why")
+
+
+func test_walking_off_ends_the_draw() -> void:
+	var menu: SmithMenuScript = _sheet(_staff([&"homing"]))
+	_press(&"accept")
+	_bus.place_near_changed.emit(0, &"", SPOT)
+	ViewLater.run()
+	check(not menu.is_open() and menu._reel == null, "closed, nothing runs on")
+
+
+func test_any_number_of_built_in_cards_fits_its_room() -> void:
+	var tiles := preload("res://hud/widgets/built_in_tiles.gd")
+	check(tiles.width(3, 8.0, 100.0) == tiles.width(3, 8.0), "a few stand side by side")
+	check_equal([tiles.width(32, 8.0, 100.0), tiles.width(0, 8.0, 100.0)], [100.0, 0.0], "many overlap within it")

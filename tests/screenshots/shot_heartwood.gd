@@ -35,6 +35,9 @@ func take() -> void:
 		return
 	await settle(60)
 	var at: Vector2 = (flow.call("get_wizard", 0) as Actor).place() + Vector2(50.0, -20.0)
+	# The trial is a dev run, of which the save takes nothing: told as a run it does.
+	var hud: Node = root.get_node("Hud")
+	((hud.get("_save_keeper") as Node).get("codex") as Object).set("dev", false)
 	events.boss_beaten.emit(2, &"castaway", 2, 20, at)
 	await settle(130)
 	await shot("heartwood_left")

@@ -89,7 +89,7 @@ None in the first place: nothing found there is worth keeping yet, and a new pla
 - The party earns it once, for the save, however many play.
 - Mini bosses pay none: the owner said bosses, and it keeps the rule easy to remember.
 - Pacts add the same share to it as they add to Runedust.
-- A first win over a boss says "is beaten. It leaves Heartwood from now on" in place of the splinter, and the codex page of a beaten boss will show what it pays (with KS6).
+- A first win over a boss says "Beaten for the first time: The Shears. Heartwood from now on" in place of the splinter, and the codex page of a beaten boss will show what it pays (with KS6).
 - The hub shows it beside the Runedust, from the first splinter on.
 - A run with a dev command pays none, as with Runedust.
 

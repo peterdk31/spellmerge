@@ -227,6 +227,9 @@ func test_a_boss_beaten_has_its_line() -> void:
 	_bus.boss_beaten.emit(1, &"shears", 0, 0, Vector2.ZERO)
 	check_equal(_keeper.toast().waiting(), 1, "the first time of another waits its turn")
 	_keeper.toast().drop()
+	_bus.boss_beaten.emit(1, &"shears", 0, 0, Vector2.ZERO)
+	check_equal(_keeper.toast().showing(), "Beaten for the first time: The Shears. Heartwood from now on", "and its words")
+	_keeper.toast().drop()
 	_keeper.frames = own(PlayingFrames.new()) as FramesScript
 	_bus.boss_beaten.emit(1, &"castaway", 2, 20, Vector2.ZERO)
 	check_equal(_keeper.toast().showing(), "", "nor in a replay")

@@ -21,8 +21,8 @@ The engine is `tools/acoustic/`; how to use it and how to make a good sound: [to
 | `bolt_cast` | a crack and rushing air | 5 ms | 42% | 57 ms |
 | `bolt_hit` | a crack with a body | 1 ms | 31% | 25 ms |
 | `enemy_death` | a hard snap, a puff of air | 4 ms | 16% | 149 ms |
-| `fire_hint` | a flame that catches | 3 ms | 18% | 129 ms |
-| `fire_hum` | a flame that burns on |  | 18% |  |
+| `fire_hint` | air catching softly (made anew, 2026-12-31) | 1 ms | 12% | 62 ms |
+| `fire_hum` | a low flame lapping (made anew, 2026-12-31) |  | 14% |  |
 
 **Levels:** bake to docs/STYLE.md's families as before. Godot takes 6 dB off a placed sound at the picture's middle; `core/audio` gives it back (`PlacedVoice`), so never make up for it in a file. A sound that keeps its recipe's `gain` keeps its place among the others.
 
@@ -62,11 +62,11 @@ The picks above, and the rooms' own sounds (`amb_*`), are heard as the game is p
 
 ## What new sounds start from
 
-- **Fire** is `sharp_flame` (`fire_hint`, `fire_hum`): it catches at once and flares away, a `sharp_spark` in its front and one or two after; burning on, it `licks`. The campfire before it (`crackle`, `flame`) was too buried and too crumbly; a little of its `crackle` stays where wood burns, under a `sharp_flame` (`broom_ignite`, `broom_burning`).
+- **Fire** is `burn_catch` and `burn_breath` (`tools/acoustic/burning.py`; the owner's pick of three, 2026-12-31: "Soft whoomph", "Low lapping flame"). It catches at once: a `burn_catch` over a soft `push`, the edge of a `sharp_crack` in its front. Burning on, a `burn_breath` laps. The `sharp_flame` before them "sounded like scratching": all its colours opened and shut together, in strokes with near silence between, and it had been picked alone in a file, not heard as in a fight. No sparks: a little `crackle` stays only where wood burns (`broom_ignite`, `broom_burning`).
 - **Big things** (batch E) keep weight without mud: a `sharp_crack` at the front, a whole blow (`impact`) under it, and what lands after it at most half as loud (`knocks`). A warning that is held is `creaks` or `sweeps`: clean catches or strokes with silence between, the first one where the game starts it. A chord under a blow stays quiet (about 15 dB down), or the blow must shout over it.
 - **Wind** is two sources the owner picked (2026-12-22; the first wind "doesn't sound good", the engine's other new voices do): `wind_gaps`, past posts and gaps, for rooms with walls and for ruins (heard in an `open` room of 1.6 s at -12), and `wind_open`, over open ground, for wide, open places (1.2 s at -20: more room blurs it into static). A third, a storm's gust howling through a gap, was not chosen: a spell that needs wind is built on these two.
 - **The elements' voices** (a sound with an element in it starts from these, so it stays in the family):
-  - **Fire:** `sharp_flame` flaring away, a `sharp_spark` and a `sharp_crack` with its front.
+  - **Fire:** a `burn_catch` closing in one breath, a soft `push` and a `sharp_crack` with its front; held, a `burn_breath`.
   - **Frost:** one `sharp_crack`, a small `glass` body ringing under a sixth of a second (980 to 1150 Hz), a few `glass` splinters (`debris`, `hardness` 1); held, thin ice ticking in short runs (`chatter`).
   - **Lightning:** a `sharp_crack` and an `element_arc` that spits itself out (`rate` 420 to 520 a second falling to 70 to 90); held, the arc in `bouts` with silence between, never a buzz.
   - **Storm:** a `sharp_rush` up and past, like a lash; held, `element_gusts`, nearly still between them.

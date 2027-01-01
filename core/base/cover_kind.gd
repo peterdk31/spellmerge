@@ -76,6 +76,14 @@ func lends() -> bool:
 	return false
 
 
+## True when a state of it burns (`CoverState.flames`).
+func burns() -> bool:
+	for state in states:
+		if state != null and state.flames > 0.0:
+			return true
+	return false
+
+
 ## True when it fills rooms of `biome` by itself (never a room of no biome).
 func fills(biome: StringName) -> bool:
 	return biome != &"" and biomes.has(biome)

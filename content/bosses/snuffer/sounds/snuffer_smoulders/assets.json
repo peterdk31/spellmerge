@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/bosses/snuffer/sounds/snuffer_smoulders/snuffer_smoulders.sound.json",
-			"recipe_hash": "sha256:e7d4402bc6f85fe5a175b28f9c2a676f8ea178e9a4fde79279cd7cc1560f216b",
-			"audio_hash": "sha256:b3a190bce1a6c192f60a24be87de46b7bf91a13f425ab3750b75c2cfdd934b65",
+			"recipe_hash": "sha256:b28857745ccb56568b0b75f2cc91e659639dae09bea6953a5b36dfaa07d7b4c6",
+			"audio_hash": "sha256:7ecc345daac23cd7a50a103e5ac3327081ed6f3144eae9f09557c8d5d9f72178",
 			"loudness": -27.0,
-			"peak": -11.9
+			"peak": -13.2
 		}
 	]
 }

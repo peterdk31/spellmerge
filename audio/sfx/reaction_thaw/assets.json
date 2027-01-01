@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_thaw/reaction_thaw.sound.json",
-			"recipe_hash": "sha256:3760fd137d3f5b96b4046f2f18cf1f3b3ad48a8707847dd875950dbc8707c26f",
-			"audio_hash": "sha256:8eb74e480a98c4d78e1ab381d157e955545ce0e5687c13f3592aed35e1767343",
+			"recipe_hash": "sha256:5c17f13b24f3c4de410c5365e397c020a7fec595527bd7b78a63e9c7b87f8dbe",
+			"audio_hash": "sha256:834bf890fdf39593cbb0b42307c2180a9645712ad001b204fff4b0b9a1ed635b",
 			"loudness": -22.0,
-			"peak": -5.0
+			"peak": -4.6
 		},
 		{
 			"path": "audio/sfx/reaction_thaw/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_thaw/reaction_thaw.sound.json",
-			"recipe_hash": "sha256:3760fd137d3f5b96b4046f2f18cf1f3b3ad48a8707847dd875950dbc8707c26f",
-			"audio_hash": "sha256:a48e95ec99d744ca29d1fdb98b00b6a3cac8e880a61675f391ee61b27b64f439",
+			"recipe_hash": "sha256:5c17f13b24f3c4de410c5365e397c020a7fec595527bd7b78a63e9c7b87f8dbe",
+			"audio_hash": "sha256:dd2071e6489c6afc6cb2e5839f76033f614049d39b62f938f9fc8bd95fa1d047",
 			"loudness": -22.0,
-			"peak": -4.2
+			"peak": -4.1
 		},
 		{
 			"path": "audio/sfx/reaction_thaw/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_thaw/reaction_thaw.sound.json",
-			"recipe_hash": "sha256:3760fd137d3f5b96b4046f2f18cf1f3b3ad48a8707847dd875950dbc8707c26f",
-			"audio_hash": "sha256:5d8b6bef0b777fd61e383d8c928e419637ef45bbd0da7776b6e8e7551f063938",
+			"recipe_hash": "sha256:5c17f13b24f3c4de410c5365e397c020a7fec595527bd7b78a63e9c7b87f8dbe",
+			"audio_hash": "sha256:b448ee86fc70677d2a4cec355ff3c17b8de85eb97fa783b4196976519afe2276",
 			"loudness": -22.0,
-			"peak": -4.7
+			"peak": -4.3
 		},
 		{
 			"path": "audio/sfx/reaction_thaw/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_thaw/reaction_thaw.sound.json",
-			"recipe_hash": "sha256:3760fd137d3f5b96b4046f2f18cf1f3b3ad48a8707847dd875950dbc8707c26f",
-			"audio_hash": "sha256:4da301f73e11c0c5b883966f1efc3f5e7d1aed21e4ce8384ec6dea5f417430bf",
+			"recipe_hash": "sha256:5c17f13b24f3c4de410c5365e397c020a7fec595527bd7b78a63e9c7b87f8dbe",
+			"audio_hash": "sha256:ae7bb4db9529e2dbc6e6726820a9ace0dfb8eba3e86a92158c8a505490e7cb0d",
 			"loudness": -22.0,
-			"peak": -4.5
+			"peak": -3.8
 		}
 	]
 }

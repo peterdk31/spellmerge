@@ -36,10 +36,9 @@ const CoverRingsScript := preload("res://gameplay/feel/cover_rings.gd")
 const STATES: int = 20
 const LOOKS: int = 10
 ## The bits of a cell's packed alpha past its neighbours' (the shader's): whether looks meet or move among it and
-## them, whether one of them burns, and from LEND up the state of a drawn one, a bare cell's.
+## them, and from LEND up the state of a drawn one, a bare cell's.
 const MIXED: int = 256
-const FLAMES: int = 512
-const LEND: int = 1024
+const LEND: int = 512
 ## The most bodies whose steps ring on it (Cover.BODIES).
 const BODIES: int = 32
 ## The uniforms a look's row is handed in: its shadow (alpha its surface), base, light and spark.
@@ -68,12 +67,11 @@ var _state: PackedInt32Array = PackedInt32Array()
 var _was: PackedInt32Array = PackedInt32Array()
 var _since: PackedFloat32Array = PackedFloat32Array()
 ## Each cell's packed surroundings, the cells whose own wait to be worked out again (each once), and each state's look
-## (-1: not drawn) and whether that burns.
+## (-1: not drawn).
 var _packed: PackedInt32Array = PackedInt32Array()
 var _stale: PackedInt32Array = PackedInt32Array()
 var _is_stale: PackedByteArray = PackedByteArray()
 var _look: PackedInt32Array = PackedInt32Array()
-var _burns: PackedByteArray = PackedByteArray()
 ## The rings on its water, and how many cells show water.
 var rings: CoverRingsScript = null
 var _water: PackedByteArray = PackedByteArray()
@@ -256,8 +254,6 @@ func _set_looks(made: ShaderMaterial) -> void:
 	_glow_colour.fill(Color.BLACK)
 	_look.resize(STATES)
 	_look.fill(-1)
-	_burns.resize(STATES)
-	_burns.fill(0)
 	_water.resize(STATES)
 	_water.fill(0)
 	_moving.resize(STATES)
@@ -276,7 +272,6 @@ func _set_looks(made: ShaderMaterial) -> void:
 		if state.flat_material == &"" or not Palette.has(state.flat_material):
 			continue
 		_look[at] = _look_row(looks, state.flat_material, state.flat_surface, state.flat_spark, state.flat_motion == CoverState.FlatMotion.CRACKLE)
-		_burns[at] = 1 if state.flat_surface == CoverState.FlatSurface.FIRE else 0
 		_water[at] = 1 if state.flat_surface == CoverState.FlatSurface.WATER else 0
 		if at == 0:
 			# Every cell rests in the first as it is laid.
@@ -381,13 +376,13 @@ func _is_drawn(state: int) -> bool:
 
 
 ## What is round cell `cell`, as the shader reads it: its drawn neighbours (NEIGHBOURS' bits), MIXED where one of them or
-## itself moves or two of them show two looks, FLAMES where one burns, and, for a bare cell, a drawn neighbour's state.
+## itself moves or two of them show two looks, and, for a bare cell, a drawn neighbour's state.
 func _packed_of(cell: int) -> int:
 	var x: int = cell % _columns
 	var y: int = cell / _columns
 	var state: int = _state[cell]
 	var look: int = _look[state]
-	var found: int = (MIXED if _moving[state] != 0 else 0) | (FLAMES if _burns[state] != 0 else 0)
+	var found: int = MIXED if _moving[state] != 0 else 0
 	var lent: int = 0
 	for bit in NEIGHBOURS.size():
 		var nx: int = x + NEIGHBOURS[bit].x
@@ -404,8 +399,6 @@ func _packed_of(cell: int) -> int:
 			lent = near
 		if other != look or _moving[near] != 0:
 			found |= MIXED
-		if _burns[near] != 0:
-			found |= FLAMES
 	return found + lent * LEND
 
 

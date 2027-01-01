@@ -2,7 +2,8 @@ extends "res://tests/support/screenshot.gd"
 ## Screenshots of the hub's rack (kept staffs KS4, docs/milestones/kept-staffs.md): seven staffs hanging with two wizards
 ## before it (rack_hub), a seat's menu there (rack_menu), a staff taken by each of two, their pips on the rack and the
 ## staffs in their hands (rack_taken), the run's first room with them along (rack_run), and the hub after it, all hanging
-## again beside one sent home in that run (rack_back).
+## again beside one sent home in that run (rack_back). `-- --uniques`: every unique staff on it and nothing else, one
+## picture (rack_uniques).
 
 const PREFIX: String = "user://shot_rack_slot_"
 const SLOT: int = 0
@@ -10,6 +11,10 @@ const SLOT: int = 0
 const HUNG: Array = [
 	[&"moon", "Mighty Moon staff", 16, 450.0], [&"star", "Quick Star staff", 12, 220.0], [&"crystal", "Old Crystal staff", 9, 160.0],
 	[&"walking_stick", "", 4, 100.0], [&"curl", "Deep Curl staff", 21, 700.0], [&"star", "Bright Star staff", 14, 300.0],
+]
+
+const UNIQUES: Array[StringName] = [
+	&"broomstick", &"last_word", &"beach_parasol", &"garden_shears", &"weathercock", &"crown", &"old_hat", &"good_leg", &"wellspring",
 ]
 
 
@@ -22,7 +27,8 @@ func take() -> void:
 	slots.delete(SLOT)
 	slots.create(SLOT)
 	var save_file: SaveFile = slots.open(SLOT)
-	for at in HUNG.size():
+	var uniques_alone: bool = "--uniques" in OS.get_cmdline_user_args()
+	for at in 0 if uniques_alone else HUNG.size():
 		var kept := KeptStaff.new()
 		kept.id = HUNG[at][0]
 		kept.numbers = StaffNumbers.new()
@@ -32,7 +38,7 @@ func take() -> void:
 		kept.numbers.slots = HUNG[at][2]
 		kept.numbers.max_mana = HUNG[at][3]
 		save_file.hang_staff(kept)
-	for id: StringName in [&"wellspring", &"broomstick", &"last_word"] as Array[StringName]:
+	for id: StringName in UNIQUES if uniques_alone else ([&"wellspring", &"broomstick", &"last_word"] as Array[StringName]):
 		save_file.hang_staff(_unique(id))
 	(root.get_node("Hud").get("_save_keeper") as Node).set("slots", slots)
 	root.get_node("Run").set("slots", slots)
@@ -52,6 +58,10 @@ func take() -> void:
 	for seat in 2:
 		Actor.set_local_place_of(flow.call("get_wizard", seat) as Node2D, at + Vector2(-34.0 + 60.0 * seat, 22.0))
 	await settle(60)
+	if uniques_alone:
+		await shot("rack_uniques")
+		slots.delete(SLOT)
+		return
 	await shot("rack_hub")
 	await _press(&"take")
 	await settle(30)

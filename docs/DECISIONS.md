@@ -4187,4 +4187,4 @@ The owner: "I think the dynamic camera, where it tries to fit nearby enemies int
 
 ## 2027-01-01: The site's screenshot gallery is gone (owner decision)
 
-- **"Remove the gallery."** It showed 12 of the 3,675 pictures, and the preview's own screenshots no longer fitted in 90 minutes on one machine, so the preview had none since 2026-12-25. The daily run still takes every picture, as a check that each scene draws, and the Style Guide page still shows its one picture of the game.
+- **"Remove the gallery."** It showed 12 of the 3,675 pictures, and the preview's own screenshots no longer fitted in 90 minutes on one machine, so the preview had none since 2026-12-25. The daily run still takes every picture, as a check that each scene draws, and the daily site's Style Guide page still shows its one picture of the game (a preview deploy, which takes no screenshots, goes out without it).

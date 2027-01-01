@@ -549,6 +549,38 @@ func test_feel_s_ground_part_lets_far_bakes_go_and_bakes_them_again_as_the_pictu
 	check_equal(part.let_go(), 0, "pieces freed are forgotten")
 
 
+## Under a picture that stands, every piece is still asked within PIECE_TURNS frames (one baked far off lets its bake go);
+## a picture that jumps asks every piece in that very frame.
+func test_a_standing_picture_asks_a_share_of_the_pieces_a_frame_and_a_jump_all() -> void:
+	var part: LayoutScript = own(LayoutScript.new()) as LayoutScript
+	var pieces: Array[Node] = []
+	for k in 3:
+		var node := Node2D.new()
+		own(node)
+		root.add_child(node)
+		pieces.append(node)
+		part._pieces.append(node)
+		part._piece_rooms.append(null)
+		part._piece_boxes.append(Rect2(50000.0 * k, 0.0, 100.0, 100.0))
+		part._piece_floors.append(part._piece_boxes[k])
+		part._piece_state.append(LayoutScript.PIECE_KEPT)
+	var here := Rect2(0.0, 0.0, 640.0, 360.0)
+	part.keep_near(here)
+	pieces[1].free()
+	var frames: int = 0
+	while part._pieces.size() == 3 and frames < 100:
+		part.keep_near(here)
+		frames += 1
+	check(frames > 0 and frames <= LayoutScript.PIECE_TURNS, "a piece freed is forgotten within its turn (%d frames)" % frames)
+	part.keep_near(here)
+	pieces[2].free()
+	part.keep_near(Rect2(here.position + Vector2(LayoutScript.PICTURE_STEP + 1.0, 0.0), here.size))
+	check_equal(part._pieces.size(), 1, "a picture moved asks every piece at once")
+	pieces[0].free()
+	part.keep_near(Rect2(here.position, Vector2(64.0, 36.0)))
+	check_equal(part._pieces.size(), 0, "one drawn smaller too")
+
+
 ## A piece `later` reaches off the picture is baked with none of its big art sent whole, one tile a
 ## frame; one in the picture wears its art in that frame (#1582, and the room-load hitches of
 ## 2026-12-14). Mirrored (drawn) and as its scene names its art by path, alike.

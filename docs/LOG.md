@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2027-01-01: The ground is asked less often what is near
+
+Every frame the game asked each piece of ground laid round the wizards whether it is near the picture, and each piece ahead whether a wizard is coming. Now it asks as the picture or a wizard has moved a little. About a seventh of a millisecond a frame less in a browser; nothing looks different.
+
 ## 2027-01-01: A Wall or a Bell no longer slows every shot's drawing
 
 While one Wall or Bell stood, every shot in the room was drawn by the slow path, and the picture's side of the game took about 3 ms longer each such frame in the busiest fight we measure in a browser. Native code draws their stones too now. The picture is the same to the bit.

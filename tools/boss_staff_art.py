@@ -225,15 +225,12 @@ def shears(player: str, side: float) -> list[Part]:
 
 # --- the Wizard's ------------------------------------------------------------------------------------------
 
-NIGHT = "Night"
-sr.PALETTE[NIGHT] = ("#14121f", "#2c2547", "#54487e")
-
 
 def wizard_staff(player: str, side: float) -> list[Part]:
     """His hat on a black shaft: tall, its point hooked over and back, the player's band on it, his white beard under the brim."""
     at = functools.partial(_mirrored, side)
     line = at((-11.5, 0.0), (-4.0, 0.2), (2.0, -0.1), (8.0, 0.0))
-    parts = [limb(line, [0.95, 1.05, 1.1, 1.2], material=NIGHT)]
+    parts = [limb(line, [0.95, 1.05, 1.1, 1.2], material="Night")]
     # Eyes awake along it, as in his robe.
     for x, y in ((-9.4, 0.3), (-6.2, -0.2), (-3.0, 0.3)):
         parts.append(ball(at((x, y))[0], 0.42, 0.42, colour=staff_art.BONE[2], seam=False))
@@ -242,9 +239,9 @@ def wizard_staff(player: str, side: float) -> list[Part]:
     for out in (-1.1, 0.6, 1.7):
         parts.append(limb(at((7.4, out), (4.4, out * 1.1), (1.4, out * 0.6)), [0.3, 0.35, 0.15], colour=staff_art.BONE[0], seam=False))
     # The hat: the cone bending over to its hook, then the brim, wider than all of it.
-    parts.append(limb(at((8.6, 0.0), (13.0, -0.3), (17.0, -1.4), (19.0, 1.2), (17.6, 4.8), (14.4, 7.2)), [4.4, 3.5, 2.5, 1.9, 1.3, 0.4], material=NIGHT))
+    parts.append(limb(at((8.6, 0.0), (13.0, -0.3), (17.0, -1.4), (19.0, 1.2), (17.6, 4.8), (14.4, 7.2)), [4.4, 3.5, 2.5, 1.9, 1.3, 0.4], material="Night"))
     parts.append(limb(at((9.9, 4.2), (10.4, 0.0), (9.9, -4.2)), [1.3, 1.45, 1.3], material=player))
-    parts.append(mass(at((7.2, -8.0), (8.8, -4.0), (9.4, 0.0), (8.8, 4.0), (7.2, 8.0), (6.4, 4.2), (7.0, 0.0), (6.4, -4.2)), rim=0.9, wobble=0.06, material=NIGHT))
+    parts.append(mass(at((7.2, -8.0), (8.8, -4.0), (9.4, 0.0), (8.8, 4.0), (7.2, 8.0), (6.4, 4.2), (7.0, 0.0), (6.4, -4.2)), rim=0.9, wobble=0.06, material="Night"))
     return parts
 
 

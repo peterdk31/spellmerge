@@ -87,15 +87,12 @@ func _start_reel(opens: bool, item: Dictionary) -> void:
 ## The icons of the cards that could come up, mixed.
 func _passing() -> Array[Texture2D]:
 	if _icons.is_empty():
-		var cards: Array[SpellComponent] = Staffsmith.of(registry).cards_of(registry).filter(func(card: SpellComponent) -> bool: return ContentPool.is_unlocked(card.id, card.blueprint, _meta))
-		cards.sort_custom(func(a: SpellComponent, b: SpellComponent) -> bool: return hash(String(a.id)) < hash(String(b.id)))
-		for card in cards:
-			_icons.append(_icon_of(card))
+		_icons = BuiltInLook.open_icons(Staffsmith.of(registry).cards_of(registry), _meta, SmithRowScript.CARD)
 	return _icons
 
 
 static func _icon_of(card: SpellComponent) -> Texture2D:
-	return IconDetail.fitting(card.icon, card.icon_small, SmithRowScript.CARD) if card != null else null
+	return BuiltInLook.icon_of(card, SmithRowScript.CARD)
 
 
 func _on_hub_meta_told(meta: RunMeta) -> void:

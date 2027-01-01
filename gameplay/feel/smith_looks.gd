@@ -121,7 +121,7 @@ func _on_rack_told(_stands: bool, _at: Vector2, staffs: Array[KeptStaff], _takes
 			var put: StringName = _put_in(_kept[peg], staffs[peg])
 			if put != &"" and card_of.is_valid():
 				var card: SpellComponent = card_of.call(put) as SpellComponent
-				_figure.show_card(IconDetail.fitting(card.icon, card.icon_small, ICON) if card != null else null)
+				_figure.show_card(BuiltInLook.icon_of(card, ICON))
 	_kept = staffs.duplicate()
 	_show_staff()
 

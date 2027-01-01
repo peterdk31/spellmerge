@@ -30,6 +30,9 @@ const PlumesScript := preload("res://gameplay/feel/plumes.gd")
 const LONGEST_FRAME: float = 0.1
 ## How far past the view a source still gives off (px): what flies in from just outside it.
 const VIEW_MARGIN: float = 64.0
+## How far (px) the views may move before the sources near them are looked up again: the ones found reach
+## this much farther.
+const KEEP: float = 64.0
 
 
 ## One source, read from its node.
@@ -66,13 +69,16 @@ var _sources: Array[Source] = []
 ## of 2026-12-14: a run's world holds every laid piece's sources): the fixed ones by square of the
 ## world (`_buckets`, built again when a source comes or goes, `_changes`), and those that follow a
 ## node or have no box (`_always`) walked every frame. A frame walks those, lowest first as `_sources`
-## lists them (`_near`), and each found far gives off nothing as before.
+## lists them (`_near`), and each found far gives off nothing as before. They are looked up again once a
+## view has moved by more than KEEP (`_near_boxes`: the views they were found for) or a source came or went.
 var _changes: int = 0
 var _indexed: int = -1
 var _buckets: RectBuckets = RectBuckets.new()
 var _always: PackedInt32Array = PackedInt32Array()
 var _found: PackedInt32Array = PackedInt32Array()
 var _near: PackedInt32Array = PackedInt32Array()
+var _near_count: int = 0
+var _near_boxes: Array[Rect2] = []
 ## `give_off_in`'s count (each source's `walked` is one of them).
 var _frame: int = 0
 ## Nodes that entered the group, read at the next frame (their mask's sprite, a sibling, may enter
@@ -274,6 +280,8 @@ func _give_off_from(source: Source, now: float, dt: float, pool: MotesScript, se
 ## The sources that may be near a view of `seen` (not empty) into `_near`, lowest first; how many.
 ## A source read since the last frame is born now, as every source is the first frame it is walked.
 func _near_sources(now: float, seen: ViewBoxesScript) -> int:
+	if _indexed == _changes and _still_near(seen):
+		return _near_count
 	if _indexed != _changes:
 		_indexed = _changes
 		var rects: Array[Rect2] = []
@@ -293,8 +301,17 @@ func _near_sources(now: float, seen: ViewBoxesScript) -> int:
 		var box: Rect2 = seen.boxes[k]
 		if box.has_area():
 			reach = box if not reach.has_area() else reach.merge(box)
-	# A pixel past the margin: the squares are asked of a box that holds every one the views meet.
-	var found: int = _buckets.find(reach.grow(VIEW_MARGIN + 1.0), _found)
+	_near_boxes.resize(seen.count)
+	for k in seen.count:
+		_near_boxes[k] = seen.boxes[k]
+	# A pixel past the margin: the squares are asked of a box that holds every one the views meet. The squares
+	# are large: of what stands in them, only what a view may meet before it is looked up again.
+	var asked: int = _buckets.find(reach.grow(VIEW_MARGIN + KEEP + 1.0), _found)
+	var found: int = 0
+	for at in asked:
+		if seen.intersects(_sources[_found[at]].bounds, VIEW_MARGIN + KEEP + 1.0):
+			_found[found] = _found[at]
+			found += 1
 	# Both lists lowest first: merged in order.
 	var always: int = _always.size()
 	if _near.size() < found + always:
@@ -310,7 +327,18 @@ func _near_sources(now: float, seen: ViewBoxesScript) -> int:
 			_near[count] = _always[b]
 			b += 1
 		count += 1
+	_near_count = count
 	return count
+
+
+## Whether the views `seen` are within KEEP of those the near sources were found for.
+func _still_near(seen: ViewBoxesScript) -> bool:
+	if seen.count != _near_boxes.size():
+		return false
+	for k in seen.count:
+		if seen.boxes[k] != _near_boxes[k] and not (_near_boxes[k].has_area() and _near_boxes[k].grow(KEEP).encloses(seen.boxes[k])):
+			return false
+	return true
 
 
 ## How far a following source's node has gone since it was read; false when the node is gone (it

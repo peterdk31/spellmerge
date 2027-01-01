@@ -201,6 +201,12 @@ static func stood_in(caster: int, actor: int) -> bool:
 	return holder < 0 or holder != actor
 
 
+## True for a carrier that moves the body that casts it: a move, or one that trades its place
+## (`CasterMoves.moved_by`: cast by a point, it moves the actor's own body).
+func moves_caster() -> bool:
+	return has(CarrierTraits.MOVEMENT)
+
+
 ## Where it runs among the carriers each step (`step`) and when they are ended or cleared: lower
 ## first, then by id. A dash strikes before beams, swings and slams hit (the order the runtime had
 ## before carriers had their own scripts); the others keep no rows that meet.

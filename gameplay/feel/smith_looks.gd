@@ -69,21 +69,21 @@ func step(table: ActorsScript, delta: float) -> void:
 		for node: int in table.view.nodes():
 			var prop := instance_from_id(node) as Actor if node != 0 else null
 			if prop != null and prop.prop != null and prop.prop.place == PLACE and prop.is_inside_tree():
-				stand(prop.get_parent(), Actor.local_place_of(prop))
+				stand(prop.get_parent(), table.view.place_of(prop))
 				break
 		if _figure == null:
 			return
 	_figure.step(delta)
 
 
-## He stands in `world` with his foot `at`.
+## He stands in `world` with his foot `at` (global).
 func stand(world: Node, at: Vector2) -> void:
 	_figure = SmithFigure.new()
 	_figure.name = "Staffsmith"
 	_figure.play_cue = play_cue
-	# A hair before his forge, whose foot is where his is.
-	_figure.position = at + Vector2(0.0, 0.01)
 	world.add_child(_figure)
+	# A hair before his forge, whose foot is where his is.
+	_figure.global_position = at + Vector2(0.0, 0.01)
 	_show_staff()
 
 

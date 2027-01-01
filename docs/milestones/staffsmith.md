@@ -11,6 +11,8 @@
 1. **How many cards:** "More and more expensive": there is no limit. The first place is cheap, and each one after it costs a lot more Heartwood than the one before. A staff with four or five is a project for many runs.
 2. **Which cards:** modifiers and infusions. No triggers, no carriers.
 3. **Taking a card out:** only with "As it was found" on the rack: "gives you all the Heartwood back. Built-in cards go with it. So nothing is ever wasted, and the Staffsmith only needs two buttons".
+4. **Pierce, Bounce and Chain** may come up: "Yes, let them in".
+5. **His look:** "He is the hammer": "He hits your staff with his own forehead, and has a bandage on it from all the work."
 
 The prices, which cards come up and the staffs he won't touch are the session's proposals; the orchestrator took the prices and the staffs.
 
@@ -45,7 +47,7 @@ Each place costs 2.4 times the one before, and it goes on so without an end. A w
 | +2 | 1.2, 1.3 | 2.3, 1.7 | 1.8, 1.8 |
 | Homing | 2.1, 1.2 | 3.0, 1.3 | 1.8, 1.3 |
 | Bigger | 1.1, 1.3 | 1.3, 1.4 | 0.7, 1.0 |
-| Pierce (never drawn, for comparison) | 0.9, 1.4 | 1.0, 2.0 | 0.9, 1.0 |
+| Pierce | 0.9, 1.4 | 1.0, 2.0 | 0.9, 1.0 |
 | Fire | 1.0, 1.1 | 1.0, 1.0 | 0.6, 0.6 |
 | Overcharge (very rare) | 2.2, 1.8 | 2.0, 2.1 | 1.2, 1.6 |
 | +2, Homing and Fire together | 2.7, 1.6 | 5.7, 2.5 | 3.0, 3.5 |
@@ -58,8 +60,8 @@ Each place costs 2.4 times the one before, and it goes on so without an end. A w
 
 ## Which card comes up
 
-- **Only what does something on most carriers by itself.** Worked out from the card rules (`StaffCompiler.card_works`), never from a list: a card must do something on more than half of all carrier cards with no other card's help. 41 of the 61 modifiers and infusions do. Left out are, for one, Broadside, Spill and Outbreak (they need a fan or an infusion), and also **Pierce**, Bounce, Return, Spiral and Chain, which do nothing on a swing, a pool or a beam (the owner is asked whether they should come up anyway; that is one line, `also` in `staffsmith.tres`). A new card is judged by itself.
-- **Rarer cards come up less often**, by their colour: 8, 6, 4, 3 and 2 to one another from common to fabled. A named common card is about one draw in 31, Penta one in 125.
+- **Only what does something on most carriers by itself.** Worked out from the card rules (`StaffCompiler.card_works`), never from a list: a card must do something on more than half of all carrier cards with no other card's help. 41 of the 61 modifiers and infusions do. Left out are, for one, Broadside, Spill and Outbreak (they need a fan or an infusion), and Return and Spiral, which do nothing on a swing, a pool or a beam. **Pierce, Bounce and Chain come up although they do nothing on those**, by the owner's decision ("Yes, let them in"; `also` in `staffsmith.tres`). A new card is judged by itself.
+- **Rarer cards come up less often**, by their colour: 8, 6, 4, 3 and 2 to one another from common to fabled.
 - **Only unlocked cards.** A card whose blueprint is not built yet never comes up. (What a run is told of a save is what is unlocked, not each page of the codex read, so "not yet found" means this.)
 - **The same card may stand twice** where two do more than one: two Homings turn harder, two +2s are +4. Not what is on or off (Totem, Hold, Deflect, Pull, Mirror), and no infusion: a second Water wets no more, but takes its share of the damage again.
 - **Some cards change a staff a lot** (Totem, Hold, Skyfall, Lumber). They stay in: they are why the draw is exciting, and the next draw is the way back; his menu says what a card does before another is paid for.

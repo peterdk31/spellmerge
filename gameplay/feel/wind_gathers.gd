@@ -134,6 +134,8 @@ var flash_on: bool = true
 ## The last step's counts (for tests and the owner's counts): motes drawn, glows drawn.
 var motes_placed: int = 0
 var glows_drawn: int = 0
+## Whether no wind-up is shown, and the last step drew none (`begin` ends it).
+var _rests: bool = false
 
 
 func _init() -> void:
@@ -204,6 +206,7 @@ func begin(caster: int, staff: int, seconds: float, at: Vector2, source: int, co
 		_round[slot * MOTES + n] = _round_of(slot, n)
 		_shown[slot * MOTES + n] = 0
 	_state[slot] = State.WINDING
+	_rests = false
 	_caster[slot] = caster
 	_staff[slot] = staff
 	_total[slot] = seconds
@@ -230,6 +233,8 @@ func _free() -> int:
 func step(now: float, pool: MotesScript, share: float) -> void:
 	var delta: float = clampf(now - _last_now, 0.0, 0.1) if _last_now >= 0.0 else 0.0
 	_last_now = now
+	if _rests:
+		return
 	var seen: Object = SpellsView.seen_of(spells)
 	var winding: int = 0
 	for s in MOST:
@@ -274,6 +279,8 @@ func step(now: float, pool: MotesScript, share: float) -> void:
 	_placed.finish()
 	motes_placed = _placed.rows
 	_finish_glows()
+	# Every slot free and nothing drawn: nothing to do until the next wind-up begins.
+	_rests = motes_placed == 0 and glows_drawn == 0 and playing() == 0
 
 
 ## Wind-up `s`'s motes stepped and placed (`kind` -1: not drawn): a mote coming round to a new round

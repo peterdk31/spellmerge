@@ -10,6 +10,7 @@ const MotesScript := preload("res://gameplay/feel/mote.gd")
 const SourceMotesScript := preload("res://gameplay/feel/source_motes.gd")
 const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
 const PlacedMotesScript := preload("res://gameplay/feel/placed_motes.gd")
+const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 const MotePlaces := preload("res://gameplay/feel/mote_places.gd")
 
 const STEP: float = 1.0 / 60.0
@@ -357,6 +358,51 @@ func test_a_far_source_is_not_walked_and_counts_from_when_it_was_read() -> void:
 	check(given >= 16 and given <= 20, "a third of a second's worth once near, after its start (%d)" % given)
 	now = _run(sources, motes, 0.5, now, Rect2(8800, 0, 640, 360))
 	check(motes.next_row() - before <= 26, "and nothing after its stop (%d)" % (motes.next_row() - before))
+
+
+## The sources near the views are kept until a view has moved (`SourceMotes.KEEP`) or one comes or goes:
+## over a walk, a jump, a pause and a source come late, the same motes at the same places as with them looked up
+## again every frame.
+func test_the_near_sources_kept_give_off_as_if_looked_up_every_frame() -> void:
+	for n in 60:
+		var look := _look([MoteSource.From.POINT, MoteSource.From.AREA][n % 2], 20.0 + float(n % 7) * 9.0)
+		look.size = Vector2(30.0, 20.0)
+		_node(look, Vector2(float(n % 12) * 230.0, float(n / 12) * 210.0))
+	var made: Array[SourceMotesScript] = []
+	var pools: Array[MotesScript] = []
+	for k in 2:
+		made.append(SourceMotesScript.new(table))
+		made[k].take(tree)
+		made[k]._rng.seed = 5
+		pools.append(_pool())
+	var at := Vector2(0.0, 0.0)
+	var looked_up: int = 0
+	for frame in 240:
+		at += Vector2(0.0, 0.0) if frame % 60 < 20 else Vector2(7.0, 2.5)
+		if frame == 150:
+			at = Vector2(1500.0, 400.0)
+		if frame == 190:
+			_node(_look(MoteSource.From.POINT, 60.0), at + Vector2(100.0, 100.0))
+			for sources in made:
+				sources.take(tree)
+		for k in 2:
+			if k == 1:
+				made[k]._near_boxes.clear()
+			elif not made[k]._still_near(_boxes(at)):
+				looked_up += 1
+			made[k].give_off(float(frame) * STEP, pools[k], Rect2(at, Vector2(640.0, 360.0)))
+			pools[k].step(float(frame) * STEP)
+		check_equal(made[0].given, made[1].given, "frame %d: as many motes" % frame)
+	check(made[0].given > 500 and looked_up < 40, "%d motes, the sources looked up %d times in 240 frames" % [made[0].given, looked_up])
+	check_equal(pools[0].next_row(), pools[1].next_row(), "as many rows")
+	for row in pools[0].next_row():
+		check(pools[0].row_data(row) == pools[1].row_data(row), "row %d the same" % row)
+
+
+func _boxes(at: Vector2) -> ViewBoxesScript:
+	var boxes := ViewBoxesScript.new()
+	boxes.set_one(Rect2(at, Vector2(640.0, 360.0)))
+	return boxes
 
 
 func test_it_follows_the_tree_and_holds_no_node() -> void:

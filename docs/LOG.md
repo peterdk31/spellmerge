@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2027-01-01: Less is drawn that shows nothing
+
+The lightning, the thrown balls, the loot arrows, the stagger bars and the dark halls' rings were drawn again every frame with nothing in them, and every torch and ember near the picture was looked at though few are in it. That is about a quarter of a millisecond a frame in a browser, gone; everything looks the same.
+
 ## 2027-01-01: Long chains of spells run lighter
 
 A staff whose shots cast more shots as they end was the slowest thing in the game. With four players and such staffs, the game's own work each step is about a fifth less in a browser: the shots a spell sends out are made in one go by native code, a shot's end is too, and sparks on walls and ripples in water hear of a step's hits together instead of one at a time. Nothing about the spells changed: a recorded game plays back exactly as before.

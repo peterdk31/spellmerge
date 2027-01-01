@@ -428,6 +428,10 @@ var _cast_count: PackedInt32Array = PackedInt32Array()
 ## and `POUR_GRACE` more; -1 for none, and after a new press. A cast of such a carrier that is not a
 ## press (`cast_staff`) by then skips its staff's wind-up: only a cast that follows on is poured.
 var _pour_until: PackedFloat64Array = PackedFloat64Array()
+## actor * STAFFS + staff -> which blow of its combo its next cast is, and until when (`_clock`); past
+## that it starts over (`CarrierCard.blows`).
+var _blow: PackedInt32Array = PackedInt32Array()
+var _blow_until: PackedFloat64Array = PackedFloat64Array()
 ## actor * STAFFS + staff -> how far the novas of its latest cast stand turned off their aim, as a
 ## share of the gap between two ways (`_nova_share`): SpellLimits.RING_STEP more each cast.
 var _cast_turn: PackedFloat32Array = PackedFloat32Array()
@@ -652,6 +656,9 @@ func _init() -> void:
 	_hold_mana.resize(ACTORS * SpellLimits.STAFFS)
 	_cast_count.resize(ACTORS * SpellLimits.STAFFS)
 	_pour_until.resize(ACTORS * SpellLimits.STAFFS)
+	_blow.resize(ACTORS * SpellLimits.STAFFS)
+	_blow_until.resize(ACTORS * SpellLimits.STAFFS)
+	_blow_until.fill(-1.0)
 	_pour_until.fill(-1.0)
 	_cast_turn.resize(ACTORS * SpellLimits.STAFFS)
 	_cast_back.resize(ACTORS * SpellLimits.STAFFS)

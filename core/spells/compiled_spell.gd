@@ -71,6 +71,8 @@ var pierce: int = 0
 ## Its hammer strikes along its whole length, not under its head alone (`StaffBase.strikes_along`).
 var strikes_along: bool = false
 ## What its hammer strikes goes back over the hand that swings it (`StaffBase.flings_over`).
+var shoves: bool = false
+var next_size: float = 0.0
 var flings_over: bool = false
 ## Compiled for a foe's body (`StaffCompiler.compile`, `foe`), not a wizard's, soul's or copy's: a carrier may strike
 ## another way in a wizard's hands (`CarrierJavelin`).

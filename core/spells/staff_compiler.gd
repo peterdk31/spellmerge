@@ -171,6 +171,7 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 		if cast.ends_cycle:
 			break
 		cursor = _pos
+	_read_blows(staff)
 	for cast in _out.casts:
 		for slot: int in cast.slots:
 			cast.cards.append(_out.cards[slot])
@@ -180,6 +181,37 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 				_out.wasted[slot] = true
 	_out.wasted.merge(unknown)
 	return _out
+
+
+## The later blows of every cast a combo is in (`CarrierCard.blows`): the same cards read once more a blow,
+## with the combo cards as that blow (`CompiledCast.blows`).
+func _read_blows(staff: StaffBase) -> void:
+	var most: int = 0
+	for card: SpellComponent in _cards:
+		if card is CarrierCard:
+			most = maxi(most, (card as CarrierCard).blows.size())
+	if most == 0:
+		return
+	var first: Array[SpellComponent] = _cards.duplicate()
+	for blow in most:
+		for slot in first.size():
+			var card: CarrierCard = first[slot] as CarrierCard
+			if card != null and not card.blows.is_empty():
+				_cards[slot] = _changed(CardLevels.leveled(card.blows[blow % card.blows.size()], _level_of(slot)))
+		for cast in _out.casts:
+			for slot: int in cast.slots:
+				var card: CarrierCard = first[slot] as CarrierCard
+				if card != null and not card.blows.is_empty():
+					cast.combo_pause = maxf(cast.combo_pause, card.combo_pause)
+			if cast.combo_pause > 0.0:
+				var later: CompiledCast = _read_cast(cast.slots[0], staff)
+				later.combo_pause = cast.combo_pause
+				cast.blows.append(later)
+	_cards = first
+	for cast in _out.casts:
+		for n in cast.blows.size():
+			var now: CompiledCast = cast if n == 0 else cast.blows[n - 1]
+			now.group.spells[0].next_size = cast.blows[n].group.spells[0].radius_scale
 
 
 ## The grafts and card changes of `relics` (in their order), each graft's card looked up (an unknown one
@@ -776,6 +808,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.look_shader = carrier_card.look_shader
 	spell.strikes_along = _strikes_along
 	spell.flings_over = _flings_over
+	spell.shoves = carrier_card.combo_pause > 0.0
 	spell.foe = _foe
 	spell.lands_itself = _lands_itself
 	if _snips and on.can_snip():
@@ -910,6 +943,8 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	# it is drawn (the owner, 2026-12-18; docs/CARRIERS.md, "Size").
 	if spell.card_scale != 1.0:
 		carrier.scale_reach(spell, spell.card_scale)
+	# Its weapon's own size: bigger, and no further out.
+	spell.radius_scale *= carrier_card.weapon_size
 	if _spell_scale != 1.0:
 		# The body's own size, after the cards' (boss plan OB7): as `bigger`'s radius, no damage or speed.
 		carrier.scale_size(spell, _spell_scale)

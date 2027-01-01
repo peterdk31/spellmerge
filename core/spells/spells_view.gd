@@ -270,6 +270,7 @@ func hand() -> void:
 		_claw_rows.read_view(_rakes)
 	if _flurry_rows != null:
 		_flurry_rows.read_view(_cuts)
+		CarrierHammer.of(_rt).add_cuts(_cuts)
 	if _pulse_rows != null:
 		_pulse_rows.read_view(_pulses)
 	if _portal_rows != null:
@@ -499,6 +500,7 @@ func rakes() -> SwingView:
 func cuts() -> SwingView:
 	if not detached and _flurry_rows != null:
 		_flurry_rows.read_view(_cuts)
+		CarrierHammer.of(_rt).add_cuts(_cuts)
 	return _cuts
 
 

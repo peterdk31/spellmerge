@@ -7,7 +7,7 @@ extends SpellComponent
 ## Staff animations (`staff_pose`): the phases a key can be in, the eases into a key, the moods
 ## a key can show on the staff's face (its brows), the channels a key moves and the numbers each
 ## key is packed into for playing (`packed_pose`: phase, at, the CHANNELS, ease, mood).
-const POSE_PHASES: Dictionary = {"wind": 0, "strike": 1, "hold": 2, "after": 3}
+const POSE_PHASES: Dictionary = {"wind": 0, "strike": 1, "hold": 2, "after": 3, "ready": 4}
 const POSE_EASES: Dictionary = {"inout": 0, "out": 1, "in": 2, "slam": 3}
 const POSE_MOODS: Array[StringName] = [&"raised", &"angry", &"furious", &"worried"]
 const POSE_CHANNELS: Array[String] = ["turn", "lift", "push", "glow", "stretch", "shake", "land", "form"]
@@ -74,6 +74,14 @@ const POSE_RANGES: Dictionary = {
 ## `in_hands` for the one meant. Its cues are this card's too: Feel and the hit stop find them by the card's id alone.
 ## Written in this card's own `.tres`, as a sub-resource.
 @export var wizard_move: CarrierCard = null
+## A combo (a wizard's move alone): each cast of its staff is the next blow: this card, then each of
+## these in turn, then this one again. Each is a whole carrier card, the same card to the player.
+@export var blows: Array[CarrierCard] = []
+## Seconds past the staff being free again that the combo waits for the next cast, before it starts over.
+@export var combo_pause: float = 0.0
+## How many times its plain size its staff's weapon is before any card (a hammer's head: what it strikes and
+## what is drawn). Its reach is its `ray_length`, as it is.
+@export var weapon_size: float = 1.0
 ## Seconds a cast of it winds up before it leaves (docs/milestones/cast-timing.md): the staff's
 ## pose winds, the aim follows the caster, then the carrier leaves and strikes at once. A swing
 ## leans back, a slam rises; most carriers have none. A payload winds up where its trigger fired.

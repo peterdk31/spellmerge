@@ -195,6 +195,9 @@ func _slam_step(at: int, delta: float) -> void:
 		_slam_follow(at)
 		if _sl_on[at] == 0 or _sl_age[at] < _sl_wind[at]:
 			return
+		if spell.arc != 0.0:
+			_sl_impact[at] = _sl_origin[at] + _swing_way(at, 0.0) * spell.ray_length
+			return
 		var impact: Vector2 = stops_at(kit.projectiles.grid(), _sl_origin[at], _sl_origin[at] + _sl_dir[at] * spell.ray_length)
 		_sl_impact[at] = impact
 		if SpellRuntime.body_of(_sl_caster[at], _sl_actor[at]) == _sl_actor[at]:
@@ -205,14 +208,41 @@ func _slam_step(at: int, delta: float) -> void:
 			if not spell.lands_itself:
 				kit.events.carrier_ended.emit(_sl_actor[at], spell.carrier_card_id, impact, _sl_dir[at], face_reach(spell), spell.tint, spell.look)
 	var into: float = _sl_age[at] - _sl_wind[at]
+	if spell.arc != 0.0:
+		_slam_swing(at, maxf(into - delta, 0.0), into)
+		if _sl_on[at] == 0 or _sl_spell[at] != spell or _sl_tag[at] != tag:
+			return
 	var life: float = _sl_life[at]
 	var reach: float = face_reach(spell)
 	_slam_guard(at, reach)
 	if _sl_on[at] == 0 or _sl_spell[at] != spell or _sl_tag[at] != tag:
 		return
-	_slam_cast(at, reach)
+	if spell.arc == 0.0:
+		_slam_cast(at, reach)
 	if into >= life and _sl_on[at] != 0 and _sl_spell[at] == spell and _sl_tag[at] == tag:
 		_end_slam(at, true)
+
+
+## The way from the hand to the head of blow `at`, `share` of the way through its swing (`CompiledSpell.arc`).
+func _swing_way(at: int, share: float) -> Vector2:
+	var half: float = deg_to_rad(_sl_spell[at].arc) * 0.5 * StaffPoses.up_side(_sl_dir[at])
+	return DMath.rotated(_sl_dir[at], lerpf(-half, half, StaffPoses.pose_ease(clampf(share, 0.0, 1.0), 0)))
+
+
+## Blow `at`'s head goes round the hand from `from` to `to` seconds in, and strikes what is under it on its way,
+## knocking it along.
+func _slam_swing(at: int, from: float, to: float) -> void:
+	var spell: CompiledSpell = _sl_spell[at]
+	var tag: int = _sl_tag[at]
+	var reach: float = face_reach(spell)
+	_slam_follow(at)
+	var steps: int = 6
+	for n in steps + 1:
+		var way: Vector2 = _swing_way(at, lerpf(from, to, float(n) / steps) / _sl_life[at])
+		_sl_impact[at] = _sl_origin[at] + way * spell.ray_length
+		_strike_round(at, _sl_impact[at], reach)
+		if _sl_on[at] == 0 or _sl_spell[at] != spell or _sl_tag[at] != tag:
+			return
 
 
 ## Puts slam `at` where its caster holds it now, until it strikes (as `_swing_follow`).
@@ -269,7 +299,9 @@ func _strike_round(at: int, middle: Vector2, reach: float) -> void:
 	var found: int = kit.projectiles.sweep(_sl_actor[at], middle, _sl_dir[at], 1, -PI, PI, reach, SpellRuntime.LOW_HITS, source)
 	if found == 0:
 		return
-	var way: Vector2 = -_sl_dir[at] if spell.flings_over else Vector2.ZERO
+	var way: Vector2 = -_sl_dir[at] if spell.flings_over else (_sl_dir[at] if spell.shoves else Vector2.ZERO)
+	if spell.arc != 0.0:
+		way = ((middle - _sl_origin[at]).normalized().orthogonal() * -signf(spell.arc) * StaffPoses.up_side(_sl_dir[at]) + _sl_dir[at]).normalized()
 	kit.strike(spell, _sl_tag[at], _sl_actor[at], found, _sl_struck[at], middle, _sl_chain[at], _sl_prev[at], _sl_hit[at], way)
 
 
@@ -473,3 +505,31 @@ static func face_reach(spell: CompiledSpell) -> float:
 ## owner, 2026-12-18).
 func scale_reach(spell: CompiledSpell, factor: float) -> void:
 	spell.ray_length *= factor
+
+
+## Each blow swung round the hand (`CompiledSpell.arc`) as a row more of `view`, for its trail.
+func add_cuts(view: SwingView) -> void:
+	for at in _sl_on.size():
+		if _sl_on[at] == 0 or _sl_spell[at] == null or _sl_spell[at].arc == 0.0 or _sl_age[at] < _sl_wind[at]:
+			continue
+		var row: int = view.rows
+		view.rows += 1
+		if view.on.size() < view.rows:
+			view.hold(maxi(view.rows, view.on.size() * 2))
+			view.rows = row + 1
+		if view.far.size() < view.on.size():
+			view.far.resize(view.on.size())
+		var spell: CompiledSpell = _sl_spell[at]
+		view.on[row] = 1
+		view.born[row] = _sl_born[at]
+		view.actor[row] = _sl_actor[at]
+		view.tag[row] = _sl_tag[at]
+		view.origin[row] = _sl_origin[at]
+		view.dir[row] = _sl_dir[at]
+		view.side[row] = StaffPoses.up_side(_sl_dir[at])
+		view.turned[row] = deg_to_rad(absf(spell.arc)) * clampf((_sl_age[at] - _sl_wind[at]) / _sl_life[at], 0.0, 1.0)
+		view.age[row] = _sl_age[at]
+		view.wind[row] = _sl_wind[at]
+		view.life[row] = _sl_life[at]
+		view.spell[row] = spell
+		view.far[row] = (spell.ray_length + face_reach(spell)) / maxf(spell.ray_length, 1.0)

@@ -35,6 +35,10 @@ var delay: float = 0.0
 var ends_cycle: bool = false
 ## True when the reading went past the last slot and on from the first.
 var wrapped: bool = false
+## Its later blows in turn, for a cast of a combo (`CarrierCard.blows`), and how long past its staff being
+## free the next is waited for; empty and 0 for every other.
+var blows: Array[CompiledCast] = []
+var combo_pause: float = 0.0
 ## What each modifier, infusion and trigger read in this cast attached to: card slot -> the
 ## slot of its carrier.
 var targets: Dictionary = {}

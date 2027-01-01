@@ -294,6 +294,8 @@ static func faster(keys: PackedFloat32Array, rate: float) -> PackedFloat32Array:
 func start(actor: int, spell: CompiledSpell, tag: int, wind: float, strike: float, dir: Vector2, side: int, lock: bool = false, rate: float = 1.0) -> void:
 	var at: int = actor * POSE_CHANNELS
 	var was: Vector2 = staff_pose_dir(actor)
+	var size_was: float = _size_at(actor) if not was.is_zero_approx() and _pose_spell[actor] != null and _pose_spell[actor].staff_form == spell.staff_form else 0.0
+	_pose_size[actor] = size_was
 	if was.is_zero_approx():
 		for c in POSE_CHANNELS:
 			_pose_from[at + c] = 0.0
@@ -517,7 +519,27 @@ func staff_form_id(actor: int) -> StringName:
 func staff_grown(actor: int) -> float:
 	if actor < 0 or actor >= SpellRuntime.ACTORS or not _pose_now(actor) or _pose_spell[actor] == null:
 		return 1.0
-	return _pose_spell[actor].radius_scale
+	return _size_at(actor)
+
+
+## Its weapon's size now: from what the last blow's was (`_pose_size`) to its own over the first half of its
+## wind-up, and on to the next blow's while it waits for it (`CompiledSpell.next_size`).
+func _size_at(actor: int) -> float:
+	var spell: CompiledSpell = _pose_spell[actor]
+	var s: float = _now() - _pose_start[actor]
+	var own: float = spell.radius_scale
+	var rest: float = s - _pose_wind[actor] - _pose_strike[actor] - SIZE_AFTER
+	if spell.next_size > 0.0 and rest > 0.0:
+		return lerpf(own, spell.next_size, smoothstep(0.0, SIZE_SECONDS, rest))
+	if _pose_size.get(actor, 0.0) <= 0.0 or _pose_wind[actor] <= 0.0:
+		return own
+	return lerpf(_pose_size[actor], own, smoothstep(0.0, _pose_wind[actor] * 0.5, s))
+
+
+const SIZE_AFTER: float = 0.12
+const SIZE_SECONDS: float = 0.16
+## actor -> its weapon's size when its animation began (0: it had none).
+var _pose_size: Dictionary[int, float] = {}
 
 
 ## How each different infusion on the spell `actor`'s staff animation plays for looks, in slot

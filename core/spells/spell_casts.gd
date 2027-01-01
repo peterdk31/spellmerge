@@ -9,7 +9,7 @@ const Runtime := preload("res://core/spells/spells.gd")
 
 ## Not state (core/sim/README.md): the runtime, the other jobs this one calls and the runtime's
 ## arrays it works on, each the runtime's own (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"rt", &"_job_fires", &"_job_generations", &"_job_lasting", &"_job_launches", &"_current", &"_installed", &"_cursor", &"_hold_tags", &"_last_carrier_card", &"_last_cast", &"_hold_mana", &"_profiles", &"_cooldown", &"_wind_due", &"_wind_walk", &"_wind_origin", &"_wind_dir", &"_lc_tag", &"_lc_at", &"_cast_count", &"_pour_until", &"_cast_turn", &"_cast_back", &"_walk_turn", &"_aim_origin", &"_aim_dir", &"_aim_seen", &"_aim_pivot", &"_ring", &"_open_ring", &"_open_builds"]
+const DERIVED: Array[StringName] = [&"rt", &"_job_fires", &"_job_generations", &"_job_lasting", &"_job_launches", &"_current", &"_installed", &"_cursor", &"_hold_tags", &"_last_carrier_card", &"_last_cast", &"_hold_mana", &"_profiles", &"_cooldown", &"_wind_due", &"_wind_walk", &"_wind_origin", &"_wind_dir", &"_lc_tag", &"_lc_at", &"_cast_count", &"_pour_until", &"_blow", &"_blow_until", &"_cast_turn", &"_cast_back", &"_walk_turn", &"_aim_origin", &"_aim_dir", &"_aim_seen", &"_aim_pivot", &"_ring", &"_open_ring", &"_open_builds"]
 
 var rt: Runtime = null
 var _job_fires: SpellFires = null
@@ -33,6 +33,8 @@ var _lc_tag: PackedInt64Array
 var _lc_at: PackedVector2Array
 var _cast_count: PackedInt32Array
 var _pour_until: PackedFloat64Array
+var _blow: PackedInt32Array
+var _blow_until: PackedFloat64Array
 var _cast_turn: PackedFloat32Array
 var _cast_back: PackedByteArray
 var _walk_turn: PackedFloat32Array
@@ -125,7 +127,9 @@ func cast_staff(actor: int, staff: int, origin: Vector2, direction: Vector2, man
 			rt.events.cast_fizzled.emit(actor, staff)
 		return Runtime.REFUSED
 	_cursor[index] = firing
-	var cast: CompiledCast = compiled.casts[firing]
+	if _clock > _blow_until[index]:
+		_blow[index] = 0
+	var cast: CompiledCast = _blow_of(index, compiled.casts[firing])
 	var aim: Vector2 = direction.normalized()
 	var turn: float = DMath.angle_to(aim, walk) if walk.is_finite() and not walk.is_zero_approx() else 0.0
 	if cast.group.is_empty():
@@ -163,6 +167,12 @@ func cast_staff(actor: int, staff: int, origin: Vector2, direction: Vector2, man
 	if not _leave(index, compiled, cast, origin, aim):
 		return Runtime.REFUSED
 	return cast.mana
+
+
+## `cast` of staff `index` as the blow of its combo it is now (`CompiledCast.blows`); itself for any other.
+func _blow_of(index: int, cast: CompiledCast) -> CompiledCast:
+	var at: int = _blow[index] % (cast.blows.size() + 1)
+	return cast if at == 0 else cast.blows[at - 1]
 
 
 ## Whether `cast` of `compiled` pours on while its button is held: its staff does (`StaffBase.pours`), or its
@@ -210,6 +220,9 @@ func _leave(index: int, compiled: CompiledStaff, cast: CompiledCast, origin: Vec
 	# off every live carrier of this caster with it, listed before it, so none hears the cast that made it.
 	_any_cast(actor, heard)
 	_cast_count[index] += 1
+	if cast.combo_pause > 0.0:
+		_blow[index] += 1
+		_blow_until[index] = _clock + cast.delay + cast.combo_pause
 	_pour_until[index] = _clock + cast.delay + Runtime.POUR_GRACE if _pours(compiled, cast) else -1.0
 	_after_cast(index, compiled, cast)
 	var first: CompiledSpell = cast.group.spells[0]
@@ -254,7 +267,7 @@ func _release_winds() -> void:
 		var compiled: CompiledStaff = _installed[index]
 		if compiled == null or compiled.is_empty():
 			continue
-		var cast: CompiledCast = compiled.casts[mini(_cursor[index], compiled.casts.size() - 1)]
+		var cast: CompiledCast = _blow_of(index, compiled.casts[mini(_cursor[index], compiled.casts.size() - 1)])
 		var origin: Vector2 = rt.cast_origin_of(actor, staff)
 		var aim: Vector2 = rt.cast_way_of(actor, staff)
 		if not origin.is_finite():
@@ -277,7 +290,7 @@ func winding_tag(index: int) -> int:
 	var compiled: CompiledStaff = _installed[index]
 	if compiled == null or compiled.is_empty():
 		return -1
-	var cast: CompiledCast = compiled.casts[mini(_cursor[index], compiled.casts.size() - 1)]
+	var cast: CompiledCast = _blow_of(index, compiled.casts[mini(_cursor[index], compiled.casts.size() - 1)])
 	if cast.group.is_empty():
 		return -1
 	@warning_ignore("integer_division")

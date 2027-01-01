@@ -190,3 +190,21 @@ func test_a_staffs_levels_travel_as_a_list_of_bytes() -> void:
 
 func test_every_command_has_a_shape() -> void:
 	check_equal(InputFrame.COMMAND_SHAPES.size(), InputFrame.COMMAND_NAMES.size(), "one each")
+
+
+## A request the HUD sends goes into a frame as its event has it: one letter a value after the seat, a list's two kinds
+## and an id's told apart. Otherwise the frame refuses it and the press does nothing (the Sendoff's, 2027-01-01).
+func test_each_command_s_shape_is_its_event_s() -> void:
+	var bus := preload("res://core/events/events.gd").new() as Object
+	own(bus)
+	var kinds: Dictionary[String, int] = {"i": TYPE_INT, "s": TYPE_STRING_NAME, "S": TYPE_ARRAY, "B": TYPE_PACKED_INT32_ARRAY}
+	for at in InputFrame.COMMAND_NAMES.size():
+		var name: StringName = InputFrame.COMMAND_NAMES[at]
+		if not bus.has_signal(name):
+			continue
+		for event: Dictionary in bus.get_signal_list():
+			if event["name"] != name:
+				continue
+			var types: Array = (event["args"] as Array).map(func(arg: Dictionary) -> int: return arg["type"])
+			var shape: Array = Array(InputFrame.COMMAND_SHAPES[at].split("")) if InputFrame.COMMAND_SHAPES[at] != "" else []
+			check_equal(shape.map(func(letter: String) -> int: return kinds[letter]), types.slice(1), "%s" % name)

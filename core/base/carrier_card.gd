@@ -74,6 +74,15 @@ const POSE_RANGES: Dictionary = {
 ## `in_hands` for the one meant. Its cues are this card's too: Feel and the hit stop find them by the card's id alone.
 ## Written in this card's own `.tres`, as a sub-resource.
 @export var wizard_move: CarrierCard = null
+## How many times a plain one its weapon is, with no card on it: a slam's head, drawn and hitting as many times as wide,
+## and no further out.
+@export_range(1.0, 4.0, 0.05) var weapon_size: float = 1.0
+## A slam's landing (cues by id, `cue_shown` where it strikes): `lands_cue` when it strikes somebody, `misses_cue` when
+## nobody is under it, in place of its `end_cue`. Both or neither.
+@export var lands_cue: StringName = &""
+@export var misses_cue: StringName = &""
+## Seconds its hit presses a body flat and holds it there before the knock takes it (0: none; never a boss).
+@export_range(0.0, 0.5, 0.01) var crush: float = 0.0
 ## Seconds a cast of it winds up before it leaves (docs/milestones/cast-timing.md): the staff's
 ## pose winds, the aim follows the caster, then the carrier leaves and strikes at once. A swing
 ## leans back, a slam rises; most carriers have none. A payload winds up where its trigger fired.
@@ -363,6 +372,8 @@ func ranges() -> Dictionary:
 		"base_damage": Vector2(0.05, 200),
 		"wizard_reach": Vector2(1.0, 4.0),
 		"wizard_stagger": Vector2(1.0, 16.0),
+		"weapon_size": Vector2(1.0, 4.0),
+		"crush": Vector2(0.0, 0.5),
 		"mana_cost": Vector2(0.0, 100.0),
 		"wind_down": Vector2(0.0, 10.0),
 		"speed": Vector2(0.0, 2000.0),
@@ -388,6 +399,8 @@ func ranges() -> Dictionary:
 ## The ranges, and a carrier id that names no carrier.
 func range_problems() -> PackedStringArray:
 	var problems: PackedStringArray = super()
+	if (lands_cue == &"") != (misses_cue == &""):
+		problems.append("lands_cue, misses_cue: a slam names both or neither")
 	if not Carriers.exists(carrier):
 		problems.append("carrier: %s is no carrier (one of %s)" % [carrier, ", ".join(Carriers.ids())])
 	return problems

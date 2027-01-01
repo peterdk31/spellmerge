@@ -1,0 +1,15 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.3,
+	"vary": {"pitch": 0.08, "time": 0.06, "seed": 3137},
+	"layers": [
+		{"name": "snap", "source": "sharp_tap", "pitch": 210, "ring": 0.07, "gain": 0},
+		{"name": "bones", "source": "debris", "material": "bone", "pitch": {"from": 420, "to": 1500}, "count": 7, "over": 0.12, "bunch": 1.5, "hardness": 0.7, "ring": 0.08, "gain": -4}
+	],
+	"room": {"kind": "close", "seconds": 0.15, "mix": -17},
+	"master": {"eq": [{"type": "high", "hz": 120}], "limit": 9},
+	"gain": -9,
+	"notes": "Whoever is under the hammer, once a body, under its slam: a short crunch, high enough to be heard over it and quiet enough for five at once."
+}

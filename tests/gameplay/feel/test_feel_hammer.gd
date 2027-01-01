@@ -115,3 +115,13 @@ func test_its_star_grows_with_its_heads_end() -> void:
 	check_equal(zooms[0], 3, "a plain hammer's star as big as it was")
 	check(zooms[1] > zooms[0] and zooms[2] > zooms[1], "bigger with each size: %s" % [zooms])
 	check_equal(zooms[2], roundi(36.0 * 6.0 / feel.flash_kind(&"star").step), "four Bigger's about six times a plain one's")
+
+
+## A wizard's great slam breaks the floor; a new world has none of its slabs.
+func test_a_new_world_has_no_slabs_of_the_last() -> void:
+	feel.play_cue(&"hammer_slam", 0, Vector2(200.0, 150.0), Vector2.RIGHT, 11.0)
+	feel.step(0.016)
+	check(feel._slam_slabs._drawn, "the floor breaks")
+	bus.room_entered.emit(&"arena_01", EventsScript.FIRST_ROOM)
+	feel.step(0.016)
+	check(not feel._slam_slabs._drawn, "gone with its world")

@@ -653,7 +653,7 @@ func carrier_reach(tag: int) -> float:
 
 func carrier_radius(tag: int) -> float:
 	var spell: CompiledSpell = _profiles.get(tag)
-	return spell.radius if spell != null else 0.0
+	return _rt._carrier_of(spell).hit_radius(spell) if spell != null and _rt != null else 0.0
 
 
 func carrier_lane(tag: int) -> float:

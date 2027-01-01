@@ -1,0 +1,17 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.7,
+	"vary": {"pitch": 0.05, "time": 0.05, "seed": 3119},
+	"layers": [
+		{"name": "crack", "source": "sharp_crack", "pitch": {"from": 500, "to": 3600}, "last": 0.01, "gain": -5},
+		{"name": "blow", "source": "impact", "weight": 0.85, "sharp": 0.35, "dry": 0.85, "size": 0.6, "gain": 0},
+		{"name": "thud", "source": "sharp_tap", "pitch": 98, "ring": 0.17, "gain": 1},
+		{"name": "breaks", "source": "debris", "material": "stone", "pitch": {"from": 320, "to": 1000}, "count": 8, "over": 0.4, "bunch": 1.4, "hardness": 0.5, "ring": 0.14, "start": 0.05, "gain": -15}
+	],
+	"room": {"kind": "close", "seconds": 0.25, "mix": -16},
+	"master": {"eq": [{"type": "high", "hz": 40}], "limit": 9},
+	"gain": -4,
+	"notes": "The same hammer with nobody under it: the floor alone, shorter, duller and softer, a few crumbs after."
+}

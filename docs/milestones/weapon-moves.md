@@ -114,3 +114,10 @@ What it needs:
 ### Flail mockups
 
 On the branch `shots/claude/flail-mockups`: `flail_a_wrecking_ball` and `flail_b_overhead_smash`, each a `.gif` (today's Flail above, held as a player holds it, the new move below) and a `_strip.png`; and `flail_side_by_side.png` (A, B, today's Flail, the Scythe, the Hammer and the Chakram at one scale, and as shadows). In B's fight the player keeps their distance, so today's Flail hardly reaches anyone there. A's GIF starts with the ball already out; the drop at the first press is not shown. The new balls are drawn bigger than today's on purpose. The throwaway script is in `script/`: B's motion is `_move_b` in `mock_flail.gd`, its drawing `mock_flail_arms.gd`. It is not game code: it uses the engine's own trigonometry and has no walls.
+
+## The Hammer
+
+The owner, 2027-01-01: "Maybe it doesnt need a combo, bit instead it needs to feel more impactful". Filmed on the branch
+`shots/claude/hammer-impact`, both with a head twice today's: **A,** today's pace with more weight, and **B,** slower and heavier
+still. Chosen: **"B's weight at A's pace"**, "The harder crash and the longer flattening, but as fast as today and with today's
+damage per blow." Foes keep today's Hammer. As built: docs/CARRIERS.md, "A great hammer".

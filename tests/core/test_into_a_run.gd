@@ -79,8 +79,10 @@ func test_into_a_hub_the_party_then_leaves() -> void:
 	var flow: Node = _run.node("Flow")
 	var room: RoomBase = _run.node("Registry").call(&"get_resource", &"rooms", &"hub") as RoomBase
 	var stone: Vector2 = HubRules.area_of(room.places(), HubRules.ROLE_RUN_START).get_center()
+	# Each on the far side of the way it walks: they walk and cast meanwhile, and how far they come before the run is asked
+	# for is their weapon's (how long its blow holds them) and the machine's (the copy's budget is real time).
 	for seat in 2:
-		Actor.set_place_of(flow.call(&"get_wizard", seat) as Node2D, stone + Vector2(seat * 24.0 - 12.0, 0.0))
+		Actor.set_place_of(flow.call(&"get_wizard", seat) as Node2D, stone + Vector2(12.0 - seat * 24.0, 0.0))
 	_run.offer_run(20)
 	EventBus.of(root).run_requested.emit(0)
 	for i in 600:

@@ -4,11 +4,17 @@ extends "res://tests/support/suite.gd"
 ## down on the floor ahead of the hand as a hammer, its head's striking end squashing what is under it
 ## (`CarrierHammer.face_reach`), striking each body there once and throwing it outward; nothing beside
 ## it is hit (the owner, 2026-12-18: no ring). The caster's own body is skipped and a teammate is hit.
-## Its blast and `on expire` happen at the impact, and a shield or deflect works on the shots under it.
+## Its blast and `on expire` happen at the impact, and a shield or deflect works on the shots under it. Every cast here is a
+## foe's (`FOE`), the card itself; in a wizard's hands it is a great hammer (its `wizard_move`), tested in
+## `tests/core/test_great_hammer.gd`.
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const ActorSeats := preload("res://tests/support/actor_seats.gd")
+
+
+## The card as a foe holds it.
+const FOE: bool = true
 
 
 func _card() -> CarrierCard:
@@ -35,7 +41,7 @@ func test_nothing_is_hit_before_it_strikes_then_only_what_is_under_its_head() ->
 	var side: Node2D = arena.add_imp(Vector2(20.0, 14.0))
 	var behind: Node2D = arena.add_imp(Vector2(-20.0, 0.0))
 	var far: Node2D = arena.add_imp(Vector2(90.0, 0.0))
-	arena.install_cards(0, 0, ["hammer"])
+	arena.install_cards(0, 0, ["hammer"], 0.0, FOE)
 	check(arena.spells.cast_staff(0, 0, Vector2.ZERO, Vector2.RIGHT, 0.0) != SpellsScript.REFUSED, "no mana needed")
 	arena.run(_card().wind_up - 0.05)
 	check_equal(arena.lost(near), 0, "nothing during the wind-up")
@@ -53,7 +59,7 @@ func test_it_throws_bodies_outward_from_the_impact() -> void:
 	arena.pushable = true
 	var ahead: Node2D = arena.add_imp(Vector2(34.0, 0.0))
 	var beside: Node2D = arena.add_imp(Vector2(20.0, 14.0))
-	arena.install_cards(0, 0, ["hammer"])
+	arena.install_cards(0, 0, ["hammer"], 0.0, FOE)
 	arena.cast(0, 0)
 	arena.run(1.0)
 	check(ahead.global_position.x > 40.0, "the imp under its head, past the impact, is thrown on: %s" % ahead.global_position)
@@ -67,7 +73,7 @@ func test_its_caster_is_skipped_and_a_teammate_is_hit() -> void:
 	arena.bus.projectile_hit.connect(func(_caster: int, target: Node, _at: Vector2, _tag: int, _shot: int) -> void: hits.append(target))
 	var own: Node2D = arena.add_guard(0, Vector2(8.0, 0.0))
 	var mate: Node2D = arena.add_mate(Vector2(34.0, 2.0), 1)
-	arena.install_cards(0, 0, ["hammer"])
+	arena.install_cards(0, 0, ["hammer"], 0.0, FOE)
 	arena.cast(0, 0)
 	arena.run(1.0)
 	check(not hits.has(own), "the caster's own body is not struck")
@@ -78,7 +84,7 @@ func test_its_caster_is_skipped_and_a_teammate_is_hit() -> void:
 func test_its_blast_and_payload_go_off_at_the_impact() -> void:
 	var arena := ArenaScript.new(root)
 	var past: Node2D = arena.add_imp(Vector2(20.0, 56.0))
-	arena.install_cards(0, 0, ["on_expire", "hammer", "frost", "nova", "bolt"])
+	arena.install_cards(0, 0, ["on_expire", "hammer", "frost", "nova", "bolt"], 0.0, FOE)
 	arena.cast(0, 0)
 	arena.run(1.5)
 	check(arena.was_given(past, &"chill"), "the payload nova went off at the impact and chilled an imp far from its head")
@@ -90,7 +96,7 @@ func test_a_shield_blocks_and_a_deflect_throws_back_the_shots_under_its_head() -
 	var enemy: int = ActorSeats.enemy(arena.projectiles.actors)
 	var blocked: Array = []
 	arena.bus.shot_blocked.connect(func(_actor: int, _at: Vector2, _tag: int, _shot: int) -> void: blocked.append(1))
-	arena.install_cards(0, 0, ["shield", "hammer"])
+	arena.install_cards(0, 0, ["shield", "hammer"], 0.0, FOE)
 	arena.cast(0, 0)
 	arena.projectiles.spawn(enemy, Vector2(32.0, 12.0), Vector2(0.0, -40.0), 3.0, 3.0, ManagerScript.LAYER_PLAYER)
 	arena.run(0.5)
@@ -100,7 +106,7 @@ func test_a_shield_blocks_and_a_deflect_throws_back_the_shots_under_its_head() -
 	enemy = ActorSeats.enemy(arena.projectiles.actors)
 	var deflected: Array = []
 	arena.bus.shot_deflected.connect(func(actor: int, _at: Vector2, _tag: int, _shot: int) -> void: deflected.append(actor))
-	arena.install_cards(0, 0, ["deflect", "hammer"])
+	arena.install_cards(0, 0, ["deflect", "hammer"], 0.0, FOE)
 	arena.cast(0, 0)
 	var shot: int = arena.projectiles.spawn(enemy, Vector2(32.0, 12.0), Vector2(0.0, -40.0), 3.0, 3.0, ManagerScript.LAYER_PLAYER)
 	arena.run(0.5)
@@ -116,7 +122,7 @@ func test_a_payload_slam_ends_a_sweep() -> void:
 	arena.bus.carrier_shown.connect(func(_caster: int, carrier_card: StringName, at: Vector2, _dir: Vector2, _length: float, _tint: Color, _look: int) -> void:
 		if carrier_card == &"hammer":
 			slams.append(at))
-	arena.install_cards(0, 0, ["on_expire", "katana", "hammer"])
+	arena.install_cards(0, 0, ["on_expire", "katana", "hammer"], 0.0, FOE)
 	arena.cast(0, 0)
 	arena.run(1.0)
 	check_equal(slams.size(), 1, "one slam after the sweep")
@@ -133,7 +139,7 @@ func test_four_players_slam_at_once() -> void:
 		var at := Vector2(0.0, 200.0 * player)
 		arena.place_caster(player, at)
 		imps.append(arena.add_imp(at + Vector2(34.0, 0.0)))
-		arena.install_cards(player, 0, ["hammer"])
+		arena.install_cards(player, 0, ["hammer"], 0.0, FOE)
 	for player in 4:
 		check(arena.cast(player, 0), "player %d slams" % player)
 	arena.run(1.0)
@@ -145,7 +151,7 @@ func test_four_players_slam_at_once() -> void:
 func test_its_staff_rises_glowing_drops_and_settles() -> void:
 	# The card's animation (`staff_pose`), played for the wizard's body by Spells.
 	var arena := ArenaScript.new(root)
-	arena.install_cards(0, 0, ["hammer"])
+	arena.install_cards(0, 0, ["hammer"], 0.0, FOE)
 	arena.spells.set_aim(0, Vector2.ZERO, Vector2.RIGHT)
 	arena.cast(0, 0)
 	arena.run(0.18)
@@ -168,7 +174,7 @@ func test_its_blow_hangs_at_the_top_then_whips_down() -> void:
 	check(is_equal_approx(StaffPoses.pose_ease(0.5, CarrierCard.POSE_EASES["slam"]), 0.0625), "slam eases as x to the fourth")
 	check(StaffPoses.pose_ease(0.5, CarrierCard.POSE_EASES["slam"]) < StaffPoses.pose_ease(0.5, CarrierCard.POSE_EASES["in"]), "slower to start than \"in\"")
 	var arena := ArenaScript.new(root)
-	arena.install_cards(0, 0, ["hammer"])
+	arena.install_cards(0, 0, ["hammer"], 0.0, FOE)
 	arena.spells.set_aim(0, Vector2.ZERO, Vector2.RIGHT)
 	arena.cast(0, 0)
 	# The staff's turn every frame from the cast to past the impact.
@@ -192,7 +198,7 @@ func test_its_blow_hangs_at_the_top_then_whips_down() -> void:
 ## landing, cast with `cards` and watched for `seconds`; and the frame of the top.
 func _drop_frames(cards: Array, seconds: float) -> Vector2i:
 	var arena := ArenaScript.new(root)
-	arena.install_cards(0, 0, cards)
+	arena.install_cards(0, 0, cards, 0.0, FOE)
 	arena.spells.set_aim(0, Vector2.ZERO, Vector2.RIGHT)
 	arena.cast(0, 0)
 	var turns: Array[float] = []
@@ -224,7 +230,7 @@ func test_its_hammer_is_told_every_infusion_on_it() -> void:
 	# The hammer binds each infusion in a band of its own (StaffLook): the animation hands its look
 	# the spell's infusions in slot order, and none once it is over.
 	var arena := ArenaScript.new(root)
-	arena.install_cards(0, 0, ["frost", "fire", "hammer"])
+	arena.install_cards(0, 0, ["frost", "fire", "hammer"], 0.0, FOE)
 	arena.spells.set_aim(0, Vector2.ZERO, Vector2.RIGHT)
 	arena.cast(0, 0)
 	arena.run(0.1)
@@ -244,7 +250,7 @@ func test_its_staff_turns_into_a_hammer_and_back() -> void:
 	# The card's `form` channel (its `staff_form` "hammer") (the owner, 2026-11-08): the staff's head grows into a hammer's as it
 	# winds up, is one when it strikes, and goes back as it settles (StaffLook draws it).
 	var arena := ArenaScript.new(root)
-	arena.install_cards(0, 0, ["hammer"])
+	arena.install_cards(0, 0, ["hammer"], 0.0, FOE)
 	arena.spells.set_aim(0, Vector2.ZERO, Vector2.RIGHT)
 	check_equal(arena.spells.poses().staff_form(0), 0.0, "a staff before it slams")
 	arena.cast(0, 0)
@@ -263,7 +269,7 @@ func test_a_bigger_slam_tells_its_look_how_much_it_grew() -> void:
 	# The hammer is drawn as big as the slam's cards grew it (`CompiledSpell.radius_scale`, read by
 	# the look through `StaffPoses.staff_grown`), not from the slam's own radius.
 	var arena := ArenaScript.new(root)
-	arena.install_cards(0, 0, ["bigger", "hammer"])
+	arena.install_cards(0, 0, ["bigger", "hammer"], 0.0, FOE)
 	arena.spells.set_aim(0, Vector2.ZERO, Vector2.RIGHT)
 	arena.cast(0, 0)
 	arena.run(0.1)
@@ -278,7 +284,7 @@ func test_its_staff_lands_its_tip_on_the_impact_short_of_a_wall() -> void:
 	# The card's strike keys `land` the staff (StaffLook puts the drawn tip on the point struck),
 	# and the slam strikes a point (`Carrier.strikes_point`): `ray_length` along the locked aim, short of a wall.
 	var arena := ArenaScript.new(root)
-	arena.install_cards(0, 0, ["hammer"])
+	arena.install_cards(0, 0, ["hammer"], 0.0, FOE)
 	arena.spells.set_aim(0, Vector2.ZERO, Vector2.RIGHT)
 	arena.cast(0, 0)
 	arena.run(0.1)
@@ -303,7 +309,7 @@ func test_it_strikes_who_stands_against_a_wall_on_every_side() -> void:
 		var imp: Node2D = arena.add_imp(way * 10.0)
 		# The wall's near face is 16 px off, nearer than the blow would land.
 		arena.projectiles.set_walls([Rect2(way * 32.0 - Vector2(16.0, 16.0), Vector2(32.0, 32.0))] as Array[Rect2])
-		arena.install_cards(0, 0, ["hammer"])
+		arena.install_cards(0, 0, ["hammer"], 0.0, FOE)
 		arena.spells.cast_staff(0, 0, Vector2.ZERO, way, 0.0)
 		arena.run(1.0)
 		check_equal(arena.lost(imp), _card().base_damage, "%s: struck, with its back to the wall" % way)
@@ -315,7 +321,7 @@ func test_its_staff_lands_along_the_aim_turned_to_in_the_wind_up() -> void:
 	# turned with the live aim through the wind-up; turned after the press (plainest with reach), the
 	# staff came down toward the press and jumped to the impact when it struck.
 	var arena := ArenaScript.new(root)
-	arena.install_cards(0, 0, ["hammer"])
+	arena.install_cards(0, 0, ["hammer"], 0.0, FOE)
 	arena.spells.set_aim(0, Vector2.ZERO, Vector2.RIGHT)
 	arena.cast(0, 0)
 	arena.run(0.1)
@@ -332,7 +338,7 @@ func test_its_staff_lands_along_the_aim_turned_to_in_the_wind_up() -> void:
 
 func test_a_payload_slam_moves_no_body() -> void:
 	var arena := ArenaScript.new(root)
-	arena.install_cards(0, 0, ["on_hit", "bolt", "hammer"])
+	arena.install_cards(0, 0, ["on_hit", "bolt", "hammer"], 0.0, FOE)
 	arena.add_imp(Vector2(60.0, 0.0))
 	arena.spells.set_aim(0, Vector2.ZERO, Vector2.RIGHT)
 	arena.cast(0, 0)
@@ -346,7 +352,7 @@ func test_clearing_the_runtime_ends_a_slam_in_its_wind_up() -> void:
 	# when a room was cleared still struck afterwards.
 	var arena := ArenaScript.new(root)
 	var near: Node2D = arena.add_imp(Vector2(34.0, 0.0))
-	arena.install_cards(0, 0, ["hammer"])
+	arena.install_cards(0, 0, ["hammer"], 0.0, FOE)
 	arena.cast(0, 0)
 	arena.run(0.05)
 	check(arena.spells.is_winding(0, 0), "it is winding up (its cast, docs/milestones/cast-timing.md)")
@@ -362,7 +368,7 @@ func test_closing_its_caster_ends_a_slam_in_its_wind_up() -> void:
 	# Regression: `Spells.close_caster` ended the caster's beams and swings but not its slams.
 	var arena := ArenaScript.new(root)
 	var near: Node2D = arena.add_imp(Vector2(34.0, 0.0))
-	arena.install_cards(0, 0, ["hammer"])
+	arena.install_cards(0, 0, ["hammer"], 0.0, FOE)
 	arena.cast(0, 0)
 	arena.run(0.05)
 	check(arena.spells.is_winding(0, 0), "it is winding up")
@@ -387,7 +393,7 @@ func test_it_hits_only_under_its_heads_end_at_any_size() -> void:
 		var grown: float = pow(1.6, bigger)
 		var face: float = floorf(StaffLook.HAMMER_HALF_THICK * grown + 0.5)
 		var arena := ArenaScript.new(root)
-		var staff: CompiledStaff = arena.install_cards(0, 0, cards)
+		var staff: CompiledStaff = arena.install_cards(0, 0, cards, 0.0, FOE)
 		var spell: CompiledSpell = staff.nodes[0]
 		check_equal(CarrierHammer.face_reach(spell), face, "%d Bigger: the hit's footprint is the drawn end's half width" % bigger)
 		check_equal(CarrierHammer.of(arena.spells).lane_radius(spell), face, "%d Bigger: an enemy's lane as wide" % bigger)
@@ -420,7 +426,7 @@ func test_its_strike_shoves_where_it_lands() -> void:
 	var shoves: Array = []
 	arena.bus.floor_shoved.connect(func(_caster: int, at: Vector2, radius: float, pull: bool, _tag: int) -> void:
 		shoves.append([at, pull, radius]))
-	var spell: CompiledSpell = arena.install_cards(0, 0, ["hammer"]).nodes[0]
+	var spell: CompiledSpell = arena.install_cards(0, 0, ["hammer"], 0.0, FOE).nodes[0]
 	arena.cast(0, 0)
 	arena.run(1.0)
 	check_equal(shoves.size(), 1, "one shove, where it struck: %s" % [shoves])
@@ -438,7 +444,7 @@ func test_its_strike_shoves_where_it_lands() -> void:
 ## within 0.1 s and is whole again soon after.
 func test_it_hops_up_drops_and_squashes_its_head_against_the_floor() -> void:
 	var arena := ArenaScript.new(root)
-	arena.install_cards(0, 0, ["hammer"])
+	arena.install_cards(0, 0, ["hammer"], 0.0, FOE)
 	arena.spells.set_aim(0, Vector2.ZERO, Vector2.RIGHT)
 	arena.cast(0, 0)
 	var wind: float = _card().wind_up

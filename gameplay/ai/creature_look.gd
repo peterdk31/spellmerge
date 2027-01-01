@@ -80,6 +80,9 @@ const TELEGRAPH_LAST_FROM: float = 0.8
 ## starts slow and speeds up, to about 5 bright-dark cycles a second at most.
 const WINDUP_FLASHES: float = 5.0
 ## Seconds the hurt pose shows after a hit.
+const PRESS_SPRINGS: float = 0.42
+const PRESS_FLAT: float = 0.68
+const PRESS_WIDE: float = 0.55
 const HURT_TIME: float = 0.25
 ## The hop: pixels high, hops a second, the speed (px/s) from which it hops, and the bob standing.
 const HOP_HEIGHT: float = 3.0
@@ -207,6 +210,9 @@ var _parts: Array[BodyPart] = []
 var _face_part: BodyPart = null
 var _face_rest: Transform2D = Transform2D.IDENTITY
 var _sprite_position: Vector2 = Vector2.ZERO
+## Seconds since a heavy blow pressed it flat (INF: none did). Its body is held meanwhile, and its look with it
+## (`HitStop.crush`), so it is flat as long as the blow lies on it, then springs up over PRESS_SPRINGS.
+var _pressed_since: float = INF
 ## The parts' art as the scene made it (by part), for a snapshot's phase to be shown again, and the
 ## node giving off the phase's motes (null for none).
 var _part_art: Dictionary = {}
@@ -888,6 +894,9 @@ func _step_motion(delta: float, progress: float) -> void:
 		_motion.held = actor.combat != null and actor.combat.view.has_status(actor.id, FREEZE)
 		if _drowns:
 			_motion.wet = actor.combat != null and actor.combat.view.has_status(actor.id, SOAK)
+	if _pressed_since < PRESS_SPRINGS:
+		_pressed_since += delta
+		_motion.slow = false
 	_motion.step(delta, seen.velocity, seen.aim, progress, _dazed, hops and _stride == null, planted, arriving)
 	if _stride != null:
 		# (Frozen, its foot is held where it is too.)
@@ -943,6 +952,14 @@ func _leapt() -> float:
 	return 0.0
 
 
+## How flat it is pressed (1 all the way, below 0 sprung past its height) `since` seconds after the blow let go of it.
+static func pressed(since: float) -> float:
+	if since >= PRESS_SPRINGS:
+		return 0.0
+	var up: float = since / PRESS_SPRINGS
+	return cos(up * TAU * 1.5) * (1.0 - up) * (1.0 - up)
+
+
 ## Its body and its face where its motion has them, with its cast's staff animation on top (its lift,
 ## push and shake; its stretch along the aim).
 func _carry(dir: Vector2) -> void:
@@ -968,6 +985,9 @@ func _carry(dir: Vector2) -> void:
 		at += _stance.moved
 		turn += _stance.turn
 		stretch *= _stance.stretch
+	if _pressed_since < PRESS_SPRINGS:
+		var down: float = pressed(_pressed_since)
+		stretch *= Vector2(1.0 + PRESS_WIDE * down, 1.0 - PRESS_FLAT * down)
 	var flat: float = _body.flat()
 	if flat > 0.0:
 		# On the floor nothing sways, hops or breathes.
@@ -1175,12 +1195,14 @@ func phase_motes() -> Node2D:
 ## as it lands (zero: it gave none).
 func _damaged_moment(_args: Array) -> Variant:
 	if actor.combat == null:
-		return [Vector2.ZERO]
-	return [(actor.combat.knockback_of(actor.id) as Vector2).normalized()]
+		return [Vector2.ZERO, 0.0]
+	return [(actor.combat.knockback_of(actor.id) as Vector2).normalized(), actor.combat.told_crush]
 
 
 ## A hit on the actor shows the hurt pose at once, and knocks its body the way the hit went.
-func _on_damaged(_by: int, _amount: float, _element: StringName, way: Vector2 = Vector2.ZERO) -> void:
+func _on_damaged(_by: int, _amount: float, _element: StringName, way: Vector2 = Vector2.ZERO, crush: float = 0.0) -> void:
+	if crush > 0.0:
+		_pressed_since = 0.0
 	_hurt_left = HURT_TIME
 	_woken = _woken or (_body.acting != null and _body.acted > SHUT_FOR)
 	_update_sprite()

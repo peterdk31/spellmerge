@@ -1257,6 +1257,10 @@ func home_actor_of(seat: int) -> int:
 	return _seat_row_of(seat)
 
 
+## The seconds the hit being told (`Actor.damaged`) presses its body flat (`HitProfile.crush`), for its look.
+var told_crush: float = 0.0
+
+
 # --- The pipeline ------------------------------------------------------------
 
 ## The damage pipeline for a hit that does not come from a spell. The actor `caster` (or
@@ -1364,6 +1368,8 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 			rows.told = outer
 		# Its stop (online-ready N4): the attacker, this body (its row is its actor id) and the shot.
 		hit_stop.hit(by if profile == null or not profile.runs_through else ActorsScript.NONE, row, kind, _slot)
+		if profile != null and profile.crush > 0.0 and not (node is Actor and (node as Actor).data != null and (node as Actor).data.boss):
+			hit_stop.crush(row, profile.crush)
 		if profile != null and profile.cuts and node is Actor and (node as Actor).prop != null:
 			events.prop_cut.emit(by, actor, direction)
 		if node is Actor:
@@ -1377,7 +1383,10 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 				stats.told_times = times
 				# (Nothing told of a hit that took nothing: the boss's bar shows only what was felt.)
 				stats.told_elements = stats.marked(_elements_of(profile, elements)) if kept > 0.0 and stats.has_elements() else 0
+			var outer_crush: float = told_crush
+			told_crush = profile.crush if profile != null and not ((node as Actor).data != null and (node as Actor).data.boss) else 0.0
 			(node as Actor).damaged.emit(by, kept, element)
+			told_crush = outer_crush
 			if is_instance_valid(stats):
 				stats.told_times = outer_times
 				stats.told_elements = outer_elements

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"hammer_slam"
+parts = Array[Dictionary]([{"flash": &"burst", "zoom": 2, "floor": true}, {"flash": &"quake", "reach": 2.0, "way": &"right"}, {"part": &"smear"}, {"part": &"slabs", "reach": 2.3, "high": 9.0}, {"part": &"mark", "mark": &"crack", "reach": 2.4, "rot": &"right", "step": 8.0}, {"part": &"motes", "kind": &"dust", "colours": &"surface", "count": 30, "reach": 4.2, "spread": 360.0, "up": 0.1}, {"part": &"motes", "kind": &"surface", "count": 44, "reach": 3.4, "spread": 360.0, "up": 1.2}, {"part": &"motes", "kind": &"spell", "count": 14, "reach": 1.4, "spread": 360.0}, {"part": &"light", "reach": 3.2, "strength": 1.1, "seconds": 0.16}, {"part": &"plume", "kind": &"pale_dust", "reach": 1.1, "seconds": 0.6}])
+sound = &"hammer_slam"
+shake = 0.7
+kick = 4.0
+kick_way = &"aim"
+hold = 0.1

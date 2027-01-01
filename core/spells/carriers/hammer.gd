@@ -22,6 +22,8 @@ const BURST_HEED: float = 0.5
 ## How far short of a wall it comes down (pixels): a point on a wall's face may count as in the wall, which hides
 ## everybody from it.
 const WALL_GAP: float = 1.0
+## How far before a body's middle a blow that throws it on ahead strikes it.
+const THROWN_FROM: float = 6.0
 
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_sl_source", &"_sl_struck"]
@@ -191,7 +193,8 @@ func _slam_step(at: int, delta: float) -> void:
 	_sl_age[at] += delta
 	var spell: CompiledSpell = _sl_spell[at]
 	var tag: int = _sl_tag[at]
-	if not _sl_impact[at].is_finite():
+	var lands: bool = not _sl_impact[at].is_finite()
+	if lands:
 		_slam_follow(at)
 		if _sl_on[at] == 0 or _sl_age[at] < _sl_wind[at]:
 			return
@@ -201,9 +204,13 @@ func _slam_step(at: int, delta: float) -> void:
 			poses.land_at(tag, impact - _sl_origin[at], _sl_dir[at])
 		if kit.events != null:
 			kit.events.carrier_shown.emit(_sl_actor[at], &"hammer", impact, _sl_dir[at], face_reach(spell), spell.tint, spell.look)
-			# Its strike is where it ends for the looks: its card's impact cue, as big as its head's end.
-			if not spell.lands_itself:
+			# Its strike is where it ends for the looks: its card's impact cue, as big as its head's end (one with cues of
+			# its own for a hit and a miss tells it once it has struck, below).
+			if not spell.lands_itself and spell.lands_cue == &"":
 				kit.events.carrier_ended.emit(_sl_actor[at], spell.carrier_card_id, impact, _sl_dir[at], face_reach(spell), spell.tint, spell.look)
+	elif spell.weapon_size > 1.0 and SpellRuntime.body_of(_sl_caster[at], _sl_actor[at]) == _sl_actor[at] and kit.aim_pivot(_sl_actor[at]).is_finite():
+		# Stuck in the floor: its head stays where it struck however its caster walks.
+		poses.land_at(tag, _sl_impact[at] - kit.aim_pivot(_sl_actor[at]), _sl_dir[at])
 	var into: float = _sl_age[at] - _sl_wind[at]
 	var life: float = _sl_life[at]
 	var reach: float = face_reach(spell)
@@ -211,6 +218,9 @@ func _slam_step(at: int, delta: float) -> void:
 	if _sl_on[at] == 0 or _sl_spell[at] != spell or _sl_tag[at] != tag:
 		return
 	_slam_cast(at, reach)
+	if lands and spell.lands_cue != &"" and not spell.lands_itself and kit.events != null and _sl_on[at] != 0 and _sl_spell[at] == spell and _sl_tag[at] == tag:
+		var cue: StringName = spell.misses_cue if _sl_struck[at].is_empty() else spell.lands_cue
+		kit.events.cue_shown.emit(_sl_actor[at], cue, _sl_impact[at], _sl_dir[at], reach, spell.tint, spell.look)
 	if into >= life and _sl_on[at] != 0 and _sl_spell[at] == spell and _sl_tag[at] == tag:
 		_end_slam(at, true)
 
@@ -270,6 +280,13 @@ func _strike_round(at: int, middle: Vector2, reach: float) -> void:
 	if found == 0:
 		return
 	var way: Vector2 = -_sl_dir[at] if spell.flings_over else Vector2.ZERO
+	if spell.weapon_size > 1.0:
+		# A great head throws whoever it struck on ahead, never back over its caster: a body is pushed away from where it
+		# was struck, so that is on its near side.
+		way = _sl_dir[at]
+		for i in found:
+			var body: Vector2 = kit.projectiles.target_centre(kit.projectiles.sweep_nodes[i])
+			kit.projectiles.sweep_points[i] = body - (way * 2.0 + middle.direction_to(body)).normalized() * THROWN_FROM
 	kit.strike(spell, _sl_tag[at], _sl_actor[at], found, _sl_struck[at], middle, _sl_chain[at], _sl_prev[at], _sl_hit[at], way)
 
 
@@ -472,4 +489,9 @@ static func face_reach(spell: CompiledSpell) -> float:
 ## moved no further than a plain one's: its handle grows to reach there (`StaffForms.weapon_tip`; the
 ## owner, 2026-12-18).
 func scale_reach(spell: CompiledSpell, factor: float) -> void:
+	if spell.weapon_size > 1.0:
+		# A head this big would be carried past whoever stands close: its near edge stays where it is and it grows outward.
+		var wide: float = FACE_HALF * spell.weapon_size
+		spell.ray_length += wide * (factor - 1.0)
+		return
 	spell.ray_length *= factor

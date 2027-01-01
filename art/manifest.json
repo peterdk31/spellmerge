@@ -1331,6 +1331,24 @@
       "tier": "good",
       "tool": "Claude (a capture of the menu's own picture by tests/screenshots/shot_main_menu_still.gd, 2026-12-24)",
       "prompt": "The main menu's picture: looking up a stone shaft at a hole in a carpeted floor, where a wizard has just let go; four living staffs fall round a merged spell, and enemies watch from holes in the wall. This is the whole picture standing still, shown behind the menu."
+    },
+    {
+      "path": "gameplay/feel/ground_fire_grain.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/ground_fire_art.py)",
+      "prompt": "Not a picture to look at: a 256x256 tile the fire on the ground is worked out from, a number a channel: a flame's grain in red, a smooth noise that bends it in green."
+    },
+    {
+      "path": "gameplay/feel/ground_fire_hearths.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/ground_fire_art.py)",
+      "prompt": "Not a picture to look at: a 256x256 tile the fire on the ground is worked out from, a number a channel: how hot its hearths are in red, how far under a place its hearth lies in green."
     }
   ]
 }

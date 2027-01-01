@@ -116,27 +116,6 @@ def _bloom(element: str, size: float, tilt: float, beat: float) -> dict[tuple[in
     return found
 
 
-def _flame(size: float, tilt: float, beat: float) -> dict[tuple[int, int], str]:
-    """A flame's pixels over a burning flower, red outermost: a round foot, a tall tongue that sways, a lick a side."""
-    turn, found = beat * math.tau, {}
-    high = (15.5 + 1.5 * math.sin(turn)) * size
-    for y in range(-30, 9):
-        for x in range(-16, 17):
-            up = -y
-            sway = x - tilt * up - 1.3 * math.sin(turn + up * 0.35) * up / high
-            rise = (up + 3 * size) / (high + 3 * size)
-            half = 6.6 * size * max(0.0, math.sin(math.pi * rise ** 0.55)) ** 0.8 if 0 <= rise <= 1 else -1
-            if abs(sway) <= half:
-                near = abs(sway) / max(half, 0.1)
-                core = near + max(0.0, rise - 0.25) * 1.5
-                found[x, y] = (FIRE[0] if up < -size else SPARK[2] if core < 0.42 else FIRE[2] if core < 0.72
-                               else FIRE[1] if near < 0.78 or sway < 0 else FIRE[0])
-            elif any(abs(sway - s * 5.4 * size - s * up * 0.08) < 1.7 * size * (1 - up / (tall * size)) and 0 <= up < tall * size
-                     for s, tall in ((-1, 10 + 1.5 * math.cos(turn)), (1, 8 - 1.5 * math.cos(turn)))):
-                found[x, y] = FIRE[1] if sway < 0 else FIRE[0]
-    return found
-
-
 def _flower(rows: Rows, element: str, place: tuple[int, int, int, float, float], stage: int, beat: float) -> None:
     """One flower at `place` (`FLOWERS`): its shadow on the leaves, its stem and leaves, its bloom in a dark edge."""
     x, up, stem, size, tilt = place
@@ -221,10 +200,12 @@ def clump(element: str, which: int, frame: int, alive: int = -1) -> Rows:
                 _put(rows, x, H - 1 - i, ICE[2 if i % 3 else 1])
                 _put(rows, x + 1, H - 1 - i, ICE[1])
     if fire:
-        # Each flower burns as a flame of its own, redder and wilder than a tulip: a burning bed is not a fire bed.
-        for n, (x, up, _stem, size, tilt) in enumerate(FLOWERS[which]):
-            for (dx, dy), colour in _flame((0.5 + 0.9 * fire) * size, -tilt, (frame * 0.25 + n * 0.37) % 1.0).items():
-                _put(rows, x + dx, H - 4 - up + dy, colour)
+        # It chars under its fire (drawn over it by the game: gameplay/feel/ground_fire.gd), a few edges still glowing.
+        for y in range(H):
+            for x in range(W):
+                if rows[y][x] is not None and dice.random() < fire * 0.8:
+                    roll = dice.random()
+                    rows[y][x] = FIRE[1] if roll < 0.08 else FIRE[0] if roll < 0.22 else WOOD[0] if roll < 0.5 else DARK
     for n in range(drops * 3):
         x, y = (n * 11 + which * 5 + drops * 3) % (W - 2) + 1, 6 + (n * 13 + drops * 9) % 30
         for i in range(3):

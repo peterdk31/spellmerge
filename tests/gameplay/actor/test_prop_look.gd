@@ -9,6 +9,7 @@ const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const SourceMotesScript := preload("res://gameplay/feel/source_motes.gd")
 const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
+const PropFireScript := preload("res://gameplay/actor/prop_fire.gd")
 const EXPLODING_BARREL: PropBase = preload("res://content/props/exploding_barrel/exploding_barrel.tres")
 const ART: String = "res://content/props/exploding_barrel/%s@2x.svg"
 
@@ -679,6 +680,66 @@ func test_the_problems_of_smooth_numbers() -> void:
 	look.layers[0].texture = layer.texture
 	look.fade = -1.0
 	check_equal(look.problems("x").size(), 1, "a fade below 0 is named")
+
+
+## The barrel's fusing look with a layer of fire, going on to another that burns too.
+func _burning_barrel() -> PropBase:
+	var data: PropBase = EXPLODING_BARREL.duplicate()
+	var fire := PropLayer.new()
+	fire.texture = load("res://content/props/dust_heap/scattered@2x.svg") as Texture2D
+	fire.burns = 0.7
+	var idle: PropStateLook = EXPLODING_BARREL.look_of(&"idle").duplicate()
+	idle.fade = 0.4
+	var looks: Array[PropStateLook] = [idle]
+	for state: StringName in [&"fusing", &"broken"]:
+		var look := PropStateLook.new()
+		look.state_id = state
+		look.fade = 0.4
+		look.layers = [EXPLODING_BARREL.look_of(&"idle").layers[0], fire]
+		looks.append(look)
+	data.looks = looks
+	return data
+
+
+## A burning layer (`PropLayer.burns`) is the ground's own fire, fed by its picture: it climbs as its look comes in, runs
+## on from where it was into the next look, and leaves as fire too, never as the picture it is fed by.
+func test_a_burning_layer_climbs_and_runs_on_without_a_jump() -> void:
+	var body: Actor = _barrel(_burning_barrel())
+	_enter(body, &"fusing")
+	var fire := _look(body).get_node("Layer1") as Sprite2D
+	check_equal((fire.material as ShaderMaterial).shader, PropFireScript.SHADER, "drawn as fire")
+	check(fire.self_modulate.a < 0.01, "not climbed yet")
+	_look(body)._process(0.2)
+	var half: float = fire.self_modulate.a
+	check(half > 0.3 and half < 0.7, "half way up")
+	_enter(body, &"broken")
+	fire = _look(body).get_node("Layer1") as Sprite2D
+	check(absf(fire.self_modulate.a - half) < 0.01, "the next look goes on from there (%.2f, %.2f)" % [half, fire.self_modulate.a])
+	_look(body)._process(0.5)
+	check(is_equal_approx(fire.self_modulate.a, 1.0), "to its top")
+	_enter(body, &"idle")
+	var ghosts: Array[Node] = _look(body).find_children("Ghost*", "Sprite2D", true, false)
+	check(ghosts.any(func(ghost: Node) -> bool: return (ghost as Sprite2D).material == PropFireScript.material_of(0.7)), "and it sinks as fire")
+
+
+func test_fires_as_high_share_one_material() -> void:
+	check_equal(PropFireScript.material_of(0.7), PropFireScript.material_of(0.7), "so they join in one draw")
+	check(PropFireScript.material_of(0.7) != PropFireScript.material_of(0.4), "another height is another")
+	check_equal(PropFireScript.material_of(0.7).get_shader_parameter(&"shimmer"), PropLayer.waters_move, "slower at the effects' Low row")
+
+
+func test_the_problems_of_a_burning_layer() -> void:
+	var fire: PropLayer = _burning_barrel().looks[1].layers[1]
+	check_equal(fire.problems("x"), PackedStringArray(), "a still picture at 2x detail feeds a fire")
+	var small: PropLayer = fire.duplicate()
+	small.texture = PlaceholderTexture2D.new()
+	check_equal(small.problems("x").size(), 1, "one at 1x does not")
+	var look := PropStateLook.new()
+	look.layers = [fire]
+	check_equal(look.problems("x").size(), 1, "the body itself does not burn: there is something under a fire")
+	fire.smoulders = true
+	check_equal(fire.problems("x").size(), 1, "nor does one that smoulders")
+	check_equal(look.problems("x").size(), 2, "which is no body either")
 
 
 ## Regression (2026-12-23): every prop heard the speech box on the bus, and each hearing looks through

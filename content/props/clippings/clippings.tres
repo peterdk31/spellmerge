@@ -64,7 +64,6 @@ size = Vector2(30, 6)
 script = ExtResource("prop_layer")
 texture = ExtResource("t_lying")
 offset = Vector2(0, -8)
-smoulders = true
 motes = Array[ExtResource("mote_source")]([SubResource("M_smoke")])
 
 [sub_resource type="Resource" id="Look_smokes"]

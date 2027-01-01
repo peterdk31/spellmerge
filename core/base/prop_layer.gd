@@ -287,6 +287,8 @@ func problems(owner: String) -> PackedStringArray:
 		found.append("%s: blend and pulse are 0 to 1, sway and bob 0 or more, motion_seconds above 0 (%s, %s, %s, %s, %s)." % [owner, blend, pulse, sway, bob, motion_seconds])
 	if on_body and (is_moving() or drawn != Drawn.AMONG_BODIES):
 		found.append("%s: a layer on the body does not move by itself and is drawn among the bodies." % owner)
+	if burns > 0.0 and (on_body or smoulders or frames > 1 or texture != null and ArtDetail.of(texture) != 2):
+		found.append("%s: a layer that burns is one still picture at 2x detail, not on the body, and does not smoulder." % owner)
 	if offset != offset.round():
 		found.append("%s: offset %s is not whole pixels." % [owner, offset])
 	for i in motes.size():

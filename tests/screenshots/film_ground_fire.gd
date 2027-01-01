@@ -3,7 +3,10 @@ extends "res://tests/support/screenshot.gd"
 ## `user://film/<part>/`: `-- --part=<a part of PLACES>[,<another>]`, `--low` for the effects' Low row.
 ## `oil`: a slick lit at one end, burning from cell to cell until it is soot; `bed`: a garden's flower beds lit by
 ## what lands in them; `web`: the crypt's cobwebs; `fight`: foes and a wizard on burning ground, one of them on fire.
+## `pool`, `pool_trail`, `pool_fight`, `pool_oil` (beside and over burning oil), `pool_mix` (with other infusions): pools
+## with Fire; `thicket`, `clippings`, `heap` (one that smokes first), `plants` (both, beside burning oil): props.
 
+const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
 const PinnedRunScript := preload("res://bench/pinned_run.gd")
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
 const CRYPT: String = "res://content/rooms/crypt/arena_01.tres"
@@ -18,6 +21,7 @@ const PLACES: Dictionary[String, String] = {
 	"pool_oil": CRYPT,
 	"pool_mix": CRYPT,
 	"thicket": "res://content/rooms/gardens/gardens_crossing/gardens_crossing.tres",
+	"heap": "res://content/rooms/gardens/gardens_crossing/gardens_crossing.tres",
 	"clippings": "res://content/rooms/gardens/gardens_crossing/gardens_crossing.tres",
 	"plants": "res://content/rooms/gardens/gardens_crossing/gardens_crossing.tres",
 	"bed": "res://content/rooms/gardens/gardens_crossing/gardens_crossing.tres",
@@ -55,7 +59,8 @@ func take() -> void:
 		if not await _enter(ResourceLoader.load(PLACES[part]) as RoomBase):
 			return
 		if OS.get_cmdline_user_args().has("--low"):
-			_cover().call("set_floor_quality", 0.0, false)
+			root.get_node("Feel").call("set_effects_mode", EffectsQualityScript.setting_of(EffectsQualityScript.Level.LOW))
+			await settle(30)
 		match part:
 			"oil": await _oil()
 			"bed": await _light([&"frost_bed", &"lightning_bed"], 22.0, 100)
@@ -64,6 +69,7 @@ func take() -> void:
 			"props": await _props()
 			"thicket": await _plants(["thicket:burning", "thicket:", "thicket:"], 32.0, 260)
 			"clippings": await _plants(["clippings:burns", "clippings:burns"], 52.0, 320)
+			"heap": await _plants(["clippings:smokes"], 52.0, 180)
 			"plants": await _plants(["thicket:burning", "clippings:burns"], 56.0, 130)
 			"pool": await _pools([[&"fire", &"pool"]], 300)
 			"pool_trail": await _pools([[&"slow", &"timer", &"bolt", &"fire", &"pool"]], 300, 130.0)

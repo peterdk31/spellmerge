@@ -286,6 +286,93 @@ func test_on_kill_and_on_reaction_fire_from_the_hit() -> void:
 	check_equal(_slots(reacted).size(), 1, "on reaction fired once")
 
 
+func test_a_staff_s_built_in_on_kill_casts_the_spell_again_kill_after_kill() -> void:
+	# The Last Word (`CardGraft.again`): a spell that kills is cast again from where the foe fell, on along its way, its
+	# infusion with it, and so is that one, until one kills nothing.
+	_bus.projectile_hit.connect(func(player: int, target: Node, at: Vector2, tag: int, shot: int) -> void:
+		(target as Node2D).global_position = Vector2(0, 5000)
+		_bus.kill_landed.emit(player, target, at, tag, shot))
+	var foes: int = 7
+	for n in foes:
+		_target(Vector2(100 + 100 * n, 0))
+	_build_again(0, [&"fire", &"bolt"] as Array[StringName])
+	var paid: Array[float] = []
+	_bus.mana_spend_requested.connect(func(_caster: int, _staff: int, amount: float) -> void: paid.append(amount))
+	check(_spells.cast_staff(0, 0, Vector2.ZERO, Vector2.RIGHT, 10.0) > 0.0, "the cast itself is paid")
+	_tick(600)
+	check_equal(paid, [] as Array[float], "what a kill casts asks for no mana")
+	check_equal(_hits.size(), foes, "one cast went from kill to kill through all %d" % foes)
+	for hit: Array in _hits:
+		check_equal((hit[4] as HitProfile).status_id, &"burn", "each with the spell's own infusion")
+	_tick(120)
+	check_equal(_mgr.get_count(), 0, "and the last one, killing nothing, was the last")
+
+
+## `caster`'s staff 0 of `cards`, an On Kill built in that casts the whole spell again.
+func _build_again(caster: int, cards: Array[StringName]) -> void:
+	var graft := CardGraft.new()
+	graft.card = &"on_kill"
+	graft.again = true
+	var staff: StaffBase = StaffKit.plain_staff(3)
+	staff.built_in = [graft] as Array[CardGraft]
+	_spells.install_staff(caster, 0, _spells.compile_staff(cards, staff))
+
+
+func test_a_spell_that_hits_at_once_casts_itself_again_once_a_step() -> void:
+	# A beam kills inside its own cast: cast again there and then, a whole row of foes would fall in one
+	# step, each cast inside the one before it.
+	_bus.projectile_hit.connect(func(player: int, target: Node, at: Vector2, tag: int, shot: int) -> void:
+		_bus.kill_landed.emit(player, target, at, tag, shot))
+	var foes: int = 9
+	for n in foes:
+		_target(Vector2(60 + 40 * n, 0))
+	_build_again(0, [&"beam"] as Array[StringName])
+	_cast(0)
+	check_equal(_spells.fires_made, 0, "nothing of it inside the cast")
+	for step in 30:
+		var made: int = _spells.fires_made
+		_tick(1)
+		check(_spells.fires_made - made <= 1, "step %d: %d casts" % [step, _spells.fires_made - made])
+	check(_spells.fires_made >= foes - 1, "and on along the row, a step at a time (%d)" % _spells.fires_made)
+
+
+func test_a_held_spell_cast_again_ends_with_the_hold() -> void:
+	_modifier(&"hold", ModifierBase.Behaviour.HOLD, 1.0)
+	_bus.projectile_hit.connect(func(player: int, target: Node, at: Vector2, tag: int, shot: int) -> void:
+		(target as Node2D).global_position = Vector2(0, 5000)
+		_bus.kill_landed.emit(player, target, at, tag, shot))
+	for n in 4:
+		_target(Vector2(60 + 40 * n, 0))
+	_build_again(0, [&"hold", &"beam"] as Array[StringName])
+	_cast(0)
+	_tick(30)
+	check(_spells.is_holding(0, 0), "held")
+	_cast(0)
+	_tick(2)
+	check(not _spells.is_holding(0, 0), "let go")
+	var heard: int = _hits.size()
+	_target(Vector2(50, 0))
+	_target(Vector2(90, 0))
+	_target(Vector2(140, 0))
+	_tick(60)
+	check_equal(_hits.size(), heard, "nothing of it is left, where a foe fell either")
+
+
+func test_only_a_foe_s_end_casts_the_spell_again() -> void:
+	_build_again(0, [&"bolt"] as Array[StringName])
+	_cast(0)
+	_tick(1)
+	var tag: int = _spells.current_tag(0, 0)
+	_spells.actors = _mgr.actors
+	for team: int in [ActorSeats.ActorsScript.TEAM_WORLD, _mgr.actors.team_of(0), ActorSeats.ActorsScript.TEAM_ENEMIES]:
+		var fallen := own(Actor.new()) as Actor
+		fallen.idle_team = team
+		var made: int = _spells.fires_made
+		_bus.kill_landed.emit(0, fallen, Vector2(50, 0), tag, -1)
+		_tick(2)
+		check_equal(_spells.fires_made - made, 1 if team == ActorSeats.ActorsScript.TEAM_ENEMIES else 0, "team %d: a prop's or a friend's end is no kill of it" % team)
+
+
 func test_a_trigger_that_does_not_match_stays_quiet() -> void:
 	var held: int = _build(0, [&"on_kill", &"bolt", &"rune"])
 	var carrier: int = _spells.current_tag(0, 0, 0)

@@ -157,6 +157,9 @@ extends Resource
 
 ## A unique staff: it is what it was found as, and cannot be upgraded (the owner, 2027-01-01).
 @export var unique: bool = false
+## The cards it has built in (docs/milestones/kept-staffs.md, "Unique staffs"): every spell it casts has them, in no
+## slot and free of mana but for the shots they add, and nobody takes them out. Read by the compiler as a relic's are (`StaffCompiler`).
+@export var built_in: Array[CardGraft] = []
 
 ## The mana in the glass of its head (`StaffStore`, which says how the sheet is laid out): its holder's look fills the
 ## glass as high as the staff has mana left. Its `head` is drawn with the glass empty, its `still` with it full.

@@ -32,7 +32,8 @@ func take() -> void:
 		kept.numbers.slots = HUNG[at][2]
 		kept.numbers.max_mana = HUNG[at][3]
 		save_file.hang_staff(kept)
-	save_file.hang_staff(_wellspring())
+	for id: StringName in [&"wellspring", &"broomstick", &"last_word"] as Array[StringName]:
+		save_file.hang_staff(_unique(id))
 	(root.get_node("Hud").get("_save_keeper") as Node).set("slots", slots)
 	root.get_node("Run").set("slots", slots)
 	for seat in 2:
@@ -106,10 +107,10 @@ func _run_and_back(flow: Node, events: EventBus) -> void:
 
 
 ## A Wellspring as the game rolls them, always the same one.
-func _wellspring() -> KeptStaff:
+func _unique(id: StringName) -> KeptStaff:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
 	var dice := PackedFloat64Array()
 	for die in StaffRoll.DICE:
 		dice.append(rng.randf())
-	return KeptStaff.of(StaffRoll.roll(root.get_node("Registry").call("get_resource", StaffRoll.FOLDER, &"wellspring") as StaffRollRules, dice), 40)
+	return KeptStaff.of(StaffRoll.roll(root.get_node("Registry").call("get_resource", StaffRoll.FOLDER, id) as StaffRollRules, dice), 40)

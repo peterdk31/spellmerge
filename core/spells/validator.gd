@@ -167,8 +167,9 @@ static func check_component(component: SpellComponent, manifest: Dictionary) -> 
 
 
 ## The problems of one staff (`StaffBase`, staffs A3): an `id` equal to its folder, a name,
-## and every number inside its `ranges()`.
-static func check_staff(staff: StaffBase) -> Array[Dictionary]:
+## and every number inside its `ranges()`. With `kinds` (a card id to its kind) its built-in cards are checked against
+## the cards there are too (`StaffBase.built_in`, `CardGraft.problems`).
+static func check_staff(staff: StaffBase, kinds: Dictionary = {}) -> Array[Dictionary]:
 	var problems: Array[Dictionary] = []
 	var file: String = staff.resource_path
 	var folder: String = file.get_base_dir().get_file()
@@ -180,6 +181,12 @@ static func check_staff(staff: StaffBase) -> Array[Dictionary]:
 		problems.append(_problem("required-field", file, "display_name", "Give it a name for the builder, for example \"Starter staff\"."))
 	for line in staff.range_problems():
 		problems.append(_problem("range", file, line.get_slice(":", 0), "%s. Change it to a value inside the range (documented next to the field)." % line))
+	for graft: CardGraft in staff.built_in:
+		if graft == null:
+			problems.append(_problem("built-in", file, "built_in", "An empty built-in card. Remove it or name its card."))
+		elif not kinds.is_empty():
+			for line in graft.problems("The staff '%s'" % staff.id, kinds):
+				problems.append(_problem("built-in", file, "built_in", line))
 	if staff.face != null:
 		for line in staff.face.problems():
 			problems.append(_problem("face-art", file, "face", "Its face sheets cannot be drawn: %s Fix the sheets or the frame size." % line))

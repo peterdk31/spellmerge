@@ -618,6 +618,7 @@ func _ready() -> void:
 	for hat in _card_hats:
 		hat.bind(events, ui_focus)
 	for sendoff in _sendoffs:
+		sendoff.registry = get_node_or_null(^"/root/Registry")
 		sendoff.bind(events, ui_focus)
 	for rack in _racks:
 		rack.registry = get_node_or_null(^"/root/Registry")

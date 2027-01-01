@@ -91,6 +91,8 @@ func problems() -> PackedStringArray:
 	var name: String = "The relic '%s'" % id
 	if id == &"":
 		found.append("A relic has no id.")
+	if id == CardGraft.BUILT_IN:
+		found.append("%s: that id stands for what a staff has built in (CardGraft.BUILT_IN); name it otherwise." % name)
 	for change: StatChange in stat_changes:
 		if change == null:
 			found.append("%s: an empty stat change." % name)

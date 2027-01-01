@@ -301,6 +301,7 @@ func _row_height() -> float:
 
 
 func _show_row(row: Control, item: Dictionary) -> void:
+	(row as RowScript).registry = registry
 	(row as RowScript).show_staff(item, index)
 
 
@@ -335,6 +336,9 @@ func _draw_head(at: Rect2) -> void:
 	var texts: Array[String] = HEAD_TEXTS
 	if not staff.is_empty():
 		texts = [SheetScript.head_of(_is_fixed(staff))]
+		var built_in: String = BuiltInLook.words_of(staff.get("staff") as StaffBase, registry)
+		if built_in != "":
+			texts.append(built_in)
 	var font: Font = UiText.font()
 	var words_size: int = UiText.size_of(HEAD_ROLE)
 	for line in texts.size():

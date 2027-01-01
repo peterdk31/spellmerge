@@ -10,11 +10,12 @@ extends RefCounted
 ##   word for, so its name says it: "Mighty Moon staff"), poor at what the two others are best at, with a head of its
 ##   own. HEAVY_LEADS of them are best at one of the numbers a staff spends the most on (damage, slots, cooldown): so
 ##   each lacks at least one of those that another has, where three light ones would all be the best at all three.
-## - **A rare kind, late:** from the place a kind's rules name (`StaffRollRules.boss_from`, `boss_chance`: the Wellspring)
-##   one of it may lie in the last one's stead, rolled by its own rules.
+## - **A rare kind among them** (a unique staff): by the tier's one chance (`StaffRollRules.rare_chance`) one lies in the
+##   last one's stead, rolled by its own rules. Which: by `rare_own` the fallen boss's own (`boss_of`), else any whose place
+##   of the run has come (`boss_from`), each as likely.
 ##
 ## The run's chance: its dice under the caller's purpose (PURPOSE, or REROLL_PURPOSE for a reward reroll), what each is
-## best at under that purpose and LEADS, whether a rare kind lies there under it and KINDS, keyed by the seat, counted by the caller. Static only; it keeps nothing.
+## best at under that purpose and LEADS, whether a rare kind lies there and which under it and KINDS, keyed by the seat, counted by the caller. Static only; it keeps nothing.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 
@@ -26,6 +27,8 @@ const LEADS: StringName = &"_leads"
 const KINDS: StringName = &"_kinds"
 ## How many staffs an offer holds.
 const COUNT: int = 3
+## The dice of a rare kind: whether one lies there, whether it is the boss's own, and which.
+const KIND_DICE: int = 3
 ## How many of them are best at a number that costs more than LIGHT of the tier's spend.
 const HEAVY_LEADS: int = 2
 const LIGHT: float = 1.0
@@ -33,13 +36,14 @@ const LIGHT: float = 1.0
 const TIER: StringName = &"boss"
 
 
-## `offer` filled with seat `seat`'s staffs of the run's `place`th place, the `counter`th such offer under `purpose`.
-static func roll_into(offer: RewardOffer, sim: Sim, seat: int, counter: int, place: int, registry: RegistryScript, purpose: StringName = PURPOSE) -> void:
+## `offer` filled with seat `seat`'s staffs of the run's `place`th place, left by the boss `boss` (its id; empty: none in
+## particular), the `counter`th such offer under `purpose`.
+static func roll_into(offer: RewardOffer, sim: Sim, seat: int, counter: int, place: int, registry: RegistryScript, boss: StringName = &"", purpose: StringName = PURPOSE) -> void:
 	var rules: StaffRollRules = StaffLines.rules_of(ItemKinds.STAFF, TIER, registry)
 	if rules == null or sim == null:
 		return
 	var leads: Array[StringName] = _leads(rules, sim, StringName(String(purpose) + String(LEADS)), seat, counter)
-	var rare: StaffRollRules = _rare_kind(sim, StringName(String(purpose) + String(KINDS)), seat, counter, place, registry)
+	var rare: StaffRollRules = _rare_kind(rules, sim, StringName(String(purpose) + String(KINDS)), seat, counter, place, registry, boss)
 	var count: int = mini(COUNT, leads.size())
 	var turn: float = 0.0
 	for at in count:
@@ -63,14 +67,24 @@ static func _add(offer: RewardOffer, rules: StaffRollRules, dice: PackedFloat64A
 		offer.set_stack(offer.size() - 1, stack)
 
 
-## The rare kind of staff that lies among them this time (null: none): each that a boss of the run's `place`th place may
-## leave has its own chance, in id order, a roll of `purpose` each.
-static func _rare_kind(sim: Sim, purpose: StringName, seat: int, counter: int, place: int, registry: RegistryScript) -> StaffRollRules:
+## The rare kind of staff that lies among them this time (null: none), by the chances of the tier's `rules`.
+static func _rare_kind(rules: StaffRollRules, sim: Sim, purpose: StringName, seat: int, counter: int, place: int, registry: RegistryScript, boss: StringName) -> StaffRollRules:
+	if sim.chance(purpose, seat, counter * KIND_DICE) >= rules.rare_chance:
+		return null
+	var come: Array[StaffRollRules] = []
+	var own: StaffRollRules = null
 	for id: StringName in registry.get_ids(StaffRoll.FOLDER):
 		var kind := registry.get_resource(StaffRoll.FOLDER, id) as StaffRollRules
-		if kind != null and kind.boss_from > 0 and place >= kind.boss_from and sim.chance(StringName("%s_%s" % [purpose, id]), seat, counter) < kind.boss_chance:
-			return kind
-	return null
+		if kind == null or kind.boss_from <= 0 or place < kind.boss_from:
+			continue
+		come.append(kind)
+		if boss != &"" and kind.boss_of == boss:
+			own = kind
+	if come.is_empty():
+		return null
+	if own != null and sim.chance(purpose, seat, counter * KIND_DICE + 1) < rules.rare_own:
+		return own
+	return come[sim.chance_int(purpose, seat, counter * KIND_DICE + 2, come.size())]
 
 
 ## COUNT different numbers `rules` have a word for: HEAVY_LEADS of the heavy ones, then any of what is left, each drawn

@@ -834,7 +834,7 @@ func _roll_boss_staffs(room: int, spots: PackedVector2Array) -> void:
 		offer.lying = offer.here and spots[seat].is_finite()
 		if not offer.lying:
 			offer.at = Vector2.ZERO
-		BossStaffs.roll_into(offer, _sim(), seat, room, loot.place_of(room), registry)
+		BossStaffs.roll_into(offer, _sim(), seat, room, loot.place_of(room), registry, loot.boss_of(room))
 		_lay_offer(offer)
 
 
@@ -945,7 +945,7 @@ func _rolled_anew(row: RewardOffer, table: RewardTable) -> RewardOffer:
 	var roll: int = _rerolls[player]
 	_rerolls[player] += 1
 	if row.table == BossStaffs.TABLE:
-		BossStaffs.roll_into(fresh, _sim(), player, roll, loot.place_of(row.room), registry, BossStaffs.REROLL_PURPOSE)
+		BossStaffs.roll_into(fresh, _sim(), player, roll, loot.place_of(row.room), registry, loot.boss_of(row.room), BossStaffs.REROLL_PURPOSE)
 		return fresh
 	var cards: RewardCards = _cards()
 	var odds: ChestOdds = _chest_odds(cards, ChestOdds.REROLL_TIER_PURPOSE, row.room, table.richer)
@@ -1304,6 +1304,8 @@ func _on_enemy_died(_killer: int, enemy: Node, position: Vector2, _shot: int) ->
 	if body.data == null or body.is_add:
 		# An add (a boss's waves, boss plan OB13) drops no coins: waves without end would fill coin stacks.
 		return
+	if registry != null and registry.get_resource(&"bosses", body.data.id) != null:
+		loot.set_boss(body.room, body.data.id)
 	_drop_relics(body)
 	_drop_loot(body, position)
 	_drop_heal(body, position)
@@ -2605,10 +2607,12 @@ func _item_view(at: int) -> Dictionary:
 ## lying staff), its numbers, cards and sigils, its numbers in words for the description
 ## (`StaffNumbers.lines`, then what is on it), the same told in parts for a card that leads with what it is best
 ## at (`strong`, then the `rest`, of which `comes_with` is what is on it), and its tier (`LootTier.of`: its worth, a
-## sigil one up).
+## sigil one up). One with cards built in leads with those.
 func _staff_view(stack: ItemStack) -> Dictionary:
 	var numbers: StaffNumbers = stack.numbers()
-	var strongest: StringName = StaffLines.strongest(numbers, registry)
+	# What it has built in is what it is best at.
+	var built_in: String = BuiltInLook.words_of(stack.staff, registry)
+	var strongest: StringName = StaffLines.strongest(numbers, registry) if built_in == "" else &""
 	var words := PackedStringArray(numbers.lines())
 	var rest := PackedStringArray(numbers.lines(strongest))
 	var on := PackedStringArray()
@@ -2617,6 +2621,8 @@ func _staff_view(stack: ItemStack) -> Dictionary:
 			on.append(String(ItemLooks.of(ItemKinds.CARD, id, registry, spells)["name"]))
 	for id: StringName in stack.sigils:
 		on.append(String(ItemLooks.of(ItemKinds.SIGIL, id, registry, spells)["name"]))
+	if built_in != "":
+		words.insert(0, built_in)
 	var comes_with: String = "Comes with %s" % ", ".join(on) if not on.is_empty() else ""
 	if comes_with != "":
 		words.append(comes_with)
@@ -2624,7 +2630,7 @@ func _staff_view(stack: ItemStack) -> Dictionary:
 	return {
 		"kind": ItemKinds.STAFF, "id": stack.id, "count": 1, "name": stack.shown_name(), "icon": null,
 		"head": stack.staff.still_head(), "description": ". ".join(words), "tier": LootTier.of(stack, registry, spells),
-		"strong": numbers.words_of(strongest), "rest": ". ".join(rest), "comes_with": comes_with,
+		"strong": built_in if built_in != "" else numbers.words_of(strongest), "rest": ". ".join(rest), "comes_with": comes_with,
 		"slots": numbers.slots, "cooldown": numbers.cooldown, "max_mana": numbers.max_mana, "mana_regen": numbers.mana_regen,
 		"damage_mult": numbers.damage_mult, "spread": numbers.spread, "cards": stack.cards.duplicate(), "sigils": stack.sigils.duplicate(),
 	}

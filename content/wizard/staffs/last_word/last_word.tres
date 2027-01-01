@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="StaffBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="1_base"]
+[ext_resource type="Script" path="res://core/base/card_graft.gd" id="2_graft"]
+[ext_resource type="Script" path="res://core/base/face_art.gd" id="3_face"]
+[ext_resource type="Texture2D" path="res://content/wizard/staffs/last_word/head@2x.png" id="4_head"]
+[ext_resource type="Texture2D" path="res://content/wizard/staffs/last_word/still@2x.png" id="5_still"]
+[ext_resource type="Texture2D" path="res://content/wizard/staffs/last_word/eyes@2x.png" id="6_eyes"]
+[ext_resource type="Texture2D" path="res://content/wizard/staffs/last_word/brows@2x.png" id="7_brows"]
+
+[sub_resource type="Resource" id="Resource_on_kill"]
+script = ExtResource("2_graft")
+card = &"on_kill"
+again = true
+
+[sub_resource type="Resource" id="Resource_face"]
+script = ExtResource("3_face")
+eyes = ExtResource("6_eyes")
+brows = ExtResource("7_brows")
+frame = Vector2i(20, 20)
+eyes_origin = Vector2(10, 10)
+brows_origin = Vector2(10, 10)
+lid_middle = 0.0
+
+[resource]
+script = ExtResource("1_base")
+id = &"last_word"
+display_name = "The Last Word"
+slots = 8
+draw = 1
+cooldown = 0.15
+spread = 3.0
+max_mana = 300.0
+mana_regen = 25.0
+head = ExtResource("4_head")
+tip = 20.0
+butt = 12.0
+face_style = 2
+resting_mood = 4
+face = SubResource("Resource_face")
+face_at = 12.4
+still = ExtResource("5_still")
+rarity = 4
+unique = true
+built_in = Array[ExtResource("2_graft")]([SubResource("Resource_on_kill")])

@@ -385,10 +385,14 @@ func validate_spells() -> Array[Dictionary]:
 		reactions = ResourceLoader.load(table_path) as ReactionTable
 	var problems: Array[Dictionary] = SpellValidator.check_all(spells, reactions, SpellValidator.load_manifest(), _duplicates.get(&"spells", PackedStringArray()))
 	problems = SpellValidator.without_lists(problems, FileAccess.file_exists(SpellValidator.MANIFEST_PATH))
+	var kinds: Dictionary = {}
+	for card: Resource in spells:
+		if card is SpellComponent:
+			kinds[(card as SpellComponent).id] = (card as SpellComponent).kind()
 	# The staffs (staffs A3) live under `wizard` with the other wizard content.
 	for res: Resource in _resources.get(&"wizard", {}).values():
 		if res is StaffBase:
-			problems.append_array(SpellValidator.check_staff(res as StaffBase))
+			problems.append_array(SpellValidator.check_staff(res as StaffBase, kinds))
 	return problems
 
 

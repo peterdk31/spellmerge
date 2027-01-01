@@ -17,6 +17,9 @@ const PLACES: Dictionary[String, String] = {
 	"pool_fight": CRYPT,
 	"pool_oil": CRYPT,
 	"pool_mix": CRYPT,
+	"thicket": "res://content/rooms/gardens/gardens_crossing/gardens_crossing.tres",
+	"clippings": "res://content/rooms/gardens/gardens_crossing/gardens_crossing.tres",
+	"plants": "res://content/rooms/gardens/gardens_crossing/gardens_crossing.tres",
 	"bed": "res://content/rooms/gardens/gardens_crossing/gardens_crossing.tres",
 }
 const WIDE: Array[Vector2] = [Vector2(0, 0), Vector2(22, 4), Vector2(-20, 8), Vector2(6, 18), Vector2(-6, -16), Vector2(30, -12), Vector2(-32, -6)]
@@ -59,6 +62,9 @@ func take() -> void:
 			"web": await _light([&"cobweb"], 22.0, 100)
 			"fight": await _fight()
 			"props": await _props()
+			"thicket": await _plants(["thicket:burning", "thicket:", "thicket:"], 32.0, 260)
+			"clippings": await _plants(["clippings:burns", "clippings:burns"], 52.0, 320)
+			"plants": await _plants(["thicket:burning", "clippings:burns"], 56.0, 130)
 			"pool": await _pools([[&"fire", &"pool"]], 300)
 			"pool_trail": await _pools([[&"slow", &"timer", &"bolt", &"fire", &"pool"]], 300, 130.0)
 			"pool_mix": await _pools([[&"fire", &"frost", &"pool"], [&"fire", &"lightning", &"pool"], [&"frost", &"pool"]], 120)
@@ -254,3 +260,32 @@ func _pool_fight() -> void:
 			spells.call("cast_staff", _wizard.id, 3, middle + Vector2(-26.0, -14.0), Vector2.RIGHT, 100.0)
 		if at > 50 and at % 30 == 0:
 			spells.call("cast_staff", _wizard.id, 1, _wizard.global_position, Vector2.from_angle(-0.25 + 0.25 * float((at / 30) % 3)), 100.0))
+
+
+## Props side by side, `apart` px, each `<id>:<the state asked of it>` (none: it catches from the one beside it); `plants`
+## with burning oil to their right.
+func _plants(named: Array[String], apart: float, frames: int) -> void:
+	var middle: Vector2 = _wizard.global_position + Vector2(0.0, 26.0)
+	_wizard.set_place(middle + Vector2(0.0, 44.0))
+	var oil: Vector2 = middle + Vector2(66.0, -2.0)
+	var bodies: Array[Actor] = []
+	for n in named.size():
+		var id: String = named[n].get_slice(":", 0)
+		var body: Actor = PropBody.make(ResourceLoader.load("res://content/props/%s/%s.tres" % [id, id]) as PropBase)
+		_wizard.get_parent().add_child(body)
+		body.set_place(middle + Vector2((float(n) - 0.5 * float(named.size() - 1)) * apart - (36.0 if _part == "plants" else 0.0), 10.0))
+		if id == "clippings":
+			EventBus.of(root).prop_state_requested.emit(body.id, &"lying")
+		bodies.append(body)
+	await settle(60)
+	await _roll(frames, middle, func(at: int) -> void:
+		if _part == "plants" and at == 0:
+			for way in WIDE:
+				_touch(&"oil", oil + way * 0.7, 12.0)
+		if _part == "plants" and at == 24:
+			_touch(&"fire", oil, 40.0)
+		if at == (40 if _part == "plants" else 12):
+			for n in named.size():
+				var asked: String = named[n].get_slice(":", 1)
+				if asked != "":
+					EventBus.of(root).prop_state_requested.emit(bodies[n].id, StringName(asked)))

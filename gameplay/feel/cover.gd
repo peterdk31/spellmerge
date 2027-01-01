@@ -67,6 +67,7 @@ const CoverLightsScript := preload("res://gameplay/feel/cover_lights.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
 const NativeScript := preload("res://core/native/native.gd")
+const PropFireScript := preload("res://gameplay/actor/prop_fire.gd")
 const CoverClockScript := preload("res://gameplay/feel/cover_clock.gd")
 const CoverBedsScript := preload("res://gameplay/feel/cover_beds.gd")
 const BedAimScript := preload("res://gameplay/feel/bed_aim.gd")
@@ -241,6 +242,7 @@ func _ready() -> void:
 	ShaderWarmupScript.want(SHADER, ShaderWarmupScript.BATCH)
 	ShaderWarmupScript.want(CoverFlatScript.SHADER, ShaderWarmupScript.RECT)
 	ShaderWarmupScript.want(GroundFireScript.SHADER, ShaderWarmupScript.RECT)
+	ShaderWarmupScript.want(PropFireScript.SHADER, ShaderWarmupScript.RECT)
 	if not visibility_changed.is_connected(_on_visibility_changed):
 		visibility_changed.connect(_on_visibility_changed)
 	if events != null and not ViewLater.hears(events.room_built, _on_room_built):

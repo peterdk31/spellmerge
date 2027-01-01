@@ -54,6 +54,7 @@ extends ActorLook
 ## layers are functions of the clocks, so the frame it comes near they are where they would have been.
 ## View only: nothing in the game reads it.
 
+const PropFireScript := preload("res://gameplay/actor/prop_fire.gd")
 const PropShadeScript := preload("res://gameplay/actor/prop_shade.gd")
 
 ## The node the body's own picture is (Feel flashes a hit body's `Sprite`).
@@ -105,8 +106,10 @@ var _talk_ending: bool = false
 ## Each layer's sprite of the frame it cross-fades into (null: no `blend`), a child of the layer's
 ## own sprite (so a hit's flash and squash take it too).
 var _blends: Array[Sprite2D] = []
-## Whether each layer fades in as its look was entered (`PropStateLook.fade`).
+## Whether each layer fades in as its look was entered (`PropStateLook.fade`), and from how much of it: one that runs on
+## before it was whole goes on from there.
 var _fades_in: PackedByteArray = PackedByteArray()
+var _fades_from: PackedFloat32Array = PackedFloat32Array()
 ## A gust that passed (`Gusts`): how it rocks what it blew (its side and strength), and for how long yet (s).
 const ROCKS_FOR: float = 1.4
 const ROCKS_RATE: float = 9.0
@@ -210,12 +213,14 @@ func _build(look: PropStateLook, entered: bool) -> void:
 	# What the look before showed, for the layers that run on.
 	var before: Array[PropLayer] = []
 	var frames_before: PackedInt32Array = PackedInt32Array()
+	var come_before: PackedFloat32Array = PackedFloat32Array()
 	if shown != null and entered:
 		# Out of sight its sprites were left behind its clocks (`_process`).
 		_show_layers()
 		for i in _sprites.size():
 			before.append(shown.layers[i] if i < shown.layers.size() else null)
 			frames_before.append(_sprites[i].frame if _sprites[i] != null else 0)
+			come_before.append(_come_in(i))
 		if look != null and look.fade > 0.0 and not _cut_clean:
 			_leave_ghosts(look)
 		_cut_clean = false
@@ -227,6 +232,8 @@ func _build(look: PropStateLook, entered: bool) -> void:
 		return
 	_ahead.resize(look.layers.size())
 	_fades_in.resize(look.layers.size())
+	_fades_from.resize(look.layers.size())
+	_fades_from.fill(0.0)
 	for i in look.layers.size():
 		var layer: PropLayer = look.layers[i]
 		_ahead[i] = 0.0
@@ -242,7 +249,9 @@ func _build(look: PropStateLook, entered: bool) -> void:
 		elif runs_on and layer.is_animated():
 			_ahead[i] = float(mini(frames_before[i], layer.frames - 1)) / layer.fps
 		# Past the body, a layer new to the look fades in as it is entered.
-		_fades_in[i] = 1 if entered and i > 0 and look.fade > 0.0 and not runs_on else 0
+		_fades_in[i] = 1 if entered and i > 0 and look.fade > 0.0 and (not runs_on or come_before[i] < 1.0) else 0
+		if runs_on:
+			_fades_from[i] = come_before[i]
 		var sprite: Sprite2D = _sprite_for(i)
 		_draw_layer(sprite, layer)
 		if layer.on_body and i > 0 and _sprites[0] != null:
@@ -311,6 +320,7 @@ func _add_ghost(sprite: Sprite2D, seconds: float, on: Sprite2D = null) -> void:
 	var ghost := Sprite2D.new()
 	ghost.name = "Ghost"
 	ghost.texture = sprite.texture
+	ghost.material = sprite.material
 	ghost.hframes = sprite.hframes
 	ghost.frame = sprite.frame
 	ghost.centered = sprite.centered
@@ -384,6 +394,8 @@ func _put_on_body(sprite: Sprite2D) -> void:
 ## `sprite` as `layer` says: its picture's first frame, its bottom middle on the feet moved by its
 ## offset (whole pixels), drawn among the bodies or over them, or hidden.
 func _draw_layer(sprite: Sprite2D, layer: PropLayer) -> void:
+	if layer.burns > 0.0:
+		sprite.material = PropFireScript.material_of(layer.burns)
 	layer.dress(sprite, _place)
 	layer.redraw(sprite, _drawn_for, _place)
 
@@ -611,13 +623,18 @@ func _smooth_layer(i: int, layer: PropLayer, blend: Sprite2D) -> void:
 	motion.x += deg_to_rad(layer.indrawn) * _drawn
 	if layer.smoulders:
 		motion.z *= BodySweep.hottest()
-	var shown_share: float = motion.z
-	if i < _fades_in.size() and _fades_in[i] == 1 and not _rested:
-		shown_share *= smoothstep(0.0, shown.fade, _clock)
+	var shown_share: float = motion.z * _come_in(i)
 	sprite.self_modulate.a = kept * shown_share
 	if blend != null:
 		blend.self_modulate.a = into * shown_share
 	layer.lean(sprite, motion)
+
+
+## How much of layer `i` its look's fade has brought in (1: whole).
+func _come_in(i: int) -> float:
+	if _rested or i >= _fades_in.size() or _fades_in[i] == 0:
+		return 1.0
+	return lerpf(_fades_from[i], 1.0, smoothstep(0.0, shown.fade, _clock))
 
 
 ## A hit landed on the body: the look's hit cue plays at its top, and its flare over it from its first

@@ -73,6 +73,10 @@ static var waters_move: bool = true
 ## How far a breath drawn in its room (`Gusts.draw_in`) leans it toward who draws it, degrees at the most: a flame.
 @export_range(0.0, 60.0, 0.5) var indrawn: float = 0.0
 @export var smoulders: bool = false
+## How high it burns (0: it is drawn as painted; `CoverState.flames`' scale). Its picture is then never drawn: it is what
+## feeds the fire, the burning ground's own, which stands on all of it and climbs from its foot as the look's `fade`
+## brings it in (`PropLook`).
+@export_range(0.0, 1.0, 0.05) var burns: float = 0.0
 
 ## Where a layer is drawn: AMONG_BODIES (a barrel), OVER_BODIES (a tall prop's top: a wizard behind
 ## it is hidden by it), ON_FLOOR (under every body and the floor's marks, as the room's floor is: a

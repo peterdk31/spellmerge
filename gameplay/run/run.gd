@@ -219,6 +219,14 @@ func meta_now() -> RunMeta:
 		if RunMeta.SETS.has(kind):
 			for id: StringName in kept.ids(kind):
 				made.add(kind, id)
+	made.set_heartwood(kept.heartwood)
+	var beaten: Dictionary[StringName, int] = kept.beaten()
+	for id: StringName in DeedRule.beaten_by(kept.ids(SaveMeta.DEEDS), registry.get_all(&"meta") if registry != null else []):
+		beaten[id] = maxi(beaten.get(id, 0), 1)
+	for id: StringName in beaten:
+		made.set_beaten(id, beaten[id])
+	for staff: KeptStaff in kept.rack:
+		made.hang(staff)
 	return made.known_in(RunMeta.index_of(registry))
 
 

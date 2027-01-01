@@ -9,7 +9,9 @@ extends RefCounted
 ##   a blueprint built at rank 1), the id sets of `SETS` (`has`, `add`, `remove`, `ids`: the deeds
 ##   done, the blueprints found, the folk rescued, the islets raised, the perks and pacts unlocked,
 ##   and the pacts on and the perk of each group a run plays with), the Runedust balance (for the
-##   hub's payments), the host's seats (a bit each: the seats the recording machine played) and
+##   hub's payments), the host's seats (a bit each: the seats the recording machine played),
+##   the Heartwood, how often each boss was beaten (`beaten_of`, `set_beaten`) and the staffs on the rack
+##   (`rack`, `hang`; kept staffs KS1, docs/milestones/kept-staffs.md), and
 ##   `all_unlocked` (every card, relic and sigil in the pools, whatever the sets say: `everything()`,
 ##   the default of tests and bots, and of a game with no save chosen).
 ## - **How it travels:** the game says what it is now (`Frames.set_meta_source`: the Run area's
@@ -24,7 +26,8 @@ extends RefCounted
 ##   index. A byte of flags (`FLAG_ALL_UNLOCKED`, and `waking` in its high half), a byte of the host's seats, the Runedust (a
 ##   varint), then the things built (two bytes of count, then each its index, a varint, and its rank,
 ##   a byte), then each set of `SETS` in order (two bytes of count, then each index). Each list is
-##   sorted by index and names each once; a varint takes its fewest bytes. Read as strictly as a
+##   sorted by index and names each once. Then the Heartwood (a varint), the bosses beaten (as the things built, the
+##   byte how often, at most MAX_RANK) and the rack (a byte of count, then each staff, `_put_staff`). A varint takes its fewest bytes. Read as strictly as a
 ##   frame: anything else, or more than `MAX_BYTES` in all, refuses the whole of it, never cut.
 ##   `check_at` reads them without the index (a replay's decoder), `decode_at` with it.
 ## - **Ids the content no longer has** (a deleted entry kept in an old save) are dropped before they
@@ -55,16 +58,23 @@ const MAX_IDS: int = 65535
 const MAX_RANK: int = 255
 ## The most Runedust (a varint of four bytes at most).
 const MAX_RUNEDUST: int = (1 << 28) - 1
-## The most bytes in all: far past the content (about 150 meta ids in 2026-12).
+## The most staffs on the rack.
+const MOST_RACK: int = 12
+## The most bytes in all: far past the content (about 150 meta ids in 2026-12, and a full rack's 3 KB at the very
+## most: `tests/core/test_kept_staff.gd`).
 const MAX_BYTES: int = 4096
-## The bytes of a meta of nothing: the flags, the seats, a Runedust of 0, and a count of none for
-## the things built and each set.
-const EMPTY_BYTES: int = 3 + 2 + 2 * 9
+## The bytes of a meta of nothing: the flags, the seats, a Runedust of 0, a count of none for
+## the things built and each set, a Heartwood of 0, no boss beaten and no staff.
+const EMPTY_BYTES: int = 3 + 2 + 2 * 9 + 1 + 2 + 1
 
 ## Every card, relic and sigil unlocked, whatever the sets say.
 var all_unlocked: bool = false
 ## The party's Runedust, 0 to MAX_RUNEDUST.
 var runedust: int = 0
+## The party's Heartwood, 0 to MAX_RUNEDUST.
+var heartwood: int = 0
+## The staffs on the rack, in the order hung (`hang`; each never changed).
+var rack: Array[KeptStaff] = []
 ## The seats the recording machine played (a bit each), as the header was written.
 var host_seats: int = 0
 ## The seats (a bit each) whose player's own save has done a deed that wakes a run's last foe (`DeedRule.wakes`): an online
@@ -73,8 +83,13 @@ var waking: int = 0
 ## The things built (sorted by `String` order, each once) and their ranks (1 to MAX_RANK), by place.
 var _built: Array[StringName] = []
 var _ranks: PackedInt32Array = PackedInt32Array()
+## The bosses beaten (sorted, each once) and how often (1 to MAX_RANK), by place.
+var _bosses: Array[StringName] = []
+var _beaten: PackedInt32Array = PackedInt32Array()
 ## Each set of `SETS`, by its place there: ids sorted by `String` order, each once.
 var _sets: Array[Array] = []
+## Why the last list, id or staff read was refused (scratch of a read).
+var _wrong: String = ""
 ## Where the last `decode_at` or `check_at` stopped reading (scratch).
 var read_to: int = 0
 
@@ -115,39 +130,42 @@ static func is_id(id: StringName) -> bool:
 
 ## The rank `id` was built to (0: never built).
 func rank_of(id: StringName) -> int:
-	var at: int = _built.find(id)
-	return _ranks[at] if at >= 0 else 0
+	return _number_of(_built, _ranks, id)
 
 
 ## `id` built to `rank` (0 takes it away). Returns false, changing nothing, for what is not an id, a
 ## rank past MAX_RANK or below 0, or one more thing past MAX_IDS.
 func set_rank(id: StringName, rank: int) -> bool:
-	if not is_id(id) or rank < 0 or rank > MAX_RANK:
+	return _set_number(_built, _ranks, id, rank)
+
+
+## How often the boss `id` was beaten (0: never), counted to MAX_RANK.
+func beaten_of(id: StringName) -> int:
+	return _number_of(_bosses, _beaten, id)
+
+
+## The boss `id` beaten `times` times (past MAX_RANK: that). False, changing nothing, for what is not an id or
+## fewer than none.
+func set_beaten(id: StringName, times: int) -> bool:
+	return _set_number(_bosses, _beaten, id, mini(times, MAX_RANK))
+
+
+## Every boss beaten, by id (sorted), with how often (a copy).
+func beaten() -> Dictionary[StringName, int]:
+	return _table(_bosses, _beaten)
+
+
+## `staff` hung last on the rack. False, hanging nothing, when it is none or the rack is full.
+func hang(staff: KeptStaff) -> bool:
+	if staff == null or staff.saved_problem() != "" or rack.size() >= MOST_RACK:
 		return false
-	var at: int = _built.find(id)
-	if at >= 0:
-		if rank == 0:
-			_built.remove_at(at)
-			_ranks.remove_at(at)
-		else:
-			_ranks[at] = rank
-		return true
-	if rank == 0:
-		return true
-	if _built.size() >= MAX_IDS:
-		return false
-	at = _place_of(_built, id)
-	_built.insert(at, id)
-	_ranks.insert(at, rank)
+	rack.append(staff)
 	return true
 
 
 ## Everything built, by id (sorted), with its rank (a copy).
 func built() -> Dictionary[StringName, int]:
-	var out: Dictionary[StringName, int] = {}
-	for at in _built.size():
-		out[_built[at]] = _ranks[at]
-	return out
+	return _table(_built, _ranks)
 
 
 ## True when `id` is in the set `kind` (one of `SETS`).
@@ -197,9 +215,16 @@ func set_runedust(amount: int) -> void:
 	runedust = clampi(amount, 0, MAX_RUNEDUST)
 
 
+## The Heartwood set to `amount`, kept within 0 and MAX_RUNEDUST.
+func set_heartwood(amount: int) -> void:
+	heartwood = clampi(amount, 0, MAX_RUNEDUST)
+
+
 ## True for a meta of nothing: nothing unlocked by it, built, done, found or chosen, no Runedust.
 func is_empty() -> bool:
 	if all_unlocked or runedust != 0 or host_seats != 0 or waking != 0 or not _built.is_empty():
+		return false
+	if heartwood != 0 or not _bosses.is_empty() or not rack.is_empty():
 		return false
 	for list: Array in _sets:
 		if not list.is_empty():
@@ -215,6 +240,10 @@ func copy() -> RunMeta:
 	made.waking = waking
 	made._built = _built.duplicate()
 	made._ranks = _ranks.duplicate()
+	made.heartwood = heartwood
+	made._bosses = _bosses.duplicate()
+	made._beaten = _beaten.duplicate()
+	made.rack = rack.duplicate()
 	for at in SETS.size():
 		(made._sets[at] as Array).assign(_sets[at])
 	return made
@@ -225,6 +254,11 @@ func equals(other: RunMeta) -> bool:
 		return false
 	if other._built != _built or other._ranks != _ranks:
 		return false
+	if other.heartwood != heartwood or other._bosses != _bosses or other._beaten != _beaten or other.rack.size() != rack.size():
+		return false
+	for at in rack.size():
+		if not rack[at].equals(other.rack[at]):
+			return false
 	for at in SETS.size():
 		if other._sets[at] != _sets[at]:
 			return false
@@ -235,14 +269,35 @@ func equals(other: RunMeta) -> bool:
 ## in an old save is dropped here, so no decoder meets it.
 func known_in(index: PackedStringArray) -> RunMeta:
 	var made := copy()
-	for at in range(made._built.size() - 1, -1, -1):
-		if _index_of_id(index, made._built[at]) < 0:
-			made._built.remove_at(at)
-			made._ranks.remove_at(at)
+	for id: StringName in _built:
+		if _index_of_id(index, id) < 0:
+			made.set_rank(id, 0)
+	for id: StringName in _bosses:
+		if _index_of_id(index, id) < 0:
+			made.set_beaten(id, 0)
+	made.rack.clear()
+	for staff: KeptStaff in rack:
+		if _index_of_id(index, staff.id) >= 0:
+			made.rack.append(_staff_known_in(staff, index))
 	for list: Array in made._sets:
 		for at in range(list.size() - 1, -1, -1):
 			if _index_of_id(index, list[at]) < 0:
 				list.remove_at(at)
+	return made
+
+
+## `staff`, or a copy without the sigils `index` has not.
+static func _staff_known_in(staff: KeptStaff, index: PackedStringArray) -> KeptStaff:
+	var kept: Array[StringName] = staff.sigils.filter(func(id: StringName) -> bool: return _index_of_id(index, id) >= 0)
+	if kept.size() == staff.sigils.size():
+		return staff
+	var made := KeptStaff.new()
+	made.id = staff.id
+	made.numbers = staff.numbers
+	made.found = staff.found
+	made.spent = staff.spent
+	made.sigils = kept
+	made.run_seed = staff.run_seed
 	return made
 
 
@@ -259,6 +314,17 @@ func encode_into(out: PackedByteArray, index: PackedStringArray) -> String:
 		return problem
 	for list: Array in _sets:
 		problem = _put_list(bytes, list, index, PackedInt32Array())
+		if problem != "":
+			return problem
+	_put_varint(bytes, clampi(heartwood, 0, MAX_RUNEDUST))
+	problem = _put_list(bytes, _bosses, index, _beaten)
+	if problem != "":
+		return problem
+	if rack.size() > MOST_RACK:
+		return "the meta holds %d staffs" % rack.size()
+	bytes.append(rack.size())
+	for staff: KeptStaff in rack:
+		problem = _put_staff(bytes, staff, index)
 		if problem != "":
 			return problem
 	if bytes.size() > MAX_BYTES:
@@ -288,6 +354,10 @@ func decode_at(bytes: PackedByteArray, at: int, index: PackedStringArray) -> Str
 	_built = read._built
 	_ranks = read._ranks
 	_sets = read._sets
+	heartwood = read.heartwood
+	_bosses = read._bosses
+	_beaten = read._beaten
+	rack = read.rack
 	read_to = read.read_to
 	return ""
 
@@ -321,44 +391,187 @@ func _read(bytes: PackedByteArray, at: int, index: PackedStringArray, named: boo
 		return "the meta's Runedust is not a whole number of its bytes"
 	runedust = dust.x
 	at = dust.y
-	var lists: Array[Array] = [_built]
-	lists.append_array(_sets)
-	for list_at in lists.size():
-		var ranked: bool = list_at == 0
-		if at + 2 > bytes.size():
-			return "the meta is cut short"
-		var count: int = bytes.decode_u16(at)
-		at += 2
-		var last: int = -1
-		for i in count:
-			var read: Vector2i = _varint(bytes, at, MAX_IDS - 1)
-			if read.y < 0:
-				return "the meta names an id that is not a whole number of its bytes"
-			at = read.y
-			if read.x <= last:
-				return "the meta's ids out of order or named twice"
-			last = read.x
-			if named and read.x >= index.size():
-				return "the meta names id %d of %d" % [read.x, index.size()]
-			if ranked:
-				if at >= bytes.size():
-					return "the meta is cut short"
-				var rank: int = bytes[at]
-				at += 1
-				if rank < 1:
-					return "the meta's rank 0"
-				_ranks.append(rank)
-			if named:
-				var id := StringName(index[read.x])
-				if not is_id(id):
-					return "the meta names %s, which is no id" % index[read.x]
-				lists[list_at].append(id)
-			if at - start > MAX_BYTES:
-				return "the meta takes more than %d bytes" % MAX_BYTES
+	at = _read_list(bytes, at, index, named, _built, _ranks, true)
+	for list: Array in _sets:
+		if at < 0:
+			return _wrong
+		at = _read_list(bytes, at, index, named, list, PackedInt32Array(), false)
+	if at < 0:
+		return _wrong
+	var wood: Vector2i = _varint(bytes, at, MAX_RUNEDUST)
+	if wood.y < 0:
+		return "the meta's Heartwood is not a whole number of its bytes"
+	heartwood = wood.x
+	at = _read_list(bytes, wood.y, index, named, _bosses, _beaten, true)
+	if at < 0:
+		return _wrong
+	if at >= bytes.size():
+		return "the meta is cut short"
+	var staffs: int = bytes[at]
+	at += 1
+	if staffs > MOST_RACK:
+		return "the meta holds %d staffs" % staffs
+	for i in staffs:
+		at = _read_staff(bytes, at, index, named)
+		if at < 0:
+			return _wrong
 	if at - start > MAX_BYTES:
 		return "the meta takes more than %d bytes" % MAX_BYTES
 	read_to = at
 	return ""
+
+
+## A list read at `at` into `into` (only when `named`), with a number each into `numbers` when it is `ranked`: where it ends, or -1 with the reason in `_wrong`.
+func _read_list(bytes: PackedByteArray, at: int, index: PackedStringArray, named: bool, into: Array, numbers: PackedInt32Array, ranked: bool) -> int:
+	if at + 2 > bytes.size():
+		return _refuse("the meta is cut short")
+	var start: int = at
+	var count: int = bytes.decode_u16(at)
+	at += 2
+	var last: int = -1
+	for i in count:
+		var read: Vector2i = _read_id(bytes, at, index, named)
+		if read.y < 0:
+			return -1
+		at = read.y
+		if read.x <= last:
+			return _refuse("the meta's ids out of order or named twice")
+		last = read.x
+		if ranked:
+			if at >= bytes.size():
+				return _refuse("the meta is cut short")
+			if bytes[at] < 1:
+				return _refuse("the meta's rank 0")
+			if named:
+				numbers.append(bytes[at])
+			at += 1
+		if named:
+			into.append(StringName(index[read.x]))
+		if at - start > MAX_BYTES:
+			return _refuse("the meta takes more than %d bytes" % MAX_BYTES)
+	return at
+
+
+## An id's place at `at` and where it ends, or an end of -1 with the reason in `_wrong`.
+func _read_id(bytes: PackedByteArray, at: int, index: PackedStringArray, named: bool) -> Vector2i:
+	var read: Vector2i = _varint(bytes, at, MAX_IDS - 1)
+	if read.y < 0:
+		_wrong = "the meta names an id that is not a whole number of its bytes"
+	elif named and read.x >= index.size():
+		_wrong = "the meta names id %d of %d" % [read.x, index.size()]
+	elif named and not is_id(StringName(index[read.x])):
+		_wrong = "the meta names %s, which is no id" % index[read.x]
+	else:
+		return read
+	return Vector2i(0, -1)
+
+
+## A staff of the rack read at `at` (`_put_staff`) and hung (only when `named`): where it ends, or -1 with the
+## reason in `_wrong`.
+func _read_staff(bytes: PackedByteArray, at: int, index: PackedStringArray, named: bool) -> int:
+	var staff := KeptStaff.new()
+	var which: Vector2i = _read_id(bytes, at, index, named)
+	if which.y < 0:
+		return -1
+	# Without the index any id does: what is checked is the rest.
+	staff.id = StringName(index[which.x]) if named else &"staff"
+	at = which.y
+	var held: Array[StaffNumbers] = []
+	for i in 2:
+		var read: Array = GroundLoadout.decode_rolled(bytes, at, bytes.size())
+		if read.is_empty():
+			return _refuse("a kept staff's numbers are cut short or not plain")
+		held.append(read[0])
+		at = read[1]
+	staff.numbers = held[0]
+	staff.found = held[1]
+	var spent: Vector2i = _varint(bytes, at, KeptStaff.MAX_SPENT)
+	if spent.y < 0:
+		return _refuse("what was spent on a kept staff is not a whole number of its bytes")
+	staff.spent = spent.x
+	at = spent.y
+	if at + 9 > bytes.size():
+		return _refuse("the meta is cut short")
+	staff.run_seed = bytes.decode_s64(at)
+	var sigils: int = bytes[at + 8]
+	at += 9
+	if sigils > SigilBase.MOST_A_STAFF:
+		return _refuse("a kept staff with %d sigils" % sigils)
+	for i in sigils:
+		which = _read_id(bytes, at, index, named)
+		if which.y < 0:
+			return -1
+		staff.sigils.append(StringName(index[which.x]) if named else StringName("sigil_%d" % which.x))
+		at = which.y
+	var problem: String = staff.saved_problem()
+	if problem != "":
+		return _refuse("a kept staff: %s" % problem)
+	if named:
+		rack.append(staff)
+	return at
+
+
+func _refuse(why: String) -> int:
+	_wrong = why
+	return -1
+
+
+## A kept staff's bytes: its id's place in `index`, its numbers now and as found (`GroundLoadout.encode_rolled`; a
+## byte of 0: it never grew), what was spent on it (a varint), its run's seed (eight bytes), and its sigils (a byte
+## of count, then each one's place).
+static func _put_staff(out: PackedByteArray, staff: KeptStaff, index: PackedStringArray) -> String:
+	var ids: Array[StringName] = [staff.id]
+	ids.append_array(staff.sigils)
+	for id: StringName in ids:
+		if _index_of_id(index, id) < 0:
+			return "the meta's rack names %s, which the content has not" % id
+	_put_varint(out, _index_of_id(index, staff.id))
+	GroundLoadout.encode_rolled(out, staff.numbers)
+	GroundLoadout.encode_rolled(out, staff.found)
+	_put_varint(out, staff.spent)
+	var at: int = out.size()
+	out.resize(at + 8)
+	out.encode_s64(at, staff.run_seed)
+	out.append(staff.sigils.size())
+	for id: StringName in staff.sigils:
+		_put_varint(out, _index_of_id(index, id))
+	return ""
+
+
+## `id` in the sorted list `list` with `number` beside it in `numbers` (0 takes it away). False, changing nothing, for
+## what is not an id, a number past MAX_RANK or below 0, or one more thing past MAX_IDS.
+static func _set_number(list: Array[StringName], numbers: PackedInt32Array, id: StringName, number: int) -> bool:
+	if not is_id(id) or number < 0 or number > MAX_RANK:
+		return false
+	var at: int = list.find(id)
+	if at >= 0:
+		if number == 0:
+			list.remove_at(at)
+			numbers.remove_at(at)
+		else:
+			numbers[at] = number
+		return true
+	if number == 0:
+		return true
+	if list.size() >= MAX_IDS:
+		return false
+	at = _place_of(list, id)
+	list.insert(at, id)
+	numbers.insert(at, number)
+	return true
+
+
+## The number beside `id` in the sorted list `list` (0: it is not there).
+static func _number_of(list: Array[StringName], numbers: PackedInt32Array, id: StringName) -> int:
+	var at: int = list.find(id)
+	return numbers[at] if at >= 0 else 0
+
+
+static func _table(list: Array[StringName], numbers: PackedInt32Array) -> Dictionary[StringName, int]:
+	var out: Dictionary[StringName, int] = {}
+	for at in list.size():
+		out[list[at]] = numbers[at]
+	return out
 
 
 ## A list's bytes: its count, then each id's place in `index` (a varint), and its rank from `ranks`
@@ -435,6 +648,12 @@ func _to_string() -> String:
 	parts.append("runedust %d" % runedust)
 	for at in _built.size():
 		parts.append("%s %d" % [_built[at], _ranks[at]])
+	if heartwood != 0:
+		parts.append("heartwood %d" % heartwood)
+	for at in _bosses.size():
+		parts.append("%s beaten %d" % [_bosses[at], _beaten[at]])
+	for staff: KeptStaff in rack:
+		parts.append(str(staff))
 	for at in SETS.size():
 		if not (_sets[at] as Array).is_empty():
 			parts.append("%s: %s" % [SETS[at], ", ".join(PackedStringArray(_sets[at]))])

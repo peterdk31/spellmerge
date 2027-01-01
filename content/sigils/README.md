@@ -5,7 +5,7 @@ A sigil is an inventory item put on a whole staff, not a card in it (docs/milest
 ## Contract
 
 - **One folder each:** `<id>/` with `<id>.tres` (a `SigilBase`, `core/base/sigil_base.gd`), its `icon@2x.svg` (32 by 32 art pixels, `icon`) and `icon.svg` (16 by 16, `icon_small` for the HUD's small cells; both drawn by `tools/icon_art.py`), its `assets.json` and its own test `test_<id>.gd` (on `tests/support/sigil_rig.gd`: it holds and does not hold, at its staff's own pace, and its clocks come back through a snapshot). Deleting one is deleting its folder (and its lines in the reward tables and any enemy's staff entry).
-- **`SigilBase`** (an `ItemContent`): `id` (the folder name), `display_name`, `description`, `icon`, `when` (a condition of `SigilBase.WHENS`: `hurt`, `close`, `kill`, `still`, `move`, `full`, `drained`, `beat`, `souls`, `copy`), `amount` (its bounds and meaning by condition in `SigilBase.AMOUNTS`: a share of its holder's most health for `hurt` or of its staff's pool for `drained`, pixels for `close`, seconds for `kill`, `still`, `move` and `beat`, seconds between its souls for `souls`, how far it copies in pixels for `copy`, unused for `full`), `tier` (its rarity, `LootTier`: 1 uncommon, the default, or 2 rare) and `words` (what the HUD says after "By itself"; the whole line of a sigil that summons or copies, `says_own_line()`). `problems()` must be empty. A new condition is a name in `WHENS`, its bounds in `AMOUNTS` and a line in `Caster.sigil_holds` (a summoning one: `Caster._step_souls`; a copying one: `Caster._step_copies`); a condition that needs a clock keeps it in the Caster (`_kill_since`, `_move_since`, `_still_for`, `_beat_since`: state, run only while a staff holds a sigil).
+- **`SigilBase`** (an `ItemContent`): `id` (the folder name), `display_name`, `description`, `icon`, `when` (a condition of `SigilBase.WHENS`: `hurt`, `close`, `kill`, `still`, `move`, `full`, `drained`, `beat`, `souls`, `copy`, `leave`), `amount` (its bounds and meaning by condition in `SigilBase.AMOUNTS`: a share of its holder's most health for `hurt` or of its staff's pool for `drained`, pixels for `close`, seconds for `kill`, `still`, `move` and `beat`, seconds between its souls for `souls`, how far it copies in pixels for `copy`, unused for `full` and `leave`), `tier` (its rarity, `LootTier`: 1 uncommon, the default, or 2 rare) and `words` (what the HUD says after "By itself"; the whole line of a sigil that summons or copies, `says_own_line()`). `problems()` must be empty. A new condition is a name in `WHENS`, its bounds in `AMOUNTS` and a line in `Caster.sigil_holds` (a summoning one: `Caster._step_souls`; a copying one: `Caster._step_copies`; one that leaves its staff behind: `Caster._step_left_behind`); a condition that needs a clock keeps it in the Caster (`_kill_since`, `_move_since`, `_still_for`, `_beat_since`: state, run only while a staff holds a sigil).
 
 | Sigil | Its staff casts by itself while |
 | --- | --- |
@@ -35,6 +35,18 @@ A sigil is an inventory item put on a whole staff, not a card in it (docs/milest
 | Sigil | Its staff |
 | --- | --- |
 | `copycat` | casts the last spell of the closest enemy within 320 px, not its own cards (rare); a boss's copy is kept fair by its staff (`StaffBase.copies_at_most`) |
+
+**A sigil that leaves its staff behind** (`when` `leave`, `SigilBase.LEAVES`; kept staffs, KS12) casts once, not while something holds: as its holder's own dash, teleport, leap or burrow begins, from any staff (`caster_move_requested`, `SigilBase.LEAVING_MOVES`; what moves the holder otherwise, a pull, a swap or a recoil, does not count), a ghost of the staff stays where the holder stood and casts its next spell there, along the aim the holder had then.
+
+- **Cast by that spot** (`Spells.cast_from_spot`), as a payload whose shot is gone is: a wind-up, a beam, a swing (its stand-in's) and an orbit stay there whatever the holder does next, a returning shot comes back to it, and a totem is planted there. It casts while a leap has its holder in the air.
+- **At the staff's own cooldown and mana,** and nothing is saved up: a staff that is busy, holds a sustained spell or lacks the mana casts nothing at that dash. So a staff that holds the dash itself is busy with it.
+- **It never moves its holder:** a next spell with a dash, teleport, leap, burrow, swap or pull in it, payloads too, is not cast and not paid (`Carrier.moves_caster`, `SpellCasts.moves_body`).
+- **A sustained spell has one life,** as long as without its Hold card, and nothing stays held.
+- **With the others:** with `copycat` it casts the copy; with `staff_souls` nothing, as its holder never casts that staff; a sigil that casts by itself goes on doing so.
+
+| Sigil | Its staff |
+| --- | --- |
+| `left_behind` | casts its next spell once from where its holder's dash, teleport, leap or burrow began (rare) |
 
 ## Allowed files
 

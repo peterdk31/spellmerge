@@ -16,6 +16,10 @@ func numbers() -> int:
 	return CarrierNumbers.REACH | CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.PIERCE
 
 
+func moves_caster() -> bool:
+	return true
+
+
 ## A swap trades places with the target it hits: what cast it (`CasterMoves.moved_by`: the body
 ## that cast it, through its owner, or the shot that cast this one) goes where the target was, and
 ## the target where it stood. A point cannot move, so one cast from a point moves the wizard (rules

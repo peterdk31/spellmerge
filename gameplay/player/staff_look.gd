@@ -610,9 +610,13 @@ func _show_staff(at: int) -> void:
 ## pixels, and the sheet drawn at its size in the world (ArtDetail) times `stretch` (a dash's or an
 ## animation's).
 func _fit_head(stretch: Vector2 = Vector2.ONE) -> void:
-	var detail: float = float(ArtDetail.of(_sprite.texture))
-	_sprite.offset = (Vector2(FRAME_SIZE, FRAME_SIZE) * 0.5 - GRIP) * detail
+	grip_head(_sprite)
 	ArtDetail.fit(_sprite, stretch)
+
+
+## Puts the grip of the head sheet `sprite` shows on the sprite's own place.
+static func grip_head(sprite: Sprite2D) -> void:
+	sprite.offset = (Vector2(FRAME_SIZE, FRAME_SIZE) * 0.5 - GRIP) * float(ArtDetail.of(sprite.texture))
 
 
 ## The sprite's stretch of the look's own (a dash's, an animation's): its scale without its art's

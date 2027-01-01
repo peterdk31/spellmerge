@@ -19,6 +19,11 @@ extends ItemContent
 ## staff's own cards do nothing while it is on; the staff casts the last spell the closest foe within
 ## `amount` pixels and in sight cast, as its holder's own (`Caster`, "A copied spell"). It casts nothing
 ## by itself: another sigil on the staff may make it.
+##
+## **A sigil that leaves its staff behind** (`when` LEAVES; kept staffs, KS12): as its holder's own dash,
+## teleport, leap or burrow begins, from any staff, a ghost of its staff stays where the holder stood and
+## casts the staff's next spell there once, along the holder's aim then, at the staff's own cooldown and
+## mana (`Caster`, "Left behind"). It saves nothing up: a staff that is not ready casts nothing.
 
 ## What a sigil may wait for, by name (docs/milestones/run-loop.md, "Sigils found, and new
 ## conditions"): `hurt`, its holder's health below `amount` of its most (0.5: below half); `close`, a
@@ -29,13 +34,19 @@ extends ItemContent
 ## staff's own (since its last cast by itself, or since its sigils were put on or changed); `souls`
 ## (SUMMONS), never casts by itself: its staff calls a soul each `amount` seconds while it has fewer than
 ## MOST_SOULS out (above); `copy` (COPIES), never casts by itself: its staff casts the closest foe's last
-## spell, a foe within `amount` pixels (above). A new condition is a name here, its amount's bounds in
+## spell, a foe within `amount` pixels (above); `leave` (LEAVES), as its holder's own move begins, once, from
+## where it began (`amount` unused; above). A new condition is a name here, its amount's bounds in
 ## `AMOUNTS` and a line in `Caster.sigil_holds`, never a sigil's script.
-const WHENS: Array[StringName] = [&"hurt", &"close", &"kill", &"still", &"move", &"full", &"drained", &"beat", &"souls", &"copy"]
+const WHENS: Array[StringName] = [&"hurt", &"close", &"kill", &"still", &"move", &"full", &"drained", &"beat", &"souls", &"copy", &"leave"]
 ## The condition of a sigil that summons: its staff's souls cast it, its holder never does.
 const SUMMONS: StringName = &"souls"
 ## The condition of a sigil that copies: its staff casts the closest foe's last spell, not its own cards.
 const COPIES: StringName = &"copy"
+## The condition of a sigil that leaves its staff behind: it casts once from where its holder's move began.
+const LEAVES: StringName = &"leave"
+## The moves it hears (`caster_move_requested`'s modes): those its holder makes, not what moves it (a
+## pull, a swap, a recoil).
+const LEAVING_MOVES: Array[StringName] = [&"dash", &"teleport", &"leap", &"burrow"]
 ## The kind of entity a soul is (`entity_spawn_requested`, Entities).
 const SOUL: StringName = &"soul"
 ## The most souls one staff that summons has out at once: each such staff calls its own, so two give
@@ -53,6 +64,7 @@ const AMOUNTS: Dictionary = {
 	&"beat": [0.05, 60.0, "seconds"],
 	&"souls": [0.25, 60.0, "seconds between souls"],
 	&"copy": [0.0, 512.0, "pixels"],
+	&"leave": [-INF, INF, "nothing"],
 }
 ## The most sigils one staff holds (the owner, 2026-11-25).
 const MOST_A_STAFF: int = 3
@@ -61,7 +73,7 @@ const MOST_A_STAFF: int = 3
 @export var when: StringName = &"hurt"
 ## Its condition's amount (`WHENS`): a share for `hurt` and `drained`, pixels for `close`, seconds for
 ## `kill`, `still`, `move` and `beat`, seconds between its souls for `souls`, how far off a foe it
-## copies may be, in pixels, for `copy`; unused for `full`.
+## copies may be, in pixels, for `copy`; unused for `full` and `leave`.
 @export var amount: float = 0.5
 ## Its rarity tier (`LootTier`: a sigil is uncommon or rare; docs/milestones/run-loop.md, "Rarity
 ## tiers"), what its look on the ground and in a chest shows.

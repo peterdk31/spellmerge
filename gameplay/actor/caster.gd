@@ -214,6 +214,11 @@ var _move_since: float = SIGIL_CLOCK_MOST
 var _still_for: float = 0.0
 var _still_from: Vector2 = Vector2.INF
 var _beat_since: PackedFloat64Array = PackedFloat64Array()
+## Where its own move began since its last step, for a staff that stays behind (`_step_left_behind`): its
+## hand, its staff's tip (as a cast of it leaves, `_origin`) and its aim. INF for none. State.
+var _left_hand: Vector2 = Vector2.INF
+var _left_tip: Vector2 = Vector2.INF
+var _left_aim: Vector2 = Vector2.ZERO
 ## The seconds it still rests (`rest`).
 var _rest_left: float = 0.0
 ## The hands whose staff holds a sigil that summons (`SigilBase.summons`, a bit each, 1 << hand): its
@@ -323,6 +328,8 @@ func attach() -> void:
 		actor.events.enemy_died.connect(_on_kill)
 	if actor.events != null and not actor.events.caster_move_finished.is_connected(_on_move_finished):
 		actor.events.caster_move_finished.connect(_on_move_finished)
+	if actor.events != null and not actor.events.caster_move_requested.is_connected(_on_move_requested):
+		actor.events.caster_move_requested.connect(_on_move_requested)
 	if number < 0:
 		return
 	own_hurtbox()
@@ -362,6 +369,8 @@ func detach() -> void:
 		actor.events.enemy_died.disconnect(_on_kill)
 	if actor.events != null and is_instance_valid(actor.events) and actor.events.caster_move_finished.is_connected(_on_move_finished):
 		actor.events.caster_move_finished.disconnect(_on_move_finished)
+	if actor.events != null and is_instance_valid(actor.events) and actor.events.caster_move_requested.is_connected(_on_move_requested):
+		actor.events.caster_move_requested.disconnect(_on_move_requested)
 	_close_number()
 
 
@@ -389,6 +398,8 @@ func step(delta: float) -> void:
 		# A sheep (`Polymorph`) holds and casts nothing either; its staffs rest, and gather mana.
 		_hold_nothing()
 		return
+	if _left_hand.is_finite():
+		_step_left_behind()
 	if _sigil_bits != 0:
 		_step_sigil_clocks(delta)
 	if _soul_bits != 0:
@@ -1015,6 +1026,45 @@ func _on_move_finished(caster: int, _mode: StringName, _position: Vector2, _tag:
 		_move_since = 0.0
 
 
+# --- Left behind (kept staffs, KS12) -----------------------------------------------------
+
+## A move a spell asks of a body begins (`caster_move_requested`, heard before the body moves): where
+## the body's own first one since its last step began is kept, while a staff of it holds a sigil, for
+## the staffs that stay there (`_step_left_behind`). Only what the body does itself
+## (`SigilBase.LEAVING_MOVES`): a pull, a swap or a recoil leaves nothing.
+func _on_move_requested(caster: int, mode: StringName, _move: Vector2, _seconds: float, _tag: int) -> void:
+	if _sigil_bits == 0 or caster != number or number < 0 or _left_hand.is_finite() or not SigilBase.LEAVING_MOVES.has(mode):
+		return
+	_left_hand = actor.aim_pivot()
+	_left_tip = _origin()
+	_left_aim = actor.aim
+
+
+## Its own move began since its last step: every staff on a hand with a sigil that leaves it behind casts its next
+## spell once from there (`Spells.cast_from_spot`), along the aim the body had then. One that is busy,
+## holds something, lacks the mana or would move the body casts nothing, and nothing is saved up.
+func _step_left_behind() -> void:
+	var hand: Vector2 = _left_hand
+	_left_hand = Vector2.INF
+	if actor.spells == null or actor.holds_casts() or _pool_wait() > 0.0:
+		return
+	for at in staff_count:
+		if _sigil_bits & (1 << at) == 0 or not _sigil_whens[at].has(SigilBase.LEAVES) or not may_cast(at):
+			continue
+		if copies(at) and not _ready_copy(at, false):
+			continue
+		if not has_staff(at):
+			continue
+		var spent: float = actor.spells.cast_from_spot(number, at, hand, _left_tip, _left_aim, free_mana(at))
+		if spent == SpellsScript.REFUSED:
+			continue
+		_pay(at, spent)
+		# A cast by itself: its staff's beat counts from here.
+		_beat_since[at] = 0.0
+		if actor.events != null:
+			actor.events.actor_cast.emit(actor.id, actor)
+
+
 ## Each step: every staff on a hand with a sigil that holds, which its driver neither presses nor
 ## holds, is cast as a held button's repeat (no new press, so no `on recast`), along the body's aim, at
 ## its own cooldown and mana: only when Spells says it is ready (`cast_ready`), never while its
@@ -1212,8 +1262,9 @@ func _forget_wait(at: int) -> void:
 			return
 
 
-## No cast waits for a landing any more (the body was placed anew: `Actor.placed`).
+## No cast waits for a landing any more, nor one from where a move began (the body was placed anew: `Actor.placed`).
 func forget_waits() -> void:
+	_left_hand = Vector2.INF
 	_wait_count = 0
 	_waits.fill(0)
 

@@ -1025,6 +1025,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	if barrier > 0.0:
 		spell.hit.barrier = roundi(barrier)
 		spell.hit.barrier_seconds = SpellLimits.BARRIER_SECONDS
+	spell.hit.snips = spell.behaviour(ModifierBase.Behaviour.SNIP)
 	var heavy: float = spell.behaviour(ModifierBase.Behaviour.HEAVY)
 	if heavy > 0.0:
 		spell.hit.knockback *= heavy

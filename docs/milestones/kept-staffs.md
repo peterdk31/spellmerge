@@ -245,7 +245,7 @@ One pull request each, each playable by itself. The save and the room hang on no
 | KS6 | **Growing:** the ladders and the panel | – |
 | KS6b | **Growing damage,** the fifth ladder | – |
 | KS7 | **Built-in cards** on a staff; the Last Word and Old Broom's staff; one shared chance and the pick of which unique an offer holds | – |
-| KS8 | **Snip,** a card | – |
+| KS8 | **Snip,** a card: a hit that leaves a body with 10%, 15% or 19% of its health (levels 1 to 3) or less takes the rest, a boss's too, but not while a phase by its health is still to come | – |
 | KS9 | **Outbreak,** a card: reactions that spread | – |
 | KS10 | **Five more bosses' staffs** | KS7, KS8 |
 | KS11 | **The Good Leg** | KS7 |

@@ -1,0 +1,40 @@
+{
+	"id": "snip_bolts",
+	"name": "Snip bolts",
+	"does": "Fires three bolts. Each finishes off an enemy it leaves with a tenth of its health.",
+	"casts": [
+		{
+			"staff": 0,
+			"cards": [
+				"snip",
+				"plus_two",
+				"bolt"
+			]
+		}
+	],
+	"imps": [
+		[
+			100,
+			-14
+		],
+		[
+			100,
+			0
+		],
+		[
+			100,
+			14
+		]
+	],
+	"seconds": 1.0,
+	"checks": [
+		{
+			"kind": "damaged",
+			"imps": [
+				0,
+				1,
+				2
+			]
+		}
+	]
+}

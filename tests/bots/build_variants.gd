@@ -13,7 +13,7 @@ const FAMILIES: Dictionary[StringName, Array] = {
 	&"chamber_volley": [&"plus_two", &"plus_three", &"nova", &"penta", &"broadside", &"mirror", &"echo", &"fence", &"totem", &"skyfall", &"double", &"triple", &"burst"],
 	&"chamber_flight": [&"homing", &"second_look", &"orbit", &"return", &"curl", &"spiral", &"bounce", &"linger", &"slow", &"faster", &"ghost", &"sniper", &"hold"],
 	&"chamber_might": [&"bigger", &"overcharge", &"charge", &"heavy", &"lumber", &"growth", &"jolt", &"pierce", &"chain", &"blast", &"plow", &"reach", &"faster_casting"],
-	&"chamber_trickery": [&"barrier", &"deflect", &"magnet", &"point_blank", &"possess", &"pull", &"recoil", &"reel", &"second_chance", &"shield", &"siphon", &"spill", &"sticky", &"taunt", &"zap"],
+	&"chamber_trickery": [&"barrier", &"deflect", &"magnet", &"point_blank", &"possess", &"pull", &"recoil", &"reel", &"second_chance", &"shield", &"siphon", &"snip", &"spill", &"sticky", &"taunt", &"zap"],
 }
 ## The door the new ones are made after.
 const LIKE: StringName = &"chamber_triggers"

@@ -45,15 +45,17 @@ jobs:
         with:
           name: web
           path: dist
-      # Only daily.yml's runs on main are asked, so no other run's artifact gets on the site. A run
-      # that failed elsewhere still counts: its pictures are there when every script passed.
+      # Only daily.yml's own runs on main are asked: scheduled or started by hand, never a pull
+      # request's (a fork's branch can be named main too), so nobody else's pictures get on the
+      # site. A run that failed elsewhere still counts: its pictures are there when every script passed.
       - name: The newest daily run that kept its screenshots
         id: gallery
         continue-on-error: true # none (artifacts keep two days): the site goes out without a gallery
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/daily.yml/runs?branch=main&per_page=30" --jq '.workflow_runs[].id'); do
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/daily.yml/runs?branch=main&per_page=30" \
+              --jq '.workflow_runs[] | select(.event == "schedule" or .event == "workflow_dispatch") | .id'); do
             if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts?name=screenshots" \
                 --jq '.artifacts[] | select(.expired | not) | .id' | grep -q .; then
               echo "the gallery is daily run $id's"

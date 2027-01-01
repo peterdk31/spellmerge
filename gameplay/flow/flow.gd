@@ -218,7 +218,7 @@ const DEFAULT_START_CARDS: Array = [[&"dash"], [&"bolt"], [], []]
 ## Play's bag: the cards a Play wizard may build with (owner, 2026-11-05), one copy an entry (items I3).
 const PLAY_BAG: Array[StringName] = [&"dash", &"bolt"]
 ## The hub's room (which dummies it stands is its scene's, `RoomPlaces.dummies`).
-const HUB_ROOM_ID: StringName = &"hub"
+const HUB_ROOM_ID: StringName = RoomBase.HUB
 ## The zone of a biome room's template where its portal home opens (connected biomes CB7; none: the
 ## room's middle), and how much clear ground round its middle it wants.
 const ZONE_PORTAL: StringName = &"portal"
@@ -643,6 +643,7 @@ func _ready() -> void:
 	events.pact_turned.connect(_on_pact_turned)
 	events.enemy_died.connect(_on_enemy_died)
 	events.player_downed.connect(_on_player_downed)
+	events.item_drop_requested.connect(_on_item_drop_requested)
 	events.player_revived.connect(_on_player_revived)
 	events.player_joined.connect(_on_player_joined)
 	events.player_left.connect(_on_player_left)
@@ -2202,6 +2203,16 @@ func _on_rack_take_requested(player: int, peg: int) -> void:
 ## The staffs on the save's rack as the hub or the run began.
 func _hung() -> Array[KeptStaff]:
 	return Sim.found(self).meta.rack
+
+
+## A wizard let an item go: a staff lent to it hangs on the hub's rack again (`StaffRack.let_go`).
+func _on_item_drop_requested(actor: int, stack: ItemStack) -> void:
+	if mode != MODE_HUB or not stack.is_lent():
+		return
+	for wizard in _wizards:
+		var body := wizard as Actor
+		if body != null and body.id == actor:
+			rack.let_go(body.controller.seat, stack, body.inventory)
 
 
 func _count_rack() -> void:

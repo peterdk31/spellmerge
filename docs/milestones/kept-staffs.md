@@ -213,7 +213,7 @@ The whole rack is part of what a run starts with (`RunMeta`, in the replay's hea
 
 - It stands in the hub north of the Armory: a long rack with twelve hooks, one a peg of the save's rack. A staff taken along is off its hook, and a pip on the lower board has the colour of the player who took it.
 - A at it opens the player's own list. A on a staff takes it along, A again hangs it back, and another player's says whose it is. An empty rack says what it is for.
-- The staff goes on the player's first hand and takes that staff's cards ("Equip + move cards"); the staff it replaces goes in the bag. Hung back, everything is as it was. Another build picked at the Armory goes into the staff taken along.
+- The staff goes on the player's first hand and takes that staff's cards ("Equip + move cards"); the staff it replaces goes in the bag. Hung back, its cards go back on that staff (what never fitted stays in the bag). Dropped in the hub it hangs on the rack again, so nobody has one twice; in a run it is dropped and given away as any other. Another build picked at the Armory goes into the staff taken along.
 - A staff from the rack carries its peg (`ItemStack.peg`) for the whole run, a saved one too. So the Sendoff knows it is home already, and a hub begun anew lays none on the floor beside the one on the rack.
 
 ## Steps

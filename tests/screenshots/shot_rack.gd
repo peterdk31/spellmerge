@@ -99,7 +99,7 @@ func _run_and_back(flow: Node, events: EventBus) -> void:
 		Actor.set_local_place_of(flow.call("get_wizard", seat) as Node2D, Actor.local_place_of(rack) + Vector2(-34.0 + 60.0 * seat, 22.0))
 	await settle(240)
 	for seat in 2:
-		await _press(&"take", seat)
+		await _press(&"back", seat)
 	await settle(60)
 	print("SHOT: %d staffs on the rack" % (root.get_node("Feel").call("rack_looks") as RackLooks).hung())
 	await shot("rack_back")

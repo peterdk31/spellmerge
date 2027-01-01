@@ -70,6 +70,8 @@ var _turn: int = 0
 ## Each seat's ring: where it is drawn now (INF: none) and its colour.
 var _ring_at: PackedVector2Array = PackedVector2Array()
 var _ring_colour: PackedColorArray = PackedColorArray()
+## How many rings the last step laid.
+var _rings: int = 0
 
 
 func _init() -> void:
@@ -112,13 +114,17 @@ func step(delta: float, grid: RoomGrid, table: ActorsView, light: bool, blockers
 	_on = any and light and table != null
 	if not _on and not was:
 		return
+	var rings: int = 0
 	if _on:
 		_lift_eyes(delta, table, blockers, near)
-		_lay_rings(table)
+		rings = _lay_rings(table)
 	else:
 		_lower_all()
 		_ring_at.fill(Vector2.INF)
-	queue_redraw()
+	# With no ring now nor the frame before, what is drawn is already nothing.
+	if rings > 0 or _rings > 0:
+		queue_redraw()
+	_rings = rings
 
 
 ## The world's dark halls, read again for a new world (a run's, a restore's).
@@ -208,8 +214,9 @@ func _lower_all() -> void:
 		_lower(lifted - 1)
 
 
-## Each seat's ring at the feet of the body it drives, as strong as it is dark there.
-func _lay_rings(table: ActorsView) -> void:
+## Each seat's ring at the feet of the body it drives, as strong as it is dark there; how many.
+func _lay_rings(table: ActorsView) -> int:
+	var laid: int = 0
 	for seat in ActorsScript.SEATS:
 		_ring_at[seat] = Vector2.INF
 		var id: int = table.shown_of_seat(seat)
@@ -222,6 +229,8 @@ func _lay_rings(table: ActorsView) -> void:
 			continue
 		_ring_at[seat] = (at / ART_PIXEL).round() * ART_PIXEL
 		_ring_colour[seat] = Color(ProjectileManagerScript.ramp_light(table.ramp_of(table.home_of_seat(seat))), (1.0 - body.seen.fall_share()) * dark)
+		laid += 1
+	return laid
 
 
 func _draw() -> void:

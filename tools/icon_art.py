@@ -691,6 +691,18 @@ def copycat() -> list[Part]:
     ]
 
 
+def left_behind() -> list[Part]:
+    """A staff standing alone in a ring, its bearer's steps leading away: it casts from where the dash began."""
+    return [
+        ball((8.0, 8.0), 7.2, 7.2, material="Ice"),
+        rod((5.4, 13.2), (5.4, 6.4), 0.9, material="Wood"),
+        ball((5.4, 4.6), 2.2, 2.2, material="Fire", glint=True),
+        ball((9.4, 11.6), 1.1, 0.8, colour=OUTLINE),
+        ball((11.4, 9.4), 1.1, 0.8, colour=OUTLINE),
+        ball((13.0, 6.8), 1.0, 0.8, colour=OUTLINE),
+    ]
+
+
 def last_word() -> list[Part]:
     """A speech bubble in a ring, three dark dots in it: its spell has the last word."""
     return [
@@ -1624,6 +1636,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "cast_when_drained": (SIGILS / "cast_when_drained", cast_when_drained),
     "cast_every_beat": (SIGILS / "cast_every_beat", cast_every_beat),
     "copycat": (SIGILS / "copycat", copycat),
+    "left_behind": (SIGILS / "left_behind", left_behind),
     "last_word": (SIGILS / "last_word", last_word),
     "travel_light": (SIGILS / "travel_light", travel_light),
     "staff_souls": (SIGILS / "staff_souls", staff_souls),

@@ -26,6 +26,10 @@ extends Node2D
 ## ECHO_ALPHA see-through, coming and going by a fade rather than falling apart, so it reads as
 ## "extra copies" of the weapon and never as a second wizard.
 ##
+## A staff left behind (`leave`, `Events.staff_left_behind`: the sigil Left Behind) takes a stand-in too,
+## drawn as an echo: a ghost of that staff standing at rest where its holder's move began, for as long as
+## it casts there. (A swing or slam cast there has its own stand-in.)
+##
 ## Drawn as batches (the owner, 2026-12-17: "Batch those next (one shared ghost shader)";
 ## `stand_in_ghosts.gd`, core/projectiles/staff_ghost.gdshader): no stand-in is a node. Each keeps
 ## its copy (a `CopyLook` out of the tree: what its caster's body looked like, placed by its
@@ -51,6 +55,10 @@ const GO_SECONDS: float = 0.2
 const POSE_GLOW: float = 1.0
 ## How opaque an echo is once it has come (its form with it).
 const ECHO_ALPHA: float = 0.55
+## The least seconds a staff left behind stands, and the first of their ids (past any carrier's row's,
+## `StandInView.KIND_STEP`).
+const LEFT_LEAST: float = 0.3
+const LEFT_IDS: int = 1 << 60
 
 ## View as a whole: the state walk never enters it (core/sim/README.md).
 const VIEW_ONLY: bool = true
@@ -78,6 +86,10 @@ var _ids: PackedInt64Array = PackedInt64Array()
 var _live: PackedByteArray = PackedByteArray()
 var _stood: PackedFloat32Array = PackedFloat32Array()
 var _going: PackedFloat32Array = PackedFloat32Array()
+## The seconds each staff left behind stands yet (`leave`; 0 for a stand-in the view tells), and how
+## many were ever left.
+var _left: PackedFloat32Array = PackedFloat32Array()
+var _ever_left: int = 0
 var _hands: PackedVector2Array = PackedVector2Array()
 var _reaches: PackedFloat32Array = PackedFloat32Array()
 ## Where each body stands at rest from its feet, how far its staff was in its form when last placed
@@ -138,6 +150,11 @@ func step(view: StandInView, table: ActorsScript, delta: float) -> void:
 	for at in _ids.size():
 		if _ids[at] < 0 or _live[at] != 0:
 			continue
+		if _left[at] > 0.0:
+			_left[at] -= delta
+			_stood[at] += delta
+			_show(at)
+			continue
 		_going[at] = maxf(_going[at], 0.0) + delta
 		_show(at)
 		if _going[at] >= GO_SECONDS:
@@ -146,6 +163,27 @@ func step(view: StandInView, table: ActorsScript, delta: float) -> void:
 	_give_way()
 	_draw_ghosts()
 	_rings.step(_view, table, delta)
+
+
+## Staff `staff` of `actor`'s body stays at `hand` (where its hand was) aimed along `aim`, for `seconds`:
+## a ghost of it at rest (`table` gives the body). Nothing for a body that holds no staff to see.
+func leave(actor: int, staff: StaffBase, hand: Vector2, aim: Vector2, seconds: float, table: ActorsScript) -> void:
+	var at: int = _take(LEFT_IDS + _ever_left, actor, -1, table, true)
+	_ever_left += 1
+	var sprite: Sprite2D = _copies[at].sprite
+	if _drawn[at] == 0 or not _is_staff(sprite):
+		_ids[at] = -1
+		_drawn[at] = 0
+		return
+	if staff != null and staff.head != null:
+		# The staff that casts, whichever its holder shows.
+		sprite.texture = staff.head
+		StaffLook.grip_head(sprite)
+	sprite.frame_coords = Vector2i(StaffLook.direction_of(aim), sprite.frame_coords.y)
+	sprite.position = _rests[at]
+	sprite.scale = ArtDetail.draw_scale(sprite.texture)
+	_places[at] = (hand - _hands[at]).round()
+	_left[at] = maxf(seconds, LEFT_LEAST)
 
 
 ## Hands the ghosts every stand-in drawn now: its copy (and its hat, a totem's look's), then its form.
@@ -281,6 +319,7 @@ func _add() -> int:
 	_live.append(0)
 	_stood.append(0.0)
 	_going.append(-1.0)
+	_left.append(0.0)
 	_hands.append(Vector2.ZERO)
 	_reaches.append(0.0)
 	_rests.append(Vector2.ZERO)
@@ -332,6 +371,7 @@ func _take(id: int, actor: int, holder: int, actor_table: ActorsScript, echo: bo
 	_ids[at] = id
 	_stood[at] = 0.0
 	_going[at] = -1.0
+	_left[at] = 0.0
 	_ramps[at] = ramp
 	_formed[at] = 0.0
 	_hide_form(at)

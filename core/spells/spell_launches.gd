@@ -72,7 +72,7 @@ func _launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direct
 	# spells hurt them, once they have left them): a shot spares it until it is clear of it, a
 	# carrier that never leaves it (a swing, a slam, a beam) always.
 	if source == null:
-		source = rt._body_node(Runtime.body_of(rt._caster, actor))
+		source = rt._body_node(actor if rt._from_spot else Runtime.body_of(rt._caster, actor))
 	# Any carrier may move the staff (its card's `staff_pose`) of the body that casts it, when that is
 	# the actor's own (another body, a totem, has no staff); a swing's and a slam's start theirs with
 	# their side and strike. Its wind-up ran before it left (`_wind_pose`).

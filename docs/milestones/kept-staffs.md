@@ -51,7 +51,7 @@ None in the first place: nothing found there is worth keeping yet, and a new pla
 
 **What cannot be sent:** a staff that came from the rack this run. It is home already. The panel says so.
 
-**When it counts.** At once: the save has the staff as it leaves the pouch, so a lost or quit run keeps it. The save remembers the staff itself: which run it was in and which staff of that run it was. In a run loaded again from before the room, that staff counts as home already, so no slingshot takes it a second time, and the one it was sent with is used up for that player.
+**When it counts.** When the run can no longer go back to before it. A saved run goes on from its last new room, where the staff is in hand again, so the save hangs it on the rack as the next new room is written, or as the run ends, won, lost or given up. Whoever quits before that and goes on finds the staff in hand and can send it again. So nobody can copy a staff by quitting, and none is ever lost.
 
 ## A kept staff in a run
 
@@ -217,7 +217,7 @@ One pull request each, each playable by itself. The save and the room hang on no
 | --- | --- | --- |
 | KS1 | **The save:** `heartwood`, `beaten` and `rack`, read and written strictly; old saves; `RunMeta` and the replay. No screen yet | – |
 | KS2 | **The room's look:** the Sendoff as a room kind with its icon, slingshot and idle life, reached only by a dev command | – |
-| KS3 | **Sending:** the panel, cards to the bag, the walking stick, the launch; the staff arrives in the save. In the trial only | – |
+| KS3 | **Sending:** the panel, cards to the bag, the walking stick, the launch; the save keeper hangs the staff on the rack. Reached only by the trial run, whose staffs are not kept | – |
 | KS4 | **The rack** in the hub and taking one along; the doors offer the Sendoff, not before: until then a staff sent home could not be had again | Question 3; the Wellspring's panels |
 | KS5 | **Heartwood:** bosses pay it, the hub shows it | Question 2 |
 | KS6 | **Growing:** the ladders and the panel | Questions 1 and 2 |
@@ -228,7 +228,7 @@ One pull request each, each playable by itself. The save and the room hang on no
 
 **How the parts stay apart:** the room only sends the event "this staff goes home". The save keeper is the one that writes. The rack is one more place in the hub's menus (`PlaceRow`), the ladders are a data file, and a unique is a folder. None of them knows another.
 
-**What is tested:** a save there and back, also an old, a full and a broken one; a run replayed with a kept staff gives the same state; a staff sent twice from a loaded run arrives once; the last staff sent still leaves a working spell; four players sending at once; the first win over a boss pays none and the second pays; growing and taking down gives back the same Heartwood; each unique against the same row in a plain staff.
+**What is tested:** a save there and back, also an old, a full and a broken one; a run replayed with a kept staff gives the same state; a staff sent, left, gone on with and sent again arrives once; the last staff sent still leaves a working spell; four players sending at once; the first win over a boss pays none and the second pays; growing and taking down gives back the same Heartwood; each unique against the same row in a plain staff.
 
 ## Lines of the vision that change
 

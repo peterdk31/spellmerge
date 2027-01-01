@@ -13,6 +13,8 @@ const VIEW_ONLY: bool = true
 const Z: int = 19
 ## When each part ends (seconds from the send).
 const IN_POUCH: float = 0.5
+## And how long it takes to come up out of its player's hands.
+const COMES: float = 0.3
 const DRAWN: float = 1.05
 const GONE: float = 1.7
 const OVER: float = 2.4
@@ -135,9 +137,10 @@ static func place_at(one: Flight, seconds: float) -> Vector2:
 	return pouch + Vector2(side * LANE * gone * gone, lerpf(PULL, HIGH - POUCH.y, far))
 
 
-## How large the staff is drawn then (0 to 1): whole until it is let go, none as it is gone.
+## How large the staff is drawn then (0 to 1): it grows out of its player's hands, is whole until it is let go, none as it is
+## gone.
 static func size_at(seconds: float) -> float:
-	return 1.0 - smoothstep(DRAWN + 0.1, GONE, seconds)
+	return smoothstep(0.0, COMES, seconds) * (1.0 - smoothstep(DRAWN + 0.1, GONE, seconds))
 
 
 ## How strong the bands are then: they take hold as it is drawn, and go as they have snapped up.

@@ -91,13 +91,14 @@ func test_a_staff_hangs_once_though_its_run_is_played_again() -> void:
 func test_one_hung_in_anothers_place_gives_back_what_was_spent() -> void:
 	_save().hang_staff(_grown(1, 20, 60))
 	_save().hang_staff(_staff(2))
-	check(not _save().hang_staff(_staff(3), _staff(9)), "in the place of one that is not there: no")
-	check_equal(_save().meta().rack.size(), 2, "nothing changed")
 	check(not _save().hang_staff(_staff(2), _staff(1)), "one there already takes no other's place")
 	check(_save().hang_staff(_staff(3), _staff(1)), "in the first's place")
 	var meta: SaveMeta = _save().meta()
 	check(meta.rack.size() == 2 and meta.rack[0].is_from(_staff(3)) and meta.rack[1].is_from(_staff(2)), "in its place")
 	check_equal(meta.heartwood, 60, "its Heartwood back, as the save had it")
+	check(_save().hang_staff(_staff(4), _staff(9)), "in the place of one that is not there: last, never lost")
+	meta = _save().meta()
+	check(meta.rack.size() == 3 and meta.rack[2].is_from(_staff(4)) and meta.heartwood == 60, "nothing taken down for it")
 
 
 func test_a_boss_is_counted_and_paid_once_a_run() -> void:

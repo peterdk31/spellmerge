@@ -198,7 +198,7 @@ const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spel
 const RECORD: StringName = &"rewards"
 const SAVED: Array[StringName] = [&"loot", &"altars", &"merger", &"sendoffs", &"dev_gifts", &"dust", &"sheets", &"shrines", &"finds", &"isle_gifts", &"_sigil_given", &"_offers", &"_next_offer", &"_due_rooms", &"_due_tables", &"_due_seats", &"_due_spots", &"_pool_rooms", &"_pool_areas", &"_pool_left", &"_pool_most", &"_rolls", &"_rerolls", &"_staff_rolls", &"_staff_rerolls", &"_funded", &"_drops", &"_key_drops", &"_spoils", &"_relic_drops", &"_bonus_tables", &"_heals_due", &"_coin_numbers", &"_coin_at", &"_next_coin"]
 ## What still holds in a new map (`RunCheckpoint.moved`): what the run paid and laid once, and how often it rolled.
-const MOVES: Array[StringName] = [&"loot", &"dev_gifts", &"dust", &"sheets", &"finds", &"_sigil_given", &"_next_offer", &"_rolls", &"_rerolls", &"_staff_rolls", &"_staff_rerolls", &"_funded", &"_drops", &"_key_drops", &"_spoils", &"_relic_drops", &"_bonus_tables", &"_next_coin"]
+const MOVES: Array[StringName] = [&"sendoffs", &"loot", &"dev_gifts", &"dust", &"sheets", &"finds", &"_sigil_given", &"_next_offer", &"_rolls", &"_rerolls", &"_staff_rolls", &"_staff_rerolls", &"_funded", &"_drops", &"_key_drops", &"_spoils", &"_relic_drops", &"_bonus_tables", &"_next_coin"]
 const ANEW: Array[StringName] = [&"card_hat", &"handed_to", &"_run_changes", &"_shelf_near", &"_reward_near", &"_merger_near", &"_sendoff_near", &"_stats_ruled", &"_burst_lines", &"_burst_coins"]
 
 ## The services. Only tests set these, before adding the node; otherwise the autoloads.
@@ -1158,12 +1158,17 @@ func _on_staff_send_requested(player: int, number: int, instead: int) -> void:
 	events.staff_sent_home.emit(player, kept, hung.get(sendoffs.down[-1]), sendoffs.sling_at[sling])
 
 
-## Whether card `card` at `level` makes a spell by itself that a walking stick can pay for.
-func _stick_casts(card: StringName, level: int) -> bool:
+## Whether a walking stick holding `cards` at `levels` casts a spell first, and can pay for each of its casts.
+func _stick_casts(cards: Array[StringName], levels: PackedInt32Array) -> bool:
 	if spells == null:
 		return false
-	var made: CompiledStaff = spells.compile_staff([card] as Array[StringName], Sendoffs.STICK, 1.0, 1, PackedInt32Array([level]))
-	return not made.casts.is_empty() and not made.casts[0].carrier_cards.is_empty() and made.casts[0].mana <= Sendoffs.STICK.max_mana
+	var made: CompiledStaff = spells.compile_staff(cards, Sendoffs.STICK, 1.0, 1, levels)
+	if made.casts.is_empty() or made.casts[0].carrier_cards.is_empty():
+		return false
+	for cast: CompiledCast in made.casts:
+		if cast.mana > Sendoffs.STICK.max_mana:
+			return false
+	return true
 
 
 func _sling_of(body: Actor) -> int:

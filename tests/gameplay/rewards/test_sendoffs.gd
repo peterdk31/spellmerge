@@ -124,7 +124,7 @@ func test_the_last_staff_leaves_a_stick_that_casts_its_cards() -> void:
 
 func test_what_does_not_fit_on_the_stick_stays_in_the_bag() -> void:
 	var cards: Array[StringName] = [&"fire", &"bolt", &"double", &"frost", &"bolt"]
-	var row: Dictionary = Sendoffs.stick_cards(cards, PackedInt32Array([1, 3, 1, 1, 1]), [] as Array[ItemStack], func(id: StringName, _level: int) -> bool: return id == &"bolt")
+	var row: Dictionary = Sendoffs.stick_cards(cards, PackedInt32Array([1, 3, 1, 1, 1]), [] as Array[ItemStack], func(row_of: Array[StringName], _levels: PackedInt32Array) -> bool: return row_of[0] == &"bolt")
 	check_equal(row["cards"], [&"bolt", &"fire", &"double", &"frost"] as Array[StringName], "as many as it has slots")
 	check_equal([row["levels"], row["new"]], [PackedInt32Array([3, 1, 1, 1]), false], "at their levels")
 
@@ -134,6 +134,26 @@ func test_who_has_no_spell_at_all_is_given_a_bolt() -> void:
 	_open()
 	_send(0, _only(one, [&"fire"] as Array[StringName]))
 	check_equal(one.inventory.cards_of(one.inventory.hands()[0]), [&"bolt", &"fire", &"", &""] as Array[StringName], "a new Bolt, then its own")
+
+
+## The stick would stop for good at a cast it cannot pay for: what comes after it stays in the bag.
+func test_a_cast_it_cannot_pay_for_stays_behind() -> void:
+	var pays := func(row_of: Array[StringName], _levels: PackedInt32Array) -> bool: return not row_of.has(&"double")
+	var row: Dictionary = Sendoffs.stick_cards([&"bolt", &"fire", &"double", &"frost"] as Array[StringName], PackedInt32Array([1, 2, 1, 1]), [] as Array[ItemStack], pays)
+	check_equal([row["cards"], row["levels"]], [[&"bolt", &"fire"] as Array[StringName], PackedInt32Array([1, 2])], "all before it")
+	check(_rewards._stick_casts([&"bolt", &"bolt"] as Array[StringName], PackedInt32Array([1, 1])), "two cheap ones")
+
+
+## A bag with room for fewer cards than the staff held: what it dropped is not on the stick, which casts all the same.
+func test_a_full_bag_still_leaves_a_stick_that_casts() -> void:
+	var one: Actor = _wizard(0, SLING)
+	_open()
+	var number: int = _only(one, [&"fire", &"frost", &"double"] as Array[StringName])
+	one.inventory.set_capacity(CARDS, 1)
+	_send(0, number)
+	var held: ItemStack = one.inventory.staff(one.inventory.hands()[0])
+	check(held != null and held.cards[0] == &"bolt", "a new Bolt, though the bag is full")
+	check_equal(one.inventory.copies(CARDS) + 4 - held.cards.count(&""), 2, "the Bolt and the one card the bag had room for")
 
 
 func test_a_spell_in_the_bag_goes_on_the_stick_before_a_new_one() -> void:
@@ -215,3 +235,20 @@ func test_it_is_kept_by_a_saved_run_and_told_again_after_a_restore() -> void:
 	_near.clear()
 	_rewards.rebuild_derived()
 	check_equal(_near[0][0], true, "near, said again")
+
+
+## Gone on with in a new map (an update took a room away) the run knows what it sent, and its slingshots are gone.
+func test_a_new_map_keeps_what_was_sent() -> void:
+	var one: Actor = _wizard(0, SLING)
+	_open()
+	_send(0, one.inventory.numbers()[0])
+	var made := RunCheckpoint.new()
+	made.run = "run"
+	check_equal(made.keep(&"rewards", _rewards), "", "kept")
+	var read := RunCheckpoint.new()
+	check_equal(read.decode(made.encode()), "", "read")
+	read.moved = true
+	var back := RewardsScript.new()
+	check_equal(read.give_back(&"rewards", back), "", "given back")
+	check_equal([back.sendoffs.sent.size(), back.sendoffs.down, back.sendoffs.sling_rooms.size()], [1, PackedInt32Array([Sendoffs.NONE]), 0], "the staff sent, no slingshot")
+	back.free()

@@ -300,13 +300,13 @@ def cog(frame: Frame, wx: float, wy: float) -> Hit | None:
 def walking_stick(frame: Frame, wx: float, wy: float) -> Hit | None:
     along, side = frame.local(wx, wy)
     # The handle: a round bar across the staff, longer to one side, its ends rounded off.
-    top, half, low, high = 10.4, 1.9, -3.0, 5.0
+    top, half, low, high = 14.4, 1.9, -3.5, 6.0
     past = side - max(low, min(high, side))
     u = math.hypot(along - top, past) / half
     if u <= 1.0:
         z = math.sqrt(1.0 - u * u)
         return (M_HEAD, frame.to_screen((along - top) / half, past / half, z + 0.35), 51, None)
-    return shaft(frame, along, side, end=9.0, bands=((6.4, 7.8),), seed=5)
+    return shaft(frame, along, side, end=13.0, bands=((10.2, 11.6),), seed=5)
 
 
 HEADS: dict[str, Callable[[Frame, float, float], Hit | None]] = {

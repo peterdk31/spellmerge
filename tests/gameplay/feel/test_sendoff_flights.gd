@@ -37,7 +37,7 @@ func test_it_moves_and_shrinks_without_a_jump() -> void:
 	check(absf(drawn.y - (SLING + SendoffFlights.POUCH).y - SendoffFlights.PULL) < 0.1 and absf(drawn.x - SLING.x) < 8.0, "drawn down in the pouch")
 	check(SendoffFlights.place_at(one, SendoffFlights.OVER).y <= SLING.y + SendoffFlights.HIGH + 0.1, "and up")
 	var at: Vector2 = FROM
-	var size: float = 1.0
+	var size: float = 0.0
 	var bands: float = 0.0
 	var seconds: float = 0.0
 	while seconds < SendoffFlights.OVER:

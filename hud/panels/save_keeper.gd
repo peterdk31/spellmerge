@@ -51,6 +51,7 @@ const FramesScript := preload("res://core/sim/frames.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const CodexKeeperScript := preload("res://hud/panels/codex_keeper.gd")
 const RunKeeperScript := preload("res://hud/panels/run_keeper.gd")
+const SentHomeScript := preload("res://hud/panels/sent_home.gd")
 
 ## The most one frame adds to the playtime, and the seconds of play written at the latest.
 const MAX_FRAME: float = 0.25
@@ -86,6 +87,7 @@ var run: RunKeeperScript = null
 var slot: int = SaveSlots.NONE
 var unsaved: float = 0.0
 var focused: bool = true
+var _sent_home: SentHomeScript = SentHomeScript.new()
 
 
 func _init() -> void:
@@ -102,6 +104,8 @@ func bind(bus: EventsScript, frames_service: FramesScript, registry_service: Reg
 		run = RunKeeperScript.new()
 		run.name = "RunKeeper"
 		add_child(run)
+		run.taken.connect(_sent_home.mark)
+		run.kept.connect(_hang_sent)
 	run.bind(events, frames, slots, registry)
 	if events == null:
 		return
@@ -218,10 +222,12 @@ func _notification(what: int) -> void:
 			focused = true
 		NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_EXIT_TREE:
 			flush()
+			_leave_run()
 
 
 func _on_save_slot_chosen(chosen: int) -> void:
 	flush()
+	_leave_run()
 	slot = chosen if SaveSlots.is_slot(chosen) else SaveSlots.NONE
 	run.play_in(slot)
 	_hand_codex()
@@ -231,6 +237,7 @@ func _on_save_slot_chosen(chosen: int) -> void:
 ## Back to the main menu: nothing is in play until a slot is chosen again.
 func _on_main_menu_requested(_player: int) -> void:
 	flush()
+	_leave_run()
 	slot = SaveSlots.NONE
 	run.play_in(slot)
 	_hand_codex()
@@ -240,6 +247,7 @@ func _on_run_summary_told(rows: Array[Dictionary]) -> void:
 	if slots == null or not slots.is_used(slot) or rows.is_empty() or (frames != null and frames.is_playing()):
 		return
 	flush()
+	_hang_sent(true)
 	var rooms: int = 0
 	for row: Dictionary in rows:
 		rooms = maxi(rooms, int((row.get("stats", {}) as Dictionary).get("rooms", 0)))
@@ -315,11 +323,27 @@ func _on_blueprint_kept(_seat: int, item: StringName) -> void:
 		slots.open(slot).add_meta_id(SaveMeta.BLUEPRINTS, item)
 
 
-## A staff was sent home (`staff_sent_home`, kept staffs KS3): hung on the slot's rack at once, whatever the run's end, in the
-## place of `instead`. A dev run keeps none, as the codex: the developer menu gives any staff.
+## A staff was sent home (`staff_sent_home`, kept staffs KS3): it hangs on the slot's rack, in the place of `instead`, once
+## the run's file holds the run without it or the run is over, however it ends (`SentHome`). A dev run keeps none, as the
+## codex: the developer menu gives any staff.
 func _on_staff_sent_home(_seat: int, staff: KeptStaff, instead: KeptStaff, _at: Vector2) -> void:
 	if codex != null and codex.records() and _writes():
-		slots.open(slot).hang_staff(staff, instead)
+		_sent_home.add(staff, instead)
+
+
+func _hang_sent(all: bool = false) -> void:
+	if not _sent_home.is_empty() and slots != null and slots.is_used(slot):
+		_sent_home.hang_on(slots.open(slot), all)
+
+
+## The run in play is left. With a file it goes on from its last new room, where what was sent home since is in hand again;
+## one with none never does, so its staffs hang now.
+func _leave_run() -> void:
+	if run != null:
+		run.flush()
+		if not run.is_kept():
+			_hang_sent(true)
+	_sent_home.clear()
 
 
 ## The staff `staff`, behind a deed, lay in a chest (`find_kept`): added to the slot's `[meta]` finds (once).

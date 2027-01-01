@@ -1043,7 +1043,11 @@ func _run(cards: Array[StringName], carrier_card: CarrierCard, scene: Dictionary
 		world.add_courier(Vector2(hangs + 60.0, 28.0), fenced, Vector2.UP, COURIER_STEP)
 		world.add_enemy(&"P", Vector2(hangs + 30.0, 0.0))
 	if scene.get("apart", false):
-		world.add_enemy(&"O", Vector2(r, 76.0))
+		# One beside the wizard too: a Swap brings its target there.
+		for body: Node2D in [world.add_enemy(&"O", Vector2(r, 76.0)), world.add_enemy(&"Q", Vector2(0.0, -76.0)), world.body_named(&"N")]:
+			var row: ReactionRow = _reaction()
+			if row != null and body != null:
+				world.combat.apply_status(world.table.open(ActorsScript.TEAM_ENEMIES, ActorsScript.RAMP_ENEMY), body, row.status_id, 30.0, 1.0)
 	if scene.get("second", false):
 		world.add_enemy(&"B", Vector2(r, SECOND))
 	if scene.get("side", false):

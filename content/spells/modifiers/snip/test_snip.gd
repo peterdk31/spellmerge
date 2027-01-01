@@ -85,6 +85,19 @@ func test_what_hurts_nothing_finishes_nothing() -> void:
 	foe.health.per_hit = 1.0
 	_hit(foe, 1.0)
 	check_equal(foe.health.health, 4.0, "one that counts hits loses one")
+	foe.health.per_hit = 0.0
+	foe.health.invincible = true
+	var dealt: Array[float] = []
+	fx.bus.damage_dealt.connect(func(_by: int, _whom: Node, amount: float, _at: Vector2) -> void: dealt.append(amount))
+	_hit(foe, 1.0)
+	check(dealt.all(func(amount: float) -> bool: return amount <= 1.0), "and of one nothing hurts no more is told (%s)" % [dealt])
+
+
+## A Flurry's later cuts are bare hits (`HitProfile.bared`): they finish as its first does.
+func test_a_bare_hit_finishes_too() -> void:
+	var profile := HitProfile.new()
+	profile.snips = 0.1
+	check_equal(profile.bared().snips, 0.1, "the same share")
 
 
 func test_a_boss_falls_at_a_tenth_as_by_any_last_hit() -> void:
@@ -110,22 +123,23 @@ func test_a_boss_falls_at_a_tenth_as_by_any_last_hit() -> void:
 	check_equal(died[0], 1, "then the next hit is its last")
 
 
-## Every boss there is: hit by hit with the strongest Snip, each of its health's phases still begins, and it falls.
+## Every boss there is, hit down to a twentieth with the strongest Snip in each phase: it stands while a phase by its
+## health is to come, and falls in the last.
 func test_no_boss_skips_a_phase() -> void:
 	for id: StringName in _registry().call("get_ids", BOSSES):
 		var data := _registry().call("get_resource", BOSSES, id) as EnemyBase
-		var body := own(Actor.new()) as Actor
-		body.data = data
-		var phases := Phases.new()
-		phases.list = data.phases
-		own(phases)
 		var last: int = -1
 		for index in data.phases.size():
 			if data.phases[index].health_below > 0.0:
 				last = index
 		for now in range(-1, data.phases.size()):
-			phases.current = now
-			check_equal(phases.health_to_come(), now < last, "%s in phase %d: %s" % [id, now, "left alone until the next has begun" if now < last else "may be finished"])
+			var boss: Actor = fx.imp(Vector2(40.0, 0.0), data)
+			if boss.phases != null:
+				boss.phases.current = now
+			boss.health.hold(false)
+			_hit(boss, boss.health.max_health * 0.95, 0.19)
+			var told: String = "%s in phase %d (%s left)" % [id, now, boss.health.health]
+			check_equal(boss.health.is_depleted(), now >= last and boss.health.per_hit <= 0.0, told)
 
 
 ## A half of a body is hit for its whole's health: its whole's tenth counts.

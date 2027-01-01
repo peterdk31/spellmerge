@@ -1428,8 +1428,8 @@ func _left_of(row: int) -> float:
 
 
 ## What a hit of `amount` takes with Snip (`HitProfile.snips`): all the body has left when it would leave it with
-## `share` of its most health or less, else `amount`. Nothing more of a body that counts hits (`Health.per_hit`), of a
-## boss with a phase by its health still to come (`Phases.health_to_come`: it begins as ever), nor past the mark
+## `share` of its most health or less, else `amount`. Nothing more of a body nothing hurts (`Health.invincible`) or that counts hits (`Health.per_hit`), of a
+## body with a phase by its health still to come (`Phases.health_to_come`: it begins as ever), nor past the mark
 ## its health waits at (`Health.mark`).
 func _snipped(row: int, amount: float, share: float) -> float:
 	var left: float = _left_of(row)
@@ -1440,7 +1440,7 @@ func _snipped(row: int, amount: float, share: float) -> float:
 		if kit.half_of != null and is_instance_valid(kit.half_of):
 			kit = kit.half_of
 		var health: Health = kit.health
-		if health == null or health.per_hit > 0.0 or (kit.phases != null and kit.phases.health_to_come()):
+		if health == null or health.invincible or health.per_hit > 0.0 or (kit.phases != null and kit.phases.health_to_come()):
 			return amount
 		left = health.health
 		most = health.max_health
@@ -2262,16 +2262,16 @@ func _react(by: int, row: int, reaction: ReactionRow, outbreak: float = 0.0) -> 
 
 ## The bodies a reaction on `row` breaks out to (`HitProfile.outbreak`): `by`'s other foes within `reach`, but those
 ## its own circle strikes already and those that reacted a moment ago (`REACTION_WAIT`), so nobody is struck twice.
-## A scratch list: give it back.
+## Nobody once `by` is gone: whose friend a body is can no longer be told. A scratch list: give it back.
 func _outbreak_to(by: int, row: int, centre: Vector2, reaction: ReactionRow, reach: float) -> Array[Node2D]:
 	var near: Array[Node2D] = _take_scratch()
-	if projectiles == null:
+	var team: int = _team(by) if by >= 0 else ActorsScript.NONE
+	if projectiles == null or team == ActorsScript.NONE:
 		return near
 	var own_circle: Array[Node2D] = _take_scratch()
 	if reaction.radius > 0.0:
 		projectiles.targets_in(centre, reaction.radius, projectiles.hits_of(by), own_circle)
 	projectiles.targets_in(centre, reach, projectiles.hits_of(by), near)
-	var team: int = _team(by) if by >= 0 else ActorsScript.NONE
 	var kept: int = 0
 	for node in near:
 		var other: int = _row_of_node(node) if is_instance_valid(node) else ActorsScript.NONE
@@ -2289,15 +2289,16 @@ func _outbreak_to(by: int, row: int, centre: Vector2, reaction: ReactionRow, rea
 
 ## The reaction strikes each of `nodes` once (`_outbreak_to`), by what it does (`ReactionRow.Effect`): its damage
 ## and its pull toward the `centre`, or what it does to a status; a spread's status as it was on the body it began
-## on (`left` seconds of `strength`). Each is shown as the reaction, and none of it is one more `on reaction`.
+## on (`left` seconds of `strength`). A barrier keeps out what is no hit (a hit spends it, as ever). Each is shown as the reaction, and none of it is one more `on reaction`.
 func _outbreak(by: int, centre: Vector2, reaction: ReactionRow, reach: float, nodes: Array[Node2D], left: float, strength: float) -> void:
 	if nodes.is_empty():
 		return
 	if events != null:
 		events.cue_shown.emit(by, OUTBREAK_CUE, centre, Vector2.RIGHT, reach, Color.WHITE, 0)
+	var strikes: bool = reaction.effect == ReactionRow.Effect.CONSUME or reaction.effect == ReactionRow.Effect.BURST or reaction.effect == ReactionRow.Effect.CONDUCT
 	for node in nodes:
 		var row: int = _row_of_node(node) if is_instance_valid(node) else ActorsScript.NONE
-		if row == ActorsScript.NONE or _is_down(row):
+		if row == ActorsScript.NONE or _is_down(row) or (not strikes and (_blocks(row) or _passes(by, row))):
 			continue
 		_react_wait[row] = REACTION_WAIT
 		if events != null:

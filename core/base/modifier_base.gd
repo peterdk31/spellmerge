@@ -320,6 +320,11 @@ static func stacks(behaviour: int) -> Stack:
 	return (RULES.get(behaviour, {}) as Dictionary).get("stacks", Stack.ADD)
 
 
+## Whether it does something only on a carrier with an infusion (`RULES`, "needs").
+func needs_infusion() -> bool:
+	return bool(needs(behaviour).get("infused", false))
+
+
 ## Whether a second card of `behaviour` does no more than the first (`RULES` "once").
 static func once(behaviour: int) -> bool:
 	return (RULES.get(behaviour, {}) as Dictionary).get("once", false)

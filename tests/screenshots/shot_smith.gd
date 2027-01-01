@@ -34,7 +34,7 @@ func take() -> void:
 		fail("the hub did not start")
 		return
 	await settle(60)
-	_stand(events, 0)
+	_stand(flow, 0)
 	await settle(5)
 	await _press(&"take")
 	await _shoot("smith_staffs", 30)
@@ -50,7 +50,7 @@ func take() -> void:
 	await _press(&"accept")
 	await _shoot("smith_fixed", 30)
 	await _press(&"back")
-	_stand(events, 1)
+	_stand(flow, 1)
 	await _press(&"take", 1)
 	await _press(&"accept", 1)
 	await _shoot("smith_two", 40)
@@ -73,9 +73,10 @@ func _fill(save_file: SaveFile) -> void:
 	save_file.beat_boss(5, &"old_broom", 900, 1)
 
 
-## Seat `seat` stands at him.
-func _stand(events: EventBus, seat: int) -> void:
-	events.place_near_changed.emit(seat, Staffsmith.PLACE, Vector2.ZERO)
+## Seat `seat`'s wizard walks up to him.
+func _stand(flow: Node, seat: int) -> void:
+	var smith: SmithFigure = (root.get_node("Feel").call("smith_looks") as SmithLooks).figure()
+	Actor.set_local_place_of(flow.call("get_wizard", seat) as Node2D, smith.position + Vector2(-30.0 + 50.0 * seat, 24.0))
 
 
 func _shoot(name: String, frames: int) -> void:

@@ -12,6 +12,7 @@
 [ext_resource type="Resource" path="res://content/props/rune_circle/rune_circle.tres" id="12_circle"]
 [ext_resource type="Resource" path="res://content/props/armory_stand/armory_stand.tres" id="28_armory_stand"]
 [ext_resource type="Resource" path="res://content/props/staff_rack/staff_rack.tres" id="29_staff_rack"]
+[ext_resource type="Resource" path="res://content/props/staffsmith/staffsmith.tres" id="30_staffsmith"]
 [ext_resource type="Resource" path="res://content/enemies/training_dummy/training_dummy.tres" id="14_dummy"]
 [ext_resource type="Resource" path="res://content/props/runekeeper/runekeeper.tres" id="15_keeper"]
 [ext_resource type="Resource" path="res://content/props/fire_pit/fire_pit.tres" id="16_fire_pit"]
@@ -825,6 +826,11 @@ prop = ExtResource("28_armory_stand")
 position = Vector2(580, 418)
 script = ExtResource("10_prop_stand_in")
 prop = ExtResource("29_staff_rack")
+
+[node name="Staffsmith" type="Node2D" parent="Props"]
+position = Vector2(708, 522)
+script = ExtResource("10_prop_stand_in")
+prop = ExtResource("30_staffsmith")
 
 [node name="Dummies" type="Node2D" parent="."]
 

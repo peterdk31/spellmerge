@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="SmithLines" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/smith_lines.gd" id="1_lines"]
+
+[resource]
+script = ExtResource("1_lines")
+greets = Array[String](["Lay it down. I'll put my head into it.", "The plaster? You should see the other staff.", "I had a hammer once. This is quicker.", "Hold still. Not you, the staff."])
+struck = Array[String](["That's in. So is the headache.", "Two of you now? Then you both pay.", "Good wood. Hard wood. Ow.", "Ask me my name again in a minute."])

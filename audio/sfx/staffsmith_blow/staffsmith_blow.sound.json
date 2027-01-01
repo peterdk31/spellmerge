@@ -1,0 +1,71 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 0.9,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.03,
+  "time": 0.03,
+  "seed": 2701
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1500,
+    "to": 7000
+   },
+   "last": 0.005,
+   "gain": -4
+  },
+  {
+   "name": "skull",
+   "source": "sharp_tap",
+   "pitch": 196.0,
+   "ring": 0.2,
+   "gain": 0
+  },
+  {
+   "name": "wood",
+   "source": "body",
+   "material": "wood",
+   "pitch": 147.0,
+   "hardness": 0.5,
+   "ring": 0.14,
+   "gain": -3
+  },
+  {
+   "name": "anvil",
+   "source": "sharp_disc",
+   "pitch": 1174.7,
+   "ring": 0.5,
+   "gain": -9
+  },
+  {
+   "name": "ears",
+   "source": "chime",
+   "pitch": 1760.0,
+   "ring": 0.5,
+   "start": 0.12,
+   "gain": -17
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.7,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 60
+   }
+  ],
+  "limit": 12
+ },
+ "gain": -8,
+ "notes": "The Staffsmith hits a staff with his own forehead: a hollow knock, the anvil ringing under it, and his ears ringing after."
+}

@@ -68,7 +68,7 @@ Sessions have waited on each other, on a hung run, and on a wait loop that match
 - Sessions that measure at the same time share the lock in the footer; say so in both briefs.
 
 ## Watching the owner's builds
-- **The web preview** (`preview.yml`) builds and deploys in about 4 minutes after each merge. Its screenshots run beside it, and a second deploy adds the gallery about 15 minutes later.
+- **The web preview** (`preview.yml`) builds and deploys in about 4 minutes after each merge. It has no screenshots: only the daily run takes them, and the site has no gallery.
 - **"I can't find X in the preview":** check that the preview run for a merge with X finished, with `list_workflow_runs` for `preview.yml`. Check its jobs before blaming the game.
 - **Cheat code:** `allcards` in the hub gives every card in the registry.
 

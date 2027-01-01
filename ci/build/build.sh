@@ -9,7 +9,7 @@
 #   ci/build/build.sh --web [--screenshots] [--version V] [--channel preview] [--commit SHA]
 #                                 the web build only, zipped into dist/: no unit tests or smoke
 #                                 tests (preview.yml; the daily run checks everything). With
-#                                 --screenshots it takes them too, for the gallery; a failed
+#                                 --screenshots it takes them too; a failed
 #                                 script only warns, so it never keeps the build back.
 #   ci/build/build.sh --only linux,windows [--tests] [--version V] [--channel manual] [--commit SHA]
 #                                 only those platforms (web, windows, linux), zipped into dist/:
@@ -354,11 +354,11 @@ screenshots() {
       shaders) shaders=1 ;;
     esac
   done <<< "$dealt"
-  # The gallery in the web's renderer (Compatibility, OpenGL), every script (of this slice).
+  # The screenshots in the web's renderer (Compatibility, OpenGL), every script (of this slice).
   shot_set gl_compatibility opengl3 "" 100 "${all[@]}"
   # A second set in the desktop builds' renderer (Mobile, Vulkan; lavapipe on a runner), so a
   # drawing bug only the desktop shows is seen (the owner, 2026-11-22, D1): the scripts that show
-  # the shaders, saved as vulkan_<name>.png beside the gallery's own. Needs a Vulkan driver.
+  # the shaders, saved as vulkan_<name>.png beside the web renderer's own. Needs a Vulkan driver.
   if compgen -G "/usr/share/vulkan/icd.d/*.json" >/dev/null; then
     shot_set mobile vulkan vulkan_ 200 "${vulkan[@]}"
   else
@@ -379,7 +379,7 @@ screenshots() {
 # One set of screenshots: shot_set <rendering method> <driver> <file prefix> <first display number>
 # <scripts...>. Runs up to $parallel at once (the caller's), each with a data folder of its own under
 # $runs, copies their PNGs to build/screenshots/ as <prefix><name>.png and lists them in shots.txt; a
-# script that fails is added to the caller's `failed`. SHOTS_ONLY narrows it as it does the gallery.
+# script that fails is added to the caller's `failed`. SHOTS_ONLY narrows it as it does the web renderer's.
 shot_set() {
   local method="$1" driver="$2" prefix="$3" first="$4" script name png count=0 ran=()
   shift 4

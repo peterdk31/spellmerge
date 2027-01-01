@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/staffsmith_knock/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/staffsmith_knock/staffsmith_knock.sound.json",
+			"recipe_hash": "sha256:f80b7bb330537884bac4761bee881f962880cafa51617786b220031741c74243",
+			"audio_hash": "sha256:e670c86c17575e46f5aa46e4e0bcf68a4ba1eb815686c699efbdb84a024da23f",
+			"loudness": -30.0,
+			"peak": -8.1
+		},
+		{
+			"path": "audio/sfx/staffsmith_knock/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/staffsmith_knock/staffsmith_knock.sound.json",
+			"recipe_hash": "sha256:f80b7bb330537884bac4761bee881f962880cafa51617786b220031741c74243",
+			"audio_hash": "sha256:87ab9d37e422a3e5da40c9a85a694c627b753afab0c7e796040e3a48031271eb",
+			"loudness": -30.0,
+			"peak": -7.5
+		},
+		{
+			"path": "audio/sfx/staffsmith_knock/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/staffsmith_knock/staffsmith_knock.sound.json",
+			"recipe_hash": "sha256:f80b7bb330537884bac4761bee881f962880cafa51617786b220031741c74243",
+			"audio_hash": "sha256:bd2ad3c692f3a1576abe6fc644266d7b6751b9dbfd3b6a83f4d04d9089801f48",
+			"loudness": -30.0,
+			"peak": -7.5
+		}
+	]
+}

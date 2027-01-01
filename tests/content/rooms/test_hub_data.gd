@@ -152,7 +152,7 @@ func test_the_hub_has_no_rack_staff_and_no_yard_prop() -> void:
 		check(thing is not StaffItem and ItemKinds.kind_of(thing) == &"", "no item lies in the hub: %s" % thing.resource_path)
 		var prop := thing as PropBase
 		if prop != null:
-			check(prop.role != &"" or prop.id == &"fire_pit", "%s means something to the hub (no yard prop; the campfire, ring 4's to light)" % prop.id)
+			check(prop.role != &"" or prop.place != &"" or prop.id == &"fire_pit", "%s means something to the hub (no yard prop; the campfire, ring 4's to light)" % prop.id)
 	for name: StringName in places.zone_names:
 		check_equal(name, &"", "no named zone")
 
@@ -377,7 +377,7 @@ func test_the_runekeeper_the_fire_pit_and_the_armory_stand_in_their_places() -> 
 		for other: Vector2 in stands:
 			check(point.distance_to(other) <= 128.0, "stands %s and %s together" % [point, other])
 	var walls: Array[Rect2] = _void_rects()
-	for id: StringName in [&"runekeeper", &"fire_pit", &"armory_stand", &"staff_rack"]:
+	for id: StringName in [&"runekeeper", &"fire_pit", &"armory_stand", &"staff_rack", &"staffsmith"]:
 		for i in places.of_kind(PropBase):
 			var prop := places.placed[i] as PropBase
 			if prop.id != id:

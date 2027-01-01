@@ -268,3 +268,17 @@ func test_the_run_area_makes_them_from_the_save() -> void:
 	check_equal(meta.beaten_of(&"old_broom"), 1, "and one a deed of an older save says was beaten")
 	check_equal(meta.beaten_of(&"favourite"), 0, "no other")
 	check(meta.rack.size() == 1 and meta.rack[0].equals(staff), "the rack")
+
+
+## Lent to a run it is what it was, on its peg (KS4): a copy of it, with no card and its pool full.
+func test_it_is_lent_as_it_was_left() -> void:
+	var head := ItemKinds.content(ItemKinds.STAFF, &"moon", root.get_node("Registry")) as StaffBase
+	var staff: KeptStaff = _grown(5, 20, 30)
+	var lent: ItemStack = staff.to_stack(head, 3)
+	check(lent.numbers().same_as(staff.numbers), "its numbers, grown")
+	check_equal([lent.id, lent.sigils, lent.peg, lent.is_lent()], [&"moon", staff.sigils, 3, true], "its look, its sigils and its peg")
+	check_equal(lent.cards.count(&""), 20, "no card in its slots")
+	check_equal(lent.copy().peg, 3, "a copy of it is lent too")
+	lent.sigils.clear()
+	check_equal(staff.sigils.size(), 2, "what the run does to it is not the rack's")
+	check(not ItemStack.of_rolled(head, _numbers(4)).is_lent(), "any other staff is not")

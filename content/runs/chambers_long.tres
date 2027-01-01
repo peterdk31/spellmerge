@@ -300,7 +300,7 @@ max_per_run = 2
 [sub_resource type="Resource" id="send_home"]
 script = ExtResource("3_kind")
 kind = &"send_home"
-first_row = 6
+first_row = 8
 last_row = -2
 max_per_run = 1
 

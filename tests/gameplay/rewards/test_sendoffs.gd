@@ -252,3 +252,17 @@ func test_a_new_map_keeps_what_was_sent() -> void:
 	check_equal(read.give_back(&"rewards", back), "", "given back")
 	check_equal([back.sendoffs.sent.size(), back.sendoffs.down, back.sendoffs.sling_rooms.size()], [1, PackedInt32Array([Sendoffs.NONE]), 0], "the staff sent, no slingshot")
 	back.free()
+
+
+## A staff taken along from the rack is home already (kept staffs KS4).
+func test_a_staff_from_the_rack_stays() -> void:
+	var one: Actor = _wizard(0, SLING)
+	var lent: ItemStack = one.inventory.staff(one.inventory.numbers()[0])
+	lent.peg = 4
+	check(one.inventory.add(lent), "one lent to it")
+	var number: int = StaffRack.number_of(4, one.inventory)
+	_open()
+	check_equal((_near[0][1] as Array).map(func(view: Dictionary) -> bool: return view["home"]).count(true), 1, "said of that one")
+	_send(0, number)
+	check_equal([_refused, _sent], [[[0, Sendoffs.REFUSED_HOME]], []], "refused, and why")
+	check(one.inventory.numbers().has(number), "still held")

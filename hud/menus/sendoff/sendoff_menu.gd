@@ -16,11 +16,15 @@ const RACK_SURE_TEXT: String = "Take it down for good?"
 ## Under the title: what sending does, and what a full rack means.
 const HEAD_TEXTS: Array[String] = ["It hangs in the hub after this run.", "You play on without it."]
 const RACK_HEAD_TEXTS: Array[String] = ["The rack is full.", "One must make room, and is gone."]
+## A staff lent from the rack (the view's `home`; KS4): it hangs there again after the run as it is.
+const HOME_TEXT: String = "It goes home by itself"
+const HOME_NOTE: String = "From the rack"
 const REFUSED_TEXTS: Dictionary = {
 	&"reach": "Move closer to the slingshot",
 	&"sent": "You sent one from here",
 	&"no_staff": "You no longer have that staff",
 	&"full": "The rack changed. Choose again",
+	&"home": HOME_TEXT,
 }
 const CHOOSE_WORD: String = "Choose"
 const SEND_WORD: String = "Send"
@@ -113,7 +117,9 @@ func _show_rack(number: int) -> void:
 
 func _choose(item: Dictionary) -> void:
 	UiSounds.send(_events, UiSounds.CHOOSE)
-	if _for_staff == NONE and not _rack.is_empty():
+	if item.get("home", false):
+		_say(HOME_TEXT)
+	elif _for_staff == NONE and not _rack.is_empty():
 		_show_rack(int(item["number"]))
 	elif _asked != _item_key(item):
 		_ask(item)
@@ -124,8 +130,7 @@ func _choose(item: Dictionary) -> void:
 
 
 func _focus_moved() -> void:
-	if not _asked.is_empty():
-		_ask({})
+	_ask({})
 
 
 func _step_back() -> bool:
@@ -153,7 +158,11 @@ func _row_height() -> float:
 
 
 func _show_row(row: Control, item: Dictionary) -> void:
-	(row as RowScript).show_staff(item, index)
+	var view: Dictionary = item
+	if item.get("home", false):
+		view = item.duplicate()
+		view.merge({"note": HOME_NOTE, "note_ramp": index})
+	(row as RowScript).show_staff(view, index)
 
 
 func _item_key(item: Dictionary) -> Dictionary:

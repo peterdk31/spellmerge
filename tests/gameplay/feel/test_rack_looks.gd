@@ -1,0 +1,52 @@
+extends "res://tests/support/suite.gd"
+## The staffs on the hub's rack (kept staffs KS4; gameplay/feel/rack_looks.gd): there at once as the hub comes into view,
+## then each comes and goes over a while; none out of the hub.
+const EventsScript := preload("res://core/events/events.gd")
+const DT: float = 1.0 / 60.0
+
+var _bus: EventsScript
+var _looks: RackLooks
+
+
+func before_each() -> void:
+	_bus = own(EventsScript.new()) as EventsScript
+	_looks = own(RackLooks.new()) as RackLooks
+	_looks.staff_of = func(id: StringName) -> StaffBase: return Inventory.staff_content(root.get_node("Registry"), id)
+	root.add_child(_looks)
+	_looks.bind(_bus)
+
+
+func _tell(stands: bool, takes: PackedInt32Array) -> void:
+	var staffs: Array[KeptStaff] = []
+	for id: StringName in [&"moon", &"star", &"curl"]:
+		var kept := KeptStaff.new()
+		kept.id = id
+		staffs.append(kept)
+	_bus.rack_told.emit(stands, Vector2(100, 100), staffs, takes)
+	ViewLater.run()
+
+
+func test_a_staff_taken_along_goes_and_comes_back_smoothly() -> void:
+	_tell(true, PackedInt32Array([-1, 2, -1, -1]))
+	check_equal([_looks.hung(), _looks.on_hook(0), _looks.on_hook(2)], [2, 1.0, 0.0], "two hang there from the start, one is out")
+	_tell(true, PackedInt32Array([0, -1, -1, -1]))
+	check_equal([_looks.on_hook(0), _looks.on_hook(2)], [1.0, 0.0], "a change shows no jump")
+	var least: float = 1.0
+	for frame in ceili(RackLooks.MOVES / DT) + 1:
+		var was: float = _looks.on_hook(0)
+		_looks.step(DT)
+		least = minf(least, 1.0 - (was - _looks.on_hook(0)))
+	check(least > 0.9, "a small step a frame")
+	check_equal([_looks.on_hook(0), _looks.on_hook(2)], [0.0, 1.0], "the one gone, the other back")
+	await process_frame
+	_tell(false, PackedInt32Array([-1, -1, -1, -1]))
+	check_equal(_looks.hung(), 0, "none out of the hub")
+
+
+func test_a_staff_of_no_known_look_is_not_drawn() -> void:
+	var gone := KeptStaff.new()
+	gone.id = &"no_such_staff"
+	_bus.rack_told.emit(true, Vector2.ZERO, [gone] as Array[KeptStaff], PackedInt32Array([-1, -1, -1, -1]))
+	ViewLater.run()
+	_looks.step(DT)
+	check_equal(_looks.hung(), 0, "nothing for it")

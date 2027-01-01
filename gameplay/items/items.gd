@@ -285,11 +285,14 @@ func view_of(row: GroundItem) -> Dictionary:
 ## What lies on the ground now, and in which room, as a run's start takes it along (the frames
 ## service's ground source: a recording's header). What passes the loadout's limits is left out.
 ## A walk-over drop's mark (`GroundItem.walk_over`) is not carried: laid again it waits for A. Only the
-## hub's ground is laid from it (`_on_room_items_placed`), where no foe drops one.
+## hub's ground is laid from it (`_on_room_items_placed`), where no foe drops one. Nor is a staff lent from the rack: the
+## hub begun anew has it hanging there again.
 func ground_now() -> GroundLoadout:
 	var made := GroundLoadout.new()
 	made.set_room(_room)
 	for row: GroundItem in _rows:
+		if row.stack.is_lent():
+			continue
 		if not made.add_item(row.stack.kind, row.stack.id, row.title, row.stack.count, row.at, row.stack.mana, row.stack.cards, row.stack.level, row.stack.levels, row.stack.sigils, row.stack.rolled):
 			push_warning("Items: %s %s at %s passes what a recording carries of the ground, so a machine joining will not see it." % [row.stack.kind, row.stack.id, row.at])
 	return made

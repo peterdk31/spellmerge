@@ -84,7 +84,7 @@ func take(seat: int, peg: int, at_rack: bool, inventory: Inventory, rack: Array[
 func lend(seat: int, peg: int, inventory: Inventory, stack: ItemStack) -> StringName:
 	if not inventory.add(stack):
 		return REFUSED_BUSY
-	var number: int = lent_number(inventory)
+	var number: int = number_of(peg, inventory)
 	if inventory.equip_moving_cards(number, _first_hand(inventory)) != Inventory.Refusal.NONE:
 		inventory.give_up(number)
 		return REFUSED_BUSY
@@ -95,10 +95,10 @@ func lend(seat: int, peg: int, inventory: Inventory, stack: ItemStack) -> String
 ## Seat `seat` hangs the staff it took back on the rack. `&""` when done; REFUSED_GIVEN when it holds it no more (it gave
 ## it away, or dropped it).
 func hang_back(seat: int, inventory: Inventory) -> StringName:
-	var number: int = lent_number(inventory)
 	if takes[seat] == NONE:
 		return REFUSED_NO_STAFF
-	if number == Inventory.NO_STAFF or inventory.staff(number).peg != takes[seat]:
+	var number: int = number_of(takes[seat], inventory)
+	if number == Inventory.NO_STAFF:
 		return REFUSED_GIVEN
 	var hand: int = inventory.hand_of(number)
 	var next: int = _last_in_bag(inventory)
@@ -118,10 +118,10 @@ func leave(seat: int, inventory: Inventory) -> void:
 	takes[seat] = NONE
 
 
-## The number of the staff `inventory` holds of the rack (the first), or Inventory.NO_STAFF.
-static func lent_number(inventory: Inventory) -> int:
+## The number of the staff of peg `peg` in `inventory`, or Inventory.NO_STAFF.
+static func number_of(peg: int, inventory: Inventory) -> int:
 	for number: int in inventory.numbers():
-		if inventory.staff(number).is_lent():
+		if inventory.staff(number).peg == peg:
 			return number
 	return Inventory.NO_STAFF
 

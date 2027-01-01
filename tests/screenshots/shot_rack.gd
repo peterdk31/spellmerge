@@ -1,7 +1,8 @@
 extends "res://tests/support/screenshot.gd"
 ## Screenshots of the hub's rack (kept staffs KS4, docs/milestones/kept-staffs.md): seven staffs hanging with two wizards
 ## before it (rack_hub), a seat's menu there (rack_menu), a staff taken by each of two, their pips on the rack and the
-## staffs in their hands (rack_taken), and the run's first room with the staff along (rack_run).
+## staffs in their hands (rack_taken), the run's first room with them along (rack_run), and the hub after it, all hanging
+## again beside one sent home in that run (rack_back).
 
 const PREFIX: String = "user://shot_rack_slot_"
 const SLOT: int = 0
@@ -58,10 +59,47 @@ func take() -> void:
 	await _press(&"accept")
 	await settle(40)
 	await shot("rack_taken")
+	await _press(&"back")
+	await _run_and_back(flow, events)
 	slots.delete(SLOT)
 
 
-func _press(action: StringName) -> void:
-	root.get_node("PlayerInput").call("send_virtual", 0, action, 1.0)
+func _press(action: StringName, seat: int = 0) -> void:
+	root.get_node("PlayerInput").call("send_virtual", seat, action, 1.0)
 	await settle(2)
-	root.get_node("PlayerInput").call("send_virtual", 0, action, 0.0)
+	root.get_node("PlayerInput").call("send_virtual", seat, action, 0.0)
+
+
+func _run_and_back(flow: Node, events: EventBus) -> void:
+	var stone: Rect2 = HubRules.area_of((root.get_node("Registry").call("get_resource", &"rooms", &"hub") as RoomBase).places(), HubRules.ROLE_RUN_START)
+	for seat in 2:
+		Actor.set_local_place_of(flow.call("get_wizard", seat) as Node2D, stone.get_center() + Vector2(20.0 * seat - 10.0, 0.0))
+	await settle(4)
+	events.emit_signal("run_requested", 0)
+	if not await wait_for(func() -> bool: return flow.get("mode") == &"run" and flow.call("get_wizard", 0) != null, 1200):
+		fail("the run did not start")
+		return
+	await settle(90)
+	await shot("rack_run")
+	var gone := KeptStaff.new()
+	gone.id = &"crystal"
+	gone.numbers = StaffNumbers.new()
+	gone.numbers.name = "Hidden Crystal staff"
+	gone.run_seed = 99
+	events.staff_sent_home.emit(0, gone, null, (flow.call("get_wizard", 0) as Actor).place())
+	await settle(150)
+	for seat in 2:
+		var health: Health = (flow.call("get_wizard", seat) as Actor).health
+		health.take(health.max_health)
+	if not await wait_for(func() -> bool: return flow.get("mode") == &"hub" and flow.call("get_wizard", 0) != null, 1200):
+		fail("no way back to the hub")
+		return
+	var rack: Node2D = (flow.get("contents") as RoomContents).with_role(StaffRack.ROLE)[0]
+	for seat in 2:
+		Actor.set_local_place_of(flow.call("get_wizard", seat) as Node2D, Actor.local_place_of(rack) + Vector2(-34.0 + 60.0 * seat, 22.0))
+	await settle(240)
+	for seat in 2:
+		await _press(&"take", seat)
+	await settle(60)
+	print("SHOT: %d staffs on the rack" % (root.get_node("Feel").call("rack_looks") as RackLooks).hung())
+	await shot("rack_back")

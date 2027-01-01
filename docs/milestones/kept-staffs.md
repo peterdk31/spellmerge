@@ -1,6 +1,6 @@
 # Kept staffs: send one home, grow it, and staffs with a trick of their own
 
-**Status (2027-01-01): being built**, a step at a time ("Steps"): KS1, KS2, KS3 and KS5 are made, with the plan's recommended answers where the owner's are still out ("Open questions for the owner"). It builds on meta progression ([meta-progression.md](meta-progression.md)), chamber runs ([chamber-runs.md](chamber-runs.md)) and the world run. An earlier plan of the same idea (pull request #1969, 2026-12-30) was written before the owner's answers below; this one takes its place and keeps its best part, a unique's power said in one short sentence.
+**Status (2027-01-01): being built**, a step at a time ("Steps"): KS1 to KS5 are made, with the plan's recommended answers where the owner's are still out ("Open questions for the owner"). It builds on meta progression ([meta-progression.md](meta-progression.md)), chamber runs ([chamber-runs.md](chamber-runs.md)) and the world run. An earlier plan of the same idea (pull request #1969, 2026-12-30) was written before the owner's answers below; this one takes its place and keeps its best part, a unique's power said in one short sentence.
 
 ## What the owner asked (2027-01-01)
 
@@ -36,7 +36,7 @@ Mockups are on the branch `shots/claude/kept-staffs-rack`: `kept_sendoff.png`, `
 | --- | --- | --- |
 | Chamber run | One of the doors, in places 2, 3 and 4, from row 6 to the row before the rest | At most one a place, by weight as the Rune Hollow |
 | Chamber run, the Castle | A door beside the shop, in row 5 | Always offered: the last good chance before the three last fights |
-| World run | A side room off the way, in biomes 2 to 5 | At most one a biome |
+| World run | A side room off the way, in biomes 2, 3 and 4 (the last place of it is the castle, which has no side rooms) | In every second one, by chance; at most one a biome |
 
 None in the first place: nothing found there is worth keeping yet, and a new player has enough to learn.
 
@@ -208,6 +208,13 @@ What the save gets, in the `[meta]` part:
 | `rack` | A list of staffs: an id, the staff's kind, its name, its sigils, its eight numbers as they are now, the numbers it was found with, the Heartwood in it, and which staff of which run it was |
 
 The whole rack is part of what a run starts with (`RunMeta`, in the replay's header), because the Sendoff must know whether it is full. That changes the replay's format number. `RunMeta`'s size limit of 4096 bytes is checked against 12 staffs and raised if needed.
+
+## The rack, as built (KS4)
+
+- It stands in the hub north of the Armory: a long rack with twelve hooks, one a peg of the save's rack. A staff taken along is off its hook, and a pip on the lower board has the colour of the player who took it.
+- A at it opens the player's own list. A on a staff takes it along, A again hangs it back, and another player's says whose it is. An empty rack says what it is for.
+- The staff goes on the player's first hand and takes that staff's cards ("Equip + move cards"); the staff it replaces goes in the bag. Hung back, everything is as it was. Another build picked at the Armory goes into the staff taken along.
+- A staff from the rack carries its peg (`ItemStack.peg`) for the whole run, a saved one too. So the Sendoff knows it is home already, and a hub begun anew lays none on the floor beside the one on the rack.
 
 ## Steps
 

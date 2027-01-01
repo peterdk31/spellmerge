@@ -149,3 +149,17 @@ func test_leaving_closes_it_and_four_have_theirs_at_once() -> void:
 	_bus.sendoff_near_changed.emit(2, false, Vector2.ZERO, [] as Array[Dictionary], [] as Array[Dictionary])
 	ViewLater.run()
 	check(not _hud.get_sendoff(2).is_open() and _hud.get_sendoff(3).is_open(), "who walks off closes only theirs")
+
+
+func test_a_staff_from_the_rack_says_it_goes_home_by_itself() -> void:
+	var mine: Dictionary = _staff("number", 4, "Moon staff")
+	mine["home"] = true
+	_bus.sendoff_near_changed.emit(0, true, SLING, [mine, _staff("number", 7, "Star staff")] as Array[Dictionary], [] as Array[Dictionary])
+	_press(0, &"take")
+	var menu: SendoffMenuScript = _hud.get_sendoff(0)
+	check_equal([menu.rows()[0].call(&"note_words"), menu.rows()[1].call(&"note_words")], ["From the rack", ""], "its row says where it is from")
+	_press(0, &"accept")
+	_press(0, &"accept")
+	check_equal([menu.title_text(), _asked], ["It goes home by itself", []], "A says so and sends nothing")
+	_press(0, &"move_down")
+	check_equal(menu.title_text(), "Send a staff home", "moving on, the title is back")

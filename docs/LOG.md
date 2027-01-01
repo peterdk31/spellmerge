@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2027-01-01: In a browser, the browser may enlarge the picture
 
-A new choice on the web, under Settings, Graphics: "Picture enlarged by: Game" or "Browser". The game draws a picture of 1280 by 720 and then makes it as large as the screen, which on a 4K screen is 8 million pixels every frame. With "Browser" the game stops at its own size and the browser makes it larger, which asks less of a slow graphics card. It looks the same, and it can be switched in the middle of a game. Nothing changes unless you choose it. Also mended: a window made larger or smaller, or a game leaving fullscreen, could keep the picture at the size that suited the window before.
+A new choice on the web, under Settings, Graphics: "Picture enlarged by: Game" or "Browser". The game draws a picture of 1280 by 720 and then makes it as large as the screen, which on a 4K screen is 8 million pixels every frame. With "Browser" the game stops at its own size and the browser makes it larger, which asks less of a slow graphics card. It looks the same, and it can be switched in the middle of a game. Nothing changes unless you choose it. Also mended: a window made larger or smaller, or a game leaving fullscreen, could keep the picture at the size that suited the window before. (The owner on 1 January 2027, asked about the small script in the page that this takes: "Yes, put it in".)
 
 ## 2027-01-01: Long chains of spells run lighter
 

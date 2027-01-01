@@ -31,7 +31,8 @@ render_mode blend_premul_alpha;
 // its spell's motes flying out as far as it lies) and lies there once they land, ARRIVE seconds
 // on. It splashes in while it is new (it overshoots and settles; the drops it throws are
 // motes too, its card's `look_motes`, off its rim for its first moments) and dries out over its
-// last second, pulling back from its outline to its middle and leaving a wet stain that fades.
+// last second, pulling back from its outline to its middle and leaving a wet stain that fades. Burning, it lights the floor
+// a little (its card's `look_glow`, gameplay/feel/ground_glow.gd), which is what keeps its flames bright in a dim room.
 // Its card particles are given off from its outline; a faint light lies round it, gone as it
 // dries. The motes rising off it (the owner, 2026-11-09: "this needs more motes!") are real motes,
 // its card's `look_motes` (`rising`), given off by Feel from where its shots are drawn
@@ -105,7 +106,7 @@ const float FIRE_FROM = 1.5;
 const float FIRE_FULL = 5.0;
 const float UNDER = 0.45;
 // The most green its light has, of its red.
-const float FIRE_GREEN = 0.72;
+const float FIRE_GREEN = 0.76;
 // The palette's materials (`SHADES`) that lie as a liquid of their own kind.
 const int FIRE_POOL = 0;
 const int ICE_POOL = 2;
@@ -465,10 +466,6 @@ vec4 body_look() {
 	float recede = life.y * (min(r.x, r.y) * life.x + 1.0);
 	vec4 lies = lying(q, m, mine, recede, r, colour);
 	if (int(pal.x) == FIRE_POOL && mends < 0.5 && mine && m < UNDER * FLAME_TALL) {
-		float down = -m - recede;
-		if (down >= 0.0 && down < 1.5) {
-			return cover((down < 1.0 ? palette_turn(pal, 0, 2, hi) : palette_turn(pal, 0, 1, mid)) * FLAME_LIT, 1.0);
-		}
 		vec4 flame = pool_flames(q, -m - recede, recede);
 		return flame + lies * (1.0 - flame.a);
 	}

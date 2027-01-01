@@ -35,6 +35,8 @@ extends Node
 ##   (gameplay/feel/carried_lights.gd) and hands over (`light_carried`).
 ## - **The floor's lights** (docs/milestones/floor-look.md): live water's and steam's glow, spot rows
 ##   the floor's look writes each frame (gameplay/feel/cover_lights.gd) and hands over (`light_floor`).
+## - **Burning pools** light the floor a little, as burning oil does (the owner, 2027-01-01: "Let fire pools glow", an
+##   exception to 2026-12-26's for them alone): spot rows of gameplay/feel/ground_glow.gd (`light_ground`).
 ## - **Light blocked** (docs/milestones/atmosphere.md, C): every light is stopped by up to
 ##   MAX_BLOCKERS boxes handed over by `set_blockers`.
 ## - **What draws by the light** (docs/milestones/atmosphere.md, B): every reader is handed the grid
@@ -201,6 +203,8 @@ var _carried_rows: PackedFloat32Array = PackedFloat32Array()
 var _carried_count: int = 0
 var _floor_rows: PackedFloat32Array = PackedFloat32Array()
 var _floor_count: int = 0
+var _ground_rows: PackedFloat32Array = PackedFloat32Array()
+var _ground_count: int = 0
 var _no_rows: PackedFloat32Array = PackedFloat32Array()
 ## The spots' rows lit this frame (`_light_grid` picks them once, for every view's piece).
 var _spots_lit: PackedFloat32Array = PackedFloat32Array()
@@ -483,6 +487,8 @@ func _light_grid(count: int) -> void:
 	_carried_count = 0
 	_floor_rows = _no_rows
 	_floor_count = 0
+	_ground_rows = _no_rows
+	_ground_count = 0
 	grid.bake()
 	grids_baked += 1
 	_changed = false
@@ -500,7 +506,7 @@ func _fill_view_of(view: int) -> void:
 
 
 ## Every light of this frame on the views `first` to `first` + `views` - 1: the flashes, the cues,
-## the spots, the carried lights and the floor's, in that order. Reads only what `_light_grid`
+## the spots, the carried lights, the floor's and the burning pools', in that order. Reads only what `_light_grid`
 ## gathered; writes only those views' cells.
 func _fill_views(first: int, views: int) -> void:
 	for kind in FLASH_REACHES.size():
@@ -514,6 +520,8 @@ func _fill_views(first: int, views: int) -> void:
 		grid.add_rows(_carried_rows, _carried_count, ROWS_SPOT, 1.0, 0.0, _now, true, first, views)
 	if _floor_count > 0:
 		grid.add_rows(_floor_rows, _floor_count, ROWS_SPOT, 1.0, 0.0, _now, true, first, views)
+	if _ground_count > 0:
+		grid.add_rows(_ground_rows, _ground_count, ROWS_SPOT, 1.0, 0.0, _now, true, first, views)
 
 
 ## Each view's grid set on the global uniforms (every reader's and every view's copy's) where it changed.
@@ -883,6 +891,14 @@ func light_floor(rows: PackedFloat32Array, count: int) -> void:
 	_floor_rows = rows
 	_changed = true
 	_floor_count = clampi(count, 0, rows.size() / STRIDE)
+
+
+## What burning pools light this frame (`ground_glow.gd`): `count` spot rows of `rows`, read at the next draw and let go
+## then.
+func light_ground(rows: PackedFloat32Array, count: int) -> void:
+	_ground_rows = rows
+	_changed = true
+	_ground_count = clampi(count, 0, rows.size() / STRIDE)
 
 
 ## How many of the floor's lights are lit this frame (for tests).

@@ -44,6 +44,7 @@ const BarriersScript := preload("res://gameplay/feel/barriers.gd")
 const StillMotesScript := preload("res://gameplay/feel/still_motes.gd")
 const BigShotBurstsScript := preload("res://gameplay/feel/big_shot_bursts.gd")
 const ShatterLooksScript := preload("res://gameplay/feel/shatter_looks.gd")
+const GroundGlowScript := preload("res://gameplay/feel/ground_glow.gd")
 const HoleLooksScript := preload("res://gameplay/feel/hole_looks.gd")
 const WindSpiralsScript := preload("res://gameplay/feel/wind_spirals.gd")
 const PlumesScript := preload("res://gameplay/feel/plumes.gd")
@@ -225,6 +226,8 @@ var floor_marks: bool = FloorMarks.default_on()
 var light: SpellLightScript = null
 ## The spells' light on the world (`world_glow.gd`), while there is a `light` (null: none).
 var glow: WorldGlowScript = null
+## What burning pools light the floor with (`ground_glow.gd`).
+var ground_glow: GroundGlowScript = GroundGlowScript.new()
 ## The barriers' shells (`barriers.gd`: a Shield's bubble of motes round an actor), stepped with
 ## the motes and drawn with their material.
 var barriers: BarriersScript = null
@@ -564,6 +567,7 @@ func _wall_moment(args: Array) -> Variant:
 ## A watched card body's still shots were drawn: they give off their motes (`still_motes.gd`).
 func _on_still_shots_drawn(view: StillShotView) -> void:
 	still_motes.give_off(view, pool if motes_on() else null)
+	ground_glow.see(view)
 	if plumes != null:
 		plumes.see(view)
 	if hole_looks != null:
@@ -578,6 +582,7 @@ func _watch_still_bodies() -> void:
 	var shots: ShotView = projectiles.shot_view if projectiles != null else null
 	_batches_watched = shots.batch_count() if shots != null else 0
 	still_motes.attach(shots, spells as SpellRuntime)
+	ground_glow.attach(shots, spells as SpellRuntime)
 	if hole_looks != null:
 		hole_looks.attach(shots, spells as SpellRuntime)
 	if plumes != null:
@@ -684,6 +689,8 @@ func step(now: float, table: ActorsScript = null) -> void:
 		glow.dark_place = RoomLightsScript.glow_in(DARK_AMBIENT, 1.0) if dark else Vector2(-1.0, 0.0)
 		glow.step(now, delta, projectiles, table.view if table != null else null, near, seen)
 		light.light_carried(carried_lights.rows, glow.uncover(carried_lights))
+		ground_glow.step(delta, projectiles.shot_view.draws() if projectiles != null else -1)
+		light.light_ground(ground_glow.rows, ground_glow.count)
 		# With "Shadows" off the light is handed no blockers (`set_shadows`) and none are read.
 		if shadows != null and blockers.step(table, now, near):
 			light.set_blockers(blockers.boxes, blockers.bodies, blockers.count)
@@ -2176,6 +2183,7 @@ func lift_bodies(table: ActorsScript, delta: float) -> void:
 func _lay_rooms(grid: RoomGrid) -> void:
 	if room_lights.lay(grid):
 		_light_rooms()
+		ground_glow.clear()
 		if glow != null:
 			glow.new_world()
 

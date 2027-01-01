@@ -99,28 +99,31 @@ func look_shaders(drawer: int) -> Array[Shader]:
 ## drawn by a shader of its own), by id, for Feel to give them off (`gameplay/feel/still_motes.gd`,
 ## which asks `look_of(carrier card, Carrier.LOOK_STILL)` for them). A new array each call: once, at start.
 func still_mote_cards() -> Array[StringName]:
-	var found: Array[StringName] = []
-	var source: Node = rt.registry_node()
-	if source == null or not source.has_method(&"get_all"):
-		return found
-	for card: Resource in source.call(&"get_all", &"spells"):
-		var carrier_card := card as CarrierCard
-		if carrier_card != null and carrier_card.look_shader != null and not carrier_card.look_motes.is_empty() and _remember_look(carrier_card) == Carrier.LOOK_STILL:
-			found.append(carrier_card.id)
-	return found
+	return _still_cards(func(card: CarrierCard) -> bool: return not card.look_motes.is_empty())
 
 
 ## Every still carrier card whose shots are holes in the world (`CarrierCard.look_hole`, drawn by a
 ## shader of its own), by id, for Feel to draw their lens and motes (`gameplay/feel/hole_looks.gd`,
 ## which asks `look_of(carrier card, Carrier.LOOK_STILL)` for them). A new array each call: once, at start.
 func hole_cards() -> Array[StringName]:
+	return _still_cards(func(card: CarrierCard) -> bool: return card.look_hole)
+
+
+## Every still carrier card whose shots light the floor (`CarrierCard.look_glow`, drawn by a shader of its own), by id,
+## for Feel to light it (`gameplay/feel/ground_glow.gd`). A new array each call: once, at start.
+func glow_cards() -> Array[StringName]:
+	return _still_cards(func(card: CarrierCard) -> bool: return card.look_glow != &"")
+
+
+## Every still carrier card drawn by a shader of its own that `wanted` says true of, by id.
+func _still_cards(wanted: Callable) -> Array[StringName]:
 	var found: Array[StringName] = []
 	var source: Node = rt.registry_node()
 	if source == null or not source.has_method(&"get_all"):
 		return found
 	for card: Resource in source.call(&"get_all", &"spells"):
 		var carrier_card := card as CarrierCard
-		if carrier_card != null and carrier_card.look_shader != null and carrier_card.look_hole and _remember_look(carrier_card) == Carrier.LOOK_STILL:
+		if carrier_card != null and carrier_card.look_shader != null and wanted.call(carrier_card) and _remember_look(carrier_card) == Carrier.LOOK_STILL:
 			found.append(carrier_card.id)
 	return found
 

@@ -8,7 +8,8 @@ extends "res://tests/support/suite.gd"
 ## those rooms and the gates' rolls; and 2026-12-15: the boss's hall's three doorways, every main join
 ## leaving the near biome's boss room, and `WorldMap.tries`; and 2026-12-16: the Rune Hollow's line in the crypt's kind table, meta progression MP5c;
 ## and 2026-12-23, the worlds of two and three biomes alone: each later biome is grown toward its
-## neighbour's doorways, for a hidden join; and 2026-12-25, the scales alone: the crypt's steps are 0.125); a change to the generators' rolls or rules pins them again
+## neighbour's doorways, for a hidden join; and 2026-12-25, the scales alone: the crypt's steps are 0.125;
+## and 2027-01-01, the worlds of two and three biomes alone: the Sendoff's line in the later biomes' kind tables, kept staffs KS4); a change to the generators' rolls or rules pins them again
 ## (`tests/benchmark/world_make.gd --hashes`), as does a member added to `WorldMap` or `BiomeMap` (the
 ## hash reads every script member). Also: the start room `BiomeGenerator.start_rolled` foretells (what
 ## `BiomeGenerator.start_alone` finds a placement for) is the one a growth places.
@@ -40,48 +41,48 @@ const ONE_BIOME: PackedStringArray = [
 	"21c0a8075cddee411e4b6724fb3168cc",
 ]
 const TWO_BIOMES: PackedStringArray = [
-	"55b3ec568d267b8312724328bd0954d4",
-	"771137a02a2ac0b7e1edb05b7e9eeaf3",
-	"b27d7262aabc85d20627ece4001432a3",
+	"d392e899cabed0ea9921f11c137d49ab",
+	"b1ef78e53fd5a5d7dca2b1abd41ac9d5",
+	"5b3fa83d6b19e3133528fb53b7cd5aba",
 	"b99a5cf6f2ef6695d20d2dd4a4df8319",
-	"7e4ffd9b4b9229b96fe9ea7d1fd95469",
-	"b7b26ec63acc38e4bd8d28891c0c97c2",
-	"228fd354b1d55c575cef9837f4b62dd0",
-	"33622ecdcaaa2540d8570bc2cf2a917f",
+	"e7a5826e12a3058d0ee100ca5c1c1761",
+	"a77c20adcb5e7c14f2016131f2216a24",
+	"86b5cb7028e23c3b50162e68944aea4c",
+	"ab0f999e5354007efff051b6f89a78eb",
 	"b580e61ee71aca522b569113f57c94bf",
 	"5884919be427b6393770dd13375b51db",
 	"5f573797b49725c61cc916ee477e2953",
 	"7db18d7d3e5c3029e77427213da8c531",
-	"3d981234416e1760927ac1aeed9c8ad3",
-	"6f37ca8952fa48ad6db6b84c79266236",
-	"1d65d4a47a8d4883176921045319b707",
-	"78b00661d5b64b7a58a0a0a8295bd883",
-	"101b03ea1d7c62b1961e72e446001a60",
+	"9583f8cedb363f24d0808f896f5cc09c",
+	"53299ac7e4b4954874b0dd69bec056ce",
+	"d61d0382427351206c218a51cdf36690",
+	"c31f18a236a50a94ea3fc3aa1387cf2f",
+	"148d60a6804ff83a05ae026be0ffc34a",
 	"140b1704298e1c901d74873102c97f0a",
 	"4e3d9c4ebb37321e6177ebdea34099c5",
 	"848f0cec7da04fb22f8ecb626bbe92cc",
 ]
 const THREE_BIOMES: PackedStringArray = [
 	"1f01fe894491d425548bf38c115bef84",
-	"43ffc6f6fd0b302123beb46dfde9b629",
-	"86386fcb2c85b7e94e073065c4177ebf",
-	"c5aa76408c1adb9d69d9ffe481ca98f5",
-	"f26b5b2d1d7f6abab2ba76d9ee24fa11",
-	"216d593de6a97006197e1716fb875c5a",
-	"a162619c97a6e486156c86a05210cac7",
-	"6fd53817cc3bad5b453dac3d7d5a300d",
-	"d0978d2c2cc7a4b795136a3cf675cb45",
+	"b35582bd69202d9c8a597f32dd74c632",
+	"f29cc0211bc117f228a0d4204b0fb457",
+	"036d8ba0428b6e3cfd5afbedf2e439ea",
+	"b68df94fcb5f0561dd858119fef282cf",
+	"99f45e20cf4b0d6c2fdeeb33d5d27c11",
+	"d8690e0864eb1f0b1daf2e3f3e5b405e",
+	"1704462269974976d03deda93bb359c1",
+	"2423a11229e20187c990d436ab942c35",
 	"2f0fffe1129dd3539e69904ffb98acc5",
-	"929125e71544492888553e82136b10d2",
+	"c7647446269e8971a80443e61ab6f8bc",
 	"34c4492e3f258371a66ae81906cc86c3",
-	"ad66c434f2e4a831f25516c725c9d305",
-	"d8538a39f0dd9d30c72d155f291c7b9f",
-	"edc22a7b83a64221d90dc09df89bb310",
-	"2b91669220ead721658e047b5c66f740",
-	"2fafd16c9489059785f5b1866d77590b",
-	"1a7d2eff636e492362aa59465598a0b7",
+	"17c77bbe0f540c77eeea5c14d0c02dff",
+	"540cae4646116d071a1c1b00e2c9a5b7",
+	"ca55b048d9002b11a9bd1012ff66fc02",
+	"08e4cf7a9ac20b99adbf7026e2478c83",
+	"48d71c9a47c6637657364509e9175dbd",
+	"cf96822d17c941db77b638ad1a0cb2eb",
 	"6f9a7a925afae72c7d086c6e94f2dc59",
-	"6d1926aab2b541d6c9b123926f9b1e80",
+	"292421887ff5698f3d3680706675a24c",
 ]
 
 var _crypt: RunDefinition = null

@@ -91,13 +91,14 @@ func test_a_staff_hangs_once_though_its_run_is_played_again() -> void:
 func test_one_hung_in_anothers_place_gives_back_what_was_spent() -> void:
 	_save().hang_staff(_grown(1, 20, 60))
 	_save().hang_staff(_staff(2))
-	check(not _save().hang_staff(_staff(3), _staff(9)), "in the place of one that is not there: no")
-	check_equal(_save().meta().rack.size(), 2, "nothing changed")
 	check(not _save().hang_staff(_staff(2), _staff(1)), "one there already takes no other's place")
 	check(_save().hang_staff(_staff(3), _staff(1)), "in the first's place")
 	var meta: SaveMeta = _save().meta()
 	check(meta.rack.size() == 2 and meta.rack[0].is_from(_staff(3)) and meta.rack[1].is_from(_staff(2)), "in its place")
 	check_equal(meta.heartwood, 60, "its Heartwood back, as the save had it")
+	check(_save().hang_staff(_staff(4), _staff(9)), "in the place of one that is not there: last, never lost")
+	meta = _save().meta()
+	check(meta.rack.size() == 3 and meta.rack[2].is_from(_staff(4)) and meta.heartwood == 60, "nothing taken down for it")
 
 
 func test_a_boss_is_counted_and_paid_once_a_run() -> void:
@@ -267,3 +268,49 @@ func test_the_run_area_makes_them_from_the_save() -> void:
 	check_equal(meta.beaten_of(&"old_broom"), 1, "and one a deed of an older save says was beaten")
 	check_equal(meta.beaten_of(&"favourite"), 0, "no other")
 	check(meta.rack.size() == 1 and meta.rack[0].equals(staff), "the rack")
+
+
+## Lent to a run it is what it was, on its peg (KS4): a copy of it, with no card and its pool full.
+func test_it_is_lent_as_it_was_left() -> void:
+	var head := ItemKinds.content(ItemKinds.STAFF, &"moon", root.get_node("Registry")) as StaffBase
+	var staff: KeptStaff = _grown(5, 20, 30)
+	var lent: ItemStack = staff.to_stack(head, 3)
+	check(lent.numbers().same_as(staff.numbers), "its numbers, grown")
+	check_equal([lent.id, lent.sigils, lent.peg, lent.is_lent()], [&"moon", staff.sigils, 3, true], "its look, its sigils and its peg")
+	check_equal(lent.cards.count(&""), 20, "no card in its slots")
+	check_equal(lent.copy().peg, 3, "a copy of it is lent too")
+	lent.sigils.clear()
+	check_equal(staff.sigils.size(), 2, "what the run does to it is not the rack's")
+	check(not ItemStack.of_rolled(head, _numbers(4)).is_lent(), "any other staff is not")
+
+
+## Growing one (kept staffs KS6) changes its record and the Heartwood in one write, and undoing it gives all back.
+func test_one_grown_is_paid_for_in_the_save() -> void:
+	var save: SaveFile = _save()
+	save.hang_staff(_staff(1))
+	save.hang_staff(_staff(2))
+	save.beat_boss(5, &"old_broom", 30, 1)
+	var grown: KeptStaff = _staff(2).grown(&"slots", 15.0, 12)
+	check(save.rehang_staff(grown), "written")
+	var meta: SaveMeta = _save().meta()
+	check(meta.rack[0].equals(_staff(1)) and meta.rack[1].equals(grown), "that one alone, at its place")
+	check_equal(meta.heartwood, 18, "paid")
+	check(not save.rehang_staff(grown.grown(&"slots", 16.0, 19)), "more than there is: nothing written")
+	check(not save.rehang_staff(_staff(3)), "nor one that hangs not there")
+	check_equal(_save().meta().heartwood, 18, "nothing changed")
+	check(save.rehang_staff(grown.as_found()), "undone")
+	meta = _save().meta()
+	check(meta.rack[1].equals(_staff(2)) and meta.heartwood == 30, "as it was found, all given back")
+
+
+## Regression: the hub knows no sigil its content has not, so growing a staff must not write the save's away.
+func test_growing_keeps_a_sigil_this_build_does_not_know() -> void:
+	var save: SaveFile = _save()
+	var staff: KeptStaff = _staff(1)
+	var had: KeptStaff = staff.as_found()
+	had.sigils = [&"gone_sigil"] as Array[StringName]
+	save.hang_staff(had)
+	save.beat_boss(5, &"old_broom", 30, 1)
+	check(save.rehang_staff(staff.grown(&"slots", 15.0, 12)), "written")
+	var hung: KeptStaff = _save().meta().rack.back()
+	check_equal([hung.sigils, hung.spent, hung.numbers.slots], [[&"gone_sigil"] as Array[StringName], 12, 15], "grown, its sigil kept")

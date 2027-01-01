@@ -96,6 +96,16 @@ chance = 0.4
 dead_end = true
 off_way = true
 
+[sub_resource type="Resource" id="send_home"]
+script = ExtResource("3_kind")
+kind = &"send_home"
+first_row = 2
+last_row = -2
+max_per_run = 1
+chance = 0.5
+dead_end = true
+off_way = true
+
 [sub_resource type="Resource" id="rune_hollow"]
 script = ExtResource("3_kind")
 kind = &"rune_hollow"
@@ -344,7 +354,7 @@ level = &"deep_vaults"
 display_name = "The Graveyard"
 room_budget = 16
 spawning = SubResource("spawning")
-kinds = Array[ExtResource("3_kind")]([SubResource("fights"), SubResource("boss"), SubResource("spellmerger"), SubResource("shop"), SubResource("secret"), SubResource("lair"), SubResource("fountain"), SubResource("treasure"), SubResource("challenge"), SubResource("rune_hollow"), SubResource("puzzle"), SubResource("magician")])
+kinds = Array[ExtResource("3_kind")]([SubResource("fights"), SubResource("boss"), SubResource("spellmerger"), SubResource("shop"), SubResource("secret"), SubResource("lair"), SubResource("fountain"), SubResource("treasure"), SubResource("challenge"), SubResource("rune_hollow"), SubResource("send_home"), SubResource("puzzle"), SubResource("magician")])
 rooms_min = 20
 rooms_max = 28
 start_kind = &"rest"
@@ -393,7 +403,7 @@ level = &"lower_vaults"
 display_name = "The Lost Shore"
 room_budget = 16
 spawning = SubResource("spawning")
-kinds = Array[ExtResource("3_kind")]([SubResource("fights"), SubResource("boss"), SubResource("spellmerger"), SubResource("shop"), SubResource("secret"), SubResource("lair"), SubResource("fountain"), SubResource("treasure"), SubResource("challenge"), SubResource("rune_hollow"), SubResource("puzzle"), SubResource("magician")])
+kinds = Array[ExtResource("3_kind")]([SubResource("fights"), SubResource("boss"), SubResource("spellmerger"), SubResource("shop"), SubResource("secret"), SubResource("lair"), SubResource("fountain"), SubResource("treasure"), SubResource("challenge"), SubResource("rune_hollow"), SubResource("send_home"), SubResource("puzzle"), SubResource("magician")])
 rooms_min = 20
 rooms_max = 28
 start_kind = &"rest"
@@ -442,7 +452,7 @@ level = &"gardens"
 display_name = "The Castle Gardens"
 room_budget = 14
 spawning = SubResource("spawning")
-kinds = Array[ExtResource("3_kind")]([SubResource("fights"), SubResource("boss"), SubResource("spellmerger"), SubResource("shop"), SubResource("secret"), SubResource("lair"), SubResource("fountain"), SubResource("treasure"), SubResource("challenge"), SubResource("rune_hollow"), SubResource("puzzle"), SubResource("magician")])
+kinds = Array[ExtResource("3_kind")]([SubResource("fights"), SubResource("boss"), SubResource("spellmerger"), SubResource("shop"), SubResource("secret"), SubResource("lair"), SubResource("fountain"), SubResource("treasure"), SubResource("challenge"), SubResource("rune_hollow"), SubResource("send_home"), SubResource("puzzle"), SubResource("magician")])
 rooms_min = 20
 rooms_max = 28
 start_kind = &"rest"

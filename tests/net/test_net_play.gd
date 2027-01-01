@@ -745,6 +745,30 @@ func test_a_run_begun_anew_meets_a_machine_on_its_way() -> void:
 		before_each()
 
 
+## The host alone steps `count` times, on a clock of its own: by the machine's, a busy one took longer over them than a
+## link may be silent (`NetSession.SILENT_MS`), and the host let the client go.
+func _host_goes_on(count: int) -> void:
+	var host: NetHost = _host.play.session as NetHost
+	var now: Array[float] = [float(Time.get_ticks_msec())]
+	var stepped: Callable = func() -> float: return now[0]
+	for session: NetSession in _sessions_of(host):
+		session.clock = stepped
+	host.clock = stepped
+	for i in count:
+		now[0] += 10.0
+		_host.step()
+	for session: NetSession in _sessions_of(host):
+		session.clock = Callable()
+	host.clock = Callable()
+
+
+## The host's session with each guest (each counts its own silence).
+static func _sessions_of(host: NetHost) -> Array[NetSession]:
+	var sessions: Array[NetSession] = []
+	sessions.assign(host.guests)
+	return sessions
+
+
 ## The host's party went on for ten seconds in its next recording meanwhile: those ticks are to go too.
 func test_a_machine_is_there_only_with_the_recordings_that_wait() -> void:
 	_open_room()
@@ -754,8 +778,7 @@ func test_a_machine_is_there_only_with_the_recordings_that_wait() -> void:
 	check(_until(func() -> bool: return _client.play.session is NetClient and (_client.play.session as NetClient)._arrival != null), "its state comes")
 	var client: NetClient = _client.play.session as NetClient
 	_host.fight.frames.restart(NetPlayScript.START, 0)
-	for i in 600:
-		_host.step()
+	_host_goes_on(600)
 	check(_until(func() -> bool: return client.is_here()), "it comes there")
 	var replay: Replay = (_host.play.session as NetHost).replay
 	check_equal(client.replay.run_seed, replay.run_seed, "in the new recording")
@@ -1281,8 +1304,7 @@ func test_a_machine_is_there_only_with_the_ticks_still_on_their_way() -> void:
 	check(_until(func() -> bool: return _client.play.session is NetClient and (_client.play.session as NetClient)._arrival != null), "its state comes")
 	var client: NetClient = _client.play.session as NetClient
 	# A slow machine or a thin link: the host goes on for ten seconds before the rest is read.
-	for i in 600:
-		_host.step()
+	_host_goes_on(600)
 	client.max_read = 4
 	check(_until(func() -> bool: return client.started), "in the run")
 	check(client.behind() < NetClient.FAR and not client.is_here(), "with next to none of it read it does not say it is there")

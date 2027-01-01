@@ -51,6 +51,7 @@ const FramesScript := preload("res://core/sim/frames.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const CodexKeeperScript := preload("res://hud/panels/codex_keeper.gd")
 const RunKeeperScript := preload("res://hud/panels/run_keeper.gd")
+const SentHomeScript := preload("res://hud/panels/sent_home.gd")
 
 ## The most one frame adds to the playtime, and the seconds of play written at the latest.
 const MAX_FRAME: float = 0.25
@@ -86,6 +87,7 @@ var run: RunKeeperScript = null
 var slot: int = SaveSlots.NONE
 var unsaved: float = 0.0
 var focused: bool = true
+var _sent_home: SentHomeScript = SentHomeScript.new()
 
 
 func _init() -> void:
@@ -102,6 +104,8 @@ func bind(bus: EventsScript, frames_service: FramesScript, registry_service: Reg
 		run = RunKeeperScript.new()
 		run.name = "RunKeeper"
 		add_child(run)
+		run.taken.connect(_sent_home.mark)
+		run.kept.connect(_hang_sent)
 	run.bind(events, frames, slots, registry)
 	if events == null:
 		return
@@ -116,7 +120,10 @@ func bind(bus: EventsScript, frames_service: FramesScript, registry_service: Reg
 	ViewLater.hear(events.perk_turned, _on_perk_turned)
 	ViewLater.hear(events.folk_rescued, _on_folk_rescued)
 	ViewLater.hear(events.blueprint_kept, _on_blueprint_kept)
+	ViewLater.hear(events.staff_sent_home, _on_staff_sent_home)
+	ViewLater.hear(events.staff_grown, _on_staff_grown)
 	ViewLater.hear(events.find_kept, _on_find_kept)
+	ViewLater.hear(events.boss_beaten, _on_boss_beaten)
 	ViewLater.hear(events.currency_changed, _on_currency_changed)
 	ViewLater.hear(events.run_runedust_taken, _on_run_runedust_taken)
 	ViewLater.hear(events.main_menu_requested, _on_main_menu_requested)
@@ -217,10 +224,12 @@ func _notification(what: int) -> void:
 			focused = true
 		NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_EXIT_TREE:
 			flush()
+			_leave_run()
 
 
 func _on_save_slot_chosen(chosen: int) -> void:
 	flush()
+	_leave_run()
 	slot = chosen if SaveSlots.is_slot(chosen) else SaveSlots.NONE
 	run.play_in(slot)
 	_hand_codex()
@@ -230,6 +239,7 @@ func _on_save_slot_chosen(chosen: int) -> void:
 ## Back to the main menu: nothing is in play until a slot is chosen again.
 func _on_main_menu_requested(_player: int) -> void:
 	flush()
+	_leave_run()
 	slot = SaveSlots.NONE
 	run.play_in(slot)
 	_hand_codex()
@@ -239,6 +249,7 @@ func _on_run_summary_told(rows: Array[Dictionary]) -> void:
 	if slots == null or not slots.is_used(slot) or rows.is_empty() or (frames != null and frames.is_playing()):
 		return
 	flush()
+	_hang_sent(true)
 	var rooms: int = 0
 	for row: Dictionary in rows:
 		rooms = maxi(rooms, int((row.get("stats", {}) as Dictionary).get("rooms", 0)))
@@ -314,6 +325,41 @@ func _on_blueprint_kept(_seat: int, item: StringName) -> void:
 		slots.open(slot).add_meta_id(SaveMeta.BLUEPRINTS, item)
 
 
+## A staff was sent home (`staff_sent_home`, kept staffs KS3): it hangs on the slot's rack, in the place of `instead`, once
+## the run's file holds the run without it or the run is over, however it ends (`SentHome`). A dev run keeps none, as the
+## codex: the developer menu gives any staff.
+func _on_staff_sent_home(_seat: int, staff: KeptStaff, instead: KeptStaff, _at: Vector2) -> void:
+	if codex != null and codex.records() and _writes():
+		_sent_home.add(staff, instead)
+
+
+## A staff on the rack was grown in the hub, or made as it was found (`staff_grown`, kept staffs KS6).
+func _on_staff_grown(_peg: int, staff: KeptStaff) -> void:
+	if _writes() and slots.open(slot).rehang_staff(staff):
+		runedust_told.emit(runedust())
+
+
+func _hang_sent(all: bool = false) -> void:
+	if not _sent_home.is_empty() and slots != null and slots.is_used(slot):
+		_sent_home.hang_on(slots.open(slot), all)
+
+
+## The run in play is left. With a file it goes on from its last new room, where what was sent home since is in hand again;
+## one with none never does, so its staffs hang now.
+func _leave_run() -> void:
+	if run != null:
+		run.flush()
+		if not run.is_kept():
+			_hang_sent(true)
+	_sent_home.clear()
+
+
+## A boss fell (`boss_beaten`, kept staffs KS5): counted on the slot with the Heartwood it left, once a run.
+func _on_boss_beaten(run_seed: int, boss: StringName, before: int, heartwood: int, _at: Vector2) -> void:
+	if _writes():
+		slots.open(slot).beat_boss(run_seed, boss, heartwood, before)
+
+
 ## The staff `staff`, behind a deed, lay in a chest (`find_kept`): added to the slot's `[meta]` finds (once).
 func _on_find_kept(staff: StringName) -> void:
 	if _writes():
@@ -370,6 +416,11 @@ func _on_milestone_reached(id: StringName, amount: int) -> void:
 	if amount != 0:
 		save.add_runedust(amount)
 		runedust_told.emit(runedust())
+
+
+## What the slot in play keeps across runs, as it is now (null with no used slot in play).
+func meta() -> SaveMeta:
+	return slots.open(slot).meta() if has_slot() else null
 
 
 ## The slot in play's Runedust balance (0 with no used slot in play).

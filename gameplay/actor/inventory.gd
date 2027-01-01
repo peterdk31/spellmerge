@@ -350,6 +350,9 @@ func loadout() -> PlayerLoadout:
 	made.set_hands(held)
 	# What is worn before the bags' stacks, so a loadout at its limit loses a stack, never the slots.
 	made.set_worn(_worn)
+	for number: int in numbers():
+		if _staff(number).is_lent():
+			made.set_staff_peg(number, _staff(number).peg)
 	for bag: StringName in ItemKinds.BAGS:
 		var stacks: Array[ItemStack] = _stacks(bag)
 		for at in stacks.size():
@@ -454,6 +457,7 @@ func take_loadout(loadout: PlayerLoadout, in_registry: Node) -> void:
 		stack.levels = stack.fit_levels(loadout.staff_levels(number))
 		stack.number = number
 		stack.sigils = _known_sigils(loadout.staff_sigils(number), in_registry)
+		stack.peg = loadout.staff_peg(number)
 		_next_number = maxi(_next_number, number + 1)
 		var hand: int = loadout.hand_of(number)
 		if hand >= 0 and hand < HANDS:
@@ -1075,6 +1079,27 @@ func set_cards(number: int, cards: Array[StringName], levels: PackedInt32Array =
 	return Refusal.NONE
 
 
+## Staff `number` has `numbers` from now on (kept staffs KS6: a staff grown while it is held), its pool full. Cards past the
+## slots it has left go back to the bag.
+func renumber(number: int, numbers: StaffNumbers) -> Refusal:
+	var found: ItemStack = _staff(number)
+	if found == null or numbers == null:
+		return Refusal.NO_STAFF
+	if numbers.slots < found.slots():
+		var refusal: Refusal = set_cards(number, found.cards.slice(0, numbers.slots), found.levels.slice(0, numbers.slots))
+		if refusal != Refusal.NONE:
+			return refusal
+	var hand: int = hand_of(number)
+	found.rolled = numbers
+	found.cards = found.fit(found.cards)
+	found.levels = found.fit_levels(found.levels)
+	found.mana = numbers.max_mana
+	if hand >= 0 and actor != null and actor.caster != null:
+		actor.caster.renew_staff(hand, found.as_staff(), found.cards, found.mana, found.levels)
+	_say_staff(number)
+	return Refusal.NONE
+
+
 # --- Sigils (staff-language L4) ----------------------------------------------------------
 
 ## Put the sigil `sigil_id` from the sigils bag on staff `number` (the inventory menu's
@@ -1582,13 +1607,23 @@ func take_up(entry: StaffCards, hand: int) -> void:
 ## "Sigils should also drop with a staff. No special cases there either"): its cards and sigils stay
 ## on it, and whoever takes it up holds it as it was dropped.
 func drop_staff(number: int) -> Refusal:
+	var gone: ItemStack = give_up(number)
+	if gone == null:
+		return Refusal.NO_STAFF
+	_drop(gone)
+	return Refusal.NONE
+
+
+## Staff `number` taken from it whole, off its hand with the mana it had: the staff, of no number, or null (nothing
+## changed) when it has none of that number.
+func give_up(number: int) -> ItemStack:
 	var found: ItemStack = _staff(number)
 	if found == null:
-		return Refusal.NO_STAFF
+		return null
 	var hand: int = hand_of(number)
 	if hand >= 0:
 		if not _hand_in_step(hand):
-			return Refusal.NO_STAFF
+			return null
 		_off_hand(hand)
 		_say_hands()
 	else:
@@ -1596,10 +1631,9 @@ func drop_staff(number: int) -> Refusal:
 		_stacks(bag).erase(found)
 		_say_bag(bag)
 	_say_staff(number)
-	var lying: ItemStack = found.copy()
-	lying.number = NO_STAFF
-	_drop(lying)
-	return Refusal.NONE
+	var gone: ItemStack = found.copy()
+	gone.number = NO_STAFF
+	return gone
 
 
 ## The numbers of the rolled staffs it owns (run loop RL5b, `ItemStack.rolled`: an elite's), the

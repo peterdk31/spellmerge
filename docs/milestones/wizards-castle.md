@@ -518,8 +518,8 @@ The owner, shown the first numbers on 2026-12-27 (without burns; the Favourite's
 | --- | --- | --- |
 | 0 | the doorstep | a rest; its way on is the flap, which stands open |
 | 1 | the hall | the Crutch and the Cane |
-| 2 to 4 | two fight rooms a row | the only choice of doors: the six fight rooms, each once |
-| 5 | the wizard's shop | |
+| 2 to 4 | two fight rooms a row | a choice of doors: the six fight rooms, each once |
+| 5 | the wizard's shop, or the Sendoff beside it | the other choice, always both (kept staffs KS4, [kept-staffs.md](kept-staffs.md)) |
 | 6 | the round room | the Snuffer, the mini boss halfway |
 | 7 | the stairs | |
 | 8 | the roof | the Lightning Rod |

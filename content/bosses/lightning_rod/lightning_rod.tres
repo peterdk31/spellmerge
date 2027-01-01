@@ -711,6 +711,7 @@ contact_damage = 0
 scene = ExtResource("scene")
 size = 1.0
 boss = true
+heartwood = 35
 coins = 20
 stats = SubResource("Stats")
 stagger = &"boss"

@@ -219,8 +219,8 @@ static func deeds_of(from: RegistryScript) -> Array[DeedRule]:
 ## dev mark since the hub's landing kept). A run of rooms left unended (a quit) that took Runedust
 ## tells its line first.
 func begin_run() -> void:
-	if facts.counting() and (_dust_counted() > 0 or not _finds().is_empty()) and events != null:
-		events.meta_told.emit(_dust_counted(), [] as Array[StringName], _finds())
+	if facts.counting() and (_dust_counted() > 0 or _heartwood_counted() > 0 or not _finds().is_empty()) and events != null:
+		events.meta_told.emit(_dust_counted(), [] as Array[StringName], _finds(), _heartwood_counted())
 	SimFresh.renew(self)
 	_meta_told = false
 
@@ -313,6 +313,10 @@ func _tell_changes(before: RunMeta, after: RunMeta) -> void:
 			events.meta_built.emit(id, now[id])
 	if after.runedust != before.runedust:
 		events.currency_changed.emit(RUNEDUST, after.runedust - before.runedust)
+	# Each staff on the rack grown, or as found again (kept staffs KS6): the Heartwood goes with it, in one write.
+	for peg in mini(before.rack.size(), after.rack.size()):
+		if not after.rack[peg].equals(before.rack[peg]):
+			events.staff_grown.emit(peg, after.rack[peg])
 	for id: StringName in after.ids(RunMeta.ISLETS):
 		if not before.has(RunMeta.ISLETS, id):
 			events.islet_raised.emit(id)
@@ -371,7 +375,7 @@ func _on_run_ended(victory: bool) -> void:
 	var done: Array[StringName] = deeds_done(facts, Sim.found(self).meta, deeds)
 	for id: StringName in done:
 		events.deed_done.emit(id)
-	events.meta_told.emit(_dust_counted(), done, _finds())
+	events.meta_told.emit(_dust_counted(), done, _finds(), _heartwood_counted())
 
 
 ## The deeds of `all` that `facts` did and `meta` has not done, in their order; none for a dev run.
@@ -393,7 +397,7 @@ func _on_room_cleared(_room_id: StringName, room: int) -> void:
 
 ## A boss downed (its enemy data says `boss`), by its enemy id, in its home room's fight; one whose pieces
 ## or partners fight on (`Actor.bursting`), as the last of them falls (`burst_paid`).
-func _on_enemy_died(_killer: int, enemy: Node, _position: Vector2, _shot: int) -> void:
+func _on_enemy_died(_killer: int, enemy: Node, position: Vector2, _shot: int) -> void:
 	var body := enemy as Actor
 	if body == null or body.data == null or not body.data.boss:
 		return
@@ -401,11 +405,26 @@ func _on_enemy_died(_killer: int, enemy: Node, _position: Vector2, _shot: int) -
 		facts.boss_fell(body.id, body.home_room)
 	else:
 		facts.boss_down(body.data.id, body.home_room)
+		_tell_beaten(body.data, position)
 
 
-func _on_burst_paid(actor: int, data: EnemyBase, _killer: int, _position: Vector2) -> void:
-	if data != null and data.boss:
-		facts.line_down(actor, data.id)
+func _on_burst_paid(actor: int, data: EnemyBase, _killer: int, position: Vector2) -> void:
+	if data == null or not data.boss or not facts.lines_on.has(actor):
+		return
+	facts.line_down(actor, data.id)
+	_tell_beaten(data, position)
+
+
+## The boss `data` was downed at `at`: told the first time in the run (`boss_beaten`), with the Heartwood it leaves a save
+## that had beaten it before, at the pacts' share as Runedust is. Never in a dev run.
+func _tell_beaten(data: EnemyBase, at: Vector2) -> void:
+	if not facts.counting() or facts.dev or facts.value(RunFacts.BOSSES_DOWN, data.id) != 1:
+		return
+	var sim: Sim = Sim.found(self)
+	var before: int = sim.meta.beaten_of(data.id) if sim.meta != null else 0
+	var left: int = MetaRules.dropped_pile(data.heartwood, DustSection.shares_of(sim.meta_ruling)) if before > 0 else 0
+	facts.heartwood += left
+	events.boss_beaten.emit(sim.run_seed, data.id, before, left, at)
 
 
 ## A room's fight began (Flow's): a hit a seat's wizard takes until it is cleared marks it (MP13b).
@@ -519,6 +538,11 @@ func _finds() -> Array[StringName]:
 ## The Runedust the run counted (none for a dev run).
 func _dust_counted() -> int:
 	return 0 if facts.dev else facts.runedust
+
+
+## The Heartwood its bosses left (none for a dev run).
+func _heartwood_counted() -> int:
+	return 0 if facts.dev else facts.heartwood
 
 
 ## The seat actor `actor` is: the seat whose own body it is, else the seat driving it; NONE for neither.

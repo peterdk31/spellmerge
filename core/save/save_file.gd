@@ -135,6 +135,13 @@ func hang_staff(staff: KeptStaff, instead: KeptStaff = null) -> bool:
 	return SaveMeta.hang(_config, staff, instead) and _write()
 
 
+## The staff `staff` of the rack as it is from now on, and the Heartwood it cost or gave back (`SaveMeta.rehang`), written
+## at once. Returns false when nothing was written.
+func rehang_staff(staff: KeptStaff) -> bool:
+	_reload()
+	return SaveMeta.rehang(_config, staff) and _write()
+
+
 ## Whether the end of the run of seed `run_seed` was counted (`record_run`): a saved run of it is over.
 func is_run_counted(run_seed: int) -> bool:
 	_reload()

@@ -12,8 +12,8 @@ extends "res://tests/support/suite.gd"
 const WizardScene := preload("res://content/wizard/base/wizard.tscn")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const HEADS: Array[StringName] = [&"curl", &"star", &"moon", &"crystal"]
-## Every staff with a head sheet: the starters and the dev staff (the premade builds').
-const SHEETS: Array[StringName] = [&"curl", &"star", &"moon", &"crystal", &"dev"]
+## Every staff with a head sheet: the starters, the dev staff (the premade builds') and the Sendoff's walking stick.
+const SHEETS: Array[StringName] = [&"curl", &"star", &"moon", &"crystal", &"dev", &"walking_stick"]
 const OUTLINE: Color = Color("14121f")
 
 var wizard: Node

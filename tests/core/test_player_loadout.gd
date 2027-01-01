@@ -428,3 +428,27 @@ func test_the_armorys_pick_comes_back_and_an_older_loadout_has_none() -> void:
 	var bad: PackedByteArray = _bytes(made)
 	bad[_sections(bad)[PlayerLoadout.SECTIONS.find(PlayerLoadout.STARTER)] + 4] = 0x2f
 	check(PlayerLoadout.new().decode_at(bad, 0) != "", "a pick that is not an id is refused by the decoder")
+
+
+## The staffs lent from the rack (kept staffs KS4) travel with their pegs; with none the bytes are as they were.
+func test_a_staff_s_peg_comes_back_and_bad_ones_are_refused() -> void:
+	var made: PlayerLoadout = _player()
+	check(not made.set_staff_peg(7, 2), "not before it says what is worn")
+	made.set_worn([] as Array[StringName])
+	var plain: PackedByteArray = _bytes(made)
+	check(made.set_staff_peg(7, 2), "lent")
+	check(not made.set_staff_peg(7, 3) and not made.set_staff_peg(5, 3) and not made.set_staff_peg(0, -1) and not made.set_staff_peg(0, 256), "not twice, none it has not, no peg that is none")
+	var bytes: PackedByteArray = _bytes(made)
+	check_equal(made.size(), bytes.size(), "its size counts it")
+	for back: PlayerLoadout in [PlayerLoadout.new(), made.copy()]:
+		if back.is_empty():
+			check_equal(back.decode_at(bytes, 0), "", "read back")
+		check(back.equals(made), "the same")
+		check_equal([back.staff_peg(7), back.staff_peg(0)], [2, PlayerLoadout.NO_PEG], "its peg, and none for another")
+	var old := PlayerLoadout.new()
+	check_equal(old.decode_at(plain, 0), "", "a loadout with none lent is as before")
+	check_equal(old.staff_peg(7), PlayerLoadout.NO_PEG, "and has no peg")
+	for bad: Array in [[-2, 9], [-4, 0], [-4, 2]]:
+		var broken: PackedByteArray = bytes.duplicate()
+		broken[broken.size() + int(bad[0])] = int(bad[1])
+		check(PlayerLoadout.new().decode_at(broken, 0) != "", "byte %d as %d is refused" % bad)

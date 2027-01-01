@@ -222,7 +222,7 @@ func test_the_rune_circle_follows_the_stone() -> void:
 			ids.append(prop.prop.id)
 		if prop.prop.role == HubRules.ROLE_RUN_START:
 			circle = prop
-	check_equal(ids, [&"rune_circle", &"runekeeper", &"fire_pit", &"armory_stand", &"armory_stand", &"armory_stand", &"armory_stand"] as Array[StringName], "the circle, the Runekeeper, the fire pit and the Armory's four stands stand")
+	check_equal(ids, [&"rune_circle", &"runekeeper", &"fire_pit", &"armory_stand", &"armory_stand", &"armory_stand", &"armory_stand", &"staff_rack"] as Array[StringName], "the circle, the Runekeeper, the fire pit, the Armory's four stands and the rack stand")
 	check(circle != null and HubRules.area_of(_room().places(), HubRules.ROLE_RUN_START).has_point(circle.position), "the circle on its area")
 	if circle == null:
 		events.disconnect("cue_shown", hear)

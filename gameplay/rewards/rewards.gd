@@ -180,6 +180,8 @@ const ELEMENT_ALTAR: String = "%s altar"
 ## How near a Spellmerger's stone (its place) the own feet of a seat's driven body must be to merge
 ## there (run loop RL6b), in pixels.
 const MERGER_REACH: float = 20.0
+## How near a Sendoff's slingshot they must be: its stones keep feet farther off.
+const SENDOFF_REACH: float = 52.0
 ## How near a standing wizard's feet must come to a rune shrine to open its own pick there (meta
 ## progression MP5c): the shrine is wider than a chest.
 const SHRINE_REACH: float = 22.0
@@ -188,16 +190,16 @@ const PILE_NAME: String = "%d Runedust"
 const PILE_TEXT: String = "Spend it in the hub. You keep it even if you lose the run. Each pile makes your next one bigger."
 
 ## Not state: services, set up again, and what this machine's looks were told (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"sim", &"_said_coins", &"_said_items", &"_said_rewards", &"_said_more", &"_said_pairs", &"_said_hat", &"_taker_at", &"_takers", &"_said_piles", &"_said_shrines", &"_said_sheets"]
+const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"sim", &"_said_coins", &"_said_items", &"_said_rewards", &"_said_more", &"_said_pairs", &"_said_sendoff", &"_said_hat", &"_taker_at", &"_takers", &"_said_piles", &"_said_shrines", &"_said_sheets"]
 
 ## A saved run keeps (`RunKeep`, the record `RECORD`) what lies, what is owed and every roll's count, so what comes next is
 ## what would have. ANEW is what a run's start works out again, what is within reach, and what goes with a
 ## fight or a trick under way.
 const RECORD: StringName = &"rewards"
-const SAVED: Array[StringName] = [&"loot", &"altars", &"merger", &"dev_gifts", &"dust", &"sheets", &"shrines", &"finds", &"isle_gifts", &"_sigil_given", &"_offers", &"_next_offer", &"_due_rooms", &"_due_tables", &"_due_seats", &"_due_spots", &"_pool_rooms", &"_pool_areas", &"_pool_left", &"_pool_most", &"_rolls", &"_rerolls", &"_staff_rolls", &"_staff_rerolls", &"_funded", &"_drops", &"_key_drops", &"_spoils", &"_relic_drops", &"_bonus_tables", &"_heals_due", &"_coin_numbers", &"_coin_at", &"_next_coin"]
+const SAVED: Array[StringName] = [&"loot", &"altars", &"merger", &"sendoffs", &"dev_gifts", &"dust", &"sheets", &"shrines", &"finds", &"isle_gifts", &"_sigil_given", &"_offers", &"_next_offer", &"_due_rooms", &"_due_tables", &"_due_seats", &"_due_spots", &"_pool_rooms", &"_pool_areas", &"_pool_left", &"_pool_most", &"_rolls", &"_rerolls", &"_staff_rolls", &"_staff_rerolls", &"_funded", &"_drops", &"_key_drops", &"_spoils", &"_relic_drops", &"_bonus_tables", &"_heals_due", &"_coin_numbers", &"_coin_at", &"_next_coin"]
 ## What still holds in a new map (`RunCheckpoint.moved`): what the run paid and laid once, and how often it rolled.
-const MOVES: Array[StringName] = [&"loot", &"dev_gifts", &"dust", &"sheets", &"finds", &"_sigil_given", &"_next_offer", &"_rolls", &"_rerolls", &"_staff_rolls", &"_staff_rerolls", &"_funded", &"_drops", &"_key_drops", &"_spoils", &"_relic_drops", &"_bonus_tables", &"_next_coin"]
-const ANEW: Array[StringName] = [&"card_hat", &"handed_to", &"_run_changes", &"_shelf_near", &"_reward_near", &"_merger_near", &"_stats_ruled", &"_burst_lines", &"_burst_coins"]
+const MOVES: Array[StringName] = [&"sendoffs", &"loot", &"dev_gifts", &"dust", &"sheets", &"finds", &"_sigil_given", &"_next_offer", &"_rolls", &"_rerolls", &"_staff_rolls", &"_staff_rerolls", &"_funded", &"_drops", &"_key_drops", &"_spoils", &"_relic_drops", &"_bonus_tables", &"_next_coin"]
+const ANEW: Array[StringName] = [&"card_hat", &"handed_to", &"_run_changes", &"_shelf_near", &"_reward_near", &"_merger_near", &"_sendoff_near", &"_stats_ruled", &"_burst_lines", &"_burst_coins"]
 
 ## The services. Only tests set these, before adding the node; otherwise the autoloads.
 var events: EventsScript = null
@@ -215,6 +217,8 @@ var loot: Loot = Loot.new()
 var altars: Altars = Altars.new()
 ## The Spellmergers' stones (`merger.gd`, run loop RL6b).
 var merger: Merger = Merger.new()
+## The Sendoffs' slingshots and what was sent home (`sendoffs.gd`, kept staffs KS3).
+var sendoffs: Sendoffs = Sendoffs.new()
 ## The Magician's hat, while his card trick is played (`card_hat.gd`).
 var card_hat: CardHat = CardHat.new()
 ## The developer menu's gifts and their rolls (`dev_gifts.gd`; the owner, 2026-12-09).
@@ -273,6 +277,8 @@ var _reward_near: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 ## By seat: the Spellmerger's stone (its index in `merger`) in reach of the standing body it drives, -1
 ## for none.
 var _merger_near: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
+## By seat: the Sendoff's slingshot in reach, as `_merger_near`.
+var _sendoff_near: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 ## The seats whose starting coins came this run, a bit each.
 var _funded: int = 0
 ## The drop rolls made this run (`DROP_PURPOSE`'s counter).
@@ -322,6 +328,8 @@ var _said_more: Array[Array] = [[], [], [], []]
 ## By seat: what it may merge at the stone in reach as last said (`_pairs_key`), so it is said again as
 ## that changes. Not state: what was said here.
 var _said_pairs: Array[Array] = [[], [], [], []]
+## By seat: what was last said at a slingshot (`_sendoff_key`).
+var _said_sendoff: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
 ## By seat: what it may give the Magician as last said (`_hat_key`; empty: not at his hat). Not state: what was
 ## said here.
 var _said_hat: Array[Array] = [[], [], [], []]
@@ -398,6 +406,7 @@ func _ready() -> void:
 	events.listen(&"card_sell_requested", _on_card_sell_requested)
 	events.listen(&"altar_reroll_requested", _on_altar_reroll_requested)
 	events.listen(&"card_merge_requested", _on_card_merge_requested)
+	events.listen(&"staff_send_requested", _on_staff_send_requested)
 	events.listen(&"card_give_requested", _on_card_give_requested)
 	events.listen(&"dev_give_requested", _on_dev_give_requested)
 
@@ -415,6 +424,7 @@ func begin_run() -> void:
 		_say_shelf_near(seat)
 		_say_reward_near(seat)
 		_say_merger_near(seat)
+		_say_sendoff_near(seat)
 		_say_hat_near(seat)
 		_say_stats(seat)
 	_say_rewards_left(false)
@@ -485,6 +495,7 @@ func step(delta: float) -> void:
 	_look_at_shelves()
 	_look_at_rewards()
 	_look_at_mergers()
+	_look_at_sendoffs()
 	_look_at_hat()
 	_draw_on_pools(delta)
 	altars.end_tick()
@@ -659,6 +670,7 @@ func rebuild_derived() -> void:
 		_say_shelf_near(seat)
 		_say_reward_near(seat)
 		_say_merger_near(seat)
+		_say_sendoff_near(seat)
 		_say_hat_near(seat)
 		_say_stats(seat)
 	_say_rewards_left(true)
@@ -1126,6 +1138,43 @@ func merge_price_for(seat: int, level: int) -> int:
 	return Merger.price_for(level, stat_of(seat, &"price_scale") * stat_of(seat, &"merge_price_scale"))
 
 
+## Seat `player` asked to send staff `number` home (a command; `Sendoffs`): the standing body the seat drives, within
+## SENDOFF_REACH of a slingshot it has sent none from.
+func _on_staff_send_requested(player: int, number: int, instead: int) -> void:
+	if player < 0 or player >= SEATS:
+		return
+	var body: Actor = _driven_of(player)
+	var sling: int = _sling_of(body)
+	var run: Sim = _sim()
+	var hung: Dictionary[int, KeptStaff] = sendoffs.rack(run.meta)
+	var inventory: Inventory = body.inventory if body != null else null
+	var reason: StringName = sendoffs.refusal(player, inventory, sling, number, instead, hung)
+	var kept: KeptStaff = sendoffs.send(player, inventory, sling, number, instead, hung, run.run_seed, _stick_casts) if reason == &"" else null
+	if events == null:
+		return
+	if kept == null:
+		events.staff_send_refused.emit(player, reason if reason != &"" else Sendoffs.REFUSED_NO_STAFF)
+		return
+	events.staff_sent_home.emit(player, kept, hung.get(sendoffs.down[-1]), sendoffs.sling_at[sling])
+
+
+## Whether a walking stick holding `cards` at `levels` casts a spell first, and can pay for each of its casts.
+func _stick_casts(cards: Array[StringName], levels: PackedInt32Array) -> bool:
+	if spells == null:
+		return false
+	var made: CompiledStaff = spells.compile_staff(cards, Sendoffs.STICK, 1.0, 1, levels)
+	if made.casts.is_empty() or made.casts[0].carrier_cards.is_empty():
+		return false
+	for cast: CompiledCast in made.casts:
+		if cast.mana > Sendoffs.STICK.max_mana:
+			return false
+	return true
+
+
+func _sling_of(body: Actor) -> int:
+	return sendoffs.sling_near(body.local_place(), SENDOFF_REACH) if body != null and body.is_present() and body.inventory != null else Sendoffs.NONE
+
+
 func _refuse_merge(player: int, reason: StringName) -> void:
 	if events != null:
 		events.card_merge_refused.emit(player, reason)
@@ -1219,6 +1268,8 @@ func _on_special_room_opened(room: int, fill: StringName, table: StringName, are
 		merger.set_stone(room, board)
 		if events != null:
 			events.merger_shown.emit(room, board, true)
+	elif fill == RoomKind.FILL_SENDOFF:
+		sendoffs.set_sling(room, board)
 	elif fill == RoomKind.FILL_FOUNTAIN and not _pool_rooms.has(room):
 		var most: float = 0.0
 		for seat in SEATS:
@@ -2075,6 +2126,58 @@ func _look_at_shelves() -> void:
 			_say_shelf_near(seat)
 
 
+## Each seat's Sendoff's slingshot in reach, said as it changes, and again as what it may send does.
+func _look_at_sendoffs() -> void:
+	if sendoffs.sling_rooms.is_empty():
+		return
+	for seat in SEATS:
+		var near: int = _sling_of(_driven_of(seat))
+		if near != _sendoff_near[seat] or (near >= 0 and _sendoff_key(seat) != _said_sendoff[seat]):
+			_sendoff_near[seat] = near
+			_say_sendoff_near(seat)
+
+
+## What `sendoff_near_changed` says for seat `seat`, cheap to compare each tick: its staffs' numbers, and how many staffs
+## were sent (a seat's having sent, and the rack, follow it).
+func _sendoff_key(seat: int) -> PackedInt32Array:
+	var body: Actor = _driven_of(seat)
+	var key: PackedInt32Array = body.inventory.numbers() if body != null and body.inventory != null else PackedInt32Array()
+	key.append(sendoffs.sent.size())
+	return key
+
+
+func _say_sendoff_near(seat: int) -> void:
+	_said_sendoff[seat] = PackedInt32Array()
+	if events == null:
+		return
+	var near: int = _sendoff_near[seat]
+	var staffs: Array[Dictionary] = []
+	var hung: Array[Dictionary] = []
+	var body: Actor = _driven_of(seat)
+	if near < 0 or near >= sendoffs.sling_at.size() or body == null or body.inventory == null:
+		events.sendoff_near_changed.emit(seat, false, Vector2.ZERO, staffs, hung)
+		return
+	_said_sendoff[seat] = _sendoff_key(seat)
+	if not sendoffs.has_sent(near, seat):
+		for number: int in body.inventory.numbers():
+			var stack: ItemStack = body.inventory.staff(number)
+			staffs.append({"number": number, "name": stack.shown_name(), "staff": stack.staff, "numbers": stack.numbers(), "home": stack.is_lent()})
+		var rack: Dictionary[int, KeptStaff] = sendoffs.rack(_sim().meta)
+		if rack.size() >= RunMeta.MOST_RACK:
+			for peg: int in rack:
+				hung.append(_hung_view(peg, rack[peg]))
+	events.sendoff_near_changed.emit(seat, true, sendoffs.sling_at[near], staffs, hung)
+
+
+## The plain view of `kept`, hanging on peg `peg`: named as its staff when it has no name of its own.
+func _hung_view(peg: int, kept: KeptStaff) -> Dictionary:
+	var staff: StaffBase = ItemKinds.content(ItemKinds.STAFF, kept.id, registry) as StaffBase
+	var said: String = kept.numbers.name
+	if said == "":
+		said = staff.shown_name() if staff != null else String(kept.id).capitalize()
+	return {"peg": peg, "name": said, "staff": staff, "numbers": kept.numbers}
+
+
 ## Each seat's Spellmerger's stone in reach (run loop RL6b): the one nearest the own feet of the
 ## standing body it drives within MERGER_REACH, said as it changes, and said again as what it may
 ## merge there changes.
@@ -2447,12 +2550,16 @@ func _clear_rooms() -> void:
 	if not merger.stone_rooms.is_empty() and events != null:
 		events.merger_shown.emit(-1, Vector2.ZERO, false)
 	merger.clear()
+	sendoffs.clear()
 	card_hat.clear()
 	_look_at_hat()
 	for seat in SEATS:
 		if _merger_near[seat] >= 0:
 			_merger_near[seat] = -1
 			_say_merger_near(seat)
+		if _sendoff_near[seat] >= 0:
+			_sendoff_near[seat] = -1
+			_say_sendoff_near(seat)
 
 
 func _sim() -> Sim:

@@ -34,6 +34,7 @@ const KEEPERS: PackedStringArray = [
 	"res://gameplay/rewards/isle_gifts.gd",
 	"res://gameplay/rewards/loot.gd",
 	"res://gameplay/rewards/merger.gd",
+	"res://gameplay/rewards/sendoffs.gd",
 	"res://gameplay/rewards/reward_offer.gd",
 	"res://gameplay/rewards/rewards.gd",
 	"res://gameplay/rewards/rune_shrines.gd",

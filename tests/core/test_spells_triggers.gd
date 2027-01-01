@@ -296,8 +296,11 @@ func test_a_staff_s_built_in_on_kill_casts_the_spell_again_kill_after_kill() -> 
 	for n in foes:
 		_target(Vector2(100 + 100 * n, 0))
 	_build_again(0, [&"fire", &"bolt"] as Array[StringName])
-	_cast(0)
+	var paid: Array[float] = []
+	_bus.mana_spend_requested.connect(func(_caster: int, _staff: int, amount: float) -> void: paid.append(amount))
+	check(_spells.cast_staff(0, 0, Vector2.ZERO, Vector2.RIGHT, 10.0) > 0.0, "the cast itself is paid")
 	_tick(600)
+	check_equal(paid, [] as Array[float], "what a kill casts asks for no mana")
 	check_equal(_hits.size(), foes, "one cast went from kill to kill through all %d" % foes)
 	for hit: Array in _hits:
 		check_equal((hit[4] as HitProfile).status_id, &"burn", "each with the spell's own infusion")

@@ -109,7 +109,7 @@ func _drawn(side: int) -> Dictionary:
 			mgr.tail_demand, mgr.tail_spacing, mgr.tail_thin_most, mgr._spark_moment, mgr._spark_rng.state, mgr.shot_view._batch_total,
 			(mgr._nodes[0].material as ShaderMaterial).get_shader_parameter(&"sim_time")])
 	found["births"] = var_to_bytes(mgr.spark_births.slice(0, mgr.spark_birth_count * ManagerScript.SPARK_BIRTH_STRIDE))
-	var kernel_drew: bool = mgr._kernel != null and not mgr.shot_view._any_solid
+	var kernel_drew: bool = mgr._kernel != null
 	for batch in mgr.shot_view._batch_total:
 		var out: int = mgr._nodes[batch].multimesh.visible_instance_count
 		var rows: PackedFloat32Array = mgr._kernel.call(&"buffer", batch) if kernel_drew else mgr._buffers[batch]
@@ -135,7 +135,7 @@ func _compare(what: String) -> bool:
 
 
 ## The whole run (see the file's doc), with the native kernel or in GDScript, with a solid shot
-## (drawn in GDScript either way) or none; the manager overwritten to hold more shots than the
+## or none; the manager overwritten to hold more shots than the
 ## copy, or `fewer` (a lower highest slot).
 func _draws_from_its_copy(native: bool, solid: bool, fewer: bool) -> void:
 	_mgrs = []
@@ -167,7 +167,7 @@ func _draws_from_its_copy(native: bool, solid: bool, fewer: bool) -> void:
 	check(shots_seen > 30 and births_seen > 100, "the game drew shots and laid births (%d shots, %d births)" % [shots_seen, births_seen])
 	check_equal(_differences, 0, "each frame the same from the copy as from the manager")
 	check_equal(detached.shot_view._any_solid, solid, "a solid shot stands, or none")
-	check_equal(detached._kernel != null and not detached.shot_view._any_solid, native and not solid, "the kernel drew the shots only with no solid shot")
+	check_equal(detached._job_draw._solid_slots.size() > 0, native and solid, "the kernel was handed the solid shots' rows")
 	var orbits_growing: int = 0
 	for slot in attached.get_high():
 		if attached._alive[slot] != 0 and attached._motion[slot] == ManagerScript.MOTION_ORBIT and attached.sim_time - attached._born[slot] < ManagerScript.ORBIT_GROW:

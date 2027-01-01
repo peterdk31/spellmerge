@@ -1079,6 +1079,29 @@ func set_cards(number: int, cards: Array[StringName], levels: PackedInt32Array =
 	return Refusal.NONE
 
 
+## Staff `number` has `numbers` from now on (kept staffs KS6: a staff grown while it is held), its pool full. Cards past the
+## slots it has left go back to the bag.
+func renumber(number: int, numbers: StaffNumbers) -> Refusal:
+	var found: ItemStack = _staff(number)
+	if found == null or numbers == null:
+		return Refusal.NO_STAFF
+	if numbers.slots < found.slots():
+		var refusal: Refusal = set_cards(number, found.cards.slice(0, numbers.slots), found.levels.slice(0, numbers.slots))
+		if refusal != Refusal.NONE:
+			return refusal
+	var hand: int = hand_of(number)
+	if hand >= 0:
+		_off_hand(hand)
+	found.rolled = numbers
+	found.cards = found.fit(found.cards)
+	found.levels = found.fit_levels(found.levels)
+	found.mana = numbers.max_mana
+	if hand >= 0:
+		_on_hand(found, hand)
+	_say_staff(number)
+	return Refusal.NONE
+
+
 # --- Sigils (staff-language L4) ----------------------------------------------------------
 
 ## Put the sigil `sigil_id` from the sigils bag on staff `number` (the inventory menu's

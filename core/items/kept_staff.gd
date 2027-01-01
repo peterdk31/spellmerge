@@ -61,6 +61,32 @@ func is_like(other: KeptStaff) -> bool:
 	return other != null and other.run_seed == run_seed and other.id == id and other.found_numbers().same_as(found_numbers())
 
 
+## It with `value` for its number `field`, `price` more spent on it (kept staffs KS6): a new one.
+func grown(field: StringName, value: float, price: int) -> KeptStaff:
+	var made: KeptStaff = _again()
+	made.numbers = numbers.with_value(field, value)
+	made.found = found_numbers()
+	made.spent = spent + price
+	return made
+
+
+## It as it was found, nothing spent on it: a new one.
+func as_found() -> KeptStaff:
+	var made: KeptStaff = _again()
+	made.numbers = found_numbers()
+	return made
+
+
+## A new one of the same staff with the same sigils, its numbers not set.
+func _again() -> KeptStaff:
+	var made := KeptStaff.new()
+	made.id = id
+	made.sigils = sigils.duplicate()
+	made.run_seed = run_seed
+	made.twin = twin
+	return made
+
+
 func equals(other: KeptStaff) -> bool:
 	return is_from(other) and other.numbers.same_as(numbers) and other.spent == spent and other.sigils == sigils
 

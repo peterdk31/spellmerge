@@ -270,6 +270,28 @@ static func hang(config: ConfigFile, staff: KeptStaff, instead: KeptStaff = null
 	return true
 
 
+## The staff on the rack in `config` that `staff` is (`KeptStaff.is_from`) hangs there as `staff` from now on: grown, or as
+## it was found again. What is spent on it less or more is given back or paid in the same write. Returns false, changing
+## nothing, for one that hangs there no more or that the Heartwood does not pay.
+static func rehang(config: ConfigFile, staff: KeptStaff) -> bool:
+	if staff == null or staff.saved_problem() != "":
+		return false
+	var records: Array = _list_at(config, RACK)
+	for at in records.size():
+		var hung: KeptStaff = KeptStaff.of_record(records[at], RENAMED)
+		if hung == null or not hung.is_from(staff):
+			continue
+		var back: int = hung.spent - staff.spent
+		if _int_at(config, HEARTWOOD) + back < 0:
+			return false
+		add_heartwood(config, back)
+		records[at] = staff.to_record()
+		config.set_value(SECTION, RACK, records)
+		_stamp(config)
+		return true
+	return false
+
+
 ## Raise the entry `id` to `rank` in `config`; a rank is never lowered (a change heard twice, or late,
 ## leaves the higher). Returns false for an empty id or a rank below 1, which change nothing.
 static func raise_rank(config: ConfigFile, id: StringName, rank: int) -> bool:

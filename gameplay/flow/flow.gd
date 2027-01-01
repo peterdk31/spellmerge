@@ -640,6 +640,7 @@ func _ready() -> void:
 	# Progression's, as it applies the place command that raised it (meta progression MP7).
 	events.islet_raised.connect(_on_islet_raised)
 	events.meta_built.connect(_on_meta_built)
+	events.staff_grown.connect(_on_staff_grown)
 	events.pact_turned.connect(_on_pact_turned)
 	events.enemy_died.connect(_on_enemy_died)
 	events.player_downed.connect(_on_player_downed)
@@ -954,7 +955,7 @@ func _clear_for_start(requester: int, players: Array[int], party: PartyLoadout) 
 	# run's builds); none without one.
 	var ruled: Sim = Sim.found(self)
 	armory.begin(party, registry, mode == MODE_RUN, StarterSection.cards_of(ruled.meta_ruling) if ruled != null else 0)
-	rack.begin(party)
+	rack.begin(party, ruled.meta.rack if ruled != null else [] as Array[KeptStaff])
 	hub_bag.begin()
 	run_switch.begin()
 	tome_built = {}
@@ -2181,7 +2182,7 @@ func _on_starter_pick_requested(player: int, build: StringName) -> void:
 		if lent != StaffRack.NONE:
 			# The staff it took along stays with it, holding the new build's cards.
 			rack.takes[player] = StaffRack.NONE
-			rack.take(player, lent, true, wizard.inventory, _hung(), registry)
+			rack.take(player, lent, true, wizard.inventory, registry)
 		# The build in place of all it held, the hub's lent cards too: lent again beside it.
 		_lend_hub_bag(wizard)
 
@@ -2194,18 +2195,19 @@ func _on_rack_take_requested(player: int, peg: int) -> void:
 	var in_hub: bool = mode == MODE_HUB and state == State.RUNNING and _room != null
 	var wizard := get_wizard(player) as Actor
 	var at_rack: bool = in_hub and wizard != null and hub.is_at(wizard, StaffRack.PLACE, contents)
-	var refused: StringName = rack.take(player, peg, at_rack, wizard.inventory if wizard != null else null, _hung(), registry)
+	var refused: StringName = rack.take(player, peg, at_rack, wizard.inventory if wizard != null else null, registry)
 	if refused != &"" and events != null:
 		events.rack_refused.emit(player, refused)
 
 
-## The staffs on the save's rack as the hub or the run began.
-func _hung() -> Array[KeptStaff]:
-	return Sim.found(self).meta.rack
+## Progression grew a staff on the rack, or undid it (kept staffs KS6): whoever takes it along holds it so at once.
+func _on_staff_grown(peg: int, staff: KeptStaff) -> void:
+	var taker := get_wizard(rack.taker_of(peg)) as Actor if rack.taker_of(peg) != StaffRack.NONE else null
+	rack.regrow(peg, staff, taker.inventory if taker != null else null)
 
 
 func _count_rack() -> void:
-	rack.count(mode == MODE_HUB and state != State.IDLE and _room != null, contents, _hung(), events)
+	rack.count(mode == MODE_HUB and state != State.IDLE and _room != null, contents, events)
 
 
 ## The hub's rules count the wizards on its stone (none out of the hub), light the stone

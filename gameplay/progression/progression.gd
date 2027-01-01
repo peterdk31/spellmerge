@@ -313,6 +313,10 @@ func _tell_changes(before: RunMeta, after: RunMeta) -> void:
 			events.meta_built.emit(id, now[id])
 	if after.runedust != before.runedust:
 		events.currency_changed.emit(RUNEDUST, after.runedust - before.runedust)
+	# Each staff on the rack grown, or as found again (kept staffs KS6): the Heartwood goes with it, in one write.
+	for peg in mini(before.rack.size(), after.rack.size()):
+		if not after.rack[peg].equals(before.rack[peg]):
+			events.staff_grown.emit(peg, after.rack[peg])
 	for id: StringName in after.ids(RunMeta.ISLETS):
 		if not before.has(RunMeta.ISLETS, id):
 			events.islet_raised.emit(id)

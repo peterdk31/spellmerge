@@ -1,18 +1,22 @@
 extends "res://hud/menus/list_menu.gd"
-## A seat's menu at the hub's rack (docs/milestones/kept-staffs.md, KS4): a row a staff the save keeps
-## (`hud/menus/sendoff/sendoff_row.gd`), with who takes it along. It is a `list_menu.gd` (how it opens, moves and looks);
-## nodes Root/Rack1 to Root/Rack4.
+## A seat's menu at the hub's rack (docs/milestones/kept-staffs.md, KS4, KS6): a row a staff the save keeps, with who takes
+## it along, and behind A on one its sheet (`rack_sheet.gd`): taking it along, growing its numbers with Heartwood, and
+## undoing that. It is a `list_menu.gd` (how it opens, moves and looks); nodes Root/Rack1 to Root/Rack4.
 ##
-## A on a staff takes it along into the next run, and A on the one this seat has hangs it back
-## (`rack_take_requested`); one another player has says so and sends nothing. It stays open: the rows follow the rack as
-## it is told (`rack_told`), whoever changed it. It closes on B, or as its seat walks off (`place_near_changed`).
+## **A on the sheet** takes the staff along or hangs the seat's own back (`rack_take_requested`), or asks the one place
+## command of the hub for the row (`place_act_requested`, its arg the peg), which Progression answers (`place_act_done`).
+## What can't be done says why and sends nothing. Undoing asks first. B goes back to the staffs, then closes. It stays open
+## and follows the rack and the Heartwood as they are told (`rack_told`, `hub_meta_told`), whoever changed them, and closes
+## as its seat walks off (`place_near_changed`).
 
-const RowScript := preload("res://hud/menus/sendoff/sendoff_row.gd")
+const RowScript := preload("res://hud/menus/rack/rack_row.gd")
+const SheetScript := preload("res://hud/menus/rack/rack_sheet.gd")
 const PLACE: StringName = PropBase.PLACE_STAFF_RACK
 
-const TITLE_TEXT: String = "Take a staff along"
-## Under the title: what it means, and what of it stays.
-const HEAD_TEXTS: Array[String] = ["It takes your build's cards.", "After the run it hangs here again."]
+const TITLE_TEXT: String = "Your staffs"
+const SURE_TEXT: String = "Undo all it has grown?"
+## Under the title: what taking one means, and what of it stays.
+const HEAD_TEXTS: Array[String] = ["One goes with you, with your build's cards.", "After the run it hangs here again."]
 const YOURS: String = "With you"
 const THEIRS: String = "Player %d"
 const TAKEN_TEXT: String = "Player %d takes that one"
@@ -23,18 +27,23 @@ const REFUSED_TEXTS: Dictionary = {
 	&"given": "Get your staff back first",
 	&"busy": "Not in the middle of a spell",
 }
-const TAKE_WORD: String = "Take along"
-const BACK_WORD: String = "Hang back"
-const NO_WORD: String = "Taken"
+const LOOK_WORD: String = "Look at"
+const BACK_WORD: String = "Back"
 const HEAD_ROLE: UiText.Role = UiText.Role.LABEL
 const HEAD_GAP: float = 3.0
+const WOOD_ICON: float = 10.0
 const NONE: int = -1
 
-## Finds a staff's look by its id (the HUD's registry).
+## Finds a staff's look and what grows it (the HUD's registry).
 var registry: Node = null
 ## Whether its seat stands at the rack, and the rack's staffs, a view each.
 var _at_rack: bool = false
 var _staffs: Array[Dictionary] = []
+## The Heartwood the hub has now.
+var _heartwood: int = 0
+## The peg of the staff whose sheet is open (NONE: the staffs), and whether its undoing was asked for once.
+var _peg: int = NONE
+var _asked: bool = false
 
 
 func bind(events: EventsScript, ui_focus: UIFocusScript) -> void:
@@ -43,6 +52,28 @@ func bind(events: EventsScript, ui_focus: UIFocusScript) -> void:
 		ViewLater.hear(_events.rack_told, _on_rack_told)
 		ViewLater.hear(_events.rack_refused, _on_rack_refused)
 		ViewLater.hear(_events.place_near_changed, _on_place_near_changed)
+		ViewLater.hear(_events.place_act_done, _on_place_act_done)
+		ViewLater.hear(_events.hub_meta_told, _on_hub_meta_told)
+
+
+func open_menu() -> bool:
+	if is_open():
+		return false
+	_peg = NONE
+	_asked = false
+	_items = _staffs.duplicate()
+	return super()
+
+
+## The peg of the staff whose sheet is open (NONE: the staffs; for tests and screenshots).
+func sheet_of() -> int:
+	return _peg if _open else NONE
+
+
+func step() -> void:
+	super()
+	for row in _rows:
+		(row as RowScript).step(FRAME)
 
 
 func _on_rack_told(_stands: bool, _at: Vector2, staffs: Array[KeptStaff], takes: PackedInt32Array) -> void:
@@ -54,10 +85,15 @@ func _on_rack_told(_stands: bool, _at: Vector2, staffs: Array[KeptStaff], takes:
 			continue
 		var seat: int = takes.find(peg)
 		_staffs.append({
-			"peg": peg, "name": staffs[peg].to_stack(base, peg).shown_name(), "staff": base, "numbers": staffs[peg].numbers, "taker": seat,
+			"peg": peg, "name": staffs[peg].to_stack(base, peg).shown_name(), "staff": base, "numbers": staffs[peg].numbers, "taker": seat, "kept": staffs[peg],
 			"note": "" if seat == NONE else YOURS if seat == index else THEIRS % (seat + 1), "note_ramp": seat,
 		})
 	_pending = false
+	_refresh()
+
+
+func _on_hub_meta_told(meta: RunMeta) -> void:
+	_heartwood = meta.heartwood
 	_refresh()
 
 
@@ -67,32 +103,113 @@ func _on_place_near_changed(player: int, place: StringName, _at: Vector2) -> voi
 		_refresh()
 
 
+## The view of the staff whose sheet is open (empty: none, or it hangs there no more).
+func _shown() -> Dictionary:
+	for staff in _staffs:
+		if staff["peg"] == _peg:
+			return staff
+	return {}
+
+
 func _refresh() -> void:
-	_take_items(_at_rack, _staffs)
+	var staff: Dictionary = _shown()
+	if staff.is_empty():
+		_peg = NONE
+		_take_items(_at_rack, _staffs)
+	else:
+		var kept: KeptStaff = staff["kept"]
+		_take_items(_at_rack, SheetScript.rows_of(kept, staff["taker"], index, _heartwood, StaffUpgrades.of(registry), _is_fixed(staff)))
 	if _open:
 		_say(_title_text())
 		_show_actions(true)
 
 
+func _is_fixed(staff: Dictionary) -> bool:
+	return (staff["staff"] as StaffBase).unique
+
+
+## Show the sheet of the staff of peg `peg` (NONE: the staffs again, the focus back on the one it was of).
+func _show_sheet(peg: int) -> void:
+	var back_to: Dictionary = {"peg": _peg}
+	_peg = peg
+	_asked = false
+	_window.focus_to(0)
+	_refresh()
+	var again: int = _find(back_to)
+	if again >= 0:
+		_window.focus_to(again)
+		_list.place(_pitch())
+		_slide_rim()
+	_show_actions(true)
+
+
 func _on_rack_refused(player: int, reason: StringName) -> void:
 	if player == index:
 		_pending = false
-		_say(String(REFUSED_TEXTS.get(reason, TITLE_TEXT)))
+		_say(String(REFUSED_TEXTS.get(reason, _title_text())))
+
+
+## Progression did what was asked for (its number glows), or says why not.
+func _on_place_act_done(player: int, place: StringName, row_id: StringName, why: String) -> void:
+	if player != index or place != PLACE:
+		return
+	_pending = false
+	if why != "":
+		_say(why)
+		return
+	UiSounds.send(_events, UiSounds.CHOOSE)
+	for row in _rows:
+		if (row as RowScript).view.get("key", &"") == row_id:
+			(row as RowScript).shine()
 
 
 func _choose(item: Dictionary) -> void:
-	UiSounds.send(_events, UiSounds.CHOOSE)
-	var taker: int = item["taker"]
-	if taker != NONE and taker != index:
-		_say(TAKEN_TEXT % (taker + 1))
-	elif _events != null:
+	if _peg == NONE:
+		UiSounds.send(_events, UiSounds.CHOOSE)
+		_show_sheet(int(item["peg"]))
+		return
+	var taker: int = _shown()["taker"]
+	if item["key"] == SheetScript.TAKE:
+		UiSounds.send(_events, UiSounds.CHOOSE)
+		if taker != NONE and taker != index:
+			_say(TAKEN_TEXT % (taker + 1))
+		else:
+			_send(func() -> void: _events.rack_take_requested.emit(index, _peg))
+	elif not item.has("price"):
+		_say(GrowRow.TOP)
+	elif item["short"]:
+		_say(GrowRow.SHORT)
+	elif item["key"] == UngrowRow.ID and not _asked:
+		_ask(true)
+	else:
+		_ask(false)
+		_send(func() -> void: _events.place_act_requested.emit(index, PLACE, item["key"], _peg))
+
+
+func _send(command: Callable) -> void:
+	if _events != null:
 		_pending = true
-		_events.rack_take_requested.emit(index, int(item["peg"]))
+		command.call()
+
+
+func _ask(on: bool) -> void:
+	_asked = on
+	_say(_title_text())
+	_show_actions(true)
 
 
 func _focus_moved() -> void:
-	_say(_title_text())
-	_show_actions(true)
+	_ask(false)
+
+
+func _step_back() -> bool:
+	if _asked:
+		_ask(false)
+		return true
+	if _peg != NONE and not _pending:
+		_show_sheet(NONE)
+		return true
+	return _pending
 
 
 func _new_row() -> Control:
@@ -112,16 +229,21 @@ func _show_row(row: Control, item: Dictionary) -> void:
 
 
 func _item_key(item: Dictionary) -> Dictionary:
-	return {"peg": item["peg"]}
+	return {"peg": item["peg"]} if item.has("peg") else {"key": item.get("key")}
 
 
 func _title_text() -> String:
-	return TITLE_TEXT
+	if _asked:
+		return SURE_TEXT
+	return String(_shown().get("name", TITLE_TEXT))
 
 
 func _choose_word() -> String:
-	var taker: int = int(_focused().get("taker", NONE))
-	return TAKE_WORD if taker == NONE else BACK_WORD if taker == index else NO_WORD
+	return LOOK_WORD if _peg == NONE else String(_focused().get("word", ""))
+
+
+func _close_word() -> String:
+	return super() if _peg == NONE else BACK_WORD
 
 
 static func _line() -> float:
@@ -133,7 +255,23 @@ func _head_height() -> float:
 
 
 func _draw_head(at: Rect2) -> void:
+	var staff: Dictionary = _shown()
+	var texts: Array[String] = HEAD_TEXTS
+	if not staff.is_empty():
+		texts = [SheetScript.head_of(staff["kept"], _is_fixed(staff))]
 	var font: Font = UiText.font()
 	var words_size: int = UiText.size_of(HEAD_ROLE)
-	for line in HEAD_TEXTS.size():
-		draw_string(font, (at.position + Vector2(0.0, _line() * line + font.get_ascent(words_size))).round(), HEAD_TEXTS[line], HORIZONTAL_ALIGNMENT_LEFT, at.size.x, words_size, HudArt.TEXT_MUTED)
+	for line in texts.size():
+		draw_string(font, (at.position + Vector2(0.0, _line() * line + font.get_ascent(words_size))).round(), texts[line], HORIZONTAL_ALIGNMENT_LEFT, at.size.x, words_size, HudArt.TEXT_MUTED)
+	if not staff.is_empty() and not _is_fixed(staff):
+		_draw_heartwood(font, Vector2(at.end.x, at.position.y + _line()))
+
+
+## What there is to spend, ending at `right`, on the head's last line.
+func _draw_heartwood(font: Font, right: Vector2) -> void:
+	var number_size: int = UiText.size_of(RowScript.PRICE_ROLE)
+	var said: String = str(_heartwood)
+	var width: float = font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, number_size).x
+	var icon := Rect2(Vector2(right.x - WOOD_ICON - RowScript.PAD * 2.0, right.y).round(), Vector2(WOOD_ICON, WOOD_ICON))
+	draw_texture_rect(RowScript.HeartwoodCount.ICON, icon, false)
+	draw_string(font, Vector2(icon.position.x - RowScript.PAD - width, right.y + font.get_ascent(number_size) - 2.0).round(), said, HORIZONTAL_ALIGNMENT_LEFT, -1, number_size, RowScript.HeartwoodCount.WARM)

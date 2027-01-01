@@ -163,6 +163,14 @@ func hang(staff: KeptStaff) -> bool:
 	return true
 
 
+## The staff of peg `peg` is `staff` from now on (the same one, grown). False, changing nothing, for no such peg.
+func rehang(peg: int, staff: KeptStaff) -> bool:
+	if peg < 0 or peg >= rack.size() or staff == null or staff.saved_problem() != "":
+		return false
+	rack[peg] = staff
+	return true
+
+
 ## Everything built, by id (sorted), with its rank (a copy).
 func built() -> Dictionary[StringName, int]:
 	return _table(_built, _ranks)

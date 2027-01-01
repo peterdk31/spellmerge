@@ -1732,6 +1732,10 @@ signal staff_send_requested(player: int, number: int, instead: int)
 ## Sender: rewards. `player`'s `staff` left the run for the rack from the slingshot standing at `at` (world pixels), in
 ## the place of `instead` there (null: none came down). Heard by hud (the save keeper hangs it, its menu says it) and feel.
 signal staff_sent_home(player: int, staff: KeptStaff, instead: KeptStaff, at: Vector2)
+## Sender: progression (kept staffs KS6). The staff on peg `peg` of the hub's rack is `staff` from now on: a number of it was
+## grown with Heartwood, or all that was undone (`GrowRow`, `UngrowRow`). Heard by flow (the rack, and who takes it along)
+## and hud (the save keeper).
+signal staff_grown(peg: int, staff: KeptStaff)
 ## Sender: rewards. `player`'s staff was not sent, nothing changed: `reason` one of gameplay/rewards/sendoffs.gd's.
 signal staff_send_refused(player: int, reason: StringName)
 ## Sender: rewards. Seat `player`'s driven standing body is in reach of the slingshot standing at `at` (`near`) or of none.

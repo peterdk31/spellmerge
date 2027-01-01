@@ -121,6 +121,7 @@ func bind(bus: EventsScript, frames_service: FramesScript, registry_service: Reg
 	ViewLater.hear(events.folk_rescued, _on_folk_rescued)
 	ViewLater.hear(events.blueprint_kept, _on_blueprint_kept)
 	ViewLater.hear(events.staff_sent_home, _on_staff_sent_home)
+	ViewLater.hear(events.staff_grown, _on_staff_grown)
 	ViewLater.hear(events.find_kept, _on_find_kept)
 	ViewLater.hear(events.boss_beaten, _on_boss_beaten)
 	ViewLater.hear(events.currency_changed, _on_currency_changed)
@@ -330,6 +331,12 @@ func _on_blueprint_kept(_seat: int, item: StringName) -> void:
 func _on_staff_sent_home(_seat: int, staff: KeptStaff, instead: KeptStaff, _at: Vector2) -> void:
 	if codex != null and codex.records() and _writes():
 		_sent_home.add(staff, instead)
+
+
+## A staff on the rack was grown in the hub, or made as it was found (`staff_grown`, kept staffs KS6).
+func _on_staff_grown(_peg: int, staff: KeptStaff) -> void:
+	if _writes():
+		slots.open(slot).rehang_staff(staff)
 
 
 func _hang_sent(all: bool = false) -> void:

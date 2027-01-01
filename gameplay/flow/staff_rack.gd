@@ -32,6 +32,8 @@ const REFUSED_BUSY: StringName = &"busy"
 ## Not state: what was last told.
 const DERIVED: Array[StringName] = [&"_told", &"_told_takers", &"_told_staffs", &"_told_at", &"_told_stands"]
 
+## The staffs on it, a peg each: the save's as the hub or run began, and as they are grown since (`regrow`).
+var staffs: Array[KeptStaff] = []
 ## By seat: the peg of the staff it took along (NONE: none).
 var takes: PackedInt32Array = PackedInt32Array([NONE, NONE, NONE, NONE])
 var _told: bool = false
@@ -41,8 +43,9 @@ var _told_at: Vector2 = Vector2.ZERO
 var _told_stands: bool = false
 
 
-## The hub or a run begins with `party` (null: none): a seat has taken what its loadout has of the rack.
-func begin(party: PartyLoadout) -> void:
+## The hub or a run begins with `party` (null: none) and the save's rack `hung`: a seat has taken what its loadout has of it.
+func begin(party: PartyLoadout, hung: Array[KeptStaff]) -> void:
+	staffs = hung.duplicate()
 	takes.fill(NONE)
 	for seat in SEATS:
 		var loadout: PlayerLoadout = party.of(seat) if party != null else null
@@ -59,25 +62,25 @@ func taker_of(peg: int) -> int:
 	return takes.find(peg) if peg != NONE else NONE
 
 
-## Seat `seat`'s wizard, holding `inventory` and standing `at_rack` or not, takes the staff of peg `peg` of `rack` along
-## (NONE: hangs its own back). `registry` finds its look. `&""` when done, else why not (nothing changed).
-func take(seat: int, peg: int, at_rack: bool, inventory: Inventory, rack: Array[KeptStaff], registry: Node) -> StringName:
+## Seat `seat`'s wizard, holding `inventory` and standing `at_rack` or not, takes the staff of peg `peg` along (NONE:
+## hangs its own back). `registry` finds its look. `&""` when done, else why not (nothing changed).
+func take(seat: int, peg: int, at_rack: bool, inventory: Inventory, registry: Node) -> StringName:
 	if not at_rack or inventory == null:
 		return REFUSED_REACH
 	if peg == NONE or takes[seat] == peg:
 		return hang_back(seat, inventory)
-	if peg < 0 or peg >= rack.size():
+	if peg < 0 or peg >= staffs.size():
 		return REFUSED_NO_STAFF
 	if taker_of(peg) != NONE:
 		return REFUSED_TAKEN
-	var base: StaffBase = Inventory.staff_content(registry, rack[peg].id)
+	var base: StaffBase = Inventory.staff_content(registry, staffs[peg].id)
 	if base == null:
 		return REFUSED_NO_STAFF
 	if takes[seat] != NONE:
 		var refused: StringName = hang_back(seat, inventory)
 		if refused != &"":
 			return refused
-	return lend(seat, peg, inventory, rack[peg].to_stack(base, peg))
+	return lend(seat, peg, inventory, staffs[peg].to_stack(base, peg))
 
 
 ## `stack`, lent from peg `peg`, goes to seat `seat`'s `inventory`: on its first hand, holding that staff's cards.
@@ -109,6 +112,16 @@ func hang_back(seat: int, inventory: Inventory) -> StringName:
 		return REFUSED_BUSY
 	takes[seat] = NONE
 	return &""
+
+
+## The staff of peg `peg` is `staff` from now on (kept staffs KS6): in the hands of who takes it along too, `inventory` (null:
+## nobody does).
+func regrow(peg: int, staff: KeptStaff, inventory: Inventory) -> void:
+	if peg < 0 or peg >= staffs.size():
+		return
+	staffs[peg] = staff
+	if inventory != null:
+		inventory.renumber(number_of(peg, inventory), staff.numbers)
 
 
 ## Seat `seat` left the hub: what it took hangs on the rack again, whatever its hands were doing.
@@ -148,8 +161,8 @@ func tell_all() -> void:
 	_told = false
 
 
-## Tell what changed of the rack among `contents` while `in_hub`, hung with `rack`; out of the hub it stands nowhere.
-func count(in_hub: bool, contents: RoomContents, rack: Array[KeptStaff], events: EventsScript) -> void:
+## Tell what changed of the rack among `contents` while `in_hub`; out of the hub it stands nowhere.
+func count(in_hub: bool, contents: RoomContents, events: EventsScript) -> void:
 	if events == null or (_told and not in_hub and not _told_stands):
 		return
 	var racks: Array[Node2D] = []
@@ -157,11 +170,11 @@ func count(in_hub: bool, contents: RoomContents, rack: Array[KeptStaff], events:
 		racks = contents.with_role(ROLE)
 	var stands: bool = not racks.is_empty()
 	var at: Vector2 = Actor.place_of(racks[0]) if stands else Vector2.ZERO
-	if _told and stands == _told_stands and at == _told_at and takes == _told_takers and rack == _told_staffs:
+	if _told and stands == _told_stands and at == _told_at and takes == _told_takers and staffs == _told_staffs:
 		return
 	_told = true
 	_told_stands = stands
 	_told_at = at
 	_told_takers = takes.duplicate()
-	_told_staffs = rack.duplicate()
+	_told_staffs = staffs.duplicate()
 	events.rack_told.emit(stands, at, _told_staffs, _told_takers)

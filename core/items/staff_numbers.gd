@@ -69,11 +69,16 @@ static func of_base(base: StaffBase) -> StaffNumbers:
 
 ## These numbers and name with `mult` for its damage: a new one (this one is never changed).
 func with_damage(mult: float) -> StaffNumbers:
+	return with_value(&"damage_mult", mult)
+
+
+## These numbers and name with `value` for the number `changed` (one of FIELDS): a new one.
+func with_value(changed: StringName, value: float) -> StaffNumbers:
 	var made := StaffNumbers.new()
 	for field: StringName in FIELDS:
 		made.set(field, get(field))
 	made.name = name
-	made.damage_mult = mult
+	made.set(changed, int(value) if changed == &"slots" else value)
 	return made
 
 
@@ -125,11 +130,11 @@ func problems() -> PackedStringArray:
 ## spread 3.5°"). `without`: a number (one of FIELDS) left out, told elsewhere (`words_of`).
 func lines(without: StringName = &"") -> PackedStringArray:
 	var rows: Array[Array] = [
-		[[&"slots", "%d slots" % slots], [&"max_mana", "%s mana" % _short(max_mana)]],
-		[[&"mana_regen", "+%s/s" % _short(mana_regen)], [&"cooldown", "cooldown %ss" % _short(cooldown)]],
-		[[&"damage_mult", "damage %s%%" % _short(damage_mult * 100.0) if damage_mult != 1.0 else ""]],
-		[[&"wind_up", "wind-up %ss" % _short(wind_up) if wind_up > 0.0 else ""]],
-		[[&"first_wait", "delay %ss" % _short(first_wait) if first_wait > 0.0 else ""], [&"spread", "spread %s°" % _short(spread) if spread > 0.0 else ""]],
+		[[&"slots", "%d slots" % slots], [&"max_mana", "%s mana" % short(max_mana)]],
+		[[&"mana_regen", "+%s/s" % short(mana_regen)], [&"cooldown", "cooldown %ss" % short(cooldown)]],
+		[[&"damage_mult", "damage %s%%" % short(damage_mult * 100.0) if damage_mult != 1.0 else ""]],
+		[[&"wind_up", "wind-up %ss" % short(wind_up) if wind_up > 0.0 else ""]],
+		[[&"first_wait", "delay %ss" % short(first_wait) if first_wait > 0.0 else ""], [&"spread", "spread %s°" % short(spread) if spread > 0.0 else ""]],
 	]
 	var out := PackedStringArray()
 	for row: Array in rows:
@@ -148,19 +153,19 @@ func words_of(field: StringName) -> String:
 		&"slots":
 			return "%d slots" % slots
 		&"max_mana":
-			return "%s mana" % _short(max_mana)
+			return "%s mana" % short(max_mana)
 		&"mana_regen":
-			return "+%s mana/s" % _short(mana_regen)
+			return "+%s mana/s" % short(mana_regen)
 		&"damage_mult":
-			return "Damage %s%%" % _short(damage_mult * 100.0)
+			return "Damage %s%%" % short(damage_mult * 100.0)
 		&"cooldown":
-			return "Cooldown %ss" % _short(cooldown)
+			return "Cooldown %ss" % short(cooldown)
 		&"wind_up":
-			return "Wind-up %ss" % _short(wind_up) if wind_up > 0.0 else "No wind-up"
+			return "Wind-up %ss" % short(wind_up) if wind_up > 0.0 else "No wind-up"
 		&"first_wait":
-			return "Delay %ss" % _short(first_wait) if first_wait > 0.0 else "No delay"
+			return "Delay %ss" % short(first_wait) if first_wait > 0.0 else "No delay"
 		&"spread":
-			return "Spread %s°" % _short(spread) if spread > 0.0 else "No spread"
+			return "Spread %s°" % short(spread) if spread > 0.0 else "No spread"
 	return ""
 
 
@@ -181,7 +186,7 @@ static func _capital(text: String) -> String:
 
 
 ## A number as shown: whole when it is, else to two places at most ("0.4", "12", "0.15").
-static func _short(value: float) -> String:
+static func short(value: float) -> String:
 	var stepped: float = snappedf(value, 0.01)
 	if is_equal_approx(stepped, roundf(stepped)):
 		return str(int(roundf(stepped)))

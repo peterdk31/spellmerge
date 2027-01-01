@@ -144,22 +144,37 @@ extends Resource
 ## How far from the grip along the staff its face sits, on a head of its own (px; the Favourite's, in its curl): the
 ## face goes where that head goes and stays level. 0: it floats beside the staff, as every other's.
 @export_range(0.0, 32.0, 0.1) var face_at: float = 0.0
-## Its sheet as it is shown where no face is drawn over it (menus, the ground, a plinth), its eyes on it: only for a
-## staff whose face rides its head (`face_at`). None: `head`.
+## Its sheet as it is shown where no face is drawn over it (menus, the ground, a plinth): with its eyes on it for a
+## staff whose face rides its head (`face_at`), its glass full for one that shows its mana (`store`). None: `head`.
 @export var still: Texture2D = null
 
 ## The deed (`DeedRule`) that must be done on the save before this staff can be found (empty: none). A staff with one is
 ## no roll's head: it lies in chests by itself, where a fabled staff would (`StaffFinds`), and is fabled.
 @export var deed: StringName = &""
 
+## Its rarity tier of its own (`LootTier`), whatever its numbers trade; -1: from its numbers (`StaffRoll.tier_of`).
+@export_range(-1, 4) var rarity: int = -1
+
+## The mana in the glass of its head (`StaffStore`, which says how the sheet is laid out): its holder's look fills the
+## glass as high as the staff has mana left. Its `head` is drawn with the glass empty, its `still` with it full.
+## None: it has no glass.
+@export var store: Texture2D = null
+## How far from the grip along the staff the glass's middle is (px).
+@export_range(0.0, 32.0, 0.1) var store_at: float = 0.0
+
 ## Drawn only (core/sim/README.md, "Steps"): a staff made in the game is walked with the state, and its
 ## face sheets are no part of it (the state hash and snapshots never read them).
-const VIEW: Array[StringName] = [&"face"]
+const VIEW: Array[StringName] = [&"face", &"store"]
 
 
 ## Its sheet for a picture of it with no face drawn over it (`still`).
 func still_head() -> Texture2D:
 	return still if still != null else head
+
+
+## Its sheet for a body that wears a face but shows no mana (a soul of it, a wisp): the glass of one that has one full.
+func worn_head() -> Texture2D:
+	return still_head() if store != null else head
 
 
 ## The name shown: its own, else its id (items I6: a staff lying on the ground).

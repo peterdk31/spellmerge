@@ -35,6 +35,9 @@ extends "res://bench/biome_frames_runner.gd"
 ##  - **4p chains web**: the same four in the same room, each hand the wizard's staff (the Favourite, a player's) with the
 ##    largest chain a full one pays for (`CHAIN`, 3,456 spells), its mana back in 3 seconds and not in 65, so that chains
 ##    overlap all through: worse than any fight; by name alone;
+##  - **1p wellspring shots web** and **4p wellspring shots web**, and the same with **chains**: one or four wizards in the
+##    gardens' trial room against forty foes ("4p garden foes web"), each with the Wellspring at its best roll and a full
+##    row of cards, its own mana and no more; without the "web", at the desktop's limits; by name alone;
 ##  - **4p roof web**: four wizards at the Lightning Rod in its last phase, under the storm of its roof;
 ##  - **4p shears halves web** and **4p shears last web**: four wizards at the Shears in two, and whole again;
 ##  - **4p broom web**: four wizards at the Old Broom in its last phase, in its hall: the oldest boss, what the newer
@@ -83,6 +86,14 @@ const SUNS: Array[StringName] = [&"fire", &"frost", &"void"]
 ## The largest chain a full Favourite pays for (394 of its 400 mana, `ChainPrice`; "4p chains web").
 const CHAIN: Array[StringName] = [&"on_expire", &"nova", &"plus_two", &"bolt", &"on_expire", &"nova", &"plus_two", &"bolt", &"plus_two", &"plus_two", &"fire", &"homing", &"bolt"]
 const CHAIN_STAFF: StringName = &"favourite_staff"
+## The Wellspring at the best roll a place can give (content/staff_rolls/wellspring.tres), its own mana, and the heaviest
+## rows of cards it fires on and on ("1p wellspring shots web" and the others of `_wellspring_rows`).
+const WELLSPRING: StringName = &"wellspring"
+const WELLSPRING_BEST: Dictionary[StringName, float] = {&"slots": 24.0, &"max_mana": 900.0, &"mana_regen": 700.0, &"cooldown": 0.05}
+const WELLSPRING_ROWS: Dictionary[String, Array] = {
+	"shots": [&"faster_casting", &"faster_casting", &"faster_casting", &"faster_casting", &"plus_three", &"plus_three", &"plus_three", &"plus_three", &"plus_three", &"plus_three", &"plus_two", &"plus_two", &"plus_two", &"plus_two", &"plus_two", &"plus_two", &"overcharge", &"overcharge", &"overcharge", &"bolt"],
+	"chains": [&"faster_casting", &"on_expire", &"nova", &"plus_two", &"bolt", &"on_expire", &"nova", &"plus_two", &"bolt", &"plus_three", &"plus_three", &"plus_two", &"fire", &"homing", &"bolt"],
+}
 ## The room of the "4p gardens web" row: the most beds and draw calls (the avenue, the most props, takes as long; 2026-12-25).
 const GARDENS: StringName = &"gardens_kitchen"
 ## The living foes of the "4p ghosts" rows, and how long a ghost is asked for: past the measuring.
@@ -175,6 +186,7 @@ static func play_rows() -> Array[Dictionary]:
 	imps["label"] = "4p garden imps web"
 	imps["foes"] = [] as Array[StringName]
 	out.append(imps)
+	out.append_array(_wellspring_rows(foes_row, cap))
 	var start_desktop: Dictionary = _row("1p start", 1, 0, true, "together", SplitScreenSetting.DYNAMIC, cap)
 	start_desktop["room"] = "start"
 	out.append(start_desktop)
@@ -284,6 +296,26 @@ static func _wizard_row(label: String, named: String) -> Dictionary:
 	var phase: int = him.phases.find_custom(func(one: EnemyPhase) -> bool: return one.profile.name == named)
 	var out: Dictionary = _boss_row(label, &"wizard_trial", phase)
 	out["first_foe"] = &"wizard"
+	return out
+
+
+## The rows of the Wellspring, in the room and against the crowd of `garden`, a web's row.
+static func _wellspring_rows(garden: Dictionary, desktop_cap: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for cards: String in WELLSPRING_ROWS:
+		for players: int in [1, 4]:
+			var row: Dictionary = garden.duplicate()
+			row["label"] = "%dp wellspring %s web" % [players, cards]
+			row["players"] = players
+			row["chain"] = Array(WELLSPRING_ROWS[cards], TYPE_STRING_NAME, &"", null)
+			row["staff"] = WELLSPRING
+			row["numbers"] = WELLSPRING_BEST
+			out.append(row)
+			var desktop: Dictionary = row.duplicate()
+			desktop["label"] = "%dp wellspring %s" % [players, cards]
+			desktop["shots"] = desktop_cap
+			desktop["motes"] = MoteCap.DEFAULT_DESKTOP
+			out.append(desktop)
 	return out
 
 
@@ -427,12 +459,19 @@ func _scenario_started(scenario: Dictionary) -> void:
 	_scenario_ready(scenario)
 
 
-## A row with a "chain": every hand of its wizards holds CHAIN_STAFF with those cards (or each its own of "hands"), its pool full again in 3 seconds.
+## A row with a "chain": every hand of its wizards holds CHAIN_STAFF with those cards (or each its own of "hands"), its
+## pool full again in 3 seconds; or the row's own "staff", with its "numbers" and its own mana.
 func _hand_chains(scenario: Dictionary) -> void:
 	if not scenario.has("chain"):
 		return
-	var staff := (get_tree().root.get_node(^"Registry").call("get_resource", &"wizard", CHAIN_STAFF) as StaffBase).duplicate() as StaffBase
-	staff.mana_regen = staff.max_mana / staff.cooldown
+	var kind: StringName = scenario.get("staff", CHAIN_STAFF)
+	var staff := (get_tree().root.get_node(^"Registry").call("get_resource", &"wizard", kind) as StaffBase).duplicate() as StaffBase
+	if scenario.has("numbers"):
+		var numbers: Dictionary[StringName, float] = scenario["numbers"]
+		for field: StringName in numbers:
+			staff.set(field, numbers[field])
+	else:
+		staff.mana_regen = staff.max_mana / staff.cooldown
 	var chain: Array[StringName] = scenario["chain"]
 	var hands: Array = scenario.get("hands", [chain, chain, chain])
 	for wizard: Actor in _wizards:

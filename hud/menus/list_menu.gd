@@ -172,6 +172,9 @@ func _space() -> Rect2:
 
 
 func _notification(what: int) -> void:
+	# One never in the tree (`_ready` adds the rows' window to it) frees the window itself.
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_list) and _list.get_parent() == null:
+		_list.free()
 	# The text size changed: the rows laid out again, the height stepping to the new one (`step`).
 	if what == NOTIFICATION_THEME_CHANGED and _cursor != null:
 		_lay_rows()

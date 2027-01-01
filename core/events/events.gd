@@ -1570,6 +1570,12 @@ signal currency_changed(currency_id: StringName, amount: int)
 ## twice (run saves RS5). In the tick's steps. Heard by the HUD's save keeper, which pays the slot in play what
 ## it was not paid yet (never while a replay plays).
 signal run_runedust_taken(run_seed: int, total: int)
+## Sender: progression (kept staffs KS5). The boss `boss` (an enemy id, a mini boss's too) fell for the first time in the
+## run of seed `run_seed`, at `at` (world pixels). The save had beaten it `before` times as the run began, and it left
+## `heartwood` (0: a first time, or a boss that leaves none). Once a boss a run, never in a dev run; told again in a saved
+## run gone on with from before it, which the save pays once. In the tick's steps. Heard by the HUD (the save keeper, the
+## codex's toast) and feel.
+signal boss_beaten(run_seed: int, boss: StringName, before: int, heartwood: int, at: Vector2)
 ## Sender: progression (meta progression MP6, "The hub's places"). The hub entry `entry_id` (a
 ## `MetaEntry`) was built to `rank` at its place (a purchase applied, its Runedust told apart by
 ## `currency_changed`). In the tick's steps. Heard by the HUD's save keeper, which raises the slot's
@@ -1599,11 +1605,11 @@ signal deed_done(deed_id: StringName)
 ## Sender: progression (meta progression MP5). The run's line for the run-end screen, told at
 ## `run_ended` right after its deeds and before `run_summary_told`: the Runedust the run took
 ## (`runedust`, MP5b), the deeds it did (`deeds`, ids) and what it found (`finds`, ids: the
-## blueprints and folk of later steps; empty until then). Also for a run left before its end (a quit
+## blueprints and folk of later steps; empty until then), and the Heartwood its bosses left (`heartwood`, kept staffs KS5). Also for a run left before its end (a quit
 ## to the main menu, MP5b: the owner's answer 17, a quit run pays what it earned): its Runedust, no
 ## deeds, as the next run's start renews it. For the view only. Heard by the HUD (the end panels' meta
 ## line).
-signal meta_told(runedust: int, deeds: Array[StringName], finds: Array[StringName])
+signal meta_told(runedust: int, deeds: Array[StringName], finds: Array[StringName], heartwood: int)
 ## Sender: rewards (meta progression MP5b, "The currency: Runedust, a choice"). Seat `player` took a pile
 ## of `amount` Runedust in the run: a pile lying (a boss's, a mini boss's or an elite's drop: first come,
 ## the party's) or its own pick at a rune shrine (MP5c, the Rune Hollow). In the tick's steps. Heard by progression, which counts it for the run and tells the save

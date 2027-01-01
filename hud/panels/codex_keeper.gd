@@ -33,7 +33,10 @@ const FramesScript := preload("res://core/sim/frames.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
+const BOSS_FIRST_TEXT: String = "%s is beaten. It leaves Heartwood from now on"
+const BOSS_LEFT_TEXT: String = "Heartwood from %s"
 const ToastScript := preload("res://hud/panels/codex_toast.gd")
+const HeartwoodCountScript := preload("res://hud/widgets/heartwood_count.gd")
 const MenuScript := preload("res://hud/menus/codex/codex_menu.gd")
 
 ## The seats (one reader each).
@@ -104,6 +107,7 @@ func bind(bus: EventsScript, frames_service: FramesScript, registry_service: Obj
 	ViewLater.hear(events.dev_run_marked, _on_dev_run_marked)
 	ViewLater.hear(events.main_menu_requested, _on_main_menu_requested)
 	ViewLater.hear(events.place_act_done, _on_place_act_done)
+	ViewLater.hear(events.boss_beaten, _on_boss_beaten)
 
 
 func _bind_menus() -> void:
@@ -325,3 +329,15 @@ func _on_place_act_done(player: int, place: StringName, row: StringName, why: St
 	var page := PlaceRow.find(registry, place, row) as CodexPage
 	if page != null:
 		read(player, page)
+
+
+## A boss fell (kept staffs KS5, `boss_beaten`): the Heartwood it left, or that it will from the next time on. A mini boss,
+## which leaves none, says nothing.
+func _on_boss_beaten(_run_seed: int, boss: StringName, before: int, heartwood: int, _at: Vector2) -> void:
+	var data: EnemyBase = registry.get_resource(&"bosses", boss) as EnemyBase if registry != null else null
+	if data == null or data.heartwood <= 0:
+		return
+	if heartwood > 0:
+		toast().tell(BOSS_LEFT_TEXT % data.display_name, heartwood, HeartwoodCountScript.ICON)
+	elif before == 0:
+		toast().tell(BOSS_FIRST_TEXT % data.display_name)

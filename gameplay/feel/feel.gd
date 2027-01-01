@@ -718,6 +718,7 @@ var _fall_look: FallLook = FallLook.new()
 var _departure_rise: DepartureRise = null
 ## The staffs sent home (kept staffs KS3): `SendoffFlights`.
 var _sendoff_flights: SendoffFlights = null
+var _heartwood_rise: HeartwoodRise = null
 var _rise_motes: Callable = Callable()
 ## The hub's dark, the awakening's rings and the reveal (hub awakening HA5, `hub_dark.gd`), made in
 ## `_ready` and stepped first each frame (its shake joins Feel's).
@@ -1680,6 +1681,10 @@ func _ready() -> void:
 	_sendoff_flights.play_cue = _play_look_cue
 	_sendoff_flights.throw = _throw_sendoff_motes
 	add_child(_sendoff_flights)
+	_heartwood_rise = HeartwoodRise.new()
+	_heartwood_rise.name = "HeartwoodRise"
+	_heartwood_rise.throw = _throw_sendoff_motes
+	add_child(_heartwood_rise)
 	_tints = RoomTintsScript.new()
 	_tints.pieces = _hearing
 	_tints.bind(events)
@@ -1829,6 +1834,7 @@ func _ready() -> void:
 	ViewLater.hear(events.party_rising, _departure_rise.on_rising)
 	ViewLater.hear(events.run_departure_changed, _departure_rise.on_departure)
 	ViewLater.hear(events.staff_sent_home, _on_staff_sent_home)
+	ViewLater.hear(events.boss_beaten, _on_boss_beaten)
 	ViewLater.hear_at(events.enemy_died, _job_hits._on_enemy_died, _job_hits._death_moment)
 	ViewLater.hear(events.burst_paid, _job_hits._on_burst_paid)
 	ViewLater.hear(events.prop_swallowed, _swallowed.on_swallowed)
@@ -2143,6 +2149,8 @@ func step(real_delta: float) -> void:
 		_departure_rise.step(_actor_table(), real_delta, _rise_motes if _spectacle.motes_on() else Callable())
 	if _sendoff_flights != null:
 		_sendoff_flights.step(real_delta)
+	if _heartwood_rise != null:
+		_heartwood_rise.step(real_delta)
 	if _spawn_look != null:
 		_spawn_look.step(_actor_table(), real_delta)
 	if _entrance_look != null:
@@ -3024,6 +3032,11 @@ func _on_staff_sent_home(seat: int, staff: KeptStaff, _instead: KeptStaff, sling
 	var id: int = table.shown_of_seat(seat) if table != null else ActorsScript.NONE
 	var body: Actor = table.node_of(id) as Actor if id != ActorsScript.NONE else null
 	_sendoff_flights.send(seat, table.ramp_of(id) if body != null else seat, staff, table.place_of(body) if body != null else sling, sling)
+
+
+func _on_boss_beaten(_run_seed: int, _boss: StringName, _before: int, heartwood: int, at: Vector2) -> void:
+	if heartwood > 0:
+		_heartwood_rise.leave(at)
 
 
 func _throw_sendoff_motes(at: Vector2, count: int, colour: Color) -> void:

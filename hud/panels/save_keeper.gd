@@ -122,6 +122,7 @@ func bind(bus: EventsScript, frames_service: FramesScript, registry_service: Reg
 	ViewLater.hear(events.blueprint_kept, _on_blueprint_kept)
 	ViewLater.hear(events.staff_sent_home, _on_staff_sent_home)
 	ViewLater.hear(events.find_kept, _on_find_kept)
+	ViewLater.hear(events.boss_beaten, _on_boss_beaten)
 	ViewLater.hear(events.currency_changed, _on_currency_changed)
 	ViewLater.hear(events.run_runedust_taken, _on_run_runedust_taken)
 	ViewLater.hear(events.main_menu_requested, _on_main_menu_requested)
@@ -346,6 +347,12 @@ func _leave_run() -> void:
 	_sent_home.clear()
 
 
+## A boss fell (`boss_beaten`, kept staffs KS5): counted on the slot with the Heartwood it left, once a run.
+func _on_boss_beaten(run_seed: int, boss: StringName, before: int, heartwood: int, _at: Vector2) -> void:
+	if _writes():
+		slots.open(slot).beat_boss(run_seed, boss, heartwood, before)
+
+
 ## The staff `staff`, behind a deed, lay in a chest (`find_kept`): added to the slot's `[meta]` finds (once).
 func _on_find_kept(staff: StringName) -> void:
 	if _writes():
@@ -402,6 +409,11 @@ func _on_milestone_reached(id: StringName, amount: int) -> void:
 	if amount != 0:
 		save.add_runedust(amount)
 		runedust_told.emit(runedust())
+
+
+## What the slot in play keeps across runs, as it is now (null with no used slot in play).
+func meta() -> SaveMeta:
+	return slots.open(slot).meta() if has_slot() else null
 
 
 ## The slot in play's Runedust balance (0 with no used slot in play).

@@ -1,6 +1,6 @@
 # Kept staffs: send one home, grow it, and staffs with a trick of their own
 
-**Status (2027-01-01): a plan, waiting for the owner's answers** ("Open questions for the owner"). Nothing of it is built. It builds on meta progression ([meta-progression.md](meta-progression.md)), chamber runs ([chamber-runs.md](chamber-runs.md)) and the world run. An earlier plan of the same idea (pull request #1969, 2026-12-30) was written before the owner's answers below; this one takes its place and keeps its best part, a unique's power said in one short sentence.
+**Status (2027-01-01): being built**, a step at a time ("Steps"): KS1, KS2, KS3 and KS5 are made, with the plan's recommended answers where the owner's are still out ("Open questions for the owner"). It builds on meta progression ([meta-progression.md](meta-progression.md)), chamber runs ([chamber-runs.md](chamber-runs.md)) and the world run. An earlier plan of the same idea (pull request #1969, 2026-12-30) was written before the owner's answers below; this one takes its place and keeps its best part, a unique's power said in one short sentence.
 
 ## What the owner asked (2027-01-01)
 
@@ -89,7 +89,7 @@ None in the first place: nothing found there is worth keeping yet, and a new pla
 - The party earns it once, for the save, however many play.
 - Mini bosses pay none: the owner said bosses, and it keeps the rule easy to remember.
 - Pacts add the same share to it as they add to Runedust.
-- A first win over a boss shows "Beaten for the first time" in place of the splinter, and the codex page of a beaten boss shows what it pays.
+- A first win over a boss says "is beaten. It leaves Heartwood from now on" in place of the splinter, and the codex page of a beaten boss will show what it pays (with KS6).
 - The hub shows it beside the Runedust, from the first splinter on.
 - A run with a dev command pays none, as with Runedust.
 

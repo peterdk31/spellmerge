@@ -189,6 +189,7 @@ func _new_world(room_id: StringName) -> void:
 			feel._fade_look.burrows.use_floor(feel._spawn_look.floor_shades(), room != null and room.floor_is_slabs())
 		feel._entrance_look.clear()
 		feel._sendoff_flights.clear()
+		feel._heartwood_rise.clear()
 		feel._burials.clear()
 		feel._boss_night.clear()
 		feel._last_foe.clear()

@@ -227,6 +227,7 @@ const RUN_FOLDER: StringName = &"runs"
 const EndingWordsScript := preload("res://hud/panels/ending/ending_words.gd")
 const SaveKeeperScript := preload("res://hud/panels/save_keeper.gd")
 const RunedustCountScript := preload("res://hud/widgets/runedust_count.gd")
+const HeartwoodCountScript := preload("res://hud/widgets/heartwood_count.gd")
 const RewardMenuScript := preload("res://hud/menus/reward/reward_menu.gd")
 const ItemCardDataScript := preload("res://hud/widgets/item_card_data.gd")
 const MergeMenuScript := preload("res://hud/menus/merge/merge_menu.gd")
@@ -291,6 +292,8 @@ var main_menu: PackedScene = null
 var _save_keeper: SaveKeeperScript = null
 ## The hub's Runedust counter (`runedust_count.gd`, MP5d): the save's balance, shown only in the hub.
 var _runedust: RunedustCountScript = null
+## And its Heartwood counter beside it (kept staffs KS5), once the save has had any.
+var _heartwood: HeartwoodCountScript = null
 var _panels: Array[PlayerPanelScript] = []
 var _radials: Array[RadialScript] = []
 ## Each seat's Equipment panel (`hud/menus/equipment/`).
@@ -555,6 +558,9 @@ func _ready() -> void:
 	_runedust = RunedustCountScript.new()
 	_runedust.name = "RunedustCount"
 	root_control.add_child(_runedust)
+	_heartwood = HeartwoodCountScript.new()
+	_heartwood.name = "HeartwoodCount"
+	root_control.add_child(_heartwood)
 	_save_keeper.runedust_told.connect(_on_runedust_told)
 	_cheat_code = CheatCode.new()
 	_cheat_code.name = "CheatCode"
@@ -1992,14 +1998,14 @@ func _on_run_summary_told(rows: Array[Dictionary]) -> void:
 
 ## The run's meta line (`meta_told`, Progression's, at the run's end): kept for the summary that
 ## follows, the blueprints kept counted, the deeds by their names (`DeedRule.shown_name`; an id the registry lacks, in words).
-func _on_meta_told(runedust: int, deeds: Array[StringName], finds: Array[StringName]) -> void:
+func _on_meta_told(runedust: int, deeds: Array[StringName], finds: Array[StringName], heartwood: int) -> void:
 	var registry: RegistryScript = get_node_or_null(^"/root/Registry") as RegistryScript
 	var names := PackedStringArray()
 	for id: StringName in deeds:
 		var deed: DeedRule = registry.get_resource(RegistryScript.META_FOLDER, id) as DeedRule if registry != null else null
 		names.append(deed.shown_name() if deed != null else String(id).capitalize())
 	# The finds are the blueprints the run kept (MP9): their count.
-	_end_meta = {"runedust": runedust, "deeds": names, "blueprints": finds.size()}
+	_end_meta = {"runedust": runedust, "heartwood": heartwood, "deeds": names, "blueprints": finds.size()}
 
 
 func _on_hub_changed(in_hub: bool) -> void:
@@ -2030,17 +2036,24 @@ func _show_runedust() -> void:
 	if shown and not _runedust.is_wanted():
 		_runedust.set_balance(_save_keeper.runedust(), true)
 	_runedust.set_shown(shown)
+	var kept: SaveMeta = _save_keeper.meta() if shown else null
+	var has_wood: bool = kept != null and kept.knows_heartwood()
+	if has_wood:
+		_heartwood.set_balance(kept.heartwood, not _heartwood.is_wanted())
+	_heartwood.set_shown(has_wood)
 
 
-## The Runedust counter at the bottom middle, EDGE_MARGIN over the edge (over the frame counter when
-## it shows), at its own size (whole pixels). Called every frame while it shows; tests call it.
+## The Runedust counter at the bottom middle, the Heartwood's beside it when it shows, EDGE_MARGIN over the edge (over the
+## frame counter when that shows), at their own size (whole pixels). Called every frame while it shows; tests call it.
 func step_runedust() -> void:
 	if _runedust == null or not _runedust.visible:
 		return
 	var view: Vector2 = (_runedust.get_parent() as Control).size
 	# Over the frame counter when it shows (it sits at the bottom middle too).
 	var under: float = _fps.size.y + EDGE_MARGIN if _fps != null and _fps.visible else 0.0
-	_runedust.position = Vector2(roundf((view.x - _runedust.size.x) * 0.5), view.y - EDGE_MARGIN - under - _runedust.size.y)
+	var wide: float = _runedust.size.x + (_heartwood.size.x + EDGE_MARGIN if _heartwood.is_wanted() or _heartwood.visible else 0.0)
+	_runedust.position = Vector2(roundf((view.x - wide) * 0.5), view.y - EDGE_MARGIN - under - _runedust.size.y)
+	_heartwood.position = _runedust.position + Vector2(_runedust.size.x + EDGE_MARGIN, _runedust.size.y - _heartwood.size.y)
 
 
 ## One frame of the end panels: each steps, and once the hub stands and the departure's cover is gone,

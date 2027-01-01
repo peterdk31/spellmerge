@@ -639,6 +639,7 @@ move_speed = 36.0
 contact_damage = 0
 scene = ExtResource("scene")
 boss = true
+heartwood = 20
 coins = 25
 stats = SubResource("Stats")
 stagger = &"boss"

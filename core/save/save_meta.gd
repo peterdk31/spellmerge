@@ -195,6 +195,11 @@ func beaten() -> Dictionary[StringName, int]:
 	return _beaten.duplicate()
 
 
+## Whether the save ever had Heartwood: some now, or some in a staff on its rack.
+func knows_heartwood() -> bool:
+	return heartwood > 0 or rack.any(func(hung: KeptStaff) -> bool: return hung.spent > 0)
+
+
 ## True when `id` is in the set `kind` (one of `SETS`).
 func has(kind: StringName, id: StringName) -> bool:
 	return _sets.has(kind) and (_sets[kind] as Array).has(id)

@@ -55,6 +55,17 @@ func test_still_more_worlds_keep_their_rules() -> void:
 	_sound_worlds(200)
 
 
+## Regression: about one run in 165 had its start biome alone, as a boss room there left no doorway to go on by
+## and its map was made afresh three times at most.
+func test_a_start_that_leaves_no_way_on_is_made_afresh_until_it_does() -> void:
+	for seed_value: int in [1092, 1186]:
+		var sim: Sim = Sim.seeded(seed_value)
+		var played: RunDefinition = _run.for_sim(_content, sim)
+		var world: WorldMap = WorldGenerator.generate(played, _content, _shapes, sim, 1)
+		check(world.is_made(), "seed %d: made (%s)" % [seed_value, "; ".join(world.not_made)])
+		check_equal(WorldGenerator.rule_problems(world, played, _content, _shapes), PackedStringArray(), "seed %d: keeps its rules" % seed_value)
+
+
 ## The last place of `map`: 13 rooms past the one it is entered by, one join in, its bosses in order.
 func _check_place(map: BiomeMap, name_of: String) -> void:
 	var first: int = map.first_room(PLACE)

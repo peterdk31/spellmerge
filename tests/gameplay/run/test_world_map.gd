@@ -29,8 +29,8 @@ const HIDDEN_WORLDS: int = 6
 const SHARE_SEEDS: Dictionary = {2: 24, 3: 12}
 const HIDDEN_SHARE: float = 0.75
 ## A world made in at most this many tries has its first biome as made alone: only once the tenth try
-## fails is a parent, the start biome too, made afresh (`WorldGenerator`, "odd tries of the second half").
-const FIRST_KEPT: int = WorldGenerator.ATTEMPTS / 2 + 2
+## fails is a parent, the start biome too, made afresh (`WorldGenerator.PARENT_AFRESH_FROM`).
+const FIRST_KEPT: int = WorldGenerator.PARENT_AFRESH_FROM + 2
 
 var _registry: RegistryScript = null
 var _crypt: RunDefinition = null

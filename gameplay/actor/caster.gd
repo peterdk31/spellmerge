@@ -1389,6 +1389,12 @@ func _show(at: int, anew: bool = false) -> void:
 		actor.events.staff_shown.emit(actor.id, actor, at)
 
 
+## Put staff `at` on show again after its hand was emptied and filled (`Inventory.renumber`).
+func show_again(at: int) -> void:
+	if holds(at):
+		_show(at)
+
+
 ## The plain view of staff `at` for a builder (`Spells.staff_view`); empty without Spells and for
 ## an empty hand. A staff that copies is seen as the spell it holds (`copied` true; no card yet: none).
 func plan_of(at: int) -> Dictionary:

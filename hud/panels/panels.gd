@@ -848,7 +848,7 @@ func step_corners() -> void:
 			_merges[player].move_room(reward_room(player))
 			_card_hats[player].move_room(reward_room(player))
 			_sendoffs[player].move_room(reward_room(player))
-			_racks[player].move_room(reward_room(player))
+			_racks[player].move_room(_rack_room(player))
 			_places[player].move_room(reward_room(player))
 			_ends[player].move_room(reward_room(player))
 		# Each frame (each returns at once when unchanged): a seat joining makes the whole view a quarter.
@@ -1369,12 +1369,25 @@ func _open_sendoff(player: int) -> void:
 ## reward menu would lie in.
 func _open_place(player: int) -> void:
 	if _item_hints.place_of(player) == RackMenuScript.PLACE:
-		_racks[player].room = reward_room(player)
+		_racks[player].room = _rack_room(player)
 		_racks[player].open_menu()
 		return
 	var place: PlaceMenuScript = _places[player]
 	place.room = reward_room(player)
 	place.open_menu()
+
+
+## The room seat `player`'s rack menu lies in: its reward menu's, down to the bottom where no seat in play has the quarter
+## under it, so the menu lies below the rack.
+func _rack_room(player: int) -> Rect2:
+	var room: Rect2 = reward_room(player)
+	for other in PLAYER_COUNT:
+		if other != player and _joined[other]:
+			var theirs: Rect2 = reward_room(other)
+			if theirs.position.y > room.position.y and theirs.get_center().x > room.position.x and theirs.get_center().x < room.end.x:
+				return room
+	room.end.y = maxf(room.end.y, (get_node("Root") as Control).size.y - REWARD_CORNER_BAND)
+	return room
 
 
 ## The place menu of seat `player` (for tests and screenshots).

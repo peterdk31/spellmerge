@@ -182,3 +182,34 @@ func test_a_unique_staff_only_goes_along() -> void:
 	_press(0, &"take")
 	_press(0, &"accept")
 	check_equal(_hud.get_rack(0)._items.size(), 1, "nothing of it grows")
+
+
+## Regression: a question asked of a row that another player's press took away was still asked of the row now there.
+func test_a_question_goes_with_its_row() -> void:
+	var grown := KeptStaff.new()
+	grown.id = &"moon"
+	grown.numbers = StaffNumbers.new()
+	_bus.rack_told.emit(true, RACK, [grown.grown(&"slots", 5.0, 5)] as Array[KeptStaff], NOBODY)
+	_tell_heartwood(500)
+	_stand(0)
+	_press(0, &"take")
+	_press(0, &"accept")
+	_press(0, &"move_up")
+	_press(0, &"accept")
+	var menu: RackMenuScript = _hud.get_rack(0)
+	check_equal(menu.title_text(), RackMenuScript.SURE_TEXT, "asked")
+	_bus.rack_told.emit(true, RACK, [grown] as Array[KeptStaff], NOBODY)
+	ViewLater.run()
+	check(menu.title_text() != RackMenuScript.SURE_TEXT and not menu._asked, "another undid it: nothing is asked any more")
+
+
+## The staff a seat looks at is told, for the rack to lift it, and that it looks at none as its menu closes.
+func test_the_staff_looked_at_is_told() -> void:
+	var looked: Array = []
+	_bus.rack_looked.connect(func(seat: int, peg: int) -> void: looked.append([seat, peg]))
+	_tell([&"moon", &"star"])
+	_stand(0)
+	for action: StringName in [&"take", &"move_down", &"accept", &"back", &"back"]:
+		_press(0, action)
+	check_equal(looked, [[0, 0], [0, 1], [0, -1]], "each once, its page too")
+	check_equal(_hud.get_rack(0).rows()[0].call(&"damage_words"), "Damage 100%", "its damage is said, always")

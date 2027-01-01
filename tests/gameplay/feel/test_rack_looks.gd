@@ -67,3 +67,17 @@ func test_one_grown_shows_it_once() -> void:
 	check_equal(_looks.growing(1), 0.0, "and is done")
 	_tell(true, nobody, 0)
 	check_equal(_looks.growing(1), 0.0, "an undoing is no growing")
+
+
+func test_the_one_looked_at_is_lifted() -> void:
+	_tell(true, PackedInt32Array([-1, -1, -1, -1]))
+	_looks._on_rack_looked(2, 1)
+	_looks.step(DT)
+	check(_looks.lifted(1) > 0.0 and _looks.lifted(1) < 1.0, "it rises, never jumps")
+	for frame in ceili(RackLooks.LIFTS / DT):
+		_looks.step(DT)
+	check_equal([_looks.lifted(0), _looks.lifted(1)], [0.0, 1.0], "that one alone")
+	_looks._on_rack_looked(2, -1)
+	for frame in ceili(RackLooks.LIFTS / DT) + 1:
+		_looks.step(DT)
+	check_equal(_looks.lifted(1), 0.0, "and is put back")

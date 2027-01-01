@@ -301,3 +301,16 @@ func test_one_grown_is_paid_for_in_the_save() -> void:
 	check(save.rehang_staff(grown.as_found()), "undone")
 	meta = _save().meta()
 	check(meta.rack[1].equals(_staff(2)) and meta.heartwood == 30, "as it was found, all given back")
+
+
+## Regression: the hub knows no sigil its content has not, so growing a staff must not write the save's away.
+func test_growing_keeps_a_sigil_this_build_does_not_know() -> void:
+	var save: SaveFile = _save()
+	var staff: KeptStaff = _staff(1)
+	var had: KeptStaff = staff.as_found()
+	had.sigils = [&"gone_sigil"] as Array[StringName]
+	save.hang_staff(had)
+	save.beat_boss(5, &"old_broom", 30, 1)
+	check(save.rehang_staff(staff.grown(&"slots", 15.0, 12)), "written")
+	var hung: KeptStaff = _save().meta().rack.back()
+	check_equal([hung.sigils, hung.spent, hung.numbers.slots], [[&"gone_sigil"] as Array[StringName], 12, 15], "grown, its sigil kept")

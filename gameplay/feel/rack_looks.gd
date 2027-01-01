@@ -5,7 +5,8 @@ extends Node2D
 ## on the lower board of a peg whose staff is taken along a pip in the colour of the player who has it.
 ##
 ## Smooth (docs/STYLE.md): a staff taken along rises off its hook and fades, one hung back comes down the same way, and a
-## pip grows and shrinks with it. One grown with Heartwood (KS6) hops on its hook while warm sparks rise from it. A child of Feel, top level; view only, on the view's clock.
+## pip grows and shrinks with it. One grown with Heartwood (KS6) hops on its hook while warm sparks rise from it. One a player looks at in the rack's menu (`rack_looked`) stands
+## lifted, a light in their colour behind it. A child of Feel, top level; view only, on the view's clock.
 
 const ArmoryLooks := preload("res://gameplay/feel/armory_looks.gd")
 const EventsScript := preload("res://core/events/events.gd")
@@ -33,6 +34,13 @@ const SPARKS: int = 7
 const SPARKS_RISE: float = 30.0
 const SPARK: Color = Color("ffa23c")
 
+## A staff looked at: how high it is lifted, how long that takes (seconds), and the light behind its head: how wide and bright.
+const LIFT: float = 5.0
+const LIFTS: float = 0.15
+const LIGHT: float = 11.0
+const LIGHT_ALPHA: float = 0.16
+const HEAD_UP: float = 24.0
+
 ## The staff of an id (its look); invalid: none drawn. Feel's.
 var staff_of: Callable = Callable()
 var _stands: bool = false
@@ -46,6 +54,10 @@ var _on: PackedFloat32Array = PackedFloat32Array()
 ## By peg: the staff itself, and how much of its growing is still to show (1 to 0).
 var _kept: Array[KeptStaff] = []
 var _growing: PackedFloat32Array = PackedFloat32Array()
+## By peg: how far its staff is lifted (0 to 1) and the seat whose colour lights it; by seat, the peg it looks at (-1: none).
+var _lifted: PackedFloat32Array = PackedFloat32Array()
+var _lit_by: PackedInt32Array = PackedInt32Array()
+var _looks: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _pips: Node2D = Node2D.new()
 
 
@@ -57,6 +69,8 @@ func _init() -> void:
 	_on.resize(PEGS)
 	_kept.resize(PEGS)
 	_growing.resize(PEGS)
+	_lifted.resize(PEGS)
+	_lit_by.resize(PEGS)
 
 
 func _ready() -> void:
@@ -71,6 +85,7 @@ func _ready() -> void:
 func bind(events: EventsScript) -> void:
 	if events != null:
 		ViewLater.hear(events.rack_told, _on_rack_told)
+		ViewLater.hear(events.rack_looked, _on_rack_looked)
 
 
 ## How many staffs hang there, and how far that of peg `peg` is on its hook (tests).
@@ -84,6 +99,15 @@ func on_hook(peg: int) -> float:
 
 func growing(peg: int) -> float:
 	return _growing[peg]
+
+
+func lifted(peg: int) -> float:
+	return _lifted[peg]
+
+
+func _on_rack_looked(player: int, peg: int) -> void:
+	if player >= 0 and player < _looks.size():
+		_looks[player] = peg
 
 
 func _on_rack_told(stands: bool, at: Vector2, staffs: Array[KeptStaff], takes: PackedInt32Array) -> void:
@@ -122,6 +146,13 @@ func step(delta: float) -> void:
 		if _on[peg] != to:
 			_on[peg] = move_toward(_on[peg], to, maxf(delta, 0.0) / MOVES)
 			moved = true
+		var seat: int = _looks.find(peg)
+		var up: float = 1.0 if seat >= 0 else 0.0
+		if seat >= 0 and _lifted[peg] == 0.0:
+			_lit_by[peg] = seat
+		if _lifted[peg] != up:
+			_lifted[peg] = move_toward(_lifted[peg], up, maxf(delta, 0.0) / LIFTS)
+			moved = true
 		if _growing[peg] > 0.0:
 			_growing[peg] = maxf(_growing[peg] - maxf(delta, 0.0) / GROWS, 0.0)
 			moved = true
@@ -142,7 +173,11 @@ func _draw() -> void:
 		if head == null or on <= 0.0:
 			continue
 		var detail: float = float(ArtDetail.of(head))
-		var foot: Vector2 = _at + Vector2(peg_x(peg), -FRAME_FOOT - RISE * (1.0 - on) - HOP * sin(PI * _growing[peg]))
+		var foot: Vector2 = _at + Vector2(peg_x(peg), -FRAME_FOOT - RISE * (1.0 - on) - HOP * sin(PI * _growing[peg]) - LIFT * smoothstep(0.0, 1.0, _lifted[peg]))
+		if _lifted[peg] > 0.0:
+			var light: Color = ArmoryLooks.SEAT_LIGHTS[_lit_by[peg]]
+			for ring in 3:
+				draw_circle(foot - Vector2(0.0, HEAD_UP), LIGHT * (1.0 - 0.25 * ring), Color(light, LIGHT_ALPHA * on * _lifted[peg]))
 		draw_texture_rect_region(head, Rect2(foot - Vector2(FRAME * 0.5, FRAME), Vector2(FRAME, FRAME)), Rect2(Vector2(UP_COLUMN, 0) * FRAME * detail, Vector2(FRAME, FRAME) * detail), Color(1.0, 1.0, 1.0, on))
 
 

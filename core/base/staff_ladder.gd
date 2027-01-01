@@ -20,7 +20,10 @@ func next_after(value: float) -> int:
 	return -1
 
 
+## Whether `one` is better than `other` (a rolled 0.30000000000000004 is a rung's 0.3: no better, and nothing to pay for).
 func is_better(one: float, other: float) -> bool:
+	if is_equal_approx(one, other):
+		return false
 	return one < other if int(StaffBase.BETTER.get(String(field), 1)) < 0 else one > other
 
 

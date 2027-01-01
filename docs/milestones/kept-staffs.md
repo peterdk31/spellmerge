@@ -89,7 +89,7 @@ None in the first place: nothing found there is worth keeping yet, and a new pla
 - The party earns it once, for the save, however many play.
 - Mini bosses pay none: the owner said bosses, and it keeps the rule easy to remember.
 - Pacts add the same share to it as they add to Runedust.
-- A first win over a boss says "Beaten for the first time: The Shears. Heartwood from now on" in place of the splinter, and the codex entry of a beaten boss says what it pays.
+- A first win over a boss says "Beaten for the first time: The Shears. Heartwood from now on" in place of the splinter, and a boss's codex entry says what it pays from the second time (before the pacts' share).
 - The hub shows it beside the Runedust, from the first splinter on.
 - A run with a dev command pays none, as with Runedust.
 
@@ -126,7 +126,9 @@ Every won run buys something you feel: 250 is, for example, five slots and five 
 
 **Undoing:** once a staff has grown, its last row makes it as it was found and gives back all the Heartwood spent on it. It asks first. So trying something out never costs anything, and no staff is lost by it.
 
-**Who may:** any player in the hub, for any staff on the rack, also one another player takes along; they hold it as it is now at once. The Heartwood is the save's. A unique staff's page has only "Take it along"
+**What is seen of it:** each row of the rack and the Sendoff says the staff's damage, which never grows, and a gold stone marks a unique one. The menu lies below the rack, and the staff looked at stands lifted on its hook in a light of the player's colour. (With four players the two upper menus still cover part of the rack.)
+
+**Who may:** any player in the hub, for any staff on the rack, also one another player takes along; they hold it as it is now at once. The Heartwood is the save's. A unique staff's page has only "Take it along".
 
 ## Unique staffs
 

@@ -956,7 +956,7 @@ func _clear_for_start(requester: int, players: Array[int], party: PartyLoadout) 
 	# run's builds); none without one.
 	var ruled: Sim = Sim.found(self)
 	armory.begin(party, registry, mode == MODE_RUN, StarterSection.cards_of(ruled.meta_ruling) if ruled != null else 0)
-	rack.begin(party, ruled.meta.rack if ruled != null else [] as Array[KeptStaff])
+	rack.begin(party, ruled.meta.rack if ruled != null else ([] as Array[KeptStaff]))
 	hub_bag.begin()
 	run_switch.begin()
 	tome_built = {}

@@ -62,6 +62,15 @@ func test_the_owner_s_wand_costs_what_the_plan_says() -> void:
 	check_equal(_act(meta, UngrowRow.ID), UngrowRow.NOTHING, "once")
 
 
+## Regression: a rolled staff's 0.30000000000000004 s is the rung 0.3, which cost 25 Heartwood and changed nothing.
+func test_a_rolled_number_on_a_rung_goes_to_the_next() -> void:
+	for ladder: StaffLadder in StaffUpgrades.of(_registry).ladders:
+		for at in ladder.rungs.size():
+			for near: float in [snappedf(ladder.rungs[at], 0.05), ladder.rungs[at] + 1e-12, ladder.rungs[at] - 1e-12]:
+				if is_equal_approx(near, ladder.rungs[at]):
+					check_equal(ladder.next_after(near), at + 1 if at + 1 < ladder.rungs.size() else -1, "%s past %s" % [ladder.field, ladder.rungs[at]])
+
+
 func test_what_cannot_grow_says_why_and_changes_nothing() -> void:
 	for case: Array in [
 		[_meta(_staff(&"moon", PLAIN), 5), &"grow_slots", 0, GrowRow.SHORT],

@@ -417,6 +417,7 @@ const EVENTS: Dictionary = {
 	&"staff_send_refused": [["player", TYPE_INT], ["reason", TYPE_STRING_NAME]],
 	&"sendoff_near_changed": [["player", TYPE_INT], ["near", TYPE_BOOL], ["at", TYPE_VECTOR2], ["staffs", TYPE_ARRAY], ["rack", TYPE_ARRAY]],
 	&"rack_take_requested": [["player", TYPE_INT], ["peg", TYPE_INT]],
+	&"rack_looked": [["player", TYPE_INT], ["peg", TYPE_INT]],
 	&"rack_told": [["stands", TYPE_BOOL], ["at", TYPE_VECTOR2], ["staffs", TYPE_ARRAY], ["takes", TYPE_PACKED_INT32_ARRAY]],
 	&"rack_refused": [["player", TYPE_INT], ["reason", TYPE_STRING_NAME]],
 	&"card_sell_refused": [["player", TYPE_INT], ["reason", TYPE_STRING_NAME]],

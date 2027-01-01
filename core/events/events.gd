@@ -1751,6 +1751,9 @@ signal rack_take_requested(player: int, peg: int)
 ## `staffs` by peg, and by seat `takes` is the peg of the staff it took along (-1: none). Said as it changes, as a hub or
 ## a run begins and after a snapshot is restored. Heard by hud and feel.
 signal rack_told(stands: bool, at: Vector2, staffs: Array[KeptStaff], takes: PackedInt32Array)
+## Sender: hud, a look only (kept staffs KS6). `player` looks at the staff of peg `peg` in their rack menu (-1: at none).
+## Heard by feel, which lifts it on its hook.
+signal rack_looked(player: int, peg: int)
 ## Sender: flow. What `player` asked of the rack was not done, nothing changed: `reason` one of gameplay/flow/staff_rack.gd's.
 signal rack_refused(player: int, reason: StringName)
 ## Sender: flow. The party rises (`rising` true: a departure for a run is under way and still in its

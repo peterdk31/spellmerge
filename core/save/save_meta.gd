@@ -285,7 +285,7 @@ static func rehang(config: ConfigFile, staff: KeptStaff) -> bool:
 		if _int_at(config, HEARTWOOD) + back < 0:
 			return false
 		add_heartwood(config, back)
-		records[at] = staff.to_record()
+		records[at] = hung.grown_as(staff).to_record()
 		config.set_value(SECTION, RACK, records)
 		_stamp(config)
 		return true

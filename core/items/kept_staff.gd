@@ -77,6 +77,16 @@ func as_found() -> KeptStaff:
 	return made
 
 
+## It with what `staff`, the same one elsewhere, was grown to or undone: a new one that keeps its own sigils (a run's has
+## none its content does not know; the save's keeps them).
+func grown_as(staff: KeptStaff) -> KeptStaff:
+	var made: KeptStaff = _again()
+	made.numbers = staff.numbers
+	made.found = staff.found
+	made.spent = staff.spent
+	return made
+
+
 ## A new one of the same staff with the same sigils, its numbers not set.
 func _again() -> KeptStaff:
 	var made := KeptStaff.new()

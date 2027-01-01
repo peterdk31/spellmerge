@@ -43,6 +43,10 @@ var _heartwood: int = 0
 ## The peg of the staff whose sheet is open (NONE: the staffs), and whether its undoing was asked for once.
 var _peg: int = NONE
 var _asked: bool = false
+## Whether what was sent and is not answered yet is a place act.
+var _acting: bool = false
+## The peg last told as looked at.
+var _looked: int = NONE
 
 
 func bind(events: EventsScript, ui_focus: UIFocusScript) -> void:
@@ -60,8 +64,11 @@ func open_menu() -> bool:
 		return false
 	_peg = NONE
 	_asked = false
+	_acting = false
 	_items = _staffs.duplicate()
-	return super()
+	var opened: bool = super()
+	_tell_looked()
+	return opened
 
 
 ## The peg of the staff whose sheet is open (NONE: the staffs; for tests and screenshots).
@@ -87,7 +94,9 @@ func _on_rack_told(_stands: bool, _at: Vector2, staffs: Array[KeptStaff], takes:
 			"peg": peg, "name": staffs[peg].to_stack(base, peg).shown_name(), "staff": base, "numbers": staffs[peg].numbers, "taker": seat, "kept": staffs[peg],
 			"note": "" if seat == NONE else YOURS if seat == index else THEIRS % (seat + 1), "note_ramp": seat,
 		})
-	_pending = false
+	# A place act is answered by its own event: another player's change of the rack is no answer to it.
+	if not _acting:
+		_pending = false
 	_refresh()
 
 
@@ -111,6 +120,7 @@ func _shown() -> Dictionary:
 
 
 func _refresh() -> void:
+	var was: Dictionary = _key_of(_window.focus())
 	var staff: Dictionary = _shown()
 	if staff.is_empty():
 		_peg = NONE
@@ -119,8 +129,33 @@ func _refresh() -> void:
 		var kept: KeptStaff = staff["kept"]
 		_take_items(_at_rack, SheetScript.rows_of(kept, staff["taker"], index, _heartwood, StaffUpgrades.of(registry), _is_fixed(staff)))
 	if _open:
+		# A question whose row is gone (another player undid it) is not asked of the row now there.
+		if _key_of(_window.focus()) != was:
+			_asked = false
 		_say(_title_text())
 		_show_actions(true)
+	_tell_looked()
+
+
+## The peg this seat looks at is told as it changes: the rack lifts its staff (`rack_looked`; NONE: its menu is closed).
+func _tell_looked() -> void:
+	var peg: int = NONE if not _open else _peg if _peg != NONE else int(_focused().get("peg", NONE))
+	if peg != _looked:
+		_looked = peg
+		if _events != null:
+			_events.rack_looked.emit(index, peg)
+
+
+func _on_closed(player: int) -> void:
+	super(player)
+	_tell_looked()
+
+
+## At its room's bottom: the rack stands over its seat's body, and stays in sight.
+func _place() -> void:
+	var space: Rect2 = _space()
+	super()
+	position.y = maxf(space.end.y - _full_height, space.position.y)
 
 
 func _is_fixed(staff: Dictionary) -> bool:
@@ -140,6 +175,7 @@ func _show_sheet(peg: int) -> void:
 		_list.place(_pitch())
 		_slide_rim()
 	_show_actions(true)
+	_tell_looked()
 
 
 func _on_rack_refused(player: int, reason: StringName) -> void:
@@ -153,6 +189,7 @@ func _on_place_act_done(player: int, place: StringName, row_id: StringName, why:
 	if player != index or place != PLACE:
 		return
 	_pending = false
+	_acting = false
 	if why != "":
 		_say(why)
 		return
@@ -182,6 +219,7 @@ func _choose(item: Dictionary) -> void:
 		_ask(true)
 	else:
 		_ask(false)
+		_acting = true
 		_send(func() -> void: _events.place_act_requested.emit(index, PLACE, item["key"], _peg))
 
 
@@ -199,6 +237,7 @@ func _ask(on: bool) -> void:
 
 func _focus_moved() -> void:
 	_ask(false)
+	_tell_looked()
 
 
 func _step_back() -> bool:

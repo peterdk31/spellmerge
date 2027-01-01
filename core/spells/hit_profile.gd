@@ -132,7 +132,7 @@ func scaled(share: float, knock_share: float) -> HitProfile:
 	return made
 
 
-## This hit with its damage alone (`bare`): no push (which fills the stagger meter too), element, status, heal,
+## This hit with its damage alone (`bare`), which finishes as it does (`snips`): no push (which fills the stagger meter too), element, status, heal,
 ## slam, pin, barrier or turning. A heal's has nothing left.
 func bared() -> HitProfile:
 	var made: HitProfile = HitProfile.new()
@@ -146,5 +146,6 @@ func bared() -> HitProfile:
 	made.spares_own = spares_own
 	made.own_harm = own_harm
 	made.cuts = cuts
+	made.snips = snips
 	made.bare = true
 	return made

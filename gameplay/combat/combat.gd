@@ -1428,8 +1428,8 @@ func _left_of(row: int) -> float:
 
 
 ## What a hit of `amount` takes with Snip (`HitProfile.snips`): all the body has left when it would leave it with
-## `share` of its most health or less, else `amount`. Nothing more of a body that counts hits (`Health.per_hit`), of a
-## boss with a phase by its health still to come (`Phases.health_to_come`: it begins as ever), nor past the mark
+## `share` of its most health or less, else `amount`. Nothing more of a body nothing hurts (`Health.invincible`) or that counts hits (`Health.per_hit`), of a
+## body with a phase by its health still to come (`Phases.health_to_come`: it begins as ever), nor past the mark
 ## its health waits at (`Health.mark`).
 func _snipped(row: int, amount: float, share: float) -> float:
 	var left: float = _left_of(row)
@@ -1440,7 +1440,7 @@ func _snipped(row: int, amount: float, share: float) -> float:
 		if kit.half_of != null and is_instance_valid(kit.half_of):
 			kit = kit.half_of
 		var health: Health = kit.health
-		if health == null or health.per_hit > 0.0 or (kit.phases != null and kit.phases.health_to_come()):
+		if health == null or health.invincible or health.per_hit > 0.0 or (kit.phases != null and kit.phases.health_to_come()):
 			return amount
 		left = health.health
 		most = health.max_health

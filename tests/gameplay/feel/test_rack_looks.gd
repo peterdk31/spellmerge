@@ -127,3 +127,13 @@ func test_what_came_home_arrives_one_after_another() -> void:
 	_bus.rack_told.emit(true, Vector2.ZERO, hung, nobody)
 	ViewLater.run()
 	check_equal([_looks.on_hook(1), _looks.on_hook(2)], [1.0, 1.0], "once: the next time they hang there")
+
+
+## Another save may be played next: what came home on this one is no news there.
+func test_back_at_the_main_menu_nothing_is_to_come() -> void:
+	var crown: KeptStaff = KeptStaff.given(Inventory.staff_content(root.get_node("Registry"), &"crown"))
+	_bus.staff_given.emit(crown)
+	_bus.main_menu_requested.emit(0)
+	_bus.rack_told.emit(true, Vector2.ZERO, [crown] as Array[KeptStaff], PackedInt32Array([-1, -1, -1, -1]))
+	ViewLater.run()
+	check_equal(_looks.on_hook(0), 1.0, "it hangs there from the start")

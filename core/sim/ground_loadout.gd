@@ -247,7 +247,7 @@ func encode_into(out: PackedByteArray) -> void:
 		out.append(sigils.size())
 		for sigil: StringName in sigils:
 			_encode_id(out, sigil)
-		_encode_rolled(out, _rolled[item])
+		encode_rolled(out, _rolled[item])
 
 
 ## Read it from `bytes` at `at`: "" when it is whole and valid (it then ends at `read_to`), else
@@ -316,7 +316,7 @@ func decode_at(bytes: PackedByteArray, at: int) -> String:
 				return "item %d's sigil %d is not an id" % [item, sigil_at]
 			sigils.append(sigil[0])
 			at = sigil[1]
-		var rolled: Array = _decode_rolled(bytes, at, end)
+		var rolled: Array = decode_rolled(bytes, at, end)
 		if rolled.is_empty():
 			return "item %d's rolled numbers are cut short or not plain" % item
 		at = rolled[1]
@@ -384,7 +384,7 @@ static func _encode_u16(out: PackedByteArray, value: int) -> void:
 
 
 ## A rolled staff's numbers into `out` (none: a byte of 0).
-static func _encode_rolled(out: PackedByteArray, rolled: StaffNumbers) -> void:
+static func encode_rolled(out: PackedByteArray, rolled: StaffNumbers) -> void:
 	if rolled == null:
 		out.append(0)
 		return
@@ -402,7 +402,7 @@ static func _encode_rolled(out: PackedByteArray, rolled: StaffNumbers) -> void:
 ## The rolled numbers at `at` in `bytes[:end]` (null: none) and where the next value starts, or []
 ## when they are cut short, their flag is neither 0 nor 1, or their name is not letters and spaces
 ## (their numbers' ranges are `add_item`'s to refuse).
-static func _decode_rolled(bytes: PackedByteArray, at: int, end: int) -> Array:
+static func decode_rolled(bytes: PackedByteArray, at: int, end: int) -> Array:
 	if at >= end or bytes[at] > 1:
 		return []
 	if bytes[at] == 0:

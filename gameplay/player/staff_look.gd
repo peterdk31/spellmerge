@@ -3,6 +3,8 @@ extends ActorLook
 ## A player's look (living staffs H3, docs/milestones/M2-living-staffs.md, "The player"): the
 ## floating staff. It reads the actor and draws; it changes nothing the game plays by.
 ##
+## A head with a glass shows the staff's mana in it (`StaffStore`).
+##
 ## The body is the scene's `Sprite` (Feel and Entities find it by that name): the head sheet of
 ## the staff on show (`Caster.current`, its `StaffBase.head`; `default_head` for a staff without
 ## one), a frame per direction (DIRECTIONS, clockwise from pointing right, the nearest to the aim)
@@ -284,6 +286,8 @@ var _lit: bool = true
 var _after_until: float = 0.0
 ## Its nap, for a staff that nods off after its row (`StaffBase.nods_off`).
 var _nap: StaffNap = StaffNap.new()
+## The mana in the glass of a head that has one.
+var _store: StaffStore = null
 ## Whether the last step left it all still but for its hover, and the ramp it showed then (`_stands`).
 var _resting: bool = false
 ## The gusts that pass it (`Gusts`): one throws it as a blow does, with no harm.
@@ -318,6 +322,9 @@ func setup(owner_actor: Actor) -> void:
 	if _sprite != null:
 		_sprite.centered = true
 		_fit_head()
+		if _store == null:
+			_store = StaffStore.new()
+			_sprite.add_child(_store)
 	if _shadow == null:
 		_shadow = Node2D.new()
 		_shadow.name = "Shadow"
@@ -404,6 +411,9 @@ func step(delta: float) -> void:
 	if _dash_look or _dash_share > 0.0 or _ghosts_shown:
 		_pose_ghosts()
 	_place_form(delta, dir)
+	if _store != null and _store.visible:
+		# The other staff's pool is not its own: until it comes on show this one stays as full.
+		_store.step(delta, _pool_share() if _holds_shown() else _store.level, _way, seen.velocity)
 	_update_invulnerable_look(delta, down)
 	if _lit or down or not _nap.is_awake() or _relit_left > 0.0 or _guarded > 0.0 or _motion.empty > 0.0 or _motion.down_share > 0.0:
 		_place_light(delta, down)
@@ -431,7 +441,7 @@ func step(delta: float) -> void:
 
 ## Whether nothing of its own is under way: no dash, poof, form, flare, mark or look of its eyes.
 func _is_settled() -> bool:
-	return not _marks.playing and _nap.is_awake() and not _dash_look and _dash_share <= 0.0 and _poof_age < 0.0 and _home_left <= 0.0 and _form_left <= 0.0 and not _lit and _lids == 1.0 and _since_blow >= HURT_TIME and _easy == 1.0 and _sprite != null and _tassel.is_asleep() and _tassel.visible
+	return not _marks.playing and _nap.is_awake() and not _dash_look and _dash_share <= 0.0 and _poof_age < 0.0 and _home_left <= 0.0 and _form_left <= 0.0 and not _lit and _lids == 1.0 and _since_blow >= HURT_TIME and _easy == 1.0 and _sprite != null and _tassel.is_asleep() and _tassel.visible and _store.is_still(_pool_share())
 
 
 ## Whether its body goes on standing just as the last step drew it, so that only its hover is left to do: what a
@@ -440,8 +450,7 @@ func _stands() -> bool:
 	return (
 		seen.velocity == Vector2.ZERO
 		and seen.aim.is_equal_approx(_drawn_aim)
-		and seen.staff_current == _shown
-		and seen.staff == _shown_base
+		and _holds_shown()
 		and actor.ramp == _drawn_ramp
 		and actor.global_position == _stood_at
 		and not seen.is_downed()
@@ -453,9 +462,21 @@ func _stands() -> bool:
 		and seen.sheep_left() <= 0.0
 		and _wooled <= 0.0
 		and not _is_weak()
+		and _store.is_still(_pool_share())
 		and pose_dir() == Vector2.ZERO
 		and _rest_left() <= 0.0
 	)
+
+
+## Whether the staff its body holds is the one on show (not so until a poof's cloud covers it).
+func _holds_shown() -> bool:
+	return seen.staff_current == _shown and seen.staff == _shown_base
+
+
+## How full the pool of the staff in hand is (1 for one without).
+func _pool_share() -> float:
+	var most: float = seen.max_mana
+	return clampf(seen.mana / most, 0.0, 1.0) if most > 0.0 else 1.0
 
 
 ## A frame of a staff at rest: up and down, its face and its wrap's ends with it.
@@ -573,6 +594,7 @@ func _show_staff(at: int) -> void:
 		_sprite.vframes = RAMPS
 		# The stretch it moves with is kept; a hit's squash is put on again by its own look.
 		_fit_head(_stretch)
+		_store.wear(staff, _pool_share())
 	if _face != null:
 		# A staff with no face of its own (or none on show) wears the shared sheets.
 		_face.wear_art(staff.face if staff != null else null)
@@ -1191,7 +1213,7 @@ func _pose_ghosts() -> void:
 		ghost.visible = _ghosts_shown
 		if not ghost.visible:
 			continue
-		ghost.texture = _sprite.texture
+		ghost.texture = _store.whole if _store != null and _store.whole != null else _sprite.texture
 		ghost.region_rect = Rect2(Vector2(GHOST_MARK * i if _ghosts_wear.size() == 1 else 0.0, 0.0), _sprite.texture.get_size())
 		ghost.hframes = _sprite.hframes
 		ghost.vframes = _sprite.vframes

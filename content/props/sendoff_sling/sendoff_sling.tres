@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="PropBase" load_steps=10 format=3]
+
+[ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="1"]
+[ext_resource type="Resource" path="res://content/props/base/post_states.tres" id="2"]
+[ext_resource type="Texture2D" path="res://content/props/sendoff_sling/sling@2x.png" id="3"]
+[ext_resource type="Texture2D" path="res://content/props/sendoff_sling/band@2x.png" id="4"]
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="5"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="6"]
+[ext_resource type="Script" path="res://core/base/prop_base.gd" id="7"]
+
+[sub_resource type="Resource" id="sling_layer"]
+script = ExtResource("5")
+texture = ExtResource("3")
+offset = Vector2(0, 5)
+
+[sub_resource type="Resource" id="band_layer"]
+script = ExtResource("5")
+texture = ExtResource("4")
+frames = 8
+fps = 4.0
+blend = 1.0
+offset = Vector2(0, 5)
+
+[sub_resource type="Resource" id="still_look"]
+script = ExtResource("6")
+layers = Array[ExtResource("5")]([SubResource("sling_layer"), SubResource("band_layer")])
+casts = 88.0
+casts_shape = true
+
+[resource]
+script = ExtResource("7")
+id = &"sendoff_sling"
+display_name = "The Sendoff"
+scene = ExtResource("1")
+invincible = true
+size = Vector2(14, 48)
+offset = Vector2(0, -24)
+footprint_size = Vector2(46, 11)
+footprint_offset = Vector2(0, -5)
+states = ExtResource("2")
+looks = Array[ExtResource("6")]([SubResource("still_look")])

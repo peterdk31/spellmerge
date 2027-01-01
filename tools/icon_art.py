@@ -1353,6 +1353,28 @@ def triple() -> list[Part]:
     return parts
 
 
+# --- copies: cards that stand for other cards ------------------------------------------------------
+
+
+def encore() -> list[Part]:
+    """A row of shots, the last one big, an arrow bending from it back over the row to where it is cast again."""
+    parts: list[Part] = [_shot((2.6, 12.0), 1.5, "Stone"), _shot((6.6, 12.0), 1.5, "Stone"), _shot((12.2, 11.4), 3.2, "Spark")]
+    way = [(12.4, 6.6), (11.2, 4.2), (8.6, 2.8), (6.0, 3.2), (4.2, 5.0)]
+    for a, b in zip(way, way[1:]):
+        parts.append(rod(a, b, 0.9, material="Bone", seam=False))
+    parts.append(_arrow([(1.0, 4.8), (6.4, 5.8), (2.8, 9.4)], "Bone", 0.4))
+    return parts
+
+
+def likewise() -> list[Part]:
+    """A card and, in front of it, the same card again."""
+    parts: list[Part] = []
+    for x, y, lit in ((0.8, 0.8, False), (6.0, 4.0, True)):
+        parts.append(box(x, y, x + 9.0, y + 11.2, bevel=0.6, corner=0.8, material="Bone", glint=lit))
+        parts.append(poly([(x + 4.5, y + 2.4), (x + 7.0, y + 5.6), (x + 4.5, y + 8.8), (x + 2.0, y + 5.6)], bevel=0.6, material="Spark" if lit else "Stone", seam=True))
+    return parts
+
+
 # --- triggers: a shot (white) and the moment it fires on ------------------------------------------
 
 
@@ -1536,6 +1558,8 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "burst": (SPELLS / "multicasts/burst", burst),
     "double": (SPELLS / "multicasts/double", double),
     "triple": (SPELLS / "multicasts/triple", triple),
+    "encore": (SPELLS / "copies/encore", encore),
+    "likewise": (SPELLS / "copies/likewise", likewise),
     "on_any_cast": (SPELLS / "triggers/on_any_cast", on_any_cast),
     "on_block": (SPELLS / "triggers/on_block", on_block),
     "on_cast": (SPELLS / "triggers/on_cast", on_cast),

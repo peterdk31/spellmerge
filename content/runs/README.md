@@ -24,6 +24,7 @@ A run is defined as data (run generation, docs/milestones/run-generation.md): a 
 | `castaway_trial` | `shore`: its boss's hall alone (`start_kind` `boss`) | the Castaway's fight (docs/milestones/third-place.md, BJ7). `trial`, as below |
 | `shears_trial` | `gardens`: its boss's hall alone (`start_kind` `boss`) | the Shears's fight alone (docs/milestones/castle-gardens.md, "The boss: the Shears"). `trial`, as below |
 | `shore_trial` | `shore`: its start room alone | the beach's trial (docs/milestones/third-place.md, BJ1): the tide, the thicket and every element on sand. `trial`: started from the developer menu's Tools in the hub, never offered by the run switch |
+| `sendoff_trial` | `graveyard`: one Sendoff alone (`start_kind` `send_home`) | the Sendoff to look at (docs/milestones/kept-staffs.md, KS2), its slingshot in a Spellmerger's clearing. `trial`, as `shore_trial` |
 | `roof_trial` | `castle`: the roof alone (`start_kind` `boss_second`) | the Lightning Rod on its roof to try (docs/milestones/boss-lightning-rod.md, LR1). `trial`, as `shore_trial` |
 | `king_trial` | `castle`: the wizard's room alone (`start_kind` `boss`) | the Favourite in the wizard's room to try (docs/milestones/boss-favourite.md). `trial`, as `shore_trial` |
 | `ending_trial` | `castle`: the wizard's room alone (`start_kind` `boss`) | the run's ending to see (docs/milestones/wizards-castle.md, "CS9 as built"): the Favourite stands there and falls by itself. `trial`, as above |

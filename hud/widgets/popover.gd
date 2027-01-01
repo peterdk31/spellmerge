@@ -496,7 +496,7 @@ func _lay_out_with() -> void:
 		y += maxf(ITEM_ICON + LEADING, line * float(_lines.size())) + SECTION_GAP
 	_strips_top = y
 	for strip: Dictionary in _strips():
-		y += (line if String(strip.get("label", "")) != "" else 0.0) + ICON + MARK_ROOM + LEADING
+		y += (line if String(strip.get("label", "")) != "" else 0.0) + (ICON + MARK_ROOM + LEADING) * float(_strip_rows(strip, inner))
 	if not _strips().is_empty():
 		y += SECTION_GAP
 	_actions_top = y + (1.0 if not actions.is_empty() else 0.0)
@@ -514,6 +514,18 @@ func _lay_out_with() -> void:
 		var at: Dictionary = placed(Vector2(_width, _full), _anchor, _room, GAP)
 		_place = (at["rect"] as Rect2).position
 		_side = int(at["side"])
+
+
+## How many of `strip`'s icons go on a row `inner` wide, its right-end icons' room kept free on every one.
+static func _strip_columns(strip: Dictionary, inner: float) -> int:
+	var right: int = (strip.get("right", []) as Array).size()
+	var room: float = inner - (float(right) * (ICON + ICON_GAP) + ICON if right > 0 else 0.0)
+	return maxi(floori((room + ICON_GAP) / (ICON + ICON_GAP)), 1)
+
+
+## How many rows `strip`'s icons take in `inner`: a long staff's cards go on under the first ones.
+static func _strip_rows(strip: Dictionary, inner: float) -> int:
+	return maxi(ceili(float((strip.get("icons", []) as Array).size()) / float(_strip_columns(strip, inner))), 1)
 
 
 func _ensure_action_rows() -> void:
@@ -623,7 +635,7 @@ func _row_x(at: int, column_width: float) -> float:
 	return _pad() + column_width * float(at % _columns)
 
 
-## The strips: each its label, then its icons on flat tiles, each marked (an arrow under one that
+## The strips: each its label, then its icons on flat tiles (in rows as wide as it is), each marked (an arrow under one that
 ## moves, a dashed tile and a line under one going to the bag, an empty tile for an empty slot), its
 ## level pips under it, and its right-end icons (a staff's sigils).
 func _draw_strips(shown: float, line: float, font: Font, label_size: int, inner: float) -> void:
@@ -632,6 +644,8 @@ func _draw_strips(shown: float, line: float, font: Font, label_size: int, inner:
 	for strip: Dictionary in _strips():
 		var label: String = String(strip.get("label", ""))
 		var top: float = y + (line if label != "" else 0.0)
+		var columns: int = _strip_columns(strip, inner)
+		var rows: int = _strip_rows(strip, inner)
 		if top + ICON > shown:
 			return
 		if label != "":
@@ -641,7 +655,9 @@ func _draw_strips(shown: float, line: float, font: Font, label_size: int, inner:
 		var levels: PackedInt32Array = strip.get("levels", PackedInt32Array())
 		for at in icons.size():
 			var mark: int = marks[at] if at < marks.size() else MARK_PLAIN
-			var cell := Rect2(Vector2(_pad() + float(at) * (ICON + ICON_GAP), top), Vector2(ICON, ICON))
+			var cell := Rect2(Vector2(_pad() + float(at % columns) * (ICON + ICON_GAP), top + float(at / columns) * (ICON + MARK_ROOM + LEADING)), Vector2(ICON, ICON))
+			if cell.end.y > shown:
+				break
 			if mark == MARK_TO_BAG:
 				HudArt.dashed_tile(_body, cell, HudArt.STONE[HudArt.LIGHT], HudArt.STONE[HudArt.SHADOW])
 			elif mark == MARK_EMPTY:
@@ -660,7 +676,7 @@ func _draw_strips(shown: float, line: float, font: Font, label_size: int, inner:
 			var sigil: Texture2D = right[at] as Texture2D
 			if sigil != null:
 				_body.draw_texture_rect(sigil, Rect2(Vector2(_pad() + inner - float(at + 1) * (ICON + ICON_GAP) + ICON_GAP, top), Vector2(ICON, ICON)), false)
-		y = top + ICON + MARK_ROOM + LEADING
+		y = top + (ICON + MARK_ROOM + LEADING) * float(rows)
 
 
 ## The notch on the side facing the anchor, level with the anchor's middle (within its own height).

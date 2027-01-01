@@ -1,9 +1,9 @@
 class_name SpellComponent
 extends Resource
-## One spell card (M2): a carrier card (carrier), an element (infusion), a modifier, a trigger or a
-## multicast. Since the staffs rework (docs/milestones/M2-staffs.md) cards are placed in a
-## staff in any order and read left to right. A card is a `.tres` on one of the five
-## subclasses, in its own folder under `content/spells/<kind>s/`.
+## One spell card (M2): a carrier card (carrier), an element (infusion), a modifier, a trigger, a
+## multicast or a copy. Since the staffs rework (docs/milestones/M2-staffs.md) cards are placed in a
+## staff in any order and read left to right. A card is a `.tres` on one of the six
+## subclasses, in its own folder under `content/spells/<kind>s/` (`copies/`).
 ##
 ## Components are shared, read-only data: the spell runtime (`core/spells`, M2 part 5)
 ## compiles them into per-player spells. Only `content/spells/`, `core/base/` and
@@ -13,7 +13,7 @@ extends Resource
 ## `range_problems()` reports what is outside them, so the content validator (M2 part 9)
 ## and a contributor's agent get the same answer.
 
-## Unique name of the component across all four kinds, also its folder name; the
+## Unique name of the component across all kinds, also its folder name; the
 ## registry finds it by this under `spells`.
 @export var id: StringName = &""
 ## Name shown in the builder, for example "Frost". Original names only.
@@ -64,7 +64,7 @@ const RARITY_MIN: int = -1
 const RARITY_MAX: int = 4
 
 
-## The kind of card: &"carrier", &"element", &"modifier", &"trigger" or &"multicast". The
+## The kind of card: &"carrier", &"element", &"modifier", &"trigger", &"multicast" or &"copy". The
 ## builder uses it to filter the bag by slot.
 func kind() -> StringName:
 	return &""

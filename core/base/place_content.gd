@@ -7,12 +7,15 @@ extends RefCounted
 ## room. What is told to be of no place (`loose`: a foe with no biome, every prop, since only the rooms
 ## say where one stands) may be met anywhere, unless a place's rooms hold it. For the shared texture
 ## pages (`core/loading/shared_page_task.gd`), which hold no boss's own art (content/bosses: big, and one
-## stands at a time), so none is listed. View only: nothing of the game reads it.
+## stands at a time), so none is listed. Nor is what a kind of room stands in each of its rooms (`alone`: the Sendoff's
+## slingshot): big, once in a room, its own draw call wherever it is. View only: nothing of the game reads it.
 
 ## The places' content (rooms, foes and props), by place, in the rooms' id order.
 var of_place: Dictionary[StringName, Array] = {}
 ## The foes with no biome and every prop: of every place, but for those a place's content holds.
 var loose: Array[Resource] = []
+## The props a kind of room stands in its rooms (`RoomKind.prop`), one a room: on no page, unless a room places them too.
+var alone: Array[Resource] = []
 
 
 ## What `registry` (the Registry, or a test's stand-in with its `get_all`, `get_resource` and
@@ -53,7 +56,13 @@ static func of(registry: Node) -> PlaceContent:
 	for foe in wandering:
 		for place in fought_in:
 			made._add(place, foe)
-	made.loose.append_array(registry.call(&"get_all", &"props"))
+	for item: Resource in registry.call(&"get_all", &"room_kinds"):
+		var stood: Resource = null if (item as RoomKind).prop == &"" else registry.call(&"get_resource", &"props", (item as RoomKind).prop) as Resource
+		if stood != null and not made.alone.has(stood):
+			made.alone.append(stood)
+	for prop: Resource in registry.call(&"get_all", &"props"):
+		if not made.alone.has(prop):
+			made.loose.append(prop)
 	return made
 
 

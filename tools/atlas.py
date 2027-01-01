@@ -29,7 +29,10 @@ REACTIONS = f"{SPELLS}/reactions.tres"
 # The folder of each component kind under content/spells/.
 KIND_FOLDERS = {"form": "carriers", "element": "elements", "modifier": "modifiers", "trigger": "triggers",
                 "multicast": "multicasts", "copy": "copies"}
-KIND_ORDER = ("form", "element", "modifier", "trigger", "multicast", "copy", "combo", "reaction")
+# The kind ci/smbot/clips.py knows a card kind by, where it has no section of its own and would leave the card out
+# (`PIPELINE_KINDS` in tests/clips/scenarios.gd, which names the clips, says the same).
+PIPELINE_KINDS = {"copy": "multicast"}
+KIND_ORDER = ("form", "element", "modifier", "trigger", "multicast", "combo", "reaction")
 # ReactionRow.Effect, in the order of the enum in core/base/reaction_row.gd.
 EFFECTS = ("burst", "consume", "extend", "spread", "remove", "freeze", "conduct")
 STATUS_WORDS = {"burn": "burning", "chill": "chilled", "gust": "gusted", "hex": "hexed", "soak": "soaked", "static": "charged"}
@@ -60,7 +63,8 @@ def components(root: Path) -> list[dict]:
     `Spells.component_name` (display_name, else the id as it is), because the recorder titles
     its clips with it."""
     rows: list[dict] = []
-    for kind, folder in KIND_FOLDERS.items():
+    for card_kind, folder in KIND_FOLDERS.items():
+        kind = PIPELINE_KINDS.get(card_kind, card_kind)
         for path in sorted((root / SPELLS / folder).rglob("*.tres")):
             try:
                 text = path.read_text(encoding="utf-8")

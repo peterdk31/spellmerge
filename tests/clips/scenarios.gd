@@ -44,8 +44,9 @@ const OWN_ROWS: Dictionary = {&"broadside": [&"broadside", &"plus_two", &"bolt"]
 const TRIGGER_NEEDS: Dictionary = {&"on_block": &"shield", &"on_reaction": &"fire"}
 ## The clip pipeline's name of a card kind, where it is not the kind itself: a carrier card is a
 ## `form` to ci/smbot/clips.py and tools/atlas.py (its clip `form_<id>`, its gallery section), which
-## kept the name when the game's kind became `carrier` (2026-11-12).
-const PIPELINE_KINDS: Dictionary = {&"carrier": "form"}
+## kept the name when the game's kind became `carrier` (2026-11-12); a copy card is filed with the multicasts, the
+## nearest kind the pipeline has (it leaves out a clip of a kind it does not know).
+const PIPELINE_KINDS: Dictionary = {&"carrier": "form", &"copy": "multicast"}
 const FOUR_PLAYER_ROUNDS: int = 3
 const FOUR_PLAYER_GAP: float = 0.6
 const FOUR_PLAYER_SECONDS: float = 3.0

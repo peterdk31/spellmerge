@@ -691,6 +691,27 @@ def copycat() -> list[Part]:
     ]
 
 
+def last_word() -> list[Part]:
+    """A speech bubble in a ring, three dark dots in it: its spell has the last word."""
+    return [
+        ball((8.0, 8.0), 7.2, 7.2, material="Void"),
+        poly([(4.6, 9.4), (8.0, 9.4), (4.2, 13.6)], bevel=0.4, material="Bone", seam=False),
+        ball((8.0, 7.2), 5.2, 3.8, material="Bone", glint=True),
+        ball((5.4, 7.4), 0.9, 0.9, colour=OUTLINE),
+        ball((8.0, 7.4), 0.9, 0.9, colour=OUTLINE),
+        ball((10.6, 7.4), 0.9, 0.9, colour=OUTLINE),
+    ]
+
+
+def travel_light() -> list[Part]:
+    """A feather in a ring: the less it carries, the harder it hits."""
+    return [
+        ball((8.0, 8.0), 7.2, 7.2, material="Leaf"),
+        poly([(12.6, 2.8), (12.9, 6.2), (10.8, 9.4), (7.6, 11.0), (5.2, 10.8), (5.0, 8.4), (6.4, 5.4), (9.4, 3.4)], bevel=0.9, material="Bone", glint=True),
+        rod((11.2, 4.6), (3.4, 12.8), 0.45, material="Wood", seam=False),
+    ]
+
+
 # --- relics ---------------------------------------------------------------------------------------
 
 
@@ -1603,6 +1624,8 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "cast_when_drained": (SIGILS / "cast_when_drained", cast_when_drained),
     "cast_every_beat": (SIGILS / "cast_every_beat", cast_every_beat),
     "copycat": (SIGILS / "copycat", copycat),
+    "last_word": (SIGILS / "last_word", last_word),
+    "travel_light": (SIGILS / "travel_light", travel_light),
     "staff_souls": (SIGILS / "staff_souls", staff_souls),
     "splitting_seed": (RELICS / "splitting_seed", splitting_seed),
     "echoing_bell": (RELICS / "echoing_bell", echoing_bell),

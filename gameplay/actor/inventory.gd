@@ -988,7 +988,7 @@ func plan_of(number: int) -> Dictionary:
 	var found: ItemStack = _staff(number)
 	if found == null or found.staff == null or actor == null or actor.spells == null:
 		return {}
-	var view: Dictionary = actor.spells.staff_view(found.cards, found.as_staff(), found.levels, relics())
+	var view: Dictionary = actor.spells.staff_view(found.cards, found.as_staff(), found.levels, relics(), -1, StaffShaping.of(_sigil_contents(found.sigils)))
 	# Its sigils (staff-language L4), for the corner panel and the builder: ids in the order put on.
 	view["sigils"] = found.sigils.duplicate()
 	return view

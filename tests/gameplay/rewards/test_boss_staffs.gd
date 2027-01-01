@@ -70,7 +70,7 @@ func test_each_player_gets_a_pick_of_three_empty_staffs_beside_the_chest() -> vo
 		check(not seen.has(_rows(offer)), "not another player's")
 		seen.append(_rows(offer))
 		for stack: ItemStack in offer.stacks:
-			check(stack.cards.all(func(card: StringName) -> bool: return card == &"") and stack.sigils.all(func(sigil: StringName) -> bool: return sigil == &""), "empty")
+			check(stack.cards.all(func(card: StringName) -> bool: return card == &"") and (stack.sigils.is_empty() or stack.staff.unique), "empty")
 
 
 func test_the_three_are_unlike_and_say_what_each_is_best_at() -> void:
@@ -197,6 +197,29 @@ func test_the_boss_that_fell_is_known_to_its_pick_and_kept() -> void:
 	loot.set("_bosses", [] as Array[StringName])
 	check_equal(loot.call("saved_problem"), "", "an older save is taken")
 	check_equal(loot.call("boss_of", ROOM), &"", "no boss known in it")
+
+
+## A staff's power is a sigil (the owner, 2027-01-01): the boss leaves it with that on it, and nowhere else is it found.
+func test_the_last_word_and_the_good_leg_come_with_their_sigil() -> void:
+	_start(24)
+	var with: Dictionary[StringName, Array] = {}
+	for room in 400:
+		for boss: StringName in [&"last_mourner", &"crutch"] as Array[StringName]:
+			var offer := RewardOffer.new()
+			BossStaffs.roll_into(offer, _rewards._sim(), room % 4, room, 5, _world.registry, boss)
+			for stack: ItemStack in offer.stacks:
+				if with.has(stack.staff.id):
+					check_equal(stack.sigils, with[stack.staff.id], "%s: always the same" % stack.staff.id)
+				with[stack.staff.id] = stack.sigils
+	check_equal(with.get(&"last_word"), [&"last_word"] as Array[StringName], "the Last Word's")
+	check_equal(with.get(&"good_leg"), [&"travel_light"] as Array[StringName], "the Good Leg's")
+	for id: StringName in with:
+		check(id in [&"last_word", &"good_leg"] or with[id].is_empty(), "%s comes with none" % id)
+	for table: RewardTable in _world.registry.get_all(&"rewards").filter(func(content: Resource) -> bool: return content is RewardTable):
+		for entry: RewardEntry in table.entries:
+			check(not entry.id in [&"last_word", &"travel_light"], "%s gives none" % table.id)
+	for rules: StaffRollRules in _world.registry.get_all(StaffRoll.FOLDER).filter(func(content: Resource) -> bool: return content is StaffRollRules):
+		check(rules.boss_from > 0 or not (rules.sigils.has(&"last_word") or rules.sigils.has(&"travel_light")), "no staff rolled by %s has one" % rules.id)
 
 
 ## What lies beside it is what would lie there without it: a chance of its own shifts no other roll.

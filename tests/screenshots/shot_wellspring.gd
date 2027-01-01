@@ -7,7 +7,8 @@ extends "res://tests/support/screenshot.gd"
 ## (wellspring_pick). `--kind=last_word` shows another unique staff so, on a short row, and its pictures are named by it;
 ## `--part=fight` casts it into a file of weak foes (wellspring_fight). Then four players: in hand, one of each level (wellspring_four), and the two panels for all
 ## (wellspring_equipment_four, wellspring_builder_four). `-- --part=look`, `fire`, `menus` or `four` takes one part alone;
-## `--slots=40` holds as many filled slots (an upgraded staff's), the pictures' names then ending in the number.
+## `--sigils=last_word` puts those sigils on it (without: what its boss leaves it with); a staff of `--kind=` that is not
+## unique has no pick. `--slots=40` holds as many filled slots (an upgraded staff's), the pictures' names then ending in the number.
 const EquipmentSave := preload("res://tests/support/equipment_save.gd")
 const PLACE: int = 3
 const ROW: Array[StringName] = [
@@ -62,7 +63,7 @@ func take() -> void:
 		await _fight()
 	if _asked("fire"):
 		await _fires()
-	if _asked("menus") and (not await _menus([0], "") or not await _pick()):
+	if _asked("menus") and (not await _menus([0], "") or ((_registry.call("get_resource", &"wizard", _kind) as StaffBase).unique and not await _pick())):
 		return
 	if not _asked("four"):
 		return
@@ -98,12 +99,27 @@ func _come(seat: int) -> bool:
 	var numbers := StaffNumbers.of_base(head)
 	numbers.slots = _row.size()
 	var stack := ItemStack.of_rolled(head, numbers, _row)
+	stack.sigils = _sigils()
 	if inventory.set_hand(inventory.hands()[0], Inventory.NO_HAND) != Inventory.Refusal.NONE or not inventory.put_on_hand(stack, 0):
 		fail("the staff did not go on RB")
 		return false
 	_body(seat).caster.current = 0
 	await settle(40)
 	return true
+
+
+## The sigils on it: `--sigils=a,b`'s, else those its boss leaves it with.
+func _sigils() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--sigils="):
+			for id: String in arg.trim_prefix("--sigils=").split(",", false):
+				out.append(StringName(id))
+			return out
+	var rules := _registry.call("get_resource", StaffRoll.FOLDER, _kind) as StaffRollRules
+	if rules != null:
+		out.assign(rules.sigils)
+	return out
 
 
 func _round() -> void:

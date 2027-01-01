@@ -60,6 +60,8 @@ class Graft:
 	## The copies of its relic held (each copy of a relic stacks: the owner, 2026-12-03), at most
 	## SpellLimits.GRAFT_COPIES.
 	var count: int = 1
+	## It is the staff's own (built in, or a sigil's on it), no relic's: on every spell it makes, whatever made that.
+	var of_staff: bool = false
 
 ## id -> SpellComponent (or null for an unknown id).
 var _lookup: Callable
@@ -132,12 +134,13 @@ func _init(lookup: Callable) -> void:
 ## is wasted. `levels`: the cards' levels by slot (run loop RL6a, `CardLevels`: each card read at its
 ## level, its numbers scaled; empty, or a slot past it, the first level). `relics`: its holder's relics
 ## (run loop RL7a: their grafts and card changes; see the class doc). `foe`: its body is not on the wizards' side, so
-## its weapons have no `CarrierCard.wizard_reach`, `wizard_stagger` or `wizard_move`.
-func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = [], foe: bool = false) -> CompiledStaff:
+## its weapons have no `CarrierCard.wizard_reach`, `wizard_stagger` or `wizard_move`. `shaping`: what the sigils on the
+## staff make of its spells (null: nothing).
+func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = [], foe: bool = false, shaping: StaffShaping = null) -> CompiledStaff:
 	_spell_scale = spell_scale if spell_scale > 0.0 else 1.0
 	_foe = foe
 	var slots_held: int = slots if slots >= 0 else (staff.slots if staff != null else cards.size())
-	_damage_mult = staff.damage_mult * (1.0 + staff.empty_slot_damage * _empty_slots(cards, slots_held)) if staff != null else 1.0
+	_damage_mult = (staff.damage_mult if staff != null else 1.0) * (shaping.damage(cards, slots_held) if shaping != null else 1.0)
 	_breaks_own = staff != null and staff.breaks_own
 	_spares_own = staff != null and staff.spares_own
 	_own_harm = staff != null and staff.own_harm
@@ -154,7 +157,7 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 	_out.staff = staff
 	_out.cards = cards.duplicate()
 	_take_relics(relics)
-	_take_built_in(staff)
+	_take_staff_s(staff, shaping)
 	_levels = levels
 	_out.levels = PackedInt32Array()
 	for slot in cards.size():
@@ -228,15 +231,20 @@ func _take_relics(relics: Array[RelicBase]) -> void:
 				_grafts.append(graft)
 
 
-## The cards `staff` has built in, before its holder's relics' grafts (which are read: `_take_relics`).
-func _take_built_in(staff: StaffBase) -> void:
-	if staff == null:
-		return
+## The cards `staff` has built in, then those its sigils add (`shaping`), before its holder's relics' grafts (which are
+## read: `_take_relics`).
+func _take_staff_s(staff: StaffBase, shaping: StaffShaping) -> void:
 	var own: Array[Graft] = []
-	for how: CardGraft in staff.built_in:
-		var graft: Graft = _graft_made(how, CardGraft.BUILT_IN)
-		if graft != null:
-			own.append(graft)
+	if staff != null:
+		for how: CardGraft in staff.built_in:
+			own.append(_graft_made(how, CardGraft.BUILT_IN))
+	if shaping != null:
+		for sigil: SigilBase in shaping.sigils:
+			for how: CardGraft in sigil.grafts:
+				own.append(_graft_made(how, sigil.id))
+	own = own.filter(func(graft: Graft) -> bool: return graft != null)
+	for graft: Graft in own:
+		graft.of_staff = true
 	_grafts = own + _grafts
 
 
@@ -497,14 +505,14 @@ func _read_trigger(spell: CompiledSpell, carrier_place: int, trigger: TriggerBas
 
 ## The holder's grafts that go on the carrier `on`, in a payload (`payload`) or not: its triggers' when
 ## `triggers`, else its modifiers' and infusions'. Inside a graft's payload, only the triggers' of more copies than its
-## depth, and what the staff has built in, which is on every spell it makes (but a trigger with a payload of its own:
+## depth, and the staff's own (`Graft.of_staff`), which is on every spell it makes (but a trigger with a payload of its own:
 ## that would fire itself without end).
 func _grafts_on(on: Carrier, payload: bool, triggers: bool) -> Array[Graft]:
 	var out: Array[Graft] = []
 	for graft: Graft in _grafts:
 		# Inside a graft's payload only a trigger's graft of more copies than that depth grafts again: each
 		# copy of its relic is one more generation (a split shot splits again), bounded by its copies.
-		var always: bool = graft.relic == CardGraft.BUILT_IN and (not triggers or graft.how.again)
+		var always: bool = graft.of_staff and (not triggers or graft.how.again)
 		if _graft_depth > 0 and not always and (not triggers or graft.count <= _graft_depth):
 			continue
 		if (graft.card is TriggerBase) == triggers and graft.how.fits(on.traits(), on.id(), payload):
@@ -1069,15 +1077,6 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	if not _in_payload:
 		_cast.wind_down += spell.wind_down
 	return spell
-
-
-## How many of the first `slots` slots hold no card.
-static func _empty_slots(cards: Array[StringName], slots: int) -> int:
-	var empty: int = slots
-	for slot in mini(cards.size(), slots):
-		if cards[slot] != &"":
-			empty -= 1
-	return empty
 
 
 ## True when `card` is one of `grafts`' (a relic's, free of mana).

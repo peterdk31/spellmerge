@@ -127,8 +127,8 @@ func test_a_place_s_row_of_cards_is_its_own() -> void:
 
 func test_the_cards_that_may_come_up() -> void:
 	var ids: Array = _smith.cards_of(_registry).map(func(card: SpellComponent) -> StringName: return card.id)
-	for card: StringName in [&"homing", &"plus_two", &"bigger", &"fire", &"water", &"echo", &"penta"]:
-		check(ids.has(card), "%s does something on most" % card)
+	for card: StringName in [&"homing", &"plus_two", &"bigger", &"fire", &"water", &"echo", &"penta", &"pierce", &"bounce", &"chain"]:
+		check(ids.has(card), "%s may come up" % card)
 	for card: StringName in [&"broadside", &"spill", &"outbreak", &"sticky", &"on_hit", &"bolt"]:
 		check(not ids.has(card), "%s never comes up" % card)
 	var staff: KeptStaff = _open(_meta(_staff()), 1)

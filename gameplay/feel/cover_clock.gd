@@ -1,9 +1,9 @@
 extends RefCounted
 ## The ground cover's clock (Feel's: the wind, the trampled cells' times, the flat looks' fire and
-## shimmer; the `cover_view_time` of `cover.gdshader`,
-## `cover_flat.gdshader` and `ground_fire.gdshader`) as one global uniform
+## shimmer; the `cover_view_time` of `cover.gdshader`, `cover_flat.gdshader`, `ground_fire.gdshader` and
+## `gameplay/actor/prop_fire.gdshader`) as one global uniform
 ## (project.godot, `[shader_globals]`; the performance pass of 2026-12-14): set once a frame by the
-## first view that hands it, for every view's batches and flat looks and every split screen view's
+## cover's rooms (`cover_rooms.gd`), for every view's batches and flat looks and every split screen view's
 ## copy at once, where each material was handed it before.
 ##
 ## View only.

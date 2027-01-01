@@ -27,11 +27,12 @@ render_mode blend_premul_alpha;
 // Its liquid is one of the game's (liquid.gdshaderinc), worked out in world space so it runs on across merged pools,
 // each infusion told by how it lies and moves as well as by its colour: water with its bright rim, oil black and
 // heavy, fire that oil under its flames, what mends lit from below with bubbles rising; its other infusions run in its
-// light (`others_light`). It is spat out of the staff (its card's `shown_cue`, `pool_throw`: blobs of it and
+// light (`others_at`). It is spat out of the staff (its card's `shown_cue`, `pool_throw`: blobs of it and
 // its spell's motes flying out as far as it lies) and lies there once they land, ARRIVE seconds
 // on. It splashes in while it is new (it overshoots and settles; the drops it throws are
 // motes too, its card's `look_motes`, off its rim for its first moments) and dries out over its
-// last second, pulling back from its outline to its middle and leaving a wet stain that fades.
+// last second, pulling back from its outline to its middle and leaving a wet stain that fades. Burning, it lights the floor
+// a little (its card's `look_glow`, gameplay/feel/ground_glow.gd), which is what keeps its flames bright in a dim room.
 // Its card particles are given off from its outline; a faint light lies round it, gone as it
 // dries. The motes rising off it (the owner, 2026-11-09: "this needs more motes!") are real motes,
 // its card's `look_motes` (`rising`), given off by Feel from where its shots are drawn
@@ -49,6 +50,7 @@ render_mode blend_premul_alpha;
 #include "res://core/projectiles/shot_look.gdshaderinc"
 #include "res://core/projectiles/shot_particle.gdshaderinc"
 #include "res://gameplay/feel/liquid.gdshaderinc"
+#include "res://gameplay/feel/ground_flame.gdshaderinc"
 
 // The spark pool's share (set by the projectile manager, 1.0 is everything): the fraction of
 // every shot's particles drawn this frame.
@@ -98,6 +100,13 @@ const float BUMP_PX = 5.0;
 // outline.
 const float DROP_CELL = 6.0;
 const float DROP_BAND = 0.9;
+// Its fire: from how far in from its edge (px) it burns, to where in full, and how far over its edge a flame stands, of
+// its height.
+const float FIRE_FROM = 1.5;
+const float FIRE_FULL = 5.0;
+const float UNDER = 0.45;
+// The most green its light has, of its red.
+const float FIRE_GREEN = 0.76;
 // The palette's materials (`SHADES`) that lie as a liquid of their own kind.
 const int FIRE_POOL = 0;
 const int ICE_POOL = 2;
@@ -299,13 +308,13 @@ vec4 cover(vec3 colour, float amount) {
 	return vec4(colour * amount, amount);
 }
 
-// The light of its other infusions at `q`, in turn by a slow noise; `own` with none.
-vec3 others_light(vec2 q, vec3 own) {
+// The `shade` (0 to 2, its light) of its other infusions at `q`, in turn by a slow noise; `own` with none.
+vec3 others_at(vec2 q, int shade, vec3 own) {
 	float others = palette_count(pal) - 1.0;
 	if (others < 0.5) {
 		return own;
 	}
-	return palette_turn(pal, 1 + int(min(floor(water_noise(q * 0.05 + vec2(sim_time * 0.05, 7.0)) * others), others - 1.0)), 2, own);
+	return palette_turn(pal, 1 + int(min(floor(water_noise(q * 0.05 + vec2(sim_time * 0.05, 7.0)) * others), others - 1.0)), shade, own);
 }
 
 // Its liquid at `q` (world pixels), `depth` pixels in from its edge (it pulls back from the merged outline as it
@@ -317,7 +326,7 @@ vec4 liquid(vec2 q, float depth) {
 	vec3 shade = palette_turn(pal, 0, 0, lo);
 	int kind = int(pal.x);
 	float t = sim_time;
-	light = others_light(q, light);
+	light = others_at(q, 2, light);
 	vec2 out_from = q - me.xy;
 	float faces = dot(out_from, LIQUID_LIGHT) / max(length(out_from), 4.0);
 	if (kind == FIRE_POOL && mends < 0.5) {
@@ -347,25 +356,92 @@ vec4 liquid(vec2 q, float depth) {
 	return cover(colour.rgb, colour.a);
 }
 
-// The flames of a burning pool at `q`, standing on it: alpha 0 for none. The merged outline is asked at each
-// foot (`field`), so none stands off it, and they shrink with it as it dries.
-vec4 pool_flames(vec2 q, float recede) {
-	vec4 foot = liquid_flame_foot(q);
-	bool ours;
-	float in_from = -field(foot.xy, ours) - recede;
-	if (in_from < 0.5) {
+// How much of a burning pool is on fire `down` pixels in from its edge: none on its rim, which stays seen.
+float fed_at(float down) {
+	return smoothstep(FIRE_FROM, FIRE_FULL, down);
+}
+
+// How hot the flame of the listed pool `at` makes the place `q` (below 0: not at all).
+float flame_of(vec2 q, vec4 at) {
+	vec2 r = at.z * look_shape * life_of(code_of(at.w)).x;
+	vec2 from = q - at.xy - vec2(0.0, 0.35 * r.y);
+	if (abs(from.x) >= 0.79 * r.x) {
+		return -1.0;
+	}
+	from.x -= 0.9 * r.x * (noise(at.xy * 0.07) - 0.5);
+	return 1.0 - length(from / vec2(0.34 * r.x, from.y > 0.0 ? 0.3 * r.y : min(FLAME_TALL, 1.1 * r.y)));
+}
+
+// How hot its own flame makes the place `q`, by its middle: a small pool may lie where the ground's fire has no hearth, and
+// burns all the same. Which side of its middle it stands on goes by where the pool lies. Of
+// whichever pool near it burns hottest there, so no flame is cut where one pool's pixels end.
+float own_flame(vec2 q) {
+	float hottest = flame_of(q, me);
+	for (int k = 0; k < NEAR_MOST; k++) {
+		int j = int(near[k]);
+		if (j < 0) {
+			break;
+		}
+		hottest = max(hottest, flame_of(q, merge_place[j]));
+	}
+	return hottest;
+}
+
+// The flames of a burning pool at `q`, `down` pixels in from its edge, the burning ground's own (`ground_flame`): alpha 0
+// for none. The merged outline is asked at each flame's hearth (`field`), so none stands off it, and they shrink with
+// it as it dries.
+vec4 pool_flames(vec2 q, float down, float recede) {
+	// Over what does not burn stand only the low flames from under it.
+	float off = UNDER * (1.0 - fed_at(down));
+	// They sway, so none has a straight side where the pool's edge feeds one hearth and not the one beside it.
+	float sway = 1.7 * sin(q.y * 0.42 + sim_time * 5.0) + 0.8 * sin(q.y * 0.95 + sim_time * 8.0);
+	vec2 hearth = ground_hearth(q + vec2(sway, off * FLAME_TALL), sim_time);
+	float heat = own_flame(q + vec2(sway, 0.0)) * fed_at(down);
+	if (hearth.x - off > heat) {
+		bool ours;
+		heat = max(heat, hearth.x * fed_at(-field(q + vec2(0.0, (off + hearth.y) * FLAME_TALL), ours) - recede) - off);
+	}
+	if (heat <= 0.0) {
 		return vec4(0.0);
 	}
-	// As the floor's: the tallest stand near the bank.
-	float tall = smoothstep(0.5, 4.0, in_from) * mix(1.0, 0.72, smoothstep(8.0, 16.0, in_from));
-	float heat = liquid_flame(q, foot, tall, sim_time);
-	// Each fire's tips keep one of its other infusions.
-	float others = palette_count(pal) - 1.0;
-	vec3 tips = palette_turn(pal, 0, 1, mid);
-	if (others > 0.5) {
-		tips = palette_turn(pal, 1 + int(min(floor(foot.w * others), others - 1.0)), 2, tips);
+	vec3 base = palette_turn(pal, 0, 1, mid);
+	// Its light leans toward its other infusions', and never so far that its red is not well over its green: Lightning's
+	// would turn it khaki in a dim room.
+	vec3 light = palette_turn(pal, 0, 2, hi);
+	light = mix(light, others_at(q, 1, light), 0.3);
+	light = vec3(1.0, min(light.g / light.r, FIRE_GREEN), light.b / light.r);
+	return ground_flame(q, heat, sim_time, palette_turn(pal, 0, 0, lo), base, light);
+}
+
+// What lies at `q`, `m` pixels outside the merged outline (`field`'s, and `mine`): the liquid pulled back `recede` pixels from
+// it, the stain it leaves, its drops and its glow, under no flames. `r` is the pool's hit size, `motes` its own particles there.
+vec4 lying(vec2 q, float m, bool mine, float recede, vec2 r, vec4 motes) {
+	if (m <= 0.0) {
+		// Inside the merged spill: only the pool nearest draws it, over its own particles.
+		if (!mine) {
+			return vec4(0.0);
+		}
+		if (-m < recede) {
+			return cover(mix(palette_turn(pal, 0, 0, lo), OUTLINE, 0.5), 0.5 * (1.0 - life.y));
+		}
+		return liquid(q, -m - recede);
 	}
-	return heat < 0.5 ? vec4(0.0) : cover(flame_shade(heat, tips, palette_turn(pal, 0, 2, hi), SPARK_LIGHT), 1.0);
+	if (motes.a > 0.0) {
+		return motes;
+	}
+	if (!mine) {
+		return vec4(0.0);
+	}
+	if (drop(q, m, me.z * life.x, life.y)) {
+		return cover(mends > 0.5 ? MENDING * 0.8 : mix(palette_turn(pal, 0, 1, mid), palette_turn(pal, 0, 2, hi), 0.35), DROP_COVER);
+	}
+	// Its glow: a faint light round the spill, gone as it dries.
+	float lit = 0.08 * falloff(m, 0.4 * min(r.x, r.y) + MELD) * (1.0 - life.y);
+	if (has_layer(L_SPARKS)) {
+		// Lightning flickers.
+		lit *= 0.55 + 0.9 * hash(floor(sim_time * 20.0), 0.0, 21.0);
+	}
+	return vec4(glow * lit * glow_strength, 0.0);
 }
 
 vec4 body_look() {
@@ -406,38 +482,12 @@ vec4 body_look() {
 	float m = field(q, mine);
 	// Drying out, its liquid pulls back from its outline to its middle, leaving a wet stain that fades.
 	float recede = life.y * (min(r.x, r.y) * life.x + 1.0);
-	if (int(pal.x) == FIRE_POOL && mends < 0.5 && mine && m < LIQUID_FLAME_MOST) {
-		vec4 flame = pool_flames(q, recede);
-		if (flame.a > 0.0) {
-			return flame;
-		}
+	vec4 lies = lying(q, m, mine, recede, r, colour);
+	if (int(pal.x) == FIRE_POOL && mends < 0.5 && mine && m < UNDER * FLAME_TALL) {
+		vec4 flame = pool_flames(q, -m - recede, recede);
+		return flame + lies * (1.0 - flame.a);
 	}
-	if (m <= 0.0) {
-		// Inside the merged spill: only the pool nearest draws it, over its own particles.
-		if (!mine) {
-			return vec4(0.0);
-		}
-		if (-m < recede) {
-			return cover(mix(palette_turn(pal, 0, 0, lo), OUTLINE, 0.5), 0.5 * (1.0 - life.y));
-		}
-		return liquid(q, -m - recede);
-	}
-	if (colour.a > 0.0) {
-		return colour;
-	}
-	if (!mine) {
-		return vec4(0.0);
-	}
-	if (drop(q, m, me.z * life.x, life.y)) {
-		return cover(mends > 0.5 ? MENDING * 0.8 : mix(palette_turn(pal, 0, 1, mid), palette_turn(pal, 0, 2, hi), 0.35), DROP_COVER);
-	}
-	// Its glow: a faint light round the spill, gone as it dries.
-	float lit = 0.08 * falloff(m, 0.4 * min(r.x, r.y) + MELD) * (1.0 - life.y);
-	if (has_layer(L_SPARKS)) {
-		// Lightning flickers.
-		lit *= 0.55 + 0.9 * hash(floor(sim_time * 20.0), 0.0, 21.0);
-	}
-	return vec4(glow * lit * glow_strength, 0.0);
+	return lies;
 }
 
 void fragment() {

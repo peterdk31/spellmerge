@@ -44,6 +44,7 @@ extends Node2D
 ##
 ## Pure view: nothing here is the game's, and nothing here is read by the simulation.
 
+const CoverClockScript := preload("res://gameplay/feel/cover_clock.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
 const CoverMotesScript := preload("res://gameplay/feel/cover_motes.gd")
 const EventsScript := preload("res://core/events/events.gd")
@@ -298,6 +299,8 @@ func _on_floor_drained(room: int, _element: StringName, at: PackedVector2Array) 
 ## Once a frame (`cover.gd`'s `step`, its arguments the same): the first view finds the bodies, and
 ## every other view with cover draws with them.
 func step(now: float, table: ActorsScript = null, focus: Vector2 = Vector2.INF, pool: MotesScript = null, view: Rect2 = Rect2(), stirs_version: int = -1, hand_stirs: Callable = Callable()) -> void:
+	# Told even where no view is seen: a prop's fire runs on it too (gameplay/actor/prop_fire.gdshader).
+	CoverClockScript.hand(now)
 	var lead: CoverScript = first()
 	lead.find(table, focus, near)
 	# The bodies found sorted to the views whose cells they can walk, once for all (perf plan F3).

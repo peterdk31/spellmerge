@@ -16,8 +16,8 @@ class GroundFireArtTest(unittest.TestCase):
         self.assertEqual(gfa.main(["--check"]), 0, "run tools/ground_fire_art.py and commit its files")
 
     def test_the_shader_reads_it_as_it_is_drawn(self) -> None:
-        code = (gfa.ROOT / "gameplay/feel/ground_fire.gdshader").read_text()
-        for name, value in (("TALL", gfa.TALL), ("TILE", gfa.SIZE)):
+        code = (gfa.ROOT / "gameplay/feel/ground_flame.gdshaderinc").read_text()
+        for name, value in (("FLAME_TALL", gfa.TALL), ("HEARTH_TILE", gfa.SIZE)):
             found = re.search(rf"const float {name} = ([0-9.]+);", code)
             self.assertTrue(found and float(found.group(1)) == value, name)
 

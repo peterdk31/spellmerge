@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## Where a player reads what a staff has built in (`BuiltInLook`, hud/widgets/built_in_tiles.gd; docs/milestones/
-## kept-staffs.md, "Unique staffs"): in words that fit and by its cards' icons, on every staff that has any.
+## kept-staffs.md, "Unique staffs"): by its cards' names, that fit, and icons, on every staff that has any.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 const PopoverData := preload("res://hud/widgets/item_popover_data.gd")
@@ -30,9 +30,15 @@ func _uniques() -> Array[StaffBase]:
 	return out
 
 
-func test_its_words_are_its_own_else_its_cards_names() -> void:
+func test_its_words_are_its_cards_names() -> void:
 	check_equal(BuiltInLook.words_of(_staff(&"broomstick"), _registry()), "Built in: +2, Broadside", "the cards by name")
-	check_equal(BuiltInLook.words_of(_staff(&"last_word"), _registry()), _staff(&"last_word").built_in_words, "its own words, where a card's name does not say it")
+	check_equal(BuiltInLook.words_of(_staff(&"last_word"), _registry()), "Built in: On Kill (the spell again)", "a trigger with what it fires")
+	var hit := CardGraft.new()
+	hit.card = &"on_hit"
+	hit.payload = [&"bolt"] as Array[StringName]
+	var staff := StaffBase.new()
+	staff.built_in = [hit] as Array[CardGraft]
+	check_equal(BuiltInLook.words_of(staff, _registry()), "Built in: On Hit (Bolt)", "its payload by name")
 	check_equal(BuiltInLook.words_of(_staff(&"wellspring"), _registry()), "", "none built in, nothing said")
 	check_equal(BuiltInLook.words_of(null, _registry()), "", "nor for no staff")
 
@@ -67,6 +73,6 @@ func test_an_offer_leads_with_what_it_has_built_in() -> void:
 	rewards.spells = root.get_node("Spells") as SpellsScript
 	var head: StaffBase = _staff(&"last_word")
 	var view: Dictionary = rewards._staff_view(ItemStack.of_rolled(head, StaffNumbers.of_base(head), [] as Array[StringName]))
-	check_equal(view["strong"], head.built_in_words, "it leads with it")
+	check_equal(view["strong"], BuiltInLook.words_of(head, _registry()), "it leads with it")
 	check(String(view["rest"]).contains("8 slots") and String(view["rest"]).contains("300 mana"), "then all its numbers (%s)" % view["rest"])
-	check(String(view["description"]).begins_with(head.built_in_words), "said first in the words too")
+	check(String(view["description"]).begins_with(BuiltInLook.words_of(head, _registry())), "said first in the words too")

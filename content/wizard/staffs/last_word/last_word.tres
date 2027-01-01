@@ -43,4 +43,3 @@ still = ExtResource("5_still")
 rarity = 4
 unique = true
 built_in = Array[ExtResource("2_graft")]([SubResource("Resource_on_kill")])
-built_in_words = "Each kill casts its spell again from there"

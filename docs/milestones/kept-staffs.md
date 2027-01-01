@@ -1,6 +1,6 @@
 # Kept staffs: send one home, grow it, and staffs with a trick of their own
 
-**Status (2027-01-01): being built**, a step at a time ("Steps"): KS1 to KS7 and the growing of damage are made; the owner has answered the plan's questions ("Owner decisions"); what Old Broom's staff has built in is proposed and still the owner's to confirm. It builds on meta progression ([meta-progression.md](meta-progression.md)), chamber runs ([chamber-runs.md](chamber-runs.md)) and the world run. An earlier plan of the same idea (pull request #1969, 2026-12-30) was written before the owner's answers below; this one takes its place and keeps its best part, a unique's power said in one short sentence.
+**Status (2027-01-01): being built**, a step at a time ("Steps"): KS1 to KS7 and the growing of damage are made; the owner has answered the plan's questions ("Owner decisions"); what Old Broom's staff has built in, the new cards and the other bosses' staffs are answered too. It builds on meta progression ([meta-progression.md](meta-progression.md)), chamber runs ([chamber-runs.md](chamber-runs.md)) and the world run. An earlier plan of the same idea (pull request #1969, 2026-12-30) was written before the owner's answers below; this one takes its place and keeps its best part, a unique's power said in one short sentence.
 
 ## What the owner asked (2027-01-01)
 
@@ -25,6 +25,9 @@ Answers to the plan's questions (2027-01-01, later the same day; all final):
 12. **Reactions that spread to everyone near:** liked.
 13. **Not made:** the Besom and the Conductor as first proposed, the Pair, the Long Train ("could I just place the cards before the trigger instead? So I think this idea is useless"), growing pools, every third swing stronger, a staff that stays and fights.
 14. **The Charge card:** "Leave it".
+15. **Old Broom's staff:** "+2 and Broadside".
+16. **New cards:** "Snip, Outbreak, Snip should be 10% health. And a level 3 is 19%". Snip kills what is left at 10% health or less, bosses too; Outbreak spreads reactions to everyone near. A card for the dash (Tumble) was offered and not picked.
+17. **Staffs of the other bosses:** all that were offered: the Castaway's parasol (Deflect, Shield), the Lightning Rod's (+2, Fence), the Favourite's crown (+2, Orbit), the Shears' (Mirror, Snip) and the Wizard's (Echo, Faster Casting).
 
 ## In short
 
@@ -163,8 +166,9 @@ A unique staff is, as a rule, **a staff with cards built in**: modifiers, infusi
 | --- | --- | --- | --- |
 | **The Wellspring** | The third place on | Huge mana, weak hits: 20–24 slots, 800–900 mana, 300–700 a second, damage x0.3–0.5. Nothing built in | In the game |
 | **The Last Word** | The Last Mourner; the second place on | A built-in On Kill: a foe it kills casts the whole spell again from where it fell, and so on from kill to kill until one kills nothing. 8 slots, 300 mana, 25 a second | In the game |
-| **The Broomstick** | Old Broom; the first place on | Built-in +2 and Broadside: every spell sweeps out three side by side. Its extra shots cost mana, as +2's always do. 7 slots, 250 mana, 22 a second | In the game; the two cards are the owner's to confirm |
-| **The Good Leg** | The Crutch | Each empty slot makes its spells 25% stronger. The one exception to "built-in cards", picked by name | KS8 |
+| **The Broomstick** | Old Broom; the first place on | Built-in +2 and Broadside: every spell sweeps out three side by side. Its extra shots cost mana, as +2's always do. 7 slots, 250 mana, 22 a second | In the game |
+| **Five more bosses' staffs** | The Castaway, the Lightning Rod, the Favourite, the Shears, the Wizard | Built-in Deflect and Shield; +2 and Fence; +2 and Orbit; Mirror and Snip; Echo and Faster Casting | KS10 |
+| **The Good Leg** | The Crutch | Each empty slot makes its spells 25% stronger. The one exception to "built-in cards", picked by name | KS11 |
 
 **How you get one.** One of the three staffs a boss leaves a player is a unique with a chance of 20% (one roll for each offer a player gets, a reroll's too, not one a staff), so about every fifth pick there holds one. Which one: half the time the fallen boss's own, else any whose place in the run has come, each as likely (`content/staff_rolls/boss.tres`: `rare_chance`, `rare_own`; each unique's roll file: `boss_from`, `boss_of`).
 
@@ -172,7 +176,7 @@ A unique is known by `StaffBase.unique`, nothing else. It is never on the ladder
 
 **How they are made.** One mechanism for all built-in cards, no code asks which staff it is: the staff's data lists its built-in cards, and the compiler adds them to every spell as it adds a relic's graft (`StaffBase.built_in`, `CardGraft`; content/wizard/README.md).
 
-**Two ideas became sigils,** for any staff: one that casts as its holder dashes, from where the dash began, and one whose staff's swings send their edge flying. **Reactions that spread** become a sigil, a relic or a card, whichever fits (KS10).
+**Two ideas became sigils,** for any staff: one that casts as its holder dashes, from where the dash began, and one whose staff's swings send their edge flying. **Reactions that spread** become a card, Outbreak (KS9).
 
 **Why a grown staff wins in the end.** A unique's numbers stay what they are. A grown staff reaches 25 or more slots, 720 mana a second and x3.0, and a good row of 25 cards does more than one or two built in. Until about the third or fourth won run the unique is ahead for the build it fits. The Wellspring pays for its slots and mana with about a sixth of a found staff's damage.
 
@@ -240,10 +244,12 @@ One pull request each, each playable by itself. The save and the room hang on no
 | KS5 | **Heartwood:** bosses pay it, the hub shows it | – |
 | KS6 | **Growing:** the ladders and the panel | – |
 | KS6b | **Growing damage,** the fifth ladder | – |
-| KS7 | **Built-in cards** on a staff; the Last Word and Old Broom's staff; one shared chance and the pick of which unique an offer holds | The owner's pick for Old Broom |
-| KS8 | **The Good Leg** | KS7 |
-| KS9 | **Two sigils:** a cast from where a dash began; then a swing's edge that flies | The Hammer's work in `gameplay/melee` |
-| KS10 | **Reactions that spread** | – |
+| KS7 | **Built-in cards** on a staff; the Last Word and Old Broom's staff; one shared chance and the pick of which unique an offer holds | – |
+| KS8 | **Snip,** a card | – |
+| KS9 | **Outbreak,** a card: reactions that spread | – |
+| KS10 | **Five more bosses' staffs** | KS7, KS8 |
+| KS11 | **The Good Leg** | KS7 |
+| KS12 | **Two sigils:** a cast from where a dash began; then a swing's edge that flies | The Hammer's work in `gameplay/melee` |
 
 **How the parts stay apart:** the room only sends the event "this staff goes home". The save keeper is the one that writes. The rack is one more place in the hub's menus (`PlaceRow`), the ladders are a data file, and a unique is a folder. None of them knows another.
 
@@ -268,4 +274,4 @@ In [DESIGN.md](../DESIGN.md), when the owner approves:
 
 The first answers are all under "Owner decisions".
 
-1. **What does Old Broom's staff have built in?** In the game now: +2 and Broadside. It is the staff's list of cards, easy to change.
+None open.

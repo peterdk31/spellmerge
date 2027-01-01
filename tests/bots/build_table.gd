@@ -30,6 +30,7 @@ const GROWN: Dictionary[StringName, Dictionary] = {
 		[&"faster_casting", &"overcharge", &"fire", &"plus_two", &"hammer"],
 		[&"faster_casting", &"overcharge", &"overcharge", &"fire", &"plus_two", &"hammer"],
 	]},
+	&"bare_hammer": {"close": true, "steps": [[&"hammer"], [&"hammer"]]},
 	&"scythe": {"close": true, "steps": [
 		[&"faster_casting", &"overcharge", &"plus_two", &"scythe"],
 		[&"faster_casting", &"overcharge", &"fire", &"plus_two", &"scythe"],

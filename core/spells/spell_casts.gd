@@ -567,7 +567,8 @@ func _next_cast(actor: int, staff: int, mana: float) -> CompiledCast:
 	if compiled == null or compiled.is_empty():
 		return null
 	var at: int = _firing_cast(index, mana)
-	return compiled.casts[at if at >= 0 else mini(_cursor[index], compiled.casts.size() - 1)]
+	var cast: CompiledCast = compiled.casts[at if at >= 0 else mini(_cursor[index], compiled.casts.size() - 1)]
+	return cast if _wind_due[index] == INF and rt._clock > _blow_until[index] else _blow_of(index, cast)
 
 
 ## The mana the next cast of this caster's staff costs: the one a press with `mana` would fire

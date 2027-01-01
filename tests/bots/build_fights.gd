@@ -79,6 +79,7 @@ func take() -> void:
 			"--stages": stages = _span(value)
 			"--seeds": seeds = _span(value)
 			"--limit": _limit = value.to_float()
+			"--hammer": (load("res://tests/screenshots/hammer_variants.gd") as GDScript).call("use", value)
 			"--pilot": _pilot = value
 			"--part": part = Vector2i(value.get_slice("/", 0).to_int(), value.get_slice("/", 1).to_int())
 			"--table":

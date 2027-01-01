@@ -8,6 +8,7 @@ const HALF: Vector2i = Vector2i(104, 72)
 const SCENES: Dictionary = {
 	"one": [Vector2(24, 0)],
 	"group": [Vector2(28, -8), Vector2(34, 14), Vector2(52, -16), Vector2(56, 6), Vector2(72, 20), Vector2(78, -6), Vector2(16, 26)],
+	"still": [Vector2(-34, 2)],
 	"up": [Vector2(0, -24), Vector2(-14, -46), Vector2(16, -50)],
 }
 var _input: Node = null
@@ -19,6 +20,7 @@ func take() -> void:
 	var scene: String = "one"
 	var frames: int = 220
 	var every: int = 2
+	var trace: bool = OS.get_cmdline_user_args().has("--trace")
 	for arg: String in OS.get_cmdline_user_args():
 		match arg.get_slice("=", 0):
 			"--variant": variant = arg.get_slice("=", 1)
@@ -59,10 +61,13 @@ func take() -> void:
 		var near: float = INF
 		for foe: Actor in foes:
 			near = minf(near, (foe.global_position - _wizard.global_position).dot(way))
-		_input.call("send_virtual", 0, &"staff_1", 1.0 if frame >= 10 and frame < frames - 70 else 0.0)
-		_input.call("send_virtual", 0, &"move_up" if scene == "up" else &"move_right", 1.0 if near > 30.0 and frame < frames - 70 else 0.0)
-		if frame % every != 0:
-			await physics_frame
+		_input.call("send_virtual", 0, &"staff_1", 1.0 if frame >= 10 and (frame < 14 if scene == "still" else frame < frames - 70) else 0.0)
+		_input.call("send_virtual", 0, &"move_up" if scene == "up" else &"move_right", 1.0 if scene != "still" and near > 30.0 and frame < frames - 70 else 0.0)
+		await physics_frame
+		if trace:
+			print("T %d w%s f%s aim%s" % [frame, (_wizard.global_position - at).round(), (foes[0].global_position - at).round(), _wizard.spells.aim_of(_wizard.id)])
 			continue
-		save(crop_round(await grab(), on_screen(middle), HALF), "hc_%s_%s_%03d" % [variant, scene, frame / 2])
+		if frame % every != 0:
+			continue
+		save(crop_round(await grab(), on_screen(middle), HALF), "hc_%s_%s_%03d" % [variant, scene, frame / every])
 	quit(0)

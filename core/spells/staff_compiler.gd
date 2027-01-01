@@ -808,7 +808,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.look_shader = carrier_card.look_shader
 	spell.strikes_along = _strikes_along
 	spell.flings_over = _flings_over
-	spell.shoves = carrier_card.combo_pause > 0.0
+	spell.shoves = carrier_card.weapon_size != 1.0
 	spell.foe = _foe
 	spell.lands_itself = _lands_itself
 	if _snips and on.can_snip():

@@ -22,6 +22,8 @@ const BURST_HEED: float = 0.5
 ## How far short of a wall it comes down (pixels): a point on a wall's face may count as in the wall, which hides
 ## everybody from it.
 const WALL_GAP: float = 1.0
+## How far before a body's middle a blow that shoves along its way strikes it.
+const SHOVE_FROM: float = 6.0
 
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_sl_source", &"_sl_struck"]
@@ -302,6 +304,10 @@ func _strike_round(at: int, middle: Vector2, reach: float) -> void:
 	var way: Vector2 = -_sl_dir[at] if spell.flings_over else (_sl_dir[at] if spell.shoves else Vector2.ZERO)
 	if spell.arc != 0.0:
 		way = ((middle - _sl_origin[at]).normalized().orthogonal() * -signf(spell.arc) * StaffPoses.up_side(_sl_dir[at]) + _sl_dir[at]).normalized()
+	if spell.shoves:
+		# A body is pushed away from where it was struck: on its near side, so it goes along the blow.
+		for i in found:
+			kit.projectiles.sweep_points[i] = kit.projectiles.target_centre(kit.projectiles.sweep_nodes[i]) - way * SHOVE_FROM
 	kit.strike(spell, _sl_tag[at], _sl_actor[at], found, _sl_struck[at], middle, _sl_chain[at], _sl_prev[at], _sl_hit[at], way)
 
 

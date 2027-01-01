@@ -1,6 +1,6 @@
 # Kept staffs: send one home, grow it, and staffs with a trick of their own
 
-**Status (2027-01-01): being built**, a step at a time ("Steps"): KS1 to KS5 are made, with the plan's recommended answers where the owner's are still out ("Open questions for the owner"). It builds on meta progression ([meta-progression.md](meta-progression.md)), chamber runs ([chamber-runs.md](chamber-runs.md)) and the world run. An earlier plan of the same idea (pull request #1969, 2026-12-30) was written before the owner's answers below; this one takes its place and keeps its best part, a unique's power said in one short sentence.
+**Status (2027-01-01): being built**, a step at a time ("Steps"): KS1 to KS6 are made, with the plan's recommended answers where the owner's are still out ("Open questions for the owner"). It builds on meta progression ([meta-progression.md](meta-progression.md)), chamber runs ([chamber-runs.md](chamber-runs.md)) and the world run. An earlier plan of the same idea (pull request #1969, 2026-12-30) was written before the owner's answers below; this one takes its place and keeps its best part, a unique's power said in one short sentence.
 
 ## What the owner asked (2027-01-01)
 
@@ -59,7 +59,7 @@ None in the first place: nothing found there is worth keeping yet, and a new pla
 - **One each.** Every player takes at most one along, and one staff goes with one player. Two would leave no reason to look at the staffs a run offers.
 - **With the Armory.** It takes the place of your starter build's main staff. The build's cards move into it in order, and the replaced staff goes in your bag. So you start with a strong staff and the same few cards as ever: the missing cards are what keeps a run a run.
 - **It cannot be sold.**
-- **The rack** has 12 pegs, shared by everyone who plays on the save. When it is full, the Sendoff asks which staff the new one replaces. A staff taken down gives back all the Heartwood put into it, so trying something out never costs anything.
+- **The rack** has 12 pegs, shared by everyone who plays on the save. When it is full, the Sendoff asks which staff the new one replaces. A staff taken down for another gives back all the Heartwood put into it, and growth can be undone at the rack, so trying something out never costs anything.
 
 **Are a run's own rewards still worth it?** Yes, and no foe is scaled to the staff:
 
@@ -89,7 +89,7 @@ None in the first place: nothing found there is worth keeping yet, and a new pla
 - The party earns it once, for the save, however many play.
 - Mini bosses pay none: the owner said bosses, and it keeps the rule easy to remember.
 - Pacts add the same share to it as they add to Runedust.
-- A first win over a boss says "Beaten for the first time: The Shears. Heartwood from now on" in place of the splinter, and the codex page of a beaten boss will show what it pays (with KS6).
+- A first win over a boss says "Beaten for the first time: The Shears. Heartwood from now on" in place of the splinter, and the codex entry of a beaten boss says what it pays.
 - The hub shows it beside the Runedust, from the first splinter on.
 - A run with a dev command pays none, as with Runedust.
 
@@ -122,7 +122,11 @@ Rungs below these matter only for a staff from the first place. Slots: 5: 5 · 6
 
 Every won run buys something you feel: 250 is, for example, five slots and five steps of mana. About half of the whole price is mana a second, which is also what decides whether a big build can keep firing.
 
-**The panel** (`kept_rack.png`): the staff large on the left, its numbers on the right, each as "now > next" with its price. Move to one, press A, the staff glows and the number counts up. Damage is shown too, with "stays as it was found". B closes, Y takes it along.
+**The panel, as built (KS6):** A on a staff in the rack's list opens its page: "Take it along" first, then each number as "now > next" with its price, and the Heartwood there is by its name. A on a number grows it a rung; the number glows gold and sparks rise from the staff on the rack. Its damage is said under the name, "as it was found". B goes back.
+
+**Undoing:** once a staff has grown, its last row makes it as it was found and gives back all the Heartwood spent on it. It asks first. So trying something out never costs anything, and no staff is lost by it.
+
+**Who may:** any player in the hub, for any staff on the rack, also one another player takes along; they hold it as it is now at once. The Heartwood is the save's. A unique staff's page has only "Take it along"
 
 ## Unique staffs
 

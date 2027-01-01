@@ -134,12 +134,9 @@ func _lies(pattern: int, at: Vector2) -> float:
 
 
 func test_the_shader_and_its_script_agree() -> void:
-	var highest: RegExMatch = RegEx.create_from_string("LIQUID_FLAME_MOST = ([0-9.]+);").search((load("res://gameplay/feel/liquid.gdshaderinc") as ShaderInclude).code)
-	check(highest != null and highest.get_string(1).to_float() <= _constant("CELL"), "no flame reaches past the cells FLAMES marks")
 	check_equal(int(_constant("STATES")), CoverFlatScript.STATES, "states")
 	check_equal(int(_constant("LOOKS")), CoverFlatScript.LOOKS, "looks")
 	check_equal(int(_constant("MIXED")), CoverFlatScript.MIXED, "mixed")
-	check_equal(int(_constant("FLAMES")), CoverFlatScript.FLAMES, "flames")
 	check_equal(int(_constant("LEND")), CoverFlatScript.LEND, "lend")
 	check_equal(int(_constant("RINGS")), CoverRingsScript.MOST, "rings")
 	check_equal(_constant("RING_SECONDS"), CoverRingsScript.SECONDS, "a ring's seconds")

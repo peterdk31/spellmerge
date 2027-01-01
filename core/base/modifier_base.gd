@@ -171,6 +171,10 @@ enum Behaviour {
 	## (`HitProfile.snips`, `Combat._snipped`), so an end is as any last hit's; a boss with a phase by its health
 	## still to come is left alone until that has begun.
 	SNIP,
+	## A reaction a hit of the carrier sets off also strikes the caster's other foes within `behaviour_strength`
+	## pixels of the struck body, each once, as if it had been set off on them (more cards add;
+	## `HitProfile.outbreak`, `Combat._outbreak`).
+	OUTBREAK,
 }
 
 
@@ -275,6 +279,8 @@ const RULES: Dictionary = {
 	# It takes a kill, so a hit: the carrier's own, or its blast's.
 	Behaviour.SECOND_CHANCE: {"needs": {"any": CarrierTraits.HIT, "or_cards": [Behaviour.BLAST]}},
 	Behaviour.SNIP: {"needs": {"any": CarrierTraits.HIT, "or_cards": [Behaviour.BLAST]}, "stacks": Stack.CHANCE},
+	# A reaction takes an infusion and a hit, as `on reaction` does (`TriggerBase.NEEDS`).
+	Behaviour.OUTBREAK: {"needs": {"any": CarrierTraits.HIT, "or_cards": [Behaviour.BLAST], "infused": true}},
 }
 
 ## The card's behaviour, by its name: a `Behaviour` key in lower case (`&"homing"`); empty for none.

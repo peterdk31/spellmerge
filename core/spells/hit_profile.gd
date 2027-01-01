@@ -59,6 +59,8 @@ var barrier: int = 0
 var barrier_seconds: float = 0.0
 ## The share of its most health a body this hit leaves with so much or less loses too (the Snip card); 0 for none.
 var snips: float = 0.0
+## How far, in pixels, a reaction this hit sets off also strikes its caster's other foes (the Outbreak card); 0 for none.
+var outbreak: float = 0.0
 ## The spell's own name, for "downed by your own <name>"; empty when not known.
 var source_name: String = ""
 ## The carrier card whose hit this is (its id), so Feel can sound it as its own
@@ -104,6 +106,7 @@ func scaled(share: float, knock_share: float) -> HitProfile:
 	made.barrier = barrier if share == 1.0 else roundi(float(barrier) * share)
 	made.barrier_seconds = barrier_seconds
 	made.snips = snips
+	made.outbreak = outbreak
 	made.knockback = knockback * knock_share
 	made.knock_reach = knock_reach
 	made.stagger = stagger

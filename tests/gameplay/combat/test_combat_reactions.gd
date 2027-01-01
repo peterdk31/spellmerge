@@ -656,3 +656,77 @@ func test_each_reaction_and_arc_is_a_row_told_while_sent() -> void:
 			check((table.heading[row] as Vector2).is_equal_approx(seen[2]), "to where it jumped")
 			check((table.heading[row] as Vector2).is_equal_approx(near.position), "the neighbour")
 	check_equal(table.told, -1, "told only while sent")
+
+
+# --- breaking out to the foes near (HitProfile.outbreak, the Outbreak card) ---
+
+
+## A shot of `element` with an Outbreak (96 pixels) from `player` hits `enemy`.
+func _hit_out(player: int, enemy: Node2D, element: StringName) -> void:
+	_fake.items[&"outbreak"] = load("res://content/spells/modifiers/outbreak/outbreak.tres")
+	var tag: int = StaffKit.build(_spells, player, 0, [&"outbreak", element, &"bolt"] as Array[StringName])
+	_projectiles.step(STEP)
+	_bus.projectile_hit.emit(player, enemy, enemy.position + Vector2(-8.0, 0.0), tag, -1)
+
+
+func test_an_outbreak_strikes_each_foe_near_once_whatever_is_on_it() -> void:
+	var struck := _enemy()
+	var near := _enemy(Vector2(70.0, 0.0))
+	var inside := _enemy(Vector2(30.0, 0.0))
+	var far := _enemy(Vector2(140.0, 0.0))
+	var friend := _foe(Vector2(0.0, 70.0))
+	_combat.apply_status(0, struck, &"burn", 3.0, 0.01)
+	_hit_out(0, struck, &"frost")
+	check_equal(_combat.health_of(struck), 100.0 - BOLT - 3.0, "the struck one: the hit and the thaw")
+	check_equal(_combat.health_of(inside), 97.0, "in the thaw's own circle: once")
+	check_equal(_combat.health_of(near), 97.0, "past it: the thaw too")
+	check_equal(_combat.health_of(far), 100.0, "past its reach: nothing")
+	check_equal(_combat.health_of(friend), 100.0, "no friend of the caster's")
+	check_equal(_ids(), [&"thaw", &"thaw"], "shown on both bodies")
+
+
+func test_without_the_card_a_reaction_stays_in_its_circle() -> void:
+	var struck := _enemy()
+	var near := _enemy(Vector2(70.0, 0.0))
+	_combat.apply_status(0, struck, &"burn", 3.0, 0.01)
+	_hit(0, struck, &"frost")
+	check_equal(_combat.health_of(near), 100.0, "nothing past the thaw's circle")
+
+
+func test_an_outbreak_of_each_kind_does_what_the_reaction_does() -> void:
+	# [the status on the struck body, the hit's element, what the other has after]
+	for row: Array in [[&"chill", &"storm", &""], [&"burn", &"void", &"burn"], [&"chill", &"void", &"freeze"], [&"hex", &"frost", &"hex"], [&"gust", &"void", &""]]:
+		var struck := _enemy(Vector2(0.0, 400.0 * _applied.size()))
+		var near := _enemy(struck.position + Vector2(70.0, 0.0))
+		_combat.apply_status(0, struck, row[0], 3.0, 20.0)
+		_hit_out(0, struck, row[1])
+		var said: String = "%s on %s" % [row[1], row[0]]
+		if row[2] == &"":
+			check(_combat.health_of(near) < 100.0, "%s hurts the other" % said)
+		else:
+			check(_combat.has_status(near, row[2]), "%s: the other has %s" % [said, row[2]])
+
+
+func test_an_outbreak_waits_as_any_reaction_does_and_is_one_on_reaction() -> void:
+	var landed: Array[int] = [0]
+	_bus.reaction_landed.connect(func(_by: int, _id: StringName, _whom: Node, _at: Vector2, _spell: int, _shot: int) -> void: landed[0] += 1)
+	var foes: Array[Node2D] = []
+	for n in 6:
+		foes.append(_enemy(Vector2(8.0 * n, 60.0 * (n % 2))))
+		_combat.apply_status(0, foes[n], &"chill", 9.0, 1.0)
+	for foe in foes:
+		_hit_out(0, foe, &"storm")
+	check_equal(landed[0], 1, "six hits at once on six chilled foes: one reaction, broken out to five")
+	for foe in foes:
+		check_equal(_combat.health_of(foe), 100.0 - BOLT - 6.0, "each shattered once")
+
+
+func test_an_outbreak_kills_and_leaves_nothing_behind() -> void:
+	var struck := _enemy()
+	var weak: Array[Node2D] = [_enemy(Vector2(60.0, 0.0), 2.0), _enemy(Vector2(-60.0, 0.0), 2.0)]
+	var died: Array[Node] = []
+	_bus.enemy_died.connect(func(_by: int, whom: Node, _at: Vector2, _shot: int) -> void: died.append(whom))
+	_combat.apply_status(0, struck, &"chill", 9.0, 1.0)
+	_hit_out(0, struck, &"storm")
+	check_equal(died.size(), weak.size(), "both fell")
+	check_equal(_combat.get("_pool_depth"), 0, "every scratch list given back")

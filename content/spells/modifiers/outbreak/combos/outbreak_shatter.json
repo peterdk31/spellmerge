@@ -1,0 +1,36 @@
+{
+	"id": "outbreak_shatter",
+	"name": "Breaking shatter",
+	"does": "A bolt of frost and storm. It shatters, and so does everyone near.",
+	"casts": [
+		{
+			"staff": 0,
+			"cards": [
+				"outbreak",
+				"frost",
+				"storm",
+				"bolt"
+			]
+		}
+	],
+	"imps": [
+		[
+			100,
+			0
+		],
+		[
+			140,
+			60
+		]
+	],
+	"seconds": 1.5,
+	"checks": [
+		{
+			"kind": "damaged",
+			"imps": [
+				0,
+				1
+			]
+		}
+	]
+}

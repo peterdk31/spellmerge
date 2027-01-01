@@ -132,6 +132,8 @@ const KIND_SHOT: StringName = &"shot"
 const SHIELD_BLOCK_CUE: StringName = &"shield_block"
 ## And on a body a hit with Snip finished (`_snipped`).
 const SNIP_CUE: StringName = &"snip"
+## And where a reaction breaks out to the foes near (`_outbreak`), as wide as it reaches.
+const OUTBREAK_CUE: StringName = &"outbreak"
 const PULL_CUE: StringName = &"pull"
 ## The line a body newly drawn in by Reel hangs on, from it to its caster.
 const REEL_CUE: StringName = &"reel"
@@ -213,6 +215,8 @@ const FROZEN_BONUS: int = 2
 ## An actor reacts at most once per this many seconds; a hit inside the wait does its own
 ## status instead. Keeps fast spells from setting the same reaction off on every hit.
 const REACTION_WAIT: float = 0.5
+## No bodies (`_outbreak_to` with no outbreak).
+const NOBODY: Array[Node2D] = []
 
 ## What a row holds: nothing, a kit Actor (health in its Health), or a plain body (health in the
 ## row).
@@ -2029,7 +2033,7 @@ func _strike(by: int, row: int, position: Vector2, profile: HitProfile, kind: St
 			status_power = profile.later_status_strengths[i - 1] if i - 1 < profile.later_status_strengths.size() else 0.0
 		if step_reaction != null:
 			# The reaction runs instead of the status, and only on a target that lived.
-			_react(by, row, step_reaction)
+			_react(by, row, step_reaction, profile.outbreak)
 			reacted = true
 		elif status_id != &"" and not (i == 0 and discharged):
 			# (A discharge replaces the first status, so a lightning hit does not charge again at once.)
@@ -2207,8 +2211,9 @@ static func _reacting_indices() -> PackedInt32Array:
 
 ## Run `reaction` on the row `row`: announce it (`reaction_triggered` at the actor, and
 ## `reaction_landed` for the caster's `on reaction`), then do its effect kind. Reactions only
-## start from a spell's hit; the damage they deal sets off no more and is no spell's kill.
-func _react(by: int, row: int, reaction: ReactionRow) -> void:
+## start from a spell's hit; the damage they deal sets off no more and is no spell's kill. With an
+## `outbreak` (`HitProfile.outbreak`) it strikes the foes within so many pixels too.
+func _react(by: int, row: int, reaction: ReactionRow, outbreak: float = 0.0) -> void:
 	var node: Node2D = _nodes[row]
 	var centre: Vector2 = _position_of(node) + _hurt_offset[row]
 	_react_wait[row] = REACTION_WAIT
@@ -2225,14 +2230,13 @@ func _react(by: int, row: int, reaction: ReactionRow) -> void:
 	# by the Current of a live lake is the lighter's kill (`kill_landed` with its tag: on kill).
 	if not _floor_striking:
 		_tag = 0
+	# Whom it breaks out to, and the status it may carry, are read before its effect changes either.
+	var beyond: Array[Node2D] = _outbreak_to(by, row, centre, reaction, outbreak) if outbreak > 0.0 else NOBODY
+	var carried_left: float = status_left(row, reaction.status_id) if outbreak > 0.0 else 0.0
+	var carried_strength: float = _strength_of(row, reaction.status_id) if outbreak > 0.0 else 0.0
 	match reaction.effect:
 		ReactionRow.Effect.CONSUME:
-			var amount: float = reaction.damage
-			if _status_left[row * STATUS_COUNT + ST_FREEZE] > 0.0:
-				amount *= FROZEN_BONUS
-				_remove_status(row, CHILL)
-			_remove_status(row, reaction.status_id)
-			_hit(by, row, amount, Vector2.ZERO, 0.0, KIND_REACTION, null, false, TEAM_UNREAD, _reaction_wards(reaction))
+			_consume(by, row, reaction)
 		ReactionRow.Effect.BURST:
 			if reaction.consume_status:
 				_remove_status(row, reaction.status_id)
@@ -2249,8 +2253,88 @@ func _react(by: int, row: int, reaction: ReactionRow) -> void:
 		ReactionRow.Effect.CONDUCT:
 			_remove_status(row, reaction.status_id)
 			_conduct(by, row, centre, reaction, spell_tag)
+	if outbreak > 0.0:
+		_outbreak(by, centre, reaction, outbreak, beyond, carried_left, carried_strength)
+		_give_scratch()
 	_tag = spell_tag
 	_tell_reacted(by, node, reaction.reaction_id)
+
+
+## The bodies a reaction on `row` breaks out to (`HitProfile.outbreak`): `by`'s other foes within `reach`, but those
+## its own circle strikes already and those that reacted a moment ago (`REACTION_WAIT`), so nobody is struck twice.
+## A scratch list: give it back.
+func _outbreak_to(by: int, row: int, centre: Vector2, reaction: ReactionRow, reach: float) -> Array[Node2D]:
+	var near: Array[Node2D] = _take_scratch()
+	if projectiles == null:
+		return near
+	var own_circle: Array[Node2D] = _take_scratch()
+	if reaction.radius > 0.0:
+		projectiles.targets_in(centre, reaction.radius, projectiles.hits_of(by), own_circle)
+	projectiles.targets_in(centre, reach, projectiles.hits_of(by), near)
+	var team: int = _team(by) if by >= 0 else ActorsScript.NONE
+	var kept: int = 0
+	for node in near:
+		var other: int = _row_of_node(node) if is_instance_valid(node) else ActorsScript.NONE
+		if other == ActorsScript.NONE or other == row or other == by or _react_wait[other] > 0.0 or not ActorsScript.is_foe(team, _aim_team(other)):
+			continue
+		var at: int = other * STATUS_COUNT
+		if (reaction.effect != ReactionRow.Effect.CONDUCT or _status_left[at + ST_SOAK] > 0.0) and own_circle.has(node):
+			continue
+		near[kept] = node
+		kept += 1
+	near.resize(kept)
+	_give_scratch()
+	return near
+
+
+## The reaction strikes each of `nodes` once (`_outbreak_to`), by what it does (`ReactionRow.Effect`): its damage
+## and its pull toward the `centre`, or what it does to a status; a spread's status as it was on the body it began
+## on (`left` seconds of `strength`). Each is shown as the reaction, and none of it is one more `on reaction`.
+func _outbreak(by: int, centre: Vector2, reaction: ReactionRow, reach: float, nodes: Array[Node2D], left: float, strength: float) -> void:
+	if nodes.is_empty():
+		return
+	if events != null:
+		events.cue_shown.emit(by, OUTBREAK_CUE, centre, Vector2.RIGHT, reach, Color.WHITE, 0)
+	for node in nodes:
+		var row: int = _row_of_node(node) if is_instance_valid(node) else ActorsScript.NONE
+		if row == ActorsScript.NONE or _is_down(row):
+			continue
+		_react_wait[row] = REACTION_WAIT
+		if events != null:
+			_tell_reaction(by, reaction.reaction_id, _position_of(node) + _hurt_offset[row])
+			# A listener may have changed the registrations.
+			row = _row_of_node(node) if is_instance_valid(node) else ActorsScript.NONE
+			if row == ActorsScript.NONE:
+				continue
+		match reaction.effect:
+			ReactionRow.Effect.CONSUME:
+				_consume(by, row, reaction)
+			ReactionRow.Effect.BURST, ReactionRow.Effect.CONDUCT:
+				var toward: Vector2 = (centre - _position_of(node)).normalized() if reaction.pull > 0.0 else Vector2.ZERO
+				_hit(by, row, reaction.damage, toward, reaction.pull, KIND_REACTION, null, false, TEAM_UNREAD, _reaction_wards(reaction))
+			ReactionRow.Effect.EXTEND:
+				if reaction.status_id == CHILL or status_left(row, reaction.status_id) > 0.0:
+					_extend(by, row, reaction)
+				else:
+					_apply_status_row(by, row, reaction.status_id, reaction.duration, reaction.strength * STATUS_STRENGTH_PER_POWER[STATUS_AT[reaction.status_id]])
+			ReactionRow.Effect.SPREAD:
+				_apply_status_row(by, row, reaction.status_id, left, strength)
+			ReactionRow.Effect.REMOVE:
+				_remove_status(row, reaction.status_id)
+			ReactionRow.Effect.FREEZE:
+				_remove_status(row, reaction.status_id)
+				_freeze(by, row, reaction.duration)
+		_tell_reacted(by, node, reaction.reaction_id)
+
+
+## CONSUME: the status goes for the reaction's damage, `FROZEN_BONUS` times it on a frozen body, which thaws.
+func _consume(by: int, row: int, reaction: ReactionRow) -> void:
+	var amount: float = reaction.damage
+	if _status_left[row * STATUS_COUNT + ST_FREEZE] > 0.0:
+		amount *= FROZEN_BONUS
+		_remove_status(row, CHILL)
+	_remove_status(row, reaction.status_id)
+	_hit(by, row, amount, Vector2.ZERO, 0.0, KIND_REACTION, null, false, TEAM_UNREAD, _reaction_wards(reaction))
 
 
 ## The reaction `reaction_id` set off by `by` at `at`, by the shot `_slot`: its row first, for the

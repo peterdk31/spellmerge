@@ -246,7 +246,7 @@ One pull request each, each playable by itself. The save and the room hang on no
 | KS6b | **Growing damage,** the fifth ladder | – |
 | KS7 | **Built-in cards** on a staff; the Last Word and Old Broom's staff; one shared chance and the pick of which unique an offer holds | – |
 | KS8 | **Snip,** a card: a hit that leaves a body with 10%, 15% or 19% of its health (levels 1 to 3) or less takes the rest, a boss's too, but not while a phase by its health is still to come | – |
-| KS9 | **Outbreak,** a card: reactions that spread | – |
+| KS9 | **Outbreak,** a card: a reaction its hits set off also strikes every other foe within 96, 120 or 144 pixels (levels 1 to 3), each once | – |
 | KS10 | **Five more bosses' staffs** | KS7, KS8 |
 | KS11 | **The Good Leg** | KS7 |
 | KS12 | **Two sigils:** a cast from where a dash began; then a swing's edge that flies | The Hammer's work in `gameplay/melee` |

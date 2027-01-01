@@ -57,7 +57,12 @@ extends Resource
 ## Quiet water: its frames stand still while the effects' row holds the floor's calm liquids still (Low; `waters_move`).
 @export var calm: bool = false
 ## Whether the layers of quiet water play: the view's, set by Feel from the effects' row (`EffectsQuality.floor_shimmer`).
-static var waters_move: bool = true
+## Every fire on a prop (`burns`) hears it at once, as a global uniform (project.godot): dangerous, it plays on in slower
+## frames.
+static var waters_move: bool = true:
+	set(value):
+		waters_move = value
+		RenderingServer.global_shader_parameter_set(&"waters_move", value)
 
 ## True: it is part of the body's own picture (the first layer's; a pillar's roots), so it flashes and
 ## squashes with it as it is hit. It has no motion of its own and lies among the bodies.
@@ -73,6 +78,10 @@ static var waters_move: bool = true
 ## How far a breath drawn in its room (`Gusts.draw_in`) leans it toward who draws it, degrees at the most: a flame.
 @export_range(0.0, 60.0, 0.5) var indrawn: float = 0.0
 @export var smoulders: bool = false
+## How high it burns (0: it is drawn as painted; `CoverState.flames`' scale). Its picture is then never drawn: it is what
+## feeds the fire, the burning ground's own, which stands on all of it and climbs from its foot as the look's `fade`
+## brings it in (`PropLook`).
+@export_range(0.0, 1.0, 0.05) var burns: float = 0.0
 
 ## Where a layer is drawn: AMONG_BODIES (a barrel), OVER_BODIES (a tall prop's top: a wizard behind
 ## it is hidden by it), ON_FLOOR (under every body and the floor's marks, as the room's floor is: a
@@ -283,6 +292,8 @@ func problems(owner: String) -> PackedStringArray:
 		found.append("%s: blend and pulse are 0 to 1, sway and bob 0 or more, motion_seconds above 0 (%s, %s, %s, %s, %s)." % [owner, blend, pulse, sway, bob, motion_seconds])
 	if on_body and (is_moving() or drawn != Drawn.AMONG_BODIES):
 		found.append("%s: a layer on the body does not move by itself and is drawn among the bodies." % owner)
+	if burns > 0.0 and (on_body or smoulders or frames > 1 or texture != null and ArtDetail.of(texture) != 2):
+		found.append("%s: a layer that burns is one still picture at 2x detail, not on the body, and does not smoulder." % owner)
 	if offset != offset.round():
 		found.append("%s: offset %s is not whole pixels." % [owner, offset])
 	for i in motes.size():

@@ -843,6 +843,10 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.look_shader = carrier_card.look_shader
 	spell.strikes_along = _strikes_along
 	spell.flings_over = _flings_over
+	spell.weapon_size = carrier_card.weapon_size
+	spell.card_length = carrier_card.ray_length
+	spell.lands_cue = carrier_card.lands_cue
+	spell.misses_cue = carrier_card.misses_cue
 	spell.foe = _foe
 	spell.lands_itself = _lands_itself
 	if _snips and on.can_snip():
@@ -977,6 +981,8 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	# it is drawn (the owner, 2026-12-18; docs/CARRIERS.md, "Size").
 	if spell.card_scale != 1.0:
 		carrier.scale_reach(spell, spell.card_scale)
+	# Its weapon's own size, no further out (the cards' is above).
+	spell.radius_scale *= carrier_card.weapon_size
 	if _spell_scale != 1.0:
 		# The body's own size, after the cards' (boss plan OB7): as `bigger`'s radius, no damage or speed.
 		carrier.scale_size(spell, _spell_scale)
@@ -1011,6 +1017,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.hit.later_status_durations = later_durations
 	spell.hit.later_status_strengths = later_strengths
 	spell.hit.card = carrier_card.id
+	spell.hit.crush = carrier_card.crush
 	spell.hit.turns_into = carrier_card.turns_into
 	spell.hit.turned_seconds = carrier_card.turned_seconds
 	# A swing's sweep, a slam's shockwave (`burst`), a beam's ray.
@@ -1095,6 +1102,7 @@ static func zap_hit(hit: HitProfile) -> HitProfile:
 	# The arc is the zap's, not its carrier's: it sounds as its kind (`HitProfile.card`).
 	zap.card = &""
 	zap.turns_into = null
+	zap.crush = 0.0
 	return zap
 
 
@@ -1117,6 +1125,7 @@ static func blast_hit(hit: HitProfile, knockback: float) -> HitProfile:
 	# The strike is the blast's, not its carrier's: it sounds as its kind (`HitProfile.card`).
 	blast.card = &""
 	blast.turns_into = null
+	blast.crush = 0.0
 	return blast
 
 

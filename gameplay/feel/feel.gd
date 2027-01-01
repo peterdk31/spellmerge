@@ -117,6 +117,7 @@ const ThunderboltLooksScript := preload("res://gameplay/feel/thunderbolt_looks.g
 const BellLooksScript := preload("res://gameplay/feel/bell_looks.gd")
 const SawLooksScript := preload("res://gameplay/feel/saw_looks.gd")
 const RopeLooksScript := preload("res://gameplay/feel/rope_looks.gd")
+const SlamSlabsScript := preload("res://gameplay/feel/slam_slabs.gd")
 const SmashLooksScript := preload("res://gameplay/feel/smash_looks.gd")
 const WispLooksScript := preload("res://gameplay/feel/wisp_looks.gd")
 const PortalLookScript := preload("res://gameplay/feel/portal_look.gd")
@@ -678,6 +679,8 @@ var _saw_looks: SawLooksScript = null
 var _rope_looks: RopeLooksScript = null
 ## The balls smashes have out on their chains (`smash_looks.gd`, a wizard's Flail).
 var _smash_looks: SmashLooksScript = null
+## The floor broken and the smear left by heavy landings (`slam_slabs.gd`).
+var _slam_slabs: SlamSlabsScript = null
 ## The wisps (`wisp_looks.gd`, the Wisp Swarm card): each a soft flickering mote that fades in and
 ## out, every frame, from one typed read of them (`SpellsView.wisps`, a `WispView`).
 var _wisp_looks: WispLooksScript = null
@@ -1323,6 +1326,8 @@ func _ready() -> void:
 	add_child(_rope_looks)
 	_smash_looks = SmashLooksScript.new()
 	add_child(_smash_looks)
+	_slam_slabs = SlamSlabsScript.new()
+	add_child(_slam_slabs)
 	_wisp_looks = WispLooksScript.new()
 	add_child(_wisp_looks)
 	# First of the parts that hear `room_built`: a new world drops the last one's waiting looks first.
@@ -1824,6 +1829,8 @@ func _ready() -> void:
 	_folk_beams.bind(events)
 	_job_cues.add_cue_part(&"flash", _job_flashes._play_flash, _job_flashes._prepare_flash)
 	_job_cues.add_cue_part(&"lane", _job_casts._play_lane)
+	_job_cues.add_cue_part(&"slabs", _slam_slabs.play_slabs)
+	_job_cues.add_cue_part(&"smear", _slam_slabs.play_smear)
 	_job_cues.add_cue_part(&"spiral", _job_casts._play_spiral)
 	_job_cues.add_cue_part(&"wool", _job_casts._play_wool)
 	var parts: Dictionary = _spectacle.cue_parts()
@@ -2131,6 +2138,9 @@ func step(real_delta: float) -> void:
 		_saw_looks.step(seen.saws() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
 	if _rope_looks != null:
 		_rope_looks.step(seen.ropes() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
+	if _slam_slabs != null:
+		_slam_slabs.grid = grid_now
+		_slam_slabs.step(real_delta)
 	if _smash_looks != null:
 		_smash_looks.step(seen.smashes() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
 	if _wisp_looks != null:

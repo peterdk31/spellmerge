@@ -340,7 +340,7 @@ func _strikes(card: StringName, sized: bool, at: float) -> bool:
 func _point_and_extent(spell: CompiledSpell) -> Vector2:
 	match spell.carrier:
 		&"hammer":
-			return Vector2(spell.ray_length, spell.ray_length + spell.radius)
+			return Vector2(spell.ray_length, spell.ray_length + CarrierHammer.face_reach(spell))
 		&"flail", &"chakram":
 			return Vector2(spell.ray_length * 0.8, spell.ray_length + spell.radius)
 		&"smash":

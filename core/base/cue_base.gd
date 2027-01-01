@@ -251,6 +251,11 @@ const WOOL_KEYS: Array[String] = ["part", "reach"]
 const WOOL_REACH: float = 40.0
 const SKY_STRIKE_KEYS: Array[String] = ["part"]
 const STORM_RING_KEYS: Array[String] = ["part"]
+## A `slabs` part: the floor broken under a heavy landing (`gameplay/feel/slam_slabs.gd`): its slabs jump, clack down and lie
+## broken a while, out to the cue's `size` x `reach` pixels, as high as `high` pixels.
+const SLABS_KEYS: Array[String] = ["part", "reach", "high"]
+## A `smear` part: a heavy head's fall left in the air behind it (the same script), from over its caster to the cue's point.
+const SMEAR_KEYS: Array[String] = ["part", "seconds", "wide"]
 const PLUME_KEYS: Array[String] = ["part", "kind", "reach", "radius", "seconds", "along", "way"]
 ## A `plume` part's seconds when not given, and the most it stands.
 const PLUME_SECONDS: float = 1.5
@@ -266,7 +271,7 @@ const HELD_VOLUME: float = 24.0
 ## The deepest `duck` (decibels; core/audio's buses hold the same).
 const DUCK_MOST: float = -24.0
 ## The part types a cue may have (a part's `part`; none is `flash`), each with the keys it may have.
-const PART_TYPES: Dictionary = {&"flash": PART_KEYS, &"motes": MOTE_KEYS, &"mark": MARK_KEYS, &"light": LIGHT_KEYS, &"stream": STREAM_KEYS, &"lane": LANE_KEYS, &"held": HELD_KEYS, &"spiral": SPIRAL_KEYS, &"wool": WOOL_KEYS, &"plume": PLUME_KEYS, &"sky_strike": SKY_STRIKE_KEYS, &"storm_ring": STORM_RING_KEYS}
+const PART_TYPES: Dictionary = {&"flash": PART_KEYS, &"motes": MOTE_KEYS, &"mark": MARK_KEYS, &"light": LIGHT_KEYS, &"stream": STREAM_KEYS, &"lane": LANE_KEYS, &"held": HELD_KEYS, &"spiral": SPIRAL_KEYS, &"wool": WOOL_KEYS, &"plume": PLUME_KEYS, &"sky_strike": SKY_STRIKE_KEYS, &"storm_ring": STORM_RING_KEYS, &"slabs": SLABS_KEYS, &"smear": SMEAR_KEYS}
 ## What a `stream` part gives off (its `kind`).
 const STREAM_KINDS: Array[StringName] = [&"dash_path", &"spell"]
 ## The kinds a `motes` part names besides a kind's id, and a mark part's turns.

@@ -27,7 +27,8 @@ extends ItemContent
 ##
 ## **A sigil that shapes** (`when` SHAPES, `shapes()`; the owner, 2027-01-01: "everything that changes HOW a staff works
 ## is a sigil"): it changes every spell its staff makes, whoever casts it, and casts nothing by itself. It adds cards to
-## each as a relic's grafts do (`grafts`), or makes them hit harder for each empty slot (`empty_slot_damage`);
+## each as a relic's grafts do (`grafts`), makes them hit harder for each empty slot
+## (`empty_slot_damage`), or sends its strikes' edges flying (`edge`);
 ## `StaffShaping` hands that to the compiler.
 
 ## What a sigil may wait for, by name (docs/milestones/run-loop.md, "Sigils found, and new
@@ -95,6 +96,8 @@ const MOST_A_STAFF: int = 3
 ## A sigil that shapes: how much more every spell of its staff deals for each of its slots with no card in it, as a
 ## share, beside the staff's own damage.
 @export_range(0.0, 2.0, 0.01) var empty_slot_damage: float = 0.0
+## A sigil that shapes: what every strike from the hand its staff makes sends flying ahead, null for nothing (`FlyingEdge`).
+@export var edge: FlyingEdge = null
 
 
 ## Its words for the HUD and the builder: `words`, else "when " and its condition.
@@ -132,8 +135,10 @@ func problems() -> PackedStringArray:
 		var bounds: Array = AMOUNTS[when]
 		if not (amount > float(bounds[0]) and amount <= float(bounds[1])):
 			found.append("The sigil '%s' waits for '%s' with %s %s; it must be above %s and at most %s." % [id, when, bounds[2], amount, bounds[0], bounds[1]])
-	if shapes() == (grafts.is_empty() and empty_slot_damage <= 0.0):
-		found.append("The sigil '%s' %s." % [id, "shapes its staff's spells and has neither grafts nor an empty_slot_damage: give it one" if shapes() else "has grafts or an empty_slot_damage, which only one that shapes may: make its when '%s'" % SHAPES])
+	if shapes() == (grafts.is_empty() and empty_slot_damage <= 0.0 and edge == null):
+		found.append("The sigil '%s' %s." % [id, "shapes its staff's spells and has no grafts, empty_slot_damage or edge: give it one" if shapes() else "has grafts, an empty_slot_damage or an edge, which only one that shapes may: make its when '%s'" % SHAPES])
+	if edge != null:
+		found.append_array(edge.problems("The sigil '%s'" % id))
 	if tier < 1 or tier > 2:
 		found.append("The sigil '%s' has tier %d; a sigil is uncommon (1) or rare (2)." % [id, tier])
 	return found

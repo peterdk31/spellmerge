@@ -703,6 +703,16 @@ def left_behind() -> list[Part]:
     ]
 
 
+def flying_edge() -> list[Part]:
+    """A steel blade in a ring, a crescent of light flying off ahead of it: its swing's edge goes on."""
+    return [
+        ball((8.0, 8.0), 7.2, 7.2, material="Void"),
+        rod((3.6, 12.4), (5.4, 10.6), 0.9, material="Wood"),
+        poly([(5.0, 9.4), (8.6, 4.6), (9.0, 6.6), (6.6, 11.0)], bevel=0.6, material="Stone"),
+        poly([(8.4, 2.4), (12.0, 4.2), (13.4, 8.0), (12.2, 11.4), (9.4, 13.4), (11.0, 10.4), (11.2, 7.2), (10.2, 4.6)], bevel=0.6, material="Fire", glint=True),
+    ]
+
+
 def last_word() -> list[Part]:
     """A speech bubble in a ring, three dark dots in it: its spell has the last word."""
     return [
@@ -1637,6 +1647,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "cast_every_beat": (SIGILS / "cast_every_beat", cast_every_beat),
     "copycat": (SIGILS / "copycat", copycat),
     "left_behind": (SIGILS / "left_behind", left_behind),
+    "flying_edge": (SIGILS / "flying_edge", flying_edge),
     "last_word": (SIGILS / "last_word", last_word),
     "travel_light": (SIGILS / "travel_light", travel_light),
     "staff_souls": (SIGILS / "staff_souls", staff_souls),

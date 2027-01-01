@@ -614,6 +614,8 @@ var _moves: CasterMoves = null
 var _plow: Plow = null
 ## The arcs between the shots with Fence (core/spells/spell_fences.gd).
 var _fences: SpellFences = null
+## The edges the sigil Flying Edge sends off strikes (core/spells/strike_edges.gd).
+var _edges: StrikeEdges = null
 ## The Skyfall modifier, all of it (`core/spells/skyfall.gd`).
 var _skyfall: Skyfall = null
 ## The circling modifier (core/spells/orbit.gd).
@@ -643,6 +645,7 @@ func _init() -> void:
 	_moves = CasterMoves.new(_kit)
 	_plow = Plow.new(_kit)
 	_fences = SpellFences.new(_kit)
+	_edges = StrikeEdges.new(_kit)
 	_skyfall = Skyfall.new(_kit)
 	_orbit = Orbit.new(_kit)
 	_beds = SpellBeds.new(self)
@@ -1521,6 +1524,7 @@ func step(delta: float) -> void:
 	_poses.step(_job_standing.rows)
 	# After the carriers: a dash's pass that ended has let its carries go.
 	_plow.step(delta)
+	_edges.step()
 	_job_lasting._step_live(delta)
 	_job_zaps._step_zaps(delta)
 	_job_zaps._step_magnets()
@@ -2049,6 +2053,7 @@ func clear() -> void:
 	_moves.clear()
 	_plow.clear()
 	_fences.clear()
+	_edges.clear()
 	_caster = CASTER_BODY
 	_picks = 0
 	_outer_count = 0

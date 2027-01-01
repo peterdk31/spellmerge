@@ -149,4 +149,4 @@ func entity_ended(actor: int, position: Vector2, tag: int, key: int = 0) -> void
 		kit.set_cue_tag(tag)
 		kit.events.cue_shown.emit(actor, END_CUE, position, Vector2.UP, 0.0, spell.tint, spell.look)
 		kit.set_cue_tag(0)
-	kit.shot_ended(tag)
+	kit.entity_ended(tag)

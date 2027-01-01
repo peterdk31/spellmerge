@@ -29,6 +29,8 @@ extends "res://bench/biome_frames_runner.gd"
 ##    beside eight foes; **4p ghosts living web**, the same with eight living foes in the ghosts' stead, and
 ##    **4p ghosts off web**, with neither; by name alone;
 ##  - **4p suns web**: four wizards there who fire Bolts with five Bigger, a sun each; by name alone;
+##  - **4p edges web**: four wizards there who cut with Katanas whose edges fly (the sigil Flying Edge), one, two and three a
+##    burst; **4p edges off web**, the same without the sigil; by name alone;
 ##  - **4p beach web**: four wizards fighting on the beach's trial sand, with its waves (docs/milestones/third-place.md);
 ##  - **4p oil fire web**: four wizards fighting in a crypt room round wide slicks of oil that burn all through (floor_work.gd);
 ##  - **4p gardens web**: four wizards fighting in the castle gardens' room that costs a frame most (`GARDENS`);
@@ -89,6 +91,8 @@ const SUNS: Array[StringName] = [&"fire", &"frost", &"void"]
 ## The largest chain a full Favourite pays for (394 of its 400 mana, `ChainPrice`; "4p chains web").
 const CHAIN: Array[StringName] = [&"on_expire", &"nova", &"plus_two", &"bolt", &"on_expire", &"nova", &"plus_two", &"bolt", &"plus_two", &"plus_two", &"fire", &"homing", &"bolt"]
 const CHAIN_STAFF: StringName = &"favourite_staff"
+## The hands of "4p edges web": Katanas that send one edge, one that homes, bounces and burns, and three a burst.
+const EDGES: Array[Array] = [[&"katana"], [&"homing", &"bounce", &"fire", &"katana"], [&"plus_two", &"frost", &"katana"]]
 ## The staffs of `_late_rows`: each its kind, its numbers at the best a late place rolls, and the heaviest rows of cards it
 ## fires on and on with its own mana. "late" is a plain one, what the Wellspring's rows are told by.
 const LATE_STAFFS: Dictionary[String, Dictionary] = {
@@ -253,6 +257,12 @@ static func play_rows() -> Array[Dictionary]:
 	suns["chain"] = hands[0]
 	suns["hands"] = hands
 	out.append(suns)
+	for sigils: Array in [[&"flying_edge"], []]:
+		var edges: Dictionary = _row("4p edges web" if not sigils.is_empty() else "4p edges off web", 4, FOES_A_ROOM, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+		edges["hands"] = EDGES.map(func(cards: Array) -> Array: return Array(cards, TYPE_STRING_NAME, &"", null))
+		edges["chain"] = (edges["hands"] as Array)[0]
+		edges["sigils"] = sigils
+		out.append(edges)
 	# A boss's hall alone, four in it: a phase of its data each, never fought out of it (`_wake_boss`).
 	out.append(_boss_row("4p castaway jungle web", &"castaway_trial", 0))
 	out.append(_boss_row("4p castaway tide web", &"castaway_trial", 1))

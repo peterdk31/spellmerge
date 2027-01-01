@@ -1335,6 +1335,29 @@ damage per blow."). Foes keep the card itself: size, numbers, look and sounds. W
 A cue's hold on its caster fits inside the wind-down, which runs on through it: held down, blows come as fast as a foe's Hammer's.
 `tests/core/test_great_hammer.gd` checks it.
 
+## A strike's flying edge: the sigil Flying Edge
+
+"Your swings send their edge flying ahead, and the edge takes all your shot cards with it: homing, bounce, split and so
+on." (the owner, 2027-01-01). With that sigil on a staff (`SigilBase.edge`, a `FlyingEdge`) every **strike from the hand** (a
+carrier that stays at its caster, hits and plays its own staff animation: the swings, claws, hammers, spears, whips and flails;
+`StrikeEdge.throws`, by its tags and never by its name) sends a shot on ahead as its blow is over.
+
+- **It is a second spell on the strike** (`CompiledSpell.edge`, a node of its own), built by the compiler of the same cards by
+  a flying shot's rules. So every shot card works on it, and a card is only wasted when neither
+  the strike nor its edge can use it. It costs no mana and no time. `on cast` stays the strike's; every other trigger goes off
+  from both, with one payload.
+- **One a strike:** what makes more strikes (+2, Nova, Mirror, Penta, Echo, Totem) makes as many edges, in the strikes' fan
+  or, with Broadside, side by side. A burst of cuts (the Katana) sends one, two cuts crossed; a whole turn (the Scythe) a ring.
+- **As wide as its strike** (`StrikeEdge.half_width`), its front where the strike's ends. It deals `FlyingEdge.share` (half) of
+  all the strike deals one body.
+- **Whom the strike hit it spares** (`ProjectileManager.spare`) until a wall or a Return turns it back.
+- **What cannot go along:** Skyfall (nothing falls that leaves a hand) and Taunt. A ring takes what a Pulse takes: no
+  Homing, Bounce, Chain, Curl, Linger, Second Look, Spiral, Sticky, Magnet, Orbit, Fence, Growth, Plow or Zap. The builder strikes those out.
+- **The weapons know nothing of it.** `CarrierKit.land` (a blow is over) and `shot_ended` (a strike is) tell `StrikeEdges`, which
+  waits from the launch on; a new weapon that lands by them has an edge at once. One revoked or cut short sends none.
+
+An AI swings at who is in the edge's reach (`CastSense.strikes_to`) and stands as near as without it.
+
 ## Chakram: a ring blade thrown and caught
 
 The **Chakram** card (`content/spells/carriers/chakram/`, `chakram.gd`, `CarrierChakram`; the owner,

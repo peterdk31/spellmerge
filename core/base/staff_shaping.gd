@@ -2,7 +2,7 @@ class_name StaffShaping
 extends RefCounted
 ## What the sigils on a staff make of every spell it casts (`SigilBase.shapes`, docs/milestones/kept-staffs.md, "One
 ## rule: a staff's power is a sigil"): the cards they add to each (`SigilBase.grafts`), and how much harder each empty
-## slot makes them (`SigilBase.empty_slot_damage`). Handed to the compiler beside the staff's own data, which knows
+## slot makes them (`SigilBase.empty_slot_damage`) and what its strikes send flying (`SigilBase.edge`). Handed to the compiler beside the staff's own data, which knows
 ## nothing of it. Made by `of`; never changed after.
 ##
 ##     var shaping: StaffShaping = StaffShaping.of(sigils)   # null: none of them shapes a spell
@@ -43,6 +43,14 @@ func damage(cards: Array[StringName], slots: int) -> float:
 	for sigil: SigilBase in sigils:
 		share += sigil.empty_slot_damage
 	return 1.0 + share * float(empty_slots if empty_slots >= 0 else empty_of(cards, slots))
+
+
+## What the staff's strikes send flying, null for nothing (the first of its sigils that has one).
+func edge() -> FlyingEdge:
+	for sigil: SigilBase in sigils:
+		if sigil.edge != null:
+			return sigil.edge
+	return null
 
 
 ## How many of the first `slots` slots hold none of `cards` (ids by slot).

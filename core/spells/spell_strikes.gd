@@ -105,6 +105,8 @@ func _strike_listed(spell: CompiledSpell, tag: int, actor: int, first: int, cent
 	var last: int = _strike_bodies.size()
 	if last == first:
 		return
+	if spell.edge != null and not rt._blasting:
+		rt._edges.struck(tag, _strike_bodies, first)
 	var ray: RayHit = _ray_begin(tag, Vector2.RIGHT, chain, prev, _own_hit(spell, hit), -1)
 	for n in range(first, last):
 		var point: Vector2 = _strike_marks[n * 2]

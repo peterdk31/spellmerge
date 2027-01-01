@@ -42,7 +42,7 @@ func end_actor(actor: int) -> void:
 		_entities.erase(tag)
 		kit.live_leave(tag, true)
 		for _n in count:
-			kit.shot_ended(tag)
+			kit.entity_ended(tag)
 
 
 ## The entities of `actor`'s spells are told to end, quietly as `end_actor`'s (their `entity_ended` is
@@ -126,7 +126,7 @@ func entity_ended(actor: int, position: Vector2, tag: int, key: int = 0) -> void
 		for trigger in spell.triggers:
 			if trigger.event == TriggerBase.Event.EXPIRE:
 				kit.fire(trigger.payload, actor, SpellTag.staff_of(tag), SpellTag.generation_of(tag), position, Vector2.RIGHT, null, SpellRuntime.CASTER_POINT)
-	kit.shot_ended(tag)
+	kit.entity_ended(tag)
 
 
 ## A revoked build's entities are told to end, and forgotten (their `entity_ended` is then ignored).

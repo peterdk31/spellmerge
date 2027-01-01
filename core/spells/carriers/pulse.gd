@@ -57,6 +57,8 @@ var _pu_radius: PackedFloat32Array = PackedFloat32Array()
 ## Its radius a step ago: its edge swept from there to `_pu_radius` since (owner, 2026-11-12: "only
 ## the swept band should count").
 var _pu_was: PackedFloat32Array = PackedFloat32Array()
+## How wide it was as it started (0, but for a ring that leaves a strike's reach: `launch_ring`).
+var _pu_from: PackedFloat32Array = PackedFloat32Array()
 var _pu_age: PackedFloat32Array = PackedFloat32Array()
 var _pu_home: PackedFloat32Array = PackedFloat32Array()
 var _pu_chain: PackedInt32Array = PackedInt32Array()
@@ -127,6 +129,12 @@ func bind(runtime_kit: CarrierKit, staff_poses: StaffPoses) -> void:
 ## One ring, from `origin` (where what casts it stands now), cast along `direction` (the way its
 ## payloads leave).
 func launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direction: Vector2, source: Node, _lifetime: float, chain: int, prev: int) -> int:
+	return launch_ring(spell, tag, actor, origin, direction, source, chain, prev, 0.0, [])
+
+
+## A ring that starts `from` pixels wide and does not strike the bodies `spared` until it turns home (a whole turn's edge,
+## `StrikeEdges`).
+func launch_ring(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direction: Vector2, source: Node, chain: int, prev: int, from: float, spared: Array) -> int:
 	if not origin.is_finite():
 		return 0
 	var at: int = _pu_on.find(0)
@@ -146,15 +154,16 @@ func launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directi
 	_pu_caster_seq[at] = kit.caster_seq()
 	_pu_centre[at] = origin
 	_pu_dir[at] = direction.normalized() if direction.is_finite() and not direction.is_zero_approx() else Vector2.RIGHT
-	_pu_radius[at] = 0.0
-	_pu_was[at] = 0.0
+	_pu_radius[at] = from
+	_pu_was[at] = from
+	_pu_from[at] = from
 	_pu_age[at] = 0.0
 	_pu_home[at] = 0.0
 	_pu_chain[at] = chain
 	_pu_prev[at] = prev
 	_pu_hit[at] = spell.echo_hit if kit.is_echo(spell) else null
 	_pu_shield[at] = roundi(spell.behaviour(ModifierBase.Behaviour.SHIELD))
-	_pu_struck[at].clear()
+	_pu_struck[at].assign(spared)
 	_set_segments(at, spell, origin)
 	kit.shot_started(tag)
 	if kit.events != null:
@@ -342,7 +351,7 @@ func _set_segments(at: int, spell: CompiledSpell, origin: Vector2) -> void:
 	var base: int = at * segments
 	var ghost: bool = spell.behaviour(ModifierBase.Behaviour.GHOST) > 0.0
 	# As far as it can grow: its fastest speed for its whole life, and its edge.
-	var far: float = spell.speed * maxf(maxf(spell.speed_start, spell.speed_end), 1.0) * maxf(spell.lifetime, 0.0) + spell.radius + 1.0
+	var far: float = spell.speed * maxf(maxf(spell.speed_start, spell.speed_end), 1.0) * maxf(spell.lifetime, 0.0) + spell.radius + 1.0 + _pu_from[at]
 	for k in segments:
 		var stop: float = INF
 		if not ghost:
@@ -408,6 +417,7 @@ func _grow_pulses(size: int) -> void:
 	_pu_dir.resize(size)
 	_pu_radius.resize(size)
 	_pu_was.resize(size)
+	_pu_from.resize(size)
 	_pu_age.resize(size)
 	_pu_home.resize(size)
 	_pu_chain.resize(size)

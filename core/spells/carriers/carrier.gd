@@ -95,6 +95,12 @@ func holds_staff() -> bool:
 	return false
 
 
+## True when it goes on along its caster's aim as that turns while it strikes (a burst of cuts), so what it sends off at its
+## end leaves along the aim of then (`StrikeEdges`).
+func tracks_aim() -> bool:
+	return false
+
+
 ## True when it strikes one point near its caster's hand (a slam's impact, `strike_point`): a staff
 ## animation's `land` keys put the staff's tip there; on any other carrier they are refused.
 func strikes_point() -> bool:

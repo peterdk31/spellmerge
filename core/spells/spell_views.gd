@@ -49,6 +49,13 @@ func register_bodies() -> void:
 		var mesh: int = _shot_mesh(_remember_look(carrier_card))
 		if carrier_card.look_shader != null and mesh != Runtime.NO_SHOT_MESH and projectiles != null:
 			_shape_body(projectiles.register_body(carrier_card.look_shader, mesh, _exact_of(carrier_card.id)), carrier_card.id, mesh)
+	for item: Resource in source.call(&"get_all", &"sigils"):
+		var sigil := item as SigilBase
+		if sigil == null or sigil.edge == null or projectiles == null:
+			continue
+		for flies: CarrierCard in [sigil.edge.shot, sigil.edge.crossed]:
+			if flies != null and flies.look_shader != null:
+				projectiles.register_body(flies.look_shader, _shot_mesh(Carriers.of(flies.carrier).look_drawer()))
 
 
 ## The carrier card `carrier_card`'s look as the area `drawer` (Carrier.LOOK_*: Feel's beams, swing
@@ -317,7 +324,7 @@ func _tree_group(group: CompiledGroup, depth: int, trigger: int, trigger_id: Str
 		# A trigger row's carrier keeps its own payloads one level further in; a grafted trigger's is
 		# its tile on this row.
 		var inner: int = depth + 1
-		for fires in spell.triggers:
+		for fires in spell.all_triggers():
 			if fires.payload != null and not fires.payload.is_empty() and fires.relic == &"":
 				_tree_group(fires.payload, inner, fires.slot, fires.id, rows, fires.copied)
 
@@ -329,7 +336,7 @@ func _tree_carrier_name(spell: CompiledSpell) -> String:
 ## The damage one cast deals if every shot of it lands once (a beam: every hit of its life):
 ## each carrier's hit times its shots, times the group's repeats. Payloads are left out (they
 ## depend on what is hit), so it is the builder's "at least" number; to a tenth (an atom's 0.3).
-## A mend's hit deals none (it heals only).
+## A mend's hit deals none (it heals only). A strike's flying edge is one more hit of it.
 static func _cast_damage(cast: CompiledCast) -> float:
 	if cast.group == null:
 		return 0.0
@@ -337,6 +344,9 @@ static func _cast_damage(cast: CompiledCast) -> float:
 	for spell in cast.group.spells:
 		var damage: float = spell.hit.damage if spell.hit != null else spell.damage
 		total += damage * float(maxi(spell.shots, 1) * Carriers.of(spell.carrier).hits_per_target(spell.lifetime))
+		if spell.edge != null and spell.edge.hit != null:
+			# (One a strike.)
+			total += spell.edge.hit.damage * float(maxi(spell.shots, 1))
 	return snappedf(total * float(maxi(cast.group.repeats, 1)), 0.1)
 
 

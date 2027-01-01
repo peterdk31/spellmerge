@@ -98,7 +98,7 @@ static func _strikes_caster(group: CompiledGroup) -> bool:
 			return true
 		if spell.has_trait(CarrierTraits.WAVE) and spell.behaviour(ModifierBase.Behaviour.BLAST) > 0.0:
 			return true
-		for trigger: CompiledSpell.Trigger in spell.triggers:
+		for trigger: CompiledSpell.Trigger in spell.all_triggers():
 			if trigger.event in FROM_CASTER and _strikes_caster(trigger.payload):
 				return true
 	return false
@@ -112,7 +112,8 @@ static func _lands(group: CompiledGroup) -> float:
 
 
 ## `_lands`, for one who also stands `stands` seconds in what hits again and again while it lasts (a beam, a pool), its
-## blasts and echoes counted (0: one hit of it, and none of those).
+## blasts and echoes counted (0: one hit of it, and none of those). A strike's flying edge spares who the strike hit, so it
+## adds only what it alone fires.
 static func taken_by_one(group: CompiledGroup, stands: float = 0.0) -> float:
 	if group == null:
 		return 0.0
@@ -122,7 +123,7 @@ static func taken_by_one(group: CompiledGroup, stands: float = 0.0) -> float:
 			total += spell.hit.damage * float(_times(spell)) * float(_ticks(spell, stands))
 			if stands > 0.0:
 				total += _besides(spell)
-		for trigger: CompiledSpell.Trigger in spell.triggers:
+		for trigger: CompiledSpell.Trigger in spell.all_triggers():
 			# Each shot that lands lets its own go; one that fires over time counts once.
 			total += taken_by_one(trigger.payload, stands) * float(_times(spell) if trigger.event == TriggerBase.Event.HIT else 1)
 	return total * float(maxi(group.repeats, 1))

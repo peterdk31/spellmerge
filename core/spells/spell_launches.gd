@@ -84,11 +84,15 @@ func _launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direct
 	if spell.abreast > 0.0:
 		# Side by side (Broadside): the staff's spread turns the whole row, not each shot.
 		way = DMath.rotated(direction, _scattered(tag, spell))
+	# A strike that sends its edge flying tells it before it strikes: some are over as they are launched.
+	var edge: int = rt._edges.wait(spell, tag, actor, origin, way, source, spell == rt._echo_spell) if spell.edge != null else -1
 	var made: int
 	if rt._beds.live and _lent_as_cast(carrier):
 		made = _launch_lent(carrier, spell, tag, actor, origin, way, source, lifetime, carried, prev)
 	else:
 		made = carrier.launch(spell, tag, actor, origin, way, source, lifetime, carried, prev)
+	if edge >= 0:
+		rt._edges.launched(edge, made)
 	if made > 0 and spell.abreast > 0.0:
 		Broadside.show(rt._kit, spell, tag, actor, origin, way)
 	return made

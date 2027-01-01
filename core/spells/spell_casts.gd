@@ -273,7 +273,7 @@ func moves_body(group: CompiledGroup) -> bool:
 	for spell: CompiledSpell in group.spells:
 		if _job_launches._carrier_of(spell).moves_caster() or spell.behaviour(ModifierBase.Behaviour.PULL) > 0.0:
 			return true
-		for trigger: CompiledSpell.Trigger in spell.triggers:
+		for trigger: CompiledSpell.Trigger in spell.all_triggers():
 			if moves_body(trigger.payload):
 				return true
 	return false
@@ -615,6 +615,7 @@ func close_caster(actor: int) -> void:
 			_job_generations._release_generation(actor, staff, old)
 	for carrier: Carrier in rt._carriers.values():
 		carrier.end_actor(actor)
+	rt._edges.end_actor(actor)
 	_reset_caster(actor)
 
 
@@ -754,6 +755,7 @@ func leave_room() -> void:
 	for actor in rt._caster_rows:
 		for carrier: Carrier in rt._carriers.values():
 			carrier.end_actor(actor)
+		rt._edges.end_actor(actor)
 	for index in _hold_tags.size():
 		_job_generations._release_hold(index)
 	_job_fires._drop_pending(func(_launch: Runtime.PendingLaunch) -> bool: return true)

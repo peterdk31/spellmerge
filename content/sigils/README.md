@@ -49,19 +49,20 @@ A sigil is an inventory item put on a whole staff, not a card in it (docs/milest
 | --- | --- |
 | `left_behind` | casts its next spell once from where its holder's dash, teleport, leap or burrow began (rare) |
 
-**A sigil that shapes** (`when` `shapes`, `SigilBase.SHAPES`, `shapes()`; the owner, 2027-01-01: "everything that changes HOW a staff works is a sigil") is in every spell its staff makes and casts nothing by itself: it adds cards to each (`grafts`, `CardGraft` as a relic's, free of mana, in no slot; `again` on an `on_kill` casts the whole spell again from where the foe fell) or makes them hit harder for each slot with no card in it (`empty_slot_damage`). `Caster` hands it to the compiler with the staff (`StaffShaping`, core/README.md) and builds the staff anew as such a sigil goes on or off.
+**A sigil that shapes** (`when` `shapes`, `SigilBase.SHAPES`, `shapes()`; the owner, 2027-01-01: "everything that changes HOW a staff works is a sigil") is in every spell its staff makes and casts nothing by itself: it adds cards to each (`grafts`, `CardGraft` as a relic's, free of mana, in no slot; `again` on an `on_kill` casts the whole spell again from where the foe fell) makes them hit harder for each slot with no card in it (`empty_slot_damage`), or sends the edge of every strike from the hand flying ahead (`edge`, a `FlyingEdge`; [docs/CARRIERS.md](../../docs/CARRIERS.md), "A strike's flying edge"). `Caster` hands it to the compiler with the staff (`StaffShaping`, core/README.md) and builds the staff anew as such a sigil goes on or off.
 
 - **With the others:** a sigil that casts by itself casts the spell so; the souls of `staff_souls` cast it so (and are sent away as it goes on or off); a copied spell is shaped too, by the staff's own empty slots, whatever it copies. A lent element fills none of them. `tests/gameplay/actor/test_sigil_pairs.gd` holds every pair to that, a new sigil's by itself.
-- **Where they come from:** only on the staff of a boss (content/staff_rolls: `last_word`, `good_leg`), in no table.
+- **Where they come from:** `last_word` and `travel_light` only on the staff of a boss (content/staff_rolls: `last_word`, `good_leg`), in no table; `flying_edge` as any other.
 
 | Sigil | Its staff |
 | --- | --- |
 | `last_word` | casts a spell again, whole and free, from where each enemy it kills falls (rare; the Last Mourner's) |
 | `travel_light` | deals 25% more damage for every empty slot, with no limit (rare; the Crutch's) |
+| `flying_edge` | sends the edge of each swing, slam, thrust or lash flying ahead, with every shot card in the spell on it, for half its damage and no mana (rare) |
 
 ## Allowed files
 
-`.tres`, `.svg` or `.png` icons, `assets.json`, its `test_<id>.gd`, plus `.uid`, `.import` and `.license` files. Limit: 1 MB per file.
+`.tres`, `.svg` or `.png` icons, `assets.json`, a `.gdshader` (and what it includes) for a shot of its own, its `test_<id>.gd`, plus `.uid`, `.import` and `.license` files. Limit: 1 MB per file.
 
 ## Example to copy
 

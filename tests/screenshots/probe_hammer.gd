@@ -3,18 +3,29 @@ const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const Variants := preload("res://tests/screenshots/hammer_variants.gd")
 const CURL := preload("res://content/wizard/staffs/curl/curl.tres")
 func test_probe() -> void:
-	for name: String in ["today", "march", "swings", "grow"]:
-		Variants.use(name)
-		var arena := ArenaScript.new(root)
-		var made: CompiledStaff = arena.spells.compile_staff([&"hammer"] as Array[StringName], CURL)
-		arena.spells.install_staff(0, 0, made)
-		var clock: Array[float] = [0.0]
-		var at: Array[String] = []
-		arena.bus.carrier_shown.connect(func(_c: int, _card: StringName, where: Vector2, _d: Vector2, _l: float, _t: Color, _k: int) -> void: at.append("%.2f@%d" % [clock[0], where.x]))
-		for n in 300:
-			arena.spells.cast_staff(0, 0, Vector2.ZERO, Vector2.RIGHT, 100.0)
-			arena.run(1.0 / 60.0)
-			clock[0] += 1.0 / 60.0
-		print("PROBE ", name, " delay ", made.casts[0].delay, " wind ", made.casts[0].wind_up, " ", at)
-		arena.free_all()
+	for cards: Array in [["hammer"], ["bigger", "hammer"], ["reach", "hammer"], ["lumber", "hammer"]]:
+		for name: String in ["today", "march", "swings", "grow", "size20", "size25"]:
+			Variants.use(name)
+			var line: String = ""
+			for away: float in [16.0, 22.0, 28.0, 36.0, 48.0, 60.0]:
+				var arena := ArenaScript.new(root)
+				var foe: Node2D = arena.add_imp(Vector2(away, 0.0))
+				var ids: Array[StringName] = []
+				ids.assign(cards)
+				arena.spells.install_staff(0, 0, arena.spells.compile_staff(ids, CURL))
+				var blows: Array[int] = [0]
+				arena.bus.spell_cast.connect(func(_a: int, _b: StringName, _c: Vector2, _d: Vector2) -> void: pass)
+				var was: float = 0.0
+				var hits: Array[float] = []
+				for n in 200:
+					if blows[0] < 3 and arena.spells.cast_staff(0, 0, Vector2.ZERO, Vector2.RIGHT, 100.0) != -1.0:
+						blows[0] += 1
+					arena.run(1.0 / 60.0)
+					var lost: float = arena.lost(foe)
+					if lost != was:
+						hits.append(snappedf(lost - was, 0.1))
+						was = lost
+				line += " %d:%s" % [away, hits]
+				arena.free_all()
+			print("PROBE ", cards[0], " ", name, line)
 	check(true, "x")

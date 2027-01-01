@@ -5,7 +5,7 @@ A sigil is an inventory item put on a whole staff, not a card in it (docs/milest
 ## Contract
 
 - **One folder each:** `<id>/` with `<id>.tres` (a `SigilBase`, `core/base/sigil_base.gd`), its `icon@2x.svg` (32 by 32 art pixels, `icon`) and `icon.svg` (16 by 16, `icon_small` for the HUD's small cells; both drawn by `tools/icon_art.py`), its `assets.json` and its own test `test_<id>.gd` (on `tests/support/sigil_rig.gd`: it holds and does not hold, at its staff's own pace, and its clocks come back through a snapshot). Deleting one is deleting its folder (and its lines in the reward tables and any enemy's staff entry).
-- **`SigilBase`** (an `ItemContent`): `id` (the folder name), `display_name`, `description`, `icon`, `when` (a condition of `SigilBase.WHENS`: `hurt`, `close`, `kill`, `still`, `move`, `full`, `drained`, `beat`, `souls`, `copy`), `amount` (its bounds and meaning by condition in `SigilBase.AMOUNTS`: a share of its holder's most health for `hurt` or of its staff's pool for `drained`, pixels for `close`, seconds for `kill`, `still`, `move` and `beat`, seconds between its souls for `souls`, how far it copies in pixels for `copy`, unused for `full`), `tier` (its rarity, `LootTier`: 1 uncommon, the default, or 2 rare) and `words` (what the HUD says after "By itself"; the whole line of a sigil that summons or copies, `says_own_line()`). `problems()` must be empty. A new condition is a name in `WHENS`, its bounds in `AMOUNTS` and a line in `Caster.sigil_holds` (a summoning one: `Caster._step_souls`; a copying one: `Caster._step_copies`); a condition that needs a clock keeps it in the Caster (`_kill_since`, `_move_since`, `_still_for`, `_beat_since`: state, run only while a staff holds a sigil).
+- **`SigilBase`** (an `ItemContent`): `id` (the folder name), `display_name`, `description`, `icon`, `when` (a condition of `SigilBase.WHENS`: `hurt`, `close`, `kill`, `still`, `move`, `full`, `drained`, `beat`, `souls`, `copy`, `shapes`), `amount` (its bounds and meaning by condition in `SigilBase.AMOUNTS`: a share of its holder's most health for `hurt` or of its staff's pool for `drained`, pixels for `close`, seconds for `kill`, `still`, `move` and `beat`, seconds between its souls for `souls`, how far it copies in pixels for `copy`, unused for `full` and `shapes`), `tier` (its rarity, `LootTier`: 1 uncommon, the default, or 2 rare) and `words` (what the HUD says after "By itself"; the whole line of a sigil that summons, copies or shapes, `says_own_line()`), and for one that shapes `grafts` and `empty_slot_damage`. `problems()` must be empty. A new condition is a name in `WHENS`, its bounds in `AMOUNTS` and a line in `Caster.sigil_holds` (a summoning one: `Caster._step_souls`; a copying one: `Caster._step_copies`); a condition that needs a clock keeps it in the Caster (`_kill_since`, `_move_since`, `_still_for`, `_beat_since`: state, run only while a staff holds a sigil).
 
 | Sigil | Its staff casts by itself while |
 | --- | --- |
@@ -35,6 +35,16 @@ A sigil is an inventory item put on a whole staff, not a card in it (docs/milest
 | Sigil | Its staff |
 | --- | --- |
 | `copycat` | casts the last spell of the closest enemy within 320 px, not its own cards (rare); a boss's copy is kept fair by its staff (`StaffBase.copies_at_most`) |
+
+**A sigil that shapes** (`when` `shapes`, `SigilBase.SHAPES`, `shapes()`; the owner, 2027-01-01: "everything that changes HOW a staff works is a sigil") is in every spell its staff makes and casts nothing by itself: it adds cards to each (`grafts`, `CardGraft` as a relic's, free of mana, in no slot; `again` on an `on_kill` casts the whole spell again from where the foe fell) or makes them hit harder for each slot with no card in it (`empty_slot_damage`). `Caster` hands it to the compiler with the staff (`StaffShaping`, core/README.md) and builds the staff anew as such a sigil goes on or off.
+
+- **With the others:** a sigil that casts by itself casts the spell so; the souls of `staff_souls` cast it so (and are sent away as it goes on or off); a copied spell is shaped too, by the staff's own empty slots, whatever it copies. A lent element fills none of them. `tests/gameplay/actor/test_sigil_pairs.gd` holds every pair to that, a new sigil's by itself.
+- **Where they come from:** only on the staff of a boss (content/staff_rolls: `last_word`, `good_leg`), in no table.
+
+| Sigil | Its staff |
+| --- | --- |
+| `last_word` | casts a spell again, whole and free, from where each enemy it kills falls (rare; the Last Mourner's) |
+| `travel_light` | deals 25% more damage for every empty slot, with no limit (rare; the Crutch's) |
 
 ## Allowed files
 

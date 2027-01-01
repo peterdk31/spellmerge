@@ -507,7 +507,7 @@ func _draw_more(count: int, x: float, top: float) -> float:
 
 ## A grafted card's tile (`graft`: its card, its relic, its key) in `rect`: the card's icon and kind bar in
 ## the relic's gold frame, the relic's small icon in its top-right corner (a copied spell's card: the copies' frame,
-## no relic). While it opens it is drawn up to
+## no relic; a card the staff has built in: the gold frame alone). While it opens it is drawn up to
 ## its stage (`stage_of`): its lower part, badge and all, more whole pixel lines each stage.
 func _draw_graft(graft: Dictionary, rect: Rect2) -> void:
 	var id: StringName = graft.get("card", NO_CARD)
@@ -528,7 +528,7 @@ func _draw_graft(graft: Dictionary, rect: Rect2) -> void:
 	# The relic's gold: a hairline frame just outside the tile, its corners cut, rising with it.
 	var relic: StringName = graft.get("relic", &"")
 	HudArt.cut_ring(self, shown.grow(HudArt.ACCENT), GRAFT_FRAME if relic != &"" else kind_colors.get(&"copy", DIM))
-	if relic == &"":
+	if relic == &"" or relic == CardGraft.BUILT_IN:
 		return
 	# The relic's badge rises with the tile: the part of it the tile has reached.
 	var badge := Rect2(rect.end.x - BADGE_SIZE, rect.position.y, BADGE_SIZE, BADGE_SIZE)

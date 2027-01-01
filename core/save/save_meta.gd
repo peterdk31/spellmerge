@@ -244,7 +244,7 @@ static func add_beaten(config: ConfigFile, id: StringName, before: int = 0) -> b
 ## Hang `staff` last on the rack in `config`, or in the place of `instead`, which is taken down and gives back what was
 ## spent on it; last when that one hangs there no more. Returns false, changing nothing, for no staff or one that hangs
 ## there already (`KeptStaff.is_from`). How many the rack may hold is asked where
-## a staff is sent (`RunMeta.MOST_RACK`): none is ever lost here.
+## a staff is sent (`RunMeta.MOST_SENT`): none is ever lost here.
 static func hang(config: ConfigFile, staff: KeptStaff, instead: KeptStaff = null) -> bool:
 	if staff == null or staff.saved_problem() != "":
 		return false

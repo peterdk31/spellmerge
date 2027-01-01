@@ -10,6 +10,8 @@
 [resource]
 script = ExtResource("1_rules")
 id = &"boss"
+rare_chance = 0.2
+rare_own = 0.5
 ranges = {
 "cooldown": Vector2(1.5, 0.05),
 "damage_mult": Vector2(0.5, 2),

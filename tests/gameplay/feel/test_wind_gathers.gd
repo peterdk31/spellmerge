@@ -102,6 +102,19 @@ func test_a_wind_up_gathers_motes_into_its_tip_and_glows() -> void:
 	check(_gathers().glows_drawn == 1, "its tip glows")
 
 
+func test_it_rests_with_no_wind_up_and_gathers_the_next_as_the_first() -> void:
+	_wind(WIZ, 0.5)
+	_run(30)
+	check(not _gathers()._rests, "one shown, every step is taken")
+	_release(WIZ)
+	_run(120)
+	check(_gathers()._rests, "all gone, nothing is stepped")
+	check(_gathers().motes_placed == 0 and _gathers().glows_drawn == 0, "nor is anything drawn")
+	_wind(WIZ, 1.0)
+	_run(30)
+	check(_gathers().motes_placed > 0 and _gathers().glows_drawn == 1, "the next one gathers and glows")
+
+
 func test_it_gathers_where_the_tip_is_drawn() -> void:
 	_gathers().drawn_tip = func(caster: int, tip: Vector2, _staff: int) -> Vector2: return tip + Vector2(caster, -20.0)
 	_wind(3, 0.8)

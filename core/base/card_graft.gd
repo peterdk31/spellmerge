@@ -1,8 +1,10 @@
 class_name CardGraft
 extends Resource
-## A card a relic adds to every cast that matches (docs/milestones/run-loop.md, "Relics": RL7a), as if
+## A card a relic adds to every cast that matches (docs/milestones/run-loop.md, "Relics": RL7a), or that a staff
+## has built in (`StaffBase.built_in`, docs/milestones/kept-staffs.md, "Unique staffs"), or that a sigil on it adds
+## (`SigilBase.grafts`), as if
 ## it stood in the staff, free of mana: on which carriers (`on_traits`, `on_carriers`, `where`), which
-## card (`card`: a modifier rides on that carrier; a trigger rides on it with a payload after it,
+## card (`card`: a modifier or an infusion rides on that carrier; a trigger rides on it with a payload after it,
 ## `payload` and a copy of the carrier, `copy_shots`). The compiler reads a graft by the ordinary rules
 ## (`StaffCompiler`): it does what its card does on that carrier and is wasted where the card is
 ## (docs/CARRIERS.md). Each copy of its relic stacks (the owner, 2026-12-03): a modifier's is one more
@@ -12,6 +14,9 @@ extends Resource
 ##
 ## Splitting Seed's: on every projectile, `on_expire` with one copy of the carrier, smaller and split in
 ## two. Echoing Bell's: `echo` on every payload's carrier.
+
+## The relic a built-in card names as its own (`CompiledSpell.graft_relics`): the staff itself. No relic may have it as id.
+const BUILT_IN: StringName = &"built_in"
 
 ## Which casts a graft goes on.
 enum Where {
@@ -31,7 +36,7 @@ enum Where {
 @export var on_carriers: Array[StringName] = []
 ## A cast's own carriers, a payload's, or both.
 @export var where: Where = Where.EVERY
-## The card it adds (a spell card's id): a modifier, or a trigger with its payload below.
+## The card it adds (a spell card's id): a modifier, an infusion, or a trigger with its payload below.
 @export var card: StringName = &""
 ## A trigger's payload: these cards (ids, read as a staff's are), then the copy of the carrier.
 @export var payload: Array[StringName] = []
@@ -40,6 +45,12 @@ enum Where {
 @export_range(0, 8) var copy_shots: int = 0
 ## The copy's size and damage, as a share of the carrier card's own (its radius and its damage).
 @export_range(0.1, 1.0) var copy_size: float = 1.0
+## A trigger casts the very spell it rides on again, whole, with its cards and its triggers, this one too: each time it
+## fires, so only for `on kill`, where every further cast takes a foe (`AGAIN_EVENTS`).
+@export var again: bool = false
+
+## The triggers that may cast their spell again: any other would never end.
+const AGAIN_EVENTS: Array[StringName] = [&"on_kill"]
 
 
 ## True when it goes on a carrier with tags `traits` and id `carrier`, in a payload (`in_payload`) or not.
@@ -53,7 +64,7 @@ func fits(traits: int, carrier: StringName, in_payload: bool) -> bool:
 
 ## True when its card fires a payload (a trigger's graft).
 func has_payload() -> bool:
-	return copy_shots > 0 or not payload.is_empty()
+	return again or copy_shots > 0 or not payload.is_empty()
 
 
 ## What is wrong with it, one line each, named by `what`: no card, an unknown card (`known`: a card id
@@ -68,11 +79,13 @@ func problems(what: String, known: Dictionary) -> PackedStringArray:
 	if kind == &"":
 		found.append("%s: the graft's card '%s' is no spell card." % [what, card])
 	elif kind == &"trigger" and not has_payload():
-		found.append("%s: the graft's trigger '%s' fires nothing; give it a payload or a copy (copy_shots)." % [what, card])
-	elif kind != &"trigger" and kind != &"modifier":
-		found.append("%s: the graft's card '%s' is a %s; a graft adds a modifier or a trigger." % [what, card, kind])
+		found.append("%s: the graft's trigger '%s' fires nothing; give it a payload, a copy (copy_shots) or its spell again (again)." % [what, card])
+	elif not [&"trigger", &"modifier", &"element"].has(kind):
+		found.append("%s: the graft's card '%s' is a %s; a graft adds a modifier, an infusion or a trigger." % [what, card, kind])
 	elif kind != &"trigger" and has_payload():
 		found.append("%s: the graft's card '%s' is no trigger, so it fires no payload." % [what, card])
+	if again and (not AGAIN_EVENTS.has(card) or copy_shots > 0 or not payload.is_empty()):
+		found.append("%s: the graft's card '%s' casts its spell again: only %s may, and with no payload beside it." % [what, card, AGAIN_EVENTS])
 	for id: StringName in payload:
 		if not known.has(id):
 			found.append("%s: the graft's payload card '%s' is no spell card." % [what, id])

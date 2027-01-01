@@ -1,0 +1,34 @@
+{
+	"id": "snip_spray",
+	"name": "Snip spray",
+	"does": "A spray of droplets. It finishes off every enemy it leaves with a tenth of its health.",
+	"casts": [
+		{
+			"staff": 0,
+			"cards": [
+				"snip",
+				"spray"
+			]
+		}
+	],
+	"imps": [
+		[
+			50,
+			0
+		],
+		[
+			60,
+			10
+		]
+	],
+	"seconds": 1.0,
+	"checks": [
+		{
+			"kind": "damaged",
+			"imps": [
+				0,
+				1
+			]
+		}
+	]
+}

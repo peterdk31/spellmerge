@@ -1,0 +1,13 @@
+{
+	"assets": [
+		{
+			"path": "content/wizard/staffs/weathercock/head@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/boss_staff_art.py from shape and light rules, on tools/sprite_rules.py)",
+			"prompt": "a sheet of 96x96 frames of a wizard's floating staff: a weathercock's head from the side: a hooked gold beak, one eye shut tight, four gold spikes over its brow, its copper face, a mane of long feathers in the player's colour swept back, on a Stone rod with gold rings. The grip at (48, 54) of every frame. 16 columns, pointing clockwise from right in 22.5 degree steps, each drawn, never rotated; 4 rows, what is coloured in each player colour. Drawn at 2x detail (two art pixels a world pixel) for a top-down pixel game: lit from the top left, a one-pixel dark outline, every pixel fully clear or fully opaque; palette colours of docs/STYLE.md."
+		}
+	]
+}

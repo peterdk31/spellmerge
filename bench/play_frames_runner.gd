@@ -39,6 +39,8 @@ extends "res://bench/biome_frames_runner.gd"
 ##    against forty foes ("4p garden foes web"), each with the Wellspring at its best roll and a full row of cards, its
 ##    own mana and no more; **late shots** and **late chains**, the same with a late place's best plain staff; without the
 ##    "web", at the desktop's limits; by name alone;
+##  - **1p last word web**: one wizard against those forty foes, each felled by one hit, whose every kill casts its spell
+##    again (content/sigils/last_word); **1p last word off web**, the same staff without that; by name alone;
 ##  - **4p roof web**: four wizards at the Lightning Rod in its last phase, under the storm of its roof;
 ##  - **4p shears halves web** and **4p shears last web**: four wizards at the Shears in two, and whole again;
 ##  - **4p broom web**: four wizards at the Old Broom in its last phase, in its hall: the oldest boss, what the newer
@@ -194,6 +196,7 @@ static func play_rows() -> Array[Dictionary]:
 	imps["foes"] = [] as Array[StringName]
 	out.append(imps)
 	out.append_array(_late_rows(foes_row, cap))
+	out.append_array(_kill_rows(foes_row))
 	var start_desktop: Dictionary = _row("1p start", 1, 0, true, "together", SplitScreenSetting.DYNAMIC, cap)
 	start_desktop["room"] = "start"
 	out.append(start_desktop)
@@ -329,6 +332,24 @@ static func _late_rows(garden: Dictionary, desktop_cap: int) -> Array[Dictionary
 	return out
 
 
+## One wizard whose every kill casts its spell again (the Last Word), against the crowd of `garden`, each foe felled by
+## one hit and another in its place at once, with a mana that never ends; and the same staff without that sigil.
+static func _kill_rows(garden: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for label: String in ["1p last word web", "1p last word off web"]:
+		var row: Dictionary = garden.duplicate()
+		row["label"] = label
+		row["players"] = 1
+		row["chain"] = [&"plus_three", &"fire", &"bolt"] as Array[StringName]
+		row["staff"] = &"last_word"
+		row["numbers"] = {&"max_mana": 100000.0, &"mana_regen": 100000.0}
+		if label == "1p last word web":
+			row["sigils"] = [&"last_word"] as Array[StringName]
+		row["foe_health"] = 1.0
+		out.append(row)
+	return out
+
+
 static func _row(label: String, players: int, enemies: int, idle: bool, spread: String, split: int, cap: int, motes: int = MoteCap.DEFAULT_DESKTOP) -> Dictionary:
 	return {"label": label, "players": players, "enemies": enemies, "shots": cap, "fill": 0, "idle": idle, "seed": PLAY_SEED, "spread": spread, "split": split, "motes": motes}
 
@@ -342,8 +363,8 @@ func _next_enemy_data() -> EnemyBase:
 	_foes_made += 1
 	if not _tough.has(kind):
 		var data := get_tree().root.get_node(^"Registry").call("get_resource", &"enemies", kind).duplicate() as EnemyBase
-		data.max_health = ENEMY_HEALTH
 		_tough[kind] = data
+	_tough[kind].max_health = float(rows[scenarios[_current]].get("foe_health", ENEMY_HEALTH))
 	return _tough[kind]
 
 
@@ -470,7 +491,7 @@ func _scenario_started(scenario: Dictionary) -> void:
 
 
 ## A row with a "chain": every hand of its wizards holds CHAIN_STAFF with those cards (or each its own of "hands"), its
-## pool full again in 3 seconds; or the row's own "staff", with its "numbers" and its own mana.
+## pool full again in 3 seconds; or the row's own "staff", with its "numbers" and its own mana, and its "sigils".
 func _hand_chains(scenario: Dictionary) -> void:
 	if not scenario.has("chain"):
 		return
@@ -486,6 +507,11 @@ func _hand_chains(scenario: Dictionary) -> void:
 	var hands: Array = scenario.get("hands", [chain, chain, chain])
 	for wizard: Actor in _wizards:
 		wizard.caster.replace_staffs([staff, staff, staff] as Array[StaffBase], hands)
+		var sigils: Array[SigilBase] = []
+		for id: StringName in scenario.get("sigils", []):
+			sigils.append(get_tree().root.get_node(^"Registry").call("get_resource", &"sigils", id) as SigilBase)
+		for hand in 3:
+			wizard.caster.set_sigils(hand, sigils)
 
 
 ## A row with a "lair": its run is that room alone (`PinnedRun`), its "mini_boss" in it, which for this process

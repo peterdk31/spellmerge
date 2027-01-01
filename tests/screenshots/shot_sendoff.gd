@@ -45,7 +45,7 @@ func _menu() -> void:
 	# A full rack, as the Rewards area says one.
 	var staffs: Array[Dictionary] = []
 	var rack: Array[Dictionary] = []
-	for peg in RunMeta.MOST_RACK:
+	for peg in RunMeta.MOST_SENT:
 		var id: StringName = [&"curl", &"star", &"moon", &"crystal"][peg % 4]
 		var staff := root.get_node("Registry").call("get_resource", &"wizard", id) as StaffBase
 		var view: Dictionary = {"peg": peg, "name": staff.shown_name(), "staff": staff, "numbers": StaffNumbers.of_base(staff)}

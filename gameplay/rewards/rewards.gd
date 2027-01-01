@@ -834,7 +834,7 @@ func _roll_boss_staffs(room: int, spots: PackedVector2Array) -> void:
 		offer.lying = offer.here and spots[seat].is_finite()
 		if not offer.lying:
 			offer.at = Vector2.ZERO
-		BossStaffs.roll_into(offer, _sim(), seat, room, loot.place_of(room), registry)
+		BossStaffs.roll_into(offer, _sim(), seat, room, loot.place_of(room), registry, loot.boss_of(room))
 		_lay_offer(offer)
 
 
@@ -945,7 +945,7 @@ func _rolled_anew(row: RewardOffer, table: RewardTable) -> RewardOffer:
 	var roll: int = _rerolls[player]
 	_rerolls[player] += 1
 	if row.table == BossStaffs.TABLE:
-		BossStaffs.roll_into(fresh, _sim(), player, roll, loot.place_of(row.room), registry, BossStaffs.REROLL_PURPOSE)
+		BossStaffs.roll_into(fresh, _sim(), player, roll, loot.place_of(row.room), registry, loot.boss_of(row.room), BossStaffs.REROLL_PURPOSE)
 		return fresh
 	var cards: RewardCards = _cards()
 	var odds: ChestOdds = _chest_odds(cards, ChestOdds.REROLL_TIER_PURPOSE, row.room, table.richer)
@@ -1304,6 +1304,9 @@ func _on_enemy_died(_killer: int, enemy: Node, position: Vector2, _shot: int) ->
 	if body.data == null or body.is_add:
 		# An add (a boss's waves, boss plan OB13) drops no coins: waves without end would fill coin stacks.
 		return
+	# A boss's partner (the Crutch's Cane) may fall last: the room's boss is the boss.
+	if body.data.boss and registry != null and registry.get_resource(&"bosses", body.data.id) != null:
+		loot.set_boss(body.room, body.data.id)
 	_drop_relics(body)
 	_drop_loot(body, position)
 	_drop_heal(body, position)
@@ -2161,11 +2164,12 @@ func _say_sendoff_near(seat: int) -> void:
 	if not sendoffs.has_sent(near, seat):
 		for number: int in body.inventory.numbers():
 			var stack: ItemStack = body.inventory.staff(number)
-			staffs.append({"number": number, "name": stack.shown_name(), "staff": stack.staff, "numbers": stack.numbers(), "home": stack.is_lent()})
+			staffs.append({"number": number, "name": stack.shown_name(), "staff": stack.staff, "numbers": stack.numbers(), "sigils": stack.sigils.duplicate(), "home": stack.is_lent()})
 		var rack: Dictionary[int, KeptStaff] = sendoffs.rack(_sim().meta)
-		if rack.size() >= RunMeta.MOST_RACK:
+		if Sendoffs.is_full(rack):
 			for peg: int in rack:
-				hung.append(_hung_view(peg, rack[peg]))
+				if not rack[peg].is_given():
+					hung.append(_hung_view(peg, rack[peg]))
 	events.sendoff_near_changed.emit(seat, true, sendoffs.sling_at[near], staffs, hung)
 
 
@@ -2175,7 +2179,7 @@ func _hung_view(peg: int, kept: KeptStaff) -> Dictionary:
 	var said: String = kept.numbers.name
 	if said == "":
 		said = staff.shown_name() if staff != null else String(kept.id).capitalize()
-	return {"peg": peg, "name": said, "staff": staff, "numbers": kept.numbers}
+	return {"peg": peg, "name": said, "staff": staff, "numbers": kept.numbers, "sigils": kept.sigils.duplicate()}
 
 
 ## Each seat's Spellmerger's stone in reach (run loop RL6b): the one nearest the own feet of the
@@ -2605,29 +2609,43 @@ func _item_view(at: int) -> Dictionary:
 ## lying staff), its numbers, cards and sigils, its numbers in words for the description
 ## (`StaffNumbers.lines`, then what is on it), the same told in parts for a card that leads with what it is best
 ## at (`strong`, then the `rest`, of which `comes_with` is what is on it), and its tier (`LootTier.of`: its worth, a
-## sigil one up).
+## sigil one up). One with cards built in leads with those, a unique one with a sigil on it with that.
 func _staff_view(stack: ItemStack) -> Dictionary:
 	var numbers: StaffNumbers = stack.numbers()
-	var strongest: StringName = StaffLines.strongest(numbers, registry)
+	# What it has built in, or the sigil it always comes with, is what it is best at.
+	var built_in: String = BuiltInLook.words_of(stack.staff, registry)
+	var leads_sigils: bool = built_in == "" and stack.staff.unique and not stack.sigils.is_empty()
+	if leads_sigils:
+		built_in = BuiltInLook.sigil_words_of(stack.sigils, registry)
+	var strongest: StringName = StaffLines.strongest(numbers, registry) if built_in == "" else &""
 	var words := PackedStringArray(numbers.lines())
 	var rest := PackedStringArray(numbers.lines(strongest))
 	var on := PackedStringArray()
 	for id: StringName in stack.cards:
 		if id != &"":
 			on.append(String(ItemLooks.of(ItemKinds.CARD, id, registry, spells)["name"]))
-	for id: StringName in stack.sigils:
+	for id: StringName in stack.sigils if not leads_sigils else ([] as Array[StringName]):
 		on.append(String(ItemLooks.of(ItemKinds.SIGIL, id, registry, spells)["name"]))
+	if built_in != "":
+		words.insert(0, built_in)
 	var comes_with: String = "Comes with %s" % ", ".join(on) if not on.is_empty() else ""
-	if comes_with != "":
+	if leads_sigils:
+		# What they do, after their names.
+		var does: String = BuiltInLook.sigil_lines_of(stack.sigils, registry)
+		comes_with = does if comes_with == "" else "%s. %s" % [does, comes_with]
+		words.insert(1, comes_with)
+		rest.insert(0, comes_with)
+	elif comes_with != "":
 		words.append(comes_with)
 		rest.append(comes_with)
-	return {
+	var view: Dictionary = {
 		"kind": ItemKinds.STAFF, "id": stack.id, "count": 1, "name": stack.shown_name(), "icon": null,
 		"head": stack.staff.still_head(), "description": ". ".join(words), "tier": LootTier.of(stack, registry, spells),
-		"strong": numbers.words_of(strongest), "rest": ". ".join(rest), "comes_with": comes_with,
-		"slots": numbers.slots, "cooldown": numbers.cooldown, "max_mana": numbers.max_mana, "mana_regen": numbers.mana_regen,
-		"damage_mult": numbers.damage_mult, "spread": numbers.spread, "cards": stack.cards.duplicate(), "sigils": stack.sigils.duplicate(),
+		"strong": built_in if built_in != "" else numbers.words_of(strongest), "rest": ". ".join(rest), "comes_with": comes_with,
+		"cards": stack.cards.duplicate(), "sigils": stack.sigils.duplicate(),
 	}
+	numbers.put_in(view)
+	return view
 
 
 ## The plain view of a choice of `kind` `id`, `count` of it, at `level` (a card's, run loop RL6a): its

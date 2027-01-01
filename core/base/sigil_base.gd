@@ -19,6 +19,11 @@ extends ItemContent
 ## staff's own cards do nothing while it is on; the staff casts the last spell the closest foe within
 ## `amount` pixels and in sight cast, as its holder's own (`Caster`, "A copied spell"). It casts nothing
 ## by itself: another sigil on the staff may make it.
+##
+## **A sigil that shapes** (`when` SHAPES, `shapes()`; the owner, 2027-01-01: "everything that changes HOW a staff works
+## is a sigil"): it changes every spell its staff makes, whoever casts it, and casts nothing by itself. It adds cards to
+## each as a relic's grafts do (`grafts`), or makes them hit harder for each empty slot (`empty_slot_damage`);
+## `StaffShaping` hands that to the compiler.
 
 ## What a sigil may wait for, by name (docs/milestones/run-loop.md, "Sigils found, and new
 ## conditions"): `hurt`, its holder's health below `amount` of its most (0.5: below half); `close`, a
@@ -29,13 +34,16 @@ extends ItemContent
 ## staff's own (since its last cast by itself, or since its sigils were put on or changed); `souls`
 ## (SUMMONS), never casts by itself: its staff calls a soul each `amount` seconds while it has fewer than
 ## MOST_SOULS out (above); `copy` (COPIES), never casts by itself: its staff casts the closest foe's last
-## spell, a foe within `amount` pixels (above). A new condition is a name here, its amount's bounds in
+## spell, a foe within `amount` pixels (above); `shapes` (SHAPES), never casts by itself: what it does is in every
+## spell of its staff (above; `amount` unused). A new condition is a name here, its amount's bounds in
 ## `AMOUNTS` and a line in `Caster.sigil_holds`, never a sigil's script.
-const WHENS: Array[StringName] = [&"hurt", &"close", &"kill", &"still", &"move", &"full", &"drained", &"beat", &"souls", &"copy"]
+const WHENS: Array[StringName] = [&"hurt", &"close", &"kill", &"still", &"move", &"full", &"drained", &"beat", &"souls", &"copy", &"shapes"]
 ## The condition of a sigil that summons: its staff's souls cast it, its holder never does.
 const SUMMONS: StringName = &"souls"
 ## The condition of a sigil that copies: its staff casts the closest foe's last spell, not its own cards.
 const COPIES: StringName = &"copy"
+## The condition of a sigil that shapes: it is in every spell its staff makes.
+const SHAPES: StringName = &"shapes"
 ## The kind of entity a soul is (`entity_spawn_requested`, Entities).
 const SOUL: StringName = &"soul"
 ## The most souls one staff that summons has out at once: each such staff calls its own, so two give
@@ -53,6 +61,7 @@ const AMOUNTS: Dictionary = {
 	&"beat": [0.05, 60.0, "seconds"],
 	&"souls": [0.25, 60.0, "seconds between souls"],
 	&"copy": [0.0, 512.0, "pixels"],
+	&"shapes": [-INF, INF, "nothing"],
 }
 ## The most sigils one staff holds (the owner, 2026-11-25).
 const MOST_A_STAFF: int = 3
@@ -61,14 +70,19 @@ const MOST_A_STAFF: int = 3
 @export var when: StringName = &"hurt"
 ## Its condition's amount (`WHENS`): a share for `hurt` and `drained`, pixels for `close`, seconds for
 ## `kill`, `still`, `move` and `beat`, seconds between its souls for `souls`, how far off a foe it
-## copies may be, in pixels, for `copy`; unused for `full`.
+## copies may be, in pixels, for `copy`; unused for `full` and `shapes`.
 @export var amount: float = 0.5
 ## Its rarity tier (`LootTier`: a sigil is uncommon or rare; docs/milestones/run-loop.md, "Rarity
 ## tiers"), what its look on the ground and in a chest shows.
 @export_range(1, 2) var tier: int = 1
-## Its words for the HUD and the builder, after "By itself" ("when hurt"); a sigil that summons or copies, its
+## Its words for the HUD and the builder, after "By itself" ("when hurt"); a sigil that summons, copies or shapes, its
 ## whole line ("Only its ghosts can cast it").
 @export var words: String = ""
+## A sigil that shapes: the cards it adds to every spell of its staff, free of mana and in no slot (`CardGraft`).
+@export var grafts: Array[CardGraft] = []
+## A sigil that shapes: how much more every spell of its staff deals for each of its slots with no card in it, as a
+## share, beside the staff's own damage.
+@export_range(0.0, 2.0, 0.01) var empty_slot_damage: float = 0.0
 
 
 ## Its words for the HUD and the builder: `words`, else "when " and its condition.
@@ -86,9 +100,14 @@ func copies() -> bool:
 	return when == COPIES
 
 
+## True for a sigil that shapes (SHAPES): it is in every spell its staff makes.
+func shapes() -> bool:
+	return when == SHAPES
+
+
 ## True for a sigil whose words are a whole line, not a condition after "By itself".
 func says_own_line() -> bool:
-	return summons() or copies()
+	return summons() or copies() or shapes()
 
 
 ## What is wrong with it, one line each: its item's, a condition it does not know, an amount that
@@ -101,6 +120,17 @@ func problems() -> PackedStringArray:
 		var bounds: Array = AMOUNTS[when]
 		if not (amount > float(bounds[0]) and amount <= float(bounds[1])):
 			found.append("The sigil '%s' waits for '%s' with %s %s; it must be above %s and at most %s." % [id, when, bounds[2], amount, bounds[0], bounds[1]])
+	if shapes() == (grafts.is_empty() and empty_slot_damage <= 0.0):
+		found.append("The sigil '%s' %s." % [id, "shapes its staff's spells and has neither grafts nor an empty_slot_damage: give it one" if shapes() else "has grafts or an empty_slot_damage, which only one that shapes may: make its when '%s'" % SHAPES])
 	if tier < 1 or tier > 2:
 		found.append("The sigil '%s' has tier %d; a sigil is uncommon (1) or rare (2)." % [id, tier])
+	return found
+
+
+## What is wrong with the cards it adds against the spell cards there are (`known`: a card id to its kind), one line each
+## (`CardGraft.problems`; `Registry.validate_items`).
+func graft_problems(known: Dictionary) -> PackedStringArray:
+	var found := PackedStringArray()
+	for graft: CardGraft in grafts:
+		found.append_array(graft.problems("The sigil '%s'" % id, known) if graft != null else PackedStringArray(["The sigil '%s': an empty graft." % id]))
 	return found

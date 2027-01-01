@@ -119,9 +119,10 @@ func test_a_kind_of_its_own_ranges_keeps_them_in_every_place() -> void:
 		seen[str(early)] = true
 	check(seen.size() > 190, "no two alike (%d of 200)" % seen.size())
 	rules.ranges = {"slots": Vector2(20, 99), "cooldown": Vector2(0.05, 0.2)}
-	rules.boss_chance = 0.0
+	rules.boss_from = 0
+	rules.boss_of = &"old_broom"
 	var said: String = " ".join(rules.problems())
-	for words: String in ["passes the scale", "best to worst", "boss_chance"]:
+	for words: String in ["passes the scale", "best to worst", "boss_of"]:
 		check(said.contains(words), "it says '%s': %s" % [words, said])
 
 

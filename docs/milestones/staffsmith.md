@@ -85,11 +85,11 @@ Since everything comes back, draws that simply went on after an undo would be fr
 A living staff with a hammer's head for a forehead, the owner's pick of three ("He is the hammer"). He hits your staff with it himself, so there is a plaster on it, and he is a little proud of that. He has an anvil on an oak block, a low hearth of Heartwood, an apron and one glove, and stands in the hub between the Armory and the great circle.
 
 - **With nobody there** he breathes, blinks, and every few seconds rubs his plaster and winces.
-- **A staff looked at in his menu** lies down on his anvil; he bends over it and holds it. With several players it is the one looked at last.
+- **A staff looked at in his menu** lies down on his anvil; he bends over it and holds it. With several players it is the one looked at last, and one that is paid for is laid down before he hits it.
 - **A new place is a hard blow:** he leans back, comes down with his whole forehead, eyes screwed up, stays there a moment, and rises dazed, his eyes each their own way and sparks going round his head. **Another card is a light knock.**
 - **Where he hit, the wood glows,** and out of the glow comes the icon of the card that went in; it fades back into the wood. The menu's running icons settle at the same moment.
 - **His sounds** are from code: a hollow knock with the anvil ringing under it and his ears ringing after, and a small woody knock. He mumbles as the Runekeeper does.
-- **His lines** (`content/story/staffsmith.tres`) come over his head: one as somebody steps up (not more often than every 20 seconds), one after every other hard blow, and one when there is not enough Heartwood.
+- **His lines** (`content/story/staffsmith.tres`) come over his head: one as somebody steps up (not more often than every 20 seconds), and one after every other hard blow.
 
 His shaft bends in one even curve from foot to neck, as a cane does, and every part of him sits on that curve, so the broad face of the hammer lies flat on the anvil at the end of it (`tools/staffsmith_art.py`).
 

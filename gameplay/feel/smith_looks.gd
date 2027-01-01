@@ -7,7 +7,7 @@ extends Node
 ##   several do.
 ## - An act done there (`place_act_done`): a hard blow for a new place, a knock for another card. The card that went in is
 ##   read off the staff that changed (`rack_told`), whichever of the two is told first.
-## - He says a line as a wizard steps up, after every other hard blow, and when he is not paid.
+## - He says a line as a wizard steps up, and after every other hard blow.
 ##
 ## A child of Feel. View only, on the view's clock.
 
@@ -31,6 +31,8 @@ var card_of: Callable = Callable()
 var play_cue: Callable = Callable()
 var _figure: SmithFigure = null
 var _in_hub: bool = false
+## How many bodies there were when he was last looked for.
+var _searched: int = NONE
 var _kept: Array[KeptStaff] = []
 ## By seat: whether its wizard stands there, and the peg it looks at; and the seat that looked last.
 var _near: PackedByteArray = PackedByteArray([0, 0, 0, 0])
@@ -60,12 +62,14 @@ func step(table: ActorsScript, delta: float) -> void:
 	_since_greeted += delta
 	if figure() == null:
 		_figure = null
-		if not _in_hub or table == null:
+		# Looked for again only once somebody came or went.
+		if not _in_hub or table == null or table.view.open_count() == _searched:
 			return
+		_searched = table.view.open_count()
 		for node: int in table.view.nodes():
 			var prop := instance_from_id(node) as Actor if node != 0 else null
 			if prop != null and prop.prop != null and prop.prop.place == PLACE and prop.is_inside_tree():
-				stand(prop.get_parent(), table.view.place_of(prop))
+				stand(prop.get_parent(), Actor.local_place_of(prop))
 				break
 		if _figure == null:
 			return
@@ -85,6 +89,7 @@ func stand(world: Node, at: Vector2) -> void:
 
 func _on_hub_changed(in_hub: bool) -> void:
 	_in_hub = in_hub
+	_searched = NONE
 	if not in_hub and figure() != null:
 		_figure.queue_free()
 		_figure = null
@@ -121,12 +126,12 @@ func _on_rack_told(_stands: bool, _at: Vector2, staffs: Array[KeptStaff], _takes
 	_show_staff()
 
 
-func _on_place_act_done(_player: int, place: StringName, row: StringName, why: String) -> void:
-	if place != PLACE or figure() == null:
+func _on_place_act_done(player: int, place: StringName, row: StringName, why: String) -> void:
+	if place != PLACE or why != "" or figure() == null:
 		return
-	if why != "":
-		_say(LINES.refused)
-		return
+	# The staff that was paid for, whoever looked last.
+	_last = player
+	_show_staff()
 	var hard: bool = row == OpenPlaceRow.ID
 	_figure.strike(hard)
 	if hard:
@@ -159,7 +164,7 @@ func _show_staff() -> void:
 
 
 func _looks(seat: int) -> bool:
-	return seat != NONE and _near[seat] == 1 and _pegs[seat] != NONE
+	return seat >= 0 and seat < SEATS and _near[seat] == 1 and _pegs[seat] != NONE
 
 
 ## The next of `lines`, `after` seconds from now.

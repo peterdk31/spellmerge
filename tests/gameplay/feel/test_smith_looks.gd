@@ -103,6 +103,7 @@ func test_a_new_place_takes_his_whole_forehead() -> void:
 	check(_until(SmithFigure.Clip.DAZE), "and is dazed by it")
 	check(_cues.has(SmithFigure.BLOW_CUE) and not _cues.has(SmithFigure.KNOCK_CUE), "one hard hit (%s)" % [_cues])
 	check(_smith.card() != null, "the card glows in the wood")
+	_rest(0.5)
 	check(LINES.struck.has(_smith.line()), "he says so (%s)" % _smith.line())
 	check(_until(SmithFigure.Clip.READY), "then he is himself")
 	_rest(SmithFigure.GLOWS)
@@ -133,20 +134,21 @@ func test_a_staff_stays_until_he_has_hit_it() -> void:
 	check(_smith.staff() != null, "and not the bare anvil")
 
 
-func test_he_greets_and_wants_paying() -> void:
+func test_he_greets_now_and_then_and_a_refusal_is_no_blow() -> void:
 	_come(0)
+	_rest(0.1)
 	check(LINES.greets.has(_smith.line()), "a word as one steps up (%s)" % _smith.line())
 	_bus.place_near_changed.emit(0, &"", Vector2.ZERO)
 	_rest(SmithFigure.LINE_SECONDS + 0.1)
 	_come(0)
+	_rest(0.1)
 	check_equal(_smith.line(), "", "not each time")
 	_answer(OpenPlaceRow.ID, "Not enough Heartwood")
-	check(LINES.refused.has(_smith.line()), "no pay (%s)" % _smith.line())
 	check(not _until(SmithFigure.Clip.BLOW, 1.0), "no blow")
 
 
 func test_his_lines_are_short() -> void:
-	for lines: Array[String] in [LINES.greets, LINES.struck, LINES.refused]:
+	for lines: Array[String] in [LINES.greets, LINES.struck]:
 		check(not lines.is_empty(), "he has some")
 		for line: String in lines:
 			check(line.length() <= StoryValidator.MAX_SPEECH_CHARS, "'%s' is %d long" % [line, line.length()])
@@ -155,3 +157,64 @@ func test_his_lines_are_short() -> void:
 func test_he_rubs_his_plaster_while_nobody_is_there() -> void:
 	check(_until(SmithFigure.Clip.RUB, SmithFigure.RUBS_EVERY + 1.0), "now and then")
 	check(_until(SmithFigure.Clip.REST), "and rests again")
+
+
+## Regression: a second hit within the glow of the first swapped the card and restarted the light in one frame.
+func test_a_hit_on_top_of_a_hit_never_jumps() -> void:
+	_tell([_staff(&"moon", [&"fire"])])
+	_come(0, 0)
+	_until(SmithFigure.Clip.READY)
+	var was: Array[float] = [0.0, 0.0, 0.0]
+	var card: Texture2D = null
+	var cards: Array[StringName] = [&"frost", &"homing", &"bigger", &"echo"]
+	for frame in 480:
+		if frame % 80 == 0 and frame / 80 < cards.size():
+			_answer(AnotherCardRow.ID if frame != 80 else OpenPlaceRow.ID)
+			_tell([_staff(&"moon").opened(cards[frame / 80], 0)])
+		_smith.step(1.0 / 60.0)
+		var now: Array[float] = [_smith._light, _smith._shown, _smith._stars]
+		for each in now.size():
+			check(absf(now[each] - was[each]) <= 0.35, "frame %d: %s after %s" % [frame, now, was])
+		if _smith._card != card:
+			check(was[1] < 0.05, "frame %d: the card changes only unseen" % frame)
+		card = _smith._card
+		was = now
+	check_equal(_cues.count(SmithFigure.KNOCK_CUE) + _cues.count(SmithFigure.BLOW_CUE), 4, "each paid for is hit")
+
+
+func test_who_pays_has_their_staff_hit() -> void:
+	_tell([_staff(&"moon"), _staff(&"star")])
+	_come(0, 0)
+	_come(1, 1)
+	_rest(1.0)
+	check_equal(_smith.staff(), _heads[&"star"].still_head(), "the last looked at")
+	_answer(OpenPlaceRow.ID)
+	check(_until(SmithFigure.Clip.BLOW), "the first player pays")
+	check_equal(_smith.staff(), _heads[&"moon"].still_head(), "and theirs is under his forehead")
+
+
+func test_he_ends_his_rub_before_he_reaches() -> void:
+	_until(SmithFigure.Clip.RUB, SmithFigure.RUBS_EVERY + 1.0)
+	_rest(0.2)
+	_tell([_staff(&"moon")])
+	_come(0, 0)
+	_smith.step(1.0 / 60.0)
+	check_equal(_smith.clip(), SmithFigure.Clip.RUB, "his hand comes down first")
+	check(_until(SmithFigure.Clip.READY, 1.0), "but he is quick about it")
+
+
+func test_he_stands_at_his_forge_and_goes_with_the_hub() -> void:
+	var fixture := preload("res://tests/gameplay/actor/actor_fixture.gd").new(root)
+	_looks.figure().free()
+	var forge: Actor = fixture.add(PropBody.make(preload("res://content/props/staffsmith/staffsmith.tres")), Vector2(200, 200))
+	_looks.step(fixture.table, 0.1)
+	check(_looks.figure() == null, "not before the hub is there")
+	_bus.hub_changed.emit(true)
+	ViewLater.run()
+	_looks.step(fixture.table, 0.1)
+	check(_looks.figure() != null and _looks.figure().get_parent() == forge.get_parent(), "among the bodies")
+	check(_looks.figure() != null and _looks.figure().position.distance_to(Vector2(200, 200)) < 0.1, "at his forge")
+	_bus.hub_changed.emit(false)
+	ViewLater.run()
+	check(_looks.figure() == null, "gone with it")
+	fixture.free_all()

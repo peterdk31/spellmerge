@@ -35,6 +35,11 @@ const BLEND: float = 0.5
 const GLOWS: float = 3.2
 const CARD_AFTER: float = 0.45
 const CARD_FADES: float = 0.4
+## The card before it goes quicker; how fast the light comes (seconds), and the heat of the hit comes and cools.
+const CARD_GIVES_WAY: float = 0.12
+const LIGHT_COMES: float = 0.08
+const HEAT_COMES: float = 0.05
+const COOLS: float = 0.8
 const CARD: float = 12.0
 ## The light round it: how wide, and of how many rings.
 const LIGHT: float = 15.0
@@ -52,6 +57,10 @@ const STARS: int = 3
 const STARS_ROUND: Vector2 = Vector2(13.0, 3.5)
 ## From the start of a blow until he is upright again (seconds): a line about it waits so long.
 const BLOW_SECONDS: float = 1.0
+## What he is in the middle of goes so much quicker when something is asked of him.
+const HURRIES: float = 3.0
+## How long the sparks round his head take to come and go (seconds).
+const STARS_FADE: float = 0.2
 const LINE_SECONDS: float = 3.2
 const LINE_FADE: float = 0.15
 const FONT_SIZE: int = 8
@@ -94,13 +103,23 @@ var _down: float = 0.0
 ## A strike asked for and not begun: hard or not.
 var _due: bool = false
 var _due_hard: bool = false
-## The card that went in (null: not known yet), and since when its place glows (-1: it does not).
+## The card that is shown and the next one (null: none), and seconds since his last hit (-1: none that still glows).
 var _card: Texture2D = null
-var _glow: float = -1.0
+var _next_card: Texture2D = null
+var _since_hit: float = -1.0
+## How far each has come, 0 to 1: the light where he hit, its heat, the card, and the sparks round his head.
+var _light: float = 0.0
+var _heat: float = 0.0
+var _shown: float = 0.0
+var _stars: float = 0.0
+var _round: float = 0.0
 var _sparks: int = 0
 var _sparks_for: float = SPARK_SECONDS
 var _line: String = ""
 var _line_for: float = 0.0
+## The line to come, and in how many seconds.
+var _next_line: String = ""
+var _next_in: float = 0.0
 ## Over the bodies: what glows, flies and is said.
 var _over: Node2D = Node2D.new()
 
@@ -139,7 +158,7 @@ func staff() -> Texture2D:
 
 
 func card() -> Texture2D:
-	return _card if _glow >= 0.0 else null
+	return _card if _since_hit >= 0.0 else null
 
 
 func line() -> String:
@@ -157,43 +176,77 @@ func strike(hard: bool) -> void:
 	_due = true
 
 
-## What went in, glowing in the wood from his next hit on, or now where he has hit.
+## What went in: it comes out of the glow of his next hit, or of the last one where he has hit already; the card before it
+## gives way.
 func show_card(icon: Texture2D) -> void:
-	_card = icon
+	_next_card = icon
 
 
-## He says `words`, `after` seconds from now.
+## He says `words`, `after` seconds from now, once what he is saying has faded.
 func say(words: String, after: float = 0.0) -> void:
-	_line = words
-	_line_for = -after
-	if after <= 0.0:
-		_cue(TALK_CUE, HEAD)
+	_next_line = words
+	_next_in = after
 
 
 func step(delta: float) -> void:
 	_step_staff(delta)
 	_step_clip(delta)
-	if _glow >= 0.0:
-		_glow += delta
-		if _glow >= GLOWS:
-			_glow = -1.0
-			_card = null
+	_step_glow(delta)
+	_step_line(delta)
 	_sparks_for = minf(_sparks_for + delta, SPARK_SECONDS)
-	if _line != "":
-		if _line_for < 0.0 and _line_for + delta >= 0.0:
-			_cue(TALK_CUE, HEAD)
-		_line_for += delta
-		if _line_for >= LINE_SECONDS:
-			_line = ""
+	_stars = move_toward(_stars, 1.0 if _clip == Clip.DAZE and not _due else 0.0, delta / STARS_FADE)
+	_round = fmod(_round + delta * 1.5, 1.0) if _stars > 0.0 else 0.0
 	queue_redraw()
 	_over.queue_redraw()
 
 
+## Each of them eases to where it should be from where it is, so a hit on top of a hit never jumps.
+func _step_glow(delta: float) -> void:
+	if _since_hit >= 0.0:
+		_since_hit += delta
+	# The wood that glows goes with the staff.
+	var glows: bool = _staff != null and _since_hit >= 0.0 and _since_hit < GLOWS - CARD_FADES
+	_light = move_toward(_light, 1.0 if glows else 0.0, delta / (LIGHT_COMES if glows else CARD_FADES))
+	var hot: bool = glows and _since_hit < 0.1
+	_heat = move_toward(_heat, 1.0 if hot else 0.0, delta / (HEAT_COMES if hot else COOLS))
+	if _next_card != null and _shown <= 0.0 and not _comes_down():
+		_card = _next_card
+		_next_card = null
+	var shows: bool = glows and _card != null and _next_card == null and _since_hit >= CARD_AFTER
+	_shown = move_toward(_shown, 1.0 if shows else 0.0, delta / (CARD_GIVES_WAY if _next_card != null else CARD_FADES))
+	if _since_hit >= GLOWS and _shown <= 0.0 and _light <= 0.0:
+		_since_hit = -1.0
+		_card = null
+
+
+func _step_line(delta: float) -> void:
+	_line_for += delta
+	if _line != "" and _line_for >= LINE_SECONDS:
+		_line = ""
+	if _next_line == "":
+		return
+	_next_in -= delta
+	if _next_in > 0.0:
+		return
+	if _line != "":
+		# Out the way it came: as far on as it is come in, or from where it stands whole.
+		_line_for = maxf(_line_for, LINE_SECONDS - minf(_line_for, LINE_FADE))
+		return
+	_line = _next_line
+	_next_line = ""
+	_line_for = 0.0
+	_cue(TALK_CUE, HEAD)
+
+
+## A strike is asked for, or begun and his forehead not down yet.
+func _comes_down() -> bool:
+	return _due or (_strips[_clip].hits >= 0 and _frame < _strips[_clip].hits)
+
+
 ## One taken up before the next is laid down; none goes from under his forehead.
 func _step_staff(delta: float) -> void:
-	if _clip in [Clip.KNOCK, Clip.BLOW] or _due:
-		if _staff != null:
-			return
+	if _clip in [Clip.KNOCK, Clip.BLOW] or (_due and _wanted == null):
+		return
 	if _staff != _wanted:
 		_down = move_toward(_down, 0.0, delta / LAYS)
 		if _down <= 0.0:
@@ -208,7 +261,7 @@ func _step_clip(delta: float) -> void:
 	if next != _clip:
 		_play(next)
 		return
-	_frame_for += delta
+	_frame_for += delta * (HURRIES if _clip in [Clip.RUB, Clip.DAZE] and (_due or _wanted != null and _clip == Clip.RUB) else 1.0)
 	while _frame_for >= _strips[_clip].seconds[_frame]:
 		_frame_for -= _strips[_clip].seconds[_frame]
 		_frame += 1
@@ -220,21 +273,22 @@ func _step_clip(delta: float) -> void:
 			_land()
 
 
-## What he leaves a slow strip for, at once.
+## What he leaves a slow strip for, at once. A rub and a daze he ends first, in a hurry.
 func _interrupts() -> Clip:
 	match _clip:
-		Clip.REST, Clip.RUB:
+		Clip.REST:
 			if _wanted != null or _due:
 				return Clip.REACH
-			if _clip == Clip.REST and _rested >= RUBS_EVERY:
+			if _rested >= RUBS_EVERY:
 				return Clip.RUB
-		Clip.READY, Clip.DAZE:
-			if _due:
+		Clip.READY:
+			# The staff that was paid for is laid down first.
+			if _due and (_wanted == null or (_staff == _wanted and _down >= 1.0)):
 				var hard: bool = _due_hard
 				_due = false
 				_due_hard = false
 				return Clip.BLOW if hard else Clip.KNOCK
-			if _clip == Clip.READY and _wanted == null:
+			if not _due and _wanted == null:
 				return Clip.LET_GO
 	return _clip
 
@@ -256,7 +310,7 @@ func _play(next: Clip) -> void:
 
 func _land() -> void:
 	var hard: bool = _clip == Clip.BLOW
-	_glow = 0.0
+	_since_hit = 0.0
 	_sparks = SPARKS if hard else KNOCK_SPARKS
 	_sparks_for = 0.0
 	_cue(BLOW_CUE if hard else KNOCK_CUE, HIT)
@@ -288,11 +342,11 @@ func _draw_frame(strip: Strip, frame: int, alpha: float) -> void:
 
 
 func _draw_over() -> void:
-	if _glow >= 0.0:
+	if _light > 0.0 or _shown > 0.0:
 		_draw_card()
 	if _sparks_for < SPARK_SECONDS:
 		_draw_sparks()
-	if _clip == Clip.DAZE:
+	if _stars > 0.0:
 		_draw_stars()
 	var fade: float = clampf(minf(_line_for, LINE_SECONDS - _line_for) / LINE_FADE, 0.0, 1.0)
 	FolkSpeech.draw(_over, _line, HEAD + Vector2(0.0, -11.0), fade, FONT_SIZE)
@@ -300,16 +354,15 @@ func _draw_over() -> void:
 
 ## Where he hit, the wood glows; out of the glow comes the card's icon, which sinks back into it.
 func _draw_card() -> void:
-	var come: float = smoothstep(0.0, 0.08, _glow) * (1.0 - smoothstep(GLOWS - CARD_FADES, GLOWS, _glow))
-	var cooled: float = smoothstep(0.1, 0.9, _glow)
+	var come: float = smoothstep(0.0, 1.0, _light)
 	for ring in RINGS:
 		# Each a little smaller over the last, so the light falls off evenly.
-		var wide: float = LIGHT * (1.0 - 0.25 * cooled) * (1.0 - float(ring) / float(RINGS))
-		_over.draw_circle(HIT, wide, Color(WARM.lerp(HOT, (1.0 - cooled) * 0.7), 0.55 * come / float(RINGS)), true, -1.0, true)
-	var shown: float = smoothstep(CARD_AFTER, CARD_AFTER + CARD_FADES, _glow) * (1.0 - smoothstep(GLOWS - CARD_FADES, GLOWS, _glow))
+		var wide: float = LIGHT * (0.75 + 0.25 * _heat) * (1.0 - float(ring) / float(RINGS))
+		_over.draw_circle(HIT, wide, Color(WARM.lerp(HOT, _heat * 0.7), 0.55 * come / float(RINGS)), true, -1.0, true)
+	var shown: float = smoothstep(0.0, 1.0, _shown)
 	if _card != null and shown > 0.0:
 		var side: float = CARD * (0.6 + 0.4 * shown)
-		var at: Vector2 = HIT - Vector2(0.0, 5.0 * shown + 0.7 * sin(_glow * 3.0) * shown)
+		var at: Vector2 = HIT - Vector2(0.0, 5.0 * shown + 0.7 * sin(_since_hit * 3.0) * shown)
 		_over.draw_texture_rect(_card, Rect2(at - Vector2(side, side) * 0.5, Vector2(side, side)), false, Color(1.0, 1.0, 1.0, shown))
 
 
@@ -325,10 +378,9 @@ func _draw_sparks() -> void:
 
 
 func _draw_stars() -> void:
-	var gone: float = (float(_frame) + _frame_for / _strips[_clip].seconds[_frame]) / float(_strips[_clip].seconds.size())
-	var on: float = smoothstep(0.0, 0.15, gone) * (1.0 - smoothstep(0.7, 1.0, gone))
+	var on: float = smoothstep(0.0, 1.0, _stars)
 	for star in STARS:
-		var angle: float = TAU * (gone * 2.0 + float(star) / float(STARS))
+		var angle: float = TAU * (_round + float(star) / float(STARS))
 		var at: Vector2 = HEAD + Vector2(0.0, -5.0) + Vector2(cos(angle), sin(angle)) * STARS_ROUND
 		_over.draw_rect(Rect2(at - Vector2(1.5, 0.5), Vector2(3.0, 1.0)), Color(HOT, on))
 		_over.draw_rect(Rect2(at - Vector2(0.5, 1.5), Vector2(1.0, 3.0)), Color(HOT, on))

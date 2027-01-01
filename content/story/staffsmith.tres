@@ -6,4 +6,3 @@
 script = ExtResource("1_lines")
 greets = Array[String](["Lay it down. I'll put my head into it.", "The plaster? You should see the other staff.", "I had a hammer once. This is quicker.", "Hold still. Not you, the staff."])
 struck = Array[String](["That's in. So is the headache.", "Two of you now? Then you both pay.", "Good wood. Hard wood. Ow.", "Ask me my name again in a minute."])
-refused = Array[String](["No Heartwood, no headache.", "My head isn't free."])

@@ -182,6 +182,8 @@ signal split_screen_changed(mode: int)
 signal text_size_changed(size: int)
 ## Sender: hud. The "Frame rate" setting in the pause menu (Settings, Graphics; the owner, 2026-12-14) changed: the most frames this machine draws a second (`FrameCap` in core/settings: CAP_60, CAP_120 or DISPLAY). Heard by core/display (`Display`), which sets `Engine.max_fps` (the saved choice is applied as the game starts, `Display.take_saved_frame_cap`). The view's only: it changes nothing in the game.
 signal frame_cap_changed(mode: int)
+## Sender: hud. The web's "Picture enlarged by" setting in the pause menu (Settings, Graphics) changed: who makes the picture as large as the window (`PictureEnlarging` in core/settings: GAME, BROWSER; this machine's view only). core/display applies it.
+signal picture_enlarging_changed(mode: int)
 ## Sender: feel. Where each seat's HUD sits on this machine's screen changed (the equal split's panes, the owner, 2026-11-20): by seat, a spot `quarter * 2 + inner` (quarter 0 top left, 1 top right, 2 bottom left, 3 bottom right; inner 1: the quarter's side toward the screen's middle line, 0: the screen's edge). Unsplit, each seat's is its own corner's (`seat * 2`). Heard by hud, which moves the seat's corner panel, builder, inventory and reward menu there by whole pixels. The view's only: nothing in the game hears it.
 signal hud_corners_changed(corners: PackedInt32Array)
 ## Sender: hud. The "Damage numbers" switch in the pause menu (Settings) flipped, or the saved choice was loaded when the menu was bound (props W5). Heard by feel, which shows or hides every actor's damage numbers. The view's only: it changes nothing in the game.

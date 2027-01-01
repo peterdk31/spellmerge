@@ -63,6 +63,7 @@ const EVENTS: Dictionary = {
 	&"split_screen_changed": [["mode", TYPE_INT]],
 	&"text_size_changed": [["size", TYPE_INT]],
 	&"frame_cap_changed": [["mode", TYPE_INT]],
+	&"picture_enlarging_changed": [["mode", TYPE_INT]],
 	&"hud_corners_changed": [["corners", TYPE_PACKED_INT32_ARRAY]],
 	&"damage_numbers_changed": [["on", TYPE_BOOL]],
 	&"projectile_cap_changed": [["cap", TYPE_INT]],
@@ -466,7 +467,7 @@ const NOT_PER_PLAYER: Array[StringName] = [
 	&"guide_near_changed", &"awakening_pulsed", &"awakening_level", &"hub_dark_shown",
 	&"hit_room_asked", &"hit_damage_asked",
 	&"loading_started", &"loading_progressed", &"loading_finished", &"view_settling_changed", &"view_settle_progressed", &"world_waiting_changed", &"run_restored", &"online_coming_in_changed", &"online_party_told", &"online_party_acted", &"online_party_shown", &"online_party_act_requested", &"online_way_back_asked", &"online_way_back_told", &"journey_opened", &"journey_closed",
-	&"run_runedust_taken", &"play_load_requested", &"online_changed", &"online_room_changed", &"online_line_changed", &"effect_slots_changed", &"screen_shake_changed", &"screen_flash_changed", &"split_screen_changed", &"text_size_changed", &"frame_cap_changed", &"hud_corners_changed", &"damage_numbers_changed", &"projectile_cap_changed", &"mote_cap_changed", &"mote_density_changed", &"floor_marks_changed", &"enemy_telegraphs_changed", &"boss_telegraphs_changed", &"dark_halls_dim_changed", &"hit_stop_changed", &"sim_rate_changed", &"spell_light_changed", &"shadows_changed", &"ambient_particles_changed", &"fog_changed", &"effects_changed", &"effects_row_changed", &"environment_interaction_changed", &"ambience_volume_changed", &"music_volume_changed", &"sound_volume_changed", &"ui_volume_changed", &"ui_sound_requested", &"tailless_motes_changed", &"difficulty_changed", &"unlock_gained", &"currency_changed", &"deed_done", &"meta_told",
+	&"run_runedust_taken", &"play_load_requested", &"online_changed", &"online_room_changed", &"online_line_changed", &"effect_slots_changed", &"screen_shake_changed", &"screen_flash_changed", &"split_screen_changed", &"text_size_changed", &"frame_cap_changed", &"picture_enlarging_changed", &"hud_corners_changed", &"damage_numbers_changed", &"projectile_cap_changed", &"mote_cap_changed", &"mote_density_changed", &"floor_marks_changed", &"enemy_telegraphs_changed", &"boss_telegraphs_changed", &"dark_halls_dim_changed", &"hit_stop_changed", &"sim_rate_changed", &"spell_light_changed", &"shadows_changed", &"ambient_particles_changed", &"fog_changed", &"effects_changed", &"effects_row_changed", &"environment_interaction_changed", &"ambience_volume_changed", &"music_volume_changed", &"sound_volume_changed", &"ui_volume_changed", &"ui_sound_requested", &"tailless_motes_changed", &"difficulty_changed", &"unlock_gained", &"currency_changed", &"deed_done", &"meta_told",
 ]
 
 ## The names of a first argument that is a seat (`player`) or an actor id (the rest).

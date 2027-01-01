@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="RoomKind" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/base/room_kind.gd" id="1_kind"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="2_air"]
+[ext_resource type="Texture2D" path="res://art/room_kinds/icons@2x.png" id="icons"]
+
+[sub_resource type="Resource" id="Resource_air"]
+script = ExtResource("2_air")
+kind = &"air_glimmer"
+rate = 4.0
+way = Vector2(0, -1)
+spread = 30.0
+reach = 0.0
+colours = Array[StringName]([&"spark", &"ice"])
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
+atlas = ExtResource("icons")
+region = Rect2(1472, 0, 64, 64)
+
+[resource]
+script = ExtResource("1_kind")
+id = &"send_home"
+display_name = "The Sendoff"
+fill = &"none"
+ends = &"enemies_down"
+hosted_as = &"spellmerger"
+prop = &"sendoff_sling"
+shown_by = &"special_reveal"
+light = &"spark"
+light_tint = 0.2
+air_motes = SubResource("Resource_air")
+icon = SubResource("AtlasTexture_icon")

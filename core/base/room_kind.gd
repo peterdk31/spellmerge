@@ -127,6 +127,9 @@ const LAYOUT_META: StringName = &"room_kind"
 ## template's zones: `SpecialPlaces`) and kept by the Rewards area as any such room's. Its own
 ## `fill` stays what fills it (the rest room's `none`: no foes). Empty: nothing more.
 @export var holds: Array[StringName] = []
+## The prop (its id, content/props) that stands at the middle of a room of the kind as it is first entered, on clear
+## ground: what the room is for, whichever template hosts it (kept staffs KS2: the Sendoff's slingshot). Empty: none.
+@export var prop: StringName = &""
 ## A shop's shelf (`FILL_SHOP`, or a kind that `holds` one): the reward table its items are rolled
 ## from, each line's `price` what it costs. Read for no other fill.
 @export var shelf: StringName = &""

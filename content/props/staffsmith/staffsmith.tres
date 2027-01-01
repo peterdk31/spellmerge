@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="PropBase" load_steps=13 format=3]
+
+[ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="1"]
+[ext_resource type="Resource" path="res://content/props/base/decor_states.tres" id="2"]
+[ext_resource type="Texture2D" path="res://content/props/staffsmith/block@2x.png" id="3"]
+[ext_resource type="Texture2D" path="res://content/props/staffsmith/hearth@2x.png" id="4"]
+[ext_resource type="Texture2D" path="res://content/props/staffsmith/thrown@2x.png" id="5"]
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="6"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="7"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="8"]
+[ext_resource type="Script" path="res://core/base/prop_base.gd" id="9"]
+
+[sub_resource type="Resource" id="embers"]
+script = ExtResource("8")
+kind = &"ember"
+rate = 3.0
+from = 2
+at = Vector2(25, -16)
+size = Vector2(12, 4)
+colours = Array[StringName]([&"fire", &"spark"])
+
+[sub_resource type="Resource" id="anvil"]
+script = ExtResource("6")
+texture = ExtResource("3")
+offset = Vector2(-32, 2)
+
+[sub_resource type="Resource" id="hearth"]
+script = ExtResource("6")
+texture = ExtResource("4")
+offset = Vector2(25, 1)
+frames = 6
+fps = 8.0
+blend = 0.6
+motes = Array[ExtResource("8")]([SubResource("embers")])
+
+[sub_resource type="Resource" id="forge"]
+script = ExtResource("7")
+layers = Array[ExtResource("6")]([SubResource("anvil"), SubResource("hearth")])
+light_reach = 60.0
+light_at = Vector2(25, -14)
+light_flicker = 0.25
+light_flame = true
+light_tint = Color(1, 0.6353, 0.2353, 1)
+casts = 67.0
+casts_shape = true
+casts_art = ExtResource("5")
+
+[resource]
+script = ExtResource("9")
+id = &"staffsmith"
+display_name = "Staffsmith"
+scene = ExtResource("1")
+invincible = true
+place = &"staffsmith"
+place_reach = 46.0
+size = Vector2(80, 62)
+offset = Vector2(-4, -31)
+area_size = Vector2(92, 56)
+area_offset = Vector2(-4, 8)
+states = ExtResource("2")
+looks = Array[ExtResource("7")]([SubResource("forge")])

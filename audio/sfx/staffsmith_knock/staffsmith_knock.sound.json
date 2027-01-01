@@ -1,0 +1,52 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.45,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.04,
+  "seed": 2702
+ },
+ "layers": [
+  {
+   "name": "skull",
+   "source": "sharp_tap",
+   "pitch": 262.0,
+   "ring": 0.09,
+   "gain": 0
+  },
+  {
+   "name": "wood",
+   "source": "body",
+   "material": "wood",
+   "pitch": 196.0,
+   "hardness": 0.4,
+   "ring": 0.08,
+   "gain": -4
+  },
+  {
+   "name": "anvil",
+   "source": "sharp_disc",
+   "pitch": 1568.0,
+   "ring": 0.2,
+   "gain": -8
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.4,
+  "mix": -20
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 120
+   }
+  ]
+ },
+ "gain": -4,
+ "notes": "The Staffsmith's light knock with his forehead, a card shaken out and another in: short, woody, a small ring of the anvil."
+}

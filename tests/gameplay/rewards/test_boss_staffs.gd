@@ -113,6 +113,18 @@ static func _field_of(rules: StaffRollRules, stack: ItemStack) -> StringName:
 	return &""
 
 
+## Regression (2027-01-01): the card said "Wind-up 0.45s" and the numbers under it 0s, as the view had no wind-up.
+func test_an_offered_staff_is_shown_with_every_number_it_was_rolled_with() -> void:
+	_start(4)
+	for place in [1, 3, 5] as Array[int]:
+		var offer := RewardOffer.new()
+		BossStaffs.roll_into(offer, _rewards._sim(), 0, ROOM + place, place, _world.registry)
+		for stack: ItemStack in offer.stacks:
+			var view: Dictionary = _rewards._staff_view(stack)
+			for field: StringName in StaffNumbers.FIELDS:
+				check_equal(float(view.get(String(field), -1.0)), stack.rolled.value_of(field), "%s's %s" % [stack.shown_name(), field])
+
+
 func test_a_later_boss_leaves_better_ones() -> void:
 	_start(11)
 	var before: float = 0.0

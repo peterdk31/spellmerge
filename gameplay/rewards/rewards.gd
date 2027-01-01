@@ -2629,13 +2629,14 @@ func _staff_view(stack: ItemStack) -> Dictionary:
 	if comes_with != "":
 		words.append(comes_with)
 		rest.append(comes_with)
-	return {
+	var view: Dictionary = {
 		"kind": ItemKinds.STAFF, "id": stack.id, "count": 1, "name": stack.shown_name(), "icon": null,
 		"head": stack.staff.still_head(), "description": ". ".join(words), "tier": LootTier.of(stack, registry, spells),
 		"strong": built_in if built_in != "" else numbers.words_of(strongest), "rest": ". ".join(rest), "comes_with": comes_with,
-		"slots": numbers.slots, "cooldown": numbers.cooldown, "max_mana": numbers.max_mana, "mana_regen": numbers.mana_regen,
-		"damage_mult": numbers.damage_mult, "spread": numbers.spread, "cards": stack.cards.duplicate(), "sigils": stack.sigils.duplicate(),
+		"cards": stack.cards.duplicate(), "sigils": stack.sigils.duplicate(),
 	}
+	numbers.put_in(view)
+	return view
 
 
 ## The plain view of a choice of `kind` `id`, `count` of it, at `level` (a card's, run loop RL6a): its

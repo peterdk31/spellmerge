@@ -263,12 +263,7 @@ func view_of(row: GroundItem) -> Dictionary:
 		if row.title == "":
 			view["name"] = stack.shown_name()
 		view["head"] = stack.staff.still_head()
-		view["slots"] = numbers.slots
-		view["cooldown"] = numbers.cooldown
-		view["max_mana"] = numbers.max_mana
-		view["mana_regen"] = numbers.mana_regen
-		view["damage_mult"] = numbers.damage_mult
-		view["spread"] = numbers.spread
+		numbers.put_in(view)
 		view["cards"] = stack.cards.duplicate()
 		return view
 	# Any other kind looks as it does everywhere (`ItemLooks`: a card's name and icon are Spells', a

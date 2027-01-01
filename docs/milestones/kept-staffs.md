@@ -1,6 +1,6 @@
 # Kept staffs: send one home, grow it, and staffs with a trick of their own
 
-**Status (2027-01-01): being built**, a step at a time ("Steps"): KS1 to KS11 and the growing of damage are made; the owner has answered the plan's questions ("Owner decisions"); what Old Broom's staff has built in, the new cards and the other bosses' staffs are answered too. It builds on meta progression ([meta-progression.md](meta-progression.md)), chamber runs ([chamber-runs.md](chamber-runs.md)) and the world run. An earlier plan of the same idea (pull request #1969, 2026-12-30) was written before the owner's answers below; this one takes its place and keeps its best part, a unique's power said in one short sentence.
+**Status (2027-01-01): being built**, a step at a time ("Steps"): KS1 to KS11 and the growing of damage are made; the owner has answered the plan's questions ("Owner decisions"); what Old Broom's staff has built in, the new cards and the other bosses' staffs are answered too. What the Staffsmith builds into a kept staff is [staffsmith.md](staffsmith.md). It builds on meta progression ([meta-progression.md](meta-progression.md)), chamber runs ([chamber-runs.md](chamber-runs.md)) and the world run. An earlier plan of the same idea (pull request #1969, 2026-12-30) was written before the owner's answers below; this one takes its place and keeps its best part, a unique's power said in one short sentence.
 
 ## What the owner asked (2027-01-01)
 

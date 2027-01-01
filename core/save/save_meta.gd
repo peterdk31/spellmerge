@@ -197,7 +197,7 @@ func beaten() -> Dictionary[StringName, int]:
 
 ## Whether the save ever had Heartwood: some now, or some in a staff on its rack.
 func knows_heartwood() -> bool:
-	return heartwood > 0 or rack.any(func(hung: KeptStaff) -> bool: return hung.spent > 0)
+	return heartwood > 0 or rack.any(func(hung: KeptStaff) -> bool: return hung.paid() > 0)
 
 
 ## True when `id` is in the set `kind` (one of `SETS`).
@@ -281,7 +281,7 @@ static func rehang(config: ConfigFile, staff: KeptStaff) -> bool:
 		var hung: KeptStaff = KeptStaff.of_record(records[at], RENAMED)
 		if hung == null or not hung.is_from(staff):
 			continue
-		var back: int = hung.spent - staff.spent
+		var back: int = hung.paid() - staff.paid()
 		if _int_at(config, HEARTWOOD) + back < 0:
 			return false
 		add_heartwood(config, back)

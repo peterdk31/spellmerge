@@ -296,20 +296,16 @@ func known_in(index: PackedStringArray) -> RunMeta:
 	return made
 
 
-## `staff`, or a copy without the sigils `index` has not.
+## `staff`, or a copy without the sigils and the built-in cards `index` has not: such a card's place is empty, and the
+## Staffsmith fills it for nothing (`Staffsmith`).
 static func _staff_known_in(staff: KeptStaff, index: PackedStringArray) -> KeptStaff:
 	var kept: Array[StringName] = staff.sigils.filter(func(id: StringName) -> bool: return _index_of_id(index, id) >= 0)
-	if kept.size() == staff.sigils.size():
+	var wood: Array[StringName] = []
+	for card: StringName in staff.wood:
+		wood.append(card if _index_of_id(index, card) >= 0 else &"")
+	if kept.size() == staff.sigils.size() and wood == staff.wood:
 		return staff
-	var made := KeptStaff.new()
-	made.id = staff.id
-	made.numbers = staff.numbers
-	made.found = staff.found
-	made.spent = staff.spent
-	made.sigils = kept
-	made.run_seed = staff.run_seed
-	made.twin = staff.twin
-	return made
+	return staff.known(kept, wood)
 
 
 ## Append the bytes to `out` (a replay's header), naming each id by its place in `index`: "" when
@@ -515,11 +511,46 @@ func _read_staff(bytes: PackedByteArray, at: int, index: PackedStringArray, name
 			return -1
 		staff.sigils.append(StringName(index[which.x]) if named else StringName("sigil_%d" % which.x))
 		at = which.y
+	at = _read_wood(bytes, at, index, named, staff)
+	if at < 0:
+		return -1
 	var problem: String = staff.saved_problem()
 	if problem != "":
 		return _refuse("a kept staff: %s" % problem)
 	if named:
 		rack.append(staff)
+	return at
+
+
+## What the Staffsmith did to `staff`, read at `at` (`_put_staff`): where it ends, or -1 with the reason in `_wrong`.
+func _read_wood(bytes: PackedByteArray, at: int, index: PackedStringArray, named: bool, staff: KeptStaff) -> int:
+	if at + 2 > bytes.size():
+		return _refuse("the meta is cut short")
+	var open: int = bytes[at]
+	var count: int = bytes[at + 1]
+	at += 2
+	if count > StaffNumbers.MOST_BUILT_IN or open > count:
+		return _refuse("a kept staff with %d places open of %d" % [open, count])
+	for i in count:
+		var which: Vector2i = _varint(bytes, at, MAX_IDS)
+		if which.y < 0 or (named and which.x > index.size()):
+			return _refuse("a card built into a kept staff is none")
+		at = which.y
+		if which.x == 0:
+			staff.wood.append(&"")
+		else:
+			staff.wood.append(StringName(index[which.x - 1]) if named else StringName("card_%d" % which.x))
+	var numbers: Array[int] = []
+	for most: int in [KeptStaff.MAX_ROLLS, KeptStaff.MAX_SPENT]:
+		var read: Vector2i = _varint(bytes, at, most)
+		if read.y < 0:
+			return _refuse("how often a kept staff drew a card is not a whole number of its bytes")
+		numbers.append(read.x)
+		at = read.y
+	staff.rolls = numbers[0]
+	staff.burned = numbers[1]
+	if staff.numbers != null:
+		staff.numbers = staff.numbers.with_built_in(staff.wood.slice(0, open))
 	return at
 
 
@@ -530,15 +561,18 @@ func _refuse(why: String) -> int:
 
 ## A kept staff's bytes: its id's place in `index`, its numbers now and as found (`GroundLoadout.encode_rolled`; a
 ## byte of 0: it never grew), what was spent on it (a varint), its run's seed (eight bytes), its `twin`
-## (a byte), and its sigils (a byte of count, then each one's place).
+## (a byte), its sigils (a byte of count, then each one's place), and what the Staffsmith did (docs/milestones/
+## staffsmith.md): how many places are open (a byte), the cards the wood remembers (a byte of count, then each one's
+## place and 1, or 0 for none), how many were drawn and for how much (a varint each).
 static func _put_staff(out: PackedByteArray, staff: KeptStaff, index: PackedStringArray) -> String:
 	var ids: Array[StringName] = [staff.id]
 	ids.append_array(staff.sigils)
+	ids.append_array(staff.wood.filter(func(id: StringName) -> bool: return id != &""))
 	for id: StringName in ids:
 		if _index_of_id(index, id) < 0:
 			return "the meta's rack names %s, which the content has not" % id
 	_put_varint(out, _index_of_id(index, staff.id))
-	GroundLoadout.encode_rolled(out, staff.numbers)
+	GroundLoadout.encode_rolled(out, staff.numbers.with_built_in([]))
 	GroundLoadout.encode_rolled(out, staff.found)
 	_put_varint(out, staff.spent)
 	var at: int = out.size()
@@ -548,6 +582,12 @@ static func _put_staff(out: PackedByteArray, staff: KeptStaff, index: PackedStri
 	out.append(staff.sigils.size())
 	for id: StringName in staff.sigils:
 		_put_varint(out, _index_of_id(index, id))
+	out.append(staff.places())
+	out.append(staff.wood.size())
+	for id: StringName in staff.wood:
+		_put_varint(out, 0 if id == &"" else _index_of_id(index, id) + 1)
+	_put_varint(out, staff.rolls)
+	_put_varint(out, staff.burned)
 	return ""
 
 

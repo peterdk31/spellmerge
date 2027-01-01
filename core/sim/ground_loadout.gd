@@ -21,8 +21,8 @@ extends RefCounted
 ## its cards' levels (a byte a card, as many as its cards; Replay format 22), then its sigils (a byte of
 ## count, at most MAX_SIGILS, then the ids; Replay format 31), then its rolled numbers (a byte: 0 for
 ## none: a premade staff, or what is no staff; 1, then its slots (a byte), each number of
-## ROLLED_FIELDS in order as a 64-bit float, exactly as rolled, and its name (a byte of length,
-## letters and spaces); Replay format 32). Read as strictly as a frame: plain ids, plain text, every
+## ROLLED_FIELDS in order as a 64-bit float, exactly as rolled, and its name and built-in cards
+## (`StaffTail`); Replay formats 32 and 46). Read as strictly as a frame: plain ids, plain text, every
 ## count and number within the limits the writers hold to as well; nothing is changed by bytes it
 ## refuses.
 
@@ -104,7 +104,7 @@ func add_item(kind: StringName, id: StringName, title: String, copies: int, at: 
 		return false
 	var bytes: int = _id_bytes(kind) + _id_bytes(id) + 1 + title.length() + 2 + 8 + 8 + 1 + 1 + cards.size() + 1 + 1
 	if rolled != null:
-		bytes += _ROLLED_BYTES + rolled.name.length()
+		bytes += _ROLLED_BYTES + StaffTail.bytes_of(rolled)
 	for card: StringName in cards:
 		if card != &"" and not InputFrame.is_id(String(card)):
 			return false
@@ -394,13 +394,11 @@ static func encode_rolled(out: PackedByteArray, rolled: StaffNumbers) -> void:
 		var place: int = out.size()
 		out.resize(place + 8)
 		out.encode_double(place, rolled.value_of(field))
-	var text: PackedByteArray = rolled.name.to_ascii_buffer()
-	out.append(text.size())
-	out.append_array(text)
+	StaffTail.put(out, rolled)
 
 
 ## The rolled numbers at `at` in `bytes[:end]` (null: none) and where the next value starts, or []
-## when they are cut short, their flag is neither 0 nor 1, or their name is not letters and spaces
+## when they are cut short, their flag is neither 0 nor 1, or their name or built-in cards are not plain
 ## (their numbers' ranges are `add_item`'s to refuse).
 static func decode_rolled(bytes: PackedByteArray, at: int, end: int) -> Array:
 	if at >= end or bytes[at] > 1:
@@ -416,16 +414,8 @@ static func decode_rolled(bytes: PackedByteArray, at: int, end: int) -> Array:
 	for field: StringName in ROLLED_FIELDS:
 		numbers.set(field, bytes.decode_double(place))
 		place += 8
-	var length: int = bytes[place]
-	if length > StaffNumbers.MOST_NAME or place + 1 + length > end:
-		return []
-	var text: PackedByteArray = bytes.slice(place + 1, place + 1 + length)
-	for byte in text:
-		# Letters and spaces only, checked before it is read as text.
-		if not ((byte >= 65 and byte <= 90) or (byte >= 97 and byte <= 122) or byte == 32):
-			return []
-	numbers.name = text.get_string_from_ascii()
-	return [numbers, place + 1 + length]
+	place = StaffTail.read(bytes, place, end, numbers)
+	return [numbers, place] if place >= 0 else []
 
 
 ## The id at `at` in `bytes[:end]` and where the next value starts (`empty_ok`: `&""` is one), or []

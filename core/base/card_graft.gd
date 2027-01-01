@@ -52,6 +52,13 @@ enum Where {
 const AGAIN_EVENTS: Array[StringName] = [&"on_kill"]
 
 
+## The modifier or infusion `id` on every carrier: a card built into a staff.
+static func every(id: StringName) -> CardGraft:
+	var made := CardGraft.new()
+	made.card = id
+	return made
+
+
 ## True when it goes on a carrier with tags `traits` and id `carrier`, in a payload (`in_payload`) or not.
 func fits(traits: int, carrier: StringName, in_payload: bool) -> bool:
 	if (where == Where.CAST and in_payload) or (where == Where.PAYLOAD and not in_payload):

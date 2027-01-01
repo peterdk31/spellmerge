@@ -62,6 +62,7 @@ func lay(laid: CoverLayout) -> void:
 	made.set_shader_parameter(&"shades", PackedColorArray([fire[0], fire[1], fire[2], Palette.shades_of(&"spark")[2]]))
 	made.set_shader_parameter(&"corner", position)
 	made.set_shader_parameter(&"field", FIELD)
+	made.set_shader_parameter(&"grains", FIELD)
 	material = made
 	visible = false
 
@@ -73,7 +74,7 @@ func set_shimmer(on: bool) -> void:
 
 ## Cell `cell` burns `high` (0: not) from Feel's clock `now` on.
 func show_cell(cell: int, high: float, now: float) -> void:
-	if cell < 0 or cell >= _goal.size() or _goal[cell] == high:
+	if cell < 0 or cell >= _goal.size() or is_equal_approx(_goal[cell], high):
 		return
 	_from[cell] = height_of(cell, now)
 	_goal[cell] = high

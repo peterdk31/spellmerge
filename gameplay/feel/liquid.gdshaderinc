@@ -7,7 +7,8 @@
 //   swells; what heals is lit from below and bubbles;
 // - heavy ones (`thick_skin`, `thick_liquid`): nearly black, a round shoulder standing up from the floor, lit on the
 //   light's side, a slow film of colour on it;
-// - burning ones: a heavy one lit by its own fire, and flames that stand on it (`liquid_flame`).
+// - burning ones: a heavy one lit by its own fire, and a pool's flames that stand on it (`liquid_flame`; the floor's are
+//   ground_fire.gdshader's).
 //
 // A liquid is asked for at a place (`p`, world px, the middle of an art pixel), `down` px in from its bank, where that
 // bank `faces` (1 toward the light, -1 away from it), at its own clock `t`. Nothing here reads a texture, a uniform or
@@ -273,8 +274,7 @@ const vec2 LIQUID_FLAME = vec2(22.0, 25.0);
 const vec2 LIQUID_FLAME_ROOM = vec2(11.6, 17.0);
 const float LIQUID_FLAME_HIGH = 14.6;
 const float LIQUID_FLAME_ROUND = 2.2;
-// The highest any stands (px): a cell of the floor, whose flames are looked for a cell up and no more
-// (cover_flat.gd, `FLAMES`). A big one grows wide instead.
+// The highest any stands (px): how far over its bank a pool looks for them. A big one grows wide instead.
 const float LIQUID_FLAME_MOST = 16.0;
 
 // A smooth wave, 0 to 1 and back in one turn of `x`: a sine's look for a few steps (a flame is asked for at every pixel of a

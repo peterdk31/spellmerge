@@ -17,10 +17,6 @@ const PLACES: Dictionary[String, String] = {
 const WIDE: Array[Vector2] = [Vector2(0, 0), Vector2(22, 4), Vector2(-20, 8), Vector2(6, 18), Vector2(-6, -16), Vector2(30, -12), Vector2(-32, -6)]
 const HALF := Vector2i(112, 70)
 const EVERY: int = 4
-const LOOKS: Dictionary[String, Dictionary] = {
-	"a": {field = "res://gameplay/feel/ground_fire.png", tall = 13.0, calm = 0.7, big = 0.55, rough = 0.6},
-	"b": {field = "res://gameplay/feel/ground_fire_b.png", tall = 26.0, calm = 0.64, big = 0.9, rough = 0.85},
-}
 
 var _flow: Node = null
 var _events: EventBus = null
@@ -85,29 +81,15 @@ func _enter(room: RoomBase) -> bool:
 
 ## `frames` frames of the film round `middle`, `each` called before each with the frame's number.
 func _roll(frames: int, middle: Vector2, each: Callable) -> void:
-	var busy: int = 0
+	var folder: String = "user://film/%s" % _part
+	DirAccess.make_dir_recursive_absolute(folder)
 	for at in frames:
 		each.call(at)
 		if not _shots.is_empty() and at > _shots[_shots.size() - 1]:
 			return
-		if busy > 0:
-			busy -= 1
-			continue
-		if (at % EVERY != 0) if _shots.is_empty() else not _shots.has(at):
-			await settle(1)
-			continue
-		var fire: CanvasItem = _cover().get("_fire") as CanvasItem if "_fire" in _cover() else null
-		for look: String in (LOOKS.keys() if fire != null else ["today"]):
-			if fire != null:
-				for key: String in LOOKS[look]:
-					(fire.material as ShaderMaterial).set_shader_parameter(key, load(LOOKS[look][key]) if key == "field" else LOOKS[look][key])
-			var image: Image = crop_round(await grab(), on_screen(middle), HALF)
-			var folder: String = "user://film/%s_%s" % [_part, look]
-			DirAccess.make_dir_recursive_absolute(folder)
-			image.save_png("%s/%04d.png" % [folder, at])
-			await settle(1)
-			busy += 1
-		busy -= 1
+		if (at % EVERY == 0) if _shots.is_empty() else _shots.has(at):
+			crop_round(await grab(), on_screen(middle), HALF).save_png("%s/%04d.png" % [folder, at])
+		await settle(1)
 
 
 func _touch(element: StringName, at: Vector2, radius: float) -> void:

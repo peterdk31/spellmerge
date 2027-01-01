@@ -15,6 +15,7 @@ the place its hearth lies, both 0 to 1 of the fire's height (`TALL`). Python 3.1
 from __future__ import annotations
 
 import argparse
+import math
 import random
 import struct
 import sys
@@ -29,8 +30,9 @@ TALL = 13.0
 # The hearths' noise: how many across and down the tile, and from and to where in it they burn up to full.
 HEARTHS = (38, 37)
 BURN = (0.46, 0.76)
-# The least there is between them.
-LEAST = 0.0
+# How far the places of the hearths and of the grain wander (px of the tile), so no flame and no gap shows the noises'
+# square lattice.
+WANDER = 10.0
 
 
 def noise(across: int, down: int, seed: int) -> list[list[float]]:
@@ -60,9 +62,26 @@ def smooth(low: float, high: float, x: float) -> float:
     return x * x * (3 - 2 * x)
 
 
+def wandered(rows: list[list[float]], by_x: list[list[float]], by_y: list[list[float]]) -> list[list[float]]:
+    """The tile `rows`, each place read up to half of WANDER px away, as the noises `by_x` and `by_y` say there."""
+    found = []
+    for y in range(SIZE):
+        line = []
+        for x in range(SIZE):
+            at_x, at_y = x + (by_x[y][x] - 0.5) * WANDER, y + (by_y[y][x] - 0.5) * WANDER
+            left, top = math.floor(at_x), math.floor(at_y)
+            u, v = at_x - left, at_y - top
+            upper, lower = rows[top % SIZE], rows[(top + 1) % SIZE]
+            left, right = left % SIZE, (left + 1) % SIZE
+            line.append((upper[left] * (1 - u) + upper[right] * u) * (1 - v) + (lower[left] * (1 - u) + lower[right] * u) * v)
+        found.append(line)
+    return found
+
+
 def picture() -> bytes:
-    big, fine, bend = noise(27, 26, 1), noise(55, 49, 2), noise(16, 16, 3)
-    fed = [[LEAST + (1 - LEAST) * smooth(*BURN, x) for x in row] for row in noise(*HEARTHS, 4)]
+    by_x, by_y, bend = noise(34, 33, 5), noise(33, 34, 6), noise(16, 16, 3)
+    big, fine = wandered(noise(27, 26, 1), by_x, by_y), wandered(noise(55, 49, 2), by_y, by_x)
+    fed = [[smooth(*BURN, x) for x in row] for row in wandered(noise(*HEARTHS, 4), by_x, by_y)]
     raw = bytearray()
     for y in range(SIZE):
         raw.append(0)

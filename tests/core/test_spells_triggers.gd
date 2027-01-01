@@ -20,6 +20,7 @@ class FakeRegistry:
 		return items.get(id)
 
 
+const LAST_WORD: SigilBase = preload("res://content/sigils/last_word/last_word.tres")
 var _fake: FakeRegistry
 var _spells: SpellsScript
 var _mgr: ManagerScript
@@ -286,7 +287,7 @@ func test_on_kill_and_on_reaction_fire_from_the_hit() -> void:
 	check_equal(_slots(reacted).size(), 1, "on reaction fired once")
 
 
-func test_a_staff_s_built_in_on_kill_casts_the_spell_again_kill_after_kill() -> void:
+func test_a_staff_with_the_last_word_casts_the_spell_again_kill_after_kill() -> void:
 	# The Last Word (`CardGraft.again`): a spell that kills is cast again from where the foe fell, on along its way, its
 	# infusion with it, and so is that one, until one kills nothing.
 	_bus.projectile_hit.connect(func(player: int, target: Node, at: Vector2, tag: int, shot: int) -> void:
@@ -308,14 +309,10 @@ func test_a_staff_s_built_in_on_kill_casts_the_spell_again_kill_after_kill() -> 
 	check_equal(_mgr.get_count(), 0, "and the last one, killing nothing, was the last")
 
 
-## `caster`'s staff 0 of `cards`, an On Kill built in that casts the whole spell again.
+## `caster`'s staff 0 of `cards` with the Last Word on it (content/sigils/last_word): its On Kill casts the whole spell again.
 func _build_again(caster: int, cards: Array[StringName]) -> void:
-	var graft := CardGraft.new()
-	graft.card = &"on_kill"
-	graft.again = true
-	var staff: StaffBase = StaffKit.plain_staff(3)
-	staff.built_in = [graft] as Array[CardGraft]
-	_spells.install_staff(caster, 0, _spells.compile_staff(cards, staff))
+	var shaping: StaffShaping = StaffShaping.of([LAST_WORD] as Array[SigilBase])
+	_spells.install_staff(caster, 0, _spells.compile_staff(cards, StaffKit.plain_staff(3), 1.0, -1, PackedInt32Array(), [] as Array[RelicBase], false, shaping))
 
 
 func test_a_spell_that_hits_at_once_casts_itself_again_once_a_step() -> void:

@@ -140,6 +140,20 @@ func test_art_too_big_for_a_page_is_kept_too() -> void:
 	SharedPageTask.built = false
 
 
+## A kept sheet of frames is squeezed in strips: it comes back as it was, and so does any other picture.
+func test_a_kept_picture_comes_back_to_the_pixel() -> void:
+	const FRAME: int = TexturePage.KEPT_STRIP
+	for size: Vector2i in [Vector2i(40, 7), Vector2i(FRAME, FRAME * 2), Vector2i(FRAME * 3, FRAME), Vector2i(FRAME * 3, FRAME * 2), Vector2i(FRAME * 3 + 5, FRAME * 2)]:
+		var image := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
+		for y in size.y:
+			for x in size.x:
+				image.set_pixel(x, y, Color8(x % 256, y, x / 256, 255 - y))
+		var texture := ImageTexture.create_from_image(image)
+		TexturePage.SharedBuild._squeeze(texture, image.duplicate() as Image)
+		check(TexturePage.kept_image_of(texture).get_data() == image.get_data(), "%s" % size)
+		TexturePage._kept.erase(texture)
+
+
 ## The pixels that show and the colours they have, against each asked of the image alone; in a picture with
 ## no alpha too, and in one with its smaller copies behind it.
 func test_the_pixels_read_are_the_image_s() -> void:

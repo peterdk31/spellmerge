@@ -755,7 +755,7 @@ func hub_lines() -> PackedStringArray:
 
 ## What a staff's sigils make it do (staff-language L4), in words: "By itself when hurt, when close";
 ## empty for a staff with none. The words are each sigil's own (`SigilBase.shown_words`); a sigil that
-## summons or copies (`SigilBase.says_own_line`) says its own whole line instead ("Only its ghosts can cast it").
+## summons, copies or shapes its spells (`SigilBase.says_own_line`) says its own whole line instead ("Only its ghosts can cast it").
 func sigil_line(plan: Dictionary) -> String:
 	var ids: Array = plan.get("sigils", [])
 	if ids.is_empty():
@@ -1564,7 +1564,8 @@ func _show_preview(plan: Dictionary, staff: StaffBase, cards: Array[StringName],
 	# Compiled with the holder's relics the plan hands back (run loop RL7a), so a graft shows in the preview.
 	var relics: Array[RelicBase] = []
 	relics.assign(plan.get("relics", []))
-	_preview_view = _spells.staff_view(cards, staff, levels, relics)
+	var shaping: StaffShaping = plan.get("shaping") as StaffShaping
+	_preview_view = _spells.staff_view(cards, staff, levels, relics, -1, shaping.on_other_cards() if shaping != null else null)
 	_preview_cards = cards
 	_preview_levels = levels
 	_preview = _numbers(_preview_view)
@@ -1895,7 +1896,7 @@ func _viewed_staff() -> StaffBase:
 
 ## The room the row of what it has built in takes under its slots; none for a staff without.
 func _built_in_room() -> float:
-	return BUILT_IN_ROOM if BuiltInLook.says(_viewed_staff()) else 0.0
+	return BUILT_IN_ROOM if _viewed_staff() != null and not _viewed_staff().built_in.is_empty() else 0.0
 
 
 ## What the staff has built in, in a row of its own under its slots: the cards' icons and what they do.

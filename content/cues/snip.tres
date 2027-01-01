@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1_base")
 id = &"snip"
-parts = Array[Dictionary]([{"flash": &"star", "zoom": 7, "seconds": 0.32, "bare": true, "color": Color(0.957, 0.945, 0.918, 1)}, {"flash": &"rays_out", "zoom": 2, "seconds": 0.3, "bare": true, "color": Color(0.957, 0.945, 0.918, 1)}, {"part": &"motes", "kind": &"spark", "count": 12, "radius": 46.0, "spread": 40.0, "way": &"aim", "bare": true, "color": Color(0.957, 0.945, 0.918, 1)}, {"part": &"motes", "kind": &"spark", "count": 12, "radius": 46.0, "spread": 40.0, "way": &"back", "bare": true, "color": Color(0.957, 0.945, 0.918, 1)}])
+parts = Array[Dictionary]([{"flash": &"star", "zoom": 7, "seconds": 0.32, "color": Color(0.957, 0.945, 0.918, 1)}, {"flash": &"rays_out", "zoom": 2, "seconds": 0.3, "color": Color(0.957, 0.945, 0.918, 1)}, {"part": &"motes", "kind": &"spark", "count": 12, "radius": 46.0, "spread": 40.0, "way": &"aim", "color": Color(0.957, 0.945, 0.918, 1)}, {"part": &"motes", "kind": &"spark", "count": 12, "radius": 46.0, "spread": 40.0, "way": &"back", "color": Color(0.957, 0.945, 0.918, 1)}])
 sound = &"shears_nips"
 every = 0.05

@@ -48,8 +48,17 @@ func _sheet_rows(staff: Dictionary) -> Array[Dictionary]:
 func _head_texts(staff: Dictionary) -> Array[String]:
 	if staff.is_empty():
 		return HEAD_TEXTS
+	var sigils: Array[StringName] = staff["sigils"]
+	if _is_fixed(staff):
+		# It has nothing to grow: the room is for what it does.
+		var cards: String = BuiltInLook.lines_of(staff["staff"] as StaffBase, registry)
+		var does: String = cards if cards != "" else BuiltInLook.sigil_lines_of(sigils, registry)
+		if does != "":
+			return _wrapped(does)
 	var texts: Array[String] = [SheetScript.head_of(_is_fixed(staff))]
 	var built_in: String = BuiltInLook.words_of(staff.get("staff") as StaffBase, registry)
+	if built_in == "":
+		built_in = BuiltInLook.sigil_words_of(sigils, registry)
 	if built_in != "":
 		texts.append(built_in)
 	return texts

@@ -85,7 +85,7 @@ func _on_rack_told(_stands: bool, _at: Vector2, staffs: Array[KeptStaff], takes:
 			continue
 		var seat: int = takes.find(peg)
 		_staffs.append({
-			"peg": peg, "name": staffs[peg].to_stack(base, peg).shown_name(), "staff": staffs[peg].numbers.applied_to(base), "numbers": staffs[peg].numbers, "taker": seat, "kept": staffs[peg],
+			"peg": peg, "name": staffs[peg].to_stack(base, peg).shown_name(), "staff": staffs[peg].numbers.applied_to(base), "numbers": staffs[peg].numbers, "sigils": staffs[peg].sigils, "taker": seat, "kept": staffs[peg],
 			"note": "" if seat == NONE else YOURS if seat == index else THEIRS % (seat + 1), "note_ramp": seat,
 		})
 	_heard_takes(takes)
@@ -267,6 +267,20 @@ func _choose_word() -> String:
 
 func _close_word() -> String:
 	return super() if _peg == NONE else BACK_WORD
+
+
+## `words` on as many lines as stand under the title.
+func _wrapped(words: String) -> Array[String]:
+	var font: Font = UiText.font()
+	var words_size: int = UiText.size_of(HEAD_ROLE)
+	var lines: Array[String] = [""]
+	for word: String in words.split(" ", false):
+		var longer: String = word if lines[-1] == "" else "%s %s" % [lines[-1], word]
+		if font.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1, words_size).x <= _row_width() or lines[-1] == "" or lines.size() == HEAD_LINES:
+			lines[-1] = longer
+		else:
+			lines.append(word)
+	return lines
 
 
 static func _line() -> float:

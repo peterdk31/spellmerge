@@ -30,9 +30,10 @@ func _draw() -> void:
 	var title_size: int = UiText.size_of(NAME_ROLE)
 	var detail_size: int = UiText.size_of(NUMBERS_ROLE)
 	var title_height: float = ceilf(font.get_height(title_size))
-	var top: float = floorf((size.y - title_height - ceilf(font.get_height(detail_size))) * 0.5)
+	var said: String = detail_words()
+	var top: float = floorf((size.y - title_height - (ceilf(font.get_height(detail_size)) if said != "" else 0.0)) * 0.5)
 	var left: float = cell.end.x + PAD * 2.0
 	var width: float = size.x - left - PAD * 2.0 - (_draw_price(font) if reel == null else 0.0)
 	draw_string(font, Vector2(left, top + font.get_ascent(title_size)).round(), words(), HORIZONTAL_ALIGNMENT_LEFT, width, title_size, HudArt.TEXT.lerp(HudArt.GOLD, glow))
-	if reel == null:
-		draw_string(font, Vector2(left, top + title_height + font.get_ascent(detail_size)).round(), detail_words(), HORIZONTAL_ALIGNMENT_LEFT, width, detail_size, HudArt.TEXT_MUTED)
+	if reel == null and said != "":
+		draw_string(font, Vector2(left, top + title_height + font.get_ascent(detail_size)).round(), said, HORIZONTAL_ALIGNMENT_LEFT, width, detail_size, HudArt.TEXT_MUTED)

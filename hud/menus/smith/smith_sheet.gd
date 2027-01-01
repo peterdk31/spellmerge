@@ -10,7 +10,6 @@ const PLACE_KEY: String = "place_%d"
 const FIXED: StringName = &"fixed"
 
 const EMPTY_TITLE: String = "An empty place"
-const ANOTHER_DETAIL: String = "Another card instead"
 const FILL_DETAIL: String = "He fills it for nothing"
 const OPEN_TITLE: String = "Add a place"
 const OPEN_DETAIL: String = "With a card drawn by chance"
@@ -39,8 +38,8 @@ static func _place_row(staff: KeptStaff, at: int, heartwood: int, smith: Staffsm
 	var price: int = smith.another_price_of(staff, at)
 	return {
 		"key": StringName(PLACE_KEY % at), "at": at, "card": card, "title": card.display_name if card != null else EMPTY_TITLE,
-		"detail": ANOTHER_DETAIL if card != null else FILL_DETAIL, "price": price, "short": price > heartwood,
-		"word": ANOTHER_WORD if card != null else FILL_WORD, "about": card.description if card != null else "",
+		"detail": "" if card != null else FILL_DETAIL, "price": price, "short": price > heartwood,
+		"word": ANOTHER_WORD if card != null else FILL_WORD, "about": BuiltInLook.about_of(card) if card != null else "",
 	}
 
 

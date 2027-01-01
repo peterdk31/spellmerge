@@ -184,6 +184,8 @@ static func check_staff(staff: StaffBase, kinds: Dictionary = {}) -> Array[Dicti
 	for graft: CardGraft in staff.built_in:
 		if graft == null:
 			problems.append(_problem("built-in", file, "built_in", "An empty built-in card. Remove it or name its card."))
+		elif graft.again:
+			problems.append(_problem("built-in", file, "built_in", "'%s' casts the spell again: that is a sigil's to do (SigilBase.grafts), a staff has cards built in only." % graft.card))
 		elif not kinds.is_empty():
 			for line in graft.problems("The staff '%s'" % staff.id, kinds):
 				problems.append(_problem("built-in", file, "built_in", line))

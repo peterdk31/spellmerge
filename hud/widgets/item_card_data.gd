@@ -217,7 +217,10 @@ func _fill_staff(seat: int, subject: Dictionary, view: Dictionary) -> void:
 	var levels: PackedInt32Array = PackedInt32Array(view.get("levels", PackedInt32Array()))
 	var plan: Dictionary = {}
 	if spells != null:
-		plan = spells.staff_view(cards, preview, levels, _relics_of(seat))
+		var on: Array[SigilBase] = []
+		for id: Variant in view.get("sigils", []):
+			on.append(ItemKinds.content(ItemKinds.SIGIL, StringName(id), registry as RegistryScript) as SigilBase)
+		plan = spells.staff_view(cards, preview, levels, _relics_of(seat), -1, StaffShaping.of(on))
 	else:
 		plan = {"staff": preview, "cards": cards, "levels": levels, "casts": []}
 	_fill_plan(subject, plan, view.get("sigils", []))

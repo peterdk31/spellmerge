@@ -108,7 +108,8 @@ func bind(events: EventsScript) -> void:
 	if events != null:
 		ViewLater.hear(events.key_door_shown, _on_key_door_shown)
 		ViewLater.hear(events.secret_rock_shown, _on_secret_rock_shown)
-		ViewLater.hear(events.floor_touched, _on_floor_touched)
+		ViewLater.hear_sent(events.floor_touched, _on_floor_touched, Callable())
+		ViewLater.hear(events.floors_touched, _on_floors_touched)
 
 
 ## How many key doors and rocks are drawn, and their frames and glow (for tests).
@@ -274,6 +275,14 @@ func _on_floor_touched(_caster: int, element: StringName, at: Vector2, radius: f
 		var nearest: Vector2 = at.clamp(area.position, area.end)
 		if nearest.distance_to(at) <= NEAR + radius:
 			_rock_near_until[rock] = _time + NEAR_SECONDS
+
+
+## A tick's touches together (Spells' own, `floors_touched`): as `_on_floor_touched` each.
+func _on_floors_touched(elements: Array[StringName], points: PackedVector2Array, radii: PackedFloat32Array) -> void:
+	if _rock_areas.is_empty():
+		return
+	for n in points.size():
+		_on_floor_touched(0, elements[n], points[n], radii[n], 0)
 
 
 func _door_wanted(door: int) -> int:

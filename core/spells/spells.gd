@@ -226,7 +226,7 @@ var _combo_source: Node = null
 const _NO_CARDS: Array[StringName] = []
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"view", &"_profile_edits", &"_posing", &"projectiles", &"events", &"registry", &"actors", &"_found_registry", &"_found_actors", &"sim", &"_zap_near", &"_strike_bodies", &"_hurt_firing", &"_outer", &"_outer_count", &"_looks", &"_look_drawers", &"_late_looks", &"_late_drawers", &"_launch_look", &"_skyfall", &"_orbit", &"_leaving", &"_leaving_from", &"_leaving_way", &"_beds", &"_job_views", &"_job_generations", &"_job_casts", &"_job_launches", &"_job_fires", &"_job_strikes", &"_job_lasting", &"_job_zaps", &"_job_hits", &"_job_standing", &"_relics", &"_combo_index", &"_combo_source"]
+const DERIVED: Array[StringName] = [&"view", &"_floor_elements", &"_floor_at", &"_floor_radii", &"_profile_edits", &"_posing", &"projectiles", &"events", &"registry", &"actors", &"_found_registry", &"_found_actors", &"sim", &"_zap_near", &"_strike_bodies", &"_hurt_firing", &"_outer", &"_outer_count", &"_looks", &"_look_drawers", &"_late_looks", &"_late_drawers", &"_launch_look", &"_skyfall", &"_orbit", &"_leaving", &"_leaving_from", &"_leaving_way", &"_beds", &"_job_views", &"_job_generations", &"_job_casts", &"_job_launches", &"_job_fires", &"_job_strikes", &"_job_lasting", &"_job_zaps", &"_job_hits", &"_job_standing", &"_relics", &"_combo_index", &"_combo_source"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_rec_due_body", &"_jq_target"]
 ## State as its size alone: the spare launch records, each set whole when `_delay` takes it
@@ -331,10 +331,6 @@ var _winding: int = 0
 ## Payloads each actor has fired in this step.
 var _fires_used: PackedInt32Array = PackedInt32Array()
 ## What each shot knows, by projectile slot; valid while `_rec_seq` matches the manager's.
-## What passes over the floor touches it once every this many pixels of its way (the cover's cell,
-## `CoverLayout.CELL`), at most PASS_MOST times a step (a blink's way is touched at its end).
-const PASS_SPACING: float = 16.0
-const PASS_MOST: int = 64
 ## What passed over the floor since the last send (`floor_passed`, the floor's first slice), sent at
 ## Spells' step's end and emptied: each entry's caster, its spell's tag, its element and where.
 ## State, not scratch: a beam or a swing launched after Spells' step (a body's press, a payload in
@@ -413,6 +409,11 @@ var _rec_magnet: PackedByteArray = PackedByteArray()
 ## `echo_hit`, what a shot became after a portal gave it its infusions (`merge_hit`), or what
 ## the hit a chain jump came from hit with. `_rec_zap` is the same for the shot's zaps (`zap_hit`).
 var _rec_own_hit: Array[HitProfile] = []
+## The elements that touched the floor since the views were last told, where and how wide
+## (`_tell_floors`): empty between ticks.
+var _floor_elements: Array[StringName] = []
+var _floor_at: PackedVector2Array = PackedVector2Array()
+var _floor_radii: PackedFloat32Array = PackedFloat32Array()
 var _rec_zap: Array[HitProfile] = []
 
 ## Launches that wait for their time (a burst's later firings, an echo), oldest first.
@@ -1041,9 +1042,14 @@ func current_tag(actor: int, slot: int, node: int = 0) -> int:
 
 ## A shot with `tag` was spawned. Ignored for a tag that has no spell.
 func shot_started(tag: int) -> void:
-	if _profiles.has(tag):
-		_live[tag] = _live.get(tag, 0) + 1
-		_job_generations._add_live(SpellTag.generation_key(tag))
+	shots_started(tag, 1)
+
+
+## `shot_started` for `count` shots of one launch.
+func shots_started(tag: int, count: int) -> void:
+	if count > 0 and _profiles.has(tag):
+		_live[tag] = _live.get(tag, 0) + count
+		_job_generations._add_live(SpellTag.generation_key(tag), count)
 
 
 ## A shot with `tag` ended (hit, expired or was removed). The generation's spells (every
@@ -1629,6 +1635,15 @@ func _blast(spell: CompiledSpell, tag: int, actor: int, at: Vector2, shot: int =
 ## `SpellStrikes._touch_floor` (_job_strikes), for the kit and the tests.
 func _touch_floor(spell: CompiledSpell, actor: int, at: Vector2, radius: float, tag: int) -> void:
 	_job_strikes._touch_floor(spell, actor, at, radius, tag)
+
+
+## The floor's touches since the last are told to the views (`Events.floors_touched`).
+func _tell_floors() -> void:
+	if events != null:
+		events.floors_touched.emit(_floor_elements, _floor_at, _floor_radii)
+	_floor_elements.clear()
+	_floor_at.clear()
+	_floor_radii.clear()
 
 
 ## `SpellStrikes._spill` (_job_strikes), for the kit and the tests.

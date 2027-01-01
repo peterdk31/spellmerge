@@ -164,7 +164,8 @@ func _ready() -> void:
 	if events != null and not ViewLater.hears(events.floor_drained, _on_floor_drained):
 		ViewLater.hear(events.floor_drained, _on_floor_drained)
 	if events != null and not ViewLater.hears(events.floor_touched, _on_floor_touched):
-		ViewLater.hear(events.floor_touched, _on_floor_touched)
+		ViewLater.hear_sent(events.floor_touched, _on_floor_touched, Callable())
+		ViewLater.hear(events.floors_touched, _on_floors_touched)
 
 
 ## The first room's view (a row run's room, a biome's start room).
@@ -270,6 +271,12 @@ func _on_floor_touched(_caster: int, _element: StringName, at: Vector2, radius: 
 	var view: CoverScript = _view_over(at)
 	if view != null:
 		view.ring_at(at, radius)
+
+
+## A tick's touches together (Spells' own, `floors_touched`): as `_on_floor_touched` each.
+func _on_floors_touched(_elements: Array[StringName], points: PackedVector2Array, radii: PackedFloat32Array) -> void:
+	for n in points.size():
+		_on_floor_touched(0, &"", points[n], radii[n], 0)
 
 
 ## The cover area's changes (`cover_changed`): its room's cells show their new states.

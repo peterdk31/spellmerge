@@ -172,7 +172,8 @@ func _ready() -> void:
 
 func bind(events: EventsScript) -> void:
 	if events != null:
-		ViewLater.hear_at(events.projectile_impact, _on_impact, _wall_moment)
+		ViewLater.hear_sent(events.projectile_impact, _on_impact, _wall_moment)
+		ViewLater.hear(events.walls_struck, _on_walls_struck)
 		_skulls.bind(events)
 		ViewLater.hear(events.last_door_shown, _on_last_door_shown)
 		ViewLater.hear(events.piece_laid, _on_piece_laid)
@@ -436,6 +437,12 @@ func advance() -> void:
 ## shimmers.
 func _on_impact(_caster: int, _target: Variant, position: Vector2, _direction: Vector2) -> void:
 	flare(position)
+
+
+## Each wall struck in a tick (`walls_struck`): as `_on_impact`, which the projectile manager's own are not sent to.
+func _on_walls_struck(points: PackedVector2Array, _times: PackedFloat32Array) -> void:
+	for point: Vector2 in points:
+		flare(point)
 
 
 ## The moment of a `projectile_impact` (`ViewLater.hear_at`): one on a body is not a mouth's, so it

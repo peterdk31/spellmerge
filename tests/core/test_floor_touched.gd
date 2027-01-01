@@ -123,3 +123,27 @@ func test_a_pools_end_touches_where_it_lay() -> void:
 	check(_world.spells.carrier(&"pool").call(&"pool_count") == 0, "it ran out")
 	var last: Array = _touched[_touched.size() - 1]
 	check(at.distance_to(last[2]) < 1.0, "its last touch where it lay")
+
+
+## The views hear a tick's touches in one event, each as `floor_touched` told it, and none of them twice.
+func test_the_views_hear_the_touches_together() -> void:
+	var each: Array = []
+	var told: Array = []
+	var view := func(_c: int, element: StringName, at: Vector2, radius: float, _t: int) -> void: each.append([element, at, radius])
+	ViewLater.hear_sent(_world.bus.floor_touched, view, Callable())
+	_world.bus.floors_touched.connect(func(elements: Array[StringName], points: PackedVector2Array, radii: PackedFloat32Array) -> void:
+		for n in points.size():
+			told.append([elements[n], points[n], radii[n]]))
+	_cast([&"fire", &"bolt"])
+	_world.run(120)
+	check_equal(told, [[&"fire", _touched[0][2], _touched[0][3]]], "told with the rest")
+	check_equal(each, [], "not as it is sent")
+	_world.bus.floor_touched.emit(0, &"frost", Vector2.ONE, 2.0, 0)
+	check_equal(each, [[&"frost", Vector2.ONE, 2.0]], "one sent by hand is heard as it is")
+
+
+func test_what_shoves_is_what_a_block_needs() -> void:
+	var named: Array[int] = []
+	for id: StringName in GateRule.PUSH_BEHAVIOURS:
+		named.append(ModifierBase.behaviour_of(id))
+	check_equal(SpellStrikes.PUSHES, named, "SpellStrikes.PUSHES are GateRule.PUSH_BEHAVIOURS")

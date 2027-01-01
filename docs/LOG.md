@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2027-01-01: Long chains of spells run lighter
+
+A staff whose shots cast more shots as they end was the slowest thing in the game. With four players and such staffs, the game's own work each step is about a fifth less in a browser: the shots a spell sends out are made in one go by native code, a shot's end is too, and sparks on walls and ripples in water hear of a step's hits together instead of one at a time. Nothing about the spells changed: a recorded game plays back exactly as before.
+
 ## 2027-01-01: The Wellspring, a staff to be found late
 
 From the third place of a run on, one boss's pick in five has a new kind of staff among its three: the Wellspring, a stone bowl with the staff's mana standing in it. It has 20 to 24 slots, 800 to 900 mana and 300 to 700 more each second, and it strikes at 0.3 to 0.5 of a card's damage: a plain Bolt is weak on it, a long row of cards is not. The bowl sinks as you spend and drops stream back into it. On the way: the card of an item wraps a long row of cards, which ran off it with four players; Equipment tells every staff's own tier, where it called each one common; and the head of a staff on a card of three is no longer cut off at its sides.

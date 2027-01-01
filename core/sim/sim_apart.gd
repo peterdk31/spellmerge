@@ -23,6 +23,11 @@ func bits(purpose: StringName, key: int, counter: int) -> int:
 	return hash(Vector4i(run_seed, (run_seed >> 32) ^ hash(purpose), key, counter))
 
 
+## `Sim.roll_of` with no door.
+func roll_of(purpose: StringName, key: int, counter: int) -> Vector4i:
+	return Vector4i(run_seed, (run_seed >> 32) ^ hash(purpose), key, counter)
+
+
 ## What is made of this sim is wanted no more: a long making stops at its next try (`is_given_up`).
 func give_up() -> void:
 	_given_up = true

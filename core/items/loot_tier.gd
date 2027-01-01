@@ -57,6 +57,9 @@ static func of(stack: ItemStack, registry: RegistryScript, spells: SpellsScript)
 		if stack.staff.deed != &"":
 			# Found only on a save that did its deed: fabled, whatever its numbers trade.
 			return FABLED
+		if stack.staff.rarity >= 0:
+			# A kind rare in itself (the Wellspring), a tier up with a sigil as any other.
+			return stepped(clamp_tier(stack.staff.rarity), 0 if stack.sigils.is_empty() else 1)
 		# Rolled or premade, by its numbers (`StaffRoll.tier_of`), a tier up with a sigil on it: the
 		# premade dev-staff builds are fabled (the owner, 2026-12-03: "they should definitely not be
 		# common drops").

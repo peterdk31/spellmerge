@@ -92,3 +92,23 @@ func test_late_staffs_seldom_look_fabled() -> void:
 			var stack: ItemStack = StaffRoll.roll(rules, StaffRoll.dice_of(Sim.seeded(5), &"late", 0, at), null, StaffGrowth.LAST)
 			fabled += 1 if StaffRoll.tier_of(stack.rolled, not stack.sigils.is_empty()) == LootTier.FABLED else 0
 		check(float(fabled) / 1000.0 <= most[tier], "%s: %d of 1000 look fabled" % [tier, fabled])
+
+
+## The Wellspring's twenty-four, every slot filled, as it is saved and sent.
+func test_a_wellspring_is_carried_whole() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var stack: ItemStack = StaffRoll.roll(_rules(&"wellspring"), _dice(rng))
+	while stack.slots() < 24:
+		stack = StaffRoll.roll(_rules(&"wellspring"), _dice(rng))
+	stack.cards.fill(&"bolt")
+	var back: ItemStack = StaffRow.stack_of(StaffRow.of(stack), root.get_node("Registry"))
+	check(back.rolled.same_as(stack.rolled) and back.staff == stack.staff, "its numbers and its head")
+	check_equal(back.cards, stack.cards, "and its cards")
+	var loadout := PlayerLoadout.new()
+	check(loadout.add_staff(0, stack.id, stack.cards) and loadout.set_staff_rolled(0, stack.rolled), "a loadout takes it")
+	var bytes := PackedByteArray()
+	loadout.encode_into(bytes)
+	var read := PlayerLoadout.new()
+	check_equal(read.decode_at(bytes, 0), "", "and its bytes are read")
+	check(loadout.equals(read), "as it was sent")

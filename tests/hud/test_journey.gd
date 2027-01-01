@@ -517,3 +517,10 @@ func test_the_developer_menu_shows_any_way_with_any_party() -> void:
 	_step_until(_in_phase(JourneyScreen.Phase.HIDDEN))
 	check(_walked.is_empty(), "the game never hears of it")
 	check_equal(JourneyStyles.turn(_settings(), true), JourneyStyles.ALL.keys()[0], "and no turn is taken by it")
+
+
+func test_only_a_staff_with_eyes_on_its_sheet_is_drawn_without_others() -> void:
+	var registry := root.get_node(^"Registry") as RegistryScript
+	check(JourneyFigure.has_eyes_drawn(registry.get_resource(&"wizard", &"favourite_staff") as StaffBase), "the Favourite's are on its sheet")
+	check(not JourneyFigure.has_eyes_drawn(registry.get_resource(&"wizard", &"wellspring") as StaffBase), "the Wellspring's are not")
+	check(not JourneyFigure.has_eyes_drawn(registry.get_resource(&"wizard", &"curl") as StaffBase), "nor the curl's")

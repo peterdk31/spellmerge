@@ -218,6 +218,24 @@ func test_a_short_room_leaves_the_strips_out() -> void:
 	check(popover.full_height() <= short.size.y, "it fits: %s in %s" % [popover.full_height(), short.size.y])
 
 
+## A late staff's two dozen cards go on under the first ones, never past its edge; a short staff's stay in one row.
+func test_a_long_row_of_cards_goes_on_below() -> void:
+	var popover: PopoverScript = _made()
+	var heights: Array[float] = []
+	for count: int in [6, 24, 64]:
+		var icons: Array = []
+		icons.resize(count)
+		popover.show_popover({"title": "Staff", "strips": [{"label": "", "icons": icons, "right": [null, null]}] as Array[Dictionary]}, ANCHOR, Rect2(0.0, 0.0, 300.0, 400.0))
+		var inner: float = popover._width - popover._pad() * 2.0
+		var columns: int = PopoverScript._strip_columns(popover._strips()[0], inner)
+		var rows: int = PopoverScript._strip_rows(popover._strips()[0], inner)
+		check(columns * rows >= count and columns * (rows - 1) < count, "%d cards in %d rows of %d" % [count, rows, columns])
+		check(columns * (PopoverScript.ICON + PopoverScript.ICON_GAP) <= inner, "within its edge")
+		heights.append(popover.full_height())
+		popover.reset()
+	check(heights[2] > heights[1] and heights[1] >= heights[0], "taller for it (%s)" % [heights])
+
+
 ## Inline: in its host's frame, as wide as told, no glass or actions of its own; `measure` says a
 ## height without showing it.
 func test_the_inline_form() -> void:

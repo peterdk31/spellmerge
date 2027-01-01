@@ -48,7 +48,9 @@ extends PanelContainer
 ##   view only), "Frame rate: 60" (or 120, Display; the owner, 2026-12-14: `FrameCap`, 60 by default on
 ##   the web and Display on the desktop, `accept` steps to the next, saved as `frame_cap` and sent as
 ##   `frame_cap_changed`, which core/display applies as `Engine.max_fps`; the saved choice is applied as
-##   the game starts, `Display.take_saved_frame_cap`, so the menu only shows it when bound),
+##   the game starts, `Display.take_saved_frame_cap`, so the menu only shows it when bound), on the web
+##   "Picture enlarged by: Game" (or Browser: `PictureEnlarging`, who makes the picture as large as the
+##   window; saved as `picture_enlarging`, sent as `picture_enlarging_changed` and applied the same way),
 ##   "Dynamic lighting: On", "Shadows: On", "Fog: On",
 ##   "Dust in the air: On", "Moving plants and props: On", "Floor marks: On".
 ##   "Fullscreen" asks `Display` (core) to fill the screen or not and stays on the tab; its word
@@ -253,6 +255,7 @@ const SPLIT_TEXT: String = "Split screen: %s"
 const TEXT_SIZE_TEXT: String = "Text size: %s"
 const EFFECTS_TEXT: String = "Effects: %s"
 const FRAME_CAP_TEXT: String = "Frame rate: %s"
+const ENLARGING_TEXT: String = "Picture enlarged by: %s"
 const NUMBERS_TEXT: String = "Damage numbers: %s"
 const NUMBERS_SETTING: StringName = &"damage_numbers"
 const SHOT_CAP_TEXT: String = "Max shots: %d"
@@ -369,6 +372,10 @@ var effects_row: int = -1
 ## The "Frame rate" setting (see the top): `FrameCap.default_here()` by default (60 on the web, Display
 ## on the desktop).
 var frame_cap: int = FrameCap.default_here()
+## The "Picture enlarged by" setting (see the top), and whether its row is made (the web's; tests set it
+## before the menu is in the tree).
+var picture_enlarging: int = PictureEnlarging.DEFAULT
+var picture_enlarging_shown: bool = PictureEnlarging.shown()
 ## The "Damage numbers" setting (see the top): on by default.
 var damage_numbers: bool = true
 ## The "Max shots" setting (see the top): the platform's cap by default.
@@ -451,6 +458,8 @@ var display: Node = null
 @onready var _fullscreen: Button = _add_setting(Tab.GRAPHICS, "Fullscreen", FULLSCREEN_TEXT % "Off")
 @onready var _effects_row: Button = _add_setting(Tab.GRAPHICS, "Effects", EFFECTS_TEXT % EffectsSetting.word_of(effects))
 @onready var _frame_cap: Button = _add_setting(Tab.GRAPHICS, "FrameCap", FRAME_CAP_TEXT % FrameCap.word_of(frame_cap))
+## Null where the row is not shown (`picture_enlarging_shown`).
+@onready var _enlarging: Button = _add_setting(Tab.GRAPHICS, "PictureEnlarging", ENLARGING_TEXT % PictureEnlarging.word_of(picture_enlarging)) if picture_enlarging_shown else null
 @onready var _light: Button = _add_setting(Tab.GRAPHICS, "SpellLight", LIGHT_TEXT % _word(spell_light))
 @onready var _shadows: Button = _add_setting(Tab.GRAPHICS, "Shadows", SHADOWS_TEXT % _word(shadows))
 @onready var _fog: Button = _add_setting(Tab.GRAPHICS, "Fog", FOG_TEXT % _word(fog))
@@ -544,6 +553,8 @@ func _make_choices() -> void:
 	_switch(_fullscreen, _is_fullscreen, _set_fullscreen)
 	_choice(_effects_row, EffectsSetting.WORDS, func() -> int: return effects, _set_effects)
 	_choice(_frame_cap, FrameCap.WORDS, func() -> int: return frame_cap, _set_frame_cap)
+	if _enlarging != null:
+		_choice(_enlarging, PictureEnlarging.WORDS, func() -> int: return picture_enlarging, _set_picture_enlarging)
 	_choice(_split, SplitScreenSetting.WORDS, func() -> int: return split_screen, _set_split)
 	_choice(_text_size, TextSize.WORDS, func() -> int: return text_size, _set_text_size)
 	_choice(_ring_style, RING_WORDS, func() -> int: return ring, _set_ring)
@@ -614,6 +625,8 @@ func _fit_widths(measure_rows: bool = true) -> void:
 	needs[_text_size] = maxf(needs[_text_size], _width_of(_text_size, _worded(TEXT_SIZE_TEXT, TextSize.WORDS)))
 	needs[_effects_row] = maxf(needs[_effects_row], _width_of(_effects_row, _worded(EFFECTS_TEXT, EffectsSetting.every_word())))
 	needs[_frame_cap] = maxf(needs[_frame_cap], _width_of(_frame_cap, _worded(FRAME_CAP_TEXT, FrameCap.WORDS)))
+	if _enlarging != null:
+		needs[_enlarging] = maxf(needs[_enlarging], _width_of(_enlarging, _worded(ENLARGING_TEXT, PictureEnlarging.WORDS)))
 	# One width for every page, so the card keeps it as the page changes.
 	var widest: float = _tabs.get_combined_minimum_size().x - 2.0 * ROW_SHIFT
 	for row: Button in _controls:
@@ -690,6 +703,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 		ViewLater.hear(_events.seat_leave_requested, _on_seat_leave_requested)
 	_load_effects()
 	_load_frame_cap()
+	_load_picture_enlarging()
 	_load_numbers()
 	_load_shot_cap()
 	_load_mote_cap()
@@ -1501,6 +1515,28 @@ func _set_frame_cap(mode: int) -> void:
 
 func _show_frame_cap() -> void:
 	_frame_cap.set_meta(BASE_TEXT_META, FRAME_CAP_TEXT % FrameCap.word_of(frame_cap))
+	_mark_focus()
+
+
+## Read the saved "Picture enlarged by" and show it (core/display applied it as the game started).
+func _load_picture_enlarging() -> void:
+	picture_enlarging = PictureEnlarging.saved(settings)
+	_show_picture_enlarging()
+
+
+## "Picture enlarged by" set to `mode`: shown, saved and sent.
+func _set_picture_enlarging(mode: int) -> void:
+	picture_enlarging = PictureEnlarging.snap(mode)
+	_show_picture_enlarging()
+	settings.set_setting(PictureEnlarging.KEY, picture_enlarging)
+	if _events != null:
+		_events.picture_enlarging_changed.emit(picture_enlarging)
+
+
+func _show_picture_enlarging() -> void:
+	if _enlarging == null:
+		return
+	_enlarging.set_meta(BASE_TEXT_META, ENLARGING_TEXT % PictureEnlarging.word_of(picture_enlarging))
 	_mark_focus()
 
 

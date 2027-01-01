@@ -20,12 +20,12 @@ func _staff(id: StringName) -> StaffBase:
 	return _registry().get_resource(&"wizard", id) as StaffBase
 
 
-## Every unique staff there is that has cards built in.
+## Every unique staff there is that has cards built in, or whose empty slots count.
 func _uniques() -> Array[StaffBase]:
 	var out: Array[StaffBase] = []
 	for res: Resource in _registry().get_all(&"wizard"):
 		var staff := res as StaffBase
-		if staff != null and not staff.built_in.is_empty():
+		if staff != null and (not staff.built_in.is_empty() or staff.empty_slot_damage > 0.0):
 			out.append(staff)
 	return out
 
@@ -39,6 +39,7 @@ func test_its_words_are_its_cards_names() -> void:
 	var staff := StaffBase.new()
 	staff.built_in = [hit] as Array[CardGraft]
 	check_equal(BuiltInLook.words_of(staff, _registry()), "Built in: On Hit (Bolt)", "its payload by name")
+	check_equal(BuiltInLook.words_of(_staff(&"good_leg"), _registry()), "25% more damage for each empty slot", "or what its empty slots do")
 	check_equal(BuiltInLook.words_of(_staff(&"wellspring"), _registry()), "", "none built in, nothing said")
 	check_equal(BuiltInLook.words_of(null, _registry()), "", "nor for no staff")
 

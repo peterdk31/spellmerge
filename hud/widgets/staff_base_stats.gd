@@ -22,7 +22,8 @@ const SAME: int = ItemStatsScript.SAME
 const NONE: int = ItemStatsScript.NONE
 
 ## Each base stat, in the order shown: its key (a `StaffBase` field), its label (full and short, the
-## short in a 4-player quarter), which way is better (1 more, -1 less), its unit and its decimals.
+## short in a 4-player quarter), which way is better (1 more, -1 less), its unit and its decimals; `times`, what its value is shown times, and `rare`, shown only where a
+## staff has it.
 const STATS: Array[Dictionary] = [
 	{"key": &"slots", "label": "Slots", "short": "SLOT", "better": 1, "unit": "", "places": 0},
 	{"key": &"draw", "label": "Draw", "short": "DRAW", "better": 1, "unit": "", "places": 0},
@@ -32,19 +33,22 @@ const STATS: Array[Dictionary] = [
 	{"key": &"max_mana", "label": "Max mana", "short": "MANA", "better": 1, "unit": "", "places": 0},
 	{"key": &"mana_regen", "label": "Mana regen", "short": "REGEN", "better": 1, "unit": "/s", "places": 1},
 	{"key": &"spread", "label": "Spread", "short": "SPR", "better": -1, "unit": "°", "places": 1},
+	{"key": &"empty_slot_damage", "label": "Per empty slot", "short": "EMPTY", "better": 1, "unit": "%", "places": 0, "times": 100.0, "rare": true},
 ]
+## The stats that are always the `StaffBase`'s: a roll changes neither.
+const OF_BASE: Array[StringName] = [&"draw", &"empty_slot_damage"]
 
 
 ## The base stats of `base`, with `numbers` (a rolled staff's, `ItemStack.numbers()`) in place of its
-## own where given: {} for no staff. Draw is always the `StaffBase`'s (a roll does not change it).
+## own where given: {} for no staff. Some are always the `StaffBase`'s (OF_BASE).
 static func of_staff(base: StaffBase, numbers: StaffNumbers = null) -> Dictionary:
 	if base == null:
 		return {}
-	var made: Dictionary = {&"draw": float(base.draw)}
+	var made: Dictionary = {}
 	for stat: Dictionary in STATS:
 		var key: StringName = stat["key"]
-		if key != &"draw":
-			made[key] = float(numbers.get(key)) if numbers != null else float(base.get(key))
+		var from: Object = numbers if numbers != null and not OF_BASE.has(key) else base
+		made[key] = float(from.get(key)) * float(stat.get("times", 1.0))
 	return made
 
 
@@ -62,6 +66,8 @@ static func compare(stats: Dictionary, against: Dictionary) -> Array[Dictionary]
 		return rows
 	for stat: Dictionary in STATS:
 		var key: StringName = stat["key"]
+		if bool(stat.get("rare", false)) and is_zero_approx(float(stats.get(key, 0.0))) and is_zero_approx(float(against.get(key, 0.0))):
+			continue
 		rows.append(row(stat, float(stats.get(key, 0.0)), against.has(key), float(against.get(key, 0.0))))
 	return rows
 

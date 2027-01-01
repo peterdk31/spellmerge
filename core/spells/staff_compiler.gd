@@ -136,7 +136,8 @@ func _init(lookup: Callable) -> void:
 func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = [], foe: bool = false) -> CompiledStaff:
 	_spell_scale = spell_scale if spell_scale > 0.0 else 1.0
 	_foe = foe
-	_damage_mult = staff.damage_mult if staff != null else 1.0
+	var slots_held: int = slots if slots >= 0 else (staff.slots if staff != null else cards.size())
+	_damage_mult = staff.damage_mult * (1.0 + staff.empty_slot_damage * _empty_slots(cards, slots_held)) if staff != null else 1.0
 	_breaks_own = staff != null and staff.breaks_own
 	_spares_own = staff != null and staff.spares_own
 	_own_harm = staff != null and staff.own_harm
@@ -158,7 +159,7 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 	_out.levels = PackedInt32Array()
 	for slot in cards.size():
 		_out.levels.append(_level_of(slot) if cards[slot] != &"" else CardLevels.FIRST)
-	var held: int = mini(cards.size(), slots if slots >= 0 else (staff.slots if staff != null else cards.size()))
+	var held: int = mini(cards.size(), slots_held)
 	_cards.clear()
 	_useful.clear()
 	var unknown: Dictionary = {}
@@ -1068,6 +1069,15 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	if not _in_payload:
 		_cast.wind_down += spell.wind_down
 	return spell
+
+
+## How many of the first `slots` slots hold no card.
+static func _empty_slots(cards: Array[StringName], slots: int) -> int:
+	var empty: int = slots
+	for slot in mini(cards.size(), slots):
+		if cards[slot] != &"":
+			empty -= 1
+	return empty
 
 
 ## True when `card` is one of `grafts`' (a relic's, free of mana).

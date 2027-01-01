@@ -12,7 +12,7 @@ player's colour: head sheets and, for one whose face rides its head, its eyes, b
 - `weathercock` (the Lightning Rod's): its head from the side, its mane swept back along the rod.
 - `crown` (the Favourite's): a king's crown on a white rod, velvet in it.
 - `old_hat` (the Wizard's): his hooked hat over his beard, on a black shaft.
-- `good_leg` (the Crutch's): the leg that held, its rest padded in the player's cloth.
+- `good_leg` (the Crutch's): a turned wooden leg with a foot of brass, a garter of the player's colour round its calf.
 
     tools/boss_staff_art.py            # writes every file
     tools/boss_staff_art.py --check    # fails when a file differs from what the rules draw
@@ -252,22 +252,26 @@ def wizard_staff(player: str, side: float) -> list[Part]:
 
 
 def good_leg(player: str, side: float) -> list[Part]:
-    """The leg that held: two struts meeting in one, a padded rest across its top in the player's cloth, sewn and roped."""
+    """A turned wooden leg, held by its knee: rings and a swelling calf down to an ankle, and a foot of brass at its end, its
+    toe to one side; a garter of the player's colour tied round the calf."""
     at = functools.partial(_mirrored, side)
-    parts: list[Part] = [relit(limb(at((-11.5, 0.0), (-4.0, 0.2), (1.0, 0.0)), [1.0, 1.2, 1.5], material="Wood"), 0.25, 0.7)]
-    parts.append(ball((-11.6, 0.0), 1.55, 1.5, material="Stone"))
-    for out in (-1.0, 1.0):
-        parts.append(relit(limb(at((0.4, 0.5 * out), (5.0, 2.7 * out), (11.0, 4.6 * out), (16.0, 5.2 * out)), [1.15, 1.1, 1.05, 1.1], material="Wood"), 0.25, 0.7))
-    # The handle between them, worn pale.
-    parts.append(limb(at((8.6, -4.0), (8.6, 4.0)), [0.95, 0.95], smooth=False, material="Bone"))
-    # Rope where they part.
-    for x in (0.4, 2.0, 3.5):
-        parts.append(limb(at((x, 1.9 + 0.3 * x / 2), (x + 0.3, 0.0), (x, -1.9 - 0.3 * x / 2)), [0.7, 0.85, 0.7], material="Bone"))
-    # The pad, two straps round it and a patch.
-    parts.append(mass(at((14.6, -8.6), (18.2, -8.9), (19.9, -5.0), (20.3, 0.0), (19.9, 5.0), (18.2, 8.9), (14.6, 8.6), (14.0, 4.0), (14.3, 0.0), (14.0, -4.0)), rim=2.2, wobble=0.1, material=player))
-    for y in (-5.4, 5.4):
-        parts.append(limb(at((14.0, y), (17.2, y * 1.05), (20.0, y)), [0.65, 0.75, 0.65], material="Bone"))
-    parts.append(mass(at((15.8, 0.4), (18.6, 0.2), (18.8, 3.0), (16.0, 3.1)), rim=0.8, smooth=False, wobble=0.0, material="Leaf"))
+    # The shaft over the knee, and the knob it ends in.
+    parts: list[Part] = [relit(limb(at((-11.0, 0.0), (-3.0, 0.0)), [1.15, 1.25], material="Wood"), 0.25, 0.7)]
+    parts.append(ball((-11.6, 0.0), 1.7, 1.7, material="Wood"))
+    # The knee, a collar to either side of it; the calf, fuller behind than before, and the ankle.
+    parts.append(relit(mass(at((3.0, -1.5), (5.6, -3.4), (9.0, -3.5), (12.6, -1.9), (16.0, -1.3), (16.0, 1.3), (12.0, 1.7), (8.0, 2.3), (5.0, 2.2), (3.0, 1.5)), rim=1.6, wobble=0.0, material="Wood"), 0.3, 0.8))
+    parts.append(ball((0.6, 0.0), 2.3, 2.3, material="Wood"))
+    for x, wide in ((-2.0, 2.0), (3.0, 2.1)):
+        parts.append(limb(at((x, -wide), (x, wide)), [0.8, 0.8], smooth=False, material="Wood"))
+    # The garter: a band round the calf, its knot behind and two ends that hang.
+    parts.append(limb(at((6.4, 4.6 * -1.0 - 0.2), (4.0, -6.6), (1.6, -6.9)), [0.9, 0.8, 0.55], material=player))
+    parts.append(limb(at((6.8, -4.6), (5.6, -7.2), (3.9, -8.6)), [0.9, 0.75, 0.5], material=player))
+    parts.append(limb(at((7.0, -3.7), (7.4, 0.0), (7.0, 2.7)), [1.5, 1.6, 1.5], material=player))
+    parts.append(ball(at((7.0, -4.2))[0], 1.4, 1.4, material=player))
+    # The foot of brass: a collar at the ankle, the heel behind, the sole flat across the end, the toe long and rounded.
+    foot = at((15.0, -2.0), (17.6, -3.3), (20.6, -3.5), (21.2, -2.6), (21.0, 2.0), (21.3, 7.0), (20.9, 9.6), (19.2, 10.2), (17.7, 8.6), (17.0, 5.2), (15.4, 2.3))
+    parts.append(mass(foot, rim=1.8, wobble=0.0, material="Spark"))
+    parts.append(limb(at((15.0, -2.3), (15.0, 2.3)), [1.0, 1.0], smooth=False, material="Spark"))
     return parts
 
 

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="StaffBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="1_base"]
+[ext_resource type="Texture2D" path="res://content/wizard/staffs/good_leg/head@2x.png" id="2_head"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"good_leg"
+display_name = "The Good Leg"
+slots = 7
+draw = 1
+cooldown = 0.15
+spread = 3.0
+max_mana = 260.0
+mana_regen = 22.0
+head = ExtResource("2_head")
+tip = 20.0
+butt = 12.0
+face_style = 3
+resting_mood = 2
+rarity = 4
+unique = true
+empty_slot_damage = 0.25

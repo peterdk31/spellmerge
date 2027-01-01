@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="StaffRollRules" format=3]
+
+[ext_resource type="Script" path="res://core/items/staff_roll_rules.gd" id="1_rules"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="2_staff"]
+[ext_resource type="Resource" path="res://content/wizard/staffs/good_leg/good_leg.tres" id="3_head"]
+
+[resource]
+script = ExtResource("1_rules")
+id = &"good_leg"
+own_ranges = true
+boss_from = 5
+boss_of = &"crutch"
+heads = Array[ExtResource("2_staff")]([ExtResource("3_head")])

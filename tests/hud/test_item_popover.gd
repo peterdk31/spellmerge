@@ -162,7 +162,7 @@ func test_a_ground_staff_shows_its_card_and_x_steps_the_hand() -> void:
 	check_equal(card.tag(), "UNCOMMON", "its tier's word")
 	check(_compared(card.rows()), "every hand full: compared with RB's Curl staff")
 	check_equal(card.note(), "", "no words in the comparison")
-	check_equal(card.rows().size(), StatsScript.STATS.size(), "a row a base stat")
+	check_equal(card.rows().size(), _base_stats(), "a row a base stat")
 	check_equal(int(_row(card.rows(), &"damage_mult")["way"]), StatsScript.BETTER, "its damage factor beats the Curl's")
 	check_equal(String(_row(card.rows(), &"damage_mult")["delta"]), "+0.5×", "by its sign and difference")
 	check_equal(int(_row(card.rows(), &"spread")["way"]), StatsScript.SAME, "the same spread")
@@ -268,7 +268,7 @@ func test_an_altar_shows_the_comparison_on_its_own_card() -> void:
 	check(hint.card().visible and hint.card().is_headless(), "the popover under it, with no name line")
 	check(hint.card().inline, "inline: the hint's frame round it")
 	check(_compared(hint.card().rows()), "the comparison on it")
-	check_equal(hint.card().rows().size(), StatsScript.STATS.size(), "every base stat")
+	check_equal(hint.card().rows().size(), _base_stats(), "every base stat")
 	var shop: Dictionary = view.duplicate()
 	shop.erase("altar")
 	_bus.shelf_near_changed.emit(0, 9, Vector2(40, 40), shop)
@@ -597,3 +597,8 @@ func test_a_shrine_s_pile_shows_runedust_s_look() -> void:
 	var subject: Dictionary = data.subject_of(0, {"kind": MetaRules.PILE_KIND, "id": MetaRules.PILE_KIND, "count": 20, "name": "20 Runedust", "description": "Kept for the hub."})
 	check(subject["icon"] is Texture2D, "Runedust's icon")
 	check_equal([subject["name"], subject["description"], subject["count"]], ["20 Runedust", "Kept for the hub.", 20], "its name, words and count as said")
+
+
+## How many base stats every staff shows: all but those only some have.
+func _base_stats() -> int:
+	return StatsScript.STATS.filter(func(stat: Dictionary) -> bool: return not bool(stat.get("rare", false))).size()

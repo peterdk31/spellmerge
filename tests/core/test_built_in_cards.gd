@@ -116,6 +116,23 @@ func test_they_are_on_what_a_relic_makes_of_a_spell_too() -> void:
 	check(split.triggers.any(func(trigger: CompiledSpell.Trigger) -> bool: return trigger.again), "and its On Kill")
 
 
+## The Good Leg (`StaffBase.empty_slot_damage`): each slot with no card adds its share, over the staff's own factor.
+func test_each_empty_slot_makes_its_spells_stronger() -> void:
+	var staff := StaffBase.new()
+	staff.slots = 5
+	staff.damage_mult = 2.0
+	var compile := func(cards: Array[StringName], slots: int) -> float:
+		return (root.get_node("Spells").call(&"compile_staff", cards, staff, 1.0, slots) as CompiledStaff).casts[0].group.spells[0].damage
+	var plain: float = compile.call([&"bolt"] as Array[StringName], -1)
+	var homing: float = compile.call([&"homing", &"bolt"] as Array[StringName], -1)
+	staff.empty_slot_damage = 0.25
+	check(is_equal_approx(compile.call([&"bolt"] as Array[StringName], -1), plain * 2.0), "four empty: twice as hard")
+	check(is_equal_approx(compile.call([&"", &"bolt", &"", &"", &""] as Array[StringName], -1), plain * 2.0), "wherever the card is")
+	check(is_equal_approx(compile.call([&"homing", &"bolt"] as Array[StringName], -1), homing * 1.75), "a card more, a share less")
+	check(is_equal_approx(compile.call([&"bolt", &"bolt", &"bolt", &"bolt", &"bolt"] as Array[StringName], -1), plain), "full: as the cards say")
+	check(is_equal_approx(compile.call([&"bolt"] as Array[StringName], 7), plain * 2.5), "a rolled staff's own slots count")
+
+
 ## A built-in card that another one makes idle (a Shield beside a Deflect) is no gift.
 func test_no_staff_has_a_card_built_in_that_a_bolt_has_no_use_for() -> void:
 	for staff: StaffBase in root.get_node("Registry").call("get_all", &"wizard").filter(func(content: Resource) -> bool: return content is StaffBase and not (content as StaffBase).built_in.is_empty()):

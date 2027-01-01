@@ -104,13 +104,18 @@ func _draw() -> void:
 		var middle := Vector2(x + STONE, top + roundf(name_height * 0.5))
 		draw_colored_polygon(PackedVector2Array([middle + Vector2(0, -STONE), middle + Vector2(STONE, 0), middle + Vector2(0, STONE), middle + Vector2(-STONE, 0)]), HudArt.GOLD)
 		name_x += STONE * 2.0 + PAD
-	# The cards it has built in, at the name's end.
+	# The cards it has built in, or what its empty slots do, at the name's end.
 	var built_in: Array[Texture2D] = BuiltInLook.icons_of(staff, registry, BUILT_IN)
 	var built_in_width: float = BuiltInTiles.width(built_in.size(), BUILT_IN) + PAD if not built_in.is_empty() else 0.0
+	var empty: String = BuiltInLook.short_words_of(staff)
+	if empty != "":
+		built_in_width += ceilf(font.get_string_size(empty, HORIZONTAL_ALIGNMENT_LEFT, -1, numbers_size).x) + PAD
 	var name_room: float = size.x - name_x - PAD - note_width - built_in_width
 	draw_string(font, Vector2(name_x, top + font.get_ascent(name_size)).round(), words(), HORIZONTAL_ALIGNMENT_LEFT, name_room, name_size, HudArt.TEXT)
 	var name_width: float = minf(font.get_string_size(words(), HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x, name_room)
 	BuiltInTiles.draw(self, Vector2(name_x + name_width + PAD + HudArt.ACCENT, top + (name_height - BUILT_IN) * 0.5).round(), built_in, BUILT_IN)
+	if empty != "":
+		draw_string(font, Vector2(name_x + name_width + PAD + HudArt.ACCENT, top + font.get_ascent(name_size)).round(), empty, HORIZONTAL_ALIGNMENT_LEFT, -1, numbers_size, HudArt.TEXT_MUTED)
 	var line: float = top + name_height + font.get_ascent(numbers_size)
 	var damage: String = damage_words()
 	var damage_width: float = ceilf(font.get_string_size(damage, HORIZONTAL_ALIGNMENT_LEFT, -1, numbers_size).x) + PAD

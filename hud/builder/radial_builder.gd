@@ -1893,9 +1893,9 @@ func _viewed_staff() -> StaffBase:
 	return _plan(_viewed).get("staff") as StaffBase
 
 
-## The room its built-in cards' row takes under its slots; none for a staff without.
+## The room the row of what it has built in takes under its slots; none for a staff without.
 func _built_in_room() -> float:
-	return BUILT_IN_ROOM if _viewed_staff() != null and not _viewed_staff().built_in.is_empty() else 0.0
+	return BUILT_IN_ROOM if BuiltInLook.says(_viewed_staff()) else 0.0
 
 
 ## What the staff has built in, in a row of its own under its slots: the cards' icons and what they do.

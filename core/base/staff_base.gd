@@ -74,6 +74,9 @@ extends Resource
 ## a hit, its blast, zap, echo and heal all follow it. 1 as the cards say. No cap but above 0
 ## (`ranges()`); the rolls of biome 1 keep it within 0.5 to 2 (content/staff_rolls).
 @export var damage_mult: float = 1.0
+## How much more every spell cast from it deals for each of its slots with no card in it, as a share (the owner's Good
+## Leg: 0.25), beside `damage_mult`: known as the staff is compiled, so a card put in or taken out tells at once.
+@export_range(0.0, 2.0, 0.01) var empty_slot_damage: float = 0.0
 ## A staff that copies (`SigilBase.copies`): what one cast of the spell it copied may take of one body at the most, in
 ## points of its health, and so that the spell is fair to those it was copied from (`CopyRules`: cards that are no
 ## foe's to cast left out, so many shots, so fast). 0: it casts what it copied as the cards say.

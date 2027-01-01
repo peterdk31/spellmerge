@@ -12,6 +12,7 @@ player's colour: head sheets and, for one whose face rides its head, its eyes, b
 - `weathercock` (the Lightning Rod's): its head from the side, its mane swept back along the rod.
 - `crown` (the Favourite's): a king's crown on a white rod, velvet in it.
 - `old_hat` (the Wizard's): his hooked hat over his beard, on a black shaft.
+- `good_leg` (the Crutch's): a turned wooden leg with a foot of brass, a garter of the player's colour round its calf.
 
     tools/boss_staff_art.py            # writes every file
     tools/boss_staff_art.py --check    # fails when a file differs from what the rules draw
@@ -244,11 +245,42 @@ def wizard_staff(player: str, side: float) -> list[Part]:
     return parts
 
 
+# --- the Crutch's ------------------------------------------------------------------------------------------
+
+
+def good_leg(player: str, side: float) -> list[Part]:
+    """A turned wooden leg, held by its knee: rings and a swelling calf down to an ankle, and a foot of brass at its end, its
+    toe to one side; a garter of the player's colour tied round the calf."""
+    at = functools.partial(_mirrored, side)
+    # The shaft over the knee, and the knob it ends in.
+    parts: list[Part] = [relit(limb(at((-11.0, 0.0), (-3.0, 0.0)), [1.15, 1.25], material="Wood"), 0.25, 0.7)]
+    parts.append(ball((-11.6, 0.0), 1.7, 1.7, material="Wood"))
+    # The knee, a collar to either side of it; the calf, fuller behind than before, and the ankle.
+    parts.append(relit(mass(at((3.0, -1.5), (5.6, -3.4), (9.0, -3.5), (12.6, -1.9), (16.0, -1.3), (16.0, 1.3), (12.0, 1.7), (8.0, 2.3), (5.0, 2.2), (3.0, 1.5)), rim=1.6, wobble=0.0, material="Wood"), 0.3, 0.8))
+    parts.append(ball((0.6, 0.0), 2.3, 2.3, material="Wood"))
+    for x, wide in ((-2.0, 2.0), (3.0, 2.1)):
+        parts.append(limb(at((x, -wide), (x, wide)), [0.8, 0.8], smooth=False, material="Wood"))
+    # The garter: a band round the calf, its knot behind and two ends that hang.
+    parts.append(limb(at((6.4, 4.6 * -1.0 - 0.2), (4.0, -6.6), (1.6, -6.9)), [0.9, 0.8, 0.55], material=player))
+    parts.append(limb(at((6.8, -4.6), (5.6, -7.2), (3.9, -8.6)), [0.9, 0.75, 0.5], material=player))
+    parts.append(limb(at((7.0, -3.7), (7.4, 0.0), (7.0, 2.7)), [1.5, 1.6, 1.5], material=player))
+    parts.append(ball(at((7.0, -4.2))[0], 1.4, 1.4, material=player))
+    # The foot of brass: a collar at the ankle, the heel behind, the sole flat across the end, the toe long and rounded.
+    foot = at((14.6, -1.9), (17.4, -2.9), (20.0, -3.6), (20.4, -1.0), (20.2, 3.0), (20.4, 8.0), (19.6, 11.6), (17.6, 12.5), (16.5, 11.0), (16.9, 7.5), (16.4, 4.4), (14.6, 2.1))
+    parts.append(mass(foot, rim=1.7, wobble=0.0, material="Spark"))
+    # Its heel, a dark sole's step under it, and the two collars of the ankle.
+    parts.append(mass(at((20.2, -3.7), (22.4, -3.5), (22.3, 0.2), (20.2, 0.6)), rim=0.8, smooth=False, wobble=0.0, material="Wood"))
+    parts.append(limb(at((20.9, 4.2), (20.9, 8.2), (20.0, 11.4)), [0.75, 0.8, 0.6], material="Wood"))
+    for x, wide in ((12.9, 1.7), (14.9, 2.3)):
+        parts.append(limb(at((x, -wide), (x, wide)), [0.85, 0.85], smooth=False, material="Spark"))
+    return parts
+
+
 # --- sheets ------------------------------------------------------------------------------------------------
 
 DESIGNS: dict[str, Design] = {
     "broomstick": broomstick, "last_word": last_word, "beach_parasol": parasol, "weathercock": rooster, "crown": crown,
-    "garden_shears": shears, "old_hat": wizard_staff,
+    "garden_shears": shears, "old_hat": wizard_staff, "good_leg": good_leg,
 }
 
 

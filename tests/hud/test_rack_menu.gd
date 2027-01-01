@@ -178,6 +178,18 @@ func test_a_staff_grows_on_its_sheet() -> void:
 	check_equal(acts.back(), [0, PropBase.PLACE_STAFF_RACK, UngrowRow.ID, 0], "twice: undone")
 
 
+func test_undoing_says_that_its_cards_go_too() -> void:
+	var menu := own(RackMenuScript.new()) as RackMenuScript
+	var kept := KeptStaff.new()
+	kept.id = &"moon"
+	kept.numbers = StaffNumbers.new()
+	menu._staffs = [{"peg": 0, "kept": kept}] as Array[Dictionary]
+	menu._peg = 0
+	check_equal(menu._sure_text(), RackMenuScript.SURE_TEXT, "nothing built in")
+	kept.numbers.built_in = [&"homing"] as Array[StringName]
+	check_equal(menu._sure_text(), RackMenuScript.SURE_CARDS_TEXT, "a card built in")
+
+
 func test_a_unique_staff_only_goes_along() -> void:
 	_tell([&"wellspring"])
 	_stand(0)

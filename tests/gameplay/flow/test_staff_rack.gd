@@ -286,3 +286,24 @@ func test_one_grown_is_grown_in_its_taker_s_hands() -> void:
 	_run_from_stone()
 	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started")
 	check_equal(_bag(0).staff(StaffRack.number_of(1, _bag(0))).numbers().max_mana, 150.0, "it is in the run as it was grown")
+
+
+## A card the Staffsmith builds in while a player has the staff with them (docs/milestones/staffsmith.md) is on what it
+## casts at once, in the hub and in the run.
+func test_a_card_built_in_is_cast_from_its_taker_s_hands() -> void:
+	_land(2)
+	_to_rack(0)
+	_take(0, 1)
+	var bag: Inventory = _bag(0)
+	var number: int = StaffRack.number_of(1, bag)
+	var own: int = bag.staff(number).as_staff().built_in.size()
+	events.apply_command(&"place_act_requested", [1, Staffsmith.PLACE, OpenPlaceRow.ID, Staffsmith.arg_of(1)])
+	_tick()
+	var card: StringName = flow.rack.staffs[1].numbers.built_in[0]
+	check_equal(bag.staff(number).as_staff().built_in.size(), own + 1, "in the staff it holds")
+	check_equal(bag.staff(number).as_staff().built_in[-1].card, card, "the one drawn")
+	events.apply_command(&"place_act_requested", [0, Staffsmith.PLACE, AnotherCardRow.ID, Staffsmith.arg_of(1)])
+	_tick()
+	check(flow.rack.staffs[1].numbers.built_in[0] != card, "another")
+	_run_from_stone()
+	check_equal(_bag(0).staff(StaffRack.number_of(1, _bag(0))).numbers().built_in, flow.rack.staffs[1].numbers.built_in, "and so in the run")

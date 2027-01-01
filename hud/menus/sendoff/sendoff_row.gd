@@ -14,6 +14,8 @@ const ICON: float = 16.0
 const PAD: float = 3.0
 ## Half the height of a unique staff's stone.
 const STONE: float = 2.5
+## The most of its width they take.
+const BUILT_IN_SHARE: float = 0.3
 ## The side of a built-in card's icon, and a sigil's.
 const BUILT_IN: float = 8.0
 
@@ -109,11 +111,12 @@ func _draw() -> void:
 	var sigils: Array[StringName] = []
 	sigils.assign(view.get("sigils", []))
 	built_in.append_array(BuiltInLook.sigil_icons_of(sigils, registry, BUILT_IN))
-	var built_in_width: float = BuiltInTiles.width(built_in.size(), BUILT_IN) + PAD if not built_in.is_empty() else 0.0
+	var built_in_room: float = size.x * BUILT_IN_SHARE
+	var built_in_width: float = BuiltInTiles.width(built_in.size(), BUILT_IN, built_in_room) + PAD if not built_in.is_empty() else 0.0
 	var name_room: float = size.x - name_x - PAD - note_width - built_in_width
 	draw_string(font, Vector2(name_x, top + font.get_ascent(name_size)).round(), words(), HORIZONTAL_ALIGNMENT_LEFT, name_room, name_size, HudArt.TEXT)
 	var name_width: float = minf(font.get_string_size(words(), HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x, name_room)
-	BuiltInTiles.draw(self, Vector2(name_x + name_width + PAD + HudArt.ACCENT, top + (name_height - BUILT_IN) * 0.5).round(), built_in, BUILT_IN)
+	BuiltInTiles.draw(self, Vector2(name_x + name_width + PAD + HudArt.ACCENT, top + (name_height - BUILT_IN) * 0.5).round(), built_in, BUILT_IN, built_in_room)
 	var line: float = top + name_height + font.get_ascent(numbers_size)
 	var damage: String = damage_words()
 	var damage_width: float = ceilf(font.get_string_size(damage, HORIZONTAL_ALIGNMENT_LEFT, -1, numbers_size).x) + PAD

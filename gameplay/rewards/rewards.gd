@@ -106,6 +106,8 @@ extends Node
 ## actor table and the bodies' public kit (gameplay/actor: an Inventory, its Health), and asks the
 ## projectile manager's wall grid where a coin may lie. A gift of health it asks of Combat.
 
+## A staff with more cards built in than this only names them: what each does would fill the pop-up.
+const BUILT_IN_TOLD: int = 2
 const EventsScript := preload("res://core/events/events.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
@@ -2164,7 +2166,7 @@ func _say_sendoff_near(seat: int) -> void:
 	if not sendoffs.has_sent(near, seat):
 		for number: int in body.inventory.numbers():
 			var stack: ItemStack = body.inventory.staff(number)
-			staffs.append({"number": number, "name": stack.shown_name(), "staff": stack.staff, "numbers": stack.numbers(), "sigils": stack.sigils.duplicate(), "home": stack.is_lent()})
+			staffs.append({"number": number, "name": stack.shown_name(), "staff": stack.as_staff(), "numbers": stack.numbers(), "sigils": stack.sigils.duplicate(), "home": stack.is_lent()})
 		var rack: Dictionary[int, KeptStaff] = sendoffs.rack(_sim().meta)
 		if Sendoffs.is_full(rack):
 			for peg: int in rack:
@@ -2179,7 +2181,7 @@ func _hung_view(peg: int, kept: KeptStaff) -> Dictionary:
 	var said: String = kept.numbers.name
 	if said == "":
 		said = staff.shown_name() if staff != null else String(kept.id).capitalize()
-	return {"peg": peg, "name": said, "staff": staff, "numbers": kept.numbers, "sigils": kept.sigils.duplicate()}
+	return {"peg": peg, "name": said, "staff": kept.numbers.applied_to(staff) if staff != null else null, "numbers": kept.numbers, "sigils": kept.sigils.duplicate()}
 
 
 ## Each seat's Spellmerger's stone in reach (run loop RL6b): the one nearest the own feet of the
@@ -2609,14 +2611,16 @@ func _item_view(at: int) -> Dictionary:
 ## lying staff), its numbers, cards and sigils, its numbers in words for the description
 ## (`StaffNumbers.lines`, then what is on it), the same told in parts for a card that leads with what it is best
 ## at (`strong`, then the `rest`, of which `comes_with` is what is on it), and its tier (`LootTier.of`: its worth, a
-## sigil one up). One with cards built in leads with those, a unique one with a sigil on it with that.
+## sigil one up). One with cards built in leads with those, a unique one with a sigil on it with that, and then says what they do.
 func _staff_view(stack: ItemStack) -> Dictionary:
 	var numbers: StaffNumbers = stack.numbers()
 	# What it has built in, or the sigil it always comes with, is what it is best at.
-	var built_in: String = BuiltInLook.words_of(stack.staff, registry)
+	var built_in: String = BuiltInLook.words_of(stack.as_staff(), registry)
 	var leads_sigils: bool = built_in == "" and stack.staff.unique and not stack.sigils.is_empty()
+	var does: String = BuiltInLook.lines_of(stack.as_staff(), registry) if stack.as_staff().built_in.size() <= BUILT_IN_TOLD else ""
 	if leads_sigils:
 		built_in = BuiltInLook.sigil_words_of(stack.sigils, registry)
+		does = BuiltInLook.sigil_lines_of(stack.sigils, registry)
 	var strongest: StringName = StaffLines.strongest(numbers, registry) if built_in == "" else &""
 	var words := PackedStringArray(numbers.lines())
 	var rest := PackedStringArray(numbers.lines(strongest))
@@ -2629,9 +2633,8 @@ func _staff_view(stack: ItemStack) -> Dictionary:
 	if built_in != "":
 		words.insert(0, built_in)
 	var comes_with: String = "Comes with %s" % ", ".join(on) if not on.is_empty() else ""
-	if leads_sigils:
-		# What they do, after their names.
-		var does: String = BuiltInLook.sigil_lines_of(stack.sigils, registry)
+	if does != "":
+		# After their names.
 		comes_with = does if comes_with == "" else "%s. %s" % [does, comes_with]
 		words.insert(1, comes_with)
 		rest.insert(0, comes_with)

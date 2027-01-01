@@ -10,6 +10,7 @@ const BuilderScript := preload("res://hud/builder/radial_builder.gd")
 const RewardMenuScript := preload("res://hud/menus/reward/reward_menu.gd")
 const RewardsScript := preload("res://gameplay/rewards/rewards.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
+const RackMenuScript := preload("res://hud/menus/rack/rack_menu.gd")
 const Tiles := preload("res://hud/widgets/built_in_tiles.gd")
 
 
@@ -41,6 +42,29 @@ func test_its_words_are_its_cards_names() -> void:
 	check_equal(BuiltInLook.words_of(staff, _registry()), "Built in: On Hit (Bolt)", "its payload by name")
 	check_equal(BuiltInLook.words_of(_staff(&"wellspring"), _registry()), "", "none built in, nothing said")
 	check_equal(BuiltInLook.words_of(null, _registry()), "", "nor for no staff")
+
+
+## Built in, a card is on every spell, and no card's words may say "the next" one then.
+func test_a_built_in_card_is_told_of_every_spell() -> void:
+	check_equal(BuiltInLook.about_of(_registry().get_resource(&"spells", &"fire") as SpellComponent), "Every spell burns what it hits, dealing damage for a few seconds.", "Fire")
+	check_equal(BuiltInLook.about_of(_registry().get_resource(&"spells", &"plus_two") as SpellComponent), "Adds two more shots to each spell, each at full damage.", "+2")
+	check_equal(BuiltInLook.about_of(_registry().get_resource(&"spells", &"chain") as SpellComponent), "When a spell hits, it jumps to another enemy, up to twice.", "Chain")
+	var cards: Array[SpellComponent] = Staffsmith.of(_registry()).cards_of(_registry())
+	for staff: StaffBase in _uniques():
+		cards.append_array(BuiltInLook.cards_of(staff, _registry()))
+	for card: SpellComponent in cards:
+		var said: String = BuiltInLook.about_of(card)
+		check(not said.contains("next spell") and not said.contains("next shot"), "%s: %s" % [card.id, said])
+
+
+func test_what_a_unique_staff_does_fits_the_rack_s_head() -> void:
+	var menu := own(RackMenuScript.new()) as RackMenuScript
+	var font: Font = UiText.font()
+	for staff: StaffBase in _uniques():
+		var lines: Array[String] = menu._wrapped(BuiltInLook.lines_of(staff, _registry()))
+		for line: String in lines:
+			var wide: float = font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.size_of(menu.HEAD_ROLE)).x
+			check(wide <= menu._row_width(), "%s: '%s' is %d wide in %d" % [staff.id, line, wide, menu._row_width()])
 
 
 func test_the_sigils_on_a_staff_are_named() -> void:
@@ -89,6 +113,18 @@ func test_an_offer_leads_with_what_it_has_built_in() -> void:
 	check_equal(view["strong"], BuiltInLook.words_of(head, _registry()), "it leads with it")
 	check(String(view["rest"]).contains("7 slots") and String(view["rest"]).contains("250 mana"), "then all its numbers (%s)" % view["rest"])
 	check(String(view["description"]).begins_with(BuiltInLook.words_of(head, _registry())), "said first in the words too")
+	check(String(view["comes_with"]).begins_with("Adds two more shots to each spell"), "then what they do (%s)" % view["comes_with"])
+
+
+func test_a_staff_with_many_cards_built_in_only_names_them() -> void:
+	var head: StaffBase = _staff(&"moon").duplicate() as StaffBase
+	for id: StringName in [&"homing", &"fire", &"bigger"]:
+		var graft := CardGraft.new()
+		graft.card = id
+		head.built_in.append(graft)
+	var view: Dictionary = _offered(head, [] as Array[StringName])
+	check(String(view["strong"]).contains("Homing, Fire"), "named (%s)" % view["strong"])
+	check(not String(view["description"]).contains("burns"), "not told one by one (%s)" % view["description"])
 
 
 func test_an_offer_of_a_unique_staff_leads_with_its_sigil() -> void:

@@ -57,6 +57,7 @@ triggers = Array[ExtResource("3_trigger")]([SubResource("rest_fire")])
 [sub_resource type="Resource" id="burning"]
 script = ExtResource("2_state")
 state_id = &"burning"
+flames = 1.0
 frames = PackedInt32Array(2, 3)
 sway = 1.0
 bend = 0.0

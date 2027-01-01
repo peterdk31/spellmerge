@@ -91,7 +91,7 @@
 Three new surfaces (`CoverState.FlatSurface`: OIL, FIRE, SCORCH; a branch each in `cover_flat.gdshader`'s `surface`), drawn at 64 px a 32-unit cell in single art pixels (floor-look.md's standard):
 
 - **Oil:** a dark slick lying in the floor (its shadow under the upper left bank as water's), a rim of its light inside the lower right one, and its sheen: thin diagonal streaks of its light that drift a pixel a frame (6 frames at 4 fps), each from its own phase, broken by a hash so they never line up across cells.
-- **Fire:** flame tongues over the oil: columns of Fire rising from the cell's lower edge, each a hashed height that flickers frame to frame (6 frames at 12 fps), Spark's light at their roots and Bone's white heat at the hottest; its light Fire, 0.45. `catching` grows the flames in from the shore (`GROW_IN` over oil); `burning_down` shrinks them off the soot (`SHRINK`, under: Stone).
+- **Fire:** the oil black, its edge glowing with Fire, its light Fire, 0.45; `catching` creeps in from the shore (`GROW_IN` over oil), `burning_down` shrinks off the soot (`SHRINK`, under: Stone). The flames on it are the ground's one sheet of fire since 2027-01-01 (a state's `flames`, rising and sinking by itself; gameplay/feel/README.md, "The fire on the ground"); the first ones were drawn in this surface.
 - **Scorch:** Stone's shadow soot speckled with its base, cracks a pixel wide, and embers (Fire's light pixels) that wink out over its first 2 s.
 - **Motes, a few:** burning's embers (2 a cell a second) and smoke (1), doused's smoke, through the cover's motes (at most 48 a frame for all the cover; Low none).
 - **Marks:** `soaking` leaves Oil's stain, `scorched`'s end Stone's scorch (`flat_trace`).

@@ -16,11 +16,12 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 ## Not state (core/sim/README.md): the manager and its view of the shots, the job this one calls
 ## and the arrays it works on, each an alias (shared, never a copy) linked by `link`: the view's
 ## for a name in `ShotView.SIM` and for `_solids`, else the manager's own.
-const DERIVED: Array[StringName] = [&"pm", &"view", &"_job_batches", &"_orbit_centre", &"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_ramp", &"_tag", &"_motion", &"_body", &"_seq", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"_flags", &"_alive", &"_solids", &"_room_grid", &"_core", &"_look", &"_born", &"_nodes", &"_rooms", &"_buffers", &"_mirrors", &"_still_views", &"_draw_regions", &"_no_rows", &"_batch_counts", &"_body_meshes", &"_body_exact", &"_draw_out", &"_giant_slots", &"spark_births", &"_tail_from", &"_tail_carry", &"_tail_n", &"_end_births", &"_group", &"_group_count", &"_groups", &"_group_at", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_wide", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_sparks", &"_sparks_refused", &"_spark_arrays"]
+const DERIVED: Array[StringName] = [&"pm", &"view", &"_job_batches", &"_orbit_centre", &"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_ramp", &"_tag", &"_motion", &"_body", &"_seq", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"_flags", &"_alive", &"_solids", &"_room_grid", &"_core", &"_look", &"_born", &"_nodes", &"_rooms", &"_buffers", &"_mirrors", &"_still_views", &"_draw_regions", &"_no_rows", &"_batch_counts", &"_body_meshes", &"_body_exact", &"_draw_out", &"_giant_slots", &"spark_births", &"_tail_from", &"_tail_carry", &"_tail_n", &"_end_births", &"_group", &"_group_count", &"_groups", &"_group_at", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_wide", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_sparks", &"_sparks_refused", &"_spark_arrays", &"_solid_slots", &"_solid_stones", &"_solid_ways"]
 ## Of DERIVED, the members this job keeps itself (`link` takes the rest from the manager): the
 ## manager's native kernel that took the sparks' numbers (`_spark_kernel`), one that refused them,
-## and the arrays the sparks are rolled from (SPARK_ARRAYS).
-const OWN: Array[StringName] = [&"pm", &"view", &"_sparks", &"_sparks_refused", &"_spark_arrays"]
+## the arrays the sparks are rolled from (SPARK_ARRAYS) and the solid shots' rows it hands the native
+## draw (`_tell_solids`).
+const OWN: Array[StringName] = [&"pm", &"view", &"_sparks", &"_sparks_refused", &"_spark_arrays", &"_solid_slots", &"_solid_stones", &"_solid_ways"]
 ## The arrays `ShotKernel.give_off_sparks` reads, in its order: this job's aliases (shared, never a copy).
 const SPARK_ARRAYS: Array[StringName] = [&"_groups", &"_group_start", &"_group_end", &"_group_share", &"_by_group", &"_alive", &"_flags",
 		&"_look", &"_motion", &"_pos", &"_prev", &"_vel", &"_ramp", &"_core", &"_tag", &"_born", &"_orbit_centre"]
@@ -95,6 +96,12 @@ var _group_sort: PackedFloat32Array
 var _sparks: Object = null
 var _sparks_refused: Object = null
 var _spark_arrays: Array = []
+## The solid shots' rows of stones this frame, for the native draw (`_tell_solids`): each one's slot,
+## its stones, and three vectors: the way its quads turn, the step from stone to stone and half the
+## row's length (`_write_stones`'s numbers). Empty while none stands.
+var _solid_slots: PackedInt32Array = PackedInt32Array()
+var _solid_stones: PackedInt32Array = PackedInt32Array()
+var _solid_ways: PackedVector2Array = PackedVector2Array()
 
 
 ## Takes the view's and the manager's arrays and the batches' job, by the names in DERIVED: again
@@ -141,13 +148,14 @@ func update_draw(fraction: float = -1.0) -> void:
 	# The shot shaders animate from the simulation's clock, as the view holds it.
 	for node in _nodes:
 		(node.material as ShaderMaterial).set_shader_parameter(&"sim_time", view.sim_time)
-	# The native kernel counts and writes every shot when no shot is solid (`_write_stones`); either
-	# way `_draw_out` says what was written, into the kernel's buffers or the manager's. The kernel
-	# is handed the view: it asks it for the shots, and for the drawing's own arrays it writes.
-	var kernel_draw: bool = _kernel != null and not view._any_solid
+	# The native kernel counts and writes every shot where there is one; either way `_draw_out` says
+	# what was written, into the kernel's buffers or the manager's. The kernel is handed the view: it
+	# asks it for the shots, and for the drawing's own arrays it writes; and the solid shots' rows.
+	var kernel_draw: bool = _kernel != null
 	var batches: int = view._batch_total
 	if kernel_draw:
-		_kernel.call(&"count_draw", view)
+		_tell_solids()
+		_kernel.call(&"count_draw", view, _solid_slots, _solid_stones, _solid_ways)
 	else:
 		_count_batches()
 	for batch in batches:
@@ -162,7 +170,7 @@ func update_draw(fraction: float = -1.0) -> void:
 		view.tail_births_on = pm.tail_births_on
 		view.tail_births_cap = pm.tail_births_cap
 		view.tail_thin_most = pm.tail_thin_most
-		_kernel.call(&"draw_shots", view, fraction)
+		_kernel.call(&"draw_shots", view, fraction, _solid_slots, _solid_stones, _solid_ways)
 	else:
 		_draw_shots(fraction)
 	_job_batches._hand_merges(kernel_draw, batches)
@@ -206,6 +214,25 @@ func update_draw(fraction: float = -1.0) -> void:
 	_share_pool(_draw_out[Manager.DRAW_ASKED])
 	_share_groups()
 	_give_off_sparks(fraction)
+
+
+## The solid shots' rows of stones as the native draw takes them (`_solid_slots` and its twins), with
+## the numbers `_write_stones` draws them by.
+func _tell_solids() -> void:
+	if _solid_slots.is_empty() and not view._any_solid:
+		return
+	_solid_slots.clear()
+	_solid_stones.clear()
+	_solid_ways.clear()
+	if not view._any_solid:
+		return
+	for slot: int in _solids:
+		var solid: Manager.Solid = _solids[slot]
+		_solid_slots.append(slot)
+		_solid_stones.append(solid.stones)
+		_solid_ways.append(solid.across)
+		_solid_ways.append(solid.across * solid.gap * _radius[slot])
+		_solid_ways.append(ProjectileWalls.solid_half(solid, _radius[slot]))
 
 
 ## Hand out the particles the drawn shots give off since the last frame, as

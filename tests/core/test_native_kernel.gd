@@ -1157,7 +1157,12 @@ func _drive(side: int, step: int) -> void:
 			# An orbit round the shot before it, for as long as that one flies.
 			m.set_caster_shot(slot, slot - 1)
 		elif extra < 0.2 and kind == 0 and step % 25 < 5:
-			m.set_solid(slot, Vector2.from_angle(rng.randf() * TAU), 3, 10.0)
+			var across: Vector2 = Vector2.from_angle(rng.randf() * TAU)
+			if slot % 4 == 0:
+				# A closed ring (the Bell): it draws no stone of its own.
+				m.set_round_solid(slot, 4.0)
+			else:
+				m.set_solid(slot, across, 3, 10.0)
 
 
 func _on_hit(caster: int, target: Node, position: Vector2, tag: int, shot: int, side: int) -> void:
@@ -1291,8 +1296,8 @@ func _compare_draw(step: int) -> void:
 			_differ("step %d batch %d: the same instances (%d / %d)" % [step, batch, count_a, count_b])
 		_batch_seen[batch] = maxi(_batch_seen[batch], count_a)
 		var buffer_a: PackedFloat32Array = a._buffers[batch]
-		# The native side drew into the kernel's buffers, or into its own while a solid shot lived.
-		var buffer_b: PackedFloat32Array = b._kernel.call(&"buffer", batch) if not b._any_solid else b._buffers[batch]
+		# The native side drew into the kernel's buffers, whether or not a solid shot stands.
+		var buffer_b: PackedFloat32Array = b._kernel.call(&"buffer", batch)
 		var floats: int = mini(count_a, count_b) * ManagerScript.DRAW_STRIDE
 		if buffer_a.size() < floats or buffer_b.size() < floats:
 			_differ("step %d batch %d: a buffer too small" % [step, batch])

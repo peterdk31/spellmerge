@@ -27,7 +27,10 @@ extends RefCounted
 ## 2026-12-03): a modifier's graft is one more card a copy (an echo's copies each echo once more,
 ## `CompiledSpell.echoes`), a card change applies once a copy, and a trigger's graft goes one generation
 ## deeper a copy, up to SpellLimits.GRAFT_COPIES (`_grafts_on`, `_graft_depth`). Nothing else grafts onto
-## what a graft added.
+## what a graft added. A graft's infusion joins the carrier's own as a modifier does (`_elements_on`).
+##
+## **A staff's built-in cards** (`StaffBase.built_in`) are read by the very same rules, before the relics', with
+## `CardGraft.BUILT_IN` for their relic.
 
 
 const SNIP_SHADER: Shader = preload("res://core/projectiles/shot_snip.gdshader")
@@ -57,6 +60,8 @@ class Graft:
 	## The copies of its relic held (each copy of a relic stacks: the owner, 2026-12-03), at most
 	## SpellLimits.GRAFT_COPIES.
 	var count: int = 1
+	## It is the staff's own (built in, or a sigil's on it), no relic's: on every spell it makes, whatever made that.
+	var of_staff: bool = false
 
 ## id -> SpellComponent (or null for an unknown id).
 var _lookup: Callable
@@ -129,11 +134,13 @@ func _init(lookup: Callable) -> void:
 ## is wasted. `levels`: the cards' levels by slot (run loop RL6a, `CardLevels`: each card read at its
 ## level, its numbers scaled; empty, or a slot past it, the first level). `relics`: its holder's relics
 ## (run loop RL7a: their grafts and card changes; see the class doc). `foe`: its body is not on the wizards' side, so
-## its weapons have no `CarrierCard.wizard_reach`, `wizard_stagger` or `wizard_move`.
-func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = [], foe: bool = false) -> CompiledStaff:
+## its weapons have no `CarrierCard.wizard_reach`, `wizard_stagger` or `wizard_move`. `shaping`: what the sigils on the
+## staff make of its spells (null: nothing).
+func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = [], foe: bool = false, shaping: StaffShaping = null) -> CompiledStaff:
 	_spell_scale = spell_scale if spell_scale > 0.0 else 1.0
 	_foe = foe
-	_damage_mult = staff.damage_mult if staff != null else 1.0
+	var slots_held: int = slots if slots >= 0 else (staff.slots if staff != null else cards.size())
+	_damage_mult = (staff.damage_mult if staff != null else 1.0) * (shaping.damage(cards, slots_held) if shaping != null else 1.0)
 	_breaks_own = staff != null and staff.breaks_own
 	_spares_own = staff != null and staff.spares_own
 	_own_harm = staff != null and staff.own_harm
@@ -150,11 +157,12 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 	_out.staff = staff
 	_out.cards = cards.duplicate()
 	_take_relics(relics)
+	_take_staff_s(staff, shaping)
 	_levels = levels
 	_out.levels = PackedInt32Array()
 	for slot in cards.size():
 		_out.levels.append(_level_of(slot) if cards[slot] != &"" else CardLevels.FIRST)
-	var held: int = mini(cards.size(), slots if slots >= 0 else (staff.slots if staff != null else cards.size()))
+	var held: int = mini(cards.size(), slots_held)
 	_cards.clear()
 	_useful.clear()
 	var unknown: Dictionary = {}
@@ -218,15 +226,41 @@ func _take_relics(relics: Array[RelicBase]) -> void:
 			if known != null:
 				known.count = mini(known.count + 1, SpellLimits.GRAFT_COPIES)
 				continue
-			var card: SpellComponent = _changed(_lookup.call(how.card) as SpellComponent) if how != null else null
-			if card is ModifierBase or (card is TriggerBase and how.has_payload()):
-				var graft := Graft.new()
-				graft.how = how
-				graft.relic = relic.id
-				# Its own copy: a staff's card of the same id stays apart from it (it pays its mana, it is
-				# no graft), as two relics' grafts of one card do.
-				graft.card = card.duplicate() as SpellComponent
+			var graft: Graft = _graft_made(how, relic.id)
+			if graft != null:
 				_grafts.append(graft)
+
+
+## The cards `staff` has built in, then those its sigils add (`shaping`), before its holder's relics' grafts (which are
+## read: `_take_relics`).
+func _take_staff_s(staff: StaffBase, shaping: StaffShaping) -> void:
+	var own: Array[Graft] = []
+	if staff != null:
+		for how: CardGraft in staff.built_in:
+			own.append(_graft_made(how, CardGraft.BUILT_IN))
+	if shaping != null:
+		for sigil: SigilBase in shaping.sigils:
+			for how: CardGraft in sigil.grafts:
+				own.append(_graft_made(how, sigil.id))
+	own = own.filter(func(graft: Graft) -> bool: return graft != null)
+	for graft: Graft in own:
+		graft.of_staff = true
+	_grafts = own + _grafts
+
+
+## The graft `how` of the relic `relic`, its card looked up and changed as a staff's card is; null for one that adds
+## nothing.
+func _graft_made(how: CardGraft, relic: StringName) -> Graft:
+	var card: SpellComponent = _changed(_lookup.call(how.card) as SpellComponent) if how != null else null
+	if not (card is ModifierBase or card is ElementBase or (card is TriggerBase and how.has_payload())):
+		return null
+	var graft := Graft.new()
+	graft.how = how
+	graft.relic = relic
+	# Its own copy: a staff's card of the same id stays apart from it (it pays its mana, it is
+	# no graft), as two relics' grafts of one card do.
+	graft.card = card.duplicate() as SpellComponent
+	return graft
 
 
 ## The graft read of `how` (another copy of its relic), null for none yet.
@@ -325,30 +359,35 @@ func _read_group(want: int, payload: bool, wind_up: float = 0.0) -> CompiledGrou
 		elif card is CarrierCard:
 			var carrier_card := card as CarrierCard
 			var on: Carrier = Carriers.of(carrier_card.carrier)
-			# The holder's relics' modifiers on it (run loop RL7a), after the staff's own, kept or wasted
-			# by the same rules.
+			# The staff's built-in modifiers and infusions on it and its holder's relics' (run loop RL7a), after the
+			# cards' own, kept or wasted by the same rules.
 			var grafts: Array[Graft] = _grafts_on(on, payload, false)
 			var with_grafts: Array[ModifierBase] = modifiers
+			var infusions: Array[ElementBase] = elements
 			if not grafts.is_empty():
 				with_grafts = modifiers.duplicate()
+				infusions = elements.duplicate()
 				for graft: Graft in grafts:
 					# Each copy of its relic is one more card, as two in the staff stack; but an echo's
 					# copies each echo once more (`CompiledSpell.echoes`), where a second echo card only
 					# waits longer.
 					for copy in graft.count if not _echoes(graft) else 1:
-						with_grafts.append(graft.card as ModifierBase)
+						if graft.card is ElementBase:
+							infusions.append(graft.card as ElementBase)
+						else:
+							with_grafts.append(graft.card as ModifierBase)
 			on = on.with_cards(with_grafts, _foe)
 			# An infusion that counts there (a blast's carries one too): what a spill needs.
-			var infused: bool = not _elements_on(on, elements, with_grafts).is_empty()
+			var infused: bool = not _elements_on(on, infusions, with_grafts).is_empty()
 			var kept_modifiers: Array[ModifierBase] = _modifiers_on(on, with_grafts, payload, carrier_card.wind_up, infused, on.numbers_of(carrier_card), carrier_card.shots)
-			var kept_elements: Array[ElementBase] = _elements_on(on, elements, kept_modifiers)
+			var kept_elements: Array[ElementBase] = _elements_on(on, infusions, kept_modifiers)
 			var spell: CompiledSpell = _build(carrier_card, on, kept_elements, kept_modifiers, grafts)
 			spell.slot = _slot_of(slot)
 			_use(slot)
 			_land(spell, kept, kept_modifiers, kept_elements, slot)
 			_tell(spell, slot)
 			for graft: Graft in grafts:
-				if kept_modifiers.has(graft.card):
+				if kept_elements.has(graft.card as ElementBase) if graft.card is ElementBase else kept_modifiers.has(graft.card as ModifierBase):
 					for copy in graft.count:
 						spell.grafts.append(graft.card.id)
 						spell.graft_relics.append(graft.relic)
@@ -465,16 +504,16 @@ func _read_trigger(spell: CompiledSpell, carrier_place: int, trigger: TriggerBas
 
 
 ## The holder's grafts that go on the carrier `on`, in a payload (`payload`) or not: its triggers' when
-## `triggers`, else its modifiers'. Inside a graft's payload, only the triggers' of more copies than its
-## depth.
+## `triggers`, else its modifiers' and infusions'. Inside a graft's payload, only the triggers' of more copies than its
+## depth, and the staff's own (`Graft.of_staff`), which is on every spell it makes (but a trigger with a payload of its own:
+## that would fire itself without end).
 func _grafts_on(on: Carrier, payload: bool, triggers: bool) -> Array[Graft]:
 	var out: Array[Graft] = []
-	if _graft_depth > 0 and not triggers:
-		return out
 	for graft: Graft in _grafts:
 		# Inside a graft's payload only a trigger's graft of more copies than that depth grafts again: each
 		# copy of its relic is one more generation (a split shot splits again), bounded by its copies.
-		if _graft_depth > 0 and graft.count <= _graft_depth:
+		var always: bool = graft.of_staff and (not triggers or graft.how.again)
+		if _graft_depth > 0 and not always and (not triggers or graft.count <= _graft_depth):
 			continue
 		if (graft.card is TriggerBase) == triggers and graft.how.fits(on.traits(), on.id(), payload):
 			out.append(graft)
@@ -494,6 +533,9 @@ func _read_graft(spell: CompiledSpell, graft: Graft, carrier_card: CarrierCard, 
 	var trigger := graft.card as TriggerBase
 	if not keep_wasted and not _trigger_fires(trigger, Carriers.of(spell.carrier), elements, modifiers):
 		return
+	if graft.how.again:
+		_put_trigger(spell, graft, null)
+		return
 	var cards: Array[SpellComponent] = []
 	for id: StringName in graft.how.payload:
 		var card: SpellComponent = _changed(_lookup.call(id) as SpellComponent)
@@ -506,15 +548,22 @@ func _read_graft(spell: CompiledSpell, graft: Graft, carrier_card: CarrierCard, 
 		copy.shots = graft.how.copy_shots
 		cards.append(copy)
 	var held: CompiledGroup = _read_cards(cards, trigger.wind_up)
-	if held.is_empty():
-		return
+	if not held.is_empty():
+		_put_trigger(spell, graft, held)
+
+
+## Puts the trigger of `graft` on `spell`, firing `held`, or the spell again when it is null (`CardGraft.again`).
+func _put_trigger(spell: CompiledSpell, graft: Graft, held: CompiledGroup) -> void:
+	var trigger := graft.card as TriggerBase
 	var fires := CompiledSpell.Trigger.new()
 	fires.id = trigger.id
 	fires.event = trigger.event
-	var paced: bool = trigger.event == TriggerBase.Event.TIMER or trigger.event == TriggerBase.Event.NEAR
-	fires.interval = held.wind_up if paced else 0.0
-	if trigger.event == TriggerBase.Event.NEAR:
-		fires.reach = CastSense.reach_of(held)
+	fires.again = held == null
+	if held != null:
+		var paced: bool = trigger.event == TriggerBase.Event.TIMER or trigger.event == TriggerBase.Event.NEAR
+		fires.interval = held.wind_up if paced else 0.0
+		if trigger.event == TriggerBase.Event.NEAR:
+			fires.reach = CastSense.reach_of(held)
 	fires.payload = held
 	fires.relic = graft.relic
 	spell.triggers.append(fires)
@@ -868,7 +917,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 			spell.totems += modifier.shot_add
 		else:
 			shots += modifier.shot_add * (swarm if swarm > 0 else 1)
-		# Paid for only where they are shots (a carrier that fans: `CarrierNumbers.SHOTS`).
+		# Paid for, a graft's too, only where they are shots (a carrier that fans: `CarrierNumbers.SHOTS`).
 		if carrier.uses(CarrierNumbers.SHOTS):
 			added += modifier.shot_add
 		pierce += modifier.extra_pierce
@@ -992,6 +1041,8 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	if barrier > 0.0:
 		spell.hit.barrier = roundi(barrier)
 		spell.hit.barrier_seconds = SpellLimits.BARRIER_SECONDS
+	spell.hit.snips = spell.behaviour(ModifierBase.Behaviour.SNIP)
+	spell.hit.outbreak = spell.behaviour(ModifierBase.Behaviour.OUTBREAK)
 	var heavy: float = spell.behaviour(ModifierBase.Behaviour.HEAVY)
 	if heavy > 0.0:
 		spell.hit.knockback *= heavy
@@ -1231,7 +1282,7 @@ func _spell_text(spell: CompiledSpell) -> String:
 		var when: String = WHEN[trigger.event] if trigger.event < WHEN.size() else "then"
 		if trigger.event == TriggerBase.Event.TIMER:
 			when = when % _number(trigger.interval)
-		text += "; %s: %s" % [when, _group_text(trigger.payload)]
+		text += "; %s: %s" % [when, "itself again" if trigger.again else _group_text(trigger.payload)]
 	return text
 
 

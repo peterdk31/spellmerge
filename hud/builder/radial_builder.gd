@@ -118,6 +118,7 @@ const CardKindsScript := preload("res://hud/widgets/card_kinds.gd")
 const StaffHeadScript := preload("res://hud/widgets/staff_head.gd")
 const MirrorScript := preload("res://hud/widgets/inventory_mirror.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
+const BuiltInTiles := preload("res://hud/widgets/built_in_tiles.gd")
 const LevelPips := preload("res://hud/widgets/level_pips.gd")
 
 
@@ -178,6 +179,9 @@ const SLOT_SIZE: float = 16.0
 const SLOT_STEP: float = 18.0
 const SLOT_COLUMNS: int = 5
 const SLOT_ROWS: int = 4
+## The row under the slots for what the staff has built in: its height, and its icons' side.
+const BUILT_IN_ROOM: float = 14.0
+const BUILT_IN_ICON: float = 10.0
 ## The ring's sizes are the shared radial menu's (`hud/widgets/radial_menu.gd`).
 const RING_RADIUS: float = RadialMenuScript.RING_RADIUS
 const HUB_RADIUS: float = RadialMenuScript.HUB_RADIUS
@@ -366,6 +370,7 @@ var _bars_at: Vector2 = Vector2.ZERO
 var _tabs_at: Vector2 = Vector2.ZERO
 var _slots_at: Vector2 = Vector2.ZERO
 var _info: Rect2 = Rect2()
+var _built_in_y: float = 0.0
 var _ring_side: Rect2 = Rect2()
 var _kinds_at: Vector2 = Vector2.ZERO
 ## The column's label's top left, and the strip's tabs' height (a slim chip's, with room round it).
@@ -750,7 +755,7 @@ func hub_lines() -> PackedStringArray:
 
 ## What a staff's sigils make it do (staff-language L4), in words: "By itself when hurt, when close";
 ## empty for a staff with none. The words are each sigil's own (`SigilBase.shown_words`); a sigil that
-## summons or copies (`SigilBase.says_own_line`) says its own whole line instead ("Only its ghosts can cast it").
+## summons, copies or shapes its spells (`SigilBase.says_own_line`) says its own whole line instead ("Only its ghosts can cast it").
 func sigil_line(plan: Dictionary) -> String:
 	var ids: Array = plan.get("sigils", [])
 	if ids.is_empty():
@@ -1559,7 +1564,8 @@ func _show_preview(plan: Dictionary, staff: StaffBase, cards: Array[StringName],
 	# Compiled with the holder's relics the plan hands back (run loop RL7a), so a graft shows in the preview.
 	var relics: Array[RelicBase] = []
 	relics.assign(plan.get("relics", []))
-	_preview_view = _spells.staff_view(cards, staff, levels, relics)
+	var shaping: StaffShaping = plan.get("shaping") as StaffShaping
+	_preview_view = _spells.staff_view(cards, staff, levels, relics, -1, shaping.on_other_cards() if shaping != null else null)
 	_preview_cards = cards
 	_preview_levels = levels
 	_preview = _numbers(_preview_view)
@@ -1863,7 +1869,8 @@ func _place() -> void:
 	_tab_height = maxf(TAB_HEIGHT, ActionGlyphScript.slim_height() + 4.0)
 	_tabs_at = Vector2(inner_x, _bars_at.y + BARS_HEIGHT + 2.0)
 	_slots_at = Vector2(column_x + floorf((COLUMN_WIDTH - (SLOT_STEP * SLOT_COLUMNS - (SLOT_STEP - SLOT_SIZE))) * 0.5), _tabs_at.y + _tab_height + 2.0)
-	var info_top: float = _slots_at.y + SLOT_STEP * SLOT_ROWS
+	_built_in_y = _slots_at.y + SLOT_STEP * SLOT_ROWS + 1.0
+	var info_top: float = _slots_at.y + SLOT_STEP * SLOT_ROWS + _built_in_room()
 	_info = Rect2(inner_x, info_top, inner_width, _column.end.y - PAD - info_top)
 	var ring_left: float = column_x + COLUMN_WIDTH + EDGE
 	var ring_right: float = _quarter.end.x - EDGE
@@ -1880,6 +1887,29 @@ func _place() -> void:
 	_glyph_prev.position = Vector2(tab_x, glyph_y)
 	_glyph_next.position = Vector2(tab_x + _glyph_prev.custom_minimum_size.x + 3.0 + _strip_width() + 1.0, glyph_y)
 	_fit_labels()
+
+
+## The staff the builder is on.
+func _viewed_staff() -> StaffBase:
+	return _plan(_viewed).get("staff") as StaffBase
+
+
+## The room the row of what it has built in takes under its slots; none for a staff without.
+func _built_in_room() -> float:
+	return BUILT_IN_ROOM if _viewed_staff() != null and not _viewed_staff().built_in.is_empty() else 0.0
+
+
+## What the staff has built in, in a row of its own under its slots: the cards' icons and what they do.
+func _draw_built_in() -> void:
+	if _built_in_room() <= 0.0:
+		return
+	var registry: RegistryScript = get_node_or_null(^"/root/Registry") as RegistryScript
+	var icons: Array[Texture2D] = BuiltInLook.icons_of(_viewed_staff(), registry, BUILT_IN_ICON)
+	var x: float = _info.position.x + HudArt.ACCENT
+	BuiltInTiles.draw(self, Vector2(x, _built_in_y + 1.0), icons, BUILT_IN_ICON)
+	x += BuiltInTiles.width(icons.size(), BUILT_IN_ICON) + 2.0
+	var words: String = BuiltInLook.words_of(_viewed_staff(), registry)
+	_text(_fit(words, _info.end.x - x, UiText.Role.LABEL), Vector2(x, _built_in_y + floorf((BUILT_IN_ICON + 2.0 - _line(UiText.Role.LABEL)) * 0.5)), MUTED, false, UiText.Role.LABEL)
 
 
 func _row_of(slot: int) -> int:
@@ -1995,6 +2025,7 @@ func _draw() -> void:
 	_draw_bars()
 	_draw_tabs()
 	_draw_slots()
+	_draw_built_in()
 	_draw_info()
 	if _tree_open:
 		HudArt.glass(self, _ring_side, HudArt.GLASS_MENU)

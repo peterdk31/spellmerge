@@ -257,6 +257,18 @@ func _blocker(box: Vector4) -> LightBlockersScript:
 	return blockers
 
 
+## How often `halls` is drawn in four frames.
+func _ring_draws(halls: DarkHallsScript) -> int:
+	var drawn: Array[int] = [0]
+	var count: Callable = func() -> void: drawn[0] += 1
+	await process_frame
+	halls.draw.connect(count)
+	for n in 4:
+		await process_frame
+	halls.draw.disconnect(count)
+	return drawn[0]
+
+
 func test_the_players_ring_comes_over_the_dark_and_goes_again() -> void:
 	var halls: DarkHallsScript = _halls()
 	await _enter()
@@ -266,6 +278,7 @@ func test_the_players_ring_comes_over_the_dark_and_goes_again() -> void:
 	check(halls._ring_at[0].distance_to(BodyView.drawn_of(flow.get_wizard(0) as Actor)) < 2.0, "a ring at the feet of seat 0's wizard")
 	check_equal(Color(halls._ring_colour[0], 1.0), Color(DarkHallsScript.ProjectileManagerScript.ramp_light(table.ramp_of(table.home_of_seat(0))), 1.0), "in its colour")
 	check(not halls._ring_at[1].is_finite(), "none for an empty seat")
+	check(await _ring_draws(halls) >= 3, "drawn every frame while there is one")
 	for look: StringName in [&"_lob_looks", &"_hover_end_look"] as Array[StringName]:
 		check(feel.get(look).get("dark_halls") == halls, "%s asks it where its warnings lie" % look)
 	flow.stop_run()
@@ -275,6 +288,7 @@ func test_the_players_ring_comes_over_the_dark_and_goes_again() -> void:
 		await physics_frame
 	check(not halls.any and halls.lifted == 0, "back in the hub nothing is lifted")
 	check(not halls._ring_at[0].is_finite(), "nor any ring laid")
+	check_equal(await _ring_draws(halls), 0, "nor drawn again")
 
 
 func test_the_dim_setting_lightens_the_hall_step_by_step() -> void:

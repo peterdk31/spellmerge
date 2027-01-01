@@ -1878,6 +1878,7 @@ func _ready() -> void:
 	ViewLater.hear(events.carrier_spell_ended, _on_carrier_spell_ended)
 	ViewLater.hear_at(events.carrier_ended, _job_cues._on_carrier_ended, _job_cues._cue_moment)
 	ViewLater.hear_at(events.cast_left, _job_casts._on_cast_left, _job_casts._cast_left_moment)
+	ViewLater.hear_at(events.staff_left_behind, _job_casts._on_staff_left_behind, _job_casts._left_behind_moment)
 	ViewLater.hear_at(events.caster_move_finished, _job_casts._on_caster_move_finished, _job_casts._move_moment)
 	ViewLater.hear_at(events.cue_shown, _job_cues._on_cue_shown, _job_cues._cue_moment)
 	ViewLater.hear_at(events.reaction_triggered, _job_statuses._on_reaction_triggered, _job_statuses._reaction_moment)

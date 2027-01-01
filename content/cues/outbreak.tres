@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"outbreak"
+parts = Array[Dictionary]([{"flash": &"front", "reach": 1.0, "seconds": 0.35, "floor": true, "bare": true}, {"flash": &"rays_out", "zoom": 3, "seconds": 0.3, "bare": true}, {"part": &"motes", "kind": &"spark", "count": 24, "reach": 0.9, "spread": 360.0, "bare": true}])
+color = Color(0.957, 0.945, 0.918, 1)
+every = 0.05

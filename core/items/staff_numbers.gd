@@ -87,6 +87,12 @@ func value_of(field: StringName) -> float:
 	return float(get(field))
 
 
+## Puts each of its numbers into `view`, a plain view of a staff for the HUD, by its field's name.
+func put_in(view: Dictionary) -> void:
+	for field: StringName in FIELDS:
+		view[String(field)] = get(field)
+
+
 ## A copy of `base` with these numbers and, when it has one, this name: the staff a Caster casts and
 ## the HUD shows (its look, cues and draw are `base`'s). A new resource each call: hold it, as
 ## `ItemStack.as_staff` does.

@@ -212,6 +212,18 @@ func test_a_dropped_potion_is_shown_by_its_own_name_and_icon() -> void:
 	check(view["icon"] == potion.icon and potion.icon != null, "and its own icon")
 
 
+## Regression (2027-01-01): the view named a staff's numbers one by one without its wind-up and its first wait, so the
+## comparison with the staff held showed those of its plain look.
+func test_a_staff_s_view_has_every_number_it_was_rolled_with() -> void:
+	var numbers := StaffNumbers.of_base(WILD_STAR.staff)
+	numbers.wind_up = 0.45
+	numbers.first_wait = 0.3
+	_items.lay(ItemStack.of_rolled(WILD_STAR.staff, numbers), Vector2(4, 5), "")
+	var view: Dictionary = _items.view_of(_items.lying().back())
+	for field: StringName in StaffNumbers.FIELDS:
+		check_equal(float(view.get(String(field), -1.0)), numbers.value_of(field), String(field))
+
+
 func test_a_drop_lands_a_step_away_from_the_next_item_and_never_in_a_wall() -> void:
 	var body := _wizard(0, Vector2(100, 100))
 	_items.lay(ItemStack.card(&"bolt"), Vector2(100, 90))

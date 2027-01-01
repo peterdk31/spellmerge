@@ -50,6 +50,7 @@ func _delay(wait: float, group: CompiledGroup, spell: CompiledSpell, actor: int,
 	launch.again = false
 	launch.wound = false
 	launch.landing = false
+	launch.from_spot = rt._from_spot
 	launch.fall_floor = INF
 	launch.seed = hash(Vector3i(rt._scatter_key, roundi(wait * 1000.0), 0 if group != null else 1))
 	launch.due = _clock + maxf(wait, 0.0)
@@ -108,6 +109,7 @@ func _run_pending() -> void:
 		var mirrored: bool = launch.mirrored
 		var wound: bool = launch.wound
 		var fall_floor: float = launch.fall_floor
+		rt._from_spot = launch.from_spot
 		_job_launches._scatter_from(launch.seed)
 		_release_launch(launch)
 		_job_launches._cast_as(caster, caster_seq)
@@ -138,6 +140,7 @@ func _run_pending() -> void:
 				heading = _aim_dir[holder]
 			_job_launches._fire_spell(spell, actor, staff, generation, origin, heading, source, from_caster, echoed, true)
 		_job_launches._cast_done()
+		rt._from_spot = false
 		if keeps:
 			_job_generations._generation_gone(SpellTag.make(actor, staff, 0, generation))
 
@@ -345,8 +348,19 @@ func _fire_payload(payload: CompiledGroup, tag: int, actor: int, at: Vector2, he
 ## each fire their own; see `CompiledSpell.triggers`), as `_fire_payload`.
 func _fire_payloads(spell: CompiledSpell, event: int, tag: int, actor: int, at: Vector2, heading: Vector2, source: Node, caster: int = Runtime.CASTER_POINT) -> void:
 	for trigger in spell.triggers:
-		if trigger.event == event:
+		if trigger.event != event:
+			continue
+		if not trigger.again:
 			_fire_payload(trigger.payload, tag, actor, at, heading, source, caster)
+		elif _foe_fell(actor, source):
+			_fire(trigger.group_of(spell), actor, SpellTag.staff_of(tag), SpellTag.generation_of(tag), at, heading, source, caster, false, true)
+
+
+## True when `fallen` died as a foe of the actor `actor`: no prop, and nobody of its own side. (What is somebody's, a
+## totem or a soul, never dies of a hit: `Actor.belongs_to`, Entities.)
+func _foe_fell(actor: int, fallen: Node) -> bool:
+	var body := fallen as Actor
+	return body == null or rt.actors == null or Runtime.ActorsScript.is_foe(rt.actors.team_of(actor), body.own_team())
 
 
 ## A trigger fires `group`: now, when this step's budget (`fire_shots_per_step` shots for the
@@ -354,8 +368,8 @@ func _fire_payloads(spell: CompiledSpell, event: int, tag: int, actor: int, at: 
 ## yet, else it waits for the next step's room, oldest first (`_run_waiting_fires`), and is cast
 ## then by `caster` (see `_caster`) if that is still there, else from the point. Nothing is dropped
 ## (owner, 2026-10-29). One the actor's own body casts (`on cast` of its own cast) leaves as that
-## cast's own launch does.
-func _fire(group: CompiledGroup, actor: int, staff: int, generation: int, at: Vector2, heading: Vector2, source: Node, caster: int, wound: bool = false) -> void:
+## cast's own launch does. `next_step`: it waits its turn whatever room there is.
+func _fire(group: CompiledGroup, actor: int, staff: int, generation: int, at: Vector2, heading: Vector2, source: Node, caster: int, wound: bool = false, next_step: bool = false) -> void:
 	var projectiles: Runtime.ProjectilesScript = rt.projectiles
 	var fire_shots_per_step: int = rt.fire_shots_per_step
 	if group == null or group.is_empty():
@@ -394,12 +408,12 @@ func _fire(group: CompiledGroup, actor: int, staff: int, generation: int, at: Ve
 		return
 	var cost: int = _job_launches._shots_of(group)
 	var budget: int = rt._budget(actor)
-	if _fires_used[budget] > 0 and _fires_used[budget] + cost > fire_shots_per_step:
+	if next_step or (_fires_used[budget] > 0 and _fires_used[budget] + cost > fire_shots_per_step):
 		_job_launches._cast_as(_job_launches._live_caster(caster, seq), seq)
 		var launch: Runtime.PendingLaunch = _delay(0.0, group, null, actor, staff, generation, at, heading, source, Runtime.body_of(rt._caster, actor) >= 0)
 		launch.cost = cost
 		_job_launches._cast_done()
-		rt.fires_waited += 1
+		rt.fires_waited += 0 if next_step else 1
 		return
 	_fires_used[budget] += cost
 	rt.fires_made += 1
@@ -426,7 +440,9 @@ func _run_waiting_fires() -> void:
 	var i: int = 0
 	while i < _pending.size():
 		var launch: Runtime.PendingLaunch = _pending[i]
-		if launch.cost <= 0:
+		# (One queued by a fire of this very pass waits for the next step's: a spell that hits at once and casts
+		# itself again as it kills (`Trigger.again`) goes one cast a step, never round and round in one.)
+		if launch.cost <= 0 or launch.due >= rt._clock:
 			i += 1
 			continue
 		var budget: int = rt._budget(launch.actor)
@@ -452,9 +468,11 @@ func _run_waiting_fires() -> void:
 		var staff: int = launch.staff
 		var generation: int = launch.generation
 		var heading: Vector2 = launch.heading
+		rt._from_spot = launch.from_spot
 		_job_launches._scatter_from(launch.seed)
 		_release_launch(launch)
 		_job_launches._launch_as(group, actor, staff, generation, origin, heading, source, caster, caster_seq)
+		rt._from_spot = false
 		if keeps:
 			_job_generations._generation_gone(SpellTag.make(actor, staff, 0, generation))
 

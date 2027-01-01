@@ -98,6 +98,15 @@ func rack(meta: RunMeta) -> Dictionary[int, KeptStaff]:
 	return out
 
 
+## Whether the rack `hung` (`rack`) has no hook left for one more sent home; those given have their own.
+static func is_full(hung: Dictionary[int, KeptStaff]) -> bool:
+	var sent_there: int = 0
+	for peg: int in hung:
+		if not hung[peg].is_given():
+			sent_there += 1
+	return sent_there >= RunMeta.MOST_SENT
+
+
 ## Why seat `seat` may not send staff `number` of `inventory` from sling `sling` (NONE: in reach of none), with `instead`
 ## the peg on `hung` (`rack`) of the one that comes down; `&""` when it may.
 func refusal(seat: int, inventory: Inventory, sling: int, number: int, instead: int, hung: Dictionary[int, KeptStaff]) -> StringName:
@@ -109,7 +118,7 @@ func refusal(seat: int, inventory: Inventory, sling: int, number: int, instead: 
 		return REFUSED_NO_STAFF
 	if inventory.staff(number).is_lent():
 		return REFUSED_HOME
-	if hung.size() >= RunMeta.MOST_RACK and not hung.has(instead):
+	if is_full(hung) and (not hung.has(instead) or hung[instead].is_given()):
 		return REFUSED_FULL
 	return &""
 
@@ -127,7 +136,7 @@ func send(seat: int, inventory: Inventory, sling: int, number: int, instead: int
 	var twins: int = sent.filter(func(other: KeptStaff) -> bool: return other.is_like(kept)).size()
 	kept = KeptStaff.of(stack, run_seed, twins)
 	sent.append(kept)
-	down.append(instead if hung.size() >= RunMeta.MOST_RACK else NONE)
+	down.append(instead if is_full(hung) else NONE)
 	sling_seats[sling] |= 1 << seat
 	if not _is_armed(inventory):
 		_give_stick(inventory, maxi(hand, 0), stack, casts)

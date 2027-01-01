@@ -385,10 +385,14 @@ func validate_spells() -> Array[Dictionary]:
 		reactions = ResourceLoader.load(table_path) as ReactionTable
 	var problems: Array[Dictionary] = SpellValidator.check_all(spells, reactions, SpellValidator.load_manifest(), _duplicates.get(&"spells", PackedStringArray()))
 	problems = SpellValidator.without_lists(problems, FileAccess.file_exists(SpellValidator.MANIFEST_PATH))
+	var kinds: Dictionary = {}
+	for card: Resource in spells:
+		if card is SpellComponent:
+			kinds[(card as SpellComponent).id] = (card as SpellComponent).kind()
 	# The staffs (staffs A3) live under `wizard` with the other wizard content.
 	for res: Resource in _resources.get(&"wizard", {}).values():
 		if res is StaffBase:
-			problems.append_array(SpellValidator.check_staff(res as StaffBase))
+			problems.append_array(SpellValidator.check_staff(res as StaffBase, kinds))
 	return problems
 
 
@@ -538,13 +542,13 @@ func validate_items() -> PackedStringArray:
 			for res: Resource in get_all(folder):
 				if res is ItemContent and ItemKinds.is_content(kind, res):
 					found.append_array((res as ItemContent).problems())
-				if res is RelicBase:
-					# A relic's grafts name spell cards (run loop RL7a), by id and kind.
+				if res is RelicBase or res is SigilBase:
+					# A relic's grafts name spell cards (run loop RL7a), and a sigil's, by id and kind.
 					if cards.is_empty():
 						for card: Resource in get_all(&"spells"):
 							if card is SpellComponent:
 								cards[(card as SpellComponent).id] = (card as SpellComponent).kind()
-					found.append_array((res as RelicBase).graft_problems(cards))
+					found.append_array((res as RelicBase).graft_problems(cards) if res is RelicBase else (res as SigilBase).graft_problems(cards))
 	found.append_array(validate_enemy_relics())
 	found.append_array(validate_partners())
 	return found

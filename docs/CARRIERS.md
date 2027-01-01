@@ -74,6 +74,8 @@ B.CHAIN:  {"any": FLIES | RAY | SKY},
 B.HOLD:   {"any": DURATION | REPEATING, "not": MOVEMENT, "or_cards": [B.TOTEM]},
 B.HEAVY:  {"any": HIT, "or_cards": [B.BLAST]},
 B.SECOND_CHANCE: {"any": HIT, "or_cards": [B.BLAST]},
+B.SNIP: {"any": HIT, "or_cards": [B.BLAST]},
+B.OUTBREAK: {"any": HIT, "or_cards": [B.BLAST], "infused": true},
 B.PLOW:   {"any": PROJECTILE | TRAVEL},
 B.SPILL:  {"not": MINION | GATE | GRANTS, "infused": true},
 B.TAUNT:  {"any": STAYS, "or_cards": [B.TOTEM]},
@@ -566,7 +568,8 @@ or end, a barrier's block) is cast by that body, the way a staff's own cast is c
 wizard's: a dash, teleport, pull or swap in it moves that body, a circling carrier (Orbit) circles
 and follows it, a returning shot comes back to it, a beam, swing or hammer is held by it, recoil pushes
 it. A shot casts its payload the same way, as before. Only a point moves nothing (a move cast by
-one moves the wizard, rules R4c). The payload's actor stays the wizard: kill credit, budgets,
+one moves the wizard, rules R4c; so the sigil Left Behind, whose casts a point makes, never casts a spell with a move in it:
+`SpellCasts.cast_from_spot`). The payload's actor stays the wizard: kill credit, budgets,
 colours and tag. What such a body queued and has not cast yet (a payload waiting out its wind-up
 or the budget, an echo) ends with it once it is gone, down or dying (the owner, 2026-12-04): it is
 never cast as a point, so a gone totem's echoed Leap moves nobody.

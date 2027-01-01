@@ -208,6 +208,9 @@ class PendingLaunch:
 	## A payload its body fired while a jump had it in the air (`SpellFires._fire`): it waits for the
 	## landing, and ends with its body if that goes down or leaves first (`SpellFires._held`).
 	var landing: bool = false
+	## A cast from a spot its body has left (`SpellCasts.cast_from_spot`), and what is delayed by it
+	## (`_from_spot`).
+	var from_spot: bool = false
 
 
 ## What `cast` returns when the spell did not fire (cooling down, too little mana, no spell).
@@ -443,6 +446,11 @@ var _scatter_rolls: int = 0
 var _echo_spell: CompiledSpell = null
 ## Whether a mirror's copy is being launched: it curls the other way (`curl_rate`).
 var _mirrored: bool = false
+## Whether what is launched now is a cast from a spot its body has left (`PendingLaunch.from_spot`):
+## no carrier it makes is kept on by a sustained card (`SpellGenerations._holds`), and it spares the
+## actor's own body as a cast of its own does (`SpellLaunches._launch`). Also while `cast_left` is sent
+## for it. False between launches.
+var _from_spot: bool = false
 ## One slot, for the one-shot carrier cards of `_land_shots`, `_travel_shots` and `_register_shots`.
 var _one_slot: PackedInt32Array = PackedInt32Array([-1])
 
@@ -880,8 +888,8 @@ func card_works(card_id: StringName, carrier: StringName) -> bool:
 ## levels by slot (run loop RL6a, `CardLevels`: a level 2 bolt does ×1.3 damage; empty: all at the first).
 ## `relics`: its holder's relics (run loop RL7a: their grafts and card changes, `relics_of`; none: the
 ## cards alone). Pure: a function of what it is handed.
-func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = [], foe: bool = false) -> CompiledStaff:
-	return _job_views.compile_staff(cards, staff, spell_scale, slots, levels, relics, foe)
+func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = [], foe: bool = false, shaping: StaffShaping = null) -> CompiledStaff:
+	return _job_views.compile_staff(cards, staff, spell_scale, slots, levels, relics, foe, shaping)
 
 
 ## Caster `actor` holds `relics` now (run loop RL7a; its Caster tells it on every change of its relics bag
@@ -922,9 +930,10 @@ func relics_of(actor: int) -> Array[RelicBase]:
 ## on it (`grafts`), `relic_icons` is each relic's small icon by id, and `relics` hands them back as
 ## `staff` is; `wards` are their ward bits (`RelicBase.ward_bits`) and `passes` their pass bits
 ## (RL7c, `RelicEffects.passes`: a self ward strikes every warning sign). `slots`: read as many of the
-## cards in place of the staff's own number (`compile_staff`; a copied spell's row).
-func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = [], slots: int = -1) -> Dictionary:
-	return _job_views.staff_view(cards, staff, levels, relics, slots)
+## cards in place of the staff's own number (`compile_staff`; a copied spell's row). With `shaping` (`StaffShaping`, the
+## staff's sigils) it is compiled as they shape it, each one's icon in `relic_icons` by its id, and handed back as `shaping`.
+func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = [], slots: int = -1, shaping: StaffShaping = null) -> Dictionary:
+	return _job_views.staff_view(cards, staff, levels, relics, slots, shaping)
 
 
 ## The rows of one cast as the builder's tree draws them (docs/milestones/M2-builder-tree.md,
@@ -1337,6 +1346,12 @@ func leaving_aim() -> Vector2:
 	return _leaving_way
 
 
+## True while the cast leaving now is one from a spot its body has left (`cast_from_spot`): no staff in
+## a hand casts it. Read only.
+func leaves_a_spot() -> bool:
+	return _from_spot
+
+
 ## The carrier card (its id) of the last cast this actor's staff made, `&""` before any.
 func last_carrier_card(actor: int, staff: int) -> StringName:
 	return _last_carrier_card[actor * SpellLimits.STAFFS + staff] if _job_casts._in_range(actor, staff) else &""
@@ -1394,6 +1409,11 @@ func is_holding(actor: int, staff: int) -> bool:
 func cast_staff(actor: int, staff: int, origin: Vector2, direction: Vector2, mana: float, walk: Vector2 = Vector2.ZERO) -> float:
 	assert(not SimDoors.watched or SimDoors.called(&"SpellRuntime.cast_staff"))
 	return _job_casts.cast_staff(actor, staff, origin, direction, mana, walk)
+
+
+## Fires the next cast of this actor's staff from a spot its body has left: `SpellCasts.cast_from_spot`.
+func cast_from_spot(actor: int, staff: int, hand: Vector2, tip: Vector2, direction: Vector2, mana: float) -> float:
+	return _job_casts.cast_from_spot(actor, staff, hand, tip, direction, mana)
 
 
 ## Every live spell of `actor` ends now, quietly, and it plays on with its staffs as they are (a phase

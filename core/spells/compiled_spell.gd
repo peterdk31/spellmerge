@@ -237,9 +237,9 @@ var card_slots: PackedInt32Array = PackedInt32Array()
 ## The cards a copy of the staff's last spell wrote out for it (`CopyBase`, `WrittenRow`), by id as they were
 ## read, its carrier last; their one slot, the copy card's, is in `card_slots`. Empty for any other spell.
 var copied_cards: Array[StringName] = []
-## The cards its holder's relics grafted on it (run loop RL7a, `CardGraft`: a modifier that works here, a
-## trigger that fires here), by id, and the relic of each (`graft_relics`, as long): what the builder
-## shows on its row with the relic's small icon.
+## The cards its holder's relics grafted on it (run loop RL7a, `CardGraft`: a modifier or an infusion that works here, a
+## trigger that fires here) and those its staff has built in (`StaffBase.built_in`), by id, and the relic of each
+## (`graft_relics`, as long; `CardGraft.BUILT_IN` for the staff's): what the builder shows on its row.
 var grafts: Array[StringName] = []
 var graft_relics: Array[StringName] = []
 ## How many times it echoes when it has the echo behaviour (each `echo_hit`, the k-th after k times its
@@ -365,8 +365,20 @@ class Trigger:
 	var slot: int = -1
 	## It came along with a copied spell (`copied_cards`): `slot` is the copy card's.
 	var copied: bool = false
-	## The relic that grafted it (run loop RL7a), &"" for a staff's own trigger.
+	## The relic that grafted it (run loop RL7a; `CardGraft.BUILT_IN`: the staff has it built in), &"" for a staff's own
+	## trigger.
 	var relic: StringName = &""
+	## It casts the spell it is on again (`CardGraft.again`), and has no payload of its own.
+	var again: bool = false
+
+	## What it fires, being a trigger of `spell`: its payload, or `spell` again, wound up as its cards say.
+	func group_of(spell: CompiledSpell) -> CompiledGroup:
+		if not again:
+			return payload
+		var whole := CompiledGroup.new()
+		whole.spells.append(spell)
+		whole.wind_up = spell.wind_up
+		return whole
 
 
 ## What is wrong with this state another machine sent, before it is taken (`StateReader`; core/sim/README.md, "The state on the wire"):

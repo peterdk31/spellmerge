@@ -398,6 +398,14 @@ func _ask(adds: EnemyAdds, key: int, wave: bool) -> void:
 		actor.events.adds_requested.emit(actor.id, adds, key, wave)
 
 
+## True while a phase that begins by its health is still to come: until then Snip finishes nothing (`Combat._snipped`).
+func health_to_come() -> bool:
+	for index in range(current + 1, list.size()):
+		if list[index].health_below > 0.0:
+			return true
+	return false
+
+
 func _holds(phase: EnemyPhase) -> bool:
 	if phase.health_below > 0.0 and actor.health != null and actor.health.max_health > 0.0:
 		if actor.health.health <= actor.health.max_health * phase.health_below:

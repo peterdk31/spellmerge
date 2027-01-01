@@ -25,10 +25,14 @@ extends Resource
 ## Its ranges are its own wherever it is found: they may pass `StaffRoll.SCALE` (never `StaffBase.ranges()`) and do not
 ## grow with the place (`StaffGrowth`). For a kind of staff that is unlike the others (the Wellspring).
 @export var own_ranges: bool = false
-## The place of the run from which a boss may leave one of these among the staffs to pick from (0: never), and the
-## chance of it for each player's pick (`BossStaffs`).
+## A rare kind a boss may leave among the staffs to pick from (`BossStaffs`): the place of the run from which it may (0:
+## never), and the boss whose own it is (an id of content/bosses; empty: no boss's in particular).
 @export_range(0, 5) var boss_from: int = 0
-@export_range(0.0, 1.0) var boss_chance: float = 0.0
+@export var boss_of: StringName = &""
+## Of the tier a boss's staffs are rolled by: the chance of a rare kind in each player's pick, whichever it is, and how
+## often that is the fallen boss's own, where it has one.
+@export_range(0.0, 1.0) var rare_chance: float = 0.0
+@export_range(0.0, 1.0) var rare_own: float = 0.0
 ## By field (its name as a String): what a step of its quality costs of the spend (1 when left out).
 @export var weights: Dictionary = {}
 ## The spend, as a share of the whole (every quality at its best): from `spend_low` to `spend_high`,
@@ -53,8 +57,8 @@ func problems() -> PackedStringArray:
 	var out := PackedStringArray()
 	if heads.is_empty() or heads.has(null):
 		out.append("%s: no heads, or an empty one: list content staffs in heads" % id)
-	if (boss_from > 0) != (boss_chance > 0.0):
-		out.append("%s: boss_from %d with a boss_chance of %s: a boss leaves it with both, or never with neither" % [id, boss_from, boss_chance])
+	if boss_of != &"" and boss_from <= 0:
+		out.append("%s: boss_of '%s' with no boss_from: no boss ever leaves it; give it a place from 1 to 5" % [id, boss_of])
 	var limits: Dictionary = StaffBase.new().ranges()
 	for field: Variant in ranges:
 		var name := StringName(str(field))

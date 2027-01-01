@@ -24,12 +24,14 @@ extends Control
 ## Runedust taken ("Runedust +15", MP5b: the party's, kept whatever the run did), the blueprints kept
 ## ("Blueprints +2", MP9) and the deeds done ("Deed done: Beat the Old Broom"). Its row's `meta`
 ## (`panels.gd` adds it from `meta_told`: `runedust`, `heartwood` and `blueprints`, whole numbers, and `deeds`, the
-## deeds' names), plain values too. No meta, or nothing
+## deeds' names), plain values too. Under it a line with its picture for each staff a boss's fall hung on the rack (its row's
+## `staffs_home`: `staff`, `name`). No meta, or nothing
 ## in it: no line, the panel as before.
 
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
 const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
+const StaffHeadScript := preload("res://hud/widgets/staff_head.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 
 ## Its words' roles in the thin face: the title, and everything else.
@@ -53,6 +55,9 @@ const BLUEPRINT_TEXT: String = "Blueprint +1"
 const BLUEPRINTS_TEXT: String = "Blueprints +%d"
 const DEED_TEXT: String = "Deed done: %s"
 const DEEDS_TEXT: String = "Deeds done: %s"
+const STAFF_HOME_TEXT: String = "%s hangs on your rack"
+## The side of such a staff's picture.
+const STAFF_ICON: float = 24.0
 const SEPARATOR: String = " · "
 ## The stats it shows, in order: the keys of a summary row's `stats` (gameplay/run's `RunTally.KEYS`;
 ## the HUD names no gameplay script, `tests/hud/test_end_panel.gd` holds the two the same).
@@ -110,6 +115,8 @@ var _own_right: float = 0.0
 var _best_left: float = 0.0
 ## The meta line's height (0: none shown).
 var _meta_height: float = 0.0
+## The height of each line of a staff hung on the rack.
+var _staff_line: float = 0.0
 ## The height of the line under its title (0: none shown).
 var _foe_height: float = 0.0
 
@@ -148,10 +155,13 @@ func _measure() -> void:
 	if meta != "":
 		_meta_height = _line
 		_width = maxf(_width, ceilf(EDGE * 2.0 + font.get_string_size(meta, HORIZONTAL_ALIGNMENT_LEFT, -1, body).x))
+	_staff_line = maxf(_line, STAFF_ICON)
+	for at in _staffs_home().size():
+		_width = maxf(_width, ceilf(EDGE * 2.0 + STAFF_ICON + LEADING + font.get_string_size(staff_words(at), HORIZONTAL_ALIGNMENT_LEFT, -1, body).x))
 	var foe: String = foe_words()
 	_foe_height = _line if foe != "" else 0.0
 	_width = maxf(_width, ceilf(EDGE * 2.0 + font.get_string_size(foe, HORIZONTAL_ALIGNMENT_LEFT, -1, body).x))
-	_full_height = EDGE * 2.0 + _title_height + _foe_height + _line + RULE_GAP * 2.0 + float(STAT_KEYS.size()) * _line + _meta_height + _footer
+	_full_height = EDGE * 2.0 + _title_height + _foe_height + _line + RULE_GAP * 2.0 + float(STAT_KEYS.size()) * _line + _meta_height + _staff_line * float(_staffs_home().size()) + _footer
 	_glyph.position = Vector2(EDGE, roundf(_full_height - EDGE - _footer + RULE_GAP + floorf((_footer - RULE_GAP - _glyph.glyph_height()) * 0.5)))
 
 
@@ -281,6 +291,15 @@ func meta_words() -> String:
 	return SEPARATOR.join(parts)
 
 
+func _staffs_home() -> Array:
+	return _row.get("staffs_home", [])
+
+
+## The words of the line of the `at`th staff a boss's fall hung on the rack.
+func staff_words(at: int) -> String:
+	return STAFF_HOME_TEXT % String((_staffs_home()[at] as Dictionary).get("name", ""))
+
+
 ## The words under its title: the run played (its row's `run_name`, `panels.gd`'s; none: left out) and its
 ## time.
 func time_words() -> String:
@@ -330,7 +349,7 @@ func _draw() -> void:
 	HudArt.seat_mark(self, Vector2(3.0, 4.0), Vector2.ONE, seat, ramp[HudArt.LIGHT])
 	var y: float = EDGE + _title_height + _foe_height + _line
 	HudArt.hairline(self, Vector2(EDGE, y + 1.0), _width - EDGE * 2.0, HAIRLINE)
-	var close_y: float = y + RULE_GAP + float(STAT_KEYS.size()) * _line + _meta_height
+	var close_y: float = y + RULE_GAP + float(STAT_KEYS.size()) * _line + _meta_height + _staff_line * float(_staffs_home().size())
 	HudArt.hairline(self, Vector2(EDGE, close_y + 1.0), _width - EDGE * 2.0, HAIRLINE)
 	# Text.
 	var font: Font = UiText.font()
@@ -365,6 +384,14 @@ func _draw() -> void:
 	if meta != "":
 		var meta_x: float = floorf((_width - font.get_string_size(meta, HORIZONTAL_ALIGNMENT_LEFT, -1, body).x) * 0.5)
 		_words(font, Vector2(meta_x, y + font.get_ascent(body)), meta, body, GOLD)
+	y += _meta_height
+	var staffs: Array = _staffs_home()
+	for at in staffs.size():
+		var said: String = staff_words(at)
+		var left: float = floorf((_width - STAFF_ICON - LEADING - font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, body).x) * 0.5)
+		StaffHeadScript.draw(self, ((staffs[at] as Dictionary).get("staff") as StaffBase).still_head(), Rect2(left, y + floorf((_staff_line - STAFF_ICON) * 0.5), STAFF_ICON, STAFF_ICON), seat)
+		_words(font, Vector2(left + STAFF_ICON + LEADING, y + floorf((_staff_line - font.get_height(body)) * 0.5) + font.get_ascent(body)), said, body, GOLD)
+		y += _staff_line
 	var close_base: float = _glyph.position.y + floorf((_glyph.glyph_height() - font.get_height(body)) * 0.5) + font.get_ascent(body)
 	_words(font, Vector2(close_words_x(), close_base), CLOSE_TEXT, body, TEXT)
 

@@ -217,14 +217,17 @@ func _fill_staff(seat: int, subject: Dictionary, view: Dictionary) -> void:
 	var levels: PackedInt32Array = PackedInt32Array(view.get("levels", PackedInt32Array()))
 	var plan: Dictionary = {}
 	if spells != null:
-		plan = spells.staff_view(cards, preview, levels, _relics_of(seat))
+		var on: Array[SigilBase] = []
+		for id: Variant in view.get("sigils", []):
+			on.append(ItemKinds.content(ItemKinds.SIGIL, StringName(id), registry as RegistryScript) as SigilBase)
+		plan = spells.staff_view(cards, preview, levels, _relics_of(seat), -1, StaffShaping.of(on))
 	else:
 		plan = {"staff": preview, "cards": cards, "levels": levels, "casts": []}
 	_fill_plan(subject, plan, view.get("sigils", []))
 
 
-## `subject`'s staff parts from `plan`: its base stats, cards, their levels and icons, and the icons of
-## `sigils`.
+## `subject`'s staff parts from `plan`: its base stats, cards, their levels and icons, the icons of what it has
+## built in, and those of `sigils`.
 func _fill_plan(subject: Dictionary, plan: Dictionary, sigils: Variant) -> void:
 	subject["plan"] = plan
 	subject["stats"] = StatsScript.of_plan(plan)
@@ -237,6 +240,7 @@ func _fill_plan(subject: Dictionary, plan: Dictionary, sigils: Variant) -> void:
 	for id: StringName in cards:
 		icons.append(spells.component_icon_for(id, CARD_ICON) if spells != null and id != &"" else null)
 	subject["card_icons"] = icons
+	subject["built_in_icons"] = BuiltInLook.icons_of(plan.get("staff") as StaffBase, registry as RegistryScript, CARD_ICON)
 	var sigil_icons: Array[Texture2D] = []
 	if sigils is Array:
 		for id: Variant in sigils:

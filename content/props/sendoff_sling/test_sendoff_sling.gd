@@ -24,8 +24,19 @@ func test_it_is_sound() -> void:
 func test_every_place_with_a_spellmerger_can_host_it() -> void:
 	var registry := root.get_node("Registry") as RegistryScript
 	var content: RunContent = registry.run_content()
-	for biome: StringName in [&"crypt", &"graveyard", &"shore", &"gardens"]:
-		check(not content.templates_for(biome, content.host_kind(KIND.id)).is_empty(), "%s has a clearing for it" % biome)
+	for biome: StringName in [&"crypt", &"graveyard", &"shore", &"gardens", &"castle"]:
+		var hosts: Array[RoomBase] = content.templates_for(biome, content.host_kind(KIND.id))
+		check(not hosts.is_empty(), "%s has a clearing for it" % biome)
+		for room: RoomBase in hosts:
+			# It stands at the room's middle: nothing of the room's own does, and nobody comes in there.
+			var places: RoomPlaces = room.places()
+			var ground := Rect2(SLING.ground_rect().position + places.size * 0.5, SLING.ground_rect().size).grow(6.0)
+			for at in places.of_kind(PropBase):
+				var prop := places.placed[at] as PropBase
+				var own_ground := Rect2(prop.ground_rect().position + places.placed_at[at], prop.ground_rect().size)
+				check(not prop.states.list[0].blocks or not ground.intersects(own_ground), "%s: clear of its %s" % [room.id, prop.id])
+			for spawn: Vector2 in places.player_spawns:
+				check(not ground.has_point(spawn), "%s: clear of who comes in at %s" % [room.id, spawn])
 
 
 func test_it_stands_once_at_the_middle_of_its_room() -> void:

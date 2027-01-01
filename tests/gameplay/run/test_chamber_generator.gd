@@ -108,7 +108,7 @@ func test_the_castle_is_walked_in_its_order_and_no_room_comes_twice() -> void:
 		for seed_value in SEEDS:
 			var map: ChamberMap = ChamberGenerator.generate(run, _content, shapes, Sim.seeded(seed_value))
 			var named: String = "%s, seed %d" % [id, seed_value]
-			var story: Dictionary[int, Array] = {0: [&"castle_doorstep"], 1: [&"castle_hall", &"crutch"], 5: [&"castle_shop"], 6: [&"castle_round", &"snuffer"], 7: [&"castle_stairs"], 8: [&"castle_roof", &"lightning_rod"], 9: [&"castle_cupboard"], 10: [&"wizards_room", &"favourite"]}
+			var story: Dictionary[int, Array] = {0: [&"castle_doorstep"], 1: [&"castle_hall", &"crutch"], 6: [&"castle_round", &"snuffer"], 7: [&"castle_stairs"], 8: [&"castle_roof", &"lightning_rod"], 9: [&"castle_cupboard"], 10: [&"wizards_room", &"favourite"]}
 			var fights := PackedStringArray()
 			for row in run.chambers[castle].rows:
 				var rooms: PackedInt32Array = ChamberGenerator.rooms_in(map, castle, row)
@@ -117,6 +117,12 @@ func test_the_castle_is_walked_in_its_order_and_no_room_comes_twice() -> void:
 					check_equal([map.room_templates[rooms[0]]] + Array(map.enemies_of(rooms[0])), story[row], "%s: row %d" % [named, row])
 					continue
 				check_equal(rooms.size(), 2, "%s: two doors to row %d" % [named, row])
+				if row == 5:
+					# The shop or the Sendoff, each in the castle's own shop (kept staffs KS4): one of them is walked.
+					var kinds: Array = Array(rooms).map(func(room: int) -> StringName: return map.room_kinds[room])
+					check(kinds.has(&"shop") and kinds.has(&"send_home"), "%s: the shop, and the Sendoff beside it (%s)" % [named, kinds])
+					check(Array(rooms).all(func(room: int) -> bool: return map.room_templates[room] == &"castle_shop"), "%s: both in its shop's room" % named)
+					continue
 				for room: int in rooms:
 					fights.append(map.room_templates[room])
 			fights.sort()
@@ -239,6 +245,30 @@ func test_the_magician_is_met_now_and_then_and_never_the_only_door() -> void:
 			if leads.size() == 1:
 				check(map.room_kinds[leads[0]] != &"magician", "seed %d: room %d leads to him alone" % [seed_value, room])
 	check(met > SEEDS / 4 and met < SEEDS * 4 / 5, "in some runs and not in others: %d of %d" % [met, SEEDS])
+
+
+## The Sendoff (kept staffs KS4): never in the first level, now and then past the mini boss in the next three, always beside
+## the castle's shop, and never the only way on.
+func test_the_sendoff_is_offered_from_the_second_level_on() -> void:
+	var met := PackedInt32Array([0, 0, 0, 0, 0])
+	for seed_value in SEEDS:
+		var map: ChamberMap = _map(seed_value * 31 + 5)
+		for level in _run.chambers.size():
+			var here: int = 0
+			for row in _run.chambers[level].rows:
+				for room: int in ChamberGenerator.rooms_in(map, level, row):
+					if map.room_kinds[room] == &"send_home":
+						here += 1
+						check(level == 4 or row > _run.chambers[level].mini_boss_row, "seed %d, level %d: past the mini boss (row %d)" % [seed_value, level, row])
+			check(here <= 1, "seed %d, level %d: one at most" % [seed_value, level])
+			met[level] += here
+		for room in map.rooms():
+			var leads: PackedInt32Array = map.leads_to(room)
+			check(leads.size() != 1 or map.room_kinds[leads[0]] != &"send_home", "seed %d: room %d leads to it alone" % [seed_value, room])
+	check_equal([met[0], met[4]], [0, SEEDS], "none in the first, always in the castle")
+	for level in [1, 2, 3]:
+		check(met[level] > 0 and met[level] < SEEDS, "level %d: in some runs, %d of %d" % [level, met[level], SEEDS])
+	print("Sendoff by level in %d runs: %s" % [SEEDS, met])
 
 
 ## A kind of a `run_share` keeps its line in one level or none, the same for the same seed; the definition

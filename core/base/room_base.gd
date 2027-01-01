@@ -13,6 +13,9 @@ extends Resource
 const SLABS: Array[StringName] = [&"flagstone", &"tomb_flagstone", &"tomb_flagstone_broad", &"tomb_setts", &"tomb_causeway", &"tomb_causeway_ns", &"landing_square"]
 
 ## Unique name of the room, also its file name; the registry finds it by this.
+## The id of the hub, the one room that is no run's.
+const HUB: StringName = &"hub"
+
 @export var id: StringName = &""
 ## Its name for people (a menu lists it by this); empty: its id in words.
 @export var display_name: String = ""

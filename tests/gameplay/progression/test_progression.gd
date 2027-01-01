@@ -36,7 +36,7 @@ func before_each() -> void:
 	_bus.run_runedust_taken.connect(func(_run_seed: int, total: int) -> void: _paid.append([&"run", total]))
 	_bus.dev_run_marked.connect(func() -> void: _marked += 1)
 	_bus.deed_done.connect(func(id: StringName) -> void: _done.append(id))
-	_bus.meta_told.connect(func(dust: int, deeds: Array[StringName], finds: Array[StringName]) -> void: _told.append([dust, deeds.duplicate(), finds.duplicate()]))
+	_bus.meta_told.connect(func(dust: int, deeds: Array[StringName], finds: Array[StringName], _heartwood: int) -> void: _told.append([dust, deeds.duplicate(), finds.duplicate()]))
 	_progression = ProgressionScript.new()
 	_progression.events = _bus
 	_progression.deeds = [_deed(&"broom", [_condition(RunFacts.BOSSES_DOWN, &"old_broom", 1, -1)]),
@@ -101,6 +101,8 @@ func test_the_facts_are_counted_from_the_run_s_events() -> void:
 func test_a_boss_whose_line_fights_on_is_downed_with_the_last_of_it() -> void:
 	_bus.run_begun.emit(&"crypt", 1)
 	var facts: RunFacts = _progression.facts
+	var beaten: Array = []
+	_bus.boss_beaten.connect(func(_run_seed: int, boss: StringName, _before: int, _heartwood: int, at: Vector2) -> void: beaten.append([boss, at]))
 	_bus.room_fight_begun.emit(4, PackedInt32Array([0]))
 	var body := Actor.new()
 	body.data = EnemyBase.new()
@@ -112,11 +114,13 @@ func test_a_boss_whose_line_fights_on_is_downed_with_the_last_of_it() -> void:
 	_bus.enemy_died.emit(0, body, Vector2.ZERO, 0)
 	check_equal(facts.value(RunFacts.BOSSES_DOWN), 0, "not yet")
 	facts.seat_hurt()
-	_bus.burst_paid.emit(7, body.data, 0, Vector2.ZERO)
+	check_equal(beaten, [], "nor told beaten")
+	_bus.burst_paid.emit(7, body.data, 0, Vector2(3.0, 4.0))
 	check_equal(facts.value(RunFacts.BOSSES_DOWN, &"bound_three"), 1, "with the last of its line")
 	check_equal(facts.value(RunFacts.BOSSES_UNHURT), 0, "a hit taken from its line is taken in its fight")
 	_bus.burst_paid.emit(7, body.data, 0, Vector2.ZERO)
 	check_equal(facts.value(RunFacts.BOSSES_DOWN), 1, "once")
+	check_equal(beaten, [[&"bound_three", Vector2(3.0, 4.0)]], "told beaten once, where the last fell")
 	body.free()
 
 
@@ -555,3 +559,59 @@ func test_a_guest_wakes_the_last_foe_for_the_party_while_it_is_there() -> void:
 	_bus.seat_left.emit(2)
 	_progression.step(1.0 / 60.0)
 	check_equal(frames.next_run_meta().waking, 0b0010, "who leaves in the middle of a run does not wake him for the next party")
+
+
+## A foe of enemy id `id` that leaves `heartwood`, downed at `at`.
+func _heartwood_boss(id: StringName, heartwood: int, at: Vector2 = Vector2.ZERO) -> void:
+	var body := Actor.new()
+	body.data = EnemyBase.new()
+	body.data.id = id
+	body.data.boss = true
+	body.data.heartwood = heartwood
+	_bus.enemy_died.emit(0, body, at, 0)
+	body.free()
+
+
+## Kept staffs KS5: a boss the save had beaten before leaves its Heartwood, once a run; the first time it leaves none; a
+## dev run tells nothing; the run's line says what it left.
+func test_a_boss_beaten_before_leaves_heartwood_once_a_run() -> void:
+	var beaten: Array = []
+	var line: Array = []
+	_bus.boss_beaten.connect(func(_run_seed: int, boss: StringName, before: int, heartwood: int, at: Vector2) -> void: beaten.append([boss, before, heartwood, at]))
+	_bus.meta_told.connect(func(_dust: int, _deeds: Array[StringName], _finds: Array[StringName], heartwood: int) -> void: line.append(heartwood))
+	var sim: Sim = Sim.found(_progression)
+	var was: RunMeta = sim.meta
+	sim.meta = RunMeta.new()
+	sim.meta.set_beaten(&"old_broom", 2)
+	_heartwood_boss(&"old_broom", 10)
+	check_equal(beaten, [], "nothing out of a run of rooms")
+	_bus.run_begun.emit(&"chambers", 2)
+	_heartwood_boss(&"old_broom", 10, Vector2(40.0, 20.0))
+	_heartwood_boss(&"old_broom", 10)
+	_heartwood_boss(&"castaway", 20)
+	var facts := RunFacts.new()
+	var made := RunCheckpoint.new()
+	check_equal([made.keep(&"facts", _progression.facts), made.give_back(&"facts", facts), facts.heartwood], ["", "", 10], "a saved run keeps what was left")
+	check_equal(beaten, [[&"old_broom", 2, 10, Vector2(40.0, 20.0)], [&"castaway", 0, 0, Vector2.ZERO]], "the one beaten before pays, once; the other from the next run on")
+	_bus.run_ended.emit(false)
+	check_equal(line, [10], "a lost run's line too")
+	_progression.begin_run()
+	beaten.clear()
+	_bus.run_begun.emit(&"chambers", 1)
+	_bus.dev_give_requested.emit(0, &"card", &"fire", 1)
+	_heartwood_boss(&"old_broom", 10)
+	check_equal(beaten, [], "a dev run keeps nothing")
+	sim.meta = was
+
+
+## What the bosses of a whole won run leave is the plan's (docs/milestones/kept-staffs.md).
+func test_the_content_s_heartwood() -> void:
+	var registry := own(RegistryScript.new()) as RegistryScript
+	registry.scan()
+	var total: int = 0
+	for folder: StringName in EnemyBase.FOLDERS:
+		for data: Resource in registry.get_all(folder):
+			if data is EnemyBase and (data as EnemyBase).heartwood > 0:
+				check((data as EnemyBase).boss, "%s is a boss" % (data as EnemyBase).id)
+				total += (data as EnemyBase).heartwood
+	check_equal(total, 250, "a whole run")

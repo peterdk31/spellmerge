@@ -69,7 +69,14 @@ const DAMAGE: int = 9
 ## The relics worn, by relic slot (the owner, 2026-12-07). Written only when said (`worn_said`), so a
 ## loadout that says nothing of them has nine sections and is read back the same.
 const WORN: int = 10
-const SECTIONS: PackedByteArray = [BAGS, STAFFS, HANDS, QUICK, SIGILS, ROLLED, LEVELS, STARTER, DAMAGE, WORN]
+## The staffs lent from the save's rack (kept staffs KS4): by staff number, its peg. Written only when there are any, and
+## so only by a loadout that says what is worn.
+const LENT: int = 11
+const SECTIONS: PackedByteArray = [BAGS, STAFFS, HANDS, QUICK, SIGILS, ROLLED, LEVELS, STARTER, DAMAGE, WORN, LENT]
+## The bytes of one lent staff in LENT (its number in 16 bits, its peg), and the highest peg there is.
+const _LENT_BYTES: int = 3
+const MAX_PEG: int = 255
+const NO_PEG: int = -1
 ## The sections every loadout has; those past them are read only when its count says so.
 const FIRST_SECTIONS: int = 4
 ## The bytes of one rolled staff's numbers past its number: its slots, then each other number of
@@ -176,6 +183,9 @@ var _starter: StringName = &""
 ## By relic slot, the relic worn there (`&""`: none), and whether it says them at all (`worn_said`).
 var _worn: Array[StringName] = []
 var _worn_said: bool = false
+## The staffs lent from the rack, by number, and beside each its peg.
+var _lent_numbers: PackedInt32Array = PackedInt32Array()
+var _lent_pegs: PackedInt32Array = PackedInt32Array()
 ## How many bytes it takes now (`size`).
 var _size: int = _EMPTY_BYTES
 ## Where the last `decode_at` stopped reading (scratch).
@@ -325,6 +335,26 @@ func staff_sigils(number: int) -> Array[StringName]:
 	if at >= 0:
 		out.assign(_sigil_ids[at])
 	return out
+
+
+## Staff `number` is lent from peg `peg` of the rack (kept staffs KS4). False, and nothing changes, when it owns no such
+## staff, it is lent already, or says not what is worn (`set_worn` first), `peg` is none, or it would pass MAX_BYTES.
+func set_staff_peg(number: int, peg: int) -> bool:
+	if not _numbers.has(number) or _lent_numbers.has(number) or not _worn_said or peg < 0 or peg > MAX_PEG:
+		return false
+	var more: int = _LENT_BYTES + (4 if _lent_numbers.is_empty() else 0)
+	if _size + more > MAX_BYTES:
+		return false
+	_lent_numbers.append(number)
+	_lent_pegs.append(peg)
+	_size += more
+	return true
+
+
+## The peg of the rack staff `number` is lent from, or NO_PEG.
+func staff_peg(number: int) -> int:
+	var at: int = _lent_numbers.find(number)
+	return _lent_pegs[at] if at >= 0 else NO_PEG
 
 
 ## Its hands are `numbers`: by hand, the number of a staff it owns or NO_STAFF. False, and nothing
@@ -501,6 +531,8 @@ func copy() -> PlayerLoadout:
 	made._starter = _starter
 	made._worn = _worn.duplicate()
 	made._worn_said = _worn_said
+	made._lent_numbers = _lent_numbers.duplicate()
+	made._lent_pegs = _lent_pegs.duplicate()
 	made._size = _size
 	return made
 
@@ -537,8 +569,10 @@ func equals(other: PlayerLoadout) -> bool:
 ##   and its factor (a 64-bit float).
 ## - WORN (only when said, `worn_said`: else the count says one section fewer): the relic slots' count,
 ##   then each slot's relic id (length 0: none).
+## - LENT (only with one): the count of staffs lent from the rack, then each one's number (16 bits) and peg.
 func encode_into(out: PackedByteArray) -> void:
-	var written: PackedByteArray = SECTIONS if _worn_said else SECTIONS.slice(0, SECTIONS.size() - 1)
+	var left_out: int = (1 if _lent_numbers.is_empty() else 0) + (0 if _worn_said else 1)
+	var written: PackedByteArray = SECTIONS.slice(0, SECTIONS.size() - left_out)
 	out.append(written.size())
 	for tag in written:
 		out.append(tag)
@@ -640,6 +674,11 @@ func encode_into(out: PackedByteArray) -> void:
 				out.append(_worn.size())
 				for id: StringName in _worn:
 					_encode_id(out, id)
+			LENT:
+				out.append(_lent_numbers.size())
+				for at in _lent_numbers.size():
+					_encode_u16(out, _lent_numbers[at])
+					out.append(_lent_pegs[at])
 		out.encode_u16(length_at, out.size() - length_at - 2)
 
 
@@ -670,6 +709,8 @@ func decode_at(bytes: PackedByteArray, at: int) -> String:
 	_starter = read._starter
 	_worn = read._worn
 	_worn_said = read._worn_said
+	_lent_numbers = read._lent_numbers
+	_lent_pegs = read._lent_pegs
 	_size = read._size
 	read_to = read.read_to
 	return ""
@@ -715,6 +756,8 @@ func _read(bytes: PackedByteArray, at: int) -> String:
 				problem = _read_damage(bytes, at, end)
 			WORN:
 				problem = _read_worn(bytes, at, end)
+			LENT:
+				problem = _read_lent(bytes, at, end)
 		if problem != "":
 			return problem
 		if read_to != end:
@@ -936,6 +979,20 @@ func _read_worn(bytes: PackedByteArray, at: int, end: int) -> String:
 		at = id[1]
 	if not set_worn(ids):
 		return "%d relic slots, or one past a limit" % count
+	read_to = at
+	return ""
+
+
+## The LENT section's payload, as `_read_bags`.
+func _read_lent(bytes: PackedByteArray, at: int, end: int) -> String:
+	if at >= end or bytes[at] == 0 or at + 1 + bytes[at] * _LENT_BYTES > end:
+		return "the lent staffs are cut short, or none"
+	var count: int = bytes[at]
+	at += 1
+	for _staff in count:
+		if not set_staff_peg(bytes.decode_u16(at), bytes[at + 2]):
+			return "staff %d is none to lend, or lent twice" % bytes.decode_u16(at)
+		at += _LENT_BYTES
 	read_to = at
 	return ""
 

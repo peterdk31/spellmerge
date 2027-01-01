@@ -128,7 +128,8 @@ func _play_room(plan: Maps.Plan, map: ChamberMap, room: int, place: int, targets
 	var kind: RoomKind = maps.content.kind(map.room_kinds[room])
 	world.enter(room, map.room_templates[room], place)
 	for fill: StringName in kind.special_fills():
-		if fill == RoomKind.FILL_FOUNTAIN:
+		# A fountain and a slingshot bring a build nothing.
+		if fill != RoomKind.FILL_SHOP and fill != RoomKind.FILL_MERGER:
 			continue
 		world.open(room, fill, _shelf_of(kind))
 		for turn in targets.size():

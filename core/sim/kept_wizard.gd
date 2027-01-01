@@ -62,6 +62,7 @@ static func of(loadout: PlayerLoadout, mana: Dictionary, recharges: Array) -> Ke
 		staff.levels = loadout.staff_levels(number)
 		staff.sigils = loadout.staff_sigils(number)
 		staff.rolled = loadout.staff_rolled(number)
+		staff.peg = loadout.staff_peg(number)
 		staff.mana = float(mana.get(number, 0.0))
 		made.staffs.append(staff)
 	made.hands = loadout.hands()
@@ -133,6 +134,9 @@ func loadout() -> PlayerLoadout:
 	made.set_hands(hands)
 	if worn_said:
 		made.set_worn(worn)
+	for staff: ItemStack in staffs:
+		if staff.is_lent():
+			made.set_staff_peg(staff.number, staff.peg)
 	for at in stack_ids.size():
 		made.add_stack(stack_bags[at], stack_ids[at], stack_counts[at], stack_levels[at])
 	for slot in quick_ids.size():

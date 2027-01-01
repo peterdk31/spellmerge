@@ -206,9 +206,9 @@ func bits(purpose: StringName, key: int, counter: int) -> int:
 
 
 ## What names the roll of `purpose`, `key` and `counter`: its hash is its bits (`bits`). For a run of
-## rolls made together, one counter after the other (`DMath.fan_ways`), so it is their door too.
+## rolls made together, one counter after the other (`DMath.fan_ways`), so it is a door as `bits` is.
 func roll_of(purpose: StringName, key: int, counter: int) -> Vector4i:
-	assert(not doors_watched or SimDoors.called(&"Sim.bits"))
+	assert(not doors_watched or SimDoors.called(&"Sim.roll_of"))
 	return Vector4i(run_seed, (run_seed >> 32) ^ hash(purpose), key, counter)
 
 

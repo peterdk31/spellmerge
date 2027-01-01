@@ -41,6 +41,7 @@ const DOORS: Dictionary[StringName, String] = {
 	&"Tick.begin_run": "res://core/sim/tick.gd",
 	&"SimArea.join": "res://core/sim/sim_area.gd",
 	&"Sim.bits": "res://core/sim/sim.gd",
+	&"Sim.roll_of": "res://core/sim/sim.gd",
 	&"Actors.open": "res://core/actors/actors.gd",
 	&"Actors.close": "res://core/actors/actors.gd",
 	&"ProjectileManager.spawn": "res://core/projectiles/projectile_manager.gd",

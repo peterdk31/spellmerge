@@ -756,7 +756,8 @@ to its carrier. Nothing in `spells.gd` asks which carrier a spell has or names o
 | `pass_radius` | 0 | dash (its pass's reach for the body that casts it): how wide a move strikes either side of its way when that is its body's width, for its telegraph lane (`Spells.carrier_pass`: as wide as the pass all along, and that much longer than its way) |
 | `pass_length` | 0 | dash and leap (their distance): how far a move takes its caster, its lane's length (`Spells.carrier_pass_length`) or how far off its landing ring is |
 | `landing_radius` | 0 | leap (its `radius`): how wide a move strikes round where it sets its caster down, when it strikes only there; its telegraph is a ring that wide on the floor at that point (`Spells.carrier_landing`) |
-| `strikes_from` | 0 | hammer (its impact less `face_reach`; 0 when its staff `strikes_along`): how far along the aim it begins to strike; who stands nearer is missed. What the AI judges it by (`CastSense.strikes_at`) |
+| `lands_at` | `stops_at` (short of a wall) | hammer (a great head: on the nearest foe along the aim) |
+| `strikes_from` | 0 | hammer (its impact less `face_reach`, a great head's nearest one; 0 when its staff `strikes_along`): how far along the aim it begins to strike; who stands nearer is missed. What the AI judges it by (`CastSense.strikes_at`) |
 | `burst_past` | 0 | hammer (On expire with a Nova: how far past its head its burst is within `BURST_HEED` seconds; its telegraph's ring reads the same) |
 | `landing_strike` | 0 | leap and burrow (their `radius`), teleport (`SpellLimits.LAND_REACH`): how far round its landing a move strikes when it jumps its whole way and strikes only there; what the AI judges it by (`CastSense.lands`: its landing must be that near a target, gameplay/ai/README.md "Moves"). Not the ring a telegraph draws |
 | `steered_reach` | 0 | burrow: how far its caster can steer it to where it strikes (`CastSense.steers`) |
@@ -1293,7 +1294,7 @@ batch (`CarrierClaws.read_view`, through `SpellsView.rakes`, into Feel's `swing_
 a whole carrier card of its own, written in the card's `.tres`, that `StaffCompiler.compile` takes in its place for a
 wizard's staff, their souls' and copies' too (`CarrierCard.in_hands`). It is the same card to the player: the same id,
 name and cues (`move_problems`, checked by the validator), and its text, icon and place in the pools are the outer card's.
-A foe with the card, one that copies it, and a staff that snips, have the outer card as it is. The Flail is another ("Smash").
+A foe with the card, one that copies it, and a staff that snips, have the outer card as it is. The Flail is another ("Smash"), and the Hammer ("A great hammer").
 
 The **Katana** is the first (`content/spells/carriers/katana/`): a `swing` for a foe, and for a wizard a `flurry`
 (`flurry.gd`, `CarrierFlurry`; the owner: "Hold the button and fast, straight cuts flash right in front of you, ten a second,
@@ -1311,6 +1312,24 @@ stagger meter too). What a card makes of a hit's damage (a heal, a slam, a blast
 `on expire` happen in the middle of the patch as the burst ends; an echo keeps the first burst's way and goes with its caster.
 Its cuts are drawn by its card's `look_shader` (`storm.gdshader`), a row a cut in Feel's swing trails (`read_view`, through
 `SpellsView.cuts`); a cut's hit kind, `cut`, neither stops nor much shakes the game, since ten land a second, and what it sets off does not stop its caster (`runs_through`).
+
+## A great hammer: the Hammer in a wizard's hands
+
+The **Hammer** is still a `hammer` for a wizard, with a great head (its `wizard_move`; the owner, 2027-01-01: "it needs to feel
+more impactful"; "B's weight at A's pace": "The harder crash and the longer flattening, but as fast as today and with today's
+damage per blow."). Foes keep the card itself: size, numbers, look and sounds. What is its own (`hammer.gd`, class doc):
+
+- **Twice the head** (`CarrierCard.weapon_size`), drawn and hit alike (`face_reach`): still only what is under its end.
+- **It lands on who stands nearest along the aim** (`Carrier.lands_at`), between `nearest_of` and its reach, and at its full reach
+  when nobody does: a longer handle (Reach, Lumber) never carries it past who stands close. The staff's look lands there with it,
+  as a wind-up works its landing out each step (`StaffPoses._land_point`).
+- **It presses a foe flat** (`crush`, `HitProfile.crush`): `HitStop.crush` holds it that long and its look lies flat, then springs
+  up (`creature_look.gd`). Not a boss, a wizard or a thing. Then it is thrown on ahead, never back over its caster.
+- **A hit and a miss have cues of their own** (`lands_cue`, `misses_cue`), told once it has struck, in place of its `end_cue`.
+- **Its head lies stuck where it struck** while its caster walks (`_slam_step`).
+
+A cue's hold on its caster fits inside the wind-down, which runs on through it: held down, blows come as fast as a foe's Hammer's.
+`tests/core/test_great_hammer.gd` checks it.
 
 ## Chakram: a ring blade thrown and caught
 

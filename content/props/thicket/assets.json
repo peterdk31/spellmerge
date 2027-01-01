@@ -109,15 +109,6 @@
 			"prompt": "The thicket cut down, its leaves flat on the ground, for a top-down pixel game, at 2x detail, dark outline, light from the upper left."
 		},
 		{
-			"path": "content/props/thicket/flames@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tier": "good",
-			"tool": "Claude (drawn per pixel by tools/thicket_art.py from rules of its own; 2026-12-25)",
-			"prompt": "Eight frames of flames over a bush, for a top-down pixel game, at 2x detail, dark outline, light from the upper left."
-		},
-		{
 			"path": "content/props/thicket/rustle@2x.png",
 			"origin": "ai",
 			"author": "Claude",

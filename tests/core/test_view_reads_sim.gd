@@ -87,8 +87,8 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 			# `_downed_moment` (`home_actor_of`, `downed_note_of`), and `_status_moment`, which hands
 			# Combat itself to `_status_of` (the frame's poll hands it the view).
 			"res://gameplay/feel/feel_statuses.gd": {"_downed_moment": 2, "_status_moment": 1},
-			# Which way a hit knocks its body: the push it gave, as it lands.
-			"res://gameplay/ai/creature_look.gd": {"_damaged_moment": 1},
+			# Which way a hit knocks its body, the push it gave, and how long it presses it flat (`told_crush`), as it lands.
+			"res://gameplay/ai/creature_look.gd": {"_damaged_moment": 2},
 		},
 	},
 	# The seals, the sleep and the shut mouths are asked of the grid's view (`RoomGrid.view`).
@@ -102,6 +102,8 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 			"res://gameplay/feel/mouth_looks.gd": {"_find": 1, "_find_in": 1},
 			# (The floor a heavy blow's cracks may lie on, read once as it lands.)
 			"res://gameplay/actor/strike_scar.gd": {"_floor_round": 1},
+			# (As it: which of a great hammer's slabs lie on the floor, read once as it lands.)
+			"res://gameplay/feel/slam_slabs.gd": {"_floored": 2},
 			# A place's floor on the map, read once a place after a laying (`floor_mask`: its places,
 			# walls and holes in one ask, 2026-12-11).
 			"res://gameplay/feel/party_map_view.gd": {"floor_image_of": 1},

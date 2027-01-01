@@ -110,7 +110,8 @@ func test_cells_outside_the_grid_are_no_cells() -> void:
 
 func test_a_flame_stands_inside_what_is_drawn() -> void:
 	var code: String = GroundFireScript.SHADER.code
-	var tall: RegExMatch = RegEx.create_from_string("const float TALL = ([0-9.]+);").search(code)
+	var flames: String = FileAccess.get_file_as_string("res://gameplay/feel/ground_flame.gdshaderinc")
+	var tall: RegExMatch = RegEx.create_from_string("const float FLAME_TALL = ([0-9.]+);").search(flames)
 	var cell: RegExMatch = RegEx.create_from_string("const float CELL = ([0-9.]+);").search(code)
 	check(tall != null and cell != null, "the shader says how high it stands")
 	check_equal(cell.get_string(1).to_float(), float(CoverLayout.CELL), "on the game's cells")
@@ -120,7 +121,13 @@ func test_a_flame_stands_inside_what_is_drawn() -> void:
 
 ## Numbers, not colours: an import that touches them (an alpha's border mended, compression) draws another fire.
 func test_the_fire_reads_what_its_tool_wrote() -> void:
-	for made: Texture2D in [GroundFireScript.HEARTHS, GroundFireScript.GRAIN]:
+	for read_as: String in ["ground_fire_hearths", "ground_fire_grain"]:
+		# As project.godot names it, which is what every fire's shader reads.
+		var told: Dictionary = ProjectSettings.get_setting("shader_globals/" + read_as, {})
+		var made := ResourceLoader.load(told.get("value", "") as String) as Texture2D
+		check(made != null, "%s is a global texture" % read_as)
+		if made == null:
+			continue
 		var file := FileAccess.get_file_as_bytes(made.resource_path)
 		var wrote := Image.new()
 		check_equal(wrote.load_png_from_buffer(file), OK, "%s is there" % made.resource_path)

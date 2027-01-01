@@ -74,6 +74,15 @@ const POSE_RANGES: Dictionary = {
 ## `in_hands` for the one meant. Its cues are this card's too: Feel and the hit stop find them by the card's id alone.
 ## Written in this card's own `.tres`, as a sub-resource.
 @export var wizard_move: CarrierCard = null
+## How many times a plain one its weapon is, with no card on it: a slam's head, drawn and hitting as many times as wide,
+## and no further out.
+@export_range(1.0, 4.0, 0.05) var weapon_size: float = 1.0
+## A slam's landing (cues by id, `cue_shown` where it strikes): `lands_cue` when it strikes somebody, `misses_cue` when
+## nobody is under it, in place of its `end_cue`. Both or neither.
+@export var lands_cue: StringName = &""
+@export var misses_cue: StringName = &""
+## Seconds its hit presses a body flat and holds it there before the knock takes it (0: none; never a boss).
+@export_range(0.0, 0.5, 0.01) var crush: float = 0.0
 ## Seconds a cast of it winds up before it leaves (docs/milestones/cast-timing.md): the staff's
 ## pose winds, the aim follows the caster, then the carrier leaves and strikes at once. A swing
 ## leans back, a slam rises; most carriers have none. A payload winds up where its trigger fired.
@@ -219,6 +228,14 @@ var _pose_packed: bool = false
 ## toward it (a lens in its light apply) and motes spiralling into it, by its look's own numbers
 ## (gameplay/feel/hole_looks.gd), its `look_open` its birth and its `look_fade` its collapse.
 @export var look_hole: bool = false
+## A still card's shots whose first infusion is of this palette material light the floor round them in its light, a
+## little (&"fire": a burning pool, as burning oil does; gameplay/feel/ground_glow.gd), `look_glow_strength` bright
+## (0 to 1). Empty for none, as for every other spell: an exception of the owner's for burning pools alone (2027-01-01)
+## to the spells' light never lying on the floor as a disc (2026-12-26).
+@export var look_glow: StringName = &""
+@export_range(0.0, 1.0, 0.05) var look_glow_strength: float = 0.0
+## Seconds after it is placed from which it lights the floor (a pool's: thrown, it lands `SpellLimits.POOL_LAND` later).
+@export_range(0.0, 2.0, 0.05) var look_glow_from: float = 0.0
 ## The old names of renamed look fields this card was loaded with (`_set`), each still taken (a
 ## `shot_shader` is its `look_shader`), and named by `look_problems` so the card is fixed.
 var _renamed: PackedStringArray = PackedStringArray()
@@ -291,6 +308,12 @@ func look_problems() -> PackedStringArray:
 		found.append("%s: look_shader '%s' is never drawn: its carrier `%s` has no look of its own (Carrier.look_drawer)" % [id, look_shader.resource_path, carrier])
 	if not look_motes.is_empty() and Carriers.exists(carrier) and (Carriers.of(carrier).look_drawer() != Carrier.LOOK_STILL or look_shader == null):
 		found.append("%s: look_motes are never given off: only a still carrier's shots drawn by a look_shader of the card's own give them off" % id)
+	if look_glow != &"" and not Palette.has(look_glow):
+		found.append("%s: look_glow '%s' is no material of the palette" % [id, look_glow])
+	if (look_glow != &"") != (look_glow_strength > 0.0):
+		found.append("%s: look_glow and look_glow_strength go together: one without the other lights nothing" % id)
+	if look_glow != &"" and Carriers.exists(carrier) and (Carriers.of(carrier).look_drawer() != Carrier.LOOK_STILL or look_shader == null):
+		found.append("%s: look_glow is a still look's: only a still carrier's shots drawn by a look_shader of the card's own light the floor" % id)
 	if look_hole and Carriers.exists(carrier) and (Carriers.of(carrier).look_drawer() != Carrier.LOOK_STILL or look_shader == null):
 		found.append("%s: look_hole is a still look's: only a still carrier's shots drawn by a look_shader of the card's own are holes" % id)
 	if (look_on_floor or look_merges) and Carriers.exists(carrier) and (Carriers.of(carrier).look_drawer() != Carrier.LOOK_STILL or look_shader == null):
@@ -349,6 +372,8 @@ func ranges() -> Dictionary:
 		"base_damage": Vector2(0.05, 200),
 		"wizard_reach": Vector2(1.0, 4.0),
 		"wizard_stagger": Vector2(1.0, 16.0),
+		"weapon_size": Vector2(1.0, 4.0),
+		"crush": Vector2(0.0, 0.5),
 		"mana_cost": Vector2(0.0, 100.0),
 		"wind_down": Vector2(0.0, 10.0),
 		"speed": Vector2(0.0, 2000.0),
@@ -374,6 +399,8 @@ func ranges() -> Dictionary:
 ## The ranges, and a carrier id that names no carrier.
 func range_problems() -> PackedStringArray:
 	var problems: PackedStringArray = super()
+	if (lands_cue == &"") != (misses_cue == &""):
+		problems.append("lands_cue, misses_cue: a slam names both or neither")
 	if not Carriers.exists(carrier):
 		problems.append("carrier: %s is no carrier (one of %s)" % [carrier, ", ".join(Carriers.ids())])
 	return problems

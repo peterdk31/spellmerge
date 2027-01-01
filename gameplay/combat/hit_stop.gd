@@ -109,6 +109,12 @@ func hit(by: int, target: int, kind: StringName, shot: int) -> void:
 		_freeze(shot, seconds)
 
 
+## A hit pressed the actor `target` flat for `seconds` (`HitProfile.crush`): it is held there, whatever held it before.
+func crush(target: int, seconds: float) -> void:
+	if actors != null and on():
+		actors.hold(target, seconds, REST)
+
+
 ## The moment of the cue `id` (content/cues): its holds and its game-wide stop.
 func cue(id: StringName, caster: int, target: int = ActorsScript.NONE, shot: int = -1) -> void:
 	_play(_cue(id), caster, target, shot)

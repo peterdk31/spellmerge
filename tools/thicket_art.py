@@ -174,26 +174,6 @@ def cut_bed(seed: int = 0) -> Sheet:
     return sheet
 
 
-def flames() -> Sheet:
-    """Eight frames of fire over the whole of it, tongues that rise and fall each on its own time and come round."""
-    frames = []
-    for n in range(8):
-        sheet, dice = Sheet(*FRAME), random.Random(37)
-        for i in range(17):
-            x, y = sheet.w / 2 + dice.uniform(-34, 34), sheet.h - dice.uniform(5, 62)
-            beat = math.tau * (n / 8 + dice.random())
-            tall, wide = dice.uniform(18, 32) * (0.76 + 0.24 * math.sin(beat)), dice.uniform(4.2, 7.2)
-            lean = 4.0 * math.sin(beat + 1.0)
-            tall = min(tall, y - (sheet.h - TALL * 2) - 1)
-            if tall < 5:
-                continue
-            for shade, share in enumerate((1.0, 0.76, 0.48, 0.22)):
-                w, h = wide * share, tall * (0.35 + 0.65 * share)
-                sheet.lay(fill([(x - w, y - w * 0.6), (x - w * 0.6, y + w * 0.3), (x + w * 0.6, y + w * 0.3), (x + w, y - w * 0.6), (x + w * 0.5 + lean * 0.5 * share, y - h * 0.6), (x + lean * share, y - h), (x - w * 0.6 + lean * 0.5 * share, y - h * 0.5)]), FIRE[shade], 1.0)
-        frames.append(sheet)
-    return strip(frames)
-
-
 def rustle(seed: int) -> Sheet:
     """A blow runs out through its leaves, a ring of them turned to the light; its last frame is empty."""
     grown = bush(seed, 1.0)
@@ -222,9 +202,7 @@ def looks() -> Looks:
     for i, mark in enumerate(("", "_b", "_c")):
         for name, draw in (("burnt", burnt), ("cut", cut), ("shoots", shoots)):
             found[HERE / f"{name}{mark}@2x.png"] = lambda draw=draw, i=i: draw(i * 100)  # type: ignore[misc]
-    return found | {
-        HERE / "flames@2x.png": flames,
-    }
+    return found
 
 
 def main(argv: list[str] | None = None) -> int:

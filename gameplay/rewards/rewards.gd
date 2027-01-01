@@ -2164,7 +2164,7 @@ func _say_sendoff_near(seat: int) -> void:
 	if not sendoffs.has_sent(near, seat):
 		for number: int in body.inventory.numbers():
 			var stack: ItemStack = body.inventory.staff(number)
-			staffs.append({"number": number, "name": stack.shown_name(), "staff": stack.staff, "numbers": stack.numbers(), "home": stack.is_lent()})
+			staffs.append({"number": number, "name": stack.shown_name(), "staff": stack.as_staff(), "numbers": stack.numbers(), "home": stack.is_lent()})
 		var rack: Dictionary[int, KeptStaff] = sendoffs.rack(_sim().meta)
 		if Sendoffs.is_full(rack):
 			for peg: int in rack:
@@ -2179,7 +2179,7 @@ func _hung_view(peg: int, kept: KeptStaff) -> Dictionary:
 	var said: String = kept.numbers.name
 	if said == "":
 		said = staff.shown_name() if staff != null else String(kept.id).capitalize()
-	return {"peg": peg, "name": said, "staff": staff, "numbers": kept.numbers}
+	return {"peg": peg, "name": said, "staff": kept.numbers.applied_to(staff) if staff != null else null, "numbers": kept.numbers}
 
 
 ## Each seat's Spellmerger's stone in reach (run loop RL6b): the one nearest the own feet of the
@@ -2613,7 +2613,7 @@ func _item_view(at: int) -> Dictionary:
 func _staff_view(stack: ItemStack) -> Dictionary:
 	var numbers: StaffNumbers = stack.numbers()
 	# What it has built in is what it is best at.
-	var built_in: String = BuiltInLook.words_of(stack.staff, registry)
+	var built_in: String = BuiltInLook.words_of(stack.as_staff(), registry)
 	var strongest: StringName = StaffLines.strongest(numbers, registry) if built_in == "" else &""
 	var words := PackedStringArray(numbers.lines())
 	var rest := PackedStringArray(numbers.lines(strongest))

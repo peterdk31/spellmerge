@@ -110,6 +110,23 @@ func test_a_staff_goes_home_with_its_sigils_and_its_cards_stay() -> void:
 	check(one.inventory.count_of(CARDS, &"bolt") >= bolts, "its card in the bag")
 
 
+## Regression: the slingshot's menu showed a staff without the cards the Staffsmith built into it.
+func test_the_menu_is_told_the_cards_built_in() -> void:
+	var one: Actor = _wizard(0, SLING)
+	var built: Array[StringName] = [&"homing"]
+	var number: int = one.inventory.hands()[0]
+	check_equal(one.inventory.renumber(number, one.inventory.staff(number).numbers().with_built_in(built)), Inventory.Refusal.NONE, "one built in")
+	_rack(RunMeta.MOST_SENT)
+	var hung: Array[KeptStaff] = _rewards.sim.meta.rack
+	hung[0] = hung[0].opened(&"homing", 40)
+	_open()
+	var told: Array = _near[0]
+	for views: Array in [[told[1].filter(func(view: Dictionary) -> bool: return view["number"] == number)], [told[2].filter(func(view: Dictionary) -> bool: return not (view["numbers"] as StaffNumbers).built_in.is_empty())]]:
+		check_equal(views[0].size(), 1, "told")
+		if views[0].size() == 1:
+			check_equal((views[0][0]["staff"] as StaffBase).built_in.map(func(graft: CardGraft) -> StringName: return graft.card), [&"homing"], "%s with its card" % [views[0][0]["name"]])
+
+
 func test_the_last_staff_leaves_a_stick_that_casts_its_cards() -> void:
 	var one: Actor = _wizard(0, SLING)
 	_open()

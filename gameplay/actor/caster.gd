@@ -1499,6 +1499,8 @@ func renew_staff(at: int, base: StaffBase, cards: Array[StringName], mana: float
 	if base == null or not holds(at):
 		return false
 	cancel_wind(at)
+	if staffs.size() < MAX_STAFFS:
+		staffs.resize(MAX_STAFFS)
 	staffs[at] = base
 	_mana[at] = clampf(mana, 0.0, base.max_mana)
 	set_staff(at, cards, levels)

@@ -536,7 +536,7 @@ func _place_soul(row: int) -> bool:
 	_healths[row].reset(SOUL_HEALTH)
 	_back_in[row] = 0.0
 	_position[row] = holder.place()
-	_heads[row] = base.head
+	_heads[row] = base.worn_head()
 	(_looks[row] as SoulLook).show_staff(base)
 	soul.enter_play(self)
 	soul.ticking = false
@@ -992,7 +992,7 @@ func rebuild_derived() -> void:
 		if _kind[row] == SOUL and _back_in[row] <= 0.0 and _bodies[row] != null and _bodies[row].caster != null:
 			# Its look shows its staff again (drawing, outside the state).
 			var staff: StaffBase = _bodies[row].caster.staff_of(0)
-			_heads[row] = staff.head if staff != null else null
+			_heads[row] = staff.worn_head() if staff != null else null
 			var soul_look := _looks[row] as SoulLook
 			if soul_look != null:
 				soul_look.show_staff(staff)

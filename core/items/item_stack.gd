@@ -21,6 +21,8 @@ extends RefCounted
 ##     var cards := ItemStack.card(&"bolt", 20)
 ##     var staff := ItemStack.of_staff(curl, [&"bolt"] as Array[StringName])
 
+## A staff of no rack.
+const NO_PEG: int = -1
 ## A stack no inventory has numbered.
 const NO_NUMBER: int = -1
 ## How finely a recharge is told (`step_recharge`): at each sixteenth of its cooldown and each whole
@@ -30,7 +32,7 @@ const RECHARGE_STEPS: int = 16
 
 ## A saved run keeps (`RunKeep`): all but the staff itself, which is content, found again by its id
 ## (`find_content`).
-const SAVED: Array[StringName] = [&"kind", &"id", &"count", &"number", &"cards", &"mana", &"level", &"levels", &"rolled", &"sigils", &"recharge_left", &"recharge_whole"]
+const SAVED: Array[StringName] = [&"kind", &"id", &"count", &"number", &"cards", &"mana", &"level", &"levels", &"rolled", &"sigils", &"peg", &"recharge_left", &"recharge_whole"]
 const ANEW: Array[StringName] = [&"staff"]
 
 ## Its kind (a row of `ItemKinds.RULES`) and its id.
@@ -59,6 +61,9 @@ var rolled: StaffNumbers = null
 ## A staff's sigils (staff-language L4): the ids of the sigils put on it, in the order put on (at most
 ## `SigilBase.MOST_A_STAFF`, no two the same). They go wherever the staff goes.
 var sigils: Array[StringName] = []
+## The peg of the save's rack a staff was taken along from (kept staffs KS4, `RunMeta.rack`), NO_PEG for any other. It is
+## lent: whatever the run does to it, its own hangs there.
+var peg: int = NO_PEG
 ## Not state: the staff `as_staff` made of `rolled` on `staff`, and what it was made of (made again
 ## when either is another).
 var _as_staff: StaffBase = null
@@ -134,6 +139,11 @@ static func of_rolled(base: StaffBase, numbers: StaffNumbers, with_cards: Array[
 	if numbers != null:
 		made.mana = numbers.max_mana
 	return made
+
+
+## Whether it is a staff taken along from the rack (`peg`).
+func is_lent() -> bool:
+	return peg != NO_PEG
 
 
 ## How many slots it has (a staff's; 0 for anything else).
@@ -229,6 +239,7 @@ func copy() -> ItemStack:
 	made._as_staff_on = _as_staff_on
 	made.cards = cards.duplicate()
 	made.sigils = sigils.duplicate()
+	made.peg = peg
 	made.mana = mana
 	made.recharge_left = recharge_left
 	made.recharge_whole = recharge_whole

@@ -215,6 +215,46 @@ func test_a_blueprint_kept_is_written_after_the_steps() -> void:
 	check_equal(_slots.open(0).meta().rank_of(&"frost"), 0, "found, not built: built only at the table")
 
 
+## A staff sent home (kept staffs KS3, `staff_sent_home`) hangs on the slot's rack once its run is over (or its file
+## knows, test_run_keeper.gd), once, and on a full rack in the place of the one that comes down.
+func test_a_staff_sent_home_hangs_on_the_rack_as_the_run_ends() -> void:
+	_slots.create(0)
+	_bus.save_slot_chosen.emit(0)
+	var first: KeptStaff = KeptStaff.of(ItemStack.of_staff(load("res://content/wizard/staffs/curl/curl.tres") as StaffBase), 7)
+	var second: KeptStaff = KeptStaff.of(ItemStack.of_staff(load("res://content/wizard/staffs/star/star.tres") as StaffBase), 7)
+	_bus.staff_sent_home.emit(1, first, null, Vector2.ZERO)
+	check_equal(_slots.open(0).meta().rack.size(), 0, "nothing is kept of no run")
+	_bus.run_begun.emit(&"run", 2)
+	var over: Array[Dictionary] = [{"run": &"run", "seed": 7, "stats": {}}]
+	_bus.staff_sent_home.emit(1, first, null, Vector2.ZERO)
+	_bus.staff_sent_home.emit(1, first, null, Vector2.ZERO)
+	check_equal(_slots.open(0).meta().rack.size(), 0, "not while the run can go back to before it")
+	_bus.run_summary_told.emit(over)
+	var hung: Array[KeptStaff] = _slots.open(0).meta().rack
+	check(hung.size() == 1 and hung[0].equals(first), "whoever's it was, it hangs there, once")
+	_bus.staff_sent_home.emit(0, second, first, Vector2.ZERO)
+	_bus.run_summary_told.emit(over)
+	hung = _slots.open(0).meta().rack
+	check(hung.size() == 1 and hung[0].equals(second), "the other in the first's place")
+
+
+## A staff grown at the hub's rack (kept staffs KS6, `staff_grown`) is the slot's after the steps, paid for, and the balances
+## are told again.
+func test_a_staff_grown_is_written_with_its_price() -> void:
+	_slots.create(0)
+	_bus.save_slot_chosen.emit(0)
+	var staff: KeptStaff = KeptStaff.of(ItemStack.of_staff(load("res://content/wizard/staffs/curl/curl.tres") as StaffBase), 7)
+	_slots.open(0).hang_staff(staff)
+	_slots.open(0).beat_boss(5, &"old_broom", 30, 1)
+	var told: Array[int] = []
+	_keeper.runedust_told.connect(func(balance: int) -> void: told.append(balance))
+	var grown: KeptStaff = staff.grown(&"max_mana", 870.0, 20)
+	_bus.staff_grown.emit(0, grown)
+	check_equal(_slots.open(0).meta().heartwood, 10, "paid")
+	check(_slots.open(0).meta().rack[0].equals(grown), "and grown")
+	check_equal(told.size(), 1, "the counters are told")
+
+
 ## A staff behind a deed that lay in a chest (`find_kept`, Progression's) is the slot's finds after the steps, and what
 ## a run is started by has it: its first was sure, the next is not.
 func test_a_find_kept_is_written_after_the_steps() -> void:

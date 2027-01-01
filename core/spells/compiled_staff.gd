@@ -13,6 +13,11 @@ var staff: StaffBase = null
 var cards: Array[StringName] = []
 ## The cards' levels by slot, as long as `cards` (run loop RL6a; 1 for an empty slot).
 var levels: PackedInt32Array = PackedInt32Array()
+## Slot of each copy card (`CopyBase`) -> the ids of the cards it stands for, the one it became last
+## (`WrittenRow.copies`). One with nothing to copy is in `wasted`.
+var copies: Dictionary = {}
+## Slot of each copy card whose own level adds nothing -> true (`WrittenRow.topped`).
+var copies_topped: Dictionary = {}
 ## The casts of one cycle, in order; empty when the staff holds no card.
 var casts: Array[CompiledCast] = []
 ## Every compiled spell of the cycle, payloads included; a spell's `node` is

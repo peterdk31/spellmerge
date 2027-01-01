@@ -82,3 +82,37 @@ func test_the_hud_shows_the_save_s_balance_only_in_the_hub() -> void:
 	check_equal(count.balance(), 30, "a change in the hub (a payment) is told")
 	for slot in SaveSlots.COUNT:
 		slots.delete(slot)
+
+
+## The Heartwood beside it (kept staffs KS5): from the first a boss leaves on, which the save keeps once a run.
+func test_the_heartwood_shows_beside_it_from_the_first_on() -> void:
+	var slots := SaveSlots.new(PREFIX)
+	for slot in SaveSlots.COUNT:
+		slots.delete(slot)
+	slots.create(0)
+	var bus := own(EventsScript.new()) as EventsScript
+	var hud := (load(HUD_SCENE_PATH) as PackedScene).instantiate() as HudScript
+	hud.events = bus
+	hud.settings = SettingsFile.new(NO_SAVE)
+	hud.ui_focus = own(UIFocusScript.new()) as UIFocusScript
+	hud.slots = slots
+	root.add_child(own(hud))
+	var dust := hud.find_child("RunedustCount", true, false) as CountScript
+	var wood := hud.find_child("HeartwoodCount", true, false) as CountScript
+	bus.save_slot_chosen.emit(0)
+	bus.hub_changed.emit(true)
+	check(dust.is_wanted() and not wood.is_wanted(), "none before the first")
+	hud.step_runedust()
+	var alone: float = dust.position.x
+	bus.hub_changed.emit(false)
+	bus.boss_beaten.emit(7, &"old_broom", 0, 0, Vector2.ZERO)
+	check_equal([slots.open(0).meta().beaten_of(&"old_broom"), slots.open(0).meta().heartwood], [1, 0], "the first time is counted")
+	bus.boss_beaten.emit(8, &"old_broom", 1, 10, Vector2.ZERO)
+	bus.boss_beaten.emit(8, &"old_broom", 1, 10, Vector2.ZERO)
+	check_equal([slots.open(0).meta().beaten_of(&"old_broom"), slots.open(0).meta().heartwood], [2, 10], "paid once a run, also in one gone on with")
+	bus.hub_changed.emit(true)
+	check(wood.is_wanted() and wood.shown_balance() == 10, "in the hub, at once")
+	hud.step_runedust()
+	check(wood.position.x >= dust.position.x + dust.size.x and dust.position.x < alone, "beside the Runedust, the two in the middle")
+	for slot in SaveSlots.COUNT:
+		slots.delete(slot)

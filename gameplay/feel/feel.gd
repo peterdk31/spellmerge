@@ -719,6 +719,11 @@ var _fall_look: FallLook = FallLook.new()
 ## The departure's beams (the owner, 2026-12-04): each wizard turned into a beam of light shooting up
 ## off the view as the party departs for a run (a child, over the bodies), and its motes' thrower.
 var _departure_rise: DepartureRise = null
+## The staffs sent home (kept staffs KS3): `SendoffFlights`.
+var _sendoff_flights: SendoffFlights = null
+## The staffs on the hub's rack and who took one along (kept staffs KS4, `rack_looks.gd`).
+var _rack_looks: RackLooks = null
+var _heartwood_rise: HeartwoodRise = null
 var _rise_motes: Callable = Callable()
 ## The hub's dark, the awakening's rings and the reveal (hub awakening HA5, `hub_dark.gd`), made in
 ## `_ready` and stepped first each frame (its shake joins Feel's).
@@ -1676,6 +1681,22 @@ func _ready() -> void:
 	_departure_rise = DepartureRise.new()
 	_departure_rise.name = "DepartureRise"
 	add_child(_departure_rise)
+	_sendoff_flights = SendoffFlights.new()
+	_sendoff_flights.name = "SendoffFlights"
+	_sendoff_flights.colour_of = ProjectileManagerScript.ramp_light
+	_sendoff_flights.staff_of = func(id: StringName) -> StaffBase: return Inventory.staff_content(registry, id)
+	_sendoff_flights.play_cue = _play_look_cue
+	_sendoff_flights.throw = _throw_sendoff_motes
+	add_child(_sendoff_flights)
+	_rack_looks = RackLooks.new()
+	_rack_looks.name = "RackLooks"
+	_rack_looks.staff_of = _sendoff_flights.staff_of
+	add_child(_rack_looks)
+	_rack_looks.bind(events)
+	_heartwood_rise = HeartwoodRise.new()
+	_heartwood_rise.name = "HeartwoodRise"
+	_heartwood_rise.throw = _throw_sendoff_motes
+	add_child(_heartwood_rise)
 	_tints = RoomTintsScript.new()
 	_tints.pieces = _hearing
 	_tints.bind(events)
@@ -1826,6 +1847,8 @@ func _ready() -> void:
 	ViewLater.hear(events.heal_dealt, _job_cues._on_heal_dealt)
 	ViewLater.hear(events.party_rising, _departure_rise.on_rising)
 	ViewLater.hear(events.run_departure_changed, _departure_rise.on_departure)
+	ViewLater.hear(events.staff_sent_home, _on_staff_sent_home)
+	ViewLater.hear(events.boss_beaten, _on_boss_beaten)
 	ViewLater.hear_at(events.enemy_died, _job_hits._on_enemy_died, _job_hits._death_moment)
 	ViewLater.hear(events.burst_paid, _job_hits._on_burst_paid)
 	ViewLater.hear(events.prop_swallowed, _swallowed.on_swallowed)
@@ -2140,6 +2163,11 @@ func step(real_delta: float) -> void:
 		_rise_motes = _throw_rise_motes
 	if _departure_rise != null:
 		_departure_rise.step(_actor_table(), real_delta, _rise_motes if _spectacle.motes_on() else Callable())
+	if _sendoff_flights != null:
+		_sendoff_flights.step(real_delta)
+		_rack_looks.step(real_delta)
+	if _heartwood_rise != null:
+		_heartwood_rise.step(real_delta)
 	if _spawn_look != null:
 		_spawn_look.step(_actor_table(), real_delta)
 	if _entrance_look != null:
@@ -2148,7 +2176,7 @@ func step(real_delta: float) -> void:
 		_boss_night.step(_actor_view(), _burials, real_delta)
 		_spectacle.set_night(_boss_night.night)
 		_floor_break_look.step(real_delta, _boss_night.night)
-		_party_rings.step(_actor_view(), _boss_night.night, real_delta)
+		_party_rings.step(_actor_view(), _boss_night.night, real_delta, _prop_tops)
 		_entrance_look.step(_actor_table(), real_delta, _burials)
 		if _boss_night.night > 0.0:
 			# After it: a burial lets the lamps burn low nearer by, and the night is still out there.
@@ -2559,6 +2587,16 @@ func _card_icon(id: StringName) -> Texture2D:
 ## The Armory's looks (for tests).
 func armory_looks() -> ArmoryLooksScript:
 	return _armory
+
+
+## The staffs on the hub's rack (for tests).
+func rack_looks() -> RackLooks:
+	return _rack_looks
+
+
+## The staffs sent home in the air (for tests).
+func sendoff_flights() -> SendoffFlights:
+	return _sendoff_flights
 
 
 ## The special rooms' look: shelves, pools and keys (connected biomes CB11; for tests).
@@ -3008,6 +3046,23 @@ func _throw_void_motes(at: Vector2, count: int) -> void:
 ## What a body's look throws up (`SweepLook.play_cue`, `LookCues`, a wave that breaks on a body, `Tides`).
 func _play_look_cue(cue: StringName, actor: int, at: Vector2, way: Vector2, size: float) -> void:
 	_job_cues.play_cue(cue, actor, at, way, size)
+
+
+## A staff sent home leaves its player's hands (`SendoffFlights`): from their body, or the slingshot with none to be seen.
+func _on_staff_sent_home(seat: int, staff: KeptStaff, _instead: KeptStaff, sling: Vector2) -> void:
+	var table: ActorsView = _actor_view()
+	var id: int = table.shown_of_seat(seat) if table != null else ActorsScript.NONE
+	var body: Actor = table.node_of(id) as Actor if id != ActorsScript.NONE else null
+	_sendoff_flights.send(seat, table.ramp_of(id) if body != null else seat, staff, table.place_of(body) if body != null else sling, sling)
+
+
+func _on_boss_beaten(_run_seed: int, _boss: StringName, _before: int, heartwood: int, at: Vector2) -> void:
+	if heartwood > 0:
+		_heartwood_rise.leave(at)
+
+
+func _throw_sendoff_motes(at: Vector2, count: int, colour: Color) -> void:
+	_spectacle.status_motes(&"", LookNames.layer_of(&"drift"), at, 6.0, colour, count)
 
 
 func _throw_rise_motes(at: Vector2, count: int) -> void:

@@ -1,0 +1,13 @@
+{
+	"assets": [
+		{
+			"path": "content/props/staff_rack/rack@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/rack_art.py from shapes of its own, on tools/sprite_rules.py; new at 2x detail, 2027-01-01)",
+			"prompt": "An empty rack for twelve wizard's staffs, standing in the grass: two posts of bark with a glass ball on each, two boards between them bound with gold cord, twelve gold hooks along the upper one. 180x52 units at 2x detail for a top-down pixel game, lit from the top-left in three shades a material, palette colours from docs/STYLE.md only; no crosses or other religious signs; every pixel fully clear or fully opaque."
+		}
+	]
+}

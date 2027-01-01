@@ -38,7 +38,7 @@ const DULL: float = 0.25
 ## How many times as much a relic weighs that wards an element its seeker's casts can hit it with.
 const WARD_LEAN: float = 3.0
 ## The kinds a carrier wants (`SpellComponent.kind`).
-const WANTED_KINDS: Array[StringName] = [&"modifier", &"trigger", &"multicast"]
+const WANTED_KINDS: Array[StringName] = [&"modifier", &"trigger", &"multicast", &"copy"]
 
 
 ## Each card of `cards`' weight (by its index), for a party holding `held` (card ids, one entry a copy:

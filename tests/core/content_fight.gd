@@ -123,6 +123,8 @@ static func staff_for(card: SpellComponent) -> Array[StringName]:
 	var out: Array[StringName] = [card.id]
 	if card is CarrierCard:
 		return out
+	if card is CopyBase:
+		return [PLAIN, card.id]
 	var carriers: int = 1
 	if card is TriggerBase:
 		carriers = 2

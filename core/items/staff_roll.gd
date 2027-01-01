@@ -110,7 +110,7 @@ static func roll(rules: StaffRollRules, dice: PackedFloat64Array, pool: ContentP
 	for field: StringName in StaffNumbers.FIELDS:
 		if not quality.has(field):
 			continue
-		var span: Vector2 = GROWTH.range_at(field, place, rules.range_of(field))
+		var span: Vector2 = rules.range_at(field, place)
 		numbers.set(field, _stepped(field, lerpf(span.x, span.y, float(quality[field])), span))
 		if rules.words.has(String(field)) and (best == &"" or _better(field, best, quality, dice)):
 			best = field
@@ -141,8 +141,8 @@ static func value(numbers: StaffNumbers) -> float:
 
 
 ## The number (one of `StaffNumbers.FIELDS`) a staff of `numbers` is strongest at: the one its name says ("Mighty Moon
-## staff", by the words of the roll tiers `rules`), else, for a name with none of their words, its best on SCALE,
-## the one that counts most of those alike.
+## staff", by the words of the roll tiers `rules`), else, for a name with none of their words, the one
+## furthest up SCALE (past its best end further still), the one that counts most of those alike.
 static func strongest(numbers: StaffNumbers, rules: Array[StaffRollRules]) -> StringName:
 	var word: String = numbers.name.get_slice(" ", 0)
 	for tier: StaffRollRules in rules:
@@ -151,10 +151,16 @@ static func strongest(numbers: StaffNumbers, rules: Array[StaffRollRules]) -> St
 				return StringName(field)
 	var best: StringName = &""
 	for field: StringName in StaffNumbers.FIELDS:
-		var more: float = quality_on(numbers.value_of(field), SCALE[field]) - (quality_on(numbers.value_of(best), SCALE[best]) if best != &"" else -1.0)
+		var more: float = _along(numbers, field) - (_along(numbers, best) if best != &"" else -INF)
 		if more > 0.0 or (more == 0.0 and WEIGHTS[field] > WEIGHTS[best]):
 			best = field
 	return best
+
+
+## How far up SCALE its number `field` is: 0 its worst end, 1 its best, and on past either.
+static func _along(numbers: StaffNumbers, field: StringName) -> float:
+	var scale: Vector2 = SCALE[field]
+	return (numbers.value_of(field) - scale.x) / (scale.y - scale.x)
 
 
 ## The rarity tier (`LootTier`) of a staff of `numbers`: by its value against TIER_AT, one tier up

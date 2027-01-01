@@ -232,6 +232,9 @@ var slot: int = -1
 ## attaches them; its triggers are in `triggers` and a group's multicasts in the group. For the
 ## builder's tree (docs/milestones/M2-builder-tree.md, part T3).
 var card_slots: PackedInt32Array = PackedInt32Array()
+## The cards a copy of the staff's last spell wrote out for it (`CopyBase`, `WrittenRow`), by id as they were
+## read, its carrier last; their one slot, the copy card's, is in `card_slots`. Empty for any other spell.
+var copied_cards: Array[StringName] = []
 ## The cards its holder's relics grafted on it (run loop RL7a, `CardGraft`: a modifier that works here, a
 ## trigger that fires here), by id, and the relic of each (`graft_relics`, as long): what the builder
 ## shows on its row with the relic's small icon.
@@ -358,6 +361,8 @@ class Trigger:
 	var payload: CompiledGroup = null
 	## The trigger card's slot in the staff (-1: a relic's graft, `relic`).
 	var slot: int = -1
+	## It came along with a copied spell (`copied_cards`): `slot` is the copy card's.
+	var copied: bool = false
 	## The relic that grafted it (run loop RL7a), &"" for a staff's own trigger.
 	var relic: StringName = &""
 

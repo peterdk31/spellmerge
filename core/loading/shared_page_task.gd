@@ -80,7 +80,11 @@ func step() -> void:
 func _step() -> void:
 	if _steps == 0:
 		if _registry != null:
-			gather(_build, PlaceContent.of(_registry))
+			var content: PlaceContent = PlaceContent.of(_registry)
+			gather(_build, content)
+			# What stands alone in a kind of room is drawn with its own art; its shade is read in play as any prop's.
+			for prop: Resource in content.alone:
+				_build.keep(prop)
 			# The wizards' staffs and the bosses are measured and broken in play as the foes are.
 			for folder: StringName in [&"wizard", &"bosses"]:
 				for item: Resource in _registry.call(&"get_all", folder):

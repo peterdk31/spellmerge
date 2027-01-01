@@ -1,0 +1,9 @@
+{
+	"id": "likewise_two_hits",
+	"name": "Likewise two hits",
+	"does": "A bolt whose hit sets off two spells round it: a frost pulse and a void pulse.",
+	"casts": [{"staff": 0, "cards": ["on_hit", "likewise", "bolt", "frost", "pulse", "void", "pulse"]}],
+	"imps": [[90, 0], [90, 28]],
+	"seconds": 2.0,
+	"checks": [{"kind": "status", "imps": [1], "status": "chill"}]
+}

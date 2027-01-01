@@ -1,0 +1,94 @@
+{
+	"assets": [
+		{
+			"path": "content/props/staffsmith/rest@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/staffsmith_art.py from shapes of its own, on tools/sprite_rules.py; new at 2x detail, 2027-01-01)",
+			"prompt": "The Staffsmith, a living staff of wood with a long hammer's iron head for a forehead, a plaster on it, grey brows, a leather apron and glove, a singed foot; for a top-down pixel game, lit from the top-left in three shades a material, palette colours from docs/STYLE.md only: eight frames breathing, his hand on his hip, a blink."
+		},
+		{
+			"path": "content/props/staffsmith/scratch@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/staffsmith_art.py from shapes of its own, on tools/sprite_rules.py; new at 2x detail, 2027-01-01)",
+			"prompt": "The Staffsmith, a living staff of wood with a long hammer's iron head for a forehead, a plaster on it, grey brows, a leather apron and glove, a singed foot; for a top-down pixel game, lit from the top-left in three shades a material, palette colours from docs/STYLE.md only: eight frames: he rubs the plaster on his forehead and winces."
+		},
+		{
+			"path": "content/props/staffsmith/reach@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/staffsmith_art.py from shapes of its own, on tools/sprite_rules.py; new at 2x detail, 2027-01-01)",
+			"prompt": "The Staffsmith, a living staff of wood with a long hammer's iron head for a forehead, a plaster on it, grey brows, a leather apron and glove, a singed foot; for a top-down pixel game, lit from the top-left in three shades a material, palette colours from docs/STYLE.md only: four frames: his hand goes from his hip to the staff on the anvil."
+		},
+		{
+			"path": "content/props/staffsmith/ready@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/staffsmith_art.py from shapes of its own, on tools/sprite_rules.py; new at 2x detail, 2027-01-01)",
+			"prompt": "The Staffsmith, a living staff of wood with a long hammer's iron head for a forehead, a plaster on it, grey brows, a leather apron and glove, a singed foot; for a top-down pixel game, lit from the top-left in three shades a material, palette colours from docs/STYLE.md only: eight frames: he bends a little over the staff and holds it."
+		},
+		{
+			"path": "content/props/staffsmith/tap@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/staffsmith_art.py from shapes of its own, on tools/sprite_rules.py; new at 2x detail, 2027-01-01)",
+			"prompt": "The Staffsmith, a living staff of wood with a long hammer's iron head for a forehead, a plaster on it, grey brows, a leather apron and glove, a singed foot; for a top-down pixel game, lit from the top-left in three shades a material, palette colours from docs/STYLE.md only: seven frames: a light knock with his forehead and up again."
+		},
+		{
+			"path": "content/props/staffsmith/blow@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/staffsmith_art.py from shapes of its own, on tools/sprite_rules.py; new at 2x detail, 2027-01-01)",
+			"prompt": "The Staffsmith, a living staff of wood with a long hammer's iron head for a forehead, a plaster on it, grey brows, a leather apron and glove, a singed foot; for a top-down pixel game, lit from the top-left in three shades a material, palette colours from docs/STYLE.md only: twelve frames: he leans back, comes down with his whole forehead on the anvil, eyes screwed up, and rises dizzy."
+		},
+		{
+			"path": "content/props/staffsmith/daze@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/staffsmith_art.py from shapes of its own, on tools/sprite_rules.py; new at 2x detail, 2027-01-01)",
+			"prompt": "The Staffsmith, a living staff of wood with a long hammer's iron head for a forehead, a plaster on it, grey brows, a leather apron and glove, a singed foot; for a top-down pixel game, lit from the top-left in three shades a material, palette colours from docs/STYLE.md only: ten frames: he sways, his eyes each their own way."
+		},
+		{
+			"path": "content/props/staffsmith/block@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/staffsmith_art.py from shapes of its own, on tools/sprite_rules.py; new at 2x detail, 2027-01-01)",
+			"prompt": "The Staffsmith, a living staff of wood with a long hammer's iron head for a forehead, a plaster on it, grey brows, a leather apron and glove, a singed foot; for a top-down pixel game, lit from the top-left in three shades a material, palette colours from docs/STYLE.md only: his anvil on an oak block bound with iron."
+		},
+		{
+			"path": "content/props/staffsmith/hearth@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/staffsmith_art.py from shapes of its own, on tools/sprite_rules.py; new at 2x detail, 2027-01-01)",
+			"prompt": "The Staffsmith, a living staff of wood with a long hammer's iron head for a forehead, a plaster on it, grey brows, a leather apron and glove, a singed foot; for a top-down pixel game, lit from the top-left in three shades a material, palette colours from docs/STYLE.md only: six frames of a low hearth of field stones with glowing Heartwood in it."
+		},
+		{
+			"path": "content/props/staffsmith/thrown@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/staffsmith_art.py from shapes of its own, on tools/sprite_rules.py; new at 2x detail, 2027-01-01)",
+			"prompt": "The Staffsmith, a living staff of wood with a long hammer's iron head for a forehead, a plaster on it, grey brows, a leather apron and glove, a singed foot; for a top-down pixel game, lit from the top-left in three shades a material, palette colours from docs/STYLE.md only: him, his anvil and his hearth standing still, for the shape of their shade."
+		}
+	]
+}

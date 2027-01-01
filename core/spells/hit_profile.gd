@@ -129,16 +129,6 @@ func scaled(share: float, knock_share: float) -> HitProfile:
 	return made
 
 
-## This hit as it is from anything but what it was made for: itself, or, when it presses who it lands on flat (`crush`: a great
-## hammer's head), one that does not (its chain jumps).
-func uncrushing() -> HitProfile:
-	if crush <= 0.0:
-		return self
-	var made: HitProfile = copy()
-	made.crush = 0.0
-	return made
-
-
 ## This hit with its damage alone (`bare`): no push (which fills the stagger meter too), element, status, heal,
 ## slam, pin, barrier or turning. A heal's has nothing left.
 func bared() -> HitProfile:

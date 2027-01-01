@@ -229,8 +229,7 @@ func test_it_presses_a_foe_flat_but_no_boss() -> void:
 	check_equal(_arena.install_cards(0, 0, ["hammer"], 0.0, true).nodes[0].hit.crush, 0.0, "a foe's does not")
 	check_equal(move.hit.scaled(0.5, 0.5).crush, 0.22, "an echo's blow lies on them too")
 	var blast: CompiledSpell = _arena.install_cards(0, 0, ["blast", "hammer"]).nodes[0]
-	check_equal([blast.blast_hit.crush, StaffCompiler.zap_hit(blast.hit).crush, blast.hit.uncrushing().crush], [0.0, 0.0, 0.0], "but no blast, zap or chain's jump")
-	check(blast.hit.uncrushing().damage == blast.hit.damage and blast.blast_hit.uncrushing() == blast.blast_hit, "the same hit besides")
+	check_equal([blast.blast_hit.crush, StaffCompiler.zap_hit(blast.hit).crush], [0.0, 0.0], "but no blast or zap")
 	check_equal(CreatureLookScript.pressed(0.0), 1.0, "flat at once")
 	check_equal(CreatureLookScript.pressed(CreatureLookScript.PRESS_SPRINGS), 0.0, "and whole again")
 	var least: float = 0.0
@@ -261,4 +260,25 @@ func test_its_hit_holds_a_foe_down_and_nobody_else() -> void:
 		check_equal(told, [crushed] as Array[float], "its look is told how long")
 		check(world.table.held_left(body.id) >= 0.21 if crushed > 0.0 else world.table.held_left(body.id) < 0.2, "held down as long: %.2f s" % world.table.held_left(body.id))
 	check_equal(world.combat.told_crush, 0.0, "and told of no other hit")
+	world.free_all()
+
+
+## One already held by a lighter hit is shown flat as soon as it is crushed, not when its first stop ends.
+func test_one_already_held_is_shown_flat_at_once() -> void:
+	var world := Fixture.new(root)
+	var body: Actor = world.actor(Vector2.ZERO, [&"health", &"hurtbox"] as Array[StringName], Fixture.Scripted.new())
+	body.data = ImpData
+	world.table.hold(body.id, 0.2)
+	body.step(STEP)
+	check(body._hold_shown, "its first stop is shown")
+	var spell := CompiledSpell.new()
+	spell.hit = HitProfile.new()
+	spell.hit.damage = 5
+	spell.hit.crush = 0.22
+	var tag: int = SpellTag.make(0, 0, 1, 1)
+	world.spells._profiles[tag] = spell
+	world.bus.projectile_hit.emit(0, body, Vector2.ZERO, tag, -1)
+	check(not body._hold_shown, "the crush is to be shown anew")
+	body.step(STEP)
+	check(body._hold_shown, "at its next step, still held")
 	world.free_all()

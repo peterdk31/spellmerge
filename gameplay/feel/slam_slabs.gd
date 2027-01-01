@@ -15,6 +15,8 @@ const VIEW_ONLY: bool = true
 const MOST: int = 16
 ## A landing with fewer than this many free before its turn comes round sinks at once, so none is cut short where it lies.
 const SPARE: int = 6
+## Blows within a head's width and this many seconds land together.
+const TOGETHER: float = 0.03
 const INNER: int = 5
 const SLABS: int = 13
 const CORNERS: int = 5
@@ -114,6 +116,10 @@ func _init() -> void:
 
 ## A cue's `slabs` part: the floor breaks where it plays.
 func play_slabs(part: Dictionary, context: CueContextScript) -> void:
+	# Blows that land together (a Penta's five) break one floor.
+	for now in MOST:
+		if _age[now] < TOGETHER and _at[now].distance_to(context.at) < context.size:
+			return
 	var of: int = _next
 	_next = (_next + 1) % MOST
 	var soon: int = (of + SPARE) % MOST
@@ -189,7 +195,7 @@ static func _bows(from: Vector2, to: Vector2, hand: Vector2) -> float:
 	return 1.0 if (to - from).orthogonal().dot((from + to) * 0.5 - hand) >= 0.0 else -1.0
 
 
-## Nothing out any more (a new room).
+## Nothing out any more (a new world).
 func clear() -> void:
 	_age.fill(INF)
 	_smear_age.fill(INF)

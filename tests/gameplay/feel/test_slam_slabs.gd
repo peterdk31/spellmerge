@@ -65,7 +65,7 @@ func test_no_slab_breaks_out_of_a_pit() -> void:
 	check(out > 0 and out < SlabsScript.SLABS, "only those on the floor (%d)" % out)
 
 
-func test_a_new_room_has_none_of_them() -> void:
+func test_cleared_none_is_left() -> void:
 	_land(Vector2(100.0, 100.0))
 	_slabs.step(STEP)
 	_slabs.clear()
@@ -81,6 +81,17 @@ func test_none_is_cut_short_where_it_lies() -> void:
 		_land(Vector2(float(n) * 30.0, 0.0))
 		for step in 9:
 			_slabs.step(STEP)
+
+
+## A Penta's five blows on one spot break it once; a later one breaks it again.
+func test_blows_that_land_together_break_one_floor() -> void:
+	for n in 5:
+		_land(Vector2(100.0 + float(n), 100.0))
+	check_equal(_slabs._next, 1, "one floor")
+	for n in 6:
+		_slabs.step(STEP)
+	_land(Vector2(100.0, 100.0))
+	check_equal(_slabs._next, 2, "then another")
 
 
 ## Its streak starts at its caster's hand only when that hand swung it.

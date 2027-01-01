@@ -48,10 +48,7 @@ func spawn_rows(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, dir
 		super(spell, tag, actor, origin, direction, count, lifetime, slots)
 		return
 	_velocities.resize(count)
-	var base: float = DMath.angle(direction)
-	for n in count:
-		var angle: float = base + kit.fan_angle(n, count, spell) + kit.staff_spread(tag, spell)
-		_velocities[n] = DMath.from_angle(angle) * spell.speed
+	kit.fan_ways(spell, tag, direction, _velocities)
 	if kit.projectiles.spawn_batch(actor, origin, _velocities, lifetime, spell.radius, SpellRuntime.HITS, spell.pierce, tag, slots) < 0:
 		# Bad arguments (a caster or an origin `spawn` refuses): none made, as one by one.
 		for n in count:

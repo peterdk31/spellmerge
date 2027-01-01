@@ -151,6 +151,7 @@ const EVENTS: Dictionary = {
 	&"staff_shown": [["caster", TYPE_INT], ["actor", TYPE_OBJECT], ["staff", TYPE_INT]],
 	&"spell_cast": [["player", TYPE_INT], ["spell_id", TYPE_STRING_NAME], ["origin", TYPE_VECTOR2], ["direction", TYPE_VECTOR2]],
 	&"projectile_hit": [["caster", TYPE_INT], ["target", TYPE_OBJECT], ["position", TYPE_VECTOR2], ["tag", TYPE_INT], ["shot", TYPE_INT]],
+	&"walls_struck": [["points", TYPE_PACKED_VECTOR2_ARRAY], ["times", TYPE_PACKED_FLOAT32_ARRAY]],
 	&"projectile_impact": [["caster", TYPE_INT], ["target", TYPE_OBJECT], ["position", TYPE_VECTOR2], ["direction", TYPE_VECTOR2]],
 	&"projectile_expired": [["caster", TYPE_INT], ["position", TYPE_VECTOR2], ["tag", TYPE_INT], ["shot", TYPE_INT]],
 	&"carrier_shown": [["caster", TYPE_INT], ["carrier_card", TYPE_STRING_NAME], ["origin", TYPE_VECTOR2], ["direction", TYPE_VECTOR2], ["length", TYPE_FLOAT], ["tint", TYPE_COLOR], ["look", TYPE_INT]],
@@ -283,6 +284,7 @@ const EVENTS: Dictionary = {
 	&"biome_areas_told": [["areas", TYPE_ARRAY]],
 	&"last_foe_told": [["who", TYPE_STRING_NAME]],
 	&"last_fight_door_shown": [["standing", TYPE_BOOL], ["at", TYPE_VECTOR2]],
+	&"floors_touched": [["elements", TYPE_ARRAY], ["points", TYPE_PACKED_VECTOR2_ARRAY], ["radii", TYPE_PACKED_FLOAT32_ARRAY]],
 	&"floor_touched": [["caster", TYPE_INT], ["element", TYPE_STRING_NAME], ["at", TYPE_VECTOR2], ["radius", TYPE_FLOAT], ["tag", TYPE_INT]],
 	&"floor_shoved": [["caster", TYPE_INT], ["at", TYPE_VECTOR2], ["radius", TYPE_FLOAT], ["pull", TYPE_BOOL], ["tag", TYPE_INT]],
 	&"floor_struck": [["caster", TYPE_INT], ["at", TYPE_VECTOR2], ["radius", TYPE_FLOAT], ["tag", TYPE_INT]],
@@ -441,7 +443,7 @@ const EVENTS: Dictionary = {
 
 ## Events about the run, a room or the account, with no seat and no actor.
 const NOT_PER_PLAYER: Array[StringName] = [
-	&"floor_passed", &"floor_drained", &"floor_lends_told", &"element_lent", &"save_slot_chosen",
+	&"floor_passed", &"floors_touched", &"walls_struck", &"floor_drained", &"floor_lends_told", &"element_lent", &"save_slot_chosen",
 	&"run_checkpoint_chosen", &"saved_run_asked", &"run_checkpoint_asked", &"run_checkpoint_told", &"run_checkpoint_given", &"run_checkpoint_tried", &"run_refill_requested", &"run_moved_on",
 	&"run_started", &"run_ended", &"run_begun", &"last_foe_called", &"run_foreseen", &"saved_run_foreseen", &"run_room_filled", &"run_prop_placed", &"run_biome_chosen", &"run_room_scaled", &"run_room_leveled", &"run_place_told", &"run_place_harmed", &"run_stats_ruled", &"coin_changed", &"shelf_changed", &"fountain_changed", &"key_shown", &"room_rewards_due", &"room_staffs_due", &"special_room_opened", &"room_left", &"gather_door_shown", &"chamber_door_shown", &"chamber_vote_shown", &"chamber_left", &"key_door_shown", &"secret_rock_shown", &"secret_rune_shown", &"room_entered", &"room_built", &"piece_laid", &"piece_unlaid", &"biome_areas_told", &"last_foe_told", &"last_fight_door_shown", &"world_joins_shown", &"last_door_shown", &"pocket_opened", &"pocket_closed", &"pocket_portals_shown", &"cover_changed", &"tide_told", &"tide_moved", &"body_washed", &"room_cleared", &"rooms_seen", &"rooms_cleared", &"rooms_opened", &"gates_shown", &"gate_passed", &"gate_band_shown", &"puzzle_shown", &"trick_shown", &"scarf_shown", &"trick_rewards_due", &"lodger_shown", &"lodger_gift_due", &"card_hat_told", &"rooms_rewards_left", &"start_stone_changed", &"start_stone_placed", &"run_switch_changed", &"hub_changed", &"run_departure_changed", &"party_rising", &"pad_wait_changed",
 	&"room_items_placed", &"ground_item_changed", &"enemy_standing", &"boss_intro_paged",

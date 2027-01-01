@@ -523,7 +523,8 @@ func _ready() -> void:
 	ViewLater.hear(events.run_restored, _on_run_restored)
 	ViewLater.hear(events.room_built, _on_room_built)
 	ViewLater.hear(events.floor_marks_changed, set_floor_marks)
-	ViewLater.hear_at(events.projectile_impact, _on_impact, _wall_moment)
+	ViewLater.hear_sent(events.projectile_impact, _on_impact, _wall_moment)
+	ViewLater.hear(events.walls_struck, _on_walls_struck)
 
 
 ## The projectile manager and the spell runtime are known (Feel finds them after its children are
@@ -541,8 +542,15 @@ func attach(manager: ProjectileManagerScript, runtime: Object = null) -> void:
 
 ## A shot or a beam struck a wall (no target): a card's still shots there part their streams for
 ## a moment (`still_motes.gd`, the wall's stream), from the simulation's time `time` as it struck.
+## The projectile manager's own are heard together (`_on_walls_struck`).
 func _on_impact(_caster: int, _target: Variant, position: Vector2, _direction: Vector2, time: float) -> void:
 	still_motes.struck(position, time)
+
+
+## Each wall struck in a tick (`walls_struck`): as `_on_impact`.
+func _on_walls_struck(points: PackedVector2Array, times: PackedFloat32Array) -> void:
+	for n in points.size():
+		still_motes.struck(points[n], times[n])
 
 
 ## The moment of a `projectile_impact` (`ViewLater.hear_at`): the simulation's time as it is sent.

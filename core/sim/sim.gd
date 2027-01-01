@@ -205,6 +205,13 @@ func bits(purpose: StringName, key: int, counter: int) -> int:
 	return hash(Vector4i(run_seed, (run_seed >> 32) ^ hash(purpose), key, counter))
 
 
+## What names the roll of `purpose`, `key` and `counter`: its hash is its bits (`bits`). For a run of
+## rolls made together, one counter after the other (`DMath.fan_ways`), so it is their door too.
+func roll_of(purpose: StringName, key: int, counter: int) -> Vector4i:
+	assert(not doors_watched or SimDoors.called(&"Sim.bits"))
+	return Vector4i(run_seed, (run_seed >> 32) ^ hash(purpose), key, counter)
+
+
 ## A roll in [0, 1).
 func chance(purpose: StringName, key: int, counter: int) -> float:
 	return float(bits(purpose, key, counter)) / SPAN

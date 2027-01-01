@@ -120,6 +120,12 @@ func clear() -> void:
 	rows = 0
 
 
+## Room for `more` rows after those waiting (the native births write theirs in place).
+func make_room(more: int) -> void:
+	if rows + more > kind.size():
+		_size(maxi(rows * 2, rows + more))
+
+
 func _next(what: int, shot_slot: int, where: Vector2) -> int:
 	if rows == kind.size():
 		_size(rows * 2)

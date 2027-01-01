@@ -41,6 +41,13 @@ extends RefCounted
 ## drawn frame: `HitTable.told`), or one that is not its listener's (an impact on a body, to a
 ## listener of the walls'); that can only be told as it is sent.
 ##
+## **Told another way.** Some events a view hears are sent in hundreds a tick while a staff's triggers
+## fire, and each call through a relay costs more than the work it does. Their sender says so while it
+## sends one (`apart`) and tells the views itself: a hit's row of the hit table, the walls struck and
+## the floor touched in one event after the steps (`Events.walls_struck`, `floors_touched`), a wall's
+## end by its impact. A view that is told so hears the event itself with `hear_sent` (`hear_at` and
+## this): only what is sent without the word, by hand or by another sender.
+##
 ## Work on the main thread inside the steps (`TreeLater.on_main`: a world built or taken down) makes
 ## the kept calls first and its own at once, so a listener that reads what the work hands it (the
 ## layout `room_built` names, which Flow strips right after) reads it as it is sent.
@@ -63,6 +70,9 @@ static var holding: bool = false
 ## length of steps run on the tick's own thread (`Tick.run`), so a call relayed by another thread
 ## meanwhile (the main thread's) is made at once (perf plan T4-11d).
 static var holding_for: int = ANYONE
+## True while an event is sent whose views are told of it another way (the class doc): set by its
+## sender around the send, put back after.
+static var apart: bool = false
 ## Calls kept since the game began (tests read it; the game never does).
 static var kept_total: int = 0
 ## The calls kept during the tick, in order: each listener and its arguments.
@@ -86,6 +96,8 @@ var heard: Signal = Signal()
 ## Its moment (`hear_at`): what is read of the simulation as the signal is sent, handed to the
 ## listener after the signal's arguments (null: the event is left). Invalid for none.
 var moment: Callable = Callable()
+## Whether it leaves an event sent `apart` (`hear_sent`).
+var leaves_apart: bool = false
 
 
 ## `callable` hears `sig` as a view: after the tick's steps when sent in them, else at once. Hearing
@@ -99,6 +111,16 @@ static func hear(sig: Signal, callable: Callable) -> void:
 ## returns an Array, whose values follow them, or null to leave the event (`callable` is not
 ## called). Hearing it twice changes nothing.
 static func hear_at(sig: Signal, callable: Callable, moment: Callable) -> void:
+	_connect(sig, callable, moment, false)
+
+
+## `hear_at`, but for what its sender tells the views another way (`apart`): left at once. `moment`
+## may be an invalid Callable, for none.
+static func hear_sent(sig: Signal, callable: Callable, moment: Callable) -> void:
+	_connect(sig, callable, moment, true)
+
+
+static func _connect(sig: Signal, callable: Callable, moment: Callable, leaves_apart: bool) -> void:
 	if _connection_of(sig, callable, true).is_valid():
 		return
 	var relay := ViewLater.new()
@@ -106,6 +128,7 @@ static func hear_at(sig: Signal, callable: Callable, moment: Callable) -> void:
 	relay.owner = _owner_of(callable)
 	relay.heard = sig
 	relay.moment = moment
+	relay.leaves_apart = leaves_apart
 	sig.connect(relay.relay.bind(relay))
 
 
@@ -179,6 +202,8 @@ static func run() -> void:
 
 ## The signal's arguments, then this relay (bound, to keep it alive).
 func relay(...args: Array) -> void:
+	if apart and leaves_apart:
+		return
 	args.pop_back()
 	if (owner != 0 and not is_instance_id_valid(owner)) or not listener.is_valid():
 		# Its listener's object is gone: the relay lets go of its signal (Godot would have, had the

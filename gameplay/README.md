@@ -26,6 +26,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `staff_shown` | `actor` (the Caster) | `feel` |
 | `projectile_hit` | `core/projectiles` | `combat` |
 | `projectile_impact` | `core/projectiles` | `feel` |
+| `walls_struck` | `core/projectiles` | `feel` |
 | `carrier_shown` | `core/spells` | `feel` |
 | `body_pressed` | `core/spells` | `actor` |
 | `aim_locked` | `ai` | `feel` |
@@ -100,6 +101,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `room_entered` | `flow` | `ai`, `coop`, `difficulty`, `hud`, `rewards`, `feel`, `tide` |
 | `room_built` | `flow` | `feel`, `cover`, `tide` |
 | `floor_touched` | `core/spells` | `cover`, `flow`, `feel` |
+| `floors_touched` | `core/spells` | `feel` |
 | `floor_passed` | `core/spells`, `tide` | `cover` |
 | `cover_changed` | `cover` | `feel` |
 | `floor_lends_told` | `cover` | `core/spells`, `ai` |

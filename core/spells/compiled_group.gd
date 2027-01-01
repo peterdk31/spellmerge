@@ -8,6 +8,8 @@ extends RefCounted
 ## Made whole by the staff compiler and never changed after: the state walk hashes it once
 ## (core/sim/README.md).
 const FROZEN: bool = true
+## Worked out from the rest (core/sim/README.md).
+const DERIVED: Array[StringName] = [&"fire_cost", &"fire_cost_for"]
 
 ## The carriers of the group, in slot order.
 var spells: Array[CompiledSpell] = []
@@ -27,6 +29,10 @@ var wind_up: float = 0.0
 ## `&""`: its share shows nothing), and its own share of the wind-up (its `wind_up`, seconds).
 var wind_look_cards: Array[StringName] = []
 var wind_look_seconds: PackedFloat32Array = PackedFloat32Array()
+## The shots one firing counts for (`SpellLaunches._shots_of`, which fills it in once) at the pacing
+## `fire_cost_for`; 0 for not worked out.
+var fire_cost: int = 0
+var fire_cost_for: int = 0
 
 
 ## The damage of its spells together, a hit of each: how heavy a cast looks as it leaves (a player's

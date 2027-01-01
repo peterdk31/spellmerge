@@ -127,3 +127,25 @@ func test_a_miss_reports_nothing() -> void:
 	for _i in 30:
 		mgr.step(DT)
 	check(impacts.is_empty(), "a shot that just ends in the air is no impact")
+
+
+func test_the_views_hear_a_ticks_walls_together() -> void:
+	var told: Array = []
+	var each: Array = []
+	bus.walls_struck.connect(func(points: PackedVector2Array, times: PackedFloat32Array) -> void: told.append([points.duplicate(), times.size()]))
+	var view := func(_caster: int, _target: Node, at: Vector2, _way: Vector2) -> void: each.append(at)
+	ViewLater.hear_sent(bus.projectile_impact, view, Callable())
+	mgr.set_walls([Rect2(96.0, 0.0, 32.0, 200.0)] as Array[Rect2])
+	for y: float in [60.0, 90.0, 120.0]:
+		mgr.spawn(0, Vector2(50.0, y), Vector2(120.0, 0.0), 5.0)
+	ViewLater.holding = true
+	for _i in 60:
+		mgr.step(DT)
+	check_equal([impacts.size(), told.size()], [3, 0], "the simulation hears each, the views none within the steps")
+	ViewLater.run()
+	ViewLater.holding = false
+	check_equal(told, [[PackedVector2Array([impacts[0][2], impacts[1][2], impacts[2][2]]), 3]], "one telling, each wall where it was struck")
+	check_equal(each, [], "and not once more by itself")
+	check_equal([mgr._walls_at.size(), mgr._walls_when.size()], [0, 0], "nothing is left to tell again")
+	bus.projectile_impact.emit(0, null, Vector2.ONE, Vector2.RIGHT)
+	check_equal(each, [Vector2.ONE], "one sent by hand is heard as it is")

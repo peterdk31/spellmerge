@@ -171,6 +171,29 @@ func shots_in_wedge(caster: int, origin: Vector2, direction: Vector2, side: int,
 	if not origin.is_finite() or not direction.is_finite() or direction.is_zero_approx() or not (reach > 0.0) or to_angle < from_angle:
 		return 0
 	var mine: int = _team_now(caster)
+	if pm._kernel_asks:
+		var met: int = _cpp_shots_in_wedge(mine, origin, direction, side, from_angle, to_angle, reach, ahead)
+		if met >= 0:
+			return met
+	return _gd_shots_in_wedge(mine, origin, direction, side, from_angle, to_angle, reach, ahead)
+
+
+## `shots_in_wedge` asked of the native kernel (native/src/shot_asks.cpp): -2 when it refuses.
+func _cpp_shots_in_wedge(mine: int, origin: Vector2, direction: Vector2, side: int, from_angle: float, to_angle: float, reach: float, ahead: float) -> int:
+	var found: int = pm._kernel.call(&"shots_in_wedge", pm, mine, origin, direction, side, from_angle, to_angle, reach, ahead, guard_slots)
+	if found > guard_slots.size():
+		# As `_guard_add` grows it: how long it is is state.
+		var size: int = guard_slots.size()
+		while size < found:
+			size = maxi(size * 2, 8)
+		guard_slots.resize(size)
+		found = pm._kernel.call(&"shots_in_wedge", pm, mine, origin, direction, side, from_angle, to_angle, reach, ahead, guard_slots)
+	return found
+
+
+## `shots_in_wedge` for the team `mine`, its arguments good: the reference the native kernel's is
+## compared with, to the bit (tests/core/test_native_births.gd).
+func _gd_shots_in_wedge(mine: int, origin: Vector2, direction: Vector2, side: int, from_angle: float, to_angle: float, reach: float, ahead: float) -> int:
 	var base: float = DMath.angle(direction)
 	var turn: float = 1.0 if side >= 0 else -1.0
 	var found: int = 0

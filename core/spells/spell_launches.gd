@@ -161,6 +161,10 @@ func _mark_hazards(slots: PackedInt32Array, count: int, spell: CompiledSpell) ->
 	if spell.hit != null and spell.hit.heal > 0:
 		return
 	var projectiles: Runtime.ProjectilesScript = rt.projectiles
+	if count > 0 and projectiles.motion_of(slots[0]) == Runtime.ProjectilesScript.MOTION_STRAIGHT:
+		# One launch's rows are born of one motion, and only a circling one (`Orbit.circle`) changes it
+		# since: where the first flies straight, none stands.
+		return
 	for n in count:
 		if slots[n] >= 0 and projectiles.motion_of(slots[n]) == Runtime.ProjectilesScript.MOTION_STILL:
 			projectiles.mark_hazard(slots[n])
@@ -266,7 +270,9 @@ func _travel_shots(slots: PackedInt32Array, count: int, spell: CompiledSpell) ->
 	var shape: Vector3 = _carrier_of(spell).speed_curve(spell)
 	var curve: bool = shape.x != 1.0 or shape.y != 1.0
 	var plain: bool = spell.behaviours.is_empty()
-	if plain and not homing and not returns and not curve:
+	if curve:
+		projectiles.set_speed_curves(slots, count, shape)
+	if plain and not homing and not returns:
 		return
 	var bounce: float = spell.behaviour(ModifierBase.Behaviour.BOUNCE)
 	var ghost: bool = spell.behaviour(ModifierBase.Behaviour.GHOST) > 0.0
@@ -291,8 +297,6 @@ func _travel_shots(slots: PackedInt32Array, count: int, spell: CompiledSpell) ->
 			projectiles.set_homing_curve(slot, spell.homing_curve, spell.homing_range)
 		if returns:
 			projectiles.set_return(slot)
-		if curve:
-			projectiles.set_speed_curve(slot, shape.x, shape.y, shape.z)
 		if plain:
 			continue
 		if bounce > 0.0:
@@ -583,6 +587,24 @@ func _staff_spread(tag: int, spell: CompiledSpell) -> float:
 
 ## The next random turn off its line of a launch of `spell` (`_staff_spread`).
 func _scattered(tag: int, spell: CompiledSpell) -> float:
+	var most: float = _scatter_most(tag, spell)
+	return most * (_scatter_roll() * 2.0 - 1.0) if most > 0.0 else 0.0
+
+
+## The ways of a launch's shots (`velocities`, sized by the caller to their count, written in place):
+## each as `fan_angle` and `_staff_spread` turn it off `direction`, one after the other, as long as
+## the spell is fast. For shots that all leave from one place, not side by side.
+func _fan_ways(spell: CompiledSpell, tag: int, direction: Vector2, velocities: PackedVector2Array) -> void:
+	var most: float = _scatter_most(tag, spell) if spell.abreast <= 0.0 else 0.0
+	var roll: Vector4i = Vector4i.ZERO
+	if most > 0.0:
+		roll = _dice().roll_of(&"scatter", rt._scatter_key, rt._scatter_rolls)
+		rt._scatter_rolls += velocities.size()
+	DMath.fan_ways(DMath.angle(direction), spell.spread, most, roll, spell.speed, velocities)
+
+
+## The most a shot of `spell` (cast as `tag`) turns off its line, in radians: 0 for none.
+func _scatter_most(tag: int, spell: CompiledSpell) -> float:
 	var actor: int = SpellTag.caster_of(tag)
 	var staff: int = SpellTag.staff_of(tag)
 	if not _job_casts._in_range(actor, staff):
@@ -590,10 +612,7 @@ func _scattered(tag: int, spell: CompiledSpell) -> float:
 	var compiled: CompiledStaff = _installed[actor * SpellLimits.STAFFS + staff]
 	if compiled == null or compiled.staff == null:
 		return 0.0
-	var degrees: float = compiled.staff.spread * spell.spread_mult
-	if degrees <= 0.0:
-		return 0.0
-	return deg_to_rad(degrees) * (_scatter_roll() * 2.0 - 1.0)
+	return deg_to_rad(maxf(compiled.staff.spread * spell.spread_mult, 0.0))
 
 
 ## The spread rolls from here on are those of the cast or later firing named `key`.
@@ -604,11 +623,16 @@ func _scatter_from(key: int) -> void:
 
 ## The next spread roll of the cast being launched, in [0, 1).
 func _scatter_roll() -> float:
-	if rt.sim == null:
-		rt.sim = Sim.found(rt)
-	var roll: float = rt.sim.chance(&"scatter", rt._scatter_key, rt._scatter_rolls)
+	var roll: float = _dice().chance(&"scatter", rt._scatter_key, rt._scatter_rolls)
 	rt._scatter_rolls += 1
 	return roll
+
+
+## The run's simulation, whose rolls the spread's are.
+func _dice() -> Sim:
+	if rt.sim == null:
+		rt.sim = Sim.found(rt)
+	return rt.sim
 
 
 ## Gives the manager's shot in `slot` its record and counts it.
@@ -639,35 +663,39 @@ func _register_shots(slots: PackedInt32Array, count: int, tag: int, spell: Compi
 	# A shot that chains flies on from each of its hits (`SpellHits._fly_on`): it pierces a body for
 	# each jump, and its hits are its own (never merged with another shot's, which would not turn).
 	var flies_on: bool = chain > 0 and _carrier_of(spell).has(CarrierTraits.FLIES)
+	var alone: bool = flies_on or own_hit != null
 	# A shot of an element touches the floor as it passes (the floor's first slice; an
 	# echo's hit is the spell's own elements).
 	# With flower beds in the world every shot is watched, to take what one lends (`SpellStrikes._trail_shots`).
 	var beds: bool = rt._beds.live
-	var trails: bool = beds or not spell.element_ids.is_empty()
+	if beds or not spell.element_ids.is_empty():
+		projectiles.set_trails(slots, count)
+	if caster_shot >= 0:
+		projectiles.set_caster_shots(slots, count, caster_shot)
+	elif body < 0:
+		projectiles.set_caster_places(slots, count)
+	var followed: bool = caster_shot < 0 and body >= 0 and body != SpellTag.caster_of(tag)
 	var made: int = 0
+	for n in count:
+		if slots[n] >= 0:
+			made += 1
+	rt.shots_started(tag, made)
 	for n in count:
 		var slot: int = slots[n]
 		if slot < 0:
 			continue
-		made += 1
-		if trails:
-			projectiles.set_trail(slot, true)
-		rt._set_own_hit(slot, own_hit)
+		_rec_own_hit[slot] = own_hit
 		_rec_zap[slot] = own_zap
 		var seq: int = projectiles.get_seq_of(slot)
-		if caster_shot >= 0:
-			projectiles.set_caster_shot(slot, caster_shot)
-		elif body < 0 and projectiles.is_cast_by_wizard(slot):
-			projectiles.set_caster_point(slot, projectiles.get_position_of(slot))
-		elif body >= 0 and body != SpellTag.caster_of(tag):
+		if followed:
 			_follow_body(slot, seq, body)
 		_rec_seq[slot] = seq
 		_rec_chain[slot] = chain if flies_on else 0
 		_rec_prev[slot] = prev
 		if flies_on:
 			projectiles.add_pierce(slot, chain)
+		if alone:
 			projectiles.set_hits_alone(slot)
-		rt.shot_started(tag)
 		if lifecycle:
 			_job_lasting._lc_join(spell, tag, Runtime.LC_SLOT, slot, seq, true, projectiles.get_life_of(slot), projectiles.get_position_of(slot), projectiles.get_velocity_of(slot))
 		if zaps:
@@ -689,14 +717,36 @@ func _register_shots(slots: PackedInt32Array, count: int, tag: int, spell: Compi
 			_magnets[rt._magnet_count] = slot
 			rt._magnet_count += 1
 			_rec_magnet[slot] = 1
-		if beds:
-			if is_finite(projectiles.get_floor_of(slot)):
-				_lend_falling(slot, tag)
-			elif not spell.has_trait(CarrierTraits.SKY):
-				# Let go or placed in a bed, it has its element at once. (What comes from the sky takes
-				# it as it lands: `CarrierBell`.)
-				rt._beds.start_shot(slot, tag, projectiles.get_position_of(slot))
+	if beds:
+		_lend_started(slots, count, tag, spell)
 	return made
+
+
+## The first `count` shots in `slots` (-1 for none), just let go in a world with flower beds: each
+## takes what the bed it starts in, or falls into, lends it.
+func _lend_started(slots: PackedInt32Array, count: int, tag: int, spell: CompiledSpell) -> void:
+	var projectiles: Runtime.ProjectilesScript = rt.projectiles
+	# (What comes from the sky takes it as it lands: `CarrierBell`.)
+	var starts: bool = not spell.has_trait(CarrierTraits.SKY)
+	# A launch's shots mostly leave from one place, which lends what it lends.
+	var place: Vector2 = Vector2.INF
+	var element: StringName = &""
+	for n in count:
+		var slot: int = slots[n]
+		if slot < 0:
+			continue
+		if is_finite(projectiles.get_floor_of(slot)):
+			_lend_falling(slot, tag)
+			continue
+		if not starts:
+			continue
+		var at: Vector2 = projectiles.get_position_of(slot)
+		if at != place:
+			place = at
+			element = rt._beds.at(at)
+		if element != &"":
+			# Let go or placed in a bed, it has its element at once.
+			rt._beds.start_shot(slot, tag, at)
 
 
 ## The shot in `slot` falls (Skyfall): it crosses no bed in the air, and takes what the one it lands in
@@ -787,10 +837,14 @@ func _grow_records(size: int) -> void:
 ## times the copies its cards cast of it (`copies_of`: mirror, nova, penta), each weighed as its carrier
 ## says against the pacing's budget (`Carrier.fire_weight`: a black hole counts as a WELLS_MOST-th of it).
 func _shots_of(group: CompiledGroup) -> int:
+	if group.fire_cost > 0 and group.fire_cost_for == rt.fire_shots_per_step:
+		return group.fire_cost
 	var shots: int = 0
 	for spell in group.spells:
 		shots += maxi(spell.shots, 1) * rt.copies_of(spell) * _carrier_of(spell).fire_weight(rt.fire_shots_per_step)
-	return maxi(shots, 1)
+	group.fire_cost = maxi(shots, 1)
+	group.fire_cost_for = rt.fire_shots_per_step
+	return group.fire_cost
 
 
 ## How many times one firing of `spell` casts its carrier: twice with Mirror, times its Nova ways,

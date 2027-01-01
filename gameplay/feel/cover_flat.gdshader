@@ -5,7 +5,7 @@ shader_type canvas_item;
 // one sprite a room, its texture (and `cells`) the room's cover grid (a texel a cell,
 // `CoverLayout.CELL` px of the world): red the state the cell shows (its index in its kind's states),
 // green when it began to show it (Feel's clock, `cover_view_time`'s), blue the state it showed before, alpha
-// what is round it, packed by cover_flat.gd (`NB_*`, `MIXED`, `FLAMES`, `LEND`), so a pixel reads one texel
+// what is round it, packed by cover_flat.gd (`NB_*`, `MIXED`, `LEND`), so a pixel reads one texel
 // but where looks meet or move. The sprite is scaled by the cell's side, so UV * the grid's size * CELL *
 // art_detail is the room's art pixel. The cells stay the game's grid; only the look is shaped.
 //
@@ -19,7 +19,7 @@ shader_type canvas_item;
 // **Looks** (`look_*`): a state's look is a material's shades in the way of its surface (CoverState.FlatSurface, the
 // liquids of liquid.gdshaderinc): WATER clear, with rings where something touched it (`rings`); ICE a raised
 // sheet, cracks and a shine that widens where the spell light is on it; STEAM water with wisps rising as it goes;
-// OIL heavy and black, its shine in the light near it; FIRE that oil between flames that stand up from it;
+// OIL heavy and black, its shine in the light near it; FIRE that oil lit by the flames that stand on it (ground_fire.gdshader draws them);
 // SCORCH soot, its edge crumbling, with embers that wink out; PLAIN its base and glints. A look whose spark has the
 // alpha 1 crackles with it (live water).
 //
@@ -46,11 +46,10 @@ const float SEA_APART = 0.5;
 // Cells a texel of `open_water` (OpenWater.PITCH).
 const float OPEN_PITCH = 3.0;
 // A cell's drawn neighbours, by bit (CoverFlat.NEIGHBOURS): left, right, up, down, then up-left, up-right, down-left,
-// down-right; then whether looks meet or move among it and them, whether one of them burns, and (from LEND up) the
+// down-right; then whether looks meet or move among it and them, and (from LEND up) the
 // state of a drawn one, which an undrawn cell's rounded bends are drawn in.
 const int MIXED = 256;
-const int FLAMES = 512;
-const int LEND = 1024;
+const int LEND = 512;
 // How much must lie at a place for it to be drawn, how much the edge wanders round that, and how far round the
 // middle of a cell that is not drawn stays bare whatever lies round it (cells).
 const float LEVEL = 0.44;
@@ -67,8 +66,6 @@ const float WISP_FPS = 12.0;
 const float CRACKLE_FPS = 12.0;
 // The frames a second of what is dangerous at the effects' Low row.
 const float DANGER_LOW_FPS = 8.0;
-// A flame is its own light: what it holds up against a dark room's shade.
-const float FLAME_LIT = 1.3;
 const float ICE_LIT = 0.16;
 const float ICE_BRIGHT = 0.45;
 // How long a ring runs (s; cover_rings.gd, SECONDS).
@@ -261,14 +258,13 @@ int look_under(int s, float was) {
 	return under < 0 && int(states[s].z + 0.5) == GROW && was > -0.5 && before < STATES ? int(floor(states[before].x + 0.5)) : under;
 }
 
-// How much of the cell `at`, whose texel is `texel` and whose state is `s`, its state's look covers (0 to 1): all of it,
-// or as far as its motion's front has passed it (.x); and as much of a cell just past the motion's edge (.y).
-vec2 amount_of(ivec2 at, vec4 texel, int s) {
+// How much of a cell its state's look covers (0 to 1): its texel is `texel`, its `depths` are `depth`, its state is `s`.
+// All of it, or as far as its motion's front has passed it (.x); and as much of a cell just past the motion's edge (.y).
+vec2 amount_of(vec2 depth, vec4 texel, int s) {
 	int motion = int(states[s].z + 0.5);
 	if (motion == 0 || motion == CRACKLE) {
 		return vec2(1.0);
 	}
-	vec2 depth = texelFetch(depths, at, 0).rg;
 	if (depth.g < 0.0) {
 		// The sea's water: its own way of going (`sea_left`).
 		return vec2(1.0);
@@ -334,7 +330,7 @@ vec3 slopes(float at) {
 	return vec3(at - 0.5, -2.0 * at, at + 0.5);
 }
 
-// The clock of what is dangerous, flames and live water's crackle: it runs at every effects' row, in slower frames at Low.
+// The clock of what is dangerous, live water's crackle: it runs at every effects' row, in slower frames at Low.
 float danger_time() {
 	return shimmer ? cover_view_time : floor(cover_view_time * DANGER_LOW_FPS) / DANGER_LOW_FPS;
 }
@@ -466,30 +462,6 @@ vec4 surface(int look, vec2 p, ivec2 px, float down, float faces, float age, vec
 	return pixel_hash(px, 0) % uint(31 * d * d) == 0u ? light : base;
 }
 
-// The flame at `p` (world px in the room), standing on a burning cell: alpha 0 for none. Seen by how bright its foot is,
-// not by its red alone (`flame_shade`).
-vec4 flames(vec2 p, ivec2 size) {
-	vec4 foot = liquid_flame_foot(p);
-	ivec2 cell = ivec2(floor(foot.xy / CELL));
-	if (cell.x < 0 || cell.y < 0 || cell.x >= size.x || cell.y >= size.y) {
-		return vec4(0.0);
-	}
-	// What burns under its foot, and how much, says how high it stands.
-	vec4 texel = texelFetch(cells, cell, 0);
-	int s = int(texel.r + 0.5);
-	int look = int(floor(states[s].x + 0.5));
-	if (look < 0 || int(look_shade[look].a + 0.5) != LIQUID_FIRE) {
-		return vec4(0.0);
-	}
-	vec2 c = foot.xy / CELL - vec2(cell) - 0.5;
-	int bits = int(texel.a + 0.5) & 255;
-	float lies = spread(bits, 1.0, weights(c.x), weights(c.y), slopes(c.x), slopes(c.y)).x - parted_bits(c, bits, 1.0).x;
-	// Its foot is on the liquid; the tallest stand near the bank.
-	float tall = smoothstep(LEVEL + 0.03, LEVEL + 0.2, lies) * mix(1.0, 0.72, smoothstep(0.7, 0.97, lies)) * smoothstep(0.1, 0.9, amount_of(cell, texel, s).x);
-	float heat = liquid_flame(p, foot, tall, danger_time());
-	return heat < 0.5 ? vec4(0.0) : vec4(FLAME_LIT * flame_shade(heat, look_base[look].rgb, look_light[look].rgb, look_spark[look].rgb), 1.0);
-}
-
 // The seconds the mark on a cell whose texel is `texel` has of its whole life left, 0 to 1 (0: none there).
 float marked(vec4 texel) {
 	int was = int(texel.b + 0.5);
@@ -542,9 +514,11 @@ void fragment() {
 	int packed = int(here.a + 0.5);
 	int look = int(floor(states[s].x + 0.5));
 	bool drawn = look >= 0;
-	// A flame hides what is under it, so the liquid is worked out only where none stands.
-	vec4 colour = (packed & FLAMES) != 0 ? flames(p, size) : vec4(0.0);
-	if (colour.a <= 0.0 && (drawn || (packed & 255) != 0)) {
+	vec4 colour = vec4(0.0);
+	if (drawn && (packed & (MIXED | 255)) == 255 && int(look_shade[look].a + 0.5) == LIQUID_FIRE) {
+		// Deep in a burning slick it is one colour: a room on fire costs no more than that.
+		colour = vec4(burning_oil(99.0, 0.0, look_shade[look].rgb, look_base[look].rgb), 1.0);
+	} else if (drawn || (packed & 255) != 0) {
 		vec3 wx = weights(c.x);
 		vec3 wy = weights(c.y);
 		vec3 dx = slopes(c.x);
@@ -596,7 +570,8 @@ void fragment() {
 					open += weight;
 					continue;
 				}
-				vec2 amounts = amount_of(at, texel, other);
+				vec2 depth = texelFetch(depths, at, 0).rg;
+				vec2 amounts = amount_of(depth, texel, other);
 				float amount = amounts.x;
 				int under = min(amounts.x, amounts.y) < 1.0 ? look_under(other, texel.b) : -1;
 				of[over] += weight * amount;
@@ -623,7 +598,7 @@ void fragment() {
 					lent = weight.x;
 					shown = texel;
 				}
-				if (int(states[other].z + 0.5) == SHRINK && (k == 4 || !drawn) && texelFetch(depths, at, 0).g < 0.0) {
+				if (int(states[other].z + 0.5) == SHRINK && (k == 4 || !drawn) && depth.g < 0.0) {
 					sea = min(sea, sea_left(px, at, side, size, states[other].w, d));
 				}
 			}

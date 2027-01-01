@@ -73,7 +73,9 @@ func test_damage_grows_past_the_best_found_for_a_lot() -> void:
 		costs[roundi(meta.rack[0].numbers.damage_mult * 100.0)] = meta.rack[0].spent
 	check_equal([costs[240], costs[260], costs[300]], [1505, 1920, 2950], "what the plan says")
 	check_equal(_act(meta, &"grow_damage_mult"), GrowRow.TOP, "and there it ends")
-	check_equal([meta.rack[0].numbers.slots, meta.rack[0].found_numbers().damage_mult], [6, 1.0], "nothing else of it, and it can be undone")
+	check_equal([meta.rack[0].numbers.slots, meta.rack[0].found_numbers().damage_mult], [6, 1.0], "nothing else of it")
+	check_equal(_act(meta, UngrowRow.ID), "", "undone")
+	check_equal([meta.rack[0].numbers.damage_mult, meta.heartwood], [1.0, 5000], "as it was found, every bit given back")
 
 
 ## Regression: a rolled staff's 0.30000000000000004 s is the rung 0.3, which cost 25 Heartwood and changed nothing.

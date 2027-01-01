@@ -1,6 +1,6 @@
 # Kept staffs: send one home, grow it, and staffs with a trick of their own
 
-**Status (2027-01-01): being built**, a step at a time ("Steps"): KS1 to KS6 and the growing of damage are made; the owner has answered every open question ("Owner decisions"). It builds on meta progression ([meta-progression.md](meta-progression.md)), chamber runs ([chamber-runs.md](chamber-runs.md)) and the world run. An earlier plan of the same idea (pull request #1969, 2026-12-30) was written before the owner's answers below; this one takes its place and keeps its best part, a unique's power said in one short sentence.
+**Status (2027-01-01): being built**, a step at a time ("Steps"): KS1 to KS6 and the growing of damage are made; the owner has answered the plan's questions ("Owner decisions"); what Old Broom's staff has built in is still to be picked. It builds on meta progression ([meta-progression.md](meta-progression.md)), chamber runs ([chamber-runs.md](chamber-runs.md)) and the world run. An earlier plan of the same idea (pull request #1969, 2026-12-30) was written before the owner's answers below; this one takes its place and keeps its best part, a unique's power said in one short sentence.
 
 ## What the owner asked (2027-01-01)
 
@@ -31,7 +31,7 @@ Answers to the plan's questions (2027-01-01, later the same day; all final):
 - In a run you find a room with a giant slingshot, **the Sendoff**. Put a staff in it and it flies home. You play the rest of the run without it.
 - In the hub it hangs on **the rack**, without cards. Each player may take one along into the next run, exactly as it is.
 - Bosses this save has beaten before leave **Heartwood**. At the rack you spend it on what the staff should have more of: slots, mana, mana a second, a shorter recharge, or damage.
-- **Unique staffs** come from certain bosses. Their numbers never change, and each has cards built in that every spell it casts gets.
+- **Unique staffs** come from certain bosses. Their numbers never change, and most have cards built in that every spell they cast gets.
 
 Mockups are on the branch `shots/claude/kept-staffs-rack`: `kept_sendoff.png`, `kept_rack.png`, `kept_icons.png`.
 
@@ -143,7 +143,7 @@ Rungs below these matter only for a staff from the first place. Slots: 5: 5 · 6
 | x2.4 | – | 415 (1.7) | 1445 (5.8) |
 | x2.6 | – | – | 1030 (4.1) |
 
-x3.0 is 25% more than x2.4, and 15% more than any staff found in a run. A plain first staff grown all the way, the owner's wand and x3.0, costs 4769 Heartwood: 19 won runs.
+x3.0 is 25% more than x2.4, and 15% more than any staff found in a run. A plain first staff grown to the owner's wand and x3.0 costs 4769 Heartwood: 19 won runs.
 
 Every won run buys something you feel: 250 is, for example, five slots and five steps of mana. About half of the price without the damage is mana a second, which is also what decides whether a big build can keep firing.
 
@@ -157,7 +157,7 @@ Every won run buys something you feel: 250 is, for example, five slots and five 
 
 ## Unique staffs
 
-A unique staff is **a staff with cards built in**: modifiers, infusions or a trigger that every spell it casts has. They take no slot, they can't be taken out, and they show on the staff with their own card icons. Its numbers are fixed: nothing of it grows. It hangs on the rack like any other, once sent home.
+A unique staff is, as a rule, **a staff with cards built in**: modifiers, infusions or a trigger that every spell it casts has. They take no slot, they can't be taken out, and they show on the staff with their own card icons. Its numbers are fixed: nothing of it grows. It hangs on the rack like any other, once sent home.
 
 | Staff | From | What it does | Status |
 | --- | --- | --- | --- |
@@ -170,7 +170,7 @@ A unique staff is **a staff with cards built in**: modifiers, infusions or a tri
 
 A unique is known by `StaffBase.unique`, nothing else. It is never on the ladders, and the Sendoff sends it like any other.
 
-**How they are made.** One mechanism, nothing coded for one staff: the staff's data lists its built-in cards, and the compiler adds them to every spell as it adds a relic's graft (`CardGraft`) today.
+**How they are made.** One mechanism for all built-in cards, no code asks which staff it is: the staff's data lists its built-in cards, and the compiler adds them to every spell as it adds a relic's graft (`CardGraft`) today.
 
 **Two ideas became sigils,** for any staff: one that casts as its holder dashes, from where the dash began, and one whose staff's swings send their edge flying. **Reactions that spread** become a sigil, a relic or a card, whichever fits (KS10).
 
@@ -178,7 +178,7 @@ A unique is known by `StaffBase.unique`, nothing else. It is never on the ladder
 
 ## Balance, measured
 
-Main at 7d0afcc09, a chamber run's first place, the fighter bot, two starter builds, each staff holding the same four starting cards; two or three seeds each. Players could not fall, so "90, not beaten" means the time ran out. Seconds to clear:
+Measured before damage could grow: "fully grown" is the other four numbers. Main at 7d0afcc09, a chamber run's first place, the fighter bot, two starter builds, each staff holding the same four starting cards; two or three seeds each. Players could not fall, so "90, not beaten" means the time ran out. Seconds to clear:
 
 | Fight | Players | Build | Starter staff (6 slots, x1) | Good found (16 slots, x2.4) | Fully grown (25 slots, x2.4) | Wellspring (22 slots, x0.4) |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -198,7 +198,7 @@ Main at 7d0afcc09, a chamber run's first place, the fighter bot, two starter bui
 Few seeds and a bot: good for "two or three times", not for a few percent.
 
 - **A kept staff makes the first place 1.8 to 3.5 times as fast alone, and 1.4 to 2.8 times with four** (the good found staff against the starter's). That is what the owner asked for.
-- **Growing it adds at most about half again there, and nothing against a crowd,** because the cards are not there to fill it. Growth pays late, where the row is full. This is the shape wanted: no run is won in the hub.
+- **Growing it, without its damage, adds at most about half again there, and nothing against a crowd,** because the cards are not there to fill it. Growth pays late, where the row is full. This is the shape wanted: no run is won in the hub.
 - **The Wellspring is weaker than the starter staff until it has cards.** With four cards it took from a third longer to twice as long, and the bolts did not beat Old Broom in time. It is a staff to grow into during a run, not an early winner.
 
 **What still makes a run hard** (read from the game's numbers, not played): foes' health grows about 4.1 times from the first place to the last, and a boss of the Castle hits 1.8 times as hard. Found damage grows from x2.0 to x2.6 by then, so the lead in damage of a staff kept as found is gone where it gets hard, one grown to x3.0 is 15% ahead there, and your own health never came from the staff. The later places with full rows are not measured.
@@ -253,7 +253,7 @@ One pull request each, each playable by itself. The save and the room hang on no
 
 In [DESIGN.md](../DESIGN.md), when the owner approves:
 
-- **Staffs:** add that one staff a player can be kept between runs, grown in the hub, and that unique staffs have cards built in.
+- **Staffs:** add that one staff a player can be kept between runs, grown in the hub, and that unique staffs have fixed numbers and, most of them, cards built in.
 - **"Growing power fantasy: weak at the start, overpowered by the end"**, with "small permanent boosts" across runs: a kept staff is a large one. The line becomes: weak in the first runs; later the early places are quick, and the hard part starts deeper.
 
 ## Decided since (2027-01-01, by the orchestrator, for the owner to turn)
@@ -266,4 +266,6 @@ In [DESIGN.md](../DESIGN.md), when the owner approves:
 
 ## Open questions for the owner
 
-None open; every answer is under "Owner decisions".
+The first answers are all under "Owner decisions".
+
+1. **What does Old Broom's staff have built in?** Two or three combinations of cards that exist are being measured and will be proposed.

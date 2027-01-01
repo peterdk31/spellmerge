@@ -129,11 +129,11 @@ func _generation_gone(tag: int) -> void:
 		_erase_generation(tag)
 
 
-## One more shot or launch of the generation `key` is alive (`_generation_live`, and its caster's
-## sum, `_caster_live`).
-func _add_live(key: int) -> void:
-	_generation_live[key] = _generation_live.get(key, 0) + 1
-	_caster_live[SpellTag.caster_of(key)] += 1
+## `count` more shots or launches of the generation `key` are alive (`_generation_live`, and its
+## caster's sum, `_caster_live`).
+func _add_live(key: int, count: int = 1) -> void:
+	_generation_live[key] = _generation_live.get(key, 0) + count
+	_caster_live[SpellTag.caster_of(key)] += count
 
 
 ## One fewer of the generation `key` is alive (none left: its entry goes).

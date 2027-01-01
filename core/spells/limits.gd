@@ -425,3 +425,9 @@ static func max_zaps_per_step() -> int:
 ## (`Tick.per_step`).
 static func max_pulls_per_step() -> int:
 	return TickScript.per_step(MAX_PULLS_PER_STEP)
+
+
+## What passes over the floor touches it once every this many pixels of its way (the cover's cell,
+## `CoverLayout.CELL`), at most PASS_MOST times a step (a blink's way is touched at its end).
+const PASS_SPACING: float = 16.0
+const PASS_MOST: int = 64

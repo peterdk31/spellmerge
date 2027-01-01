@@ -59,6 +59,7 @@ const STATICS: Dictionary[String, Array] = {
 	# core/sim: the flags and the lists of the steps.
 	"res://core/sim/view_later.gd:holding": [TICK, "the Tick's word: set at the open, lifted by `run` (the close, or `on_main`'s body on the main thread, the tick parked)"],
 	"res://core/sim/view_later.gd:holding_for": [TICK, "set by `Tick.run` around steps handed to the tick's own thread: the main thread's, that thread parked (and `on_main`'s body, the same)"],
+	"res://core/sim/view_later.gd:apart": [TICK, "set by a sender round its send in the steps (the projectile manager, Spells), put back after it"],
 	"res://core/sim/view_later.gd:kept_total": [TICK, "counted as a call is kept"],
 	"res://core/sim/view_later.gd:_calls": [TICK, "appended by a kept relay (held: the tick's thread alone), emptied by `run`"],
 	"res://core/sim/view_later.gd:_args": [TICK, "as `_calls`"],
@@ -136,6 +137,7 @@ const STATICS: Dictionary[String, Array] = {
 	"res://core/sim/state_walk.gd:_kernel": [BEFORE, "the native module's kernel, taken as the script loads", []],
 	"res://core/sim/state_walk.gd:_handed": [TICK, "as `_members`"],
 	"res://core/sim/dmath.gd:_kernel": [BEFORE, "the native module's kernel, taken as the script loads; a test's switch", ["use_native"]],
+	"res://core/sim/dmath.gd:_fan_kernel": [BEFORE, "as `_kernel`", ["use_native"]],
 	"res://core/actors/drawn_places.gd:between": [FRAME, "bodies drawn between ticks or at their last: written by the performance overlay's F4, the fixed clock (bench/fixed_steps.gd) and tests, read by `follow` in the Tick's frame (`_process`); no step reads it"],
 	"res://gameplay/actor/parts_picture.gd:_pictures": [FRAME, "a kind's picture, laid as a copy's look is dressed (`CopyLook._copy_look`, heard after the steps through `ViewLater`)"],
 	"res://core/sim/session_rules.gd:_machine": [FRAME, "this machine's settings: the menus', and copied by Frames at a run's start, on the main thread (`Tick.begin_run`)"],

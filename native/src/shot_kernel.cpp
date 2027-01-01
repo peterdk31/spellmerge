@@ -228,6 +228,7 @@ constexpr int64_t HANDED_ERROR = -2;
 // Every member of the manager a kernel reads: its C++ name, the GDScript member and its type. One
 // list, so `check_fields` sees each name the kernel uses (a renamed member fails there, not silently).
 #define MANAGER_FIELDS(X) \
+	X(bind_stamp, "_bind_stamp", INT) \
 	X(alive, "_alive", PACKED_BYTE_ARRAY) \
 	X(freeze, "_freeze", PACKED_FLOAT32_ARRAY) \
 	X(life, "_life", PACKED_FLOAT32_ARRAY) \
@@ -499,12 +500,48 @@ struct Names {
 
 Names *names = nullptr;
 
+// Each member's place in what the hit pass keeps between its calls (`Kept`; native/README.md, "Kept
+// members"): a call is made for every shot handed back to GDScript, scores a step, and to read fifty
+// members by name again was most of its cost.
+enum ManagerKept {
+#define SM_SLOT(id, gd, type) MK_##id,
+	MANAGER_FIELDS(SM_SLOT)
+#undef SM_SLOT
+	MK_SLOTS,
+};
+enum BatchKept {
+#define SM_SLOT(id, gd, type) BK_##id,
+	BATCH_FIELDS(SM_SLOT)
+#undef SM_SLOT
+	BK_SLOTS,
+};
+
+// What the hit pass keeps of the manager and of its hit batch, read again when the manager's
+// `_bind_stamp` turns. Reference types only; the batch's table of spells' damage, which is assigned
+// anew as it grows (`HitBatch`), is read at every call.
+struct HitKept {
+	Kept<MK_SLOTS> manager;
+	Kept<BK_SLOTS> batch;
+	int64_t stamp = 0;
+
+	void begin(Object *m) {
+		stamp = m->get(names->bind_stamp);
+		manager.begin(m, stamp);
+	}
+};
+
 // --- Homing ----------------------------------------------------------------------------------
 
 // The arrays `_pass_homing` turns a shot with.
 struct Steer {
 	Arr<PackedVector2Array> home_at, vel;
 	Arr<PackedFloat32Array> turn;
+	void load(Object *m, HitKept &kept) {
+		const Names &k = *names;
+		home_at.load(kept.manager.get(m, MK_home_at, k.home_at));
+		vel.load(kept.manager.get(m, MK_vel, k.vel));
+		turn.load(kept.manager.get(m, MK_turn, k.turn));
+	}
 	void load(Object *m) {
 		const Names &k = *names;
 		home_at.load(m, k.home_at);
@@ -620,6 +657,8 @@ inline double line_gap_sq(const Vector2 &d, const Vector2 &way, const Vector2 &h
 
 // Everything `_pass_hits` and `_hit_test` read, for one call.
 struct HitPass {
+	// What the kernel keeps of the manager's and the batch's members between calls.
+	HitKept *kept = nullptr;
 	Arr<PackedByteArray> state, motion, wall_cells;
 	Arr<PackedVector2Array> pos, prev, target_pos, target_half, cand_point, untested;
 	Arr<PackedInt32Array> flags, layers, actor, mem_head;
@@ -680,15 +719,15 @@ struct HitPass {
 	void load_homing(Object *m) {
 		const Names &k = *names;
 		homing_loaded = true;
-		steer.load(m);
-		kinds.load(m, k.kinds);
-		team.load(m, k.team);
-		target_team.load(m, k.target_team);
-		wait_state.load(m, k.wait_state);
-		wait_from.load(m, k.wait_from);
-		home_range.load(m, k.home_range);
-		home_target.load(m, k.home_target);
-		seq.load(m, k.seq);
+		steer.load(m, *kept);
+		kinds.load(kept->manager.get(m, MK_kinds, k.kinds));
+		team.load(kept->manager.get(m, MK_team, k.team));
+		target_team.load(kept->manager.get(m, MK_target_team, k.target_team));
+		wait_state.load(kept->manager.get(m, MK_wait_state, k.wait_state));
+		wait_from.load(kept->manager.get(m, MK_wait_from, k.wait_from));
+		home_range.load(kept->manager.get(m, MK_home_range, k.home_range));
+		home_target.load(kept->manager.get(m, MK_home_target, k.home_target));
+		seq.load(kept->manager.get(m, MK_seq, k.seq));
 		step_index = m->get(k.step_index);
 	}
 
@@ -766,24 +805,24 @@ struct HitPass {
 	// What every shot's turn reads (a turn handed back to GDScript reads no more).
 	void load(Object *m) {
 		const Names &k = *names;
-		state.load(m, k.state);
-		motion.load(m, k.motion);
-		pos.load(m, k.pos);
-		prev.load(m, k.prev);
-		flags.load(m, k.flags);
-		layers.load(m, k.layers);
-		target_id.load(m, k.target_id);
-		target_key.load(m, k.target_key);
+		state.load(kept->manager.get(m, MK_state, k.state));
+		motion.load(kept->manager.get(m, MK_motion, k.motion));
+		pos.load(kept->manager.get(m, MK_pos, k.pos));
+		prev.load(kept->manager.get(m, MK_prev, k.prev));
+		flags.load(kept->manager.get(m, MK_flags, k.flags));
+		layers.load(kept->manager.get(m, MK_layers, k.layers));
+		target_id.load(kept->manager.get(m, MK_target_id, k.target_id));
+		target_key.load(kept->manager.get(m, MK_target_key, k.target_key));
 		work_left = m->get(k.work_left);
 		starved_at = m->get(k.starved_at);
 		bounds = m->get(k.bounds);
 		any_solid = m->get(k.any_solid);
 		if (any_solid) {
-			solids = m->get(k.solids);
+			solids = kept->manager.get(m, MK_solids, k.solids);
 		}
 		// The room grid's walls, read from the grid (hit batch B1), last: with no grid (which
 		// `check_fields` refuses before any pass) the pass sees no walls, its other arrays loaded.
-		Object *grid = m->get(k.room_grid);
+		Object *grid = kept->manager.get(m, MK_room_grid, k.room_grid);
 		ERR_FAIL_NULL(grid);
 		wall_cells.load(grid, k.wall_cells);
 		wall_w = grid->get(k.wall_w);
@@ -795,7 +834,7 @@ struct HitPass {
 	void load_untested(Object *m) {
 		if (!untested_loaded) {
 			untested_loaded = true;
-			untested.load(m, names->untested);
+			untested.load(kept->manager.get(m, MK_untested, names->untested));
 		}
 	}
 
@@ -814,31 +853,31 @@ struct HitPass {
 		const Names &k = *names;
 		targets_loaded = true;
 		load_untested(m);
-		target_pos.load(m, k.target_pos);
-		cand_point.load(m, k.cand_point);
-		actor.load(m, k.actor);
-		mem_head.load(m, k.mem_head);
-		radius.load(m, k.radius);
-		skip_on.load(m, k.skip_on);
-		skip_near.load(m, k.skip_near);
-		target_radius.load(m, k.target_radius);
-		target_half.load(m, k.target_half);
-		cand_along.load(m, k.cand_along);
-		skip_id.load(m, k.skip_id);
-		mem_id.load(m, k.mem_id);
-		target_owner.load(m, k.target_owner);
-		target_layer.load(m, k.target_layer);
-		target_next.load(m, k.target_next);
-		target_mark.load(m, k.target_mark);
-		target_entry.load(m, k.target_entry);
-		cell_head.load(m, k.cell_head);
-		cell_count.load(m, k.cell_count);
-		cell_filled.load(m, k.cell_filled);
-		cell_box.load(m, k.cell_box);
-		mem_target.load(m, k.mem_target);
-		mem_seen.load(m, k.mem_seen);
-		mem_next.load(m, k.mem_next);
-		cand_target.load(m, k.cand_target);
+		target_pos.load(kept->manager.get(m, MK_target_pos, k.target_pos));
+		cand_point.load(kept->manager.get(m, MK_cand_point, k.cand_point));
+		actor.load(kept->manager.get(m, MK_actor, k.actor));
+		mem_head.load(kept->manager.get(m, MK_mem_head, k.mem_head));
+		radius.load(kept->manager.get(m, MK_radius, k.radius));
+		skip_on.load(kept->manager.get(m, MK_skip_on, k.skip_on));
+		skip_near.load(kept->manager.get(m, MK_skip_near, k.skip_near));
+		target_radius.load(kept->manager.get(m, MK_target_radius, k.target_radius));
+		target_half.load(kept->manager.get(m, MK_target_half, k.target_half));
+		cand_along.load(kept->manager.get(m, MK_cand_along, k.cand_along));
+		skip_id.load(kept->manager.get(m, MK_skip_id, k.skip_id));
+		mem_id.load(kept->manager.get(m, MK_mem_id, k.mem_id));
+		target_owner.load(kept->manager.get(m, MK_target_owner, k.target_owner));
+		target_layer.load(kept->manager.get(m, MK_target_layer, k.target_layer));
+		target_next.load(kept->manager.get(m, MK_target_next, k.target_next));
+		target_mark.load(kept->manager.get(m, MK_target_mark, k.target_mark));
+		target_entry.load(kept->manager.get(m, MK_target_entry, k.target_entry));
+		cell_head.load(kept->manager.get(m, MK_cell_head, k.cell_head));
+		cell_count.load(kept->manager.get(m, MK_cell_count, k.cell_count));
+		cell_filled.load(kept->manager.get(m, MK_cell_filled, k.cell_filled));
+		cell_box.load(kept->manager.get(m, MK_cell_box, k.cell_box));
+		mem_target.load(kept->manager.get(m, MK_mem_target, k.mem_target));
+		mem_seen.load(kept->manager.get(m, MK_mem_seen, k.mem_seen));
+		mem_next.load(kept->manager.get(m, MK_mem_next, k.mem_next));
+		cand_target.load(kept->manager.get(m, MK_cand_target, k.cand_target));
 		grid_w = m->get(k.grid_w);
 		grid_h = m->get(k.grid_h);
 		grid_fill = m->get(k.grid_fill);
@@ -853,52 +892,53 @@ struct HitPass {
 	void load_merge(Object *m) {
 		const Names &k = *names;
 		merge_loaded = true;
-		pierce.load(m, k.pierce);
-		stick.load(m, k.stick);
-		tag.load(m, k.tag);
+		pierce.load(kept->manager.get(m, MK_pierce, k.pierce));
+		stick.load(kept->manager.get(m, MK_stick, k.stick));
+		tag.load(kept->manager.get(m, MK_tag, k.tag));
 		merged_turns = m->get(k.merged_turns);
 		merged_opens = m->get(k.merged_opens);
 		// The hit batch's, read from the batch (hit batch A1).
-		Object *b = m->get(k.batch);
+		Object *b = kept->manager.get(m, MK_batch, k.batch);
 		ERR_FAIL_NULL(b);
 		batch = b;
-		mh_head.load(b, k.mh_head);
-		mh_target_pass.load(b, k.mh_target_pass);
-		mh_next.load(b, k.mh_next);
-		mh_caster.load(b, k.mh_caster);
-		mh_tag.load(b, k.mh_tag);
-		mh_slot.load(b, k.mh_slot);
-		mh_count.load(b, k.mh_count);
-		mh_damage.load(b, k.mh_damage);
-		mh_health.load(b, k.mh_health);
-		mh_spent.load(b, k.mh_spent);
-		mh_blocks.load(b, k.mh_blocks);
-		mh_charges.load(b, k.mh_charges);
-		mh_charges_used.load(b, k.mh_charges_used);
-		mh_used.load(b, k.mh_used);
-		mh_used_at.load(b, k.mh_used_at);
+		kept->batch.begin(b, kept->stamp);
+		mh_head.load(kept->batch.get(b, BK_mh_head, k.mh_head));
+		mh_target_pass.load(kept->batch.get(b, BK_mh_target_pass, k.mh_target_pass));
+		mh_next.load(kept->batch.get(b, BK_mh_next, k.mh_next));
+		mh_caster.load(kept->batch.get(b, BK_mh_caster, k.mh_caster));
+		mh_tag.load(kept->batch.get(b, BK_mh_tag, k.mh_tag));
+		mh_slot.load(kept->batch.get(b, BK_mh_slot, k.mh_slot));
+		mh_count.load(kept->batch.get(b, BK_mh_count, k.mh_count));
+		mh_damage.load(kept->batch.get(b, BK_mh_damage, k.mh_damage));
+		mh_health.load(kept->batch.get(b, BK_mh_health, k.mh_health));
+		mh_spent.load(kept->batch.get(b, BK_mh_spent, k.mh_spent));
+		mh_blocks.load(kept->batch.get(b, BK_mh_blocks, k.mh_blocks));
+		mh_charges.load(kept->batch.get(b, BK_mh_charges, k.mh_charges));
+		mh_charges_used.load(kept->batch.get(b, BK_mh_charges_used, k.mh_charges_used));
+		mh_used.load(kept->batch.get(b, BK_mh_used, k.mh_used));
+		mh_used_at.load(kept->batch.get(b, BK_mh_used_at, k.mh_used_at));
 		mh_pass = b->get(k.mh_pass);
 		mh_used_n = b->get(k.mh_used_n);
-		mh_target.load(b, k.mh_target);
-		mh_seq.load(b, k.mh_seq);
-		mh_at.load(b, k.mh_at);
-		mh_heading.load(b, k.mh_heading);
+		mh_target.load(kept->batch.get(b, BK_mh_target, k.mh_target));
+		mh_seq.load(kept->batch.get(b, BK_mh_seq, k.mh_seq));
+		mh_at.load(kept->batch.get(b, BK_mh_at, k.mh_at));
+		mh_heading.load(kept->batch.get(b, BK_mh_heading, k.mh_heading));
 		mh_entries = b->get(k.mh_entries);
-		room_pass.load(b, k.room_pass);
-		room_at.load(b, k.room_at);
-		room_known.load(b, k.room_known);
-		room_health.load(b, k.room_health);
-		room_hexed.load(b, k.room_hexed);
-		room_hex.load(b, k.room_hex);
-		room_charges.load(b, k.room_charges);
-		room_spares.load(b, k.room_spares);
+		room_pass.load(kept->batch.get(b, BK_room_pass, k.room_pass));
+		room_at.load(kept->batch.get(b, BK_room_at, k.room_at));
+		room_known.load(kept->batch.get(b, BK_room_known, k.room_known));
+		room_health.load(kept->batch.get(b, BK_room_health, k.room_health));
+		room_hexed.load(kept->batch.get(b, BK_room_hexed, k.room_hexed));
+		room_hex.load(kept->batch.get(b, BK_room_hex, k.room_hex));
+		room_charges.load(kept->batch.get(b, BK_room_charges, k.room_charges));
+		room_spares.load(kept->batch.get(b, BK_room_spares, k.room_spares));
 		spell_key.load(b, k.spell_key);
 		spell_pass.load(b, k.spell_pass);
 		spell_at.load(b, k.spell_at);
 		spell_damage.load(b, k.spell_damage);
-		ask_target.load(b, k.ask_target);
-		shot_vel.load(m, k.vel);
-		shot_seq.load(m, k.seq);
+		ask_target.load(kept->batch.get(b, BK_ask_target, k.ask_target));
+		shot_vel.load(kept->manager.get(m, MK_vel, k.vel));
+		shot_seq.load(kept->manager.get(m, MK_seq, k.seq));
 		sent = m->get(k.sent);
 	}
 
@@ -1451,6 +1491,8 @@ struct ShotKernel::Scratch {
 	std::vector<float *> out_buffer;
 	std::vector<int64_t> room;
 	std::vector<int64_t> used;
+	// What the hit pass keeps of the manager between its calls.
+	HitKept kept;
 	// Each slot's tail plan.
 	std::vector<TailPlan> tails;
 };
@@ -1465,6 +1507,8 @@ ShotKernel::ShotKernel() :
 ShotKernel::~ShotKernel() {
 	delete _scratch;
 	free_hazard_keep();
+	free_birth_keep();
+	free_ask_keep();
 }
 
 void ShotKernel::set_threads(int64_t threads) {
@@ -1483,6 +1527,8 @@ void ShotKernel::free_names() {
 	free_saw_names();
 	free_portal_names();
 	free_hazard_names();
+	free_birth_names();
+	free_ask_names();
 	free_refresh_names();
 	free_sweep_names();
 }
@@ -1742,6 +1788,8 @@ void ShotKernel::pass_common(Object *m, int64_t top, double delta) {
 // each solid shot and each shot that meets a wall is handed back whole (n x 4 + YIELD_WHOLE).
 int64_t ShotKernel::hits(Object *m, int64_t n, int64_t top, int64_t resume, const Rect2 &limit, double delta, bool merge_first) {
 	HitPass h;
+	h.kept = &_scratch->kept;
+	h.kept->begin(m);
 	h.load(m);
 	ERR_FAIL_COND_V(top > h.state.n || top > h.pos.n, HANDED_ERROR - n);
 	const int64_t starved_before = h.starved_at;
@@ -3940,6 +3988,12 @@ void ShotKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("portal_check", "constants", "portal", "manager"), &ShotKernel::portal_check);
 	ClassDB::bind_method(D_METHOD("hazard_in_near", "manager", "hurts", "at", "radius", "margin"), &ShotKernel::hazard_in_near);
 	ClassDB::bind_method(D_METHOD("hazard_along_near", "manager", "hurts", "from", "to", "radius", "margin"), &ShotKernel::hazard_along_near);
+	ClassDB::bind_method(D_METHOD("spawn_rows", "manager", "caster", "origin", "velocities", "lifetime", "shot_radius", "hit_layers", "shot_pierce", "shot_tag", "its_team", "its_ramp", "budget", "group", "shot_flags", "slots"), &ShotKernel::spawn_rows);
+	ClassDB::bind_method(D_METHOD("births_check", "constants", "manager"), &ShotKernel::births_check);
+	ClassDB::bind_method(D_METHOD("shots_in_wedge", "manager", "mine", "origin", "direction", "side", "from_angle", "to_angle", "reach", "ahead", "slots"), &ShotKernel::shots_in_wedge);
+	ClassDB::bind_method(D_METHOD("end_row", "manager", "slot"), &ShotKernel::end_row);
+	ClassDB::bind_method(D_METHOD("trail_ways", "manager", "from", "count", "spells", "own_hits", "own_seqs", "ray_tag", "floors", "used", "casters", "tags", "elements", "at"), &ShotKernel::trail_ways);
+	ClassDB::bind_method(D_METHOD("asks_check", "constants", "manager"), &ShotKernel::asks_check);
 	ClassDB::bind_method(D_METHOD("hazards_check", "constants", "manager"), &ShotKernel::hazards_check);
 	ClassDB::bind_method(D_METHOD("keep_out_steer", "manager", "hurts", "feet", "offset", "radius", "hazards", "hazard_round", "move", "keep_side", "probe", "side_keep", "margin", "keep_share"), &ShotKernel::keep_out_steer);
 	ClassDB::bind_method(D_METHOD("close_hazards", "manager", "slots", "count", "round_it", "body", "start", "origin", "cell", "columns", "rows", "stamp", "open_seen", "open", "margin"), &ShotKernel::close_hazards);

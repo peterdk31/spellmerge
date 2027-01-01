@@ -265,6 +265,12 @@ func staff_spread(tag: int, spell: CompiledSpell) -> float:
 	return _rt._staff_spread(tag, spell)
 
 
+## The ways of a launch's shots that leave from one place along `direction`, each turned as
+## `fan_angle` and `staff_spread` turn it, as long as `spell` is fast: one for each of `velocities`.
+func fan_ways(spell: CompiledSpell, tag: int, direction: Vector2, velocities: PackedVector2Array) -> void:
+	_rt._job_launches._fan_ways(spell, tag, direction, velocities)
+
+
 ## Where a carrier its caster places (a rune, a totem) appears: a step ahead of
 ## `origin` along `heading`, never in a wall.
 func placed_at(spell: CompiledSpell, origin: Vector2, heading: Vector2) -> Vector2:

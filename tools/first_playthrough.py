@@ -81,6 +81,7 @@ ARMS: dict[str, list[str]] = {
     "early_tome": ["--trial=cages,tome_first", "--early-dust=15", "--spend=tome"],
     "early_double": ["--trial=cages,tome_first", "--early-dust=30", "--spend=tome"],
     "together": ["--trial=cages,tome_first,rested,unchallenged", "--early-dust=15", "--spend=tome"],
+    "together_never": ["--trial=cages,tome_first,rested,unchallenged", "--early-dust=15", "--spend=none"],
     "together_warden": ["--trial=cages,tome_first,rested,unchallenged", "--early-dust=15", "--spend=tome", "--starter=warden"],
 }
 

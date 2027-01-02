@@ -58,6 +58,25 @@ The room was offered in 31 of the 32, entered in 15, and 12 of those freed who w
 
 These are of a build just before the cage was drawn anew and before Runedust had to be picked up, so no Runedust is given here.
 
+Twelve fresh saves of eight runs each, before and after, with the Runedust picked up:
+
+| Over eight runs | Before | After |
+| --- | --- | --- |
+| Saves that freed somebody (first in, median) | 3 of 12 (run 6) | 12 of 12 (run 2) |
+| Folk home after eight runs (mean) | 0.2 | 3.9 |
+| Saves that bought a rank at the tome | 0 of 12 | 8 of 12 (the first before run 3 to 6) |
+| Runedust a save | 49 | 105 |
+| Rooms cleared, all runs | 5.5 (4.9 to 6.0) | 6.5 (5.9 to 7.0) |
+| Met the first boss | 4% | 14% |
+| Beat the first boss | 0 of 96 | 0 of 96 |
+
+| Rooms cleared in run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Before | 6.0 | 4.5 | 4.2 | 4.3 | 5.8 | 6.5 | 6.2 | 6.1 |
+| After | 6.4 | 6.6 | 5.8 | 6.3 | 5.5 | 6.5 | 6.3 | 8.2 |
+
+Somebody comes home in every save and the tome gets used. Runs are a room longer, but they do not get longer from run to run for certain (0.15 rooms a run, -0.06 to 0.37), and no bot has beaten the first boss. The room was entered 52 times and ended 10% of those runs.
+
 ## For the owner to decide
 
 1. **The rescue room once everybody is home.** Proposed, not built: now and then a stray staff that is no hub folk, freed for a staff or a card. Today the room is simply gone.

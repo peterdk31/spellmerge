@@ -177,6 +177,26 @@ HEALTH_FIRST = ["--spend=tome", "--first=vitality,might,focus,stride"]
 for name, trial in CLIMBS.items():
     ARMS[f"health_{name}"] = [*ARMS[f"climb_{name}"], *HEALTH_FIRST]
     ARMS[f"novice_health_{name}"] = [*ARMS[f"novice_climb_{name}"], *HEALTH_FIRST]
+# What each stat is worth by itself: a first run of a save that owns the tome, its ranks giving this much of each in all
+# three together (a stat left out: next to nothing, 1 basis point a rank), from this much health.
+STATS = ("vitality", "might", "focus", "stride")
+WORTH = {
+    "none": {},
+    "health50": {"health": 50},
+    "health75": {"health": 75},
+    "health150": {"health": 150},
+    "health175": {"health": 175},
+    "might30": {"might": 1000},
+    "might60": {"might": 2000},
+    "focus30": {"focus": 1000},
+    "stride30": {"stride": 1000},
+    "top_base": {"vitality": 1000, "might": 1000, "focus": 1000, "stride": 1000},
+    "top_from50": {"vitality": 1667, "might": 1000, "focus": 1000, "stride": 1000},
+    "top_from100": {"vitality": 2500, "might": 1000, "focus": 1000, "stride": 1000},
+    "top_ranks20": {"vitality": 2000, "might": 2000, "focus": 2000, "stride": 2000},
+}
+for name, gives in WORTH.items():
+    ARMS[f"worth_{name}"] = [*ARMS["climb_base"], "--owned=tome", f"--health={gives.get('health', 100)}", "--ranks=" + ",".join(f"{stat}:{gives.get(stat, 1)}" for stat in STATS)]
 
 
 def saves_of(text: str) -> list[int]:

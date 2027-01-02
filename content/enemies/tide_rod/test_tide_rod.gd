@@ -111,15 +111,19 @@ func test_it_is_open_after_each_throw_just_before_the_lightning() -> void:
 			throws[0] += 1)
 	var opens: int = 0
 	var was: bool = true
+	var silent: int = 0
+	var before: int = 0
 	var from: float = _t
 	while _t < from + 30.0:
 		_step()
 		var open: bool = mind.state == AIBrain.State.OPEN
 		if open and not was:
 			opens += 1
+			silent += 1 if throws[0] == before else 0
+			before = throws[0]
 		was = open
 	check(opens >= 4, "it goes on attacking (%d)" % opens)
-	check(throws[0] >= opens, "each weak moment after a throw of its own (%d throws, %d openings)" % [throws[0], opens])
+	check_equal(silent, 0, "each weak moment after a throw of its own")
 
 
 ## The game's own floor under the fight, for its water.

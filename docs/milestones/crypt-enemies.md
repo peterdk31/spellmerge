@@ -1,4 +1,4 @@
-# New enemies for the crypt: seven staffs, each with one trick
+# New enemies for the crypt: nine staffs, each with one trick
 
 **Status (2027-01-02): proposed, nothing is in the game.** What the owner said is in quotes; the rest is Claude's proposal. Every number is the mockup's, not balance. Pictures and clips: "The pictures", at the end.
 
@@ -7,10 +7,12 @@
 - **"Let's design some new enemies"**, the crypt first. Its enemies also fight elsewhere.
 - Chosen: more to react to. "Each has one clear trick with its own answer, so you play differently when it's in the room."
 - On a corkscrew, a bell-ringer, a censer, a spyglass and a divining rod: **"Don't make them that thematic"**. So all of them are plain wizards' staffs, told apart by the shape of the head, the colour, and how they move and cast.
-- On the first list: **"Also some of them could use some of the new modifier cards like "fence" with some infusions."** So three of the seven get their trick from a modifier and an element: Brand Stave, Tide Rod and Hoar Stave. Two of the first six made room for them ("Dropped").
+- On the first list: **"Also some of them could use some of the new modifier cards like "fence" with some infusions."** So three more came after the first six, and get their trick from a modifier and an element: Brand Stave, Tide Rod and Hoar Stave.
 - Standing rules on looks: **"it should still resemble a staff that a wizard could hold"** (2026-12-24), and no body that would **"simply look like AI generated art"** (2026-12-25).
 
-## The seven at a glance
+## The nine at a glance
+
+The first three are the new ones.
 
 | | Head | Trick | Answer | Health | Speed | Cost | From depth |
 |---|---|---|---|---|---|---|---|
@@ -21,14 +23,16 @@
 | **Glare Rod** | A tall cut stone, pointed at both ends | A beam that follows you slowly | Keep walking one way, past its friends | 10 | 32 | 4 | 1 |
 | **Twain Staff** | Two hooks in an S, half red, half grey | Trades places with you | Step aside, or let it trade and then hit it | 12 | 42 | 3 | 1 |
 | **Root Stave** | A crown of crooked roots | Digs under and comes up at your feet | Walk away till it comes up short | 16 | 34 | 3 | 1 |
+| **Rune Stave** | Three marked stones afloat over a pale post | Throws runes that lie in wait | Watch the floor and go round | 12 | 36 | 3 | 1 |
+| **Hush Staff** | A wide, empty teal hoop | Holds the shots that fly into its field, then lets them all go | Step aside, or shoot into the field: your shots fly on, into it | 13 | 32 | 4 | 2 |
 
 The crypt's nine today, to compare (health / speed / cost / from depth): Crypt Mite 4/70/1/0, Splinter 6/60/2/0, Bone Scepter 9/30/4/2, Cinder Rod 10/45/2/0, Rime Crook 10/40/3/1, Spitter 11/40/3/1, Storm Fork 12/35/3/1, Bone Husk 20/30/2/0, Tomb Cudgel 30/0/4/2. A wizard walks at 90.
 
-The first three use cards no ordinary enemy has today: `fence` and `broadside`, `spill`, and `totem`. The other four use carriers none has: Saw, Beam, Swap and Burrow. Bosses use Fence, Broadside, Saw and Beam.
+The first three use cards no ordinary enemy has today: `fence` and `broadside`, `spill`, and `totem`. The other six use carriers none has: Saw, Beam, Swap, Burrow, Rune and Field. Bosses use Fence, Broadside, Saw, Beam, Rune and Field.
 
 ## The candidates
 
-Each hurts its friends too, as every spell does. All seven open themselves after the trick with an opening that exists already (`AttackOpening`): they stand still and take half as much damage again.
+Each hurts its friends too, as every spell does. All nine open themselves after the trick with an opening that exists already (`AttackOpening`): they stand still and take half as much damage again.
 
 ### Brand Stave
 
@@ -96,20 +100,42 @@ Each hurts its friends too, as every spell does. All seven open themselves after
   - An ordinary enemy lets go of its burrow after about 0.2 s. It thinks only every few ticks, and the button it holds is cleared every tick underground (`FadeAway.step`, `AI.think`).
   - It is drawn standing while it digs. `SinkLook` leaves alone any body with loose parts, as a boss's bury themselves; a living staff's don't.
 
-## Dropped
+### Rune Stave
 
-Rune Stave and Hush Staff made room for the three new ones. Bell was given up before the first list was done.
+- **Trick.** The three stones over its head fly out and lie down around you as runes. A rune bursts under the first one who steps on it.
+- **Tell.** The stones rise for 0.8 s, then fly in an arc to rings drawn on the floor. Each rune lies for a second before it can go off.
+- **Answer.** Leave the rings, as a stone also hits where it lands. Then see where the runes lie, and go round. They are gone after 8 s. A push should send an enemy onto them (not tried).
+- **Weak moment.** 2.4 s with no stones, until they have grown back.
+- **Cards.** `on_expire`, `plus_two`, `lob`, `rune`, with a spread of 50; 8 damage a rune, and 6 on the card for a stone that lands on you. A wizard who walked where two runes overlapped took both.
+- **Missing.** A quieter landing: the stones' smoke and scorch marks half hide the runes in the clip, and two of the three land nearly on one spot. Small. Enemies walk round runes by themselves, so they step on one only when pushed.
 
-- **Rune Stave** (three stones that fly out and lie down as runes). It worked, but the stones' smoke hid the very runes you were to look for.
-- **Hush Staff** (a field that holds every shot flying in, then lets them all go). It worked, but it was the hardest of all to understand at first sight, and its volley hit for 20.
-- **Bell.** Today a struck bell hurts the foes of whoever cast it (`bell.gd`, `_ring`), so an enemy's bell that you strike would hurt you and none of them. It would need a change to the card's own rule: medium.
+### Hush Staff
+
+- **Trick.** It opens a round field that holds every shot that flies in, yours and its own. Three seconds later they all fly on at once, each the way it was going. Lobs, beams and saws aren't held.
+- **Tell.** 0.7 s of wind-up, then the field stands for 3 s and grows with each shot in it. You can count what is coming.
+- **Answer.** Stop firing and leave the line, or shoot into it on purpose: your shots fly on out of the other side, where it stands, and hit it all together.
+- **Weak moment.** 1.8 s, which begins just before the field lets go.
+- **Cards.** One staff with `field`, one with `bolt`. Its own four bolts came out as one volley for 20, a lot for an ordinary enemy; fewer bolts, or weaker ones, would be the first thing to tune.
+- **Missing.** Nothing. Small, but it is the hardest of the nine to understand at first sight.
+
+## The first six with a modifier or an element
+
+Suggestions only; none has been tried.
+
+- **Rune Stave with `fence` and `lightning`** is clearly better, I think. The runes that lie near each other would be joined by a humming line, so the danger is the line you see and not a mark under the smoke, and the answer becomes finding the open side. A rune can hold a fence, if the stones land 40 to 96 px apart (wider than in the clip), and an enemy's fence always leaves a way out at least 40 px wide. It would then be close to Brand Stave: one sweeps, one lies still. Build one first and see.
+- **Whirl Rod with `fire`** would set alight what it rolls over. That only makes it stronger and adds nothing to react to, so leave it plain.
+- **The others** are clear as they are.
+
+## Dropped: Bell
+
+The offered trick was a bell you shoot so that it rings over its friends. Today a struck bell hurts the foes of whoever cast it (`bell.gd`, `_ring`). An enemy's bell that you strike would hurt you and none of them. It would need a change to the Bell card's own rule: medium. It was given up before the first six were done.
 
 ## Which first
 
-1. **Brand Stave.** No engine work, the clearest picture of all seven, and the one that changes most how you move. It is the fence the owner asked for.
+1. **Brand Stave.** No engine work, the clearest picture of all nine, and the one that changes most how you move. It is the fence the owner asked for.
 2. **Hoar Stave.** No engine work, may come from the first room, and it makes you choose what to shoot.
 3. **Whirl Rod.** No engine work either, its wheel shows the warning and the weak moment, and its lane is drawn on the floor.
-4. Then **Tide Rod** and **Glare Rod**, **Twain Staff** (better with the AI part), and **Root Stave** (its two faults first).
+4. Then **Tide Rod** and **Glare Rod**, **Twain Staff** (better with the AI part), **Root Stave** (its two faults first), **Rune Stave** and **Hush Staff**.
 
 One PR each, so each can be played before the next is made.
 
@@ -118,22 +144,24 @@ One PR each, so each can be played before the next is made.
 - **Whirl Rod and Glare Rod.** The wheel makes the walls unsafe, the beam makes you walk. The clip showed one weak spot: when both warn at once, their lines on the floor look the same. One of them should get a colour of its own (small).
 - **Twain Staff and Glare Rod.** Trade places while the line stands still, and the Twain Staff is the one in the beam. Not tried yet.
 - **Brand Stave and Hoar Stave.** The line makes you walk away from the totem you want to break, and it burns the totem's maker when that stands in its way. `pair_clip.png` shows it, and both stay easy to read.
+- **Root Stave and Rune Stave.** You must keep walking, and mind where. Not tried yet.
 - **Brand Stave and Tide Rod.** Water puts out fire, so a puddle should save you from the burning. Not tried yet.
-- **To keep it readable:** at most one Brand Stave, one Tide Rod, one Glare Rod and one Twain Staff in a room (`EnemyBase.most_in_room`, which exists). No more than two different ones of the seven in a wave, the rest plain fighters. The rule on two kinds needs a small addition to how a wave is filled.
+- **To keep it readable:** at most one Brand Stave, one Tide Rod, one Glare Rod, one Hush Staff and one Twain Staff in a room (`EnemyBase.most_in_room`, which exists). No more than two different ones of the nine in a wave, the rest plain fighters. The rule on two kinds needs a small addition to how a wave is filled.
 
 ## What is real in the clips, and what is not
 
 - **Real:** the crypt room, the enemies' own AI, their wind-ups, openings and poses, every card and carrier, all damage, and the enemies' deaths.
-- **Faked:** the wizard is scripted and has 1000 health. The staffs on show have 400 health, so that they live through two rounds, and are weakened near the end of each clip. The Crypt Mites stand still where they are only there to be hit, or until the trade. Waits between two rounds are cut short. Root Stave runs with the two patches above. The light of the spells and candles is switched off (a setting the game has), to keep the files small, so the room looks brighter than it is; `sheet.png` has the real light.
+- **Faked:** the wizard is scripted and has 1000 health. The staffs on show have 400 health, so that they live through two rounds, and are weakened near the end of each clip. The Crypt Mites stand still where they are only there to be hit, or until the trade. Waits between two rounds are cut short. Root Stave runs with the two patches above. The light of the spells and candles is switched off (a setting the game has), to keep the files small, so the room looks brighter than it is; `sheet.png` and `sheet2.png` have the real light.
 - **Not checked:** two or more players, other rooms and depths, how hard they are in a real run, sounds (none are made), and the web build.
 
 ## The pictures
 
-On the branch `shots/claude/crypt-enemies` (not for merging): `sheet.png` (all seven beside Cinder Rod, Rime Crook and Storm Fork), `<id>.png` (the body) and `<id>_clip.png` (a moving picture) for `brand_stave`, `tide_rod`, `hoar_stave`, `whirl_rod`, `glare_rod`, `twain_staff` and `root_stave`, and two clips of two at once: `pair_clip.png` (Brand Stave and Hoar Stave) and `together_clip.png` (Whirl Rod and Glare Rod). The bodies' drawing code and the mockup script are under `script/` there.
+On the branch `shots/claude/crypt-enemies` (not for merging): `sheet.png` (the first six beside Cinder Rod, Rime Crook and Storm Fork), `sheet2.png` (the three new ones beside Cinder Rod, Whirl Rod and Twain Staff), `<id>.png` (the body) and `<id>_clip.png` (a moving picture) for `brand_stave`, `tide_rod`, `hoar_stave`, `whirl_rod`, `glare_rod`, `twain_staff`, `root_stave`, `rune_stave` and `hush_staff`, and two clips of two at once: `pair_clip.png` (Brand Stave and Hoar Stave) and `together_clip.png` (Whirl Rod and Glare Rod). The bodies' drawing code and the mockup script are under `script/` there.
 
 ## Open questions for the owner
 
-1. Which of the seven do you want, and is there one whose look or trick should change?
+1. Which of the nine do you want, and is there one whose look or trick should change?
 2. Is Brand Stave first, then Hoar Stave and Whirl Rod, the right order?
 3. Should a dash pass a fence unhurt? Today it mostly doesn't, for anybody. If it should, that is a rule for the card, not for this enemy.
 4. Should the Twain Staff wait until it can choose to stand among its friends?
+5. Hush Staff: is a room where shooting can be the wrong thing to do fun, or only annoying?

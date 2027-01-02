@@ -119,7 +119,7 @@ Seven sessions side by side, one enemy and one PR each; an eighth puts them toge
 
 Changed since the clips, because the enemies' shared tests asked for it: wider hitboxes for the Brand Stave (14.5), Twain Staff (14), Root Stave (13.5) and Hoar Stave (13), as a body may be drawn at most 35 % wider than it is hit; lighter glows for the Hoar Stave, Tide Rod and Root Stave, as a wind-up must be as bright as the plain flash; and the Hoar Stave's `staff_reach`. So all seven together pass `test_enemy_data.gd`, `test_loose_parts.gd` (with the mend below), `test_shared_pages.gd` and `test_world_pinned.gd`. Not run with them: the long determinism and snapshot tests.
 
-**Each lands switched off:** `min_depth = 32`, deeper than any map, so no run meets it, `biomes = [&"crypt"]` alone. The eighth session sets the depths of the table above for all seven at once. To play one until then: put it in a room by hand, or the duels below.
+**Each lands switched off:** `min_depth = 32`, deeper than any map, so no run meets it, `biomes = [&"crypt"]` alone. The eighth session sets the depths of the table above for all seven at once. To play one until then: put it in a room by hand, or the duels below. Only the benchmark of a mixed crowd (`bench/biome_frames_runner.gd`, `--mixed`) takes them from the day they land, so its numbers before and after are not the same crowd.
 
 **What each still needs:**
 

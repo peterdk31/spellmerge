@@ -18,6 +18,7 @@ shown_name = "the Binder"
 order = 2
 islet = &"binder_islet"
 place = &"pact_stone"
+sells = Array[StringName]([&"pacts"])
 cage_kinds = Array[StringName]([&"treasure", &"secret", &"challenge"])
 first_biome = false
 look = ExtResource("2_look")

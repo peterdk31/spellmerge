@@ -63,6 +63,6 @@ invincible = true
 size = Vector2(40, 64)
 offset = Vector2(0, -32)
 footprint_size = Vector2(44, 14)
-footprint_offset = Vector2(0, -4)
+footprint_offset = Vector2(0, -2)
 states = ExtResource("2")
 looks = Array[ExtResource("4")]([SubResource("caged_look"), SubResource("loose_look"), ExtResource("9")])

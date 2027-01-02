@@ -8,15 +8,16 @@ extends Resource
 ##
 ## - **Who it is:** `id` (its folder's name and its meta id), `shown_name` ("the Wright"), its look
 ##   (`look`: a strip of `frames` idle frames, each `frame_size` art pixels at 2x detail, its feet at
-##   the bottom middle) and its lines (`rescued`, `waiting`, `at_place`: speech, at most
+##   the bottom middle) and its lines (`rescued`, `waiting`, `at_place`, `caged`: speech, at most
 ##   `StoryValidator.MAX_SPEECH_CHARS` each).
 ## - **Where it lives:** its islet (`islet`, an `IsletBase` id, whose `folk` names it back) and the place
 ##   it keeps there (`place`, the islet's `place`: its menu's rows come in later steps, MP9 to MP14).
 ## - **Where it is found:** the cage (`CAGE_PROP`, content/props/folk_cage) stands in one room of a run
 ##   holding the first folk by `order` the run's meta has not rescued (`next_caged`): in a room of one
 ##   of its `cage_kinds` (room kind ids), of the run's first biome only when `first_biome` (the Wright,
-##   in the first boss's room, so the first boss down brings the first islet); in a chamber run the
-##   level names the kinds instead (`ChamberRules.cage_kinds`). Gameplay/run picks it.
+##   in the first boss's room, so the first boss down brings the first islet); in a chamber run it
+##   waits in the rescue room, the `first_biome` one with the first boss (`FolkCages`). Gameplay/run picks it.
+## - **What it gives:** its `gift`, for the rest of the run that freed it (`FolkGift`).
 ## - **Meta content** (`MetaContent`: `meta_id`, `top_rank`, `meta_sets`): held in the meta's FOLK set
 ##   once rescued; the Unlocked save holds every folk rescued (`SaveMeta.everything`).
 ##
@@ -28,6 +29,8 @@ const FOLDER: StringName = &"folk"
 ## a seat's spell has broken it (`PropState.state_id`).
 const CAGE_PROP: StringName = &"folk_cage"
 const CAGE_OPEN: StringName = &"open"
+## The cage's state once its guards are down and it waits for that spell (a chamber run's).
+const CAGE_LOOSE: StringName = &"loose"
 
 ## Its id: its folder's name and its meta id.
 @export var id: StringName = &""
@@ -48,7 +51,11 @@ const CAGE_OPEN: StringName = &"open"
 @export_range(1, 32) var frames: int = 1
 @export var fps: float = 6.0
 @export var frame_size: Vector2i = Vector2i(64, 96)
-## What it says: as its cage breaks, while it waits at the coast (a seat beside its dark rune) and
+## What it gives the party for the rest of the run as it is freed (null: nothing).
+@export var gift: FolkGift = null
+## What it calls from its cage once its guards are down (a chamber run's: break it out).
+@export var caged: Array[String] = []
+## What it says: as its cage breaks (with a `gift`, the gift's own line is said instead), while it waits at the coast (a seat beside its dark rune) and
 ## once it keeps its place.
 @export var rescued: Array[String] = []
 @export var waiting: Array[String] = []
@@ -113,6 +120,13 @@ static func next_caged(folk: Array[FolkBase], meta: RunMeta) -> FolkBase:
 	return null
 
 
+## What it says as its cage breaks.
+func freed_line() -> String:
+	if gift != null and gift.line != "":
+		return gift.line
+	return rescued[0] if not rescued.is_empty() else ""
+
+
 static func _before(a: FolkBase, b: FolkBase) -> bool:
 	if a.order != b.order:
 		return a.order < b.order
@@ -136,7 +150,9 @@ func problems() -> PackedStringArray:
 		found.append("%s: its look is %dx%d, too small for %d frames of %dx%d." % [named_as, look.get_width(), look.get_height(), frames, frame_size.x, frame_size.y])
 	if fps <= 0.0:
 		found.append("%s: its look's fps must be above 0." % named_as)
-	for field: String in ["rescued", "waiting", "at_place"]:
+	if gift != null:
+		found.append_array(gift.problems(named_as))
+	for field: String in ["caged", "rescued", "waiting", "at_place"]:
 		var lines: Array[String] = []
 		lines.assign(get(field))
 		if lines.is_empty():

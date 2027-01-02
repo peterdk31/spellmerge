@@ -35,7 +35,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	events.folk_freed.disconnect(_on_freed)
-	run.set(&"cage_folk", &"")
+	run.set(&"cages", [] as Array[CagedFolk])
 	flow.stop_run()
 	flow.world_parent = null
 	for seat in 4:
@@ -92,7 +92,7 @@ func test_the_cage_stands_as_its_room_is_entered_and_a_seats_bolt_opens_it() -> 
 	check(room.has_point(cage.local_place()), "in its room (%s in %s)" % [cage.local_place(), room])
 	check(cage.local_place().y < room.get_center().y, "above its middle")
 	check_equal(cage.state_triggers.state_id(), &"caged", "caged")
-	run.set(&"cage_folk", &"wright")
+	run.set(&"cages", [CagedFolk.of(boss, &"wright", false)] as Array[CagedFolk])
 	var wizard: Actor = flow.get_wizard(0) as Actor
 	events.hit_landed.emit(wizard.id, cage, 10.0, cage.local_place(), &"shot", -1, &"bolt")
 	check_equal(cage.state_triggers.state_id(), FolkBase.CAGE_OPEN, "a seat's bolt opens it")

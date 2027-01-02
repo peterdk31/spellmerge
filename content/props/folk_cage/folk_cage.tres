@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PropBase" load_steps=12 format=3]
+[gd_resource type="Resource" script_class="PropBase" load_steps=16 format=3]
 
 [ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="1"]
 [ext_resource type="Resource" path="res://content/props/folk_cage/folk_cage_states.tres" id="2"]
@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" path="res://content/props/folk_cage/caged@2x.png" id="6"]
 [ext_resource type="Texture2D" path="res://content/props/folk_cage/opening@2x.png" id="7"]
 [ext_resource type="Texture2D" path="res://content/props/folk_cage/open@2x.png" id="8"]
+[ext_resource type="Texture2D" path="res://content/props/folk_cage/loose@2x.png" id="9"]
 
 [sub_resource type="Resource" id="caged_layer"]
 script = ExtResource("3")
@@ -25,6 +26,24 @@ light_strength = 0.45
 light_flicker = 0.1
 light_tint = Color(0.43529412, 0.5254902, 0.9411765, 1)
 
+[sub_resource type="Resource" id="loose_layer"]
+script = ExtResource("3")
+texture = ExtResource("9")
+frames = 10
+fps = 12.0
+
+[sub_resource type="Resource" id="loose_look"]
+script = ExtResource("4")
+state_id = &"loose"
+layers = Array[ExtResource("3")]([SubResource("loose_layer")])
+light_reach = 72.0
+light_at = Vector2(0, -24)
+light_strength = 0.6
+light_flicker = 0.15
+light_tint = Color(0.94901961, 0.75686275, 0.18823529, 1)
+fade = 0.4
+cue = &"cage_loose"
+
 [sub_resource type="Resource" id="opening_layer"]
 script = ExtResource("3")
 texture = ExtResource("7")
@@ -36,6 +55,13 @@ loop_from = 5
 script = ExtResource("4")
 state_id = &"caged"
 layers = Array[ExtResource("3")]([SubResource("opening_layer")])
+cue = &"cage_breaks"
+
+[sub_resource type="Resource" id="opening_loose"]
+script = ExtResource("4")
+state_id = &"loose"
+layers = Array[ExtResource("3")]([SubResource("opening_layer")])
+cue = &"cage_breaks"
 
 [sub_resource type="Resource" id="open_layer"]
 script = ExtResource("3")
@@ -45,7 +71,7 @@ texture = ExtResource("8")
 script = ExtResource("4")
 state_id = &"open"
 layers = Array[ExtResource("3")]([SubResource("open_layer")])
-passages = Array[Resource]([SubResource("opening")])
+passages = Array[Resource]([SubResource("opening"), SubResource("opening_loose")])
 
 [resource]
 script = ExtResource("5")
@@ -59,4 +85,4 @@ offset = Vector2(0, -20)
 footprint_size = Vector2(24, 8)
 footprint_offset = Vector2(0, -4)
 states = ExtResource("2")
-looks = Array[ExtResource("4")]([SubResource("caged_look"), SubResource("open_look")])
+looks = Array[ExtResource("4")]([SubResource("caged_look"), SubResource("loose_look"), SubResource("open_look")])

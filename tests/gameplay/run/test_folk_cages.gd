@@ -55,6 +55,11 @@ func _on_asked(actor: int, state: StringName) -> void:
 	_asked.append([actor, state])
 
 
+## The cages of the run begun, each [room, folk, guarded].
+func _cages() -> Array:
+	return (run.get(&"cages") as Array[CagedFolk]).map(func(cage: CagedFolk) -> Array: return [cage.room, cage.folk, cage.guarded])
+
+
 ## A run of `run_id` begun on `seed_value` for one player with the run's meta `meta`.
 func _begin(seed_value: int, meta: RunMeta, run_id: StringName = &"crypt") -> BiomeMap:
 	tick.begin_run()
@@ -93,8 +98,9 @@ func test_the_wright_waits_in_the_first_boss_room() -> void:
 		check(map != null, "a run begun on %d" % seed_value)
 		if map == null:
 			return
-		var room: int = run.get(&"cage_room")
-		check_equal(run.get(&"cage_folk"), &"wright", "the Wright caged")
+		check_equal(_cages().size(), 1, "one cage")
+		var room: int = _cages()[0][0]
+		check_equal(_cages(), [[room, &"wright", false]], "the Wright caged, nobody guarding")
 		check_equal(map.room_kinds[room], &"boss", "in a boss room")
 		check_equal(map.biome_of(room), 0, "of the first biome")
 		check_equal(_placed, [[room, FolkBase.CAGE_PROP]], "told to Flow once")
@@ -106,43 +112,53 @@ func test_a_later_folk_waits_in_a_special_room_rolled_by_the_seed() -> void:
 	if map == null:
 		check(false, "a run begun")
 		return
-	var room: int = run.get(&"cage_room")
-	check_equal(run.get(&"cage_folk"), &"scribe", "the Scribe caged")
+	check_equal(_cages().size(), 1, "one cage")
+	var room: int = _cages()[0][0]
+	check_equal(_cages()[0][1], &"scribe", "the Scribe caged")
 	check(SPECIAL.has(map.room_kinds[room]), "in a treasure, secret or challenge room (%s)" % map.room_kinds[room])
 	check(map.biome_of(room) < map.world_biomes(), "never in a pocket")
 	_begin(41, meta)
-	check_equal(run.get(&"cage_room"), room, "the same seed, the same room")
+	check_equal(_cages()[0][0], room, "the same seed, the same room")
 
 
-## A chamber run's party passes only some rooms of a level, so the cage stands in a boss's (docs/milestones/
-## chamber-runs.md, CH4), whatever kinds the folk names; the castle, whose last boss's fall begins the ending, cages
-## nobody, so it is the gardens'.
-func test_a_chamber_run_cages_in_the_boss_rooms() -> void:
+## A chamber run frees one in its rescue room, before the first mini boss, and the Wright with the first boss; the Wright
+## in the rescue room once the others are home (docs/milestones/rescue-room.md).
+func test_a_chamber_runs_cages() -> void:
+	var rows: Array[Array] = [
+		[[] as Array[StringName], &"scribe", true],
+		[[&"scribe"] as Array[StringName], &"binder", true],
+		[[&"wright"] as Array[StringName], &"scribe", false],
+		[[&"wright", &"scribe", &"binder"] as Array[StringName], &"archivist", false],
+		[[&"scribe", &"binder", &"archivist", &"steward"] as Array[StringName], &"wright", false],
+	]
 	for seed_value: int in [41, 7, 123]:
-		for rescued: Array[StringName] in [[] as Array[StringName], [&"wright"] as Array[StringName], [&"wright", &"scribe", &"binder"] as Array[StringName]]:
+		for row: Array in rows:
 			_placed.clear()
-			var map := _begin(seed_value, _rescued(rescued), &"chambers") as ChamberMap
+			var map := _begin(seed_value, _rescued(row[0]), &"chambers") as ChamberMap
 			check(map != null, "a chamber run begun on %d" % seed_value)
 			if map == null:
 				return
-			var level: int = 0 if rescued.is_empty() else map.world_biomes() - 2
-			var boss: int = map.first_room(level + 1) - 1
-			check_equal(map.room_kinds[boss], &"boss", "a level's last room is its boss's")
-			check_equal(run.get(&"cage_room"), boss, "%d rescued: caged with level %d's boss" % [rescued.size(), level + 1])
-			check_equal(_placed, [[boss, FolkBase.CAGE_PROP]], "told to Flow once")
+			var room: int = map.room_kinds.find(&"rescue")
+			check(room > 0 and map.room_kinds.count(&"rescue") == 1, "one rescue room")
+			check(map.depths[room] >= 2 and map.depths[room] <= 3, "in row 2 or 3 (%d)" % map.depths[room])
+			var wanted: Array = [[room, row[1], true]]
+			if row[2]:
+				wanted.append([map.first_room(1) - 1, &"wright", true])
+			check_equal(_cages(), wanted, "%s home: who waits where, guarded" % [row[0]])
+			check_equal(_placed, wanted.map(func(cage: Array) -> Array: return [cage[0], FolkBase.CAGE_PROP]), "told to Flow")
 	_placed.clear()
-	_begin(41, _rescued([&"wright", &"scribe", &"binder", &"archivist", &"steward"]), &"chambers")
-	check(_placed.is_empty() and run.get(&"cage_room") == FolkCages.NONE, "every folk rescued: no cage")
+	var last := _begin(41, _rescued([&"wright", &"scribe", &"binder", &"archivist", &"steward"]), &"chambers") as ChamberMap
+	check(_placed.is_empty() and _cages().is_empty(), "every folk home: no cage")
+	check(not last.room_kinds.has(&"rescue"), "and no rescue room")
 
 
 func test_a_full_save_cages_nobody() -> void:
 	_begin(41, _rescued([&"wright", &"scribe", &"binder", &"archivist", &"steward"]))
-	check_equal(run.get(&"cage_room"), FolkCages.NONE, "every folk rescued: no cage")
-	check_equal(run.get(&"cage_folk"), &"", "nobody caged")
+	check(_cages().is_empty(), "every folk rescued: nobody caged")
 	check(_placed.is_empty(), "nothing told")
 	# Tests', bots' and a game with no save's meta (everything unlocked): nothing could keep a rescue.
 	_begin(41, RunMeta.everything())
-	check_equal(run.get(&"cage_room"), FolkCages.NONE, "a meta of everything: no cage")
+	check(_cages().is_empty(), "a meta of everything: no cage")
 	check(_placed.is_empty(), "nothing told")
 
 
@@ -164,8 +180,10 @@ func test_only_a_seats_hit_breaks_the_cage_once() -> void:
 	var table: ActorsScript = own(ActorSeats.table(2, 3)) as ActorsScript
 	var kept: ActorsScript = run.get(&"actors") as ActorsScript
 	run.set(&"actors", table)
-	run.set(&"cage_folk", &"wright")
+	var caged := CagedFolk.of(3, &"wright", true)
+	run.set(&"cages", [caged] as Array[CagedFolk])
 	var cage: Actor = own(PropBody.make(CAGE)) as Actor
+	cage.room = 3
 	var foe: int = 0
 	var wizard: int = table.home_of_seat(1)
 	events.hit_landed.emit(foe, cage, 10.0, Vector2.ZERO, &"shot", -1, &"bolt")
@@ -174,6 +192,9 @@ func test_only_a_seats_hit_breaks_the_cage_once() -> void:
 	check(_freed.is_empty(), "a heal: still caged")
 	events.hit_landed.emit(wizard, own(Node2D.new()) as Node, 10.0, Vector2.ZERO, &"shot", -1, &"bolt")
 	check(_freed.is_empty(), "a hit on anything else: still caged")
+	events.hit_landed.emit(wizard, cage, 10.0, Vector2.ZERO, &"shot", -1, &"bolt")
+	check(_freed.is_empty(), "while its room is guarded: still caged")
+	caged.guarded = false
 	events.hit_landed.emit(wizard, cage, 10.0, Vector2.ZERO, &"shot", -1, &"bolt")
 	check_equal(_freed.size(), 1, "a seat's hit frees it")
 	if _freed.size() == 1:
@@ -186,6 +207,6 @@ func test_only_a_seats_hit_breaks_the_cage_once() -> void:
 
 func test_a_new_run_forgets_the_last_runs_cage() -> void:
 	_begin(41, RunMeta.new())
-	check_equal(run.get(&"cage_folk"), &"wright", "the Wright caged")
+	check_equal(_cages().size(), 1, "the Wright caged")
 	_begin(41, RunMeta.everything())
-	check_equal([run.get(&"cage_room"), run.get(&"cage_folk")], [FolkCages.NONE, &""], "the next run, caging nobody, holds no cage of the last")
+	check(_cages().is_empty(), "the next run, caging nobody, holds no cage of the last")

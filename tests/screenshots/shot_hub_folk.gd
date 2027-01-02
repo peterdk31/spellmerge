@@ -78,7 +78,7 @@ func _cage() -> void:
 		return
 	var at: Vector2 = cage.local_place() + Vector2(0.0, -16.0)
 	await snap(at, "folk_cage_run", Vector2i(96, 64), 3)
-	root.get_node("Run").set(&"cage_folk", &"wright")
+	root.get_node("Run").set(&"cages", [CagedFolk.of(boss, &"wright", false)] as Array[CagedFolk])
 	_events.hit_landed.emit(wizard.id, cage, 10.0, cage.local_place(), &"shot", -1, &"bolt")
 	await settle(40)
 	await snap(at + Vector2(0.0, -24.0), "folk_cage_beam", Vector2i(96, 80), 3)

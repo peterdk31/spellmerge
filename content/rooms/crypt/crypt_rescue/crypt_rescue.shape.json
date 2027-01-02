@@ -1,0 +1,182 @@
+{
+	"about": "The crypt's Gaol (docs/milestones/rescue-room.md): the rescue room of a chamber run, a floating slab of the crypt's flagstones where the folk's rune cage stands chained in the middle (zone run_prop), empty cages pushed open hang over its north lip, and four pillars stand round it. Its edge a broken lip (tomb_edge) and an invisible wall (its void a wall), sockets on its east and north and south and west sides. tools/ground_shape.py draws crypt_rescue_ground.tscn and its art from this.",
+	"size": [
+		640,
+		448
+	],
+	"seed": 83,
+	"edge": "tomb_edge",
+	"ground": "tomb_flagstone",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"frame": {
+		"inset": 32,
+		"corner": 40,
+		"wander": [
+			8,
+			12
+		],
+		"rough": [
+			46,
+			17,
+			6
+		],
+		"seed": 41,
+		"pins": [
+			[
+				0,
+				192,
+				40,
+				256
+			],
+			[
+				600,
+				192,
+				640,
+				256
+			],
+			[
+				288,
+				0,
+				352,
+				40
+			],
+			[
+				288,
+				408,
+				352,
+				448
+			]
+		],
+		"bays": [
+			[
+				72,
+				408,
+				18
+			],
+			[
+				560,
+				36,
+				18
+			]
+		],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"Decor",
+				"Zones"
+			]
+		}
+	},
+	"marks": [
+		{
+			"kind": "sunk",
+			"at": [
+				[
+					132,
+					118
+				],
+				[
+					500,
+					372
+				],
+				[
+					250,
+					112
+				]
+			]
+		},
+		{
+			"kind": "lifted",
+			"at": [
+				[
+					520,
+					120
+				],
+				[
+					116,
+					352
+				]
+			]
+		},
+		{
+			"kind": "gone",
+			"at": [
+				[
+					236,
+					356
+				],
+				[
+					96,
+					284
+				],
+				[
+					402,
+					104
+				]
+			]
+		},
+		{
+			"kind": "inlay",
+			"pattern": "sun",
+			"at": [
+				[
+					320,
+					224
+				]
+			],
+			"radius": 84
+		},
+		{
+			"kind": "stain",
+			"of": "soot",
+			"at": [
+				[
+					404,
+					320
+				]
+			],
+			"radii": [
+				34,
+				18
+			]
+		},
+		{
+			"kind": "path",
+			"width": 28,
+			"at": [
+				[
+					32,
+					224
+				],
+				[
+					130,
+					216
+				],
+				[
+					232,
+					224
+				]
+			]
+		},
+		{
+			"kind": "path",
+			"width": 28,
+			"at": [
+				[
+					408,
+					224
+				],
+				[
+					506,
+					232
+				],
+				[
+					608,
+					224
+				]
+			]
+		}
+	]
+}

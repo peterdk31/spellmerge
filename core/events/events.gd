@@ -1599,9 +1599,16 @@ signal meta_built(entry_id: StringName, rank: int)
 signal islet_raised(islet_id: StringName)
 ## Sender: run (meta progression MP8, "Hub folk and islets"). A seat's spell broke the folk's cage: the
 ## seat `player` (the hitter's seat: its wizard, or a body it drives) freed the folk `folk_id` (a
-## `FolkBase` id), its cage standing at `position` (world pixels). In the tick's steps, once a run.
+## `FolkBase` id), its cage standing at `position` (world pixels). In the tick's steps, once a folk.
 ## Heard by progression (which keeps it: `folk_rescued`) and feel (the folk rising in its beam).
 signal folk_freed(player: int, folk_id: StringName, position: Vector2)
+## Sender: run (docs/milestones/rescue-room.md). The folk `folk_id` was just freed (`folk_freed`) from its cage in room `room`, standing
+## at `position` (world pixels), and its gift (`FolkGift`) is the run's (`Sim.gifts`, its ruling made anew). In the tick's
+## steps. Heard by player (a wizard's stats) and rewards (what each player picks or finds by the cage).
+signal folk_gift_given(folk_id: StringName, room: int, position: Vector2)
+## Sender: run (docs/milestones/rescue-room.md). The guards of the cage standing at `position` (world pixels) are down, and the folk
+## `folk_id` in it calls to be let out. For the view only. Heard by feel.
+signal folk_called(folk_id: StringName, position: Vector2)
 ## Sender: progression (meta progression MP8). The folk `folk_id` was rescued by the seat `player` (a
 ## `folk_freed` heard in a run of rooms that is no dev run), kept at once, whatever the run's end. In
 ## the tick's steps. Heard by the HUD's save keeper, which adds it to the slot's `[meta]` folk after the

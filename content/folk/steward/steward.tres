@@ -1,7 +1,14 @@
-[gd_resource type="Resource" script_class="FolkBase" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="FolkBase" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://core/base/folk_base.gd" id="1_folk"]
 [ext_resource type="Texture2D" path="res://content/folk/steward/look@2x.png" id="2_look"]
+[ext_resource type="Script" path="res://core/base/folk_gift.gd" id="3_gift"]
+
+[sub_resource type="Resource" id="gift"]
+script = ExtResource("3_gift")
+potions = 2
+line = "Oh good. I packed for you too. Weeks ago, but still."
+sign_text = "2 healing potions each"
 
 [resource]
 script = ExtResource("1_folk")
@@ -16,6 +23,8 @@ look = ExtResource("2_look")
 frames = 4
 fps = 4.0
 frame_size = Vector2i(64, 96)
+gift = SubResource("gift")
+caged = Array[String](["Are they gone? A spell on the bars should do it."])
 rescued = Array[String](["Oh good. I packed three weeks ago."])
 waiting = Array[String](["I'm all packed. Would you wake the rune so I can move in?"])
 at_place = Array[String](["One perk from each pouch. I've labelled the pouches."])

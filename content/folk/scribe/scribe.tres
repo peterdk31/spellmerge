@@ -1,7 +1,36 @@
-[gd_resource type="Resource" script_class="FolkBase" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="FolkBase" load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://core/base/folk_base.gd" id="1_folk"]
 [ext_resource type="Texture2D" path="res://content/folk/scribe/look@2x.png" id="2_look"]
+[ext_resource type="Script" path="res://core/base/folk_gift.gd" id="3_gift"]
+[ext_resource type="Script" path="res://core/base/wizard_effect.gd" id="4_wizard"]
+[ext_resource type="Script" path="res://core/base/meta_effect.gd" id="5_base"]
+
+[sub_resource type="Resource" id="most_health"]
+script = ExtResource("4_wizard")
+stat = &"most_health"
+share_bp = 1000
+
+[sub_resource type="Resource" id="power"]
+script = ExtResource("4_wizard")
+stat = &"power"
+share_bp = 1000
+
+[sub_resource type="Resource" id="staff_regen"]
+script = ExtResource("4_wizard")
+stat = &"staff_regen"
+share_bp = 1000
+
+[sub_resource type="Resource" id="move_speed"]
+script = ExtResource("4_wizard")
+stat = &"move_speed"
+share_bp = 1000
+
+[sub_resource type="Resource" id="gift"]
+script = ExtResource("3_gift")
+effects = Array[ExtResource("5_base")]([SubResource("most_health"), SubResource("power"), SubResource("staff_regen"), SubResource("move_speed")])
+line = "Hold still, I'm writing you down as stronger. There."
+sign_text = "Every stat +10% this run"
 
 [resource]
 script = ExtResource("1_folk")
@@ -16,6 +45,8 @@ look = ExtResource("2_look")
 frames = 4
 fps = 4.0
 frame_size = Vector2i(64, 96)
+gift = SubResource("gift")
+caged = Array[String](["Excuse me? One good spell at these bars, please."])
 rescued = Array[String](["Thank you. How do you spell your name? Never mind, later."])
 waiting = Array[String](["I'm out of ink, and of paper. Light the rune, please?"])
 at_place = Array[String](["Pay in Runedust and I'll write down that you're stronger."])

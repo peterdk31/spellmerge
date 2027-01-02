@@ -100,7 +100,9 @@ Each hurts its friends too, as every spell does. All nine open themselves after 
   - An ordinary enemy lets go of its burrow after about 0.2 s. It thinks only every few ticks, and the button it holds is cleared every tick underground (`FadeAway.step`, `AI.think`).
   - It is drawn standing while it digs. `SinkLook` leaves alone any body with loose parts, as a boss's bury themselves; a living staff's don't.
 
-### Rune Stave
+### Rune Stave (not recommended)
+
+**Why not:** it works, but the stones' smoke hides the very runes you are to look for. It is here in case the owner picks it.
 
 - **Trick.** The three stones over its head fly out and lie down around you as runes. A rune bursts under the first one who steps on it.
 - **Tell.** The stones rise for 0.8 s, then fly in an arc to rings drawn on the floor. Each rune lies for a second before it can go off.
@@ -109,7 +111,9 @@ Each hurts its friends too, as every spell does. All nine open themselves after 
 - **Cards.** `on_expire`, `plus_two`, `lob`, `rune`, with a spread of 50; 8 damage a rune, and 6 on the card for a stone that lands on you. A wizard who walked where two runes overlapped took both.
 - **Missing.** A quieter landing: the stones' smoke and scorch marks half hide the runes in the clip, and two of the three land nearly on one spot. Small. Enemies walk round runes by themselves, so they step on one only when pushed.
 
-### Hush Staff
+### Hush Staff (not recommended)
+
+**Why not:** it works, but it is the hardest of the nine to understand at first sight, and its volley hits for 20. It is here in case the owner picks it.
 
 - **Trick.** It opens a round field that holds every shot that flies in, yours and its own. Three seconds later they all fly on at once, each the way it was going. Lobs, beams and saws aren't held.
 - **Tell.** 0.7 s of wind-up, then the field stands for 3 s and grows with each shot in it. You can count what is coming.
@@ -135,7 +139,7 @@ The offered trick was a bell you shoot so that it rings over its friends. Today 
 1. **Brand Stave.** No engine work, the clearest picture of all nine, and the one that changes most how you move. It is the fence the owner asked for.
 2. **Hoar Stave.** No engine work, may come from the first room, and it makes you choose what to shoot.
 3. **Whirl Rod.** No engine work either, its wheel shows the warning and the weak moment, and its lane is drawn on the floor.
-4. Then **Tide Rod** and **Glare Rod**, **Twain Staff** (better with the AI part), **Root Stave** (its two faults first), **Rune Stave** and **Hush Staff**.
+4. Then **Tide Rod** and **Glare Rod**, **Twain Staff** (better with the AI part) and **Root Stave** (its two faults first). **Rune Stave** and **Hush Staff** are not recommended; their sections say why.
 
 One PR each, so each can be played before the next is made.
 

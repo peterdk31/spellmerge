@@ -1,0 +1,31 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/tide_rod/spark@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/tide_rod.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-23)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Tide Rod, a wizard's staff with an orb of water that calls lightning, drawn in loose parts: the three yellow points of lightning on top of its orb. Drawn part by part, each a rod or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface (the grain, the water's shine and a glint), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/tide_rod/stem@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/tide_rod.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-23)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Tide Rod, a wizard's staff with an orb of water that calls lightning, drawn in loose parts: its shaft, pale bone banded blue-green, with a yellow ferrule. Drawn part by part, each a rod or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface (the grain, the water's shine and a glint), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/tide_rod/orb@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/tide_rod.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-23)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Tide Rod, a wizard's staff with an orb of water that calls lightning, drawn in loose parts: its head, a round blue-green orb of water with a yellow bolt in it, in a pale bone cup. Drawn part by part, each a rod or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface (the grain, the water's shine and a glint), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		}
+	]
+}

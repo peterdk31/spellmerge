@@ -122,10 +122,10 @@ func row_scale(row: int, players: int) -> float:
 	return RunScaling.for_players(boss_per_player, players) if row == rows - 1 else 1.0
 
 
-## The table of the chest a fight of its row `row` leaves beside `own`, its room's own table (empty: none, or that is the
-## room's own chest already).
+## The table of the chest a fight of its row `row` leaves beside `own`, its room's own table (empty: none; a room with no
+## chest of its own, as the rescue room, gets none, and one whose own is that table no second).
 func chest_beside(row: int, own: StringName) -> StringName:
-	return early_chest if row >= 1 and row <= early_rows and own != early_chest else &""
+	return early_chest if row >= 1 and row <= early_rows and own != &"" and own != early_chest else &""
 
 
 ## True when the level's row `row` is one room of a kind named for it: its first room's, its mini boss's

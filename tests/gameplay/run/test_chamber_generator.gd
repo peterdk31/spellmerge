@@ -491,6 +491,7 @@ func test_a_level_s_first_fights_leave_a_chest_beside_their_own() -> void:
 	level.early_chest = &"chamber_cards"
 	check_equal([0, 1, 3, 4].map(func(row: int) -> StringName: return level.chest_beside(row, &"chamber_coins")), [&"", &"chamber_cards", &"chamber_cards", &""], "in its first three fights")
 	check_equal(level.chest_beside(1, &"chamber_cards"), &"", "a room of that chest has it already")
+	check_equal(level.chest_beside(1, &""), &"", "a room with no chest of its own gets none")
 	_named("early_rows", func(first: ChamberRules) -> void: first.early_rows = first.rows)
 	_named("early_chest 'nap'", func(first: ChamberRules) -> void:
 		first.early_rows = 2

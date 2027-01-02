@@ -1,0 +1,73 @@
+[gd_resource type="Resource" script_class="EnemyBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="base"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="entry"]
+[ext_resource type="Script" path="res://core/base/ai_profile.gd" id="profile"]
+[ext_resource type="Script" path="res://core/base/attack_plan.gd" id="plan"]
+[ext_resource type="Script" path="res://core/base/attack_opening.gd" id="opening"]
+[ext_resource type="PackedScene" path="res://content/enemies/brand_stave/brand_stave.tscn" id="scene"]
+
+[sub_resource type="Resource" id="s0"]
+script = ExtResource("staff")
+id = &"brand_stave"
+display_name = "Brand Stave's staff 1"
+slots = 8
+draw = 1
+wind_up = 1.0
+cooldown = 1.0
+spread = 0.0
+max_mana = 160.0
+mana_regen = 80.0
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("entry")
+staff = SubResource("s0")
+cards = Array[StringName]([&"fence", &"broadside", &"broadside", &"broadside", &"plus_two", &"slow", &"fire", &"bolt"])
+
+[sub_resource type="Resource" id="op"]
+script = ExtResource("opening")
+cue = &"brand_stave_open"
+seconds = 2.2
+takes = 1.5
+
+[sub_resource type="Resource" id="pl"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(0)
+seconds = 1.3
+pause = 1.6
+within = 200.0
+once = true
+follows = true
+sees = true
+opening = SubResource("op")
+
+[sub_resource type="Resource" id="pr"]
+script = ExtResource("profile")
+name = "brand_stave"
+aggression = 0.6
+caution = 0.3
+lead = 0.0
+dodge = 0.2
+stands_off = 140.0
+aim_lock = 0.0
+attack_first = 0.6
+attack_plans = Array[ExtResource("plan")]([SubResource("pl")])
+
+[resource]
+script = ExtResource("base")
+id = &"brand_stave"
+display_name = "Brand Stave"
+max_health = 14.0
+move_speed = 32.0
+contact_damage = 0
+shows_lanes = false
+scene = ExtResource("scene")
+staffs = Array[ExtResource("entry")]([SubResource("e0")])
+profile = SubResource("pr")
+biomes = Array[StringName]([&"crypt"])
+cost = 4
+min_depth = 32
+most_in_room = 1
+coins = 2
+coins_most = 3

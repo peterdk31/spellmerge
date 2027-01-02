@@ -1,0 +1,31 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/brand_stave/stem@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/brand_stave.py, on tools/sprite_rules.py; docs/milestones/crypt-enemies.md, 2027-01-02)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Brand Stave, a tall wizard's staff under a wide iron crossbar with a red-hot point at either end, drawn in loose parts: its shaft: a long grey shaft with a red leather grip between brass rings and a pointed iron ferrule. Drawn part by part, each a rod, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/brand_stave/bar@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/brand_stave.py, on tools/sprite_rules.py; docs/milestones/crypt-enemies.md, 2027-01-02)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Brand Stave, a tall wizard's staff under a wide iron crossbar with a red-hot point at either end, drawn in loose parts: its head: a wide iron crossbar on a socket with a red-hot point at either end. Drawn part by part, each a rod, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/brand_stave/fire@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/brand_stave.py, on tools/sprite_rules.py; docs/milestones/crypt-enemies.md, 2027-01-02)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Brand Stave, a tall wizard's staff under a wide iron crossbar with a red-hot point at either end, drawn in loose parts: the low fire that runs along its crossbar and flares as it winds up. Drawn part by part, each a rod, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		}
+	]
+}

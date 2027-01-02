@@ -82,6 +82,38 @@ What a save of 8 runs bought today, most first: Full Purse (1.2 a save), Rich De
 
 So a kept staff would not show in a first place either, grown or not; those saves were given the staff, since none earned one. The blueprints and the Armory Kit do nothing that can be measured.
 
+## What there is to find
+
+"The player doesn't get good finds" came first in the list of what to make better, so it was tried. In a first run only 8 kinds of cards could be found, and none of them deepens a spell. **The owner's answer: both** a handful of simple cards there from the start, and more cards in the first rooms. Built so, 2 January 2027:
+
+- **The handful, in every save from the start:** Bigger, +2 (two more shots at full damage), Faster Casting, Homing and Echo. The owner on +2: "Yes, from the start". A save that had built one of them gets its Runedust back, once.
+- **The early chests:** in the first place of every chamber run, the fights of the first three rows each leave every player a chest of cards beside the one their door promised (only the one where the door promised cards). In every run and not only the first, so the second run is no poorer than the first.
+
+**Played by three heads with the same slow hands**, the Brawler, first runs: the beginner takes the rarer card; *the reader* takes the card that raises the damage the builder shows and lays it as the beginner does; *the planner* takes and lays what shows the most, which is the most the finds could give. Figures are from before the rescue room and the new crypt enemies; the rows were played on commit `7d1ce473`, whose `tools/first_playthrough.py` still has them by name (`reader_few_more`, ...).
+
+| The Brawler | Rooms, mean and median | Against the same head before | Past the Old Broom |
+| --- | --- | --- | --- |
+| The reader, as it was (32 runs) | 5.3, 5 | | 0 |
+| ... the handful and the chests | 6.7, 6 | 1.3 (0.4 to 2.3) | 0 |
+| ... the same without +2 | 6.3, 6 | 1.0 (-0.1 to 2.0) | 0 |
+| ... Pierce in place of Echo | 6.9, 6 | 1.6 (0.7 to 2.5) | 1 |
+| ... seven cards: Frost and On Hit too | 6.5, 6 | 1.2 (0.1 to 2.3) | 0 |
+
+- **Either half alone did next to nothing** (16 runs each: the cards without the chests 0.4, the chests without the cards -1.0, for the beginner): more chests of the same few cards is no find, and good cards that rarely come are none either.
+- **Echo rather than Pierce** though the numbers can't tell them apart: Echo does something for all four starters, Pierce nothing for the Brawler's blades. Homing does nothing for the Brawler either; it is in because the owner named it.
+- **The most it could give:** the planner with a handful like it cleared 8 to 14 rooms on average over 16 runs, and one run in 32 won the whole run, with six +2 on one Hammer.
+
+| The reader, the other starters (14 runs each) | As it was | The handful and the chests | The same without +2 |
+| --- | --- | --- | --- |
+| Marksman | 5.2, 5 | 10.4, 8 (3 past the Old Broom) | 5.0, 5 |
+| Stormcaller | 3.8, 3 | 4.0, 3 | 4.0, 3 |
+| Warden | 9.4, 8 (2 past) | 14.2, 12 (7 past) | 8.8, 9 (1 past) |
+
+- **For the Marksman and the Warden nearly all of it is +2**, for the Brawler little of it is. So the gap between the starters grows.
+- **Nothing found helps the Stormcaller:** its totem's katana cuts its own wizard down first. Its first cards are being changed for that reason.
+
+WINNER
+
 ## Where the health goes, and what ends a run
 
 | Room (first runs) | Times entered | Health it cost | Ended there |

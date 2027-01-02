@@ -7,7 +7,8 @@ extends "res://bench/bots/bot.gd"
 ## dodge sometimes missed, a rest after a cast), and then hands between it and the stick (`send`): what it wants arrives
 ## LAG ticks late in a fight, the aim wanders (TREMOR), and every few seconds it stands still and only casts (STILL_SHARE).
 ## **Its head** (`builds`): what it finds goes on its staffs (`novice_builder.gd`), a good while spent at each change; it
-## drinks when hurt, goes through the door whose sign it saw least, or a mending one when hurt, and takes the rarer card.
+## drinks when hurt, buys a potion then (`novice_shop.gd`), goes through the door whose sign it saw least, or a mending one
+## when hurt, and takes the rarer card.
 ## At a Sendoff it sends home a staff it can spare. In the hub it takes its best staff off the rack (`novice_hub.gd`); what it
 ## buys there is the bench's to send (`novice_spend.gd`), as for the other bot.
 ##
@@ -15,6 +16,7 @@ extends "res://bench/bots/bot.gd"
 
 const BuilderScript := preload("res://bench/bots/novice_builder.gd")
 const NoviceHubScript := preload("res://bench/bots/novice_hub.gd")
+const NoviceShopScript := preload("res://bench/bots/novice_shop.gd")
 const NOVICE: AIProfile = preload("res://bench/bots/novice_profile.tres")
 
 ## Ticks its hands are behind its head in a fight. With the brain's own `reaction` what it sees takes 0.3 to 0.4 seconds to
@@ -33,11 +35,13 @@ const BUILD_TICKS: int = 240
 const READ_TICKS: int = 120
 ## It drinks below this share of its health in a fight, and below the other out of one; looked at every DRINK_TICKS.
 const DRINK_IN_FIGHT: float = 0.35
-const DRINK_BETWEEN: float = 0.6
+const DRINK_BETWEEN: float = NoviceShopScript.HURT
 const DRINK_TICKS: int = 30
 ## Below this share of its health it goes through a mending door when there is one.
 const HURT: float = 0.5
-const MENDING: Array[StringName] = [&"rest", &"fountain", &"shop"]
+const MENDING: Array[StringName] = [&"rest", &"fountain"]
+## Where it may buy a potion: the next best when hurt.
+const SHOP: StringName = &"shop"
 ## The worst a door can be to one that is hurt.
 const DANGER: Array[StringName] = [&"challenge", &"rune_hollow"]
 const SENDOFF: StringName = &"send_home"
@@ -82,12 +86,14 @@ var _built_here: int = 0
 ## Ticks the offer it reads has been open.
 var _reading: int = 0
 var _slung: Dictionary[int, bool] = {}
-## The rack as last told, for an errand planned since (`func(errand)`).
-var _rack_shown: Callable = Callable()
+## The rack as last told (`rack_told`'s arguments), for an errand planned since; empty: not told yet. Values, never a lambda
+## kept: one that names this bot would hold it for ever.
+var _rack_told: Array = []
 
 
 func _init() -> void:
 	profile = NOVICE
+	shop = NoviceShopScript.new()
 	_moves.resize(LAG)
 	_aims.resize(LAG)
 
@@ -106,8 +112,7 @@ func plan_hub(team: int, starter: bool, pick: StringName = &"") -> void:
 func new_errand() -> HubScript:
 	var errand := NoviceHubScript.new()
 	errand.takes_kept = takes_kept
-	if _rack_shown.is_valid():
-		_rack_shown.call(errand)
+	_show_rack(errand)
 	return errand
 
 
@@ -259,7 +264,7 @@ func _door_wanted(votes: ChamberDoors) -> int:
 	return _door
 
 
-## Which of the doors `signs` shows a beginner takes: a mending one when `hurt` and never a dangerous one then while there
+## Which of the doors `signs` shows a beginner takes: a mending one when `hurt`, else a shop, and never a dangerous one then while there
 ## is another, the Sendoff with a staff to `spare`, else a sign it `gone` through least, one of the equal ones by `roll`.
 static func pick_door(signs: Array[StringName], gone: Dictionary[StringName, int], hurt: bool, spare: bool, roll: float) -> int:
 	var among := PackedInt32Array()
@@ -267,9 +272,9 @@ static func pick_door(signs: Array[StringName], gone: Dictionary[StringName, int
 	for at in signs.size():
 		var seen: int = int(gone.get(signs[at], 0))
 		if hurt:
-			seen += 0 if MENDING.has(signs[at]) else (200 if DANGER.has(signs[at]) else 100)
+			seen += 0 if MENDING.has(signs[at]) else (100 if signs[at] == SHOP else (300 if DANGER.has(signs[at]) else 200))
 		if signs[at] == SENDOFF:
-			seen = -1 if spare else 300
+			seen = -1 if spare else 400
 		if seen < least:
 			least = seen
 			among.clear()
@@ -389,9 +394,13 @@ static func _peg_to_give_up(hung: Dictionary[int, KeptStaff]) -> int:
 
 
 func _on_rack_told(stands: bool, at: Vector2, staffs: Array[KeptStaff], takes: PackedInt32Array) -> void:
-	_rack_shown = func(errand: NoviceHubScript) -> void: errand.rack_told(stands, at, staffs, takes[player])
-	if hub is NoviceHubScript:
-		_rack_shown.call(hub)
+	_rack_told = [stands, at, staffs, takes[player]]
+	_show_rack(hub as NoviceHubScript)
+
+
+func _show_rack(errand: NoviceHubScript) -> void:
+	if errand != null and not _rack_told.is_empty():
+		errand.rack_told.callv(_rack_told)
 
 
 func _forget_run() -> void:

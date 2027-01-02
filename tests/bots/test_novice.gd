@@ -8,6 +8,7 @@ const NoviceScript := preload("res://bench/bots/novice.gd")
 const BotScript := preload("res://bench/bots/bot.gd")
 const BuilderScript := preload("res://bench/bots/novice_builder.gd")
 const NoviceHubScript := preload("res://bench/bots/novice_hub.gd")
+const NoviceShopScript := preload("res://bench/bots/novice_shop.gd")
 const SpendScript := preload("res://bench/bots/novice_spend.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
@@ -121,6 +122,8 @@ func test_which_door_it_takes() -> void:
 	var gone: Dictionary[StringName, int] = {&"chamber_cards": 2, &"rest": 1}
 	check_equal(NoviceScript.pick_door(signs, gone, false, false, 0.0), 2, "the sign it saw least")
 	check_equal(NoviceScript.pick_door(signs, gone, true, false, 0.0), 1, "the mending one when hurt")
+	check_equal(NoviceScript.pick_door([&"chamber_cards", &"shop", &"rest"] as Array[StringName], {&"rest": 5} as Dictionary[StringName, int], true, false, 0.0), 2, "the fountain before the shop then")
+	check_equal(NoviceScript.pick_door([&"chamber_cards", &"shop"] as Array[StringName], {&"shop": 5} as Dictionary[StringName, int], true, false, 0.0), 1, "the shop where there is no fountain")
 	check_equal(NoviceScript.pick_door([&"challenge", &"chamber_relic"] as Array[StringName], {} as Dictionary[StringName, int], true, false, 0.0), 1, "never the dangerous one then, if there is another")
 	check_equal(NoviceScript.pick_door([&"send_home", &"challenge"] as Array[StringName], {} as Dictionary[StringName, int], false, false, 0.0), 1, "no Sendoff with nothing to send")
 	check_equal(NoviceScript.pick_door([&"challenge", &"send_home"] as Array[StringName], {} as Dictionary[StringName, int], false, true, 0.0), 1, "the Sendoff with a staff to spare")
@@ -134,6 +137,22 @@ func test_what_a_reward_looks_worth() -> void:
 	check(NoviceScript.worth_of(rare, 100.0, false) > NoviceScript.worth_of(card, 100.0, false), "the rarer card")
 	check(NoviceScript.worth_of(potion, 100.0, true) > NoviceScript.worth_of(rare, 100.0, true), "a potion when hurt")
 	check(NoviceScript.worth_of(potion, 100.0, false) < NoviceScript.worth_of(card, 100.0, false), "and not else")
+
+
+func test_hurt_it_buys_the_potion_that_mends_most() -> void:
+	if not _in_a_run():
+		return
+	var shop := _bot.shop as NoviceShopScript
+	check(shop != null, "its own shopping")
+	var items: Array[Dictionary] = []
+	for ware: Array in [[ItemKinds.CARD, &"bolt", 8], [ItemKinds.POTION, &"small_healing", 3], [ItemKinds.POTION, &"healing", 6], [ItemKinds.POTION, &"large_healing", 11], [ItemKinds.POTION, &"vigor", 2]]:
+		items.append({"number": items.size(), "altar": items.size(), "price": ware[2], "kind": ware[0], "id": ware[1]})
+	var fits: Dictionary = {&"bolt": 1.0}
+	check_equal(shop.ware_wanted(_wizard, items, 10, fits, true), 0, "whole, the card, and it saves no coins for later")
+	_wizard.health.health = _wizard.health.max_health * 0.3
+	check_equal(shop.ware_wanted(_wizard, items, 10, fits, true), 2, "hurt, the potion that mends most of those it can pay for")
+	check_equal(shop.ware_wanted(_wizard, items, 20, fits, true), 3, "the large one with the coins for it")
+	check_equal(shop.ware_wanted(_wizard, items, 1, fits, true), -1, "nothing it cannot pay for")
 
 
 func test_the_staff_it_can_spare() -> void:

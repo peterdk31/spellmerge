@@ -7,7 +7,8 @@ extends "res://tests/support/screenshot.gd"
 ##     godot --headless --fixed-fps 60 --path . --script res://tests/bots/first_playthrough.gd -- --save=3 --runs=8
 ##
 ## - `--player=` `novice` (the beginner), `good` (bench/bots/bot.gd as it is: it never touches its staffs), `hands` (the
-##   good one's hands with the beginner's head) or `head` (the beginner's hands, what it finds left in the bag).
+##   good one's hands with the beginner's head), `head` (the beginner's hands, what it
+##   finds left in the bag) or `planner` (the beginner's hands, what it finds laid as well as the builder's numbers allow).
 ## - `--starter=` the starter build it picks at the Armory every time (none: it walks past the Armory and has the default).
 ## - `--spend=` `novice` (`novice_spend.tres`), `none` (never anything), or the places it buys at alone, by comma. The
 ##   islets are raised but for `none`.
@@ -31,6 +32,7 @@ extends "res://tests/support/screenshot.gd"
 
 const BotScript := preload("res://bench/bots/bot.gd")
 const NoviceScript := preload("res://bench/bots/novice.gd")
+const SearchBuilderScript := preload("res://bench/bots/search_builder.gd")
 const SpendScript := preload("res://bench/bots/novice_spend.gd")
 const SPEND: Resource = preload("res://bench/bots/novice_spend.tres")
 const BenchSaveScript := preload("res://tests/bots/bench_save.gd")
@@ -44,7 +46,7 @@ const TallyScript := preload("res://gameplay/run/run_tally.gd")
 const PREFIX: String = "user://first_playthrough_"
 ## Where its runs are told, a line each (the folder is made anew for each save by tools/first_playthrough.py).
 const OUT: String = "user://first_playthrough.jsonl"
-const PLAYERS: Array[String] = ["novice", "good", "hands", "head"]
+const PLAYERS: Array[String] = ["novice", "good", "hands", "head", "planner"]
 ## Game seconds: for the hub's errands, a whole run, one room (past it the run is stuck), and the way back to the hub.
 const HUB_LIMIT: float = 90.0
 const RUN_LIMIT: float = 5400.0
@@ -222,6 +224,8 @@ func _player_of(what: String) -> BotScript:
 	var novice := NoviceScript.new()
 	novice.dice = _save_number * 7919
 	novice.builds = what != "head"
+	if what == "planner":
+		novice.builder = SearchBuilderScript.new()
 	if what == "hands":
 		novice.steady()
 	return novice

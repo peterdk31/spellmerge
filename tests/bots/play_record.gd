@@ -17,8 +17,6 @@ const TOYS: Array[StringName] = [ItemKinds.CARD, ItemKinds.STAFF, ItemKinds.RELI
 const NAMED: int = 6
 ## Two hits within this many ticks of one another are one mistake.
 const APART: int = 30
-## How many of the last blows are kept.
-const BLOWS: int = 16
 
 var ticks: int = 0
 ## Every new thing: [seconds, what, id].
@@ -29,7 +27,8 @@ var rooms: Array[Array] = []
 var staffs: Array[Dictionary] = []
 ## A room each, as `rooms`: {"lost", "mended", "by": {who: amount}}, in health.
 var toll: Array[Dictionary] = []
-## The last blows it took: [seconds, who, amount, the card or kind of hit, health left, whether it stood still].
+## Every blow it took: [seconds, who, amount, the card or kind of hit, health left, whether it stood still, how far off who
+## dealt it was (-1: nobody, or gone)].
 var blows: Array[Array] = []
 var hurt_by: Dictionary[String, float] = {}
 var lost: float = 0.0
@@ -208,9 +207,7 @@ func _on_lost(wizard: Actor, amount: float, by: Actor, burnt: bool) -> void:
 	if not toll.is_empty():
 		toll[-1]["lost"] += amount
 		toll[-1]["by"][last_hurt_by] = float(toll[-1]["by"].get(last_hurt_by, 0.0)) + amount
-	blows.append([seconds(), last_hurt_by, roundi(amount), _struck, roundi(wizard.health.health), wizard.velocity.length() < 5.0])
-	if blows.size() > BLOWS:
-		blows.pop_front()
+	blows.append([seconds(), last_hurt_by, roundi(amount), _struck, roundi(wizard.health.health), wizard.velocity.length() < 5.0, roundi(wizard.place().distance_to(by.place())) if by != null else -1])
 	if ticks - _last_hit >= APART:
 		hits += 1
 	_last_hit = ticks

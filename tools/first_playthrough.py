@@ -47,6 +47,7 @@ ARMS: dict[str, list[str]] = {
     "good": ["--player=good"],
     "hands": ["--player=hands"],
     "head": ["--player=head"],
+    "planner": ["--player=planner"],
     "marksman": ["--starter=marksman"],
     "stormcaller": ["--starter=stormcaller"],
     "warden": ["--starter=warden"],

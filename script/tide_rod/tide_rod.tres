@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="EnemyBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="base"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="entry"]
+[ext_resource type="Script" path="res://core/base/ai_profile.gd" id="profile"]
+[ext_resource type="Script" path="res://core/base/attack_plan.gd" id="plan"]
+[ext_resource type="Script" path="res://core/base/attack_opening.gd" id="opening"]
+[ext_resource type="PackedScene" path="res://content/enemies/tide_rod/tide_rod.tscn" id="scene"]
+
+[sub_resource type="Resource" id="s0"]
+script = ExtResource("staff")
+id = &"tide_rod"
+display_name = "Tide Rod's staff 1"
+slots = 8
+draw = 1
+wind_up = 0.8
+cooldown = 5.0
+spread = 0.0
+max_mana = 160.0
+mana_regen = 80.0
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("entry")
+staff = SubResource("s0")
+cards = Array[StringName]([&"on_expire", &"spill", &"water", &"lob", &"skyfall", &"spill", &"lightning", &"bolt"])
+
+[sub_resource type="Resource" id="op"]
+script = ExtResource("opening")
+cue = &"tide_rod_open"
+seconds = 2.6
+takes = 1.5
+
+[sub_resource type="Resource" id="pl"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(0)
+seconds = 2.4
+pause = 2.4
+within = 170.0
+once = true
+sees = true
+opening = SubResource("op")
+
+[sub_resource type="Resource" id="pr"]
+script = ExtResource("profile")
+name = "tide_rod"
+aggression = 0.6
+caution = 0.3
+lead = 0.0
+dodge = 0.2
+stands_off = 110.0
+aim_lock = 0.0
+attack_first = 0.6
+attack_plans = Array[ExtResource("plan")]([SubResource("pl")])
+
+[resource]
+script = ExtResource("base")
+id = &"tide_rod"
+display_name = "Tide Rod"
+max_health = 13.0
+move_speed = 36.0
+contact_damage = 0
+shows_lanes = false
+scene = ExtResource("scene")
+staffs = Array[ExtResource("entry")]([SubResource("e0")])
+profile = SubResource("pr")
+biomes = Array[StringName]([&"crypt"])
+cost = 4
+min_depth = 32
+coins = 2
+coins_most = 3

@@ -1,0 +1,22 @@
+--- a/gameplay/ai/ai.gd
++++ b/gameplay/ai/ai.gd
+@@ -228,7 +228,7 @@
+ 
+ ## A boss, and a body not its own (a possession), think every tick.
+ func _thinks_every_tick(actor: Actor) -> bool:
+-	return actor != _parent_actor or (actor.data != null and actor.data.boss)
++	return (actor.fade != null and actor.fade.is_tunnelling()) or actor != _parent_actor or (actor.data != null and actor.data.boss)
+ 
+ 
+ ## True from the start of the windup until the cast leaves: the attack is coming.
+--- a/gameplay/feel/sink_look.gd
++++ b/gameplay/feel/sink_look.gd
+@@ -111,7 +111,7 @@
+ ## Whether `node` has a part that buries itself.
+ static func has_parts(node: Node) -> bool:
+ 	for child in node.get_children():
+-		if child is BodyPart or has_parts(child):
++		if (child is BodyPart and (child as BodyPart).buried > 0.0) or has_parts(child):
+ 			return true
+ 	return false
+ 

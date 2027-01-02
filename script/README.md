@@ -1,7 +1,5 @@
-Throwaway mockups for docs/milestones/crypt-enemies.md. Not for merging.
+Throwaway mockups for docs/milestones/crypt-enemies.md (its section "Building them" says how to use them). Not for merging.
 
-`<id>.py` are the bodies (tools/enemy_parts), `gen.py` writes the throwaway enemies, `mock_foes.gd` films them, `apng.py` and `mksheet.py` make the pictures.
-
-Two patches in the throwaway copy, for Root Stave only:
-- gameplay/ai/ai.gd, `_thinks_every_tick`: also true while `actor.fade.is_tunnelling()`.
-- gameplay/feel/sink_look.gd, `has_parts`: a `BodyPart` counts only with `buried` above 0.
+- `<id>.py`: the bodies (tools/enemy_parts). `<id>/`: the `.tres` and `.tscn` each ran with.
+- `root_stave.patch`: the two faults Root Stave met, mended the short way.
+- `gen.py` wrote the enemies, `mock_foes.gd` and `film.sh` filmed them, `apng.py`, `mksheet.py` and `mksheet2.py` made the pictures. Their paths are of a scratch folder that is gone.

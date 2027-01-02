@@ -1,0 +1,109 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="caster"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="look"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_stance.gd" id="stance"]
+[ext_resource type="Script" path="res://gameplay/actor/face.gd" id="face"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="part"]
+[ext_resource type="Script" path="res://gameplay/actor/moment_part.gd" id="moment"]
+[ext_resource type="Resource" path="res://content/enemies/manners/heavy.tres" id="manner"]
+[ext_resource type="Texture2D" path="res://content/enemies/hoar_stave/shard@2x.png" id="art_shard"]
+[ext_resource type="Texture2D" path="res://content/enemies/hoar_stave/fan@2x.png" id="art_fan"]
+[ext_resource type="Texture2D" path="res://content/enemies/hoar_stave/stem@2x.png" id="art_stem"]
+[ext_resource type="Texture2D" path="res://content/enemies/hoar_stave/knot@2x.png" id="art_knot"]
+
+[sub_resource type="Resource" id="so"]
+script = ExtResource("stance")
+when = 2
+cue = &"hoar_stave_open"
+sinks = 0.2
+lean = 8.0
+mood = 4
+
+[node name="Body" type="Node2D"]
+script = ExtResource("actor")
+staff_reach = 28.0
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("hurtbox")
+radius = 13.0
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("mover")
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("caster")
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("look")
+sprite = NodePath("../Sprite")
+manner = ExtResource("manner")
+stances = Array[ExtResource("stance")]([SubResource("so")])
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -14)
+
+[node name="Shard" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0.0, -24.0)
+texture = ExtResource("art_shard")
+offset = Vector2(0.0, -9.0)
+script = ExtResource("moment")
+fling = 1.8
+at_cast = 2
+cast_in = 0.05
+cast_for = 4.4
+cast_out = 0.6
+grows_back = true
+
+[node name="Fan" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0.0, -20.0)
+texture = ExtResource("art_fan")
+offset = Vector2(0.0, -12.0)
+script = ExtResource("part")
+whip = 5.0
+flinch = 240.0
+stiffness = 150.0
+damping = 7.0
+flutter = 1.2
+fling = 1.8
+
+[node name="Stem" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0.0, 10.0)
+texture = ExtResource("art_stem")
+offset = Vector2(0.0, -22.0)
+script = ExtResource("part")
+fling = 0.9
+
+[node name="Knot" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0.0, -13.0)
+texture = ExtResource("art_knot")
+offset = Vector2(0.0, -9.0)
+script = ExtResource("part")
+fling = 1.4
+
+[node name="Face" type="Node2D" parent="."]
+script = ExtResource("face")
+style = 4
+resting_mood = 2
+anchor = Vector2(-5, -28)
+glow = Color(0.769,0.965,0.949,1)

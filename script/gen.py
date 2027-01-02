@@ -3,7 +3,7 @@ P=sys.argv[1]; os.chdir(P)
 PART='res://gameplay/actor/staff_part.gd'; MOM='res://gameplay/actor/moment_part.gd'
 swing=dict(whip=5.0,flinch=240.0,stiffness=150.0,damping=7.0,flutter=1.2,fling=1.8)
 E={
-'root_stave':dict(name='Root Stave',hp=16,speed=34,cost=3,depth=1,manner='winding',face=(-5,-29),glow='Color(0.627,0.678,0.333,1)',
+'root_stave':dict(name='Root Stave',hit=13.5,hp=16,speed=34,cost=3,depth=1,manner='winding',face=(-5,-29),glow='Color(0.706,0.91,0.165,1)',
   parts=[('roots_left',dict(swing,opens=-26.0,snap=300.0)),('roots_right',dict(swing,opens=26.0,snap=-300.0,phase=0.5)),('stem',dict(fling=0.9)),('knot',dict(fling=1.4))],
   staffs=[dict(cards=['slow','burrow'],wind=0.7,cd=0.0,mana=120.0)],
   plan=dict(staffs='0',seconds=1.1,pause=4.4,within=130.0,once=True,follows=True,sees=True),open=(2.2,1.5),off=90.0,
@@ -28,22 +28,22 @@ E={
   staffs=[dict(cards=['reach','bigger','saw'],wind=0.8,cd=1.0)],
   plan=dict(staffs='0',seconds=1.1,pause=0.8,within=230.0,once=True,follows=True,sees=True),open=(2.3,1.5),off=130.0,lanes=True,
   stance_open=dict(sinks=0.16,lean=10.0,mood=4)),
-'twain_staff':dict(name='Twain Staff',hp=12,speed=42,cost=3,depth=1,manner='springing',face=(-5,-36),glow='Color(1,0.635,0.235,1)',
+'twain_staff':dict(name='Twain Staff',hit=14.0,hp=12,speed=42,cost=3,depth=1,manner='springing',face=(-5,-36),glow='Color(1,0.635,0.235,1)',
   parts=[('stem',dict(fling=0.9)),('hook_down',dict(swing,opens=-24.0)),('hook_up',dict(swing,opens=-24.0,phase=0.5)),('block',dict(fling=1.4))],
   staffs=[dict(cards=['swap'],wind=0.9,cd=1.0,mana=40.0)],
   plan=dict(staffs='0',seconds=1.3,pause=1.0,within=140.0,once=True,follows=True,sees=True),open=(1.9,1.5),off=90.0,lock=0.25,lanes=True,
   stance_open=dict(whirls=1.4,sinks=0.08,mood=4)),
-'brand_stave':dict(name='Brand Stave',hp=14,speed=32,cost=4,depth=1,manner='stray',face=(-5,-32),glow='Color(1,0.635,0.235,1)',
+'brand_stave':dict(name='Brand Stave',hit=14.5,hp=14,speed=32,cost=4,depth=1,manner='stray',face=(-5,-32),glow='Color(1,0.635,0.235,1)',
   parts=[('stem',dict(fling=0.9)),('fire',dict(swing)),('bar',dict(fling=1.4))],
   staffs=[dict(cards=['fence','broadside','broadside','broadside','plus_two','slow','fire','bolt'],wind=1.0,cd=1.0,mana=160.0)],
   plan=dict(staffs='0',seconds=1.3,pause=1.6,within=200.0,once=True,follows=True,sees=True),open=(2.2,1.5),off=140.0,
   stance_open=dict(sinks=0.16,lean=12.0,mood=4)),
-'tide_rod':dict(name='Tide Rod',hp=13,speed=36,cost=4,depth=1,manner='stray',face=(-5,-31),glow='Color(0.435,0.863,0.753,1)',
+'tide_rod':dict(name='Tide Rod',hp=13,speed=36,cost=4,depth=1,manner='stray',face=(-5,-31),glow='Color(0.769,0.965,0.949,1)',
   parts=[('spark',dict(swing)),('stem',dict(fling=0.9)),('orb',dict(fling=1.4))],
   staffs=[dict(cards=['on_expire','spill','water','lob','skyfall','spill','lightning','bolt'],wind=0.8,cd=5.0,mana=160.0)],
   plan=dict(staffs='0',seconds=2.4,pause=2.4,within=170.0,once=True,sees=True),open=(2.6,1.5),off=110.0,
   stance_open=dict(sinks=0.16,lean=-10.0,mood=4)),
-'hoar_stave':dict(name='Hoar Stave',hp=14,speed=34,cost=3,depth=0,manner='heavy',face=(-5,-28),glow='Color(0.6,0.95,1,1)',
+'hoar_stave':dict(name='Hoar Stave',hit=13.0,reach=28.0,hp=14,speed=34,cost=3,depth=0,manner='heavy',face=(-5,-28),glow='Color(0.769,0.965,0.949,1)',
   parts=[('shard',dict(fling=1.8,at_cast=2,cast_in=0.05,cast_for=4.4,cast_out=0.6,grows_back=True)),('fan',dict(swing)),('stem',dict(fling=0.9)),('knot',dict(fling=1.4))],
   staffs=[dict(cards=['totem','slow','frost','bolt'],dmg=0.9,wind=0.8,cd=3.5,mana=120.0)],
   plan=dict(staffs='0',seconds=1.1,pause=2.2,within=150.0,once=True,follows=True,sees=True),open=(4.2,1.5),off=130.0,
@@ -64,8 +64,8 @@ for i in only:
     t+=f'[ext_resource type="Resource" path="res://content/enemies/manners/{e["manner"]}.tres" id="manner"]\n'
     t+=''.join(f'[ext_resource type="Texture2D" path="res://{D}/{n}@2x.png" id="art_{n}"]\n' for n,_ in e['parts'])+'\n'
     t+=''.join(sub(k,'stance',d) for k,d in st)
-    t+=f'[node name="Body" type="Node2D"]\nscript = ExtResource("actor")\n\n'
-    for n,s,x in [('Health','health',''),('Hurtbox','hurtbox','radius = 11.0\n'),('Contact','contact',''),('Mover','mover',''),('Caster','caster',''),('AIController','ai','')]:
+    t+=f'[node name="Body" type="Node2D"]\nscript = ExtResource("actor")\n'+(f'staff_reach = {e["reach"]}\n' if 'reach' in e else '')+'\n'
+    for n,s,x in [('Health','health',''),('Hurtbox','hurtbox',f'radius = {e.get("hit",11.0)}\n'),('Contact','contact',''),('Mover','mover',''),('Caster','caster',''),('AIController','ai','')]:
         t+=f'[node name="{n}" type="Node" parent="."]\nscript = ExtResource("{s}")\n{x}\n'
     t+='[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]\nscript = ExtResource("look")\nsprite = NodePath("../Sprite")\nmanner = ExtResource("manner")\nstances = Array[ExtResource("stance")](['+', '.join(f'SubResource("{k}")' for k,_ in st)+'])\n\n'
     t+='[node name="Sprite" type="Sprite2D" parent="."]\ntexture_filter = 1\nposition = Vector2(0, -14)\n\n'

@@ -40,16 +40,6 @@ JOBS = 4
 # A save of ten long runs; past it the game has hung.
 TIMEOUT = 5400
 
-# Modifiers that say what they do in a word and suit most of the starter builds.
-PLAIN = "faster_casting,bigger,plus_two,homing,pierce"
-# Cards that change a spell in a way you can see, most of them on any carrier, and a trigger to begin combining with.
-OPENERS = "bigger,plus_two,faster_casting,homing,frost,echo,on_hit"
-# The same without +2, which stacks on itself.
-TAME = "bigger,faster_casting,homing,frost,echo,on_hit"
-# A few that stay few, so one is found twice: all but Homing on any carrier. And the same without +2.
-FEW = "bigger,plus_two,faster_casting,homing,echo"
-FEW_TAME = "bigger,faster_casting,homing,echo"
-
 
 def tome(share_bp):
     """`--ranks` for every upgrade of the tome: what one rank gives, in basis points of a wizard's stat."""
@@ -64,47 +54,17 @@ ARMS: dict[str, list[str]] = {
     "hands": ["--player=hands"],
     "head": ["--player=head"],
     "planner": ["--player=planner"],
-    # What there is to find: plain modifiers unlocked from the start, a second chest of cards after each of the first three
-    # fights, and both; laid as the beginner does and as well as they can be.
-    "mods": [f"--built={PLAIN}"],
-    "more": ["--early-chests=3"],
-    "mods_more": [f"--built={PLAIN}", "--early-chests=3"],
-    "planner_mods": ["--player=planner", f"--built={PLAIN}"],
-    "planner_more": ["--player=planner", "--early-chests=3"],
-    "planner_mods_more": ["--player=planner", f"--built={PLAIN}", "--early-chests=3"],
-    # Another handful, and both handfuls with the other starters.
-    "mods2": [f"--built={OPENERS}"],
-    "mods2_more": [f"--built={OPENERS}", "--early-chests=3"],
-    "planner_mods2_more": ["--player=planner", f"--built={OPENERS}", "--early-chests=3"],
-    "marksman_mods2_more": ["--starter=marksman", f"--built={OPENERS}", "--early-chests=3"],
-    "planner_marksman": ["--player=planner", "--starter=marksman"],
-    "planner_marksman_mods2_more": ["--player=planner", "--starter=marksman", f"--built={OPENERS}", "--early-chests=3"],
-    "stormcaller_mods2_more": ["--starter=stormcaller", f"--built={OPENERS}", "--early-chests=3"],
-    "planner_stormcaller": ["--player=planner", "--starter=stormcaller"],
-    "planner_stormcaller_mods2_more": ["--player=planner", "--starter=stormcaller", f"--built={OPENERS}", "--early-chests=3"],
-    "warden_mods2_more": ["--starter=warden", f"--built={OPENERS}", "--early-chests=3"],
-    "planner_warden": ["--player=planner", "--starter=warden"],
-    "planner_warden_mods2_more": ["--player=planner", "--starter=warden", f"--built={OPENERS}", "--early-chests=3"],
     "reader": ["--player=reader"],
-    "reader_mods2_more": ["--player=reader", f"--built={OPENERS}", "--early-chests=3"],
-    "reader_tame_more": ["--player=reader", f"--built={TAME}", "--early-chests=3"],
-    "tame_more": [f"--built={TAME}", "--early-chests=3"],
-    "planner_tame_more": ["--player=planner", f"--built={TAME}", "--early-chests=3"],
     "reader_marksman": ["--player=reader", "--starter=marksman"],
     "reader_stormcaller": ["--player=reader", "--starter=stormcaller"],
     "reader_warden": ["--player=reader", "--starter=warden"],
-    "reader_more": ["--player=reader", "--early-chests=3"],
-    "reader_mods_more": ["--player=reader", f"--built={PLAIN}", "--early-chests=3"],
-    "reader_few_more": ["--player=reader", f"--built={FEW}", "--early-chests=3"],
-    "reader_few_tame_more": ["--player=reader", f"--built={FEW_TAME}", "--early-chests=3"],
-    "planner_few_more": ["--player=planner", f"--built={FEW}", "--early-chests=3"],
-    "planner_few_tame_more": ["--player=planner", f"--built={FEW_TAME}", "--early-chests=3"],
-    "reader_marksman_few_more": ["--player=reader", "--starter=marksman", f"--built={FEW}", "--early-chests=3"],
-    "reader_marksman_few_tame_more": ["--player=reader", "--starter=marksman", f"--built={FEW_TAME}", "--early-chests=3"],
-    "reader_stormcaller_few_more": ["--player=reader", "--starter=stormcaller", f"--built={FEW}", "--early-chests=3"],
-    "reader_stormcaller_few_tame_more": ["--player=reader", "--starter=stormcaller", f"--built={FEW_TAME}", "--early-chests=3"],
-    "reader_warden_few_more": ["--player=reader", "--starter=warden", f"--built={FEW}", "--early-chests=3"],
-    "reader_warden_few_tame_more": ["--player=reader", "--starter=warden", f"--built={FEW_TAME}", "--early-chests=3"],
+    "planner_marksman": ["--player=planner", "--starter=marksman"],
+    "planner_stormcaller": ["--player=planner", "--starter=stormcaller"],
+    "planner_warden": ["--player=planner", "--starter=warden"],
+    # The first place without its first fights' chests of cards.
+    "no_chests": ["--early-chests=0"],
+    "reader_no_chests": ["--player=reader", "--early-chests=0"],
+    "good_unlocked_no_chests": ["--player=good", "--owned=unlocked", "--early-chests=0"],
     "marksman": ["--starter=marksman"],
     "stormcaller": ["--starter=stormcaller"],
     "warden": ["--starter=warden"],
@@ -143,8 +103,7 @@ ARMS: dict[str, list[str]] = {
     "together_warden": ["--trial=cages,tome_first,rested,unchallenged", "--early-dust=15", "--spend=tome", "--starter=warden"],
 }
 
-# A climb: run after run of one save with the handful of plain modifiers there from the start, by what a wizard starts with
-# and what an upgrade's ranks give. `climb_<name>` is played by the one who reads the numbers, `novice_climb_<name>` by the
+# A climb: run after run of one save, by what a wizard starts with and what an upgrade's ranks give. `climb_<name>` is played by the one who reads the numbers, `novice_climb_<name>` by the
 # beginner.
 CLIMBS = {
     "base": [],
@@ -165,12 +124,9 @@ CLIMBS = {
     # From 50 with a way out: the first rank for 5 at the Runekeeper, and 4 Runedust in a run's first cleared room.
     "from50_sold": ["--health=50", "--ranks=vitality:5000/5000/10000", "--first-rank=vitality:5", "--early-dust=4"],
 }
-# The game before the handful and the first fights' chests of cards.
-ARMS["climb_before"] = ["--player=reader", "--early-chests=0"]
-ARMS["novice_climb_before"] = ["--early-chests=0"]
 for name, trial in CLIMBS.items():
-    ARMS[f"climb_{name}"] = ["--player=reader", f"--built={PLAIN}", *trial]
-    ARMS[f"novice_climb_{name}"] = [f"--built={PLAIN}", *trial]
+    ARMS[f"climb_{name}"] = ["--player=reader", *trial]
+    ARMS[f"novice_climb_{name}"] = trial
 
 
 def saves_of(text: str) -> list[int]:

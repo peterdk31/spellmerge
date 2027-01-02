@@ -1,8 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## Blueprints' data and the core set's lock (meta progression MP9, docs/milestones/meta-progression.md,
 ## "Blueprints", "The pool filter", "the core set"; the owner's answer 39, "Lock in MP9"): the content
-## locks every card, relic and sigil but the core set (the starter builds' 8 cards, Ember Ward and
-## Splitting Seed, `staff_souls` and `cast_when_hurt`), 123 items but for two that come on a boss's staff alone (`last_word`, `travel_light`), each by a line in its own file, 4 of
+## locks every card, relic and sigil but the core set (the starter builds' 8 cards, the handful of 5 a first run
+## finds, Ember Ward and Splitting Seed, `staff_souls` and `cast_when_hurt`), 118 items but for two that come on a boss's staff alone (`last_word`, `travel_light`), each by a line in its own file, 4 of
 ## them by the plan's deeds; a new save's pools are the core set; the drops' blueprints (the Old Broom 2,
 ## the Bound Three 1, the crypt's elites 1 at 0.05); the blueprint table's rows (`BlueprintTable`,
 ## `BlueprintRow`): one for each blueprint that drops, priced by tier (6, 8, 12, 20, 30) or its own cost,
@@ -13,7 +13,7 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 ## Unlocked from the start though no part of the core set: in no table, each only on the staff a boss leaves (content/staff_rolls),
 ## which would come without it were it locked.
 const ON_A_BOSS_S_STAFF: Array[StringName] = [&"last_word", &"travel_light"]
-const CORE: Array[StringName] = [&"bolt", &"cast_when_hurt", &"dash", &"ember_ward", &"fire", &"hammer", &"katana", &"rune", &"shield", &"splitting_seed", &"staff_souls", &"zap"]
+const CORE: Array[StringName] = [&"bigger", &"bolt", &"cast_when_hurt", &"dash", &"echo", &"ember_ward", &"faster_casting", &"fire", &"hammer", &"homing", &"katana", &"plus_two", &"rune", &"shield", &"splitting_seed", &"staff_souls", &"zap"]
 ## The plan's deeds ("Balance": the first set) and what each unlocks.
 const DEEDS: Dictionary = {&"big_bang": &"old_broom_downed", &"penta": &"four_wizards_won", &"possess": &"ten_reactions", &"portal": &"every_build_won"}
 const PLACE: StringName = &"blueprint_table"
@@ -44,7 +44,7 @@ func _rolled(ids: Array[StringName]) -> Array[StringName]:
 
 
 func test_the_content_locks_all_but_the_core_set() -> void:
-	check_equal(_rolled(_registry.core_set()), CORE, "the core set: the starter builds' cards, 2 relics, 2 sigils (answers 11, 20)")
+	check_equal(_rolled(_registry.core_set()), CORE, "the core set: the starter builds' cards, the handful, 2 relics, 2 sigils")
 	var locked: Dictionary = {&"card": 0, &"relic": 0, &"sigil": 0}
 	var by_deed: Dictionary = {}
 	for row: Array in _items():
@@ -56,8 +56,8 @@ func test_the_content_locks_all_but_the_core_set() -> void:
 		check_equal(rule.cost, 0, "%s: its tier's price" % item.get(&"id"))
 		if rule.deed != &"":
 			by_deed[StringName(str(item.get(&"id")))] = rule.deed
-	check_equal(locked, {&"card": 101, &"relic": 12, &"sigil": 10}, "101 cards, 12 relics, 10 sigils start locked: 123 items")
-	check_equal(by_deed, DEEDS, "4 by the plan's deeds; the other 119 by blueprints")
+	check_equal(locked, {&"card": 96, &"relic": 12, &"sigil": 10}, "96 cards, 12 relics, 10 sigils start locked: 118 items")
+	check_equal(by_deed, DEEDS, "4 by the plan's deeds; the other 114 by blueprints")
 	for item_id: StringName in DEEDS:
 		check(_registry.get_resource(RegistryScript.META_FOLDER, DEEDS[item_id]) is DeedRule, "the deed %s is data in content/meta/deeds/" % DEEDS[item_id])
 	check_equal(_registry.validate_meta(), PackedStringArray(), "every rule's deed exists; the meta content is sound")
@@ -73,7 +73,7 @@ func test_a_new_save_s_pools_are_the_core_set_and_everything_is_everything() -> 
 		ids.append(sigil.id)
 	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 	check_equal(_rolled(ids), CORE, "a new save's run rolls from the core set alone")
-	check_equal(pool.blueprints_unfound().size(), 119, "119 blueprints to find (the 4 deed items are not found)")
+	check_equal(pool.blueprints_unfound().size(), 114, "114 blueprints to find (the 4 deed items are not found)")
 	check(not pool.blueprints_unfound().has(&"portal") and pool.blueprints_unfound().has(&"frost"), "a deed's item has no blueprint to find")
 	var whole: ContentPool = ContentPool.of(_registry, RunMeta.everything())
 	check(whole.is_whole() and whole.blueprints_unfound().is_empty(), "a meta of everything (tests, bots): nothing locked, nothing to find")
@@ -113,7 +113,7 @@ func test_a_blueprint_s_price_is_its_tier_s_or_its_own() -> void:
 
 func test_the_table_has_a_row_for_each_blueprint_that_drops() -> void:
 	var rows: Array[PlaceRow] = PlaceRow.rows_at(_registry, PLACE)
-	check_equal(rows.size(), 119, "one row a blueprint (the deeds' items are not built there)")
+	check_equal(rows.size(), 114, "one row a blueprint (the deeds' items are not built there)")
 	var last: int = -1
 	var ok: bool = true
 	for row: PlaceRow in rows:

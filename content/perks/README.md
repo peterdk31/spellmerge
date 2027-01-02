@@ -26,7 +26,9 @@ The perks (meta progression MP14, docs/milestones/meta-progression.md, "Perks: u
 
 `quick_hands` is shown as Quick Revive (the owner, 2026-12-21: "Rename the perk."); its id and folder keep the old name Quick Hands, as a save keeps a perk by its id (set, bought).
 
-"Each biome" is read as each world of a run (a new map, `room_entered` of its first room): a world of two biomes gives its start heal and barrier once.
+"Each biome" is read as each world of a run (a new map, `room_entered` of its first room): a world of two biomes gives its start heal and barrier once. A chamber run is one world: both come once, at its start, and the barrier goes along through the doors.
+
+In a chamber run (`tests/gameplay/progression/test_perks_in_chambers.gd`, which plays every perk there; a new perk is added to it) the four Pathfinders find nothing to do: it has no treasure room (`lucky_start`), no key door (`pocket_key`: the key is given and opens nothing), and its map shows no room to come (`cartographer`, `dowsing_rod`: the door signs show what waits behind each).
 
 ## Adding one
 

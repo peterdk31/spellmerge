@@ -7,7 +7,10 @@ extends ActorComponent
 ## the actor with Combat (`register_actor`: its health, this shape and its Contact's damage),
 ## which makes it a target every spell can hit, and forgets it when the actor leaves the tree.
 ## While the actor is down the hurtbox is off (shots fly past to the standing ones) and comes
-## back when it stands up; so while it is not `enabled` (a prop's rubble, props W6).
+## back when it stands up; so while it is not `enabled` (a prop's rubble, props W6). A body that spawns
+## in is not registered before it has landed, but one already in play that arrives somewhere else
+## (a wizard through a chamber's door) stays registered, out of reach till it stands (`Actor.spawn`):
+## its barrier goes with it.
 ##
 ## Combat keeps the actor's row under its actor id (actors G5): its hits go to its Health, its
 ## statuses and push are read back by the Mover; the hurtbox owner (whose own spells pass it) is
@@ -104,7 +107,7 @@ func at_rest() -> bool:
 
 
 func _wanted() -> bool:
-	return enabled and not actor.is_down()
+	return enabled and not actor.is_downed() and not actor.is_falling() and (registered or not actor.is_spawning())
 
 
 func _register() -> void:

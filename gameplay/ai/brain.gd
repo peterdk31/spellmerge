@@ -2181,10 +2181,13 @@ func attack_since() -> float:
 
 
 ## Aims the attack under way at its target, by its first staff's cast: at once, or, one that drags its aim
-## (`AttackPlan.drags`), so far as it turns in `delta` seconds (0: it begins).
+## (`AttackPlan.drags`), so far as it turns in `delta` seconds (0: it begins). With its target gone meanwhile (down, or
+## through a door) and nobody else to aim at, it keeps the way it had.
 func _aim_attack(delta: float = 0.0) -> void:
 	if AIAttackPlans.current(self).plants != null:
 		_locked_aim = AIAttackPlans.current(self).plants.way()
+		return
+	if target == null:
 		return
 	var now: Vector2 = Actor.place_of(target) - actor.place()
 	if now == Vector2.ZERO:

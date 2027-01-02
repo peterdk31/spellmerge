@@ -113,6 +113,16 @@ func test_a_folk_freed_steps_out_of_its_cage_without_a_jump() -> void:
 		check(step < 3.0, "frame %d: no jump (%.1f)" % [frame, step])
 
 
+## The bars that fly out of it start in the cage, bounce without a jump and come to lie past the round floor.
+func test_the_bars_tumble_out_without_a_jump() -> void:
+	for bar in FolkBeamsScript.BARS_TO.size():
+		check_equal(FolkBeamsScript.bar_at(bar, 0), Vector3.ZERO, "from the cage")
+		for frame in range(1, 100):
+			check(FolkBeamsScript.bar_at(bar, frame).distance_to(FolkBeamsScript.bar_at(bar, frame - 1)) < 16.0, "bar %d, frame %d: no jump" % [bar, frame])
+		var lies: Vector3 = FolkBeamsScript.bar_at(bar, 100)
+		check(Vector2(lies.x, lies.y).is_equal_approx(FolkBeamsScript.BARS_TO[bar]) and lies.z < 0.01, "lying")
+
+
 func test_a_gift_worn_is_seen_and_one_laid_by_the_cage_is_not() -> void:
 	for folk: FolkBase in FolkBase.all_of(root.get_node("Registry") as RegistryScript):
 		if folk.gift != null:

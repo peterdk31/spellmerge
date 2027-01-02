@@ -462,7 +462,7 @@ def rescue() -> list[Part]:
     """Somebody caged: a round cage with a ring on top, a living staff in it looking out, its hands on the bars."""
     bone, void = PALETTE["Bone"], PALETTE["Void"]
     parts: list[Part] = [
-        poly([(4.0, 27.0), (4.0, 14.0), (7.0, 8.0), (12.0, 4.4), (20.0, 4.4), (25.0, 8.0), (28.0, 14.0), (28.0, 27.0)], bevel=0.0, colour=void[0]),
+        poly([(9.0, 26.0), (4.0, 17.0), (7.0, 9.0), (12.0, 4.4), (20.0, 4.4), (25.0, 9.0), (28.0, 17.0), (23.0, 26.0)], bevel=0.0, colour=void[0]),
         ball((16.0, 17.0), 9.6, 9.4, colour=void[1], seam=False),
         rod((16.0, 27.0), (16.0, 13.0), 2.1, material="Wood", surface="grain"),
         ball((16.0, 9.4), 3.6, 3.6, material="Ice", glint=True),
@@ -476,18 +476,20 @@ def rescue() -> list[Part]:
         ]
     # The bars, each from the base up into the cap, bowed as the cage is round.
     for side in (-1.0, 1.0):
-        for low, mid, top in ((12.4, 12.4, 5.4), (7.4, 7.0, 2.6)):
+        for low, mid, top in ((7.4, 12.4, 5.0), (4.4, 7.4, 2.4)):
             parts += [
-                rod((16.0 + side * low, 27.4), (16.0 + side * mid, 13.0), 1.0, material="Bone"),
-                rod((16.0 + side * mid, 13.0), (16.0 + side * top, 4.6), 1.0, material="Bone", seam=False),
+                rod((16.0 + side * low, 26.4), (16.0 + side * mid, 16.0), 1.0, material="Bone"),
+                rod((16.0 + side * mid, 16.0), (16.0 + side * top, 4.8), 1.0, material="Bone", seam=False),
             ]
-        parts.append(ball((16.0 + side * 7.3, 23.4), 2.1, 1.8, material="Wood"))
-        parts.append(rod((16.0 + side * 2.0, 24.4), (16.0 + side * 6.0, 23.6), 0.9, material="Wood", seam=False))
+        parts.append(ball((16.0 + side * 6.3, 22.6), 2.1, 1.8, material="Wood"))
+        parts.append(rod((16.0 + side * 2.0, 24.4), (16.0 + side * 5.4, 22.8), 0.9, material="Wood", seam=False))
     return [
         *parts,
         ring((16.0, 2.0), 2.6, 1.2, material="Bone"),
         ball((16.0, 5.0), 5.6, 1.8, material="Bone"),
-        box(2.4, 26.4, 29.6, 30.8, bevel=1.0, corner=1.0, material="Slate"),
+        # Hung, not stood: it narrows to a small foot, so its outline is no door's.
+        box(7.4, 25.4, 24.6, 28.2, bevel=0.8, corner=1.0, material="Slate"),
+        ball((16.0, 29.4), 2.6, 1.9, material="Slate"),
     ]
 
 

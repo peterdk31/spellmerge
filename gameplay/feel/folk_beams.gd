@@ -48,7 +48,7 @@ const CALLED_OVER: float = 84.0
 ## folk's feet it stands and how far it comes up into its place (world pixels), and its size.
 const SIGN_FROM: int = GIVE_FROM + 20
 const SIGN_SECONDS: float = 4.5
-const SIGN_OVER: float = 72.0
+const SIGN_OVER: float = 86.0
 const SIGN_RISE: float = 8.0
 const SIGN_SIZE: int = 16
 ## A gift worn, on its way to each wizard: how long it is held up over the folk and how long it flies (frames); from how
@@ -66,6 +66,17 @@ const SPARK_APART: int = 2
 const TAKEN_FRAMES: int = 20
 const TAKEN_REACH: float = 20.0
 ## The sound as it is freed.
+## The bars that fly farther than the cage's picture shows: where each comes to lie from the cage's foot (world pixels),
+## how long it takes, how high it flies, how often it comes down on the way, its turns, its length, and how long it is
+## seen to go.
+const BARS_TO: PackedVector2Array = [Vector2(-118.0, 20.0), Vector2(109.0, 47.0), Vector2(-76.0, 66.0)]
+const BAR_FRAMES: PackedInt32Array = [78, 66, 58]
+const BAR_HIGH: float = 46.0
+const BAR_BOUNCES: int = 3
+const BAR_TURNS: PackedFloat32Array = [-2.4, 2.1, -1.55]
+const BAR_LONG: float = 21.0
+const BAR_GONE_FRAMES: int = 50
+
 const SOUND: StringName = &"folk_freed"
 
 ## The beams playing: [folk (FolkBase), where (feet, world pixels), frames played (60 a second of the
@@ -81,6 +92,7 @@ var _play: Callable = Callable()
 var _light: Color = Palette.shades_of(&"bone")[2]
 var _glow: Color = Palette.shades_of(&"mana")[2]
 var _spark: Color = Palette.shades_of(&"spark")[2]
+var _stone: PackedColorArray = Palette.shades_of(&"stone")
 
 
 func _ready() -> void:
@@ -188,6 +200,7 @@ func _draw() -> void:
 
 
 func _draw_beam(folk: FolkBase, at: Vector2, frame: int) -> void:
+	_draw_bars(at, frame)
 	var width: float = width_at(frame)
 	if width > 0.0:
 		_draw_shaft(at + OUTSIDE, width * 1.5, Color(_glow, 0.4))
@@ -203,6 +216,34 @@ func _draw_beam(folk: FolkBase, at: Vector2, frame: int) -> void:
 	if folk.gift != null:
 		_draw_handed(folk.gift.picture, at + OUTSIDE, frame - GIVE_FROM)
 		_draw_sign(folk.gift.sign_text, at + OUTSIDE - Vector2(0.0, SIGN_OVER), frame - SIGN_FROM)
+
+
+## Where the bar `bar` is `frame` frames after the cage broke, from the cage's foot: (along the floor, its height off it).
+## Each time it comes down it flies half as high and, in all, slower and slower.
+static func bar_at(bar: int, frame: int) -> Vector3:
+	var t: float = clampf(float(frame) / float(BAR_FRAMES[bar]), 0.0, 1.0)
+	var gone: float = 1.0 - (1.0 - t) * (1.0 - t)
+	var hop: float = gone * BAR_BOUNCES
+	var high: float = BAR_HIGH * pow(0.4, floorf(hop)) * absf(sin(hop * PI))
+	return Vector3(BARS_TO[bar].x * gone, BARS_TO[bar].y * gone, high)
+
+
+## A few bars tumble out past the round floor, lie there, and fade with the folk gone.
+func _draw_bars(at: Vector2, frame: int) -> void:
+	var shown: float = clampf(float(frames() + GROW_FRAMES - frame) / float(BAR_GONE_FRAMES), 0.0, 1.0)
+	if shown <= 0.0:
+		return
+	for bar in BARS_TO.size():
+		var now: Vector3 = bar_at(bar, frame)
+		var ground: Vector2 = at + Vector2(now.x, now.y)
+		var turn: float = BAR_TURNS[bar] * TAU * now.x / BARS_TO[bar].x
+		draw_set_transform(ground, 0.0, Vector2(1.0, 0.4))
+		draw_circle(Vector2.ZERO, BAR_LONG * 0.35, Color(Palette.OUTLINE, 0.35 * shown))
+		draw_set_transform(ground - Vector2(0.0, now.z + 1.5), turn)
+		draw_rect(Rect2(-BAR_LONG * 0.5 - 0.5, -2.0, BAR_LONG + 1.0, 4.0), Color(Palette.OUTLINE, shown))
+		draw_rect(Rect2(-BAR_LONG * 0.5, -1.5, BAR_LONG, 3.0), Color(_stone[1], shown))
+		draw_rect(Rect2(-BAR_LONG * 0.5, -1.5, BAR_LONG, 1.0), Color(_stone[2], shown))
+	draw_set_transform(Vector2.ZERO)
 
 
 ## What the gift gives, in large words at `at`, `frame` frames after it came up: eased up into its place.

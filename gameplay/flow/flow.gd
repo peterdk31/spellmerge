@@ -227,6 +227,8 @@ const PORTAL_GROUND: float = 16.0
 const GO_ON_SPREAD: float = 24.0
 ## Where a seat's pick of staffs lies from its chest (`room_staffs_due`): a step below it.
 const STAFF_PICK_STEP: Vector2 = Vector2(0.0, 28.0)
+## How far past its room's own chest a level's early chest lies (`ChamberRules.early_chest`).
+const EARLY_CHEST_STEP: Vector2 = Vector2(0.0, 40.0)
 ## How far from the last gate's middle each brought wizard is put (open-world OW12; inside its floor,
 ## `GatherDoors.PORTAL_SIZE`).
 const LAST_GATE_SPREAD: float = 10.0
@@ -5066,6 +5068,9 @@ func _clear_biome_room(room: int) -> void:
 			# Each player's reward (connected biomes CB11): however its foes left it. None where another boss
 			# follows (`LastFoe`): its chest would lie in the middle of that fight.
 			events.room_rewards_due.emit(room, kind.rewards, _reward_spots(room))
+			var beside: StringName = _early_chest(room, kind.rewards)
+			if beside != &"":
+				events.room_rewards_due.emit(room, beside, _reward_spots(room, EARLY_CHEST_STEP))
 			if kind.staff_pick and not ends:
 				# Beside the chest, a pick of staffs to fight on with: none where the run ends.
 				events.room_staffs_due.emit(room, _reward_spots(room, STAFF_PICK_STEP))
@@ -5183,6 +5188,16 @@ func _open_special_room(room: int) -> void:
 		else:
 			pool = SpecialPlaces.pool(places, middle)
 		events.special_room_opened.emit(room, fill, kind.shelf, pool, spots, board)
+
+
+## The table of the chest room `room` leaves beside its own, of the table `own` (`ChamberRules.chest_beside`; empty: none,
+## and in every run that is no chamber run).
+func _early_chest(room: int, own: StringName) -> StringName:
+	var map := biome.map as ChamberMap
+	var run := registry.get_resource(RUN_FOLDER, run_id_to_play) as RunDefinition if registry != null else null
+	if map == null or run == null or map.biome_of(room) >= run.chambers.size():
+		return &""
+	return run.chambers[map.biome_of(room)].chest_beside(map.row_of(room), own)
 
 
 ## Where each seat's reward item lies in room `room` as it is cleared (the owner's ask of

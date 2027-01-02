@@ -17,7 +17,7 @@ extends Node
 ##
 ## **A chamber run** (`RunDefinition.chambers`, docs/milestones/chamber-runs.md) has a map of rooms joined
 ## by doors instead (`ChamberGenerator`, a `ChamberMap`), told to Flow the same way: its levels are its
-## biomes (the world's unlock, the folk's cage read them so), its foes drop cards in its first rows alone (`ChamberRules.card_rows`),
+## biomes (the world's unlock, the folk's cage read them so), its foes drop no cards (`CHAMBER_LOOT`),
 ## and it has no world's scaling steps, since its rows go on from one level to the next.
 ##
 ## The map is the run's state (`map`: hashed, saved in snapshots), the same on every machine; a
@@ -65,6 +65,9 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 
 ## The registry folder of the run definitions (content/runs).
 const RUN_FOLDER: StringName = &"runs"
+## Every room's loot scale in a chamber run (docs/milestones/chamber-runs.md, the owner's answer 1): its
+## foes drop no cards, since each room's chest is the card source; their coins drop as ever.
+const CHAMBER_LOOT: float = 0.0
 
 ## Not state: services (core/sim/README.md).
 const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"save", &"slots", &"actors", &"_ahead", &"_foreseen_run", &"_foreseen_players", &"_refill"]
@@ -555,7 +558,7 @@ func _fill_biome(biome: int, first: int, world: WorldMap, played: RunDefinition,
 
 
 ## Each room of a chamber run's map `made` told to Flow (`run_room_filled`), as its level's rules
-## (`played.level_rules`, by the room's level) and the map made it, its foes' cards by its row (`ChamberRules.loot_scale`); its elites' staffs by
+## (`played.level_rules`, by the room's level) and the map made it, at CHAMBER_LOOT; its elites' staffs by
 ## its row in its level, as a biome's are by its depth in it. With `refill`, only its room.
 func _fill_chambers(made: ChamberMap, played: RunDefinition, content: RunContent, sim: Sim, refill: RoomRefill = null) -> void:
 	var rolls: EliteRolls = refill.rolls if refill != null else _elite_rolls(content, sim)
@@ -566,8 +569,7 @@ func _fill_chambers(made: ChamberMap, played: RunDefinition, content: RunContent
 				continue
 			var level: int = made.biome_of(room)
 			refill.roll(made, room, levels[level], played.chambers[level].row_scale(made.row_of(room), refill.players))
-		var at: int = made.biome_of(room)
-		_tell_room(room, made, room, made.row_of(room), levels[at], played.chambers[at].loot_scale(made.row_of(room)), rolls, at + 1)
+		_tell_room(room, made, room, made.row_of(room), levels[made.biome_of(room)], CHAMBER_LOOT, rolls, made.biome_of(room) + 1)
 
 
 ## Room `room` of the run told to Flow (`run_room_filled`): room `local` of `own`, the map it was filled

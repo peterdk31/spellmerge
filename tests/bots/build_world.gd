@@ -76,9 +76,9 @@ func enter(room: int, template: StringName, place: int) -> void:
 	_fixture.bus.run_place_told.emit(room, place)
 
 
-## A fight of `foes` begins in `room`. Its foes drop no card (most of a chamber run's rows: `ChamberRules.card_rows`).
+## A fight of `foes` begins in `room`. A chamber's fight drops no card (`Run.CHAMBER_LOOT`).
 func fight(room: int, foes: Array[StringName]) -> void:
-	_fixture.bus.run_room_filled.emit(room, foes, 1.0, 0, 0, 0.0, [] as Array[StringName], [], 0.0)
+	_fixture.bus.run_room_filled.emit(room, foes, 1.0, 0, 0, 0.0, [] as Array[StringName], [], RunScript.CHAMBER_LOOT)
 	_fixture.bus.room_fight_begun.emit(room, PackedInt32Array(range(wizards.size())))
 	if fresh_loot:
 		rewards.loot._fights = 0

@@ -112,6 +112,26 @@ func _hash() -> int:
 	return SimHash.whole(SimHash.areas(tick.state_areas(), walk))
 
 
+func test_the_first_fights_each_leave_a_chest_of_cards() -> void:
+	if not _start():
+		return
+	var map := run.get(&"map") as ChamberMap
+	var cleared: int = -1
+	for room in map.rooms():
+		var early: bool = map.biome_of(room) == 0 and map.row_of(room) >= 1 and map.row_of(room) <= 3
+		check_equal(flow.call(&"_early_chest", room, &"chamber_coins"), &"chamber_cards" if early else &"", "room %d: beside its own in the first place's first three rows alone" % room)
+		if early and cleared < 0 and map.room_kinds[room] != &"chamber_cards":
+			cleared = room
+	var due: Array[StringName] = []
+	var hear: Callable = func(room: int, table: StringName, spots: PackedVector2Array) -> void:
+		if room == cleared and spots.size() == 4:
+			due.append(table)
+	events.room_rewards_due.connect(hear)
+	flow.call(&"_clear_biome_room", cleared)
+	events.room_rewards_due.disconnect(hear)
+	check(due.size() == 2 and due[0] != &"chamber_cards" and due[1] == &"chamber_cards", "its own chest and one of cards, a spot a seat: %s" % [due])
+
+
 func test_flow_lays_the_run_and_only_the_partys_room() -> void:
 	if not _start():
 		return
@@ -121,10 +141,7 @@ func test_flow_lays_the_run_and_only_the_partys_room() -> void:
 	check_equal(map.room_kinds[0], &"start", "the party starts in the start room")
 	check(map.world_steps.is_empty(), "no world's steps on top of the rows")
 	check_equal(_loot.size(), map.rooms(), "every room told")
-	var level: ChamberRules = (registry.call("get_resource", &"runs", &"chambers") as RunDefinition).chambers[0]
-	for room in map.rooms():
-		var drops: bool = map.biome_of(room) == 0 and map.row_of(room) >= 1 and map.row_of(room) <= level.card_rows
-		check_equal(_loot[room], 1.0 if drops else 0.0, "room %d: cards for its foes to drop in the first place's first rows alone" % room)
+	check(_loot.values().all(func(scale: float) -> bool: return scale == 0.0), "each with no cards for its foes to drop")
 	check_equal(_laid(), PackedInt32Array([0]), "only the party's room is laid")
 	for _at in PieceLaying.SPREAD_TICKS * 8:
 		tick.run(DT)

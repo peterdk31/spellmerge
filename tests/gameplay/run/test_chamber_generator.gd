@@ -484,12 +484,17 @@ func _named(words: String, harm: Callable) -> void:
 	check(not ChamberGenerator.generate(run, _content, _shapes, Sim.seeded(0)).is_made(), "'%s': no map is made" % words)
 
 
-func test_foes_drop_cards_in_a_level_s_first_rows_alone() -> void:
+func test_a_level_s_first_fights_leave_a_chest_beside_their_own() -> void:
 	var level := ChamberRules.new()
-	check_equal([level.loot_scale(0), level.loot_scale(1), level.loot_scale(5)], [0.0, 0.0, 0.0], "none, unless it says so")
-	level.card_rows = 3
-	check_equal([level.loot_scale(1), level.loot_scale(3), level.loot_scale(4)], [1.0, 1.0, 0.0], "a world's fight's in its first three, none after")
-	_named("card_rows", func(first: ChamberRules) -> void: first.card_rows = first.rows)
+	check_equal(level.chest_beside(1, &"chamber_coins"), &"", "none, unless it says so")
+	level.early_rows = 3
+	level.early_chest = &"chamber_cards"
+	check_equal([0, 1, 3, 4].map(func(row: int) -> StringName: return level.chest_beside(row, &"chamber_coins")), [&"", &"chamber_cards", &"chamber_cards", &""], "in its first three fights")
+	check_equal(level.chest_beside(1, &"chamber_cards"), &"", "a room of that chest has it already")
+	_named("early_rows", func(first: ChamberRules) -> void: first.early_rows = first.rows)
+	_named("early_chest 'nap'", func(first: ChamberRules) -> void:
+		first.early_rows = 2
+		first.early_chest = &"nap")
 
 
 func test_a_copy_changes_nothing_of_the_registrys() -> void:

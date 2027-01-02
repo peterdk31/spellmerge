@@ -155,6 +155,28 @@ func test_hurt_it_buys_the_potion_that_mends_most() -> void:
 	check_equal(shop.ware_wanted(_wizard, items, 1, fits, true), -1, "nothing it cannot pay for")
 
 
+func test_it_breaks_a_caged_folks_cage() -> void:
+	if not _in_a_run():
+		return
+	var rect: Rect2 = (_flow.biome as BiomeWorld).room_rect(_wizard.room)
+	_flow.call("_stand_by_id", _flow.world, _wizard.room, FolkBase.CAGE_PROP, RunProps.spot_in(rect), _flow.call("_actor_services"))
+	var struck: Array[bool] = [false]
+	var on_hit := func(caster: int, target: Node, _amount: float, _at: Vector2, _kind: StringName, _shot: int, _card: StringName) -> void:
+		var prop := target as Actor
+		if caster == _wizard.id and prop != null and prop.prop != null and prop.prop.id == FolkBase.CAGE_PROP:
+			struck[0] = true
+	var events: EventBus = EventBus.of(root)
+	events.hit_landed.connect(on_hit)
+	_bot.mode = BotScript.Mode.FIGHTER
+	var tick: Node = root.get_node("Tick")
+	for ticks in 900:
+		if struck[0]:
+			break
+		tick.call("run", DT)
+	events.hit_landed.disconnect(on_hit)
+	check(struck[0], "it walks to the cage and strikes it")
+
+
 func test_the_staff_it_can_spare() -> void:
 	if not _in_a_run():
 		return

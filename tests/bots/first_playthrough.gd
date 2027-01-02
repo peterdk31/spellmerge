@@ -16,6 +16,9 @@ extends "res://tests/support/screenshot.gd"
 ## - `--owned=` a place of the hub: the save begins with everything Runedust buys there (every blueprint found first), which
 ##   tells in one run what many runs of spending would leave in doubt. `all`: every place. `unlocked`: a fully unlocked save.
 ## - `--run=` the run definition (chambers).
+## - `--trial=` changes tried out in this bench alone, by comma (`_try_out`): what a proposal would do, before anybody makes
+##   it. `cages`: every folk's cage stands at the first mini boss. `tome_first`: the Scribe is the first to be found.
+##   `dust`: the first mini boss and the first boss leave the FIRST_DUST most.
 ## - `--drawn` steps the view too (a film, a look at it); the run is the same to the tick.
 ##
 ## **The seeds:** run `n` of save `s` has the seed of `seed_of(s, n)` whoever plays it and whatever it bought, so two ways of
@@ -49,6 +52,9 @@ const BOSS_STAFFS: StaffRollRules = preload("res://content/staff_rolls/boss.tres
 const KEPT_PLACE: int = 3
 const HEARTWOOD: int = 250
 ## Acts one hub's spending makes at the most.
+## What the trial `dust` has the first mini boss and the first boss leave (8 and 15 in the game).
+const FIRST_DUST: Dictionary[StringName, int] = {&"bound_three": 20, &"old_broom": 40}
+const TRIALS: Array[String] = ["cages", "tome_first", "dust"]
 const ACTS_MOST: int = 100
 const OWNED_ACTS: int = 400
 ## Frames a boss's intro page is read.
@@ -62,6 +68,7 @@ var _spend_at: String = "novice"
 var _kept: String = ""
 var _owned: StringName = &""
 var _run_id: StringName = &"chambers"
+var _trials: PackedStringArray = []
 var _drawn: bool = false
 var _bot: BotScript = null
 var _flow: Node = null
@@ -91,6 +98,7 @@ func take() -> void:
 	_flow.set(&"run_id_to_play", _run_id)
 	# The view is not stepped: nobody looks, the game never reads it, and a run takes half as long.
 	root.get_node("Feel").set_process(_drawn)
+	_try_out(root.get_node("Registry"))
 	_bot = _player_of(_player)
 	if not _bot.join(0, BotScript.Mode.IDLER, root.get_node("PlayerInput"), _flow):
 		fail("the player could not join")
@@ -139,6 +147,7 @@ func _read_args() -> bool:
 			"--spend": _spend_at = value
 			"--kept": _kept = value
 			"--drawn": _drawn = true
+			"--trial": _trials = value.split(",", false)
 			"--owned": _owned = StringName(value)
 			"--run": _run_id = StringName(value)
 			_:
@@ -150,10 +159,31 @@ func _read_args() -> bool:
 	if _starter != &"" and not StarterBuild.all_of(root.get_node("Registry")).any(func(build: StarterBuild) -> bool: return build.id == _starter):
 		fail("no starter build '%s'" % _starter)
 		return false
+	for trial in _trials:
+		if not TRIALS.has(trial):
+			fail("--trial is some of %s" % ", ".join(TRIALS))
+			return false
 	if root.get_node("Registry").call("get_resource", &"runs", _run_id) == null:
 		fail("no run '%s'" % _run_id)
 		return false
 	return true
+
+
+## The trials' changes, on the loaded content of this process only: nothing of them is the game's.
+func _try_out(registry: Node) -> void:
+	if _trials.has("cages"):
+		var levels: Array[ChamberRules] = (registry.call("get_resource", &"runs", _run_id) as RunDefinition).chambers
+		for level in levels.size():
+			levels[level].cage_kinds.assign([&"chamber_mini_boss"] if level == 0 else [])
+	if _trials.has("tome_first"):
+		for folk: FolkBase in FolkBase.all_of(registry):
+			if folk.place == &"tome":
+				folk.order = -1
+	if _trials.has("dust"):
+		for resource: Resource in registry.call("get_all", ContentPool.ENTRY_FOLDER):
+			var drops := resource as MetaDrops
+			if drops != null and FIRST_DUST.has(drops.enemy):
+				drops.dust = FIRST_DUST[drops.enemy]
 
 
 func _player_of(what: String) -> BotScript:

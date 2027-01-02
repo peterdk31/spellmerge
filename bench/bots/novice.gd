@@ -9,7 +9,7 @@ extends "res://bench/bots/bot.gd"
 ## **Its head** (`builds`): what it finds goes on its staffs (`novice_builder.gd`), a good while spent at each change; it
 ## drinks when hurt, buys a potion then (`novice_shop.gd`), goes through the door whose sign it saw least, or a mending one
 ## when hurt, and takes the rarer card.
-## At a Sendoff it sends home a staff it can spare. In the hub it takes its best staff off the rack (`novice_hub.gd`); what it
+## At a Sendoff it sends home a staff it can spare, and it breaks a caged folk's cage. In the hub it takes its best staff off the rack (`novice_hub.gd`); what it
 ## buys there is the bench's to send (`novice_spend.gd`), as for the other bot.
 ##
 ## What is random is drawn from its own `dice` by what it is about, so a run repeats and the game's dice are untouched.
@@ -47,6 +47,9 @@ const DANGER: Array[StringName] = [&"challenge", &"rune_hollow"]
 const SENDOFF: StringName = &"send_home"
 ## How near a slingshot it goes, inside its reach.
 const SLING_REACH: float = 46.0
+## How near a caged folk it goes to strike the cage, and how long it tries at the most.
+const CAGE_REACH: float = 44.0
+const CAGE_TICKS: int = 900
 ## Changes of staffs it makes in one room at the most, should one ever undo another.
 const CHANGES_A_ROOM: int = 24
 
@@ -86,6 +89,10 @@ var _built_here: int = 0
 ## Ticks the offer it reads has been open.
 var _reading: int = 0
 var _slung: Dictionary[int, bool] = {}
+## The caged folk of the room it looked in last, and the ticks it has spent on it.
+var _cage: Actor = null
+var _cage_room: int = -1
+var _cage_ticks: int = 0
 ## The rack as last told (`rack_told`'s arguments), for an errand planned since; empty: not told yet. Values, never a lambda
 ## kept: one that names this bot would hold it for ever.
 var _rack_told: Array = []
@@ -120,6 +127,7 @@ func use_events(events: EventBus) -> void:
 	super.use_events(events)
 	if events != null and not events.is_connected(&"rack_told", _on_rack_told):
 		events.connect(&"rack_told", _on_rack_told)
+		events.connect(&"folk_freed", _on_folk_freed)
 
 
 func fill_frame(frame: InputFrame, delta: float) -> void:
@@ -298,6 +306,8 @@ func shop_way(wizard: Actor) -> Vector2:
 	if builds and _change_a_staff(wizard, here):
 		return Vector2.ZERO
 	var way: Vector2 = _to_sling(wizard, here)
+	if way == Vector2.INF:
+		way = _to_cage(wizard, here)
 	return way if way != Vector2.INF else super.shop_way(wizard)
 
 
@@ -382,6 +392,40 @@ func _to_sling(wizard: Actor, here: int) -> Vector2:
 	return _walk_to(wizard, (_flow.get(&"biome") as BiomeWorld).room_rect(here), here, sling, SLING_REACH - DOOR_INSIDE, _route_key(ROUTE_IN_ROOM, here, ROUTE_ERRAND_TO - roundi(sling.x) * 4096 - roundi(sling.y)), sling)
 
 
+## The way to the cage in its room, which it strikes once it stands by it: somebody calls out of it. INF with none, or after
+## CAGE_TICKS of trying.
+func _to_cage(wizard: Actor, here: int) -> Vector2:
+	if here != _cage_room:
+		_cage_room = here
+		_cage_ticks = 0
+		_cage = _cage_in(here)
+	if _cage == null or not is_instance_valid(_cage) or _cage_ticks >= CAGE_TICKS:
+		return Vector2.INF
+	_cage_ticks += 1
+	var at: Vector2 = _cage.global_position
+	if wizard.global_position.distance_to(at) > CAGE_REACH:
+		return _walk_to(wizard, (_flow.get(&"biome") as BiomeWorld).room_rect(here), here, at, CAGE_REACH - DOOR_INSIDE, _route_key(ROUTE_IN_ROOM, here, ROUTE_ERRAND_TO - roundi(at.x) * 4096 - roundi(at.y)), at)
+	var hand: int = wizard.inventory.hand_of(BuilderScript.attacker(wizard.inventory))
+	if hand >= 0:
+		intent.aim = (at + _cage.body_offset - wizard.global_position - wizard.body_offset).normalized()
+		intent.press(hand)
+		intent.hold(hand, true)
+	return Vector2.ZERO
+
+
+func _cage_in(here: int) -> Actor:
+	var area: Rect2 = (_flow.get(&"biome") as BiomeWorld).room_rect(here)
+	for body: Node in _flow.call(&"room_props"):
+		var prop := body as Actor
+		if prop != null and prop.prop.id == FolkBase.CAGE_PROP and area.has_point(prop.global_position):
+			return prop
+	return null
+
+
+func _on_folk_freed(_seat: int, _folk: StringName, _at: Vector2) -> void:
+	_cage = null
+
+
 ## The peg of the worst staff on a full rack (-1: there is room).
 static func _peg_to_give_up(hung: Dictionary[int, KeptStaff]) -> int:
 	if not Sendoffs.is_full(hung):
@@ -406,6 +450,8 @@ func _show_rack(errand: NoviceHubScript) -> void:
 func _forget_run() -> void:
 	_gone_through.clear()
 	_door_room = -1
+	_cage = null
+	_cage_room = -1
 	_settled_with = 0
 	_slung.clear()
 	_busy = 0

@@ -59,6 +59,10 @@ ARMS: dict[str, list[str]] = {
     "warden_own_all": ["--starter=warden", "--owned=all"],
     "kept": ["--kept=staff"],
     "grown": ["--kept=grown"],
+    "cages": ["--trial=cages"],
+    "tome_first": ["--trial=cages,tome_first"],
+    "tome_dust": ["--trial=cages,tome_first,dust"],
+    "tome_dust_only": ["--trial=cages,tome_first,dust", "--spend=tome"],
 }
 
 

@@ -171,9 +171,8 @@ func _draw() -> void:
 func _draw_beam(folk: FolkBase, at: Vector2, frame: int) -> void:
 	var width: float = width_at(frame)
 	if frame < frames() and width > 0.0:
-		var shaft := Rect2(Vector2(at.x - floorf(width * 0.5), at.y - SHAFT_HEIGHT), Vector2(width, SHAFT_HEIGHT + 2.0))
-		draw_rect(shaft.grow_individual(2.0, 0.0, 2.0, 0.0), Color(_glow, 0.35))
-		draw_rect(shaft, Color(_light, 0.75))
+		_draw_shaft(at, width * 1.5, Color(_glow, 0.4))
+		_draw_shaft(at, width * 0.5, Color(_light, 0.6))
 	if frame < frames() and folk.look != null:
 		var shown: float = clampf(float(frame - GROW_FRAMES / 2) / float(GROW_FRAMES), 0.0, 1.0)
 		var leaving: float = clampf(float(frames() - frame) / float(GROW_FRAMES), 0.0, 1.0)
@@ -216,9 +215,24 @@ func _draw_sparks(at: Vector2, frame: int) -> void:
 			var eased: float = t * t * (3.0 - 2.0 * t)
 			var swing: float = sin(t * PI) * (1.0 if spark % 2 == 0 else -1.0) * (0.4 + 0.2 * float(spark % 4))
 			var place: Vector2 = from.lerp(to, eased) + out * swing
-			var size: float = 1.0 + 1.5 * sin(t * PI)
-			draw_rect(Rect2(place - Vector2.ONE * (size + 1.0), Vector2.ONE * (size + 1.0) * 2.0), Color(_spark, 0.3))
-			draw_rect(Rect2(place - Vector2.ONE * size, Vector2.ONE * size * 2.0), _light)
+			var shown: float = sin(t * PI)
+			draw_circle(place, 1.5 + 3.0 * shown, Color(_spark, 0.25 * shown))
+			draw_circle(place, 0.5 + shown, Color(_light, shown))
+
+
+## Light falling on `at` from above, `reach` to each side: clear at its edges, `tint` down its middle, thinning upward,
+## with its pool on the floor.
+func _draw_shaft(at: Vector2, reach: float, tint: Color) -> void:
+	var clear := Color(tint, 0.0)
+	var high := Color(tint, tint.a * 0.35)
+	var top := Vector2(at.x, at.y - SHAFT_HEIGHT)
+	for side: float in [-1.0, 1.0]:
+		var out := Vector2(reach * side, 0.0)
+		draw_polygon(PackedVector2Array([top, top + out * 0.7, at + out, at]), PackedColorArray([high, clear, clear, tint]))
+	for ring in range(3, 0, -1):
+		draw_set_transform(at, 0.0, Vector2(1.0, 0.35))
+		draw_circle(Vector2.ZERO, reach * (0.7 + 0.35 * float(ring)), Color(tint, tint.a * 0.3))
+	draw_set_transform(Vector2.ZERO)
 
 
 ## A line said over `at`, faded in and out (`LINE_FADE` frames), `frame` frames after it began.

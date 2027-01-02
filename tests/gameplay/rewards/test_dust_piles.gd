@@ -318,17 +318,22 @@ func test_every_walk_over_pickup_shares_the_bigger_reach() -> void:
 	check_equal(_taken, [[0, 20]], "taken from 16 px away")
 
 
-## A chamber run's door never costs a party what the mini boss dropped: the pile nobody walked over, and one due at the
-## clear the party leaves on, come along as it goes, for the first seat with a wizard.
-func test_a_chamber_left_brings_its_piles_along() -> void:
+## The owner, 2027-01-02, on a pile coming along through a door: "No, you have to pick it up".
+func test_a_pile_is_never_given_to_who_leaves_it() -> void:
 	_world.wizard(1, Vector2(-200, 0))
 	_world.frames.tick(Fixture.STEP)
 	_dies(&"old_broom", Vector2(60, 40))
-	_dies(&"bound_three", Vector2(10, 10), 4)
-	_world.bus.room_cleared.emit(&"lair", 4)
 	_world.bus.chamber_left.emit(4)
-	check_equal(_taken, [[1, 20], [1, 15]], "both, once each")
-	check(_lying().is_empty() and _said.back()[3] == false, "none left lying")
-	_world.bus.chamber_left.emit(5)
 	_rewards.step(Fixture.STEP)
-	check_equal(_taken.size(), 2, "and never again")
+	check(_taken.is_empty(), "nobody has it")
+
+
+func test_a_pile_lies_clear_of_a_chest() -> void:
+	_world.wizard(1, Vector2(-200, 0))
+	_world.frames.tick(Fixture.STEP)
+	_rewards._due_spots = PackedVector2Array([Vector2(60, 40), Vector2(90, 40)])
+	_dies(&"old_broom", Vector2(60, 50))
+	var at: Vector2 = _rewards.dust.at[0]
+	for chest: Vector2 in [Vector2(60, 40), Vector2(90, 40)]:
+		check(at.distance_to(chest) >= RewardsScript.CLEAR_FLOOR, "apart from it (%s)" % at)
+	check(at.distance_to(Vector2(60, 50)) <= 160.0, "and near where the boss fell")

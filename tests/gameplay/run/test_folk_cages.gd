@@ -10,7 +10,7 @@ const TickScript := preload("res://core/sim/tick.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const ActorSeats := preload("res://tests/support/actor_seats.gd")
-const CAGE: PropBase = preload("res://content/props/folk_cage/folk_cage.tres")
+const CAGE: PropBase = preload("res://content/props/folk_cage/folk_cage_wright.tres")
 const SPECIAL: Array[StringName] = [&"treasure", &"secret", &"challenge"]
 
 var run: Node
@@ -103,7 +103,7 @@ func test_the_wright_waits_in_the_first_boss_room() -> void:
 		check_equal(_cages(), [[room, &"wright", false]], "the Wright caged, nobody guarding")
 		check_equal(map.room_kinds[room], &"boss", "in a boss room")
 		check_equal(map.biome_of(room), 0, "of the first biome")
-		check_equal(_placed, [[room, FolkBase.CAGE_PROP]], "told to Flow once")
+		check_equal(_placed, [[room, FolkBase.cage_of(&"wright")]], "told to Flow once")
 
 
 func test_a_later_folk_waits_in_a_special_room_rolled_by_the_seed() -> void:
@@ -145,7 +145,10 @@ func test_a_chamber_runs_cages() -> void:
 			if row[2]:
 				wanted.append([map.first_room(1) - 1, &"wright", true])
 			check_equal(_cages(), wanted, "%s home: who waits where, guarded" % [row[0]])
-			check_equal(_placed, wanted.map(func(cage: Array) -> Array: return [cage[0], FolkBase.CAGE_PROP]), "told to Flow")
+			check_equal(_placed, wanted.map(func(cage: Array) -> Array: return [cage[0], FolkBase.cage_of(cage[1] as StringName)]), "told to Flow")
+			for cage: Array in wanted:
+				run.call(&"_on_room_cleared", &"", cage[0])
+				check(not (_cages().filter(func(one: Array) -> bool: return one[0] == cage[0])[0][2] as bool), "its room cleared: no longer guarded")
 	_placed.clear()
 	var last := _begin(41, _rescued([&"wright", &"scribe", &"binder", &"archivist", &"steward"]), &"chambers") as ChamberMap
 	check(_placed.is_empty() and _cages().is_empty(), "every folk home: no cage")
@@ -200,6 +203,7 @@ func test_only_a_seats_hit_breaks_the_cage_once() -> void:
 	if _freed.size() == 1:
 		check_equal([_freed[0][0], _freed[0][1]], [1, &"wright"], "by that seat, the folk caged")
 	check_equal(_asked, [[cage.id, FolkBase.CAGE_OPEN]], "the cage asked open")
+	check_equal(tick.sim.gifts, [&"wright"] as Array[StringName], "its gift is the run's")
 	events.hit_landed.emit(wizard, cage, 10.0, Vector2.ZERO, &"shot", -1, &"bolt")
 	check_equal(_freed.size(), 1, "once a run")
 	run.set(&"actors", kept)

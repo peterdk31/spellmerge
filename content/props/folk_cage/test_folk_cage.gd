@@ -6,7 +6,7 @@ extends "res://tests/support/suite.gd"
 ## tests/gameplay/run/test_folk_cages.gd); open, it neither blocks nor is hit.
 const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
 const PropNames := preload("res://tests/content/props/prop_names.gd")
-const CAGE: PropBase = preload("res://content/props/folk_cage/folk_cage.tres")
+const CAGE: PropBase = preload("res://content/props/folk_cage/folk_cage_scribe.tres")
 
 var _world: Fixture
 
@@ -25,11 +25,16 @@ func _state(prop: Actor) -> StringName:
 
 
 func test_it_is_sound() -> void:
-	check_equal(CAGE.problems(PropNames.known(_world.registry)), PackedStringArray(), "its data")
-	check_equal(CAGE.look_problems(), PackedStringArray(), "its looks")
-	check_equal(CAGE.id, FolkBase.CAGE_PROP, "the id the folk's cage is found by")
-	check(CAGE.invincible, "invincible: no hit takes it down")
-	check(not CAGE.swallowable(), "never swallowed by a hole")
+	for folk: FolkBase in FolkBase.all_of(_world.registry):
+		var cage := _world.registry.get_resource(&"props", FolkBase.cage_of(folk.id)) as PropBase
+		check(cage != null, "%s has a cage it is seen in" % folk.id)
+		if cage == null:
+			continue
+		check(FolkBase.is_cage(cage.id), "%s: found by its id" % folk.id)
+		check_equal(cage.problems(PropNames.known(_world.registry)), PackedStringArray(), "%s: its data" % folk.id)
+		check_equal(cage.look_problems(), PackedStringArray(), "%s: its looks" % folk.id)
+		check(cage.invincible, "%s: invincible: no hit takes it down" % folk.id)
+		check(not cage.swallowable(), "%s: never swallowed by a hole" % folk.id)
 
 
 func test_no_hit_opens_it() -> void:

@@ -8,8 +8,8 @@ extends "res://tests/support/screenshot.gd"
 const HandMade := preload("res://tests/support/hand_made_chambers.gd")
 const ROOM: int = 1
 ## The frames of the strip after the cage breaks.
-const STRIP: Array[int] = [2, 5, 9, 16, 34, 70, 130, 190, 206]
-const HALF: Vector2i = Vector2i(104, 84)
+const STRIP: Array[int] = [1, 6, 12, 20, 40, 70, 116, 136, 146, 200, 218, 232]
+const HALF: Vector2i = Vector2i(128, 72)
 
 
 func take() -> void:
@@ -32,7 +32,7 @@ func take() -> void:
 		return
 	var run: Node = root.get_node("Run")
 	(run.get(&"cages") as Array[CagedFolk]).append(CagedFolk.of(ROOM, folk, true))
-	(flow.get(&"run_props") as RunProps).add(ROOM, FolkBase.CAGE_PROP)
+	(flow.get(&"run_props") as RunProps).add(ROOM, FolkBase.cage_of(folk))
 	await settle()
 	var doors: ChamberDoors = flow.get("chamber_doors") as ChamberDoors
 	_stand(flow, (doors.zone_of(0).get_center() + doors.zone_of(1).get_center()) * 0.5)
@@ -71,8 +71,8 @@ func take() -> void:
 	for frame: int in STRIP:
 		await settle(frame - done)
 		done = frame
-		frames.append(crop_round(await grab(), on_screen(at + Vector2(0.0, -4.0)), HALF))
-		if frame == 130:
+		frames.append(crop_round(await grab(), on_screen(at + Vector2(0.0, -16.0)), HALF))
+		if frame == 136:
 			await shot("rescue_gift_%s" % folk)
 	if folk == &"scribe":
 		_strip(frames)
@@ -83,7 +83,7 @@ func take() -> void:
 func _cage(flow: Node) -> Actor:
 	for node: Node in flow.call("room_props"):
 		var prop := node as Actor
-		if prop != null and prop.prop.id == FolkBase.CAGE_PROP:
+		if prop != null and FolkBase.is_cage(prop.prop.id):
 			return prop
 	return null
 

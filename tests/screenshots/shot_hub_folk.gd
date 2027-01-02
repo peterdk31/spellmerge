@@ -55,7 +55,7 @@ func _cage() -> void:
 		return
 	var boss: int = walk.boss_room(0)
 	var props: RunProps = _flow.get(&"run_props") as RunProps
-	props.add(boss, FolkBase.CAGE_PROP)
+	props.add(boss, FolkBase.cage_of(&"wright"))
 	var biome: BiomeWorld = _flow.get(&"biome") as BiomeWorld
 	var wizard: Actor = _flow.call("get_wizard", 0) as Actor
 	Actor.set_local_place_of(wizard, RunProps.spot_in(biome.room_rect(boss)) + Vector2(0.0, 56.0))
@@ -65,7 +65,7 @@ func _cage() -> void:
 		found.clear()
 		for node: Node in _flow.call("room_props"):
 			var prop := node as Actor
-			if prop != null and prop.prop.id == FolkBase.CAGE_PROP:
+			if prop != null and FolkBase.is_cage(prop.prop.id):
 				found.append(prop)
 		return not found.is_empty()
 	if not await wait_for(standing, 300):

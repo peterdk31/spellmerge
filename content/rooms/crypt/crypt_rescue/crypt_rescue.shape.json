@@ -1,5 +1,5 @@
 {
-	"about": "The crypt's Gaol (docs/milestones/rescue-room.md): the rescue room of a chamber run, a floating slab of the crypt's flagstones where the folk's rune cage stands chained in the middle (zone run_prop), empty cages pushed open hang over its north lip, and four pillars stand round it. Its edge a broken lip (tomb_edge) and an invisible wall (its void a wall), sockets on its east and north and south and west sides. tools/ground_shape.py draws crypt_rescue_ground.tscn and its art from this.",
+	"about": "The crypt's Gaol (docs/milestones/rescue-room.md): the rescue room of a chamber run, a floating slab of the crypt's flagstones where the folk's rune cage stands chained on a round floor in the middle (zone run_prop), a shaft of light on it; empty cages pushed open hang over its north lip, and four pillars stand round it. Its edge a broken lip (tomb_edge) and an invisible wall (its void a wall), sockets on its east and north and south and west sides. tools/ground_shape.py draws crypt_rescue_ground.tscn and its art from this.",
 	"size": [
 		640,
 		448
@@ -36,9 +36,9 @@
 				256
 			],
 			[
-				288,
+				96,
 				0,
-				352,
+				160,
 				40
 			],
 			[
@@ -116,17 +116,6 @@
 					104
 				]
 			]
-		},
-		{
-			"kind": "inlay",
-			"pattern": "sun",
-			"at": [
-				[
-					320,
-					224
-				]
-			],
-			"radius": 84
 		},
 		{
 			"kind": "stain",

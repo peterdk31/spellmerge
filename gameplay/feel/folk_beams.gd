@@ -1,27 +1,36 @@
 extends Node2D
 ## A folk freed from its cage, drawn (meta progression MP8, docs/milestones/meta-progression.md, "Hub
 ## folk and islets": "the folk rises in a beam (Feel's departure look, its own)"; docs/milestones/rescue-room.md): as a
-## seat's spell breaks the cage (`folk_freed`, Run's), the folk stands out of it in a shaft of light and says its line
-## (`FolkBase.freed_line`), then rises up out of the view, the shaft narrowing after it, and the chime (`folk_freed`)
-## sounds. What its gift gives the run stands under it as a sign (`FolkGift.sign_text`), and a gift worn rather than
-## picked up (its `effects`) flies to every wizard as sparks. Before that, its guards down (`folk_called`), it calls from
-## its cage (`FolkBase.caged`).
+## seat's spell breaks the cage (`folk_freed`, Run's) and its bars fly, the folk stands where it was seen in it, steps out
+## over the cage's foot, shakes itself, says its line (`FolkBase.freed_line`) and hands over its gift, then a shaft of
+## light takes it up out of the view. What its gift gives stands over it as a sign (`FolkGift.sign_text`), and a gift worn
+## rather than picked up flies from its hand to every wizard (`FolkGift.picture`). Before that, its guards down
+## (`folk_called`), it calls from its cage (`FolkBase.caged`).
 ##
-## **Smooth** (docs/STYLE.md): the shaft grows from a line, its look and the folk's fade in and out over
-## frames, and the folk lifts by whole pixels, a step more each frame (as the departure's beams do);
-## nothing changes in one jump. View only: it runs on the view's clock and nothing in the game reads it.
-## Over the bodies.
+## **Smooth** (docs/STYLE.md): every stage begins where the one before ends, and its words fade in and out. View only: it
+## runs on the view's clock and nothing in the game reads it. Over the bodies.
 
 const EventsScript := preload("res://core/events/events.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 
 ## Over the bodies.
 const Z: int = 30
-## Its frames (at the view's 60 a second): the shaft grows, the folk stands in it, then rises; the
-## whole beam's.
+## Its frames (at the view's 60 a second), each stage's first: it steps out of the cage's foot, shakes itself, hands over
+## its gift, and the shaft comes for it, which grows for GROW_FRAMES and then takes it up.
+const STEP_FROM: int = 34
+const STEP_FRAMES: int = 26
+const SHAKE_FROM: int = 66
+const SHAKE_FRAMES: int = 30
+const GIVE_FROM: int = 112
+const LEAVE_FROM: int = 230
 const GROW_FRAMES: int = 18
-const STAND_FRAMES: int = 150
 const RISE_FRAMES: int = 54
+## Where it stands from the cage's feet: in it (as the cage's picture has it), and out before it; how high it hops
+## between the two, and how far it shakes (world pixels).
+const INSIDE: Vector2 = Vector2(0.0, -3.0)
+const OUTSIDE: Vector2 = Vector2(0.0, 16.0)
+const STEP_HIGH: float = 9.0
+const SHAKES: float = 2.0
 ## The shaft's width at its widest and how high it reaches over the feet (world pixels).
 const SHAFT_WIDTH: float = 18.0
 const SHAFT_HEIGHT: float = 220.0
@@ -31,26 +40,30 @@ const RISE: float = 180.0
 const LINE_SECONDS: float = 3.5
 const LINE_FADE: int = 8
 const FONT_SIZE: int = 8
-## The gift's sign: when it comes up (frames after the folk is freed), how long it stays (seconds), how far under the
-## cage's feet its words stand and how far it comes up into its place (world pixels), and its size.
-const SIGN_FROM: int = 40
-const SIGN_SECONDS: float = 5.0
-const SIGN_UNDER: float = 40.0
+## Its words: how high over its feet a line stands, and over the foot of the cage it calls from (world pixels).
+const SAID_OVER: float = 56.0
+const CALLED_OVER: float = 84.0
+## The gift's sign: when it comes up (frames after the folk is freed), how long it stays (seconds), how high over the
+## folk's feet it stands and how far it comes up into its place (world pixels), and its size.
+const SIGN_FROM: int = GIVE_FROM + 20
+const SIGN_SECONDS: float = 4.5
+const SIGN_OVER: float = 72.0
 const SIGN_RISE: float = 8.0
 const SIGN_SIZE: int = 16
-## The sparks of a gift worn: how many to a wizard, when the first leaves and how far apart they follow (frames), and how
-## long each is on its way; how high over the cage's feet they leave and over a wizard's they land (world pixels), and
-## how far out they swing.
-const SPARKS: int = 14
+## A gift worn, on its way to each wizard: how long it is held up over the folk and how long it flies (frames); from how
+## high over the folk's feet, how high it swings on the way, and where over a wizard's feet it ends (world pixels); the
+## sparks it trails, and how many frames apart they left it.
 const SEATS: int = 4
-const SPARKS_FROM: int = 24
-const SPARK_EVERY: int = 3
-const SPARK_FRAMES: int = 40
-const SPARK_OUT: Vector2 = Vector2(0.0, -36.0)
-const SPARK_IN: Vector2 = Vector2(0.0, -10.0)
-const SPARK_SWING: float = 26.0
-## How far under its cage's feet what a folk says stands: over it a door's sign may hang, at the screen's edge.
-const SAID_UNDER: float = 18.0
+const HELD_FRAMES: int = 24
+const FLY_FRAMES: int = 44
+const HELD_OVER: float = 30.0
+const FLY_HIGH: float = 34.0
+const TAKEN_OVER: float = 12.0
+const SPARKS: int = 9
+const SPARK_APART: int = 2
+## The ring it goes into a wizard with (frames, world pixels).
+const TAKEN_FRAMES: int = 20
+const TAKEN_REACH: float = 20.0
 ## The sound as it is freed.
 const SOUND: StringName = &"folk_freed"
 
@@ -120,29 +133,33 @@ func _on_folk_freed(_player: int, folk_id: StringName, at: Vector2) -> void:
 	queue_redraw()
 
 
-## The whole of a beam, in frames.
+## The whole of a beam, in frames: till the folk is gone.
 static func frames() -> int:
-	return GROW_FRAMES + STAND_FRAMES + RISE_FRAMES
+	return LEAVE_FROM + GROW_FRAMES + RISE_FRAMES
+
+
+## Where the folk's feet are from the cage's, `frame` frames after it was freed: in the cage, hopping out of its foot,
+## shaking itself, standing, then up with the shaft.
+static func stands_at(frame: int) -> Vector2:
+	var out: float = smoothstep(0.0, 1.0, float(frame - STEP_FROM) / float(STEP_FRAMES))
+	var place: Vector2 = INSIDE.lerp(OUTSIDE, out) + Vector2(0.0, -STEP_HIGH * sin(out * PI))
+	var shaken: float = clampf(float(frame - SHAKE_FROM) / float(SHAKE_FRAMES), 0.0, 1.0)
+	place.x += sin(shaken * TAU * 5.0) * SHAKES * sin(shaken * PI)
+	return place - Vector2(0.0, lift_at(frame))
 
 
 ## How far up the folk is `frame` frames into its beam (whole pixels, growing a frame).
 static func lift_at(frame: int) -> float:
-	var rising: int = frame - GROW_FRAMES - STAND_FRAMES
-	if rising <= 0:
-		return 0.0
-	var share: float = float(rising) / float(RISE_FRAMES)
+	var share: float = clampf(float(frame - LEAVE_FROM - GROW_FRAMES) / float(RISE_FRAMES), 0.0, 1.0)
 	return floorf(RISE * share * share)
 
 
-## How wide the shaft is `frame` frames in: grown from a line, held, narrowed to nothing as the folk
-## leaves.
+## How wide the shaft is `frame` frames in: none till it comes for the folk, grown from a line, then narrowed to nothing
+## as the folk leaves.
 static func width_at(frame: int) -> float:
-	if frame < GROW_FRAMES:
-		return floorf(SHAFT_WIDTH * float(frame + 1) / float(GROW_FRAMES))
-	var rising: int = frame - GROW_FRAMES - STAND_FRAMES
-	if rising <= 0:
-		return SHAFT_WIDTH
-	return floorf(SHAFT_WIDTH * (1.0 - float(rising) / float(RISE_FRAMES)))
+	var come: float = clampf(float(frame - LEAVE_FROM) / float(GROW_FRAMES), 0.0, 1.0)
+	var gone: float = clampf(float(frame - LEAVE_FROM - GROW_FRAMES) / float(RISE_FRAMES), 0.0, 1.0)
+	return SHAFT_WIDTH * minf(come, 1.0 - gone)
 
 
 func _process(delta: float) -> void:
@@ -152,7 +169,7 @@ func _process(delta: float) -> void:
 		_calls[i][2] = float(_calls[i][2]) + minf(delta, 0.1)
 		if float(_calls[i][2]) > LINE_SECONDS:
 			_calls.remove_at(i)
-	var whole: int = maxi(frames() + ceili(LINE_SECONDS * 60.0), SIGN_FROM + ceili(SIGN_SECONDS * 60.0))
+	var whole: int = maxi(frames(), SIGN_FROM + ceili(SIGN_SECONDS * 60.0))
 	for i in range(_beams.size() - 1, -1, -1):
 		_beams[i][3] = float(_beams[i][3]) + minf(delta, 0.1)
 		_beams[i][2] = floori(float(_beams[i][3]) * 60.0)
@@ -163,31 +180,29 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	for row: Array in _calls:
-		_draw_line((row[0] as FolkBase).caged[0], (row[1] as Vector2) + Vector2(0.0, SAID_UNDER), floori(float(row[2]) * 60.0))
+		_draw_line((row[0] as FolkBase).caged[0], (row[1] as Vector2) - Vector2(0.0, CALLED_OVER), floori(float(row[2]) * 60.0))
 	for row: Array in _beams:
 		_draw_beam(row[0] as FolkBase, row[1] as Vector2, int(row[2]))
 
 
 func _draw_beam(folk: FolkBase, at: Vector2, frame: int) -> void:
 	var width: float = width_at(frame)
-	if frame < frames() and width > 0.0:
-		_draw_shaft(at, width * 1.5, Color(_glow, 0.4))
-		_draw_shaft(at, width * 0.5, Color(_light, 0.6))
+	if width > 0.0:
+		_draw_shaft(at + OUTSIDE, width * 1.5, Color(_glow, 0.4))
+		_draw_shaft(at + OUTSIDE, width * 0.5, Color(_light, 0.6))
 	if frame < frames() and folk.look != null:
-		var shown: float = clampf(float(frame - GROW_FRAMES / 2) / float(GROW_FRAMES), 0.0, 1.0)
 		var leaving: float = clampf(float(frames() - frame) / float(GROW_FRAMES), 0.0, 1.0)
 		var size: Vector2 = Vector2(folk.frame_size) * 0.5
-		var feet: Vector2 = Vector2(at.x, at.y - lift_at(frame))
-		var box := Rect2(Vector2(feet.x - floorf(size.x * 0.5), feet.y - size.y), size)
-		draw_texture_rect_region(folk.look, box, folk.frame_rect(floori(float(frame) * folk.fps / 60.0)), Color(1, 1, 1, shown * leaving))
-	_draw_line(folk.freed_line(), at + Vector2(0.0, SAID_UNDER), frame - GROW_FRAMES)
+		var feet: Vector2 = at + stands_at(frame)
+		var box := Rect2(Vector2(feet.x - size.x * 0.5, feet.y - size.y), size)
+		draw_texture_rect_region(folk.look, box, folk.frame_rect(floori(float(frame) * folk.fps / 60.0)), Color(1, 1, 1, leaving))
+	_draw_line(folk.freed_line(), at + OUTSIDE - Vector2(0.0, SAID_OVER), frame - SHAKE_FROM - SHAKE_FRAMES / 2)
 	if folk.gift != null:
-		if not folk.gift.effects.is_empty():
-			_draw_sparks(at, frame - SPARKS_FROM)
-		_draw_sign(folk.gift.sign_text, at, frame - SIGN_FROM)
+		_draw_handed(folk.gift.picture, at + OUTSIDE, frame - GIVE_FROM)
+		_draw_sign(folk.gift.sign_text, at + OUTSIDE - Vector2(0.0, SIGN_OVER), frame - SIGN_FROM)
 
 
-## What the gift gives, in large words under the cage at `at`, `frame` frames after it came up: eased up into its place.
+## What the gift gives, in large words at `at`, `frame` frames after it came up: eased up into its place.
 func _draw_sign(words: String, at: Vector2, frame: int) -> void:
 	var last: int = ceili(SIGN_SECONDS * 60.0)
 	if frame < 0 or frame > last:
@@ -196,28 +211,48 @@ func _draw_sign(words: String, at: Vector2, frame: int) -> void:
 	var left: float = 1.0 - come
 	var rise: float = SIGN_RISE * left * left
 	var alpha: float = minf(come, clampf(float(last - frame) / 20.0, 0.0, 1.0))
-	FolkSpeech.draw(self, words, at + Vector2(0.0, SIGN_UNDER + rise), alpha, SIGN_SIZE, _spark)
+	FolkSpeech.draw(self, words, at + Vector2(0.0, rise), alpha, SIGN_SIZE, _spark)
 
 
-## The gift's sparks from the cage at `at` to each wizard where it is now, `frame` frames after the first left.
-func _draw_sparks(at: Vector2, frame: int) -> void:
-	if frame < 0 or frame > SPARKS * SPARK_EVERY + SPARK_FRAMES or not _wizards.is_valid():
+## A gift worn, `picture` (null: it lies by the cage instead), handed by the folk standing at `at` to each wizard where it
+## is now, `frame` frames after it was brought out: held up, then flown over, sparks behind it, and taken in.
+func _draw_handed(picture: Texture2D, at: Vector2, frame: int) -> void:
+	if picture == null or frame < 0 or frame > HELD_FRAMES + FLY_FRAMES + TAKEN_FRAMES or not _wizards.is_valid():
+		return
+	var from: Vector2 = at - Vector2(0.0, HELD_OVER)
+	if frame < HELD_FRAMES:
+		var come: float = smoothstep(0.0, 1.0, float(frame) / 12.0)
+		_draw_thing(picture, from + Vector2(0.0, 8.0 * (1.0 - come)), come)
 		return
 	_feet.resize(SEATS)
 	for wizard: int in _wizards.call(_feet) as int:
-		var from: Vector2 = at + SPARK_OUT
-		var to: Vector2 = _feet[wizard] + SPARK_IN
-		var out: Vector2 = (to - from).orthogonal().normalized() * SPARK_SWING
+		var to: Vector2 = _feet[wizard] - Vector2(0.0, TAKEN_OVER)
+		var flown: int = frame - HELD_FRAMES
 		for spark in SPARKS:
-			var t: float = float(frame - spark * SPARK_EVERY) / float(SPARK_FRAMES)
-			if t <= 0.0 or t >= 1.0:
-				continue
-			var eased: float = t * t * (3.0 - 2.0 * t)
-			var swing: float = sin(t * PI) * (1.0 if spark % 2 == 0 else -1.0) * (0.4 + 0.2 * float(spark % 4))
-			var place: Vector2 = from.lerp(to, eased) + out * swing
-			var shown: float = sin(t * PI)
-			draw_circle(place, 1.5 + 3.0 * shown, Color(_spark, 0.25 * shown))
-			draw_circle(place, 0.5 + shown, Color(_light, shown))
+			var behind: float = float(flown - (spark + 1) * SPARK_APART) / float(FLY_FRAMES)
+			if behind > 0.0 and behind < 1.0:
+				var left: float = 1.0 - float(spark) / float(SPARKS)
+				draw_circle(_flown_to(from, to, behind), 2.5 * left, Color(_spark, 0.3 * left))
+				draw_circle(_flown_to(from, to, behind), left, Color(_light, left))
+		if flown <= FLY_FRAMES:
+			_draw_thing(picture, _flown_to(from, to, float(flown) / float(FLY_FRAMES)), 1.0)
+		else:
+			var taken: float = float(flown - FLY_FRAMES) / float(TAKEN_FRAMES)
+			_draw_thing(picture, to, 1.0 - minf(taken * 3.0, 1.0))
+			draw_arc(to, TAKEN_REACH * (1.0 - (1.0 - taken) * (1.0 - taken)), 0.0, TAU, 32, Color(_spark, 1.0 - taken), 1.5)
+
+
+static func _flown_to(from: Vector2, to: Vector2, share: float) -> Vector2:
+	var eased: float = smoothstep(0.0, 1.0, share)
+	return from.lerp(to, eased) - Vector2(0.0, FLY_HIGH * sin(eased * PI))
+
+
+## The gift's picture (2x detail), its middle at `place`, `shown` of it, in a little light of its own.
+func _draw_thing(picture: Texture2D, place: Vector2, shown: float) -> void:
+	for ring in range(3, 0, -1):
+		draw_circle(place, 5.0 * float(ring), Color(_spark, 0.12 * shown))
+	var size: Vector2 = picture.get_size() * 0.5
+	draw_texture_rect(picture, Rect2(place - size * 0.5, size), false, Color(1, 1, 1, shown))
 
 
 ## Light falling on `at` from above, `reach` to each side: clear at its edges, `tint` down its middle, thinning upward,

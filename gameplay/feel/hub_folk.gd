@@ -50,7 +50,7 @@ const TURN_SECONDS: float = 0.2
 const HAIL_SECONDS: float = 1.8
 const HAIL_HOPS: float = 0.45
 const HAIL_HIGH: float = 5.0
-const HAIL_REACH: float = 34.0
+const HAIL_REACH: float = 42.0
 const HAIL_EASE: float = 0.5
 
 ## Where a folk is in its walk.
@@ -272,6 +272,6 @@ func _draw_hail(feet: Vector2, share: float) -> void:
 	var at: float = fposmod(_clock, HAIL_SECONDS) / HAIL_SECONDS
 	draw_set_transform(feet, 0.0, Vector2(1.0, 0.45))
 	for ring in range(4, 0, -1):
-		draw_circle(Vector2.ZERO, HAIL_REACH * 0.2 * float(ring), Color(_spark, 0.09 * share))
-	draw_arc(Vector2.ZERO, HAIL_REACH * (0.25 + 0.75 * at), 0.0, TAU, 40, Color(_spark, 0.7 * share * sin(at * PI)), 1.5)
+		draw_circle(Vector2.ZERO, HAIL_REACH * 0.2 * float(ring), Color(_spark, 0.15 * share))
+	draw_arc(Vector2.ZERO, HAIL_REACH * (0.25 + 0.75 * at), 0.0, TAU, 40, Color(_spark, 0.9 * share * sin(at * PI)), 2.0)
 	draw_set_transform(Vector2.ZERO)

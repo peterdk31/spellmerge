@@ -8,7 +8,7 @@
 script = ExtResource("3_gift")
 potions = 2
 line = "Oh good. I packed for you too. Weeks ago, but still."
-sign_text = "2 healing potions each"
+sign_text = "Healing potions for everyone"
 
 [resource]
 script = ExtResource("1_folk")

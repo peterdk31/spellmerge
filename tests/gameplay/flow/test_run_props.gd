@@ -48,7 +48,7 @@ func _on_freed(seat: int, folk: StringName, at: Vector2) -> void:
 
 
 func _cages() -> Array[Actor]:
-	return _standing(FolkBase.CAGE_PROP)
+	return _standing(FolkBase.cage_of(&"wright"))
 
 
 func _standing(id: StringName) -> Array[Actor]:
@@ -80,7 +80,7 @@ func test_the_cage_stands_as_its_room_is_entered_and_a_seats_bolt_opens_it() -> 
 		return
 	check(flow.run_props.rooms.is_empty(), "a test's own map: no run props")
 	var boss: int = walk.boss_room(0)
-	flow.run_props.add(boss, FolkBase.CAGE_PROP)
+	flow.run_props.add(boss, FolkBase.cage_of(&"wright"))
 	check(_cages().is_empty(), "nothing stands before its room is entered")
 	flow.call(&"_enter_biome_room", boss)
 	var cages: Array[Actor] = _cages()
@@ -158,7 +158,7 @@ func test_the_cage_stands_on_ground_in_every_boss_room() -> void:
 		if not walk.begin(seed_value):
 			continue
 		var boss: int = walk.boss_room(0)
-		flow.run_props.add(boss, FolkBase.CAGE_PROP)
+		flow.run_props.add(boss, FolkBase.cage_of(&"wright"))
 		flow.call(&"_enter_biome_room", boss)
 		var cages: Array[Actor] = _cages()
 		check_equal(cages.size(), 1, "seed %d: the cage stands" % seed_value)

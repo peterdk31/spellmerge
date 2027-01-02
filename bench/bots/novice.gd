@@ -417,7 +417,7 @@ func _cage_in(here: int) -> Actor:
 	var area: Rect2 = (_flow.get(&"biome") as BiomeWorld).room_rect(here)
 	for body: Node in _flow.call(&"room_props"):
 		var prop := body as Actor
-		if prop != null and prop.prop.id == FolkBase.CAGE_PROP and area.has_point(prop.global_position):
+		if prop != null and FolkBase.is_cage(prop.prop.id) and area.has_point(prop.global_position):
 			return prop
 	return null
 

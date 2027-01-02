@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="PropBase" load_steps=14 format=3]
+
+[ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="1"]
+[ext_resource type="Resource" path="res://content/props/folk_cage/folk_cage_states.tres" id="2"]
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="3"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="4"]
+[ext_resource type="Script" path="res://core/base/prop_base.gd" id="5"]
+[ext_resource type="Texture2D" path="res://content/props/folk_cage/caged_steward@2x.png" id="6"]
+[ext_resource type="Texture2D" path="res://content/props/folk_cage/loose_steward@2x.png" id="7"]
+[ext_resource type="Texture2D" path="res://content/props/folk_cage/chains@2x.png" id="8"]
+[ext_resource type="Resource" path="res://content/props/folk_cage/open_look.tres" id="9"]
+
+[sub_resource type="Resource" id="chains_layer"]
+script = ExtResource("3")
+texture = ExtResource("8")
+offset = Vector2(0, 14)
+
+[sub_resource type="Resource" id="caged_layer"]
+script = ExtResource("3")
+texture = ExtResource("6")
+offset = Vector2(0, 8)
+frames = 12
+fps = 5.0
+
+[sub_resource type="Resource" id="caged_look"]
+script = ExtResource("4")
+state_id = &"caged"
+layers = Array[ExtResource("3")]([SubResource("caged_layer"), SubResource("chains_layer")])
+light_reach = 84.0
+light_at = Vector2(0, -34)
+light_strength = 1.0
+light_flicker = 0.1
+light_tint = Color(0.72, 0.76, 1, 1)
+casts = 66.0
+
+[sub_resource type="Resource" id="loose_layer"]
+script = ExtResource("3")
+texture = ExtResource("7")
+offset = Vector2(0, 8)
+frames = 12
+fps = 12.0
+
+[sub_resource type="Resource" id="loose_look"]
+script = ExtResource("4")
+state_id = &"loose"
+layers = Array[ExtResource("3")]([SubResource("loose_layer"), SubResource("chains_layer")])
+light_reach = 96.0
+light_at = Vector2(0, -34)
+light_strength = 1.0
+light_flicker = 0.15
+light_tint = Color(0.94901961, 0.75686275, 0.18823529, 1)
+fade = 0.3
+cue = &"cage_loose"
+casts = 66.0
+
+[resource]
+script = ExtResource("5")
+id = &"folk_cage_steward"
+display_name = "Rune cage"
+scene = ExtResource("1")
+max_health = 100.0
+invincible = true
+size = Vector2(40, 64)
+offset = Vector2(0, -32)
+footprint_size = Vector2(44, 14)
+footprint_offset = Vector2(0, -4)
+states = ExtResource("2")
+looks = Array[ExtResource("4")]([SubResource("caged_look"), SubResource("loose_look"), ExtResource("9")])

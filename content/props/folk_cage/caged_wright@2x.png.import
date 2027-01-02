@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://drynx6ybvfj3y"
-path="res://.godot/imported/chains@2x.png-f634d6aa22b7188898d1e25f21fee792.ctex"
+uid="uid://dmtudv3615hl8"
+path="res://.godot/imported/caged_wright@2x.png-463352922763e268d6e5726510638287.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/rooms/crypt/crypt_rescue/chains@2x.png"
-dest_files=["res://.godot/imported/chains@2x.png-f634d6aa22b7188898d1e25f21fee792.ctex"]
+source_file="res://content/props/folk_cage/caged_wright@2x.png"
+dest_files=["res://.godot/imported/caged_wright@2x.png-463352922763e268d6e5726510638287.ctex"]
 
 [params]
 

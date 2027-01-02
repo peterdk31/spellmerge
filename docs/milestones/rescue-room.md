@@ -11,8 +11,8 @@ Everything below that is not in quotes is the builder's choice, and says why.
 - **Its door** shows a living staff behind bars. Nothing else in the game does.
 - **When:** in the Vaults (the first place), row 2 or 3 by the run's seed, before the mini boss. Row 1 is left alone, so the first choice of a first run is about a card. Only while somebody is left to free for the party's save, and one a run.
 - **Always offered, never forced:** every room of the row before has a door to it and at least one other. Passed by, it is there again next run, with the same folk in it.
-- **What is in it:** the Gaol, a small room round one cage, chained to the floor in a shaft of light; two empty cages hang at the sides, a bar bent out of each.
-- **A fight, no harder than any of its row.** Somebody locked up with nobody watching reads as a gift lying about, and with no fight the room would be the best door for nothing. Until the guards are down no spell opens the cage, or stray shots would do it in the first seconds and nobody would see it. Then whoever is in it throws themselves at the bars and calls out, and one spell of a player's breaks it.
+- **What is in it:** the Gaol. A cage twice a wizard's height stands chained on a round floor in a shaft of light, and the folk itself is in it, holding the bars and now and then starting back. Over the north wall a row of empty cages hangs in the dark, a bar bent out of each: others were here before.
+- **A fight, no harder than any of its row.** Somebody locked up with nobody watching reads as a gift lying about, and with no fight the room would be the best door for nothing. Until the guards are down no spell opens the cage, or stray shots would do it in the first seconds and nobody would see it. Then whoever is in it throws themselves at the bars and calls out, and one spell of a player's breaks it: the cap jumps off, the bars fly and bounce, the chains fall slack. They step out, shake themselves, speak, hand over the gift and go home in a beam.
 - **No chest.** What the folk gives is the reward.
 - **Everybody home: the room is gone** from the maps, and its row is rolled as before. (A use for it then is only proposed, below.)
 
@@ -27,17 +27,17 @@ A run can therefore free two: one in the rescue room, and the Wright. A world ru
 
 ## The gifts
 
-For the rest of the run, for the whole party, in a world run too. The folk says one line and a sign says what it was.
+For the rest of the run, for the whole party, in a world run too. The folk says one line, a sign says what it was, and a gift that is worn is seen going to each player.
 
 | Folk | Gives | Says | The sign |
 | --- | --- | --- | --- |
-| the Scribe | 10 % health, damage, mana and speed | Hold still, I'm writing you down as stronger. There. | Every stat +10% this run |
+| the Scribe | 10 % health, damage, mana and speed | Hold still, I'm writing you down as stronger. There. | +10% health, damage, mana, speed |
 | the Binder | each player picks one of three cards, at level 2 | Nobody does that for free. Take this and we're even. | Pick a level 2 card |
 | the Archivist | one more choice in every chest | Shh! Look under the false bottom. Every chest has one. | 1 more choice in every chest |
-| the Steward | two healing potions a player, before the mini boss | Oh good. I packed for you too. Weeks ago, but still. | 2 healing potions each |
+| the Steward | two healing potions a player, before the mini boss | Oh good. I packed for you too. Weeks ago, but still. | Healing potions for everyone |
 | the Wright | each player picks one of three relics | Took you long enough. Here, I had time to make something. | Pick a relic |
 
-A gift is data on the folk (`FolkGift`), so a new folk brings its own; the run holds who gave (`Sim.gifts`), and a wizard that joins later, a saved run and a snapshot have it too.
+A gift is data on the folk (`FolkGift`), so a new folk brings its own. The run holds who gave (`Sim.gifts`), so a saved run and a snapshot have it too, and a wizard that joins later gets the Scribe's and the Archivist's. What is laid by the cage is for those there.
 
 ## The hub
 

@@ -4147,7 +4147,7 @@ func _step_tricks(delta: float, driven_all: Array[Node2D]) -> void:
 func _talkers(trick_rooms: PackedInt32Array) -> PackedInt32Array:
 	var rooms: PackedInt32Array = trick_rooms.duplicate()
 	for at in run_props.rooms.size():
-		if run_props.props[at] == FolkBase.CAGE_PROP:
+		if FolkBase.is_cage(run_props.props[at]):
 			rooms.append(run_props.rooms[at])
 	return rooms
 

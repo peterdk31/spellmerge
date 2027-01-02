@@ -12,7 +12,7 @@ extends Resource
 ##   `StoryValidator.MAX_SPEECH_CHARS` each).
 ## - **Where it lives:** its islet (`islet`, an `IsletBase` id, whose `folk` names it back) and the place
 ##   it keeps there (`place`, the islet's `place`: its menu's rows come in later steps, MP9 to MP14).
-## - **Where it is found:** the cage (`CAGE_PROP`, content/props/folk_cage) stands in one room of a run
+## - **Where it is found:** its cage (`cage_of`, content/props/folk_cage: a prop a folk, who is seen in it) stands in one room of a run
 ##   holding the first folk by `order` the run's meta has not rescued (`next_caged`): in a room of one
 ##   of its `cage_kinds` (room kind ids), of the run's first biome only when `first_biome` (the Wright,
 ##   in the first boss's room, so the first boss down brings the first islet); in a chamber run it
@@ -25,9 +25,9 @@ extends Resource
 
 ## The registry folder of the folk (content/folk).
 const FOLDER: StringName = &"folk"
-## The cage a folk waits in during a run (a `PropBase` id, content/props/folk_cage), and its state once
-## a seat's spell has broken it (`PropState.state_id`).
-const CAGE_PROP: StringName = &"folk_cage"
+## What the id of every folk's cage starts with (a `PropBase`, content/props/folk_cage), its folk's id after it, and a
+## cage's state once a seat's spell has broken it (`PropState.state_id`).
+const CAGE_PROP: String = "folk_cage_"
 const CAGE_OPEN: StringName = &"open"
 ## The cage's state once its guards are down and it waits for that spell (a chamber run's).
 const CAGE_LOOSE: StringName = &"loose"
@@ -65,6 +65,16 @@ const CAGE_LOOSE: StringName = &"loose"
 ## Its name, or its id's.
 func named() -> String:
 	return shown_name if shown_name != "" else String(id).capitalize()
+
+
+## The prop that is the cage of the folk `folk_id`, that folk in it (a `PropBase` id).
+static func cage_of(folk_id: StringName) -> StringName:
+	return StringName(CAGE_PROP + String(folk_id))
+
+
+## Whether the prop `prop_id` is a folk's cage.
+static func is_cage(prop_id: StringName) -> bool:
+	return String(prop_id).begins_with(CAGE_PROP)
 
 
 ## The rectangle of `look` frame `frame` shows (wrapping round its frames).

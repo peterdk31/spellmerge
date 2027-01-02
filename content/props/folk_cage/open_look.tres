@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="PropStateLook" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="1"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="2"]
+[ext_resource type="Texture2D" path="res://content/props/folk_cage/opening@2x.png" id="3"]
+[ext_resource type="Texture2D" path="res://content/props/folk_cage/open@2x.png" id="4"]
+
+[sub_resource type="Resource" id="opening_layer"]
+script = ExtResource("1")
+texture = ExtResource("3")
+offset = Vector2(0, 14)
+frames = 14
+fps = 15.0
+loop_from = 13
+
+[sub_resource type="Resource" id="from_caged"]
+script = ExtResource("2")
+state_id = &"caged"
+layers = Array[ExtResource("1")]([SubResource("opening_layer")])
+cue = &"cage_breaks"
+
+[sub_resource type="Resource" id="from_loose"]
+script = ExtResource("2")
+state_id = &"loose"
+layers = Array[ExtResource("1")]([SubResource("opening_layer")])
+cue = &"cage_breaks"
+
+[sub_resource type="Resource" id="open_layer"]
+script = ExtResource("1")
+texture = ExtResource("4")
+offset = Vector2(0, 14)
+
+[resource]
+script = ExtResource("2")
+state_id = &"open"
+layers = Array[ExtResource("1")]([SubResource("open_layer")])
+passages = Array[Resource]([SubResource("from_caged"), SubResource("from_loose")])

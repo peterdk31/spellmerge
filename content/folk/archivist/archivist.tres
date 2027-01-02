@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="FolkBase" load_steps=10 format=3]
 
+[ext_resource type="Texture2D" path="res://content/folk/archivist/gift@2x.png" id="gift_picture"]
 [ext_resource type="Script" path="res://core/base/folk_base.gd" id="1_folk"]
 [ext_resource type="Texture2D" path="res://content/folk/archivist/look@2x.png" id="2_look"]
 [ext_resource type="Script" path="res://core/base/folk_gift.gd" id="3_gift"]
@@ -19,6 +20,7 @@ change = SubResource("change")
 [sub_resource type="Resource" id="gift"]
 script = ExtResource("3_gift")
 effects = Array[ExtResource("5_base")]([SubResource("choice")])
+picture = ExtResource("gift_picture")
 line = "Shh! Look under the false bottom. Every chest has one."
 sign_text = "1 more choice in every chest"
 

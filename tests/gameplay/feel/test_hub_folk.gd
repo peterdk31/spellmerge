@@ -94,11 +94,29 @@ func test_a_folk_freed_rises_in_its_beam() -> void:
 		check(lift - last_lift >= last_step - 1.0, "frame %d: a little more each frame" % frame)
 		last_step = lift - last_lift
 		last_lift = lift
-	check_equal(FolkBeamsScript.width_at(0), floorf(FolkBeamsScript.SHAFT_WIDTH / FolkBeamsScript.GROW_FRAMES), "the shaft grows from a line")
-	check_equal(FolkBeamsScript.width_at(FolkBeamsScript.frames() - 1) <= 1.0, true, "and narrows away")
-	for frame in FolkBeamsScript.frames() + ceili(FolkBeamsScript.LINE_SECONDS * 60.0) + 2:
+	check_equal(FolkBeamsScript.width_at(FolkBeamsScript.LEAVE_FROM), 0.0, "no shaft till it goes")
+	check_equal(FolkBeamsScript.width_at(FolkBeamsScript.LEAVE_FROM + FolkBeamsScript.GROW_FRAMES), FolkBeamsScript.SHAFT_WIDTH, "then it grows whole")
+	check(FolkBeamsScript.width_at(FolkBeamsScript.frames() - 1) <= 1.0, "and narrows away")
+	for frame in FolkBeamsScript.frames() - 2:
+		beams._process(1.0 / 60.0)
+	check_equal(beams.playing().size(), 1, "it plays till the folk is gone")
+	for frame in FolkBeamsScript.SIGN_FROM + ceili(FolkBeamsScript.SIGN_SECONDS * 60.0):
 		beams._process(1.0 / 60.0)
 	check(beams.playing().is_empty(), "over: gone")
+
+
+func test_a_folk_freed_steps_out_of_its_cage_without_a_jump() -> void:
+	check_equal(FolkBeamsScript.stands_at(0), FolkBeamsScript.INSIDE, "where it was seen in it")
+	check(FolkBeamsScript.stands_at(FolkBeamsScript.GIVE_FROM).is_equal_approx(FolkBeamsScript.OUTSIDE), "out of it as it gives")
+	for frame in range(1, FolkBeamsScript.LEAVE_FROM + FolkBeamsScript.GROW_FRAMES):
+		var step: float = FolkBeamsScript.stands_at(frame).distance_to(FolkBeamsScript.stands_at(frame - 1))
+		check(step < 3.0, "frame %d: no jump (%.1f)" % [frame, step])
+
+
+func test_a_gift_worn_is_seen_and_one_laid_by_the_cage_is_not() -> void:
+	for folk: FolkBase in FolkBase.all_of(root.get_node("Registry") as RegistryScript):
+		if folk.gift != null:
+			check_equal(folk.gift.picture != null, not folk.gift.effects.is_empty(), "%s: what it gives is seen once" % folk.id)
 
 
 func test_the_raising_s_chord_sounds_once_as_it_starts() -> void:

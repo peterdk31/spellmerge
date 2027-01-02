@@ -1,12 +1,12 @@
 {
 	"assets": [
 		{
-			"path": "content/rooms/crypt/crypt_rescue/chains@2x.png",
+			"path": "content/rooms/crypt/crypt_rescue/dais@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/rescue-room.md, 2027-01-02)",
-			"prompt": "Four slack iron chains from the foot of a cage out to rings let into a stone floor, seen from above. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"prompt": "A round floor of two low steps seen from above, in Tomb stone: slabs with their joints, a ring of runes cut in it. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
 			"tier": "good"
 		},
 		{

@@ -157,6 +157,6 @@ func _weaken(room: int) -> void:
 func _break_the_cage(room: int) -> void:
 	for node: Node in flow.world.find_children("*", "", true, false):
 		var cage := node as Actor
-		if cage != null and cage.prop != null and cage.prop.id == FolkBase.CAGE_PROP and cage.room == room:
+		if cage != null and cage.prop != null and FolkBase.is_cage(cage.prop.id) and cage.room == room:
 			events.hit_landed.emit((flow.get_wizard(0) as Actor).id, cage, 10.0, cage.place(), &"shot", -1, &"bolt")
 			return

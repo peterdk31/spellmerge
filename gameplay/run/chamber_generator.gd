@@ -38,8 +38,8 @@ const ROWS_PURPOSE: StringName = &"chamber_rows"
 const DOORS_PURPOSE: StringName = &"chamber_doors"
 const ROOMS_PURPOSE: StringName = &"chamber_rooms"
 const FILL_PURPOSE: StringName = &"chamber_fill"
-## Which of its rows the level's rescue room stands in, and which room of that row it is: apart, so a run without one
-## rolls every other room as a run with one does.
+## Which of its rows the level's rescue room stands in, and which room of that row it is: apart from every
+## other roll, so the rows are rolled the same with and without one.
 const RESCUE_PURPOSE: StringName = &"chamber_rescue"
 
 ## How far apart two rooms stand at least, in world pixels, on the 32 px grid: a room not laid reads as

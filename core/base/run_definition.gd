@@ -178,7 +178,7 @@ func for_pool(content: RunContent, pool: ContentPool) -> RunDefinition:
 
 
 ## The definition a run plays with somebody left to free (`due`) or nobody: a chamber run's rescue room is gone from its
-## levels once everybody is home, every other roll of the run as it was. Itself when it has none to lose.
+## levels once everybody is home, and they are rolled as levels that never had one. Itself when it has none to lose.
 func for_rescue(due: bool) -> RunDefinition:
 	if due or not chambers.any(func(level: ChamberRules) -> bool: return level != null and level.rescue_from > 0):
 		return self

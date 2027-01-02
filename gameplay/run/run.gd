@@ -54,7 +54,7 @@ extends Node
 ## (from the run's start's `Sim.meta`) is caged: in a world run the first of them in one room
 ## (`FolkCages.room_for`, under its own purpose), in a chamber run one in the rescue room and the Wright with
 ## the first boss (`FolkCages.in_chambers`). Each is told to Flow while it asks (`run_prop_placed(room,
-## FolkBase.CAGE_PROP)`), which stands the cage as the room is entered. A chamber run's cage is guarded: nothing opens it
+## FolkBase.cage_of(folk))`), which stands the cage as the room is entered. A chamber run's cage is guarded: nothing opens it
 ## until its room is cleared; then it is asked `FolkBase.CAGE_LOOSE` and who is in it calls (`folk_called`). Only a seat's hit breaks it (`hit_landed` on the cage, the
 ## hitter a seat's wizard or a body a seat drives; a foe's shot or a boss's sweep never does): it is
 ## asked open (`prop_state_requested`, `FolkBase.CAGE_OPEN`) and the folk is told freed
@@ -424,7 +424,7 @@ func _tell_map(made: BiomeMap, played: RunDefinition, sim: Sim, goes_on: bool) -
 	if not goes_on:
 		_cage_folk(made, played, sim)
 	for cage: CagedFolk in cages:
-		events.run_prop_placed.emit(cage.room, FolkBase.CAGE_PROP)
+		events.run_prop_placed.emit(cage.room, FolkBase.cage_of(cage.folk))
 	# A copy: what hears it never holds the run's own map.
 	events.run_biome_chosen.emit(made.copy())
 
@@ -722,7 +722,7 @@ func _unguard(room: int) -> void:
 
 
 static func _is_cage(body: Actor) -> bool:
-	return body != null and body.prop != null and body.prop.id == FolkBase.CAGE_PROP
+	return body != null and body.prop != null and FolkBase.is_cage(body.prop.id)
 
 
 ## The index of the cage in room `room`, -1 for none.

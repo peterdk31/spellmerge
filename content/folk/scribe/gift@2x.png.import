@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b18iync4n0s82"
-path="res://.godot/imported/loose@2x.png-0bcb602c4e75d4574b38f50df43bf5eb.ctex"
+uid="uid://ddyrhiopur7at"
+path="res://.godot/imported/gift@2x.png-a62450497674d6e57e54ff8f30bb0e09.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/props/folk_cage/loose@2x.png"
-dest_files=["res://.godot/imported/loose@2x.png-0bcb602c4e75d4574b38f50df43bf5eb.ctex"]
+source_file="res://content/folk/scribe/gift@2x.png"
+dest_files=["res://.godot/imported/gift@2x.png-a62450497674d6e57e54ff8f30bb0e09.ctex"]
 
 [params]
 

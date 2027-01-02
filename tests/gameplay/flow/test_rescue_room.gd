@@ -97,7 +97,7 @@ func _cage() -> Actor:
 	var found: Array[Actor] = []
 	for node: Node in flow.room_props():
 		var prop := node as Actor
-		if prop != null and prop.prop.id == FolkBase.CAGE_PROP and prop.room == flow.chamber_doors.room:
+		if prop != null and FolkBase.is_cage(prop.prop.id) and prop.room == flow.chamber_doors.room:
 			found.append(prop)
 	check_equal(found.size(), 1, "one cage stands in the room")
 	return found[0] if found.size() == 1 else null

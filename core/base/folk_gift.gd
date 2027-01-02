@@ -3,16 +3,19 @@ extends Resource
 ## What a hub folk gives the party for the rest of the run as it is freed (the owner, 2027-01-02: "when first
 ## encountering them in a run, they should give a relevant reward if it makes sense. Like the scribe giving some stats
 ## for the run"; docs/milestones/rescue-room.md): data on the folk (`FolkBase.gift`), each part optional, any of them
-## together. Who gives what: the run holds it as its own from then on (`Sim.gifts`), so a wizard that joins later, a
-## saved run gone on with and a snapshot have it too.
+## together. Who gives what: the run holds it as its own from then on (`Sim.gifts`), so a
+## saved run gone on with and a snapshot have it too, and a wizard that joins later its effects (what is laid by the cage
+## is for those there).
 ##
 ## - `effects`: as a hub entry's (`MetaEffect`), one rank of each in the run's ruling (`MetaEffects.add_gifts`): a stat of
 ##   every wizard (`WizardEffect`), a run stat (`StatEffect`).
 ## - `table`: a reward table (content/rewards) each player picks one thing from, lying by the cage.
-## - `potions`: small healing potions each player finds by the cage.
+## - `potions`: small healing potions a player, lying by the cage for whoever needs them.
 
 ## What the run has of it from the moment the folk is freed.
 @export var effects: Array[MetaEffect] = []
+## What is seen to go from the folk to every wizard for them (2x detail; null: nothing, what it gives lies by the cage).
+@export var picture: Texture2D = null
 ## The reward table each player picks from (empty: none).
 @export var table: StringName = &""
 ## The small healing potions a player.

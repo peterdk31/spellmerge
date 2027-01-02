@@ -283,7 +283,7 @@ const CHILDREN_A_TELLING: int = 50
 enum State { IDLE, RUNNING, INTRO, LOADING }
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_resumes", &"_kind_before", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_chosen_shown", &"_chosen_props", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_driven_all", &"_world_xf", &"_world_inv", &"_party_points", &"_ids_scratch", &"_move_spots", &"_pocket_rooms", &"_rested_in", &"_rested_for", &"_woken"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_resumes", &"_kind_before", &"_kind_after", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_chosen_shown", &"_chosen_props", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_driven_all", &"_world_xf", &"_world_inv", &"_party_points", &"_ids_scratch", &"_move_spots", &"_pocket_rooms", &"_rested_in", &"_rested_for", &"_woken"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_enemies", &"_wizards"]
 ## Not state: the functions that only make what is drawn (core/sim/README.md, "The line"): the
@@ -528,6 +528,9 @@ var _layout_of: StringName = &""
 var _resumes: RunCheckpoint = null
 ## The run kind to play that a saved run chosen put aside, till it goes on (`_kind_back`); empty: none. Not state.
 var _kind_before: StringName = &""
+## The circle's run once a continued one is over: the one chosen before it, which the saved one is not; empty: none. Not state:
+## only what this machine says of the next start (`_run_kind_now`), which every machine then takes from its rules.
+var _kind_after: StringName = &""
 ## Scratch: the run area's answer to `run_begun` (`run_room_filled` for each room, then
 ## `run_biome_chosen`), taken only while Flow asks for it (`_asking`, `_ask_for_rooms`) and read
 ## by the same call.
@@ -1173,7 +1176,7 @@ func rebuild_derived() -> void:
 
 ## The run a start plays now, for its rules (`Frames.set_run_source`).
 func _run_kind_now() -> int:
-	return RunKinds.place_of(run_id_to_play, registry)
+	return RunKinds.place_of(_kind_after if _kind_after != &"" else run_id_to_play, registry)
 
 
 ## A start takes its run's kind from its rules (chamber runs CH1c: a replay's header, the host's, for
@@ -1189,6 +1192,7 @@ func _take_run_kind() -> bool:
 		push_warning("Flow: the run's rules name run %d, which the registry does not hold, so no run starts." % place)
 		return false
 	run_id_to_play = id
+	_kind_after = &""
 	return true
 
 
@@ -1458,6 +1462,8 @@ func _on_main_menu_requested(_player: int) -> void:
 	stop_run()
 	# The next game is this machine's own, not the kind a party (or its host) chose.
 	run_id_to_play = DEFAULT_RUN_ID
+	_before_trial = DEFAULT_RUN_ID
+	_kind_after = &""
 	_hub_stands()
 	# Every service as a fresh game's (as a run's start makes them, after its bodies left with the
 	# world above): no shot, totem or stop of the run goes on under the menu.
@@ -1565,6 +1571,7 @@ func _continue_run(player: int, checkpoint: RunCheckpoint) -> void:
 		sim.resumes = null
 	if state != State.RUNNING:
 		_kind_back()
+	_kind_after = _kind_before
 	_kind_before = &""
 
 

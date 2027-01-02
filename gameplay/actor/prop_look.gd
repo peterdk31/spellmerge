@@ -89,6 +89,8 @@ var _clock: float = 0.0
 var _rested: bool = false
 ## The look's light while it shines (null: not now).
 var _light: Marker2D = null
+## The tint of the look before's light, which this one's starts from and comes over from as the look fades in (clear: none).
+var _light_from: Color = Color(0.0, 0.0, 0.0, 0.0)
 ## The state the body was last seen entering (or shown in), for the way in (`passages`); while a
 ## passage plays, the state whose look follows it (empty: none).
 var _was: StringName = &""
@@ -230,7 +232,9 @@ func _build(look: PropStateLook, entered: bool) -> void:
 		if look != null and look.fade > 0.0 and not _cut_clean:
 			_leave_ghosts(look)
 		_cut_clean = false
+	var lit_in: Color = _light_tint() if entered and _light != null and look != null and look.fade > 0.0 else Color(0.0, 0.0, 0.0, 0.0)
 	_clear()
+	_light_from = lit_in
 	shown = look
 	_rested = not entered
 	if look == null:
@@ -435,7 +439,7 @@ func _add_light(look: PropStateLook) -> void:
 	var art := NodePath()
 	if look.light_tint.a <= 0.0 and look.light_layer >= 0 and look.light_layer < _sprites.size() and _sprites[look.light_layer] != null:
 		art = _path_from_child(_sprites[look.light_layer])
-	LightSpot.mark(marker, look.light_reach, look.light_strength * _come(), look.light_flicker, look.light_tint, art, look.light_flame)
+	LightSpot.mark(marker, look.light_reach, look.light_strength * _come(), look.light_flicker, _light_tint(), art, look.light_flame)
 	marker.set_meta(LightSpot.FOOT, -look.light_at)
 	add_child(marker)
 	_parts.append(marker)
@@ -588,6 +592,15 @@ func _show_light() -> void:
 		_light = null
 	if _light != null:
 		LightSpot.set_strength(_light, shown.light_strength * _come() * _guttering())
+		if shown.light_tint.a > 0.0:
+			LightSpot.set_tint(_light, _light_tint())
+
+
+## Its light's tint now: from the look before's over the look's fade (clear: its art's).
+func _light_tint() -> Color:
+	if shown == null or shown.light_tint.a <= 0.0 or _light_from.a <= 0.0 or _clock >= shown.fade:
+		return shown.light_tint if shown != null else Color(0.0, 0.0, 0.0, 0.0)
+	return _light_from.lerp(shown.light_tint, smoothstep(0.0, shown.fade, _clock))
 
 
 ## How bright its light burns as a gust passes a prop that is `blown` by them: low at first, up and down till it rests.

@@ -29,7 +29,7 @@ extends SceneTree
 ## A run a shot starts plays the crypt's first arena alone (`PINNED_ROOM`, a pinned run:
 ## bench/pinned_run.gd), so a shot staged by its places shows the same room every time; the
 ## crypt run's own first room is any of its fight rooms, by the run's seed (run generation RG3b). A
-## script that shows the generated run sets `pin_room = false` in its `_init()`.
+## script that shows the generated run (the world run, unless it names another) sets `pin_room = false` in its `_init()`.
 ##
 ## **The screen is drawn only for a picture** (`drawn_frames.gd`): after the warm-up the game steps
 ## and the engine draws every frame (the floor marks' layers, bakes and cached panels included), but
@@ -100,8 +100,8 @@ func _initialize() -> void:
 	_drawn_frames.drawing = draw_between
 	var flow: Node = root.get_node_or_null("Flow")
 	var registry: Node = root.get_node_or_null("Registry")
-	if pin_room and flow != null and registry != null:
-		flow.set("run_id_to_play", PinnedRun.pin(registry, PINNED_ROOM))
+	if flow != null and registry != null:
+		flow.set("run_id_to_play", PinnedRun.pin(registry, PINNED_ROOM) if pin_room else RunKinds.WORLD)
 	# The effects at the high row, never "Effects: Auto" (the HUD's menu tells Feel the saved setting
 	# when it binds at boot): a shot must not change with how busy the machine drawing it is.
 	var feel: Node = root.get_node_or_null("Feel")

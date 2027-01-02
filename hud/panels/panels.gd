@@ -401,7 +401,7 @@ var _stone_prompts: StonePromptsScript = null
 var _pact_line: PactLineScript = null
 ## The line at the door to the run's last boss (`last_fight_door_shown`).
 var _last_door_line: LastDoorLineScript = null
-## The run switch's sign in the hub (chamber runs CH1c, for the trial).
+## The run switch's sign in the hub (chamber runs CH1c).
 var _run_switch_sign: RunSwitchSignScript = null
 ## The selectors of the seats that join a run that is going (`join_selectors.gd`, node Root/JoinSelectors).
 var _join_selectors: JoinSelectorsScript = null

@@ -186,6 +186,10 @@ func test_a_choice_is_told_and_the_circle_shows_it() -> void:
 	var circle: int = (_flow().contents.with_role(HubRules.ROLE_RUN_START)[0] as Actor).id
 	check_equal(chosen, [] as Array[StringName], "nothing chosen as the hub stands")
 	check_equal(guises, [[circle, RunSwitch.WORLD]], "the circle in the world run's guise, told once")
+	var body := _flow().contents.with_role(HubRules.ROLE_RUN_START)[0] as Actor
+	body.state_triggers.enter(HubRules.UNLIT)
+	body.get_node("PropLook").call(&"_process", 3.0)
+	check_equal(String((body.get_node("PropLook") as PropLook).shown.guise), String(RunSwitch.WORLD), "and it shows it")
 	_hit(stone)
 	_hit(stone)
 	_steps(1)

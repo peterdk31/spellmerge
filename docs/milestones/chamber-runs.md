@@ -24,7 +24,7 @@ The plan's open questions, answered with the question selector the same day:
 1. **Foes' card drops in a chamber run: off.** Each room's chest is the card source; foes still drop coins.
 2. **The floor's leftovers when the vote passes: left behind.** What is not picked up before the count ends stays in the room the party leaves.
 3. **A downed wizard when the count ends: carried along downed,** revivable in the next room; a revive in progress holds the count.
-4. **Choosing the kind of run in the hub: a run switch stone** beside the rune circle, deleted after the trial.
+4. **Choosing the kind of run in the hub: a run switch stone** beside the rune circle. (Kept: the owner, 2027-01-02.)
 
 ## Revised on 2026-12-23
 
@@ -195,7 +195,7 @@ The Vaults' boss is depth 10 with six rows and 15 with eleven, the last boss 21 
 
 ## What the players see
 
-- The rune circle in the hub starts either kind of run. A **run switch** beside it (a small rune stone any wizard hits; the owner's answer 4) shows which kind and changes it. It exists for the trial only.
+- The rune circle in the hub starts either kind of run. A **run switch** beside it (a small rune stone any wizard hits; the owner's answer 4) shows which kind and changes it.
 - A chamber run starts in a small safe start room with two or three **doors**. Each door shows a **symbol** of the room behind it: a fight that gives a card chest, a themed chest (one element, triggers, melee...), coins, a staff or a relic; or a room of its own (a shop, the Spellmerger, a rest room's fountain, a Rune Hollow, a challenge, a mini boss's lair, a puzzle).
 - A wizard walks into a door's mouth to vote for it. A lamp lights there for each wizard, in their hat colour, and a count runs. When it ends, the party fades out and arrives together at the next room's entrance. Nobody walks between rooms; there are no bridges.
 - A fight seals as any fight does. Once it is cleared, each player gets their own chest of the room's kind (pick 1 of 3, each player's own), and the next doors light.

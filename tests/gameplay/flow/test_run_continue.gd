@@ -130,6 +130,24 @@ func test_a_wizard_kept_for_a_lost_player_is_anybodys_in_a_continued_run() -> vo
 	check(_wizard(2) != null and _wizard(3) == null and not flow.left_players.has(2), "and plays it")
 
 
+## A saved run that went on is not a choice: back in the hub the circle starts the run chosen before it.
+func test_the_circle_keeps_its_run_after_a_saved_one() -> void:
+	_start(1)
+	_play_on(1)
+	flow.stop_run()
+	flow.run_id_to_play = RunKinds.WORLD
+	var read := RunCheckpoint.new()
+	check_equal(read.decode(_told[0]), "", "read")
+	events.run_checkpoint_chosen.emit(read)
+	events.run_continue_requested.emit(0)
+	check_equal(flow.run_id_to_play, ChamberMaps.RUN, "the saved chamber run goes on")
+	flow._return_to_hub(0)
+	for i in 5:
+		await physics_frame
+	check_equal(flow.mode, FlowScript.MODE_HUB, "and is over")
+	check_equal(flow.run_id_to_play, RunKinds.WORLD, "the circle starts the world run, as chosen")
+
+
 ## A continued run is recorded and played back: its header carries the save.
 func test_a_continued_run_replays() -> void:
 	_start(1)

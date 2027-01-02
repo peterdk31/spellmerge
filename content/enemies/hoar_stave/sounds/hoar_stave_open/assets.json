@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/hoar_stave/sounds/hoar_stave_open/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/hoar_stave/sounds/hoar_stave_open/hoar_stave_open.sound.json",
+			"recipe_hash": "sha256:3bd8f8740619886faf53f0805294ad2ca7fe9418bd47ba37b5f56a4a96f53418",
+			"audio_hash": "sha256:89297b968d50afda7839fe8bb3872ff78c7732fd544e86b05c7c1d2868dc1063",
+			"loudness": -31.0,
+			"peak": -11.6
+		},
+		{
+			"path": "content/enemies/hoar_stave/sounds/hoar_stave_open/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/hoar_stave/sounds/hoar_stave_open/hoar_stave_open.sound.json",
+			"recipe_hash": "sha256:3bd8f8740619886faf53f0805294ad2ca7fe9418bd47ba37b5f56a4a96f53418",
+			"audio_hash": "sha256:4b0e665bdd6417d4ca949c6e9d9333c71a501680931e202d4150e1910b4c73c3",
+			"loudness": -31.0,
+			"peak": -10.2
+		},
+		{
+			"path": "content/enemies/hoar_stave/sounds/hoar_stave_open/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/hoar_stave/sounds/hoar_stave_open/hoar_stave_open.sound.json",
+			"recipe_hash": "sha256:3bd8f8740619886faf53f0805294ad2ca7fe9418bd47ba37b5f56a4a96f53418",
+			"audio_hash": "sha256:fb6ceb520211bbeef3aaa31439b313f350a473ca7a64bfd87b0ff3a48d8514a3",
+			"loudness": -31.0,
+			"peak": -10.8
+		},
+		{
+			"path": "content/enemies/hoar_stave/sounds/hoar_stave_open/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/hoar_stave/sounds/hoar_stave_open/hoar_stave_open.sound.json",
+			"recipe_hash": "sha256:3bd8f8740619886faf53f0805294ad2ca7fe9418bd47ba37b5f56a4a96f53418",
+			"audio_hash": "sha256:f6bc3a499574b2de0df61f501ac05b23f35480ed408215a9ef121443f10f3e66",
+			"loudness": -31.0,
+			"peak": -9.9
+		}
+	]
+}

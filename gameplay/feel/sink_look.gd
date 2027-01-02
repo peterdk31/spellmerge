@@ -1,5 +1,5 @@
 extends RefCounted
-## A body with no parts of its own to bury (`BodyPart`) going into the ground and coming out of it (`BodyView.is_under`):
+## A body with no parts of its own to bury (`BodyPart.buried`) going into the ground and coming out of it (`BodyView.is_under`):
 ## a wizard's staff, a plain enemy. It twirls about its own axis, faster as it goes, and sinks past the floor's line,
 ## where it is cut; it bursts out the same way round, a hop over the floor before it stands. (A staff turns itself
 ## upright for it: `staff_look.gd`.)
@@ -108,10 +108,11 @@ static func place_parts(body: Actor, by: float, wide: float) -> void:
 			RenderingServer.canvas_item_set_transform(part.get_canvas_item(), to * part.get_transform())
 
 
-## Whether `node` has a part that buries itself.
+## Whether `node` has a part that buries itself (`BodyPart.buried`): a boss's. A living staff's loose parts do not.
 static func has_parts(node: Node) -> bool:
 	for child in node.get_children():
-		if child is BodyPart or has_parts(child):
+		var part := child as BodyPart
+		if (part != null and part.buried > 0.0) or has_parts(child):
 			return true
 	return false
 

@@ -32,8 +32,8 @@ const CLOSE_ENOUGH: float = AIBrain.CLOSE_ENOUGH
 ## How often an enemy thinks: every THINK_EVERY ticks (20 times a second), the crowd staggered by
 ## actor id, each think given the seconds since its last (performance, 2026-11-17: the think was the
 ## largest part of a crowd's tick). Between thinks its intent stands: it walks and aims as it last
-## decided, and a staff it holds stays held. A boss, and a body it drives that is not its own (a
-## possession), think every tick. Tuned at 60 ticks a second: a run at another rate thinks as often
+## decided, and a staff it holds stays held. A boss, a body it drives that is not its own (a
+## possession), and one gone or under the ground (its `FadeAway` takes the intent of every step), think every tick. Tuned at 60 ticks a second: a run at another rate thinks as often
 ## a second (`Tick.at_rate`: every second tick at 30).
 const THINK_EVERY: int = 3
 const TickScript := preload("res://core/sim/tick.gd")
@@ -226,9 +226,10 @@ func _tell_lying(actor: Actor) -> void:
 		actor.actors.set_passed_over(actor.id, is_lying())
 
 
-## A boss, and a body not its own (a possession), think every tick.
+## A boss, a body not its own (a possession), and one that is steered out of sight (`FadeAway.takes_intent`) think every
+## tick.
 func _thinks_every_tick(actor: Actor) -> bool:
-	return actor != _parent_actor or (actor.data != null and actor.data.boss)
+	return actor != _parent_actor or (actor.data != null and actor.data.boss) or (actor.fade != null and actor.fade.takes_intent())
 
 
 ## True from the start of the windup until the cast leaves: the attack is coming.

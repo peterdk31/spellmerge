@@ -105,20 +105,6 @@ ARMS: dict[str, list[str]] = {
     "reader_stormcaller_few_tame_more": ["--player=reader", "--starter=stormcaller", f"--built={FEW_TAME}", "--early-chests=3"],
     "reader_warden_few_more": ["--player=reader", "--starter=warden", f"--built={FEW}", "--early-chests=3"],
     "reader_warden_few_tame_more": ["--player=reader", "--starter=warden", f"--built={FEW_TAME}", "--early-chests=3"],
-    # Starting weak and made strong by the ranks of health: 50 to 150, 75 to 150, 100 to 175; and the first with a way out.
-    "reader_from50": ["--player=reader", "--health=50", "--ranks=vitality:5000/5000/10000"],
-    "reader_from75": ["--player=reader", "--health=75", "--ranks=vitality:3333"],
-    "reader_from100": ["--player=reader", "--health=100", "--ranks=vitality:2500"],
-    "reader_from50_sold": ["--player=reader", "--health=50", "--ranks=vitality:5000/5000/10000", "--first-rank=vitality:5", "--early-dust=4"],
-    # What a wizard starts with, what a rank of the tome gives, and both.
-    "reader_ranks15": ["--player=reader", f"--ranks={tome(1500)}"],
-    "reader_ranks20": ["--player=reader", f"--ranks={tome(2000)}"],
-    "reader_health125": ["--player=reader", "--health=125"],
-    "reader_health125_ranks15": ["--player=reader", "--health=125", f"--ranks={tome(1500)}"],
-    "reader_health125_ranks20": ["--player=reader", "--health=125", f"--ranks={tome(2000)}"],
-    "reader_health150": ["--player=reader", "--health=150"],
-    "reader_health150_ranks15": ["--player=reader", "--health=150", f"--ranks={tome(1500)}"],
-    "reader_health150_ranks20": ["--player=reader", "--health=150", f"--ranks={tome(2000)}"],
     "marksman": ["--starter=marksman"],
     "stormcaller": ["--starter=stormcaller"],
     "warden": ["--starter=warden"],
@@ -156,6 +142,35 @@ ARMS: dict[str, list[str]] = {
     "together_never": ["--trial=cages,tome_first,rested,unchallenged", "--early-dust=15", "--spend=none"],
     "together_warden": ["--trial=cages,tome_first,rested,unchallenged", "--early-dust=15", "--spend=tome", "--starter=warden"],
 }
+
+# A climb: run after run of one save with the handful of plain modifiers there from the start, by what a wizard starts with
+# and what an upgrade's ranks give. `climb_<name>` is played by the one who reads the numbers, `novice_climb_<name>` by the
+# beginner.
+CLIMBS = {
+    "base": [],
+    "health125": ["--health=125"],
+    "health150": ["--health=150"],
+    "ranks15": [f"--ranks={tome(1500)}"],
+    "ranks20": [f"--ranks={tome(2000)}"],
+    "health125_ranks15": ["--health=125", f"--ranks={tome(1500)}"],
+    "health125_ranks20": ["--health=125", f"--ranks={tome(2000)}"],
+    "vitality20": ["--ranks=vitality:2000"],
+    "might20": ["--ranks=might:2000"],
+    "focus20": ["--ranks=focus:2000"],
+    "stride20": ["--ranks=stride:2000"],
+    # Starting weak and made strong by the ranks of health: 50 to 150, 75 to 150, 100 to 175.
+    "from50": ["--health=50", "--ranks=vitality:5000/5000/10000"],
+    "from75": ["--health=75", "--ranks=vitality:3333"],
+    "from100": ["--ranks=vitality:2500"],
+    # From 50 with a way out: the first rank for 5 at the Runekeeper, and 4 Runedust in a run's first cleared room.
+    "from50_sold": ["--health=50", "--ranks=vitality:5000/5000/10000", "--first-rank=vitality:5", "--early-dust=4"],
+}
+# The game before the handful and the first fights' chests of cards.
+ARMS["climb_before"] = ["--player=reader", "--early-chests=0"]
+ARMS["novice_climb_before"] = ["--early-chests=0"]
+for name, trial in CLIMBS.items():
+    ARMS[f"climb_{name}"] = ["--player=reader", f"--built={PLAIN}", *trial]
+    ARMS[f"novice_climb_{name}"] = [f"--built={PLAIN}", *trial]
 
 
 def saves_of(text: str) -> list[int]:
@@ -206,6 +221,8 @@ def play_save(godot: str, out: pathlib.Path, arm: str, save: int, runs: int, loc
 
 
 def play(args: argparse.Namespace) -> int:
+    for arm in args.arms:
+        ARMS[arm] = [*ARMS[arm], *args.also]
     return play_arms(args, pathlib.Path(args.out), args.arms, saves_of(args.saves), args.runs)
 
 
@@ -253,6 +270,7 @@ def main() -> int:
     plays.add_argument("--out", required=True)
     plays.add_argument("--saves", default="1-8")
     plays.add_argument("--runs", type=int, default=8)
+    plays.add_argument("--also", action="append", default=[], help="one more switch for every arm named, as --also=--health=130 (several are fine; a folder of its own, since a row says only its arm)")
     plays.set_defaults(run=play)
     firsts = does.add_parser("first")
     firsts.add_argument("count", nargs="?", type=int, default=32, help="how many saves (1 to N)")

@@ -3,7 +3,7 @@ extends "res://tests/support/screenshot.gd"
 ## islets"): the five folk's looks side by side at 3x (`folk_looks`); a folk's cage in a run's room
 ## (`folk_cage_run`), broken by a seat's bolt with the folk rising in its beam (`folk_cage_beam`) and
 ## open after (`folk_cage_broken`); the Wright waiting at the coast beside its dark rune
-## (`folk_waiting`), walking its bridge once its islet is raised (`folk_walking`) and at its place on its
+## (`folk_waiting`; `folk_hailing` before anybody comes up to it), walking its bridge once its islet is raised (`folk_walking`) and at its place on its
 ## raised islet at a later landing (`folk_at_place`). The hub's meta is held on the frames service, as
 ## the islets' screenshots do.
 
@@ -55,7 +55,7 @@ func _cage() -> void:
 		return
 	var boss: int = walk.boss_room(0)
 	var props: RunProps = _flow.get(&"run_props") as RunProps
-	props.add(boss, FolkBase.CAGE_PROP)
+	props.add(boss, FolkBase.cage_of(&"wright"))
 	var biome: BiomeWorld = _flow.get(&"biome") as BiomeWorld
 	var wizard: Actor = _flow.call("get_wizard", 0) as Actor
 	Actor.set_local_place_of(wizard, RunProps.spot_in(biome.room_rect(boss)) + Vector2(0.0, 56.0))
@@ -65,7 +65,7 @@ func _cage() -> void:
 		found.clear()
 		for node: Node in _flow.call("room_props"):
 			var prop := node as Actor
-			if prop != null and prop.prop.id == FolkBase.CAGE_PROP:
+			if prop != null and FolkBase.is_cage(prop.prop.id):
 				found.append(prop)
 		return not found.is_empty()
 	if not await wait_for(standing, 300):
@@ -78,7 +78,7 @@ func _cage() -> void:
 		return
 	var at: Vector2 = cage.local_place() + Vector2(0.0, -16.0)
 	await snap(at, "folk_cage_run", Vector2i(96, 64), 3)
-	root.get_node("Run").set(&"cage_folk", &"wright")
+	root.get_node("Run").set(&"cages", [CagedFolk.of(boss, &"wright", false)] as Array[CagedFolk])
 	_events.hit_landed.emit(wizard.id, cage, 10.0, cage.local_place(), &"shot", -1, &"bolt")
 	await settle(40)
 	await snap(at + Vector2(0.0, -24.0), "folk_cage_beam", Vector2i(96, 80), 3)
@@ -97,6 +97,8 @@ func _hub() -> void:
 		return
 	var islets: HubIslets = _flow.get(&"islets") as HubIslets
 	var socket: Vector2 = islets.socket_at(wright)
+	await settle(24)
+	await snap(socket + Vector2(30.0, -20.0), "folk_hailing", Vector2i(220, 124), 2)
 	Actor.set_local_place_of(_flow.call("get_wizard", 0) as Node2D, socket + Vector2(14.0, 6.0))
 	await settle(20)
 	_events.place_near_changed.emit(0, wright.id, socket)

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"cage_breaks"
+parts = Array[Dictionary]([{"flash": &"burst", "zoom": 4, "seconds": 0.3, "color": Color(1, 0.953, 0.651, 1)}, {"flash": &"ring_out", "zoom": 4, "seconds": 0.4, "way": &"right", "color": Color(0.663, 0.718, 1, 1)}, {"part": &"motes", "kind": &"chip", "count": 30, "radius": 14.0, "spread": 360.0, "up": 2.4, "color": Color(0.478, 0.463, 0.58, 1)}, {"part": &"motes", "kind": &"grit", "count": 30, "radius": 16.0, "spread": 360.0, "up": 1.4, "color": Color(0.478, 0.463, 0.58, 1)}, {"part": &"motes", "kind": &"glimmer", "count": 24, "radius": 14.0, "spread": 360.0, "up": 2.0, "color": Color(1, 0.953, 0.651, 1)}, {"part": &"light", "radius": 200.0, "strength": 0.9, "seconds": 0.9, "color": Color(1, 0.9, 0.65, 1)}])
+shake = 0.35

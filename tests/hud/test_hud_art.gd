@@ -419,3 +419,8 @@ func test_a_flat_tile_is_its_fill_with_its_corners_cut() -> void:
 	check_equal(pen.off_grid, 0, "every rect on whole art pixels")
 	check(_same(pen.at(0, 0), CLEAR) and _same(pen.at(15, 15), CLEAR), "its corners cut")
 	check(_same(pen.at(1, 0), Color.WHITE) and _same(pen.at(8, 8), Color.WHITE), "filled edge to edge")
+
+
+func test_health_is_said_in_whole_points_rounded_up() -> void:
+	for row: Array in [[0.0, 0], [-3.0, 0], [0.0004, 1], [0.4, 1], [99.2, 100], [100.0, 100], [100.0 * 1.1, 110]]:
+		check_equal(HudArt.health_points(row[0]), row[1], "%s reads %d" % row)

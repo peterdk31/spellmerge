@@ -405,7 +405,7 @@ func _to_cage(wizard: Actor, here: int) -> Vector2:
 	var at: Vector2 = _cage.global_position
 	if wizard.global_position.distance_to(at) > CAGE_REACH:
 		return _walk_to(wizard, (_flow.get(&"biome") as BiomeWorld).room_rect(here), here, at, CAGE_REACH - DOOR_INSIDE, _route_key(ROUTE_IN_ROOM, here, ROUTE_ERRAND_TO - roundi(at.x) * 4096 - roundi(at.y)), at)
-	var hand: int = wizard.inventory.hand_of(BuilderScript.attacker(wizard.inventory))
+	var hand: int = _hand_to_strike(wizard)
 	if hand >= 0:
 		intent.aim = (at + _cage.body_offset - wizard.global_position - wizard.body_offset).normalized()
 		intent.press(hand)
@@ -413,11 +413,22 @@ func _to_cage(wizard: Actor, here: int) -> Vector2:
 	return Vector2.ZERO
 
 
+## The hand it casts with itself: its attacker's, or another where only souls cast that one (-1: none).
+static func _hand_to_strike(wizard: Actor) -> int:
+	var attacker_hand: int = wizard.inventory.hand_of(BuilderScript.attacker(wizard.inventory))
+	if attacker_hand >= 0 and wizard.caster.may_cast(attacker_hand):
+		return attacker_hand
+	for hand in wizard.caster.staff_count:
+		if wizard.caster.holds(hand) and wizard.caster.may_cast(hand):
+			return hand
+	return -1
+
+
 func _cage_in(here: int) -> Actor:
 	var area: Rect2 = (_flow.get(&"biome") as BiomeWorld).room_rect(here)
 	for body: Node in _flow.call(&"room_props"):
 		var prop := body as Actor
-		if prop != null and prop.prop.id == FolkBase.CAGE_PROP and area.has_point(prop.global_position):
+		if prop != null and FolkBase.is_cage(prop.prop.id) and area.has_point(prop.global_position):
 			return prop
 	return null
 

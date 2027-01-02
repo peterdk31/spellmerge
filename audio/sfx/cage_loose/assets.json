@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/cage_loose/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/cage_loose/cage_loose.sound.json",
+			"recipe_hash": "sha256:ff349ef79149f39b982816b2147d04315f74e8e8d5df12b6d955cd3deab15cab",
+			"audio_hash": "sha256:a371c554825021be6d07e8e819778abe787048b60dc30b3f1c9a8e9b7512cb05",
+			"loudness": -19.5,
+			"peak": -8.7
+		},
+		{
+			"path": "audio/sfx/cage_loose/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/cage_loose/cage_loose.sound.json",
+			"recipe_hash": "sha256:ff349ef79149f39b982816b2147d04315f74e8e8d5df12b6d955cd3deab15cab",
+			"audio_hash": "sha256:b4f49f6e0bb393de97e504a45ae0fd8e7bf459558ea46ddcdd84c346faace30b",
+			"loudness": -19.5,
+			"peak": -9.1
+		},
+		{
+			"path": "audio/sfx/cage_loose/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/cage_loose/cage_loose.sound.json",
+			"recipe_hash": "sha256:ff349ef79149f39b982816b2147d04315f74e8e8d5df12b6d955cd3deab15cab",
+			"audio_hash": "sha256:acba7cb589e530b00926608ad09d7eaaa9343bc5c982272321fd7fc3033c5cae",
+			"loudness": -19.5,
+			"peak": -8.4
+		}
+	]
+}

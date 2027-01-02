@@ -33,8 +33,8 @@ const PER_CELL: int = 4
 ## The columns there are: 0 is none, and a cell says one in a byte.
 const MOST: int = 256
 ## How wide the art is, how tall at first and how tall it may grow (texels).
-const ART_SIZE: int = 2048
-const ART_FIRST: int = 512
+const ART_SIZE: int = 4096
+const ART_FIRST: int = 256
 const ART_MOST: int = 4096
 ## A thing is hidden from halfway between these over a prop's hit box (prop_tops.gdshaderinc's, which fades it).
 const HIDDEN: float = 6.0

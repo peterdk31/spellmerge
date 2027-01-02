@@ -51,8 +51,14 @@ const LEAST_OFFERS: int = 3
 ## The kind of the room in it, one filled by a mini boss (`RoomKind.FILL_MINI_BOSS`). Which one stands
 ## there is the biome's own (`RoomKind.home_first`, `RunContent.mini_boss_pool`).
 @export var mini_boss_kind: StringName = &"chamber_mini_boss"
+## The rows its rescue room may stand in, from and to (both counted in it; 0: it has none): one room of one of them, by the
+## run's seed, with a door to it from every room of the row before, beside another (the owner, 2027-01-02: "It should be
+## its own room"; docs/milestones/rescue-room.md). Only while somebody is left to free (`RunDefinition.for_rescue`).
+@export var rescue_from: int = 0
+@export var rescue_to: int = 0
+@export var rescue_kind: StringName = &"rescue"
 ## The kinds of room a folk's cage may stand in here (`FolkCages.chamber_for`): the boss's, which every
-## party passes. None: a folk is caged in the level before.
+## party passes. None: a folk is caged in the level before. In a run with a rescue room only a `first_biome` folk is.
 @export var cage_kinds: Array[StringName] = [&"boss"]
 ## A factor more on its boss's room's scale by the players, from one (its start) to four (its end), over
 ## the run's own (`RunScaling.per_player`; null: 1): below 1 for a boss whose health would grow faster
@@ -102,6 +108,11 @@ func is_mini_boss_row(row: int) -> bool:
 	return mini_boss_row != 0 and KindRule.row_at(mini_boss_row, rows) == row
 
 
+## True when the level's rescue room may stand in its row `row`.
+func may_rescue_in(row: int) -> bool:
+	return rescue_from > 0 and row >= rescue_from and row <= rescue_to
+
+
 ## The factor the level adds to the scale of its row `row` in a run of `players` players (`boss_per_player`).
 func row_scale(row: int, players: int) -> float:
 	return RunScaling.for_players(boss_per_player, players) if row == rows - 1 else 1.0
@@ -123,7 +134,7 @@ func boss_line() -> KindRule:
 
 ## True when rooms of kind `kind_id` have a row of their own: the mini boss's, or a breather row's.
 func has_own_row(kind_id: StringName) -> bool:
-	if mini_boss_row != 0 and kind_id == mini_boss_kind:
+	if (mini_boss_row != 0 and kind_id == mini_boss_kind) or (rescue_from > 0 and kind_id == rescue_kind):
 		return true
 	return breather_rows.any(func(breather: BreatherRow) -> bool: return breather != null and breather.kinds.has(kind_id))
 
@@ -139,7 +150,7 @@ func lines_at(row: int) -> Array[KindRule]:
 
 
 ## Every kind that may stand in the level's row `row`, each once: its first room's, the mini
-## boss's, a breather row's, the table's lines or the boss's.
+## boss's, a breather row's, the table's lines with the rescue room's, or the boss's.
 func kinds_at(row: int) -> Array[StringName]:
 	if row == 0:
 		return [rules.start_kind] as Array[StringName]
@@ -153,6 +164,8 @@ func kinds_at(row: int) -> Array[StringName]:
 	var found: Array[StringName] = []
 	for line: KindRule in lines_at(row):
 		found.append(line.kind)
+	if may_rescue_in(row):
+		found.append(rescue_kind)
 	return found
 
 
@@ -192,6 +205,7 @@ func problems(content: RunContent, shapes: Dictionary, depth: int = 0, leads_on:
 	found.append_array(rules.level_problems(content))
 	found.append_array(_table_problems(content.kind_ids(), name))
 	found.append_array(_mini_boss_problems(content, name))
+	found.append_array(_rescue_problems(content, name))
 	if boss_per_player != null:
 		found.append_array(boss_per_player.problems("%s: boss_per_player" % name))
 	if found.is_empty():
@@ -267,6 +281,24 @@ func _mini_boss_problems(content: RunContent, name: String) -> PackedStringArray
 		found.append("%s: mini_boss_kind names '%s', no room kind of that id." % [name, mini_boss_kind])
 	elif kind.fill != RoomKind.FILL_MINI_BOSS:
 		found.append("%s: mini_boss_kind '%s' is filled with '%s', not a mini boss." % [name, mini_boss_kind, kind.fill])
+	return found
+
+
+## What is wrong with the rescue room's rows and its kind (none: nothing).
+func _rescue_problems(content: RunContent, name: String) -> PackedStringArray:
+	var found := PackedStringArray()
+	if rescue_from == 0:
+		return found
+	if rescue_from < 1 or rescue_to < rescue_from or rescue_to > rows - 2:
+		found.append("%s: its rescue room's rows %d to %d are not between the first room's row and the boss's (1 to %d)." % [name, rescue_from, rescue_to, rows - 2])
+		return found
+	for row in range(rescue_from, rescue_to + 1):
+		if is_one_room(row) or breather_at(row) != null:
+			found.append("%s: its rescue room may stand in row %d, which is the mini boss's or a breather row." % [name, row])
+	if doors_least < 2:
+		found.append("%s: a rescue room is never the only way on, so doors_least is 2 at least." % name)
+	if content.kind(rescue_kind) == null:
+		found.append("%s: rescue_kind names '%s', no room kind of that id." % [name, rescue_kind])
 	return found
 
 

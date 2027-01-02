@@ -161,6 +161,8 @@ const BONUS_STEP: Vector2 = Vector2(0.0, 28.0)
 ## step to its right (world pixels; MP14's Second Wind).
 const HEAL_SPOT: Vector2 = Vector2(-20.0, -36.0)
 const HEAL_STEP: Vector2 = Vector2(20.0, 0.0)
+## Where each seat's part of a freed folk's gift lies from its cage, by seat (world pixels): a row before it.
+const GIFT_STEPS: Array[Vector2] = [Vector2(-26.0, 72.0), Vector2(26.0, 72.0), Vector2(-62.0, 72.0), Vector2(62.0, 72.0)]
 const DROP_PURPOSE: StringName = &"coin_drop"
 ## The chance's purposes of a reward reroll (its lines and its cards of any card), apart from a clear's
 ## so a reroll never shifts the seat's later offers.
@@ -390,6 +392,7 @@ func _ready() -> void:
 	events.run_place_told.connect(_on_run_place_told)
 	events.room_staffs_due.connect(_on_room_staffs_due)
 	events.lodger_gift_due.connect(_on_lodger_gift_due)
+	events.folk_gift_given.connect(_on_folk_gift_given)
 	events.isle_bridged.connect(_on_isle_bridged)
 	events.special_room_opened.connect(_on_special_room_opened)
 	events.room_entered.connect(_on_room_entered)
@@ -1476,13 +1479,23 @@ func _lay_start_heals() -> void:
 	var count: int = roundi(_party_stat(&"biome_heals"))
 	if count <= 0 or events == null:
 		return
-	var rules: MetaRules = _pool().meta_rules() if _pool() != null else null
-	var potion: StringName = rules.heal_drop_potion if rules != null else MetaRules.new().heal_drop_potion
 	for at in count:
 		var where: Vector2 = body.place() + HEAL_SPOT + HEAL_STEP * float(at)
 		if projectiles != null and projectiles.grid().touches_hole(where, COIN_RADIUS):
 			where = projectiles.grid().nearest_ground(where, COIN_RADIUS)
-		events.walk_over_drop_requested.emit(ItemStack.of(ItemKinds.POTION, potion, 1), where, body.room)
+		_lay_heal(where, body.room)
+
+
+## A small healing potion dropped at `where` in room `room`, to be taken by walking over it.
+func _lay_heal(where: Vector2, room: int) -> void:
+	var rules: MetaRules = _pool().meta_rules() if _pool() != null else null
+	var potion: StringName = rules.heal_drop_potion if rules != null else MetaRules.new().heal_drop_potion
+	events.walk_over_drop_requested.emit(ItemStack.of(ItemKinds.POTION, potion, 1), where, room)
+
+
+## `where`, or the nearest ground a thing can lie on.
+func _ground_by(where: Vector2) -> Vector2:
+	return projectiles.grid().nearest_ground(where, COIN_RADIUS) if projectiles != null else where
 
 
 ## A pile of `amount` laid at `where` and said.
@@ -2515,6 +2528,25 @@ func _on_lodger_gift_due(room: int, lodger: StringName, player: int, at: Vector2
 	LodgerGifts.roll(offer, table, _choices_of(player, table), _sim(), player, room, cards, odds)
 	if _lay_offer(offer):
 		_say_rewards_left(false)
+
+
+## The folk `folk_id`, freed from its cage at `at` in room `room`, gives what its gift lays (`FolkGift`; Run's
+## `folk_gift_given`): each player's pick from its table, rolled at the next step, and their healing potions, all by the
+## cage.
+func _on_folk_gift_given(folk_id: StringName, room: int, at: Vector2) -> void:
+	var folk: FolkBase = registry.get_resource(FolkBase.FOLDER, folk_id) as FolkBase if registry != null else null
+	if folk == null or folk.gift == null:
+		return
+	if folk.gift.table != &"":
+		var spots := PackedVector2Array()
+		for step: Vector2 in GIFT_STEPS:
+			spots.append(_ground_by(at + step))
+		_owe(room, folk.gift.table, spots, ALL_SEATS)
+	for seat in SEATS:
+		if _wizard_of(seat) == null:
+			continue
+		for more in folk.gift.potions:
+			_lay_heal(_ground_by(at + GIFT_STEPS[seat] + HEAL_STEP * float(more)), room)
 
 
 ## An offer for seat `seat` to lie at `at` in room `room`, from the table `table_id`; its choices still to roll.

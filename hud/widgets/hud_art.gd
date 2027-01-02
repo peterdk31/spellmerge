@@ -489,3 +489,9 @@ static func scroll_arrow(target: Object, tip: Vector2, way: int, alpha: float = 
 		for depth in 3:
 			var column := Rect2(Vector2(tip.x - float(way * depth), tip.y - float(depth)), Vector2(1.0, float(depth * 2 + 1)))
 			target.call(&"draw_rect", column.grow(grown), _faded(OUTLINE if grown > 0.0 else ARROW, alpha))
+
+
+## Health `amount` as its panel says it: rounded up, so a wizard with part of a point left reads 1, never 0 (which is
+## down); what a raised stat's multiplication leaves over a whole number (110.00000000000001) is none.
+static func health_points(amount: float) -> int:
+	return maxi(ceili(amount - 0.001), 1) if amount > 0.0 else 0

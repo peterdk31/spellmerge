@@ -156,7 +156,7 @@ func test_a_long_strip_hides_by_the_frame_it_shows() -> void:
 	var frames: int = PropTops.ART_SIZE / 40 + 5
 	var strip: Image = Image.create_empty(frames * 40, 60, false, Image.FORMAT_RGBA8)
 	for i in frames:
-		strip.fill_rect(Rect2i(i * 40, i, 40, 1), Color.WHITE)
+		strip.fill_rect(Rect2i(i * 40, i % 50, 40, 1), Color.WHITE)
 	var sprite := Sprite2D.new()
 	sprite.texture = ImageTexture.create_from_image(strip)
 	sprite.hframes = frames
@@ -165,7 +165,7 @@ func test_a_long_strip_hides_by_the_frame_it_shows() -> void:
 	for i: int in [0, 1, PropTops.ART_SIZE / 40, frames - 1] as Array[int]:
 		sprite.frame = i
 		var at: Vector2i = lies + PropTops._laid(sprite) * Vector2i(40, 60)
-		check(_tops._art.get_pixel(at.x + 20, at.y + i).r > 0.5 and _tops._art.get_pixel(at.x + 20, at.y + i + 1).r < 0.5, "frame %d" % i)
+		check(_tops._art.get_pixel(at.x + 20, at.y + i % 50).r > 0.5 and _tops._art.get_pixel(at.x + 20, at.y + i % 50 + 1).r < 0.5, "frame %d" % i)
 	sprite.free()
 
 

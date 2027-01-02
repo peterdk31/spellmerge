@@ -500,3 +500,26 @@ func test_a_chamber_kind_stands_only_in_a_chamber_runs_rooms() -> void:
 	check(not _run.chambers[0].templates(_content, _shapes, &"chamber_cards", 2).is_empty(), "by a level's own lookup")
 	for biome: StringName in [&"crypt", &"graveyard"]:
 		check_equal(_content.templates_for(biome, &"chamber_cards"), [] as Array[RoomBase], "no %s room lists the kind, so a world run's lookups never find one" % biome)
+
+
+## The rescue room (docs/milestones/rescue-room.md): one a run, in one of its rows, a door to it from every room of the row
+## before beside another that leads elsewhere; none once everybody is home.
+func test_the_rescue_room_is_always_offered_and_never_forced() -> void:
+	var level: ChamberRules = _run.chambers[0]
+	var rows: Dictionary[int, bool] = {}
+	for seed_value in SEEDS:
+		for players: int in [1, 4]:
+			var map: ChamberMap = _map(seed_value, players)
+			var told: String = "seed %d, %d players" % [seed_value, players]
+			check_equal(map.room_kinds.count(level.rescue_kind), 1, "%s: one rescue room" % told)
+			var room: int = map.room_kinds.find(level.rescue_kind)
+			var row: int = map.row_of(room)
+			rows[row] = true
+			check(level.may_rescue_in(row) and row < KindRule.row_at(level.mini_boss_row, level.rows), "%s: before the mini boss" % told)
+			for before: int in ChamberGenerator.rooms_in(map, 0, row - 1):
+				var to: PackedInt32Array = map.leads_to(before)
+				check(to.has(room) and to.size() > 1, "%s: offered from room %d, beside another" % [told, before])
+	check_equal(rows.size(), level.rescue_to - level.rescue_from + 1, "any of its rows, by the seed")
+	_run = _run.for_rescue(false)
+	for seed_value in SEEDS:
+		check(not _map(seed_value).room_kinds.has(level.rescue_kind), "seed %d: everybody home, no such room" % seed_value)

@@ -1478,9 +1478,9 @@ func _lay_start_heals() -> void:
 		events.walk_over_drop_requested.emit(ItemStack.of(ItemKinds.POTION, potion, 1), where, body.room)
 
 
-## A pile of `amount` laid at `where` (over a hole: at the nearest ground) and said.
+## A pile of `amount` laid at `where` (over a hole or in a wall: at the nearest ground, where feet reach it) and said.
 func _lay_pile(where: Vector2, amount: int) -> void:
-	if projectiles != null and projectiles.grid().touches_hole(where, COIN_RADIUS):
+	if projectiles != null:
 		where = projectiles.grid().nearest_ground(where, COIN_RADIUS)
 	if dust.lay(where, amount) >= 0:
 		_say_pile(dust.numbers.size() - 1, true)
@@ -1490,9 +1490,7 @@ func _lay_pile(where: Vector2, amount: int) -> void:
 ## (`dust_taken`: Progression counts it for the run and the save). The piles due at a lair's clear are
 ## laid first.
 func _take_piles() -> void:
-	for due: Array in dust.due():
-		_lay_pile(due[0] as Vector2, int(due[1]))
-		_lay_blueprints(due[0] as Vector2, int(due[2]), int(due[3]))
+	_lay_due_piles()
 	if dust.numbers.is_empty():
 		return
 	_find_takers()
@@ -1502,10 +1500,36 @@ func _take_piles() -> void:
 		if taker == ActorsScript.NONE:
 			at += 1
 			continue
-		var amount: int = dust.amounts[at]
-		_say_pile(at, false)
-		dust.take(at)
-		events.dust_taken.emit(taker, amount)
+		_take_pile(at, taker)
+
+
+## The piles due at a lair's clear laid, each with its blueprints.
+func _lay_due_piles() -> void:
+	for due: Array in dust.due():
+		_lay_pile(due[0] as Vector2, int(due[1]))
+		_lay_blueprints(due[0] as Vector2, int(due[2]), int(due[3]))
+
+
+## Pile `at` (its index) taken whole by seat `taker`.
+func _take_pile(at: int, taker: int) -> void:
+	var amount: int = dust.amounts[at]
+	_say_pile(at, false)
+	dust.take(at)
+	events.dust_taken.emit(taker, amount)
+
+
+## The party leaves a chamber for good: what was dropped for the save and still lies there, its piles of Runedust and
+## its blueprints, comes along, taken by the first seat with a wizard (the owner, 2027-01-02: "The mini boss always
+## drops some", so a door's vote never costs it). Only the party's room is laid, so all that lies is that room's.
+func _take_what_is_left() -> void:
+	_lay_due_piles()
+	var taker: int = range(SEATS).find_custom(func(seat: int) -> bool: return _wizard_of(seat) != null)
+	if taker < 0:
+		return
+	while not dust.numbers.is_empty():
+		_take_pile(0, taker)
+	while not sheets.numbers.is_empty():
+		_take_sheet(0, taker)
 
 
 ## How many choices seat `seat` rolls from `table`: the table's own count (a shrine's power rewards,
@@ -1604,12 +1628,17 @@ func _take_blueprints() -> void:
 		if taker == ActorsScript.NONE:
 			at += 1
 			continue
-		var id: StringName = sheets.ids[at]
-		var where: Vector2 = sheets.at[at]
-		_say_sheet(at, false)
-		sheets.take(at)
-		events.blueprint_taken.emit(taker, id)
-		_say_picked(actors.actor_of_seat(taker), ItemKinds.BLUEPRINT, id, where)
+		_take_sheet(at, taker)
+
+
+## Blueprint `at` (its index) taken by seat `taker`.
+func _take_sheet(at: int, taker: int) -> void:
+	var id: StringName = sheets.ids[at]
+	var where: Vector2 = sheets.at[at]
+	_say_sheet(at, false)
+	sheets.take(at)
+	events.blueprint_taken.emit(taker, id)
+	_say_picked(actors.actor_of_seat(taker), ItemKinds.BLUEPRINT, id, where)
 
 
 ## Blueprint `at` (its index) said lying or gone.
@@ -2345,8 +2374,10 @@ func _unlay_rewards(area: Rect2 = Rect2()) -> void:
 
 ## The party left room `room` of a chamber run for good (`chamber_left`, Flow's; docs/milestones/chamber-
 ## runs.md, CH1e): every offer still lying there waits on its seat's corner panel instead (rule 4), and a
-## clear there not yet rolled will. An island's chest nobody could reach on foot (`across`) is lost.
+## clear there not yet rolled will. An island's chest nobody could reach on foot (`across`) is lost. Runedust and
+## blueprints still on its floor come along (`_take_what_is_left`).
 func _on_chamber_left(room: int) -> void:
+	_take_what_is_left()
 	for due in _due_rooms.size():
 		if _due_rooms[due] == room:
 			for seat in SEATS:

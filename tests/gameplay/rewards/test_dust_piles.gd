@@ -3,9 +3,9 @@ extends "res://tests/support/suite.gd"
 ## currency: Runedust, a choice"): the whole-number scale (`MetaRules`: basis points, floors in a
 ## written order, the party's factors 2 / 1 / 0.67 / 0.5, the streak and its cap, the pacts' shares as
 ## the ruling's `dust` section); the content's drops and rules indexed in the run's pool and checked by
-## the meta validator; the Rewards area's piles (gameplay/rewards/dust_piles.gd): the Old Broom's 15
+## the meta validator; the Rewards area's piles (gameplay/rewards/dust_piles.gd): the Old Broom's pile
 ## where it fell, the crypt's elites' 5 at a chance of 0.1 (the same on the same seed), the Bound
-## Three's 8 once at its lair's clear where its last body fell, an add's none; a pile taken whole by the
+## Three's 15 once at its lair's clear where its last body fell, an add's none; a pile taken whole by the
 ## first standing wizard's feet (`dust_taken`), shared; gone with its world; a dev run's none; said
 ## again after a restore; lost, never gathered, as the run's outcome is decided (MP5d).
 
@@ -98,9 +98,9 @@ func test_the_content_s_drops_and_rules_are_in_the_run_s_pool() -> void:
 	var registry: RegistryScript = root.get_node("Registry") as RegistryScript
 	var pool: ContentPool = ContentPool.of(registry, RunMeta.new())
 	var broom: MetaDrops = pool.drops_for(&"old_broom")
-	check(broom != null and broom.dust == 15 and broom.chance == 1.0 and not broom.at_room_clear(), "the Old Broom: 15, always, at its death")
+	check(broom != null and broom.dust == 20 and broom.chance == 1.0 and not broom.at_room_clear(), "the Old Broom: 20, always, at its death")
 	var three: MetaDrops = pool.drops_for(&"bound_three")
-	check(three != null and three.dust == 8 and three.at_room_clear(), "the Bound Three: 8, once, at its lair's clear")
+	check(three != null and three.dust == 15 and three.at_room_clear(), "the Bound Three: 15, once, at its lair's clear")
 	var elites: MetaDrops = pool.elite_drops_for([&"crypt"] as Array[StringName])
 	check(elites != null and elites.dust == 5 and is_equal_approx(elites.chance, 0.1), "the crypt's elites: 5 at a chance of 0.1")
 	for item: Resource in registry.get_all(&"enemies"):
@@ -115,6 +115,27 @@ func test_the_content_s_drops_and_rules_are_in_the_run_s_pool() -> void:
 	check(pool.meta_rules() == registry.get_resource(RegistryScript.META_FOLDER, &"meta_rules"), "read from the content, not the defaults")
 	check(ContentPool.empty().meta_rules() != null and ContentPool.empty().drops_for(&"old_broom") == null, "no content: the defaults, no drops")
 	check_equal(registry.validate_meta(), PackedStringArray(), "the meta content (drops and rules too) is sound")
+
+
+## The owner, 2027-01-02: "The mini boss always drops some". Whatever content names a mini boss, its pile is sure, and
+## no boss of its biome drops less.
+func test_every_mini_boss_drops_a_sure_pile_and_its_boss_a_bigger_one() -> void:
+	var registry: RegistryScript = root.get_node("Registry") as RegistryScript
+	var pool: ContentPool = ContentPool.of(registry, RunMeta.new())
+	var foes: Array[EnemyBase] = []
+	foes.assign(registry.get_all(&"bosses").filter(func(item: Resource) -> bool: return item is EnemyBase and (item as EnemyBase).boss))
+	var minis: Array[EnemyBase] = foes.filter(func(foe: EnemyBase) -> bool: return foe.is_mini_boss())
+	check(minis.size() >= 5, "a mini boss a place")
+	for mini: EnemyBase in minis:
+		var drops: MetaDrops = pool.drops_for(mini.id)
+		check(drops != null and drops.dust > 0 and drops.chance == 1.0, "%s always drops Runedust" % mini.id)
+		if drops == null:
+			continue
+		for boss: EnemyBase in foes:
+			if boss.is_mini_boss() or not boss.biomes.any(func(biome: StringName) -> bool: return biome == mini.biomes[0]):
+				continue
+			var own_drops: MetaDrops = pool.drops_for(boss.id)
+			check(own_drops != null and own_drops.chance == 1.0 and own_drops.dust > drops.dust, "%s drops more than %s" % [boss.id, mini.id])
 
 
 func test_a_drops_file_is_checked() -> void:
@@ -145,15 +166,15 @@ func test_a_boss_drops_its_pile_where_it_fell_and_a_wizard_takes_it() -> void:
 	_world.wizard(1, Vector2(200, 0))
 	_world.frames.tick(Fixture.STEP)
 	_dies(&"old_broom", Vector2(60, 40))
-	check_equal(_lying(), [[Vector2(60, 40), 15]], "15 where it fell")
-	check_equal(_said, [[0, Vector2(60, 40), 15, true]], "said to the look")
+	check_equal(_lying(), [[Vector2(60, 40), 20]], "20 where it fell")
+	check_equal(_said, [[0, Vector2(60, 40), 20, true]], "said to the look")
 	_rewards.step(Fixture.STEP)
 	check(_taken.is_empty(), "nobody near: it lies")
 	_dies(&"old_broom", Vector2(203, 4))
 	_rewards.step(Fixture.STEP)
-	check_equal(_taken, [[1, 15]], "the first wizard whose feet reach a pile takes it whole")
-	check_equal(_lying(), [[Vector2(60, 40), 15]], "the one nobody reaches lies there still")
-	check(_said.back() == [1, Vector2(203, 4), 15, false], "the taken one said gone")
+	check_equal(_taken, [[1, 20]], "the first wizard whose feet reach a pile takes it whole")
+	check_equal(_lying(), [[Vector2(60, 40), 20]], "the one nobody reaches lies there still")
+	check(_said.back() == [1, Vector2(203, 4), 20, false], "the taken one said gone")
 	_rewards.step(Fixture.STEP)
 	check_equal(_taken.size(), 1, "taken once")
 
@@ -163,7 +184,7 @@ func test_the_run_s_pact_shares_scale_a_dropped_pile() -> void:
 	section.shares_bp = 7500
 	_rewards.sim.meta_ruling._sections[DustSection.ID] = section
 	_dies(&"old_broom", Vector2.ZERO)
-	check_equal(_lying(), [[Vector2.ZERO, 26]], "× 1.75, floored (MP13's pacts' hook)")
+	check_equal(_lying(), [[Vector2.ZERO, 35]], "× 1.75, floored (MP13's pacts' hook)")
 
 
 func test_elites_drop_rarely_and_the_same_on_the_same_seed() -> void:
@@ -198,7 +219,7 @@ func test_a_mini_boss_of_several_bodies_pays_once_at_its_lair_s_clear() -> void:
 	_world.bus.room_cleared.emit(&"lair", 4)
 	check(_lying().is_empty(), "due at its clear, laid at the step")
 	_rewards.step(Fixture.STEP)
-	check_equal(_lying(), [[Vector2(30, 10), 8]], "8, once, where the last piece of its burst fell (an add dying after moves nothing)")
+	check_equal(_lying(), [[Vector2(30, 10), 15]], "15, once, where the last piece of its burst fell (an add dying after moves nothing)")
 	_world.bus.room_cleared.emit(&"lair", 4)
 	_rewards.step(Fixture.STEP)
 	check_equal(_lying().size(), 1, "and never again")
@@ -251,7 +272,7 @@ func test_late_piles_are_lost_at_the_run_s_outcome() -> void:
 		_dies(&"old_broom", Vector2(60, 40))
 		_dies(&"bound_three", Vector2(10, 10), 4)
 		_world.bus.run_outcome_decided.emit(victory)
-		check(_lying().is_empty() and _said.back() == [_rewards.dust.next - 1, Vector2(60, 40), 15, false], "%s: the pile lying is said gone" % victory)
+		check(_lying().is_empty() and _said.back() == [_rewards.dust.next - 1, Vector2(60, 40), 20, false], "%s: the pile lying is said gone" % victory)
 		_world.bus.room_cleared.emit(&"lair", 4)
 		_dies(&"old_broom", Vector2(-200, 0))
 		wizard.position = Vector2(60, 40)
@@ -267,7 +288,7 @@ func test_a_restore_says_the_piles_again() -> void:
 	_dies(&"old_broom", Vector2(5, 5))
 	_said.clear()
 	_rewards.rebuild_derived()
-	check_equal(_said, [[0, Vector2(5, 5), 15, true]], "every pile lying said again")
+	check_equal(_said, [[0, Vector2(5, 5), 20, true]], "every pile lying said again")
 	var copy: DustPiles = _rewards.dust
 	_rewards._said_piles[9] = true
 	_said.clear()
@@ -286,4 +307,20 @@ func test_every_walk_over_pickup_shares_the_bigger_reach() -> void:
 	_world.frames.tick(Fixture.STEP)
 	_dies(&"old_broom", Vector2.ZERO)
 	_rewards.step(Fixture.STEP)
-	check_equal(_taken, [[0, 15]], "taken from 16 px away")
+	check_equal(_taken, [[0, 20]], "taken from 16 px away")
+
+
+## A chamber run's door never costs a party what the mini boss dropped: the pile nobody walked over, and one due at the
+## clear the party leaves on, come along as it goes, for the first seat with a wizard.
+func test_a_chamber_left_brings_its_piles_along() -> void:
+	_world.wizard(1, Vector2(-200, 0))
+	_world.frames.tick(Fixture.STEP)
+	_dies(&"old_broom", Vector2(60, 40))
+	_dies(&"bound_three", Vector2(10, 10), 4)
+	_world.bus.room_cleared.emit(&"lair", 4)
+	_world.bus.chamber_left.emit(4)
+	check_equal(_taken, [[1, 20], [1, 15]], "both, once each")
+	check(_lying().is_empty() and _said.back()[3] == false, "none left lying")
+	_world.bus.chamber_left.emit(5)
+	_rewards.step(Fixture.STEP)
+	check_equal(_taken.size(), 2, "and never again")

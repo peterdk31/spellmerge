@@ -8,13 +8,13 @@ extends RefCounted
 ## say where one stands) may be met anywhere, unless a place's rooms hold it. For the shared texture
 ## pages (`core/loading/shared_page_task.gd`), which hold no boss's own art (content/bosses: big, and one
 ## stands at a time), so none is listed. Nor is what a kind of room stands in each of its rooms (`alone`: the Sendoff's
-## slingshot): big, once in a room, its own draw call wherever it is. View only: nothing of the game reads it.
+## slingshot), or a folk's cage: big, once in a room, its own draw call wherever it is. View only: nothing of the game reads it.
 
 ## The places' content (rooms, foes and props), by place, in the rooms' id order.
 var of_place: Dictionary[StringName, Array] = {}
 ## The foes with no biome and every prop: of every place, but for those a place's content holds.
 var loose: Array[Resource] = []
-## The props a kind of room stands in its rooms (`RoomKind.prop`), one a room: on no page, unless a room places them too.
+## The props a kind of room stands in its rooms (`RoomKind.prop`), and the folk's cages, one a room: on no page, unless a room places them too.
 var alone: Array[Resource] = []
 
 
@@ -60,6 +60,10 @@ static func of(registry: Node) -> PlaceContent:
 		var stood: Resource = null if (item as RoomKind).prop == &"" else registry.call(&"get_resource", &"props", (item as RoomKind).prop) as Resource
 		if stood != null and not made.alone.has(stood):
 			made.alone.append(stood)
+	for folk: FolkBase in FolkBase.all_of(registry):
+		var cage := registry.call(&"get_resource", &"props", FolkBase.cage_of(folk.id)) as Resource
+		if cage != null:
+			made.alone.append(cage)
 	for prop: Resource in registry.call(&"get_all", &"props"):
 		if not made.alone.has(prop):
 			made.loose.append(prop)

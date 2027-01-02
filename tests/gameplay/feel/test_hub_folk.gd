@@ -177,17 +177,17 @@ func test_it_hails_until_something_is_bought_at_its_place() -> void:
 ## A place is new to a save while it sells something and sold it nothing: a place that sells nothing (the codex) never is.
 func test_which_places_are_new_to_a_save() -> void:
 	var registry: RegistryScript = root.get_node("Registry") as RegistryScript
-	var meta := RunMeta.new()
-	for place: StringName in [&"tome", &"pact_stone", &"perk_satchel"] as Array[StringName]:
-		check(PlaceRow.is_unused(registry, place, meta), "%s: nothing bought yet" % place)
-	check(not PlaceRow.is_unused(registry, &"codex", meta), "the codex sells nothing")
-	check(not PlaceRow.is_unused(registry, &"blueprint_table", meta), "no blueprint found: nothing to sell")
-	for place: StringName in [&"tome", &"pact_stone", &"perk_satchel"] as Array[StringName]:
-		for row: PlaceRow in PlaceRow.rows_at(registry, place):
-			if row.view(meta).price > 0:
-				meta.set_rank(row.row_id(), 1)
-				break
-		check(not PlaceRow.is_unused(registry, place, meta), "%s: bought there once" % place)
+	for folk: FolkBase in FolkBase.all_of(registry):
+		var meta := RunMeta.new()
+		var sells: bool = folk.id in [&"scribe", &"binder", &"steward"]
+		check_equal(PlaceRow.is_unused(registry, folk.place, folk.sells, meta), sells, "%s: for sale and nothing bought yet (no blueprint is found)" % folk.id)
+		var ids: Callable = func(row: PlaceRow) -> StringName: return row.row_id()
+		var priced: Callable = func(row: PlaceRow) -> bool: return not (row is IsletBase) and row.view(meta).price > 0
+		var all: Array = PlaceRow.rows_at(registry, folk.place).filter(priced).map(ids)
+		check_equal(PlaceRow.rows_in(registry, folk.place, folk.sells).filter(priced).map(ids), all, "%s: what its place sells is in the folders it names" % folk.id)
+		if not all.is_empty():
+			meta.set_rank(all[0], 1)
+			check(not PlaceRow.is_unused(registry, folk.place, folk.sells, meta), "%s: bought there once" % folk.id)
 
 
 ## Its hand comes up, goes to and fro and comes down again, and it is over.

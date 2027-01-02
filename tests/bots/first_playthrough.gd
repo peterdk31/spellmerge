@@ -20,6 +20,7 @@ extends "res://tests/support/screenshot.gd"
 ##   it. `cages`: every folk's cage stands at the first mini boss. `tome_first`: the Scribe is the first to be found.
 ##   `dust`: the first mini boss and the first boss leave the FIRST_DUST most. `rested`: the first place's breather after
 ##   its mini boss stands right behind it, not a fight later. `unchallenged`: the first place has no challenge room.
+## - `--early-dust=` a trial too: a pile of that much Runedust lies where the wizard stands as a run's first room is cleared.
 ## - `--drawn` steps the view too (a film, a look at it); the run is the same to the tick.
 ##
 ## **The seeds:** run `n` of save `s` has the seed of `seed_of(s, n)` whoever plays it and whatever it bought, so two ways of
@@ -37,6 +38,7 @@ const BuilderScript := preload("res://bench/bots/novice_builder.gd")
 const RecordScript := preload("res://tests/bots/play_record.gd")
 const WoundsScript := preload("res://tests/bots/wounds.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
+const RewardsScript := preload("res://gameplay/rewards/rewards.gd")
 const TallyScript := preload("res://gameplay/run/run_tally.gd")
 
 const PREFIX: String = "user://first_playthrough_"
@@ -70,6 +72,8 @@ var _kept: String = ""
 var _owned: StringName = &""
 var _run_id: StringName = &"chambers"
 var _trials: PackedStringArray = []
+var _early_dust: int = 0
+var _early_paid: bool = false
 var _drawn: bool = false
 var _bot: BotScript = null
 var _flow: Node = null
@@ -109,6 +113,7 @@ func take() -> void:
 	_events.boss_intro_opened.connect(func(_a: int, _n: String, _l: String, _i: Resource, page: int, _f: bool) -> void: _intro_page = page; _intro_wait = INTRO_TICKS)
 	_events.boss_intro_paged.connect(func(page: int) -> void: _intro_page = page; _intro_wait = INTRO_TICKS)
 	_events.boss_intro_closed.connect(func(_a: int) -> void: _intro_page = -1)
+	_events.room_cleared.connect(_pay_early)
 	_wounds.hear(_events, root.get_node("Actors") as ActorsScript)
 	_record.hear(_events, _wounds, _seat_playing)
 	var why: String = _bench.open(root, PREFIX, _fill)
@@ -149,6 +154,7 @@ func _read_args() -> bool:
 			"--kept": _kept = value
 			"--drawn": _drawn = true
 			"--trial": _trials = value.split(",", false)
+			"--early-dust": _early_dust = value.to_int()
 			"--owned": _owned = StringName(value)
 			"--run": _run_id = StringName(value)
 			_:
@@ -199,6 +205,15 @@ func _rest_sooner(level: ChamberRules) -> void:
 			# A row of its own: the run's other places share this one.
 			level.breather_rows[at] = BreatherRow.make(level.mini_boss_row + 1, breather.kinds)
 			return
+
+
+## `--early-dust`: the first room a run clears leaves a pile of Runedust at the wizard's feet.
+func _pay_early(_room_id: StringName, _room: int) -> void:
+	var wizard := _flow.call("get_wizard", 0) as Actor
+	if _early_dust <= 0 or _early_paid or wizard == null or _flow.get(&"mode") != _flow.get(&"MODE_RUN"):
+		return
+	_early_paid = true
+	(root.get_node("Rewards") as RewardsScript).dust.lay(wizard.place(), _early_dust)
 
 
 func _player_of(what: String) -> BotScript:
@@ -291,6 +306,7 @@ func _go_round_the_hub() -> Array:
 func _play(run: int) -> Dictionary:
 	_ended = ""
 	_intro_page = -1
+	_early_paid = false
 	_record.clear()
 	if not await _until(_run_stands, HUB_LIMIT):
 		_ended = "never began"

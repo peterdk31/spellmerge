@@ -20,7 +20,7 @@ import first_playthrough_tables as tables  # noqa: E402
 
 def line(save: int, run: int, depth: int, **more: object) -> dict:
     return {"save": save, "run_number": run, "depth": depth, "seconds": 120.0, "dust": 8, "heartwood": 0, "hits": 10, "folk": [], "ended_in": {"kind": "boss"}, "ended_by": "old_broom", "hurt_by": [["old_broom", 100]],
-            "news": [[30.0, "card", "fire"]], "rooms": [[0.0, 0, "start", "a", 1.0, 0, 0], [60.0, 1, "shop", "b", 0.5, 12, 0]], "outcome": "lost",
+            "news": [[30.0, "card", "fire"]], "rooms": [[0.0, 0, "start", "a", 1.0, 0, 0], [60.0, 1, "shop", "b", 0.5, 12, 0]], "outcome": "lost", "beaten": [],
             "toll": [{"lost": 0.0, "mended": 0.0, "by": {}}, {"lost": 50.0, "mended": 0.0, "by": {"old_broom": 50.0}}], "bought": [["tome", "might", 15, ""]], "held": {"coins": 5, "staffs": [{"cards": ["bolt"], "slots": 6, "shows": 7.0}]}, **more}
 
 
@@ -96,6 +96,14 @@ class TablesTest(unittest.TestCase):
         runs = [line(1, 1, 2), line(1, 2, 4), line(2, 1, 2), line(2, 2, 2)]
         told = tables.whole_saves({"novice": runs, "cages": [*runs[:1], line(1, 2, 8, folk=["scribe"]), *runs[2:]], "once": runs[:1]})
         self.assertIn("1 of 2 (run 2)", told)
+        self.assertNotIn("once", told)
+
+    def test_the_curves_tell_each_run_and_when_the_first_boss_first_fell(self) -> None:
+        runs = [line(1, 1, 2), line(1, 2, 4), line(2, 1, 2), line(2, 2, 2)]
+        better = [line(1, 1, 4), line(1, 2, 12, beaten=["old_broom"]), line(2, 1, 4), line(2, 2, 6)]
+        told = tables.curves({"novice": runs, "early": better, "once": runs[:1]})
+        self.assertIn("| early | 4.0 | 9.0 |", told)
+        self.assertIn("| 6.0 (4.0 to 8.0) | 1 of 2 (run 2) |", told)
         self.assertNotIn("once", told)
 
     def test_lines_are_read_by_arm(self) -> None:

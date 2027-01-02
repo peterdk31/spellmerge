@@ -73,6 +73,15 @@ ARMS: dict[str, list[str]] = {
     "unchallenged": ["--trial=unchallenged"],
     "rested_unchallenged": ["--trial=rested,unchallenged"],
     "tome_dust_only": ["--trial=cages,tome_first,dust", "--spend=tome"],
+    # Folk at the mini boss and a sure pile of Runedust early in every run. 15 is the price of a tome's first rank; `_cheapest`
+    # spends as the beginner does, the others on the tome alone.
+    "early": ["--early-dust=15"],
+    "early_cheapest": ["--trial=cages,tome_first", "--early-dust=15"],
+    "early_half": ["--trial=cages,tome_first", "--early-dust=8", "--spend=tome"],
+    "early_tome": ["--trial=cages,tome_first", "--early-dust=15", "--spend=tome"],
+    "early_double": ["--trial=cages,tome_first", "--early-dust=30", "--spend=tome"],
+    "together": ["--trial=cages,tome_first,rested,unchallenged", "--early-dust=15", "--spend=tome"],
+    "together_warden": ["--trial=cages,tome_first,rested,unchallenged", "--early-dust=15", "--spend=tome", "--starter=warden"],
 }
 
 

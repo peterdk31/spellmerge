@@ -23,6 +23,7 @@ Value = Callable[[Line], float]
 DRAWS = 2000
 ROWS_A_PLACE = 12
 BOSS_ROW = ROWS_A_PLACE - 1
+FIRST_BOSS = "old_broom"
 # What the record calls a blow with no foe behind it: a fall or the burn of one gone, and a slain foe's soul.
 NAMES = {"nobody": "a fall", "nobody (burn)": "a burn", "?": "a soul", "? (burn)": "a soul (burn)", "itself": "its own spells", "itself (burn)": "its own spells (burn)"}
 
@@ -237,11 +238,36 @@ def whole_saves(arms: dict[str, list[Line]], against: str = "novice") -> str:
     return table(["Arm", "Saves", "Depth, all runs", f"Against {against}", "Further a run", "Met the first boss", "Left the first place", "Runedust a save", "Folk a save", "Saves that freed one (first, median)"], rows) if rows else "-"
 
 
+def first_wins(lines: list[Line], boss: str = FIRST_BOSS) -> list[int]:
+    """The run in which each save that ever beat `boss` first did."""
+    found: dict[int, int] = {}
+    for line in lines:
+        if boss in line["beaten"]:
+            found[line["save"]] = min(line["run_number"], found.get(line["save"], line["run_number"]))
+    return sorted(found.values())
+
+
+def curves(arms: dict[str, list[Line]], against: str = "novice") -> str:
+    """The mean depth of each run, an arm a row; its later half of runs against the same runs of `against`; and when the first boss first fell."""
+    deep = {arm: lines for arm, lines in arms.items() if max((line["run_number"] for line in lines), default=1) > 1}
+    if not deep:
+        return "-"
+    last = max(line["run_number"] for lines in deep.values() for line in lines)
+    late = range(last // 2 + 1, last + 1)
+    rows = []
+    for arm, lines in deep.items():
+        means = [[depth(line) for line in of_run(lines, run)] for run in range(1, last + 1)]
+        wins = first_wins(lines)
+        rows.append([arm, *(f"{statistics.fmean(found):.1f}" if found else "-" for found in means), said(climb(lines), 2), "-" if arm == against else said(paired(of_run(lines, *late), of_run(arms.get(against, []), *late), depth)), f"{len(wins)} of {len({line['save'] for line in lines})}" + (f" (run {', '.join(map(str, wins))})" if wins else "")])
+    return table(["Arm", *(f"Run {run}" for run in range(1, last + 1)), "Further a run", f"Runs {late[0]} to {late[-1]} against {against}", "Saves that beat the first boss"], rows)
+
+
 def report(arms: dict[str, list[Line]]) -> str:
     novice = arms.get("novice", [])
     parts = []
     for spends, keeps in (("novice", "never"), ("warden", "warden_never")):
         parts.extend(series(spends, arms.get(spends, []), arms.get(keeps, [])))
+    parts.append(("The curves", curves(arms)))
     parts.append(("Whole saves", whole_saves(arms)))
     parts.append(("First runs", arms_table(arms, (1,), "novice")))
     first = of_run(novice, 1)

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RewardTable" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://core/base/reward_table.gd" id="1_table"]
+[ext_resource type="Script" path="res://core/base/reward_entry.gd" id="2_entry"]
+
+[sub_resource type="Resource" id="card_level_2"]
+script = ExtResource("2_entry")
+kind = &"card"
+count = 1
+weight = 1.0
+max_complexity = 0
+level = 2
+
+[resource]
+script = ExtResource("1_table")
+id = &"binder_gift"
+entries = Array[ExtResource("2_entry")]([SubResource("card_level_2")])

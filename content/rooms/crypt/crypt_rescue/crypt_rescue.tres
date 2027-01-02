@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="RoomBase" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://core/base/room_base.gd" id="1_base"]
+[ext_resource type="PackedScene" path="res://content/rooms/crypt/crypt_rescue/crypt_rescue.tscn" id="2_scene"]
+[ext_resource type="Resource" path="res://content/rooms/crypt/crypt_air.tres" id="9_air"]
+[ext_resource type="Resource" path="res://content/rooms/crypt/crypt_ambience.tres" id="10_ambience"]
+[ext_resource type="Resource" path="res://content/rooms/crypt/crypt_mist.tres" id="11_mist"]
+[ext_resource type="Resource" path="res://content/rooms/crypt/crypt_rim.tres" id="12_rim"]
+[ext_resource type="Resource" path="res://content/rooms/crypt/crypt_music.tres" id="12_music"]
+[ext_resource type="JSON" path="res://content/rooms/crypt/crypt_rescue/crypt_rescue.shape.json" id="20_shape"]
+[ext_resource type="Resource" path="res://content/rooms/crypt/crypt_shades.tres" id="shades"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"crypt_rescue"
+display_name = "Gaol"
+biome = &"crypt"
+kinds = Array[StringName]([&"rescue"])
+scene = ExtResource("2_scene")
+ground_shape = ExtResource("20_shape")
+ambient = 0.5
+soft_light = 1.0
+body_lift = 1.6
+shade = Color(1, 0.93, 0.88, 1)
+air = ExtResource("9_air")
+ambience = ExtResource("10_ambience")
+mist = ExtResource("11_mist")
+rim = ExtResource("12_rim")
+music = ExtResource("12_music")
+floor_mark_colors = PackedColorArray(0.352942, 0.313726, 0.286275, 1, 0.278432, 0.239216, 0.227451, 1, 0.196079, 0.168628, 0.164706, 1)
+debris_colors = PackedColorArray(0.596079, 0.549020, 0.494118, 1, 0.352942, 0.313726, 0.286275, 1, 0.196079, 0.168628, 0.164706, 1)
+shade_light = ExtResource("shades")

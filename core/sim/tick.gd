@@ -1342,6 +1342,7 @@ func begin_run(resumes: RunCheckpoint = null) -> void:
 		sim.rules = SessionRules.machine().copy()
 		sim.unlocks = RunUnlocks.new()
 		sim.meta = RunMeta.everything()
+	sim.gifts.clear()
 	sim.resumes = resumes
 	var kept: RunStart = RunStart.in_checkpoint(resumes)
 	if kept != null:

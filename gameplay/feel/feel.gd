@@ -189,6 +189,7 @@ const HubDarkScript := preload("res://gameplay/feel/hub_dark.gd")
 const DarkHallsScript := preload("res://gameplay/feel/dark_halls.gd")
 const IsletRiseScript := preload("res://gameplay/feel/islet_rise.gd")
 const HubFolkScript := preload("res://gameplay/feel/hub_folk.gd")
+const FolkMarkersScript := preload("res://gameplay/feel/folk_markers.gd")
 const FolkBeamsScript := preload("res://gameplay/feel/folk_beams.gd")
 const UnseenRoomsScript := preload("res://gameplay/feel/unseen_rooms.gd")
 const RimRuinsScript := preload("res://gameplay/feel/rim_ruins.gd")
@@ -488,7 +489,7 @@ var registry: RegistryScript = null:
 		if _place_looks != null:
 			_place_looks.setup(value)
 		if _folk_beams != null:
-			_folk_beams.setup(value, _play)
+			_folk_beams.setup(value, _play, _wizard_places)
 		if _numbers != null:
 			_numbers.registry = value
 		if _intro_sound != null:
@@ -737,6 +738,8 @@ var _islet_rise: IsletRiseScript = null
 ## The hub's folk at the coast, walking and at their places, and a folk freed rising in its beam (meta
 ## progression MP8: `hub_folk.gd`, `folk_beams.gd`).
 var _hub_folk: HubFolkScript = null
+## Who of them calls from out of the picture, at its edge (`folk_markers.gd`).
+var _folk_markers: FolkMarkersScript = null
 var _folk_beams: FolkBeamsScript = null
 ## Feel's parts and measure named to the developer's view (`feel_dev_parts.gd`; the performance
 ## overlay's switches), made in `_ready`.
@@ -1551,6 +1554,9 @@ func _ready() -> void:
 	_loot_markers = LootMarkersScript.new()
 	_loot_markers.name = "LootMarkers"
 	marker_layer.add_child(_loot_markers)
+	_folk_markers = FolkMarkersScript.new()
+	_folk_markers.name = "FolkMarkers"
+	marker_layer.add_child(_folk_markers)
 	_foe_markers = FoeMarkersScript.new()
 	_foe_markers.name = "FoeMarkers"
 	marker_layer.add_child(_foe_markers)
@@ -1825,7 +1831,7 @@ func _ready() -> void:
 	_folk_beams = FolkBeamsScript.new()
 	_folk_beams.name = "FolkBeams"
 	add_child(_folk_beams)
-	_folk_beams.setup(registry, _play)
+	_folk_beams.setup(registry, _play, _wizard_places)
 	_folk_beams.bind(events)
 	_job_cues.add_cue_part(&"flash", _job_flashes._play_flash, _job_flashes._prepare_flash)
 	_job_cues.add_cue_part(&"lane", _job_casts._play_lane)
@@ -2078,6 +2084,7 @@ func step(real_delta: float) -> void:
 	if _markers != null:
 		var views_now: ScreenViewsScript = _job_view._views_shown().scaled_into(_layout_views, 1.0 / _marker_layer.transform.get_scale().x)
 		_markers.step(_actor_table(), seats_here, views_now, _clock)
+		_folk_markers.step(real_delta, _hub_folk, views_now)
 		_foe_markers.step(real_delta, _actor_table(), grid_now, seats_here, views_now)
 		_loot_markers.step(real_delta, _actor_table(), seats_here, views_now, _ground_items, _reward_items)
 		_chamber_signs.step(real_delta, views_now, SeatPanels.on(get_tree().root), _view_fades.darkness)

@@ -49,14 +49,18 @@ extends Node
 ## (`run_outcome_reached`) the tally ends and this area sends `run_ended`, then `run_summary_told` with
 ## its rows, before the restart to the hub clears the run.
 ##
-## **The folk's cage** (meta progression MP8, docs/milestones/meta-progression.md, "Hub folk and
-## islets"): once the map is made, the first folk the run's meta has not rescued (`FolkBase.next_caged`,
-## from the run's start's `Sim.meta`) is caged in one room of the world (`FolkCages.room_for`, under
-## its own purpose), told to Flow while it asks (`run_prop_placed(room, FolkBase.CAGE_PROP)`), which
-## stands the cage as the room is entered. Only a seat's hit breaks it (`hit_landed` on the cage, the
-## hitter a seat's wizard or a body a seat drives; a foe's shot or a boss's sweep never does): it is
+## **The folk's cages** (meta progression MP8, docs/milestones/meta-progression.md, "Hub folk and
+## islets"; docs/milestones/rescue-room.md): once the map is made, who the run's meta has not rescued
+## (from the run's start's `Sim.meta`) is caged: in a world run the first of them in one room
+## (`FolkCages.room_for`, under its own purpose), in a chamber run one in the rescue room and the Wright with
+## the first boss (`FolkCages.in_chambers`). Each is told to Flow while it asks (`run_prop_placed(room,
+## FolkBase.cage_of(folk))`), which stands the cage as the room is entered. A chamber run's cage is guarded: nothing opens it
+## until its room is cleared; then it is asked `FolkBase.CAGE_LOOSE` and who is in it calls (`folk_called`). Only a seat breaks it: by a hit (`hit_landed` on the
+## cage, the hitter a seat's wizard or a body a seat drives; a foe's shot or a boss's sweep never does) or by any spell cast
+## at it from close by (`staff_cast`, CAST_AT_CAGE): it is
 ## asked open (`prop_state_requested`, `FolkBase.CAGE_OPEN`) and the folk is told freed
-## (`folk_freed(seat, folk, at)`), once a run, which Progression keeps (`folk_rescued`).
+## (`folk_freed(seat, folk, at)`), which Progression keeps (`folk_rescued`). Its gift (`FolkGift`) is the run's from then
+## on (`Sim.give`, `run_stats_ruled` again), and the areas that lay something hear `folk_gift_given`.
 
 const EventsScript := preload("res://core/events/events.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -68,9 +72,11 @@ const RUN_FOLDER: StringName = &"runs"
 ## Every room's loot scale in a chamber run (docs/milestones/chamber-runs.md, the owner's answer 1): its
 ## foes drop no cards, since each room's chest is the card source; their coins drop as ever.
 const CHAMBER_LOOT: float = 0.0
+## How near a folk's cage a spell cast at it breaks it whatever it does (pixels, from the hand to the cage's middle).
+const CAST_AT_CAGE: float = 72.0
 
 ## Not state: services (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"save", &"slots", &"actors", &"_ahead", &"_foreseen_run", &"_foreseen_players", &"_refill"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"save", &"slots", &"actors", &"_ahead", &"_foreseen_run", &"_foreseen_players", &"_refill", &"_bodies"]
 
 ## The services, and this machine's save: the save slot chosen last (`save_slot_chosen`, opened from
 ## `slots`; null: none). Only `unlocks_now` and `meta_now` read the save, for a run's start; Run writes nothing to
@@ -87,7 +93,7 @@ var actors: ActorsScript = null
 ## cage. The map is a record of its own (`MAP_RECORD`), read into the kind of map the run has.
 const RECORD: StringName = &"run"
 const MAP_RECORD: StringName = &"map"
-const SAVED: Array[StringName] = [&"tally", &"unlock_flag", &"unlock_bosses", &"cage_room", &"cage_folk", &"filled_for"]
+const SAVED: Array[StringName] = [&"tally", &"unlock_flag", &"unlock_bosses", &"cages", &"filled_for"]
 const ANEW: Array[StringName] = [&"map"]
 
 ## The next run's world, made while the party is in the hub, and the run and players it was last told
@@ -97,6 +103,8 @@ var _foreseen_run: StringName = &""
 var _foreseen_players: int = 0
 ## What fills a room of this run again (null: none was yet).
 var _refill: RoomRefill = null
+## The open ids, as a cast is heard (`_on_staff_cast`), filled anew each time.
+var _bodies: PackedInt32Array = PackedInt32Array()
 
 ## The run's biome map (null out of a run).
 var map: BiomeMap = null
@@ -108,10 +116,9 @@ var tally: RunTally = RunTally.new()
 ## (`unlock_gained`); the view writes it to the save.
 var unlock_flag: StringName = &""
 var unlock_bosses: PackedInt32Array = PackedInt32Array()
-## The folk's cage (MP8): the room it stands in (world-wide; -1: none this run) and the folk it holds
-## until a seat's spell breaks it (empty once freed, or none).
-var cage_room: int = FolkCages.NONE
-var cage_folk: StringName = &""
+## The cages of this run (MP8, docs/milestones/rescue-room.md) somebody still waits in: gone from it once a seat's spell
+## has opened it.
+var cages: Array[CagedFolk] = []
 ## By room, how many players it is filled for.
 var filled_for: PackedInt32Array = PackedInt32Array()
 
@@ -152,6 +159,7 @@ func _ready() -> void:
 	events.room_cleared.connect(_on_room_cleared)
 	events.player_downed.connect(_on_player_downed)
 	events.hit_landed.connect(_on_hit_landed)
+	events.staff_cast.connect(_on_staff_cast)
 	events.run_checkpoint_asked.connect(_on_run_checkpoint_asked)
 	events.run_checkpoint_given.connect(_on_run_checkpoint_given)
 	events.run_checkpoint_tried.connect(_on_run_checkpoint_tried)
@@ -241,8 +249,7 @@ func _on_last_foe_called(who: StringName) -> void:
 func _on_run_begun(run_id: StringName, players: int) -> void:
 	_foreseen_run = &""
 	map = null
-	cage_room = FolkCages.NONE
-	cage_folk = &""
+	cages.clear()
 	var definition: RunDefinition = registry.get_resource(RUN_FOLDER, run_id) as RunDefinition if registry != null else null
 	if definition == null:
 		push_warning("Run: no run '%s' in the registry, so no run begins." % run_id)
@@ -250,8 +257,6 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	var sim: Sim = Sim.found(self)
 	# The rules the run's unlocks leave (the run's start's, never this machine's save now). A
 	# definition the content cannot make a map of says so in the map (`RunDefinition.biome_problems`).
-	# Then the meta's rule changes (meta progression MP3b, the run's ruling's `rules` section).
-	var ruled: RulesSection = RulesSection.of(sim.meta_ruling)
 	var content: RunContent = _content_of(sim)
 	var played: RunDefinition = _played_of(definition, content, sim)
 	var shapes: Dictionary = registry.run_shapes(played)
@@ -296,18 +301,18 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	tally.begin(sim.run_seed, run_id, made.style, sim.tick)
 	filled_for.resize(made.rooms())
 	filled_for.fill(players)
-	var caged: bool = sim.resumes == null
+	var goes_on: bool = false
 	if sim.resumes != null:
-		# Now for the cage, and again once the world stands (`run_checkpoint_given`): its first room counted.
-		caged = _takes_back(sim.resumes) and sim.resumes.moved
+		# Now for the cages, and again once the world stands (`run_checkpoint_given`): its first room counted.
+		goes_on = _takes_back(sim.resumes) and not sim.resumes.moved
 	# The run's own changes of the run stats (connected biomes CB10, `RunStats`), before its rooms:
 	# the save flags', then the meta's rule changes' (MP3b).
-	events.run_stats_ruled.emit(definition.stat_changes_by(sim.unlocks) + ruled.stat_changes())
+	_rule_stats(definition, sim)
 	if chambers:
 		_fill_chambers(made, played, content, sim)
 	else:
 		_fill_rooms(world, played, content, sim)
-	TreeLater.add_slice(_tell_map.bind(made, played, sim, caged))
+	TreeLater.add_slice(_tell_map.bind(made, played, sim, goes_on))
 
 
 ## The map of the saved run `checkpoint` goes on from, as the party had it; null with none, or (a warning)
@@ -367,21 +372,29 @@ func _on_run_checkpoint_given(checkpoint: RunCheckpoint) -> void:
 
 
 ## What the saved run `checkpoint` had counted, its unlock and its cage; in a new map (`RunCheckpoint.moved`)
-## what it had counted alone, the rest being that map's. True while the folk of its cage were still in it.
+## what it had counted alone, the rest being that map's. False when it kept nothing that can be read.
 func _takes_back(checkpoint: RunCheckpoint) -> bool:
-	var of_map: Array = [unlock_flag, unlock_bosses, cage_room, cage_folk, filled_for]
+	var of_map: Array = [unlock_flag, unlock_bosses, cages, filled_for]
 	if not checkpoint.has(RECORD) or checkpoint.give_back(RECORD, self) != "":
 		return false
 	tally.go_on(RunStart.in_checkpoint(checkpoint), Sim.found(self))
-	var caged: bool = cage_folk != &""
-	if checkpoint.moved or filled_for.size() != (of_map[4] as PackedInt32Array).size():
-		filled_for = of_map[4]
+	if checkpoint.moved or filled_for.size() != (of_map[3] as PackedInt32Array).size():
+		filled_for = of_map[3]
 	if checkpoint.moved:
 		unlock_flag = of_map[0]
 		unlock_bosses = of_map[1]
-		cage_room = of_map[2]
-		cage_folk = of_map[3]
-	return caged
+		cages = of_map[2]
+	return true
+
+
+## A blank cage for a saved run to read into (`RunKeep`).
+func saved_blank(member: StringName) -> Object:
+	return CagedFolk.new() if member == &"cages" else null
+
+
+## The run's own changes of the run stats, told.
+func _rule_stats(definition: RunDefinition, sim: Sim) -> void:
+	events.run_stats_ruled.emit(definition.stat_changes_by(sim.unlocks) + RulesSection.of(sim.meta_ruling).stat_changes())
 
 
 ## Flow says again which rooms are cleared (a saved run in a new map: the places behind it): their bosses are
@@ -412,13 +425,12 @@ func _on_run_refill_requested(room: int, players: int) -> void:
 		_fill_rooms(_refill.world, _refill.definition, _refill.content, sim, _refill)
 
 
-## Every room told: the folk's cage (`caged`: in one now; a saved run's: where it was, while they are in
-## it), then the map.
-func _tell_map(made: BiomeMap, played: RunDefinition, sim: Sim, caged: bool) -> void:
-	if caged:
+## Every room told: the folk's cages (`goes_on`: a saved run's, those nobody opened yet; else caged now), then the map.
+func _tell_map(made: BiomeMap, played: RunDefinition, sim: Sim, goes_on: bool) -> void:
+	if not goes_on:
 		_cage_folk(made, played, sim)
-	elif cage_folk != &"":
-		events.run_prop_placed.emit(cage_room, FolkBase.CAGE_PROP)
+	for cage: CagedFolk in cages:
+		events.run_prop_placed.emit(cage.room, FolkBase.cage_of(cage.folk))
 	# A copy: what hears it never holds the run's own map.
 	events.run_biome_chosen.emit(made.copy())
 
@@ -472,6 +484,8 @@ func _played_of(definition: RunDefinition, content: RunContent, sim: Sim) -> Run
 	var played: RunDefinition = RulesSection.of(sim.meta_ruling).applied_to(definition.changed_by(sim.unlocks))
 	# And a chamber run has only the doors that pool can fill a chest behind (`RunDefinition.for_pool`).
 	played = played.for_pool(content, sim.pool_of(registry))
+	# The rescue room only while somebody waits in it.
+	played = played.for_rescue(FolkCages.anyone_left(FolkBase.all_of(registry), sim.meta))
 	# A kind of room met only in some runs is in this one or not by its seed (`RoomKind.run_share`).
 	return played.for_sim(content, sim)
 
@@ -497,20 +511,20 @@ func _made_world(played: RunDefinition, content: RunContent, shapes: Dictionary,
 	return world
 
 
-## The folk's cage (MP8): the first folk the run's meta has not rescued caged in a room of `made`, the
-## map of `played` (`FolkCages`), told to Flow (`run_prop_placed`). None when every folk is rescued or no room fits,
-## and none with a meta that unlocks everything whatever its sets say (`RunMeta.all_unlocked`: tests,
-## bots, benchmarks, a game with no save chosen, where nothing could keep a rescue).
+## The folk's cages (MP8): who the run's meta has not rescued, nor the run freed already (a saved run gone on with in a
+## new map), caged in `made`, the map of `played` (`FolkCages`). None when every folk is home or no room fits.
 func _cage_folk(made: BiomeMap, played: RunDefinition, sim: Sim) -> void:
-	if sim.meta == null or sim.meta.all_unlocked:
+	cages.clear()
+	var folk: Array[FolkBase] = FolkBase.all_of(registry).filter(func(one: FolkBase) -> bool: return not sim.gifts.has(one.id))
+	if not FolkCages.anyone_left(folk, sim.meta):
 		return
-	var folk: FolkBase = FolkBase.next_caged(FolkBase.all_of(registry), sim.meta)
-	var room: int = FolkCages.chamber_for(folk, made as ChamberMap, played.chambers, sim) if played.is_chambers() else FolkCages.room_for(folk, made, sim)
-	if room == FolkCages.NONE:
+	if played.is_chambers():
+		cages = FolkCages.in_chambers(folk, sim.meta, made as ChamberMap, played.chambers, sim)
 		return
-	cage_room = room
-	cage_folk = folk.id
-	events.run_prop_placed.emit(room, FolkBase.CAGE_PROP)
+	var next: FolkBase = FolkBase.next_caged(folk, sim.meta)
+	var room: int = FolkCages.room_for(next, made, sim)
+	if room != FolkCages.NONE:
+		cages.append(CagedFolk.of(room, next.id, false))
 
 
 ## What rolls the elites' staffs of a run of `content`.
@@ -667,21 +681,75 @@ static func _id_of(body: Node) -> int:
 	return actor.id if actor != null else ActorsScript.NONE
 
 
-## A hit landed (MP8): on the folk's cage, by a seat's spell (its wizard's, or a body it drives), it
-## breaks the cage open and frees the folk, once. A heal, a foe's or the world's hit does nothing.
+## A hit landed (MP8): on a folk's cage, by a seat's spell (its wizard's, or a body it drives), it breaks the cage open. A
+## heal, a foe's or the world's hit does nothing.
 func _on_hit_landed(caster: int, target: Node, _amount: float, _position: Vector2, kind: StringName, _shot: int, _card: StringName) -> void:
-	if cage_folk == &"" or kind == &"heal":
+	if cages.is_empty() or kind == &"heal":
 		return
-	var cage := target as Actor
-	if cage == null or cage.prop == null or cage.prop.id != FolkBase.CAGE_PROP:
+	var body := target as Actor
+	if _is_cage(body):
+		_break_open(body, _seat_of(caster))
+
+
+## The seat `player` cast at `origin`: close to a folk's cage and towards it, any spell breaks it, one that hits nothing (a
+## dash, a shield) as well, so nobody stands before it with nothing that opens it.
+func _on_staff_cast(player: int, _staff: int, origin: Vector2, direction: Vector2) -> void:
+	if cages.is_empty() or actors == null:
 		return
-	var seat: int = _seat_of(caster)
-	if seat == ActorsScript.NONE:
+	for index in actors.all_ids(_bodies):
+		var body := actors.node_of(_bodies[index]) as Actor
+		if _is_cage(body):
+			var way: Vector2 = body.place() + body.body_offset - origin
+			if way.length() <= CAST_AT_CAGE and way.dot(direction) >= 0.0:
+				_break_open(body, player)
+
+
+## The cage `body` broken by the seat `seat`, if nobody guards it any more: its folk freed, once, and the folk's gift the
+## run's.
+func _break_open(body: Actor, seat: int) -> void:
+	var at: int = _cage_in(body.room)
+	if at < 0 or cages[at].guarded or seat == ActorsScript.NONE:
 		return
-	var folk: StringName = cage_folk
-	cage_folk = &""
-	events.prop_state_requested.emit(cage.id, FolkBase.CAGE_OPEN)
-	events.folk_freed.emit(seat, folk, cage.place())
+	var folk: StringName = cages[at].folk
+	cages.remove_at(at)
+	events.prop_state_requested.emit(body.id, FolkBase.CAGE_OPEN)
+	_give(folk)
+	events.folk_freed.emit(seat, folk, body.place())
+	events.folk_gift_given.emit(folk, body.room, body.place())
+
+
+## The gift of the folk `folk` is the run's for the rest of it (`Sim.give`), its run stats told again.
+func _give(folk: StringName) -> void:
+	var sim: Sim = Sim.found(self)
+	sim.give(folk)
+	var definition: RunDefinition = registry.get_resource(RUN_FOLDER, tally.run_id) as RunDefinition if registry != null else null
+	if definition != null:
+		_rule_stats(definition, sim)
+
+
+## The guards of room `room` are down: a cage there can be opened now, and who is in it calls out.
+func _unguard(room: int) -> void:
+	var at: int = _cage_in(room)
+	if at < 0 or not cages[at].guarded:
+		return
+	cages[at].guarded = false
+	if actors == null:
+		return
+	var ids := PackedInt32Array()
+	for index in actors.all_ids(ids):
+		var body := actors.node_of(ids[index]) as Actor
+		if _is_cage(body) and body.room == room:
+			events.prop_state_requested.emit(body.id, FolkBase.CAGE_LOOSE)
+			events.folk_called.emit(cages[at].folk, body.place())
+
+
+static func _is_cage(body: Actor) -> bool:
+	return body != null and body.prop != null and FolkBase.is_cage(body.prop.id)
+
+
+## The index of the cage in room `room`, -1 for none.
+func _cage_in(room: int) -> int:
+	return cages.find_custom(func(cage: CagedFolk) -> bool: return cage.room == room)
 
 
 func _on_enemy_died(killer: int, _enemy: Node, _position: Vector2, _shot: int) -> void:
@@ -730,6 +798,7 @@ func _on_card_merged(player: int, _card: StringName, _level: int, _coins: int, _
 ## A room cleared is every standing seat's: the party clears it.
 func _on_room_cleared(_room_id: StringName, room: int) -> void:
 	_boss_down(room)
+	_unguard(room)
 	if actors == null:
 		return
 	for seat in RunTally.SEATS:

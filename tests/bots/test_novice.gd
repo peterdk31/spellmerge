@@ -197,11 +197,11 @@ func test_an_offer_it_cannot_take_does_not_hold_it() -> void:
 ## Whether it strikes a folk's cage that stands in its room, in fifteen seconds.
 func _strikes_a_cage() -> bool:
 	var rect: Rect2 = (_flow.biome as BiomeWorld).room_rect(_wizard.room)
-	_flow.call("_stand_by_id", _flow.world, _wizard.room, FolkBase.CAGE_PROP, RunProps.spot_in(rect), _flow.call("_actor_services"))
+	_flow.call("_stand_by_id", _flow.world, _wizard.room, FolkBase.cage_of(&"scribe"), RunProps.spot_in(rect), _flow.call("_actor_services"))
 	var struck: Array[bool] = [false]
 	var on_hit := func(caster: int, target: Node, _amount: float, _at: Vector2, _kind: StringName, _shot: int, _card: StringName) -> void:
 		var prop := target as Actor
-		if caster == _wizard.id and prop != null and prop.prop != null and prop.prop.id == FolkBase.CAGE_PROP:
+		if caster == _wizard.id and prop != null and prop.prop != null and FolkBase.is_cage(prop.prop.id):
 			struck[0] = true
 	var events: EventBus = EventBus.of(root)
 	events.hit_landed.connect(on_hit)

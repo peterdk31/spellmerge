@@ -1,7 +1,15 @@
-[gd_resource type="Resource" script_class="FolkBase" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="FolkBase" load_steps=6 format=3]
 
+[ext_resource type="Texture2D" path="res://content/folk/binder/wave@2x.png" id="wave_strip"]
 [ext_resource type="Script" path="res://core/base/folk_base.gd" id="1_folk"]
 [ext_resource type="Texture2D" path="res://content/folk/binder/look@2x.png" id="2_look"]
+[ext_resource type="Script" path="res://core/base/folk_gift.gd" id="3_gift"]
+
+[sub_resource type="Resource" id="gift"]
+script = ExtResource("3_gift")
+table = &"binder_gift"
+line = "Nobody does that for free. Take this and we're even."
+sign_text = "Pick a level 2 card"
 
 [resource]
 script = ExtResource("1_folk")
@@ -13,9 +21,12 @@ place = &"pact_stone"
 cage_kinds = Array[StringName]([&"treasure", &"secret", &"challenge"])
 first_biome = false
 look = ExtResource("2_look")
+wave = ExtResource("wave_strip")
 frames = 4
 fps = 4.0
 frame_size = Vector2i(64, 96)
+gift = SubResource("gift")
+caged = Array[String](["You out there. Break this and I'll owe you one."])
 rescued = Array[String](["Free? Nobody does that for free. Let's agree on a price."])
 waiting = Array[String](["Wake the rune over there, and then we can talk business."])
 at_place = Array[String](["Make the run harder and I'll pay you more. Sign anywhere."])

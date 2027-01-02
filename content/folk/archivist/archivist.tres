@@ -1,7 +1,29 @@
-[gd_resource type="Resource" script_class="FolkBase" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="FolkBase" load_steps=11 format=3]
 
+[ext_resource type="Texture2D" path="res://content/folk/archivist/wave@2x.png" id="wave_strip"]
+[ext_resource type="Texture2D" path="res://content/folk/archivist/gift@2x.png" id="gift_picture"]
 [ext_resource type="Script" path="res://core/base/folk_base.gd" id="1_folk"]
 [ext_resource type="Texture2D" path="res://content/folk/archivist/look@2x.png" id="2_look"]
+[ext_resource type="Script" path="res://core/base/folk_gift.gd" id="3_gift"]
+[ext_resource type="Script" path="res://core/base/stat_effect.gd" id="4_stat"]
+[ext_resource type="Script" path="res://core/base/meta_effect.gd" id="5_base"]
+[ext_resource type="Script" path="res://core/base/stat_change.gd" id="6_change"]
+
+[sub_resource type="Resource" id="change"]
+script = ExtResource("6_change")
+stat = &"reward_choices"
+amount = 1.0
+
+[sub_resource type="Resource" id="choice"]
+script = ExtResource("4_stat")
+change = SubResource("change")
+
+[sub_resource type="Resource" id="gift"]
+script = ExtResource("3_gift")
+effects = Array[ExtResource("5_base")]([SubResource("choice")])
+picture = ExtResource("gift_picture")
+line = "Shh! Look under the false bottom. Every chest has one."
+sign_text = "1 more choice in every chest"
 
 [resource]
 script = ExtResource("1_folk")
@@ -13,9 +35,12 @@ place = &"codex"
 cage_kinds = Array[StringName]([&"treasure", &"secret", &"challenge"])
 first_biome = false
 look = ExtResource("2_look")
+wave = ExtResource("wave_strip")
 frames = 4
 fps = 4.0
 frame_size = Vector2i(64, 96)
+gift = SubResource("gift")
+caged = Array[String](["Psst. Break the bars. Quietly, if you can."])
 rescued = Array[String](["Not so loud! Oh, it's a rescue. Thank you. Now hush."])
 waiting = Array[String](["The shelves are over there. Light the rune, and no running."])
 at_place = Array[String](["I pay Runedust for every five finds. No drinks near books."])

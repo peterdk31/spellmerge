@@ -9,7 +9,7 @@ extends RefCounted
 const OUTLINE: float = 1.0
 
 
-static func draw(canvas: CanvasItem, line: String, at: Vector2, alpha: float, font_size: int) -> void:
+static func draw(canvas: CanvasItem, line: String, at: Vector2, alpha: float, font_size: int, tint: Color = Palette.shades_of(&"bone")[2]) -> void:
 	if line == "" or alpha <= 0.0:
 		return
 	var font: Font = ThemeDB.fallback_font
@@ -18,4 +18,4 @@ static func draw(canvas: CanvasItem, line: String, at: Vector2, alpha: float, fo
 	var dark := Color(Palette.OUTLINE, alpha)
 	for offset: Vector2 in [Vector2(-OUTLINE, 0), Vector2(OUTLINE, 0), Vector2(0, -OUTLINE), Vector2(0, OUTLINE)]:
 		canvas.draw_string(font, spot + offset, line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, dark)
-	canvas.draw_string(font, spot, line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(Palette.shades_of(&"bone")[2], alpha))
+	canvas.draw_string(font, spot, line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(tint, alpha))

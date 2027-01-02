@@ -52,6 +52,11 @@ func view(_meta: RunMeta) -> RowView:
 	return made
 
 
+## Whether it was ever bought with Runedust in `meta`'s save: what is bought is kept as built (`RunMeta.rank_of`).
+func is_bought(meta: RunMeta) -> bool:
+	return meta != null and meta.rank_of(row_id()) > 0
+
+
 ## Act on it with `arg`, changing `meta`: "" when done, else why not (`meta` unchanged). The base
 ## does nothing.
 func apply(_meta: RunMeta, _arg: int) -> String:
@@ -79,6 +84,16 @@ static func rows_at(registry: Object, place: StringName) -> Array[PlaceRow]:
 						found.append(made)
 	found.sort_custom(_before)
 	return found
+
+
+## Whether the hub's place `place` sells something with `meta`, and nothing of it was ever bought: new to this save.
+static func is_unused(registry: Object, place: StringName, meta: RunMeta) -> bool:
+	var sells: bool = false
+	for row: PlaceRow in rows_at(registry, place):
+		if row.is_bought(meta):
+			return false
+		sells = sells or (row.shown(meta) and row.view(meta).price > 0)
+	return sells
 
 
 ## The row `id` at `place` in `registry`; null for none.

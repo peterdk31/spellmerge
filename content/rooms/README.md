@@ -129,6 +129,8 @@ A design choice of each room, never a test's: its ground's colours, `ambient`, `
 
 ## The crypt
 
+`content/rooms/crypt/crypt_rescue/`, the Gaol (docs/milestones/rescue-room.md): a small hall round one cage, which stands at its zone `run_prop`, its foes at the sides, with empty cages and chains drawn by `tools/folk_art.py`.
+
 `content/rooms/crypt/` (docs/milestones/crypt-looks.md, "The candle bank"): pale, bone-coloured stone (`tomb_*` grounds, `tomb_edge`, `tomb_pit`, the palette's Tomb), what is left of a tall wall on the north lip, vaults under the south lip (the shared `crypt_rim.tres`), and one great light. How a room is dressed, checked over every room by `tests/content/rooms/test_crypt_look.gd`:
 
 - **One light on the north lip.** Most rooms: a **bank of candles** (`Bank`, `z_index` -2), pieces of `decals/bank_low`, `bank_mid`, `bank_high` (each with a `_b`) and `bank_out` (burnt out) side by side, 40 px each, their feet at y 45 (34 in an alcove). The start, treasure and Spellmerger rooms: **racks of old staffs** (`rack_*`) either side of the door. The **strongroom's** door: once, in `crypt_lair`, barred, so it is not taken for a way out.

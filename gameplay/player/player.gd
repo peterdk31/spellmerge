@@ -450,6 +450,9 @@ func _bind_home(actor: Actor) -> void:
 		# A pact turned on or off in the hub (MP13b): its wizard shares given or taken back at once.
 		if not bus.pact_turned.is_connected(_on_pact_turned):
 			bus.pact_turned.connect(_on_pact_turned)
+		# A folk freed in the run gave something (docs/milestones/rescue-room.md).
+		if not bus.folk_gift_given.is_connected(_on_folk_gift_given):
+			bus.folk_gift_given.connect(_on_folk_gift_given)
 		# Commands, heard at the tick's start (core/events, online-ready N2).
 		bus.listen(&"staff_change_requested", _on_staff_change_requested)
 		bus.listen(&"staff_cards_requested", _on_staff_cards_requested)
@@ -469,6 +472,15 @@ func _bind_home(actor: Actor) -> void:
 func _boost_to(shares: Dictionary[StringName, int]) -> void:
 	WizardBoosts.apply(_home, wizard_shares, shares)
 	wizard_shares = shares
+
+
+## A folk freed in the run gave its gift, and the run's ruling is another: its home body's stats as it says now.
+func _on_folk_gift_given(_folk: StringName, _room: int, _at: Vector2) -> void:
+	if _home == null or not is_instance_valid(_home):
+		return
+	var sim: Sim = _home.sim if _home.sim != null else Sim.found(self)
+	if sim != null:
+		_boost_to(WizardBoosts.added(WizardSection.shares_of(sim.meta_ruling), hub_shares))
 
 
 ## The pact `pact_id` was turned on (`on`) or off (`pact_turned`, Progression's, at the place command's

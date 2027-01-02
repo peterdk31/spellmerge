@@ -103,9 +103,11 @@ func test_every_level_from_the_start_room_to_the_summary() -> void:
 		check(false, "a chamber map")
 		return
 	var bosses := PackedInt32Array([map.first_room(1) - 1, map.first_room(2) - 1, map.first_room(3) - 1, map.first_room(4) - 1, map.rooms() - 1])
-	check_equal(run.get(&"cage_room"), bosses[0], "the Wright waits in the first boss's room")
+	var cages: Dictionary[int, StringName] = {}
+	for cage: CagedFolk in run.get(&"cages") as Array[CagedFolk]:
+		cages[cage.room] = cage.folk
+	check_equal(cages, {map.room_kinds.find(&"rescue"): &"scribe", bosses[0]: &"wright"} as Dictionary[int, StringName], "the Scribe waits in the rescue room, the Wright in the first boss's")
 	var rooms := PackedInt32Array()
-	var caged: bool = false
 	for at in MOST:
 		if not _ended.is_empty():
 			break
@@ -119,8 +121,8 @@ func test_every_level_from_the_start_room_to_the_summary() -> void:
 		tick.run(DT)
 		if at % WEAKEN_EVERY == 0:
 			_weaken(here)
-		if not caged and here == bosses[0]:
-			caged = _break_the_cage()
+		if flow.life.has(here, RoomLife.CLEARED):
+			_break_the_cage(here)
 	check(_endings == 1, "by the run's own ending, no portal home")
 	check_equal(_ended, [true] as Array[bool], "the run is won (rooms: %s)" % [rooms])
 	var rows := PackedInt32Array()
@@ -129,8 +131,12 @@ func test_every_level_from_the_start_room_to_the_summary() -> void:
 	check_equal(rows, PackedInt32Array(range(map.depths[bosses[-1]] + 1)), "a room of every row of every level, in order")
 	check(Array(bosses).all(func(boss: int) -> bool: return rooms.has(boss)), "every boss's among them")
 	check_equal([map.room_kinds[map.first_room(1)], map.room_kinds[map.first_room(2)], map.room_kinds[map.first_room(3)], map.room_kinds[map.first_room(4)]], [&"rest", &"rest", &"rest", &"rest"], "a rest room after each boss but the last")
-	check(caged, "the cage stood in the first boss's room")
-	check_equal(_freed, [&"wright"] as Array[StringName], "and the Wright is freed")
+	var met: Array[StringName] = []
+	for room: int in rooms:
+		if cages.has(room):
+			met.append(cages[room])
+	check(met.has(&"wright"), "the cage stood in the first boss's room")
+	check_equal(_freed, met, "and everybody met is freed, once")
 	check_equal(_flags, [] as Array[StringName], "every place is in the first run: nothing to unlock")
 	check_equal(_summary.size(), 2, "a summary a player")
 	for row: Dictionary in _summary:
@@ -147,11 +153,10 @@ func _weaken(room: int) -> void:
 			foe.health.health = minf(foe.health.health, 1.0)
 
 
-## Seat 0's spell on the folk's cage, once it stands. True when it did.
-func _break_the_cage() -> bool:
+## Seat 0's spell on the folk's cage in room `room`, once it stands.
+func _break_the_cage(room: int) -> void:
 	for node: Node in flow.world.find_children("*", "", true, false):
 		var cage := node as Actor
-		if cage != null and cage.prop != null and cage.prop.id == FolkBase.CAGE_PROP:
+		if cage != null and cage.prop != null and FolkBase.is_cage(cage.prop.id) and cage.room == room:
 			events.hit_landed.emit((flow.get_wizard(0) as Actor).id, cage, 10.0, cage.place(), &"shot", -1, &"bolt")
-			return true
-	return false
+			return

@@ -42,6 +42,7 @@ const ROOMS: Dictionary[String, RoomBase] = {
 	"crypt_magician": preload("res://content/rooms/crypt/crypt_magician/crypt_magician.tres"),
 	"crypt_puzzle_beam": preload("res://content/rooms/crypt/crypt_puzzle_beam/crypt_puzzle_beam.tres"),
 	"crypt_puzzle_runes": preload("res://content/rooms/crypt/crypt_puzzle_runes/crypt_puzzle_runes.tres"),
+	"crypt_rescue": preload("res://content/rooms/crypt/crypt_rescue/crypt_rescue.tres"),
 	"crypt_secret_a": preload("res://content/rooms/crypt/crypt_secret_a/crypt_secret_a.tres"),
 	"crypt_secret_b": preload("res://content/rooms/crypt/crypt_secret_b/crypt_secret_b.tres"),
 	"crypt_shop": preload("res://content/rooms/crypt/crypt_shop/crypt_shop.tres"),

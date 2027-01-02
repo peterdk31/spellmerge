@@ -27,7 +27,7 @@ SIZES = {
 FRAMES = {"flames": 8, "spark": 6, "spout": 8, "ripples": 8, "exploding_barrel/broken": 7,
           "emblem": 8, "dummy": 9, "washing": 4, "mouse": 6, "lost": 4, "wardrobe": 5, "puff": 7, "crackle": 6,
           "smoulder": 8, "pulse_1": 5, "stirred": 8, "pulse_2": 5, "roused": 8, "pulse_3": 7, "awake": 12, "talk": 8,
-          "runes": 12, "disc": 12, "wake_glyphs": 16, "wake_runes": 16, "wake_disc": 16, "flare": 6,
+          "runes": 12, "disc": 12, "world_disc": 12, "wake_glyphs": 16, "wake_runes": 16, "wake_disc": 16, "world_wake_disc": 16, "flare": 6,
           "flare_dim": 6}
 
 

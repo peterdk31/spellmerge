@@ -52,6 +52,7 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const CodexKeeperScript := preload("res://hud/panels/codex_keeper.gd")
 const RunKeeperScript := preload("res://hud/panels/run_keeper.gd")
 const SentHomeScript := preload("res://hud/panels/sent_home.gd")
+const PaidBackScript := preload("res://hud/panels/paid_back.gd")
 const BossGiftsScript := preload("res://hud/panels/boss_gifts.gd")
 
 ## The most one frame adds to the playtime, and the seconds of play written at the latest.
@@ -70,6 +71,8 @@ const FAREWELL_SEEN: StringName = &"farewell_seen"
 ## The slot in play's Runedust balance, said after a change of it was written or a slot was chosen
 ## (`runedust()`'s number then).
 signal runedust_told(balance: int)
+## The slot chosen got `amount` Runedust back for what it built and every save has now (`PaidBack`).
+signal paid_back(amount: int)
 
 ## The services and the slots' catalogue (`bind`; tests give their own).
 var events: EventsScript = null
@@ -235,6 +238,7 @@ func _on_save_slot_chosen(chosen: int) -> void:
 	run.play_in(slot)
 	_hand_codex()
 	_give_staffs()
+	_pay_back()
 	runedust_told.emit(runedust())
 
 
@@ -370,6 +374,15 @@ func _give_staffs() -> void:
 		return
 	for staff: KeptStaff in BossGiftsScript.hang_on(slots.open(slot), registry):
 		events.staff_given.emit(staff)
+
+
+## What the slot chosen built at the blueprint table and every save has now is paid back.
+func _pay_back() -> void:
+	if not _writes():
+		return
+	var back: int = PaidBackScript.settle(slots.open(slot), registry)
+	if back > 0:
+		paid_back.emit(back)
 
 
 ## The staff `staff`, behind a deed, lay in a chest (`find_kept`): added to the slot's `[meta]` finds (once).

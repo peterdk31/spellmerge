@@ -407,6 +407,28 @@ func test_an_older_save_gets_them_as_it_is_chosen() -> void:
 
 
 ## Every staff that comes so names a boss there is, is in no boss's pick, and the rack has a hook for each.
+func test_what_was_built_and_is_everyone_s_now_is_paid_back_once() -> void:
+	var registry: Node = root.get_node("Registry")
+	_slots.create(0)
+	var save: SaveFile = _slots.open(0)
+	save.add_runedust(5)
+	# Built by an older game: a card of the core set (it has no blueprint), one still to build, an entry of the hub.
+	save.raise_meta_rank(&"bolt", 1)
+	save.raise_meta_rank(&"plow", 1)
+	save.raise_meta_rank(&"vitality", 2)
+	var price: int = BlueprintTable.rules_of(registry).blueprint_price(ContentPool.tier_of(registry.call("get_resource", &"spells", &"bolt")), 0)
+	check(price > 0, "a blueprint costs something")
+	var told: Array[int] = []
+	_keeper.paid_back.connect(func(amount: int) -> void: told.append(amount))
+	_bus.save_slot_chosen.emit(0)
+	var kept: SaveMeta = _slots.open(0).meta()
+	check_equal(kept.runedust, 5 + price, "the card's price is back")
+	check_equal(kept.ranks(), {&"plow": 1, &"vitality": 2} as Dictionary[StringName, int], "and nothing else is touched")
+	_bus.save_slot_chosen.emit(0)
+	check_equal(_slots.open(0).meta().runedust, 5 + price, "once")
+	check_equal(told, [price] as Array[int], "and it is said once")
+
+
 func test_the_staffs_given_are_sound() -> void:
 	var registry := root.get_node("Registry") as RegistryScript
 	var many: int = 0

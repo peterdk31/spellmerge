@@ -305,6 +305,19 @@ static func raise_rank(config: ConfigFile, id: StringName, rank: int) -> bool:
 	return true
 
 
+## Take `id` off what was built in `config`, under any name it ever had. False, changing nothing, when it was not built.
+static func take_rank(config: ConfigFile, id: StringName) -> bool:
+	var ranks: Dictionary = _table_at(config, RANKS)
+	var names: Array = ranks.keys().filter(func(named: Variant) -> bool: return (named is String or named is StringName) and RENAMED.get(StringName(named), StringName(named)) == id)
+	if names.is_empty():
+		return false
+	for named: Variant in names:
+		ranks.erase(named)
+	config.set_value(SECTION, RANKS, ranks)
+	_stamp(config)
+	return true
+
+
 ## Add `id` to the set `kind` (one of `SETS`) in `config`, once. Returns false for a kind that is not
 ## one or an empty id, which change nothing.
 static func add_id(config: ConfigFile, kind: StringName, id: StringName) -> bool:

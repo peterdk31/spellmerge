@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"brand_stave_open"
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"smoke", "count": 5, "radius": 14.0, "spread": 360.0, "up": 1.0}, {"part": &"motes", "kind": &"ember", "count": 7, "radius": 16.0, "spread": 360.0, "up": 0.6, "color": Color(1, 0.62, 0.28, 1)}])
+sound = &"brand_stave_open"

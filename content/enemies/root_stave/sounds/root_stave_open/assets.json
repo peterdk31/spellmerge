@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/root_stave/sounds/root_stave_open/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/root_stave/sounds/root_stave_open/root_stave_open.sound.json",
+			"recipe_hash": "sha256:810add5b9d429be6646b6d40c77d777b1da118494928ee0488d796046edf3c39",
+			"audio_hash": "sha256:a831ef67444cb77c3c234d4af39a21a49925e5ba30f73e38853f3a32604466ee",
+			"loudness": -30.0,
+			"peak": -11.2
+		},
+		{
+			"path": "content/enemies/root_stave/sounds/root_stave_open/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/root_stave/sounds/root_stave_open/root_stave_open.sound.json",
+			"recipe_hash": "sha256:810add5b9d429be6646b6d40c77d777b1da118494928ee0488d796046edf3c39",
+			"audio_hash": "sha256:7e97c1d5836dbbafcdee592c482cd3d8709a25cbb37f2f2b38d3d0686ab176ba",
+			"loudness": -30.0,
+			"peak": -10.7
+		},
+		{
+			"path": "content/enemies/root_stave/sounds/root_stave_open/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/root_stave/sounds/root_stave_open/root_stave_open.sound.json",
+			"recipe_hash": "sha256:810add5b9d429be6646b6d40c77d777b1da118494928ee0488d796046edf3c39",
+			"audio_hash": "sha256:fd2e02978bfc5928a13e9896b6cb96ed28aee476087e70bb32d97bb38b1dd2e9",
+			"loudness": -30.0,
+			"peak": -11.4
+		},
+		{
+			"path": "content/enemies/root_stave/sounds/root_stave_open/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/root_stave/sounds/root_stave_open/root_stave_open.sound.json",
+			"recipe_hash": "sha256:810add5b9d429be6646b6d40c77d777b1da118494928ee0488d796046edf3c39",
+			"audio_hash": "sha256:b2f485c953f8afa672f6f40e410b682c25dc7add1e05e5ae5f350132af2fe69b",
+			"loudness": -30.0,
+			"peak": -11.2
+		}
+	]
+}

@@ -153,6 +153,12 @@ func is_tunnelling() -> bool:
 	return tunnel != null and tunnel.is_on()
 
 
+## Whether `step` takes every step's intent for its own way (a glow's steering, a Burrow's button) and leaves none to stand
+## for the next: whoever drives the body must say it anew each step.
+func takes_intent() -> bool:
+	return is_gone() or is_tunnelling()
+
+
 ## Whether nobody knows where it is: gone, but for a Burrow, whose earth shows its way.
 func is_hidden() -> bool:
 	return stage == Stage.GONE and not is_tunnelling()

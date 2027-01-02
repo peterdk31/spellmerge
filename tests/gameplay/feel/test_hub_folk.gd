@@ -6,6 +6,7 @@ extends "res://tests/support/suite.gd"
 ## freed rises in its beam, the shaft grown from a line and narrowed away, the folk lifted by whole
 ## pixels a little more each frame; the raising's chord sounds once, as it starts.
 
+const FolkMarkersScript := preload("res://gameplay/feel/folk_markers.gd")
 const HubFolkScript := preload("res://gameplay/feel/hub_folk.gd")
 const FolkBeamsScript := preload("res://gameplay/feel/folk_beams.gd")
 const IsletRiseScript := preload("res://gameplay/feel/islet_rise.gd")
@@ -144,9 +145,9 @@ func test_the_raising_s_chord_sounds_once_as_it_starts() -> void:
 	check(_played.is_empty(), "a raising seen late (after a restore): silent")
 
 
-## So a player sees where something new is: it hails from the coast until a seat comes up to it, and at its place while the
-## Runedust at hand can pay for something there.
-func test_it_hails_until_a_seat_comes_up_to_it() -> void:
+## So a player sees where something new is: it hails from the coast until a seat comes up to it, and at its place until
+## something was bought there, whatever the Runedust at hand (the owner, 2027-01-02).
+func test_it_hails_until_something_is_bought_at_its_place() -> void:
 	var islet: IsletBase = load("res://content/islets/scribe/scribe_islet.tres") as IsletBase
 	_bus.islet_shown.emit(islet.id, IsletBase.Stage.READY, 0, SOCKET, FACING, Rect2(), Rect2())
 	check(_folk.is_hailing(islet.id), "from the coast, nobody near yet")
@@ -157,15 +158,79 @@ func test_it_hails_until_a_seat_comes_up_to_it() -> void:
 	_bus.islet_shown.emit(islet.id, IsletBase.Stage.UP, 0, SOCKET, FACING, Rect2(), Rect2())
 	var meta := RunMeta.new()
 	_bus.hub_meta_told.emit(meta)
-	check(not _folk.is_hailing(islet.id), "nothing at the tome can be paid for")
-	meta.set_runedust(500)
-	_bus.hub_meta_told.emit(meta)
-	check(_folk.is_hailing(islet.id), "something can: it hails")
+	check(_folk.is_hailing(islet.id), "nothing bought at the tome: it hails")
 	for frame in 60:
 		_folk._process(1.0 / 60.0)
 	check_equal((_folk.get(&"_hails") as Dictionary)[islet.id], 1.0, "eased in")
+	check_equal(_folk.picture_of(islet.id)[0], _folk.folk_of(islet.id).wave, "waving")
 	_bus.place_near_changed.emit(0, &"tome", SOCKET)
-	check(not _folk.is_hailing(islet.id), "a seat came up to it: no more this landing")
+	check(_folk.is_hailing(islet.id), "looking in is not enough")
+	meta.set_rank(&"might", 1)
+	_bus.hub_meta_told.emit(meta)
+	check(not _folk.is_hailing(islet.id), "a boon bought: no more")
+	check_equal(_folk.picture_of(islet.id)[0], _folk.folk_of(islet.id).wave, "the wave begun is waved out")
+	for frame in ceili(HubFolkScript.HAIL_SECONDS * 60.0):
+		_folk._process(1.0 / 60.0)
+	check_equal(_folk.picture_of(islet.id)[0], _folk.folk_of(islet.id).look, "then it stands")
+
+
+## A place is new to a save while it sells something and sold it nothing: a place that sells nothing (the codex) never is.
+func test_which_places_are_new_to_a_save() -> void:
+	var registry: RegistryScript = root.get_node("Registry") as RegistryScript
+	var meta := RunMeta.new()
+	for place: StringName in [&"tome", &"pact_stone", &"perk_satchel"] as Array[StringName]:
+		check(PlaceRow.is_unused(registry, place, meta), "%s: nothing bought yet" % place)
+	check(not PlaceRow.is_unused(registry, &"codex", meta), "the codex sells nothing")
+	check(not PlaceRow.is_unused(registry, &"blueprint_table", meta), "no blueprint found: nothing to sell")
+	for place: StringName in [&"tome", &"pact_stone", &"perk_satchel"] as Array[StringName]:
+		for row: PlaceRow in PlaceRow.rows_at(registry, place):
+			if row.view(meta).price > 0:
+				meta.set_rank(row.row_id(), 1)
+				break
+		check(not PlaceRow.is_unused(registry, place, meta), "%s: bought there once" % place)
+
+
+## Its hand comes up, goes to and fro and comes down again, and it is over.
+func test_a_wave_ends_as_it_began() -> void:
+	for folk: FolkBase in FolkBase.all_of(root.get_node("Registry") as RegistryScript):
+		check(folk.wave != null and folk.wave.get_width() == (FolkBase.WAVE_RISE + FolkBase.WAVE_LOOP) * folk.frame_size.x, "%s: its strip has its frames" % folk.id)
+		var beats: int = FolkBase.WAVE_RISE * 2 + FolkBase.WAVE_LOOP * 2
+		check_equal(folk.wave_rect(beats - 1, 2), folk.wave_rect(0, 2), "down the way it came")
+		check(not folk.wave_rect(beats, 2).has_area(), "then over")
+
+
+## Who hails from out of the picture is seen at its edge, the way to it, and goes as it comes into the picture.
+func test_a_folk_out_of_the_picture_calls_from_its_edge() -> void:
+	var markers: FolkMarkersScript = own(FolkMarkersScript.new()) as FolkMarkersScript
+	root.add_child(markers)
+	var views := ScreenViews.new()
+	_bus.islet_shown.emit(WRIGHT_ISLET.id, IsletBase.Stage.READY, 0, SOCKET, FACING, Rect2(), Rect2())
+	var at: Vector2 = _folk.calling()[WRIGHT_ISLET.id]
+	var screen := Vector2(640, 360)
+	views.set_single(screen, Transform2D(0.0, screen * 0.5 - at + Vector2(0, -400)), 1)
+	for frame in 30:
+		markers.step(1.0 / 60.0, _folk, views)
+	var shown: Dictionary = markers.shown()
+	check(shown.has(WRIGHT_ISLET.id), "seen at the edge")
+	if shown.has(WRIGHT_ISLET.id):
+		check((shown[WRIGHT_ISLET.id][0] as Vector2).is_equal_approx(Vector2(320, FolkMarkersScript.INSET)), "the edge nearest it (%s)" % shown[WRIGHT_ISLET.id][0])
+		check((shown[WRIGHT_ISLET.id][1] as Vector2).is_equal_approx(Vector2.UP), "pointing to it")
+		check_equal(shown[WRIGHT_ISLET.id][2], 1.0, "faded in")
+	# The hub left while it calls: it fades, with nobody to ask any more.
+	_bus.guide_placed.emit(-1, Vector2.ZERO, null)
+	markers.step(1.0 / 60.0, _folk, views)
+	check_equal(markers.shown().size(), 1, "fading")
+	await root.get_tree().process_frame
+	for frame in 30:
+		markers.step(1.0 / 60.0, _folk, views)
+	check(markers.shown().is_empty(), "the hub left: gone")
+	_bus.islet_shown.emit(WRIGHT_ISLET.id, IsletBase.Stage.READY, 0, SOCKET, FACING, Rect2(), Rect2())
+	for frame in 30:
+		markers.step(1.0 / 60.0, _folk, views)
+	views.set_single(screen, Transform2D(0.0, screen * 0.5 - at), 1)
+	for frame in 30:
+		markers.step(1.0 / 60.0, _folk, views)
+	check(markers.shown().is_empty(), "in the picture: gone")
 
 
 ## Who is caged calls from there, and the call fades as the cage breaks; the gift's sign outlasts the beam.

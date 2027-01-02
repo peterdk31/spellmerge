@@ -1,5 +1,6 @@
-[gd_resource type="Resource" script_class="FolkBase" load_steps=10 format=3]
+[gd_resource type="Resource" script_class="FolkBase" load_steps=11 format=3]
 
+[ext_resource type="Texture2D" path="res://content/folk/archivist/wave@2x.png" id="wave_strip"]
 [ext_resource type="Texture2D" path="res://content/folk/archivist/gift@2x.png" id="gift_picture"]
 [ext_resource type="Script" path="res://core/base/folk_base.gd" id="1_folk"]
 [ext_resource type="Texture2D" path="res://content/folk/archivist/look@2x.png" id="2_look"]
@@ -34,6 +35,7 @@ place = &"codex"
 cage_kinds = Array[StringName]([&"treasure", &"secret", &"challenge"])
 first_biome = false
 look = ExtResource("2_look")
+wave = ExtResource("wave_strip")
 frames = 4
 fps = 4.0
 frame_size = Vector2i(64, 96)

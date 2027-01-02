@@ -25,6 +25,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	LookCues.clear()
 	_world.free_all()
 
 
@@ -83,7 +84,7 @@ func test_its_data_is_sound_and_its_weak_moment_is_seen_and_heard() -> void:
 	var acted: Array[StaffStance] = (scene.get_node(^"CreatureLook") as CreatureLook).stances.filter(func(stance: StaffStance) -> bool:
 		return stance.when == StaffStance.When.OPEN and stance.cue == opening.cue)
 	check_equal(acted.size(), 1, "its weak moment is acted")
-	check_equal(acted[0].shake_cue, CUE.id, "and each tug is heard")
+	check_equal(acted[0].start_cue, CUE.id, "and its start is heard")
 	check_equal(CUE.problems(), PackedStringArray(), "by a sound cue")
 
 
@@ -116,12 +117,16 @@ func test_who_walks_away_is_not_struck() -> void:
 
 func test_it_is_stuck_after_it_and_hurt_more() -> void:
 	_wizard().set_local_place(AT + Vector2(60.0, 0.0))
+	LookCues.clear()
 	var body: Actor = _stave()
 	check(_till(body, _is_open.bind(body), 10.0) >= 0.0, "it is stuck")
 	check(not body.fade.is_fading(), "and whole again")
 	var at: Vector2 = body.place()
 	var opening: AttackOpening = STAVE.profile.attack_plans[0].opening
 	var stuck: float = _till(body, func() -> bool: return not _is_open(body), 5.0)
+	var heard: Array[StringName] = []
+	LookCues.play(func(cue: StringName, _actor: int, _at: Vector2, _way: Vector2, _size: float) -> void: heard.append(cue))
+	check_equal(heard.count(CUE.id), 1, "heard once, not at every tug (%s)" % [heard])
 	check(absf(stuck - opening.seconds) < 0.1, "for its whole time (%.2f s)" % stuck)
 	check(at.distance_to(body.place()) < 1.0, "where it stands")
 

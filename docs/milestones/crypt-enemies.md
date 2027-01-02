@@ -1,6 +1,6 @@
 # New enemies for the crypt: seven staffs, each with one trick
 
-**Status (2027-01-02): chosen by the owner, being built; nothing is in the game yet.** What the owner said is in quotes; the rest is Claude's. Every number is the mockup's, a start and not balance. To build one of them, read "Building them".
+**Status (2027-01-02): built, and all seven are in the crypt's fights.** What the owner said is in quotes; the rest is Claude's. "As they came in" below has the numbers the game plays by; those further down are the mockup's and the plan's, kept for the reasons.
 
 ## The owner's words (2027-01-02)
 
@@ -29,6 +29,46 @@
 The crypt's nine today, to compare (health / speed / cost / from depth): Crypt Mite 4/70/1/0, Splinter 6/60/2/0, Bone Scepter 9/30/4/2, Cinder Rod 10/45/2/0, Rime Crook 10/40/3/1, Spitter 11/40/3/1, Storm Fork 12/35/3/1, Bone Husk 20/30/2/0, Tomb Cudgel 30/0/4/2. A wizard walks at 90.
 
 The first three use cards no ordinary enemy has today: `fence` and `broadside`, `spill`, and `totem`. The other four use carriers none has: Saw, Beam, Swap and Burrow. Bosses use Fence, Broadside, Saw and Beam.
+
+## As they came in
+
+All seven together, as the owner asked ("All at once"). Changed from the plan after measuring:
+
+| | Cost | From row | Most in a room | Changed from the plan |
+|---|---|---|---|---|
+| **Whirl Rod** | 4 | 3 | 2 | dearer, later, at most two |
+| **Twain Staff** | 2 | 3 | 1 | cheaper, later |
+| **Root Stave** | 4 | 4 | 1 | dearer, later, at most one |
+| **Brand Stave** | 5 | 5 | 1 | dearer, later |
+| **Tide Rod** | 4 | 5 | 1 | later |
+| **Glare Rod** | 4 | 5 | 1 | later |
+| **Hoar Stave** | 5 | 6 | 1 | dearer, later, at most one; its totem hits for 0.6 of a plain shot in place of 0.9 |
+
+- **No more than two different ones in a room,** and so in a wave: `EnemyBase.has_trick` on each, `RoomFill.MOST_TRICKS`.
+- **Rows 0 to 2 are as they were.** A beginner clears about 5 of the crypt's rooms, and learns to play in those.
+- **Where they are met.** In the chamber run rows 4, 7 and 10 are rooms of rest and row 5 is the mini boss. So its fights bring the Whirl Rod and the Twain Staff in row 3, and all seven in rows 6, 8 and 9, each in a quarter to a third of the rooms. The open world's crypt has fights in every row.
+- **Coins.** Dearer foes make a room hold about one fewer, and rooms past the mini boss would have paid 12 % fewer coins. So the six that cost 4 or 5 carry 3 to 5 each, and a room pays what it did (the Twain Staff 2 to 3, as the plan had for all). With that a player who steers gets the build as often as before (300 seeds: 91 % before, 88 ± 2 % after) and ends with the same coins (1046, 1048). The measures of the beginner's first runs below are from before this change, which can only help.
+- **Why the Hoar Stave hits for less.** Its cost alone did not do it: each did 7 to 10 health to a beginner at any cost, where the worst of the old ones, the Cinder Rod, does about 3.6. Now it does about 6. Both bots leave its totem standing, so a person who breaks it loses less.
+
+**How hard the crypt is, before and after,** the same seeds:
+
+| | Before | After | |
+|---|---|---|---|
+| A beginner's first run, rooms cleared (96 runs, `tools/first_playthrough.py first 96`) | 5.5 | 5.9 | 0.3 more (from 0.2 fewer to 0.9 more): not harder |
+| The same beginner's hands in one fight filled and as hard as row 4, 7 or 10 would be, its staffs always the same (72 fights): health lost | 8.5 | 11.8 | 3.3 more (0.5 to 6.1) |
+| The good bot in such a fight (48): health lost | 2.6 | 3.7 | 1.0 more (0.4 less to 2.4 more): can't be told apart |
+| ... and how long it took | 17.5 s | 17.5 s | the same |
+| Four good bots in such a fight (30): health lost to foes, all four together | 2.9 | 2.3 | 0.6 less (2.7 less to 1.4 more) |
+| ... and how long it took | 11.4 s | 10.2 s | 1.2 s shorter (0.5 to 2.0) |
+
+- So a beginner's runs are no shorter, but one fight with the seven in it costs them some 3 health of 100 more. Most of that is the Root Stave's burst (4 each) and the Hoar Stave's totem (6), and both punish a bot that does not do what the answer asks.
+- **What it costs to draw:** a full room of 16 foes, a quarter of them new, takes 0.73 ms of looks a frame where the old ones alone take 0.65 (`tests/benchmark/looks_cost.gd --enemies=16`, the kinds named by `--of`, the median of three runs each); 16 of the seven alone take 0.87, for they have more loose parts.
+
+**Three against the good bot** (`tests/bots/enemy_duels.gd`, health lost): Root Stave 14.0, Hoar Stave 10.8 (16.1 before), Brand Stave 5.7, Whirl Rod 5.4, Glare Rod 2.7, Tide Rod 1.2, Twain Staff 0.1; the Rime Crook 2.5 and the Storm Fork 1.9, at cost 3. No room has three of any of them.
+
+**The benchmarks' lists** (`CRYPT` in `foe_cost_runner.gd`, `STRAYS` in `looks_cost.gd`, the one in `ai_step.gd`) stay without the seven, so that their numbers can be held against the older ones.
+
+**Left as it is: the Glare Rod's beam leaves its shaft, not its stone.** `hand_offset` on its body lifts it to the stone with data alone, but then it really starts up there and passes over friends who stand close by, which is half its trick (its test fails at 24 and at 34 px). To draw it from the stone and hit from the shaft, a beam's look would need a lift of its own, as a wind-up has (`BodyView.cast_rise`): engine work.
 
 ## The candidates
 
@@ -119,7 +159,7 @@ Seven sessions side by side, one enemy and one PR each; an eighth puts them toge
 
 Changed since the clips, because the enemies' shared tests asked for it: wider hitboxes for the Brand Stave (14.5), Twain Staff (14), Root Stave (13.5) and Hoar Stave (13), as a body may be drawn at most 35 % wider than it is hit; lighter glows for the Hoar Stave, Tide Rod and Root Stave, as a wind-up must be as bright as the plain flash; and the Hoar Stave's `staff_reach`. So all seven together pass `test_enemy_data.gd`, `test_loose_parts.gd` (with the mend below), `test_shared_pages.gd` and `test_world_pinned.gd`. Not run with them: the long determinism and snapshot tests.
 
-**Each lands switched off:** `min_depth = 32`, deeper than any map, so no run meets it, `biomes = [&"crypt"]` alone. The eighth session sets the depths of the table above for all seven at once. To play one until then: put it in a room by hand, or the duels below. Only the benchmark of a mixed crowd (`bench/biome_frames_runner.gd`, `--mixed`) takes them from the day they land, so its numbers before and after are not the same crowd.
+**Each landed switched off:** `min_depth = 32`, deeper than any map, so no run meets it, `biomes = [&"crypt"]` alone. The eighth session set the depths for all seven at once ("As they came in"). Only the benchmark of a mixed crowd (`bench/biome_frames_runner.gd`, `--mixed`) takes them from the day they land, so its numbers before and after are not the same crowd.
 
 **What each still needs:**
 
@@ -149,7 +189,7 @@ And for every one of them:
 - Lists in shared tests: `KINDS` (`tests/bots/enemy_duels_runner.gd`), `STRAYS`, `STYLES` and `GLOWS` (`tests/content/enemies/test_strays.gd`), `CRYPT` (`tests/benchmark/foe_cost_runner.gd`), `STRAYS` (`tests/benchmark/looks_cost.gd`), the list in `tests/benchmark/ai_step.gd`, and `FOES` (`tests/bots/elite_fights.gd`). None of them has to name a new enemy for the tests to pass.
 - `PINNED_FOES` (`tests/support/world_hashes.gd`): nobody adds to it; it holds what the pinned worlds were made with.
 
-**The eighth session** sets the depths, writes the texts and lists, and adds the rule "no more than two different ones of the seven in a wave" to how a room is filled (`RoomFill.spend`, `gameplay/run/room_fill.gd`). It measures the crypt's fights before and after.
+**The eighth session** (done: "As they came in") sets the depths, writes the texts and lists, and adds the rule "no more than two different ones of the seven in a wave" to how a room is filled (`RoomFill.spend`, `gameplay/run/room_fill.gd`). It measures the crypt's fights before and after.
 
 ## Two or three in one room
 

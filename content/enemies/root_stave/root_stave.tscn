@@ -28,7 +28,7 @@ shakes = 5.0
 rate = 2.4
 shakes_from = 0.1
 mood = 4
-shake_cue = &"root_stave_open"
+start_cue = &"root_stave_open"
 
 [sub_resource type="Resource" id="sw"]
 script = ExtResource("stance")

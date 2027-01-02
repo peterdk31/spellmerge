@@ -31,10 +31,9 @@ func _saws() -> int:
 	return view.discs
 
 
-func test_it_is_the_crypts_and_not_met_yet() -> void:
+func test_it_is_the_crypts_alone_and_sound() -> void:
 	check_equal(FOE.problems(), PackedStringArray(), "its data is sound")
 	check_equal(FOE.biomes, [&"crypt"] as Array[StringName], "it fights in the crypt alone")
-	check_equal(FOE.min_depth, 32, "switched off until all seven are in")
 	check(FOE.shows_lanes, "the lane its wheel rolls along is marked")
 	check_equal(FOE.contact_damage, 0, "it hurts by its wheel alone")
 	var opening: AttackOpening = FOE.profile.attack_plans[0].opening

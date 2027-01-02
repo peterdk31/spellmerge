@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2027-01-02: Seven new enemies in the crypt, each with one trick
+
+The Whirl Rod, Twain Staff, Root Stave, Brand Stave, Tide Rod, Glare Rod and Hoar Stave now fight in the crypt, all from the same build (docs/milestones/crypt-enemies.md, "As they came in"). None stands in the first three rows, where a new player learns to play; the Hoar Stave, which hurt a beginner most, comes last; and no room holds more than two different ones, so a wave stays readable. Four of them cost more of a room's budget than planned, and the Hoar Stave's totem hits for a third less. Over the same 96 runs a beginner clears 5.9 rooms, against 5.5 before: no harder. The Hoar Stave's and the Root Stave's weak moments are heard once as they begin, like the others'.
+
 ## 2027-01-01: Less is drawn that shows nothing
 
 The lightning, the thrown balls, the loot arrows, the stagger bars and the dark halls' rings were drawn again every frame with nothing in them, and every torch and ember near the picture was looked at though few are in it. That is about a quarter of a millisecond a frame in a browser, gone; everything looks the same.

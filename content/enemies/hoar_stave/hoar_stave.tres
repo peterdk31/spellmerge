@@ -19,7 +19,7 @@ cooldown = 3.5
 spread = 0.0
 max_mana = 120.0
 mana_regen = 60.0
-damage_mult = 0.9
+damage_mult = 0.6
 
 [sub_resource type="Resource" id="e0"]
 script = ExtResource("entry")
@@ -67,7 +67,9 @@ scene = ExtResource("scene")
 staffs = Array[ExtResource("entry")]([SubResource("e0")])
 profile = SubResource("pr")
 biomes = Array[StringName]([&"crypt"])
-cost = 3
-min_depth = 32
-coins = 2
-coins_most = 3
+cost = 5
+most_in_room = 1
+has_trick = true
+min_depth = 6
+coins = 3
+coins_most = 5

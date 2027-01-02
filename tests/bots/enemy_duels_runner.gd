@@ -30,6 +30,13 @@ const KINDS: Array[EnemyBase] = [
 	preload("res://content/enemies/tomb_cudgel/tomb_cudgel.tres"),
 	preload("res://content/enemies/pallbearer/pallbearer.tres"),
 	preload("res://content/enemies/shepherd/shepherd.tres"),
+	preload("res://content/enemies/hoar_stave/hoar_stave.tres"),
+	preload("res://content/enemies/whirl_rod/whirl_rod.tres"),
+	preload("res://content/enemies/root_stave/root_stave.tres"),
+	preload("res://content/enemies/brand_stave/brand_stave.tres"),
+	preload("res://content/enemies/tide_rod/tide_rod.tres"),
+	preload("res://content/enemies/glare_rod/glare_rod.tres"),
+	preload("res://content/enemies/twain_staff/twain_staff.tres"),
 ]
 const FOES: int = 3
 const SEEDS: int = 12

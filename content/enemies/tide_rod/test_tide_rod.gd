@@ -50,6 +50,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	LookCues.clear()
 	_world.free_all()
 
 
@@ -124,6 +125,23 @@ func test_it_is_open_after_each_throw_just_before_the_lightning() -> void:
 		was = open
 	check(opens >= 4, "it goes on attacking (%d)" % opens)
 	check_equal(silent, 0, "each weak moment after a throw of its own")
+
+
+func test_its_weak_moment_is_heard() -> void:
+	var mind: AIBrain = AiFixture.ai(_body).brain
+	LookCues.clear()
+	check(_till(func() -> bool: return mind.state == AIBrain.State.OPEN, 5.0), "it bends over")
+	_step()
+	var heard: Array[StringName] = []
+	var listen: Callable = func(cue: StringName, _actor: int, _at: Vector2, _way: Vector2, _size: float) -> void: heard.append(cue)
+	LookCues.play(listen)
+	check_equal(heard.count(&"tide_rod_open"), 1, "heard as it begins (%s)" % [heard])
+	for i in 16:
+		_step()
+	LookCues.play(listen)
+	check_equal(heard.count(&"tide_rod_open"), 1, "once")
+	var cue: CueBase = _world.registry.call("get_resource", &"cues", &"tide_rod_open") as CueBase
+	check(cue != null and _world.registry.call("get_sound", cue.sound) != null, "its cue has a sound")
 
 
 ## The game's own floor under the fight, for its water.

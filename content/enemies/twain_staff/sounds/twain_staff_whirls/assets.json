@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/twain_staff/sounds/twain_staff_whirls/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/twain_staff/sounds/twain_staff_whirls/twain_staff_whirls.sound.json",
+			"recipe_hash": "sha256:5b078eccd0f541757025191f2d3e052e81cec16e29372d0239e2b6569b39fb00",
+			"audio_hash": "sha256:c6eba1a9575a6938e203ff20bcccf55a6ca8b62c4cf0437ff0130e34b6ebe051",
+			"loudness": -35.0,
+			"peak": -17.1
+		},
+		{
+			"path": "content/enemies/twain_staff/sounds/twain_staff_whirls/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/twain_staff/sounds/twain_staff_whirls/twain_staff_whirls.sound.json",
+			"recipe_hash": "sha256:5b078eccd0f541757025191f2d3e052e81cec16e29372d0239e2b6569b39fb00",
+			"audio_hash": "sha256:6c1b38c820017dca7c6868fa4813d362748198daa64104cfd4818c1a60063bee",
+			"loudness": -35.0,
+			"peak": -16.6
+		},
+		{
+			"path": "content/enemies/twain_staff/sounds/twain_staff_whirls/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/twain_staff/sounds/twain_staff_whirls/twain_staff_whirls.sound.json",
+			"recipe_hash": "sha256:5b078eccd0f541757025191f2d3e052e81cec16e29372d0239e2b6569b39fb00",
+			"audio_hash": "sha256:4d037fa5b398ecaaf3b1ecaf1b769735e030bbb4a32f3cb48e92eb78e4c0abb8",
+			"loudness": -35.0,
+			"peak": -16.7
+		},
+		{
+			"path": "content/enemies/twain_staff/sounds/twain_staff_whirls/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/twain_staff/sounds/twain_staff_whirls/twain_staff_whirls.sound.json",
+			"recipe_hash": "sha256:5b078eccd0f541757025191f2d3e052e81cec16e29372d0239e2b6569b39fb00",
+			"audio_hash": "sha256:a2d3527f1e59d7c2dae7925e1b7e3e85aad503178a3989239ded8191544e3cbc",
+			"loudness": -35.0,
+			"peak": -17.5
+		}
+	]
+}

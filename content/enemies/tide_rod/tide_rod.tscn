@@ -21,6 +21,7 @@
 script = ExtResource("stance")
 when = 2
 cue = &"tide_rod_open"
+start_cue = &"tide_rod_open"
 sinks = 0.16
 lean = -10.0
 mood = 4

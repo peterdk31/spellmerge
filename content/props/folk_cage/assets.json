@@ -1,21 +1,102 @@
 {
 	"assets": [
 		{
-			"path": "content/props/folk_cage/caged@2x.png",
+			"path": "content/props/folk_cage/caged_wright@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
-			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; meta progression MP8, 2026-12-16)",
-			"prompt": "A rune cage that holds a hub folk in a run, 32x48 units: a round base of carved raised Stone with five small runes round its front, five Stone bars bowed out and bent up into a round cap with a knob; in it a dim staff of Void's shade, its two eyes alight. Caged, four frames that loop: its runes breathing between Mana's middle and light shades, the eyes Spark.. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a smooth bent rod, a ball, a ring or a bevelled box: lit from the top-left in three shades of its material, with stone pores, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/rescue-room.md, 2027-01-02)",
+			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring; in it a small living staff (a mallet for a head) holding the bars with both hands, looking out, then shrinking back from something. Eight frames that loop, the runes breathing between Mana's shades. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
 			"tier": "good"
 		},
 		{
-			"path": "content/props/folk_cage/open@2x.png",
+			"path": "content/props/folk_cage/loose_wright@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
-			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; meta progression MP8, 2026-12-16)",
-			"prompt": "A rune cage that holds a hub folk in a run, 32x48 units: a round base of carved raised Stone with five small runes round its front, five Stone bars bowed out and bent up into a round cap with a knob; in it a dim staff of Void's shade, its two eyes alight. Open, one frame: the base, its runes dark, the five bars' stumps and three broken chunks of stone, the cage empty.. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a smooth bent rod, a ball, a ring or a bevelled box: lit from the top-left in three shades of its material, with stone pores, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/rescue-room.md, 2027-01-02)",
+			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring, its runes out; in it a small living staff (a mallet for a head) throwing itself at the bars one side and the other, the cap giving with it, then standing and looking out. Eight frames that loop. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/folk_cage/caged_scribe@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/rescue-room.md, 2027-01-02)",
+			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring; in it a small living staff (a long quill) holding the bars with both hands, looking out, then shrinking back from something. Eight frames that loop, the runes breathing between Mana's shades. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/folk_cage/loose_scribe@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/rescue-room.md, 2027-01-02)",
+			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring, its runes out; in it a small living staff (a long quill) throwing itself at the bars one side and the other, the cap giving with it, then standing and looking out. Eight frames that loop. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/folk_cage/caged_binder@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/rescue-room.md, 2027-01-02)",
+			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring; in it a small living staff (an iron ring with a red seal) holding the bars with both hands, looking out, then shrinking back from something. Eight frames that loop, the runes breathing between Mana's shades. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/folk_cage/loose_binder@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/rescue-room.md, 2027-01-02)",
+			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring, its runes out; in it a small living staff (an iron ring with a red seal) throwing itself at the bars one side and the other, the cap giving with it, then standing and looking out. Eight frames that loop. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/folk_cage/caged_archivist@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/rescue-room.md, 2027-01-02)",
+			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring; in it a small living staff (a lantern and spectacles) holding the bars with both hands, looking out, then shrinking back from something. Eight frames that loop, the runes breathing between Mana's shades. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/folk_cage/loose_archivist@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/rescue-room.md, 2027-01-02)",
+			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring, its runes out; in it a small living staff (a lantern and spectacles) throwing itself at the bars one side and the other, the cap giving with it, then standing and looking out. Eight frames that loop. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/folk_cage/caged_steward@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/rescue-room.md, 2027-01-02)",
+			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring; in it a small living staff (a crook with a key, a satchel) holding the bars with both hands, looking out, then shrinking back from something. Eight frames that loop, the runes breathing between Mana's shades. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/folk_cage/loose_steward@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/rescue-room.md, 2027-01-02)",
+			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring, its runes out; in it a small living staff (a crook with a key, a satchel) throwing itself at the bars one side and the other, the cap giving with it, then standing and looking out. Eight frames that loop. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/folk_cage/chains@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/rescue-room.md, 2027-01-02)",
+			"prompt": "Four taut Slate chains from up where a cage's cap is, down and out to rings let into stones in the floor. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
 			"tier": "good"
 		},
 		{
@@ -23,8 +104,17 @@
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
-			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; meta progression MP8, 2026-12-16)",
-			"prompt": "A rune cage that holds a hub folk in a run, 32x48 units: a round base of carved raised Stone with five small runes round its front, five Stone bars bowed out and bent up into a round cap with a knob; in it a dim staff of Void's shade, its two eyes alight. Opening, six frames played once (a seat's spell breaks it): its runes flaring white, the staff gone after the first, the bars bursting outward and falling as the cap lifts away and falls, to the open look's base, stumps and chunks.. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a smooth bent rod, a ball, a ring or a bevelled box: lit from the top-left in three shades of its material, with stone pores, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/rescue-room.md, 2027-01-02)",
+			"prompt": "The same cage breaking, empty: its runes flaring, the cap jumping off and turning over in the air, the bars flying out one after another, bouncing and lying, the chains falling slack. Fourteen frames played once. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/folk_cage/open@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/rescue-room.md, 2027-01-02)",
+			"prompt": "What is left of the cage: its base with the bars' stumps, the bars, the cap and the slack chains lying round it. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
 			"tier": "good"
 		}
 	]

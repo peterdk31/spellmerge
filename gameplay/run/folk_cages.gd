@@ -10,8 +10,13 @@ extends RefCounted
 ## - **Which room:** one of the world's rooms (never a pocket's, never the start room) whose kind is one
 ##   of the folk's `cage_kinds`, of the first biome only when it says so (`FolkBase.first_biome`: the
 ##   Wright, in the first boss's room). One of several is rolled under its own purpose (`PURPOSE`, key
-##   0, its one roll), so no other roll of the run shifts. None fits: no cage this run. In a chamber run
-##   its level names the kinds instead (`chamber_for`).
+##   0, its one roll), so no other roll of the run shifts. None fits: no cage this run.
+##
+## **A chamber run** has a room for it (the owner, 2027-01-02: "It should be its own room", docs/milestones/
+## rescue-room.md), and holds up to two (`in_chambers`): in the rescue room the first folk by order that is not a
+## `first_biome` one, and that one (the Wright) with the first boss, as that boss's own reward; once the others are home
+## the Wright waits in the rescue room too, so nobody who can't down the boss is kept from them for good. A chamber run
+## without a rescue room (the trials of one level) cages one folk with a boss (`chamber_for`).
 
 const PURPOSE: StringName = &"folk_cage"
 ## No room.
@@ -35,6 +40,44 @@ static func chamber_for(folk: FolkBase, map: ChamberMap, levels: Array[ChamberRu
 	if level < 0:
 		return NONE
 	return _one_of(_of_kinds(map, levels[level].cage_kinds, level, level + 1), sim)
+
+
+## Whether a run of `meta` has somebody to free: none once all are home, and none with a meta that unlocks everything
+## whatever its sets say (`RunMeta.all_unlocked`: tests, bots, a game with no save, where nothing could keep a rescue).
+static func anyone_left(folk: Array[FolkBase], meta: RunMeta) -> bool:
+	return meta != null and not meta.all_unlocked and FolkBase.next_caged(folk, meta) != null
+
+
+## The cages of a chamber run's `map` (made of `levels`), each guarded: who of `folk` (by order, the freed left out)
+## waits where.
+static func in_chambers(folk: Array[FolkBase], meta: RunMeta, map: ChamberMap, levels: Array[ChamberRules], sim: Sim) -> Array[CagedFolk]:
+	var found: Array[CagedFolk] = []
+	var with_boss: FolkBase = FolkBase.next_caged(folk.filter(func(one: FolkBase) -> bool: return one.first_biome), meta)
+	var in_room: FolkBase = FolkBase.next_caged(folk.filter(func(one: FolkBase) -> bool: return not one.first_biome), meta)
+	var room: int = rescue_room(map, levels)
+	if room == NONE:
+		# One cage alone, with a boss.
+		var one: FolkBase = with_boss if with_boss != null else in_room
+		room = chamber_for(one, map, levels, sim)
+		return [CagedFolk.of(room, one.id, true)] as Array[CagedFolk] if room != NONE else found
+	if in_room == null:
+		in_room = with_boss
+		with_boss = null
+	if in_room != null:
+		found.append(CagedFolk.of(room, in_room.id, true))
+	var boss: int = chamber_for(with_boss, map, levels, sim)
+	if boss != NONE:
+		found.append(CagedFolk.of(boss, with_boss.id, true))
+	return found
+
+
+## The rescue room of `map` (made of `levels`); NONE without one.
+static func rescue_room(map: ChamberMap, levels: Array[ChamberRules]) -> int:
+	for room in map.rooms():
+		var level: ChamberRules = levels[map.biome_of(room)]
+		if level.rescue_from > 0 and map.room_kinds[room] == level.rescue_kind:
+			return room
+	return NONE
 
 
 static func _one_of(rooms: PackedInt32Array, sim: Sim) -> int:

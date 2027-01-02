@@ -45,6 +45,8 @@ var unlocks: RunUnlocks = RunUnlocks.new()
 ## worked out from it at the run's start, never stored beside it. Never this machine's save during a
 ## run.
 var meta: RunMeta = RunMeta.everything()
+## The folk freed in this run whose gifts it has for the rest of it, in order (`FolkGift`; `give`).
+var gifts: Array[StringName] = []
 
 ## Not state: worked out from `meta` (meta progression MP3b; core/sim/README.md, "Snapshots").
 const DERIVED: Array[StringName] = [&"meta_ruling", &"meta_content", &"content_pool", &"resumes"]
@@ -117,11 +119,23 @@ static func found(node: Node) -> Sim:
 	return _still
 
 
-## `content_pool` and `meta_ruling` worked out anew from `meta` and `meta_content` (`ContentPool.of`,
-## `MetaEffects.of`).
+## `content_pool` and `meta_ruling` worked out anew from `meta`, `gifts` and `meta_content` (`ContentPool.of`,
+## `MetaEffects.of`, `MetaEffects.add_gifts`).
 func rule_meta() -> void:
 	content_pool = ContentPool.of(meta_content, meta) if meta_content != null else null
+	_rule()
+
+
+func _rule() -> void:
 	meta_ruling = MetaEffects.of(meta, content_pool)
+	MetaEffects.add_gifts(meta_ruling, gifts, meta_content)
+
+
+## The folk `folk` was freed in this run: its gift is the run's from now on (once a folk).
+func give(folk: StringName) -> void:
+	if not gifts.has(folk):
+		gifts.append(folk)
+		_rule()
 
 
 ## The run's pool of `content` (the registry a roll site holds): `content_pool` when it was made from

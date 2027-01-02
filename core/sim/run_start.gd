@@ -1,6 +1,6 @@
 class_name RunStart
 extends RefCounted
-## What a run began with and how far its clock is (run saves RS2, docs/milestones/run-saves.md): the
+## What a run began with, what was given it since and how far its clock is (run saves RS2, docs/milestones/run-saves.md): the
 ## record `RECORD` of a `RunCheckpoint`. The Tick gives a continued run its seed, unlocks and meta from it
 ## (`apply_to`), so its chance and its pool of content go on as they were; its rules are this machine's as
 ## it is continued. The unlocks and the meta are kept by their ids, never by places in the content.
@@ -9,7 +9,7 @@ extends RefCounted
 const RECORD: StringName = &"start"
 
 ## A saved run keeps (`RunKeep`): all of it.
-const SAVED: Array[StringName] = [&"run_id", &"run_seed", &"ticks", &"rate", &"unlocks", &"all_unlocked", &"runedust", &"host_seats", &"waking", &"built", &"ranks", &"set_kinds", &"set_ids", &"heartwood", &"bosses", &"beaten", &"rack"]
+const SAVED: Array[StringName] = [&"run_id", &"run_seed", &"ticks", &"rate", &"unlocks", &"all_unlocked", &"runedust", &"host_seats", &"waking", &"built", &"ranks", &"set_kinds", &"set_ids", &"heartwood", &"bosses", &"beaten", &"rack", &"gifts"]
 
 ## The run's definition (content/runs) and its seed.
 var run_id: StringName = &""
@@ -33,6 +33,8 @@ var heartwood: int = 0
 var bosses: Array[StringName] = []
 var beaten: PackedInt32Array = PackedInt32Array()
 var rack: Array[KeptStaff] = []
+## The folk it freed, whose gifts it has (`Sim.gifts`).
+var gifts: Array[StringName] = []
 
 
 ## The run `id` as `sim` plays it now.
@@ -57,6 +59,7 @@ static func of(sim: Sim, id: StringName) -> RunStart:
 		made.bosses.append(boss)
 		made.beaten.append(fell[boss])
 	made.rack = sim.meta.rack.duplicate()
+	made.gifts = sim.gifts.duplicate()
 	for kind: StringName in RunMeta.SETS:
 		for one: StringName in sim.meta.ids(kind):
 			made.set_kinds.append(kind)
@@ -73,7 +76,7 @@ static func in_checkpoint(checkpoint: RunCheckpoint) -> RunStart:
 	return made if checkpoint.give_back(RECORD, made) == "" else null
 
 
-## The run `sim` starts is this one: its seed, unlocks and meta.
+## The run `sim` starts is this one: its seed, unlocks, meta and gifts.
 func apply_to(sim: Sim) -> void:
 	sim.run_seed = run_seed
 	sim.unlocks = RunUnlocks.of(unlocks)
@@ -92,6 +95,7 @@ func apply_to(sim: Sim) -> void:
 	for staff: KeptStaff in rack:
 		meta.hang(staff)
 	sim.meta = meta
+	sim.gifts = gifts.duplicate()
 
 
 ## Which run it is, the same through every save of it (`RunCheckpoint.run`): its kind and its seed.

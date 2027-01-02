@@ -328,12 +328,30 @@ func test_a_pile_is_never_given_to_who_leaves_it() -> void:
 	check(_taken.is_empty(), "nobody has it")
 
 
-func test_a_pile_lies_clear_of_a_chest() -> void:
+## The chests of a boss's room come after its pile: it is laid again beside them, its blueprints round it.
+func test_a_pile_never_lies_under_a_chest() -> void:
 	_world.wizard(1, Vector2(-200, 0))
 	_world.frames.tick(Fixture.STEP)
-	_rewards._due_spots = PackedVector2Array([Vector2(60, 40), Vector2(90, 40)])
-	_dies(&"old_broom", Vector2(60, 50))
+	_dies(&"old_broom", Vector2(60, 40))
+	var chests := PackedVector2Array([Vector2(50, 40), Vector2(80, 40), Vector2(110, 40), Vector2(140, 40)])
+	_world.bus.room_rewards_due.emit(0, &"boss", chests)
+	_rewards.step(Fixture.STEP)
+	check_equal(_rewards.dust.amounts, PackedInt32Array([20]), "one pile still")
 	var at: Vector2 = _rewards.dust.at[0]
-	for chest: Vector2 in [Vector2(60, 40), Vector2(90, 40)]:
-		check(at.distance_to(chest) >= RewardsScript.CLEAR_FLOOR, "apart from it (%s)" % at)
-	check(at.distance_to(Vector2(60, 50)) <= 160.0, "and near where the boss fell")
+	check(_rewards._offers.any(func(offer: RewardOffer) -> bool: return offer.lying), "the chest lies there")
+	for offer: RewardOffer in _rewards._offers:
+		check(at.distance_to(offer.at) >= RewardsScript.CLEAR_FLOOR, "apart from it (%s)" % at)
+	check(at.distance_to(Vector2(60, 40)) <= 120.0, "and near where the boss fell")
+	check_equal(_lying().size(), 1, "the look is told of one")
+
+
+func test_a_pile_lies_out_of_the_walls_and_pits_and_from_behind_a_pillar() -> void:
+	var grid: RoomGrid = _world.projectiles.grid()
+	grid.add_wall(Rect2(100, -200, 32, 400))
+	grid.add_wall(Rect2(-16, 20, 32, 32))
+	for fell: Vector2 in [Vector2(110, 0), Vector2(95, 30), Vector2(0, 10), Vector2(0, 36)]:
+		var at: Vector2 = _rewards._seen_spot(fell)
+		for wall: Rect2 in [Rect2(100, -200, 32, 400), Rect2(-16, 20, 32, 32)]:
+			check(at.distance_to(at.clamp(wall.position, wall.end)) >= RewardsScript.CLEAR_FLOOR - 8.0, "%s: clear of %s (%s)" % [fell, wall, at])
+		check(at.distance_to(fell) < 130.0, "%s: near it (%s)" % [fell, at])
+	check(_rewards._seen_spot(Vector2(95, 30)).x < 100.0, "on the side of the wall its foe fell on")

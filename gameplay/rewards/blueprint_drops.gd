@@ -22,8 +22,7 @@ extends RefCounted
 ## How near a standing wizard's feet must come to a blueprint to take it, in pixels: every walk-over
 ## pickup's (`PickupReach`, MP5d).
 const REACH: float = PickupReach.WALK_OVER
-## Where the blueprints of one drop lie round where the foe fell, in order (pixels): never on its pile
-## of Runedust, which lies where it fell.
+## Where the blueprints of one drop lie round its pile of Runedust, in order (pixels): never on it.
 const SPREAD: PackedVector2Array = [Vector2(-14.0, -8.0), Vector2(14.0, -8.0), Vector2(0.0, 14.0), Vector2(-14.0, 10.0), Vector2(14.0, 10.0)]
 
 ## A saved run keeps (`RunKeep`): all of it.

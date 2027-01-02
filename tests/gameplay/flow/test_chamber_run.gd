@@ -121,7 +121,10 @@ func test_flow_lays_the_run_and_only_the_partys_room() -> void:
 	check_equal(map.room_kinds[0], &"start", "the party starts in the start room")
 	check(map.world_steps.is_empty(), "no world's steps on top of the rows")
 	check_equal(_loot.size(), map.rooms(), "every room told")
-	check(_loot.values().all(func(scale: float) -> bool: return scale == 0.0), "each with no cards for its foes to drop")
+	var level: ChamberRules = (registry.call("get_resource", &"runs", &"chambers") as RunDefinition).chambers[0]
+	for room in map.rooms():
+		var drops: bool = map.biome_of(room) == 0 and map.row_of(room) <= level.card_rows
+		check_equal(_loot[room], 1.0 if drops else 0.0, "room %d: cards for its foes to drop in the first place's first rows alone" % room)
 	check_equal(_laid(), PackedInt32Array([0]), "only the party's room is laid")
 	for _at in PieceLaying.SPREAD_TICKS * 8:
 		tick.run(DT)

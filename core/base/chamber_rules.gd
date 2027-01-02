@@ -113,7 +113,7 @@ func row_scale(row: int, players: int) -> float:
 ## How rich the cards dropped by the foes of its row `row` are (`run_room_filled`'s loot scale): a world's fight's in its
 ## first `card_rows` rows past the first room's, none after.
 func loot_scale(row: int) -> float:
-	return 1.0 if row <= card_rows else 0.0
+	return 1.0 if row >= 1 and row <= card_rows else 0.0
 
 
 ## True when the level's row `row` is one room of a kind named for it: its first room's, its mini boss's

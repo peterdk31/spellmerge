@@ -484,6 +484,14 @@ func _named(words: String, harm: Callable) -> void:
 	check(not ChamberGenerator.generate(run, _content, _shapes, Sim.seeded(0)).is_made(), "'%s': no map is made" % words)
 
 
+func test_foes_drop_cards_in_a_level_s_first_rows_alone() -> void:
+	var level := ChamberRules.new()
+	check_equal([level.loot_scale(0), level.loot_scale(1), level.loot_scale(5)], [0.0, 0.0, 0.0], "none, unless it says so")
+	level.card_rows = 3
+	check_equal([level.loot_scale(1), level.loot_scale(3), level.loot_scale(4)], [1.0, 1.0, 0.0], "a world's fight's in its first three, none after")
+	_named("card_rows", func(first: ChamberRules) -> void: first.card_rows = first.rows)
+
+
 func test_a_copy_changes_nothing_of_the_registrys() -> void:
 	var weight: float = _run.chambers[0].rules.kinds[0].weight
 	var rows: int = _run.chambers[0].rows

@@ -42,13 +42,18 @@ The three that ask for the Favourite count also when the party then loses to the
 
 | Drops | Whose | Runedust | Chance | Blueprints | When |
 | --- | --- | --- | --- | --- | --- |
-| `old_broom` | the Old Broom (the crypt's boss) | 15 | 1 | 2 | its death |
-| `bound_three` | the Bound Three (the crypt's mini boss) | 8 | 1 | 1 | its lair's clear (its three staffs' last) |
+| `old_broom` | the Old Broom (the crypt's boss) | 20 | 1 | 2 | its death |
+| `bound_three` | the Bound Three (the crypt's mini boss) | 15 | 1 | 1 | its lair's clear (its three staffs' last) |
+| `spade`, `fishing_rod`, `rake`, `snuffer` | the mini bosses of the Graveyard, the Lost Shore, the gardens and the castle | 18, 21, 24, 27 | 1 | 1 | its room's clear |
+| `last_mourner`, `castaway`, `shears` | the bosses of the Graveyard, the Lost Shore and the gardens | 24, 28, 32 | 1 | 2 | its death |
+| `crutch`, `lightning_rod`, `favourite` | the castle's three bosses | 30, 34, 40 | 1 | 2 | its death; the Crutch's as the Cane is down too (its room's clear) |
 | `crypt_elites` | every elite of the crypt | 5 | 0.1 | 1 at 0.05 | its death |
 | `graveyard_elites` | every elite of the graveyard (one that lists both is paid once, by the first of these) | 5 | 0.1 | 1 at 0.05 | its death |
 | `shore_elites` | every elite of the beach | 5 | 0.1 | 1 at 0.05 | its death |
 | `gardens_elites` | every elite of the gardens | 5 | 0.1 | 1 at 0.05 | its death |
 | `castle_elites` | every elite of the castle | 5 | 0.1 | 1 at 0.05 | its death |
+
+**Every mini boss always drops some** (the owner, 2027-01-02: "The mini boss always drops some"), in the chamber run and the world run alike: a new one comes with its drops file, chance 1, more than the place's before it and less than its own place's boss (`test_dust_piles.gd`, `test_mini_boss_dust.gd`).
 
 **A deed's facts** are the run's facts Progression counts (`gameplay/progression/run_facts.gd`, `RunFacts.FACTS`: `won`, `players`, `rooms`, `bosses_down` by id, `reactions_found` by id, `seats_downed`, `pacts_on`, `distinct_builds`, `bosses_unhurt` by id); a deed naming any other never holds, and `tests/gameplay/progression/test_progression.gd` fails on it. A deed is checked once, at a run's end, never in a dev run (gameplay/progression/README.md).
 

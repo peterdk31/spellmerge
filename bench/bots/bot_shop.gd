@@ -682,7 +682,7 @@ func _decide(wizard: Actor, room: int, drops: Array[Dictionary], feet: Vector2, 
 			items.append({"number": item["number"], "altar": item["altar"], "price": item["price"], "kind": choice.get("kind", &""), "id": choice.get("id", &""), "at": item["at"]})
 	var capacity: int = inventory.capacity_of(CARD_BAG)
 	var full: bool = capacity != Inventory.UNLIMITED and inventory.copies(CARD_BAG) >= capacity
-	at = pick_buy(items, coins, BOT_RESERVE, fits, _bought_altars, _given_up, not full)
+	at = ware_wanted(wizard, items, coins, fits, not full)
 	if at >= 0:
 		_start(Kind.BUY, int(items[at]["number"]), items[at]["at"])
 		return
@@ -719,6 +719,12 @@ func _decide(wizard: Actor, room: int, drops: Array[Dictionary], feet: Vector2, 
 			_start(Kind.SELL, -1, spot)
 			card = bag[at].id
 			level = bag[at].level
+
+
+## The index among `items` of what `wizard` buys with `coins`, or -1 (`pick_buy`, keeping its reserve). Another way of
+## shopping overrides it (bench/bots/novice_shop.gd).
+func ware_wanted(_wizard: Actor, items: Array[Dictionary], coins: int, fits: Dictionary, card_room: bool) -> int:
+	return pick_buy(items, coins, BOT_RESERVE, fits, _bought_altars, _given_up, card_room)
 
 
 ## Where to stand by a Spellmerger's stone at `stone` coming from `feet`: STONE_SIDE from its middle on

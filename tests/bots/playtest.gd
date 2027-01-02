@@ -103,6 +103,7 @@ const BuildsScript := preload("res://bench/bots/bot_builds.gd")
 const FramePartsScript := preload("res://tests/benchmark/frame_parts.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const SpendScript := preload("res://bench/bots/bot_spend.gd")
+const BenchSaveScript := preload("res://tests/bots/bench_save.gd")
 const MetaBenchScript := preload("res://tests/bots/meta_bench.gd")
 const MeasuresScript := preload("res://tests/bots/run_measures.gd")
 const FindsScript := preload("res://tests/bots/run_finds.gd")
@@ -128,12 +129,8 @@ const PROFILE_REAL: float = 60.0
 const HUB_LIMIT: float = 60.0
 ## The bench's save slot (`--runs`): a slot of its own, never a player's.
 const BENCH_PREFIX: String = "user://bench_meta_slot_"
-const BENCH_SLOT: int = 0
-## The seat whose place commands spend at the hub (any seat may: answer 10), the acts one hub's
-## spending makes at most, and the frames an act is waited for.
-const SPEND_SEAT: int = 0
+## The acts one hub's spending makes at most.
 const SPEND_MOST: int = 200
-const SPEND_WAIT: int = 120
 ## Game seconds a run's end is given to bring the party back to the hub before the hub is asked again
 ## (and as many again before the bench stops).
 const RETURN_LIMIT: float = 60.0
@@ -249,11 +246,9 @@ var _bench: bool = false
 var _runs: int = 1
 var _minutes: float = BENCH_MINUTES
 var _farm: bool = false
-var _slots: SaveSlots = null
+var _save: BenchSaveScript = null
 var _spend: SpendScript = null
 var _tally: MetaBenchScript = null
-## The last act the bench's spending sent, as it came back (`place_act_done`: place, row, why).
-var _act_back: Dictionary = {}
 ## `--measure`: the run's measures (null without it).
 var _measures: MeasuresScript = null
 ## What the run gave, by source and place (`--measure`).
@@ -434,7 +429,7 @@ func take() -> void:
 	if not _plain and not _build and not _bench:
 		_flow.set(&"play_bag", _bag_had)
 	if _bench:
-		_slots.delete(BENCH_SLOT)
+		_save.delete()
 	var unwarmed: PackedStringArray = GlyphWarmup.drawn_since_warm()
 	for line: String in unwarmed:
 		print("PLAYTEST glyphs drawn in play: " + line)
@@ -458,26 +453,18 @@ func _plan_errand(bot: BotScript) -> void:
 func _new_save() -> bool:
 	if not need(["Hud", "Run", "Registry"]):
 		return false
-	var keeper: Node = root.get_node("Hud").get("_save_keeper") as Node
-	if keeper == null:
-		fail("the HUD has no save keeper")
+	_save = BenchSaveScript.new()
+	var why: String = _save.open(root, BENCH_PREFIX)
+	if why != "":
+		fail(why)
 		return false
-	_slots = SaveSlots.new(BENCH_PREFIX)
-	_slots.delete(BENCH_SLOT)
-	_slots.create(BENCH_SLOT)
-	keeper.set("slots", _slots)
-	root.get_node("Run").set("slots", _slots)
 	_spend = SPEND
 	_tally = MetaBenchScript.new()
 	_tally.hear(_events)
-	_events.connect("place_act_done", func(seat: int, place: StringName, row: StringName, why: String) -> void:
-		if seat == SPEND_SEAT:
-			_act_back = {"place": place, "row": row, "why": why})
 	_events.connect("dust_taken", func(seat: int, amount: int) -> void: _say("P%d took %d Runedust" % [seat + 1, amount]))
 	_events.connect("blueprint_kept", func(seat: int, id: StringName) -> void: _say("P%d kept the blueprint of %s" % [seat + 1, id]))
 	_events.connect("folk_rescued", func(seat: int, id: StringName) -> void: _say("P%d rescued %s" % [seat + 1, id]))
 	_events.connect("deed_done", func(id: StringName) -> void: _say("deed done: %s" % id))
-	_events.emit_signal("save_slot_chosen", BENCH_SLOT)
 	print("BENCH a new save, %d runs at most in %.0f minutes, %d players%s; spending at %s" % [_runs, _minutes, _players, ", farming (the pile first at a shrine)" if _farm else "", ", ".join(_spend.order)])
 	return true
 
@@ -548,20 +535,15 @@ func _spend_at_hub() -> void:
 		var next: Dictionary = _spend.pick(_tally.meta, registry)
 		if next.is_empty():
 			return
-		var before: RunMeta = _tally.meta
-		_act_back = {}
-		_events.emit_signal("place_act_requested", SPEND_SEAT, next["place"], next["row"], 0)
-		var waited: int = 0
-		while (_act_back.is_empty() or (_act_back["why"] == "" and _tally.meta == before)) and waited < SPEND_WAIT:
-			await process_frame
-			_ticks += 1
-			waited += 1
-		if _act_back.is_empty():
-			_tally.act_done(next["place"], next["row"], "no answer", 0)
+		var why: String = await _save.act(next, _next_frame)
+		_tally.act_done(next["place"], next["row"], why, int(next["price"]))
+		if why != "":
 			return
-		_tally.act_done(next["place"], next["row"], _act_back["why"], int(next["price"]))
-		if _act_back["why"] != "":
-			return
+
+
+func _next_frame() -> void:
+	await process_frame
+	_ticks += 1
 
 
 ## The hub: each bot plays its errand and P1 starts the run from the stone, within HUB_LIMIT game s.

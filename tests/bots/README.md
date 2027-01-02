@@ -95,6 +95,13 @@ flock -w 1200 /tmp/spellmerge-bench.lock tools/first_playthrough.py play --out ~
 tools/first_playthrough_tables.py ~/first
 ```
 
+**Before and after a change to the game** (new enemies, a rule, a room): one command plays the beginner's first run on saves 1 to N and prints the rooms cleared with their spread, and where it kept the runs. Play it on the game before, then on the game after with `--against` that folder, and it prints the difference save by save too. 32 saves take about ten minutes on four cores; a difference whose range holds 0 is none that can be told. A new folder each time: one that already has runs is gone on with, not played again.
+
+```sh
+flock -w 1200 /tmp/spellmerge-bench.lock tools/first_playthrough.py first 32 --out ~/before
+flock -w 1200 /tmp/spellmerge-bench.lock tools/first_playthrough.py first 32 --out ~/after --against ~/before
+```
+
 ## The measures of a run
 
 Chamber runs CH0 and CH5 ([docs/milestones/chamber-runs.md](../../docs/milestones/chamber-runs.md), "What the trial decides"): `playtest.gd --run=<id> --measure` plays one run of that definition (content/runs) to its own end and measures it: the first new card or staff, build changes, the share of time in a fight, fights a level, the way to each boss, downs and losses by depth, and at the last boss the cards a wizard got, the coins it had left, its health and the boss's.

@@ -84,6 +84,19 @@ def climb(lines: Iterable[Line], value: Value = depth) -> list[float]:
     return [statistics.linear_regression([line["run_number"] for line in runs], [value(line) for line in runs]).slope for _, runs in sorted(found.items()) if len(runs) > 1]
 
 
+def first_runs_told(lines: list[Line], against: list[Line]) -> str:
+    """The rooms cleared in these first runs with their spread, and against others of the same saves."""
+    depths = [depth(line) for line in lines]
+    low, middle, high = statistics.quantiles(depths, n=4, method="inclusive") if len(depths) > 1 else depths * 3
+    told = [f"Rooms cleared in a first run, {len(lines)} saves: {said(depths)}",
+            f"  half of the runs between {low:.1f} and {high:.1f}, the middle one {middle:.1f}, the shortest {min(depths):.0f}, the longest {max(depths):.0f}",
+            f"  met the first boss {percent(lines, met_boss)}, left the first place {percent(lines, passed_place)}, a run {said([minutes(line) for line in whole(lines)])} minutes"]
+    gaps = paired(lines, against, depth)
+    if gaps:
+        told.append(f"Against the other folder, {len(gaps)} saves in both: {said(gaps)} rooms further")
+    return "\n".join(told)
+
+
 def table(head: list[str], rows: Iterable[list[str]]) -> str:
     return "\n".join(["| " + " | ".join(head) + " |", "|" + " --- |" * len(head), *("| " + " | ".join(row) + " |" for row in rows)])
 

@@ -3,7 +3,11 @@
 docs/milestones/first-playthrough.md.
 
     tools/first_playthrough.py play --out DIR --saves 1-8 --runs 8 novice never
-    tools/first_playthrough.py report --out DIR
+    tools/first_playthrough.py first 32 [--against DIR]
+    tools/first_playthrough_tables.py DIR
+
+`first` is the one to run before and after a change to the game: the beginner's first run on saves 1 to N, and the rooms it
+cleared, with their spread. It says where it kept its runs; `--against` that folder also tells the difference, save by save.
 
 An arm is a way of playing (ARMS): the same saves are played in each, so two arms meet the same maps. Every save is a process
 of its own with its own user folder, JOBS at once; its runs' lines are added to DIR/<arm>.jsonl once it is played through, so
@@ -25,6 +29,9 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
+
+import first_playthrough_tables as tables
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 SCRIPT = "res://tests/bots/first_playthrough.gd"
@@ -117,15 +124,38 @@ def play_save(godot: str, out: pathlib.Path, arm: str, save: int, runs: int, loc
 
 
 def play(args: argparse.Namespace) -> int:
-    out = pathlib.Path(args.out)
+    return play_arms(args, pathlib.Path(args.out), args.arms, saves_of(args.saves), args.runs)
+
+
+def first(args: argparse.Namespace) -> int:
+    """The beginner's first runs, and what they came to in a few lines. A folder of its own each time: a game changed since
+    would otherwise be told by the runs of the one before."""
+    # Before the long bench, so a folder mistyped is not found out after it.
+    against = first_runs(pathlib.Path(args.against)) if args.against else []
+    if args.against and not against:
+        print(f"no first runs of the beginner in {args.against}")
+        return 1
+    out = pathlib.Path(args.out) if args.out else REPO / "build/first_playthrough" / time.strftime("%Y%m%d-%H%M%S")
+    wrong = play_arms(args, out, ["novice"], list(range(1, args.count + 1)), 1)
+    lines = first_runs(out)
+    if lines:
+        print(tables.first_runs_told(lines, against))
+    print(f"kept in {out}")
+    return wrong
+
+
+def first_runs(folder: pathlib.Path) -> list[dict]:
+    return tables.of_run(read_lines(folder / "novice.jsonl"), 1)
+
+
+def play_arms(args: argparse.Namespace, out: pathlib.Path, arms: list[str], saves: list[int], runs: int) -> int:
     (out / "logs").mkdir(parents=True, exist_ok=True)
-    saves = saves_of(args.saves)
     # Save by save over the arms, so a bench stopped early has as many of each.
-    todo = [(arm, save) for save in saves for arm in args.arms if save in missing(out, arm, [save], args.runs)]
+    todo = [(arm, save) for save in saves for arm in arms if save in missing(out, arm, [save], runs)]
     lock = threading.Lock()
     wrong = 0
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
-        for why in pool.map(lambda job: play_save(args.godot, out, job[0], job[1], args.runs, lock), todo):
+        for why in pool.map(lambda job: play_save(args.godot, out, job[0], job[1], runs, lock), todo):
             if why:
                 wrong += 1
                 print(why, flush=True)
@@ -141,10 +171,17 @@ def main() -> int:
     plays.add_argument("--out", required=True)
     plays.add_argument("--saves", default="1-8")
     plays.add_argument("--runs", type=int, default=8)
-    plays.add_argument("--jobs", type=int, default=JOBS)
-    plays.add_argument("--godot", default=str(next(iter(sorted((REPO / "build/godot").glob("Godot_*x86_64"))), "godot")))
+    plays.set_defaults(run=play)
+    firsts = does.add_parser("first")
+    firsts.add_argument("count", nargs="?", type=int, default=32, help="how many saves (1 to N)")
+    firsts.add_argument("--out", default="", help="where its runs are kept; a new folder in build/ when left out")
+    firsts.add_argument("--against", default="", help="the folder an earlier `first` kept its runs in")
+    firsts.set_defaults(run=first)
+    for each in (plays, firsts):
+        each.add_argument("--jobs", type=int, default=JOBS)
+        each.add_argument("--godot", default=str(next(iter(sorted((REPO / "build/godot").glob("Godot_*x86_64"))), "godot")))
     args = parser.parse_args()
-    return play(args)
+    return args.run(args)
 
 
 if __name__ == "__main__":

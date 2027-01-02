@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Tests for tools/first_playthrough.py and its tables:  python3 -m unittest discover -s tools -p 'test_*.py'"""
 
+import contextlib
+import io
 import json
 import shutil
 import sys
@@ -9,6 +11,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import first_playthrough as bench  # noqa: E402
@@ -44,6 +47,21 @@ class BenchTest(unittest.TestCase):
         self.assertEqual(bench.missing(self.out, "novice", [3], 4), [3])
         self.assertEqual(bench.play_save(self.game(4), self.out, "novice", 3, 4, threading.Lock()), "")
         self.assertEqual([found["run_number"] for found in bench.read_lines(self.out / "novice.jsonl")], [1, 2, 3, 4])
+
+    def test_first_runs_are_told_and_set_against_an_earlier_folder(self) -> None:
+        (self.out / "novice.jsonl").write_text(json.dumps(line(3, 1, 4)) + "\n")
+        path = self.out / "game.sh"
+        path.write_text(f"#!/bin/sh\nfor word in \"$@\"; do case $word in --save=*) save=${{word#--save=}};; esac; done\necho '{json.dumps(line(0, 1, 6))}' | sed \"s/\\\"save\\\": 0/\\\"save\\\": $save/\" > \"$XDG_DATA_HOME/{bench.LINES}\"\n")
+        path.chmod(0o755)
+        told = io.StringIO()
+        with contextlib.redirect_stdout(told), mock.patch.object(sys, "argv", ["bench", "first", "3", "--godot", str(path), "--out", str(self.out / "new"), "--against", str(self.out)]):
+            self.assertEqual(bench.main(), 0)
+        self.assertIn("3 saves: 6.0 (6.0 to 6.0)", told.getvalue())
+        self.assertIn("1 saves in both: 2.0 (2.0 to 2.0)", told.getvalue())
+
+    def test_a_folder_with_nothing_to_set_against_is_told_before_playing(self) -> None:
+        with contextlib.redirect_stdout(io.StringIO()), mock.patch.object(sys, "argv", ["bench", "first", "3", "--against", str(self.out / "none")]):
+            self.assertEqual(bench.main(), 1)
 
     def test_a_save_that_broke_off_is_told_and_not_counted(self) -> None:
         self.assertIn("exit 1", bench.play_save(self.game(2, 1), self.out, "novice", 3, 2, threading.Lock()))

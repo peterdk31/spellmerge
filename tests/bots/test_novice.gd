@@ -155,23 +155,6 @@ func test_hurt_it_buys_the_potion_that_mends_most() -> void:
 	check_equal(shop.ware_wanted(_wizard, items, 1, fits, true), -1, "nothing it cannot pay for")
 
 
-func test_a_pool_told_before_its_new_wizards_first_step_is_drawn_on() -> void:
-	if not _in_a_run():
-		return
-	var shop := _bot.shop as NoviceShopScript
-	var rect: Rect2 = (_flow.biome as BiomeWorld).room_rect(_wizard.room)
-	shop._on_fountain_changed(_wizard.room, Rect2(rect.get_center(), Vector2(64, 48)), 100.0, 100.0)
-	shop.reset()
-	_wizard.health.health = _wizard.health.max_health * 0.3
-	for ticks in 120:
-		shop.step(_wizard, _wizard.room, rect, PackedVector2Array(), null, null, null, DT)
-	check_equal(shop.errand, NoviceShopScript.Kind.HEAL, "a new wizard behind a door still sees the fountain")
-	shop._on_fountain_changed(-1, Rect2(), 0.0, 0.0)
-	shop.reset()
-	shop.step(_wizard, _wizard.room, rect, PackedVector2Array(), null, null, null, DT)
-	check_equal(shop.errand, NoviceShopScript.Kind.NONE, "none of a world that is gone")
-
-
 func test_it_breaks_a_caged_folks_cage() -> void:
 	if _in_a_run():
 		check(_strikes_a_cage(), "it walks to the cage and strikes it")

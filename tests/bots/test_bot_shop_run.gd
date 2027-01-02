@@ -319,3 +319,21 @@ func test_a_hurt_bot_heals_at_a_campfire_and_at_a_fountain() -> void:
 		check_equal(_bot.shop.errand, ShopScript.Kind.NONE, "%s: whole, it is done with the pool" % kind)
 		await after_each()
 		before_each()
+
+
+func test_a_pool_told_before_its_new_wizards_first_step_is_drawn_on() -> void:
+	var wizard: Actor = _start(&"fight", &"fight", 0, [] as Array[StringName])
+	if wizard == null:
+		return
+	var shop: ShopScript = _bot.shop
+	var rect: Rect2 = (_flow.biome as BiomeWorld).room_rect(wizard.room)
+	shop._on_fountain_changed(wizard.room, Rect2(rect.get_center(), Vector2(64, 48)), 100.0, 100.0)
+	shop.reset()
+	wizard.health.health = wizard.health.max_health * 0.3
+	for ticks in 120:
+		shop.step(wizard, wizard.room, rect, PackedVector2Array(), null, null, null, DT)
+	check_equal(shop.errand, ShopScript.Kind.HEAL, "a new wizard behind a door still sees the fountain")
+	shop._on_fountain_changed(-1, Rect2(), 0.0, 0.0)
+	shop.reset()
+	shop.step(wizard, wizard.room, rect, PackedVector2Array(), null, null, null, DT)
+	check_equal(shop.errand, ShopScript.Kind.NONE, "none of a world that is gone")

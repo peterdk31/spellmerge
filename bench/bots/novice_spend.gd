@@ -1,7 +1,7 @@
 extends "res://bench/bots/bot_spend.gd"
 ## How a beginner spends between runs (bench/bots/novice.gd; the bench sends each act as the place menu does): the islets a
 ## rescue made ready first, then whatever costs least of all the places in `order`, as somebody who buys what they can
-## afford. Heartwood goes on the staff that looks best on the rack (`next_growth`), again the cheapest thing first, the
+## afford, where the place stands already (`stands`: the game trusts that nobody asks where they cannot walk). Heartwood goes on the staff that looks best on the rack (`next_growth`), again the cheapest thing first, the
 ## Staffsmith's among them.
 
 const HubScript := preload("res://bench/bots/novice_hub.gd")
@@ -14,10 +14,21 @@ func pick(meta: RunMeta, registry: Object) -> Dictionary:
 	if not best.is_empty():
 		return best
 	for place: StringName in order:
+		if not stands(place, meta, registry):
+			continue
 		var found: Dictionary = cheapest_at(place, meta, registry)
 		if not found.is_empty() and (best.is_empty() or int(found["price"]) < int(best["price"])):
 			best = found
 	return best
+
+
+## Whether `place` can be walked to: it is on no islet, or on a raised one.
+static func stands(place: StringName, meta: RunMeta, registry: Object) -> bool:
+	for resource: Resource in registry.call(&"get_all", &"islets"):
+		var islet := resource as IsletBase
+		if islet != null and islet.place == place:
+			return meta.has(RunMeta.ISLETS, islet.id)
+	return true
 
 
 ## The next thing to spend Heartwood on: {"place", "row", "arg", "price"} (empty: nothing it can pay for).

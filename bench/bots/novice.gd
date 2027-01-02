@@ -37,7 +37,7 @@ const DRINK_BETWEEN: float = 0.6
 const DRINK_TICKS: int = 30
 ## Below this share of its health it goes through a mending door when there is one.
 const HURT: float = 0.5
-const MENDING: Array[StringName] = [&"rest", &"fountain", &"chamber_coins", &"shop"]
+const MENDING: Array[StringName] = [&"rest", &"fountain", &"shop"]
 ## The worst a door can be to one that is hurt.
 const DANGER: Array[StringName] = [&"challenge", &"rune_hollow"]
 const SENDOFF: StringName = &"send_home"

@@ -13,6 +13,8 @@ extends "res://tests/support/screenshot.gd"
 ##   islets are raised but for `none`.
 ## - `--kept=` what the save begins with, for what a beginner may not reach by itself: `staff` (a staff on the rack),
 ##   `grown` (and the Heartwood two won runs leave). `_fill` says which staff.
+## - `--owned=` a place of the hub: the save begins with everything Runedust buys there (every blueprint found first), which
+##   tells in one run what many runs of spending would leave in doubt.
 ## - `--run=` the run definition (chambers).
 ## - `--drawn` steps the view too (a film, a look at it); the run is the same to the tick.
 ##
@@ -48,6 +50,7 @@ const KEPT_PLACE: int = 3
 const HEARTWOOD: int = 250
 ## Acts one hub's spending makes at the most.
 const ACTS_MOST: int = 100
+const OWNED_ACTS: int = 400
 ## Frames a boss's intro page is read.
 const INTRO_TICKS: int = 90
 
@@ -57,6 +60,7 @@ var _player: String = "novice"
 var _starter: StringName = &""
 var _spend_at: String = "novice"
 var _kept: String = ""
+var _owned: StringName = &""
 var _run_id: StringName = &"chambers"
 var _drawn: bool = false
 var _bot: BotScript = null
@@ -135,6 +139,7 @@ func _read_args() -> bool:
 			"--spend": _spend_at = value
 			"--kept": _kept = value
 			"--drawn": _drawn = true
+			"--owned": _owned = StringName(value)
 			"--run": _run_id = StringName(value)
 			_:
 				fail("no such argument: %s" % arg)
@@ -162,9 +167,10 @@ func _player_of(what: String) -> BotScript:
 	return novice
 
 
-## What the save is given before its first run (`--kept`): the best, by the beginner's own eye, of three staffs as the
+## What the save is given before its first run: everything of a place (`--owned`), and for `--kept` the best, by the beginner's own eye, of three staffs as the
 ## KEPT_PLACE th place's boss leaves them, and for `grown` the Heartwood of a won run over bosses all beaten before.
 func _fill(file: SaveFile) -> void:
+	_own(file)
 	if _kept == "":
 		return
 	var dice := RandomNumberGenerator.new()
@@ -180,6 +186,29 @@ func _fill(file: SaveFile) -> void:
 	file.hang_staff(KeptStaff.of(best, seed_of(_save_number, 0)))
 	if _kept == "grown":
 		file.beat_boss(seed_of(_save_number, 0), &"bench", HEARTWOOD)
+
+
+## Everything of the place `--owned` bought, through its rows, and written to the save.
+func _own(file: SaveFile) -> void:
+	if _owned == &"":
+		return
+	var registry: Node = root.get_node("Registry")
+	var meta := RunMeta.new()
+	for row: PlaceRow in PlaceRow.rows_at(registry, _owned):
+		if row is BlueprintRow:
+			meta.add(RunMeta.BLUEPRINTS, row.row_id())
+	for act in OWNED_ACTS:
+		meta.set_runedust(RunMeta.MAX_RUNEDUST)
+		var next: Dictionary = (SPEND as SpendScript).cheapest_at(_owned, meta, registry)
+		if next.is_empty():
+			break
+		PlaceRow.find(registry, _owned, next["row"]).apply(meta, 0)
+	var ranks: Dictionary[StringName, int] = meta.built()
+	for id: StringName in ranks:
+		file.raise_meta_rank(id, ranks[id])
+	for kind: StringName in RunMeta.SETS:
+		for id: StringName in meta.ids(kind):
+			file.add_meta_id(kind, id)
 
 
 ## The save's meta in plain values.

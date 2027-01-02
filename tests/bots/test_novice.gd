@@ -179,12 +179,27 @@ func test_it_buys_the_cheapest_of_every_place() -> void:
 		if next.is_empty():
 			return
 		for place: StringName in spend.order:
+			if not SpendScript.stands(place, meta, registry):
+				continue
 			var there: Dictionary = spend.cheapest_at(place, meta, registry)
 			check(there.is_empty() or int(there["price"]) >= int(next["price"]), "nothing at %s is cheaper" % place)
 		check_equal(PlaceRow.find(registry, next["place"], next["row"]).apply(meta, 0), "", "and its row takes it")
 		last = int(next["price"])
 		bought += 1
 	check(last > 0, "paid")
+
+
+func test_it_buys_nothing_on_an_islet_that_is_not_raised() -> void:
+	var registry: Node = root.get_node("Registry")
+	var meta := RunMeta.new()
+	check(SpendScript.stands(&"runekeeper", meta, registry), "the Runekeeper always stands")
+	check(not SpendScript.stands(&"tome", meta, registry), "the tome waits for its Scribe")
+	var only := SpendScript.new()
+	only.order = [&"tome"] as Array[StringName]
+	meta.set_runedust(100)
+	check(only.pick(meta, registry).is_empty(), "so nothing is bought there")
+	meta.add(RunMeta.ISLETS, &"scribe_islet")
+	check_equal(only.pick(meta, registry).get("place", &""), &"tome", "until its islet is raised")
 
 
 func test_heartwood_goes_on_the_best_staff_while_it_lasts() -> void:

@@ -15,10 +15,10 @@
 |---|---|---|---|---|---|---|---|
 | **Whirl Rod** | A toothed wheel | Its wheel rolls at you, then along the wall | Step aside, and keep off the walls | 14 | 38 | 3 | 0 |
 | **Glare Rod** | A tall cut stone, pointed at both ends | A beam that follows you slowly | Keep walking one way, past its friends | 10 | 32 | 4 | 1 |
-| **Twain Staff** | Two hooks in an S, half red, half grey | Trades places with you | Step aside, or let it and hit it | 12 | 42 | 3 | 1 |
+| **Twain Staff** | Two hooks in an S, half red, half grey | Trades places with you | Step aside, or let it trade and then hit it | 12 | 42 | 3 | 1 |
 | **Root Stave** | A crown of crooked roots | Digs under and comes up at your feet | Walk away till it comes up short | 16 | 34 | 3 | 1 |
 | **Rune Stave** | Three marked stones afloat over a pale post | Throws runes that lie in wait | Watch the floor and go round | 12 | 36 | 3 | 1 |
-| **Hush Staff** | A wide, empty teal hoop | Catches every shot, then lets them all go | Fill its field from the far side, step aside | 13 | 32 | 4 | 2 |
+| **Hush Staff** | A wide, empty teal hoop | Holds the shots that fly into its field, then lets them all go | Step aside, or shoot into the field: your shots fly on, into it | 13 | 32 | 4 | 2 |
 
 The crypt's nine today, to compare (health / speed / cost / from depth): Crypt Mite 4/70/1/0, Splinter 6/60/2/0, Bone Scepter 9/30/4/2, Cinder Rod 10/45/2/0, Rime Crook 10/40/3/1, Spitter 11/40/3/1, Storm Fork 12/35/3/1, Bone Husk 20/30/2/0, Tomb Cudgel 30/0/4/2. A wizard walks at 90.
 
@@ -31,19 +31,19 @@ Each hurts its friends too, as every spell does. All six open themselves after t
 ### Whirl Rod
 
 - **Trick.** It throws the wheel off its own head. The wheel rolls through whoever is in its way, and runs on along the wall when it meets one.
-- **Tell.** The wheel spins up for 0.8 s while the floor shows how wide it will roll. Then it rolls for up to 2.4 s, slow enough to see coming.
-- **Answer.** Step out of the lane, and stay off the wall it is heading for.
+- **Tell.** The wheel spins up for 0.8 s while the floor shows how wide it will roll. Then it rolls for up to 3.8 s, somewhat faster than a wizard walks.
+- **Answer.** Step out of the lane rather than run ahead of it, and stay off the wall it is heading for.
 - **Weak moment.** 2.3 s as a bare stick, until the wheel has grown back.
 - **Cards.** `reach`, `bigger`, `saw`. In the clip it cut a wizard who stood still three times, for 2.6 each.
 - **Missing.** Nothing in AI or engine. It is data, art and sound: small.
 
 ### Glare Rod
 
-- **Trick.** It burns a beam across the room, through everyone in the way. While it burns the beam turns slowly after you, slower than you walk at the distance it keeps.
-- **Tell.** The line on the floor follows you for 0.8 s, then stands still for 0.5 s. Then it burns for about a second.
+- **Trick.** It burns a beam across the room, through two bodies and into a third. While it burns the beam turns slowly after you, slower than you walk at the distance it keeps.
+- **Tell.** The line on the floor follows you for 0.8 s, then stands still for 0.5 s. Then it burns for 1.2 s.
 - **Answer.** Wait for the line to stop, then walk on in one direction. Turning back walks you into it. Pass behind its friends and the beam burns them.
 - **Weak moment.** 1.8 s dimmed and bent over.
-- **Cards.** `pierce`, `pierce`, `bigger`, `beam`, poured. Without `pierce` a beam stops at the first body, and the trick with its friends would be lost. 2.1 damage each time it burns; a wizard who stood still took three.
+- **Cards.** `pierce`, `pierce`, `bigger`, `beam`, held. Without `pierce` a beam stops at the first body, and the trick with its friends would be lost. Each hit does 2.1; a wizard who stood still the whole time was hit twelve times, for 25. That is a lot, and the first number to tune.
 - **Missing.** Nothing. The slow turn is `AttackPlan.drags`. Small.
 
 ### Twain Staff
@@ -69,17 +69,17 @@ Each hurts its friends too, as every spell does. All six open themselves after t
 ### Rune Stave
 
 - **Trick.** The three stones over its head fly out and lie down around you as runes. A rune bursts under the first one who steps on it.
-- **Tell.** The stones rise for 0.8 s, then fly in an arc, then lie for a second before they can go off.
-- **Answer.** See where they lie, and go round. A push sends an enemy onto them.
+- **Tell.** The stones rise for 0.8 s, then fly in an arc to rings drawn on the floor. Each rune lies for a second before it can go off.
+- **Answer.** Leave the rings, as a stone also hits where it lands. Then see where the runes lie, and go round. They are gone after 8 s. A push sends an enemy onto them.
 - **Weak moment.** 2.4 s with no stones, until they have grown back.
-- **Cards.** `on_expire`, `plus_two`, `lob`, `rune`, with a spread of 50; 8 damage a rune. A wizard who walked where two overlapped took both.
+- **Cards.** `on_expire`, `plus_two`, `lob`, `rune`, with a spread of 50; 8 damage a rune, and 6 on the card for a stone that lands on you. A wizard who walked where two runes overlapped took both.
 - **Missing.** Nothing. Small. Enemies walk round runes by themselves, so they step on one only when pushed.
 
 ### Hush Staff
 
-- **Trick.** It opens a round field that stops every shot in the air, yours and its own. Three seconds later they all fly on at once, each the way it was going.
+- **Trick.** It opens a round field that holds every shot that flies in, yours and its own. Three seconds later they all fly on at once, each the way it was going. Lobs, beams and saws aren't held.
 - **Tell.** 0.7 s of wind-up, then the field stands for 3 s and grows with each shot in it. You can count what is coming.
-- **Answer.** Stop firing and leave the line, or shoot into it on purpose: your shots come out on its side, and hit it all together.
+- **Answer.** Stop firing and leave the line, or shoot into it on purpose: your shots fly on out of the other side, where it stands, and hit it all together.
 - **Weak moment.** 1.8 s, which begins just before the field lets go.
 - **Cards.** One staff with `field`, one with `bolt`. Its own four bolts came out as one volley for 20, a lot for an ordinary enemy; fewer bolts, or weaker ones, would be the first thing to tune.
 - **Missing.** Nothing. Small, but it is the hardest of the six to understand at first sight.
@@ -102,7 +102,7 @@ One PR each, so each can be played before the next is made.
 - **Whirl Rod and Glare Rod.** The wheel makes the walls unsafe, the beam makes you walk. In the clip the two lanes cross and stay readable: one is a broad band, the other a thin line.
 - **Twain Staff and Glare Rod.** Trade places while the line stands still, and the Twain Staff is the one in the beam.
 - **Root Stave and Rune Stave.** You must keep walking, and mind where.
-- **To keep it readable:** at most one Glare Rod, one Hush Staff and one Twain Staff in a room (`EnemyBase.most_in_room`, which exists). No more than two different ones of the six in a wave, the rest plain fighters. The Hush Staff never with the Rune Stave: a flying stone it catches is a surprise nobody can plan for. The rule on two kinds needs a small addition to how a wave is filled.
+- **To keep it readable:** at most one Glare Rod, one Hush Staff and one Twain Staff in a room (`EnemyBase.most_in_room`, which exists). No more than two different ones of the six in a wave, the rest plain fighters. The rule on two kinds needs a small addition to how a wave is filled.
 
 ## What is real in the clips, and what is not
 

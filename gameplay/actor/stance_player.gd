@@ -23,6 +23,8 @@ var _shown: PackedFloat32Array = PackedFloat32Array()
 var _into: PackedFloat32Array = PackedFloat32Array()
 var _round: PackedFloat32Array = PackedFloat32Array()
 var _on: PackedByteArray = PackedByteArray()
+## Whether its body was in its moment as it was last drawn: one that begins while the last still eases out is a new one.
+var _under: PackedByteArray = PackedByteArray()
 ## Its body's casts as each came on: a wind-up broken off strikes nothing.
 var _casts: PackedInt32Array = PackedInt32Array()
 ## The side it faced then (-1 or 1), for one that topples.
@@ -37,6 +39,7 @@ func _init(stances: Array[StaffStance]) -> void:
 	_into.resize(stances.size())
 	_round.resize(stances.size())
 	_on.resize(stances.size())
+	_under.resize(stances.size())
 	_casts.resize(stances.size())
 	_side.resize(stances.size())
 
@@ -47,6 +50,7 @@ func forget() -> void:
 	_into.fill(0.0)
 	_round.fill(0.0)
 	_on.fill(0)
+	_under.fill(0)
 	_fresh = true
 	_clear()
 
@@ -62,14 +66,15 @@ func step(delta: float, body: Actor, motion: StaffMotion, telegraphing: bool, wo
 	for at in _stances.size():
 		var one: StaffStance = _stances[at]
 		var into: float = one.progress(seen, telegraphing, wound, motion.since_cast())
+		if into >= 0.0 and _under[at] == 0 and not _fresh:
+			LookCues.ask(one.start_cue, body.id, BodyView.drawn_of(body) + seen.aim * one.cue_ahead - Vector2(0.0, one.cue_up), seen.aim)
+		_under[at] = 1 if into >= 0.0 else 0
 		if into >= 0.0:
 			if _on[at] == 0:
 				_on[at] = 1
 				_round[at] = 0.0
 				_casts[at] = motion.casts
 				_side[at] = -1.0 if seen.aim.x < 0.0 else 1.0
-				if not _fresh:
-					LookCues.ask(one.start_cue, body.id, BodyView.drawn_of(body) + seen.aim * one.cue_ahead - Vector2(0.0, one.cue_up), seen.aim)
 			_into[at] = into
 			var goal: float = smoothstep(0.0, 1.0, into) if one.when == StaffStance.When.WINDS else 1.0
 			_shown[at] = move_toward(_shown[at], goal, delta / one.comes)

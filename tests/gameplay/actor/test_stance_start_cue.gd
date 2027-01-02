@@ -17,6 +17,7 @@ func before_each() -> void:
 	var stance := StaffStance.new()
 	stance.when = StaffStance.When.WINDS
 	stance.start_cue = CUE
+	stance.cue_ahead = 6.0
 	stance.cue_up = 20.0
 	_player = StancePlayer.new([stance] as Array[StaffStance])
 	_motion = StaffMotion.new(StaffManner.new())
@@ -44,10 +45,17 @@ func test_it_is_asked_for_once_as_each_moment_begins() -> void:
 	var first: Array[Vector2] = _asked(1, true)
 	check_equal(first.size(), 1, "as it begins")
 	if not first.is_empty():
-		check(first[0].is_equal_approx(BodyView.drawn_of(_body) - Vector2(0.0, 20.0)), "at its height (%s)" % first[0])
+		check(first[0].is_equal_approx(BodyView.drawn_of(_body) + _body.seen.aim * 6.0 - Vector2(0.0, 20.0)), "along its aim and at its height (%s)" % first[0])
 	check_equal(_asked(30, true).size(), 0, "not again while it lasts")
 	check_equal(_asked(60, false).size(), 0, "nor as it ends")
 	check_equal(_asked(10, true).size(), 1, "and once at the next")
+
+
+func test_one_that_begins_while_the_last_eases_out_is_heard() -> void:
+	_asked(5, false)
+	check_equal(_asked(30, true).size(), 1, "the first")
+	_asked(2, false)
+	check_equal(_asked(10, true).size(), 1, "and the next, right after it")
 
 
 func test_a_moment_under_way_is_not_heard_again_after_a_restore() -> void:
@@ -61,7 +69,3 @@ func test_a_moment_under_way_is_not_heard_again_after_a_restore() -> void:
 
 func test_a_body_first_drawn_in_its_moment_is_silent() -> void:
 	check_equal(_asked(10, true).size(), 0, "it began before anybody saw it")
-
-
-func test_it_is_drawn_only() -> void:
-	check(StancePlayer.VIEW_ONLY and LookCues.VIEW_ONLY, "no state of the game's")

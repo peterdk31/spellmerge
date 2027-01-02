@@ -65,6 +65,7 @@ func step(delta: float, body: Actor, motion: StaffMotion, telegraphing: bool, wo
 				_round[at] = 0.0
 				_casts[at] = motion.casts
 				_side[at] = -1.0 if seen.aim.x < 0.0 else 1.0
+				LookCues.ask(one.start_cue, body.id, BodyView.drawn_of(body) + seen.aim * one.cue_ahead - Vector2(0.0, one.cue_up), seen.aim)
 			_into[at] = into
 			var goal: float = smoothstep(0.0, 1.0, into) if one.when == StaffStance.When.WINDS else 1.0
 			_shown[at] = move_toward(_shown[at], goal, delta / one.comes)

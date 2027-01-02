@@ -1,0 +1,69 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.35,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 8307
+ },
+ "layers": [
+  {
+   "name": "jam",
+   "source": "sharp_tap",
+   "pitch": 210,
+   "ring": 0.07,
+   "gain": 0
+  },
+  {
+   "name": "edge",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1400,
+    "to": 6500
+   },
+   "last": 0.006,
+   "gain": 1
+  },
+  {
+   "name": "tugs",
+   "source": "knocks",
+   "pitch": 430,
+   "snaps": [
+    [
+     0.06,
+     0.5
+    ],
+    [
+     0.105,
+     0.42
+    ],
+    [
+     0.16,
+     0.32
+    ]
+   ],
+   "ring": 0.05,
+   "edge": 1,
+   "gain": -4
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 11
+ },
+ "gain": -4,
+ "notes": "One tug at a stave jammed in the floor: a dull knock of wood, and it creaks catch by catch and does not come."
+}

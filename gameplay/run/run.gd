@@ -251,8 +251,6 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	var sim: Sim = Sim.found(self)
 	# The rules the run's unlocks leave (the run's start's, never this machine's save now). A
 	# definition the content cannot make a map of says so in the map (`RunDefinition.biome_problems`).
-	# Then the meta's rule changes (meta progression MP3b, the run's ruling's `rules` section).
-	var ruled: RulesSection = RulesSection.of(sim.meta_ruling)
 	var content: RunContent = _content_of(sim)
 	var played: RunDefinition = _played_of(definition, content, sim)
 	var shapes: Dictionary = registry.run_shapes(played)

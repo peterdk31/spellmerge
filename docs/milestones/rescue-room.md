@@ -1,0 +1,57 @@
+# The rescue room: somebody caged, and what they give
+
+The owner, 2 January 2027, on a beginner who seldom got anybody home and gained nothing from run to run ([first-playthrough.md](first-playthrough.md)):
+
+- Where to find the people for the hub: "It should be its own room. That's how it should be for most of the recues. And when first encountering them in a run, they should give a relevant reward if it makes sense. Like the scribe giving some stats for the run"
+
+Everything below that is not in quotes is the builder's choice, and says why.
+
+## The room
+
+- **Its door** shows a living staff behind bars. Nothing else in the game does.
+- **When:** in the Vaults (the first place), row 2 or 3 by the run's seed, before the mini boss. Row 1 is left alone, so the first choice of a first run is about a card. Only while somebody is left to free for the party's save, and one a run.
+- **Always offered, never forced:** every room of the row before has a door to it and at least one other. Passed by, it is there again next run, with the same folk in it.
+- **What is in it:** the Gaol, a small room round one cage, chained to the floor in a shaft of light; two empty cages hang at the sides, a bar bent out of each.
+- **A fight, no harder than any of its row.** Somebody locked up with nobody watching reads as a gift lying about, and with no fight the room would be the best door for nothing. Until the guards are down no spell opens the cage, or stray shots would do it in the first seconds and nobody would see it. Then whoever is in it throws themselves at the bars and calls out, and one spell of a player's breaks it.
+- **No chest.** What the folk gives is the reward.
+- **Everybody home: the room is gone** from the maps, and its row is rolled as before. (A use for it then is only proposed, below.)
+
+## Who waits where
+
+| Folk | Where, in a chamber run | Why |
+| --- | --- | --- |
+| the Scribe, the Binder, the Archivist, the Steward, in that order | the rescue room | the Scribe first: the tome is the one place that makes every later run stronger |
+| the Wright | the first boss's room, until the others are home; then the rescue room | "most of the rescues": the Wright was made as what the first boss gives, and is a good one. But nobody who can't down that boss is kept from them for good |
+
+A run can therefore free two: one in the rescue room, and the Wright. A world run's cages stand where they did, one a run, with no guards.
+
+## The gifts
+
+For the rest of the run, for the whole party, in a world run too. The folk says one line and a sign says what it was.
+
+| Folk | Gives | Says | The sign |
+| --- | --- | --- | --- |
+| the Scribe | 10 % health, damage, mana and speed | Hold still, I'm writing you down as stronger. There. | Every stat +10% this run |
+| the Binder | each player picks one of three cards, at level 2 | Nobody does that for free. Take this and we're even. | Pick a level 2 card |
+| the Archivist | one more choice in every chest | Shh! Look under the false bottom. Every chest has one. | 1 more choice in every chest |
+| the Steward | two healing potions a player, before the mini boss | Oh good. I packed for you too. Weeks ago, but still. | 2 healing potions each |
+| the Wright | each player picks one of three relics | Took you long enough. Here, I had time to make something. | Pick a relic |
+
+A gift is data on the folk (`FolkGift`), so a new folk brings its own; the run holds who gave (`Sim.gifts`), and a wizard that joins later, a saved run and a snapshot have it too.
+
+## The hub
+
+A beginner spent their Runedust on the cheapest thing and gained nothing, so the newly raised place had to be seen. A folk somebody has not come up to yet this landing **hops in a ring of light**: from the coast, while its islet waits to be raised, and at its place, while the Runedust at hand can pay for something there. It stops as a player comes up to it. Nothing says what to buy.
+
+## What it did to a first playthrough
+
+MEASURED
+
+## For the owner to decide
+
+1. **The rescue room once everybody is home.** Proposed, not built: now and then a stray staff that is no hub folk, freed for a staff or a card. Today the room is simply gone.
+2. **The folk's words** are all new and the builder's.
+
+## Where it is
+
+`content/room_kinds/rescue.tres`, `content/rooms/crypt/crypt_rescue/`, `content/runs/chambers.tres` (`rescue_from`, `rescue_to`), `gameplay/run` (`ChamberGenerator`, `FolkCages`, `CagedFolk`), `core/base/folk_gift.gd`, `gameplay/rewards` (what is laid), `gameplay/feel` (`folk_beams.gd`, `hub_folk.gd`), `content/props/folk_cage`. Tests: `tests/gameplay/flow/test_rescue_room.gd`, `tests/gameplay/run/test_folk_cages.gd`, `test_chamber_generator.gd`, `tests/gameplay/feel/test_hub_folk.gd`; pictures `tests/screenshots/shot_rescue_room.gd`, `shot_hub_folk.gd`.

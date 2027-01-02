@@ -114,3 +114,43 @@ func test_the_raising_s_chord_sounds_once_as_it_starts() -> void:
 	_show(IsletBase.Stage.HIDDEN)
 	_bus.islet_shown.emit(WRIGHT_ISLET.id, IsletBase.Stage.RISING, 60, SOCKET, FACING, Rect2(), Rect2())
 	check(_played.is_empty(), "a raising seen late (after a restore): silent")
+
+
+## So a player sees where something new is: it hails from the coast until a seat comes up to it, and at its place while the
+## Runedust at hand can pay for something there.
+func test_it_hails_until_a_seat_comes_up_to_it() -> void:
+	var islet: IsletBase = load("res://content/islets/scribe/scribe_islet.tres") as IsletBase
+	_bus.islet_shown.emit(islet.id, IsletBase.Stage.READY, 0, SOCKET, FACING, Rect2(), Rect2())
+	check(_folk.is_hailing(islet.id), "from the coast, nobody near yet")
+	_bus.place_near_changed.emit(0, islet.id, SOCKET)
+	check(not _folk.is_hailing(islet.id), "a seat beside it: no more")
+	_bus.guide_placed.emit(-1, Vector2.ZERO, null)
+	# A later landing, its islet up.
+	_bus.islet_shown.emit(islet.id, IsletBase.Stage.UP, 0, SOCKET, FACING, Rect2(), Rect2())
+	var meta := RunMeta.new()
+	_bus.hub_meta_told.emit(meta)
+	check(not _folk.is_hailing(islet.id), "nothing at the tome can be paid for")
+	meta.set_runedust(500)
+	_bus.hub_meta_told.emit(meta)
+	check(_folk.is_hailing(islet.id), "something can: it hails")
+	for frame in 60:
+		_folk._process(1.0 / 60.0)
+	check_equal((_folk.get(&"_hails") as Dictionary)[islet.id], 1.0, "eased in")
+	_bus.place_near_changed.emit(0, &"tome", SOCKET)
+	check(not _folk.is_hailing(islet.id), "a seat came up to it: no more this landing")
+
+
+## Who is caged calls from there, and the call fades as the cage breaks; the gift's sign outlasts the beam.
+func test_a_caged_folk_calls() -> void:
+	var beams: FolkBeamsScript = own(FolkBeamsScript.new()) as FolkBeamsScript
+	root.add_child(beams)
+	beams.setup(root.get_node("Registry") as RegistryScript, Callable())
+	beams.bind(_bus)
+	_bus.folk_called.emit(&"scribe", Vector2(40, 50))
+	var calls: Array = beams.get(&"_calls")
+	check_equal(calls.size(), 1, "it calls")
+	_bus.folk_freed.emit(0, &"scribe", Vector2(40, 50))
+	for frame in FolkBeamsScript.LINE_FADE + 2:
+		beams._process(1.0 / 60.0)
+	check(calls.is_empty(), "freed: what it called fades")
+	check_equal(beams.playing().size(), 1, "and its beam plays on")

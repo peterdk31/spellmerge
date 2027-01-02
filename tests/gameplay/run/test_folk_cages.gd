@@ -209,6 +209,31 @@ func test_only_a_seats_hit_breaks_the_cage_once() -> void:
 	run.set(&"actors", kept)
 
 
+func test_any_spell_cast_at_the_cage_from_close_by_breaks_it() -> void:
+	var table: ActorsScript = own(ActorSeats.table(2, 3)) as ActorsScript
+	var kept: ActorsScript = run.get(&"actors") as ActorsScript
+	run.set(&"actors", table)
+	var caged := CagedFolk.of(3, &"wright", true)
+	run.set(&"cages", [caged] as Array[CagedFolk])
+	var cage: Actor = own(PropBody.make(CAGE)) as Actor
+	root.add_child(cage)
+	cage.room = 3
+	table.set_node(1, cage)
+	var near: Vector2 = cage.place() + Vector2(0.0, 40.0)
+	events.staff_cast.emit(1, 0, near, Vector2.UP)
+	check(_freed.is_empty(), "while its room is guarded: still caged")
+	caged.guarded = false
+	events.staff_cast.emit(1, 0, near, Vector2.DOWN)
+	check(_freed.is_empty(), "cast away from it: still caged")
+	events.staff_cast.emit(1, 0, cage.place() + Vector2(0.0, 120.0), Vector2.UP)
+	check(_freed.is_empty(), "cast from afar: what it hits tells")
+	events.staff_cast.emit(1, 0, near, Vector2.UP)
+	check_equal(_freed.size(), 1, "a dash or a shield at its bars frees who is in it")
+	events.staff_cast.emit(1, 0, near, Vector2.UP)
+	check_equal(_freed.size(), 1, "once")
+	run.set(&"actors", kept)
+
+
 func test_a_new_run_forgets_the_last_runs_cage() -> void:
 	_begin(41, RunMeta.new())
 	check_equal(_cages().size(), 1, "the Wright caged")

@@ -55,8 +55,9 @@ extends Node
 ## (`FolkCages.room_for`, under its own purpose), in a chamber run one in the rescue room and the Wright with
 ## the first boss (`FolkCages.in_chambers`). Each is told to Flow while it asks (`run_prop_placed(room,
 ## FolkBase.cage_of(folk))`), which stands the cage as the room is entered. A chamber run's cage is guarded: nothing opens it
-## until its room is cleared; then it is asked `FolkBase.CAGE_LOOSE` and who is in it calls (`folk_called`). Only a seat's hit breaks it (`hit_landed` on the cage, the
-## hitter a seat's wizard or a body a seat drives; a foe's shot or a boss's sweep never does): it is
+## until its room is cleared; then it is asked `FolkBase.CAGE_LOOSE` and who is in it calls (`folk_called`). Only a seat breaks it: by a hit (`hit_landed` on the
+## cage, the hitter a seat's wizard or a body a seat drives; a foe's shot or a boss's sweep never does) or by any spell cast
+## at it from close by (`staff_cast`, CAST_AT_CAGE): it is
 ## asked open (`prop_state_requested`, `FolkBase.CAGE_OPEN`) and the folk is told freed
 ## (`folk_freed(seat, folk, at)`), which Progression keeps (`folk_rescued`). Its gift (`FolkGift`) is the run's from then
 ## on (`Sim.give`, `run_stats_ruled` again), and the areas that lay something hear `folk_gift_given`.
@@ -71,6 +72,8 @@ const RUN_FOLDER: StringName = &"runs"
 ## Every room's loot scale in a chamber run (docs/milestones/chamber-runs.md, the owner's answer 1): its
 ## foes drop no cards, since each room's chest is the card source; their coins drop as ever.
 const CHAMBER_LOOT: float = 0.0
+## How near a folk's cage a spell cast at it breaks it whatever it does (pixels, from the hand to the cage's middle).
+const CAST_AT_CAGE: float = 72.0
 
 ## Not state: services (core/sim/README.md).
 const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"save", &"slots", &"actors", &"_ahead", &"_foreseen_run", &"_foreseen_players", &"_refill"]
@@ -154,6 +157,7 @@ func _ready() -> void:
 	events.room_cleared.connect(_on_room_cleared)
 	events.player_downed.connect(_on_player_downed)
 	events.hit_landed.connect(_on_hit_landed)
+	events.staff_cast.connect(_on_staff_cast)
 	events.run_checkpoint_asked.connect(_on_run_checkpoint_asked)
 	events.run_checkpoint_given.connect(_on_run_checkpoint_given)
 	events.run_checkpoint_tried.connect(_on_run_checkpoint_tried)
@@ -675,17 +679,34 @@ static func _id_of(body: Node) -> int:
 	return actor.id if actor != null else ActorsScript.NONE
 
 
-## A hit landed (MP8): on a folk's cage nobody guards, by a seat's spell (its wizard's, or a body it drives), it
-## breaks the cage open and frees the folk, once, and the folk's gift is the run's. A heal, a foe's or the world's hit
-## does nothing.
+## A hit landed (MP8): on a folk's cage, by a seat's spell (its wizard's, or a body it drives), it breaks the cage open. A
+## heal, a foe's or the world's hit does nothing.
 func _on_hit_landed(caster: int, target: Node, _amount: float, _position: Vector2, kind: StringName, _shot: int, _card: StringName) -> void:
 	if cages.is_empty() or kind == &"heal":
 		return
 	var body := target as Actor
-	if not _is_cage(body):
+	if _is_cage(body):
+		_break_open(body, _seat_of(caster))
+
+
+## The seat `player` cast at `origin`: close to a folk's cage and towards it, any spell breaks it, one that hits nothing (a
+## dash, a shield) as well, so nobody stands before it with nothing that opens it.
+func _on_staff_cast(player: int, _staff: int, origin: Vector2, direction: Vector2) -> void:
+	if cages.is_empty() or actors == null:
 		return
+	var ids := PackedInt32Array()
+	for index in actors.all_ids(ids):
+		var body := actors.node_of(ids[index]) as Actor
+		if _is_cage(body):
+			var way: Vector2 = body.place() + body.body_offset - origin
+			if way.length() <= CAST_AT_CAGE and way.dot(direction) >= 0.0:
+				_break_open(body, player)
+
+
+## The cage `body` broken by the seat `seat`, if nobody guards it any more: its folk freed, once, and the folk's gift the
+## run's.
+func _break_open(body: Actor, seat: int) -> void:
 	var at: int = _cage_in(body.room)
-	var seat: int = _seat_of(caster)
 	if at < 0 or cages[at].guarded or seat == ActorsScript.NONE:
 		return
 	var folk: StringName = cages[at].folk

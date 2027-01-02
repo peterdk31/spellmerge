@@ -23,6 +23,9 @@ extends "res://tests/support/screenshot.gd"
 ##   `dust`: the first mini boss and the first boss leave the FIRST_DUST most. `rested`: the first place's breather after
 ##   its mini boss stands right behind it, not a fight later. `unchallenged`: the first place has no challenge room.
 ## - `--early-dust=` a trial too: a pile of that much Runedust lies where the wizard stands as a run's first room is cleared.
+## - `--health=` a trial: the health every wizard starts with.
+## - `--ranks=` a trial: what one rank of an upgrade gives, by comma, `<id>:<number>` in its own file's unit
+##   (`might:2000`, basis points of a wizard's stat; `mending_drops:0.06`, of a run's).
 ## - `--built=` a trial: cards, by comma, whose blueprint the save has built before its first run, so they can be found.
 ## - `--early-chests=` a trial: how many of a run's first fights leave a chest of cards whatever their door promised
 ##   (`ChamberRules.early_rows`; without it, as the game has it).
@@ -63,6 +66,7 @@ const KEPT_PLACE: int = 3
 const HEARTWOOD: int = 250
 ## What the trial `dust` has the first mini boss and the first boss leave (8 and 15 in the game).
 const FIRST_DUST: Dictionary[StringName, int] = {&"bound_three": 20, &"old_broom": 40}
+const WIZARD_SCENE: String = "res://content/wizard/base/wizard.tscn"
 ## The reward table of a fight for cards.
 const CARD_TABLE: StringName = &"chamber_cards"
 const TRIALS: Array[String] = ["cages", "tome_first", "dust", "rested", "unchallenged"]
@@ -85,6 +89,8 @@ var _early_dust: int = 0
 var _early_paid: bool = false
 var _built: PackedStringArray = []
 var _early_chests: int = -1
+var _health: float = 0.0
+var _ranks: PackedStringArray = []
 var _drawn: bool = false
 var _bot: BotScript = null
 var _flow: Node = null
@@ -167,6 +173,8 @@ func _read_args() -> bool:
 			"--trial": _trials = value.split(",", false)
 			"--early-dust": _early_dust = value.to_int()
 			"--built": _built = value.split(",", false)
+			"--health": _health = value.to_float()
+			"--ranks": _ranks = value.split(",", false)
 			"--early-chests": _early_chests = value.to_int()
 			"--owned": _owned = StringName(value)
 			"--run": _run_id = StringName(value)
@@ -199,6 +207,10 @@ func _try_out(registry: Node) -> void:
 	if _early_chests >= 0:
 		levels[0].early_rows = _early_chests
 		levels[0].early_chest = CARD_TABLE
+	if _health > 0.0:
+		node_added.connect(_start_with)
+	for asked: String in _ranks:
+		_rank_gives(registry, StringName(asked.get_slice(":", 0)), asked.get_slice(":", 1).to_float())
 	if _trials.has("cages"):
 		for level in levels.size():
 			levels[level].cage_kinds.assign([&"chamber_mini_boss"] if level == 0 else [])
@@ -230,6 +242,26 @@ func _pay_early(_room_id: StringName, _room: int) -> void:
 		return
 	_early_paid = true
 	(root.get_node("Rewards") as RewardsScript).dust.lay(wizard.place(), _early_dust)
+
+
+## `--health`: a wizard's health as it stands, before it is ready and before any boost of its run.
+func _start_with(node: Node) -> void:
+	var life := node as Health
+	if life != null and life.owner != null and life.owner.scene_file_path == WIZARD_SCENE:
+		life.max_health = _health
+
+
+## `--ranks`: a rank of the upgrade `id` gives `amount`.
+func _rank_gives(registry: Node, id: StringName, amount: float) -> void:
+	var entry := registry.call("get_resource", ContentPool.ENTRY_FOLDER, id) as MetaEntry
+	if entry == null:
+		push_error("--ranks: no upgrade '%s'" % id)
+		return
+	for effect: MetaEffect in entry.effects:
+		if effect is WizardEffect:
+			(effect as WizardEffect).share_bp = roundi(amount)
+		elif effect is StatEffect:
+			(effect as StatEffect).change.amount = amount
 
 
 func _player_of(what: String) -> BotScript:

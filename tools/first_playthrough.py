@@ -49,6 +49,13 @@ TAME = "bigger,faster_casting,homing,frost,echo,on_hit"
 # A few that stay few, so one is found twice: all but Homing on any carrier. And the same without +2.
 FEW = "bigger,plus_two,faster_casting,homing,echo"
 FEW_TAME = "bigger,faster_casting,homing,echo"
+
+
+def tome(share_bp):
+    """`--ranks` for every upgrade of the tome: what one rank gives, in basis points of a wizard's stat."""
+    return ",".join(f"{entry}:{share_bp}" for entry in ("vitality", "might", "focus", "stride"))
+
+
 # What each way of playing adds to the beginner who buys what it can and has the default build.
 ARMS: dict[str, list[str]] = {
     "novice": [],
@@ -98,6 +105,15 @@ ARMS: dict[str, list[str]] = {
     "reader_stormcaller_few_tame_more": ["--player=reader", "--starter=stormcaller", f"--built={FEW_TAME}", "--early-chests=3"],
     "reader_warden_few_more": ["--player=reader", "--starter=warden", f"--built={FEW}", "--early-chests=3"],
     "reader_warden_few_tame_more": ["--player=reader", "--starter=warden", f"--built={FEW_TAME}", "--early-chests=3"],
+    # What a wizard starts with, what a rank of the tome gives, and both.
+    "reader_ranks15": ["--player=reader", f"--ranks={tome(1500)}"],
+    "reader_ranks20": ["--player=reader", f"--ranks={tome(2000)}"],
+    "reader_health125": ["--player=reader", "--health=125"],
+    "reader_health125_ranks15": ["--player=reader", "--health=125", f"--ranks={tome(1500)}"],
+    "reader_health125_ranks20": ["--player=reader", "--health=125", f"--ranks={tome(2000)}"],
+    "reader_health150": ["--player=reader", "--health=150"],
+    "reader_health150_ranks15": ["--player=reader", "--health=150", f"--ranks={tome(1500)}"],
+    "reader_health150_ranks20": ["--player=reader", "--health=150", f"--ranks={tome(2000)}"],
     "marksman": ["--starter=marksman"],
     "stormcaller": ["--starter=stormcaller"],
     "warden": ["--starter=warden"],

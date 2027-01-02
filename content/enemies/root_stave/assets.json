@@ -1,0 +1,40 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/root_stave/roots_left@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/root_stave.py, on tools/sprite_rules.py; docs/milestones/crypt-enemies.md, 2027-01-02)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Root Stave, a wizard's stout staff whose top is the root it was cut from, drawn in loose parts: the two crooked roots of its crown that reach left, and a twig. Drawn part by part, each a rod, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface (the grain running along the wood), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/root_stave/roots_right@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/root_stave.py, on tools/sprite_rules.py; docs/milestones/crypt-enemies.md, 2027-01-02)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Root Stave, a wizard's stout staff whose top is the root it was cut from, drawn in loose parts: the two crooked roots of its crown that reach right, and a twig. Drawn part by part, each a rod, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface (the grain running along the wood), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/root_stave/stem@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/root_stave.py, on tools/sprite_rules.py; docs/milestones/crypt-enemies.md, 2027-01-02)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Root Stave, a wizard's stout staff whose top is the root it was cut from, drawn in loose parts: its stem, a stout stick with the stub of a branch, a green bine wound three times about it for a grip, and a dark tip. Drawn part by part, each a rod, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface (the grain running along the wood), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/root_stave/knot@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/root_stave.py, on tools/sprite_rules.py; docs/milestones/crypt-enemies.md, 2027-01-02)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Root Stave, a wizard's stout staff whose top is the root it was cut from, drawn in loose parts: its body, the cracked knot the roots grow from, moss along its top. Drawn part by part, each a rod, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface (the grain running along the wood), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		}
+	]
+}

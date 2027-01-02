@@ -91,14 +91,20 @@ func _bag(seat: int) -> Array[StringName]:
 	var wizard := flow.get_wizard(seat) as Actor
 	if wizard == null:
 		return out
-	return OwnedCards.ids(wizard.inventory)
+	return _sorted(OwnedCards.ids(wizard.inventory))
 
 
 ## `build`'s bag with its first `ranks` rank cards: what a seat wearing it holds.
 func _bag_of(build: StarterBuild, ranks: int) -> Array[StringName]:
 	var out: Array[StringName] = build.bag.duplicate()
 	out.append_array(build.rank_cards_of(ranks))
-	return out
+	return _sorted(out)
+
+
+## `ids` by name: which cards a bag holds, not where (a card the hub lends already stands in it).
+func _sorted(ids: Array[StringName]) -> Array[StringName]:
+	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	return ids
 
 
 func _buy(seat: int) -> void:
@@ -152,7 +158,7 @@ func test_a_hub_with_ranks_built_dresses_every_seat_with_its_rank_cards() -> voi
 func test_a_hub_with_no_ranks_wears_the_builds_as_they_are() -> void:
 	_land(_meta(0))
 	check_equal(flow.armory.ranks, 0, "no rank")
-	check_equal(_bag(0), StarterBuild.all_of(registry)[0].bag, "the default's bag alone")
+	check_equal(_bag(0), _bag_of(StarterBuild.all_of(registry)[0], 0), "the default's bag alone")
 
 
 func test_a_rank_bought_in_the_hub_hands_every_wizard_its_next_rank_card_and_the_run_carries_it() -> void:

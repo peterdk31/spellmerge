@@ -1,6 +1,6 @@
 extends AIBehaviour
-## Stand among its friends before it casts (the owner, 2027-01-02: one that trades places with whom it hits puts them
-## where it stood): one whose profile asks for it (`AIProfile.stands_among`) goes beside a teammate, across that one's
+## Stand among its friends before it casts (docs/milestones/crypt-enemies.md: one that trades places with whom it hits
+## puts them where it stood): one whose profile asks for it (`AIProfile.stands_among`) goes beside a teammate, across that one's
 ## own line of fire, with a clear shot at its target: right beside it, or, by one that stands farther off than its own
 ## cast reaches, before it, as far back as it can cast from. Where it stands well already it stays, and its attacks go on from
 ## there. On its way there its next planned attack waits (`holds_attack`), for `stands_among` seconds at most; then for

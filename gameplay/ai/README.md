@@ -224,7 +224,7 @@ The gardens' beds (docs/milestones/castle-gardens.md; gameplay/cover/README.md) 
 
 ## Among its friends
 
-`stand_among.gd` (the owner, 2027-01-02: "a wish to stand among its friends before it casts", for the Twain Staff, which puts whom it hits where it stood), for a profile with `stands_among` seconds above 0. It names no enemy.
+`stand_among.gd` (docs/milestones/crypt-enemies.md, 2027-01-02: first for the Twain Staff, which puts whom it hits where it stood), for a profile with `stands_among` seconds above 0. It names no enemy.
 
 - **Where:** beside a teammate, across that one's line to the target, so it is in no friend's line of fire and no friend is in its own; its target within its reach (its planned attacks' `within`, else its range band) and not much nearer than its band begins. By a friend that stands farther off than it can cast from, it stands before it, as far back as its reach lets it.
 - **When:** it walks to the nearest such place before it casts, and stays where it stands well. Meanwhile its next planned attack waits (`AIBehaviour.holds_attack`, asked by `AIAttackPlans.begin`; any behaviour may say so, and must end it by itself), `stands_among` seconds at most; then it fights from where it stands for as long.

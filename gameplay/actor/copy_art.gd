@@ -1,8 +1,8 @@
 class_name CopyArt
 extends Sprite2D
-## What a copy of a body looks like (`CopyLook`: the totem it plants), for a body that says so itself in place of a
-## picture of all it is made of (`PartsPicture`): a hidden child of its `Sprite`, named as NAMED, its `position` from
-## there. One that plants a copy beside itself is told from it so, where a like one would not be (the Hoar Stave).
+## What stands on the post of a body's totem (`TotemLook`), for a body that says so itself in place of a picture of all
+## it is made of (`PartsPicture`): a hidden child of its `Sprite`, named as NAMED, its `position` from the totem's feet
+## (never from its parent, which leans with the body's casts). One that plants a copy beside itself is told from it so, where a like one would not be (the Hoar Stave).
 ##
 ## Its frames may show how near the copy is to breaking: frame 0 is whole, and every hit it took plays `steps_a_hit`
 ## frames on, a frame each `step_seconds`, so it goes from one look to the next and never jumps. A breaking hit needs

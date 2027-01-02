@@ -105,6 +105,9 @@ func _copy_look(body: Node2D) -> void:
 	var own: CopyArt = CopyArt.of(body.get_node_or_null(^"Sprite") as Sprite2D) if body != null and is_instance_valid(body) else null
 	_steps_a_hit = own.steps_a_hit if own != null else 0
 	_step_seconds = own.step_seconds if own != null else 0.0
+	if own != null:
+		# A body that says itself what its totem looks like: where it says, however the body leans as it casts.
+		_copy(sprite, own)
 	if _steps_a_hit > 0 and seen != null:
 		# Standing again after a snapshot: as it was.
 		sprite.frame = _frame_hit()

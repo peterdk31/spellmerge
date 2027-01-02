@@ -114,7 +114,7 @@ fling = 1.4
 [node name="CopyArt" type="Sprite2D" parent="Sprite"]
 visible = false
 texture_filter = 1
-position = Vector2(0, -14.5)
+position = Vector2(0, -28.5)
 texture = ExtResource("art_totem")
 hframes = 9
 script = ExtResource("copy_art")

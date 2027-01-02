@@ -79,7 +79,7 @@ func _bolt_push() -> float:
 	return staff.casts[0].group.spells[0].hit.knockback
 
 
-func test_it_is_sound_and_switched_off() -> void:
+func test_it_is_sound_and_the_crypts() -> void:
 	check_equal(FOE.problems(), PackedStringArray(), "its data is sound")
 	check_equal(FOE.biomes, [&"crypt"] as Array[StringName], "it is the crypt's")
 	check(FOE.staffs[0].staff.wind_up >= 0.8, "its totem is told long before (%.2f s)" % FOE.staffs[0].staff.wind_up)
@@ -131,6 +131,23 @@ func test_three_hits_break_it_and_its_maker_stands_open() -> void:
 	check(is_equal_approx(before - body.health.health, 6.0), "a hit counts half as much again (%.1f)" % (before - body.health.health))
 
 
+## Its weak moment is heard as it begins, once.
+func test_its_weak_moment_is_heard() -> void:
+	var cue := load("res://content/cues/hoar_stave_open.tres") as CueBase
+	check(cue != null and ResourceLoader.exists("res://content/enemies/hoar_stave/sounds/%s/%s.tres" % [cue.sound, cue.sound]), "its cue has its sound")
+	var heard: Array[float] = []
+	var body: Actor = _foe()
+	LookCues.clear()
+	check(_planted(body) != null, "it plants")
+	for i in 120:
+		_run(1)
+		LookCues.play(func(id: StringName, _actor: int, _at: Vector2, _way: Vector2, _size: float) -> void:
+			if id == cue.id:
+				heard.append(body.combat.open_left(body.id)))
+	check_equal(heard.size(), 1, "heard once")
+	check(not heard.is_empty() and heard[0] > 3.5, "as it opens (%s left)" % [heard])
+
+
 ## The owner, 2027-01-02: the two never overlap. Planted any way, and knocked straight back at its maker by all the
 ## bolts it can take and still stand, no pixel of it lies on one of its maker's.
 func test_the_two_never_overlap() -> void:
@@ -144,12 +161,17 @@ func test_the_two_never_overlap() -> void:
 		if totem == null:
 			check(false, "no totem toward %s" % way)
 			continue
+		check_equal(CopyLook.of(totem).sprite.position, (body.get_node(^"Sprite/CopyArt") as CopyArt).position, "its head sits on its post, however its maker leaned")
 		check_equal(_shared(body, totem), 0, "planted toward %s they share no pixel" % way)
+		var far: float = totem.place().distance_to(body.place())
 		for n in int(SpellLimits.TOTEM_HITS) - 1:
 			_strike(totem, -way)
 			_run(20)
 		check(_totem(body) != null, "two hits leave it standing")
 		check_equal(_shared(body, totem), 0, "knocked back from %s they share no pixel (%s from it)" % [way, totem.place() - body.place()])
+		check(totem.place().distance_to(body.place()) < far - 8.0, "the hits did push it at its maker")
+		totem.set_place(body.place() + Vector2(0.0, 6.0))
+		check(_shared(body, totem) > 200, "stood on its maker they would share many")
 
 
 ## How many art pixels of `body`, as it stands at rest, its totem's picture or post lies on.

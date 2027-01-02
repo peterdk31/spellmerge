@@ -118,13 +118,6 @@ func _copy_look(body: Node2D) -> void:
 	if body != null and not is_instance_valid(body):
 		body = null
 	var from: Sprite2D = body.get_node_or_null("Sprite") as Sprite2D if body != null else null
-	var own := CopyArt.of(from)
-	if own != null:
-		# A body that says itself what its copy looks like.
-		_copy(sprite, own)
-		sprite.position += from.position
-		hat.texture = null
-		return
 	_copy(sprite, from)
 	var store := from.get_node_or_null(^"Store") as StaffStore if from != null else null
 	if store != null and store.whole != null:

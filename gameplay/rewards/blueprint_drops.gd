@@ -14,8 +14,7 @@ extends RefCounted
 ##   again, so two sheets of one thing never lie at once and a taken one is not met again.
 ## - **Taken** (Rewards' step): the first standing seat (in order) whose driven body's feet come within
 ##   `REACH` takes it, for the save (`blueprint_taken`: Progression keeps it at once): shared, first
-##   come, nobody waits. It takes no bag slot. What still lies as the party leaves a chamber comes along, as the
-##   piles of Runedust do.
+##   come, nobody waits. It takes no bag slot.
 ## - **Gone** with its world (a new world, a run's start: `clear`, the ids given kept for the run), and
 ##   **barred** from a dev run's tick on or once the run's outcome is reached (`bar`: nothing more lies;
 ##   the owner's answers 18 and 41, as the piles of Runedust).
@@ -23,8 +22,7 @@ extends RefCounted
 ## How near a standing wizard's feet must come to a blueprint to take it, in pixels: every walk-over
 ## pickup's (`PickupReach`, MP5d).
 const REACH: float = PickupReach.WALK_OVER
-## Where the blueprints of one drop lie round where the foe fell, in order (pixels): never on its pile
-## of Runedust, which lies where it fell.
+## Where the blueprints of one drop lie round its pile of Runedust, in order (pixels): never on it.
 const SPREAD: PackedVector2Array = [Vector2(-14.0, -8.0), Vector2(14.0, -8.0), Vector2(0.0, 14.0), Vector2(-14.0, 10.0), Vector2(14.0, 10.0)]
 
 ## A saved run keeps (`RunKeep`): all of it.

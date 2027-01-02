@@ -318,17 +318,40 @@ func test_every_walk_over_pickup_shares_the_bigger_reach() -> void:
 	check_equal(_taken, [[0, 20]], "taken from 16 px away")
 
 
-## A chamber run's door never costs a party what the mini boss dropped: the pile nobody walked over, and one due at the
-## clear the party leaves on, come along as it goes, for the first seat with a wizard.
-func test_a_chamber_left_brings_its_piles_along() -> void:
+## The owner, 2027-01-02, on a pile coming along through a door: "No, you have to pick it up".
+func test_a_pile_is_never_given_to_who_leaves_it() -> void:
 	_world.wizard(1, Vector2(-200, 0))
 	_world.frames.tick(Fixture.STEP)
 	_dies(&"old_broom", Vector2(60, 40))
-	_dies(&"bound_three", Vector2(10, 10), 4)
-	_world.bus.room_cleared.emit(&"lair", 4)
 	_world.bus.chamber_left.emit(4)
-	check_equal(_taken, [[1, 20], [1, 15]], "both, once each")
-	check(_lying().is_empty() and _said.back()[3] == false, "none left lying")
-	_world.bus.chamber_left.emit(5)
 	_rewards.step(Fixture.STEP)
-	check_equal(_taken.size(), 2, "and never again")
+	check(_taken.is_empty(), "nobody has it")
+
+
+## The chests of a boss's room come after its pile: it is laid again beside them, its blueprints round it.
+func test_a_pile_never_lies_under_a_chest() -> void:
+	_world.wizard(1, Vector2(-200, 0))
+	_world.frames.tick(Fixture.STEP)
+	_dies(&"old_broom", Vector2(60, 40))
+	var chests := PackedVector2Array([Vector2(50, 40), Vector2(80, 40), Vector2(110, 40), Vector2(140, 40)])
+	_world.bus.room_rewards_due.emit(0, &"boss", chests)
+	_rewards.step(Fixture.STEP)
+	check_equal(_rewards.dust.amounts, PackedInt32Array([20]), "one pile still")
+	var at: Vector2 = _rewards.dust.at[0]
+	check(_rewards._offers.any(func(offer: RewardOffer) -> bool: return offer.lying), "the chest lies there")
+	for offer: RewardOffer in _rewards._offers:
+		check(at.distance_to(offer.at) >= RewardsScript.CLEAR_FLOOR, "apart from it (%s)" % at)
+	check(at.distance_to(Vector2(60, 40)) <= 120.0, "and near where the boss fell")
+	check_equal(_lying().size(), 1, "the look is told of one")
+
+
+func test_a_pile_lies_out_of_the_walls_and_pits_and_from_behind_a_pillar() -> void:
+	var grid: RoomGrid = _world.projectiles.grid()
+	grid.add_wall(Rect2(100, -200, 32, 400))
+	grid.add_wall(Rect2(-16, 20, 32, 32))
+	for fell: Vector2 in [Vector2(110, 0), Vector2(95, 30), Vector2(0, 10), Vector2(0, 36)]:
+		var at: Vector2 = _rewards._seen_spot(fell)
+		for wall: Rect2 in [Rect2(100, -200, 32, 400), Rect2(-16, 20, 32, 32)]:
+			check(at.distance_to(at.clamp(wall.position, wall.end)) >= RewardsScript.CLEAR_FLOOR - 8.0, "%s: clear of %s (%s)" % [fell, wall, at])
+		check(at.distance_to(fell) < 130.0, "%s: near it (%s)" % [fell, at])
+	check(_rewards._seen_spot(Vector2(95, 30)).x < 100.0, "on the side of the wall its foe fell on")

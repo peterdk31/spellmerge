@@ -22,7 +22,7 @@ Answered with the question selector the same day:
 The plan's open questions, answered with the question selector the same day:
 
 1. **Foes' card drops in a chamber run: off.** Each room's chest is the card source; foes still drop coins.
-2. **The floor's leftovers when the vote passes: left behind.** What is not picked up before the count ends stays in the room the party leaves. (Since 2027-01-02 not Runedust and blueprints: they come along, so that a mini boss really always pays; gameplay/rewards/README.md.)
+2. **The floor's leftovers when the vote passes: left behind.** What is not picked up before the count ends stays in the room the party leaves.
 3. **A downed wizard when the count ends: carried along downed,** revivable in the next room; a revive in progress holds the count.
 4. **Choosing the kind of run in the hub: a run switch stone** beside the rune circle, deleted after the trial.
 
@@ -248,7 +248,7 @@ The Vaults' boss is depth 10 with six rows and 15 with eleven, the last boss 21 
 - **Who goes:** every wizard of the party, standing or downed, wherever it is in the room. They go through `MoveFade` (the short fade every far move has) to the next room's **entrance socket**, on clear ground beside it, not its player spawns (`MapTeleport.spot_in` falls back to enemy spawns), and materialize there (`MapTeleport.arrive`). A seat driving another body goes back to its own first; how possession ends on a move is CH1e's, checked against Possess's rules.
 - **What stays behind** is ended as the party leaves: bodies a wizard made (a totem's, a stand-in) and shots. Otherwise `PieceLaying` would keep the old room laid round them.
 - **Menus are never closed by it:** a wizard in the builder or at an altar moves with the party, its menu still open. An offer lying in the room (a chest not yet taken) does not stay there: it turns into a waiting offer, the unspent icon (no-waiting rule 4). Today a present seat's offer lies in its room until the biome is left, so this is Rewards work in CH1e.
-- **What lies on the floor** (coins, cards, keys, a staff an elite dropped; Runedust and blueprints come along since 2027-01-02) as the vote passes is left behind (the owner's answer 2): what is not picked up before the count ends stays in the room the party leaves, never seen again. The count's ring and lamps make the end of the count plain.
+- **What lies on the floor** (coins, cards, keys, Runedust, a blueprint, a staff an elite dropped) as the vote passes is left behind (the owner's answer 2): what is not picked up before the count ends stays in the room the party leaves, never seen again. The count's ring and lamps make the end of the count plain.
 - **No command, no menu:** the vote is walking, so `InputFrame` does not change. Its state (the count, the first-stood ticks, which door won) is Flow's, hashed and snapshotted; the view (lamps, the count's ring, the symbols) is told by an event, never read back.
 
 ### The run's kind in replays and online
@@ -313,7 +313,7 @@ These rows describe a chamber run. The world run keeps every row as it is.
 | Foes' card drops | about one a player a fight | **off**: loot scale 0 (the owner's answer 1) | CH1b |
 | Reward tables | chest rooms, shelf | **new** tables for the `chamber_*` kinds; themed card lines narrowed as an altar's | CH2 |
 | Chests, rerolls, the unspent icon | chest rooms | **kept**, every fight room's | CH2 |
-| Floor items when the party leaves (Items, Rewards) | stay in their room | **kept**: left behind (the owner's answer 2), but for Runedust and blueprints, which come along | — |
+| Floor items when the party leaves (Items, Rewards) | stay in their room | **kept**: left behind (the owner's answer 2) | — |
 | Shop, Spellmerger, the rest room's fountain | off the way; a rest room between biomes | **kept** as door kinds and breather rows | CH2 |
 | Challenge room, the lair, the Rune Hollow, puzzle rooms | special rooms | **kept** as door kinds | CH2 |
 | Treasure rooms and keys | behind a key door | **none** (no key doors) | — |

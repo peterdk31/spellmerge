@@ -1,12 +1,13 @@
 extends "res://tests/support/suite.gd"
 ## Every place's mini boss pays in play (the owner, 2027-01-02: "The mini boss always drops some"), on the real
 ## autoloads: in a chamber run each one, felled in its own room, lays its pile of Runedust on ground a wizard can
-## stand on, and the party that leaves by the door without it has it all the same.
+## stand on, clear of the walls, the chest and every door, and it is the wizard's who walks over it.
 # unit-test-heavy
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const HandMade := preload("res://tests/support/hand_made_chambers.gd")
 const Spawning := preload("res://tests/support/spawning.gd")
+const RewardsScript := preload("res://gameplay/rewards/rewards.gd")
 const DT: float = 1.0 / 60.0
 const MINI: int = 1
 const AFTER: int = 2
@@ -107,7 +108,7 @@ func _meet(foe: StringName) -> void:
 				(enemy as Actor).die(-1)
 		tick.run(DT)
 	check(flow.life.has(MINI, RoomLife.CLEARED), "%s: its room is cleared" % foe)
-	# Far from the pile, so only the door can bring it along.
+	# Far from the pile, so it is seen lying.
 	for _at in 60:
 		wizard.set_place(entry)
 		tick.run(DT)
@@ -116,9 +117,17 @@ func _meet(foe: StringName) -> void:
 	var piles: DustPiles = root.get_node("Rewards").get(&"dust") as DustPiles
 	check(piles.at.size() == 1 and _taken.is_empty(), "%s: it lies there, nobody near it" % foe)
 	if not piles.at.is_empty():
-		check(not flow.projectiles.grid().circle_blocked(piles.at[0], 6.0), "%s: on ground feet reach" % foe)
+		var at: Vector2 = piles.at[0]
+		check(not flow.projectiles.grid().circle_blocked(at, RewardsScript.CLEAR_FLOOR, true), "%s: clear floor round it" % foe)
+		for door: int in flow.chamber_doors.doors_here():
+			check(not flow.chamber_doors.zone_of(door).has_point(at), "%s: not in a door's zone" % foe)
+		for offer: RewardOffer in root.get_node("Rewards").get(&"_offers"):
+			check(not offer.lying or offer.at.distance_to(at) >= RewardsScript.CLEAR_FLOOR, "%s: not under a chest" % foe)
+		wizard.set_place(at)
+		_ticks(2)
+	check_equal(_taken, [dust] as Array[int], "%s: and it is the party's once walked over" % foe)
 	_go(AFTER)
-	check_equal(_taken, [dust] as Array[int], "%s: and it is the party's as it leaves, walked over or not" % foe)
+	check_equal(_taken.size(), 1, "%s: once" % foe)
 
 
 ## Seat 0's wizard at the door to room `room`, until the party is there.

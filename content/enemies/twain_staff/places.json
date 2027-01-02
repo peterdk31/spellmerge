@@ -1,0 +1,46 @@
+{
+	"hook_down": {
+		"position": [
+			-4.0,
+			-20.0
+		],
+		"offset": [
+			-7.0,
+			13.0
+		],
+		"under": ""
+	},
+	"hook_up": {
+		"position": [
+			4.0,
+			-20.0
+		],
+		"offset": [
+			7.0,
+			-12.0
+		],
+		"under": ""
+	},
+	"stem": {
+		"position": [
+			0.0,
+			10.0
+		],
+		"offset": [
+			0.0,
+			-21.0
+		],
+		"under": ""
+	},
+	"block": {
+		"position": [
+			0.0,
+			-13.0
+		],
+		"offset": [
+			0.0,
+			-12.0
+		],
+		"under": ""
+	}
+}

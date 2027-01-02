@@ -330,6 +330,9 @@ static func begin(brain: AIBrain) -> bool:
 		return false
 	if ordered and _order_waits(brain, plan):
 		return false
+	if brain.behaviour != null and brain.behaviour.holds_attack(brain):
+		# (It walks to where it is best made from.)
+		return false
 	if not ordered and not plan.called and _took_urgent(brain):
 		plan = current(brain)
 	if plan.at_rest and not AIStation.is_there(brain):

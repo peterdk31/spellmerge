@@ -24,6 +24,7 @@ const LIST: Array[Script] = [
 	preload("res://gameplay/ai/behaviours/across_bed.gd"),
 	preload("res://gameplay/ai/behaviours/tend.gd"),
 	preload("res://gameplay/ai/behaviours/put_out.gd"),
+	preload("res://gameplay/ai/behaviours/stand_among.gd"),
 ]
 
 ## Not state: the behaviours made once (core/sim/README.md).

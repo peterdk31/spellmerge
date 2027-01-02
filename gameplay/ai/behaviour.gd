@@ -50,3 +50,9 @@ func want(_brain: AIBrain) -> float:
 ## Write the brain's plan (it starts empty: no staff, standing, not urgent).
 func act(_brain: AIBrain) -> void:
 	pass
+
+
+## Whether the brain's next planned attack (`AttackPlan`) waits while this is its behaviour: it is on its way to where
+## that attack is best made from. It must end by itself.
+func holds_attack(_brain: AIBrain) -> bool:
+	return false

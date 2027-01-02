@@ -159,6 +159,22 @@ func raise_meta_rank(id: StringName, rank: int) -> bool:
 	return SaveMeta.raise_rank(_config, id, rank) and _write()
 
 
+## Takes each thing of `prices` (by id, what it cost) off what this save has built and gives its price back, in one
+## write, so none is ever paid twice. Returns the Runedust given (0: nothing of it was built, or it could not be written).
+func pay_back(prices: Dictionary[StringName, int]) -> int:
+	_reload()
+	var back: int = 0
+	var changed: bool = false
+	for id: StringName in prices:
+		if SaveMeta.take_rank(_config, id):
+			back += maxi(prices[id], 0)
+			changed = true
+	if not changed:
+		return 0
+	SaveMeta.add_runedust(_config, back)
+	return back if _write() else 0
+
+
 ## `id` added to the meta's set `kind` (one of `SaveMeta.SETS`: a deed done, a blueprint found, a
 ## folk rescued, an islet raised, a codex entry seen, a milestone reached), once, written at once.
 ## Returns false if it could not be written or the kind was not one.

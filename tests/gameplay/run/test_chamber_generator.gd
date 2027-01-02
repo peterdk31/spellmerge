@@ -484,6 +484,20 @@ func _named(words: String, harm: Callable) -> void:
 	check(not ChamberGenerator.generate(run, _content, _shapes, Sim.seeded(0)).is_made(), "'%s': no map is made" % words)
 
 
+func test_a_level_s_first_fights_leave_a_chest_beside_their_own() -> void:
+	var level := ChamberRules.new()
+	check_equal(level.chest_beside(1, &"chamber_coins"), &"", "none, unless it says so")
+	level.early_rows = 3
+	level.early_chest = &"chamber_cards"
+	check_equal([0, 1, 3, 4].map(func(row: int) -> StringName: return level.chest_beside(row, &"chamber_coins")), [&"", &"chamber_cards", &"chamber_cards", &""], "in its first three fights")
+	check_equal(level.chest_beside(1, &"chamber_cards"), &"", "a room of that chest has it already")
+	check_equal(level.chest_beside(1, &""), &"", "a room with no chest of its own gets none")
+	_named("early_rows", func(first: ChamberRules) -> void: first.early_rows = first.rows)
+	_named("early_chest 'nap'", func(first: ChamberRules) -> void:
+		first.early_rows = 2
+		first.early_chest = &"nap")
+
+
 func test_a_copy_changes_nothing_of_the_registrys() -> void:
 	var weight: float = _run.chambers[0].rules.kinds[0].weight
 	var rows: int = _run.chambers[0].rows

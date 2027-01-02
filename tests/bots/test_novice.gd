@@ -7,6 +7,8 @@ extends "res://tests/support/suite.gd"
 const NoviceScript := preload("res://bench/bots/novice.gd")
 const BotScript := preload("res://bench/bots/bot.gd")
 const BuilderScript := preload("res://bench/bots/novice_builder.gd")
+const ReaderBuilderScript := preload("res://bench/bots/reader_builder.gd")
+const SearchBuilderScript := preload("res://bench/bots/search_builder.gd")
 const NoviceHubScript := preload("res://bench/bots/novice_hub.gd")
 const NoviceShopScript := preload("res://bench/bots/novice_shop.gd")
 const SpendScript := preload("res://bench/bots/novice_spend.gd")
@@ -84,6 +86,32 @@ func test_its_builder_keeps_off_what_hurts_nobody_and_knows_when_it_is_done() ->
 	check(builder.next(_wizard.inventory).is_empty(), "a bag with no card asks for nothing")
 	_wizard.inventory.add(ItemStack.of(ItemKinds.CARD, &"dash"))
 	check(builder.next(_wizard.inventory).is_empty(), "a dash is no attack, and stays in the bag")
+
+
+func test_a_search_lays_what_shows_more_and_leaves_what_does_not() -> void:
+	if not _in_a_run():
+		return
+	var attack: int = BuilderScript.attacker(_wizard.inventory)
+	var before: float = BuilderScript.shown_of(_wizard.inventory, attack)
+	_wizard.inventory.add(ItemStack.card(&"hammer"))
+	_wizard.inventory.add(ItemStack.card(&"dash"))
+	var change: Dictionary = SearchBuilderScript.new().next(_wizard.inventory)
+	check_equal(change.get("do", &""), &"cards", "it lays a card")
+	var cards: Array[StringName] = change.get("cards", [] as Array[StringName])
+	check(cards.has(&"hammer") and not cards.has(&"dash"), "the hammer, which hurts, and not the dash (%s)" % [cards])
+	check(BuilderScript.judge(BuilderScript.view_of(_wizard.inventory, attack, cards, change["levels"]), _wizard.inventory.staff(attack).numbers()) > before, "its staff shows more than before")
+
+
+func test_a_search_takes_the_card_that_raises_its_damage_and_a_beginner_the_rarer() -> void:
+	if not _in_a_run():
+		return
+	var choices: Array[Dictionary] = [{"kind": ItemKinds.CARD, "id": &"dash", "count": 2, "level": 1, "tier": 2}, {"kind": ItemKinds.CARD, "id": &"plus_two", "count": 1, "level": 1, "tier": 0}]
+	check_equal(_bot.order_of(choices)[0], 0, "a beginner goes by how rare it is")
+	_bot.builder = ReaderBuilderScript.new()
+	check_equal(_bot.order_of(choices)[0], 1, "one who reads the numbers by what it adds to its staff")
+	check_equal(_bot.order_of([choices[0], {"kind": ItemKinds.CARD, "id": &"portal", "count": 1, "level": 1, "tier": 0}] as Array[Dictionary])[0], 0, "and by how rare it is where no number is better")
+	_bot.builder = SearchBuilderScript.new()
+	check_equal(_bot.order_of(choices)[0], 1, "one who builds well by what it does for its staff")
 
 
 func test_a_clearly_better_staff_takes_the_attacks_cards() -> void:

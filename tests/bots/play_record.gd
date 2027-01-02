@@ -17,19 +17,20 @@ const TOYS: Array[StringName] = [ItemKinds.CARD, ItemKinds.STAFF, ItemKinds.RELI
 const NAMED: int = 6
 ## Two hits within this many ticks of one another are one mistake.
 const APART: int = 30
-## How many of the last blows are kept.
-const BLOWS: int = 16
 
 var ticks: int = 0
 ## Every new thing: [seconds, what, id].
 var news: Array[Array] = []
 ## The rooms entered: [seconds, number, kind, template, health share as it came in, coins, potions].
 var rooms: Array[Array] = []
+## The chests rolled for it: [seconds, room, its choices as [kind, id, count]].
+var offers: Array[Array] = []
 ## The staffs offered to it and taken: a view each.
 var staffs: Array[Dictionary] = []
 ## A room each, as `rooms`: {"lost", "mended", "by": {who: amount}}, in health.
 var toll: Array[Dictionary] = []
-## The last blows it took: [seconds, who, amount, the card or kind of hit, health left, whether it stood still].
+## Every blow it took: [seconds, who, amount, the card or kind of hit, health left, whether it stood still, how far off who
+## dealt it was (-1: nobody, or gone)].
 var blows: Array[Array] = []
 var hurt_by: Dictionary[String, float] = {}
 var lost: float = 0.0
@@ -63,6 +64,7 @@ func hear(events: EventBus, wounds: WoundsScript, seat_of: Callable) -> void:
 			_struck = card if card != &"" else kind)
 	events.run_biome_chosen.connect(func(map: RefCounted) -> void: _map = map as BiomeMap)
 	events.room_entered.connect(_on_room_entered)
+	events.reward_rolled.connect(_on_rolled)
 	events.reward_taken.connect(func(_seat: int, _offer: int, _choice: int, view: Dictionary) -> void: _got(view.get("kind", &""), view.get("id", &""), view))
 	events.item_picked_up.connect(func(actor: int, kind: StringName, id: StringName, _at: Vector2) -> void:
 		if int(seat_of.call(actor)) == SEAT:
@@ -80,6 +82,7 @@ func clear() -> void:
 	news = []
 	rooms = []
 	staffs = []
+	offers = []
 	toll = []
 	blows = []
 	hurt_by = {}
@@ -130,7 +133,7 @@ func lines(outcome: String, tally: TallyScript) -> Dictionary:
 		"ended_by": last_hurt_by,
 		"hurt_by": by.slice(0, NAMED).map(func(who: String) -> Array: return [who, roundi(hurt_by[who])]),
 		"lost": roundi(lost), "hits": hits,
-		"news": news, "rooms": rooms, "toll": toll, "blows": blows, "staffs": staffs,
+		"news": news, "rooms": rooms, "toll": toll, "blows": blows, "staffs": staffs, "offers": offers,
 		"dust": dust, "heartwood": heartwood, "folk": folk, "blueprints": blueprints, "deeds": deeds, "beaten": beaten,
 		"began_with": began_with, "held": held,
 	}, true)
@@ -182,6 +185,11 @@ func _on_room_entered(_id: StringName, room: int) -> void:
 		_new(&"boss", _map.room_templates[room])
 
 
+func _on_rolled(seat: int, _offer: int, choices: Array[Dictionary], _here: bool) -> void:
+	if seat == SEAT:
+		offers.append([seconds(), rooms.size(), choices.map(func(choice: Dictionary) -> Array: return [choice.get("kind", ""), choice.get("id", ""), choice.get("count", 1)])])
+
+
 func _got(kind: StringName, id: StringName, view: Dictionary) -> void:
 	if not TOYS.has(kind):
 		return
@@ -208,9 +216,7 @@ func _on_lost(wizard: Actor, amount: float, by: Actor, burnt: bool) -> void:
 	if not toll.is_empty():
 		toll[-1]["lost"] += amount
 		toll[-1]["by"][last_hurt_by] = float(toll[-1]["by"].get(last_hurt_by, 0.0)) + amount
-	blows.append([seconds(), last_hurt_by, roundi(amount), _struck, roundi(wizard.health.health), wizard.velocity.length() < 5.0])
-	if blows.size() > BLOWS:
-		blows.pop_front()
+	blows.append([seconds(), last_hurt_by, roundi(amount), _struck, roundi(wizard.health.health), wizard.velocity.length() < 5.0, roundi(wizard.place().distance_to(by.place())) if by != null else -1])
 	if ticks - _last_hit >= APART:
 		hits += 1
 	_last_hit = ticks

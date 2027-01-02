@@ -2,14 +2,14 @@
 
 The owner, 2 January 2027: "I think we should focus on getting a fresh save (and more importantly a first playthrough) to feel good. Can you make a pretty mediocre bot, that starts up and plays through the game alone. Is there meaningful progression from run to run? Only focus on the chamber run! Does he go further after spending some Runedust? Did he upgrade his staff? Did that help him? Which starter build?"
 
-So there is now a beginner: a bot with slow hands that builds as somebody new would. It played the chamber run alone, from nothing, hundreds of times. Nothing in the game is changed by this page. The bench is [tests/bots/README.md](../../tests/bots/README.md), "The beginner". All figures are from main `14b6b551`, before the new crypt enemies.
+So there is now a beginner: a bot with slow hands that builds as somebody new would. It played the chamber run alone, from nothing, hundreds of times. It changes nothing by itself; what was built from it says so under "What there is to find". The bench is [tests/bots/README.md](../../tests/bots/README.md), "The beginner". All figures but those of that section are from main `14b6b551`: the game before the handful and the early chests, the rescue room and the new crypt enemies.
 
 Some rows are **still to come** and say so; they will be filled in here.
 
 ## The answers
 
 - **Is there progression from run to run? Hardly.** Over 12 saves of 8 runs a beginner clears 6.0 rooms in its first run and 6.0 in its eighth (5.6 in the first runs of 32 saves, 95% range 4.8 to 6.5). The first boss is room 12, and nobody beat it.
-- **Does it go further after spending Runedust? No.** The same saves played without ever spending come out the same: the spender is 0.1 rooms behind, somewhere between 0.5 behind and 0.4 ahead.
+- **Does it go further after spending Runedust? No.** The same saves played without ever spending come out the same: over all eight runs the spender is 0.1 rooms behind, somewhere between 0.5 behind and 0.4 ahead.
 - **Why not?** There is little to spend, and little worth buying where it can be spent. Nearly half the runs (46 %) bring home none; a whole save of 8 runs earns 47. The tome, the one place that sells health and damage for good, belongs to the Scribe, who waits in the fourth place. No beginner has been there.
 - **Would the hub help if it could be bought? Yes, a lot.** A new save that owns everything the hub sells clears 10.3 rooms in place of 5.6. The tome alone is about half of that.
 - **Did it upgrade its staff? Never.** No save sent a staff home or got any Heartwood in 8 runs: both come from beating a boss.
@@ -81,6 +81,38 @@ What a save of 8 runs bought today, most first: Full Purse (1.2 a save), Rich De
 | A kept staff grown with the 250 Heartwood all eight bosses leave | 6.4 (5.4 to 7.4) | 0.5 (-0.8 to 1.7) |
 
 So a kept staff would not show in a first place either, grown or not; those saves were given the staff, since none earned one. The blueprints and the Armory Kit do nothing that can be measured.
+
+## What there is to find
+
+"The player doesn't get good finds" came first in the list of what to make better, so it was tried. In a first run only 8 kinds of cards could be found, and none of them deepens a spell. **The owner's answer: both** a handful of simple cards there from the start, and more cards in the first rooms. Built so, 2 January 2027:
+
+- **The handful, in every save from the start:** Bigger, +2 (two more shots at full damage), Faster Casting, Homing and Echo. The owner on +2: "Yes, from the start". A save that had built one of them gets its Runedust back, once.
+- **The early chests:** in the first place of every chamber run, the fights of the first three rows each leave every player a chest of cards beside the one their door promised (only the one where the door promised cards; none in the rescue room, whose reward is what the folk gives). In every run and not only the first, so the second run is no poorer than the first.
+
+**Played by three heads with the same slow hands**, the Brawler, first runs: the beginner takes the rarer card; *the reader* takes the card that raises the damage the builder shows and lays it as the beginner does; *the planner* takes and lays what shows the most, which is the most the finds could give. Figures are from before the rescue room and the new crypt enemies; the rows were played on commit `7d1ce473`, whose `tools/first_playthrough.py` still has them by name (`reader_few_more`, ...).
+
+| The Brawler | Rooms, mean and median | Against the same head before | Past the Old Broom |
+| --- | --- | --- | --- |
+| The reader, as it was (32 runs) | 5.3, 5 | | 0 |
+| ... the handful and the chests | 6.7, 6 | 1.3 (0.4 to 2.3) | 0 |
+| ... the same without +2 | 6.3, 6 | 1.0 (-0.1 to 2.0) | 0 |
+| ... Pierce in place of Echo | 6.9, 6 | 1.6 (0.7 to 2.5) | 1 |
+| ... seven cards: Frost and On Hit too | 6.5, 6 | 1.2 (0.1 to 2.3) | 0 |
+
+- **Either half alone gained nothing that can be told** (16 runs each: the cards without the chests 0.4, the chests without the cards -1.0, for the beginner): more chests of the same few cards is no find, and good cards that rarely come are none either.
+- **Echo rather than Pierce** though the numbers can't tell them apart: Echo does something for all four starters, Pierce nothing for the Brawler's blades. Homing does nothing for the Brawler either; it is in because the owner named it.
+- **The most it could give:** the planner with a handful like it cleared 8 to 14 rooms on average over 16 runs, and one run in 32 won the whole run, with six +2 on one Hammer.
+
+| The reader, the other starters (14 runs each) | As it was | The handful and the chests | The same without +2 |
+| --- | --- | --- | --- |
+| Marksman | 5.2, 5 | 10.4, 8 (3 past the Old Broom) | 5.0, 5 |
+| Stormcaller | 3.8, 3 | 4.0, 3 | 4.0, 3 |
+| Warden | 9.4, 8 (2 past) | 14.2, 12 (7 past) | 8.8, 9 (1 past) |
+
+- **For the Marksman and the Warden nearly all of it is +2**, for the Brawler little of it is. So the gap between the starters grows.
+- **Nothing found helps the Stormcaller:** its totem's katana cuts its own wizard down first. Its first cards are being changed for that reason.
+
+- **The game as it now is**, with the rescue room, the mini bosses' Runedust and the new crypt enemies too: over 16 first runs the reader with the Brawler clears 7.5 rooms (median 6), where the same saves cleared 5.4 (median 5) before all of it. One got past the Old Broom. It brings home 22 Runedust in place of 2.5, finds 4 new kinds of cards in place of 2, and lasts 4.9 minutes in place of 3.3.
 
 ## Where the health goes, and what ends a run
 

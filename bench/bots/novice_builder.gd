@@ -43,6 +43,11 @@ func next(inventory: Inventory) -> Dictionary:
 	return {}
 
 
+## How much better than the plainest the card of a chest's `view` looks: the rarer, the better.
+func card_looks(_inventory: Inventory, view: Dictionary) -> float:
+	return float(view.get("tier", 0))
+
+
 ## The staff in hand that shows the most damage a second (Inventory.NO_STAFF: none attacks).
 static func attacker(inventory: Inventory) -> int:
 	var best: int = Inventory.NO_STAFF

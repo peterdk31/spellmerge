@@ -112,6 +112,26 @@ func _hash() -> int:
 	return SimHash.whole(SimHash.areas(tick.state_areas(), walk))
 
 
+func test_the_first_fights_each_leave_a_chest_of_cards() -> void:
+	if not _start():
+		return
+	var map := run.get(&"map") as ChamberMap
+	var cleared: int = -1
+	for room in map.rooms():
+		var early: bool = map.biome_of(room) == 0 and map.row_of(room) >= 1 and map.row_of(room) <= 3
+		check_equal(flow.call(&"_early_chest", room, &"chamber_coins"), &"chamber_cards" if early else &"", "room %d: beside its own in the first place's first three rows alone" % room)
+		if early and cleared < 0 and map.room_kinds[room] != &"chamber_cards":
+			cleared = room
+	var due: Array[StringName] = []
+	var hear: Callable = func(room: int, table: StringName, spots: PackedVector2Array) -> void:
+		if room == cleared and spots.size() == 4:
+			due.append(table)
+	events.room_rewards_due.connect(hear)
+	flow.call(&"_clear_biome_room", cleared)
+	events.room_rewards_due.disconnect(hear)
+	check(due.size() == 2 and due[0] != &"chamber_cards" and due[1] == &"chamber_cards", "its own chest and one of cards, a spot a seat: %s" % [due])
+
+
 func test_flow_lays_the_run_and_only_the_partys_room() -> void:
 	if not _start():
 		return

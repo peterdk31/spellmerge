@@ -64,6 +64,10 @@ const LEAST_OFFERS: int = 3
 ## the run's own (`RunScaling.per_player`; null: 1): below 1 for a boss whose health would grow faster
 ## than a party's strength does. It weighs whatever stands in that room, a boss's adds too.
 @export var boss_per_player: ScaleCurve = null
+## Its first rows whose fights each leave a chest of `early_chest` (a reward table's id) beside what their door promised, so
+## a new run soon has something to build with. 0 rows: none.
+@export_range(0, 16) var early_rows: int = 0
+@export var early_chest: StringName = &""
 
 
 ## A copy of its own, down to its rules (`MapRules.copied`), for `RunDefinition.copied`.
@@ -116,6 +120,12 @@ func may_rescue_in(row: int) -> bool:
 ## The factor the level adds to the scale of its row `row` in a run of `players` players (`boss_per_player`).
 func row_scale(row: int, players: int) -> float:
 	return RunScaling.for_players(boss_per_player, players) if row == rows - 1 else 1.0
+
+
+## The table of the chest a fight of its row `row` leaves beside `own`, its room's own table (empty: none; a room with no
+## chest of its own, as the rescue room, gets none, and one whose own is that table no second).
+func chest_beside(row: int, own: StringName) -> StringName:
+	return early_chest if row >= 1 and row <= early_rows and own != &"" and own != early_chest else &""
 
 
 ## True when the level's row `row` is one room of a kind named for it: its first room's, its mini boss's
@@ -202,6 +212,10 @@ func problems(content: RunContent, shapes: Dictionary, depth: int = 0, leads_on:
 		found.append("%s: %d rows; %d to %d, its first room's and its boss's counted." % [name, rows, LEAST_ROWS, MOST_ROWS])
 	if doors_least < 1 or doors_least > doors_most or doors_most > MOST_DOORS:
 		found.append("%s: doors %d to %d; at least 1, the least first, %d at most." % [name, doors_least, doors_most, MOST_DOORS])
+	if early_rows < 0 or early_rows >= rows:
+		found.append("%s: early_rows %d; 0 to %d." % [name, early_rows, rows - 1])
+	if early_rows > 0 and content.reward_table(early_chest) == null:
+		found.append("%s: early_chest '%s' is no reward table (content/rewards)." % [name, early_chest])
 	found.append_array(rules.level_problems(content))
 	found.append_array(_table_problems(content.kind_ids(), name))
 	found.append_array(_mini_boss_problems(content, name))

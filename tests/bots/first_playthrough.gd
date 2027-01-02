@@ -7,7 +7,9 @@ extends "res://tests/support/screenshot.gd"
 ##     godot --headless --fixed-fps 60 --path . --script res://tests/bots/first_playthrough.gd -- --save=3 --runs=8
 ##
 ## - `--player=` `novice` (the beginner), `good` (bench/bots/bot.gd as it is: it never touches its staffs), `hands` (the
-##   good one's hands with the beginner's head) or `head` (the beginner's hands, what it finds left in the bag).
+##   good one's hands with the beginner's head), `head` (the beginner's hands, what it
+##   finds left in the bag) `reader` (a beginner that picks cards by the
+##   builder's numbers) or `planner` (the beginner's hands, what it finds laid as well as the builder's numbers allow).
 ## - `--starter=` the starter build it picks at the Armory every time (none: it walks past the Armory and has the default).
 ## - `--spend=` `novice` (`novice_spend.tres`), `none` (never anything), or the places it buys at alone, by comma. The
 ##   islets are raised but for `none`.
@@ -21,6 +23,14 @@ extends "res://tests/support/screenshot.gd"
 ##   `dust`: the first mini boss and the first boss leave the FIRST_DUST most. `rested`: the first place's breather after
 ##   its mini boss stands right behind it, not a fight later. `unchallenged`: the first place has no challenge room.
 ## - `--early-dust=` a trial too: a pile of that much Runedust lies where the wizard stands as a run's first room is cleared.
+## - `--health=` a trial: the health every wizard starts with.
+## - `--ranks=` a trial: what one rank of an upgrade gives, by comma, `<id>:<number>` in its own file's unit
+##   (`might:2000`, basis points of a wizard's stat; `mending_drops:0.06`, of a run's), or each rank's own
+##   (`vitality:5000/5000/10000`).
+## - `--first-rank=` a trial: `<id>:<price>`, an upgrade sold at the Runekeeper, whom every save has, its first rank at that price.
+## - `--built=` a trial: cards, by comma, whose blueprint the save has built before its first run, so they can be found.
+## - `--early-chests=` a trial: how many of a run's first fights leave a chest of cards whatever their door promised
+##   (`ChamberRules.early_rows`; without it, as the game has it).
 ## - `--drawn` steps the view too (a film, a look at it); the run is the same to the tick.
 ##
 ## **The seeds:** run `n` of save `s` has the seed of `seed_of(s, n)` whoever plays it and whatever it bought, so two ways of
@@ -31,6 +41,9 @@ extends "res://tests/support/screenshot.gd"
 
 const BotScript := preload("res://bench/bots/bot.gd")
 const NoviceScript := preload("res://bench/bots/novice.gd")
+const SteppedBoostScript := preload("res://tests/bots/stepped_boost.gd")
+const ReaderBuilderScript := preload("res://bench/bots/reader_builder.gd")
+const SearchBuilderScript := preload("res://bench/bots/search_builder.gd")
 const SpendScript := preload("res://bench/bots/novice_spend.gd")
 const SPEND: Resource = preload("res://bench/bots/novice_spend.tres")
 const BenchSaveScript := preload("res://tests/bots/bench_save.gd")
@@ -44,7 +57,7 @@ const TallyScript := preload("res://gameplay/run/run_tally.gd")
 const PREFIX: String = "user://first_playthrough_"
 ## Where its runs are told, a line each (the folder is made anew for each save by tools/first_playthrough.py).
 const OUT: String = "user://first_playthrough.jsonl"
-const PLAYERS: Array[String] = ["novice", "good", "hands", "head"]
+const PLAYERS: Array[String] = ["novice", "good", "hands", "head", "reader", "planner"]
 ## Game seconds: for the hub's errands, a whole run, one room (past it the run is stuck), and the way back to the hub.
 const HUB_LIMIT: float = 90.0
 const RUN_LIMIT: float = 5400.0
@@ -56,6 +69,10 @@ const KEPT_PLACE: int = 3
 const HEARTWOOD: int = 250
 ## What the trial `dust` has the first mini boss and the first boss leave (8 and 15 in the game).
 const FIRST_DUST: Dictionary[StringName, int] = {&"bound_three": 20, &"old_broom": 40}
+const RUNEKEEPER: StringName = &"runekeeper"
+const WIZARD_SCENE: String = "res://content/wizard/base/wizard.tscn"
+## The reward table of a fight for cards.
+const CARD_TABLE: StringName = &"chamber_cards"
 const TRIALS: Array[String] = ["cages", "tome_first", "dust", "rested", "unchallenged"]
 ## Acts one hub's spending makes at the most.
 const ACTS_MOST: int = 100
@@ -74,6 +91,11 @@ var _run_id: StringName = &"chambers"
 var _trials: PackedStringArray = []
 var _early_dust: int = 0
 var _early_paid: bool = false
+var _built: PackedStringArray = []
+var _early_chests: int = -1
+var _health: float = 0.0
+var _ranks: PackedStringArray = []
+var _first_rank: String = ""
 var _drawn: bool = false
 var _bot: BotScript = null
 var _flow: Node = null
@@ -155,6 +177,11 @@ func _read_args() -> bool:
 			"--drawn": _drawn = true
 			"--trial": _trials = value.split(",", false)
 			"--early-dust": _early_dust = value.to_int()
+			"--built": _built = value.split(",", false)
+			"--health": _health = value.to_float()
+			"--first-rank": _first_rank = value
+			"--ranks": _ranks = value.split(",", false)
+			"--early-chests": _early_chests = value.to_int()
 			"--owned": _owned = StringName(value)
 			"--run": _run_id = StringName(value)
 			_:
@@ -183,6 +210,17 @@ func _try_out(registry: Node) -> void:
 		_rest_sooner(levels[0])
 	if _trials.has("unchallenged"):
 		levels[0].rules.kinds.assign(levels[0].rules.kinds.filter(func(line: KindRule) -> bool: return line.kind != &"challenge"))
+	if _early_chests >= 0:
+		levels[0].early_rows = _early_chests
+		levels[0].early_chest = CARD_TABLE
+	if _health > 0.0:
+		node_added.connect(_start_with)
+	for asked: String in _ranks:
+		_rank_gives(registry, StringName(asked.get_slice(":", 0)), asked.get_slice(":", 1))
+	if _first_rank != "":
+		var sold := registry.call("get_resource", ContentPool.ENTRY_FOLDER, StringName(_first_rank.get_slice(":", 0))) as MetaEntry
+		sold.place = RUNEKEEPER
+		sold.costs[0] = _first_rank.get_slice(":", 1).to_int()
 	if _trials.has("cages"):
 		for level in levels.size():
 			levels[level].cage_kinds.assign([&"chamber_mini_boss"] if level == 0 else [])
@@ -216,12 +254,42 @@ func _pay_early(_room_id: StringName, _room: int) -> void:
 	(root.get_node("Rewards") as RewardsScript).dust.lay(wizard.place(), _early_dust)
 
 
+## `--health`: a wizard's health as it stands, before it is ready and before any boost of its run.
+func _start_with(node: Node) -> void:
+	var life := node as Health
+	if life != null and life.owner != null and life.owner.scene_file_path == WIZARD_SCENE:
+		life.max_health = _health
+
+
+## `--ranks`: a rank of the upgrade `id` gives `given`, or each rank its own of several.
+func _rank_gives(registry: Node, id: StringName, given: String) -> void:
+	var entry := registry.call("get_resource", ContentPool.ENTRY_FOLDER, id) as MetaEntry
+	if entry == null:
+		push_error("--ranks: no upgrade '%s'" % id)
+		return
+	for effect: MetaEffect in entry.effects:
+		if effect is WizardEffect and given.contains("/"):
+			var stepped := SteppedBoostScript.new()
+			stepped.stat = (effect as WizardEffect).stat
+			for step: String in given.split("/"):
+				stepped.steps.append(step.to_int())
+			entry.effects[entry.effects.find(effect)] = stepped
+		elif effect is WizardEffect:
+			(effect as WizardEffect).share_bp = given.to_int()
+		elif effect is StatEffect:
+			(effect as StatEffect).change.amount = given.to_float()
+
+
 func _player_of(what: String) -> BotScript:
 	if what == "good":
 		return BotScript.new()
 	var novice := NoviceScript.new()
 	novice.dice = _save_number * 7919
 	novice.builds = what != "head"
+	if what == "reader":
+		novice.builder = ReaderBuilderScript.new()
+	if what == "planner":
+		novice.builder = SearchBuilderScript.new()
 	if what == "hands":
 		novice.steady()
 	return novice
@@ -251,6 +319,9 @@ func _fill(file: SaveFile) -> void:
 ## Everything of the place `--owned` bought, through its rows, and written to the save.
 func _own(file: SaveFile) -> void:
 	var registry: Node = root.get_node("Registry")
+	for id: String in _built:
+		file.add_meta_id(RunMeta.BLUEPRINTS, StringName(id))
+		file.raise_meta_rank(StringName(id), 1)
 	if _owned == &"unlocked":
 		file.add_meta(SaveMeta.everything(registry))
 		return

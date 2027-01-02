@@ -196,6 +196,7 @@ const PlayerPanelScript := preload("res://hud/panels/player_panel/player_panel.g
 const StaffRowScript := preload("res://hud/panels/player_panel/staff_row.gd")
 const VignetteScript := preload("res://hud/panels/vignette/vignette.gd")
 const NEWER_SAVE_WORDS: String = "A newer version of the game saved in this slot. This run is not saved: start the game again."
+const PAID_BACK_WORDS: String = "Some cards you built are now in every run from the start. You got %d Runedust back."
 const RunMovedLineScript := preload("res://hud/panels/run_moved_line.gd")
 const LoadingScript := preload("res://hud/panels/loading/loading_screen.gd")
 const LostLinkScript := preload("res://hud/panels/online/lost_link.gd")
@@ -582,6 +583,7 @@ func _ready() -> void:
 	_heartwood.name = "HeartwoodCount"
 	root_control.add_child(_heartwood)
 	_save_keeper.runedust_told.connect(_on_runedust_told)
+	_save_keeper.paid_back.connect(func(amount: int) -> void: _moved_line.say(PAID_BACK_WORDS % amount))
 	_cheat_code = CheatCode.new()
 	_cheat_code.name = "CheatCode"
 	add_child(_cheat_code)

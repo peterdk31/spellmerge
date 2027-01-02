@@ -385,14 +385,15 @@ func step(now: float, pool: MotesScript, table: ActorsScript, projectiles: Proje
 
 
 ## How much of shell `s` shows, 0 to 1: as much as the body it guards (one that fades out loses its
-## motes one by one, `FadeAway`). While that is gone its barrier's time stands, so the shell's does.
+## motes one by one, `FadeAway`; one that arrives somewhere gets them back as it materializes). While that
+## is gone or arriving its barrier's time stands, so the shell's does.
 func _shows(s: int, table: ActorsScript, delta: float) -> float:
 	var body: Actor = table.view.node_of(_id[s]) as Actor if _on[s] == ON_ACTOR and _id[s] >= 0 and table != null else null
 	if body == null:
 		return 1.0
-	if body.seen.is_gone():
+	if body.seen.is_gone() or body.seen.is_spawning():
 		_ends[s] += delta
-	return body.seen.fade_shown()
+	return body.seen.fade_shown() * body.seen.spawn_share()
 
 
 ## Shell `s` moved to where what it guards is now. False when it should go quietly (an actor gone).

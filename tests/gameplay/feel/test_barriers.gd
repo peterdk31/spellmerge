@@ -4,6 +4,7 @@ extends "res://tests/support/suite.gd"
 ## as dense on every size of body (a boss's shell is bigger and has more), that follows its body; a block knocks that charge's share off on the
 ## side the hit came from into the mote pool, the rest closing the gap; the last charge bursts it;
 ## a barrier that runs out fades, then goes. Played through Feel, as the game does.
+const Fixture := preload("res://tests/gameplay/player/wizard_fixture.gd")
 const BarriersScript := preload("res://gameplay/feel/barriers.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const EventsScript := preload("res://core/events/events.gd")
@@ -296,3 +297,26 @@ func test_a_wall_s_shell_is_a_capsule_round_its_row() -> void:
 		tall = maxf(tall, absf(p.y - AT.y))
 	check_equal(off, 0, "every mote %s px from the row" % radius)
 	check(tall > half.length() + radius - 2.0, "round its ends too: %.1f" % tall)
+
+
+## A wizard that arrives somewhere (`MapTeleport.arrive`) gets its shell's motes back as it materializes, never whole at
+## once, and the shell's time stands meanwhile, as its barrier's does.
+func test_a_shell_materializes_with_its_body() -> void:
+	var world := Fixture.new(root)
+	var wizard: Actor = world.wizard(0)
+	_feel.actors = world.table
+	_give(3, 1.0)
+	_run(1.0 / 3.0)
+	var whole: int = _barriers().rows_written
+	check(whole > 0, "a shell round it")
+	wizard.spawn(10.0, MapTeleport.ARRIVE_STYLE)
+	_run(1.0)
+	check_equal([_barriers().shown, _barriers().rows_written], [1, 0], "none of it yet, and it has not run out")
+	wizard.spawn_left = 5.0
+	_run(STEP)
+	check(_barriers().rows_written > 0 and _barriers().rows_written < whole, "some of it half way: %d of %d" % [_barriers().rows_written, whole])
+	wizard.spawn_left = 0.0
+	_run(STEP)
+	check_equal(_barriers().rows_written, whole, "whole as it stands")
+	_feel.actors = null
+	world.free_all()

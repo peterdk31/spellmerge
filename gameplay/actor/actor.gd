@@ -102,6 +102,8 @@ extends Node2D
 ## (no slide, no ground check, so a spawn never turns into a fall). The tick its timer runs out it
 ## steps as a standing body. All of it is state (`spawn_left`, `spawn_seconds`, `spawn_style`), so Feel
 ## draws the spawn from it (`spawn_share`, `SpawnLook.style_for`) on a machine that joins mid-spawn.
+## A body already in play that spawns in anew (a wizard arriving: `MapTeleport.arrive`) keeps its row in
+## Combat, out of reach until it lands (`Combat.arrives`), so its barrier comes with it.
 ## A boss with an entrance (`wait_to_enter`, `BossEntrance`) spawns the same way, but its timer stands
 ## until Flow wakes it (`spawn_waits`).
 ##
@@ -1786,7 +1788,7 @@ func stand_off_holes() -> void:
 
 
 ## The rest of a step while it spawns in (see the class doc): it stands, thinks nothing and casts
-## nothing; its hurt shape stays off (it follows `is_down` as in every step) and its looks step.
+## nothing; its hurt shape stays as it is, off as it first comes in, kept out of reach as it arrives (`Hurtbox`), and its looks step.
 func _hold_spawning(delta: float) -> void:
 	intent.clear()
 	velocity = Vector2.ZERO
@@ -1827,6 +1829,8 @@ func spawn(seconds: float, style: StringName) -> void:
 	velocity = Vector2.ZERO
 	intent.clear()
 	write_row()
+	if combat != null:
+		combat.arrives(self)
 	if actors != null and id != ActorsScript.NONE:
 		# Already in play: the Tick steps it until it lands, still or not.
 		actors.set_still(id, is_still())
@@ -1943,7 +1947,7 @@ func air_height() -> float:
 
 
 ## It left the floor or came back to it (its Mover, the one that knows), or went or came back (its
-## `FadeAway`): Combat takes it out of
+## `FadeAway`), or stands where it arrived (its spawn over): Combat takes it out of
 ## reach or puts it back (`Combat.reach_changed`), and its row says so (`Actors.FLAG_AIR`: what
 ## core/spells reads, so a body in the air casts nothing until it lands; the owner, 2026-12-01).
 func air_changed() -> void:
@@ -2077,7 +2081,7 @@ func step(delta: float) -> void:
 		# the actor table hears whether it is still now (it was not while it spawned in).
 		spawn_left = 0.0
 		stand_clear()
-		write_row()
+		air_changed()
 		if actors != null and id != ActorsScript.NONE:
 			actors.set_still(id, is_still())
 		_signals.landed.emit()

@@ -14,7 +14,7 @@ extends "res://tests/support/screenshot.gd"
 ## - `--kept=` what the save begins with, for what a beginner may not reach by itself: `staff` (a staff on the rack),
 ##   `grown` (and the Heartwood two won runs leave). `_fill` says which staff.
 ## - `--owned=` a place of the hub: the save begins with everything Runedust buys there (every blueprint found first), which
-##   tells in one run what many runs of spending would leave in doubt.
+##   tells in one run what many runs of spending would leave in doubt. `all`: every place. `unlocked`: a fully unlocked save.
 ## - `--run=` the run definition (chambers).
 ## - `--drawn` steps the view too (a film, a look at it); the run is the same to the tick.
 ##
@@ -190,19 +190,21 @@ func _fill(file: SaveFile) -> void:
 
 ## Everything of the place `--owned` bought, through its rows, and written to the save.
 func _own(file: SaveFile) -> void:
-	if _owned == &"":
-		return
 	var registry: Node = root.get_node("Registry")
+	if _owned == &"unlocked":
+		file.add_meta(SaveMeta.everything(registry))
+		return
 	var meta := RunMeta.new()
-	for row: PlaceRow in PlaceRow.rows_at(registry, _owned):
-		if row is BlueprintRow:
-			meta.add(RunMeta.BLUEPRINTS, row.row_id())
-	for act in OWNED_ACTS:
-		meta.set_runedust(RunMeta.MAX_RUNEDUST)
-		var next: Dictionary = (SPEND as SpendScript).cheapest_at(_owned, meta, registry)
-		if next.is_empty():
-			break
-		PlaceRow.find(registry, _owned, next["row"]).apply(meta, 0)
+	for place: StringName in (SPEND as SpendScript).order if _owned == &"all" else ([_owned] as Array[StringName]):
+		for row: PlaceRow in PlaceRow.rows_at(registry, place):
+			if row is BlueprintRow:
+				meta.add(RunMeta.BLUEPRINTS, row.row_id())
+		for act in OWNED_ACTS:
+			meta.set_runedust(RunMeta.MAX_RUNEDUST)
+			var next: Dictionary = (SPEND as SpendScript).cheapest_at(place, meta, registry)
+			if next.is_empty():
+				break
+			PlaceRow.find(registry, place, next["row"]).apply(meta, 0)
 	var ranks: Dictionary[StringName, int] = meta.built()
 	for id: StringName in ranks:
 		file.raise_meta_rank(id, ranks[id])

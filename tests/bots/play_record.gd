@@ -17,14 +17,20 @@ const TOYS: Array[StringName] = [ItemKinds.CARD, ItemKinds.STAFF, ItemKinds.RELI
 const NAMED: int = 6
 ## Two hits within this many ticks of one another are one mistake.
 const APART: int = 30
+## How many of the last blows are kept.
+const BLOWS: int = 16
 
 var ticks: int = 0
 ## Every new thing: [seconds, what, id].
 var news: Array[Array] = []
-## The rooms entered: [seconds, number, kind, template, health share as it came in].
+## The rooms entered: [seconds, number, kind, template, health share as it came in, coins, potions].
 var rooms: Array[Array] = []
 ## The staffs offered to it and taken: a view each.
 var staffs: Array[Dictionary] = []
+## A room each, as `rooms`: {"lost", "mended", "by": {who: amount}}, in health.
+var toll: Array[Dictionary] = []
+## The last blows it took: [seconds, who, amount, the card or kind of hit, health left, whether it stood still].
+var blows: Array[Array] = []
 var hurt_by: Dictionary[String, float] = {}
 var lost: float = 0.0
 ## Times it was hurt (`APART`), and by whom last.
@@ -44,11 +50,17 @@ var _measures: MeasuresScript = MeasuresScript.new()
 var _map: BiomeMap = null
 var _last_hit: int = -APART
 var _wizard: Actor = null
+var _health: float = 0.0
+## What struck it last, as combat told it just before the damage.
+var _struck: StringName = &""
 
 
 func hear(events: EventBus, wounds: WoundsScript, seat_of: Callable) -> void:
 	_measures.hear(events, seat_of)
 	wounds.lost.connect(_on_lost)
+	events.hit_landed.connect(func(_caster: int, target: Node, _amount: float, _at: Vector2, kind: StringName, _shot: int, card: StringName) -> void:
+		if target == _wizard:
+			_struck = card if card != &"" else kind)
 	events.run_biome_chosen.connect(func(map: RefCounted) -> void: _map = map as BiomeMap)
 	events.room_entered.connect(_on_room_entered)
 	events.reward_taken.connect(func(_seat: int, _offer: int, _choice: int, view: Dictionary) -> void: _got(view.get("kind", &""), view.get("id", &""), view))
@@ -68,6 +80,8 @@ func clear() -> void:
 	news = []
 	rooms = []
 	staffs = []
+	toll = []
+	blows = []
 	hurt_by = {}
 	lost = 0.0
 	hits = 0
@@ -91,6 +105,9 @@ func step(wizard: Actor, room: int) -> void:
 	_measures.step(PackedInt32Array([room]))
 	if wizard == null or wizard.inventory == null or wizard.is_down():
 		return
+	if wizard == _wizard and wizard.health.health > _health and not toll.is_empty():
+		toll[-1]["mended"] += wizard.health.health - _health
+	_health = wizard.health.health
 	if ticks % 60 == 1:
 		held = build_of(wizard)
 		if began_with.is_empty():
@@ -113,7 +130,7 @@ func lines(outcome: String, tally: TallyScript) -> Dictionary:
 		"ended_by": last_hurt_by,
 		"hurt_by": by.slice(0, NAMED).map(func(who: String) -> Array: return [who, roundi(hurt_by[who])]),
 		"lost": roundi(lost), "hits": hits,
-		"news": news, "rooms": rooms, "staffs": staffs,
+		"news": news, "rooms": rooms, "toll": toll, "blows": blows, "staffs": staffs,
 		"dust": dust, "heartwood": heartwood, "folk": folk, "blueprints": blueprints, "deeds": deeds, "beaten": beaten,
 		"began_with": began_with, "held": held,
 	}, true)
@@ -137,11 +154,8 @@ static func build_of(wizard: Actor) -> Dictionary:
 		var numbers: StaffNumbers = inventory.staff(number).numbers()
 		var cards: Array[StringName] = inventory.cards_of(number).filter(func(id: StringName) -> bool: return id != &"")
 		in_hand.append({"cards": cards, "slots": numbers.slots, "score": snappedf(BuilderScript.score(numbers), 0.1), "shows": snappedf(BuilderScript.shown_of(inventory, number), 0.1), "kept": inventory.staff(number).is_lent()})
-	var coins: int = 0
-	for stack: ItemStack in inventory.stacks_in(ItemKinds.bag_of(ItemKinds.COIN)):
-		coins += stack.count if stack.kind == ItemKinds.COIN else 0
 	return {
-		"staffs": in_hand, "staffs_unused": unused, "coins": coins,
+		"staffs": in_hand, "staffs_unused": unused, "coins": coins_of(inventory),
 		"cards_unused": inventory.copies(ItemKinds.bag_of(ItemKinds.CARD)),
 		"sigils_unused": inventory.copies(ItemKinds.bag_of(ItemKinds.SIGIL)),
 		"potions": inventory.copies(ItemKinds.bag_of(ItemKinds.POTION)),
@@ -150,11 +164,20 @@ static func build_of(wizard: Actor) -> Dictionary:
 	}
 
 
+static func coins_of(inventory: Inventory) -> int:
+	var coins: int = 0
+	for stack: ItemStack in inventory.stacks_in(ItemKinds.bag_of(ItemKinds.COIN)):
+		coins += stack.count if stack.kind == ItemKinds.COIN else 0
+	return coins
+
+
 func _on_room_entered(_id: StringName, room: int) -> void:
 	if _map == null or room < 0 or room >= _map.rooms():
 		return
 	var share: float = _wizard.health.health / maxf(_wizard.health.max_health, 1.0) if is_instance_valid(_wizard) and _wizard.health != null else 1.0
-	rooms.append([seconds(), room, String(_map.room_kinds[room]), String(_map.room_templates[room]), snappedf(share, 0.01)])
+	var bag: Inventory = _wizard.inventory if is_instance_valid(_wizard) else null
+	rooms.append([seconds(), room, String(_map.room_kinds[room]), String(_map.room_templates[room]), snappedf(share, 0.01), coins_of(bag) if bag != null else 0, bag.copies(ItemKinds.bag_of(ItemKinds.POTION)) if bag != null else 0])
+	toll.append({"lost": 0.0, "mended": 0.0, "by": {}})
 	if _map.room_kinds[room] in [&"boss", &"boss_first", &"boss_second", &"chamber_mini_boss"]:
 		_new(&"boss", _map.room_templates[room])
 
@@ -182,6 +205,12 @@ func _on_lost(wizard: Actor, amount: float, by: Actor, burnt: bool) -> void:
 		last_hurt_by += " (burn)"
 	hurt_by[last_hurt_by] = float(hurt_by.get(last_hurt_by, 0.0)) + amount
 	lost += amount
+	if not toll.is_empty():
+		toll[-1]["lost"] += amount
+		toll[-1]["by"][last_hurt_by] = float(toll[-1]["by"].get(last_hurt_by, 0.0)) + amount
+	blows.append([seconds(), last_hurt_by, roundi(amount), _struck, roundi(wizard.health.health), wizard.velocity.length() < 5.0])
+	if blows.size() > BLOWS:
+		blows.pop_front()
 	if ticks - _last_hit >= APART:
 		hits += 1
 	_last_hit = ticks

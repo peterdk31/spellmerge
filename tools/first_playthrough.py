@@ -52,6 +52,11 @@ ARMS: dict[str, list[str]] = {
     "own_tome": ["--owned=tome"],
     "own_blueprints": ["--owned=blueprint_table"],
     "own_perks": ["--owned=perk_satchel"],
+    "own_all": ["--owned=all"],
+    "unlocked": ["--owned=unlocked"],
+    "good_own_all": ["--player=good", "--owned=all"],
+    "good_unlocked": ["--player=good", "--owned=unlocked"],
+    "warden_own_all": ["--starter=warden", "--owned=all"],
     "kept": ["--kept=staff"],
     "grown": ["--kept=grown"],
 }

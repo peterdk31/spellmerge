@@ -138,9 +138,9 @@ func send(wanted: ActorIntent) -> void:
 	var aim: Vector2 = _aims[at]
 	_moves[at] = wanted.move
 	_aims[at] = wanted.aim
-	if _steps_off(move) and not _steps_off(wanted.move):
+	if _steps_off(move):
 		# A hole's edge is seen all the time, not as it comes: late hands do not walk it off one.
-		move = wanted.move
+		move = Vector2.ZERO if _steps_off(wanted.move) else wanted.move
 	wanted.move = Vector2.ZERO if _stands_still() else move
 	wanted.aim = aim.rotated(_tremor()) if aim != Vector2.ZERO else aim
 	super.send(wanted)

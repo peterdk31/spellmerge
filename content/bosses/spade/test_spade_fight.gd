@@ -241,6 +241,21 @@ func test_it_opens_with_a_grave_and_comes_up_out_of_another() -> void:
 	check(_until(func() -> bool: return _winds("Up"), 2.0) >= 0.0, "and its ring winds up")
 
 
+## The one it is after falls as it sinks into its grave: with nobody to aim at it keeps the way it had.
+func test_it_goes_on_down_with_nobody_left_to_aim_at() -> void:
+	_begin(1)
+	check(_until(func() -> bool: return boss.fade.is_fading(), 40.0) >= 0.0, "it goes under")
+	var brain: AIBrain = (boss.controller as AIController).brain
+	check(brain.target != null, "after its wizard")
+	var way: Vector2 = brain._locked_aim
+	(flow.get_wizard(0) as Actor).set_down(true)
+	tick.run(STEP)
+	check(boss.fade.is_fading() and brain.target == null, "still on its way down, its wizard gone")
+	check_equal(brain._locked_aim, way, "its aim stays as it was")
+	check(_until(func() -> bool: return not boss.fade.is_fading(), 10.0) >= 0.0, "and it comes up again")
+	check_equal(brain._locked_aim, way, "its aim the same all the while")
+
+
 ## Whoever keeps away from it is come to: of the graves it may come up by, the nearest to them.
 func test_it_comes_up_by_whoever_is_far_away() -> void:
 	_begin(1)

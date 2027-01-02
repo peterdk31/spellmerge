@@ -183,3 +183,21 @@ func test_the_health_waits_before_a_next_phase_only_when_that_one_waits() -> voi
 	_tick(body)
 	body.health.take(5000.0)
 	check(body.health.is_depleted(), "a plain phase holds nothing up")
+
+
+## Its one player falls between the two staffs of an attack that aims each at another: the second goes the way the
+## first did, and no one is asked where they stand.
+func test_with_nobody_left_to_aim_at_an_attack_keeps_its_way() -> void:
+	var plan: AttackPlan = _plan(0, 2.0)
+	plan.staffs = PackedInt32Array([0, 1])
+	plan.gap = 0.8
+	plan.each_another = true
+	var body: Actor = _enemy(_profile([plan] as Array[AttackPlan], [0]))
+	var brain: AIBrain = Fixture.ai(body).brain
+	_made(body, 0.5)
+	check_equal([brain.state, brain.attack_aimed.size()], [AIBrain.State.ATTACK, 1], "the first staff is at it")
+	var way: Vector2 = brain._locked_aim
+	fx.players[0].set_down(true)
+	_made(body, 1.0)
+	check_equal([brain.state, brain.attack_aimed.size(), brain.target], [AIBrain.State.ATTACK, 2, null], "the second too, with nobody there")
+	check_equal(brain._locked_aim, way, "the way the first went")

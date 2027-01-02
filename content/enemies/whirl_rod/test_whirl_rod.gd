@@ -128,3 +128,26 @@ func test_three_throw_one_wheel_each() -> void:
 		_world.run_all(1)
 		most = maxi(most, _saws())
 	check(most >= 2 and most <= 3, "%d wheels at once at most" % most)
+
+
+## The moment to strike is heard: its stance asks for the opening's cue, once an opening, and the cue has a sound.
+func test_its_opening_is_heard() -> void:
+	LookCues.clear()
+	var wanted: StringName = FOE.profile.attack_plans[0].opening.cue
+	var heard: Array[StringName] = []
+	_world.players[0].set_local_place(AT)
+	var body: Actor = _foe()
+	var openings: int = 0
+	var open: bool = false
+	for i in int(9.0 / AiFixture.STEP):
+		_world.players[0].set_place(AT)
+		_world.run_all(1)
+		LookCues.play(func(cue: StringName, _actor: int, _at: Vector2, _way: Vector2, _size: float) -> void: heard.append(cue))
+		var now: bool = AiFixture.ai(body).opens_by() != &""
+		openings += 1 if now and not open else 0
+		open = now
+	LookCues.clear()
+	check(openings >= 1, "it opens")
+	check_equal(heard.count(wanted), openings, "a cue for each opening")
+	var shown: CueBase = _world.registry.call("get_resource", &"cues", wanted) as CueBase
+	check(shown != null and _world.registry.call("get_sound", shown.sound) != null, "its cue has a sound")

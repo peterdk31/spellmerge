@@ -24,6 +24,8 @@ cue = &"whirl_rod_open"
 sinks = 0.16
 lean = 10.0
 mood = 4
+start_cue = &"whirl_rod_open"
+cue_up = 35.0
 
 [node name="Body" type="Node2D"]
 script = ExtResource("actor")

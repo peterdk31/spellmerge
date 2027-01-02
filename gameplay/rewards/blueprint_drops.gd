@@ -14,7 +14,8 @@ extends RefCounted
 ##   again, so two sheets of one thing never lie at once and a taken one is not met again.
 ## - **Taken** (Rewards' step): the first standing seat (in order) whose driven body's feet come within
 ##   `REACH` takes it, for the save (`blueprint_taken`: Progression keeps it at once): shared, first
-##   come, nobody waits. It takes no bag slot.
+##   come, nobody waits. It takes no bag slot. What still lies as the party leaves a chamber comes along, as the
+##   piles of Runedust do.
 ## - **Gone** with its world (a new world, a run's start: `clear`, the ids given kept for the run), and
 ##   **barred** from a dev run's tick on or once the run's outcome is reached (`bar`: nothing more lies;
 ##   the owner's answers 18 and 41, as the piles of Runedust).

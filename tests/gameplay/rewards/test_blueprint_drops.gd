@@ -163,3 +163,13 @@ func test_gone_with_its_world_and_said_again_after_a_restore() -> void:
 	check_equal(_rewards.sheets.given.size(), numbers.size(), "never laid again in the run")
 	_rewards.begin_run()
 	check(_rewards.sheets.given.is_empty() and _rewards.sheets.next == 0, "a run's start: a fresh one's")
+
+
+func test_a_chamber_left_brings_its_blueprints_along() -> void:
+	_world.wizard(1, Vector2(-500, 0))
+	_world.frames.tick(Fixture.STEP)
+	_dies(&"old_broom", Vector2(60, 40))
+	var lay: Array[StringName] = _rewards.sheets.ids.duplicate()
+	_world.bus.chamber_left.emit(4)
+	check_equal(_taken, [[1, lay[0]], [1, lay[1]]], "both, for the first seat with a wizard")
+	check(_rewards.sheets.numbers.is_empty(), "none left lying")

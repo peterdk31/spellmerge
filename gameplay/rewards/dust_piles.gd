@@ -23,7 +23,8 @@ extends RefCounted
 ##   (`due`), so a burst's last piece paid in the same tick is where it lies: one pile, where its last
 ##   body fell.
 ## - **Taken** (Rewards' step): the first standing seat (in order) whose driven body's feet come within
-##   `REACH` takes it whole (`take`), for the party: shared, first come, nobody waits.
+##   `REACH` takes it whole (`take`), for the party: shared, first come, nobody waits. What
+##   still lies as the party leaves a chamber comes along, for the first seat with a wizard (the owner, 2027-01-02).
 ## - **Gone** with its world (a new world, a run's start: `clear`); and **barred** from a dev run's
 ##   tick on (`bar`: the run offers no Runedust, the owner's answer 18): nothing more lies or waits.
 

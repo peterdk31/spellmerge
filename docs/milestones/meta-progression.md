@@ -383,9 +383,9 @@ A solo player meets the same Hollows and its shrine's piles are × 2, so the sam
 | The castle gardens, past their mini boss | 150 |
 | nowhere: the Favourite down | 313 |
 
-So everything Runedust buys (about 1,725) is about 6 won runs' piles, or about 30 that end in the Graveyard; blueprints, now 1 from every mini boss and 2 from every boss as planned, come about 3 to a run that ends in the Graveyard. Not yet judged in play.
+So everything Runedust buys (about 1,725) is about 6 won runs' piles, or about 30 that end in the Graveyard; blueprints, now 1 from every mini boss and 2 from every boss as planned, come 3 to a run that falls early in the Graveyard and 4 past its mini boss (elites' few besides), so the "about 30 runs" of this section's other paragraphs, from two places, is now the slow end. Not yet judged in play.
 
-**The pace, plainly: about 30 runs today** to own everything, for a casual and a farming party alike, set by the blueprints (89 at about 2.9 a run); **the Runedust side takes a casual party about 25 runs and a farming party about 6**, and a party that never takes dust about 58. Each new boss adds 2 blueprints and a pile where it is reached, each new lair 1 and a smaller pile; a third biome with its boss, lair and Hollows, reached in about one run in three, would bring it to about 24 runs.
+**The pace, plainly, as first sketched for two places: about 30 runs** to own everything, for a casual and a farming party alike, set by the blueprints (89 at about 2.9 a run); **the Runedust side takes a casual party about 25 runs and a farming party about 6**, and a party that never takes dust about 58. Each new boss adds 2 blueprints and a pile where it is reached, each new lair 1 and a smaller pile; a third biome with its boss, lair and Hollows, reached in about one run in three, would bring it to about 24 runs.
 
 **Costs** (about **1,725** in all; every number below is data in its folder, "Architecture"):
 

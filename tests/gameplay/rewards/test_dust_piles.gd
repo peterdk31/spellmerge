@@ -15,6 +15,12 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const IMP: EnemyBase = preload("res://content/enemies/ember_imp/ember_imp.tres")
 const EventsScript := preload("res://core/events/events.gd")
 
+## Each place of the run in order: its mini boss, then its bosses.
+const PLACES: Array[Array] = [
+	[&"bound_three", &"old_broom"], [&"spade", &"last_mourner"], [&"fishing_rod", &"castaway"], [&"rake", &"shears"],
+	[&"snuffer", &"crutch", &"lightning_rod", &"favourite"],
+]
+
 var _world: Fixture
 var _rewards: RewardsScript
 ## Every dust_taken [seat, amount] and dust_pile_changed [pile, at, amount, lying].
@@ -117,25 +123,27 @@ func test_the_content_s_drops_and_rules_are_in_the_run_s_pool() -> void:
 	check_equal(registry.validate_meta(), PackedStringArray(), "the meta content (drops and rules too) is sound")
 
 
-## The owner, 2027-01-02: "The mini boss always drops some". Whatever content names a mini boss, its pile is sure, and
-## no boss of its biome drops less.
+## The owner, 2027-01-02: "The mini boss always drops some". Every mini boss's pile is sure and more than the place's
+## before it, and each of its place's bosses drops more still (`PLACES`).
 func test_every_mini_boss_drops_a_sure_pile_and_its_boss_a_bigger_one() -> void:
 	var registry: RegistryScript = root.get_node("Registry") as RegistryScript
 	var pool: ContentPool = ContentPool.of(registry, RunMeta.new())
 	var foes: Array[EnemyBase] = []
 	foes.assign(registry.get_all(&"bosses").filter(func(item: Resource) -> bool: return item is EnemyBase and (item as EnemyBase).boss))
-	var minis: Array[EnemyBase] = foes.filter(func(foe: EnemyBase) -> bool: return foe.is_mini_boss())
-	check(minis.size() >= 5, "a mini boss a place")
-	for mini: EnemyBase in minis:
-		var drops: MetaDrops = pool.drops_for(mini.id)
-		check(drops != null and drops.dust > 0 and drops.chance == 1.0, "%s always drops Runedust" % mini.id)
-		if drops == null:
-			continue
-		for boss: EnemyBase in foes:
-			if boss.is_mini_boss() or not boss.biomes.any(func(biome: StringName) -> bool: return biome == mini.biomes[0]):
+	for foe: EnemyBase in foes:
+		check(foe.is_mini_boss() == PLACES.any(func(place: Array) -> bool: return place[0] == foe.id), "%s stands in PLACES as what it is" % foe.id)
+	var before: int = 0
+	for place: Array in PLACES:
+		var least: int = before
+		for id: StringName in place:
+			var drops: MetaDrops = pool.drops_for(id)
+			check(drops != null and drops.chance == 1.0, "%s always drops Runedust" % id)
+			if drops == null:
 				continue
-			var own_drops: MetaDrops = pool.drops_for(boss.id)
-			check(own_drops != null and own_drops.chance == 1.0 and own_drops.dust > drops.dust, "%s drops more than %s" % [boss.id, mini.id])
+			check(drops.dust > least, "%s drops more than what stands before it" % id)
+			if id == place[0]:
+				before = drops.dust
+				least = drops.dust
 
 
 func test_a_drops_file_is_checked() -> void:

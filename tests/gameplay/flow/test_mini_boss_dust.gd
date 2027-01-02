@@ -91,7 +91,9 @@ func _meet(foe: StringName) -> void:
 	check(flow.start_biome(0, map, fights), "%s: the chamber run starts" % foe)
 	_ticks(2)
 	_go(MINI)
-	(flow.get_wizard(0) as Actor).health.invincible = true
+	var wizard: Actor = flow.get_wizard(0) as Actor
+	wizard.health.invincible = true
+	var entry: Vector2 = wizard.place()
 	var combat: Node = root.get_node("Combat")
 	_ticks(60)
 	check(flow.life.has(MINI, RoomLife.SEALED), "%s: its fight seals the room" % foe)
@@ -105,10 +107,14 @@ func _meet(foe: StringName) -> void:
 				(enemy as Actor).die(-1)
 		tick.run(DT)
 	check(flow.life.has(MINI, RoomLife.CLEARED), "%s: its room is cleared" % foe)
-	_ticks(60)
+	# Far from the pile, so only the door can bring it along.
+	for _at in 60:
+		wizard.set_place(entry)
+		tick.run(DT)
 	var dust: int = (registry.call(&"get_resource", &"meta", foe) as MetaDrops).dust
 	check_equal(_laid, [dust] as Array[int], "%s: its pile is laid, once" % foe)
 	var piles: DustPiles = root.get_node("Rewards").get(&"dust") as DustPiles
+	check(piles.at.size() == 1 and _taken.is_empty(), "%s: it lies there, nobody near it" % foe)
 	if not piles.at.is_empty():
 		check(not flow.projectiles.grid().circle_blocked(piles.at[0], 6.0), "%s: on ground feet reach" % foe)
 	_go(AFTER)

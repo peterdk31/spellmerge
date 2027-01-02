@@ -126,18 +126,39 @@ func test_it_is_stuck_after_it_and_hurt_more() -> void:
 	check(at.distance_to(body.place()) < 1.0, "where it stands")
 
 
-## Hurt, frozen or killed as it digs in, it is never left half under.
-func test_killed_as_it_digs_in_it_is_down() -> void:
-	_wizard().set_local_place(AT + Vector2(90.0, 0.0))
-	var body: Actor = _stave()
+## Steps till it has begun to dig in, still to be hit.
+func _till_it_digs(body: Actor) -> void:
 	check(_till(body, func() -> bool: return body.fade != null and body.fade.is_tunnelling(), 8.0) >= 0.0, "it digs in")
 	check(not body.is_gone(), "still to be hit")
-	body.health.take(TOUGH)
-	var gone: bool = false
-	for i in 60:
-		if not is_instance_valid(body) or body.is_queued_for_deletion() or not body.is_inside_tree():
-			break
+
+
+func test_frozen_as_it_digs_in_it_goes_on_once_it_thaws() -> void:
+	_wizard().set_local_place(AT + Vector2(90.0, 0.0))
+	var body: Actor = _stave()
+	_till_it_digs(body)
+	for i in 12:
+		_world.combat.apply_status(_wizard().id, body, &"chill", 5.0, 0.5)
+	check_equal(_world.combat.own_pace(body, body.id), 0.0, "it is frozen")
+	for i in 30:
 		_step(body)
-		gone = gone or body.is_gone()
-	check(not gone, "it never goes under")
+	check(not body.is_gone() and body.fade.is_tunnelling(), "and held where it is, half in")
+	check(_till(body, _is_open.bind(body), 8.0) >= 0.0, "then it goes under, comes up and is stuck")
+	check_equal(_lost(), float(BURROW.base_damage), "its blow struck")
+
+
+func test_killed_as_it_digs_in_it_strikes_nobody() -> void:
+	_wizard().set_local_place(AT + Vector2(20.0, 0.0))
+	var body: Actor = _stave()
+	_till_it_digs(body)
+	var ups: Array[StringName] = []
+	_world.bus.caster_move_finished.connect(func(_caster: int, mode: StringName, _at: Vector2, _tag: int, _walled: bool) -> void: ups.append(mode))
+	body.health.take(TOUGH)
+	check(body.is_dying() or body.is_queued_for_deletion(), "it is down")
+	# Longer than its whole way under.
+	for i in 180:
+		_world.combat.step(STEP)
+		_world.projectiles.step(STEP)
+		_world.spells.call("step", STEP)
+		_world.board.step(STEP)
+	check(ups.is_empty(), "it comes up nowhere")
 	check_equal(_lost(), 0.0, "and strikes nobody")

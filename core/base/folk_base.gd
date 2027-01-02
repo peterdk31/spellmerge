@@ -51,6 +51,9 @@ const CAGE_LOOSE: StringName = &"loose"
 @export_range(1, 32) var frames: int = 1
 @export var fps: float = 6.0
 @export var frame_size: Vector2i = Vector2i(64, 96)
+## Its waving: a strip of frames as big as its look's, `WAVE_RISE` its hand comes up in and `WAVE_LOOP` it is waved in
+## (`wave_rect`; null: it can't wave).
+@export var wave: Texture2D = null
 ## What it gives the party for the rest of the run as it is freed (null: nothing).
 @export var gift: FolkGift = null
 ## What it calls from its cage once its guards are down (a chamber run's: break it out).
@@ -75,6 +78,25 @@ static func cage_of(folk_id: StringName) -> StringName:
 ## Whether the prop `prop_id` is a folk's cage.
 static func is_cage(prop_id: StringName) -> bool:
 	return String(prop_id).begins_with(CAGE_PROP)
+
+
+## The frames of its `wave`: those its hand comes up in, and then those it is waved in.
+const WAVE_RISE: int = 3
+const WAVE_LOOP: int = 4
+
+
+## The rectangle of `wave` seen `beat` beats into a wave of `loops` loops: up, to and fro, and down again the way it
+## came; an empty one once it is over.
+func wave_rect(beat: int, loops: int) -> Rect2:
+	var over: int = WAVE_RISE * 2 + WAVE_LOOP * loops
+	if wave == null or beat < 0 or beat >= over:
+		return Rect2()
+	var frame: int = beat
+	if beat >= over - WAVE_RISE:
+		frame = over - 1 - beat
+	elif beat >= WAVE_RISE:
+		frame = WAVE_RISE + (beat - WAVE_RISE) % WAVE_LOOP
+	return Rect2(Vector2(frame_size.x * frame, 0), Vector2(frame_size))
 
 
 ## The rectangle of `look` frame `frame` shows (wrapping round its frames).

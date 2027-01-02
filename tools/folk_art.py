@@ -10,7 +10,8 @@ little, two twig arms, two eyes in a burl under its brows, a band of its own col
 is known by at its head (the Wright's mallet and a rolled plan, the Scribe's quill and ink, the
 Binder's iron ring and seal, the Archivist's lantern and spectacles, the Steward's satchel and key).
 Its look is a strip of four idle frames (`<id>/look@2x.png`), the last a blink, each frame ending
-where the next begins (docs/STYLE.md, "Smooth").
+where the next begins (docs/STYLE.md, "Smooth"). In its strip `<id>/wave@2x.png` it waves somebody over: a hand comes up,
+then goes to and fro.
 
 The cage (`content/props/folk_cage/`) is a rune cage of stone bars on a carved base, chained to the floor, with the folk
 itself in it: `caged_<id>@2x.png` (its hands on the bars, starting at something now and then), `loose_<id>@2x.png` (its
@@ -108,9 +109,12 @@ def body(frame: int, band: str, hands: Hands | None = None, brow: str = "Bone") 
         if hands is not None:
             hand = hands[0 if side < 0.0 else 1]
             elbow = ((cx + hand[0]) / 2.0, max(arm_y, hand[1]) + 1.4)
+        up = hand[1] < EYE_Y
         parts.append(pa.spine([(cx + side * 1.4, arm_y), elbow, hand], 0.85, 0.6, seed=13, **WOOD))  # type: ignore[arg-type]
         for twig in (-0.9, 0.0, 0.9):
-            parts.append(rod(hand, (hand[0] + side * 0.6 + twig * 0.5, hand[1] + 1.4), 0.38, material="Wood", seam=False))
+            # (Raised, an open hand: seen waving.)
+            end = (hand[0] + twig * 2.0, hand[1] - 2.6 + abs(twig) * 0.6) if up else (hand[0] + side * 0.6 + twig * 0.5, hand[1] + 1.4)
+            parts.append(rod(hand, end, 0.5 if up else 0.38, material="Wood", seam=False))
     # The face: a burl on the shaft, the eyes in it, the brows over them.
     burl = (_x_at(EYE_Y, sway), EYE_Y + 0.4)
     parts.append(ball(burl, 5.2, 4.0, lean=0.85, seed=14, **WOOD))  # type: ignore[arg-type]
@@ -260,6 +264,17 @@ LOOKS: dict[str, Callable[..., list[Part]]] = {
     "archivist": archivist,
     "steward": steward,
 }
+
+
+# --- waving -------------------------------------------------------------------------------------
+
+# The hand that waves, a frame: up from its side, then to and fro.
+WAVE: tuple[Point, ...] = ((7.6, 35.0), (5.0, 29.0), (4.8, 21.4), (3.2, 21.4), (4.6, 18.6), (7.6, 17.0), (6.2, 17.6))
+
+
+def waving(folk: str, frame: int) -> list[Part]:
+    """The folk `folk` (a name of LOOKS) with one hand up, waving somebody over."""
+    return LOOKS[folk](0, (WAVE[frame], (_x_at(31.0, 0.0) + 6.0, 36.6)))
 
 
 # --- what they give -----------------------------------------------------------------------------
@@ -492,6 +507,8 @@ def files() -> dict[Path, Callable[[], Canvas]]:
     """Every file and what draws it, each drawn once, however often it is asked for."""
     out: dict[Path, Callable[[], Canvas]] = {FOLK / name / "look@2x.png": _strip(look, FRAMES, W, H) for name, look in LOOKS.items()}
     out[PEDDLER / "look@2x.png"] = _strip(peddler, FRAMES, W, H)
+    for name in LOOKS:
+        out[FOLK / name / "wave@2x.png"] = _strip(functools.partial(waving, name), len(WAVE), W, H)
     for name, gift in (("scribe", scribe_gift), ("archivist", archivist_gift)):
         out[FOLK / name / "gift@2x.png"] = lambda gift=gift: sr.draw(gift(), GIFT_W, GIFT_H)  # type: ignore[misc]
     for name in LOOKS:

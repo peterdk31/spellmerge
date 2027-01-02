@@ -95,7 +95,7 @@ func step(actor_table: ActorsScript, seats_here: int, views: ScreenViewsScript, 
 			var world: Vector2 = table.place_of(body)
 			if views.view_showing(world, -SHOWN_MARGIN) >= 0:
 				continue
-			var view: int = _nearest_view(views, world)
+			var view: int = nearest_view(views, world)
 			var from: Vector2 = views.anchor[view]
 			var to: Vector2 = views.to_screen[view] * world - from
 			var reach: float = views.reach_inside(view, from, to, INSET)
@@ -110,7 +110,7 @@ func step(actor_table: ActorsScript, seats_here: int, views: ScreenViewsScript, 
 
 
 ## The view of `views` whose wizards stand nearest `world` (its anchor taken back into the world).
-static func _nearest_view(views: ScreenViewsScript, world: Vector2) -> int:
+static func nearest_view(views: ScreenViewsScript, world: Vector2) -> int:
 	var best: int = 0
 	var nearest: float = INF
 	for view in views.count:

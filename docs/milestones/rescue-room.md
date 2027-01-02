@@ -41,7 +41,7 @@ A gift is data on the folk (`FolkGift`), so a new folk brings its own. The run h
 
 ## The hub
 
-A beginner spent their Runedust on the cheapest thing and gained nothing, so the newly raised place had to be seen. A folk somebody has not come up to yet this landing **hops in a ring of light**: from the coast, while its islet waits to be raised, and at its place, while the Runedust at hand can pay for something there. It stops as a player comes up to it. Nothing says what to buy.
+A beginner spent their Runedust on the cheapest thing and gained nothing, so the newly raised place had to be seen. The owner, 2027-01-02: "The Scribe calls you over": "The prices stay. The Scribe waves and the place glows until you've bought something there." So a folk **waves and hops in a shaft of light**: from the coast, while its islet waits to be raised, until a player comes up to it; and at its place, until the save has bought something there, once a save, and a save that had bought there before never sees it. Every folk whose place sells something does it (the Scribe's tome, the Binder's pacts, the Steward's perks, the Wright's blueprints once one is found); the Archivist's sells nothing. Out of the picture, it waves from its edge with an arrowhead to it: the tome's islet is out of it from where a wizard lands. Nothing says what to buy.
 
 ## What it did to a first playthrough
 

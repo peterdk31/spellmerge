@@ -10,9 +10,10 @@ extends Node2D
 ##   on to its place (`IsletBase.place_at`), `WALK_SPEED` pixels a second, turned the way it goes, a
 ##   step's bob as it walks; there it says its line at its place.
 ## - **At its place** (its islet UP at the landing, or after its walk): it stands at its place, idling.
-## - **Hailing** (docs/milestones/rescue-room.md, "The hub"): so a player sees where something new is, it hops in a ring of
-##   light until a seat has come up to it this landing: while it waits at the coast, and at its place while something there
-##   can be paid with the Runedust the hub plays by (`hub_meta_told`).
+## - **Hailing** (docs/milestones/rescue-room.md, "The hub"): so a player sees where something new is, it waves and hops in
+##   a shaft of light: while it waits at the coast, until a seat has come up to it this landing; and at its place, until
+##   the save has bought something there (`PlaceRow.is_unused`, by the meta the hub plays by, `hub_meta_told`), so once a
+##   save and never at a place that sells nothing (the Archivist's).
 ##
 ## Which folk is whose: the registry's `FolkBase` whose `islet` is the islet told (`FolkBase.of_islet`);
 ## where its islet stands: the registry's `IsletBase` (its socket, bridge, landing and place), so a new
@@ -46,11 +47,17 @@ const FADE_IN: float = 0.3
 const TURN_SECONDS: float = 0.2
 
 ## Its hail: how long one round is (seconds) and how much of it it hops for, how high, how far its ring of light runs out
-## (world pixels), and how long it takes to begin and to end.
-const HAIL_SECONDS: float = 1.8
-const HAIL_HOPS: float = 0.45
+## and how high its shaft of light stands (world pixels), and how long it takes to begin and to end. Once a round it waves:
+## its beats a second, and how often to and fro.
+const HAIL_SECONDS: float = 2.4
+const WAVE_FPS: float = 9.0
+const WAVE_LOOPS: int = 3
+const SHAFT_HIGH: float = 190.0
+const SHAFT_WIDE: float = 30.0
+const MOTES: int = 9
+const HAIL_HOPS: float = 0.34
 const HAIL_HIGH: float = 5.0
-const HAIL_REACH: float = 42.0
+const HAIL_REACH: float = 64.0
 const HAIL_EASE: float = 0.5
 
 ## Where a folk is in its walk.
@@ -62,12 +69,15 @@ enum Walk { WAITING, WALKING, AT_PLACE }
 var _folk: Dictionary[StringName, Array] = {}
 var _registry: RegistryScript = null
 var _clock: float = 0.0
-## The places with something to pay for with the Runedust at hand, and those (a place, or an islet's rune) a seat has come
-## up to this landing.
-var _payable: Dictionary[StringName, bool] = {}
+## The places that sell something and never sold this save anything, and the islets' runes a seat has come up to this
+## landing.
+var _unused: Dictionary[StringName, bool] = {}
 var _met: Dictionary[StringName, bool] = {}
-## By islet id: how much its folk hails now (0 to 1, eased).
+## By islet id: how much its folk hails now (0 to 1, eased), and how long its wave has gone on (seconds; not there: it
+## stands). A wave begun is waved out.
 var _hails: Dictionary[StringName, float] = {}
+var _waves: Dictionary[StringName, float] = {}
+var _calling: Dictionary[StringName, Vector2] = {}
 var _spark: Color = Palette.shades_of(&"spark")[2]
 
 
@@ -103,19 +113,18 @@ func _on_guide_placed(actor: int, _at: Vector2, _lines: GuideLines) -> void:
 		_folk.clear()
 		_met.clear()
 		_hails.clear()
+		_waves.clear()
 		queue_redraw()
 
 
-## The hub plays by `meta` now: which folk's places have something it can pay for.
+## The hub plays by `meta` now: which folk's places it has never bought anything at.
 func _on_hub_meta_told(meta: RunMeta) -> void:
-	_payable.clear()
+	_unused.clear()
 	for folk: FolkBase in FolkBase.all_of(_registry):
-		_payable[folk.place] = PlaceRow.rows_at(_registry, folk.place).any(func(row: PlaceRow) -> bool:
-			var view: RowView = row.view(meta) if row.shown(meta) else null
-			return view != null and view.enabled and view.price > 0)
+		_unused[folk.place] = PlaceRow.is_unused(_registry, folk.place, meta)
 
 
-## Whether the folk of `row`, its islet's id `islet`, has something to show nobody has come up to yet.
+## Whether the folk of `row`, its islet's id `islet`, has something to show nobody has come for yet.
 func is_hailing(islet: StringName) -> bool:
 	if not _folk.has(islet):
 		return false
@@ -124,8 +133,35 @@ func is_hailing(islet: StringName) -> bool:
 		return false
 	if row[1] == Walk.WAITING:
 		return not _met.has(islet)
-	var place: StringName = (row[0] as FolkBase).place
-	return bool(_payable.get(place, false)) and not _met.has(place)
+	return bool(_unused.get((row[0] as FolkBase).place, false))
+
+
+## Where each folk that hails stands, its middle (world pixels), by its islet's id: one table, filled anew each time.
+func calling() -> Dictionary[StringName, Vector2]:
+	_calling.clear()
+	for islet: StringName in _folk:
+		if is_hailing(islet):
+			_calling[islet] = feet_of(_folk[islet]) - Vector2(0.0, (_folk[islet][0] as FolkBase).frame_size.y * 0.25)
+	return _calling
+
+
+## The folk of `islet` (drawn now), and the picture of it that is: [its strip, the frame's rectangle].
+func folk_of(islet: StringName) -> FolkBase:
+	return _folk[islet][0]
+
+
+func picture_of(islet: StringName) -> Array:
+	var folk: FolkBase = folk_of(islet)
+	if _waves.has(islet):
+		var waved: Rect2 = folk.wave_rect(floori(_waves[islet] * WAVE_FPS), WAVE_LOOPS)
+		if waved.has_area():
+			return [folk.wave, waved]
+	return [folk.look, folk.frame_rect(floori(_clock * folk.fps))]
+
+
+## How far into a round of its hail the folk of `islet` is (0 to 1).
+func wave_share(islet: StringName) -> float:
+	return float(_waves.get(islet, 0.0)) / HAIL_SECONDS
 
 
 func _on_islet_shown(id: StringName, stage: int, _ticks: int, socket: Vector2, facing: int, _bridge: Rect2, _area: Rect2) -> void:
@@ -233,7 +269,16 @@ func _process(delta: float) -> void:
 				row[1] = Walk.AT_PLACE
 				row[8] = 1.0
 				_say(row, (row[0] as FolkBase).at_place)
-		_hails[id] = move_toward(float(_hails.get(id, 0.0)), 1.0 if is_hailing(id) else 0.0, step / HAIL_EASE)
+		var hails: bool = is_hailing(id)
+		_hails[id] = move_toward(float(_hails.get(id, 0.0)), 1.0 if hails else 0.0, step / HAIL_EASE)
+		if _waves.has(id):
+			_waves[id] += step
+			if _waves[id] >= HAIL_SECONDS and not hails:
+				_waves.erase(id)
+			elif _waves[id] >= HAIL_SECONDS:
+				_waves[id] -= HAIL_SECONDS
+		elif hails:
+			_waves[id] = 0.0
 		row[7] = move_toward(float(row[7]), float(row[8]), step * 2.0 / TURN_SECONDS)
 	queue_redraw()
 
@@ -247,21 +292,21 @@ func _draw() -> void:
 			feet.y -= floorf(absf(sin(float(row[3]) * STEPS * PI)) * BOB * 2.0) * 0.5
 		var hail: float = _hails.get(id, 0.0)
 		if hail > 0.0:
-			_draw_hail(feet, hail)
-			var round_at: float = fposmod(_clock, HAIL_SECONDS) / HAIL_SECONDS
-			feet.y -= absf(sin(minf(round_at / HAIL_HOPS, 1.0) * TAU)) * HAIL_HIGH * hail
+			_draw_hail(feet, hail, wave_share(id))
+		if _waves.has(id):
+			feet.y -= absf(sin(minf(_waves[id] / HAIL_SECONDS / HAIL_HOPS, 1.0) * TAU)) * HAIL_HIGH
 		var size: Vector2 = Vector2(folk.frame_size) * 0.5
-		var frame: int = floori(_clock * folk.fps)
+		var picture: Array = picture_of(id)
 		var alpha: float = clampf(float(row[4]) / FADE_IN, 0.0, 1.0)
 		var box := Rect2(Vector2(feet.x - floorf(size.x * 0.5), feet.y - size.y), size)
 		var facing: float = float(row[7])
 		if facing != 1.0:
 			# Turning or turned: mirrored about its feet by its facing, through nothing to the other way.
 			draw_set_transform(Vector2(feet.x * (1.0 - facing), 0.0), 0.0, Vector2(facing, 1.0))
-			draw_texture_rect_region(folk.look, box, folk.frame_rect(frame), Color(1, 1, 1, alpha))
+			draw_texture_rect_region(picture[0], box, picture[1], Color(1, 1, 1, alpha))
 			draw_set_transform(Vector2.ZERO)
 		else:
-			draw_texture_rect_region(folk.look, box, folk.frame_rect(frame), Color(1, 1, 1, alpha))
+			draw_texture_rect_region(picture[0], box, picture[1], Color(1, 1, 1, alpha))
 		var line: String = row[5]
 		if line != "":
 			var said: float = row[6]
@@ -269,11 +314,24 @@ func _draw() -> void:
 			FolkSpeech.draw(self, line, feet + Vector2(0.0, -LINE_OVER), fade, FONT_SIZE)
 
 
-## The light a hailing folk stands in, and the ring that runs out from it once a round, `share` of it shown.
-func _draw_hail(feet: Vector2, share: float) -> void:
-	var at: float = fposmod(_clock, HAIL_SECONDS) / HAIL_SECONDS
+## The light a hailing folk stands in, `share` of it shown, `at` of its round (0 to 1) gone: a pool on the ground a ring runs out of, a shaft over it that
+## breathes, and motes that rise in it.
+func _draw_hail(feet: Vector2, share: float, at: float) -> void:
 	draw_set_transform(feet, 0.0, Vector2(1.0, 0.45))
 	for ring in range(4, 0, -1):
-		draw_circle(Vector2.ZERO, HAIL_REACH * 0.2 * float(ring), Color(_spark, 0.15 * share))
+		draw_circle(Vector2.ZERO, HAIL_REACH * 0.2 * float(ring), Color(_spark, 0.13 * share))
 	draw_arc(Vector2.ZERO, HAIL_REACH * (0.25 + 0.75 * at), 0.0, TAU, 40, Color(_spark, 0.9 * share * sin(at * PI)), 2.0)
 	draw_set_transform(Vector2.ZERO)
+	var lit: float = share * (0.85 + 0.15 * sin(at * TAU))
+	for wide: float in [1.0, 0.62, 0.3] as Array[float]:
+		var half: float = SHAFT_WIDE * wide
+		var foot := Color(_spark, 0.16 * lit)
+		var none := Color(_spark, 0.0)
+		var high := Vector2(0.0, -SHAFT_HIGH)
+		# Each half from its bright middle to nothing at its side, so it has no edge.
+		for side: float in [-1.0, 1.0] as Array[float]:
+			draw_polygon([feet, feet + Vector2(half * side, 0.0), feet + high + Vector2(half * side, 0.0), feet + high], [foot, none, none, none])
+	for mote in MOTES:
+		var up: float = fposmod(_clock * 0.3 + float(mote) * 0.618, 1.0)
+		var aside: float = (fposmod(float(mote) * 0.381, 1.0) - 0.5) * SHAFT_WIDE * 1.2 + sin(_clock * 1.7 + float(mote)) * 2.0
+		draw_rect(Rect2(feet + Vector2(aside, -up * SHAFT_HIGH * 0.6), Vector2(1.0, 1.0)), Color(_spark, sin(up * PI) * share))

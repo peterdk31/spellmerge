@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/glare_rod/sounds/glare_rod_open/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/glare_rod/sounds/glare_rod_open/glare_rod_open.sound.json",
+			"recipe_hash": "sha256:1a529f769bd28bd9afc7b53e1d76ed0ecd579359854838d615284501cb5a60aa",
+			"audio_hash": "sha256:5f31d901b08ea7b8778bd4b5b83e00439196231724a3ec2705ab8aec381f97f3",
+			"loudness": -30.0,
+			"peak": -10.7
+		},
+		{
+			"path": "content/enemies/glare_rod/sounds/glare_rod_open/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/glare_rod/sounds/glare_rod_open/glare_rod_open.sound.json",
+			"recipe_hash": "sha256:1a529f769bd28bd9afc7b53e1d76ed0ecd579359854838d615284501cb5a60aa",
+			"audio_hash": "sha256:e7d7ae0b7491385aa6bb0768db26d997672d87b95964fe7436cd778d0beb39b6",
+			"loudness": -30.0,
+			"peak": -10.7
+		},
+		{
+			"path": "content/enemies/glare_rod/sounds/glare_rod_open/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/glare_rod/sounds/glare_rod_open/glare_rod_open.sound.json",
+			"recipe_hash": "sha256:1a529f769bd28bd9afc7b53e1d76ed0ecd579359854838d615284501cb5a60aa",
+			"audio_hash": "sha256:e67f01a7a721f4272c357496d2a08174d3cb476bd629dd5d2c0c9195290245af",
+			"loudness": -30.0,
+			"peak": -10.6
+		},
+		{
+			"path": "content/enemies/glare_rod/sounds/glare_rod_open/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/glare_rod/sounds/glare_rod_open/glare_rod_open.sound.json",
+			"recipe_hash": "sha256:1a529f769bd28bd9afc7b53e1d76ed0ecd579359854838d615284501cb5a60aa",
+			"audio_hash": "sha256:98db83f0f3860a8120e3275fe4e370d0d5234076895e78d6125a09c15b101b8c",
+			"loudness": -30.0,
+			"peak": -10.6
+		}
+	]
+}

@@ -16,7 +16,8 @@ extends Resource
 ##
 ## A `lane` part (docs/milestones/cast-timing.md, T6b) is a telegraph: a lane from its caster's
 ## staff tip along its live aim, as long as the carrier of the cue's `tag` reaches (times `reach`,
-## 1 by default) and as wide as it hits, in the cue's tint, brightening, its dashes marching and its
+## 1 by default) and as wide as it hits, in the cue's tint (or its own `color`, a Color, for a caster
+## whose line must be told from the others' at a glance), brightening, its dashes marching and its
 ## arrowhead growing until the cast leaves (`Spells.is_winding`; `size` is the wind-up's seconds).
 ## A carrier that is not aimed (a nova, an orbit) shows none, but for a beam that circles its caster:
 ## a lane for each copy, its arrow the way it will turn. `gameplay/feel/lanes.gd` draws it.
@@ -244,7 +245,7 @@ const MOTES_FOR_MOST: float = 4.0
 const MARK_KEYS: Array[String] = ["part", "mark", "reach", "radius", "rot", "step", "cards"]
 const LIGHT_KEYS: Array[String] = ["part", "strength", "reach", "radius", "seconds", "color", "plain", "bare", "along"]
 const STREAM_KEYS: Array[String] = ["part", "kind", "rate", "side", "ahead", "feet_layers", "below", "seconds"]
-const LANE_KEYS: Array[String] = ["part", "reach"]
+const LANE_KEYS: Array[String] = ["part", "reach", "color"]
 const HELD_KEYS: Array[String] = ["part", "sound", "seconds", "volume", "with_carrier"]
 const SPIRAL_KEYS: Array[String] = ["part", "reach", "pace"]
 const WOOL_KEYS: Array[String] = ["part", "reach"]

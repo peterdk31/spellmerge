@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""The tables of docs/milestones/first-playthrough.md from what tools/first_playthrough.py played.
+
+    tools/first_playthrough_tables.py DIR
+
+Depth is the fights and breathers behind a run as it ended: a place of the chamber run is twelve rows deep, its boss the
+last. Means have a 95% range from drawing the SAVES again at random (a save's runs are not independent of one another), and
+two ways of playing are compared save by save, as the same save meets the same maps in both.
+"""
+
+from __future__ import annotations
+
+import collections
+import json
+import pathlib
+import random
+import statistics
+import sys
+from collections.abc import Callable, Iterable
+
+Line = dict
+Value = Callable[[Line], float]
+DRAWS = 2000
+ROWS_A_PLACE = 12
+BOSS_ROW = ROWS_A_PLACE - 1
+
+
+def depth(line: Line) -> float:
+    return float(line["depth"])
+
+
+def minutes(line: Line) -> float:
+    return line["seconds"] / 60.0
+
+
+def passed_place(line: Line) -> float:
+    """1 when the run left its first place."""
+    return 1.0 if line["depth"] > BOSS_ROW else 0.0
+
+
+def met_boss(line: Line) -> float:
+    return 1.0 if line["depth"] >= BOSS_ROW else 0.0
+
+
+def spread(values: list[float], draws: int = DRAWS) -> tuple[float, float, float]:
+    """The mean and its 95% range (the values drawn again with replacement; the same each time)."""
+    dice = random.Random(1)
+    means = sorted(statistics.fmean(dice.choices(values, k=len(values))) for _ in range(draws))
+    return statistics.fmean(values), means[int(draws * 0.025)], means[int(draws * 0.975)]
+
+
+def said(values: list[float], digits: int = 1) -> str:
+    if not values:
+        return "-"
+    return "{:.{d}f} ({:.{d}f} to {:.{d}f})".format(*spread(values), d=digits)
+
+
+def by_save(lines: Iterable[Line], value: Value) -> dict[int, float]:
+    """Each save's mean of `value`."""
+    found: dict[int, list[float]] = collections.defaultdict(list)
+    for line in lines:
+        found[line["save"]].append(value(line))
+    return {save: statistics.fmean(values) for save, values in found.items()}
+
+
+def paired(one: Iterable[Line], other: Iterable[Line], value: Value) -> list[float]:
+    """`one` less `other`, a number for each save both played."""
+    first, second = by_save(one, value), by_save(other, value)
+    return [first[save] - second[save] for save in sorted(first.keys() & second.keys())]
+
+
+def climb(lines: Iterable[Line], value: Value = depth) -> list[float]:
+    """Each save's slope of `value` over its runs: how much further a run goes than the one before."""
+    found: dict[int, list[Line]] = collections.defaultdict(list)
+    for line in lines:
+        found[line["save"]].append(line)
+    return [statistics.linear_regression([line["run_number"] for line in runs], [value(line) for line in runs]).slope for _, runs in sorted(found.items()) if len(runs) > 1]
+
+
+def table(head: list[str], rows: Iterable[list[str]]) -> str:
+    return "\n".join(["| " + " | ".join(head) + " |", "|" + " --- |" * len(head), *("| " + " | ".join(row) + " |" for row in rows)])
+
+
+def percent(lines: list[Line], value: Value) -> str:
+    return f"{100 * statistics.fmean(value(line) for line in lines):.0f}%"
+
+
+def most(names: Iterable[str], count: int = 3) -> str:
+    return ", ".join(f"{name} {times}" for name, times in collections.Counter(names).most_common(count))
+
+
+def of_run(lines: Iterable[Line], *runs: int) -> list[Line]:
+    return [line for line in lines if line["run_number"] in runs]
+
+
+def by_run(lines: list[Line]) -> str:
+    rows = []
+    for run in sorted({line["run_number"] for line in lines}):
+        found = of_run(lines, run)
+        rows.append([str(run), str(len(found)), said([depth(line) for line in found]), percent(found, met_boss), percent(found, passed_place), said([minutes(line) for line in found]), said([float(line["dust"]) for line in found]), said([float(line["heartwood"]) for line in found]), most(line["ended_in"].get("kind", "") for line in found)])
+    return table(["Run", "Saves", "Depth", "Met the first boss", "Left the first place", "Minutes", "Runedust taken", "Heartwood", "Ended in"], rows)
+
+
+def arms_table(arms: dict[str, list[Line]], runs: tuple[int, ...], against: str) -> str:
+    rows = []
+    for arm, lines in arms.items():
+        found = of_run(lines, *runs)
+        if found:
+            less = paired(found, of_run(arms.get(against, []), *runs), depth) if arm != against else []
+            rows.append([arm, str(len(found)), said(list(by_save(found, depth).values())), percent(found, met_boss), percent(found, passed_place), said([minutes(line) for line in found]), f"{60 * sum(line['hits'] for line in found) / sum(line['seconds'] for line in found):.1f}", said(less)])
+    return table(["Arm", "Runs", "Depth", "Met the first boss", "Left the first place", "Minutes", "Hurt a minute", f"Depth against {against}, save by save"], rows)
+
+
+def firsts(lines: list[Line]) -> str:
+    """When, in minutes of the first run, each new thing came first."""
+    rows = []
+    for what in ("card", "staff", "relic", "sigil", "chamber_mini_boss", "boss", "blueprint", "folk"):
+        # A boss is a room's; the rest is what was found.
+        seen = [[new[0] for new in line["news"] if new[1] == what != "boss"] + [room[0] for room in line["rooms"] if room[2] == what] for line in lines]
+        when = [min(times) / 60.0 for times in seen if times]
+        rows.append([what, f"{len(when)} of {len(lines)}", f"{statistics.median(when):.1f}" if when else "-"])
+    gaps = [longest_gap(line) / 60.0 for line in lines]
+    rows.append(["longest stretch with nothing new", f"{len(lines)} of {len(lines)}", f"{statistics.median(gaps):.1f} (longest {max(gaps):.1f})"])
+    return table(["First", "First runs that had it", "Minutes in (median)"], rows)
+
+
+def longest_gap(line: Line) -> float:
+    """The most seconds of a run with no new thing found, met or rescued."""
+    times = [0.0, *sorted(new[0] for new in line["news"]), line["seconds"]]
+    return max(late - early for early, late in zip(times, times[1:]))
+
+
+def hurt(lines: list[Line], count: int = 12) -> str:
+    lost: collections.Counter[str] = collections.Counter()
+    last: collections.Counter[str] = collections.Counter(line["ended_by"] for line in lines)
+    for line in lines:
+        lost.update(dict(line["hurt_by"]))
+    total = sum(lost.values()) or 1
+    return table(["By", "Share of the health lost", "Runs it ended"], [[name, f"{100 * amount / total:.0f}%", str(last[name])] for name, amount in lost.most_common(count)])
+
+
+def doors(lines: list[Line]) -> str:
+    """What a room of each kind cost and how many of the runs that entered it ended there."""
+    took: dict[str, list[float]] = collections.defaultdict(list)
+    ended: collections.Counter[str] = collections.Counter()
+    for line in lines:
+        rooms = line["rooms"]
+        for room, after in zip(rooms, [*rooms[1:], None]):
+            took[room[2]].append(room[4] - (after[4] if after else 0.0))
+            ended[room[2]] += after is None
+    return table(["Room", "Entered", "Health it cost (share)", "Ended there"], [[kind, str(len(costs)), f"{statistics.fmean(costs):.2f}", f"{100 * ended[kind] / len(costs):.0f}%"] for kind, costs in sorted(took.items(), key=lambda entry: -len(entry[1]))])
+
+
+def bought(lines: list[Line]) -> str:
+    rows: dict[str, list[int]] = collections.defaultdict(list)
+    for line in lines:
+        for place, row, _price, why in line["bought"]:
+            if why == "":
+                rows[f"{place}: {row}"].append(line["run_number"])
+    saves = len({line["save"] for line in lines})
+    return table(["Bought", "Times a save", "Before run (median)"], [[name, f"{len(runs) / saves:.2f}", f"{statistics.median(runs):.0f}"] for name, runs in sorted(rows.items(), key=lambda entry: -len(entry[1]))])
+
+
+def unused(lines: list[Line]) -> str:
+    return table(["Left at the end", "Mean", "Runs with any"], [[name, f"{statistics.fmean(line['held'].get(key, 0) for line in lines):.1f}", percent(lines, lambda line: float(line["held"].get(key, 0) > 0))] for name, key in (("coins", "coins"), ("cards in the bag", "cards_unused"), ("staffs in the bag", "staffs_unused"), ("sigils", "sigils_unused"), ("potions", "potions"))])
+
+
+def report(arms: dict[str, list[Line]]) -> str:
+    novice, never = arms.get("novice", []), arms.get("never", [])
+    parts = [("Run by run, the beginner", by_run(novice))]
+    if never:
+        runs = tuple({line["run_number"] for line in novice} & {line["run_number"] for line in never})
+        parts.append(("Run by run, never spending", by_run(never)))
+        parts.append(("How much further each run goes than the one before (depth)", f"spending {said(climb(novice), 2)}, never spending {said(climb(never), 2)}"))
+        parts.append(("Spending against never spending, from the second run on", said(paired([line for line in of_run(novice, *runs) if line["run_number"] > 1], [line for line in of_run(never, *runs) if line["run_number"] > 1], depth), 2)))
+    parts.append(("First runs", arms_table(arms, (1,), "novice")))
+    first = of_run(novice, 1)
+    parts.extend([("What a first run is like", firsts(first)), ("What hurts in a first run", hurt(first)), ("Rooms of every run", doors(novice)), ("Bought", bought(novice)), ("Left unused", unused(novice))])
+    return "\n\n".join(f"## {title}\n\n{text}" for title, text in parts)
+
+
+def read(folder: pathlib.Path) -> dict[str, list[Line]]:
+    return {path.stem: [json.loads(line) for line in path.read_text().splitlines()] for path in sorted(folder.glob("*.jsonl"))}
+
+
+if __name__ == "__main__":
+    print(report(read(pathlib.Path(sys.argv[1]))))

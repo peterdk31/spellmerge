@@ -1,0 +1,84 @@
+# SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Tests for tools/first_playthrough.py and its tables:  python3 -m unittest discover -s tools -p 'test_*.py'"""
+
+import json
+import shutil
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import first_playthrough as bench  # noqa: E402
+import first_playthrough_tables as tables  # noqa: E402
+
+
+def line(save: int, run: int, depth: int, **more: object) -> dict:
+    return {"save": save, "run_number": run, "depth": depth, "seconds": 120.0, "dust": 8, "heartwood": 0, "hits": 10, "ended_in": {"kind": "boss"}, "ended_by": "old_broom", "hurt_by": [["old_broom", 100]],
+            "news": [[30.0, "card", "fire"]], "rooms": [[0.0, 0, "start", "a", 1.0], [60.0, 1, "chamber_cards", "b", 0.5]], "bought": [["tome", "might", 15, ""]], "held": {"coins": 5}, **more}
+
+
+class BenchTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.out = Path(tempfile.mkdtemp())
+        (self.out / "logs").mkdir()
+        self.addCleanup(shutil.rmtree, self.out, True)
+
+    def game(self, runs: int, code: int = 0) -> str:
+        """A stand-in for Godot that tells `runs` runs in its user folder."""
+        path = self.out / "game.sh"
+        path.write_text(f"#!/bin/sh\nfor run in $(seq {runs}); do echo \"{{\\\"save\\\": 3, \\\"run_number\\\": $run}}\" >> \"$XDG_DATA_HOME/{bench.LINES}\"; done\nexit {code}\n")
+        path.chmod(0o755)
+        return str(path)
+
+    def test_saves(self) -> None:
+        self.assertEqual(bench.saves_of("1-3,7"), [1, 2, 3, 7])
+
+    def test_what_is_played_is_not_played_again_and_a_deeper_save_adds_only_its_new_runs(self) -> None:
+        self.assertEqual(bench.missing(self.out, "novice", [3, 4], 2), [3, 4])
+        self.assertEqual(bench.play_save(self.game(2), self.out, "novice", 3, 2, threading.Lock()), "")
+        self.assertEqual(bench.missing(self.out, "novice", [3, 4], 2), [4])
+        self.assertEqual(bench.missing(self.out, "novice", [3], 4), [3])
+        self.assertEqual(bench.play_save(self.game(4), self.out, "novice", 3, 4, threading.Lock()), "")
+        self.assertEqual([found["run_number"] for found in bench.read_lines(self.out / "novice.jsonl")], [1, 2, 3, 4])
+
+    def test_a_save_that_broke_off_is_told_and_not_counted(self) -> None:
+        self.assertIn("exit 1", bench.play_save(self.game(2, 1), self.out, "novice", 3, 2, threading.Lock()))
+        self.assertIn("1 of 2 runs", bench.play_save(self.game(1), self.out, "novice", 3, 2, threading.Lock()))
+        self.assertEqual(bench.missing(self.out, "novice", [3], 2), [3])
+
+
+class TablesTest(unittest.TestCase):
+    def test_a_spread_holds_its_mean(self) -> None:
+        mean, low, high = tables.spread([1.0, 2.0, 3.0, 6.0])
+        self.assertEqual(mean, 3.0)
+        self.assertTrue(1.0 <= low < mean < high <= 6.0)
+
+    def test_arms_are_compared_save_by_save(self) -> None:
+        one = [line(1, 1, 5), line(1, 2, 7), line(2, 1, 4), line(9, 1, 50)]
+        other = [line(1, 1, 3), line(2, 1, 4)]
+        self.assertEqual(tables.paired(one, other, tables.depth), [3.0, 0.0])
+
+    def test_the_climb_is_a_slope_a_save(self) -> None:
+        self.assertEqual(tables.climb([line(1, 1, 2), line(1, 2, 4), line(1, 3, 6), line(2, 1, 3)]), [2.0])
+
+    def test_the_longest_stretch_counts_the_run_s_start_and_end(self) -> None:
+        self.assertEqual(tables.longest_gap(line(1, 1, 2)), 90.0)
+
+    def test_the_report_tells_every_part(self) -> None:
+        runs = [line(save, run, save + run) for save in (1, 2) for run in (1, 2)]
+        told = tables.report({"novice": runs, "never": runs, "marksman": runs})
+        for part in ("Run by run", "never spending", "marksman", "tome: might", "old_broom", "chamber_cards"):
+            self.assertIn(part, told)
+
+    def test_lines_are_read_by_arm(self) -> None:
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder, True)
+        (folder / "novice.jsonl").write_text(json.dumps(line(1, 1, 2)) + "\n")
+        self.assertEqual(tables.read(folder), {"novice": [line(1, 1, 2)]})
+
+
+if __name__ == "__main__":
+    unittest.main()

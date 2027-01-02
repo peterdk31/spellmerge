@@ -1,0 +1,292 @@
+extends "res://tests/support/screenshot.gd"
+## One save from nothing, played by one person alone (docs/milestones/first-playthrough.md): the beginner
+## (bench/bots/novice.gd), or the good bot beside it, plays `--runs` chamber runs one after another, going round the hub
+## between them, and each run's record (tests/bots/play_record.gd) is a line of JSON at the end of OUT.
+## tools/first_playthrough.py plays many saves side by side and makes the tables; it gives each its own user folder.
+##
+##     godot --headless --fixed-fps 60 --path . --script res://tests/bots/first_playthrough.gd -- --save=3 --runs=8
+##
+## - `--player=` `novice` (the beginner), `good` (bench/bots/bot.gd as it is: it never touches its staffs), `hands` (the
+##   good one's hands with the beginner's head) or `head` (the beginner's hands, what it finds left in the bag).
+## - `--starter=` the starter build it picks at the Armory every time (none: it walks past the Armory and has the default).
+## - `--spend=` `novice` (`novice_spend.tres`), `none` (never anything), or the places it buys at alone, by comma. The
+##   islets are raised but for `none`.
+## - `--kept=` what the save begins with, for what a beginner may not reach by itself: `staff` (a staff on the rack),
+##   `grown` (and the Heartwood two won runs leave). `_fill` says which staff.
+## - `--run=` the run definition (chambers).
+## - `--drawn` steps the view too (a film, a look at it); the run is the same to the tick.
+##
+## **The seeds:** run `n` of save `s` has the seed of `seed_of(s, n)` whoever plays it and whatever it bought, so two ways of
+## playing meet the same maps (as far as what is unlocked leaves them the same).
+##
+## Nothing of the game is changed for it but the run the circle starts (`Flow.run_id_to_play`): on a new save that is the
+## world run until the gong beside it is struck, and the report says so.
+
+const BotScript := preload("res://bench/bots/bot.gd")
+const NoviceScript := preload("res://bench/bots/novice.gd")
+const SpendScript := preload("res://bench/bots/novice_spend.gd")
+const SPEND: Resource = preload("res://bench/bots/novice_spend.tres")
+const BenchSaveScript := preload("res://tests/bots/bench_save.gd")
+const BuilderScript := preload("res://bench/bots/novice_builder.gd")
+const RecordScript := preload("res://tests/bots/play_record.gd")
+const WoundsScript := preload("res://tests/bots/wounds.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
+const TallyScript := preload("res://gameplay/run/run_tally.gd")
+
+const PREFIX: String = "user://first_playthrough_"
+## Where its runs are told, a line each (the folder is made anew for each save by tools/first_playthrough.py).
+const OUT: String = "user://first_playthrough.jsonl"
+const PLAYERS: Array[String] = ["novice", "good", "hands", "head"]
+## Game seconds: for the hub's errands, a whole run, one room (past it the run is stuck), and the way back to the hub.
+const HUB_LIMIT: float = 90.0
+const RUN_LIMIT: float = 5400.0
+const ROOM_LIMIT: float = 900.0
+const RETURN_LIMIT: float = 120.0
+## The staffs `--kept` picks from, the place whose boss left them, and the Heartwood all eight bosses leave together.
+const BOSS_STAFFS: StaffRollRules = preload("res://content/staff_rolls/boss.tres")
+const KEPT_PLACE: int = 3
+const HEARTWOOD: int = 250
+## Acts one hub's spending makes at the most.
+const ACTS_MOST: int = 100
+## Frames a boss's intro page is read.
+const INTRO_TICKS: int = 90
+
+var _save_number: int = 1
+var _runs: int = 8
+var _player: String = "novice"
+var _starter: StringName = &""
+var _spend_at: String = "novice"
+var _kept: String = ""
+var _run_id: StringName = &"chambers"
+var _drawn: bool = false
+var _bot: BotScript = null
+var _flow: Node = null
+var _events: EventBus = null
+var _bench := BenchSaveScript.new()
+var _wounds := WoundsScript.new()
+var _record := RecordScript.new()
+var _meta: RunMeta = null
+var _ended: String = ""
+var _intro_page: int = -1
+var _intro_wait: int = 0
+
+
+func _init() -> void:
+	pin_room = false
+
+
+static func seed_of(save_number: int, run: int) -> int:
+	return 270000 + save_number * 100 + run
+
+
+func take() -> void:
+	if not need(["Hud", "Run", "Registry", "Flow", "Frames", "PlayerInput"]) or not _read_args():
+		return
+	_flow = root.get_node("Flow")
+	_events = EventBus.of(root)
+	_flow.set(&"run_id_to_play", _run_id)
+	# The view is not stepped: nobody looks, the game never reads it, and a run takes half as long.
+	root.get_node("Feel").set_process(_drawn)
+	_bot = _player_of(_player)
+	if not _bot.join(0, BotScript.Mode.IDLER, root.get_node("PlayerInput"), _flow):
+		fail("the player could not join")
+		return
+	_events.hub_meta_told.connect(func(meta: RunMeta) -> void: _meta = meta)
+	_events.run_ended.connect(func(victory: bool) -> void: _ended = "won" if victory else "lost")
+	_events.boss_intro_opened.connect(func(_a: int, _n: String, _l: String, _i: Resource, page: int, _f: bool) -> void: _intro_page = page; _intro_wait = INTRO_TICKS)
+	_events.boss_intro_paged.connect(func(page: int) -> void: _intro_page = page; _intro_wait = INTRO_TICKS)
+	_events.boss_intro_closed.connect(func(_a: int) -> void: _intro_page = -1)
+	_wounds.hear(_events, root.get_node("Actors") as ActorsScript)
+	_record.hear(_events, _wounds, _seat_playing)
+	var why: String = _bench.open(root, PREFIX, _fill)
+	if why != "":
+		fail(why)
+		return
+	for run in range(1, _runs + 1):
+		_bot.mode = BotScript.Mode.IDLER
+		_meta = null
+		root.get_node("Frames").call("record", &"hub_requested", 0, seed_of(_save_number, run))
+		if not await _until(_hub_stands, RETURN_LIMIT):
+			fail("run %d: the hub did not stand" % run)
+			return
+		var before: Dictionary = meta_of(_meta)
+		var bought: Array = await _go_round_the_hub()
+		var line: Dictionary = await _play(run)
+		line.merge({"save": _save_number, "run_number": run, "player": _player, "starter": _starter, "spend": _spend_at, "kept": _kept, "save_before": before, "bought": bought, "save_after_hub": meta_of(_meta)}, true)
+		_write(line)
+		print("RUN %d: %s at place %d, depth %d (%s), %.0f s, by %s" % [run, line["outcome"], line["place"], line["depth"], line["ended_in"], line["seconds"], line["ended_by"]])
+		if _ended in ["won", "lost"]:
+			# The run is counted and paid, and the party brought back, before the next hub is asked for.
+			await _until(_hub_stands, RETURN_LIMIT)
+		if _flow.get(&"mode") == _flow.get(&"MODE_RUN"):
+			_flow.call("stop_run")
+	_bot.leave()
+	_bench.delete()
+
+
+func _read_args() -> bool:
+	for arg in OS.get_cmdline_user_args():
+		var value: String = arg.get_slice("=", 1)
+		match arg.get_slice("=", 0):
+			"--save": _save_number = value.to_int()
+			"--runs": _runs = maxi(value.to_int(), 1)
+			"--player": _player = value
+			"--starter": _starter = StringName(value)
+			"--spend": _spend_at = value
+			"--kept": _kept = value
+			"--drawn": _drawn = true
+			"--run": _run_id = StringName(value)
+			_:
+				fail("no such argument: %s" % arg)
+				return false
+	if not PLAYERS.has(_player) or not ["", "staff", "grown"].has(_kept):
+		fail("--player is one of %s, --kept staff or grown" % ", ".join(PLAYERS))
+		return false
+	if _starter != &"" and not StarterBuild.all_of(root.get_node("Registry")).any(func(build: StarterBuild) -> bool: return build.id == _starter):
+		fail("no starter build '%s'" % _starter)
+		return false
+	if root.get_node("Registry").call("get_resource", &"runs", _run_id) == null:
+		fail("no run '%s'" % _run_id)
+		return false
+	return true
+
+
+func _player_of(what: String) -> BotScript:
+	if what == "good":
+		return BotScript.new()
+	var novice := NoviceScript.new()
+	novice.dice = _save_number * 7919
+	novice.builds = what != "head"
+	if what == "hands":
+		novice.steady()
+	return novice
+
+
+## What the save is given before its first run (`--kept`): the best, by the beginner's own eye, of three staffs as the
+## KEPT_PLACE th place's boss leaves them, and for `grown` the Heartwood of a won run over bosses all beaten before.
+func _fill(file: SaveFile) -> void:
+	if _kept == "":
+		return
+	var dice := RandomNumberGenerator.new()
+	dice.seed = seed_of(_save_number, 0)
+	var best: ItemStack = null
+	for staff in 3:
+		var rolls := PackedFloat64Array()
+		for die in StaffRoll.DICE:
+			rolls.append(dice.randf())
+		var rolled: ItemStack = StaffRoll.roll(BOSS_STAFFS, rolls, null, KEPT_PLACE)
+		if best == null or BuilderScript.score(rolled.numbers()) > BuilderScript.score(best.numbers()):
+			best = rolled
+	file.hang_staff(KeptStaff.of(best, seed_of(_save_number, 0)))
+	if _kept == "grown":
+		file.beat_boss(seed_of(_save_number, 0), &"bench", HEARTWOOD)
+
+
+## The save's meta in plain values.
+static func meta_of(meta: RunMeta) -> Dictionary:
+	if meta == null:
+		return {}
+	return {"dust": meta.runedust, "heartwood": meta.heartwood, "ranks": meta.built(), "blueprints": meta.ids(RunMeta.BLUEPRINTS).size(), "folk": meta.ids(RunMeta.FOLK).size(), "islets": meta.ids(RunMeta.ISLETS).size(), "rack": meta.rack.size()}
+
+
+## The hub between two runs: what there is to spend is spent, then it walks to the Armory, the rack and the stone. What it
+## bought: [place, row, price, why not ("" done)].
+func _go_round_the_hub() -> Array:
+	var bought: Array = []
+	if _spend_at != "none":
+		var strategy: SpendScript = SPEND.duplicate() as SpendScript
+		if _spend_at != "novice":
+			strategy.order.assign(Array(_spend_at.split(",")).map(func(place: String) -> StringName: return StringName(place)))
+		for wanted: Callable in [strategy.pick, SpendScript.next_growth]:
+			for act in ACTS_MOST:
+				var next: Dictionary = wanted.call(_meta, root.get_node("Registry"))
+				if next.is_empty():
+					break
+				var why: String = await _bench.act(next, _frame)
+				bought.append([next["place"], next["row"], next["price"], why])
+				if why != "":
+					break
+	_bot.mode = BotScript.Mode.FIGHTER
+	_bot.plan_hub(0, true, _starter)
+	return bought
+
+
+## Plays run `run` from the hub to its end, and tells it.
+func _play(run: int) -> Dictionary:
+	_ended = ""
+	_intro_page = -1
+	_record.clear()
+	if not await _until(_run_stands, HUB_LIMIT):
+		_ended = "never began"
+	var room: int = -1
+	var since: int = 0
+	while _ended == "":
+		await process_frame
+		if _flow.get(&"mode") != _flow.get(&"MODE_RUN"):
+			_ended = "left"
+			break
+		var wizard := _flow.call("get_wizard", 0) as Actor
+		_wounds.step([wizard] as Array[Actor])
+		_page_intro()
+		if (root.get_node("Tick").get("sim") as Sim).is_stopped():
+			continue
+		_record.step(wizard, wizard.room if wizard != null else -1)
+		if wizard != null and wizard.room != room:
+			room = wizard.room
+			since = _record.ticks
+		if _record.ticks - since > ROOM_LIMIT * 60.0 or _record.ticks > RUN_LIMIT * 60.0:
+			_ended = "stuck"
+			print("STUCK in run %d: room %d at %s, %s" % [run, room, wizard.global_position.round() if wizard != null else Vector2.ZERO, _bot.brain.behaviour.name() if _bot.brain.behaviour != null else "no behaviour"])
+	var line: Dictionary = _record.lines(_ended, root.get_node("Run").get("tally") as TallyScript)
+	var novice := _bot as NoviceScript
+	if novice != null:
+		line.merge({"changes_made": novice.changes, "drinks": novice.drinks, "sent_home": novice.sent_home, "doors": novice.doors_seen})
+	return line
+
+
+func _page_intro() -> void:
+	if _intro_page < 0:
+		return
+	_intro_wait -= 1
+	if _intro_wait == 0:
+		_events.boss_intro_next_requested.emit(0, _intro_page)
+		_intro_wait = INTRO_TICKS
+
+
+func _hub_stands() -> bool:
+	return _flow.get(&"mode") == _flow.get(&"MODE_HUB") and _flow.call("get_wizard", 0) != null and _meta != null
+
+
+func _run_stands() -> bool:
+	return _flow.get(&"mode") == _flow.get(&"MODE_RUN") and _flow.call("get_wizard", 0) != null
+
+
+## Waits for `what` for `seconds` of the game at the most; whether it came.
+func _until(what: Callable, seconds: float) -> bool:
+	for waited in int(seconds * 60.0):
+		if what.call():
+			return true
+		await process_frame
+	return what.call()
+
+
+func _frame() -> void:
+	await process_frame
+
+
+func _seat_playing(actor: int) -> int:
+	var actors := root.get_node("Actors") as ActorsScript
+	if actor < 0:
+		return -1
+	var home: int = actors.home_seat_of(actor)
+	return home if home >= 0 else actors.seat_of(actor)
+
+
+func _write(line: Dictionary) -> void:
+	var file: FileAccess = FileAccess.open("user://first_playthrough.jsonl", FileAccess.READ_WRITE if FileAccess.file_exists(OUT) else FileAccess.WRITE)
+	if file == null:
+		fail("cannot write %s" % OUT)
+		return
+	file.seek_end()
+	file.store_line(JSON.stringify(line))
+	file.close()

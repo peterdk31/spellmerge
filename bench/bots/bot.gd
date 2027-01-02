@@ -148,6 +148,9 @@ var mode: Mode = Mode.FIGHTER
 ## The fighter's brain, and the intent it writes (the bot's, never the wizard's own).
 var brain: AIBrain = AIBrain.new()
 var intent: ActorIntent = ActorIntent.new()
+## How it plays and what its dice start from (another kind of player has its own: bench/bots/novice.gd).
+var profile: AIProfile = PROFILE
+var brain_seed: int = SEED
 
 var _input: Node = null
 var _flow: Node = null
@@ -198,6 +201,8 @@ var _hub_team: int = 0
 var _starter: bool = false
 ## The starter build its hub errand picks at the Armory (`&""`: none, the default).
 var _hub_pick: StringName = &""
+## The Armory's stands as last shown, by build: an errand planned once the hub stands needs them too.
+var _stands: Dictionary = {}
 ## Its shopping out of a fight (`bot_shop.gd`): what it decides and remembers.
 var shop: ShopScript = ShopScript.new()
 ## The other standing wizards' feet (`shop_way`'s, reused).
@@ -386,12 +391,18 @@ func holds_starter(wizard: Actor, id: StringName = &"") -> bool:
 ## none, as an idler or a playtest's `--plain`), and start the run from the stone when `starter`. Call
 ## it before the hub starts; each new wizard in the hub does it again.
 func plan_hub(team: int, starter: bool, pick: StringName = &"") -> void:
-	hub = HubScript.new()
+	hub = new_errand()
+	hub.stands = _stands
 	hub.pick = pick
 	_hub_team = team
 	_starter = starter
 	_hub_pick = pick
 	_hub_wizard = null
+
+
+## A hub errand of this kind of player.
+func new_errand() -> HubScript:
+	return HubScript.new()
 
 
 ## Press and release `action` once on its virtual device, as a gamepad's button.
@@ -563,11 +574,9 @@ func _on_intro_closed(_actor: int) -> void:
 
 
 func _on_armory_shown(places: PackedVector2Array, builds: Array[StringName]) -> void:
-	if hub == null:
-		return
-	hub.stands.clear()
+	_stands.clear()
 	for at in mini(places.size(), builds.size()):
-		hub.stands[builds[at]] = places[at]
+		_stands[builds[at]] = places[at]
 
 
 func _on_armory_near_changed(seat: int, near: StringName, _at: Vector2) -> void:
@@ -612,7 +621,7 @@ func pick_reward() -> void:
 		if _given_up.has(number):
 			continue
 		var tried: int = _asked_choice + 1 if number == _asked_offer else 0
-		var order: PackedInt32Array = choice_order(offer["choices"] as Array, dust_first)
+		var order: PackedInt32Array = order_of(offer["choices"] as Array)
 		if tried >= order.size():
 			_given_up.append(number)
 			continue
@@ -622,6 +631,11 @@ func pick_reward() -> void:
 		return
 	if not _waiting.is_empty() and _input != null and bool(_input.call("is_captured", player)):
 		tap_back()
+
+
+## The order this bot asks for an offer's `choices` in.
+func order_of(choices: Array) -> PackedInt32Array:
+	return choice_order(choices, dust_first)
 
 
 ## The order a bot asks for an offer's `choices` (each a choice's view, its `kind`): as offered, or with
@@ -663,7 +677,7 @@ func step(delta: float) -> void:
 	if brain.actor != wizard:
 		# A new wizard (a new run): a fresh brain for it.
 		intent.clear()
-		brain.setup(wizard, PROFILE, SEED + player)
+		brain.setup(wizard, profile, brain_seed + player)
 		brain.board = _board
 		_board.clear()
 		_board_slots.fill(-1)

@@ -32,20 +32,33 @@ extends Resource
 func pick(meta: RunMeta, registry: Object) -> Dictionary:
 	if meta == null or registry == null:
 		return {}
-	if raise_islets:
-		for place: StringName in places_of(registry):
-			for row: PlaceRow in PlaceRow.rows_at(registry, place):
-				if row is IsletBase and row.view(meta).enabled:
-					return {"place": place, "row": row.row_id(), "price": 0}
+	var islet: Dictionary = islet_ready(meta, registry)
+	if not islet.is_empty():
+		return islet
 	for place: StringName in order:
-		var best: Dictionary = {}
-		for row: PlaceRow in PlaceRow.rows_at(registry, place):
-			var price: int = buy_price(row, meta)
-			if price > 0 and price <= meta.runedust - keep and (best.is_empty() or price < int(best["price"])):
-				best = {"place": place, "row": row.row_id(), "price": price}
+		var best: Dictionary = cheapest_at(place, meta, registry)
 		if not best.is_empty():
 			return best
 	return {}
+
+
+## Raising an islet a rescue made ready (empty: none is, or this strategy raises none).
+func islet_ready(meta: RunMeta, registry: Object) -> Dictionary:
+	for place: StringName in places_of(registry) if raise_islets else ([] as Array[StringName]):
+		for row: PlaceRow in PlaceRow.rows_at(registry, place):
+			if row is IsletBase and row.view(meta).enabled:
+				return {"place": place, "row": row.row_id(), "price": 0}
+	return {}
+
+
+## The cheapest thing to buy at `place` now (empty: nothing).
+func cheapest_at(place: StringName, meta: RunMeta, registry: Object) -> Dictionary:
+	var best: Dictionary = {}
+	for row: PlaceRow in PlaceRow.rows_at(registry, place):
+		var price: int = buy_price(row, meta)
+		if price > 0 and price <= meta.runedust - keep and (best.is_empty() or price < int(best["price"])):
+			best = {"place": place, "row": row.row_id(), "price": price}
+	return best
 
 
 ## What buying `row` costs with `meta` now, or 0 when it is nothing to buy now (not shown, refused for

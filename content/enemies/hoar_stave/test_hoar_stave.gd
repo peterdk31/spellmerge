@@ -83,7 +83,7 @@ func test_it_is_sound_and_the_crypts() -> void:
 	check_equal(FOE.problems(), PackedStringArray(), "its data is sound")
 	check_equal(FOE.biomes, [&"crypt"] as Array[StringName], "it is the crypt's")
 	check(FOE.staffs[0].staff.wind_up >= 0.8, "its totem is told long before (%.2f s)" % FOE.staffs[0].staff.wind_up)
-	check_equal([FOE.coins, FOE.coins_most], [2, 3], "it carries what one of its cost does")
+	check_equal([FOE.coins, FOE.coins_most], [3, 5], "it carries what one of its cost does")
 
 
 ## The trick, and that walking on is an answer: the totem shoots, its maker does not, and it crumbles by itself.

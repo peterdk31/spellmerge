@@ -27,6 +27,8 @@ var _on: PackedByteArray = PackedByteArray()
 var _casts: PackedInt32Array = PackedInt32Array()
 ## The side it faced then (-1 or 1), for one that topples.
 var _side: PackedFloat32Array = PackedFloat32Array()
+## Nothing was drawn of its body yet, or not since a snapshot's restore: what it is in now began before.
+var _fresh: bool = true
 
 
 func _init(stances: Array[StaffStance]) -> void:
@@ -45,6 +47,7 @@ func forget() -> void:
 	_into.fill(0.0)
 	_round.fill(0.0)
 	_on.fill(0)
+	_fresh = true
 	_clear()
 
 
@@ -65,6 +68,8 @@ func step(delta: float, body: Actor, motion: StaffMotion, telegraphing: bool, wo
 				_round[at] = 0.0
 				_casts[at] = motion.casts
 				_side[at] = -1.0 if seen.aim.x < 0.0 else 1.0
+				if not _fresh:
+					LookCues.ask(one.start_cue, body.id, BodyView.drawn_of(body) + seen.aim * one.cue_ahead - Vector2(0.0, one.cue_up), seen.aim)
 			_into[at] = into
 			var goal: float = smoothstep(0.0, 1.0, into) if one.when == StaffStance.When.WINDS else 1.0
 			_shown[at] = move_toward(_shown[at], goal, delta / one.comes)
@@ -97,6 +102,7 @@ func step(delta: float, body: Actor, motion: StaffMotion, telegraphing: bool, wo
 		if one.mood >= 0 and into >= 0.0:
 			mood = one.mood
 	stretch = Vector2((1.0 + sink * 0.5) * narrow, 1.0 - sink)
+	_fresh = false
 
 
 func _clear() -> void:

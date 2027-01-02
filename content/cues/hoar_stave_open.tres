@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"hoar_stave_open"
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"chip", "count": 8, "radius": 26.0, "spread": 360.0, "up": 1.2, "color": Color(0.768627, 0.964706, 0.94902, 1)}, {"part": &"light", "radius": 60.0, "strength": 0.4, "seconds": 0.35, "color": Color(0.768627, 0.964706, 0.94902, 1)}])
+sound = &"hoar_stave_open"

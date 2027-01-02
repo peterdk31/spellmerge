@@ -27,7 +27,10 @@ extends "res://tests/support/screenshot.gd"
 ## - `--ranks=` a trial: what one rank of an upgrade gives, by comma, `<id>:<number>` in its own file's unit
 ##   (`might:2000`, basis points of a wizard's stat; `mending_drops:0.06`, of a run's), or each rank's own
 ##   (`vitality:5000/5000/10000`).
-## - `--first-rank=` a trial: `<id>:<price>`, an upgrade sold at the Runekeeper, whom every save has, its first rank at that price.
+## - `--first-rank=` a trial: `<id>:<price>`, an upgrade whose first rank is sold at the Runekeeper, whom every save has, at that price;
+##   its later ones are where they were.
+## - `--first=` upgrades, by comma, bought before anything else, in that order and each to its last rank; while the next of
+##   them stands and is not paid for yet, it saves for it.
 ## - `--built=` a trial: cards, by comma, whose blueprint the save has built before its first run, so they can be found.
 ## - `--early-chests=` a trial: how many of a run's first fights leave a chest of cards whatever their door promised
 ##   (`ChamberRules.early_rows`; without it, as the game has it).
@@ -96,6 +99,9 @@ var _early_chests: int = -1
 var _health: float = 0.0
 var _ranks: PackedStringArray = []
 var _first_rank: String = ""
+## Where the upgrade of `--first-rank` stands but for its first rank.
+var _later_place: StringName = &""
+var _first: Array[StringName] = []
 var _drawn: bool = false
 var _bot: BotScript = null
 var _flow: Node = null
@@ -180,6 +186,7 @@ func _read_args() -> bool:
 			"--built": _built = value.split(",", false)
 			"--health": _health = value.to_float()
 			"--first-rank": _first_rank = value
+			"--first": _first.assign(Array(value.split(",", false)).map(func(id: String) -> StringName: return StringName(id)))
 			"--ranks": _ranks = value.split(",", false)
 			"--early-chests": _early_chests = value.to_int()
 			"--owned": _owned = StringName(value)
@@ -219,6 +226,7 @@ func _try_out(registry: Node) -> void:
 		_rank_gives(registry, StringName(asked.get_slice(":", 0)), asked.get_slice(":", 1))
 	if _first_rank != "":
 		var sold := registry.call("get_resource", ContentPool.ENTRY_FOLDER, StringName(_first_rank.get_slice(":", 0))) as MetaEntry
+		_later_place = sold.place
 		sold.place = RUNEKEEPER
 		sold.costs[0] = _first_rank.get_slice(":", 1).to_int()
 	if _trials.has("cages"):
@@ -361,7 +369,10 @@ func _go_round_the_hub() -> Array:
 			strategy.order.assign(Array(_spend_at.split(",")).map(func(place: String) -> StringName: return StringName(place)))
 		for wanted: Callable in [strategy.pick, SpendScript.next_growth]:
 			for act in ACTS_MOST:
+				_place_ranks()
 				var next: Dictionary = wanted.call(_meta, root.get_node("Registry"))
+				if wanted == strategy.pick:
+					next = _wanted_first(next)
 				if next.is_empty():
 					break
 				var why: String = await _bench.act(next, _frame)
@@ -371,6 +382,31 @@ func _go_round_the_hub() -> Array:
 	_bot.mode = BotScript.Mode.FIGHTER
 	_bot.plan_hub(0, true, _starter)
 	return bought
+
+
+## `--first-rank`: its first rank stands at the Runekeeper, its later ones where the game has it.
+func _place_ranks() -> void:
+	if _first_rank == "":
+		return
+	var sold := _upgrade(StringName(_first_rank.get_slice(":", 0)))
+	sold.place = RUNEKEEPER if _meta.rank_of(sold.id) == 0 else _later_place
+
+
+## What `--first` buys before `next`: {} while it saves for it. A raised islet costs nothing and is never put off.
+func _wanted_first(next: Dictionary) -> Dictionary:
+	if int(next.get("price", -1)) == 0:
+		return next
+	for id: StringName in _first:
+		var entry := _upgrade(id)
+		if entry == null or _meta.rank_of(id) >= entry.ranks or not SpendScript.stands(entry.place, _meta, root.get_node("Registry")):
+			continue
+		var price: int = entry.cost_of(_meta.rank_of(id) + 1)
+		return {"place": entry.place, "row": id, "price": price} if price <= _meta.runedust else {}
+	return next
+
+
+func _upgrade(id: StringName) -> MetaEntry:
+	return root.get_node("Registry").call("get_resource", ContentPool.ENTRY_FOLDER, id) as MetaEntry
 
 
 ## Plays run `run` from the hub to its end, and tells it.

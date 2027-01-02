@@ -171,6 +171,12 @@ ARMS["novice_climb_before"] = ["--early-chests=0"]
 for name, trial in CLIMBS.items():
     ARMS[f"climb_{name}"] = ["--player=reader", f"--built={PLAIN}", *trial]
     ARMS[f"novice_climb_{name}"] = [f"--built={PLAIN}", *trial]
+# docs/milestones/start-health.md: the same climbs by one who buys the ranks of health first, then the tome's others, and
+# saves for them. (By price alone a second rank of health comes after the first of all four.)
+HEALTH_FIRST = ["--spend=tome", "--first=vitality,might,focus,stride"]
+for name, trial in CLIMBS.items():
+    ARMS[f"health_{name}"] = [*ARMS[f"climb_{name}"], *HEALTH_FIRST]
+    ARMS[f"novice_health_{name}"] = [*ARMS[f"novice_climb_{name}"], *HEALTH_FIRST]
 
 
 def saves_of(text: str) -> list[int]:

@@ -56,6 +56,9 @@ extends "res://tests/support/screenshot.gd"
 ## Armory's they would wear to the end: for whether a whole run can be finished. Such a run cannot be
 ## replayed.
 ##
+## `--boosts=most_health:5000,power:3000` gives every wizard that much more of a stat, in basis points, as the tome's ranks
+## do (`WizardBoosts`): what the top of an upgrade is worth late in a run.
+##
 ## `--run=chambers` plays that run definition in place of the game's own (docs/milestones/chamber-runs.md):
 ## a chamber run ends at its last boss's portal home, and `PLAYTEST chambers` says at the end how its
 ## seconds went, by level, and how many of them were fights. In any run each boss's fight is told in
@@ -161,6 +164,9 @@ var _braided: bool = false
 var _braids_on: bool = false
 ## Which boss the bots' builds are grown for so far (`--grown`).
 var _grown_for: int = 0
+## `--boosts`: basis points by the wizard's stat, and whether this run's wizards have them.
+var _boosts: Dictionary[StringName, int] = {}
+var _boosted: bool = false
 var _direct: bool = false
 var _near_shops: bool = false
 ## `--biomes=N`: how many of its listed biomes the run's world holds (0: as the run says).
@@ -291,6 +297,9 @@ func take() -> void:
 			_direct = true
 		elif arg == "--braided":
 			_braided = true
+		elif arg.begins_with("--boosts="):
+			for boost: String in arg.trim_prefix("--boosts=").split(",", false):
+				_boosts[StringName(boost.get_slice(":", 0))] = boost.get_slice(":", 1).to_int()
 		elif arg == "--near-shops":
 			_near_shops = true
 		elif arg == "--pocket":
@@ -322,6 +331,10 @@ func take() -> void:
 		elif arg == "--measure":
 			_measures = MeasuresScript.new()
 	_flow = root.get_node("Flow")
+	for stat: StringName in _boosts:
+		if not WizardSection.STATS.has(stat):
+			fail("--boosts: no stat '%s' (%s)" % [stat, ", ".join(WizardSection.STATS)])
+			return
 	if _place > 0 and _run_id == &"":
 		fail("--place needs the --run it is a place of")
 		return
@@ -490,6 +503,7 @@ func _begin_run() -> void:
 	_let_go = false
 	_braids_on = false
 	_grown_for = 0
+	_boosted = false
 	if _bench:
 		_tally.begin_run()
 
@@ -602,6 +616,8 @@ func _play_run() -> void:
 			_grow()
 		if _braided:
 			_wear_braids()
+		if not _boosts.is_empty():
+			_boost()
 		var map: BiomeMap = (_flow.get("biome") as BiomeWorld).map
 		_wounds.step(_wizards())
 		if map != null:
@@ -836,6 +852,17 @@ func _grow() -> void:
 			bot.draw(_bots.size())
 		var held: bool = GrownScript.grow(_flow.call("get_wizard", bot.player) as Actor, bot.build, _grown_for)
 		_say("P%d holds %s%s, grown for boss %d" % [bot.player + 1, "" if held else "NOT ", bot.build.get("name", "no build"), _grown_for])
+
+
+## `--boosts`, once a run (between two ticks, as `_grow`).
+func _boost() -> void:
+	if not _run_started or _boosted:
+		return
+	_boosted = true
+	for bot in _bots:
+		var wizard := _flow.call("get_wizard", bot.player) as Actor
+		WizardBoosts.apply(wizard, {} as Dictionary[StringName, int], _boosts)
+		_say("P%d has %d health, %s" % [bot.player + 1, roundi(wizard.health.max_health), _boosts])
 
 
 ## `--braided`: a braid on each wizard, once a run (between two ticks, as `_grow`).

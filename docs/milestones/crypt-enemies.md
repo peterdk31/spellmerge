@@ -118,7 +118,7 @@ Each hurts its friends too, as every spell does. All nine open themselves after 
 - **Cards.** One staff with `field`, one with `bolt`. Its own four bolts came out as one volley for 20, a lot for an ordinary enemy; fewer bolts, or weaker ones, would be the first thing to tune.
 - **Missing.** Nothing. Small, but it is the hardest of the nine to understand at first sight.
 
-## The first six with a modifier or an element
+## The six earlier ones with a modifier or an element
 
 Suggestions only; none has been tried.
 

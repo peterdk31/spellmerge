@@ -7,6 +7,7 @@ extends "res://tests/support/suite.gd"
 const NoviceScript := preload("res://bench/bots/novice.gd")
 const BotScript := preload("res://bench/bots/bot.gd")
 const BuilderScript := preload("res://bench/bots/novice_builder.gd")
+const ReaderBuilderScript := preload("res://bench/bots/reader_builder.gd")
 const SearchBuilderScript := preload("res://bench/bots/search_builder.gd")
 const NoviceHubScript := preload("res://bench/bots/novice_hub.gd")
 const NoviceShopScript := preload("res://bench/bots/novice_shop.gd")
@@ -106,6 +107,9 @@ func test_a_search_takes_the_card_that_raises_its_damage_and_a_beginner_the_rare
 		return
 	var choices: Array[Dictionary] = [{"kind": ItemKinds.CARD, "id": &"dash", "count": 2, "level": 1, "tier": 2}, {"kind": ItemKinds.CARD, "id": &"plus_two", "count": 1, "level": 1, "tier": 0}]
 	check_equal(_bot.order_of(choices)[0], 0, "a beginner goes by how rare it is")
+	_bot.builder = ReaderBuilderScript.new()
+	check_equal(_bot.order_of(choices)[0], 1, "one who reads the numbers by what it adds to its staff")
+	check_equal(_bot.order_of([choices[0], {"kind": ItemKinds.CARD, "id": &"portal", "count": 1, "level": 1, "tier": 0}] as Array[Dictionary])[0], 0, "and by how rare it is where no number is better")
 	_bot.builder = SearchBuilderScript.new()
 	check_equal(_bot.order_of(choices)[0], 1, "one who builds well by what it does for its staff")
 

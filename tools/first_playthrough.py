@@ -44,6 +44,8 @@ TIMEOUT = 5400
 PLAIN = "faster_casting,bigger,plus_two,homing,pierce"
 # Cards that change a spell in a way you can see, most of them on any carrier, and a trigger to begin combining with.
 OPENERS = "bigger,plus_two,faster_casting,homing,frost,echo,on_hit"
+# The same without +2, which stacks on itself.
+TAME = "bigger,faster_casting,homing,frost,echo,on_hit"
 # What each way of playing adds to the beginner who buys what it can and has the default build.
 ARMS: dict[str, list[str]] = {
     "novice": [],
@@ -75,8 +77,26 @@ ARMS: dict[str, list[str]] = {
     "planner_warden_mods2_more": ["--player=planner", "--starter=warden", f"--built={OPENERS}", "--extra-cards=3"],
     # The same, with the cards dropped by the foes of the first rows in place of a second chest.
     "foes": ["--trial=foes_cards"],
+    "reader": ["--player=reader"],
+    "reader_mods2_foes": ["--player=reader", f"--built={OPENERS}", "--trial=foes_cards"],
+    "reader_mods2_more": ["--player=reader", f"--built={OPENERS}", "--extra-cards=3"],
+    "reader_tame_foes": ["--player=reader", f"--built={TAME}", "--trial=foes_cards"],
+    "reader_tame_more": ["--player=reader", f"--built={TAME}", "--extra-cards=3"],
+    "tame_foes": [f"--built={TAME}", "--trial=foes_cards"],
+    "tame_more": [f"--built={TAME}", "--extra-cards=3"],
+    "planner_tame_foes": ["--player=planner", f"--built={TAME}", "--trial=foes_cards"],
+    "planner_tame_more": ["--player=planner", f"--built={TAME}", "--extra-cards=3"],
     "mods2_foes": [f"--built={OPENERS}", "--trial=foes_cards"],
     "planner_mods2_foes": ["--player=planner", f"--built={OPENERS}", "--trial=foes_cards"],
+    "reader_marksman": ["--player=reader", "--starter=marksman"],
+    "reader_marksman_mods2_foes": ["--player=reader", "--starter=marksman", f"--built={OPENERS}", "--trial=foes_cards"],
+    "reader_marksman_tame_foes": ["--player=reader", "--starter=marksman", f"--built={TAME}", "--trial=foes_cards"],
+    "reader_stormcaller": ["--player=reader", "--starter=stormcaller"],
+    "reader_stormcaller_mods2_foes": ["--player=reader", "--starter=stormcaller", f"--built={OPENERS}", "--trial=foes_cards"],
+    "reader_stormcaller_tame_foes": ["--player=reader", "--starter=stormcaller", f"--built={TAME}", "--trial=foes_cards"],
+    "reader_warden": ["--player=reader", "--starter=warden"],
+    "reader_warden_mods2_foes": ["--player=reader", "--starter=warden", f"--built={OPENERS}", "--trial=foes_cards"],
+    "reader_warden_tame_foes": ["--player=reader", "--starter=warden", f"--built={TAME}", "--trial=foes_cards"],
     "marksman": ["--starter=marksman"],
     "stormcaller": ["--starter=stormcaller"],
     "warden": ["--starter=warden"],

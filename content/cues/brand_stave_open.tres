@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1_base")
 id = &"brand_stave_open"
-parts = Array[Dictionary]([{"part": &"lane"}, {"flash": &"ring_in", "zoom": 1, "lasts_size": true}, {"part": &"motes", "kind": &"smoke", "count": 5, "radius": 14.0, "spread": 360.0, "up": 1.0}])
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"smoke", "count": 5, "radius": 14.0, "spread": 360.0, "up": 1.0}, {"part": &"motes", "kind": &"ember", "count": 7, "radius": 16.0, "spread": 360.0, "up": 0.6, "color": Color(1, 0.62, 0.28, 1)}])
 sound = &"brand_stave_open"

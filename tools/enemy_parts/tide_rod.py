@@ -8,7 +8,7 @@ _W = dict(material="Water")
 PARTS = {
     "spark": LoosePart([
         *[poly([(x - 1.9, y), (x + lean * 0.4 - 1.5, y - high * 0.5), (x + lean, y - high), (x + lean * 0.6 + 1.5, y - high * 0.45), (x + 1.9, y)], bevel=0.7, material="Spark", glint=(lean == 0)) for x, y, high, lean in ((9.8, -9.6, 7.0, -4.4), (22.2, -9.6, 7.0, 4.4), (16.0, -12.0, 9.6, 0))],
-    ], (16.0, -11.0), room=_ROOM),
+    ], (16.0, -11.0), room=_ROOM + 4),
     "stem": LoosePart([
         rod((16.0, 2.0), (16.0, 26.0), 2.0, 1.8, seed=1, material="Bone"),
         *[box(13.4, y, 18.6, y + 1.8, corner=0.5, **_W) for y in (9.4, 12.8, 21.6)],

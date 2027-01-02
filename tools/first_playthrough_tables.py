@@ -151,6 +151,30 @@ def doors(lines: list[Line]) -> str:
     return table(["Room", "Entered", "Health it cost (share)", "Ended there"], [[kind, str(len(costs)), f"{statistics.fmean(costs):.2f}", f"{100 * ended[kind] / len(costs):.0f}%"] for kind, costs in sorted(took.items(), key=lambda entry: -len(entry[1]))])
 
 
+def deaths(lines: list[Line]) -> str:
+    """Whether a lost run died of its last fight alone or of what it had lost before, and what had mended it."""
+    lost = [line for line in lines if line["outcome"] == "lost" and line.get("toll")]
+    if not lost:
+        return "-"
+    came = [line["rooms"][-1][4] for line in lost]
+    fights = [(line, sum(line["toll"][-1]["by"].values())) for line in lost]
+    fought = [room["lost"] for line in lost for room in line["toll"][:-1] if room["lost"] > 0]
+    attacks = [max(line["held"]["staffs"], key=lambda staff: staff["shows"]) for line in lost]
+    shops = [room for line in lines for room in line["rooms"] if room[2] == "shop"]
+    return table(["Of the lost runs", ""], [
+        ["Health share coming into the last room (mean)", f"{statistics.fmean(came):.2f}"],
+        ["Came into it with less than half", f"{100 * statistics.fmean(share < 0.5 for share in came):.0f}%"],
+        ["Came into it with nine tenths or more", f"{100 * statistics.fmean(share >= 0.9 for share in came):.0f}%"],
+        ["Health lost in the last room (mean)", f"{statistics.fmean(amount for _, amount in fights):.0f}"],
+        ["Health lost in a fight it lived through (mean)", f"{statistics.fmean(fought):.0f}" if fought else "-"],
+        ["Health mended in the whole run (mean)", f"{statistics.fmean(sum(room['mended'] for room in line['toll']) for line in lost):.0f}"],
+        ["Runs nothing ever mended", f"{100 * statistics.fmean(sum(room['mended'] for room in line['toll']) < 1 for line in lost):.0f}%"],
+        ["Runs that passed a shop", f"{100 * statistics.fmean(any(room[2] == 'shop' for room in line['rooms']) for line in lost):.0f}%"],
+        ["Coins on coming into a shop (mean)", f"{statistics.fmean(room[5] for room in shops):.0f}" if shops else "-"],
+        ["Cards on the staff that attacks at the end, and its slots (mean)", f"{statistics.fmean(len(staff['cards']) for staff in attacks):.1f} of {statistics.fmean(staff['slots'] for staff in attacks):.1f}"],
+    ])
+
+
 def bought(lines: list[Line]) -> str:
     rows: dict[str, list[int]] = collections.defaultdict(list)
     for line in lines:
@@ -175,7 +199,7 @@ def report(arms: dict[str, list[Line]]) -> str:
         parts.append(("Spending against never spending, from the second run on", said(paired([line for line in of_run(novice, *runs) if line["run_number"] > 1], [line for line in of_run(never, *runs) if line["run_number"] > 1], depth), 2)))
     parts.append(("First runs", arms_table(arms, (1,), "novice")))
     first = of_run(novice, 1)
-    parts.extend([("What a first run is like", firsts(first)), ("What hurts in a first run", hurt(first)), ("Rooms of every run", doors(novice)), ("Bought", bought(novice)), ("Left unused", unused(novice))])
+    parts.extend([("What a first run is like", firsts(first)), ("What hurts in a first run", hurt(first)), ("What it died of", deaths(novice)), ("Rooms of every run", doors(novice)), ("Bought", bought(novice)), ("Left unused", unused(novice))])
     return "\n\n".join(f"## {title}\n\n{text}" for title, text in parts)
 
 

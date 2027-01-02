@@ -17,7 +17,8 @@ import first_playthrough_tables as tables  # noqa: E402
 
 def line(save: int, run: int, depth: int, **more: object) -> dict:
     return {"save": save, "run_number": run, "depth": depth, "seconds": 120.0, "dust": 8, "heartwood": 0, "hits": 10, "ended_in": {"kind": "boss"}, "ended_by": "old_broom", "hurt_by": [["old_broom", 100]],
-            "news": [[30.0, "card", "fire"]], "rooms": [[0.0, 0, "start", "a", 1.0], [60.0, 1, "chamber_cards", "b", 0.5]], "bought": [["tome", "might", 15, ""]], "held": {"coins": 5}, **more}
+            "news": [[30.0, "card", "fire"]], "rooms": [[0.0, 0, "start", "a", 1.0, 0, 0], [60.0, 1, "shop", "b", 0.5, 12, 0]], "outcome": "lost",
+            "toll": [{"lost": 0.0, "mended": 0.0, "by": {}}, {"lost": 50.0, "mended": 0.0, "by": {"old_broom": 50.0}}], "bought": [["tome", "might", 15, ""]], "held": {"coins": 5, "staffs": [{"cards": ["bolt"], "slots": 6, "shows": 7.0}]}, **more}
 
 
 class BenchTest(unittest.TestCase):
@@ -70,7 +71,7 @@ class TablesTest(unittest.TestCase):
     def test_the_report_tells_every_part(self) -> None:
         runs = [line(save, run, save + run) for save in (1, 2) for run in (1, 2)]
         told = tables.report({"novice": runs, "never": runs, "marksman": runs})
-        for part in ("Run by run", "never spending", "marksman", "tome: might", "old_broom", "chamber_cards"):
+        for part in ("Run by run", "never spending", "marksman", "tome: might", "old_broom", "1.0 of 6.0", "shop"):
             self.assertIn(part, told)
 
     def test_lines_are_read_by_arm(self) -> None:

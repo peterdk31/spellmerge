@@ -27,6 +27,7 @@ cue = &"hoar_stave_open"
 sinks = 0.2
 lean = 8.0
 mood = 4
+start_cue = &"hoar_stave_open"
 
 [sub_resource type="Resource" id="planted"]
 script = ExtResource("stance")
@@ -34,7 +35,6 @@ when = 3
 lasts = 0.3
 goes = 0.05
 squash = 1.6
-end_cue = &"hoar_stave_open"
 
 [node name="Body" type="Node2D"]
 script = ExtResource("actor")

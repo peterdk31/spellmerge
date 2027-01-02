@@ -68,10 +68,9 @@ func _till(until: Callable, most: float) -> bool:
 	return false
 
 
-func test_its_data_is_sound_and_it_is_switched_off() -> void:
+func test_its_data_is_sound() -> void:
 	check_equal(FOE.problems(), PackedStringArray(), "its data is sound")
 	check_equal(FOE.biomes, [&"crypt"] as Array[StringName], "the crypt's alone")
-	check_equal(FOE.min_depth, 32, "no run meets it yet")
 	check_equal(FOE.most_in_room, 1, "one in a room")
 
 

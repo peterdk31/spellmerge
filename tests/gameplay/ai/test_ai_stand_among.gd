@@ -4,6 +4,7 @@ extends "res://tests/support/suite.gd"
 ## for ever, and with no friend to stand by it fights on as any other.
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const StandAmong := preload("res://gameplay/ai/behaviours/stand_among.gd")
+const SnapshotSame := preload("res://tests/support/snapshot_same.gd")
 const WIZARD := Vector2(200.0, 0.0)
 
 var fx: Fixture
@@ -90,6 +91,28 @@ func test_it_stays_in_nobodys_line_of_fire_among_several() -> void:
 		check(_off_line(body.position, friend.position) >= body.hurtbox.outer_radius(), "out of the line of the one at %s: %s" % [friend.position, body.position])
 
 
+## A friend after another wizard shoots at that one: the line it keeps out of is that one, so between its friend and its
+## own target it stands well.
+func test_the_line_of_a_friend_after_another_wizard_is_to_that_one() -> void:
+	after_each()
+	fx = Fixture.new(root, 2)
+	var other := Vector2(60.0, -130.0)
+	for n in 2:
+		fx.players[n].set_local_place([WIZARD, other][n])
+		fx.players[n].health.max_health = 100000.0
+		fx.players[n].health.health = 100000.0
+	var friend: Actor = _friend(Vector2(60.0, 0.0))
+	var at := Vector2(95.0, 0.0)
+	var body: Actor = _seeker(at)
+	# (Its friend needs a moment to choose its target.)
+	fx.run_all(96)
+	check_equal(Fixture.ai(friend).brain.target, fx.players[1], "its friend is after the other wizard")
+	check_equal(Fixture.ai(body).brain.target, fx.players[0], "it is after the first")
+	check(absf(body.position.y) < body.hurtbox.outer_radius(), "before it, where nobody shoots: %s" % body.position)
+	var off: float = Geometry2D.get_closest_point_to_segment(body.position, friend.position, other).distance_to(body.position)
+	check(off >= body.hurtbox.outer_radius(), "out of its line to the other: %s" % body.position)
+
+
 func test_with_no_friend_it_fights_as_any_other() -> void:
 	var body: Actor = _seeker(Vector2(0.0, 60.0))
 	var stood: Array[Vector2] = _casts_of(body)
@@ -131,6 +154,44 @@ func test_it_does_not_look_for_ever() -> void:
 	check_equal(stood.size(), 0, "it looks first")
 	fx.run_all(40)
 	check(not stood.is_empty(), "then it casts as it stands")
+
+
+func test_it_looks_again_after_it_fought_a_while() -> void:
+	_friend(Vector2(60.0, 0.0))
+	var body: Actor = _seeker(Vector2(70.0, 90.0), 1.0)
+	body.mover.speed = 0.0
+	var looked: PackedStringArray = PackedStringArray()
+	for look in 20:
+		fx.run_all(4)
+		looked.append(_running(body))
+	check(looked.has("stand among"), "it looks")
+	var gave_up: int = -1
+	for at in looked.size():
+		if gave_up < 0 and looked[at] != "stand among":
+			gave_up = at
+	check(gave_up > 0, "then it gives up: %s" % [looked])
+	check(gave_up > 0 and looked.slice(gave_up).has("stand among"), "and then looks again: %s" % [looked])
+
+
+## Put back to the middle of its walk, it walks on as it did (test_content_determinism.gd plays an enemy beside its own
+## kind alone, so no such walk is in it).
+func test_a_walk_rolled_back_plays_on_the_same() -> void:
+	_friend(Vector2(60.0, 0.0))
+	var body: Actor = _seeker(Vector2(70.0, 110.0))
+	fx.run_all(4)
+	check_equal(_running(body), "stand among", "it is on its way")
+	var taken: Snapshot = SnapshotSame.take(fx.areas(), root)
+	check_equal(taken.problems, PackedStringArray(), "the snapshot is whole")
+	var first := Desync.new()
+	for tick in 60:
+		fx.run_all(1)
+		first.capture(fx.areas())
+	check_equal(taken.restore(fx.areas(), root), PackedStringArray(), "put back")
+	var again := Desync.new()
+	for tick in 60:
+		fx.run_all(1)
+		again.capture(fx.areas())
+	check_equal(Desync.first_parting(first, again), -1, "the same comes of it")
 
 
 func test_two_of_them_do_not_walk_after_each_other() -> void:

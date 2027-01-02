@@ -199,6 +199,7 @@ const STATICS: Dictionary[String, Array] = {
 	"res://gameplay/ai/behaviours/stand_among.gd:_who": [TICK, "scratch of its look at the friends near (DERIVED), one for every AI: a brain's decision in a step alone asks"],
 	"res://gameplay/ai/behaviours/stand_among.gd:_far": [TICK, "as `_who`"],
 	"res://gameplay/ai/behaviours/stand_among.gd:_at": [TICK, "as `_who`"],
+	"res://gameplay/ai/behaviours/stand_among.gd:_aims": [TICK, "as `_who`"],
 	"res://gameplay/ai/behaviours/stand_among.gd:_wide": [TICK, "as `_who`"],
 	"res://gameplay/actor/room_lights.gd:_ids": [TICK, "scratch of its searches (DERIVED), one for every body: a brain's decision and a body's own step alone ask"],
 	"res://gameplay/actor/room_lights.gd:_dial": [TICK, "as `_ids`: filled anew by `dial`, which a brain's stand asks (gameplay/ai/stands.gd)"],

@@ -1,15 +1,17 @@
 extends AIBehaviour
 ## Stand among its friends before it casts (docs/milestones/crypt-enemies.md: one that trades places with whom it hits
-## puts them where it stood): one whose profile asks for it (`AIProfile.stands_among`) goes beside a teammate, across that one's
+## puts them where it stood): one whose profile asks for it (`AIProfile.stands_among`) goes beside a teammate, out of that one's
 ## own line of fire, with a clear shot at its target: right beside it, or, by one that stands farther off than its own
 ## cast reaches, before it, as far back as it can cast from. Where it stands well already it stays, and its attacks go on from
 ## there. On its way there its next planned attack waits (`holds_attack`), for `stands_among` seconds at most; then for
 ## as many it fights from where it stands. With no friend to stand by it wants nothing: it fights on as any other.
 ##
-## The friends are the ones on its team's board (`TeamBoard`), at most MATES of them, the nearest; nobody is looked for.
-## Its memo is when it set out (-INF: it has not); its pick, which place it walks to (THERE: it stands in one; -1: none).
+## The friends are the ones on its team's board (`TeamBoard`), at most MATES of them, the nearest; nobody is looked for,
+## and the lines of fire it keeps out of are theirs, each to whom that one is after. Its memo is when it set out
+## (-INF: it has not); its pick, which place it walks to (THERE: it stands in one; -1: none).
 
-## Its want on its way, above a ready shot, and there: above keeping its range, below a ready shot and a dodge.
+## Its want on its way, above a ready shot, and there: above keeping its range, below a ready shot. (A dodge comes
+## before its way there only for one quick to dodge, `AIProfile.dodge` near 1: one that looks for its place is easier to hit.)
 const SEEK: float = 1.2
 const STAY: float = 0.75
 ## Its pick while it stands well.
@@ -30,12 +32,14 @@ const KEEP: float = 30.0
 const REACH: float = 0.95
 const NEAR: float = 0.75
 
-## Not state: scratch of one `want` (the friends it looks at, the nearest first: who, how far off, where, how wide),
+## Not state: scratch of one `want` (the friends it looks at, the nearest first: who, how far off, where, where it
+## shoots, how wide),
 ## the same for every AI, which think one after another.
-const DERIVED: Array[StringName] = [&"_who", &"_far", &"_at", &"_wide"]
+const DERIVED: Array[StringName] = [&"_who", &"_far", &"_at", &"_aims", &"_wide"]
 static var _who: PackedInt32Array = PackedInt32Array()
 static var _far: PackedFloat32Array = PackedFloat32Array()
 static var _at: PackedVector2Array = PackedVector2Array()
+static var _aims: PackedVector2Array = PackedVector2Array()
 static var _wide: PackedFloat32Array = PackedFloat32Array()
 
 
@@ -63,6 +67,8 @@ func want(brain: AIBrain) -> float:
 		brain.memo[index] = -INF
 	brain.picks[index] = _best(brain, count, walked_to)
 	if brain.picks[index] < 0:
+		# (Nowhere to go: it fights meanwhile, and that is no time spent looking.)
+		brain.memo[index] = -INF
 		return 0.0
 	if brain.memo[index] == -INF:
 		brain.memo[index] = brain.clock
@@ -91,6 +97,7 @@ static func _find_mates(brain: AIBrain) -> int:
 	_who.resize(MATES)
 	_far.resize(MATES)
 	_at.resize(MATES)
+	_aims.resize(MATES)
 	_wide.resize(MATES)
 	var actor: Actor = brain.actor
 	var team: int = actor.team()
@@ -113,12 +120,20 @@ static func _find_mates(brain: AIBrain) -> int:
 			_who[later] = _who[later - 1]
 			_far[later] = _far[later - 1]
 			_at[later] = _at[later - 1]
+			_aims[later] = _aims[later - 1]
 			_wide[later] = _wide[later - 1]
 		_who[n] = who
 		_far[n] = far
 		_at[n] = mate.place()
+		_aims[n] = _aim_of(mate, brain.target)
 		_wide[n] = _radius(mate)
 	return count
+
+
+## Where `mate` shoots: at whom it is after, else, with no mind of its own or nobody yet, at `target`.
+static func _aim_of(mate: Actor, target: Node2D) -> Vector2:
+	var other: AIBrain = AIAttackPlans.brain_of(mate)
+	return Actor.place_of(other.target if other != null and is_instance_valid(other.target) else target)
 
 
 ## Whether `mate` looks for friends to stand by itself: two such would walk after each other.
@@ -170,7 +185,7 @@ static func _is_good(brain: AIBrain, spot: Vector2, count: int, here: bool) -> b
 			# It stands as far back as it can, before one farther off.
 			near += BEFORE
 		by_one = by_one or spot.distance_squared_to(_at[n]) <= near * near
-		if _crosses(spot, own + SPARE, _at[n], target) or _crosses(_at[n], _wide[n] + SPARE, spot, target):
+		if _crosses(spot, own + SPARE, _at[n], _aims[n]) or _crosses(_at[n], _wide[n] + SPARE, spot, target):
 			return false
 	if not by_one:
 		return false

@@ -226,8 +226,8 @@ The gardens' beds (docs/milestones/castle-gardens.md; gameplay/cover/README.md) 
 
 `stand_among.gd` (docs/milestones/crypt-enemies.md, 2027-01-02: first for the Twain Staff, which puts whom it hits where it stood), for a profile with `stands_among` seconds above 0. It names no enemy.
 
-- **Where:** beside a teammate, across that one's line to the target, so it is in no friend's line of fire and no friend is in its own; its target within its reach (its planned attacks' `within`, else its range band) and not much nearer than its band begins. By a friend that stands farther off than it can cast from, it stands before it, as far back as its reach lets it.
-- **When:** it walks to the nearest such place before it casts, and stays where it stands well. Meanwhile its next planned attack waits (`AIBehaviour.holds_attack`, asked by `AIAttackPlans.begin`; any behaviour may say so, and must end it by itself), `stands_among` seconds at most; then it fights from where it stands for as long.
+- **Where:** beside a teammate, out of the line of fire of each of its four nearest friends (each to whom that one is after) and with none of them in its own; its target within its reach (its planned attacks' `within`, else its range band) and not much nearer than its band begins. By a friend that stands farther off than it can cast from, it stands before it, as far back as its reach lets it.
+- **When:** it walks to the nearest such place before it casts, and stays where it stands well. Meanwhile its next planned attack waits (`AIBehaviour.holds_attack`, asked by `AIAttackPlans.begin`; any behaviour may say so, and must end it by itself), `stands_among` seconds at most; then it fights from where it stands for as long. While no such place is free it fights as any other. On its way it hardly dodges, unless its `dodge` is near 1.
 - **No friend to stand by** (none left, all too far or right on the target): it wants nothing and fights as any other. One that looks for friends itself counts for none, or two would walk after each other.
 - **Its cost:** at a decision only, of the reports on its `TeamBoard` the nearest four, two places by each. It searches for nobody.
 

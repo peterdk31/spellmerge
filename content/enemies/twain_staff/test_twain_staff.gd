@@ -128,8 +128,13 @@ func test_it_casts_from_among_its_friends() -> void:
 		nearest = minf(nearest, body.position.distance_to(friend.position))
 	check(nearest < 55.0, "beside a friend: %.0f px" % nearest)
 	check(body.position.distance_to(_wizard().position) <= 150.0, "within its spark's reach")
+	var moved: Array[Vector2] = []
+	_world.bus.target_move_requested.connect(func(_actor: int, _target: Node, to: Vector2) -> void: moved.append(to))
+	check(_until(func() -> bool: return not moved.is_empty(), 3.0), "its spark strikes")
+	for to in moved:
+		check(to.distance_to(friends[0].position) < 75.0 or to.distance_to(friends[1].position) < 75.0, "and the wizard lands beside them: %s" % to)
 
 
-func test_with_no_friend_left_it_casts_at_once() -> void:
+func test_with_no_friend_it_casts_at_once() -> void:
 	var body: Actor = _twain(Vector2.ZERO)
 	check(_until(func() -> bool: return body.caster.is_winding(0), 1.5), "nothing holds it back")

@@ -1,0 +1,18 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.7,
+ "variants": 4,
+ "vary": {"pitch": 0.05, "time": 0.05, "seed": 6213},
+ "layers": [
+  {"name": "crack", "source": "sharp_crack", "pitch": {"from": 900, "to": 5200}, "last": 0.004, "gain": 4},
+  {"name": "iron", "source": "chime", "pitch": 233, "ring": 0.18, "start": 0, "gain": 0},
+  {"name": "knock", "source": "chime", "pitch": 175, "ring": 0.2, "start": 0.13, "gain": -2},
+  {"name": "embers", "source": "sharp_spark", "start": 0.02, "gain": -8}
+ ],
+ "room": {"kind": "close", "seconds": 0.2, "mix": -17},
+ "master": {"eq": [{"type": "high", "hz": 150}], "limit": 13},
+ "gain": -2,
+ "notes": "Its iron bar drops: a clack, two low notes of iron falling, and the embers spit. The Brand Stave is slumped over: strike now."
+}

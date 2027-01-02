@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/brand_stave/sounds/brand_stave_open/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/brand_stave/sounds/brand_stave_open/brand_stave_open.sound.json",
+			"recipe_hash": "sha256:a0a60ee06fd0529fb501dc14e1777886235d2c5e724f2a032763dc6845846311",
+			"audio_hash": "sha256:f16285ec7150f688ce6b0e688d17ee0945b204fb78fe142b97fa22d26578ed58",
+			"loudness": -28.0,
+			"peak": -7.2
+		},
+		{
+			"path": "content/enemies/brand_stave/sounds/brand_stave_open/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/brand_stave/sounds/brand_stave_open/brand_stave_open.sound.json",
+			"recipe_hash": "sha256:a0a60ee06fd0529fb501dc14e1777886235d2c5e724f2a032763dc6845846311",
+			"audio_hash": "sha256:1c5b8e2a392d80e56035ed2f1e2f7a9c534417f8af064c4a279ddc93294caa00",
+			"loudness": -28.0,
+			"peak": -7.4
+		},
+		{
+			"path": "content/enemies/brand_stave/sounds/brand_stave_open/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/brand_stave/sounds/brand_stave_open/brand_stave_open.sound.json",
+			"recipe_hash": "sha256:a0a60ee06fd0529fb501dc14e1777886235d2c5e724f2a032763dc6845846311",
+			"audio_hash": "sha256:a3d2bdf69f4e55044b24c6f2a95ea1a7c06f38d7a0b25f93d8b61ca42ac0ed27",
+			"loudness": -28.0,
+			"peak": -7.4
+		},
+		{
+			"path": "content/enemies/brand_stave/sounds/brand_stave_open/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/brand_stave/sounds/brand_stave_open/brand_stave_open.sound.json",
+			"recipe_hash": "sha256:a0a60ee06fd0529fb501dc14e1777886235d2c5e724f2a032763dc6845846311",
+			"audio_hash": "sha256:15903ac4a20116840d7fc4c4cda9c900fed74fd2bb543aa66be578b978e56efb",
+			"loudness": -28.0,
+			"peak": -8.1
+		}
+	]
+}

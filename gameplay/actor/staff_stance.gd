@@ -43,6 +43,10 @@ enum When {
 @export var whirls: float = 0.0
 ## What its brows show (`Face.Mood`; -1: what they would).
 @export_range(-1, 4) var mood: int = -1
+## The cue as it begins (content/cues; empty: none), so far along its aim and up from its feet as its shakes' (`cue_ahead`,
+## `cue_up`): a weak moment that is heard as it comes. Once a moment: a body that is in the middle of one as it is first
+## drawn, or after a snapshot's restore, asks for none.
+@export var start_cue: StringName = &""
 
 @export_group("Shaking")
 ## It turns to and fro and goes back from its aim and in again so far, `rate` times a second, from the share `shakes_from`

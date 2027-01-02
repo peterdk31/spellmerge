@@ -12,6 +12,7 @@ which tests/content/enemies/test_loose_parts.gd holds the scene to.
 from __future__ import annotations
 
 import importlib
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -118,5 +119,15 @@ def composed(parts: dict[str, LoosePart], names: list[str], width: int, height: 
 
 def enemies() -> dict[str, dict[str, LoosePart]]:
     """Every enemy drawn in loose parts, by its folder's name."""
-    names = sorted(p.stem for p in Path(__file__).parent.glob("*.py") if p.stem != "__init__")
-    return {name: importlib.import_module(f"enemy_parts.{name}").PARTS for name in names}
+    return {name: importlib.import_module(f"enemy_parts.{name}").PARTS for name in _names()}
+
+
+def sheets() -> dict[str, dict[str, Callable[[], Canvas]]]:
+    """What else an enemy's file draws, by its folder's name: its `SHEETS` (a picture's name to what draws it), which are
+    no loose parts (the frames of what its totem looks like: gameplay/actor/copy_art.gd)."""
+    found = {name: getattr(importlib.import_module(f"enemy_parts.{name}"), "SHEETS", {}) for name in _names()}
+    return {name: drawn for name, drawn in found.items() if drawn}
+
+
+def _names() -> list[str]:
+    return sorted(p.stem for p in Path(__file__).parent.glob("*.py") if p.stem != "__init__")

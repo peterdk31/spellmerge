@@ -210,11 +210,26 @@ def series(name: str, spends: list[Line], keeps: list[Line]) -> list[tuple[str, 
     return parts
 
 
+def whole_saves(arms: dict[str, list[Line]], against: str = "novice") -> str:
+    """Every arm played more than one run deep: all its runs, and save by save against `against`."""
+    rows = []
+    for arm, lines in arms.items():
+        if max((line["run_number"] for line in lines), default=1) < 2:
+            continue
+        saves = {line["save"] for line in lines}
+        less = said(paired(lines, arms.get(against, []), depth), 2) if arm != against else "-"
+        freed = [[line["run_number"] for line in lines if line["save"] == save and line["folk"]] for save in saves]
+        first = [min(runs) for runs in freed if runs]
+        rows.append([arm, str(len(saves)), said(list(by_save(lines, depth).values())), less, said(climb(lines), 2), percent(lines, met_boss), percent(lines, passed_place), f"{sum(line['dust'] for line in lines) / len(saves):.0f}", f"{sum(map(len, freed)) / len(saves):.1f}", f"{len(first)} of {len(saves)}" + (f" (run {statistics.median(first):.0f})" if first else "")])
+    return table(["Arm", "Saves", "Depth, all runs", f"Against {against}", "Further a run", "Met the first boss", "Left the first place", "Runedust a save", "Folk a save", "Saves that freed one (first, median)"], rows) if rows else "-"
+
+
 def report(arms: dict[str, list[Line]]) -> str:
     novice = arms.get("novice", [])
     parts = []
     for spends, keeps in (("novice", "never"), ("warden", "warden_never")):
         parts.extend(series(spends, arms.get(spends, []), arms.get(keeps, [])))
+    parts.append(("Whole saves", whole_saves(arms)))
     parts.append(("First runs", arms_table(arms, (1,), "novice")))
     first = of_run(novice, 1)
     if not first:

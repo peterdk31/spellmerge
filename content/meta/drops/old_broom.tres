@@ -6,5 +6,5 @@
 script = ExtResource("1_drops")
 id = &"old_broom"
 enemy = &"old_broom"
-dust = 15
+dust = 20
 blueprints = 2

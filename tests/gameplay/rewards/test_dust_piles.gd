@@ -3,9 +3,9 @@ extends "res://tests/support/suite.gd"
 ## currency: Runedust, a choice"): the whole-number scale (`MetaRules`: basis points, floors in a
 ## written order, the party's factors 2 / 1 / 0.67 / 0.5, the streak and its cap, the pacts' shares as
 ## the ruling's `dust` section); the content's drops and rules indexed in the run's pool and checked by
-## the meta validator; the Rewards area's piles (gameplay/rewards/dust_piles.gd): the Old Broom's 15
+## the meta validator; the Rewards area's piles (gameplay/rewards/dust_piles.gd): the Old Broom's pile
 ## where it fell, the crypt's elites' 5 at a chance of 0.1 (the same on the same seed), the Bound
-## Three's 8 once at its lair's clear where its last body fell, an add's none; a pile taken whole by the
+## Three's 15 once at its lair's clear where its last body fell, an add's none; a pile taken whole by the
 ## first standing wizard's feet (`dust_taken`), shared; gone with its world; a dev run's none; said
 ## again after a restore; lost, never gathered, as the run's outcome is decided (MP5d).
 
@@ -14,6 +14,12 @@ const RewardsScript := preload("res://gameplay/rewards/rewards.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const IMP: EnemyBase = preload("res://content/enemies/ember_imp/ember_imp.tres")
 const EventsScript := preload("res://core/events/events.gd")
+
+## Each place of the run in order: its mini boss, then its bosses.
+const PLACES: Array[Array] = [
+	[&"bound_three", &"old_broom"], [&"spade", &"last_mourner"], [&"fishing_rod", &"castaway"], [&"rake", &"shears"],
+	[&"snuffer", &"crutch", &"lightning_rod", &"favourite"],
+]
 
 var _world: Fixture
 var _rewards: RewardsScript
@@ -98,9 +104,9 @@ func test_the_content_s_drops_and_rules_are_in_the_run_s_pool() -> void:
 	var registry: RegistryScript = root.get_node("Registry") as RegistryScript
 	var pool: ContentPool = ContentPool.of(registry, RunMeta.new())
 	var broom: MetaDrops = pool.drops_for(&"old_broom")
-	check(broom != null and broom.dust == 15 and broom.chance == 1.0 and not broom.at_room_clear(), "the Old Broom: 15, always, at its death")
+	check(broom != null and broom.dust == 20 and broom.chance == 1.0 and not broom.at_room_clear(), "the Old Broom: 20, always, at its death")
 	var three: MetaDrops = pool.drops_for(&"bound_three")
-	check(three != null and three.dust == 8 and three.at_room_clear(), "the Bound Three: 8, once, at its lair's clear")
+	check(three != null and three.dust == 15 and three.at_room_clear(), "the Bound Three: 15, once, at its lair's clear")
 	var elites: MetaDrops = pool.elite_drops_for([&"crypt"] as Array[StringName])
 	check(elites != null and elites.dust == 5 and is_equal_approx(elites.chance, 0.1), "the crypt's elites: 5 at a chance of 0.1")
 	for item: Resource in registry.get_all(&"enemies"):
@@ -115,6 +121,29 @@ func test_the_content_s_drops_and_rules_are_in_the_run_s_pool() -> void:
 	check(pool.meta_rules() == registry.get_resource(RegistryScript.META_FOLDER, &"meta_rules"), "read from the content, not the defaults")
 	check(ContentPool.empty().meta_rules() != null and ContentPool.empty().drops_for(&"old_broom") == null, "no content: the defaults, no drops")
 	check_equal(registry.validate_meta(), PackedStringArray(), "the meta content (drops and rules too) is sound")
+
+
+## The owner, 2027-01-02: "The mini boss always drops some". Every mini boss's pile is sure and more than the place's
+## before it, and each of its place's bosses drops more still (`PLACES`).
+func test_every_mini_boss_drops_a_sure_pile_and_its_boss_a_bigger_one() -> void:
+	var registry: RegistryScript = root.get_node("Registry") as RegistryScript
+	var pool: ContentPool = ContentPool.of(registry, RunMeta.new())
+	var foes: Array[EnemyBase] = []
+	foes.assign(registry.get_all(&"bosses").filter(func(item: Resource) -> bool: return item is EnemyBase and (item as EnemyBase).boss))
+	for foe: EnemyBase in foes:
+		check(foe.is_mini_boss() == PLACES.any(func(place: Array) -> bool: return place[0] == foe.id), "%s stands in PLACES as what it is" % foe.id)
+	var before: int = 0
+	for place: Array in PLACES:
+		var least: int = before
+		for id: StringName in place:
+			var drops: MetaDrops = pool.drops_for(id)
+			check(drops != null and drops.chance == 1.0, "%s always drops Runedust" % id)
+			if drops == null:
+				continue
+			check(drops.dust > least, "%s drops more than what stands before it" % id)
+			if id == place[0]:
+				before = drops.dust
+				least = drops.dust
 
 
 func test_a_drops_file_is_checked() -> void:
@@ -145,15 +174,15 @@ func test_a_boss_drops_its_pile_where_it_fell_and_a_wizard_takes_it() -> void:
 	_world.wizard(1, Vector2(200, 0))
 	_world.frames.tick(Fixture.STEP)
 	_dies(&"old_broom", Vector2(60, 40))
-	check_equal(_lying(), [[Vector2(60, 40), 15]], "15 where it fell")
-	check_equal(_said, [[0, Vector2(60, 40), 15, true]], "said to the look")
+	check_equal(_lying(), [[Vector2(60, 40), 20]], "20 where it fell")
+	check_equal(_said, [[0, Vector2(60, 40), 20, true]], "said to the look")
 	_rewards.step(Fixture.STEP)
 	check(_taken.is_empty(), "nobody near: it lies")
 	_dies(&"old_broom", Vector2(203, 4))
 	_rewards.step(Fixture.STEP)
-	check_equal(_taken, [[1, 15]], "the first wizard whose feet reach a pile takes it whole")
-	check_equal(_lying(), [[Vector2(60, 40), 15]], "the one nobody reaches lies there still")
-	check(_said.back() == [1, Vector2(203, 4), 15, false], "the taken one said gone")
+	check_equal(_taken, [[1, 20]], "the first wizard whose feet reach a pile takes it whole")
+	check_equal(_lying(), [[Vector2(60, 40), 20]], "the one nobody reaches lies there still")
+	check(_said.back() == [1, Vector2(203, 4), 20, false], "the taken one said gone")
 	_rewards.step(Fixture.STEP)
 	check_equal(_taken.size(), 1, "taken once")
 
@@ -163,7 +192,7 @@ func test_the_run_s_pact_shares_scale_a_dropped_pile() -> void:
 	section.shares_bp = 7500
 	_rewards.sim.meta_ruling._sections[DustSection.ID] = section
 	_dies(&"old_broom", Vector2.ZERO)
-	check_equal(_lying(), [[Vector2.ZERO, 26]], "× 1.75, floored (MP13's pacts' hook)")
+	check_equal(_lying(), [[Vector2.ZERO, 35]], "× 1.75, floored (MP13's pacts' hook)")
 
 
 func test_elites_drop_rarely_and_the_same_on_the_same_seed() -> void:
@@ -198,7 +227,7 @@ func test_a_mini_boss_of_several_bodies_pays_once_at_its_lair_s_clear() -> void:
 	_world.bus.room_cleared.emit(&"lair", 4)
 	check(_lying().is_empty(), "due at its clear, laid at the step")
 	_rewards.step(Fixture.STEP)
-	check_equal(_lying(), [[Vector2(30, 10), 8]], "8, once, where the last piece of its burst fell (an add dying after moves nothing)")
+	check_equal(_lying(), [[Vector2(30, 10), 15]], "15, once, where the last piece of its burst fell (an add dying after moves nothing)")
 	_world.bus.room_cleared.emit(&"lair", 4)
 	_rewards.step(Fixture.STEP)
 	check_equal(_lying().size(), 1, "and never again")
@@ -251,7 +280,7 @@ func test_late_piles_are_lost_at_the_run_s_outcome() -> void:
 		_dies(&"old_broom", Vector2(60, 40))
 		_dies(&"bound_three", Vector2(10, 10), 4)
 		_world.bus.run_outcome_decided.emit(victory)
-		check(_lying().is_empty() and _said.back() == [_rewards.dust.next - 1, Vector2(60, 40), 15, false], "%s: the pile lying is said gone" % victory)
+		check(_lying().is_empty() and _said.back() == [_rewards.dust.next - 1, Vector2(60, 40), 20, false], "%s: the pile lying is said gone" % victory)
 		_world.bus.room_cleared.emit(&"lair", 4)
 		_dies(&"old_broom", Vector2(-200, 0))
 		wizard.position = Vector2(60, 40)
@@ -267,7 +296,7 @@ func test_a_restore_says_the_piles_again() -> void:
 	_dies(&"old_broom", Vector2(5, 5))
 	_said.clear()
 	_rewards.rebuild_derived()
-	check_equal(_said, [[0, Vector2(5, 5), 15, true]], "every pile lying said again")
+	check_equal(_said, [[0, Vector2(5, 5), 20, true]], "every pile lying said again")
 	var copy: DustPiles = _rewards.dust
 	_rewards._said_piles[9] = true
 	_said.clear()
@@ -286,4 +315,43 @@ func test_every_walk_over_pickup_shares_the_bigger_reach() -> void:
 	_world.frames.tick(Fixture.STEP)
 	_dies(&"old_broom", Vector2.ZERO)
 	_rewards.step(Fixture.STEP)
-	check_equal(_taken, [[0, 15]], "taken from 16 px away")
+	check_equal(_taken, [[0, 20]], "taken from 16 px away")
+
+
+## The owner, 2027-01-02, on a pile coming along through a door: "No, you have to pick it up".
+func test_a_pile_is_never_given_to_who_leaves_it() -> void:
+	_world.wizard(1, Vector2(-200, 0))
+	_world.frames.tick(Fixture.STEP)
+	_dies(&"old_broom", Vector2(60, 40))
+	_world.bus.chamber_left.emit(4)
+	_rewards.step(Fixture.STEP)
+	check(_taken.is_empty(), "nobody has it")
+
+
+## The chests of a boss's room come after its pile: it is laid again beside them, its blueprints round it.
+func test_a_pile_never_lies_under_a_chest() -> void:
+	_world.wizard(1, Vector2(-200, 0))
+	_world.frames.tick(Fixture.STEP)
+	_dies(&"old_broom", Vector2(60, 40))
+	var chests := PackedVector2Array([Vector2(50, 40), Vector2(80, 40), Vector2(110, 40), Vector2(140, 40)])
+	_world.bus.room_rewards_due.emit(0, &"boss", chests)
+	_rewards.step(Fixture.STEP)
+	check_equal(_rewards.dust.amounts, PackedInt32Array([20]), "one pile still")
+	var at: Vector2 = _rewards.dust.at[0]
+	check(_rewards._offers.any(func(offer: RewardOffer) -> bool: return offer.lying), "the chest lies there")
+	for offer: RewardOffer in _rewards._offers:
+		check(at.distance_to(offer.at) >= RewardsScript.CLEAR_FLOOR, "apart from it (%s)" % at)
+	check(at.distance_to(Vector2(60, 40)) <= 120.0, "and near where the boss fell")
+	check_equal(_lying().size(), 1, "the look is told of one")
+
+
+func test_a_pile_lies_out_of_the_walls_and_pits_and_from_behind_a_pillar() -> void:
+	var grid: RoomGrid = _world.projectiles.grid()
+	grid.add_wall(Rect2(100, -200, 32, 400))
+	grid.add_wall(Rect2(-16, 20, 32, 32))
+	for fell: Vector2 in [Vector2(110, 0), Vector2(95, 30), Vector2(0, 10), Vector2(0, 36)]:
+		var at: Vector2 = _rewards._seen_spot(fell)
+		for wall: Rect2 in [Rect2(100, -200, 32, 400), Rect2(-16, 20, 32, 32)]:
+			check(at.distance_to(at.clamp(wall.position, wall.end)) >= RewardsScript.CLEAR_FLOOR - 8.0, "%s: clear of %s (%s)" % [fell, wall, at])
+		check(at.distance_to(fell) < 130.0, "%s: near it (%s)" % [fell, at])
+	check(_rewards._seen_spot(Vector2(95, 30)).x < 100.0, "on the side of the wall its foe fell on")

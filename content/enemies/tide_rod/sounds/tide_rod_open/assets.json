@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/tide_rod/sounds/tide_rod_open/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/tide_rod/sounds/tide_rod_open/tide_rod_open.sound.json",
+			"recipe_hash": "sha256:637f804f1629dd8b90d32ce5f231707fc40e4166111ad0a4a20b1a917a458412",
+			"audio_hash": "sha256:6e180d575742e7a96e70fef1dcc8f37054f16dd983a047c4551800999e7b7e7c",
+			"loudness": -28.0,
+			"peak": -12.1
+		},
+		{
+			"path": "content/enemies/tide_rod/sounds/tide_rod_open/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/tide_rod/sounds/tide_rod_open/tide_rod_open.sound.json",
+			"recipe_hash": "sha256:637f804f1629dd8b90d32ce5f231707fc40e4166111ad0a4a20b1a917a458412",
+			"audio_hash": "sha256:d63c2e710b27b2f6b890abab1ab600611f889737df08cbc9653f6e129ab49252",
+			"loudness": -28.0,
+			"peak": -12.1
+		},
+		{
+			"path": "content/enemies/tide_rod/sounds/tide_rod_open/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/tide_rod/sounds/tide_rod_open/tide_rod_open.sound.json",
+			"recipe_hash": "sha256:637f804f1629dd8b90d32ce5f231707fc40e4166111ad0a4a20b1a917a458412",
+			"audio_hash": "sha256:8c1b1c7496f2124530af71152860b97146e956dcc5d1d2fd3f484e8249a7f26c",
+			"loudness": -28.0,
+			"peak": -12.5
+		},
+		{
+			"path": "content/enemies/tide_rod/sounds/tide_rod_open/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/tide_rod/sounds/tide_rod_open/tide_rod_open.sound.json",
+			"recipe_hash": "sha256:637f804f1629dd8b90d32ce5f231707fc40e4166111ad0a4a20b1a917a458412",
+			"audio_hash": "sha256:445ac2227fe1b3c2d26657e241167a1d5ec2861017f48f8fc4a8d2cfc56cc2a6",
+			"loudness": -28.0,
+			"peak": -12.6
+		}
+	]
+}

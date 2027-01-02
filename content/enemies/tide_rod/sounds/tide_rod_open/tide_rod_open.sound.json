@@ -1,0 +1,76 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.75,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5131
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1100,
+    "to": 5500
+   },
+   "last": 0.005,
+   "gain": -2
+  },
+  {
+   "name": "slosh",
+   "source": "plop",
+   "pitch": 300,
+   "last": 0.1,
+   "gain": 0,
+   "start": 0.01
+  },
+  {
+   "name": "sag",
+   "source": "plop",
+   "pitch": 230,
+   "last": 0.11,
+   "gain": -3,
+   "start": 0.17
+  },
+  {
+   "name": "low",
+   "source": "plop",
+   "pitch": 170,
+   "last": 0.12,
+   "gain": -4,
+   "start": 0.34
+  },
+  {
+   "name": "drips",
+   "source": "fly_drops",
+   "pitch": {
+    "from": 900,
+    "to": 2400
+   },
+   "count": 9,
+   "over": 0.45,
+   "gain": -5,
+   "start": 0.08
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 120
+   }
+  ],
+  "limit": 11
+ },
+ "gain": -2,
+ "notes": "The Tide Rod slumps: the water in its orb sloshes down in three low gulps, and drips."
+}

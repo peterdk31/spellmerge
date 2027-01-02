@@ -1,0 +1,72 @@
+[gd_resource type="Resource" script_class="EnemyBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="base"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="entry"]
+[ext_resource type="Script" path="res://core/base/ai_profile.gd" id="profile"]
+[ext_resource type="Script" path="res://core/base/attack_plan.gd" id="plan"]
+[ext_resource type="Script" path="res://core/base/attack_opening.gd" id="opening"]
+[ext_resource type="PackedScene" path="res://content/enemies/whirl_rod/whirl_rod.tscn" id="scene"]
+
+[sub_resource type="Resource" id="s0"]
+script = ExtResource("staff")
+id = &"whirl_rod"
+display_name = "Whirl Rod's staff 1"
+slots = 3
+draw = 1
+wind_up = 0.8
+cooldown = 1.0
+spread = 0.0
+max_mana = 80.0
+mana_regen = 40.0
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("entry")
+staff = SubResource("s0")
+cards = Array[StringName]([&"reach", &"bigger", &"saw"])
+
+[sub_resource type="Resource" id="op"]
+script = ExtResource("opening")
+cue = &"whirl_rod_open"
+seconds = 2.3
+takes = 1.5
+
+[sub_resource type="Resource" id="pl"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(0)
+seconds = 1.1
+pause = 3.6
+within = 230.0
+once = true
+follows = true
+sees = true
+opening = SubResource("op")
+
+[sub_resource type="Resource" id="pr"]
+script = ExtResource("profile")
+name = "whirl_rod"
+aggression = 0.6
+caution = 0.3
+lead = 0.0
+dodge = 0.2
+stands_off = 130.0
+aim_lock = 0.0
+attack_first = 0.6
+attack_plans = Array[ExtResource("plan")]([SubResource("pl")])
+
+[resource]
+script = ExtResource("base")
+id = &"whirl_rod"
+display_name = "Whirl Rod"
+max_health = 14.0
+move_speed = 38.0
+contact_damage = 0
+shows_lanes = true
+scene = ExtResource("scene")
+staffs = Array[ExtResource("entry")]([SubResource("e0")])
+profile = SubResource("pr")
+biomes = Array[StringName]([&"crypt"])
+cost = 3
+min_depth = 32
+coins = 2
+coins_most = 3

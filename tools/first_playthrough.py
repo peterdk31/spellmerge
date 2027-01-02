@@ -62,6 +62,9 @@ ARMS: dict[str, list[str]] = {
     "cages": ["--trial=cages"],
     "tome_first": ["--trial=cages,tome_first"],
     "tome_dust": ["--trial=cages,tome_first,dust"],
+    "rested": ["--trial=rested"],
+    "unchallenged": ["--trial=unchallenged"],
+    "rested_unchallenged": ["--trial=rested,unchallenged"],
     "tome_dust_only": ["--trial=cages,tome_first,dust", "--spend=tome"],
 }
 

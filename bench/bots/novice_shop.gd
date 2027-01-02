@@ -6,6 +6,17 @@ extends "res://bench/bots/bot_shop.gd"
 const HURT: float = 0.6
 
 
+## A room's pool is told as its door is gone through, at times before the new wizard's first step (a new wizard stands behind
+## every door of a chamber run), which forgets everything: what was shown is still to be seen. A new world forgets the pools
+## itself (`fountain_changed`).
+func reset() -> void:
+	var areas: Dictionary[int, Rect2] = _pool_areas.duplicate()
+	var left: Dictionary[int, float] = _pool_left.duplicate()
+	super.reset()
+	_pool_areas.assign(areas)
+	_pool_left.assign(left)
+
+
 func ware_wanted(wizard: Actor, items: Array[Dictionary], coins: int, fits: Dictionary, card_room: bool) -> int:
 	var bag: StringName = ItemKinds.bag_of(ItemKinds.POTION)
 	if wizard.health != null and wizard.health.health < wizard.health.max_health * HURT:

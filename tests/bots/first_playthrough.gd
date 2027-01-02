@@ -18,7 +18,8 @@ extends "res://tests/support/screenshot.gd"
 ## - `--run=` the run definition (chambers).
 ## - `--trial=` changes tried out in this bench alone, by comma (`_try_out`): what a proposal would do, before anybody makes
 ##   it. `cages`: every folk's cage stands at the first mini boss. `tome_first`: the Scribe is the first to be found.
-##   `dust`: the first mini boss and the first boss leave the FIRST_DUST most.
+##   `dust`: the first mini boss and the first boss leave the FIRST_DUST most. `rested`: the first place's breather after
+##   its mini boss stands right behind it, not a fight later. `unchallenged`: the first place has no challenge room.
 ## - `--drawn` steps the view too (a film, a look at it); the run is the same to the tick.
 ##
 ## **The seeds:** run `n` of save `s` has the seed of `seed_of(s, n)` whoever plays it and whatever it bought, so two ways of
@@ -51,10 +52,10 @@ const RETURN_LIMIT: float = 120.0
 const BOSS_STAFFS: StaffRollRules = preload("res://content/staff_rolls/boss.tres")
 const KEPT_PLACE: int = 3
 const HEARTWOOD: int = 250
-## Acts one hub's spending makes at the most.
 ## What the trial `dust` has the first mini boss and the first boss leave (8 and 15 in the game).
 const FIRST_DUST: Dictionary[StringName, int] = {&"bound_three": 20, &"old_broom": 40}
-const TRIALS: Array[String] = ["cages", "tome_first", "dust"]
+const TRIALS: Array[String] = ["cages", "tome_first", "dust", "rested", "unchallenged"]
+## Acts one hub's spending makes at the most.
 const ACTS_MOST: int = 100
 const OWNED_ACTS: int = 400
 ## Frames a boss's intro page is read.
@@ -171,8 +172,12 @@ func _read_args() -> bool:
 
 ## The trials' changes, on the loaded content of this process only: nothing of them is the game's.
 func _try_out(registry: Node) -> void:
+	var levels: Array[ChamberRules] = (registry.call("get_resource", &"runs", _run_id) as RunDefinition).chambers
+	if _trials.has("rested"):
+		_rest_sooner(levels[0])
+	if _trials.has("unchallenged"):
+		levels[0].rules.kinds.assign(levels[0].rules.kinds.filter(func(line: KindRule) -> bool: return line.kind != &"challenge"))
 	if _trials.has("cages"):
-		var levels: Array[ChamberRules] = (registry.call("get_resource", &"runs", _run_id) as RunDefinition).chambers
 		for level in levels.size():
 			levels[level].cage_kinds.assign([&"chamber_mini_boss"] if level == 0 else [])
 	if _trials.has("tome_first"):
@@ -184,6 +189,16 @@ func _try_out(registry: Node) -> void:
 			var drops := resource as MetaDrops
 			if drops != null and FIRST_DUST.has(drops.enemy):
 				drops.dust = FIRST_DUST[drops.enemy]
+
+
+## The next breather row past `level`'s mini boss, moved right behind it.
+func _rest_sooner(level: ChamberRules) -> void:
+	for at in level.breather_rows.size():
+		var breather: BreatherRow = level.breather_rows[at]
+		if breather.row > level.mini_boss_row:
+			# A row of its own: the run's other places share this one.
+			level.breather_rows[at] = BreatherRow.make(level.mini_boss_row + 1, breather.kinds)
+			return
 
 
 func _player_of(what: String) -> BotScript:

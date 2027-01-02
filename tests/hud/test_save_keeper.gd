@@ -406,7 +406,6 @@ func test_an_older_save_gets_them_as_it_is_chosen() -> void:
 	check_equal(_slots.open(0).meta().rack.size(), 1, "once")
 
 
-## Every staff that comes so names a boss there is, is in no boss's pick, and the rack has a hook for each.
 func test_what_was_built_and_is_everyone_s_now_is_paid_back_once() -> void:
 	var registry: Node = root.get_node("Registry")
 	_slots.create(0)
@@ -429,6 +428,7 @@ func test_what_was_built_and_is_everyone_s_now_is_paid_back_once() -> void:
 	check_equal(told, [price] as Array[int], "and it is said once")
 
 
+## Every staff that comes so names a boss there is, is in no boss's pick, and the rack has a hook for each.
 func test_the_staffs_given_are_sound() -> void:
 	var registry := root.get_node("Registry") as RegistryScript
 	var many: int = 0

@@ -41,6 +41,9 @@ const CAGE_LOOSE: StringName = &"loose"
 ## The islet it moves to (an `IsletBase` id) and the place it keeps there (the islet's `place`).
 @export var islet: StringName = &""
 @export var place: StringName = &""
+## The registry folders what its place sells is found in (none: it sells nothing), so asking what is for sale does not load
+## the whole content: those, and what their rows are made from (the blueprints: the cards, relics and sigils).
+@export var sells: Array[StringName] = []
 ## The room kinds its cage may stand in (`RoomKind` ids: `boss`, `treasure`, `secret`, `challenge`),
 ## and whether only in the run's first biome.
 @export var cage_kinds: Array[StringName] = []

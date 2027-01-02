@@ -2,7 +2,7 @@ extends "res://tests/support/screenshot.gd"
 ## Screenshots of a richer pile of Runedust (meta progression MP13, docs/milestones/meta-progression.md,
 ## "Pacts"): as shot_dust_pile.gd, but the run plays with all three pacts on (the hub's meta held for
 ## it, as Progression holds it for a run from the circle): the Old Broom's stand-in drops its pile of
-## 15 × 1.75 (Thin Veil +25%, Lean Purse +20%, Brittle Staff +30%, added), 26, where it fell, by the
+## 20 × 1.75 (Thin Veil +25%, Lean Purse +20%, Brittle Staff +30%, added), 35, where it fell, by the
 ## fewer coins of Lean Purse.
 ##
 ## Shots: pact_pile (the cleared room, the pile and the coins lying), pact_pile_3x (a 3x crop round
@@ -12,8 +12,8 @@ const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 const IMP: StringName = &"ember_imp"
 const WEST: int = 1
 const FOES: int = 4
-## The Old Broom's 15 × (1 + 0.25 + 0.20 + 0.30), floored.
-const RICHER: int = 26
+## The Old Broom's 20 × (1 + 0.25 + 0.20 + 0.30), floored.
+const RICHER: int = 35
 
 
 func take() -> void:

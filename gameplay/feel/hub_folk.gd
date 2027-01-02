@@ -69,8 +69,9 @@ enum Walk { WAITING, WALKING, AT_PLACE }
 var _folk: Dictionary[StringName, Array] = {}
 var _registry: RegistryScript = null
 var _clock: float = 0.0
-## The places that sell something and never sold this save anything, and the islets' runes a seat has come up to this
-## landing.
+## The hub's meta as last told, the places (of the folk at theirs) that sell something and never sold this save anything,
+## and the islets' runes a seat has come up to this landing.
+var _meta: RunMeta = null
 var _unused: Dictionary[StringName, bool] = {}
 var _met: Dictionary[StringName, bool] = {}
 ## By islet id: how much its folk hails now (0 to 1, eased), and how long its wave has gone on (seconds; not there: it
@@ -117,11 +118,17 @@ func _on_guide_placed(actor: int, _at: Vector2, _lines: GuideLines) -> void:
 		queue_redraw()
 
 
-## The hub plays by `meta` now: which folk's places it has never bought anything at.
+## The hub plays by `meta` now (told in a run too, where no folk stands and nothing is asked).
 func _on_hub_meta_told(meta: RunMeta) -> void:
-	_unused.clear()
-	for folk: FolkBase in FolkBase.all_of(_registry):
-		_unused[folk.place] = PlaceRow.is_unused(_registry, folk.place, meta)
+	_meta = meta
+	for islet: StringName in _folk:
+		if _folk[islet][1] == Walk.AT_PLACE:
+			_ask_place(_folk[islet][0])
+
+
+## Whether anything was ever bought at the place of `folk`, who stands there now.
+func _ask_place(folk: FolkBase) -> void:
+	_unused[folk.place] = _meta != null and PlaceRow.is_unused(_registry, folk.place, folk.sells, _meta)
 
 
 ## Whether the folk of `row`, its islet's id `islet`, has something to show nobody has come for yet.
@@ -177,6 +184,8 @@ func _on_islet_shown(id: StringName, stage: int, _ticks: int, socket: Vector2, f
 	if not _folk.has(id):
 		var first: Walk = Walk.AT_PLACE if stage == IsletBase.Stage.UP else Walk.WAITING
 		_folk[id] = [folk, first, way, 0.0, 0.0, "", 0.0, 1.0, 1.0]
+		if first == Walk.AT_PLACE:
+			_ask_place(folk)
 		queue_redraw()
 		return
 	var row: Array = _folk[id]
@@ -268,6 +277,7 @@ func _process(delta: float) -> void:
 			if float(row[3]) * WALK_SPEED >= length_of(row[2]):
 				row[1] = Walk.AT_PLACE
 				row[8] = 1.0
+				_ask_place(row[0])
 				_say(row, (row[0] as FolkBase).at_place)
 		var hails: bool = is_hailing(id)
 		_hails[id] = move_toward(float(_hails.get(id, 0.0)), 1.0 if hails else 0.0, step / HAIL_EASE)

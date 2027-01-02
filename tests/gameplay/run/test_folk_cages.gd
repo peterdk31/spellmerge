@@ -232,6 +232,8 @@ func test_any_spell_cast_at_the_cage_from_close_by_breaks_it() -> void:
 	events.staff_cast.emit(1, 0, near, Vector2.UP)
 	check_equal(_freed.size(), 1, "once")
 	run.set(&"actors", kept)
+	# It closes its id before the next run begins (`after_each`).
+	cage.free()
 
 
 func test_a_new_run_forgets_the_last_runs_cage() -> void:

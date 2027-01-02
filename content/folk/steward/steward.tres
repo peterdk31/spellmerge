@@ -18,6 +18,7 @@ shown_name = "the Steward"
 order = 4
 islet = &"steward_islet"
 place = &"perk_satchel"
+sells = Array[StringName]([&"perks"])
 cage_kinds = Array[StringName]([&"treasure", &"secret", &"challenge"])
 first_biome = false
 look = ExtResource("2_look")

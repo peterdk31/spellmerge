@@ -3,7 +3,7 @@ extends "res://tests/support/screenshot.gd"
 ## "Where it comes from"): on the split test map (tests/support/biome_maps.gd) P1 walks into the
 ## antechamber, whose fight stands four ember imps, and strikes them down where they stand. One of
 ## them stands in for the Old Broom (its data's id is the boss's, so the run's pool gives it the
-## boss's drops, content/meta/drops/old_broom.tres): its pile of 15 lies where it fell, by the coins the
+## boss's drops, content/meta/drops/old_broom.tres): its pile of 20 lies where it fell, by the coins the
 ## imps drop, glittering.
 ##
 ## Shots: dust_pile (the cleared room, the pile and the coins lying), dust_pile_3x (a 3x crop round
@@ -64,8 +64,8 @@ func take() -> void:
 		await settle(6)
 	await settle(90)
 	var dust: DustPiles = rewards.get("dust") as DustPiles
-	if dust == null or dust.numbers.size() != 1 or dust.amounts[0] != 15:
-		fail("no pile of 15 lies (%s)" % (str(dust.amounts) if dust != null else "no piles"))
+	if dust == null or dust.numbers.size() != 1 or dust.amounts[0] != 20:
+		fail("no pile of 20 lies (%s)" % (str(dust.amounts) if dust != null else "no piles"))
 		return
 	var image: Image = await grab()
 	save(image, "dust_pile")

@@ -132,6 +132,7 @@ func test_each_place_s_foes_props_and_decals_are_on_its_own_page() -> void:
 func test_what_a_kind_of_room_stands_alone_is_on_no_page() -> void:
 	var alone: Array[Resource] = _content().alone
 	check(alone.any(func(prop: PropBase) -> bool: return prop.id == &"sendoff_sling"), "the slingshot is one")
+	check(alone.any(func(prop: PropBase) -> bool: return FolkBase.is_cage(prop.id)), "a folk's cage is one")
 	for prop: PropBase in alone:
 		for layer: PropLayer in prop.looks[0].layers:
 			check(not TexturePage.is_shared(layer.texture), "%s: on no page" % layer.texture.resource_path)

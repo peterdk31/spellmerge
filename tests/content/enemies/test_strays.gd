@@ -1,8 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## The strays (living staffs H5, docs/milestones/M2-living-staffs.md, "The strays"): the Cinder
-## Rod (`ember_imp`), the Splinter, the Storm Fork, the Rime Crook, the Bone Scepter, the Spitter, the Tomb Cudgel
-## the beach's five (the Paddle, the Blowpipe, the Rain Stick, the Palm Crook and the Torch) and the two that fly lying down (the Moth Rod
-## and the Parasol) are actors
+## Rod (`ember_imp`), the Splinter, the Storm Fork, the Rime Crook, the Bone Scepter, the Spitter, the Tomb Cudgel,
+## the beach's five (the Paddle, the Blowpipe, the Rain Stick, the Palm Crook and the Torch), the two that fly lying down (the Moth Rod
+## and the Parasol) and the crypt's seven with a trick each (docs/milestones/crypt-enemies.md) are actors
 ## whose art is one 32 px body, or loose parts (`StaffPart`) as large; each wears the shared Face in a stray
 ## style (one eye on the Splinter, the Spitter and the Blowpipe), angry at rest, its eyes in its
 ## element's colour, and the face goes furious while it winds up; each has the telegraph parts;
@@ -25,9 +25,16 @@ const STRAYS: Array[EnemyBase] = [
 	preload("res://content/enemies/parasol/parasol.tres"),
 	preload("res://content/enemies/palm_crook/palm_crook.tres"),
 	preload("res://content/enemies/torch/torch.tres"),
+	preload("res://content/enemies/hoar_stave/hoar_stave.tres"),
+	preload("res://content/enemies/whirl_rod/whirl_rod.tres"),
+	preload("res://content/enemies/root_stave/root_stave.tres"),
+	preload("res://content/enemies/brand_stave/brand_stave.tres"),
+	preload("res://content/enemies/tide_rod/tide_rod.tres"),
+	preload("res://content/enemies/glare_rod/glare_rod.tres"),
+	preload("res://content/enemies/twain_staff/twain_staff.tres"),
 ]
 ## Each stray's face style and eye glow (its element's light shade, docs/STYLE.md).
-const STYLES: Array[Face.Style] = [Face.Style.STRAY, Face.Style.STRAY_ONE, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY_ONE, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY_ONE, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY]
+const STYLES: Array[Face.Style] = [Face.Style.STRAY, Face.Style.STRAY_ONE, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY_ONE, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY_ONE, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY]
 const GLOWS: Array[Color] = [
 	Color(1, 0.635, 0.235, 1),
 	Color(1, 0.635, 0.235, 1),
@@ -40,6 +47,13 @@ const GLOWS: Array[Color] = [
 	Color(1, 0.635, 0.235, 1),
 	Color(0.769, 0.965, 0.949, 1),
 	Color(0.878, 0.541, 0.847, 1),
+	Color(0.769, 0.965, 0.949, 1),
+	Color(1, 0.953, 0.651, 1),
+	Color(1, 0.635, 0.235, 1),
+	Color(0.769, 0.965, 0.949, 1),
+	Color(0.957, 0.945, 0.918, 1),
+	Color(0.706, 0.91, 0.165, 1),
+	Color(1, 0.635, 0.235, 1),
 	Color(0.769, 0.965, 0.949, 1),
 	Color(1, 0.953, 0.651, 1),
 	Color(1, 0.635, 0.235, 1),
@@ -62,6 +76,13 @@ const CARDS: Array[Array] = [
 	[[&"storm", &"pulse"]],
 	[[&"on_expire", &"bigger", &"hammer", &"nova", &"slow", &"bolt"]],
 	[[&"bigger", &"fire", &"pool"]],
+	[[&"totem", &"slow", &"frost", &"bolt"]],
+	[[&"reach", &"bigger", &"saw"]],
+	[[&"slow", &"burrow"]],
+	[[&"fence", &"broadside", &"broadside", &"broadside", &"plus_two", &"slow", &"fire", &"bolt"]],
+	[[&"on_expire", &"spill", &"water", &"lob", &"skyfall", &"slow", &"spill", &"lightning", &"bolt"]],
+	[[&"pierce", &"pierce", &"bigger", &"beam"]],
+	[[&"swap"]],
 ]
 const FRAME: int = 32
 

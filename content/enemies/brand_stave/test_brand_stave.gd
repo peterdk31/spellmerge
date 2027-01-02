@@ -68,10 +68,9 @@ func _sweep(at: Vector2, to: Vector2, pillar: Vector2 = Vector2.INF) -> float:
 	return PLENTY - wizard.health.health
 
 
-func test_it_is_switched_off_in_the_crypt_alone() -> void:
+func test_it_is_the_crypts_alone_and_sound() -> void:
 	check_equal(FOE.problems(), PackedStringArray(), "its data is sound")
 	check_equal(FOE.biomes, [&"crypt"] as Array[StringName], "it fights in the crypt alone")
-	check_equal(FOE.min_depth, 32, "deeper than any map until the seven are turned on together")
 	check_equal(FOE.most_in_room, 1, "one a room")
 	check(FOE.staffs[0].staff.wind_up >= 1.0, "its line is told a second ahead (%.2f s)" % FOE.staffs[0].staff.wind_up)
 

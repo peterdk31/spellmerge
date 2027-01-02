@@ -20,7 +20,8 @@ const ReaderScript := preload("res://tests/support/pattern_reader.gd")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 const RunScript := preload("res://gameplay/run/run.gd")
 const EAST: int = 2
-const FOES: Array[StringName] = [&"ember_imp", &"bone_husk", &"storm_fork", &"splinter", &"rime_crook", &"crypt_mite", &"bone_scepter", &"spitter"]
+const FOES: Array[StringName] = [&"ember_imp", &"bone_husk", &"storm_fork", &"splinter", &"rime_crook", &"crypt_mite", &"bone_scepter", &"spitter",
+	&"hoar_stave", &"whirl_rod", &"root_stave", &"brand_stave", &"tide_rod", &"glare_rod", &"twain_staff"]
 ## How far off the elite the wizards begin, and how much of its own health an elite here has: the more, the
 ## longer its staffs are seen.
 const BEGIN_AT: float = 130.0

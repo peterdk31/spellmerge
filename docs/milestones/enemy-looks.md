@@ -78,7 +78,7 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 
 | Place | Free for its foes | For each foe, at most |
 | --- | --- | --- |
-| Crypt alone: Splinter, Cinder Rod, Spitter | about 535 frames, with the six that fight in both | 55 |
+| Crypt alone: Splinter, Cinder Rod, Spitter, the seven | about 535 frames, with the six that fight in both | 55 |
 | Crypt and graveyard: Rime Crook, Storm Fork, Tomb Cudgel, Bone Husk, Bone Scepter, Crypt Mite | counts on both | 22 |
 | Graveyard alone: the Fallen Flame, Frost and Storm, Pallbearer, Grave Lantern, Moth Rod | about 220 frames, with the six | 22 |
 
@@ -125,5 +125,13 @@ Rules:
 - **Parasol** (`darting`): a beach parasol in teal and white, a small relative of the Castaway. It flies shut and level, like a dart; it swings upright, draws tighter and shakes as it winds up, which is its warning by outline alone, bursts wide open in the step its ring leaves, stays so a moment and shuts again.
 - **Palm Crook** (`casting`): a bent palm trunk, its coconut under a crest of fronds. The trunk is in three lengths, each joint under a ring of its bark, so it bends as the coconut is hauled back; the fronds hang from the nut, whip over after the swing and settle. Its face rides the nut.
 - **Torch** (`stray`): green bamboo, a woven bowl and a tall flame. The flame leans behind it as it goes, flares as it winds up, ducks at a hit and burns low while it is soaked (it still casts).
+- **The crypt's seven** ([crypt-enemies.md](crypt-enemies.md)), each slumped, whirling or stuck after its trick (a `StaffStance` OPEN, heard once as it begins: `start_cue`):
+  - **Brand Stave** (`stray`): an iron crossbar on a tall shaft, a red-hot point at each end. The fire along the bar flares up as it winds up.
+  - **Tide Rod** (`stray`): a blue-green orb in a pale cup, a yellow bolt in it, three yellow points on top.
+  - **Hoar Stave** (`heavy`): a fan of five ice shards in a knot of dark wood. The long middle one goes into its totem, which wears a copy of its head on a post.
+  - **Whirl Rod** (`heavy`): a toothed wheel of bone on a red-wrapped pole. The wheel is gone while it rolls and grows back.
+  - **Glare Rod** (`stray`): a tall cut stone of light on a slim black rod. It is dim once the beam is over. The beam leaves its shaft, below the stone ([crypt-enemies.md](crypt-enemies.md), "As they came in").
+  - **Twain Staff** (`springing`): two hooks in an S, half red, half grey, which whirl dizzily after a trade.
+  - **Root Stave** (`winding`): a crown of crooked roots on a stout stick. It sinks into the floor and bursts out of it, then tugs to get free.
 
 Every ordinary enemy is done.

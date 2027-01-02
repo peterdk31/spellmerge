@@ -125,6 +125,9 @@ const DEFAULT_HIT_COLOR: Color = Color("e0592f")
 @export_range(1, 100) var cost: int = 1
 ## The most of it a fight room is filled with (`RoomFill`), however much its budget holds. 0: no limit.
 @export_range(0, 32) var most_in_room: int = 0
+## It has one clear trick with an answer of its own. A fight room is filled with at most `RoomFill.MOST_TRICKS` different
+## ones of these, the rest plain fighters, so that a wave stays readable.
+@export var has_trick: bool = false
 ## The first row of a run's map it may stand in (0: the first room on).
 @export_range(0, 32) var min_depth: int = 0
 ## The most `min_depth` may be (its editor range): a pool asked at this depth holds every enemy of

@@ -28,6 +28,8 @@ extends "res://tests/support/screenshot.gd"
 ##   (`might:2000`, basis points of a wizard's stat; `mending_drops:0.06`, of a run's), or each rank's own
 ##   (`vitality:5000/5000/10000`).
 ## - `--first-rank=` a trial: `<id>:<price>`, an upgrade sold at the Runekeeper, whom every save has, its first rank at that price.
+## - `--first-cards=` a trial: the cards, by comma, that the starter build played has on the staff that attacks; `--first-damage=`
+##   that staff's damage (`StaffBase.damage_mult`).
 ## - `--built=` a trial: cards, by comma, whose blueprint the save has built before its first run, so they can be found.
 ## - `--early-chests=` a trial: how many of a run's first fights leave a chest of cards whatever their door promised
 ##   (`ChamberRules.early_rows`; without it, as the game has it).
@@ -96,6 +98,8 @@ var _early_chests: int = -1
 var _health: float = 0.0
 var _ranks: PackedStringArray = []
 var _first_rank: String = ""
+var _first_cards: PackedStringArray = []
+var _first_damage: float = 0.0
 var _drawn: bool = false
 var _bot: BotScript = null
 var _flow: Node = null
@@ -179,6 +183,8 @@ func _read_args() -> bool:
 			"--early-dust": _early_dust = value.to_int()
 			"--built": _built = value.split(",", false)
 			"--health": _health = value.to_float()
+			"--first-cards": _first_cards = value.split(",", false)
+			"--first-damage": _first_damage = value.to_float()
 			"--first-rank": _first_rank = value
 			"--ranks": _ranks = value.split(",", false)
 			"--early-chests": _early_chests = value.to_int()
@@ -213,6 +219,8 @@ func _try_out(registry: Node) -> void:
 	if _early_chests >= 0:
 		levels[0].early_rows = _early_chests
 		levels[0].early_chest = CARD_TABLE
+	if not _first_cards.is_empty():
+		_begin_with(registry)
 	if _health > 0.0:
 		node_added.connect(_start_with)
 	for asked: String in _ranks:
@@ -259,6 +267,16 @@ func _start_with(node: Node) -> void:
 	var life := node as Health
 	if life != null and life.owner != null and life.owner.scene_file_path == WIZARD_SCENE:
 		life.max_health = _health
+
+
+## `--first-cards`: the staff that attacks (the last in hand) of the starter build played.
+func _begin_with(registry: Node) -> void:
+	for build: StarterBuild in StarterBuild.all_of(registry):
+		if build.id == _starter:
+			var item: StaffItem = build.staffs[-1]
+			item.cards.assign(Array(_first_cards))
+			if _first_damage > 0.0:
+				item.staff.damage_mult = _first_damage
 
 
 ## `--ranks`: a rank of the upgrade `id` gives `given`, or each rank its own of several.

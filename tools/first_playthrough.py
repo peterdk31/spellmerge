@@ -103,6 +103,17 @@ ARMS: dict[str, list[str]] = {
     "together_warden": ["--trial=cages,tome_first,rested,unchallenged", "--early-dust=15", "--spend=tome", "--starter=warden"],
 }
 
+# The Stormcaller with other first cards: what its totem strikes with.
+for name, cards in {
+    "bolts": "on_hit,bolt,totem,zap,bolt",
+    "beam": "zap,on_hit,bolt,totem,beam",
+    "javelin": "zap,on_hit,bolt,totem,javelin",
+    "narrow": "zap,on_hit,bolt,totem,sniper,katana",
+    "lure": "zap,on_hit,bolt,taunt,totem,katana",
+}.items():
+    ARMS[f"storm_{name}"] = ["--starter=stormcaller", f"--first-cards={cards}"]
+    ARMS[f"reader_storm_{name}"] = ["--player=reader", "--starter=stormcaller", f"--first-cards={cards}"]
+
 # A climb: run after run of one save, by what a wizard starts with and what an upgrade's ranks give. `climb_<name>` is played by the one who reads the numbers, `novice_climb_<name>` by the
 # beginner.
 CLIMBS = {

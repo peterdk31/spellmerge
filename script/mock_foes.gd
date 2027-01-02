@@ -124,7 +124,7 @@ func _count() -> void:
 		_opens += 1
 		_mark = _t
 	_was_open = open
-	if open and _opens == 2 and _t == _mark + (110 if _foe.data.id == &"rune_stave" else 40):
+	if open and _opens == 2 and _t == _mark + (130 if _foe.data.id == &"hoar_stave" else 40):
 		_foe.health.health = minf(_foe.health.health, 20.0)
 	_pilot.move = Vector2.ZERO
 	_pilot.held = -1
@@ -254,12 +254,12 @@ func film_room() -> void:
 func film_sheet() -> void:
 	_put(_one, _mid + Vector2(0, 52))
 	_pilot.aim = Vector2.UP
-	var ids: PackedStringArray = ["ember_imp", "rime_crook", "storm_fork", "root_stave", "glare_rod", "rune_stave", "hush_staff", "whirl_rod", "twain_staff"]
+	var ids: PackedStringArray = ["ember_imp", "rime_crook", "storm_fork", "brand_stave", "tide_rod", "hoar_stave", "whirl_rod", "glare_rod", "twain_staff", "root_stave"]
 	for n in ids.size():
-		_spawn(ids[n], Vector2(-136 + 34 * n, 6), false)
-	await settle(50)
-	for k in 3:
-		await settle(7)
+		_spawn(ids[n], Vector2(-189 + 42 * n, -16), false)
+	await settle(12)
+	for k in 4:
+		await settle(100)
 		var picture: Image = await grab()
 		print("ZERO ", on_screen(_mid), " one ", on_screen(_mid + Vector2(34, 0)))
 		picture.save_png("%s/sheet%d.png" % [SHOTS_DIR, k])
@@ -279,3 +279,101 @@ func film_together() -> void:
 			if is_instance_valid(foe) and foe.combat.open_left(foe.id) > 0.2:
 				_pilot.aim = (foe.place() - _one.place()).normalized()
 				_pilot.held = 0)
+
+func film_brand_stave() -> void:
+	_put(_one, _mid + Vector2(88, 4 if OS.get_environment("OVER") == "" else 30))
+	_look = _mid + Vector2(0, -6)
+	_foe = _spawn("brand_stave", Vector2(-100, 0), true, 400.0)
+	_spawn("crypt_mite", Vector2(-6, 30), false)
+	await _roll("brand_stave", 760, func() -> void:
+		_count()
+		var over: String = OS.get_environment("OVER")
+		if over != "":
+			if _opens == 0 or _t < _mark + 9:
+				if _t > 98:
+					_go(Vector2(88, 48))
+				if _opens == 0:
+					return
+			if _t == _mark + 1:
+				_cards([StringName(over)] as Array[StringName])
+				print("me ", _one.place() - _mid)
+			if _t >= _mark + 10:
+				_pilot.move = Vector2.LEFT
+			if _t >= _mark + int(OS.get_environment("AT")):
+				_pilot.held = 0 if _t < _mark + int(OS.get_environment("AT")) + 4 else -1
+				if _t % 6 == 0 and _t < _mark + 100:
+					print("%5.2f me %s" % [_t / 60.0, (_one.place() - _mid).round()])
+			return
+		if OS.get_environment("WALL") != "":
+			if _opens == 1 and _t == _mark + 100:
+				_cards([&"wall"] as Array[StringName])
+			if _opens == 1 and _state() != "winds" and _phase == 1:
+				_pilot.held = 0
+			elif _opens == 1 and _state() == "winds":
+				_phase = 1
+			return
+		var s: String = _state()
+		if s == "winds":
+			_phase = maxi(_phase, _opens + 1)
+		if _opens <= 1 and _phase == 1 and s != "winds":
+			# Between two of its shots: through the line itself.
+			_go(Vector2(90, -24))
+		elif _opens == 1 and _phase == 2 and _wound() > 0.55 or _opens == 1 and _phase == 2 and s != "winds":
+			_go(Vector2(64, -84))
+		elif _opens == 2 and _t > _mark + 50:
+			_pilot.held = 0 if _go(Vector2(10, -40)) or _t > _mark + 80 else -1)
+
+func film_tide_rod() -> void:
+	_put(_one, _mid + Vector2(40, 10))
+	_look = _mid + Vector2(0, -6)
+	_foe = _spawn("tide_rod", Vector2(-96, 0), true, 400.0)
+	await _roll("tide_rod", 760, func() -> void:
+		_count()
+		if _opens == 1 and (_wound() > 0.85 or _phase == 1):
+			_phase = 1
+			_go(Vector2(48, -68))
+		elif _opens == 2 and _go(Vector2(48, -68)):
+			_pilot.held = 0)
+
+func film_hoar_stave() -> void:
+	_put(_one, _mid + Vector2(74, 20))
+	_look = _mid + Vector2(0, -6)
+	_foe = _spawn("hoar_stave", Vector2(-96, 0), true, 400.0)
+	await _roll("hoar_stave", 700, func() -> void:
+		_count()
+		var totem: Actor = null
+		for node: Node in root.find_children("Totem*", "Node2D", true, false):
+			if node is Actor and not node.is_queued_for_deletion() and not (node as Actor).is_down():
+				totem = node as Actor
+		if _opens == 1:
+			if _t > _mark + 95 and _t < _mark + 200:
+				_go(Vector2(74, -40))
+			elif _t >= _mark + 200:
+				_go(Vector2(74, 20))
+		if _opens == 2 or _opens == 1 and totem != null and _t > _mark + 270:
+			if totem != null:
+				_pilot.aim = (totem.place() - _one.place()).normalized()
+			if _opens == 2:
+				_pilot.held = 0
+			if _t % 30 == 0:
+				print("%5.2f totem %s" % [_t / 60.0, totem.place() - _mid if totem != null else "-"]))
+
+## The line makes you leave the totem you want to break.
+func film_pair() -> void:
+	_put(_one, _mid + Vector2(70, 20))
+	_look = _mid + Vector2(0, -6)
+	_foe = _spawn("brand_stave", Vector2(-104, -34), true, 400.0)
+	var hoar: Actor = _spawn("hoar_stave", Vector2(-84, 50), true, 400.0)
+	await _roll("pair", 560, func() -> void:
+		_count()
+		var totem: Actor = null
+		for node: Node in root.find_children("Totem*", "Node2D", true, false):
+			if node is Actor and not node.is_queued_for_deletion() and not (node as Actor).is_down():
+				totem = node as Actor
+		var way: Array[Vector2] = [Vector2(76, 20), Vector2(70, 72), Vector2(96, 60), Vector2(84, -60), Vector2(70, -66)]
+		if _go(way[_phase % way.size()]) and (_phase != 0 or _wound() > 0.5):
+			_phase += 1
+		var goal: Actor = totem if totem != null else hoar if is_instance_valid(hoar) and hoar.combat.open_left(hoar.id) > 0.2 else _foe
+		if is_instance_valid(goal) and _t > 90:
+			_pilot.aim = (goal.place() - _one.place()).normalized()
+			_pilot.held = 0)

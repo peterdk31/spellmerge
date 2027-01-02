@@ -33,6 +33,21 @@ E={
   staffs=[dict(cards=['swap'],wind=0.9,cd=1.0,mana=40.0)],
   plan=dict(staffs='0',seconds=1.3,pause=1.0,within=140.0,once=True,follows=True,sees=True),open=(1.9,1.5),off=90.0,lock=0.25,lanes=True,
   stance_open=dict(whirls=1.4,sinks=0.08,mood=4)),
+'brand_stave':dict(name='Brand Stave',hp=14,speed=32,cost=4,depth=1,manner='stray',face=(-5,-32),glow='Color(1,0.635,0.235,1)',
+  parts=[('stem',dict(fling=0.9)),('fire',dict(swing)),('bar',dict(fling=1.4))],
+  staffs=[dict(cards=['fence','broadside','broadside','broadside','plus_two','slow','fire','bolt'],wind=1.0,cd=1.0,mana=160.0)],
+  plan=dict(staffs='0',seconds=1.3,pause=1.6,within=200.0,once=True,follows=True,sees=True),open=(2.2,1.5),off=140.0,
+  stance_open=dict(sinks=0.16,lean=12.0,mood=4)),
+'tide_rod':dict(name='Tide Rod',hp=13,speed=36,cost=4,depth=1,manner='stray',face=(-5,-31),glow='Color(0.435,0.863,0.753,1)',
+  parts=[('spark',dict(swing)),('stem',dict(fling=0.9)),('orb',dict(fling=1.4))],
+  staffs=[dict(cards=['on_expire','spill','water','lob','skyfall','spill','lightning','bolt'],wind=0.8,cd=5.0,mana=160.0)],
+  plan=dict(staffs='0',seconds=2.4,pause=2.4,within=170.0,once=True,sees=True),open=(2.6,1.5),off=110.0,
+  stance_open=dict(sinks=0.16,lean=-10.0,mood=4)),
+'hoar_stave':dict(name='Hoar Stave',hp=14,speed=34,cost=3,depth=0,manner='heavy',face=(-5,-28),glow='Color(0.6,0.95,1,1)',
+  parts=[('shard',dict(fling=1.8,at_cast=2,cast_in=0.05,cast_for=4.4,cast_out=0.6,grows_back=True)),('fan',dict(swing)),('stem',dict(fling=0.9)),('knot',dict(fling=1.4))],
+  staffs=[dict(cards=['totem','slow','frost','bolt'],dmg=0.9,wind=0.8,cd=3.5,mana=120.0)],
+  plan=dict(staffs='0',seconds=1.1,pause=2.2,within=150.0,once=True,follows=True,sees=True),open=(4.2,1.5),off=130.0,
+  stance_open=dict(sinks=0.2,lean=8.0,mood=4)),
 }
 def v(x):
     if isinstance(x,bool): return 'true' if x else 'false'
@@ -63,6 +78,7 @@ for i in only:
     for n,s in enumerate(e['staffs']):
         d=dict(id=f'&"{i}"',display_name=f'"{e["name"]}\'s staff {n+1}"',slots=len(s['cards']),draw=1,wind_up=s['wind'],cooldown=s['cd'],spread=s.get('spread',0.0),max_mana=s.get('mana',80.0),mana_regen=s.get('mana',80.0)/2)
         if s.get('pours'): d['pours']=True
+        if 'dmg' in s: d['damage_mult']=s['dmg']
         r+=sub(f's{n}','staff',d)+sub(f'e{n}','entry',dict(staff=f'SubResource("s{n}")',cards='Array[StringName](['+', '.join(f'&"{c}"' for c in s['cards'])+'])'))
     r+=sub('op','opening',dict(cue=f'&"{cue}"',seconds=e['open'][0],takes=e['open'][1]))
     pl=dict(e['plan']); pl['staffs']=f'PackedInt32Array({pl["staffs"]})'; pl['opening']='SubResource("op")'

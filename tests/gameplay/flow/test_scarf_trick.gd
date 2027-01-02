@@ -284,5 +284,5 @@ func test_a_run_has_one_of_his_tricks_by_its_seed() -> void:
 	check(both[0] != both[1], "a second room has another")
 	flow.run_id_to_play = &"scarf_trial"
 	check_equal(flow.call(&"_tricks_for", PackedInt32Array([ROOM])), [&"scarf"] as Array[StringName], "the trial's own")
-	flow.run_id_to_play = FlowScript.DEFAULT_RUN_ID
+	flow.run_id_to_play = RunKinds.WORLD
 	game.run_seed = was

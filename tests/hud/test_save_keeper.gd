@@ -270,6 +270,20 @@ func test_a_find_kept_is_written_after_the_steps() -> void:
 	check(RunMeta.SETS.has(SaveMeta.FINDS), "and a run carries it")
 
 
+## The run chosen at the hub's gong is the save's, the last one, and read again from the file.
+func test_the_run_chosen_last_is_kept_in_the_save() -> void:
+	_slots.create(0)
+	_bus.save_slot_chosen.emit(0)
+	check_equal(_slots.open(0).chosen_run(), &"", "none chosen on a new save")
+	ViewLater.holding = true
+	_bus.run_chosen.emit(&"crypt")
+	check_equal(_slots.open(0).chosen_run(), &"", "told inside the steps, nothing is written yet")
+	ViewLater.run()
+	check_equal(SaveSlots.new(PREFIX).open(0).chosen_run(), &"crypt", "the save's")
+	_bus.run_chosen.emit(&"chambers")
+	check_equal(SaveSlots.new(PREFIX).open(0).chosen_run(), &"chambers", "the last one")
+
+
 ## A pact turned on or off (meta progression MP13b, `pact_turned`, Progression's; the owner's "Stay
 ## on") is kept in the slot's `[meta]` pacts on after the steps, a change each: on added once, off taken
 ## out, the rest left; a save read again has them, and a landing's meta (as `Run.meta_now` copies the

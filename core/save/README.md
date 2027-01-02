@@ -14,6 +14,8 @@ save slots, and the machine's settings, shared by every slot (save slots, the ow
   `runs`, `wins`, `best_rooms`, `best_place`, `made_at`, `played_at`, `playtime`/`add_playtime`;
   `touch` marks it played). "Best" is the most rooms cleared in one run, with the run's name (the
   owner, 2026-12-04: it becomes the deepest biome reached once there are more biomes).
+  And the run chosen last for the hub's circle (`chosen_run`, `choose_run`; empty: none, every save from before
+  2027-01-02).
   Each write reloads the file first, so two `SaveFile`s on one path (Flow's and Run's) keep each
   other's writes. No settings.
 - **`SaveMeta`** (`save_meta.gd`): the format of a save's `[meta]` section, the meta progression

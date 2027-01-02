@@ -670,6 +670,29 @@ func test_a_look_fades_from_the_look_before() -> void:
 	check(spark_again != null and is_equal_approx(spark_again.self_modulate.a, 1.0), "whole at once")
 
 
+## A guise (`PropStateLook.guise`, `prop_guise_changed`): the great rune circle's gold portal fades in over its blue one, and
+## back, in the state it is in, with no cue; only for the prop told, and a state entered since is the guise's too.
+func test_a_guise_cross_fades_into_its_own_look() -> void:
+	var circle: PropBase = load("res://content/props/rune_circle/rune_circle.tres")
+	check_equal(circle.look_problems(), PackedStringArray(), "sound with its guise")
+	var body: Actor = _barrel(circle)
+	_enter(body, &"unlit")
+	_look(body)._process(3.0)
+	_cues.clear()
+	body.events.prop_guise_changed.emit(body.id + 1, &"world")
+	check_equal(_look(body).shown, circle.look_of(&"unlit"), "another prop's guise is not its own")
+	body.events.prop_guise_changed.emit(body.id, &"world")
+	var gold: PropStateLook = circle.look_of(&"unlit", &"world")
+	check(gold != circle.look_of(&"unlit") and _look(body).shown == gold, "the guise's look of the state it is in")
+	check(not _look(body).find_children("Ghost*", "Sprite2D", true, false).is_empty(), "over the one before, fading out")
+	check(_cues.is_empty(), "with no cue")
+	_enter(body, &"lit")
+	check_equal(_look(body).shown, circle.look_of(&"lit", &"world"), "a state entered is the guise's")
+	check_equal(circle.look_of(&"asleep", &"world"), circle.look_of(&"asleep"), "one it has no look of is the plain one")
+	body.events.prop_guise_changed.emit(body.id, &"")
+	check_equal(_look(body).shown, circle.look_of(&"lit"), "and back")
+
+
 func test_the_problems_of_smooth_numbers() -> void:
 	var layer := PropLayer.new()
 	layer.texture = load(ART % "idle") as Texture2D

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PropBase" load_steps=36 format=3]
+[gd_resource type="Resource" script_class="PropBase" load_steps=44 format=3]
 
 [ext_resource type="Script" path="res://core/base/prop_base.gd" id="1_base"]
 [ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="2_scene"]
@@ -13,6 +13,8 @@
 [ext_resource type="Texture2D" path="res://content/props/rune_circle/wake_glyphs@2x.png" id="t_wake_glyphs"]
 [ext_resource type="Texture2D" path="res://content/props/rune_circle/wake_runes@2x.png" id="t_wake_runes"]
 [ext_resource type="Texture2D" path="res://content/props/rune_circle/wake_disc@2x.png" id="t_wake_disc"]
+[ext_resource type="Texture2D" path="res://content/props/rune_circle/world_disc@2x.png" id="t_world_disc"]
+[ext_resource type="Texture2D" path="res://content/props/rune_circle/world_wake_disc@2x.png" id="t_world_wake_disc"]
 [ext_resource type="Texture2D" path="res://content/props/rune_circle/flare@2x.png" id="t_flare"]
 [ext_resource type="Texture2D" path="res://content/props/rune_circle/flare_dim@2x.png" id="t_flare_dim"]
 [ext_resource type="Texture2D" path="res://content/props/rune_circle/rise_motes.svg" id="t_rise_motes"]
@@ -190,6 +192,75 @@ cue = &"stone_lit"
 flare = SubResource("flare")
 passages = Array[Resource]([SubResource("waking")])
 
+[sub_resource type="Resource" id="world_disc_slow"]
+script = ExtResource("5_layer")
+texture = ExtResource("t_world_disc")
+offset = Vector2(0, 68)
+frames = 12
+fps = 8.0
+blend = 1.0
+drawn = 2
+
+[sub_resource type="Resource" id="world_disc_fast"]
+script = ExtResource("5_layer")
+texture = ExtResource("t_world_disc")
+offset = Vector2(0, 68)
+frames = 12
+fps = 16.0
+blend = 1.0
+drawn = 2
+
+[sub_resource type="Resource" id="world_wake_disc"]
+script = ExtResource("5_layer")
+texture = ExtResource("t_world_wake_disc")
+offset = Vector2(0, 68)
+frames = 16
+fps = 12.0
+loop_from = 15
+blend = 0.6
+drawn = 2
+
+[sub_resource type="Resource" id="world_waking"]
+script = ExtResource("4_look")
+state_id = &"asleep"
+layers = Array[ExtResource("5_layer")]([SubResource("carving"), SubResource("wake_glyphs"), SubResource("wake_runes"), SubResource("world_wake_disc")])
+light_reach = 140.0
+light_at = Vector2(0, 0)
+light_strength = 0.6
+light_flicker = 0.1
+light_tint = Color(0.9490, 0.7608, 0.1882, 1)
+light_after = 0.6
+cue = &"circle_wake"
+
+[sub_resource type="Resource" id="world_unlit_look"]
+script = ExtResource("4_look")
+state_id = &"unlit"
+guise = &"world"
+fade = 0.4
+layers = Array[ExtResource("5_layer")]([SubResource("carving"), SubResource("glyphs"), SubResource("runes_slow"), SubResource("world_disc_slow"), SubResource("mask_calm")])
+light_reach = 140.0
+light_at = Vector2(0, 0)
+light_strength = 0.6
+light_flicker = 0.1
+light_tint = Color(0.9490, 0.7608, 0.1882, 1)
+flare = SubResource("flare")
+passages = Array[Resource]([SubResource("world_waking")])
+
+[sub_resource type="Resource" id="world_lit_look"]
+script = ExtResource("4_look")
+state_id = &"lit"
+guise = &"world"
+fade = 0.4
+layers = Array[ExtResource("5_layer")]([SubResource("carving"), SubResource("glyphs"), SubResource("runes_fast"), SubResource("world_disc_fast"), SubResource("mask_strong")])
+light_reach = 180.0
+light_at = Vector2(0, 0)
+light_strength = 0.85
+light_flicker = 0.15
+light_tint = Color(0.9490, 0.7608, 0.1882, 1)
+cue = &"stone_lit"
+flare = SubResource("flare")
+passages = Array[Resource]([SubResource("world_waking")])
+
 [resource]
 script = ExtResource("1_base")
 id = &"rune_circle"
@@ -201,4 +272,4 @@ radius = 48.0
 offset = Vector2(0, 0)
 area_size = Vector2(96, 96)
 states = ExtResource("3_states")
-looks = Array[ExtResource("4_look")]([SubResource("asleep_look"), SubResource("unlit_look"), SubResource("lit_look")])
+looks = Array[ExtResource("4_look")]([SubResource("asleep_look"), SubResource("unlit_look"), SubResource("lit_look"), SubResource("world_unlit_look"), SubResource("world_lit_look")])

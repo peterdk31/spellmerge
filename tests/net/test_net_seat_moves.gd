@@ -108,6 +108,7 @@ func _start() -> void:
 	for guest in _guests:
 		_host.pump()
 		guest.client.pump()
+	root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	_host.begin(_here.frames.record(&"play_requested", 0))
 	_steps(20)
 

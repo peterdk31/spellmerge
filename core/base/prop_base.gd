@@ -176,17 +176,26 @@ func _shines(state_id: StringName) -> bool:
 	return look != null and look.light_reach > 0.0
 
 
-## The look of the state `state_id`: its own, else the one for every state, else null.
-func look_of(state_id: StringName) -> PropStateLook:
+## The look of the state `state_id`: its own (in the guise `guise` that one's first), else the one for every state, else null.
+func look_of(state_id: StringName, guise: StringName = &"") -> PropStateLook:
 	var every: PropStateLook = null
+	if guise != &"":
+		for look in looks:
+			if look != null and look.guise == guise and look.state_id == state_id:
+				return look
 	for look in looks:
-		if look == null:
+		if look == null or look.guise != &"":
 			continue
 		if look.state_id == state_id:
 			return look
 		if look.state_id == &"" and every == null:
 			every = look
 	return every
+
+
+## True when one of its looks is a guise's (`PropStateLook.guise`): the only props whose look hears of guises.
+func has_guises() -> bool:
+	return looks.any(func(look: PropStateLook) -> bool: return look != null and look.guise != &"")
 
 
 ## True when one of its looks, or of the ways into them, talks (`PropStateLook.talks`): the only props
@@ -318,14 +327,18 @@ func look_problems() -> PackedStringArray:
 		if not looks.is_empty():
 			found.append("%s is drawn elsewhere, so it has no looks." % id)
 		return found
-	var seen: Dictionary[StringName, bool] = {}
+	# By guise and state.
+	var seen: Dictionary[Array, bool] = {}
 	for look in looks:
 		if look == null:
 			found.append("%s: a look is empty." % id)
 			continue
-		if seen.has(look.state_id):
+		var place: Array[StringName] = [look.guise, look.state_id]
+		if seen.has(place):
 			found.append("%s: two looks for %s." % [id, look.state_id if look.state_id != &"" else "every state"])
-		seen[look.state_id] = true
+		seen[place] = true
+		if look.guise != &"" and look.state_id == &"":
+			found.append("%s: a look of the guise '%s' names no state." % [id, look.guise])
 		if look.state_id != &"" and states != null and states.state_at(look.state_id) < 0:
 			found.append("%s: a look for the state '%s', which it does not have." % [id, look.state_id])
 		for k in look.passages.size():

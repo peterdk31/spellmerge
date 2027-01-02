@@ -70,6 +70,7 @@ func test_the_switch_never_offers_one() -> void:
 
 
 func test_the_beach_stands_with_all_there_is_to_try_and_the_circle_is_left_as_it_was() -> void:
+	flow.run_id_to_play = RunKinds.WORLD
 	await _enter()
 	check_equal(flow.mode, FlowScript.MODE_RUN, "in the run")
 	check(flow.biome.map != null and flow.biome.map.room_templates[0] == TRIAL, "in the beach's room")
@@ -88,7 +89,7 @@ func test_the_beach_stands_with_all_there_is_to_try_and_the_circle_is_left_as_it
 		check(thrown.has(element), "a staff of %s lies there" % element)
 	check(root.get_node("Tide").call("run_of", 0) != null, "its tide runs")
 	flow._return_to_hub(0)
-	check_equal(flow.run_id_to_play, FlowScript.DEFAULT_RUN_ID, "back to the circle's own run")
+	check_equal(flow.run_id_to_play, RunKinds.WORLD, "back to the run chosen before it")
 	for i in 5:
 		await physics_frame
 	check(flow.mode == FlowScript.MODE_HUB and flow.get_wizard(0) != null, "and the party in the hub")

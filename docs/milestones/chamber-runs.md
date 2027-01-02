@@ -34,12 +34,12 @@ Read again against the game as it is now. The design holds; these are the change
 2. **The length to start with:** a level is ten rows and its boss: the start (or rest) room, six rows of fights with a breather after the second and the fourth, and the rest room before the boss. CH0's numbers change it if a world run's biome holds clearly more or fewer fights than that. It is one number a level.
 3. **Doors differ:** two doors of one room never show the same kind while the row's table has another to give, since a choice between two alike is none.
 4. **What the first playable leaves out:** puzzle rooms and the lair join as door kinds once the rest works (since 2026-12-24 every level has a mini boss's room of its own instead: "The mini boss halfway"). Joining a run midway (`JoinGate`, CH1e) comes after the first playable too.
-5. **The world run stays the default.** The run switch in the hub starts on the world run, and a chamber run is there to be tried.
+5. ~~**The world run stays the default.** The run switch in the hub starts on the world run, and a chamber run is there to be tried.~~ **Replaced by the owner on 2027-01-02:** "The circle starts the chamber run, and the gong switches to the world run. The game remembers which one you chose last." (docs/DECISIONS.md.)
 6. **Settled after a review against the code,** the same day:
    - **A room's doors follow its template:** at most 3, and never more than its sockets less the entrance, so a graveyard fight (3 sockets) has 2 and a crypt arena of 2 sockets has 1.
    - **The row before the boss is one rest room,** every door of the row before leading to it. Rooms that are no fight may repeat a template freely.
    - **A kind's templates:** the chamber generator's lookup first turns a kind into the kind it is hosted as (`RoomKind.hosted_as`), then asks `MapRules.rooms_from` as it is. `rooms_from` itself does not change.
-   - **The rule `run`:** 0 is "the run Flow plays by default" (`run_id_to_play`, the world run), n the registry's nth run by id counted from 1. So the default, the tests and the bench keep their run.
+   - **The rule `run`:** 0 is "the run Flow plays by default" (`run_id_to_play`; the world run then, the chamber run since 2027-01-02), n the registry's nth run by id counted from 1. The tests and the bench name the run they play.
    - **Where a wizard votes:** a zone on the floor just inside the door's lip, not the mouth's rectangle, which lies outside the slab.
    - **The cage:** the Wright's stands in the first level's boss room, every other folk's in the last level's that cages (the gardens', since the castle came after them).
    - **Changes to a run's rules** (unlocks, pacts, `RunDefinition.copied`) reach each level's `MapRules` as they reach a world's.

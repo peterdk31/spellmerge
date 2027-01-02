@@ -2,6 +2,12 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2027-01-02: the hub's circle starts the chamber run (owner decision)
+
+- **The owner,** asked which run the big circle starts: "The chamber run": "The circle starts the chamber run, and the gong switches to the world run. The game remembers which one you chose last." This replaces chamber-runs.md's answer of 2026-12-23, "The world run stays the default".
+- **Why it was asked:** a new player doing as they were told never met the chamber run: only a small gong nobody spoke of led there, and the choice was forgotten as the game closed (docs/milestones/first-playthrough.md).
+- **Decided in the build:** each save remembers its own choice, and one that never chose, an old save too, starts the chamber run. An online party plays its host's choice, and a guest's save keeps nothing of it. The circle's portal is blue for the chamber run and gold for the world run, and the gong's rune has the same colour. The Runekeeper tells of the gong in two short sentences.
+
 ## 2026-12-31: the Katana is a storm of cuts in a player's hands (owner decision)
 
 - **The owner,** shown two new moves for it: "A: Storm of cuts". Foes and bosses keep the arc.

@@ -29,6 +29,7 @@ Its files (`content/props/rune_circle/`):
 - `glyphs@2x.svg` (the six glyphs and the rings, lit), `runes@2x.png` (the tiny runes turning, a
   loop of 12 frames: a rune's spacing a loop) and `disc@2x.png` (the disc's bands of light turning,
   a loop of 12 frames), the portal's palette and its banded swirl as a motif.
+- `world_disc@2x.png` and `world_wake_disc@2x.png`: the disc and its waking in gold, while the circle starts the world run.
 - `flare@2x.png` and `flare_dim@2x.png`: its answer to a hit, awake and asleep: a ring of light
   running out over it in five frames, the sixth clear.
 - `rise_motes.svg` (1x): the mote points (the disc and the six glyphs' hearts), never drawn.
@@ -85,6 +86,10 @@ RING_RAMP = (PALETTE["Mana"][1], PALETTE["Ice"][1], PALETTE["Ice"][2])
 RUNE_RAMP = (PALETTE["Mana"][1], PALETTE["Mana"][2], PALETTE["Bone"][2])
 # The disc's light by level, dark to white-hot (the portal's lens: mana to frost to bone).
 DISC_RAMP = (PALETTE["Mana"][0], PALETTE["Mana"][1], PALETTE["Mana"][2], PALETTE["Ice"][1], PALETTE["Ice"][2], PALETTE["Bone"][2])
+# The same as it starts the world run: gold.
+WORLD_RAMP = (PALETTE["Wood"][0], PALETTE["Wood"][1], PALETTE["Spark"][0], PALETTE["Spark"][1], PALETTE["Spark"][2], PALETTE["Bone"][2])
+HEX_RAMP = (PALETTE["Ice"][1], PALETTE["Ice"][2], PALETTE["Bone"][2])
+WORLD_HEX_RAMP = (PALETTE["Spark"][1], PALETTE["Spark"][2], PALETTE["Bone"][2])
 CARVE_FLOOR = PALETTE["Stone"][0]
 CARVE_WALL = PALETTE["Stone"][2]
 
@@ -392,9 +397,10 @@ def _disc_level(r: float, angle: float, phase: float) -> int:
     return max(0, min(len(DISC_RAMP) - 1, int(round(base)) + arm))
 
 
-def _disc_into(canvas: Canvas, ox: int, phase: float, frame: int | None) -> None:
+def _disc_into(canvas: Canvas, ox: int, phase: float, frame: int | None, world: bool = False) -> None:
     """The disc's light, its bands turned `phase`; during the waking (`frame`) each pixel climbs a
-    level a frame from when the fill reaches it, the rim first; the hexagram and the heart last."""
+    level a frame from when the fill reaches it, the rim first; the hexagram and the heart last. `world`: in the world run's gold."""
+    ramp, levels = (WORLD_RAMP, WORLD_HEX_RAMP) if world else (DISC_RAMP, HEX_RAMP)
     parts = _parts()
     for y in range(SIZE):
         for x in range(SIZE):
@@ -403,7 +409,6 @@ def _disc_into(canvas: Canvas, ox: int, phase: float, frame: int | None) -> None
                 continue
             part = parts.get((x, y), ("", 0, 0.0))[0]
             if part in ("hex", "heart") and r < DISC_RIM[0] - 2:
-                levels = [PALETTE["Ice"][1], PALETTE["Ice"][2], PALETTE["Bone"][2]]
                 step = 2 if frame is None else frame - HEX_FROM
                 if step >= 0:
                     canvas.pixels[y][ox + x] = levels[min(step, 2)]
@@ -417,13 +422,13 @@ def _disc_into(canvas: Canvas, ox: int, phase: float, frame: int | None) -> None
                 if frame < start:
                     continue
                 want = min(want, frame - start)
-            canvas.pixels[y][ox + x] = DISC_RAMP[want]
+            canvas.pixels[y][ox + x] = ramp[want]
 
 
-def disc() -> Canvas:
+def disc(world: bool = False) -> Canvas:
     canvas = _canvas(TURN_FRAMES)
     for f in range(TURN_FRAMES):
-        _disc_into(canvas, f * SIZE, 2.0 * f / TURN_FRAMES, None)
+        _disc_into(canvas, f * SIZE, 2.0 * f / TURN_FRAMES, None, world)
     return canvas
 
 
@@ -444,10 +449,10 @@ def wake_runes() -> Canvas:
     return canvas
 
 
-def wake_disc() -> Canvas:
+def wake_disc(world: bool = False) -> Canvas:
     canvas = _canvas(WAKE_FRAMES)
     for f in range(WAKE_FRAMES):
-        _disc_into(canvas, f * SIZE, 0.0, f)
+        _disc_into(canvas, f * SIZE, 0.0, f, world)
     return canvas
 
 

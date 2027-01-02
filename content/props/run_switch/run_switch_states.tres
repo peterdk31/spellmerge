@@ -68,4 +68,4 @@ triggers = Array[ExtResource("1_trigger")]([SubResource("hit_plain"), SubResourc
 
 [resource]
 script = ExtResource("3_states")
-list = Array[ExtResource("2_state")]([SubResource("world"), SubResource("other"), SubResource("struck")])
+list = Array[ExtResource("2_state")]([SubResource("other"), SubResource("world"), SubResource("struck")])

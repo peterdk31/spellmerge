@@ -20,6 +20,10 @@ const PAGE_BESIDE: Array[StringName] = [&"casts_art", &"casts_others"]
 
 ## The state it is the look of (`PropState.state_id`); empty: every state with no look of its own.
 @export var state_id: StringName = &""
+## The guise it is the look of (`Events.prop_guise_changed`: the great rune circle as it starts the world run); empty: the
+## prop as it is. In a guise a state with no look of its own there shows its plain one. A change of guise cross-fades as a
+## change of state does (`fade`), with no cue.
+@export var guise: StringName = &""
 ## Its layers, drawn in order (the first is the body, see above).
 @export var layers: Array[PropLayer] = []
 ## Its light (Feel's spell light, as a torch's: core/base/light_spot.gd): how far it reaches

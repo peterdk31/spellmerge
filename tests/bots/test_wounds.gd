@@ -15,6 +15,7 @@ func after_each() -> void:
 func test_hits_and_quiet_burns() -> void:
 	var flow := root.get_node("Flow") as FlowScript
 	root.get_node("PlayerInput").call("add_virtual_device", 0)
+	flow.run_id_to_play = RunKinds.WORLD
 	check(flow.start_run(0), "a run starts")
 	var wizard := flow.get_wizard(0) as Actor
 	var wizards: Array[Actor] = [wizard]

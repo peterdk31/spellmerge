@@ -62,6 +62,7 @@ func after_each() -> void:
 func test_the_views_hear_the_steps_through_view_later() -> void:
 	var counts: Dictionary[String, int] = {}
 	var seen: Dictionary[String, String] = {}
+	_run.run_id = RunKinds.WORLD
 	var replay: Replay = await _run.record(&"play_requested", 2, 0, Desync.new())
 	check(replay != null, "a run recorded")
 	_count(counts, seen)

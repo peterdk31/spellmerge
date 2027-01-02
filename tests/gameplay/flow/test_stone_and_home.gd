@@ -12,7 +12,7 @@ const TickScript := preload("res://core/sim/tick.gd")
 const DT: float = 1.0 / 60.0
 const SECOND: int = 60
 const CHAMBERS: StringName = &"chambers"
-const WORLD: StringName = FlowScript.DEFAULT_RUN_ID
+const WORLD: StringName = RunKinds.WORLD
 ## How many doors a chamber run is played through here.
 const DOORS: int = 3
 ## Its rolls make a room with a pillar between the entrance and the door.

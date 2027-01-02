@@ -7,7 +7,7 @@ extends Node
 ## CB8), walked freely; the rest of the run comes in M3.
 ##
 ## Starting: `play_requested(player)` (the tests, the bots, the online spike) or the hub's stone.
-## Flow begins the run `run_id_to_play` (`crypt`; the hub's run switch chooses it, `RunSwitch`, and a
+## Flow begins the run `run_id_to_play` (`RunKinds.DEFAULT`; the hub's run switch chooses it, `RunSwitch`, and a
 ## run takes it from its rules, `RunKinds`: chamber runs CH1c): the run area makes its biome map and tells each
 ## room's fight (`run_begun`, answered by `run_room_filled` for every room and `run_biome_chosen`),
 ## checks that the start recipes compile, builds one `Node2D` world (every room and bridge of the
@@ -316,10 +316,12 @@ var _world_inv: Transform2D = Transform2D.IDENTITY
 ## set these; the runs, rooms, enemies and spell components themselves are content found by folder,
 ## so a new one needs no change here. `run_id_to_play` is the run definition a run of rooms begins
 ## (its rooms and what stands in them are its map's): state, for the hub's run switch changes it
-## (`RunSwitch`), said to the frames service (`_run_kind_now`) and taken back from the run's rules
+## (`RunSwitch`; a save's choice comes back as its slot is chosen), said to the frames service (`_run_kind_now`) and taken back from the run's rules
 ## (`_take_run_kind`, chamber runs CH1c). `wizard_scene` is the wizard every player gets (its art is in
 ## the scene). The start recipes are component ids (a recipe as in `core/spells`).
 var run_id_to_play: StringName = DEFAULT_RUN_ID
+## The run the circle started before a trial was asked for (`_leave_trial`).
+var _before_trial: StringName = DEFAULT_RUN_ID
 var start_cards: Array = DEFAULT_START_CARDS.duplicate(true)
 ## Play's bag (PLAY_BAG unless a test sets another).
 var play_bag: Array[StringName] = PLAY_BAG.duplicate()
@@ -370,7 +372,7 @@ var contents: RoomContents = RoomContents.new()
 ## The props of the rooms not laid that hold no actor id.
 var far_props: FarProps = FarProps.new()
 var hub: HubRules = HubRules.new()
-## The hub's run switch (chamber runs CH1c, `run_switch.gd`; for the trial, deleted after it).
+## The hub's run switch (chamber runs CH1c, `run_switch.gd`).
 var run_switch: RunSwitch = RunSwitch.new()
 ## The hub's islets (meta progression MP7, `HubIslets`): laid from the meta's islets raised, a raising
 ## played on the tick.
@@ -1165,6 +1167,7 @@ func rebuild_derived() -> void:
 	# The hub's islets as the snapshot has them (meta progression MP7): laid, walked and told again.
 	islets.read(_places, registry)
 	islets.lay(_layout, _hub_meta())
+	run_switch.forget_guise()
 	_set_walls(world)
 
 
@@ -1908,9 +1911,11 @@ func _on_play_load_requested() -> void:
 		_load_then(func() -> void: pass)
 
 
-## This machine plays on save slot `slot` from now on (NONE: no save): its intro is that save's.
+## This machine plays on save slot `slot` from now on (NONE: no save): its intro is that save's, and so is the run the hub's
+## circle starts (an online guest plays its host's, by the run's rules: `_take_run_kind`).
 func _on_save_slot_chosen(slot: int) -> void:
 	save = slots.open(slot) if slots != null else null
+	run_id_to_play = RunSwitch.kept(save, registry)
 
 
 func _on_hub_requested(player: int) -> void:
@@ -1988,12 +1993,13 @@ func _on_all_cards_requested(player: int) -> void:
 
 
 ## The command `dev_run_requested` (the developer menu's trial runs; BJ1): the party leaves the hub for
-## the trial run `id` as from the rune circle, which starts the default run again after it
+## the trial run `id` as from the rune circle, which starts the run it did before again after it
 ## (`_leave_trial`). Anywhere but in the hub, for a seat with no wizard or a run on no trial: nothing.
 func _on_dev_run_requested(player: int, id: StringName) -> void:
 	if mode != MODE_HUB or state != State.RUNNING or get_wizard(player) == null or not _is_trial(id):
 		return
 	if departure.begin(player, Departure.To.RUN):
+		_before_trial = run_id_to_play
 		run_id_to_play = id
 		_foresee_run()
 		_tell_departure()
@@ -2004,10 +2010,11 @@ func _is_trial(id: StringName) -> bool:
 	return run != null and run.trial
 
 
-## A trial run is over, or never started: the circle's run is the default one again.
+## A trial run is over, or never started: the circle's run is the one before it again.
 func _leave_trial() -> void:
 	if _is_trial(run_id_to_play):
-		run_id_to_play = DEFAULT_RUN_ID
+		run_id_to_play = _before_trial
+	_before_trial = DEFAULT_RUN_ID
 
 
 ## The command `dev_spawn_requested` (the developer menu; the owner, 2026-12-09): the enemy or boss
@@ -3446,6 +3453,7 @@ func _on_prop_state_changed(actor: int, to: StringName) -> void:
 	if mode == MODE_HUB and run_switch.heard(prop, to):
 		if not departure.is_under_way():
 			run_id_to_play = RunSwitch.after(run_id_to_play, registry)
+			events.run_chosen.emit(run_id_to_play)
 			_foresee_from_hub()
 		return
 	var room: int = _room_at(prop.place())
@@ -3964,12 +3972,12 @@ func _key_drops(map: BiomeMap, rules: PackedByteArray, game: Sim) -> PackedInt32
 
 
 ## A map made by hand (a test's own, `start_biome`; the generator places every map's gates) gated by
-## the run's rules (the default run's first biome, `MapRules.gates`): each room behind the first sure
+## the run's rules (the world run's first biome, `MapRules.gates`): each room behind the first sure
 ## line (chance 1) before its kind, a rock's element rolled by the run's chance among the elements there
 ## are (SECRET_PURPOSE, keyed by the room), as the rocks were rolled before gates were rules.
 func _gate_by_rules(map: BiomeMap) -> void:
 	map.clear_gates()
-	var definition: RunDefinition = registry.get_resource(RUN_FOLDER, DEFAULT_RUN_ID) as RunDefinition if registry != null else null
+	var definition: RunDefinition = registry.get_resource(RUN_FOLDER, RunKinds.WORLD) as RunDefinition if registry != null else null
 	if definition == null or definition.biomes.is_empty() or definition.biomes[0] == null:
 		return
 	var choices: Array[StringName] = _element_ids()

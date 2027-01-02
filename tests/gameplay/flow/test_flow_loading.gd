@@ -81,6 +81,7 @@ func _load(frames: int = 5000) -> void:
 func test_the_first_play_loads_then_starts_the_room() -> void:
 	var tasks: Array = flow.play_tasks()
 	check(tasks.size() == 2 and tasks[0] is WarmupScript and tasks[1] is SoundWarmupScript, "the work before a room: the shaders, then the sounds")
+	root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	events.play_requested.emit(0)
 	check_equal(flow.state, FlowScript.State.LOADING, "the first Play loads first")
 	check(flow.world == null, "no room yet")
@@ -103,6 +104,7 @@ func test_the_first_play_loads_then_starts_the_room() -> void:
 
 
 func test_a_later_play_starts_at_once() -> void:
+	root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	events.play_requested.emit(0)
 	_load()
 	flow.stop_run()
@@ -139,6 +141,7 @@ func test_a_load_asked_for_ahead_starts_nothing_and_the_run_after_starts_at_once
 
 
 func test_a_run_stopped_while_loading_starts_nothing() -> void:
+	root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	events.play_requested.emit(0)
 	flow.stop_run()
 	check_equal(flow.state, FlowScript.State.IDLE, "idle again")
@@ -149,6 +152,7 @@ func test_a_run_stopped_while_loading_starts_nothing() -> void:
 
 
 func test_presses_while_loading_are_ignored() -> void:
+	root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	events.play_requested.emit(0)
 	events.play_requested.emit(0)
 	events.hub_requested.emit(0)

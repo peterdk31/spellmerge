@@ -65,7 +65,7 @@ func test_a_chamber_run_goes_on_on_the_ticks_own_thread() -> void:
 func test_a_world_goes_on_on_the_ticks_own_thread() -> void:
 	if not TickThread.available():
 		return
-	_start_run(FlowScript.DEFAULT_RUN_ID, 1, 5)
+	_start_run(RunKinds.WORLD, 1, 5)
 	var way: PackedInt32Array = _way()
 	_visit(way[0], 1)
 	var broken: int = 0
@@ -109,7 +109,7 @@ func test_a_player_joins_a_run_on_the_ticks_own_thread() -> void:
 
 ## The swap's own functions called in a step, off it: each says so.
 func test_a_prop_is_swapped_only_with_its_world() -> void:
-	_start_run(FlowScript.DEFAULT_RUN_ID, 1, 5)
+	_start_run(RunKinds.WORLD, 1, 5)
 	var room: int = flow.contents.starts.size() - 1
 	var slot: int = -1
 	for at in range(flow.contents.starts[room], flow.contents.end_of(room)):

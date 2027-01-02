@@ -34,10 +34,10 @@ extends Node
 
 const ReplayRun := preload("res://tests/support/replay_run.gd")
 
-## The runs, by name: how each starts, its fighter bots and its scripted players.
+## The runs, by name: how each starts, the run definition it plays, its fighter bots and its scripted players.
 const SCENES: Dictionary = {
 	"hub": {"start": &"hub_requested", "bots": 0, "scripted": 1},
-	"room": {"start": &"play_requested", "bots": 2, "scripted": 0},
+	"room": {"start": &"play_requested", "run": RunKinds.WORLD, "bots": 2, "scripted": 0},
 }
 const DEFAULT_SCENES: PackedStringArray = ["hub", "room"]
 ## Ticks of each run: ten seconds of game.
@@ -113,6 +113,7 @@ func _run_scene(scene: String) -> PackedStringArray:
 	var info: Dictionary = SCENES[scene]
 	var run: ReplayRun = made_run(get_tree(), _ticks, _native)
 	print("REPLAY START\t%s\t%s\tticks=%d\tnative=%s\tcap=%d" % [scene, OS.get_name(), _ticks, "on" if _native and _native_loaded() else "off", CAP])
+	run.run_id = info.get("run", &"")
 	var recorded := Desync.new()
 	var replay: Replay = await run.record(info["start"], info["bots"], info["scripted"], recorded)
 	if replay == null:

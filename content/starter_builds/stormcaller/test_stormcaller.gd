@@ -23,6 +23,7 @@ func test_a_new_save_starts_with_it_and_its_totem_rises_by_the_foe_and_strikes_i
 	var party := PartyLoadout.new()
 	party.put(0, BUILD.loadout(_registry()))
 	flow.mode = FlowScript.MODE_HUB
+	flow.run_id_to_play = RunKinds.WORLD
 	check(flow.start_run(0, party), "a run starts")
 	var wizard := flow.get_wizard(0) as Actor
 	check_equal(wizard.caster.cards_of(1).slice(0, 5), BUILD.staffs[1].cards, "with every card of its staff")

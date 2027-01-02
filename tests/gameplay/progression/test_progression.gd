@@ -176,6 +176,7 @@ func test_a_dev_command_in_the_hub_marks_the_next_run() -> void:
 		check(_progression.dev_landing, "kept through the run's start from the circle")
 		_bus.run_begun.emit(&"crypt", 2)
 		check(_progression.facts.dev and _marked == 1, "%s: the run is a dev run, told as it begins" % command[0])
+	root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	_bus.play_requested.emit(0)
 	check(not _progression.dev_landing, "a run's start event (a new recording) ends the mark")
 

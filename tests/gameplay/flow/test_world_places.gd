@@ -110,7 +110,7 @@ func test_the_last_gate_opens_with_the_last_boss() -> void:
 	registry.call(&"add", &"runs", run)
 	flow.run_id_to_play = run.id
 	check(flow.start_run(0), "the run starts")
-	flow.run_id_to_play = FlowScript.DEFAULT_RUN_ID
+	flow.run_id_to_play = RunKinds.WORLD
 	registry.call(&"remove", &"runs", run.id)
 	check_equal(flow.biome.map.last_place, -1, "it has no last place")
 	var told: Dictionary[int, int] = {}

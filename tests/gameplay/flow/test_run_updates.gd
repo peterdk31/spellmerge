@@ -13,7 +13,7 @@ var _filled: Dictionary[int, Array] = {}
 
 ## The bytes of a run saved in the first place's way at room `rooms`, `players` in it.
 func _world_saved(players: int, rooms: int = 1) -> PackedByteArray:
-	_start_run(FlowScript.DEFAULT_RUN_ID, players, 5)
+	_start_run(RunKinds.WORLD, players, 5)
 	_give_things()
 	var way: PackedInt32Array = _way()
 	for at in rooms:
@@ -36,7 +36,7 @@ func _currency(seat: int) -> Array:
 
 ## A room's elites hold the same whatever was filled before it: another number of foes in one changes no other.
 func test_a_room_s_elites_hold_the_same_whatever_was_filled_before() -> void:
-	_start_run(FlowScript.DEFAULT_RUN_ID, 1, 5)
+	_start_run(RunKinds.WORLD, 1, 5)
 	var run: Object = root.get_node("Run")
 	var fresh: EliteRolls = run.call(&"_elite_rolls", run.call(&"_content_of", tick.sim), tick.sim)
 	var enemies: Array[StringName] = [flow.life.fights[_way()[0]].enemies[0]]

@@ -219,6 +219,7 @@ func test_the_map_is_part_of_the_game_state() -> void:
 ## Flow lays the map the run made and plays its fights: the party starts in its start room.
 func test_flow_lays_the_map_the_run_makes() -> void:
 	input.add_virtual_device(0)
+	flow.run_id_to_play = RunKinds.WORLD
 	check(flow.start_run(0), "the crypt run starts")
 	var map: BiomeMap = run.get(&"map") as BiomeMap
 	check(map != null and flow.biome.map != null, "a map, laid")

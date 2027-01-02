@@ -1,8 +1,8 @@
 extends Control
 ## The run switch's sign (chamber runs CH1c, docs/milestones/chamber-runs.md, the owner's answer 4;
-## node Root/RunSwitchSign, made by `panels.gd`; for the trial, deleted after it): over the hub's run
-## switch (`run_switch_changed`), which run the rune circle starts ("Next run: The Crypt") and what a
-## hit on the stone changes it to ("Hit the gong for Chambers"), by their `shown_name`, in a glass
+## node Root/RunSwitchSign, made by `panels.gd`): over the hub's run
+## switch (`run_switch_changed`), which run the rune circle starts ("Next run: The Chambers") and what a
+## hit on the stone changes it to ("Hit the gong for The Crypt"), by their `shown_name`, in a glass
 ## plate. None once the party rises or departs.
 ## Smooth (docs/STYLE.md): it fades in and out over FADE_SECONDS on real time and keeps its last words
 ## while fading out; new words cross over through a fade of the words, the plate easing to their width.

@@ -237,6 +237,7 @@ func test_a_landing_after_a_run_starts_at_level_0_again() -> void:
 	var centre: Vector2 = HubRules.area_of(_room().places(), HubRules.ROLE_RUN_START).get_center()
 	Actor.set_local_place_of(flow.get_wizard(0), centre)
 	flow.step(DT)
+	root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	events.call("apply_command", &"run_requested", [0])
 	for i in Departure.ticks_to(Departure.To.RUN):
 		flow.step(DT)

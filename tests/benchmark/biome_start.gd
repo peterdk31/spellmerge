@@ -62,6 +62,7 @@ func _go() -> void:
 		run.ticks = TICKS
 		run.snapshot_at = SNAPSHOT_AT
 		run.run_seed = seed_value
+		run.run_id = RunKinds.WORLD
 		run.at_tick = _on_tick
 		await run.fresh()
 		# The world laid alone from the map, on the real projectile manager (Flow lays it so).

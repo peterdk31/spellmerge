@@ -110,6 +110,7 @@ func _run_from_stone() -> void:
 		if wizard != null:
 			Actor.set_local_place_of(wizard, _stone_centre() + Vector2(-24.0 + 16.0 * seat, 8.0))
 	flow.step(DT)
+	root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	events.call("apply_command", &"run_requested", [0])
 	for i in Departure.ticks_to(Departure.To.RUN):
 		flow.step(DT)
@@ -250,6 +251,7 @@ func test_a_new_run_starts_in_about_3_s_with_a_summary_panel_up() -> void:
 			_tick()
 			seconds += DT
 			check(not hud.get_end_panel(0).is_open() and not hud.get_end_panel(1).is_open(), "stepping on the teleporter closes every panel")
+			root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 			events.call("apply_command", &"run_requested", [0])
 	check(back, "the party went back to the hub")
 	check(panels_up, "each player's end panel was up in the hub")

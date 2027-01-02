@@ -67,6 +67,7 @@ func before_each() -> void:
 	replays = ReplayRun.new(tree)
 	replays.ticks = TICKS
 	replays.run_seed = SEED
+	replays.run_id = RunKinds.WORLD
 	_dog = null
 
 

@@ -77,6 +77,7 @@ func _join() -> void:
 func test_the_rows_follow_the_bodies_through_a_fight_and_a_restore() -> void:
 	_run.snapshot_at = SNAPSHOT_AT
 	_run.at_snapshot = _join
+	_run.run_id = RunKinds.WORLD
 	var replay: Replay = await _run.record(&"play_requested", 2, 0, Desync.new())
 	# The places are the rows (perf plan C6): every move in the game goes through them, so the Tick
 	# never has to put a node back where its row says (`Actor.show_places`).

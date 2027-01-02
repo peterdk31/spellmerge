@@ -66,6 +66,7 @@ func _play_in_rows(seats: int, steps: int, every: int, at_step: Callable, ahead:
 	OS.add_logger(errors)
 	var doors_before: int = SimDoors.found
 	watch_waits()
+	root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	frames.call("record", &"play_requested", 0, SEED)
 	tick.row_ahead = ahead
 	var from: int = tick.opened

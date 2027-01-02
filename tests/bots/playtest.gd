@@ -56,7 +56,7 @@ extends "res://tests/support/screenshot.gd"
 ## Armory's they would wear to the end: for whether a whole run can be finished. Such a run cannot be
 ## replayed.
 ##
-## `--run=chambers` plays that run definition in place of the game's own (docs/milestones/chamber-runs.md):
+## `--run=chambers` plays that run definition in place of the world run (docs/milestones/chamber-runs.md):
 ## a chamber run ends at its last boss's portal home, and `PLAYTEST chambers` says at the end how its
 ## seconds went, by level, and how many of them were fights. In any run each boss's fight is told in
 ## numbers, and what each wizard was given before it (boss_tally.gd).
@@ -170,7 +170,7 @@ var _biomes: int = 0
 var _pocket: bool = false
 var _pocket_used: bool = false
 var _pocket_opened_at: int = -1
-## `--run=<id>`: the run definition played (empty: the game's own).
+## `--run=<id>`: the run definition played (empty: the world run).
 var _run_id: StringName = &""
 ## `--place=N`: only that place (from 1) of the chamber run is played (0: all of it).
 var _place: int = 0
@@ -336,6 +336,8 @@ func take() -> void:
 				return
 			_run_id = _one_place(root.get_node("Registry"), _run_id, _place)
 		_flow.set(&"run_id_to_play", _run_id)
+	else:
+		_flow.set(&"run_id_to_play", RunKinds.WORLD)
 	_events = EventBus.of(root)
 	var input: Node = root.get_node("PlayerInput")
 	var feel: Node = root.get_node_or_null("Feel")

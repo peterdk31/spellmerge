@@ -67,7 +67,7 @@ func test_it_stands_once_at_the_middle_of_its_room() -> void:
 		check(not ground.grow(6.0).has_point(flow.get_wizard(0).global_position), "who comes in stands clear of its stones")
 	flow.stop_run()
 	flow.world_parent = null
-	flow.run_id_to_play = FlowScript.DEFAULT_RUN_ID
+	flow.run_id_to_play = RunKinds.WORLD
 	root.get_node("PlayerInput").call(&"leave", 0)
 	await commands_applied()
 	root.get_node("Tick").call(&"begin_run")

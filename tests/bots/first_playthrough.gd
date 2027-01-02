@@ -27,7 +27,7 @@ extends "res://tests/support/screenshot.gd"
 ## playing meet the same maps (as far as what is unlocked leaves them the same).
 ##
 ## Nothing of the game is changed for it but the run the circle starts (`Flow.run_id_to_play`): on a new save that is the
-## world run until the gong beside it is struck, and the report says so.
+## chamber run, until the gong beside it is struck.
 
 const BotScript := preload("res://bench/bots/bot.gd")
 const NoviceScript := preload("res://bench/bots/novice.gd")

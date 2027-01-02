@@ -44,6 +44,8 @@ extends ActorLook
 ##   (`_motion_clock`), so nothing jumps as a state changes; and a look with a `fade` cross-fades from
 ##   the look before: what that showed fades out over it (`_ghosts`, still copies of its sprites)
 ##   while its own layers past the body fade in. Layers that run on take no part in the fade.
+## - **its guise** (`PropStateLook.guise`, `prop_guise_changed`): told another, it cross-fades to that guise's look of the
+##   state it is in, with no cue; a passage under way plays on, and the look after it is the new guise's.
 ## - **its long shade** (`PropStateLook.casts`): a `CastShade` at its feet, kept across its looks, that eases
 ##   to each look's height and comes up as it spawns (`prop_shade.gd`).
 ##
@@ -91,6 +93,8 @@ var _light: Marker2D = null
 ## passage plays, the state whose look follows it (empty: none).
 var _was: StringName = &""
 var _next: StringName = &""
+## The guise it is in (`PropStateLook.guise`; empty: as it is).
+var _guise: StringName = &""
 ## How far each layer's clock is ahead of the look's (s): at rest when the look was only shown, on
 ## from the frame it was on when the look before showed it too, else 0.
 var _ahead: PackedFloat64Array = PackedFloat64Array()
@@ -149,6 +153,8 @@ func setup(owner_actor: Actor) -> void:
 	# stands hundreds of props at its start (over a second of a 3-biome start, 2026-12-23).
 	if actor.events != null and actor.prop != null and actor.prop.talks():
 		ViewLater.hear(actor.events.speech_changed, _on_speech_changed)
+	if actor.events != null and actor.prop != null and actor.prop.has_guises():
+		ViewLater.hear(actor.events.prop_guise_changed, _on_guise_changed)
 	if actor.prop != null and actor.prop.is_tall():
 		# What goes over its head (a damage number) goes over all of it, not over what hits meet.
 		actor.take_drawn(-actor.prop.body_rect().position.y, null)
@@ -184,11 +190,11 @@ func sync() -> void:
 ## passage under way ends here.
 func show_state(state_id: StringName, entered: bool) -> void:
 	_next = &""
-	_show(actor.prop.look_of(state_id) if actor != null and actor.prop != null else null, entered)
+	_show(actor.prop.look_of(state_id, _guise) if actor != null and actor.prop != null else null, entered)
 
 
-## Show `look` (a state's or a passage's; `entered`: just entered, so its cue plays).
-func _show(look: PropStateLook, entered: bool) -> void:
+## Show `look` (a state's or a passage's; `entered`: just entered, so its cue plays, unless not `cued`).
+func _show(look: PropStateLook, entered: bool, cued: bool = true) -> void:
 	if look != shown or look == null:
 		if not is_processing():
 			_felt.miss()
@@ -201,7 +207,7 @@ func _show(look: PropStateLook, entered: bool) -> void:
 			_dress_body()
 		_show_frames()
 		set_process(_animated())
-	if entered and look != null and look.cue != &"" and actor.events != null:
+	if entered and cued and look != null and look.cue != &"" and actor.events != null:
 		# From the middle of its whole body and as big, however little of it hits meet (`PropBase.hurt_rect`).
 		var size: float = actor.prop.body_rect().size.length() * 0.5 * seen.size if actor.prop != null and actor.prop.is_box() else maxf(seen.hurt_radius(), 8.0)
 		actor.events.cue_shown.emit(actor.id, look.cue, seen.place_seen() + actor.hand_offset, Vector2.UP, size, Color.WHITE, 0)
@@ -738,7 +744,7 @@ func _on_entered(state_id: StringName) -> void:
 	if _next != &"":
 		_next = state_id
 		return
-	var look: PropStateLook = actor.prop.look_of(state_id) if actor != null and actor.prop != null else null
+	var look: PropStateLook = actor.prop.look_of(state_id, _guise) if actor != null and actor.prop != null else null
 	var passage: PropStateLook = look.passage_from(was) if look != null else null
 	if passage == null:
 		_lop(actor.prop.states.stump_of(state_id) if actor.prop != null and actor.prop.states != null else 0.0)
@@ -747,6 +753,19 @@ func _on_entered(state_id: StringName) -> void:
 	_next = state_id
 	_show(passage, true)
 	set_process(true)
+
+
+## The prop `prop_id` is in the guise `guise` from now on.
+func _on_guise_changed(prop_id: int, guise: StringName) -> void:
+	if actor == null or prop_id != actor.id or guise == _guise:
+		return
+	_guise = guise
+	if _next != &"":
+		return
+	var look: PropStateLook = actor.prop.look_of(_was, _guise)
+	if look != shown:
+		_show(look, true, false)
+		set_process(true)
 
 
 ## Whether a hit flashes and squashes its body (`PropStates.hit_flashes`).

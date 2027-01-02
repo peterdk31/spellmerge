@@ -23,6 +23,7 @@ var _run: ReplayRun
 func before_each() -> void:
 	_run = ReplayRun.new(tree)
 	_run.ticks = TICKS
+	_run.run_id = RunKinds.WORLD
 
 
 func after_each() -> void:
@@ -153,7 +154,7 @@ func _check_after_other_runs(start: StringName, bots: int, scripted: int, others
 ## first, the replay and the last, keeping tick `keep`'s leaves.
 func _after_other_runs(start: StringName, bots: int, scripted: int, others: Array[StringName], keep: int) -> Array[Desync]:
 	_run.run_seed = 0x5eed
-	_next_run(RunKinds.DEFAULT)
+	_next_run(RunKinds.WORLD)
 	_run.fresh_game = true
 	var fresh := Desync.new(keep)
 	var replay: Replay = await _run.record(start, bots, scripted, fresh)
@@ -184,7 +185,7 @@ func _other_run(start: StringName) -> void:
 	_run.ticks = TICKS / 2
 	_next_run(&"chambers")
 	await _run.record(start, 2, 0, Desync.new())
-	_next_run(RunKinds.DEFAULT)
+	_next_run(RunKinds.WORLD)
 	_run.ticks = TICKS
 	_run.run_seed = seed_before
 

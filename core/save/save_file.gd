@@ -8,6 +8,7 @@ extends RefCounted
 ## `playtime`: `add_playtime`), each written at once; and the meta progression's `[meta]` section
 ## (`meta`, `add_runedust`, `raise_meta_rank`, `add_meta_id`), whose format is `SaveMeta`'s
 ## (core/save/save_meta.gd), written as changes, never a total. The settings are the machine's, shared by every save (`SettingsFile`).
+## And the run its player chose last for the hub's circle (`chosen_run`, `choose_run`).
 ## A missing or unreadable file is a new save.
 ##
 ## Out of the simulation: the stats and the playtime are written by the view (the HUD's save keeper,
@@ -26,6 +27,9 @@ const PAID: String = "paid"
 const COUNTED_RUN: String = "counted_run"
 const FOUGHT_RUN: String = "fought_run"
 const FOUGHT: String = "fought"
+## What its player chose last.
+const CHOICES_SECTION: String = "choices"
+const CHOSEN_RUN: String = "run"
 ## The stats' keys.
 const RUNS: String = "runs"
 const WINS: String = "wins"
@@ -73,6 +77,19 @@ func flags_among(keys: Array[StringName]) -> Array[StringName]:
 func set_flag(key: StringName) -> bool:
 	_reload()
 	_config.set_value(SECTION, String(key), true)
+	return _write()
+
+
+## The run chosen last for the hub's circle to start (a run definition's id), or empty: none was ever chosen.
+func chosen_run() -> StringName:
+	var kept: Variant = _config.get_value(CHOICES_SECTION, CHOSEN_RUN, "")
+	return StringName(kept) if kept is String or kept is StringName else &""
+
+
+## The hub's circle starts the run `id` from now on, written at once. Returns false if it could not be written.
+func choose_run(id: StringName) -> bool:
+	_reload()
+	_config.set_value(CHOICES_SECTION, CHOSEN_RUN, String(id))
 	return _write()
 
 

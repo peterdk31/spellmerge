@@ -180,7 +180,7 @@ func test_a_runs_start_is_told_and_only_with_screens() -> void:
 		if screens == 1 and opened.size() == 1:
 			check_equal([(opened[0][0] as Array).size(), opened[0][1], opened[0][2], opened[0][3]], [5, JourneyHold.NONE, 0, true], "five places, the first steps into the first")
 		flow.stop_run()
-	flow.run_id_to_play = FlowScript.DEFAULT_RUN_ID
+	flow.run_id_to_play = RunKinds.WORLD
 
 
 func test_each_seat_brings_the_first_staff_in_its_hands() -> void:

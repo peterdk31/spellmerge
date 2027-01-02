@@ -42,7 +42,7 @@ func before_each() -> void:
 	root.add_child(flow.world_parent)
 	flow.mode = FlowScript.MODE_RUN
 	var registry: Node = root.get_node("Registry")
-	var run: RunDefinition = (registry.call(&"get_resource", &"runs", FlowScript.DEFAULT_RUN_ID) as RunDefinition).copied()
+	var run: RunDefinition = (registry.call(&"get_resource", &"runs", RunKinds.WORLD) as RunDefinition).copied()
 	run.id = NO_CASTLE
 	run.world.biomes_held = HALLS
 	registry.call(&"add", &"runs", run)

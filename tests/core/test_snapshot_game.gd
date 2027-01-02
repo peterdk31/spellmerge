@@ -42,6 +42,7 @@ func before_each() -> void:
 	_run.ticks = TICKS
 	# One seed, so a run recorded again for the report is the same run.
 	_run.run_seed = RUN_SEED
+	_run.run_id = RunKinds.WORLD
 	# Ground cover over every open cell of every room of a biome (ground cover GC5), so the scripted
 	# player's fire lights it and the snapshot holds a fire.
 	var grass: CoverKind = StandInGrass.make(_biomes(), 1.0, 1)

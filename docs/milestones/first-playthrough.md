@@ -108,7 +108,7 @@ So a kept staff would not show in a first place either, grown or not; those save
 5. The Armory, if they go. Else they are a Brawler.
 6. The big circle, which starts **the Crypt, the open world run, not the chamber run.**
 
-The chamber run begins only after a spell hits the small gong south-west of the circle. Nobody mentions it but its own sign, and the choice is forgotten each time the game is closed. So a new player doing as they are told never plays what this page is about.
+The chamber run begins only after a spell hits the small gong south-west of the circle. Nobody mentions it but its own sign, and the choice is forgotten each time the game is closed. So a new player doing as they are told never plays what this page is about. **Settled by the owner on 2027-01-02:** the circle starts the chamber run, the gong switches to the world run, each save remembers its choice, and the Runekeeper tells of the gong (docs/DECISIONS.md).
 
 ## What I would do
 
@@ -116,7 +116,7 @@ Ordered by how much I expect each to help a first playthrough. What the owner ha
 
 1. **Say what to buy first.** The Scribe's tome is worth 1.2 rooms where the cheapest thing is worth nothing. Let the freed Scribe say so, show the tome's upgrades before the blueprints, or have its first rank cost less than a blueprint. Checked by giving the beginner the hub's advice: runs 5 to 8 should go from today's 6.1 to about 7.
 2. **A bigger pile at the first mini boss than today's 8.** It already always drops, so the owner's answer changes nothing by itself here. With 20, about half the runs would bring home a rank of the tome. The row "folk at the mini boss with a bigger pile there" is playing.
-3. **The chamber run without the gong:** the circle starts it, or the Runekeeper tells of the gong, and the choice is remembered. The bench can't measure this; it decides whether a new player meets the chamber run at all.
+3. **The chamber run without the gong:** done, as settled above.
 4. **The Stormcaller warns of its own spells:** a line on its stand, or its first room shows its totem hurting its owner. Checked by its share of self-harm (54 %), though the bot learns nothing from a warning: only a changed kit would show.
 5. **A rest right behind the mini boss.** Its effect alone can't be told from chance (0.3, from -0.3 to 0.9); in the row with all together it is part of the 2.2. Cheap, but last for that reason.
 

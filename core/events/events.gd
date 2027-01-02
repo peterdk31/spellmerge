@@ -1313,12 +1313,20 @@ signal run_departure_changed(departing: bool)
 signal hub_changed(in_hub: bool)
 ## Sender: flow. In the hub: whether a teleporter stone stands (`standing`, a prop of the role `run_start`), and `at`, the top middle of the first one's area in room pixels (where something drawn over it sits). Sent as it changes; (false, zero) when the hub is left. For the view only. Heard by hud (the "to begin" prompts over the lit stone, `hud/panels/stone_prompts.gd`).
 signal start_stone_placed(standing: bool, at: Vector2)
-## Sender: flow (chamber runs CH1c, `RunSwitch`; for the trial, deleted after it). In the hub: whether
+## Sender: flow (`RunSwitch`: the hub's circle as it starts the world run). The prop `actor` (an actor id) is in the guise `guise`
+## from now on (`PropStateLook.guise`; empty: as it is). Sent as it changes, and again after a restore. For the view only. Heard by
+## the prop's look.
+signal prop_guise_changed(actor: int, guise: StringName)
+## Sender: flow (chamber runs CH1c, `RunSwitch`). In the hub: whether
 ## the run switch stands (`standing`), `at`, the top middle of its stone in room pixels, the run the
 ## circle starts now (`run`, a run definition's id) and the one the next hit on the stone gives
 ## (`next`). Sent as it changes; (false, zero, empty, empty) when the hub is left. For the view only.
 ## Heard by hud (its sign, `run_switch_sign.gd`).
 signal run_switch_changed(standing: bool, at: Vector2, run: StringName, next: StringName)
+## Sender: flow (the owner, 2027-01-02: "The game remembers which one you chose last"). A hit on the hub's run switch chose the
+## run `run` (a run definition's id) for the circle. In the tick's steps. Heard by the HUD's save keeper, which keeps it in the
+## slot in play after the steps (never while a replay plays: a guest's save keeps nothing of its host's).
+signal run_chosen(run: StringName)
 ## Sender: flow. In a biome (connected biomes CB7): gather door `door` (the doors of the biome's gated
 ## rooms, by number, then the portal home after them), its `rule` (`RoomKind.DOOR_GATHER`,
 ## `DOOR_GATE`, or `portal` for the portal home), its `area` in world pixels (a door's mouth, the

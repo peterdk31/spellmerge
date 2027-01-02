@@ -203,7 +203,7 @@ func test_a_run_with_a_teleport_pays_and_is_saved() -> void:
 	# (Nobody is there to press A at the boss's intro.)
 	var intros: int = SessionRules.machine().boss_intros
 	SessionRules.machine().boss_intros = 0
-	_start_run(FlowScript.DEFAULT_RUN_ID, 1, 5)
+	_start_run(RunKinds.WORLD, 1, 5)
 	SessionRules.machine().boss_intros = intros
 	var way: PackedInt32Array = _way()
 	_visit(way[0], 1)

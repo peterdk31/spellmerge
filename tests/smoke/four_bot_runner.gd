@@ -188,8 +188,9 @@ var _replay_seed: int = REPLAY_SEED
 var _run_seed: int = 0
 ## True once the run from the stone started (its start room entered).
 var _in_run: bool = false
-## The run played and its scaling, put back when the node goes.
+## The run played (the world run) and its scaling, put back when the node goes, as is the circle's run.
 var _run: RunDefinition = null
+var _run_had: StringName = &""
 var _run_scaling: RunScaling = null
 ## Play's bag before the node stocked it for the bots' builds, put back when the node goes.
 var _bag_had: Array[StringName] = []
@@ -310,17 +311,21 @@ func _exit_tree() -> void:
 	if _run != null:
 		_run.scaling = _run_scaling
 		_run = null
+		if is_instance_valid(_flow):
+			_flow.set(&"run_id_to_play", _run_had)
 	if _bag_stocked and is_instance_valid(_flow):
 		_bag_stocked = false
 		_flow.set(&"play_bag", _bag_had)
 
 
-## The run Play starts, with its scaling off until the node goes (see the class doc).
+## The world run, which Play starts, with its scaling off until the node goes (see the class doc).
 func _play_unscaled(root: Node) -> void:
 	var registry: Node = root.get_node_or_null("Registry")
 	if registry == null:
 		return
-	_run = registry.call("get_resource", &"runs", _flow.get(&"run_id_to_play")) as RunDefinition
+	_run_had = _flow.get(&"run_id_to_play")
+	_flow.set(&"run_id_to_play", RunKinds.WORLD)
+	_run = registry.call("get_resource", &"runs", RunKinds.WORLD) as RunDefinition
 	if _run != null:
 		_run_scaling = _run.scaling
 		_run.scaling = null

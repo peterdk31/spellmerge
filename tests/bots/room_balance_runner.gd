@@ -63,6 +63,7 @@ func _run(count: int, events: EventBus, flow: Node, input: Node) -> void:
 	events.connect("player_downed", on_downed)
 	events.connect("spell_cast", on_cast)
 	var frames: Node = get_tree().root.get_node("Frames")
+	flow.set(&"run_id_to_play", RunKinds.WORLD)
 	frames.call("record", &"play_requested", 0, SEED)
 	var elapsed: float = 0.0
 	var wizards: Array[Actor] = []

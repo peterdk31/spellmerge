@@ -17,6 +17,7 @@ extends Node
 ##   `WorldRules.bosses_unlock`, once every boss of its world is down; no run has one today), heard after the steps:
 ##   the flag set on the slot in play, which the next run's start reads (`Run.unlocks_now`). Not by a
 ##   machine playing a replay, as the stats.
+## - **The run chosen** at the hub's gong (`run_chosen`, `SaveFile.choose_run`): the circle starts it on this save from then on.
 ## - **The meta progression's changes** (meta progression MP5; docs/milestones/meta-progression.md,
 ##   "One writer: the save keeper"), heard after the steps from Progression: a deed done
 ##   (`deed_done`) added to the slot's `[meta]` deeds, a hub entry built (`meta_built`, MP6: a boon
@@ -114,6 +115,7 @@ func bind(bus: EventsScript, frames_service: FramesScript, registry_service: Reg
 	ViewLater.hear(events.save_slot_chosen, _on_save_slot_chosen)
 	ViewLater.hear(events.run_summary_told, _on_run_summary_told)
 	ViewLater.hear(events.unlock_gained, _on_unlock_gained)
+	ViewLater.hear(events.run_chosen, _on_run_chosen)
 	ViewLater.hear(events.deed_done, _on_deed_done)
 	ViewLater.hear(events.meta_built, _on_meta_built)
 	ViewLater.hear(events.islet_raised, _on_islet_raised)
@@ -272,6 +274,12 @@ func _on_unlock_gained(flag: StringName) -> void:
 	var save: SaveFile = slots.open(slot)
 	if not save.has_flag(flag):
 		save.set_flag(flag)
+
+
+## The hub's circle starts the run `run` from now on (`run_chosen`).
+func _on_run_chosen(run_id: StringName) -> void:
+	if _writes():
+		slots.open(slot).choose_run(run_id)
 
 
 ## A run did the deed `deed` (`deed_done`): added to the slot's `[meta]` deeds (one done already stays).

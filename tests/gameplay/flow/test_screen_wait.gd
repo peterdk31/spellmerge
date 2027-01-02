@@ -112,6 +112,7 @@ func test_a_run_waits_for_its_screen_and_plays_back_the_same() -> void:
 	input.call("join", int(input.get("KEYBOARD")))
 	await physics_frame
 	var recorded := Desync.new()
+	root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	frames.call("record", &"play_requested", 0)
 	check(tick.sim.stopped_for(Sim.WORLD_SHOWN), "the new world stands stopped")
 	check(flow.get_wizard(0) != null, "its wizard made")

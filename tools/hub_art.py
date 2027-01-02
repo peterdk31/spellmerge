@@ -539,21 +539,21 @@ def _shifted_light(points: list[Point], shade: str, half: float) -> list[Part]:
 
 
 def gong_world() -> list[Part]:
-    """The world run's rune on the gong: one open world, a ring crossed by its ways."""
-    light = PALETTE["Ice"][1]
-    r = 6.4
+    """The world run's rune on the gong: one open world, a ring crossed by its ways, in the gold its circle has then."""
+    light = PALETTE["Spark"][1]
+    r = 6.8
     parts = _shifted_light([(r * math.cos(math.tau * i / 20), r * math.sin(math.tau * i / 20)) for i in range(21)], light, 0.7)
     parts += _shifted_light([(0.0, -r), (0.0, r)], light, 0.6) + _shifted_light([(-r, 0.0), (r, 0.0)], light, 0.6)
-    parts.append(ball(GONG_AT, 2.0, 2.0, material="Ice", colour=PALETTE["Ice"][2], seam=False))
+    parts.append(ball(GONG_AT, 2.0, 2.0, material="Spark", colour=PALETTE["Spark"][2], seam=False))
     return parts
 
 
 def gong_other() -> list[Part]:
-    """Any other run's rune: rooms one after another, three squares up a stair."""
-    light = PALETTE["Spark"][2]
+    """Any other run's rune, the chamber run's: rooms one after another, three squares up a stair, in the light its circle has."""
+    light = PALETTE["Ice"][1]
     parts: list[Part] = []
-    for d in (-4.4, 0.0, 4.4):
-        h = 2.0
+    for d in (-4.6, 0.0, 4.6):
+        h = 2.1
         parts += _shifted_light([(d - h, -d - h), (d + h, -d - h), (d + h, -d + h), (d - h, -d + h), (d - h, -d - h)], light, 0.6)
     return parts
 

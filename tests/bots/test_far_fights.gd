@@ -55,6 +55,7 @@ func test_the_strong_staffs_are_ones_the_loot_rolls() -> void:
 func test_a_build_is_held_with_its_relics_and_its_sigil() -> void:
 	root.get_node("PlayerInput").call("add_virtual_device", 0)
 	var flow := root.get_node("Flow") as FlowScript
+	flow.run_id_to_play = RunKinds.WORLD
 	check(flow.start_run(0), "a run starts")
 	var wizard := flow.get_wizard(0) as Actor
 	check(Strong.hold(wizard, &"lance", 1, 1), "the first place's is held")
@@ -146,6 +147,7 @@ func test_a_bot_walks_away_from_its_teammate() -> void:
 	var flow := root.get_node("Flow") as FlowScript
 	var bot := FarBot.new()
 	check(bot.join(0, FarBot.Mode.FIGHTER, root.get_node("PlayerInput"), flow), "it joins")
+	flow.run_id_to_play = RunKinds.WORLD
 	check(flow.start_run(0), "a run starts")
 	var wizard := flow.get_wizard(0) as Actor
 	var mate := Actor.new()

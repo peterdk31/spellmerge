@@ -32,6 +32,7 @@ func _comes_in(at_there: Callable = Callable(), least: int = 11, before: Callabl
 func test_into_a_world_with_players_far_apart() -> void:
 	_run.seat(3)
 	var flow: Node = _run.node("Flow")
+	_run.node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	EventBus.of(root).play_requested.emit(0)
 	_run.play(30)
 	var world: BiomeWorld = flow.get(&"biome") as BiomeWorld
@@ -50,6 +51,7 @@ func test_into_a_world_with_players_far_apart() -> void:
 ## still to be freed then, and the map laid into that one went with it, so no room was laid there ever again.
 func test_as_its_own_world_goes() -> void:
 	_run.seat(2)
+	_run.node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	EventBus.of(root).play_requested.emit(0)
 	_run.play(60)
 	_run.offer_run(120)
@@ -58,6 +60,7 @@ func test_as_its_own_world_goes() -> void:
 
 func _leave_an_own_run() -> void:
 	_run.seat(2)
+	_run.node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	EventBus.of(root).play_requested.emit(0)
 	for i in 30:
 		_run.step()
@@ -74,6 +77,7 @@ func _check_laid_here() -> void:
 ## The run set off for is dealt by the host's game: its seed must come out the same there.
 func test_into_a_hub_the_party_then_leaves() -> void:
 	_run.seat(2)
+	_run.node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	EventBus.of(root).hub_requested.emit(0)
 	_run.play(60)
 	var flow: Node = _run.node("Flow")

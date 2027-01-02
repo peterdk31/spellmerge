@@ -225,6 +225,7 @@ func _seat_game(threaded: bool, into: Desync) -> void:
 	var frames: Node = root.get_node("Frames")
 	input.call("add_virtual_device", 0)
 	await physics_frame
+	root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	frames.call("record", &"play_requested", 0, SEED)
 	var from: int = tick.opened
 	var at_close: Callable = func() -> void: into.capture(tick.state_areas())

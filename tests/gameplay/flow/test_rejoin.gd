@@ -40,6 +40,7 @@ func after_each() -> void:
 ## A run with seat 0 and seat SEAT, whose wizard then holds a little of everything: coins, a potion,
 ## a card more, a card moved onto a staff and a staff off its hand into the staff bag.
 func _start_with_a_full_inventory() -> Actor:
+	flow.run_id_to_play = RunKinds.WORLD
 	check(flow.start_run(0), "the run starts")
 	flow._on_player_joined(SEAT)
 	tick.run(DT)
@@ -101,6 +102,7 @@ func test_a_seat_that_never_left_joins_fresh_and_a_run_forgets_what_was_kept() -
 	check(flow.left_players.has(SEAT), "kept")
 	flow.stop_run()
 	check(not flow.left_players.has(SEAT), "a run's end forgets it")
+	flow.run_id_to_play = RunKinds.WORLD
 	check(flow.start_run(0), "a new run")
 	flow._on_player_joined(SEAT)
 	var fresh := flow.get_wizard(SEAT) as Actor
@@ -201,6 +203,7 @@ func _seated() -> Array:
 func _start_and_leave(players: int) -> void:
 	for seat in range(1, players):
 		input.add_virtual_device(seat)
+	flow.run_id_to_play = RunKinds.WORLD
 	check(flow.start_run(0), "the run starts")
 	_ticks(2)
 	flow.life.set_flag(1, RoomLife.ENTERED, true)
@@ -212,6 +215,7 @@ func _start_and_leave(players: int) -> void:
 
 
 func test_a_new_player_gets_a_new_wizard_at_once_with_none_waiting() -> void:
+	flow.run_id_to_play = RunKinds.WORLD
 	check(flow.start_run(0), "the run starts")
 	_ticks(2)
 	flow.life.set_flag(1, RoomLife.ENTERED, true)
@@ -329,6 +333,7 @@ func test_two_devices_change_places() -> void:
 ## leaving took.
 func test_a_joiner_makes_no_enemy_stronger() -> void:
 	input.add_virtual_device(1)
+	flow.run_id_to_play = RunKinds.WORLD
 	check(flow.start_run(0), "the run starts")
 	_ticks(2)
 	var data := EnemyBase.new()
@@ -358,6 +363,7 @@ func test_a_joiner_makes_no_enemy_stronger() -> void:
 ## Hurt it comes back hurt, down it comes back down, and with everybody down the run is lost as ever.
 func test_a_wizard_comes_back_as_it_left() -> void:
 	input.add_virtual_device(1)
+	flow.run_id_to_play = RunKinds.WORLD
 	check(flow.start_run(0), "the run starts")
 	_ticks(2)
 	var body := flow.get_wizard(1) as Actor
@@ -406,6 +412,7 @@ func test_a_joining_run_replays() -> void:
 	var frames := root.get_node("Frames") as FramesScript
 	for seat in [1, 2]:
 		input.add_virtual_device(seat)
+	root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	var replay: Replay = frames.record(&"play_requested", 0, 7)
 	check(flow.state != FlowScript.State.IDLE, "the run starts")
 	_ticks(3)

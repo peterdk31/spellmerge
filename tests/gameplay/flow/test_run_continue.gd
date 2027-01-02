@@ -171,7 +171,7 @@ func test_what_cannot_go_on_starts_nothing() -> void:
 	_play_on(1)
 	check_equal(_told.size(), 1, "somebody listens again")
 	flow.stop_run()
-	flow.run_id_to_play = FlowScript.DEFAULT_RUN_ID
+	flow.run_id_to_play = RunKinds.WORLD
 	var whole: String = _told[0].get_string_from_ascii()
 	var records: Dictionary = _records(_told[0])
 	var no_run: String = whole.replace("\"run_id\":\"chambers\"", "\"run_id\":\"gone\"")
@@ -187,7 +187,7 @@ func test_what_cannot_go_on_starts_nothing() -> void:
 		events.run_continue_requested.emit(0)
 		check(flow.state == FlowScript.State.IDLE and flow.get_wizard(0) == null, "nothing starts: %s" % text.left(20))
 		check(tick.sim.resumes == null, "and nothing of it is left")
-		check_equal(flow.run_id_to_play, FlowScript.DEFAULT_RUN_ID, "the kind chosen before is played next")
+		check_equal(flow.run_id_to_play, RunKinds.WORLD, "the kind chosen before is played next")
 	# The game after it is a whole one.
 	flow.run_id_to_play = ChamberMaps.RUN
 	check(flow.start_run(0) and flow.chamber_doors.room == 0, "a new run starts in its first room")

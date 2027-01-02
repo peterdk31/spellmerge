@@ -195,6 +195,7 @@ func test_the_games_tick_draws_a_walking_wizard_between_ticks() -> void:
 		check(false, "needs the game's autoloads")
 		return
 	input.call("add_virtual_device", 0)
+	root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	flow.call("start_run", 0)
 	var wizard: Actor = null
 	for i in 600:

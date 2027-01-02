@@ -41,14 +41,14 @@ func _kind() -> StringName:
 
 
 func test_a_recording_of_each_kind_replays_as_its_kind() -> void:
-	for kind: StringName in [PinnedRun.room_id(ARENA), FlowScript.DEFAULT_RUN_ID] as Array[StringName]:
+	for kind: StringName in [RunKinds.CHAMBERS, RunKinds.WORLD] as Array[StringName]:
 		_own = kind
 		var recorded := Desync.new()
 		var replay: Replay = await _run.record(&"play_requested", 1, 0, recorded)
 		var start: StringName = root.get_node("Flow").get(&"room_id")
 		check_equal(RunKinds.id_at(replay.rules.run, root.get_node("Registry")), kind, "%s: the header names it" % kind)
 		# The machine that plays it would play the other.
-		_own = PinnedRun.room_id(ARENA) if kind == FlowScript.DEFAULT_RUN_ID else FlowScript.DEFAULT_RUN_ID
+		_own = RunKinds.CHAMBERS if kind == RunKinds.WORLD else RunKinds.WORLD
 		var played := Desync.new()
 		await _run.play(Replay.from_bytes(replay.to_bytes()), 1, played)
 		check_equal(_kind(), kind, "played as its kind")

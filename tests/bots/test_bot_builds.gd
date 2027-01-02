@@ -198,6 +198,7 @@ func _built_pair() -> Array:
 		if bot.join(index, BotScript.Mode.FIGHTER, _input, _flow):
 			_bots.append(bot)
 	# Play, recorded: the replay's seed deals the run's (as the smoke test starts it).
+	root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	root.get_node("Frames").call("record", &"play_requested", 0, REPLAY_SEED)
 	await process_frame
 	await physics_frame

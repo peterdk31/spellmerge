@@ -342,6 +342,7 @@ func _fighters_in_a_run(run_seed: int = 0) -> Node2D:
 	if run_seed == 0:
 		_events.emit_signal("play_requested", 0)
 	else:
+		root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 		_frames.call("record", &"play_requested", 0, run_seed)
 	await process_frame
 	var wizard := _flow.call("get_wizard", 0) as Node2D

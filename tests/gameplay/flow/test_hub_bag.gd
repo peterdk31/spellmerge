@@ -97,6 +97,7 @@ func _run_from_circle() -> void:
 		if wizard != null:
 			Actor.set_local_place_of(wizard, centre + Vector2(-24.0 + 16.0 * seat, 8.0))
 	_tick()
+	root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	events.call("apply_command", &"run_requested", [0])
 	for i in Departure.ticks_to(Departure.To.RUN):
 		_tick()

@@ -48,6 +48,7 @@ func _run(seconds: float) -> float:
 
 
 func test_the_first_play_on_a_new_save_shows_the_intro_and_the_next_does_not() -> void:
+	root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	events.play_requested.emit(0)
 	check_equal(flow.state, FlowScript.State.INTRO, "a new save gets the intro")
 	check(flow.intro != null and flow.intro.is_inside_tree(), "the intro is on show")
@@ -73,6 +74,7 @@ func test_the_intro_plays_on_a_new_slot_only() -> void:
 	events.save_slot_chosen.emit(0)
 	check(flow.save != null and flow.save.path == slots.path_of(0), "Flow plays on the chosen slot's save")
 	check(flow.wants_intro(), "a new slot gets the intro")
+	root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	events.play_requested.emit(0)
 	_run(20.0)
 	check(slots.open(0).has_flag(FlowScript.INTRO_SEEN), "the slot remembers it")
@@ -95,6 +97,7 @@ func test_any_players_button_skips_it_at_once() -> void:
 		DirAccess.remove_absolute(SAVE_PATH)
 		flow.save = SaveFile.new(SAVE_PATH)
 		flow.stop_run()
+		root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 		events.play_requested.emit(0)
 		check(flow.intro != null, "the intro shows")
 		flow.step(STEP)
@@ -110,6 +113,7 @@ func test_any_players_button_skips_it_at_once() -> void:
 func test_one_staff_drops_per_player_faster_each_time() -> void:
 	for seat in [1, 2, 3]:
 		input.add_virtual_device(seat)
+	root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	events.play_requested.emit(0)
 	var shown: IntroScript = flow.intro
 	check(shown != null, "the intro shows")
@@ -176,6 +180,7 @@ func test_the_captions_run_in_order() -> void:
 
 func test_it_stays_off_when_disabled() -> void:
 	flow.intro_enabled = false
+	root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	events.play_requested.emit(0)
 	check_equal(flow.state, FlowScript.State.RUNNING, "with the intro off, Play starts the run")
 

@@ -19,6 +19,7 @@ func before_each() -> void:
 	_run = ReplayRun.new(tree)
 	_run.ticks = TICKS
 	_run.run_seed = 11
+	_run.run_id = RunKinds.WORLD
 	_run.stone_press_at = STONE_PRESS
 	_outside = 0
 	_inside = 0

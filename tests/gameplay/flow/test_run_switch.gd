@@ -1,9 +1,9 @@
 extends "res://tests/support/suite.gd"
-## The hub's run switch (chamber runs CH1c, gameplay/flow/run_switch.gd; deleted after the trial): a
+## The hub's run switch (chamber runs CH1c, gameplay/flow/run_switch.gd): a
 ## rune stone beside the circle that stands only with two named runs or more, which a hit of any element
 ## turns to the next run once, whose choice is Flow's, taken by the run from the circle, kept through a
-## snapshot and in a recording, and forgotten at the main menu. The other run is made up here, but for the
-## last test's, the chamber run itself.
+## snapshot and in a recording, kept by the save and taken up again with it. The games here begin on the world run, the
+## other run made up, but for the last test's: a new game's, which begins on the chamber run.
 # unit-test-heavy
 
 const ReplayRun := preload("res://tests/support/replay_run.gd")
@@ -59,10 +59,11 @@ func _two_runs() -> void:
 	_name_all()
 	PinnedRun.pin(_registry(), ARENA)
 	for id: StringName in _registry().call("get_ids", RunKinds.FOLDER):
-		if id != FlowScript.DEFAULT_RUN_ID:
+		if id != RunKinds.WORLD:
 			_hidden[id] = _run_of(id).display_name
 			_run_of(id).display_name = ""
 	_run_of(_other()).display_name = "The Other Run"
+	_flow().run_id_to_play = RunKinds.WORLD
 
 
 func _name_all() -> void:
@@ -128,8 +129,8 @@ func test_a_hit_steps_to_the_next_run_and_round_again() -> void:
 	check(stone != null, "it stands with two runs")
 	if stone == null:
 		return
-	check_equal(_flow().run_id_to_play, FlowScript.DEFAULT_RUN_ID, "the world run is the default")
-	check_equal(_told.back().slice(2), [FlowScript.DEFAULT_RUN_ID, _other()], "told, with what a hit gives")
+	check_equal(_flow().run_id_to_play, RunKinds.WORLD, "the world run, as chosen")
+	check_equal(_told.back().slice(2), [RunKinds.WORLD, _other()], "told, with what a hit gives")
 	_steps(1)
 	check_equal(stone.state_triggers.state_id(), RunSwitch.WORLD, "showing the world run")
 	_hit(stone)
@@ -137,14 +138,64 @@ func test_a_hit_steps_to_the_next_run_and_round_again() -> void:
 	_hit(stone)
 	check_equal(_flow().run_id_to_play, _other(), "a second hit of the same spell turns nothing")
 	_steps(1)
-	check_equal(_told.back().slice(2), [_other(), FlowScript.DEFAULT_RUN_ID], "told at once")
+	check_equal(_told.back().slice(2), [_other(), RunKinds.WORLD], "told at once")
 	check_equal(stone.state_triggers.state_id(), RunSwitch.STRUCK, "turning")
 	_steps(RunSwitch.TURN_TICKS)
 	check_equal(stone.state_triggers.state_id(), RunSwitch.OTHER, "showing the other run")
 	_hit(stone)
 	_steps(RunSwitch.TURN_TICKS + 1)
-	check_equal(_flow().run_id_to_play, FlowScript.DEFAULT_RUN_ID, "and round again")
+	check_equal(_flow().run_id_to_play, RunKinds.WORLD, "and round again")
 	check_equal(stone.state_triggers.state_id(), RunSwitch.WORLD, "shown so")
+
+
+## The save keeps what was chosen and its circle starts it again; a save that never chose, one whose run is gone and a game
+## with no save (a guest's) start the chamber run.
+func test_the_choice_comes_back_with_its_save() -> void:
+	_name_all()
+	var flow: FlowScript = _flow()
+	var before: SaveSlots = flow.slots
+	var slots := SaveSlots.new("user://test_run_switch_slot_")
+	flow.slots = slots
+	slots.create(0).choose_run(RunKinds.WORLD)
+	slots.create(1)
+	slots.create(2).choose_run(&"no_such_run")
+	var events: EventBus = EventBus.of(root)
+	events.save_slot_chosen.emit(0)
+	check_equal(flow.run_id_to_play, RunKinds.WORLD, "the world run, chosen on it")
+	events.save_slot_chosen.emit(1)
+	check_equal(flow.run_id_to_play, RunKinds.CHAMBERS, "a save that never chose: the chamber run")
+	events.save_slot_chosen.emit(2)
+	check_equal(flow.run_id_to_play, RunKinds.CHAMBERS, "one whose run is gone too")
+	events.save_slot_chosen.emit(0)
+	events.save_slot_chosen.emit(SaveSlots.NONE)
+	check_equal(flow.run_id_to_play, RunKinds.CHAMBERS, "and a game on no save")
+	for slot in SaveSlots.COUNT:
+		slots.delete(slot)
+	flow.slots = before
+	flow.save = null
+
+
+## Each run chosen is told once for the save, and the circle is in the world run's guise only while it starts that.
+func test_a_choice_is_told_and_the_circle_shows_it() -> void:
+	var chosen: Array[StringName] = []
+	var guises: Array = []
+	EventBus.of(root).run_chosen.connect(func(run: StringName) -> void: chosen.append(run))
+	EventBus.of(root).prop_guise_changed.connect(func(prop: int, guise: StringName) -> void: guises.append([prop, guise]))
+	var stone: Actor = _hub()
+	_steps(2)
+	var circle: int = (_flow().contents.with_role(HubRules.ROLE_RUN_START)[0] as Actor).id
+	check_equal(chosen, [] as Array[StringName], "nothing chosen as the hub stands")
+	check_equal(guises, [[circle, RunSwitch.WORLD]], "the circle in the world run's guise, told once")
+	_hit(stone)
+	_hit(stone)
+	_steps(1)
+	check_equal(chosen, [_other()] as Array[StringName], "one hit, one choice")
+	check_equal(guises.back(), [circle, &""], "the circle as it is")
+	var kept: Snapshot = Snapshot.take(_run.areas(), root)
+	kept.restore(_run.areas(), root)
+	var told: int = guises.size()
+	_steps(1)
+	check_equal(guises.size(), told + 1, "told again after a restore")
 
 
 ## A spell that lingers (a pool, a beam, a saw) turns it once, however long it goes on.
@@ -180,7 +231,7 @@ func test_the_hubs_awakening_leaves_it_alone() -> void:
 			await tree.physics_frame
 	check_equal(keeper.state_triggers.state_id(), &"awake", "the Runekeeper woke")
 	check(not touches.is_empty() and touches.max() == 0.0, "its rings touched the stone, with no damage (%s)" % [touches])
-	check_equal(_flow().run_id_to_play, FlowScript.DEFAULT_RUN_ID, "the run chosen is as it was")
+	check_equal(_flow().run_id_to_play, RunKinds.WORLD, "the run chosen is as it was")
 	check_equal(entered, [] as Array[StringName], "and the stone never turned")
 
 
@@ -196,7 +247,7 @@ func test_the_hub_says_which_run_comes_and_each_change_of_it() -> void:
 	busy.set(&"_loading", true)
 	flow.loading = busy
 	var stone: Actor = _hub()
-	check_equal(foreseen, [[FlowScript.DEFAULT_RUN_ID, 1]], "as the hub stands")
+	check_equal(foreseen, [[RunKinds.WORLD, 1]], "as the hub stands")
 	_steps(30)
 	check_equal(foreseen.size(), 1, "once, not every tick")
 	_hit(stone)
@@ -224,10 +275,10 @@ func test_three_runs_step_in_the_order_of_their_ids() -> void:
 	third.display_name = "Third"
 	_registry().call("add", RunKinds.FOLDER, third)
 	var registry := _registry() as RunSwitch.RegistryScript
-	check_equal(RunSwitch.choices(registry), [FlowScript.DEFAULT_RUN_ID, _other(), &"zz_third"] as Array[StringName], "the named runs, by id")
+	check_equal(RunSwitch.choices(registry), [RunKinds.WORLD, _other(), &"zz_third"] as Array[StringName], "the named runs, by id")
 	check_equal(RunSwitch.after(_other(), registry), &"zz_third", "the next")
-	check_equal(RunSwitch.after(&"zz_third", registry), FlowScript.DEFAULT_RUN_ID, "round to the first")
-	check_equal(RunSwitch.after(&"no_such_run", registry), FlowScript.DEFAULT_RUN_ID, "from a run not offered: the first")
+	check_equal(RunSwitch.after(&"zz_third", registry), RunKinds.WORLD, "round to the first")
+	check_equal(RunSwitch.after(&"no_such_run", registry), RunKinds.WORLD, "from a run not offered: the first")
 
 
 func test_the_choice_holds_while_the_party_departs_and_goes_at_the_main_menu() -> void:
@@ -243,7 +294,7 @@ func test_the_choice_holds_while_the_party_departs_and_goes_at_the_main_menu() -
 	check_equal(_flow().room_id, _other(), "of the kind chosen")
 	check_equal(_told.back(), [false, Vector2.ZERO, &"", &""], "the switch told gone")
 	EventBus.of(root).emit_signal("main_menu_requested", 0)
-	check_equal(_flow().run_id_to_play, FlowScript.DEFAULT_RUN_ID, "the next game starts on the world run")
+	check_equal(_flow().run_id_to_play, FlowScript.DEFAULT_RUN_ID, "the next game starts on the chamber run")
 
 
 func test_a_snapshot_keeps_the_choice_and_the_turn() -> void:
@@ -254,12 +305,12 @@ func test_a_snapshot_keeps_the_choice_and_the_turn() -> void:
 	var kept: Snapshot = Snapshot.take(_run.areas(), root)
 	_steps(RunSwitch.TURN_TICKS)
 	_hit(stone)
-	check_equal(_flow().run_id_to_play, FlowScript.DEFAULT_RUN_ID, "changed since")
+	check_equal(_flow().run_id_to_play, RunKinds.WORLD, "changed since")
 	check_equal(kept.restore(_run.areas(), root).size(), 0, "restored")
 	check_equal(_flow().run_id_to_play, _other(), "the run chosen then")
 	check_equal(_flow().run_switch.turn_left, left, "still turning")
 	_steps(1)
-	check_equal(_told.back().slice(2), [_other(), FlowScript.DEFAULT_RUN_ID], "and told again")
+	check_equal(_told.back().slice(2), [_other(), RunKinds.WORLD], "and told again")
 
 
 ## A restore from the hub into a run tells the switch gone, so its sign does not stay up.
@@ -286,6 +337,8 @@ class Chooser:
 	const FlowType := preload("res://gameplay/flow/flow.gd")
 	var flow: FlowType
 	var tick: int = 0
+	## Whether it turns the switch first.
+	var waits: bool = true
 
 	func fill_frame(frame: InputFrame, _delta: float) -> void:
 		tick += 1
@@ -293,7 +346,7 @@ class Chooser:
 		if flow.mode != FlowType.MODE_HUB or wizard == null:
 			return
 		var from: Vector2 = Actor.local_place_of(wizard)
-		var chosen: bool = flow.run_id_to_play != FlowType.DEFAULT_RUN_ID
+		var chosen: bool = not waits or flow.run_id_to_play != RunKinds.WORLD
 		var role: StringName = HubRules.ROLE_RUN_START if chosen else RunSwitch.ROLE
 		var to: Vector2 = Actor.local_place_of(flow.contents.with_role(role)[0]) - from
 		if to.length() > (8.0 if chosen else 30.0):
@@ -322,7 +375,7 @@ func test_a_choice_made_in_a_recording_replays() -> void:
 	var replay: Replay = await _run.record(&"hub_requested", 0, 1, recorded)
 	check_equal(_flow().mode, FlowScript.MODE_RUN, "the recording reached the run")
 	check_equal(_flow().room_id, _other(), "of the kind chosen in it")
-	check_equal(RunKinds.id_at(replay.rules.run, _registry()), FlowScript.DEFAULT_RUN_ID, "its header is the hub's start's")
+	check_equal(RunKinds.id_at(replay.rules.run, _registry()), RunKinds.WORLD, "its header is the hub's start's")
 	_run.at_tick = Callable()
 	var played := Desync.new()
 	await _run.play(replay, 0, played)
@@ -333,6 +386,9 @@ func test_a_choice_made_in_a_recording_replays() -> void:
 ## `Chooser`, and in a chamber run it walks to its room's first door and stands there.
 class ChamberChooser:
 	extends Chooser
+
+	func _init() -> void:
+		waits = false
 
 	func fill_frame(frame: InputFrame, delta: float) -> void:
 		super.fill_frame(frame, delta)
@@ -347,13 +403,14 @@ class ChamberChooser:
 			frame.set_move(to.normalized())
 
 
-## The real chamber run: the stone hit, the circle entered, its first room's door taken; and the
-## recording of it plays the same.
-func test_the_chamber_run_is_chosen_played_through_a_door_and_replayed() -> void:
+## A new game: its circle starts the real chamber run with nothing struck, its first room's door is taken; and the recording
+## of it plays the same.
+func test_a_new_games_circle_starts_the_chamber_run_played_through_a_door_and_replayed() -> void:
 	_run.at_fresh = Callable()
 	await _run.fresh()
 	_name_all()
-	check_equal(RunSwitch.choices(_registry() as RunSwitch.RegistryScript), [&"chambers", FlowScript.DEFAULT_RUN_ID] as Array[StringName], "the two runs on offer")
+	check_equal(_flow().run_id_to_play, RunKinds.CHAMBERS, "a new game's run")
+	check_equal(RunSwitch.choices(_registry() as RunSwitch.RegistryScript), [&"chambers", RunKinds.WORLD] as Array[StringName], "the two runs on offer")
 	_run.ticks = 800
 	_run.run_seed = 0x5eed
 	_run.stone_press_at = 100000

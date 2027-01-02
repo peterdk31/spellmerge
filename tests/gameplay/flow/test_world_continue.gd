@@ -12,7 +12,7 @@ func _map() -> BiomeMap:
 
 
 func _start(players: int, run_seed: int = 5) -> void:
-	_start_run(FlowScript.DEFAULT_RUN_ID, players, run_seed)
+	_start_run(RunKinds.WORLD, players, run_seed)
 
 
 func _check_goes_on(players: int, rooms: int) -> void:

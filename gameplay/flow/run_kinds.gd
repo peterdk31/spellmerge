@@ -7,8 +7,11 @@ extends RefCounted
 ## machine that plays it.
 
 const FOLDER: StringName = &"runs"
-## The run played unless another is chosen (the world run).
-const DEFAULT: StringName = &"crypt"
+## The two runs of the hub's circle: the chamber run and the world run.
+const CHAMBERS: StringName = &"chambers"
+const WORLD: StringName = &"crypt"
+## The run played unless another is chosen (the owner, 2027-01-02: "The circle starts the chamber run").
+const DEFAULT: StringName = CHAMBERS
 
 
 ## The place of the run `id` in `registry` (anything with `get_ids(folder)`, sorted), from 1; 0 for a

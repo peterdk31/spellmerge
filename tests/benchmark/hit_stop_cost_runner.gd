@@ -148,6 +148,7 @@ func _round(count: int, on: bool, seconds: float, flow: Node, input: Node, tick:
 	events.connect("room_cleared", on_cleared)
 	events.connect("player_downed", on_downed)
 	var frames: Node = get_tree().root.get_node("Frames")
+	flow.set(&"run_id_to_play", RunKinds.WORLD)
 	frames.call("record", &"play_requested", 0, SEED)
 	await get_tree().process_frame
 	# Combat's hit stop, timed: its state carried over (the run just began).

@@ -80,6 +80,7 @@ func test_a_wizards_staffs_are_not_compiled_as_a_foes() -> void:
 	root.add_child(flow.world_parent)
 	input.call(&"add_virtual_device", 0)
 	flow.mode = FlowScript.MODE_HUB
+	flow.run_id_to_play = RunKinds.WORLD
 	check(flow.start_run(0), "the hub starts")
 	var wizard := flow.get_wizard(0) as Actor
 	check(wizard != null and not wizard.caster._is_foe(), "the wizard's are its own")

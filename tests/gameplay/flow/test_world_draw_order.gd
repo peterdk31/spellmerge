@@ -72,6 +72,6 @@ func test_a_run_room_sorts_its_wizards_and_enemies_together() -> void:
 	flow.mode = FlowScript.MODE_RUN
 	flow.run_id_to_play = PinnedRun.pin(root.get_node("Registry"), ARENA)
 	flow.start_run(0)
-	flow.run_id_to_play = FlowScript.DEFAULT_RUN_ID
+	flow.run_id_to_play = RunKinds.WORLD
 	_check_world("a run's room", func(body: Node) -> bool: return (body as Actor).data != null)
 	check(flow.enemies_left() > 0, "its enemies stood")

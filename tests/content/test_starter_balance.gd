@@ -278,6 +278,7 @@ func _dummy_dps(build: StarterBuild) -> float:
 	var party := PartyLoadout.new()
 	party.put(0, build.loadout(_registry))
 	_flow.mode = FlowScript.MODE_HUB
+	_flow.run_id_to_play = RunKinds.WORLD
 	if not _flow.start_run(0, party):
 		check(false, "%s: the hub starts" % build.id)
 		return 0.0

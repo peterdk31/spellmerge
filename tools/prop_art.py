@@ -763,6 +763,8 @@ def _circle_files() -> dict[Path, Callable[[], Canvas]]:
         c / "wake_glyphs@2x.png": circle.wake_glyphs,
         c / "wake_runes@2x.png": circle.wake_runes,
         c / "wake_disc@2x.png": circle.wake_disc,
+        c / "world_disc@2x.png": lambda: circle.disc(world=True),
+        c / "world_wake_disc@2x.png": lambda: circle.wake_disc(world=True),
         c / "flare@2x.png": circle.flare,
         c / "flare_dim@2x.png": circle.flare_dim,
         c / "rise_motes.svg": _mask(circle.WORLD, circle.WORLD, circle.mote_points()),
@@ -773,7 +775,7 @@ def _circle_files() -> dict[Path, Callable[[], Canvas]]:
 # their own (the rune circle's lit runes, its disc and its flares).
 LIGHTS = {PROPS / "rune_circle" / name for name in (
     "glyphs@2x.png", "runes@2x.png", "disc@2x.png", "wake_glyphs@2x.png", "wake_runes@2x.png", "wake_disc@2x.png",
-    "flare@2x.png", "flare_dim@2x.png")} | {PROPS / name for name in (
+    "world_disc@2x.png", "world_wake_disc@2x.png", "flare@2x.png", "flare_dim@2x.png")} | {PROPS / name for name in (
     "fountain/ripples@2x.svg", "arc_lodestone/veins@2x.svg", "arc_lodestone/crackle@2x.svg",
     "run_switch/world@2x.png", "run_switch/other@2x.png")}
 

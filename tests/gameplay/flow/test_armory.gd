@@ -114,6 +114,7 @@ func _run_from_stone() -> void:
 		if wizard != null:
 			Actor.set_local_place_of(wizard, centre + Vector2(-24.0 + 16.0 * seat, 8.0))
 	_tick()
+	root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	events.call("apply_command", &"run_requested", [0])
 	for i in Departure.ticks_to(Departure.To.RUN):
 		_tick()
@@ -484,6 +485,7 @@ func test_a_restart_after_a_death_keeps_each_pick_and_a_new_run_starts_in_about_
 				Actor.set_local_place_of(flow.get_wizard(seat), centre + Vector2(-8.0 + 16.0 * seat, 8.0))
 			_tick()
 			seconds += DT
+			root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 			events.call("apply_command", &"run_requested", [0])
 	check(back, "the party went back to the hub")
 	check(flow.mode == FlowScript.MODE_RUN and flow.state == FlowScript.State.RUNNING and flow.world != world, "a new run started")

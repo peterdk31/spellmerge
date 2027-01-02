@@ -103,6 +103,7 @@ func _run_from_stone() -> void:
 		if flow.get_wizard(seat) != null:
 			Actor.set_local_place_of(flow.get_wizard(seat), HubRules.area_of(hub.places(), HubRules.ROLE_RUN_START).get_center() + Vector2(-24.0 + 16.0 * seat, 8.0))
 	_tick()
+	root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	events.apply_command(&"run_requested", [0])
 	_tick(Departure.ticks_to(Departure.To.RUN))
 

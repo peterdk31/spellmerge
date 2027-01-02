@@ -134,6 +134,7 @@ func _game(from: int, to: int) -> void:
 		var run := ReplayRun.new(self)
 		run.ticks = GAME_AT + 2
 		run.run_seed = seed_value
+		run.run_id = RunKinds.WORLD
 		var row: Array = []
 		run.at_tick = func(at: int, _events: EventBus) -> void:
 			if at != GAME_AT:

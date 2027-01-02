@@ -68,6 +68,7 @@ func test_every_build_grows_and_wastes_no_card() -> void:
 
 func test_grow_puts_the_build_on_with_its_attack_grown() -> void:
 	_input.call("add_virtual_device", 0)
+	_flow.run_id_to_play = RunKinds.WORLD
 	check(_flow.start_run(0), "a run starts")
 	var wizard := _flow.get_wizard(0) as Actor
 	var build: Dictionary = BuildsScript.FIGHTERS[0]
@@ -88,6 +89,7 @@ func test_grow_puts_the_build_on_with_its_attack_grown() -> void:
 ## would have no attack at all.
 func test_at_step_nought_every_bot_holds_what_the_hub_gives() -> void:
 	_input.call("add_virtual_device", 0)
+	_flow.run_id_to_play = RunKinds.WORLD
 	check(_flow.start_run(0), "a run starts")
 	var wizard := _flow.get_wizard(0) as Actor
 	var bot := BotScript.new()

@@ -1,5 +1,5 @@
 extends "res://tests/support/suite.gd"
-## The run switch's sign (hud/panels/run_switch_sign.gd; chamber runs CH1c, deleted after the trial):
+## The run switch's sign (hud/panels/run_switch_sign.gd; chamber runs CH1c):
 ## over the switch it says the run the circle starts and the one a hit gives, by name; it fades in and
 ## out, crosses its words over on a change, and is gone while the party departs.
 

@@ -123,6 +123,7 @@ func _run_to_boss(run_seed: int) -> Dictionary:
 	# `Tick.begin_run` (found 2026-12-04: every run of this test was another map). Play starts it,
 	# each seat with the default starter build (no Armory pick).
 	var frames: Node = root.get_node("Frames")
+	root.get_node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	frames.call("record", &"play_requested", 0, run_seed)
 	check(_flow.mode == FlowScript.MODE_RUN and _flow.get_wizard(0) != null, "the crypt run of seed %d starts" % run_seed)
 	var ticks: int = 0

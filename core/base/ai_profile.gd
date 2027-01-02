@@ -97,6 +97,9 @@ extends Resource
 ## The most seconds it goes on looking for a place from which its shot crosses a bed that lends its element
 ## (`FloorLends`) before it shoots from where it stands (gameplay/ai/behaviours/across_bed.gd). 0: it never looks.
 @export_range(0.0, 20.0) var seeks_beds: float = 0.0
+## The most seconds it goes on walking to a place beside a teammate, out of the line of fire of them all, before it
+## casts from where it stands (gameplay/ai/behaviours/stand_among.gd). 0: it stands by nobody.
+@export_range(0.0, 20.0) var stands_among: float = 0.0
 ## The most pixels a wizard may be below its feet (0: no limit; graveyard GY10): the picture is centred
 ## on the wizards, so a tall body far above one is hidden by its own health bar. It walks no higher than
 ## that over the lowest of them and comes down when one goes below it, and a relic takes it only to

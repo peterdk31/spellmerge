@@ -126,6 +126,33 @@ func _hub() -> void:
 	Actor.set_local_place_of(_flow.call("get_wizard", 0) as Node2D, place + Vector2(36.0, 20.0))
 	await settle(60)
 	await snap(place + Vector2(0.0, -20.0), "folk_at_place", Vector2i(120, 68), 2)
+	await _calling()
+
+
+## The Scribe calling the party over, its islet raised and nothing bought at the tome: seen from where a wizard lands,
+## and the place; then with a boon bought.
+func _calling() -> void:
+	var scribe: IsletBase = load("res://content/islets/scribe/scribe_islet.tres") as IsletBase
+	var meta := RunMeta.new()
+	meta.add(RunMeta.FOLK, scribe.folk)
+	meta.add(RunMeta.ISLETS, scribe.id)
+	if not await _land(meta):
+		return
+	var place: Vector2 = (_flow.get(&"islets") as HubIslets).origin_of(scribe) + scribe.place_at
+	var wizard: Node2D = _flow.call("get_wizard", 0) as Node2D
+	print("The Scribe's place is %s from where a wizard lands" % (place - (wizard as Actor).local_place()))
+	await settle(60)
+	await shot("scribe_calls_landed")
+	Actor.set_local_place_of(wizard, place + Vector2(20.0, 44.0))
+	await settle(90)
+	await shot("scribe_calls_near")
+	await snap(place + Vector2(0.0, -60.0), "scribe_calls", Vector2i(160, 120), 3)
+	meta.set_rank(&"might", 1)
+	if not await _land(meta):
+		return
+	Actor.set_local_place_of(_flow.call("get_wizard", 0) as Node2D, place + Vector2(20.0, 44.0))
+	await settle(90)
+	await snap(place + Vector2(0.0, -60.0), "scribe_bought", Vector2i(160, 120), 3)
 
 
 ## A landing in the hub with `meta` (held, as a circle run's), its first wizard stood.

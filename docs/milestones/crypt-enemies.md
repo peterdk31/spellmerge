@@ -33,7 +33,7 @@ Each hurts its friends too, as every spell does. All seven open themselves after
 ### Brand Stave
 
 - **Trick.** It sends three slow shots across the room side by side, with a line of fire burning between them. Whatever the line sweeps over catches fire, its friends too.
-- **Tell.** The crossbar flares up for 1 s while it aims at you. Then the line comes, about 104 px wide and slower than you walk: from 170 px away it takes 1.5 s to reach you.
+- **Tell.** The crossbar flares up for 1 s while it aims at you. Then the line comes, about 104 px wide. It starts faster than you walk and slows down on its way: from 170 px away it takes 1.5 s to reach you.
 - **Answer.** Walk round its end, and start early: up close there is no time. The gaps between the shots are the trap, as that is where the fire is. A pillar or a wall that stops one of the shots takes that part of the line with it, and a Wall card stopped the whole of it. So does a body the shot runs into. You can't shoot an end down, as shots don't hit shots. Dash doesn't spare you either: of three dashes through the line two were burned, and the third slipped by while the line had just struck a mite (it strikes every 0.3 s). Leap goes over it unharmed.
 - **Weak moment.** 2.2 s slumped over, while the line is still on its way.
 - **Cards.** `fence`, `broadside` three times, `plus_two`, `slow`, `fire`, `bolt`. Crossing the line did 2.5 and set the wizard alight, 8.5 in all. It burned a Crypt Mite to death on the way.
@@ -52,7 +52,7 @@ Each hurts its friends too, as every spell does. All seven open themselves after
 ### Hoar Stave
 
 - **Trick.** It plants a totem beside itself, a frozen copy of its own head on a post, which shoots frost at you for 4 s. Three hits in a row freeze you.
-- **Tell.** 0.8 s of wind-up, then the totem rises in a flash. Its shots are slow, one about every 0.4 s, and you can outwalk them.
+- **Tell.** 0.8 s of wind-up, then the totem rises in a flash. Its shots come one about every 0.4 s and slow down as they fly, so there is time to step out of their way.
 - **Answer.** Hit the totem three times; how hard doesn't matter. Or keep walking until it crumbles.
 - **Weak moment.** 4.2 s, as long as its totem can stand: it does nothing but lean there. Break the totem first and the rest of the time is yours.
 - **Cards.** `totem`, `slow`, `frost`, `bolt`, at nine tenths of the damage; 4.5 a shot. In the clip the knocked-back totem also shot its own maker once.
@@ -98,6 +98,8 @@ Each hurts its friends too, as every spell does. All seven open themselves after
 
 ## Dropped
 
+Rune Stave and Hush Staff made room for the three new ones. Bell was given up before the first list was done.
+
 - **Rune Stave** (three stones that fly out and lie down as runes). It worked, but the stones' smoke hid the very runes you were to look for.
 - **Hush Staff** (a field that holds every shot flying in, then lets them all go). It worked, but it was the hardest of all to understand at first sight, and its volley hit for 20.
 - **Bell.** Today a struck bell hurts the foes of whoever cast it (`bell.gd`, `_ring`), so an enemy's bell that you strike would hurt you and none of them. It would need a change to the card's own rule: medium.
@@ -106,7 +108,7 @@ Each hurts its friends too, as every spell does. All seven open themselves after
 
 1. **Brand Stave.** No engine work, the clearest picture of all seven, and the one that changes most how you move. It is the fence the owner asked for.
 2. **Hoar Stave.** No engine work, may come from the first room, and it makes you choose what to shoot.
-3. **Whirl Rod.** No engine work either, and its warning, weak moment and answer are all drawn on its own body.
+3. **Whirl Rod.** No engine work either, its wheel shows the warning and the weak moment, and its lane is drawn on the floor.
 4. Then **Tide Rod** and **Glare Rod**, **Twain Staff** (better with the AI part), and **Root Stave** (its two faults first).
 
 One PR each, so each can be played before the next is made.

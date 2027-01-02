@@ -160,6 +160,9 @@ func test_a_tall_staff_winds_up_at_its_head() -> void:
 	_world = Fixture.new(root, 1)
 	var tall: int = 0
 	for data in _in_parts():
+		# Alone: in one heap they push each other about, and lean.
+		_world.free_all()
+		_world = Fixture.new(root, 1)
 		var body: Actor = _world.enemy(data.scene, data, Vector2(-300.0, 0.0))
 		var look := body.get_node(^"CreatureLook") as CreatureLook
 		var face := body.get_node(^"Face") as Face

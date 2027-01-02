@@ -57,7 +57,7 @@ def climbs(arms: dict[str, list[dict]], base: str) -> str:
     for arm, lines in arms.items():
         runs = [tables.of_run(lines, run) for run in range(1, last + 1)]
         less = [] if arm == base else tables.paired(tables.of_run(lines, *late), tables.of_run(arms[base], *late), tables.depth)
-        rows.append([arm, *(f"{statistics.fmean(map(tables.depth, found)):.1f} / {statistics.median(map(tables.depth, found)):.0f}" for found in runs),
+        rows.append([arm, *(f"{statistics.fmean(map(tables.depth, found)):.1f} / {statistics.median(map(tables.depth, found)):g}" for found in runs),
                      tables.said(grew(lines, late)), tables.said(tables.climb(lines), 2), tables.said(less)])
     return tables.table(["Row", *(f"Run {run}" for run in range(1, last + 1)), f"Runs {late[0]} to {last} over run 1", "Further a run", f"Runs {late[0]} to {last} against {base}"], rows)
 

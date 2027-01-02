@@ -174,12 +174,12 @@ func use_events(seat: int, events: EventBus) -> void:
 		events.connect(&"fountain_changed", _on_fountain_changed)
 
 
-## Forget everything (a new wizard: a new run numbers its items and rooms afresh).
+## Forget everything (a new wizard: a new run numbers its items and rooms afresh) but the pools: a chamber run has a new
+## wizard behind every door, and its room's pool is told before that wizard's first step. A new world forgets them itself
+## (`_on_fountain_changed`).
 func reset() -> void:
 	_drop_errand()
 	_pickups.clear()
-	_pool_areas.clear()
-	_pool_left.clear()
 	_waiting_on_drop = false
 	_waited.clear()
 	_tries.clear()

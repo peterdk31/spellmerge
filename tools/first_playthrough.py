@@ -105,6 +105,11 @@ ARMS: dict[str, list[str]] = {
     "reader_stormcaller_few_tame_more": ["--player=reader", "--starter=stormcaller", f"--built={FEW_TAME}", "--early-chests=3"],
     "reader_warden_few_more": ["--player=reader", "--starter=warden", f"--built={FEW}", "--early-chests=3"],
     "reader_warden_few_tame_more": ["--player=reader", "--starter=warden", f"--built={FEW_TAME}", "--early-chests=3"],
+    # Starting weak and made strong by the ranks of health: 50 to 150, 75 to 150, 100 to 175; and the first with a way out.
+    "reader_from50": ["--player=reader", "--health=50", "--ranks=vitality:5000/5000/10000"],
+    "reader_from75": ["--player=reader", "--health=75", "--ranks=vitality:3333"],
+    "reader_from100": ["--player=reader", "--health=100", "--ranks=vitality:2500"],
+    "reader_from50_sold": ["--player=reader", "--health=50", "--ranks=vitality:5000/5000/10000", "--first-rank=vitality:5", "--early-dust=4"],
     # What a wizard starts with, what a rank of the tome gives, and both.
     "reader_ranks15": ["--player=reader", f"--ranks={tome(1500)}"],
     "reader_ranks20": ["--player=reader", f"--ranks={tome(2000)}"],

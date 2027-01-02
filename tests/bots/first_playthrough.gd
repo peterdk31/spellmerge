@@ -25,7 +25,9 @@ extends "res://tests/support/screenshot.gd"
 ## - `--early-dust=` a trial too: a pile of that much Runedust lies where the wizard stands as a run's first room is cleared.
 ## - `--health=` a trial: the health every wizard starts with.
 ## - `--ranks=` a trial: what one rank of an upgrade gives, by comma, `<id>:<number>` in its own file's unit
-##   (`might:2000`, basis points of a wizard's stat; `mending_drops:0.06`, of a run's).
+##   (`might:2000`, basis points of a wizard's stat; `mending_drops:0.06`, of a run's), or each rank's own
+##   (`vitality:5000/5000/10000`).
+## - `--first-rank=` a trial: `<id>:<price>`, an upgrade sold at the Runekeeper, whom every save has, its first rank at that price.
 ## - `--built=` a trial: cards, by comma, whose blueprint the save has built before its first run, so they can be found.
 ## - `--early-chests=` a trial: how many of a run's first fights leave a chest of cards whatever their door promised
 ##   (`ChamberRules.early_rows`; without it, as the game has it).
@@ -39,6 +41,7 @@ extends "res://tests/support/screenshot.gd"
 
 const BotScript := preload("res://bench/bots/bot.gd")
 const NoviceScript := preload("res://bench/bots/novice.gd")
+const SteppedBoostScript := preload("res://tests/bots/stepped_boost.gd")
 const ReaderBuilderScript := preload("res://bench/bots/reader_builder.gd")
 const SearchBuilderScript := preload("res://bench/bots/search_builder.gd")
 const SpendScript := preload("res://bench/bots/novice_spend.gd")
@@ -66,6 +69,7 @@ const KEPT_PLACE: int = 3
 const HEARTWOOD: int = 250
 ## What the trial `dust` has the first mini boss and the first boss leave (8 and 15 in the game).
 const FIRST_DUST: Dictionary[StringName, int] = {&"bound_three": 20, &"old_broom": 40}
+const RUNEKEEPER: StringName = &"runekeeper"
 const WIZARD_SCENE: String = "res://content/wizard/base/wizard.tscn"
 ## The reward table of a fight for cards.
 const CARD_TABLE: StringName = &"chamber_cards"
@@ -91,6 +95,7 @@ var _built: PackedStringArray = []
 var _early_chests: int = -1
 var _health: float = 0.0
 var _ranks: PackedStringArray = []
+var _first_rank: String = ""
 var _drawn: bool = false
 var _bot: BotScript = null
 var _flow: Node = null
@@ -174,6 +179,7 @@ func _read_args() -> bool:
 			"--early-dust": _early_dust = value.to_int()
 			"--built": _built = value.split(",", false)
 			"--health": _health = value.to_float()
+			"--first-rank": _first_rank = value
 			"--ranks": _ranks = value.split(",", false)
 			"--early-chests": _early_chests = value.to_int()
 			"--owned": _owned = StringName(value)
@@ -210,7 +216,11 @@ func _try_out(registry: Node) -> void:
 	if _health > 0.0:
 		node_added.connect(_start_with)
 	for asked: String in _ranks:
-		_rank_gives(registry, StringName(asked.get_slice(":", 0)), asked.get_slice(":", 1).to_float())
+		_rank_gives(registry, StringName(asked.get_slice(":", 0)), asked.get_slice(":", 1))
+	if _first_rank != "":
+		var sold := registry.call("get_resource", ContentPool.ENTRY_FOLDER, StringName(_first_rank.get_slice(":", 0))) as MetaEntry
+		sold.place = RUNEKEEPER
+		sold.costs[0] = _first_rank.get_slice(":", 1).to_int()
 	if _trials.has("cages"):
 		for level in levels.size():
 			levels[level].cage_kinds.assign([&"chamber_mini_boss"] if level == 0 else [])
@@ -251,17 +261,23 @@ func _start_with(node: Node) -> void:
 		life.max_health = _health
 
 
-## `--ranks`: a rank of the upgrade `id` gives `amount`.
-func _rank_gives(registry: Node, id: StringName, amount: float) -> void:
+## `--ranks`: a rank of the upgrade `id` gives `given`, or each rank its own of several.
+func _rank_gives(registry: Node, id: StringName, given: String) -> void:
 	var entry := registry.call("get_resource", ContentPool.ENTRY_FOLDER, id) as MetaEntry
 	if entry == null:
 		push_error("--ranks: no upgrade '%s'" % id)
 		return
 	for effect: MetaEffect in entry.effects:
-		if effect is WizardEffect:
-			(effect as WizardEffect).share_bp = roundi(amount)
+		if effect is WizardEffect and given.contains("/"):
+			var stepped := SteppedBoostScript.new()
+			stepped.stat = (effect as WizardEffect).stat
+			for step: String in given.split("/"):
+				stepped.steps.append(step.to_int())
+			entry.effects[entry.effects.find(effect)] = stepped
+		elif effect is WizardEffect:
+			(effect as WizardEffect).share_bp = given.to_int()
 		elif effect is StatEffect:
-			(effect as StatEffect).change.amount = amount
+			(effect as StatEffect).change.amount = given.to_float()
 
 
 func _player_of(what: String) -> BotScript:

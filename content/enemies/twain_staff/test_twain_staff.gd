@@ -18,6 +18,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	_world.free_all()
+	LookCues.clear()
 
 
 func _wizard() -> Actor:
@@ -103,11 +104,21 @@ func test_who_steps_aside_is_not_moved() -> void:
 	check(moved.is_empty(), "and nobody was moved")
 
 
-func test_it_is_open_after_it() -> void:
+func test_its_weak_moment_comes_and_is_heard() -> void:
+	LookCues.clear()
 	var body: Actor = _twain(Vector2.ZERO)
 	check(_until(func() -> bool: return _state(body) == AIBrain.State.OPEN, 6.0), "its weak moment comes")
 	check_equal(AiFixture.ai(body).opens_by(), &"twain_staff_open", "acted by its own gesture")
 	check(_world.registry.get_resource(&"cues", &"twain_staff_open") != null, "whose cue there is")
+	var heard: Array[StringName] = []
+	_world.run_all(roundi(1.2 / AiFixture.STEP))
+	LookCues.play(func(cue: StringName, _actor: int, _at: Vector2, _way: Vector2, _size: float) -> void: heard.append(cue))
+	check_equal(heard.count(&"twain_staff_open"), 1, "heard once as it begins (%s)" % [heard])
+
+
+func test_it_stands_still_while_it_is_open() -> void:
+	var body: Actor = _twain(Vector2.ZERO)
+	check(_until(func() -> bool: return _state(body) == AIBrain.State.OPEN, 6.0), "its weak moment comes")
 	var before: float = body.health.health
 	var ticks: int = 0
 	var stood: Vector2 = body.position

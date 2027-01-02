@@ -1,0 +1,40 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/twain_staff/block@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/twain_staff.py, on tools/sprite_rules.py; docs/milestones/crypt-enemies.md, 2027-01-02)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Twain Staff, a wizard's staff split down its middle, half red and half grey, with two hooks in an S at its head, drawn in loose parts: the block at its head, its left half grey stone and its right half red, with its face on it. Drawn part by part, each a rod or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/twain_staff/hook_down@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/twain_staff.py, on tools/sprite_rules.py; docs/milestones/crypt-enemies.md, 2027-01-02)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Twain Staff, a wizard's staff split down its middle, half red and half grey, with two hooks in an S at its head, drawn in loose parts: its grey arm, a hook that goes out to the left and curls down, with a bone ring. Drawn part by part, each a rod or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/twain_staff/hook_up@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/twain_staff.py, on tools/sprite_rules.py; docs/milestones/crypt-enemies.md, 2027-01-02)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Twain Staff, a wizard's staff split down its middle, half red and half grey, with two hooks in an S at its head, drawn in loose parts: its red arm, a hook that goes out to the right and curls up, with a bone ring. Drawn part by part, each a rod or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/twain_staff/stem@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/twain_staff.py, on tools/sprite_rules.py; docs/milestones/crypt-enemies.md, 2027-01-02)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Twain Staff, a wizard's staff split down its middle, half red and half grey, with two hooks in an S at its head, drawn in loose parts: its shaft, half grey and half red along its length, with two bone rings and a bone tip. Drawn part by part, each a rod or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		}
+	]
+}

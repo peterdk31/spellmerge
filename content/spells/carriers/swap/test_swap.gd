@@ -123,3 +123,14 @@ func test_its_charm_is_drawn_by_its_own_head_shader() -> void:
 	check_equal(Carriers.of(card.carrier).look_drawer(), Carrier.LOOK_SHOT, "a shot in flight: a head")
 	var code: String = card.look_shader.code
 	check(code.contains("twinkle_px(") and code.contains("palette_count(inf)"), "its sparks are twinkling motes, one an infusion")
+
+
+## Its line on the floor is as long as it flies, for whoever casts it, and an AI knows how far off it serves.
+func test_it_says_how_far_it_reaches() -> void:
+	var arena := ArenaScript.new(root)
+	arena.place_caster(0, Vector2.ZERO)
+	arena.install_cards(0, 0, ["swap"])
+	var card: CarrierCard = _card()
+	check_equal(arena.spells.next_cast_reach(0, 0), card.speed * card.lifetime, "its speed times its life")
+	check_equal(arena.spells.next_cast_sense(0, 0).reach, card.speed * card.lifetime, "what an AI reads of it")
+	arena.free_all()

@@ -16,6 +16,11 @@ func numbers() -> int:
 	return CarrierNumbers.REACH | CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.PIERCE
 
 
+## As far as it flies in its life (0 for one thrown every way at once, which is not aimed): its line on the floor.
+func reach_of(spell: CompiledSpell) -> float:
+	return spell.speed * spell.lifetime if spell.spread < 360.0 else 0.0
+
+
 func moves_caster() -> bool:
 	return true
 

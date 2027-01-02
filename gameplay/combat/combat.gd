@@ -310,7 +310,7 @@ var _contact_left: PackedFloat32Array = PackedFloat32Array()
 ## and goes on: its statuses run (a burn ticks, a chill slows its jump: the Mover), its barrier and
 ## its push; and what it takes itself still lands (a potion's heal, `health_gift_requested`).
 ## AIR_GONE while it is faded out (`FadeAway`, graveyard GY13): out of reach the same way, and what was on
-## it stands still, its clocks and its burn, until it is back.
+## it stands still, its clocks and its burn, until it is back; so while it arrives somewhere (`arrives`).
 const AIR_JUMP: int = 1
 const AIR_GONE: int = 2
 var _air: PackedByteArray = PackedByteArray()
@@ -732,9 +732,23 @@ func reach_changed(actor: Node2D) -> void:
 		_add_target(row)
 
 
-## Whether `kit` is out of reach now, as `_air` keeps it: AIR_JUMP in the air, AIR_GONE faded out.
+## The body `actor` is somewhere new and spawns in there (`Actor.spawn`: a wizard through a chamber's door,
+## a teleport on the map). What its foes did to it stays behind: its statuses, push and stagger are off.
+## **Its barrier comes with it**, and its row is out of reach (`reach_changed`) until it stands. Nothing
+## for a body not registered (one that spawns in for the first time).
+func arrives(actor: Node2D) -> void:
+	var row: int = _row_of_node(actor)
+	if row == ActorsScript.NONE:
+		return
+	_clear_marks(row)
+	_forget_hits(row)
+	reach_changed(actor)
+
+
+## Whether `kit` is out of reach now, as `_air` keeps it: AIR_JUMP in the air, AIR_GONE faded out or
+## spawning in.
 static func _reach_of(kit: Actor) -> int:
-	if kit.is_gone():
+	if kit.is_gone() or kit.is_spawning():
 		return AIR_GONE
 	return AIR_JUMP if kit.is_airborne() else 0
 
@@ -1838,7 +1852,8 @@ func _give_start_barriers(table: ActorsScript) -> void:
 		if _barrier_due & (1 << seat) == 0:
 			continue
 		var id: int = table.home_of_seat(seat)
-		if id == ActorsScript.NONE or _row_of(id) == ActorsScript.NONE:
+		if id == ActorsScript.NONE or _row_of(id) == ActorsScript.NONE or _is_down(_row_of(id)):
+			# (Arriving in the new world it is registered but stands not yet: `give_shield` would pass it over.)
 			continue
 		_barrier_due &= ~(1 << seat)
 		give_shield(id, _start_barrier, START_BARRIER_SECONDS)
@@ -2971,10 +2986,7 @@ func _register(node: Node2D, body: int, health: float, radius: float, half: Vect
 		var home: ActorController = (node as Actor).home_controller
 		if home != null and home.seat >= 0 and home.seat < PLAYER_SLOTS:
 			_seat_row[home.seat] = row
-	_contact_left[row] = 0.0
-	_last_by[row] = EventsScript.NO_PLAYER
-	_last_kind[row] = &""
-	_last_name[row] = ""
+	_forget_hits(row)
 	# A body registered while it is in the air (its hurt shape back on mid-jump) is out of reach still.
 	_air[row] = _reach_of(node as Actor) if body == BODY_ACTOR else 0
 	_add_target(row)
@@ -3144,6 +3156,26 @@ func _free_row(row: int) -> void:
 
 ## Statuses, push, barrier, reaction wait, slam and pin off.
 func _clear_state(row: int) -> void:
+	_clear_marks(row)
+	var shielded: bool = _shield_left[row] > 0.0
+	_shield[row] = 0
+	_shield_left[row] = 0.0
+	if shielded:
+		_send_barrier(row, Vector2.ZERO)
+	_shield_tag[row] = 0
+	_shield_spares[row] = 0
+
+
+## Who hit it last, and with what: nobody; and its own touch hurts again at once.
+func _forget_hits(row: int) -> void:
+	_contact_left[row] = 0.0
+	_last_by[row] = EventsScript.NO_PLAYER
+	_last_kind[row] = &""
+	_last_name[row] = ""
+
+
+## What others put on it off, all but its barrier (`_clear_state`).
+func _clear_marks(row: int) -> void:
 	_knock[row] = Vector2.ZERO
 	for st in STATUS_COUNT:
 		_status_left[row * STATUS_COUNT + st] = 0.0
@@ -3153,13 +3185,6 @@ func _clear_state(row: int) -> void:
 	_static_by[row] = EventsScript.NO_PLAYER
 	_chill_stacks[row] = 0
 	_react_wait[row] = 0.0
-	var shielded: bool = _shield_left[row] > 0.0
-	_shield[row] = 0
-	_shield_left[row] = 0.0
-	if shielded:
-		_send_barrier(row, Vector2.ZERO)
-	_shield_tag[row] = 0
-	_shield_spares[row] = 0
 	_slam[row] = 0
 	_slam_by[row] = EventsScript.NO_PLAYER
 	_slam_tag[row] = 0

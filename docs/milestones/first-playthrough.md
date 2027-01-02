@@ -112,7 +112,7 @@ So a kept staff would not show in a first place either, grown or not; those save
 - **For the Marksman and the Warden nearly all of it is +2**, for the Brawler little of it is. So the gap between the starters grows.
 - **Nothing found helps the Stormcaller:** its totem's katana cuts its own wizard down first. Its first cards are being changed for that reason.
 
-- **Still to come:** the reader on the game as it is with all of this in, the rescue room and the new crypt enemies too.
+- **The game as it now is**, with the rescue room, the mini bosses' Runedust and the new crypt enemies too: over 16 first runs the reader with the Brawler clears 7.5 rooms (median 6), where the same saves cleared 5.4 (median 5) before all of it. One got past the Old Broom. It brings home 22 Runedust in place of 2.5, finds 4 new kinds of cards in place of 2, and lasts 4.9 minutes in place of 3.3.
 
 ## Where the health goes, and what ends a run
 

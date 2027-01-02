@@ -141,6 +141,11 @@ const COIN_SPREAD: Array[Vector2] = [
 ]
 ## The room a coin takes: it lies clear of walls this far round.
 const COIN_RADIUS: float = 2.0
+## How much clear floor a pile of Runedust has round it (world pixels; a chamber's door zone reaches 40 in from the lip),
+## and the steps it is looked for in, and how many each way from where its foe fell.
+const CLEAR_FLOOR: float = 48.0
+const SEEN_STEP: float = 16.0
+const SEEN_STEPS: int = 7
 ## The run's chance's purpose for whether a dying foe's coins drop (`EnemyBase.coin_drop_chance`),
 ## keyed by its actor key, counted by `_drops`; and for whether the keys it carries do
 ## (`EnemyBase.key_drop_chance`), counted by `_key_drops`.
@@ -454,6 +459,7 @@ func step(delta: float) -> void:
 				_roll_boss_staffs(rooms[at], lie)
 			else:
 				_roll_clear(rooms[at], tables[at], lie, seats[at])
+		_out_from_under_chests()
 		_say_rewards_left(false)
 	for seat in SEATS:
 		if _funded & (1 << seat) == 0 and actors.home_of_seat(seat) != ActorsScript.NONE:
@@ -1376,7 +1382,8 @@ func _drop_dust(body: Actor, position: Vector2) -> void:
 	if drops.at_room_clear():
 		dust.wait(body.home_room, body.data.id, amount, position, blueprints)
 		return
-	_lay_blueprints(position, blueprints, _key_of(body))
+	if blueprints > 0:
+		_lay_blueprints(_seen_spot(position), blueprints, _key_of(body))
 	if amount <= 0:
 		return
 	if drops.chance < 1.0:
@@ -1384,7 +1391,7 @@ func _drop_dust(body: Actor, position: Vector2) -> void:
 		dust.rolls += 1
 		if roll >= drops.chance:
 			return
-	_lay_pile(position, amount)
+	_lay_pile(_seen_spot(position), amount)
 
 
 ## Room `room` was cleared: the piles waiting on it (a lair's) are due, laid at the step where its last
@@ -1478,21 +1485,85 @@ func _lay_start_heals() -> void:
 		events.walk_over_drop_requested.emit(ItemStack.of(ItemKinds.POTION, potion, 1), where, body.room)
 
 
-## A pile of `amount` laid at `where` (over a hole: at the nearest ground) and said.
+## A pile of `amount` laid at `where` and said.
 func _lay_pile(where: Vector2, amount: int) -> void:
-	if projectiles != null and projectiles.grid().touches_hole(where, COIN_RADIUS):
-		where = projectiles.grid().nearest_ground(where, COIN_RADIUS)
 	if dust.lay(where, amount) >= 0:
 		_say_pile(dust.numbers.size() - 1, true)
+
+
+## Where what a foe drops for the save lies, seen by all: the nearest floor to where it fell (`where`) with CLEAR_FLOOR
+## round it and no chest as near, walked to from there, so never in a wall, over a hole, behind a pillar, in a door's zone
+## or across a pit; with less room round it where there is none within SEEN_STEPS.
+func _seen_spot(where: Vector2) -> Vector2:
+	if projectiles == null:
+		return where
+	var grid: RoomGrid = projectiles.grid()
+	var fell: Vector2 = grid.nearest_ground(where, COIN_RADIUS)
+	for clear: float in [CLEAR_FLOOR, CLEAR_FLOOR * 0.5, COIN_RADIUS]:
+		var best := Vector2.INF
+		var nearest: float = INF
+		for y in range(-SEEN_STEPS, SEEN_STEPS + 1):
+			for x in range(-SEEN_STEPS, SEEN_STEPS + 1):
+				var spot: Vector2 = fell + Vector2(x, y) * SEEN_STEP
+				var far: float = spot.distance_squared_to(fell)
+				if far < nearest and _is_clear(grid, spot, clear) and not _by_a_chest(spot) and grid.line_clear(fell, spot) and grid.walk_clear(fell, spot):
+					nearest = far
+					best = spot
+		if best.is_finite():
+			return best
+	return fell
+
+
+## Whether the floor round `spot` is clear as far as `reach`: ring by ring, as a circle is only asked at its rim.
+static func _is_clear(grid: RoomGrid, spot: Vector2, reach: float) -> bool:
+	var ring: float = reach
+	while ring > 0.0:
+		if grid.circle_blocked(spot, ring, true):
+			return false
+		ring -= SEEN_STEP
+	return true
+
+
+## The chests of a clear have just come: a pile, and the blueprints round it, that one came over (a boss's, laid as it
+## fell) lie beside them instead.
+func _out_from_under_chests() -> void:
+	var from := PackedVector2Array()
+	var to := PackedVector2Array()
+	for where: Vector2 in dust.at:
+		from.append(where)
+		to.append(_seen_spot(where) if _by_a_chest(where) else where)
+	for i in range(from.size() - 1, -1, -1):
+		if to[i] != from[i]:
+			var amount: int = dust.amounts[i]
+			_say_pile(i, false)
+			dust.take(i)
+			_lay_pile(to[i], amount)
+	for i in range(sheets.numbers.size() - 1, -1, -1):
+		var where: Vector2 = sheets.at[i]
+		var with: int = range(from.size()).find_custom(func(pile: int) -> bool: return where.distance_to(from[pile]) < CLEAR_FLOOR * 0.5)
+		var spot: Vector2 = where + to[with] - from[with] if with >= 0 else (_seen_spot(where) if _by_a_chest(where) else where)
+		if spot != where:
+			var id: StringName = sheets.ids[i]
+			var tier: int = sheets.tiers[i]
+			_say_sheet(i, false)
+			sheets.take(i)
+			if sheets.lay(spot, id, tier) >= 0:
+				_say_sheet(sheets.numbers.size() - 1, true)
+
+
+## Whether a chest lies, or is about to, within CLEAR_FLOOR of `spot`.
+func _by_a_chest(spot: Vector2) -> bool:
+	for lies: Vector2 in _due_spots:
+		if lies.is_finite() and lies.distance_to(spot) < CLEAR_FLOOR:
+			return true
+	return _offers.any(func(offer: RewardOffer) -> bool: return offer.lying and offer.at.distance_to(spot) < CLEAR_FLOOR)
 
 
 ## Each pile a standing wizard's feet reach is taken whole, by the first seat in order, for the party
 ## (`dust_taken`: Progression counts it for the run and the save). The piles due at a lair's clear are
 ## laid first.
 func _take_piles() -> void:
-	for due: Array in dust.due():
-		_lay_pile(due[0] as Vector2, int(due[1]))
-		_lay_blueprints(due[0] as Vector2, int(due[2]), int(due[3]))
+	_lay_due_piles()
 	if dust.numbers.is_empty():
 		return
 	_find_takers()
@@ -1502,10 +1573,23 @@ func _take_piles() -> void:
 		if taker == ActorsScript.NONE:
 			at += 1
 			continue
-		var amount: int = dust.amounts[at]
-		_say_pile(at, false)
-		dust.take(at)
-		events.dust_taken.emit(taker, amount)
+		_take_pile(at, taker)
+
+
+## The piles due at a lair's clear laid, each with its blueprints.
+func _lay_due_piles() -> void:
+	for due: Array in dust.due():
+		var spot: Vector2 = _seen_spot(due[0] as Vector2)
+		_lay_pile(spot, int(due[1]))
+		_lay_blueprints(spot, int(due[2]), int(due[3]))
+
+
+## Pile `at` (its index) taken whole by seat `taker`.
+func _take_pile(at: int, taker: int) -> void:
+	var amount: int = dust.amounts[at]
+	_say_pile(at, false)
+	dust.take(at)
+	events.dust_taken.emit(taker, amount)
 
 
 ## How many choices seat `seat` rolls from `table`: the table's own count (a shrine's power rewards,
@@ -1604,12 +1688,17 @@ func _take_blueprints() -> void:
 		if taker == ActorsScript.NONE:
 			at += 1
 			continue
-		var id: StringName = sheets.ids[at]
-		var where: Vector2 = sheets.at[at]
-		_say_sheet(at, false)
-		sheets.take(at)
-		events.blueprint_taken.emit(taker, id)
-		_say_picked(actors.actor_of_seat(taker), ItemKinds.BLUEPRINT, id, where)
+		_take_sheet(at, taker)
+
+
+## Blueprint `at` (its index) taken by seat `taker`.
+func _take_sheet(at: int, taker: int) -> void:
+	var id: StringName = sheets.ids[at]
+	var where: Vector2 = sheets.at[at]
+	_say_sheet(at, false)
+	sheets.take(at)
+	events.blueprint_taken.emit(taker, id)
+	_say_picked(actors.actor_of_seat(taker), ItemKinds.BLUEPRINT, id, where)
 
 
 ## Blueprint `at` (its index) said lying or gone.
@@ -2345,7 +2434,8 @@ func _unlay_rewards(area: Rect2 = Rect2()) -> void:
 
 ## The party left room `room` of a chamber run for good (`chamber_left`, Flow's; docs/milestones/chamber-
 ## runs.md, CH1e): every offer still lying there waits on its seat's corner panel instead (rule 4), and a
-## clear there not yet rolled will. An island's chest nobody could reach on foot (`across`) is lost.
+## clear there not yet rolled will. An island's chest nobody could reach on foot (`across`) is lost. What lies on its floor, Runedust
+## too, is left behind (the owner, 2027-01-02: "No, you have to pick it up").
 func _on_chamber_left(room: int) -> void:
 	for due in _due_rooms.size():
 		if _due_rooms[due] == room:

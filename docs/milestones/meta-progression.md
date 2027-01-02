@@ -227,7 +227,7 @@ Glittering dust of old runes, a collectible found in a run and gathered by the R
 - **The pile:** the kind's own number, `RoomKind.dust` 20, grown by `MetaRules.dust_per_biome` (0.5) for each biome deeper in the world (the biome's world depth, open world decision 16): **20 in the first biome, 30 in the second**, each seat's own (then × the run's dust scale and the seat's streak, below). Its rewards table is the kind's `rewards = &"rune_hollow"`, as the challenge room's is `challenge`.
 - **Beside the challenge room:** the Hollow is the challenge room's sibling (the same elite fill and gather door, the door rule: shared decisions are made by walking), told apart by its reward: the challenge room's chest of rarer things, the Hollow's shrine of dust or power. A biome may hold both; each is its own line of the kind table and its own off-way dead end. (Making the challenge room the Hollow instead is open question 1 (d).)
 
-**2. Bosses, mini bosses and, rarely, elites** (answers 26, 33): each drops **a pile of Runedust** where it falls, beside its blueprints, said in data of its own: `MetaDrops` (core/base), one file each in `content/meta/drops/` (`for` an enemy's id, or `elites_of` a biome's id; `dust`, `blueprints`, `chance`; `when`: `death`, or `room_clear` for a mini boss of several bodies, which pays once as its lair is cleared): **a boss 15, a mini boss 8** (`old_broom.tres`, `bound_three.tres`), **an elite 5 at a chance of 0.1** (`crypt_elites.tres`). `EnemyBase` and `MapRules` know nothing of it: Rewards indexes the drops by id once, in the run's `ContentPool`, and looks an enemy up by the id of the body its death event already carries. It lies in the world, shared, first come (rule 3), the party's whoever takes it. Its cost is the fight itself; the mini boss's lair is a detour of its own.
+**2. Bosses, mini bosses and, rarely, elites** (answers 26, 33): each drops **a pile of Runedust** where it falls, beside its blueprints, said in data of its own: `MetaDrops` (core/base), one file each in `content/meta/drops/` (`for` an enemy's id, or `elites_of` a biome's id; `dust`, `blueprints`, `chance`; `when`: `death`, or `room_clear` for a mini boss of several bodies, which pays once as its lair is cleared): **a boss 15, a mini boss 8** at first; since 2027-01-02 (the owner: "The mini boss always drops some") every one of them, place by place, **a mini boss 15, 18, 21, 24, 27, its boss 20, 24, 28, 32 and the castle's three 30, 34, 40** (content/meta/README.md), **an elite 5 at a chance of 0.1** (`crypt_elites.tres`). `EnemyBase` and `MapRules` know nothing of it: Rewards indexes the drops by id once, in the run's `ContentPool`, and looks an enemy up by the id of the body its death event already carries. It lies in the world, shared, first come (rule 3), the party's whoever takes it. Its cost is the fight itself; the mini boss's lair is a detour of its own.
 
 **3. The codex's milestones** (answer 28): every 5 entries of a page, 10 Runedust; a full page, 30 (numbers in each page's data); paid as they are reached, outside runs.
 
@@ -373,7 +373,19 @@ Numbers are the plan's first guess, data in the folders, tuned at the owner's pl
 
 A solo player meets the same Hollows and its shrine's piles are × 2, so the same as two. **Farming buys every boon, tome rank, Armory rank, perk and pact within about 6 runs and builds each blueprint the run it drops**; it cannot make blueprints drop faster (they come from bosses, answer 19), and a party that trades its power for dust risks more lost runs, so fewer bosses.
 
-**The pace, plainly: about 30 runs today** to own everything, for a casual and a farming party alike, set by the blueprints (89 at about 2.9 a run); **the Runedust side takes a casual party about 25 runs and a farming party about 6**, and a party that never takes dust about 58. Each new boss adds 2 blueprints and a pile where it is reached, each new lair 1 and a smaller pile; a third biome with its boss, lair and Hollows, reached in about one run in three, would bring it to about 24 runs.
+**Revised on 2027-01-02** (the owner: "The mini boss always drops some"; the table above is from two places, a boss 15 and the one mini boss 8, and no other boss ever paid). In a chamber run the mini boss stands halfway through each place and can't be walked around, so what a party takes from bosses alone, before any Rune Hollow, elite or codex milestone, goes by how far it gets:
+
+| It falls in | The mini bosses and bosses it downed paid |
+| --- | --- |
+| The Vaults, past the mini boss | 15 (a first rank of the tome) |
+| The Graveyard, past its mini boss | 53 |
+| The Lost Shore, past its mini boss | 98 |
+| The castle gardens, past their mini boss | 150 |
+| nowhere: the Favourite down | 313 |
+
+So everything Runedust buys (about 1,725) is about 6 won runs' piles, or about 30 that end in the Graveyard; blueprints, now 1 from every mini boss and 2 from every boss as planned, come 3 to a run that falls early in the Graveyard and 4 past its mini boss (elites' few besides), so the "about 30 runs" of this section's other paragraphs, from two places, is now the slow end. Not yet judged in play.
+
+**The pace, plainly, as first sketched for two places: about 30 runs** to own everything, for a casual and a farming party alike, set by the blueprints (89 at about 2.9 a run); **the Runedust side takes a casual party about 25 runs and a farming party about 6**, and a party that never takes dust about 58. Each new boss adds 2 blueprints and a pile where it is reached, each new lair 1 and a smaller pile; a third biome with its boss, lair and Hollows, reached in about one run in three, would bring it to about 24 runs.
 
 **Costs** (about **1,725** in all; every number below is data in its folder, "Architecture"):
 

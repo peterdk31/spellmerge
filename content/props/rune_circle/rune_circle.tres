@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PropBase" load_steps=44 format=3]
+[gd_resource type="Resource" script_class="PropBase" load_steps=42 format=3]
 
 [ext_resource type="Script" path="res://core/base/prop_base.gd" id="1_base"]
 [ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="2_scene"]
@@ -14,7 +14,6 @@
 [ext_resource type="Texture2D" path="res://content/props/rune_circle/wake_runes@2x.png" id="t_wake_runes"]
 [ext_resource type="Texture2D" path="res://content/props/rune_circle/wake_disc@2x.png" id="t_wake_disc"]
 [ext_resource type="Texture2D" path="res://content/props/rune_circle/world_disc@2x.png" id="t_world_disc"]
-[ext_resource type="Texture2D" path="res://content/props/rune_circle/world_wake_disc@2x.png" id="t_world_wake_disc"]
 [ext_resource type="Texture2D" path="res://content/props/rune_circle/flare@2x.png" id="t_flare"]
 [ext_resource type="Texture2D" path="res://content/props/rune_circle/flare_dim@2x.png" id="t_flare_dim"]
 [ext_resource type="Texture2D" path="res://content/props/rune_circle/rise_motes.svg" id="t_rise_motes"]
@@ -210,20 +209,10 @@ fps = 16.0
 blend = 1.0
 drawn = 2
 
-[sub_resource type="Resource" id="world_wake_disc"]
-script = ExtResource("5_layer")
-texture = ExtResource("t_world_wake_disc")
-offset = Vector2(0, 68)
-frames = 16
-fps = 12.0
-loop_from = 15
-blend = 0.6
-drawn = 2
-
 [sub_resource type="Resource" id="world_waking"]
 script = ExtResource("4_look")
 state_id = &"asleep"
-layers = Array[ExtResource("5_layer")]([SubResource("carving"), SubResource("wake_glyphs"), SubResource("wake_runes"), SubResource("world_wake_disc")])
+layers = Array[ExtResource("5_layer")]([SubResource("carving"), SubResource("wake_glyphs"), SubResource("wake_runes")])
 light_reach = 140.0
 light_at = Vector2(0, 0)
 light_strength = 0.6

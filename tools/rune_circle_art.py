@@ -29,7 +29,7 @@ Its files (`content/props/rune_circle/`):
 - `glyphs@2x.svg` (the six glyphs and the rings, lit), `runes@2x.png` (the tiny runes turning, a
   loop of 12 frames: a rune's spacing a loop) and `disc@2x.png` (the disc's bands of light turning,
   a loop of 12 frames), the portal's palette and its banded swirl as a motif.
-- `world_disc@2x.png` and `world_wake_disc@2x.png`: the disc and its waking in gold, while the circle starts the world run.
+- `world_disc@2x.png`: the disc in gold, while the circle starts the world run.
 - `flare@2x.png` and `flare_dim@2x.png`: its answer to a hit, awake and asleep: a ring of light
   running out over it in five frames, the sixth clear.
 - `rise_motes.svg` (1x): the mote points (the disc and the six glyphs' hearts), never drawn.
@@ -449,10 +449,10 @@ def wake_runes() -> Canvas:
     return canvas
 
 
-def wake_disc(world: bool = False) -> Canvas:
+def wake_disc() -> Canvas:
     canvas = _canvas(WAKE_FRAMES)
     for f in range(WAKE_FRAMES):
-        _disc_into(canvas, f * SIZE, 0.0, f, world)
+        _disc_into(canvas, f * SIZE, 0.0, f)
     return canvas
 
 

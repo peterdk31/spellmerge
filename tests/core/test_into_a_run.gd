@@ -103,6 +103,7 @@ func test_into_a_hub_the_party_then_leaves() -> void:
 func test_the_views_are_told_of_the_run() -> void:
 	_run.seat(2)
 	_run.listen()
+	_run.node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	EventBus.of(root).play_requested.emit(0)
 	_run.play(200)
 	_run.offer_run(60)
@@ -152,6 +153,7 @@ func _boss_is_here() -> bool:
 ## A wizard on a bridge between two rooms, one still behind.
 func test_in_a_passage() -> void:
 	_run.seat(2)
+	_run.node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	EventBus.of(root).play_requested.emit(0)
 	_run.play(30)
 	var flow: Node = _run.node("Flow")
@@ -165,6 +167,7 @@ func test_in_a_passage() -> void:
 ## The pause menu's Online is where the code is: the game stands paused as the friend comes, and goes on after.
 func test_while_the_game_is_paused() -> void:
 	_run.seat(2)
+	_run.node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	EventBus.of(root).play_requested.emit(0)
 	_run.play(120)
 	EventBus.of(root).pause_requested.emit(0, 1)
@@ -182,6 +185,7 @@ func test_while_the_game_is_paused() -> void:
 ## a recording of its own (tests/net/test_net_play.gd and tools/online_room.sh go on from there).
 func test_as_the_run_is_lost() -> void:
 	_run.seat(2)
+	_run.node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	EventBus.of(root).play_requested.emit(0)
 	_run.play(120)
 	var flow: Node = _run.node("Flow")
@@ -201,6 +205,7 @@ func test_as_the_run_is_lost() -> void:
 ## The party leaves through the portal home, its run won.
 func test_as_the_run_is_won() -> void:
 	_run.seat(2)
+	_run.node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	EventBus.of(root).play_requested.emit(0)
 	_run.play(120)
 	var flow: Node = _run.node("Flow")
@@ -221,6 +226,7 @@ func test_while_a_run_s_world_waits_for_its_screens() -> void:
 	SessionRules.machine().screen_waits = 1
 	_run.seat(2)
 	var flow: Node = _run.node("Flow")
+	_run.node("Flow").set(&"run_id_to_play", RunKinds.WORLD)
 	EventBus.of(root).play_requested.emit(0)
 	if not _run.play_until(func() -> bool: return (flow.get(&"screen_wait") as ScreenWait).waiting, "the wait"):
 		check_equal(_run.problems, PackedStringArray(), "the host's run")

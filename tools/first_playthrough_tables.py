@@ -23,6 +23,8 @@ Value = Callable[[Line], float]
 DRAWS = 2000
 ROWS_A_PLACE = 12
 BOSS_ROW = ROWS_A_PLACE - 1
+# What the record calls a blow with no foe behind it: a fall or the burn of one gone, and a slain foe's soul.
+NAMES = {"nobody": "a fall", "nobody (burn)": "a burn", "?": "a soul", "? (burn)": "a soul (burn)", "itself": "its own spells", "itself (burn)": "its own spells (burn)"}
 
 
 def depth(line: Line) -> float:
@@ -31,6 +33,11 @@ def depth(line: Line) -> float:
 
 def minutes(line: Line) -> float:
     return line["seconds"] / 60.0
+
+
+def whole(lines: Iterable[Line]) -> list[Line]:
+    """The runs that ended by themselves: a bot caught in a stand-off with the last foe says nothing of a run's length."""
+    return [line for line in lines if line["outcome"] != "stuck"]
 
 
 def passed_place(line: Line) -> float:
@@ -97,7 +104,7 @@ def by_run(lines: list[Line]) -> str:
     rows = []
     for run in sorted({line["run_number"] for line in lines}):
         found = of_run(lines, run)
-        rows.append([str(run), str(len(found)), said([depth(line) for line in found]), percent(found, met_boss), percent(found, passed_place), said([minutes(line) for line in found]), said([float(line["dust"]) for line in found]), said([float(line["heartwood"]) for line in found]), most(line["ended_in"].get("kind", "") for line in found)])
+        rows.append([str(run), str(len(found)), said([depth(line) for line in found]), percent(found, met_boss), percent(found, passed_place), said([minutes(line) for line in whole(found)]), said([float(line["dust"]) for line in found]), said([float(line["heartwood"]) for line in found]), most(line["ended_in"].get("kind", "") for line in found)])
     return table(["Run", "Saves", "Depth", "Met the first boss", "Left the first place", "Minutes", "Runedust taken", "Heartwood", "Ended in"], rows)
 
 
@@ -107,7 +114,7 @@ def arms_table(arms: dict[str, list[Line]], runs: tuple[int, ...], against: str)
         found = of_run(lines, *runs)
         if found:
             less = paired(found, of_run(arms.get(against, []), *runs), depth) if arm != against else []
-            rows.append([arm, str(len(found)), said(list(by_save(found, depth).values())), percent(found, met_boss), percent(found, passed_place), said([minutes(line) for line in found]), f"{60 * sum(line['hits'] for line in found) / sum(line['seconds'] for line in found):.1f}", said(less)])
+            rows.append([arm, str(len(found)), said(list(by_save(found, depth).values())), percent(found, met_boss), percent(found, passed_place), said([minutes(line) for line in whole(found)]), f"{60 * sum(line['hits'] for line in found) / sum(line['seconds'] for line in found):.1f}", said(less)])
     return table(["Arm", "Runs", "Depth", "Met the first boss", "Left the first place", "Minutes", "Hurt a minute", f"Depth against {against}, save by save"], rows)
 
 
@@ -132,9 +139,9 @@ def longest_gap(line: Line) -> float:
 
 def hurt(lines: list[Line], count: int = 12) -> str:
     lost: collections.Counter[str] = collections.Counter()
-    last: collections.Counter[str] = collections.Counter(line["ended_by"] for line in lines)
+    last: collections.Counter[str] = collections.Counter(NAMES.get(line["ended_by"], line["ended_by"]) for line in lines)
     for line in lines:
-        lost.update(dict(line["hurt_by"]))
+        lost.update({NAMES.get(name, name): amount for name, amount in line["hurt_by"]})
     total = sum(lost.values()) or 1
     return table(["By", "Share of the health lost", "Runs it ended"], [[name, f"{100 * amount / total:.0f}%", str(last[name])] for name, amount in lost.most_common(count)])
 
@@ -189,16 +196,29 @@ def unused(lines: list[Line]) -> str:
     return table(["Left at the end", "Mean", "Runs with any"], [[name, f"{statistics.fmean(line['held'].get(key, 0) for line in lines):.1f}", percent(lines, lambda line: float(line["held"].get(key, 0) > 0))] for name, key in (("coins", "coins"), ("cards in the bag", "cards_unused"), ("staffs in the bag", "staffs_unused"), ("sigils", "sigils_unused"), ("potions", "potions"))])
 
 
+def series(name: str, spends: list[Line], keeps: list[Line]) -> list[tuple[str, str]]:
+    """Run by run, and against the same saves that never spend."""
+    parts = [(f"Run by run, {name}", by_run(spends))] if spends else []
+    if spends and keeps:
+        later = {line["run_number"] for line in spends} & {line["run_number"] for line in keeps} - {1}
+        less = {what: said(paired(of_run(spends, *later), of_run(keeps, *later), value), 2) for what, value in (("rooms", depth), ("of them meet the first boss", met_boss), ("of them leave the first place", passed_place))}
+        parts.extend([
+            (f"Run by run, {name}, never spending", by_run(keeps)),
+            (f"How much further each run goes than the one before, {name}", f"spending {said(climb(spends), 2)}, never spending {said(climb(keeps), 2)}"),
+            (f"Spending against never spending, {name}, from the second run on", ", ".join(f"{text} {what}" for what, text in less.items())),
+        ])
+    return parts
+
+
 def report(arms: dict[str, list[Line]]) -> str:
-    novice, never = arms.get("novice", []), arms.get("never", [])
-    parts = [("Run by run, the beginner", by_run(novice))]
-    if never:
-        runs = tuple({line["run_number"] for line in novice} & {line["run_number"] for line in never})
-        parts.append(("Run by run, never spending", by_run(never)))
-        parts.append(("How much further each run goes than the one before (depth)", f"spending {said(climb(novice), 2)}, never spending {said(climb(never), 2)}"))
-        parts.append(("Spending against never spending, from the second run on", said(paired([line for line in of_run(novice, *runs) if line["run_number"] > 1], [line for line in of_run(never, *runs) if line["run_number"] > 1], depth), 2)))
+    novice = arms.get("novice", [])
+    parts = []
+    for spends, keeps in (("novice", "never"), ("warden", "warden_never")):
+        parts.extend(series(spends, arms.get(spends, []), arms.get(keeps, [])))
     parts.append(("First runs", arms_table(arms, (1,), "novice")))
     first = of_run(novice, 1)
+    if not first:
+        return "\n\n".join(f"## {title}\n\n{text}" for title, text in parts)
     parts.extend([("What a first run is like", firsts(first)), ("What hurts in a first run", hurt(first)), ("What it died of", deaths(novice)), ("Rooms of every run", doors(novice)), ("Bought", bought(novice)), ("Left unused", unused(novice))])
     return "\n\n".join(f"## {title}\n\n{text}" for title, text in parts)
 

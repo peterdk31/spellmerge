@@ -47,6 +47,7 @@ All seven together, as the owner asked ("All at once"). Changed from the plan af
 - **No more than two different ones in a room,** and so in a wave: `EnemyBase.has_trick` on each, `RoomFill.MOST_TRICKS`.
 - **Rows 0 to 2 are as they were.** A beginner clears about 5 of the crypt's rooms, and learns to play in those.
 - **Where they are met.** In the chamber run rows 4, 7 and 10 are rooms of rest and row 5 is the mini boss. So its fights bring the Whirl Rod and the Twain Staff in row 3, and all seven in rows 6, 8 and 9, each in a quarter to a third of the rooms. The open world's crypt has fights in every row.
+- **Coins.** Dearer foes make a room hold about one fewer, and rooms past the mini boss would have paid 12 % fewer coins. So the six that cost 4 or 5 carry 3 to 5 each, and a room pays what it did (the Twain Staff 2 to 3, as the plan had for all). With that a player who steers gets the build as often as before (300 seeds: 91 % before, 88 ± 2 % after) and ends with the same coins (1046, 1048). The measures of the beginner's first runs below are from before this change, which can only help.
 - **Why the Hoar Stave hits for less.** Its cost alone did not do it: each did 7 to 10 health to a beginner at any cost, where the worst of the old ones, the Cinder Rod, does about 3.6. Now it does about 6. Both bots leave its totem standing, so a person who breaks it loses less.
 
 **How hard the crypt is, before and after,** the same seeds:

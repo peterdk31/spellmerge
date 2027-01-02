@@ -69,5 +69,5 @@ cost = 4
 most_in_room = 1
 has_trick = true
 min_depth = 5
-coins = 2
-coins_most = 3
+coins = 3
+coins_most = 5

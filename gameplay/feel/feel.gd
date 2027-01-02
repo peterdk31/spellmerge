@@ -488,7 +488,7 @@ var registry: RegistryScript = null:
 		if _place_looks != null:
 			_place_looks.setup(value)
 		if _folk_beams != null:
-			_folk_beams.setup(value, _play)
+			_folk_beams.setup(value, _play, _wizard_places)
 		if _numbers != null:
 			_numbers.registry = value
 		if _intro_sound != null:
@@ -1825,7 +1825,7 @@ func _ready() -> void:
 	_folk_beams = FolkBeamsScript.new()
 	_folk_beams.name = "FolkBeams"
 	add_child(_folk_beams)
-	_folk_beams.setup(registry, _play)
+	_folk_beams.setup(registry, _play, _wizard_places)
 	_folk_beams.bind(events)
 	_job_cues.add_cue_part(&"flash", _job_flashes._play_flash, _job_flashes._prepare_flash)
 	_job_cues.add_cue_part(&"lane", _job_casts._play_lane)

@@ -32,6 +32,15 @@ static func of(meta: RunMeta, pool: ContentPool) -> MetaRuling:
 	return ruling
 
 
+## The gifts of the folk `gifts` (ids, in the order they were freed; `Sim.gifts`) added to `ruling`, each effect once: the
+## folk are `content`'s (anything that answers `get_resource(folder, id)`), one it has not gives nothing.
+static func add_gifts(ruling: MetaRuling, gifts: Array[StringName], content: Object) -> void:
+	for id: StringName in gifts:
+		var folk: FolkBase = content.call(&"get_resource", FolkBase.FOLDER, id) as FolkBase if content != null else null
+		if folk != null and folk.gift != null:
+			apply_all(folk.gift.effects, 1, ruling)
+
+
 ## Each of `effects` applied into its section of `ruling` with `rank` ranks (none for a rank below 1).
 static func apply_all(effects: Array[MetaEffect], rank: int, ruling: MetaRuling) -> void:
 	if rank < 1:

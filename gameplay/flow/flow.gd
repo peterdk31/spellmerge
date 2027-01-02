@@ -4149,7 +4149,7 @@ func _step_tricks(delta: float, driven_all: Array[Node2D]) -> void:
 func _talkers(trick_rooms: PackedInt32Array) -> PackedInt32Array:
 	var rooms: PackedInt32Array = trick_rooms.duplicate()
 	for at in run_props.rooms.size():
-		if run_props.props[at] == FolkBase.CAGE_PROP:
+		if FolkBase.is_cage(run_props.props[at]):
 			rooms.append(run_props.rooms[at])
 	return rooms
 
@@ -5213,7 +5213,7 @@ func _reward_spots(room: int, step: Vector2 = Vector2.ZERO) -> PackedVector2Arra
 ## registry's prop of its id, on clear ground above the room's middle; then its kind's own.
 func _stand_run_props(room: int) -> void:
 	for id: StringName in run_props.of_room(room):
-		var wanted: Vector2 = RunProps.spot_in(biome.room_rect(room))
+		var wanted: Vector2 = RunProps.spot_in(biome.room_rect(room), biome.room_places(room))
 		var spot: Vector2 = _on_ground(wanted, RunProps.GROUND)
 		if spot.distance_to(wanted) > RunProps.GROUND:
 			# No ground near it (a pit there): the room's middle on its ground, as a key is put.
@@ -5248,7 +5248,9 @@ func _stand_by_id(in_world: Node2D, room: int, id: StringName, spot: Vector2, se
 	if data == null:
 		push_warning("Flow: the prop '%s' is not in the registry, so it does not stand." % id)
 		return
-	contents.stand_prop(in_world, data, spot, biome.room_places(room), services)
+	var body := contents.stand_prop(in_world, data, spot, biome.room_places(room), services) as Actor
+	if body != null:
+		body.find_room()
 
 
 ## `spot` (world pixels) on the nearest clear ground `radius` round, as a dropped key is put.

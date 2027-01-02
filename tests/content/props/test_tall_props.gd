@@ -8,7 +8,7 @@ const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
 const TALL: Array[StringName] = [
 	&"bare_tree", &"bush_balls", &"bush_cone", &"castle_apple", &"castle_book_tent", &"castle_books", &"castle_boots", &"castle_bucket", &"castle_bundles", &"castle_case", &"castle_cork", &"castle_cup",
 	&"castle_lamp", &"castle_man_bishop", &"castle_man_knight", &"castle_man_queen", &"castle_man_rook", &"castle_parcel_open", &"castle_parcel_wide", &"castle_plates", &"castle_slipper", &"castle_stick_low", &"castle_stick_mid", &"castle_stick_tall",
-	&"castle_table_leg", &"castle_wax_ledge", &"castle_wax_pile_a", &"castle_wax_pile_b", &"castle_wax_pillar", &"copper_rod", &"cracked_pillar", &"crypt_pillar", &"folk_cage", &"garden_lamp", &"garden_lamp_dead", &"garden_spout",
+	&"castle_table_leg", &"castle_wax_ledge", &"castle_wax_pile_a", &"castle_wax_pile_b", &"castle_wax_pillar", &"copper_rod", &"cracked_pillar", &"crypt_pillar", &"folk_cage_archivist", &"folk_cage_binder", &"folk_cage_scribe", &"folk_cage_steward", &"folk_cage_wright", &"garden_lamp", &"garden_lamp_dead", &"garden_spout",
 	&"garden_statue", &"giant_crook", &"giant_moon", &"giant_ring", &"giant_star", &"great_trunk", &"hall_candle", &"iron_fence", &"iron_fence_bent", &"iron_lantern", &"palm", &"roof_chimney",
 	&"runekeeper", &"sendoff_sling", &"tombstone_leaning", &"tombstone_mourner", &"tombstone_ring", &"tombstone_round", &"tombstone_slab", &"tombstone_tilted",
 	&"wizards_old_staffs", &"wizards_shelf", &"wizards_stand", &"wizards_window",

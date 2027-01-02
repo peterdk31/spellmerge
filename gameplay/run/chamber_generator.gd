@@ -9,9 +9,11 @@ extends RefCounted
 ## 1. **The rows**: how many rooms each holds and their kinds. The first room's row, the mini
 ##    boss's (`ChamberRules.mini_boss_row`) and the boss's hold one room; a breather row its kinds, each once; any other `ChamberRules.doors_least` to `doors_most`
 ##    rooms of the kind table's lines by weight, each a kind the row does not hold yet while the table
-##    has another. A row is never wider than the doors the row before it can hold.
+##    has another. A row is never wider than the doors the row before it can hold. Then one room of the level's rescue
+##    rows is its rescue room instead (`ChamberRules.rescue_from`).
 ## 2. **The doors**: how many each room has, and which rooms of the next row they lead to: every room of
-##    a row is led to, and a room's doors show as many kinds as they can (two alike are no choice).
+##    a row is led to, and a room's doors show as many kinds as they can (two alike are no choice). Every room before the
+##    rescue room's row has a door to it, and one to another room.
 ## 3. **The templates**: a room's hosts its kind, stands in its row (`RoomBase.stands_at`) and has a
 ##    socket for its entrance and each door; one
 ##    not used in the level yet before any repeat, then the least used, in a mirroring it has not had,
@@ -36,6 +38,9 @@ const ROWS_PURPOSE: StringName = &"chamber_rows"
 const DOORS_PURPOSE: StringName = &"chamber_doors"
 const ROOMS_PURPOSE: StringName = &"chamber_rooms"
 const FILL_PURPOSE: StringName = &"chamber_fill"
+## Which of its rows the level's rescue room stands in, and which room of that row it is: apart from every
+## other roll, so the rows are rolled the same with and without one.
+const RESCUE_PURPOSE: StringName = &"chamber_rescue"
 
 ## How far apart two rooms stand at least, in world pixels, on the 32 px grid: a room not laid reads as
 ## built walls, which stop a shot or a wearer of Void Step, so they stand past what a view shows beside a
@@ -106,6 +111,7 @@ static func rule_problems(map: ChamberMap, definition: RunDefinition, content: R
 		for line: KindRule in rules.rules.kinds:
 			if line.max_per_run > 0 and int(counts.get(line.kind, 0)) > line.max_per_run:
 				found.append("level %d holds %d rooms of '%s', more than its max_per_run %d." % [level, counts[line.kind], line.kind, line.max_per_run])
+		found.append_array(_rescue_problems(map, rules, level))
 		found.append_array(_template_problems(map, rules, level, content, shapes))
 	for room in map.rooms():
 		var leads: PackedInt32Array = map.leads_to(room)
@@ -121,6 +127,22 @@ static func rule_problems(map: ChamberMap, definition: RunDefinition, content: R
 		for b in range(a + 1, map.rooms()):
 			if near.intersects(map.room_shape(b, shapes).rect_at(map.room_places[b])):
 				found.append("rooms %d and %d stand less than %d px apart." % [a, b, int(ROOM_GAP)])
+	return found
+
+
+## Level `level`'s rescue room in `map`: one where it has its rows, led to by every room of the row before, each with
+## another way on.
+static func _rescue_problems(map: ChamberMap, rules: ChamberRules, level: int) -> PackedStringArray:
+	var found := PackedStringArray()
+	var rooms: Array = range(map.first_room(level), map.first_room(level + 1)).filter(func(room: int) -> bool: return map.room_kinds[room] == rules.rescue_kind)
+	if rules.rescue_from == 0 or rooms.size() != 1:
+		if rooms.size() != int(rules.rescue_from > 0):
+			found.append("level %d holds %d rescue rooms." % [level, rooms.size()])
+		return found
+	for before: int in rooms_in(map, level, map.row_of(rooms[0]) - 1):
+		var leads: PackedInt32Array = map.leads_to(before)
+		if not leads.has(rooms[0]) or leads.size() < 2:
+			found.append("room %d has no door to level %d's rescue room, or none past it." % [before, level])
 	return found
 
 
@@ -236,6 +258,8 @@ static func _add_level(map: ChamberMap, rules: ChamberRules, level: int, before:
 static func _rolled_rows(rules: ChamberRules, level: int, content: RunContent, shapes: Dictionary, sim: Sim) -> Array:
 	var rows: Array = []
 	var counts: Dictionary = {}
+	var rescue := MapDice.new(sim, RESCUE_PURPOSE, level, 1)
+	var rescue_row: int = rules.rescue_from + rescue.below(0, rules.rescue_to - rules.rescue_from + 1) if rules.rescue_from > 0 else ChamberMap.NONE
 	for row in rules.rows:
 		if rules.is_one_room(row):
 			rows.append(rules.kinds_at(row))
@@ -255,6 +279,12 @@ static func _rolled_rows(rules: ChamberRules, level: int, content: RunContent, s
 			for at in width:
 				kinds.append(_rolled_kind(rules.lines_at(row), kinds, counts, dice))
 				counts[kinds[-1]] = int(counts.get(kinds[-1], 0)) + 1
+		if row == rescue_row:
+			var instead: int = rescue.below(0, kinds.size())
+			if breather == null:
+				# The kind it stands in for is not met here: one of few may still come later.
+				counts[kinds[instead]] = int(counts[kinds[instead]]) - 1
+			kinds[instead] = rules.rescue_kind
 		rows.append(kinds)
 	return rows
 
@@ -291,7 +321,10 @@ static func _rolled_doors(rules: ChamberRules, level: int, row: int, kinds: Arra
 		most.append(mini(_most_doors(rules, kind, row, content, shapes), next.size()))
 		var least: int = mini(rules.doors_least, most[-1])
 		counts.append(least + dice.below(0, most[-1] - least + 1))
-	var ways: Array = _ways_covering(counts, next)
+	# The rescue room, a bit: every room has a door to it.
+	var sure: int = next.find(rules.rescue_kind) if rules.rescue_from > 0 else -1
+	var must: int = 1 << sure if sure >= 0 else 0
+	var ways: Array = _ways_covering(counts, next, must)
 	while ways.is_empty():
 		# Too few doors to lead to every room: one more for the first room that has a socket for it
 		# (step 1 keeps the row within what they hold).
@@ -299,19 +332,20 @@ static func _rolled_doors(rules: ChamberRules, level: int, row: int, kinds: Arra
 			if counts[at] < most[at]:
 				counts[at] += 1
 				break
-		ways = _ways_covering(counts, next)
+		ways = _ways_covering(counts, next, must)
 	return ways[dice.below(0, ways.size())]
 
 
 ## Every way for rooms of `counts` doors to lead to every room of `next`, each room's doors the most
-## kinds a set of their number can show: each an Array of a sorted PackedInt32Array a room.
-static func _ways_covering(counts: PackedInt32Array, next: Array[StringName]) -> Array:
+## kinds a set of their number can show, every set holding the rooms `must` (as bits): each an Array of a sorted
+## PackedInt32Array a room.
+static func _ways_covering(counts: PackedInt32Array, next: Array[StringName], must: int = 0) -> Array:
 	# Each way so far with the rooms it leads to, as bits.
 	var ways: Array = [[[], 0]]
 	for count: int in counts:
 		var grown: Array = []
 		for way: Array in ways:
-			for bits: int in _best_sets(count, next):
+			for bits: int in _best_sets(count, next, must):
 				var leads: Array = (way[0] as Array).duplicate()
 				var to := PackedInt32Array()
 				for at in next.size():
@@ -327,8 +361,8 @@ static func _ways_covering(counts: PackedInt32Array, next: Array[StringName]) ->
 	return found
 
 
-## The sets of `count` rooms of `next` (each as bits) that show the most kinds.
-static func _best_sets(count: int, next: Array[StringName]) -> PackedInt32Array:
+## The sets of `count` rooms of `next` (each as bits) that hold the rooms `must` and show the most kinds.
+static func _best_sets(count: int, next: Array[StringName], must: int = 0) -> PackedInt32Array:
 	var best := PackedInt32Array()
 	var most: int = -1
 	for bits in 1 << next.size():
@@ -338,7 +372,7 @@ static func _best_sets(count: int, next: Array[StringName]) -> PackedInt32Array:
 			if (bits & (1 << at)) != 0:
 				size += 1
 				shown[next[at]] = true
-		if size != count or shown.size() < most:
+		if size != count or (bits & must) != must or shown.size() < most:
 			continue
 		if shown.size() > most:
 			most = shown.size()

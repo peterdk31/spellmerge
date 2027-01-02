@@ -229,7 +229,7 @@ signal place_act_done(player: int, place: StringName, row: StringName, why: Stri
 ## Sender: progression (meta progression MP6). The meta the hub plays by now (`meta`: a copy, the
 ## ledger's: the run's start's and everything bought since), told at a run's first step, after each
 ## change and again after a restore. For the view only, never changed by it. Heard by hud (the place
-## menus make their rows' views from it, `PlaceRow.view`).
+## menus make their rows' views from it, `PlaceRow.view`) and feel (which folk hail, `hub_folk.gd`).
 signal hub_meta_told(meta: RunMeta)
 ## Sender: hud (a command). `player`'s own save has done a deed that wakes a run's last foe (`DeedRule.wakes`), and the
 ## host's has not: an online guest's machine says so, once a landing in the hub, for each seat it plays. Heard by
@@ -603,7 +603,7 @@ signal relics_worn_changed(player: int, worn: Array[StringName])
 signal item_recharging(player: int, bag: StringName, id: StringName, left: float, whole: float)
 ## Sender: player. The staff on hand `staff` (0-3: RB, RT, LB, LT) of `player`'s own wizard was built or changed (never another actor's the seat drives). `plan` holds plain values for the builder (the cards, the casts of its cycle, wasted cards with their reasons, the numbers), as `Spells.staff_view` gives them; empty for an empty hand. Heard by hud (the corner panel).
 signal staff_changed(player: int, staff: int, plan: Dictionary)
-## Sender: player. `player` cast their staff `staff` from `origin` along `direction`. Heard by nobody now: Feel sounds every actor's cast on `cast_left` instead.
+## Sender: player. `player` cast their staff `staff` from `origin` along `direction`. Heard by run (a spell cast at a folk's cage breaks it); Feel sounds every actor's cast on `cast_left` instead.
 signal staff_cast(player: int, staff: int, origin: Vector2, direction: Vector2)
 ## Sender: core/spells. A card of the actor `caster` moves it: `mode` is `&"dash"`, `&"teleport"`, `&"leap"` (a jump: in the air, out of reach, for its `seconds`), `&"burrow"` (its own walk under the ground, out of reach, for its `seconds` at most, `move` as far as it could go), `&"pull"`, `&"swap"` or `&"recoil"`; `move` is the way and the distance (the body stops at walls), over `seconds` (0 is at once); `tag` is the card's tag. Heard by player (a wizard's actor) and ai (an enemy's), each for its own actor id, which answer each with `caster_move_finished`. Every move adds up (rules R4 F1): several requests in one step (a scatter, a burst, `mirror`) or while one runs all move the body, each over its own time.
 signal caster_move_requested(caster: int, mode: StringName, move: Vector2, seconds: float, tag: int)
@@ -1599,9 +1599,16 @@ signal meta_built(entry_id: StringName, rank: int)
 signal islet_raised(islet_id: StringName)
 ## Sender: run (meta progression MP8, "Hub folk and islets"). A seat's spell broke the folk's cage: the
 ## seat `player` (the hitter's seat: its wizard, or a body it drives) freed the folk `folk_id` (a
-## `FolkBase` id), its cage standing at `position` (world pixels). In the tick's steps, once a run.
+## `FolkBase` id), its cage standing at `position` (world pixels). In the tick's steps, once a folk.
 ## Heard by progression (which keeps it: `folk_rescued`) and feel (the folk rising in its beam).
 signal folk_freed(player: int, folk_id: StringName, position: Vector2)
+## Sender: run (docs/milestones/rescue-room.md). The folk `folk_id` was just freed (`folk_freed`) from its cage in room `room`, standing
+## at `position` (world pixels), and its gift (`FolkGift`) is the run's (`Sim.gifts`, its ruling made anew). In the tick's
+## steps. Heard by player (a wizard's stats) and rewards (what each player picks or finds by the cage).
+signal folk_gift_given(folk_id: StringName, room: int, position: Vector2)
+## Sender: run (docs/milestones/rescue-room.md). The guards of the cage standing at `position` (world pixels) are down, and the folk
+## `folk_id` in it calls to be let out. For the view only. Heard by feel.
+signal folk_called(folk_id: StringName, position: Vector2)
 ## Sender: progression (meta progression MP8). The folk `folk_id` was rescued by the seat `player` (a
 ## `folk_freed` heard in a run of rooms that is no dev run), kept at once, whatever the run's end. In
 ## the tick's steps. Heard by the HUD's save keeper, which adds it to the slot's `[meta]` folk after the

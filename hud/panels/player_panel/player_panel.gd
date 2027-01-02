@@ -312,8 +312,7 @@ func set_stats(health: float, max_health: float) -> void:
 	if health != _health:
 		_health = health
 		_health_line.set_value(health, maxf(max_health, 1.0))
-		# Rounded up: a wizard with part of a point left reads 1, never 0 (which is down).
-		_health_value.text = str(ceili(health))
+		_health_value.text = str(HudArt.health_points(health))
 		var downed: bool = health <= 0.0
 		if downed != _downed:
 			_downed = downed

@@ -177,6 +177,18 @@ func for_pool(content: RunContent, pool: ContentPool) -> RunDefinition:
 	return made
 
 
+## The definition a run plays with somebody left to free (`due`) or nobody: a chamber run's rescue room is gone from its
+## levels once everybody is home, and they are rolled as levels that never had one. Itself when it has none to lose.
+func for_rescue(due: bool) -> RunDefinition:
+	if due or not chambers.any(func(level: ChamberRules) -> bool: return level != null and level.rescue_from > 0):
+		return self
+	var made: RunDefinition = copied()
+	for level: ChamberRules in made.chambers:
+		if level != null:
+			level.rescue_from = 0
+	return made
+
+
 ## The definition the run of `sim`'s seed plays: a kind of room met in a share of the runs only
 ## (`RoomKind.run_share`) keeps its line in one of the levels the run holds, or in none; every other line
 ## stays. Itself when it lists no such kind.

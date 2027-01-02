@@ -12,10 +12,11 @@ Binder's iron ring and seal, the Archivist's lantern and spectacles, the Steward
 Its look is a strip of four idle frames (`<id>/look@2x.png`), the last a blink, each frame ending
 where the next begins (docs/STYLE.md, "Smooth").
 
-The cage (`content/props/folk_cage/`) is a rune cage of stone bars on a carved base, a dim staff in it
-with two eyes alight: `caged@2x.png` (its runes breathing, four frames), `opening@2x.png` (a seat's
-spell breaks it: its bars burst out and fall, six frames played once) and `open@2x.png` (the base
-and the bars' stumps, empty).
+The cage (`content/props/folk_cage/`) is a rune cage of stone bars on a carved base, chained to the floor, with the folk
+itself in it: `caged_<id>@2x.png` (its hands on the bars, starting at something now and then), `loose_<id>@2x.png` (its
+guards down: it throws itself at the bars), `chains@2x.png` (the four chains behind it), `opening@2x.png` (a seat's spell
+breaks it: played once) and `open@2x.png` (what is left). The rescue room's own things are empty cages hung on its wall
+and the round floor the cage stands on.
 
 Drawn by tools/sprite_rules.py, as tools/prop_art.py draws the props: lit from the top-left in three
 shades a material, a seam where a part lies over another, a one-art-pixel outline.
@@ -43,9 +44,11 @@ ROOT = sr.ROOT
 FOLK = ROOT / "content/folk"
 CAGE = ROOT / "content/props/folk_cage"
 PEDDLER = ROOT / "content/isles/shop"
+# The rescue room's own things (docs/milestones/rescue-room.md).
+GAOL = ROOT / "content/rooms/crypt/crypt_rescue"
 
 W, H = 32, 48
-CAGE_W, CAGE_H = 32, 48
+CAGE_W, CAGE_H = 60, 82
 FRAMES = 4
 # The sway of the shaft's top a frame (world units), and the frame that blinks.
 SWAY = (0.0, 0.45, 0.0, -0.45)
@@ -54,6 +57,7 @@ FOOT = (16.0, 45.6)
 TOP_Y = 17.0
 EYE_Y = 23.4
 EYES = (13.6, 18.4)
+Point = tuple[float, float]
 WOOD = dict(material="Wood", surface="grain")
 STONE = dict(material="Stone", raised=True)
 
@@ -68,8 +72,6 @@ def _shaft(sway: float) -> list[Point]:
     return [(_x_at(y, sway), y) for y in (FOOT[1] - 1.2, 39.0, 33.0, 27.0, 21.0, TOP_Y)]
 
 
-Point = tuple[float, float]
-
 
 def _eye(x: float, shut: bool) -> list[Part]:
     """One eye: dark round, a Bone white and a pupil looking ahead; shut: a lid's line."""
@@ -83,8 +85,12 @@ def _eye(x: float, shut: bool) -> list[Part]:
     return parts
 
 
-def body(frame: int, band: str, brow: str = "Bone") -> list[Part]:
-    """The staff every folk is: roots, the shaft, its arms, the burl with its eyes and brows, and a
+# What its two hands hold on to (left, right), or None: they hang.
+Hands = tuple[Point, Point]
+
+
+def body(frame: int, band: str, hands: Hands | None = None, brow: str = "Bone") -> list[Part]:
+    """The staff every folk is: roots, the shaft, its arms (out to `hands`), the burl with its eyes and brows, and a
     band of its colour `band` (a palette material) round the shaft under its head."""
     sway = SWAY[frame % FRAMES]
     parts: list[Part] = []
@@ -99,6 +105,9 @@ def body(frame: int, band: str, brow: str = "Bone") -> list[Part]:
     for side in (-1.0, 1.0):
         elbow = (cx + side * 4.6, arm_y + 1.6 + abs(sway) * 0.4)
         hand = (cx + side * 6.0, arm_y + 5.6)
+        if hands is not None:
+            hand = hands[0 if side < 0.0 else 1]
+            elbow = ((cx + hand[0]) / 2.0, max(arm_y, hand[1]) + 1.4)
         parts.append(pa.spine([(cx + side * 1.4, arm_y), elbow, hand], 0.85, 0.6, seed=13, **WOOD))  # type: ignore[arg-type]
         for twig in (-0.9, 0.0, 0.9):
             parts.append(rod(hand, (hand[0] + side * 0.6 + twig * 0.5, hand[1] + 1.4), 0.38, material="Wood", seam=False))
@@ -123,9 +132,9 @@ def _head_x(frame: int) -> float:
     return _x_at(TOP_Y, SWAY[frame % FRAMES])
 
 
-def wright(frame: int) -> list[Part]:
+def wright(frame: int, hands: Hands | None = None) -> list[Part]:
     """The Wright (the blueprint table): a mallet's head across its top, a rolled plan bound to it."""
-    parts = body(frame, "Fire")
+    parts = body(frame, "Fire", hands)
     x = _head_x(frame)
     parts.append(rod((x, 18.0), (x, 10.6), 1.5, material="Wood", surface="grain"))
     parts.append(box(x - 7.4, 5.6, x + 7.4, 11.2, bevel=0.7, corner=0.8, surface="pores", seed=21, **STONE))  # type: ignore[arg-type]
@@ -140,9 +149,9 @@ def wright(frame: int) -> list[Part]:
     return parts
 
 
-def scribe(frame: int) -> list[Part]:
+def scribe(frame: int, hands: Hands | None = None) -> list[Part]:
     """The Scribe (the tome): a long quill rising from its head, an ink bottle hung at its side."""
-    parts = body(frame, "Ice")
+    parts = body(frame, "Ice", hands)
     x = _head_x(frame)
     sway = SWAY[frame % FRAMES]
     tip = (x + 6.2 + sway, 1.6)
@@ -160,9 +169,9 @@ def scribe(frame: int) -> list[Part]:
     return parts
 
 
-def binder(frame: int) -> list[Part]:
+def binder(frame: int, hands: Hands | None = None) -> list[Part]:
     """The Binder (the pact stone): an iron ring at its head round a red seal, a chain's link under."""
-    parts = body(frame, "Void")
+    parts = body(frame, "Void", hands)
     x = _head_x(frame)
     c = (x, 9.4)
     parts.append(rod((x, 18.0), (x, 14.4), 1.4, material="Wood", surface="grain"))
@@ -181,9 +190,9 @@ def binder(frame: int) -> list[Part]:
     return parts
 
 
-def archivist(frame: int) -> list[Part]:
+def archivist(frame: int, hands: Hands | None = None) -> list[Part]:
     """The Archivist (the codex): a lantern hung at its head, alight, and round spectacles."""
-    parts = body(frame, "Spark")
+    parts = body(frame, "Spark", hands)
     x = _head_x(frame)
     sway = SWAY[frame % FRAMES]
     # The lantern's hook and its body: a wooden frame round a light.
@@ -202,9 +211,9 @@ def archivist(frame: int) -> list[Part]:
     return parts
 
 
-def steward(frame: int) -> list[Part]:
+def steward(frame: int, hands: Hands | None = None) -> list[Part]:
     """The Steward (the perk satchel): a satchel slung across it, a key hung from its crook."""
-    parts = body(frame, "Leaf")
+    parts = body(frame, "Leaf", hands)
     x = _head_x(frame)
     sway = SWAY[frame % FRAMES]
     # A short crook, a key hung from its tip.
@@ -244,7 +253,7 @@ def peddler(frame: int) -> list[Part]:
     return parts
 
 
-LOOKS: dict[str, Callable[[int], list[Part]]] = {
+LOOKS: dict[str, Callable[..., list[Part]]] = {
     "wright": wright,
     "scribe": scribe,
     "binder": binder,
@@ -253,109 +262,222 @@ LOOKS: dict[str, Callable[[int], list[Part]]] = {
 }
 
 
+# --- what they give -----------------------------------------------------------------------------
+
+GIFT_W, GIFT_H = 16, 16
+
+
+def scribe_gift() -> list[Part]:
+    """A page written full, its corner sealed."""
+    parts = [poly([(3.4, 2.2), (12.6, 1.4), (13.4, 13.6), (4.2, 14.4)], bevel=0.5, material="Bone")]
+    for i, far in enumerate((11.0, 10.2, 11.2, 8.0)):
+        parts.append(rod((5.4 + i * 0.14, 4.6 + i * 2.1), (far + i * 0.14, 4.1 + i * 2.1), 0.34, colour=PALETTE["Stone"][0], seam=False))
+    return parts + [ball((11.0, 11.8), 1.7, 1.7, material="Ice")]
+
+
+def archivist_gift() -> list[Part]:
+    """A little chest, light out of a drawer under its bottom."""
+    return [
+        box(2.0, 10.4, 14.0, 14.4, bevel=0.5, corner=0.6, material="Wood", surface="grain"),
+        box(3.4, 11.4, 12.6, 13.2, bevel=0.0, colour=PALETTE["Spark"][2]),
+        box(2.6, 3.0, 13.4, 10.2, bevel=0.7, corner=1.6, material="Wood", surface="grain", seed=7),
+        box(2.6, 6.0, 13.4, 7.0, bevel=0.2, material="Spark"),
+        box(7.0, 5.4, 9.0, 8.2, bevel=0.4, material="Spark"),
+    ]
+
+
 # --- the cage -----------------------------------------------------------------------------------
-# A rune cage: a round base of carved stone, seven bars bent up into a cap, runes round the base; in
-# it a dim staff, its two eyes alight. Breaking it, its bars burst out and fall; open, the base and
-# the stumps of its bars stay, empty.
+# A rune cage twice a wizard's height: a round base of carved stone with runes round it, bars bent up into a cap, and the
+# folk itself in it, its hands on the bars. Four chains hold its cap to the floor. Breaking, the cap jumps off, the bars
+# fly out one after another, bounce and lie, and the chains fall slack.
 
-CAGE_C = 16.0
-BASE_Y = 44.0
-CAP_Y = 6.0
-BARS = 5
-RUNE_BREATH = (1, 2, 2, 1)
+CAGE_C = 30.0
+BASE_Y = 74.0
+TOP = 17.0
+# Each bar: how far from the middle it stands, and whether it is one of those behind who is in it.
+BACK_BARS = (-14.0, 0.0, 14.0)
+FRONT_BARS = (-19.0, -9.5, 9.5, 19.0)
+# A folk in it: its picture's corner in the cage's, and where its hands hold the bars (in its own picture).
+INSIDE = (CAGE_C - 16.0, BASE_Y - 3.0 - 46.6)
+GRIP: Hands = ((6.6, 30.0), (25.4, 30.0))
+RUNES = (PALETTE["Stone"][0], PALETTE["Mana"][1], PALETTE["Mana"][2], PALETTE["Bone"][2])
 
 
-def _bar_x(i: int) -> float:
-    return CAGE_C - 10.0 + i * 5.0
-
-
-def _bar(i: int, lift: float = 0.0, lean: float = 0.0, top: float = CAP_Y + 3.0) -> list[Part]:
-    """Bar `i` from the base to the cap, bowed out at its middle; moved up `lift` and turned out by
-    `lean` (a bursting cage)."""
-    x = _bar_x(i)
-    bow = (x - CAGE_C) * 0.16
-    pts = [(x, BASE_Y - 3.0 - lift), (x + bow + lean * 0.5, 25.0 - lift), (CAGE_C + (x - CAGE_C) * 0.45 + lean, top - lift)]
-    return [pa.spine(pts, 0.8, 0.65, surface="pores", seed=60 + i, **STONE)]  # type: ignore[arg-type]
+def _bar(off: float, give: float = 0.0, bent: float = 0.0, back: bool = False) -> Part:
+    """The bar standing `off` from the middle, its top moved by `give` and its middle pushed out by `bent`."""
+    points = [(CAGE_C + off, BASE_Y - 4.0), (CAGE_C + off * 1.1 + give * 0.4 + bent, 51.0), (CAGE_C + off * 1.04 + give * 0.7 + bent * 0.7, 33.0), (CAGE_C + off * 0.5 + give, TOP + 3.0)]
+    if back:
+        return pa.spine(points, 0.9, 0.8, colour=PALETTE["Stone"][0], seam=False)
+    return pa.spine(points, 1.35, 1.1, surface="pores", seed=60 + int(off), **STONE)  # type: ignore[arg-type]
 
 
 def _base(lit: int) -> list[Part]:
-    """The carved base and its runes, lit a step `lit` (0 dark, 1 dim, 2 bright)."""
+    """The carved base and its runes, lit a step `lit` (0 dark, 1 dim, 2 bright, 3 white)."""
     parts: list[Part] = [
-        ball((CAGE_C, BASE_Y + 0.4), 13.2, 3.6, lean=0.6, surface="pores", seed=70, **STONE),  # type: ignore[arg-type]
-        box(CAGE_C - 12.6, BASE_Y - 3.6, CAGE_C + 12.6, BASE_Y + 0.4, bevel=0.6, corner=1.6, surface="pores", seed=71, **STONE),  # type: ignore[arg-type]
+        ball((CAGE_C, BASE_Y + 1.0), 25.0, 6.0, lean=0.6, surface="pores", seed=70, **STONE),  # type: ignore[arg-type]
+        ball((CAGE_C, BASE_Y - 3.6), 22.6, 4.4, lean=0.35, surface="pores", seed=71, **STONE),  # type: ignore[arg-type]
     ]
-    colour = (PALETTE["Stone"][0], PALETTE["Mana"][1], PALETTE["Mana"][2], PALETTE["Bone"][2])[lit]
     for i, strokes in enumerate(pa.KEEPER_GLYPHS[:5]):
-        parts += pa._glyph(strokes, (CAGE_C - 8.0 + i * 4.0, BASE_Y - 1.6), colour, 0.9, 0.3)
+        off = (i - 2) * 8.0
+        parts += pa._glyph(strokes, (CAGE_C + off, BASE_Y + 3.6 - off * off * 0.006), RUNES[lit], 1.3, 0.4)
     return parts
 
 
-def _cap(lift: float = 0.0, turn: float = 0.0) -> list[Part]:
-    cap = ball((CAGE_C, CAP_Y + 2.6), 6.0, 2.8, lean=0.6, surface="pores", seed=72, **STONE)  # type: ignore[arg-type]
-    knob = ball((CAGE_C, CAP_Y - 0.4), 1.6, 1.6, lean=0.6, **STONE)  # type: ignore[arg-type]
-    return [pa.shifted(cap, 0.0, -lift, turn), pa.shifted(knob, 0.0, -lift * 1.2, turn)]
+def _cap() -> list[Part]:
+    """The cap its bars meet in, and the ring it hangs or is chained by."""
+    return [
+        ring((CAGE_C, TOP - 7.6), 3.6, 2.0, surface="pores", seed=73, **STONE),  # type: ignore[arg-type]
+        ball((CAGE_C, TOP), 14.0, 5.6, lean=0.7, surface="pores", seed=72, **STONE),  # type: ignore[arg-type]
+        ball((CAGE_C, TOP - 3.6), 6.0, 3.0, lean=0.7, **STONE),  # type: ignore[arg-type]
+    ]
 
 
-def _caged_staff(lit: int) -> list[Part]:
-    """The dim staff in the cage: its shaft dark, its eyes alight."""
-    parts: list[Part] = [pa.spine([(CAGE_C, BASE_Y - 3.4), (CAGE_C + 0.3, 30.0), (CAGE_C - 0.2, 16.0)], 2.0, 1.6, colour=PALETTE["Void"][1], seam=False)]
-    parts.append(ball((CAGE_C, 22.0), 4.0, 3.0, colour=PALETTE["Void"][1], seam=False))
-    eye = (PALETTE["Spark"][1], PALETTE["Spark"][1], PALETTE["Spark"][2], PALETTE["Bone"][2])[lit]
-    for dx in (-1.8, 1.8):
-        parts.append(ball((CAGE_C + dx, 21.8), 0.8, 0.7, colour=eye, seam=False))
+def _shift(parts: list[Part], dx: float, dy: float) -> list[Part]:
+    return [sr.moved(part, dx, dy) for part in parts]
+
+
+def _cage(lit: int, inside: list[Part], give: float = 0.0, bent: tuple[int, float] | None = None, backing: bool = False) -> list[Part]:
+    """The whole cage round `inside`, its cap thrown `give` to the side; `bent`: one front bar pushed out from within, and
+    how far; `backing`: the dark behind its bars is filled (nothing else shows through)."""
+    parts = [pa.shifted(part, give, 0.0, 0.0) for part in _cap()[:1]] + _base(lit)
+    if backing:
+        parts.append(poly([(CAGE_C - 19.0, BASE_Y - 4.0), (CAGE_C - 20.0, 46.0), (CAGE_C - 10.0, TOP), (CAGE_C + 10.0, TOP), (CAGE_C + 20.0, 46.0), (CAGE_C + 19.0, BASE_Y - 4.0)], colour=OUTLINE, seam=False))
+    parts += [_bar(off, give, back=True) for off in BACK_BARS]
+    parts += inside
+    for i, off in enumerate(FRONT_BARS):
+        parts.append(_bar(off, give, bent[1] if bent is not None and bent[0] == i else 0.0))
+    return parts + [pa.shifted(part, give, 0.0, 0.0) for part in _cap()[1:]]
+
+
+# While it is guarded, a frame a row: which frame of its idle it stands in (its sway, its blink), how far it has shrunk
+# back to the side, and whether its hands are on the bars. It holds them and looks out, then starts at something.
+CAGED = ((0, 0.0, True), (1, 0.0, True), (2, 0.0, True), (3, 0.0, True), (1, 0.6, True), (2, -2.6, False), (3, -3.4, False), (2, -1.4, False))
+CAGED_RUNES = (1, 1, 2, 2, 2, 2, 1, 1)
+# Its guards down, the runes out: it throws itself at the bars, one side and the other, then stands and looks out. Each
+# frame: how high it hops, how far to the side it is, how far the cap is thrown.
+LOOSE = ((0.0, 0.0, 0.0), (2.6, -3.0, -0.8), (0.6, -5.4, -3.0), (0.0, -3.4, -1.6), (2.8, 1.0, 0.8), (0.6, 5.4, 3.0), (0.0, 3.0, 1.2), (0.0, 0.0, 0.0))
+
+
+def cage_caged(folk: str, frame: int) -> list[Part]:
+    pose, aside, holds = CAGED[frame % len(CAGED)]
+    grip = ((GRIP[0][0] - aside, GRIP[0][1]), (GRIP[1][0] - aside, GRIP[1][1]))
+    return _cage(CAGED_RUNES[frame % len(CAGED)], _shift(LOOKS[folk](pose, grip if holds else None), INSIDE[0] + aside, INSIDE[1]))
+
+
+def cage_loose(folk: str, frame: int) -> list[Part]:
+    hop, aside, give = LOOSE[frame % len(LOOSE)]
+    grip = ((GRIP[0][0] - aside + give * 0.4, GRIP[0][1] + hop), (GRIP[1][0] - aside + give * 0.4, GRIP[1][1] + hop))
+    return _cage(0, _shift(LOOKS[folk](3 if frame == 7 else 0, grip), INSIDE[0] + aside, INSIDE[1] - hop), give)
+
+
+def cage_hung(way: float) -> list[Part]:
+    """An empty cage hung from the dark by its chain, pushed open from inside: one bar bent out to the side `way`."""
+    return _shift(_cage(0, [], bent=(2 if way > 0.0 else 1, way * 7.0), backing=True), 0.0, float(HUNG_H - CAGE_H)) + _chain((CAGE_C, 0.0), (CAGE_C, HUNG_H - CAGE_H + TOP - 9.0), 0.0)
+
+
+# The cage breaking, on a picture wide enough for what flies: its middle and floor, and a step of one frame.
+BREAK_W, BREAK_H = 128, 102
+BREAK_C = BREAK_W / 2.0
+BREAK_BASE = 88.0
+OPENING = 14
+# Each bar that flies: where it stood from the middle, the frame it leaves and the one it lands at, where it comes to lie
+# from the cage's foot, and how far it has turned by then.
+FLYING = ((-14.0, 1, 7, (-38.0, -8.0), -1.95), (14.0, 1, 8, (39.0, -7.0), 1.8), (-19.0, 1, 6, (-42.0, 5.0), -1.25), (19.0, 2, 7, (43.0, 7.0), 1.2), (-9.5, 2, 9, (-20.0, 9.0), -1.8), (9.5, 2, 10, (8.0, 10.0), 1.66))
+CAP_LANDS = 9
+CAP_AT = (35.0, 0.0)
+ANCHORS = ((-44.0, -9.0), (44.0, -9.0), (-50.0, 9.0), (50.0, 9.0))
+
+
+def _chain(start: Point, end: Point, sag: float, wave: float = 0.0) -> list[Part]:
+    """A chain of links from `start` to `end`, hanging `sag` at its middle, lying in a `wave`."""
+    length = math.hypot(end[0] - start[0], end[1] - start[1]) + abs(sag)
+    links = max(4, round(length / 3.6))
+    parts: list[Part] = []
+    for link in range(links + 1):
+        t = link / links
+        x = start[0] + (end[0] - start[0]) * t
+        y = start[1] + (end[1] - start[1]) * t + sag * math.sin(t * math.pi) + wave * math.sin(t * math.pi * 3.0)
+        if link % 2 == 0:
+            parts.append(ring((x, y), 1.8, 0.9, material="Slate", raised=True))
+        else:
+            turn = math.atan2(end[1] - start[1], end[0] - start[0])
+            dx, dy = math.cos(turn) * 1.9, math.sin(turn) * 1.9
+            parts.append(rod((x - dx, y - dy), (x + dx, y + dy), 0.75, material="Slate"))
     return parts
 
 
-def cage_caged(frame: int) -> list[Part]:
-    lit = RUNE_BREATH[frame % len(RUNE_BREATH)]
-    parts = _base(lit) + _caged_staff(lit)
-    for i in range(BARS):
-        parts += _bar(i)
-    parts += _cap()
+def _anchor(at: Point, seed: int) -> list[Part]:
+    """A stone let into the floor with a ring in it."""
+    return [ball(at, 4.4, 2.8, lean=0.5, surface="pores", seed=seed, **STONE), ring((at[0], at[1] - 1.4), 2.4, 1.3, material="Slate")]  # type: ignore[arg-type]
+
+
+def chains(slack: float = 0.0) -> list[Part]:
+    """The four chains from the cap to the floor; `slack` (0 to 1): let go of up there, fallen and lying."""
+    parts: list[Part] = []
+    for i, (ax, ay) in enumerate(ANCHORS):
+        side = -1.0 if ax < 0.0 else 1.0
+        end = (BREAK_C + ax, BREAK_BASE + ay)
+        taut = (BREAK_C + side * 9.0, BREAK_BASE - BASE_Y + TOP)
+        lies = (BREAK_C + side * (22.0 + (i % 2) * 3.0), BREAK_BASE + ay * 0.9)
+        fell = slack * slack
+        start = (pa.lerp(taut[0], lies[0], slack), pa.lerp(taut[1], lies[1], fell))
+        parts += _anchor(end, 90 + i)
+        parts += _chain(start, (end[0], end[1] - 1.8), 7.0 * math.sin(slack * math.pi), (2.2 if i % 2 == 0 else -2.0) * slack)
     return parts
-
-
-OPENING = 6
 
 
 def cage_opening(frame: int) -> list[Part]:
-    """A seat's spell breaks it: its runes flare, its bars burst out and fall, its cap lifts away;
-    the staff in it is gone (risen in its beam: Feel's) from the second frame."""
-    t = frame / (OPENING - 1)
-    lit = 3 if frame < 2 else (1 if frame < 4 else 0)
-    parts = _base(lit)
-    if frame == 0:
-        parts += _caged_staff(3)
-    for i in range(BARS):
-        side = (_bar_x(i) - CAGE_C) / 10.0
-        if frame >= OPENING - 1:
-            parts += _stumps(i)
-            continue
-        lean = side * 5.0 * t
-        top = CAP_Y + 3.0 + 18.0 * t * t
-        parts += _bar(i, lift=-2.0 * t * t, lean=lean, top=top)
-    if frame < OPENING - 1:
-        parts += _cap(lift=6.0 * t - 14.0 * t * t)
-    else:
-        parts += _rubble()
+    """A seat's spell breaks it: its runes flare, the cap jumps off, the bars fly out one after another, bounce and lie,
+    and the chains fall. Who was in it is not in the picture any more (Feel's, from the first frame)."""
+    left, down = BREAK_C - CAGE_C, BREAK_BASE - BASE_Y
+    parts = chains(pa.ease_out(max(0.0, min(1.0, (frame - 2) / 6.0))))
+    parts += _shift(_base(3 if frame < 2 else 2 if frame < 4 else 1 if frame < 7 else 0), left, down)
+    for off in BACK_BARS + FRONT_BARS:
+        # What is left of each in the base.
+        x = BREAK_C + off
+        parts.append(rod((x, BREAK_BASE - 4.0), (x + off * 0.04, BREAK_BASE - 7.0 - abs(off) % 4.0), 1.2, surface="pores", seed=80 + int(off), **STONE))  # type: ignore[arg-type]
+    for i, (off, leaves, lands, lies, turn) in enumerate(FLYING):
+        middle = (BREAK_C + off * 1.05, BREAK_BASE - 34.0)
+        bar = [pa.spine([(0.0, 19.0), (off * 0.1, 0.0), (-off * 0.3, -18.0)], 1.35, 1.1, surface="pores", seed=60 + i, **STONE)]  # type: ignore[arg-type]
+        t = max(0.0, min(1.0, (frame - leaves) / (lands - leaves)))
+        at = (pa.lerp(middle[0], BREAK_C + lies[0], t), pa.lerp(middle[1], BREAK_BASE + lies[1], t * t) - 10.0 * math.sin(t * math.pi))
+        # Down, it springs up once more and lies.
+        bounce = 3.0 if frame == lands + 1 else 1.0 if frame == lands + 2 else 0.0
+        parts += [sr.moved(part, at[0], at[1] - bounce, turn=turn * t + bounce * 0.05) for part in bar]
+    t = min(1.0, frame / CAP_LANDS)
+    at = (BREAK_C + CAP_AT[0] * t, pa.lerp(BREAK_BASE - BASE_Y + TOP, BREAK_BASE + CAP_AT[1], t * t) - 26.0 * math.sin(t * math.pi))
+    hop = 4.0 if frame == CAP_LANDS + 1 else 1.0 if frame == CAP_LANDS + 2 else 0.0
+    parts += [sr.moved(sr.moved(part, -CAGE_C, -TOP), at[0], at[1] - hop, turn=2.6 * t) for part in _cap()]
     return parts
 
 
-def _stumps(i: int) -> list[Part]:
-    x = _bar_x(i)
-    return [rod((x, BASE_Y - 3.0), (x, BASE_Y - 5.4 - (i % 3) * 0.8), 0.8, surface="pores", seed=80 + i, **STONE)]  # type: ignore[arg-type]
+# --- the room round it --------------------------------------------------------------------------
+
+HUNG_H = 114
+DAIS_W, DAIS_H = 176, 176
 
 
-def _rubble() -> list[Part]:
-    return [
-        pa.chunk(CAGE_C - 9.0, BASE_Y + 2.6, 3.0, 1.6, 0.4, 91),
-        pa.chunk(CAGE_C + 10.0, BASE_Y + 2.2, 2.6, 1.4, -0.3, 92),
-        pa.chunk(CAGE_C + 3.0, BASE_Y + 3.4, 3.4, 1.6, 0.1, 93),
-    ]
-
-
-def cage_open() -> list[Part]:
-    return cage_opening(OPENING - 1)
+def dais() -> list[Part]:
+    """The round floor the cage stands on, seen from above: two steps of stone slabs, runes cut round its rim."""
+    c = (DAIS_W / 2.0, DAIS_H / 2.0 - 3.0)
+    parts: list[Part] = []
+    for reach, drop, seed in ((82.0, 5.0, 110), (66.0, 4.0, 120)):
+        parts.append(ball((c[0], c[1] + drop), reach, reach, lean=0.0, colour=PALETTE["Tomb"][0], seam=False))
+        parts.append(ball(c, reach, reach, lean=0.1, surface="pores", seed=seed, material="Tomb"))
+        parts.append(ring(c, reach, reach - 1.6, material="Tomb", raised=True))
+    for i in range(16):
+        # The slabs' joints, from step to step.
+        a = math.tau * (i + 0.5) / 16.0
+        for near, far in ((67.5, 80.0), (30.0, 64.0)):
+            if near < 40.0 and i % 2 == 1:
+                near = 46.0
+            parts.append(rod((c[0] + math.cos(a) * near, c[1] + math.sin(a) * near), (c[0] + math.cos(a) * far, c[1] + math.sin(a) * far), 0.45, colour=PALETTE["Tomb"][0], seam=False))
+    for reach in (30.0, 46.0):
+        parts.append(ring(c, reach + 0.45, reach - 0.45, colour=PALETTE["Tomb"][0], seam=False))
+    for i in range(16):
+        a = math.tau * i / 16.0
+        parts += pa._glyph(pa.KEEPER_GLYPHS[i % 5], (c[0] + math.cos(a) * 55.0, c[1] + math.sin(a) * 55.0), PALETTE["Tomb"][0], 2.0, 0.5)
+    return parts
 
 
 # --- the files ----------------------------------------------------------------------------------
@@ -370,9 +492,17 @@ def files() -> dict[Path, Callable[[], Canvas]]:
     """Every file and what draws it, each drawn once, however often it is asked for."""
     out: dict[Path, Callable[[], Canvas]] = {FOLK / name / "look@2x.png": _strip(look, FRAMES, W, H) for name, look in LOOKS.items()}
     out[PEDDLER / "look@2x.png"] = _strip(peddler, FRAMES, W, H)
-    out[CAGE / "caged@2x.png"] = _strip(cage_caged, len(RUNE_BREATH), CAGE_W, CAGE_H)
-    out[CAGE / "opening@2x.png"] = _strip(cage_opening, OPENING, CAGE_W, CAGE_H)
-    out[CAGE / "open@2x.png"] = lambda: sr.draw(cage_open(), CAGE_W, CAGE_H)
+    for name, gift in (("scribe", scribe_gift), ("archivist", archivist_gift)):
+        out[FOLK / name / "gift@2x.png"] = lambda gift=gift: sr.draw(gift(), GIFT_W, GIFT_H)  # type: ignore[misc]
+    for name in LOOKS:
+        out[CAGE / f"caged_{name}@2x.png"] = _strip(functools.partial(cage_caged, name), len(CAGED), CAGE_W, CAGE_H)
+        out[CAGE / f"loose_{name}@2x.png"] = _strip(functools.partial(cage_loose, name), len(LOOSE), CAGE_W, CAGE_H)
+    out[CAGE / "chains@2x.png"] = lambda: sr.draw(chains(), BREAK_W, BREAK_H)
+    out[CAGE / "opening@2x.png"] = _strip(cage_opening, OPENING, BREAK_W, BREAK_H)
+    out[CAGE / "open@2x.png"] = lambda: sr.draw(cage_opening(OPENING - 1), BREAK_W, BREAK_H)
+    for name, way in (("hung_a", -1.0), ("hung_b", 1.0)):
+        out[GAOL / f"{name}@2x.png"] = lambda way=way: sr.draw(cage_hung(way), CAGE_W, HUNG_H)  # type: ignore[misc]
+    out[GAOL / "dais@2x.png"] = lambda: sr.draw(dais(), DAIS_W, DAIS_H)
     return {path: functools.cache(draw) for path, draw in out.items()}
 
 

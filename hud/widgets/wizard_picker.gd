@@ -212,7 +212,7 @@ func _draw_wizard(wizard: KeptWizard, seat: int, across: float, whole: float) ->
 	var most: float = maxf(wizard.max_health, 1.0)
 	var line := Rect2(WORDS, size.y - 9.0, size.x - SIDE - WORDS - 46.0, 5.0)
 	HudArt.meter(self, line, 0.0 if wizard.down else wizard.health / most, Color(MeterLineScript.HEALTH_COLOR, alpha), Color(MeterLineScript.HEALTH_SHADE, alpha), Color(HudArt.OUTLINE, alpha))
-	_say(DOWN_TEXT if wizard.down else "%d/%d" % [ceili(wizard.health), ceili(most)], Vector2(size.x - SIDE - 42.0, size.y - 3.0), word, Color(HudArt.TEXT, alpha), HORIZONTAL_ALIGNMENT_RIGHT, 42.0)
+	_say(DOWN_TEXT if wizard.down else "%d/%d" % [HudArt.health_points(wizard.health), HudArt.health_points(most)], Vector2(size.x - SIDE - 42.0, size.y - 3.0), word, Color(HudArt.TEXT, alpha), HORIZONTAL_ALIGNMENT_RIGHT, 42.0)
 	if kept > 0.0:
 		_say(KEPT_TEXT, Vector2(WORDS, 53.0), word, Color(HudArt.TEXT, whole * kept), HORIZONTAL_ALIGNMENT_LEFT)
 	draw_set_transform(Vector2.ZERO)

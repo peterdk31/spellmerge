@@ -9,6 +9,8 @@ extends "res://bench/bots/novice_builder.gd"
 
 ## A row or a staff must show this many times more than what it holds to be worth the change.
 const WORTH_IT: float = 1.02
+## What a card that raises its damage by half is worth beside a chest's other things (`NoviceScript.worth_of`).
+const GAIN: float = 2.0
 
 
 func next(inventory: Inventory) -> Dictionary:
@@ -34,6 +36,20 @@ func next(inventory: Inventory) -> Dictionary:
 	if float(best["shows"]) > shown_of(inventory, attack) * WORTH_IT:
 		return {"do": &"cards", "staff": attack, "cards": best["cards"], "levels": best["levels"], "card": &""}
 	return _a_sigil(inventory, attack)
+
+
+## By how much its copies raise the damage its attack can be made to show: GAIN for half as much again, and a card that adds
+## nothing below any other thing it could take.
+func card_looks(inventory: Inventory, view: Dictionary) -> float:
+	var attack: int = attacker(inventory)
+	if attack == Inventory.NO_STAFF:
+		return super.card_looks(inventory, view)
+	var in_bag: Array[ItemStack] = _cards_in_bag(inventory)
+	var without: float = float(best_row(inventory, attack, _cards_on(inventory, attack), in_bag)["shows"])
+	for copy in int(view.get("count", 1)):
+		in_bag.append(ItemStack.card(view["id"], 1, int(view.get("level", CardLevels.FIRST))))
+	var gain: float = float(best_row(inventory, attack, _cards_on(inventory, attack), in_bag)["shows"]) / maxf(without, 0.1) - 1.0
+	return gain * 2.0 * GAIN if gain > 0.0 else -GAIN
 
 
 ## The row that shows the most damage a second on staff `number`, made from `on_it` and the spare cards `in_bag`:

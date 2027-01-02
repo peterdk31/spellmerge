@@ -23,6 +23,8 @@ var ticks: int = 0
 var news: Array[Array] = []
 ## The rooms entered: [seconds, number, kind, template, health share as it came in, coins, potions].
 var rooms: Array[Array] = []
+## The chests rolled for it: [seconds, room, its choices as [kind, id, count]].
+var offers: Array[Array] = []
 ## The staffs offered to it and taken: a view each.
 var staffs: Array[Dictionary] = []
 ## A room each, as `rooms`: {"lost", "mended", "by": {who: amount}}, in health.
@@ -62,6 +64,7 @@ func hear(events: EventBus, wounds: WoundsScript, seat_of: Callable) -> void:
 			_struck = card if card != &"" else kind)
 	events.run_biome_chosen.connect(func(map: RefCounted) -> void: _map = map as BiomeMap)
 	events.room_entered.connect(_on_room_entered)
+	events.reward_rolled.connect(_on_rolled)
 	events.reward_taken.connect(func(_seat: int, _offer: int, _choice: int, view: Dictionary) -> void: _got(view.get("kind", &""), view.get("id", &""), view))
 	events.item_picked_up.connect(func(actor: int, kind: StringName, id: StringName, _at: Vector2) -> void:
 		if int(seat_of.call(actor)) == SEAT:
@@ -79,6 +82,7 @@ func clear() -> void:
 	news = []
 	rooms = []
 	staffs = []
+	offers = []
 	toll = []
 	blows = []
 	hurt_by = {}
@@ -129,7 +133,7 @@ func lines(outcome: String, tally: TallyScript) -> Dictionary:
 		"ended_by": last_hurt_by,
 		"hurt_by": by.slice(0, NAMED).map(func(who: String) -> Array: return [who, roundi(hurt_by[who])]),
 		"lost": roundi(lost), "hits": hits,
-		"news": news, "rooms": rooms, "toll": toll, "blows": blows, "staffs": staffs,
+		"news": news, "rooms": rooms, "toll": toll, "blows": blows, "staffs": staffs, "offers": offers,
 		"dust": dust, "heartwood": heartwood, "folk": folk, "blueprints": blueprints, "deeds": deeds, "beaten": beaten,
 		"began_with": began_with, "held": held,
 	}, true)
@@ -179,6 +183,11 @@ func _on_room_entered(_id: StringName, room: int) -> void:
 	toll.append({"lost": 0.0, "mended": 0.0, "by": {}})
 	if _map.room_kinds[room] in [&"boss", &"boss_first", &"boss_second", &"chamber_mini_boss"]:
 		_new(&"boss", _map.room_templates[room])
+
+
+func _on_rolled(seat: int, _offer: int, choices: Array[Dictionary], _here: bool) -> void:
+	if seat == SEAT:
+		offers.append([seconds(), rooms.size(), choices.map(func(choice: Dictionary) -> Array: return [choice.get("kind", ""), choice.get("id", ""), choice.get("count", 1)])])
 
 
 func _got(kind: StringName, id: StringName, view: Dictionary) -> void:

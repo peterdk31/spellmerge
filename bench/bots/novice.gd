@@ -52,6 +52,8 @@ const CAGE_REACH: float = 44.0
 const CAGE_TICKS: int = 900
 ## Changes of staffs it makes in one room at the most, should one ever undo another.
 const CHANGES_A_ROOM: int = 24
+## What the plainest card of a chest is worth beside its other things (`worth_of`).
+const CARD_WORTH: float = 4.0
 
 ## Whether its hands are a beginner's, and whether it puts what it finds on its staffs: with one of them off it is half the
 ## good bot, to tell which of the two a result is from.
@@ -206,7 +208,11 @@ func order_of(choices: Array) -> PackedInt32Array:
 		for number: int in wizard.inventory.numbers():
 			held = maxf(held, BuilderScript.score(wizard.inventory.staff(number).numbers()))
 	for at in choices.size():
-		worth.append(worth_of(choices[at] as Dictionary, held, hurt))
+		var view: Dictionary = choices[at]
+		if view.get("kind", &"") == ItemKinds.CARD and wizard != null and wizard.inventory != null:
+			worth.append(CARD_WORTH + builder.card_looks(wizard.inventory, view))
+		else:
+			worth.append(worth_of(view, held, hurt))
 	var order: Array = range(choices.size())
 	order.sort_custom(func(a: int, b: int) -> bool: return worth[a] > worth[b] if worth[a] != worth[b] else a < b)
 	return PackedInt32Array(order)
@@ -225,7 +231,7 @@ static func worth_of(view: Dictionary, held: float, hurt: bool) -> float:
 		ItemKinds.RELIC:
 			return 5.0 + tier
 		ItemKinds.CARD:
-			return 4.0 + tier
+			return CARD_WORTH + tier
 		ItemKinds.POTION:
 			return 8.0 if hurt else 3.0
 		ItemKinds.SIGIL:

@@ -40,6 +40,8 @@ JOBS = 4
 # A save of ten long runs; past it the game has hung.
 TIMEOUT = 5400
 
+# Modifiers that say what they do in a word and suit most of the starter builds.
+PLAIN = "faster_casting,bigger,plus_two,homing,pierce"
 # What each way of playing adds to the beginner who buys what it can and has the default build.
 ARMS: dict[str, list[str]] = {
     "novice": [],
@@ -48,6 +50,14 @@ ARMS: dict[str, list[str]] = {
     "hands": ["--player=hands"],
     "head": ["--player=head"],
     "planner": ["--player=planner"],
+    # What there is to find: plain modifiers unlocked from the start, a second chest of cards after each of the first three
+    # fights, and both; laid as the beginner does and as well as they can be.
+    "mods": [f"--built={PLAIN}"],
+    "more": ["--extra-cards=3"],
+    "mods_more": [f"--built={PLAIN}", "--extra-cards=3"],
+    "planner_mods": ["--player=planner", f"--built={PLAIN}"],
+    "planner_more": ["--player=planner", "--extra-cards=3"],
+    "planner_mods_more": ["--player=planner", f"--built={PLAIN}", "--extra-cards=3"],
     "marksman": ["--starter=marksman"],
     "stormcaller": ["--starter=stormcaller"],
     "warden": ["--starter=warden"],

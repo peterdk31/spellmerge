@@ -22,6 +22,8 @@ extends "res://tests/support/screenshot.gd"
 ##   `dust`: the first mini boss and the first boss leave the FIRST_DUST most. `rested`: the first place's breather after
 ##   its mini boss stands right behind it, not a fight later. `unchallenged`: the first place has no challenge room.
 ## - `--early-dust=` a trial too: a pile of that much Runedust lies where the wizard stands as a run's first room is cleared.
+## - `--built=` a trial: cards, by comma, whose blueprint the save has built before its first run, so they can be found.
+## - `--extra-cards=` a trial: each of a run's first so many fights leaves one more chest of cards beside its own.
 ## - `--drawn` steps the view too (a film, a look at it); the run is the same to the tick.
 ##
 ## **The seeds:** run `n` of save `s` has the seed of `seed_of(s, n)` whoever plays it and whatever it bought, so two ways of
@@ -58,6 +60,9 @@ const KEPT_PLACE: int = 3
 const HEARTWOOD: int = 250
 ## What the trial `dust` has the first mini boss and the first boss leave (8 and 15 in the game).
 const FIRST_DUST: Dictionary[StringName, int] = {&"bound_three": 20, &"old_broom": 40}
+## The reward table of a fight for cards, and how far below a room's own chest an extra one lies.
+const CARD_TABLE: StringName = &"chamber_cards"
+const EXTRA_STEP: Vector2 = Vector2(0.0, 40.0)
 const TRIALS: Array[String] = ["cages", "tome_first", "dust", "rested", "unchallenged"]
 ## Acts one hub's spending makes at the most.
 const ACTS_MOST: int = 100
@@ -76,6 +81,9 @@ var _run_id: StringName = &"chambers"
 var _trials: PackedStringArray = []
 var _early_dust: int = 0
 var _early_paid: bool = false
+var _built: PackedStringArray = []
+var _extra_cards: int = 0
+var _extra_left: int = 0
 var _drawn: bool = false
 var _bot: BotScript = null
 var _flow: Node = null
@@ -116,6 +124,7 @@ func take() -> void:
 	_events.boss_intro_paged.connect(func(page: int) -> void: _intro_page = page; _intro_wait = INTRO_TICKS)
 	_events.boss_intro_closed.connect(func(_a: int) -> void: _intro_page = -1)
 	_events.room_cleared.connect(_pay_early)
+	_events.room_rewards_due.connect(_give_extra)
 	_wounds.hear(_events, root.get_node("Actors") as ActorsScript)
 	_record.hear(_events, _wounds, _seat_playing)
 	var why: String = _bench.open(root, PREFIX, _fill)
@@ -157,6 +166,8 @@ func _read_args() -> bool:
 			"--drawn": _drawn = true
 			"--trial": _trials = value.split(",", false)
 			"--early-dust": _early_dust = value.to_int()
+			"--built": _built = value.split(",", false)
+			"--extra-cards": _extra_cards = value.to_int()
 			"--owned": _owned = StringName(value)
 			"--run": _run_id = StringName(value)
 			_:
@@ -218,6 +229,20 @@ func _pay_early(_room_id: StringName, _room: int) -> void:
 	(root.get_node("Rewards") as RewardsScript).dust.lay(wizard.place(), _early_dust)
 
 
+## `--extra-cards`: the clear of a fight that pays from a table of its own owes the card room's too, a step below it.
+func _give_extra(room: int, _table: StringName, spots: PackedVector2Array) -> void:
+	if _extra_left <= 0:
+		return
+	_extra_left -= 1
+	var beside: PackedVector2Array = spots.duplicate()
+	for seat in beside.size():
+		beside[seat] += EXTRA_STEP
+	# Off the list first: this asks for rewards again while it hears that some are due.
+	_events.room_rewards_due.disconnect(_give_extra)
+	_events.room_rewards_due.emit(room, CARD_TABLE, beside)
+	_events.room_rewards_due.connect(_give_extra)
+
+
 func _player_of(what: String) -> BotScript:
 	if what == "good":
 		return BotScript.new()
@@ -255,6 +280,9 @@ func _fill(file: SaveFile) -> void:
 ## Everything of the place `--owned` bought, through its rows, and written to the save.
 func _own(file: SaveFile) -> void:
 	var registry: Node = root.get_node("Registry")
+	for id: String in _built:
+		file.add_meta_id(RunMeta.BLUEPRINTS, StringName(id))
+		file.raise_meta_rank(StringName(id), 1)
 	if _owned == &"unlocked":
 		file.add_meta(SaveMeta.everything(registry))
 		return
@@ -311,6 +339,7 @@ func _play(run: int) -> Dictionary:
 	_ended = ""
 	_intro_page = -1
 	_early_paid = false
+	_extra_left = _extra_cards
 	_record.clear()
 	if not await _until(_run_stands, HUB_LIMIT):
 		_ended = "never began"

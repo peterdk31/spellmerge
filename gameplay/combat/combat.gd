@@ -3166,7 +3166,7 @@ func _clear_state(row: int) -> void:
 	_shield_spares[row] = 0
 
 
-## Who hit it last, and with what: nobody; and its own touch hurts again at once.
+## Who hit it last, and with what: nobody; and a touch may hurt it again at once.
 func _forget_hits(row: int) -> void:
 	_contact_left[row] = 0.0
 	_last_by[row] = EventsScript.NO_PLAYER

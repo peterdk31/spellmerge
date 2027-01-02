@@ -1788,7 +1788,7 @@ func stand_off_holes() -> void:
 
 
 ## The rest of a step while it spawns in (see the class doc): it stands, thinks nothing and casts
-## nothing; its hurt shape stays off (it follows `is_down` as in every step) and its looks step.
+## nothing; its hurt shape stays as it is, off as it first comes in, kept out of reach as it arrives (`Hurtbox`), and its looks step.
 func _hold_spawning(delta: float) -> void:
 	intent.clear()
 	velocity = Vector2.ZERO

@@ -132,7 +132,7 @@ func test_second_wind_s_potion_spare_rune_s_reroll_and_quick_revive() -> void:
 	check_equal(rerolls, _rerolls() + 1, "Spare Rune gives one more reward reroll than a run without it")
 
 
-## What NOTHING_TO_DO says of a chamber run, so a perk leaves the list once the run has what it is for.
+## Lucky Start leaves NOTHING_TO_DO once a chamber run has a table it adds to. (What the map shows is the view's, and is not checked.)
 func test_a_chamber_run_has_nothing_for_lucky_start() -> void:
 	var run: RunDefinition = ChamberMaps.definition(registry)
 	for level: ChamberRules in run.chambers:

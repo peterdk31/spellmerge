@@ -190,6 +190,29 @@ func test_which_places_are_new_to_a_save() -> void:
 			check(not PlaceRow.is_unused(registry, folk.place, folk.sells, meta), "%s: bought there once" % folk.id)
 
 
+## The registry, telling how often the whole content was asked for.
+class CountingRegistry:
+	extends RegistryScript
+	var all_asked: int = 0
+
+	func get_folders() -> Array[StringName]:
+		all_asked += 1
+		return super.get_folders()
+
+
+## Regression (2027-01-02): to know who hails, the whole content was gone through at a run's first step, which loaded every
+## staff's art. Nothing is asked in a run, and in the hub only what the place sells from.
+func test_who_hails_is_known_without_the_whole_content() -> void:
+	var registry := own(CountingRegistry.new()) as CountingRegistry
+	registry.scan()
+	_folk.setup(registry)
+	_bus.hub_meta_told.emit(RunMeta.new())
+	check((_folk.get(&"_unused") as Dictionary).is_empty(), "in a run nothing is asked")
+	_bus.islet_shown.emit(&"scribe_islet", IsletBase.Stage.UP, 0, SOCKET, FACING, Rect2(), Rect2())
+	check(_folk.is_hailing(&"scribe_islet"), "in the hub the Scribe hails")
+	check_equal(registry.all_asked, 0, "and the whole content was not gone through")
+
+
 ## Its hand comes up, goes to and fro and comes down again, and it is over.
 func test_a_wave_ends_as_it_began() -> void:
 	for folk: FolkBase in FolkBase.all_of(root.get_node("Registry") as RegistryScript):

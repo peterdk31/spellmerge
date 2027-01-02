@@ -391,6 +391,9 @@ def files() -> dict[Path, Callable[[], Canvas]]:
     for enemy, loose in enemy_parts.enemies().items():
         for part in loose:
             out[folder(enemy) / f"{part}@2x.png"] = lambda p=part, all_parts=loose: enemy_parts.cut(p, all_parts).picture
+    for enemy, sheets in enemy_parts.sheets().items():
+        for name, drawn in sheets.items():
+            out[folder(enemy) / f"{name}@2x.png"] = drawn
     for name, parts in SPRITES.items():
         out[ENEMIES / name / "idle@2x.svg"] = lambda p=parts: sr.draw(p(), 32, 32)
     out[BOUND / "binding@2x.png"] = lambda: sr.strip([bound_binding(f) for f in range(2)], 18, 12)

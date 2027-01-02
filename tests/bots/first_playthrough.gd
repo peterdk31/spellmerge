@@ -21,6 +21,7 @@ extends "res://tests/support/screenshot.gd"
 ##   it. `cages`: every folk's cage stands at the first mini boss. `tome_first`: the Scribe is the first to be found.
 ##   `dust`: the first mini boss and the first boss leave the FIRST_DUST most. `rested`: the first place's breather after
 ##   its mini boss stands right behind it, not a fight later. `unchallenged`: the first place has no challenge room.
+##   `foes_cards`: the foes of its first fights drop cards (`ChamberRules.card_rows`).
 ## - `--early-dust=` a trial too: a pile of that much Runedust lies where the wizard stands as a run's first room is cleared.
 ## - `--built=` a trial: cards, by comma, whose blueprint the save has built before its first run, so they can be found.
 ## - `--extra-cards=` a trial: each of a run's first so many fights leaves one more chest of cards beside its own.
@@ -63,7 +64,9 @@ const FIRST_DUST: Dictionary[StringName, int] = {&"bound_three": 20, &"old_broom
 ## The reward table of a fight for cards, and how far below a room's own chest an extra one lies.
 const CARD_TABLE: StringName = &"chamber_cards"
 const EXTRA_STEP: Vector2 = Vector2(0.0, 40.0)
-const TRIALS: Array[String] = ["cages", "tome_first", "dust", "rested", "unchallenged"]
+const TRIALS: Array[String] = ["cages", "tome_first", "dust", "rested", "unchallenged", "foes_cards"]
+## The first rows whose foes drop cards in that trial.
+const CARD_ROWS: int = 3
 ## Acts one hub's spending makes at the most.
 const ACTS_MOST: int = 100
 const OWNED_ACTS: int = 400
@@ -196,6 +199,8 @@ func _try_out(registry: Node) -> void:
 		_rest_sooner(levels[0])
 	if _trials.has("unchallenged"):
 		levels[0].rules.kinds.assign(levels[0].rules.kinds.filter(func(line: KindRule) -> bool: return line.kind != &"challenge"))
+	if _trials.has("foes_cards"):
+		levels[0].card_rows = CARD_ROWS
 	if _trials.has("cages"):
 		for level in levels.size():
 			levels[level].cage_kinds.assign([&"chamber_mini_boss"] if level == 0 else [])

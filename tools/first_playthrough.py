@@ -42,6 +42,8 @@ TIMEOUT = 5400
 
 # Modifiers that say what they do in a word and suit most of the starter builds.
 PLAIN = "faster_casting,bigger,plus_two,homing,pierce"
+# Cards that change a spell in a way you can see, most of them on any carrier, and a trigger to begin combining with.
+OPENERS = "bigger,plus_two,faster_casting,homing,frost,echo,on_hit"
 # What each way of playing adds to the beginner who buys what it can and has the default build.
 ARMS: dict[str, list[str]] = {
     "novice": [],
@@ -58,6 +60,23 @@ ARMS: dict[str, list[str]] = {
     "planner_mods": ["--player=planner", f"--built={PLAIN}"],
     "planner_more": ["--player=planner", "--extra-cards=3"],
     "planner_mods_more": ["--player=planner", f"--built={PLAIN}", "--extra-cards=3"],
+    # Another handful, and both handfuls with the other starters.
+    "mods2": [f"--built={OPENERS}"],
+    "mods2_more": [f"--built={OPENERS}", "--extra-cards=3"],
+    "planner_mods2_more": ["--player=planner", f"--built={OPENERS}", "--extra-cards=3"],
+    "marksman_mods2_more": ["--starter=marksman", f"--built={OPENERS}", "--extra-cards=3"],
+    "planner_marksman": ["--player=planner", "--starter=marksman"],
+    "planner_marksman_mods2_more": ["--player=planner", "--starter=marksman", f"--built={OPENERS}", "--extra-cards=3"],
+    "stormcaller_mods2_more": ["--starter=stormcaller", f"--built={OPENERS}", "--extra-cards=3"],
+    "planner_stormcaller": ["--player=planner", "--starter=stormcaller"],
+    "planner_stormcaller_mods2_more": ["--player=planner", "--starter=stormcaller", f"--built={OPENERS}", "--extra-cards=3"],
+    "warden_mods2_more": ["--starter=warden", f"--built={OPENERS}", "--extra-cards=3"],
+    "planner_warden": ["--player=planner", "--starter=warden"],
+    "planner_warden_mods2_more": ["--player=planner", "--starter=warden", f"--built={OPENERS}", "--extra-cards=3"],
+    # The same, with the cards dropped by the foes of the first rows in place of a second chest.
+    "foes": ["--trial=foes_cards"],
+    "mods2_foes": [f"--built={OPENERS}", "--trial=foes_cards"],
+    "planner_mods2_foes": ["--player=planner", f"--built={OPENERS}", "--trial=foes_cards"],
     "marksman": ["--starter=marksman"],
     "stormcaller": ["--starter=stormcaller"],
     "warden": ["--starter=warden"],

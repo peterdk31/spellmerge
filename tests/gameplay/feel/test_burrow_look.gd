@@ -5,6 +5,9 @@ extends "res://tests/support/suite.gd"
 const Fixture := preload("res://tests/gameplay/player/wizard_fixture.gd")
 const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
 const TrailScript := preload("res://gameplay/feel/burrow_trail.gd")
+const AiFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
+const SinkLookScript := preload("res://gameplay/feel/sink_look.gd")
+const SpadeScene: PackedScene = preload("res://content/bosses/spade/spade.tscn")
 const ROOM := Rect2(0.0, 0.0, 640.0, 400.0)
 const STEP: float = 1.0 / 60.0
 
@@ -85,6 +88,34 @@ func test_one_first_seen_under_the_ground_is_drawn_there() -> void:
 	_look.step(body.actors, null, STEP)
 	check(_look.burrows.is_drawn(), "its heap shows")
 	check_equal(_look.sinks.drawn(), 1, "and the staff is not drawn over it")
+
+
+## A living staff's loose parts are no buried ones: it was drawn standing while it dug (the Root Stave, 2027-01-02).
+func test_an_enemy_in_loose_parts_sinks_whole() -> void:
+	var world := AiFixture.new(root, 1)
+	world.players[0].set_local_place(Vector2(120.0, 0.0))
+	var digger: Actor = world.staffed_enemy([[&"burrow"]])
+	var parts: Array[BodyPart] = []
+	BodyPart.parts_of(digger.get_node(^"Sprite"), parts)
+	check(not parts.is_empty(), "it is in loose parts")
+	for i in 200:
+		world.run(digger, 1)
+		_look.step(world.actors, null, AiFixture.STEP)
+		if digger.is_gone():
+			break
+	check(digger.is_gone(), "it is under")
+	check_equal(digger.clip_children, CanvasItem.CLIP_CHILDREN_ONLY, "and cut at the floor")
+	for i in 200:
+		world.run(digger, 1)
+		_look.step(world.actors, null, AiFixture.STEP)
+		if not digger.fade.is_fading():
+			break
+	check_equal(digger.clip_children, CanvasItem.CLIP_CHILDREN_DISABLED, "whole again once it is up")
+	world.free_all()
+
+
+func test_a_boss_that_buries_itself_is_left_to_its_parts() -> void:
+	check(SinkLookScript.has_parts(own(SpadeScene.instantiate()) as Node), "the Spade's parts sink by themselves")
 
 
 func test_a_heave_rises_and_lies_down_with_no_jump() -> void:

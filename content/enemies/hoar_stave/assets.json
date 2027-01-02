@@ -1,0 +1,49 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/hoar_stave/shard@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/hoar_stave.py, on tools/sprite_rules.py; docs/milestones/crypt-enemies.md, 2027-01-02)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Hoar Stave, a wizard's staff of dark wood with a fan of five ice shards, drawn in loose parts: its long middle shard, which leaves its head as it plants its totem. Drawn part by part, each a rod, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface (the grain running along the wood, a glint on the ice), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/hoar_stave/fan@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/hoar_stave.py, on tools/sprite_rules.py; docs/milestones/crypt-enemies.md, 2027-01-02)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Hoar Stave, a wizard's staff of dark wood with a fan of five ice shards, drawn in loose parts: the four shards round the middle one. Drawn part by part, each a rod, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface (the grain running along the wood, a glint on the ice), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/hoar_stave/stem@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/hoar_stave.py, on tools/sprite_rules.py; docs/milestones/crypt-enemies.md, 2027-01-02)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Hoar Stave, a wizard's staff of dark wood with a fan of five ice shards, drawn in loose parts: its stem of dark wood with two bands of ice and an ice tip. Drawn part by part, each a rod, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface (the grain running along the wood, a glint on the ice), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/hoar_stave/knot@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/hoar_stave.py, on tools/sprite_rules.py; docs/milestones/crypt-enemies.md, 2027-01-02)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Hoar Stave, a wizard's staff of dark wood with a fan of five ice shards, drawn in loose parts: the knot of wood the shards stand in. Drawn part by part, each a rod, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface (the grain running along the wood, a glint on the ice), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/hoar_stave/totem@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/hoar_stave.py, on tools/sprite_rules.py; docs/milestones/crypt-enemies.md, 2027-01-02)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the head of the Hoar Stave's totem, a frozen copy of its own head, all of ice and cracked: nine frames: whole, then the outer pair of shards knocked off it and then the inner pair, each in three frames of falling, until only the middle one stands. Drawn part by part, each a rod, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface (the grain running along the wood, a glint on the ice), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		}
+	]
+}

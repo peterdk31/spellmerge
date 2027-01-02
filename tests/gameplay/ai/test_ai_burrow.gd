@@ -34,6 +34,26 @@ func test_it_comes_up_under_its_target() -> void:
 	check(not casts.has(true), "it cast nothing below")
 
 
+## An ordinary enemy thinks every third tick, but below each step's intent is taken (`FadeAway.takes_intent`): it let go of
+## its button by itself and came up after `Tunnel.LEAST_UNDER`, where it went in (the Root Stave, 2027-01-02).
+func test_one_that_thinks_now_and_then_stays_below_till_it_is_there() -> void:
+	AIController.think_every = AIController.THINK_EVERY
+	fx.players[0].set_local_place(Vector2(140.0, 0.0))
+	var digger: Actor = fx.staffed_enemy([[&"burrow"]])
+	for i in 200:
+		fx.run(digger, 1)
+		if digger.is_gone():
+			break
+	check(digger.is_gone(), "it is under")
+	var from: Vector2 = digger.place()
+	var under: int = 0
+	while digger.is_gone() and under < 100:
+		fx.run(digger, 1)
+		under += 1
+	check(under * Fixture.STEP > Tunnel.LEAST_UNDER * 2.0, "it holds its button (%.2f s under)" % (under * Fixture.STEP))
+	check(digger.place().distance_to(fx.players[0].place()) < 34.0, "up near enough to strike, %s from %s" % [digger.place(), from])
+
+
 func test_it_waits_for_its_rest_between_two() -> void:
 	fx.players[0].set_local_place(Vector2(120.0, 0.0))
 	var digger: Actor = fx.staffed_enemy([[&"burrow"], [&"burrow"]])

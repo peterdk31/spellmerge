@@ -89,8 +89,6 @@ A design choice of each room, never a test's: its ground's colours, `ambient`, `
 
 ## The castle gardens
 
-`content/rooms/crypt/crypt_rescue/`, the Gaol (docs/milestones/rescue-room.md): a small hall round one cage, which stands at its zone `run_prop`, its foes at the sides, with empty cages and chains drawn by `tools/folk_art.py`.
-
 `content/rooms/gardens/` (docs/milestones/castle-gardens.md; the look, CG3): eight fight rooms, each with one idea: `gardens_crossing` (two walks meeting at the wizard's statue, a bed on each way in), `gardens_long_walk` (two beds right across one lane), `gardens_maze` (tall hedges, one of them half clipped), `gardens_avenue` (a lane between four ranks of bushes to the statue), `gardens_kitchen` (eight beds in two rows), `gardens_knot` (low hedges only), `gardens_corner` (a walk that bends twice behind hedges), `gardens_pond` (feet go round the water, shots over it); a rest (`gardens_rest`, the Gardener's Bench) and a room of its own for each special kind (`gardens_fountain`, `gardens_shop`, `gardens_spellmerger`, `gardens_challenge`), three for treasure (`gardens_arbour`, `gardens_tools`, `gardens_terrace`) and two secret (`gardens_nook`, `gardens_hollow`), each with the size, sockets and zones of the graveyard's room of its kind. They are the fourth level of the chamber runs (`chambers`, `chambers_long`; `gardens_chambers` is that level alone) and the world run's fourth place. `gardens_trial` is the developer menu's. How a room of the gardens is dressed:
 
 - **Everything is straight or a clean curve, and no two rooms have one outline** (decided 2026-12-25): a cut corner, a step, a round end, by the shape's `points`; only the crossing is a plain rectangle. Its areas are rectangles, but the pond's round place: `lawn` with a stripe of `lawn_light` every 64 units, 32 wide; the walks a `garden_kerb` area 3 units wider all round under a `raked_gravel` one; `edge` `garden_edge`, with 64 units round the floor for its glow (the trial, older, has 40).
@@ -130,6 +128,8 @@ A design choice of each room, never a test's: its ground's colours, `ambient`, `
 - **Light:** the beach's has short hard shades (`noon_shades.tres`), the rooted staff's a soft one (`jungle_shades.tres`). The cave and the hollow have no slow light: no cloud and no branch is over them. The jungle's rooms and the cave have `rim/vines_rim.tres`, a rim with no leaves, which would stand before what is on their north lip.
 
 ## The crypt
+
+`content/rooms/crypt/crypt_rescue/`, the Gaol (docs/milestones/rescue-room.md): a small hall round one cage, which stands at its zone `run_prop`, its foes at the sides, with empty cages and chains drawn by `tools/folk_art.py`.
 
 `content/rooms/crypt/` (docs/milestones/crypt-looks.md, "The candle bank"): pale, bone-coloured stone (`tomb_*` grounds, `tomb_edge`, `tomb_pit`, the palette's Tomb), what is left of a tall wall on the north lip, vaults under the south lip (the shared `crypt_rim.tres`), and one great light. How a room is dressed, checked over every room by `tests/content/rooms/test_crypt_look.gd`:
 

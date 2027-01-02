@@ -17,6 +17,7 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const Z: int = 30
 ## Its frames (at the view's 60 a second), each stage's first: it steps out of the cage's foot, shakes itself, hands over
 ## its gift, and the shaft comes for it, which grows for GROW_FRAMES and then takes it up.
+const COME_FRAMES: int = 9
 const STEP_FROM: int = 34
 const STEP_FRAMES: int = 26
 const SHAKE_FROM: int = 66
@@ -126,7 +127,8 @@ func _on_folk_freed(_player: int, folk_id: StringName, at: Vector2) -> void:
 		return
 	for row: Array in _calls:
 		# What it called from there fades out at once.
-		row[2] = maxf(float(row[2]), LINE_SECONDS - float(LINE_FADE) / 60.0)
+		# (From as much of it as had come.)
+		row[2] = maxf(float(row[2]), LINE_SECONDS - minf(float(row[2]), float(LINE_FADE) / 60.0))
 	_beams.append([folk, at, 0, 0.0])
 	if _play.is_valid():
 		_play.call(SOUND, at)
@@ -191,11 +193,12 @@ func _draw_beam(folk: FolkBase, at: Vector2, frame: int) -> void:
 		_draw_shaft(at + OUTSIDE, width * 1.5, Color(_glow, 0.4))
 		_draw_shaft(at + OUTSIDE, width * 0.5, Color(_light, 0.6))
 	if frame < frames() and folk.look != null:
-		var leaving: float = clampf(float(frames() - frame) / float(GROW_FRAMES), 0.0, 1.0)
+		# It comes in as the cage's picture, with it in it, goes (the breaking's `fade`).
+		var shown: float = minf(float(frame + 1) / float(COME_FRAMES), 1.0) * clampf(float(frames() - frame) / float(GROW_FRAMES), 0.0, 1.0)
 		var size: Vector2 = Vector2(folk.frame_size) * 0.5
 		var feet: Vector2 = at + stands_at(frame)
 		var box := Rect2(Vector2(feet.x - size.x * 0.5, feet.y - size.y), size)
-		draw_texture_rect_region(folk.look, box, folk.frame_rect(floori(float(frame) * folk.fps / 60.0)), Color(1, 1, 1, leaving))
+		draw_texture_rect_region(folk.look, box, folk.frame_rect(floori(float(frame) * folk.fps / 60.0)), Color(1, 1, 1, shown))
 	_draw_line(folk.freed_line(), at + OUTSIDE - Vector2(0.0, SAID_OVER), frame - SHAKE_FROM - SHAKE_FRAMES / 2)
 	if folk.gift != null:
 		_draw_handed(folk.gift.picture, at + OUTSIDE, frame - GIVE_FROM)

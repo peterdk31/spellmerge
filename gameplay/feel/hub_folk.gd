@@ -117,8 +117,10 @@ func _on_hub_meta_told(meta: RunMeta) -> void:
 
 ## Whether the folk of `row`, its islet's id `islet`, has something to show nobody has come up to yet.
 func is_hailing(islet: StringName) -> bool:
-	var row: Array = _folk.get(islet, [])
-	if row.is_empty() or row[1] == Walk.WALKING:
+	if not _folk.has(islet):
+		return false
+	var row: Array = _folk[islet]
+	if row[1] == Walk.WALKING:
 		return false
 	if row[1] == Walk.WAITING:
 		return not _met.has(islet)

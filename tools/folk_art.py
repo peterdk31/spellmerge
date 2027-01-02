@@ -351,11 +351,11 @@ def _cage(lit: int, inside: list[Part], give: float = 0.0, bent: tuple[int, floa
 
 # While it is guarded, a frame a row: which frame of its idle it stands in (its sway, its blink), how far it has shrunk
 # back to the side, and whether its hands are on the bars. It holds them and looks out, then starts at something.
-CAGED = ((0, 0.0, True), (1, 0.0, True), (2, 0.0, True), (3, 0.0, True), (0, 0.0, True), (1, 0.6, True), (2, -2.4, False), (0, -3.4, False), (3, -3.0, False), (2, -1.4, False), (0, 0.0, True), (1, 0.0, True))
-CAGED_RUNES = (1, 1, 2, 2, 2, 1, 1, 1, 2, 2, 2, 1)
+CAGED = ((0, 0.0, True), (1, 0.0, True), (2, 0.0, True), (3, 0.0, True), (1, 0.6, True), (2, -2.6, False), (3, -3.4, False), (2, -1.4, False))
+CAGED_RUNES = (1, 1, 2, 2, 2, 2, 1, 1)
 # Its guards down, the runes out: it throws itself at the bars, one side and the other, then stands and looks out. Each
 # frame: how high it hops, how far to the side it is, how far the cap is thrown.
-LOOSE = ((0.0, 0.0, 0.0), (2.6, -3.0, -0.8), (0.6, -5.4, -3.0), (0.0, -3.4, -1.6), (2.8, 1.0, 0.8), (0.6, 5.4, 3.0), (0.0, 3.0, 1.2), (1.6, 0.0, -0.6), (0.0, 0.0, 0.3), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0))
+LOOSE = ((0.0, 0.0, 0.0), (2.6, -3.0, -0.8), (0.6, -5.4, -3.0), (0.0, -3.4, -1.6), (2.8, 1.0, 0.8), (0.6, 5.4, 3.0), (0.0, 3.0, 1.2), (0.0, 0.0, 0.0))
 
 
 def cage_caged(folk: str, frame: int) -> list[Part]:
@@ -367,7 +367,7 @@ def cage_caged(folk: str, frame: int) -> list[Part]:
 def cage_loose(folk: str, frame: int) -> list[Part]:
     hop, aside, give = LOOSE[frame % len(LOOSE)]
     grip = ((GRIP[0][0] - aside + give * 0.4, GRIP[0][1] + hop), (GRIP[1][0] - aside + give * 0.4, GRIP[1][1] + hop))
-    return _cage(0, _shift(LOOKS[folk](0 if frame < 10 else 3, grip), INSIDE[0] + aside, INSIDE[1] - hop), give)
+    return _cage(0, _shift(LOOKS[folk](3 if frame == 7 else 0, grip), INSIDE[0] + aside, INSIDE[1] - hop), give)
 
 
 def cage_hung(way: float) -> list[Part]:

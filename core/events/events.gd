@@ -229,7 +229,7 @@ signal place_act_done(player: int, place: StringName, row: StringName, why: Stri
 ## Sender: progression (meta progression MP6). The meta the hub plays by now (`meta`: a copy, the
 ## ledger's: the run's start's and everything bought since), told at a run's first step, after each
 ## change and again after a restore. For the view only, never changed by it. Heard by hud (the place
-## menus make their rows' views from it, `PlaceRow.view`).
+## menus make their rows' views from it, `PlaceRow.view`) and feel (which folk hail, `hub_folk.gd`).
 signal hub_meta_told(meta: RunMeta)
 ## Sender: hud (a command). `player`'s own save has done a deed that wakes a run's last foe (`DeedRule.wakes`), and the
 ## host's has not: an online guest's machine says so, once a landing in the hub, for each seat it plays. Heard by

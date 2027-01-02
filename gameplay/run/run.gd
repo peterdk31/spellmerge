@@ -76,7 +76,7 @@ const CHAMBER_LOOT: float = 0.0
 const CAST_AT_CAGE: float = 72.0
 
 ## Not state: services (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"save", &"slots", &"actors", &"_ahead", &"_foreseen_run", &"_foreseen_players", &"_refill"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"save", &"slots", &"actors", &"_ahead", &"_foreseen_run", &"_foreseen_players", &"_refill", &"_bodies"]
 
 ## The services, and this machine's save: the save slot chosen last (`save_slot_chosen`, opened from
 ## `slots`; null: none). Only `unlocks_now` and `meta_now` read the save, for a run's start; Run writes nothing to
@@ -103,6 +103,8 @@ var _foreseen_run: StringName = &""
 var _foreseen_players: int = 0
 ## What fills a room of this run again (null: none was yet).
 var _refill: RoomRefill = null
+## The open ids, as a cast is heard (`_on_staff_cast`), filled anew each time.
+var _bodies: PackedInt32Array = PackedInt32Array()
 
 ## The run's biome map (null out of a run).
 var map: BiomeMap = null
@@ -694,9 +696,8 @@ func _on_hit_landed(caster: int, target: Node, _amount: float, _position: Vector
 func _on_staff_cast(player: int, _staff: int, origin: Vector2, direction: Vector2) -> void:
 	if cages.is_empty() or actors == null:
 		return
-	var ids := PackedInt32Array()
-	for index in actors.all_ids(ids):
-		var body := actors.node_of(ids[index]) as Actor
+	for index in actors.all_ids(_bodies):
+		var body := actors.node_of(_bodies[index]) as Actor
 		if _is_cage(body):
 			var way: Vector2 = body.place() + body.body_offset - origin
 			if way.length() <= CAST_AT_CAGE and way.dot(direction) >= 0.0:

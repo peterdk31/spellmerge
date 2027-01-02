@@ -18,12 +18,14 @@ script = ExtResource("2")
 state_id = &"caged"
 layers = Array[ExtResource("1")]([SubResource("opening_layer")])
 cue = &"cage_breaks"
+fade = 0.15
 
 [sub_resource type="Resource" id="from_loose"]
 script = ExtResource("2")
 state_id = &"loose"
 layers = Array[ExtResource("1")]([SubResource("opening_layer")])
 cue = &"cage_breaks"
+fade = 0.15
 
 [sub_resource type="Resource" id="open_layer"]
 script = ExtResource("1")

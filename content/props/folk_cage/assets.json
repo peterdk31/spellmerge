@@ -6,7 +6,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/rescue-room.md, 2027-01-02)",
-			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring; in it a small living staff (a mallet for a head) holding the bars with both hands, looking out, then shrinking back from something. Twelve frames that loop, the runes breathing between Mana's shades. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring; in it a small living staff (a mallet for a head) holding the bars with both hands, looking out, then shrinking back from something. Eight frames that loop, the runes breathing between Mana's shades. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
 			"tier": "good"
 		},
 		{
@@ -15,7 +15,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/rescue-room.md, 2027-01-02)",
-			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring, its runes out; in it a small living staff (a mallet for a head) throwing itself at the bars one side and the other, the cap giving with it, then standing and looking out. Twelve frames that loop. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring, its runes out; in it a small living staff (a mallet for a head) throwing itself at the bars one side and the other, the cap giving with it, then standing and looking out. Eight frames that loop. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
 			"tier": "good"
 		},
 		{
@@ -24,7 +24,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/rescue-room.md, 2027-01-02)",
-			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring; in it a small living staff (a long quill) holding the bars with both hands, looking out, then shrinking back from something. Twelve frames that loop, the runes breathing between Mana's shades. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring; in it a small living staff (a long quill) holding the bars with both hands, looking out, then shrinking back from something. Eight frames that loop, the runes breathing between Mana's shades. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
 			"tier": "good"
 		},
 		{
@@ -33,7 +33,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/rescue-room.md, 2027-01-02)",
-			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring, its runes out; in it a small living staff (a long quill) throwing itself at the bars one side and the other, the cap giving with it, then standing and looking out. Twelve frames that loop. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring, its runes out; in it a small living staff (a long quill) throwing itself at the bars one side and the other, the cap giving with it, then standing and looking out. Eight frames that loop. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
 			"tier": "good"
 		},
 		{
@@ -42,7 +42,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/rescue-room.md, 2027-01-02)",
-			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring; in it a small living staff (an iron ring with a red seal) holding the bars with both hands, looking out, then shrinking back from something. Twelve frames that loop, the runes breathing between Mana's shades. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring; in it a small living staff (an iron ring with a red seal) holding the bars with both hands, looking out, then shrinking back from something. Eight frames that loop, the runes breathing between Mana's shades. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
 			"tier": "good"
 		},
 		{
@@ -51,7 +51,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/rescue-room.md, 2027-01-02)",
-			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring, its runes out; in it a small living staff (an iron ring with a red seal) throwing itself at the bars one side and the other, the cap giving with it, then standing and looking out. Twelve frames that loop. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring, its runes out; in it a small living staff (an iron ring with a red seal) throwing itself at the bars one side and the other, the cap giving with it, then standing and looking out. Eight frames that loop. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
 			"tier": "good"
 		},
 		{
@@ -60,7 +60,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/rescue-room.md, 2027-01-02)",
-			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring; in it a small living staff (a lantern and spectacles) holding the bars with both hands, looking out, then shrinking back from something. Twelve frames that loop, the runes breathing between Mana's shades. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring; in it a small living staff (a lantern and spectacles) holding the bars with both hands, looking out, then shrinking back from something. Eight frames that loop, the runes breathing between Mana's shades. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
 			"tier": "good"
 		},
 		{
@@ -69,7 +69,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/rescue-room.md, 2027-01-02)",
-			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring, its runes out; in it a small living staff (a lantern and spectacles) throwing itself at the bars one side and the other, the cap giving with it, then standing and looking out. Twelve frames that loop. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring, its runes out; in it a small living staff (a lantern and spectacles) throwing itself at the bars one side and the other, the cap giving with it, then standing and looking out. Eight frames that loop. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
 			"tier": "good"
 		},
 		{
@@ -78,7 +78,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/rescue-room.md, 2027-01-02)",
-			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring; in it a small living staff (a crook with a key, a satchel) holding the bars with both hands, looking out, then shrinking back from something. Twelve frames that loop, the runes breathing between Mana's shades. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring; in it a small living staff (a crook with a key, a satchel) holding the bars with both hands, looking out, then shrinking back from something. Eight frames that loop, the runes breathing between Mana's shades. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
 			"tier": "good"
 		},
 		{
@@ -87,7 +87,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/rescue-room.md, 2027-01-02)",
-			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring, its runes out; in it a small living staff (a crook with a key, a satchel) throwing itself at the bars one side and the other, the cap giving with it, then standing and looking out. Twelve frames that loop. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"prompt": "A rune cage of Stone twice a wizard's height, bars bent up from a round carved base with runes into a cap with a ring, its runes out; in it a small living staff (a crook with a key, a satchel) throwing itself at the bars one side and the other, the cap giving with it, then standing and looking out. Eight frames that loop. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
 			"tier": "good"
 		},
 		{

@@ -300,8 +300,8 @@ func shop_way(wizard: Actor) -> Vector2:
 	if _busy > 0:
 		_busy -= 1
 		return Vector2.ZERO
-	if not _waiting.is_empty():
-		# It reads what it is offered before it goes anywhere.
+	if _waiting.any(func(offer: Dictionary) -> bool: return not _given_up.has(int(offer["offer"]))):
+		# It reads what it is offered before it goes anywhere, but leaves what it cannot take.
 		return Vector2.ZERO
 	if builds and _change_a_staff(wizard, here):
 		return Vector2.ZERO
@@ -454,6 +454,9 @@ func _forget_run() -> void:
 	_cage_room = -1
 	_settled_with = 0
 	_slung.clear()
+	_build_room = -1
+	_built_here = 0
+	_reading = 0
 	_busy = 0
 	changes.clear()
 	drinks = 0

@@ -8,7 +8,7 @@ Some rows are **still to come** and say so; they will be filled in here.
 
 ## The answers
 
-- **Is there progression from run to run? Hardly.** A beginner clears 5.6 rooms in its first run (95% range 4.8 to 6.5) and 6.0 in its eighth. The first boss is room 12. Over 12 saves of 8 runs nobody beat it.
+- **Is there progression from run to run? Hardly.** Over 12 saves of 8 runs a beginner clears 6.0 rooms in its first run and 6.0 in its eighth (5.6 in the first runs of 32 saves, 95% range 4.8 to 6.5). The first boss is room 12, and nobody beat it.
 - **Does it go further after spending Runedust? No.** The same saves played without ever spending come out the same: the spender is 0.1 rooms behind, somewhere between 0.5 behind and 0.4 ahead.
 - **Why not?** There is little to spend, and little worth buying where it can be spent. Nearly half the runs (46 %) bring home none; a whole save of 8 runs earns 47. The tome, the one place that sells health and damage for good, belongs to the Scribe, who waits in the fourth place. No beginner has been there.
 - **Would the hub help if it could be bought? Yes, a lot.** A new save that owns everything the hub sells clears 10.3 rooms in place of 5.6. The tome alone is about half of that.
@@ -60,7 +60,7 @@ What a save of 8 runs bought today, most first: Full Purse (1.2 a save), Rich De
 | Brawler, owning all of the tome | 8.1 (7.2 to 8.9) | 28 % | 0 % | 2.4 (1.5 to 3.4) |
 | Brawler, a rest right behind the first mini boss | 5.9 (5.0 to 6.8) | 3 % | 0 % | 0.3 (-0.3 to 0.9) |
 
-- **The Stormcaller is the trap:** 56 % of the health it loses is to its own spells.
+- **The Stormcaller is the trap:** 54 % of the health it loses is to its own spells.
 - **In minutes:** a first run lasts 3.4 minutes (the shortest 1.3, the longest 6.5). The first new card comes at 0.7, the first staff at 1.0, the mini boss and the first relic at 2.3, a blueprint at 3.0. The longest stretch with nothing new is 1.0 minute in the middle run and 2.0 in the worst: a first run is short, not empty.
 - **Left unused:** 43 coins, and the staff that attacks ends with 4.7 cards in 9.9 places. The cards are not lying in the bag (0.3 a run): it found no more. 19 of 32 runs had a shop on a door and 6 went in.
 
@@ -78,7 +78,7 @@ What a save of 8 runs bought today, most first: Full Purse (1.2 a save), Rich De
 | Owning every blueprint | 5.4 (4.6 to 6.3) | -0.4 (-1.4 to 0.5) |
 | Owning the Armory Kit | 5.9 (5.2 to 6.7) | 0.0 (-1.1 to 1.1) |
 | A kept staff taken along | 6.2 (5.3 to 7.2) | 0.3 (-0.8 to 1.5) |
-| A kept staff grown with the Heartwood of two won runs | 6.4 (5.4 to 7.4) | 0.5 (-0.8 to 1.7) |
+| A kept staff grown with the 250 Heartwood all eight bosses leave | 6.4 (5.4 to 7.4) | 0.5 (-0.8 to 1.7) |
 
 So a kept staff would not show in a first place either, grown or not; those saves were given the staff, since none earned one. The blueprints and the Armory Kit do nothing that can be measured.
 
@@ -95,8 +95,8 @@ So a kept staff would not show in a first place either, grown or not; those save
 | the challenge room | 9 | 89 % | 89 % |
 
 - **The room after the mini boss is the worst.** A beginner comes out of the mini boss with 47 % health and the next room is another fight: 10 of the 19 that got there died in it. The rest is one room later. Putting it right behind the mini boss gave only 0.3 rooms more, which could be chance.
-- **Who takes the health:** the Bound Three 19 %, the Rime Crook 14 %, the Ember Imps 17 % with their burn, falls 11 %, the Storm Fork 8 %.
-- **Is it the bot?** Partly. With the good bot's hands it went 2.7 rooms further (older row), and cards left in the bag cost it nothing, so it is hands more than building. Of the 61 first runs of the four builds that ended in rooms 6 to 9, 19 came into the last room with under half their health and 23 with nine tenths or more. Only 4 had walked past a door that mends. No share of "a person would have avoided this" is given: I could not count that in a way to be trusted.
+- **Who takes the health:** the Bound Three 17 %, the Ember Imps 17 % with their burn, the Rime Crook 12 %, falls 9 %, the Storm Fork 7 %.
+- **Is it the bot?** Partly. With the good bot's hands it went 2.7 rooms further (older row), and cards left in the bag cost it nothing, so it is hands more than building. Of the 61 first runs of the four builds that ended in rooms 6 to 9, 19 came into the last room with under half their health and 23 with nine tenths or more. None of those 19 had a fountain or a shop on its last two doors. No share of "a person would have avoided this" is given: I could not count that in a way to be trusted.
 - **The ceiling.** A good player at the keys with everything unlocked (the good bot, older row) still clears about 10 rooms. The bots play bosses worse than a person who has learnt them, so this says little about a practised player.
 
 ## What a new player sees before the first chamber
@@ -117,7 +117,7 @@ Ordered by how much I expect each to help a first playthrough. What the owner ha
 1. **Say what to buy first.** The Scribe's tome is worth 1.2 rooms where the cheapest thing is worth nothing. Let the freed Scribe say so, show the tome's upgrades before the blueprints, or have its first rank cost less than a blueprint. Checked by giving the beginner the hub's advice: runs 5 to 8 should go from today's 6.1 to about 7.
 2. **A bigger pile at the first mini boss than today's 8.** It already always drops, so the owner's answer changes nothing by itself here. With 20, about half the runs would bring home a rank of the tome. The row "folk at the mini boss with a bigger pile there" is playing.
 3. **The chamber run without the gong:** the circle starts it, or the Runekeeper tells of the gong, and the choice is remembered. The bench can't measure this; it decides whether a new player meets the chamber run at all.
-4. **The Stormcaller warns of its own spells:** a line on its stand, or its first room shows its totem hurting its owner. Checked by its share of self-harm (56 %), though the bot learns nothing from a warning: only a changed kit would show.
+4. **The Stormcaller warns of its own spells:** a line on its stand, or its first room shows its totem hurting its owner. Checked by its share of self-harm (54 %), though the bot learns nothing from a warning: only a changed kit would show.
 5. **A rest right behind the mini boss.** Its effect alone can't be told from chance (0.3, from -0.3 to 0.9); in the row with all together it is part of the 2.2. Cheap, but last for that reason.
 
 ## What looked wrong on the way

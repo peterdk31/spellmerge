@@ -12,7 +12,7 @@ extends "res://tests/support/screenshot.gd"
 ## - `--spend=` `novice` (`novice_spend.tres`), `none` (never anything), or the places it buys at alone, by comma. The
 ##   islets are raised but for `none`.
 ## - `--kept=` what the save begins with, for what a beginner may not reach by itself: `staff` (a staff on the rack),
-##   `grown` (and the Heartwood two won runs leave). `_fill` says which staff.
+##   `grown` (and the HEARTWOOD all eight bosses leave). `_fill` says which staff.
 ## - `--owned=` a place of the hub: the save begins with everything Runedust buys there (every blueprint found first), which
 ##   tells in one run what many runs of spending would leave in doubt. `all`: every place. `unlocked`: a fully unlocked save.
 ## - `--run=` the run definition (chambers).
@@ -228,7 +228,7 @@ func _player_of(what: String) -> BotScript:
 
 
 ## What the save is given before its first run: everything of a place (`--owned`), and for `--kept` the best, by the beginner's own eye, of three staffs as the
-## KEPT_PLACE th place's boss leaves them, and for `grown` the Heartwood of a won run over bosses all beaten before.
+## KEPT_PLACE th place's boss leaves them, and for `grown` HEARTWOOD beside it.
 func _fill(file: SaveFile) -> void:
 	_own(file)
 	if _kept == "":

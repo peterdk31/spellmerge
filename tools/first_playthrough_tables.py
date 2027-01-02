@@ -155,7 +155,10 @@ def hurt(lines: list[Line], count: int = 12) -> str:
     lost: collections.Counter[str] = collections.Counter()
     last: collections.Counter[str] = collections.Counter(NAMES.get(line["ended_by"], line["ended_by"]) for line in lines)
     for line in lines:
-        lost.update({NAMES.get(name, name): amount for name, amount in line["hurt_by"]})
+        # The rooms' own tallies: the run's `hurt_by` names only the most of them.
+        for room in line["toll"]:
+            for name, amount in room["by"].items():
+                lost[NAMES.get(name, name)] += amount
     total = sum(lost.values()) or 1
     return table(["By", "Share of the health lost", "Runs it ended"], [[name, f"{100 * amount / total:.0f}%", str(last[name])] for name, amount in lost.most_common(count)])
 

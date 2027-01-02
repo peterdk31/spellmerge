@@ -35,6 +35,11 @@ var _stood: float = 0.0
 ## How far it has fallen apart (0 whole, 1 gone), as last drawn.
 var _apart: float = NAN
 var _rune: Color = Color.WHITE
+## The frames its copy goes on a hit it took and the seconds each stands (its caster's `CopyArt`; 0: its copy shows
+## none), and how long the one on show has stood.
+var _steps_a_hit: int = 0
+var _step_seconds: float = 0.0
+var _frame_for: float = 0.0
 
 
 func _init() -> void:
@@ -64,6 +69,23 @@ func step(delta: float) -> void:
 	var rise: float = clampf(_stood / RISE_SECONDS, 0.0, 1.0)
 	var crumble: float = clampf((_stands - _stood) / CRUMBLE_SECONDS, 0.0, 1.0) if is_finite(_stands) else 1.0
 	_show(1.0 - minf(rise, crumble))
+	_show_hits(delta)
+
+
+## Its copy goes on, a frame at a time, to the one that shows the hits it took (each takes 1 of its health,
+## `Health.per_hit`).
+func _show_hits(delta: float) -> void:
+	if _steps_a_hit <= 0:
+		return
+	_frame_for = minf(_frame_for + delta, _step_seconds)
+	if sprite.frame < _frame_hit() and _frame_for >= _step_seconds:
+		_frame_for = 0.0
+		sprite.frame += 1
+
+
+## The frame its copy rests at, by the hits it took.
+func _frame_hit() -> int:
+	return clampi(roundi(seen.max_health - seen.health) * _steps_a_hit, 0, sprite.hframes * sprite.vframes - 1)
 
 
 ## Fallen apart by `apart` (0 whole, 1 gone): the staff copy by its shader, the post by its fade.
@@ -80,6 +102,12 @@ func _show(apart: float) -> void:
 func _copy_look(body: Node2D) -> void:
 	super(body)
 	as_echo(true)
+	var own: CopyArt = CopyArt.of(body.get_node_or_null(^"Sprite") as Sprite2D) if body != null and is_instance_valid(body) else null
+	_steps_a_hit = own.steps_a_hit if own != null else 0
+	_step_seconds = own.step_seconds if own != null else 0.0
+	if _steps_a_hit > 0 and seen != null:
+		# Standing again after a snapshot: as it was.
+		sprite.frame = _frame_hit()
 	queue_redraw()
 
 

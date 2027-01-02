@@ -1,0 +1,31 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/whirl_rod/wheel@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/whirl_rod.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-23)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Whirl Rod, a wizard's staff with a toothed wheel for a head, drawn in loose parts: its wheel, a bone rim with a dark groove and eight raked teeth in Blight, the enemies' spell colour. Drawn part by part, each a rod or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/whirl_rod/pole@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/whirl_rod.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-23)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Whirl Rod, a wizard's staff with a toothed wheel for a head, drawn in loose parts: its pole, dark wood wrapped in red between bone bands, with a bone point. Drawn part by part, each a rod or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/whirl_rod/hub@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/whirl_rod.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-23)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Whirl Rod, a wizard's staff with a toothed wheel for a head, drawn in loose parts: the dark hub its face looks out of. Drawn part by part, each a rod or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		}
+	]
+}

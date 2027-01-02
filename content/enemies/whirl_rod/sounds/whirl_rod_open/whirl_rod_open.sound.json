@@ -1,0 +1,51 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.42,
+	"variants": 4,
+	"vary": {
+		"pitch": 0.04,
+		"time": 0.05,
+		"seed": 3207
+	},
+	"layers": [
+		{
+			"name": "knock",
+			"source": "sharp_tap",
+			"pitch": 300,
+			"ring": 0.07
+		},
+		{
+			"name": "slack",
+			"source": "bounces",
+			"material": "wood",
+			"pitch": {
+				"from": 330,
+				"to": 250
+			},
+			"count": 3,
+			"gap": 0.1,
+			"keep": 0.75,
+			"lose": 4,
+			"ring": 0.14,
+			"hardness": 0.6,
+			"start": 0.04,
+			"gain": -3
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.1,
+		"mix": -19
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 100
+			}
+		]
+	},
+	"notes": "The Whirl Rod without its wheel: a bare stick that knocks and sags, each knock lower. The moment to strike."
+}

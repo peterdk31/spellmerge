@@ -27,7 +27,7 @@ extends Resource
 
 
 ## The most letters of `sign_text`: it is read in passing.
-const MAX_SIGN: int = 28
+const MAX_SIGN: int = 32
 
 
 ## What is wrong with it, one line each, each naming `of`.

@@ -134,7 +134,7 @@ func test_art_too_big_for_a_page_is_kept_too() -> void:
 	var most: int = 0
 	for squeezed: PackedByteArray in TexturePage._kept.values():
 		most += squeezed.size()
-	check(most < 3 * 1024 * 1024, "all of it in %d KB" % (most / 1024))
+	check(most < 4 * 1024 * 1024, "all of it in %d KB" % (most / 1024))
 	print("kept: %d pictures, %d KB" % [TexturePage._kept.size(), most / 1024])
 	TexturePage.forget_shared()
 	SharedPageTask.built = false

@@ -68,10 +68,17 @@ func apply(_meta: RunMeta, _arg: int) -> String:
 ## source of rows (`PlaceRows`) at the place are made anew each time: ask as a menu opens or an act is
 ## applied, never a frame.
 static func rows_at(registry: Object, place: StringName) -> Array[PlaceRow]:
+	if registry == null:
+		return [] as Array[PlaceRow]
+	return rows_in(registry, place, registry.call(&"get_folders"))
+
+
+## As `rows_at`, but only the rows in `folders` of the registry: no other folder is loaded for it, with all its art.
+static func rows_in(registry: Object, place: StringName, folders: Array[StringName]) -> Array[PlaceRow]:
 	var found: Array[PlaceRow] = []
 	if registry == null or place == &"":
 		return found
-	for folder: StringName in registry.call(&"get_folders"):
+	for folder: StringName in folders:
 		for resource: Resource in registry.call(&"get_all", folder):
 			var row := resource as PlaceRow
 			if row != null and row.row_place() == place and row.row_id() != &"":
@@ -86,10 +93,11 @@ static func rows_at(registry: Object, place: StringName) -> Array[PlaceRow]:
 	return found
 
 
-## Whether the hub's place `place` sells something with `meta`, and nothing of it was ever bought: new to this save.
-static func is_unused(registry: Object, place: StringName, meta: RunMeta) -> bool:
+## Whether the hub's place `place` sells something from `folders` with `meta`, and nothing of it was ever bought: new to
+## this save.
+static func is_unused(registry: Object, place: StringName, folders: Array[StringName], meta: RunMeta) -> bool:
 	var sells: bool = false
-	for row: PlaceRow in rows_at(registry, place):
+	for row: PlaceRow in rows_in(registry, place, folders):
 		if row.is_bought(meta):
 			return false
 		sells = sells or (row.shown(meta) and row.view(meta).price > 0)

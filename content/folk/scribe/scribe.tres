@@ -42,6 +42,7 @@ shown_name = "the Scribe"
 order = 1
 islet = &"scribe_islet"
 place = &"tome"
+sells = Array[StringName]([&"meta"])
 cage_kinds = Array[StringName]([&"treasure", &"secret", &"challenge"])
 first_biome = false
 look = ExtResource("2_look")

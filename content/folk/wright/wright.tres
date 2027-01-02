@@ -18,6 +18,7 @@ shown_name = "the Wright"
 order = 0
 islet = &"wright_islet"
 place = &"blueprint_table"
+sells = Array[StringName]([&"meta"])
 cage_kinds = Array[StringName]([&"boss"])
 first_biome = true
 look = ExtResource("2_look")

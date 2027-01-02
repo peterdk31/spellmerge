@@ -45,12 +45,24 @@ A beginner spent their Runedust on the cheapest thing and gained nothing, so the
 
 ## What it did to a first playthrough
 
-MEASURED
+Bots that play as a beginner does (`play novice`), 32 fresh saves, their first run, before both changes (the room, and every mini boss's Runedust) and after:
+
+| First run | Before | After |
+| --- | --- | --- |
+| Rooms cleared (mean) | 5.6 (4.8 to 6.5) | 6.0 (5.1 to 6.9) |
+| Met the first boss | 3% | 9% |
+| Minutes | 3.4 | 3.6 |
+| Somebody freed | 1 of 32 | 12 of 32 |
+
+The room was offered in 31 of the 32, entered in 15, and 12 of those freed who was in it. Two died in it, having come in with 21% and 7% of their health; one could not open the cage, which is why any spell cast at it from close by opens it now. That the runs got longer is within the noise (0.4 rooms, -0.4 to 1.2): what changed is who comes home.
+
+These are of a build just before the cage was drawn anew and before Runedust had to be picked up, so no Runedust is given here.
 
 ## For the owner to decide
 
 1. **The rescue room once everybody is home.** Proposed, not built: now and then a stray staff that is no hub folk, freed for a staff or a card. Today the room is simply gone.
-2. **The folk's words** are all new and the builder's.
+2. **A little Runedust beside the gift.** Proposed, not built: 5, lying by the cage once it is broken. A first rank at the tome costs 15, so three freed give one even to somebody who never downs a mini boss (15 each). Against it: the gift is already why one picks that door, and Runedust for the mini boss is easier to remember as the one rule.
+3. **The folk's words** are all new and the builder's.
 
 ## Where it is
 

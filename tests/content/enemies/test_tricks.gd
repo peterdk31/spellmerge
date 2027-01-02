@@ -5,9 +5,9 @@ extends "res://tests/support/suite.gd"
 const SEVEN: Array[StringName] = [&"brand_stave", &"glare_rod", &"hoar_stave", &"root_stave", &"tide_rod", &"twain_staff", &"whirl_rod"]
 ## The first row of the crypt any of them stands in.
 const FIRST_ROW: int = 3
-## The chamber run's crypt: its rows, and its rooms' budget at most.
+## The chamber run's crypt: its rows; and a budget above its biggest room's with four players.
 const ROWS: int = 12
-const BUDGET: int = 20
+const BUDGET: int = 40
 
 var _content: RunContent = null
 

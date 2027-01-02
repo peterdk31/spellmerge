@@ -78,7 +78,7 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 
 | Place | Free for its foes | For each foe, at most |
 | --- | --- | --- |
-| Crypt alone: Splinter, Cinder Rod, Spitter, the seven | about 535 frames, with the six that fight in both | 55 |
+| Crypt alone: Splinter, Cinder Rod, Spitter, the seven | about 535 frames, with the six that fight in both | 55; the seven 50 |
 | Crypt and graveyard: Rime Crook, Storm Fork, Tomb Cudgel, Bone Husk, Bone Scepter, Crypt Mite | counts on both | 22 |
 | Graveyard alone: the Fallen Flame, Frost and Storm, Pallbearer, Grave Lantern, Moth Rod | about 220 frames, with the six | 22 |
 

@@ -54,16 +54,18 @@ All seven together, as the owner asked ("All at once"). Changed from the plan af
 | | Before | After | |
 |---|---|---|---|
 | A beginner's first run, rooms cleared (96 runs, `tools/first_playthrough.py first 96`) | 5.5 | 5.9 | 0.3 more (from 0.2 fewer to 0.9 more): not harder |
-| The same beginner's hands in one fight of row 4, 7 or 10, its staffs always the same (72 fights): health lost | 8.5 | 11.8 | 3.3 more (0.5 to 6.1) |
+| The same beginner's hands in one fight filled and as hard as row 4, 7 or 10 would be, its staffs always the same (72 fights): health lost | 8.5 | 11.8 | 3.3 more (0.5 to 6.1) |
 | The good bot in such a fight (48): health lost | 2.6 | 3.7 | 1.0 more (0.4 less to 2.4 more): can't be told apart |
 | ... and how long it took | 17.5 s | 17.5 s | the same |
 | Four good bots in such a fight (30): health lost to foes, all four together | 2.9 | 2.3 | 0.6 less (2.7 less to 1.4 more) |
 | ... and how long it took | 11.4 s | 10.2 s | 1.2 s shorter (0.5 to 2.0) |
 
 - So a beginner's runs are no shorter, but one fight with the seven in it costs them some 3 health of 100 more. Most of that is the Root Stave's burst (4 each) and the Hoar Stave's totem (6), and both punish a bot that does not do what the answer asks.
-- **What it costs to draw:** a full room of 16 foes, a quarter of them new, takes 0.73 ms of looks a frame where the old ones alone take 0.65 (`tests/benchmark/looks_cost.gd --enemies=16`, the median of three runs each); 16 of the seven alone take 0.87, for they have more loose parts.
+- **What it costs to draw:** a full room of 16 foes, a quarter of them new, takes 0.73 ms of looks a frame where the old ones alone take 0.65 (`tests/benchmark/looks_cost.gd --enemies=16`, the kinds named by `--of`, the median of three runs each); 16 of the seven alone take 0.87, for they have more loose parts.
 
 **Three against the good bot** (`tests/bots/enemy_duels.gd`, health lost): Root Stave 14.0, Hoar Stave 10.8 (16.1 before), Brand Stave 5.7, Whirl Rod 5.4, Glare Rod 2.7, Tide Rod 1.2, Twain Staff 0.1; the Rime Crook 2.5 and the Storm Fork 1.9, at cost 3. No room has three of any of them.
+
+**The benchmarks' lists** (`CRYPT` in `foe_cost_runner.gd`, `STRAYS` in `looks_cost.gd`, the one in `ai_step.gd`) stay without the seven, so that their numbers can be held against the older ones.
 
 **Left as it is: the Glare Rod's beam leaves its shaft, not its stone.** `hand_offset` on its body lifts it to the stone with data alone, but then it really starts up there and passes over friends who stand close by, which is half its trick (its test fails at 24 and at 34 px). To draw it from the stone and hit from the shaft, a beam's look would need a lift of its own, as a wind-up has (`BodyView.cast_rise`): engine work.
 
@@ -156,7 +158,7 @@ Seven sessions side by side, one enemy and one PR each; an eighth puts them toge
 
 Changed since the clips, because the enemies' shared tests asked for it: wider hitboxes for the Brand Stave (14.5), Twain Staff (14), Root Stave (13.5) and Hoar Stave (13), as a body may be drawn at most 35 % wider than it is hit; lighter glows for the Hoar Stave, Tide Rod and Root Stave, as a wind-up must be as bright as the plain flash; and the Hoar Stave's `staff_reach`. So all seven together pass `test_enemy_data.gd`, `test_loose_parts.gd` (with the mend below), `test_shared_pages.gd` and `test_world_pinned.gd`. Not run with them: the long determinism and snapshot tests.
 
-**Each landed switched off:** `min_depth = 32`, deeper than any map, so no run meets it, `biomes = [&"crypt"]` alone. The eighth session sets the depths of the table above for all seven at once. To play one until then: put it in a room by hand, or the duels below. Only the benchmark of a mixed crowd (`bench/biome_frames_runner.gd`, `--mixed`) takes them from the day they land, so its numbers before and after are not the same crowd.
+**Each landed switched off:** `min_depth = 32`, deeper than any map, so no run meets it, `biomes = [&"crypt"]` alone. The eighth session set the depths for all seven at once ("As they came in"). Only the benchmark of a mixed crowd (`bench/biome_frames_runner.gd`, `--mixed`) takes them from the day they land, so its numbers before and after are not the same crowd.
 
 **What each still needs:**
 

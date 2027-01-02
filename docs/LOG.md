@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2027-01-02: Seven new enemies in the crypt, each with one trick
 
-The Whirl Rod, Twain Staff, Root Stave, Brand Stave, Tide Rod, Glare Rod and Hoar Stave now fight in the crypt, all from the same build (docs/milestones/crypt-enemies.md, "As they came in"). None stands in the first three rows, where a new player learns to play; the gentle ones come first; and no room holds more than two different ones, so a wave stays readable. They cost more of a room's budget than planned, and the Hoar Stave's totem hits for a third less. Over the same 96 runs a beginner clears 5.9 rooms, against 5.5 before: no harder. The Hoar Stave's and the Root Stave's weak moments are heard once as they begin, like the others'.
+The Whirl Rod, Twain Staff, Root Stave, Brand Stave, Tide Rod, Glare Rod and Hoar Stave now fight in the crypt, all from the same build (docs/milestones/crypt-enemies.md, "As they came in"). None stands in the first three rows, where a new player learns to play; the Hoar Stave, which hurt a beginner most, comes last; and no room holds more than two different ones, so a wave stays readable. Four of them cost more of a room's budget than planned, and the Hoar Stave's totem hits for a third less. Over the same 96 runs a beginner clears 5.9 rooms, against 5.5 before: no harder. The Hoar Stave's and the Root Stave's weak moments are heard once as they begin, like the others'.
 
 ## 2027-01-01: Less is drawn that shows nothing
 

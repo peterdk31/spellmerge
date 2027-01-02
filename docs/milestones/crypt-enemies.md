@@ -70,10 +70,10 @@ Each hurts its friends too, as every spell does. All six open themselves after t
 
 - **Trick.** The three stones over its head fly out and lie down around you as runes. A rune bursts under the first one who steps on it.
 - **Tell.** The stones rise for 0.8 s, then fly in an arc to rings drawn on the floor. Each rune lies for a second before it can go off.
-- **Answer.** Leave the rings, as a stone also hits where it lands. Then see where the runes lie, and go round. They are gone after 8 s. A push sends an enemy onto them.
+- **Answer.** Leave the rings, as a stone also hits where it lands. Then see where the runes lie, and go round. They are gone after 8 s. A push should send an enemy onto them (not tried).
 - **Weak moment.** 2.4 s with no stones, until they have grown back.
 - **Cards.** `on_expire`, `plus_two`, `lob`, `rune`, with a spread of 50; 8 damage a rune, and 6 on the card for a stone that lands on you. A wizard who walked where two runes overlapped took both.
-- **Missing.** Nothing. Small. Enemies walk round runes by themselves, so they step on one only when pushed.
+- **Missing.** A quieter landing: the stones' smoke and scorch marks half hide the runes in the clip, and two of the three land nearly on one spot. Small. Enemies walk round runes by themselves, so they step on one only when pushed.
 
 ### Hush Staff
 
@@ -99,9 +99,9 @@ One PR each, so each can be played before the next is made.
 
 ## Two or three in one room
 
-- **Whirl Rod and Glare Rod.** The wheel makes the walls unsafe, the beam makes you walk. In the clip the two lanes cross and stay readable: one is a broad band, the other a thin line.
-- **Twain Staff and Glare Rod.** Trade places while the line stands still, and the Twain Staff is the one in the beam.
-- **Root Stave and Rune Stave.** You must keep walking, and mind where.
+- **Whirl Rod and Glare Rod.** The wheel makes the walls unsafe, the beam makes you walk. The clip showed one weak spot: when both warn at once, their lines on the floor look the same. One of them should get a colour of its own (small).
+- **Twain Staff and Glare Rod.** Trade places while the line stands still, and the Twain Staff is the one in the beam. Not tried yet.
+- **Root Stave and Rune Stave.** You must keep walking, and mind where. Not tried yet.
 - **To keep it readable:** at most one Glare Rod, one Hush Staff and one Twain Staff in a room (`EnemyBase.most_in_room`, which exists). No more than two different ones of the six in a wave, the rest plain fighters. The rule on two kinds needs a small addition to how a wave is filled.
 
 ## What is real in the clips, and what is not

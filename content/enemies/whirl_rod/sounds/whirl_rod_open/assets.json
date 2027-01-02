@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/whirl_rod/sounds/whirl_rod_open/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/whirl_rod/sounds/whirl_rod_open/whirl_rod_open.sound.json",
+			"recipe_hash": "sha256:e110f270350e2bf22493f7f4636ce4377b2dfdd61f327d83f6bcd5c5e567f0ac",
+			"audio_hash": "sha256:8876dd31b316c8ba43698bc2e58f422643b8c35497f5a01f447b28e829423dbe",
+			"loudness": -26.0,
+			"peak": -4.1
+		},
+		{
+			"path": "content/enemies/whirl_rod/sounds/whirl_rod_open/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/whirl_rod/sounds/whirl_rod_open/whirl_rod_open.sound.json",
+			"recipe_hash": "sha256:e110f270350e2bf22493f7f4636ce4377b2dfdd61f327d83f6bcd5c5e567f0ac",
+			"audio_hash": "sha256:6b7b79f9d8be10219ef28bc00871877d3a036a5052dca998bc5fb29f077f6a5e",
+			"loudness": -26.0,
+			"peak": -4.5
+		},
+		{
+			"path": "content/enemies/whirl_rod/sounds/whirl_rod_open/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/whirl_rod/sounds/whirl_rod_open/whirl_rod_open.sound.json",
+			"recipe_hash": "sha256:e110f270350e2bf22493f7f4636ce4377b2dfdd61f327d83f6bcd5c5e567f0ac",
+			"audio_hash": "sha256:9018564153f51f5307fa20155c5694d4f258cf60e0f2f83d139108d4f23c07e5",
+			"loudness": -26.0,
+			"peak": -5.5
+		},
+		{
+			"path": "content/enemies/whirl_rod/sounds/whirl_rod_open/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/whirl_rod/sounds/whirl_rod_open/whirl_rod_open.sound.json",
+			"recipe_hash": "sha256:e110f270350e2bf22493f7f4636ce4377b2dfdd61f327d83f6bcd5c5e567f0ac",
+			"audio_hash": "sha256:c9436039e4956ad719382e25c8f00692abbf89cde1ec99dceecd2793965fe739",
+			"loudness": -26.0,
+			"peak": -6.0
+		}
+	]
+}
